@@ -1,0 +1,25 @@
+{
+  "feature_plain": "Lần đưa bản thật kế tiếp không còn bị chặn vì bản mới không nối được cơ sở dữ liệu: máy thôi đặt lại mật khẩu vai đăng nhập khi mật khẩu không đổi, và chờ thêm vài phút khi bản mới chỉ chưa nối được.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ giữ nguyên mật khẩu vai đăng nhập khi vai đã đăng nhập được bằng nó, và nhật ký đưa bản ghi rõ «giữ mật khẩu»."},
+    {"id": "AC-2", "p": "Sẽ đặt mật khẩu như trước khi vai chưa đăng nhập được (lần đầu, vừa xoay), ghi rõ «đặt mật khẩu», và mật khẩu không bao giờ hiện trên dòng lệnh hay nhật ký."},
+    {"id": "AC-3", "p": "Sẽ đọc lại sức khoẻ bản mới khi nó chỉ chưa nối được cơ sở dữ liệu, rồi đi tiếp gắn tên miền khi nó nối được."},
+    {"id": "AC-4", "p": "Sẽ dừng, giữ tên miền ở bản cũ, khi bản mới mãi không nối được; mọi lỗi khác vẫn dừng ngay ở lần đọc đầu."},
+    {"id": "AC-5", "p": "Sẽ chứng phép thử đăng nhập trên một cơ sở dữ liệu thật: đúng mật khẩu thì vào, sai mật khẩu thì không."},
+    {"id": "AC-6", "p": "Sẽ ghi vào sổ tay vận hành rằng máy đã chờ khoảng bốn phút, dặn đợi năm phút rồi mới chạy lại, và trỏ trang sự cố 28/11."},
+    {"id": "AC-7", "p": "Sẽ để bộ kiểm đầy đủ của kho xanh."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không đọc nhật ký phía Vercel — cần khoá của anh; nhật ký cơ sở dữ liệu đã đủ để sửa."},
+    {"id": "OOS-2", "p": "Không đổi cách xoay mật khẩu hay thứ tự các bước đưa bản."},
+    {"id": "OOS-3", "p": "Không chờ thêm ở bước kiểm sau khi gắn tên miền và ở lệnh lùi bản."},
+    {"id": "OOS-4", "p": "Không chứng trên bản thật trong vòng này — chứng ấy là lần đưa bản thật kế tiếp sau khi gộp."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Trên bản thật không thấy được bước có thật sự giữ mật khẩu hay không — đã sửa: nhật ký ghi «giữ mật khẩu» hay «đặt mật khẩu», và hợp đồng nói dấu hiệu cần soi ở lần đưa bản thật kế tiếp."},
+    {"i": 1, "p": "Bài kiểm chưa chứng phép thử dùng đúng chuỗi nối của ứng dụng — đã sửa: bài đòi lần thử nhận đúng chuỗi nối đã đẩy cho ứng dụng."},
+    {"i": 2, "p": "Hai phút chờ ngắn hơn khoảng 3 phút đã thấy, và chạy lại ngay có thể tự nối vòng lỗi — đã sửa: chờ khoảng bốn phút, sổ tay dặn đợi năm phút trước khi chạy lại."},
+    {"i": 3, "p": "Lý do chọn thư viện thử đăng nhập nói sai rằng lối kia bị cấm — đã sửa: sổ kê cả hai lối, thành câu hỏi cho anh."},
+    {"i": 4, "p": "Số lần đọc sức khoẻ chưa ghim đủ cho từng lý do — đã sửa: bài ghim đúng số lần đọc cho từng ca, và chỉ đọc lại khi lỗi thật sự là vai."}
+  ]
+}
