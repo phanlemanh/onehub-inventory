@@ -61,12 +61,17 @@ Source input: prompt — lời chủ kho tại phiên D, 28/11.
 
 ## Câu hỏi cho chủ kho
 
-- **Hỏi-1** — Đọc lại sức khoẻ bản mới tối đa 16 lần cách 15 giây (khoảng bốn phút) khi chỉ vai chưa nối?
-  - Máy khuyên 16 × 15 giây. Nhật ký 28/11: bản cũ nối lại được khoảng 3 phút sau lệnh đặt mật khẩu; bốn phút phủ khoảng
-    ấy. Với thay đổi 1, mật khẩu không đổi sẽ không bị đặt lại nữa, nên đọc lại chỉ là lưới cho lần đầu sau khi xoay.
-  - Tám lần (khoảng hai phút) ngắn hơn khoảng 3 phút đã thấy, nên lần đưa bản ngay sau khi xoay có thể vẫn đỏ, và chạy lại
-    ngay thì lệnh đặt mật khẩu lần nữa. Dài hơn thì một lỗi vai thật chờ lâu hơn mới báo. Hai số là biến
-    `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`, đổi không cần sửa mã.
+- **Hỏi-1** — Thử đăng nhập bằng đúng đường ứng dụng dùng để nối cơ sở dữ liệu, hay bằng công cụ dòng lệnh mà bước đặt
+  mật khẩu đang dùng?
+  - Máy khuyên đường ứng dụng dùng: phép thử đi đúng lối mà bản mới sẽ đi qua bộ gom kết nối, và máy chứng được nó trên
+    một cơ sở dữ liệu thật ở máy dãy.
+  - Công cụ dòng lệnh cũng giữ được mật khẩu khỏi dòng lệnh, nhưng khác lối ứng dụng nối và không chứng được ở máy dãy.
+    Đổi sau là sửa một hàm.
+- **Hỏi-2** — Khi bản mới chỉ chưa nối được cơ sở dữ liệu, chờ tối đa khoảng bốn phút (16 lần, cách 15 giây)?
+  - Máy khuyên bốn phút. Nhật ký 28/11: bản cũ nối lại được khoảng 3 phút sau lần đặt mật khẩu; bốn phút phủ khoảng ấy.
+    Khi mật khẩu không đổi, bước không đặt lại nữa, nên việc chờ chỉ đỡ lần đưa bản đầu sau khi xoay.
+  - Hai phút ngắn hơn khoảng 3 phút đã thấy, nên lần đưa bản ngay sau khi xoay có thể vẫn đỏ. Dài hơn thì một lỗi thật
+    chờ lâu hơn mới báo. Đổi số không cần sửa mã.
 
 ## Out of scope
 
@@ -89,12 +94,19 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 
 ## Notes
 
-- Chứng trên bản thử trước: lượt Deploy sau khi gộp chạy bản thử trước; job ấy phải in dòng `vai-dang-nhap giữ mật khẩu`
-  và xanh. Gói xin chủ kho duyệt bản thật trích nguyên dòng ấy; in «đặt mật khẩu» thì chưa xin duyệt. Bản thật chỉ chạy
-  khi chủ kho duyệt trên GitHub.
+- Chứng trên bản thử trước: lượt Deploy chạy bản thử trước bản thật. Lần đưa bản sau khi gộp, bước bản thử của cùng lượt
+  phải in dòng `vai-dang-nhap giữ mật khẩu` và kiểm sức khoẻ đạt TRƯỚC khi xin chủ kho duyệt bước bản thật; gói xin duyệt
+  nêu nguyên hai dòng ấy. In «đặt mật khẩu» thì chưa xin duyệt. Nói thật: bản thử không đi qua bộ gom kết nối, nên nó
+  chứng đường «giữ mật khẩu» trên hạ tầng thật, không chứng được chỗ bộ gom — chỗ ấy chỉ bản thật chứng được.
 - Chứng trên bản thật, sau khi gộp: lần đưa bản thật kế tiếp phải in `vai-dang-nhap giữ mật khẩu` trong nhật ký của
   bước, và nhật ký Supabase của bản thật quanh lần ấy không có `alter role quy_hang_login`. In `đặt mật khẩu` khi mật
   khẩu không xoay nghĩa là phép thử không nối được qua bộ gom — cách sửa chưa có hiệu lực, báo người giữ kho mã.
+- Giới hạn đã biết, khi vừa xoay mật khẩu (`make dat-khoa ENV=<ENV> XOAY=1`): từ lúc bước đặt mật khẩu mới tới lúc gắn tên
+  miền, bản đang giữ tên miền vẫn nối bằng mật khẩu cũ, nên không mở được kết nối mới — chỉ còn các kết nối đang mở. Nếu
+  kiểm sức khoẻ của bản mới đỏ, không gì giữ bản cũ sống lâu dài: lùi về nó cũng không khôi phục kết nối — luật hàng
+  `lui-ban-luc-xoay-mat-khau` đã ghi và đo trong mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của
+  `docs/van-hanh/xoay-khoa.md`; việc phải làm là sửa rồi đưa bản lại ngay. Hàng này KHÔNG đổi điều ấy; nó chỉ thôi tạo ra
+  tình huống ấy khi mật khẩu không đổi.
 - Mã và bài kiểm viết TRƯỚC Cổng Phạm vi (commit `91b86a90`, rồi chuyển phép thử sang thư viện `pg`), theo lời chủ kho
   «Sửa ở đây»; hồ sơ mở sau khi bước kiểm trước khi gộp chặn vì `tools/**` là hạng T3.
 - Vùng (G-2811-124): `tools/deploy/len-ban.mjs`, `tools/deploy/kiem-nhanh.mjs`, `tools/deploy/deploy.test.ts`,
