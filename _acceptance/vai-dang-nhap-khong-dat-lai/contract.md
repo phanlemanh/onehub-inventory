@@ -1,0 +1,90 @@
+---
+schema_version: 1
+feature: Bước đưa bản lên không đặt lại mật khẩu vai đăng nhập khi vai đã đăng nhập được bằng mật khẩu ấy, và đọc lại sức khoẻ bản mới một lúc khi chỉ vai chưa nối — để bản thật không còn từ chối lần nối đầu của bản mới
+slug: vai-dang-nhap-khong-dat-lai
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [cli, docs]
+status: draft
+approved_by:
+approved_at:
+design_doc: docs/superpowers/specs/2026-11-28-vai-dang-nhap-khong-dat-lai-design.md
+---
+
+# Acceptance Contract: vai-dang-nhap-khong-dat-lai
+
+## Context
+
+Ngày 28/11/2026, lần đưa bản `81bc090c` (hàng 11) lên bản thật dừng ở bước `kiem-nhanh` hai lần liền với
+`sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)`. Tên miền không đổi. Nhật ký Supabase của bản thật: mỗi lần
+chạy có `alter role quy_hang_login password`, rồi khoảng 40 giây sau `password authentication failed`. Bước
+`vai-dang-nhap` đặt lại mật khẩu không đổi ở mọi lần đưa bản; mỗi lần dạng băm mang muối mới, và bộ gom kết nối của bản
+thật từ chối lần nối đầu của bản mới. Trang sự cố:
+`wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md`.
+
+Chủ kho giao tại phiên D: «Sửa ở đây». Giám sát nhận hàng vào dãy D (G-2811-124). Nhánh `fix/deploy-login-password` cắt
+từ `origin/main` ở `81bc090c`.
+
+Source input: prompt — lời chủ kho tại phiên D, 28/11.
+
+## Criteria
+
+- AC-1: Given vai đăng nhập đã đăng nhập được bằng `LOGIN_DB_PASSWORD`; When chạy `make deploy` ở `staging` và ở
+  `production` với máy giả; Then bước `vai-dang-nhap` in `đạt`, nhật ký lỗi in đúng dòng
+  `deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được`, có đúng một lần thử đăng nhập, KHÔNG có lệnh
+  `alter role … password`, sức khoẻ bản mới đọc đúng một lần, và lệnh chạy hết các bước tới `xong`.
+- AC-2: Given vai đăng nhập chưa đăng nhập được bằng mật khẩu ấy (lần đầu, hay vừa xoay); When chạy `make deploy` ở hai
+  môi trường; Then nhật ký lỗi in `deploy <ENV>: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này`,
+  có đúng một lần thử đăng nhập, rồi đúng một lệnh `alter role … password` dạng băm SCRAM, theo thứ tự `bien` → thử
+  đăng nhập → đặt mật khẩu → lệnh `vercel` đầu. Lần thử nhận ĐÚNG chuỗi nối `DATABASE_URL` mà bước `bien` đẩy cho ứng
+  dụng, chỉ qua biến môi trường (không đối số nào), và không dòng in nào chứa mật khẩu.
+- AC-3: Given sức khoẻ của bản mới trả `ok: false, vai: không nối được cơ sở dữ liệu` hai lần đầu rồi đạt; When chạy
+  `make deploy` ở hai môi trường; Then `kiem-nhanh đạt`, không dòng ĐỎ nào, đúng ba lần đọc sức khoẻ bản mới, và lệnh
+  gắn tên miền đứng sau lần đọc thứ ba.
+- AC-4: Given sức khoẻ của bản mới luôn trả `ok: false` vì vai; When chạy `make deploy` với `KIEM_NHANH_LAN=3`; Then
+  `kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)`, rồi `DỪNG ở kiem-nhanh — tên miền không
+  đổi`, đúng ba lần đọc, không `vercel promote`. Given lý do khác — commit khác, `ok: false` mà vai đã nối, env khác, sức
+  khoẻ không trả lời; Then mỗi ca đỏ ở lần đọc đầu với đúng lý do ấy, đúng một lần đọc.
+- AC-5: Given một Postgres thật đã áp mọi migration; When gọi phép thử đăng nhập của bước (thư viện `pg`) trước và sau khi
+  bước đặt mật khẩu; Then trước: «không vào được»; sau: «vào được» với đúng mật khẩu, «không» với mật khẩu khác; không có
+  chuỗi nối thì «không», không ném lỗi.
+- AC-6: Given sổ tay `docs/van-hanh/dua-ban-len.md` và wiki; When người vận hành đọc hàng `kiem-nhanh` của mục «Đỏ thì làm
+  gì»; Then hàng nói lệnh đã đọc lại sức khoẻ khoảng bốn phút, dặn đợi ít nhất năm phút rồi mới chạy lại, và trỏ tới
+  trang sự cố; trang sự cố có đủ bốn mục Symptoms, Root cause, Fix, Lessons.
+- AC-7: Given nhánh của vòng; When chạy `make check`; Then thoát 0.
+
+## Câu hỏi cho chủ kho
+
+- **Hỏi-1** — Đọc lại sức khoẻ bản mới tối đa 16 lần cách 15 giây (khoảng bốn phút) khi chỉ vai chưa nối?
+  - Máy khuyên 16 × 15 giây. Nhật ký 28/11: bản cũ nối lại được khoảng 3 phút sau lệnh đặt mật khẩu; bốn phút phủ khoảng
+    ấy. Với thay đổi 1, mật khẩu không đổi sẽ không bị đặt lại nữa, nên đọc lại chỉ là lưới cho lần đầu sau khi xoay.
+  - Tám lần (khoảng hai phút) ngắn hơn khoảng 3 phút đã thấy, nên lần đưa bản ngay sau khi xoay có thể vẫn đỏ, và chạy lại
+    ngay thì lệnh đặt mật khẩu lần nữa. Dài hơn thì một lỗi vai thật chờ lâu hơn mới báo. Hai số là biến
+    `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`, đổi không cần sửa mã.
+
+## Out of scope
+
+- OOS-1: Đọc nhật ký phía Vercel để chứng nguyên nhân — cần khoá của chủ kho; nhật ký cơ sở dữ liệu đủ cho cách sửa.
+- OOS-2: Đổi cách xoay mật khẩu (`make dat-khoa`) hay thứ tự bước của `make deploy`.
+- OOS-3: Đọc lại ở `kiem-nhanh-ten-mien` và ở lệnh lùi bản — bản đã nối được ở bước trước khi gắn tên miền.
+- OOS-4: Chứng trên bản thật trong vòng này — chứng ấy là lần đưa bản thật kế tiếp sau khi gộp (xem Notes).
+
+## Coverage
+
+Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết định). Không gian là hai trục rời của một bước:
+
+| Trục | Giá trị | Tiêu chí |
+| --- | --- | --- |
+| Mật khẩu vai lúc đưa bản | đã khớp · chưa khớp (lần đầu, vừa xoay) · lỗi khi thử · Postgres đã khớp mà bộ gom còn giữ dạng băm cũ (chạy lại ngay sau một lần đặt) | AC-1 · AC-2 · AC-2 (lỗi đọc như chưa khớp, AC-5) · AC-3 (đọc lại bốn phút) và AC-6 (sổ tay dặn đợi năm phút) — `[GIẢ ĐỊNH]` thời gian bộ gom nhận mật khẩu mới lấy từ một nhật ký |
+| Sức khoẻ bản mới | đạt ngay · vai chưa nối rồi đạt · vai mãi chưa nối · lý do khác (commit, `ok: false` mà vai đã nối, env, không trả lời) | AC-1 · AC-3 · AC-4 · AC-4 |
+| Đường thử đăng nhập | máy giả · Postgres thật | AC-1, AC-2 · AC-5 |
+| Môi trường | staging · production | AC-1, AC-2, AC-3 |
+| Người vận hành | sổ tay, trang sự cố | AC-6 |
+
+## Notes
+
+- Chứng trên bản thật, sau khi gộp: lần đưa bản thật kế tiếp phải in `vai-dang-nhap giữ mật khẩu` trong nhật ký của
+  bước, và nhật ký Supabase của bản thật quanh lần ấy không có `alter role quy_hang_login`. In `đặt mật khẩu` khi mật
+  khẩu không xoay nghĩa là phép thử không nối được qua bộ gom — cách sửa chưa có hiệu lực, báo người giữ kho mã.
+- Mã và bài kiểm viết trước hồ sơ (commit `91b86a90`, rồi chuyển phép thử sang thư viện `pg`); hồ sơ mở sau khi bước
+  kiểm trước khi gộp chặn vì `tools/**` là hạng T3.

@@ -1,0 +1,104 @@
+schema_version: 1
+feature_slug: vai-dang-nhap-khong-dat-lai
+# Kế hoạch đo.
+#
+# Tên ca: mỗi ca mới của tools/deploy/deploy.test.ts mang tiền tố mã eval («E1 · staging · …»), trong khối
+# «vai-dang-nhap-khong-dat-lai · …»; ca của Postgres thật mang «E5 ·» trong tests/db/mat-khau-vai-dang-nhap.db.test.ts.
+#
+# Máy giả: phép thử đăng nhập được thay bằng lệnh giả bin/thu-dang-nhap (LOGIN_CHECK_CMD) — nó ghi người dùng nó nhận,
+# số đối số và mật khẩu nó thấy trong biến môi trường, và chỉ «vào được» khi ca đặt tệp vai-dang-nhap-duoc. Sức khoẻ bản
+# mới đọc từ ctx.newSeq (mỗi lần đọc một câu trả lời) trước câu trả lời thường. KIEM_NHANH_CHO_MS=0 trong mọi ca.
+#
+# Ma trận ô:
+#   E1 (AC-1)  vai-dang-nhap-duoc × staging, production → 1 lần thử, 0 lần alter, dòng stderr «giữ mật khẩu», đúng 1 lần
+#              đọc sức khoẻ bản mới, xanh tới «xong».
+#   E2 (AC-2)  mặc định (chưa vào được) × staging, production → 1 lần thử trước đúng 1 lần alter; lần thử nhận
+#              «quy_hang_login.<mã dự án>», 0 đối số, mật khẩu đúng LOGIN_DB_PASSWORD qua môi trường; không dòng in nào
+#              chứa mật khẩu; chuỗi nối lần thử nhận == DATABASE_URL đã đẩy cho Vercel; dòng stderr «đặt mật khẩu». Thứ tự
+#              bien → alter → vercel đầu giữ ở expectGreen của các ca xanh có sẵn.
+#   E3 (AC-3)  newSeq = [vai không nối, vai không nối] × staging, production → kiem-nhanh đạt, đúng 3 lần đọc, promote
+#              sau lần đọc thứ ba.
+#   E4 (AC-4)  vai mãi không nối, KIEM_NHANH_LAN=3 → đỏ đúng dòng, DỪNG, đúng 3 lần đọc, 0 promote;
+#              bốn lý do khác (commit khác · ok false mà vai đạt · env khác · không trả lời) → đỏ đúng lý do, đúng 1 lần đọc.
+#   E5 (AC-5)  Postgres thật (cụm riêng): trước bước false · sau bước true với đúng mật khẩu, false với mật khẩu khác ·
+#              không chuỗi nối → false.
+#   E6 (AC-6)  sổ tay + trang sự cố, đọc bằng _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs.
+#
+# Chiều đỏ:
+#   - E1–E4: đặt lại len-ban.mjs của 81bc090c → 7 trên 11 ca đỏ (bốn ca «lý do khác» là đối chứng cho việc KHÔNG đọc
+#     lại, xanh cả trên mã cũ); nới luật đọc lại cho mọi «ok khác true» và «không trả lời» → hai ca «lý do khác» đỏ.
+#   - E5: loginRoleSignsIn trả true khi lỗi → ca đối chứng «trước bước» và ca E5 đỏ.
+#   - E6: rang/so-tay.mjs tự chạy ba bản sao hỏng (bỏ mục Root cause · bỏ liên kết · bỏ lời dặn đợi) → mỗi bản phải báo
+#     đúng thông điệp ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Hai ca «E1 · staging/production · vai đã đăng nhập được …» xanh: dòng «vai-dang-nhap đạt», đúng một dòng
+      «thu-dang-nhap …» trong nhật ký cuộc gọi, 0 dòng «psql vai», không có tệp vai.sql, dòng cuối «xong <commit>»,
+      stderr có «deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được», đúng 1 lần đọc sức khoẻ bản mới.
+      Chiều đỏ: mã cũ đặt lại mật khẩu → «psql vai» một lần → ca đỏ.
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Hai ca «E2 · …» xanh: lần thử đứng trước «psql vai», đúng một «psql vai», dòng thử là
+      «thu-dang-nhap quy_hang_login.abcdefghijklmnopqrst 0», mật khẩu lần thử thấy bằng LOGIN_DB_PASSWORD, đầu ra không
+      chứa mật khẩu, chuỗi nối lần thử nhận bằng đúng DATABASE_URL đã đẩy cho Vercel, stderr có «deploy <ENV>:
+      vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này». Các ca xanh có sẵn (expectGreen) vẫn đòi bien → psql vai → vercel đầu và đúng một «psql vai».
+      Chiều đỏ: mã cũ không thử → không có dòng «thu-dang-nhap» → ca đỏ.
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "tools/deploy/kiem-nhanh.mjs"]
+    expected: >-
+      exit 0. Hai ca «E3 · …» xanh: «kiem-nhanh đạt», không dòng « ĐỎ — », đúng 3 lần đọc /ban-moi/api/v1/health, lệnh
+      «vercel promote» ghi sau lần đọc thứ ba. Chiều đỏ: mã cũ đọc một lần → «kiem-nhanh ĐỎ — sức khoẻ ok khác true …» → ca đỏ.
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "tools/deploy/kiem-nhanh.mjs"]
+    expected: >-
+      exit 0. Ca «E4 · vai mãi không nối …»: dòng «deploy production: kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không
+      nối được cơ sở dữ liệu)», dòng cuối «DỪNG ở kiem-nhanh — tên miền không đổi», đúng 3 lần đọc, 0 promote. Bốn ca
+      «E4 · lý do khác (…)»: dòng đỏ bắt đầu «kiem-nhanh ĐỎ — » + «chạy commit 0123456» · «sức khoẻ ok khác true (vai:
+      dat)» · «env là development» · «sức khoẻ không trả lời», mỗi ca đúng 1 lần đọc. Ma trận bước đỏ có sẵn
+      («make deploy — ma trận bước đỏ», bốn ca healthCase) vẫn xanh. Chiều đỏ: mã cũ đọc một lần → 1 ≠ 3 → ca đỏ.
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: config:executors.test.dk_vai_db
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tests/db/mat-khau-vai-dang-nhap.db.test.ts"]
+    expected: >-
+      exit 0. Bốn ca của tệp xanh, trong đó «E4b · đối chứng …» đòi loginRoleSignsIn false trước bước, và «E5 · …» đòi
+      true với đúng mật khẩu, false với mật khẩu khác, false khi không có chuỗi nối. Chiều đỏ: phép thử trả true khi lỗi
+      → hai ca ấy đỏ.
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs --root .
+    layer: backend-effect
+    paths: ["docs/van-hanh/dua-ban-len.md", "wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md", "_acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs"]
+    expected: >-
+      exit 0; dòng «so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi và trỏ trang sự cố; trang sự cố đủ bốn mục». Chiều đỏ
+      (tự chạy trong lệnh): bản sao bỏ mục «## Root cause» phải báo «so-tay: trang sự cố thiếu mục Root cause»; bản sao
+      bỏ liên kết phải báo «so-tay: hàng kiem-nhanh không trỏ trang sự cố»; bản sao bỏ lời dặn đợi phải báo «so-tay: hàng
+      kiem-nhanh không dặn đợi trước khi chạy lại»; thiếu một trong ba → lệnh báo «bản sao hỏng mà không đỏ», thoát 1.
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.script.check
+    layer: backend-effect
+    expected: "make check thoát 0."

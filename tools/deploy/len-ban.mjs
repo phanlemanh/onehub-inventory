@@ -24,11 +24,13 @@
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
 // (default https://api.vercel.com), KIEM_NHANH_LAN and KIEM_NHANH_CHO_MS (how often and how far apart the new
-// deployment's health is read again while only its connection role is not accepted; default 8 and 15 000).
+// deployment's health is read again while only its connection role is not accepted; default 16 and 15 000).
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import pg from "pg";
 
 import { scramVerifier } from "./scram.mjs";
 import {
@@ -261,22 +263,32 @@ function stepCachLy(root, env) {
  * the command line nor the statement Postgres receives holds the password.
  */
 /**
- * Whether the login role already signs in with LOGIN_DB_PASSWORD, through the same connection string the app gets.
- * Then its stored verifier is left as it is: setting the same password again stores a verifier with a new salt, and the
- * Supabase pooler kept answering with the old one, so the new deployment's first connection was refused
- * (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md). A password that changed (a
- * rotation) does not sign in yet, so it is still set.
+ * Whether the login role already signs in with LOGIN_DB_PASSWORD, through the connection string the app gets, with the
+ * driver the app uses (pg). Then its stored verifier is left as it is: setting the same password again stores a verifier
+ * with a new salt, and the Supabase pooler kept answering with the old one, so the new deployment's first connection was
+ * refused (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md). A password that changed (a
+ * rotation, the first deploy) does not sign in yet, so it is still set. Any failure reads as «does not sign in»: the
+ * step then sets the password as it always did. The password travels in the environment only, never on a command line.
+ * LOGIN_CHECK_CMD (tests) replaces the driver by a command that exits 0 when the role signs in.
  */
-export function loginRoleSignsIn(env) {
+export async function loginRoleSignsIn(env) {
   const url = env["LOGIN_DATABASE_URL"];
   if (!url) return false;
-  const { cmd, args } = psqlCmd(env);
-  const r = spawnSync(cmd, [...args, "-d", url, "-X", "-q", "-A", "-t", "-c", "select 1"], {
-    env,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return r.status === 0 && r.stdout.trim() === "1";
+  if (env["LOGIN_CHECK_CMD"]?.trim()) {
+    const parts = env["LOGIN_CHECK_CMD"].trim().split(/\s+/);
+    const r = spawnSync(parts[0], parts.slice(1), { env, stdio: "ignore" });
+    return r.status === 0;
+  }
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
+  try {
+    await client.connect();
+    const r = await client.query("select 1 as x");
+    return r.rows[0]?.x === 1;
+  } catch {
+    return false;
+  } finally {
+    await client.end().catch(() => {});
+  }
 }
 
 export function setLoginRolePassword(env) {
@@ -455,15 +467,17 @@ async function rollBack(appEnv, { root, env, say, before, newId }) {
 }
 
 /** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
-const VAI_CHUA_NOI = /^(sức khoẻ ok khác true|vai nối chưa đạt)/;
+// «ok khác true» counts only when the role is what fails (vai is not «dat»); an «ok: false» with the role accepted is final.
+const VAI_CHUA_NOI = /^(sức khoẻ ok khác true \(vai: (?!dat\))|vai nối chưa đạt)/;
 
 /**
  * The new deployment's health, read again while only its connection role is not accepted: a login password set a
- * moment ago can be refused by the pooler for a short while. KIEM_NHANH_LAN reads (default 8), KIEM_NHANH_CHO_MS apart
- * (default 15 000), so about two minutes; the domain has not moved, so waiting changes nothing for users.
+ * moment ago can be refused by the pooler for a short while. KIEM_NHANH_LAN reads (default 16), KIEM_NHANH_CHO_MS apart
+ * (default 15 000), so about four minutes: the old deployment reconnected about 3 minutes after a reset on 28/11. The
+ * domain has not moved, so waiting changes nothing for users.
  */
 export async function kiemNhanhBanMoi(url, want, env) {
-  const tries = Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 8) || 1);
+  const tries = Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 16) || 1);
   const waitMs = Math.max(0, Number(env["KIEM_NHANH_CHO_MS"] ?? 15_000) || 0);
   let r = await kiemNhanh(url, want, env);
   for (let i = 1; i < tries && !r.ok && VAI_CHUA_NOI.test(r.reason); i += 1) {
@@ -518,7 +532,18 @@ export async function lenBan(
     },
     migration: async () => stepMigration(root, env),
     "vai-dang-nhap": async () => {
-      if (!loginRoleSignsIn(env)) setLoginRolePassword(env);
+      // Which way the step went is printed on stderr (the step lines on stdout stay one per step), so a deploy log
+      // shows whether the password was kept — the proof the fix of 28/11 works on the real pooler.
+      if (await loginRoleSignsIn(env)) {
+        process.stderr.write(
+          `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được\n`,
+        );
+      } else {
+        process.stderr.write(
+          `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`,
+        );
+        setLoginRolePassword(env);
+      }
     },
     "cach-ly": async () => stepCachLy(root, env),
     bien: async () => stepVercelVars(appEnv, env),

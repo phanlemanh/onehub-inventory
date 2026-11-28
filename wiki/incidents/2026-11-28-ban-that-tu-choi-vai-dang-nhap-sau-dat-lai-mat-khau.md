@@ -38,9 +38,11 @@ băm nào.
 - `vai-dang-nhap` thử đăng nhập bằng chính chuỗi nối của ứng dụng trước. Đăng nhập được thì không đặt lại mật khẩu, nên
   dạng băm không đổi. Mật khẩu vừa xoay thì chưa đăng nhập được, nên vẫn được đặt như trước
   (`tools/deploy/len-ban.mjs`, `loginRoleSignsIn`).
-- `kiem-nhanh` trên địa chỉ bản mới đọc lại sức khoẻ, tối đa 8 lần cách nhau 15 giây, khi lý do duy nhất là vai chưa nối
-  được. Lý do khác (commit khác, env khác, lối thử còn mở) vẫn đỏ ngay. Tên miền chưa đổi trong lúc chờ
+- `kiem-nhanh` trên địa chỉ bản mới đọc lại sức khoẻ, tối đa 16 lần cách nhau 15 giây (khoảng bốn phút; bản cũ nối lại được sau khoảng 3 phút), khi lý do duy nhất là vai chưa nối
+  được. Lý do khác (commit khác, env khác, lối thử còn mở, `ok: false` mà vai đã nối, sức khoẻ không trả lời) vẫn đỏ ngay. Tên miền chưa đổi trong lúc chờ
   (`kiemNhanhBanMoi`; `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`).
+- Nhật ký đưa bản in một dòng cho biết bước giữ hay đặt mật khẩu (`vai-dang-nhap giữ mật khẩu` / `vai-dang-nhap đặt
+mật khẩu`), để lần đưa bản thật kế tiếp chứng được cách sửa.
 - Bài kiểm ở `tools/deploy/deploy.test.ts` (khối «vai đăng nhập không đặt lại …»): đặt lại mã cũ thì 7 trên 8 bài đỏ.
 
 ## Lessons

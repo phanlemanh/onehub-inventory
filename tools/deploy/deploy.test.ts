@@ -101,13 +101,6 @@ const fs = require("fs"), path = require("path");
 const dir = process.env.FAKE_DIR, a = process.argv.slice(2), st = path.join(dir, "schema_migrations");
 if (fs.existsSync(path.join(dir, "psql-down"))) { console.error("psql: error: connection refused"); process.exit(2); }
 const c = a.indexOf("-c");
-if (c >= 0 && /quy_hang_login/.test(a[a.indexOf("-d") + 1] || "")) {
-  // The login role's own sign-in check: it signs in only when the case says its password is already set.
-  fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " psql thu-dang-nhap\\n");
-  if (fs.existsSync(path.join(dir, "vai-dang-nhap-duoc"))) { console.log("1"); process.exit(0); }
-  console.error('psql: error: FATAL:  password authentication failed for user "quy_hang_login"');
-  process.exit(2);
-}
 if (c >= 0) {
   const sql = a[c + 1];
   if (/to_regclass/.test(sql)) console.log(fs.existsSync(st) ? "t" : "f");
@@ -131,6 +124,17 @@ if (/fake-loi/.test(sql)) { console.error('ERROR:  syntax error at or near "fake
 const m = sql.match(/insert into public.schema_migrations \\(name\\) values \\('([^']+)'\\)/);
 fs.appendFileSync(st, m[1] + "\\n");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " psql ap " + m[1] + "\\n");
+`;
+
+// Stands in for the pg driver's sign-in check (LOGIN_CHECK_CMD): signs in only when the case says the password is already
+// set. It records the login user it was handed, and whether the password reached it through the environment.
+const FAKE_THU_DANG_NHAP = `#!/usr/bin/env node
+const fs = require("fs"), path = require("path");
+const dir = process.env.FAKE_DIR, u = new URL(process.env.LOGIN_DATABASE_URL || "postgres://x@y/z");
+fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " thu-dang-nhap " + decodeURIComponent(u.username) + " " + process.argv.slice(2).length + "\\n");
+fs.writeFileSync(path.join(dir, "thu.password"), decodeURIComponent(u.password));
+fs.writeFileSync(path.join(dir, "thu.url"), process.env.LOGIN_DATABASE_URL || "");
+process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) ? 0 : 1);
 `;
 
 const FAKE_CACH_LY = `#!/usr/bin/env node
@@ -274,6 +278,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
   exe(join(bin, "vercel"), FAKE_VERCEL);
   exe(join(bin, "psql"), FAKE_PSQL);
   exe(join(bin, "cach-ly"), FAKE_CACH_LY);
+  exe(join(bin, "thu-dang-nhap"), FAKE_THU_DANG_NHAP);
 
   writeFileSync(
     join(repo, "vercel.json"),
@@ -430,6 +435,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
     TMPDIR: process.env["TMPDIR"] ?? root,
     FAKE_DIR: fake,
     CACH_LY_CMD: join(bin, "cach-ly"),
+    LOGIN_CHECK_CMD: join(bin, "thu-dang-nhap"),
     VERCEL_TOKEN: "moc-bi-mat-VERCEL_TOKEN",
     VERCEL_ORG_ID: "moc-bi-mat-VERCEL_ORG_ID",
     VERCEL_PROJECT_ID: "moc-bi-mat-VERCEL_PROJECT_ID",
@@ -1360,33 +1366,52 @@ describe("E4 · mật khẩu vai đăng nhập đặt bằng dạng băm SCRAM",
 // set the login role's unchanged password again, a new salt each time, and the production pooler refused the new
 // deployment's first connection twice. The password is now set only when it does not sign in yet, and the new
 // deployment's health is read again while only its connection role is not accepted.
-describe("vai đăng nhập không đặt lại khi mật khẩu đã khớp; sức khoẻ bản mới đọc lại khi vai chưa nối", () => {
+const banMoiReads = (ctx: Ctx) => ctx.requests.filter((q) => q.path === "/ban-moi/api/v1/health");
+
+describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại khi mật khẩu đã khớp; sức khoẻ bản mới đọc lại khi vai chưa nối", () => {
   for (const appEnv of ["staging", "production"] as const) {
-    it(`${appEnv}: vai đã đăng nhập được bằng mật khẩu ấy → không đặt lại, vẫn xanh`, async () => {
+    it(`E1 · ${appEnv}: vai đã đăng nhập được bằng mật khẩu ấy → không đặt lại, vẫn xanh`, async () => {
       const ctx = await fresh(appEnv);
       writeFileSync(join(ctx.fake, "vai-dang-nhap-duoc"), "");
       const r = await deploy(ctx, appEnv);
       expect(r.code, r.stdout + r.stderr).toBe(0);
       expect(r.lines).toContain(`deploy ${appEnv}: vai-dang-nhap đạt`);
-      expect(r.calls.filter((c) => c === "psql thu-dang-nhap")).toHaveLength(1);
+      expect(r.calls.filter((c) => c.startsWith("thu-dang-nhap "))).toHaveLength(1);
       expect(vaiCalls(r)).toBe(0);
       expect(existsSync(join(ctx.fake, "vai.sql"))).toBe(false);
       expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: xong ${ctx.head.slice(0, 7)}`);
+      // The deploy log says which way the step went (stderr; stdout keeps one line per step).
+      expect(r.stderr).toContain(
+        `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được`,
+      );
+      expect(r.stderr).not.toContain("vai-dang-nhap đặt mật khẩu");
+      // A sound new deployment is read once, not again.
+      expect(banMoiReads(ctx)).toHaveLength(1);
     });
 
-    it(`${appEnv}: mật khẩu chưa đăng nhập được (lần đầu hay vừa xoay) → thử một lần rồi đặt đúng một lần`, async () => {
+    it(`E2 · ${appEnv}: mật khẩu chưa đăng nhập được (lần đầu hay vừa xoay) → thử một lần rồi đặt đúng một lần`, async () => {
       const ctx = await fresh(appEnv);
       const r = await deploy(ctx, appEnv);
       expect(r.code, r.stdout + r.stderr).toBe(0);
-      const tryAt = r.calls.indexOf("psql thu-dang-nhap");
+      const tryAt = r.calls.findIndex((c) => c.startsWith("thu-dang-nhap "));
       expect(tryAt).toBeGreaterThanOrEqual(0);
       expect(tryAt).toBeLessThan(r.calls.indexOf("psql vai"));
       expect(vaiCalls(r)).toBe(1);
-      // The check sends no password on the command line and prints nothing of it.
+      // The check gets the login role's connection string, with LOGIN_DB_PASSWORD, through the environment only: no
+      // argument, and nothing of the password printed.
+      expect(r.calls[tryAt]).toBe("thu-dang-nhap quy_hang_login.abcdefghijklmnopqrst 0");
+      expect(readFileSync(join(ctx.fake, "thu.password"), "utf8")).toBe(LOGIN_PW);
       expect(r.stdout + r.stderr).not.toContain(LOGIN_PW);
+      // The check signs in with exactly the connection string the app gets (DATABASE_URL pushed to Vercel).
+      const pushed = (ctx.api[1]!.body as VercelVar[]).find((v) => v.key === "DATABASE_URL")!.value;
+      expect(readFileSync(join(ctx.fake, "thu.url"), "utf8")).toBe(pushed);
+      expect(r.stderr).toContain(
+        `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này`,
+      );
+      expect(r.stderr).not.toContain("vai-dang-nhap giữ mật khẩu");
     });
 
-    it(`${appEnv}: bản mới hai lần đầu báo vai không nối được, lần ba đạt → đi tiếp, gắn tên miền`, async () => {
+    it(`E3 · ${appEnv}: bản mới hai lần đầu báo vai không nối được, lần ba đạt → đi tiếp, gắn tên miền`, async () => {
       const ctx = await fresh(appEnv);
       const sound = ctx.health["/ban-moi"] as Health;
       const refused = { ...sound, ok: false, vai: "không nối được cơ sở dữ liệu" };
@@ -1395,15 +1420,16 @@ describe("vai đăng nhập không đặt lại khi mật khẩu đã khớp; s�
       expect(r.code, r.stdout + r.stderr).toBe(0);
       expect(r.lines).toContain(`deploy ${appEnv}: kiem-nhanh đạt`);
       expect(r.lines.some((l) => l.includes(" ĐỎ — "))).toBe(false);
-      // Two refused reads, then the sound one, all before the promote.
-      expect(
-        ctx.requests.filter((q) => q.path === "/ban-moi/api/v1/health").length,
-      ).toBeGreaterThanOrEqual(3);
-      expect(r.vercel.some((v) => v.startsWith("vercel promote"))).toBe(true);
+      // Two refused reads, then the sound one — exactly three — and the promote after the third.
+      const reads = banMoiReads(ctx);
+      expect(reads).toHaveLength(3);
+      const log = readFileSync(join(ctx.fake, "calls.log"), "utf8").split("\n");
+      const promoteAt = Number(log.find((l) => / vercel promote /.test(l))?.split(" ")[0]);
+      expect(promoteAt).toBeGreaterThanOrEqual(reads[2]!.t);
     });
   }
 
-  it("vai mãi không nối → đỏ sau đúng KIEM_NHANH_LAN lần đọc, tên miền không đổi", async () => {
+  it("E4 · vai mãi không nối → đỏ sau đúng KIEM_NHANH_LAN lần đọc, tên miền không đổi", async () => {
     const ctx = await fresh("production");
     ctx.env["KIEM_NHANH_LAN"] = "3";
     ctx.health["/ban-moi"] = {
@@ -1417,20 +1443,33 @@ describe("vai đăng nhập không đặt lại khi mật khẩu đã khớp; s�
       "deploy production: kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)",
     );
     expect(r.lines.at(-1)).toBe("deploy production: DỪNG ở kiem-nhanh — tên miền không đổi");
-    expect(ctx.requests.filter((q) => q.path === "/ban-moi/api/v1/health")).toHaveLength(3);
+    expect(banMoiReads(ctx)).toHaveLength(3);
     expect(r.vercel.some((v) => v.startsWith("vercel promote"))).toBe(false);
   });
 
-  it("lý do khác (commit khác) → đỏ ngay ở lần đọc đầu, không đọc lại", async () => {
-    const ctx = await fresh("production");
-    ctx.health["/ban-moi"] = { ...(ctx.health["/ban-moi"] as Health), commit: OLD };
-    const r = await deploy(ctx, "production");
-    expect(r.code).not.toBe(0);
-    expect(
-      r.lines.some((l) => l.startsWith("deploy production: kiem-nhanh ĐỎ — chạy commit")),
-    ).toBe(true);
-    expect(ctx.requests.filter((q) => q.path === "/ban-moi/api/v1/health")).toHaveLength(1);
-  });
+  // Reasons other than the role: each red at the first read, read exactly once.
+  const final: { name: string; health: (h: Health) => Health | "drop"; line: string }[] = [
+    { name: "commit khác", health: (h) => ({ ...h, commit: OLD }), line: "chạy commit 0123456" },
+    {
+      name: "ok false mà vai đạt",
+      health: (h) => ({ ...h, ok: false }),
+      line: "sức khoẻ ok khác true (vai: dat)",
+    },
+    { name: "env khác", health: (h) => ({ ...h, env: "development" }), line: "env là development" },
+    { name: "sức khoẻ không trả lời", health: () => "drop", line: "sức khoẻ không trả lời" },
+  ];
+  for (const c of final) {
+    it(`E4 · lý do khác (${c.name}) → đỏ ngay ở lần đọc đầu, không đọc lại`, async () => {
+      const ctx = await fresh("production");
+      ctx.health["/ban-moi"] = c.health(ctx.health["/ban-moi"] as Health);
+      const r = await deploy(ctx, "production");
+      expect(r.code).not.toBe(0);
+      expect(
+        r.lines.some((l) => l.startsWith(`deploy production: kiem-nhanh ĐỎ — ${c.line}`)),
+      ).toBe(true);
+      expect(banMoiReads(ctx)).toHaveLength(1);
+    });
+  }
 });
 
 describe("E5 · sáu biến đẩy sang dự án Vercel trước khi dựng", () => {
