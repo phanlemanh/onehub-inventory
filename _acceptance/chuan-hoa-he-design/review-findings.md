@@ -108,14 +108,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **The cach-ly-dich case passes on a database whose migration stopped partway (r3)**
   Người dùng thấy gì: Một bài kiểm tra cách ly dữ liệu có thể báo xanh dù cơ sở dữ liệu mới dựng dở. Người dùng không thấy gì, nhưng đội có thể tin nhầm là đã an toàn.
-  Căn cứ: Chỉ làm bài kiểm tra kém chặt, lỗi thật vẫn được bài khác bắt, sửa rẻ nhưng không gấp. Đối chiếu (dãy N, 28/11, G-2811-123) · nhóm B4: của hồ sơ migration-vai-chu-khong-sieu-cap (PR #135, đã vào main) — còn mở, CHƯA có chỗ: không có trên thẻ hồ sơ ấy; giám sát xếp chỗ.
+  Căn cứ: Chỉ làm bài kiểm tra kém chặt, lỗi thật vẫn được bài khác bắt, sửa rẻ nhưng không gấp. Đối chiếu (dãy N, 28/11, G-2811-123/125) · nhóm B4: của hồ sơ migration-vai-chu-khong-sieu-cap (PR #135, đã vào main) — đã xếp vào hàng «Vệ sinh bài đo và luật chấm» (G-2811-109, G-2811-125).
   file: `tests/db/chu-khong-sieu-cap.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
 - **Hình dạng 3 (kiểm chuỗi có mặt trong khi lời hứa là quan hệ giữa các giá trị): dòng xanh của da-ap-tu-truoc in số «13 tệp cũ» viết cứng, và E2/E4 ghim các số 14/15/13 trong khi cây đang kiểm có 20 migration (r3)**
   Người dùng thấy gì: Bài đo của một hồ sơ cũ in con số sai về số tệp đã áp và báo xanh dù không đo đúng. Người dùng không thấy ảnh hưởng.
-  Căn cứ: Chỉ là chữ in sai trong công cụ kiểm của hồ sơ khác, không ảnh hưởng dữ liệu hay màn hình, sửa sau khi hồ sơ ấy được mở lại. Đối chiếu (dãy N, 28/11, G-2811-123) · nhóm B4: của hồ sơ migration-vai-chu-khong-sieu-cap (PR #135, đã vào main) — còn mở, CHƯA có chỗ: không có trên thẻ hồ sơ ấy; giám sát xếp chỗ.
+  Căn cứ: Chỉ là chữ in sai trong công cụ kiểm của hồ sơ khác, không ảnh hưởng dữ liệu hay màn hình, sửa sau khi hồ sơ ấy được mở lại. Đối chiếu (dãy N, 28/11, G-2811-123/125) · nhóm B4: của hồ sơ migration-vai-chu-khong-sieu-cap (PR #135, đã vào main) — đã xếp vào hàng «Vệ sinh bài đo và luật chấm» (G-2811-109, G-2811-125).
   file: `_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs`
   severity: medium
   Đề xuất: known-limits
@@ -220,21 +220,21 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **Hình dạng 5 (ma trận có ô không đo gì): 12 trong 44 ô của AC-2 là ô lưới so với chính nó (r2)**
   Người dùng thấy gì: Báo cáo nói đã so màu ở 44 chỗ nhưng thật ra chỉ 32 chỗ, nên màu nhãn trạng thái được kiểm ít hơn con số in ra.
-  Căn cứ: Các chỗ quan trọng vẫn được so thật, chỉ con số in ra bị thổi phồng; sửa con số hay thêm ô là rẻ. Đối chiếu (dãy N, 28/11, G-2811-123) · nhóm A: thuộc lát này: tests/e2e/chuan-hoa-mau.spec.ts của VP11 (5b68eb17), còn nguyên.
+  Căn cứ: Các chỗ quan trọng vẫn được so thật, chỉ con số in ra bị thổi phồng; sửa con số hay thêm ô là rẻ. Đối chiếu (dãy N, 28/11, G-2811-123/125) · nhóm A: 32 ô so thật với lưới; 12 ô còn lại là lưới so với chính nó, không chứng gì (tests/e2e/chuan-hoa-mau.spec.ts, 5b68eb17) — không sửa trước cổng, vào hàng «Vệ sinh bài đo và luật chấm» (G-2811-125).
   file: `tests/e2e/chuan-hoa-mau.spec.ts`
   severity: low
   Đề xuất: known-limits
 
 - **Hình dạng 2 (dữ liệu viết tay theo khuôn bên đọc): lượt đỏ «vẽ lại ổ khoá» của AC-3 là bản ghi giả, không chạy qua bộ đọc trang (r2)**
   Người dùng thấy gì: Nếu ổ khoá vô tình hiện lại ở ô đã khoá, bài kiểm có thể không báo đỏ đúng chỗ, người dùng sẽ thấy ổ khoá thừa.
-  Căn cứ: Chỉ là chỗ hở nhỏ của bài kiểm, hậu quả nếu có là hình thức và tự hiện ra khi nhìn; sửa sau rẻ. Đối chiếu (dãy N, 28/11, G-2811-123) · nhóm A: thuộc lát này: tests/e2e/chuan-hoa-mau.spec.ts của VP11 (5b68eb17), còn nguyên.
+  Căn cứ: Chỉ là chỗ hở nhỏ của bài kiểm, hậu quả nếu có là hình thức và tự hiện ra khi nhìn; sửa sau rẻ. Đối chiếu (dãy N, 28/11, G-2811-123/125) · nhóm A: ca đỏ của ổ khoá chứng bộ so sánh trên dữ liệu dựng tay, chưa chứng trên một ổ khoá thật hiện lại trên trang (tests/e2e/chuan-hoa-mau.spec.ts, 5b68eb17) — không sửa trước cổng, vào hàng «Vệ sinh bài đo và luật chấm» (G-2811-125).
   file: `tests/e2e/chuan-hoa-mau.spec.ts`
   severity: low
   Đề xuất: known-limits
 
 - **Hình dạng 4 (khẳng định âm một mình): «an unread value was saved» đọc một lần và không có lượt đỏ như E8 hứa (r2)**
   Người dùng thấy gì: Bài kiểm có thể không phát hiện việc giá trị gõ chưa hiểu được lưu nhầm khi bấm ra ngoài ô.
-  Căn cứ: Là chỗ hở của lưới kiểm, chưa có lỗi thật và bên có cơ sở dữ liệu đã có kiểm đếm lần ghi; bổ sung sau rẻ. Đối chiếu (dãy N, 28/11, G-2811-123) · nhóm A: thuộc lát này: tests/e2e/chuan-hoa-sua-o.spec.ts của VP11 (fd3682d5), còn nguyên.
+  Căn cứ: Là chỗ hở của lưới kiểm, chưa có lỗi thật và bên có cơ sở dữ liệu đã có kiểm đếm lần ghi; bổ sung sau rẻ. Đối chiếu (dãy N, 28/11, G-2811-123/125) · nhóm A — LỆCH SO VỚI ĐIỀU ANH ĐÃ DUYỆT Ở CỔNG PHẠM VI: phép E8 hứa một lượt đỏ (ghi cả giá trị chưa hiểu thì bài phải đỏ) nhưng lượt ấy chưa có; ca xanh kiểm không lần ghi nào; ca «đúng một lần ghi» của cùng tệp cho thấy bộ đếm lần ghi có hoạt động (tests/e2e/chuan-hoa-sua-o.spec.ts, fd3682d5) — không sửa trước cổng, vào hàng «Vệ sinh bài đo và luật chấm» (G-2811-125); cũng nằm ở Treo-19.
   file: `tests/e2e/chuan-hoa-sua-o.spec.ts`
   severity: low
   Đề xuất: known-limits
