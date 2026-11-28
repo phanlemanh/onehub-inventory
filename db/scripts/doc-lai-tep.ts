@@ -10,7 +10,7 @@
 //   MIGRATE_DATABASE_URL=… DATABASE_URL=… make tin-rao-doc-lai
 import pg from "pg";
 
-import { asImporter, rereadImportValues } from "../../src/modules/imports/reread";
+import { asImporter, openLister, rereadImportValues } from "../../src/modules/imports/reread";
 
 async function main() {
   const db = process.argv[2];
@@ -22,12 +22,14 @@ async function main() {
     );
   const port = process.env["DB_PORT"] ?? "5560";
   const lane = (who: string) => `postgres://${who}:local-only@127.0.0.1:${port}/${db}`;
-  const owner = new pg.Client({ connectionString: hostedOwner ?? lane("postgres") });
+  // The owner's connection is read only from its first statement: it lists, the database refuses any write on it.
+  const owner = await openLister(
+    new pg.Client({ connectionString: hostedOwner ?? lane("postgres") }),
+  );
   const login = new pg.Pool({
     connectionString: hostedOwner ? hostedLogin : lane("quy_hang_login"),
     max: 2,
   });
-  await owner.connect();
   try {
     const s = await rereadImportValues(owner, asImporter(login));
     console.log(

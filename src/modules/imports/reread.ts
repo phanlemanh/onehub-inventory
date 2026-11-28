@@ -71,6 +71,18 @@ export const asImporter =
 const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 /**
+ * Opens the database owner's connection for the listing step, read only from the first statement on: the owner only
+ * names the imports to read, and the database refuses any write on this connection (SP-1, G-2811-115).
+ */
+export async function openLister<C extends Queryable & { connect(): Promise<unknown> }>(
+  client: C,
+): Promise<C> {
+  await client.connect();
+  await client.query("set session characteristics as transaction read only");
+  return client;
+}
+
+/**
  * Reads the kept unit attributes of every import not read yet and fills the listings that have no own value yet. `list`
  * (the database owner) only names the imports to read; each import is read, filled and marked read (021) in one
  * transaction through the door, as its importer. An import made since row 3h is marked when it is made.

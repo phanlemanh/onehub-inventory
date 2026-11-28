@@ -2,6 +2,7 @@
 // the real inventory read, written and taken back through PATCH /api/v1/listings/[id], the unit link moved («Gắn sang
 // căn khác»), and the shared catalog untouched — through the identity module's door, withCompany, under the API role,
 // on this lane's Postgres (migration 020). Company A holds the people of the permission-table world (LA, BA, TL, CA).
+import pg from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sampleCatalog } from "@/modules/catalog";
@@ -18,6 +19,7 @@ import { NO_CHOICES, valueKey } from "@/modules/imports";
 import {
   asImporter,
   listingIdOf,
+  openLister,
   rereadImportValues,
   type RunAsImporter,
 } from "@/modules/imports/server";
@@ -861,5 +863,30 @@ describe("doc-lai-gia-tri-da-hien (E7, G-2811-81)", () => {
       property_sub_type: "Townhouse",
       property_sub_type_source: "File",
     });
+  });
+});
+
+describe("liet-ke-chi-doc (SP-1, G-2811-115)", () => {
+  it("liet-ke-chi-doc: the reread's owner connection lists the imports to read, and the database refuses any write on it", async () => {
+    const e = await apiWorld("liet_ke");
+    const units = await codedUnits(e.w);
+    const { id } = await importThree(e, units);
+    await asImportBefore3h(e, id);
+    const lister = await openLister(new pg.Client({ connectionString: e.w.db.url }));
+    try {
+      expect(await rereadImportValues(lister, asImporter(e.w.pool))).toMatchObject({
+        imports: 1,
+        listingsSet: 3,
+      });
+      await expect(
+        lister.query("update import_runs set file_values_read_at = null where id = $1", [id]),
+        "a write on the listing connection",
+      ).rejects.toThrow(/read-only transaction/);
+      await expect(
+        lister.query("delete from listings where company_id = $1", [e.w.A]),
+      ).rejects.toThrow(/read-only transaction/);
+    } finally {
+      await lister.end();
+    }
   });
 });

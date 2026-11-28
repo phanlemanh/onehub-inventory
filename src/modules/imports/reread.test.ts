@@ -19,7 +19,13 @@ vi.mock("@/modules/identity/server", async (original) => ({
 
 import { fold, label } from "@/modules/company-config";
 
-import { asImporter, KeptShapeUnread, rereadImportValues, type RunAsImporter } from "./reread";
+import {
+  asImporter,
+  KeptShapeUnread,
+  openLister,
+  rereadImportValues,
+  type RunAsImporter,
+} from "./reread";
 import { listingIdOf } from "./store";
 
 const RUN = {
@@ -224,5 +230,22 @@ describe("asImporter", () => {
     );
     expect(door.calls).toEqual([{ companyId: RUN.company_id, userId: RUN.imported_by }]);
     expect(seen).toEqual([]);
+  });
+});
+
+describe("openLister", () => {
+  it("connects, then makes the owner's connection read only before any other statement (SP-1, G-2811-115)", async () => {
+    const steps: string[] = [];
+    const client = {
+      connect: async () => {
+        steps.push("connect");
+      },
+      query: async (text: string) => {
+        steps.push(text);
+        return { rows: [], rowCount: 0 };
+      },
+    };
+    expect(await openLister(client)).toBe(client);
+    expect(steps).toEqual(["connect", "set session characteristics as transaction read only"]);
   });
 });

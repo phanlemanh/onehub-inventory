@@ -12,6 +12,7 @@ export { listingIdOf, BATCH_ROWS } from "./store";
 export {
   KeptShapeUnread,
   asImporter,
+  openLister,
   rereadImportValues,
   type RunAsImporter,
   type RereadSummary,
