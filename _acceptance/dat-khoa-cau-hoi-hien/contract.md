@@ -5,7 +5,7 @@ slug: dat-khoa-cau-hoi-hien
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: verified
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-11-28
 design_doc: _acceptance/dat-khoa-cau-hoi-hien/design.md
@@ -87,7 +87,8 @@ hoặc siết chặt hơn, không nới phép đo; chủ kho phê hay không ph�
   bắt chỗ lệch). Hợp đồng PR #135 viết như vậy.
 - AC-7 đòi đầu nhánh trên GitHub đúng là bản đang chấm, để CI xanh không thể là CI của một commit khác (bước soi lượt 1).
 - Thước, không phải điều đo: phép đo terminal thôi ghi môi trường của máy chấm ra tệp kế hoạch trên đĩa (môi trường đi
-  thẳng vào tiến trình đo trong bộ nhớ), có ca tự kiểm bằng biến mồi; điều E1–E4b đo không đổi (bước soi lượt 2, G-2811-111).
+  thẳng vào tiến trình đo trong bộ nhớ), có ca tự kiểm bằng biến mồi, và bản phá của ca ấy chỉ ghi một môi trường giả mang biến mồi, xoá ngay dù ca kết thúc
+  thế nào; điều E1–E4b đo không đổi (bước soi lượt 2 và 3, G-2811-111, G-2811-127).
 
 ## Notes
 

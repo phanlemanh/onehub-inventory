@@ -102,7 +102,8 @@ const resizeAnswers = () => {
   return a;
 };
 
-// Break of the self-test only: puts the environment back into the plan file, as the measure did before round 3.
+// Break of the self-test only: puts an environment back into the plan file, as the measure did before round 3. The
+// environment it writes is a fake one holding only the bait variable — never the grader's real environment.
 let planCarriesEnv = false;
 
 /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
@@ -115,7 +116,7 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
     JSON.stringify({
       cmd,
       cwd: ROOT,
-      ...(planCarriesEnv ? { env: envFor(log) } : {}),
+      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
       timeout: 60,
       cols,
       answers,
@@ -317,12 +318,20 @@ function selfTest() {
   console.log(
     baitHealthy.length ? `DO moi-khong-ra-dia: ${baitHealthy.map(baitLine).join(" · ")}` : "ok moi-khong-ra-dia — biến mồi không ra tệp nào",
   );
-  planCarriesEnv = true;
-  onTerminal("pha-plan-mang-env", viaMake);
-  planCarriesEnv = false;
-  expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
-  // That break wrote the whole environment of the grader into its plan: remove it at once, it must not stay on disk.
-  rmSync(join(RUN, "pha-plan-mang-env.plan.json"), { force: true });
+  // The break file holds only the fake bait environment; it is removed however the case ends (a stop through
+  // cannot() exits the process, so the exit hook covers that path too).
+  const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
+  const dropBreakPlan = () => rmSync(breakPlan, { force: true });
+  process.once("exit", dropBreakPlan);
+  try {
+    planCarriesEnv = true;
+    onTerminal("pha-plan-mang-env", viaMake);
+    planCarriesEnv = false;
+    expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
+  } finally {
+    planCarriesEnv = false;
+    dropBreakPlan();
+  }
   // Round trip: the healthy screen just read, with the first two questions swapped.
   const swapped = [...lanh.screen];
   const i0 = swapped.indexOf(QUESTIONS[0][1].trimEnd());
