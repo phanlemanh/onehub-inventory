@@ -5,7 +5,7 @@ slug: dat-khoa-cau-hoi-hien
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-28
 design_doc: _acceptance/dat-khoa-cau-hoi-hien/design.md
@@ -103,3 +103,12 @@ hoặc siết chặt hơn, không nới phép đo; chủ kho phê hay không ph�
     chuỗi điều khiển nó không mô hình (phép đo dừng «không chạy được»), nên không chuỗi nào bị bỏ qua lặng lẽ; lệnh hôm nay
     chỉ phát hai chuỗi, `ESC[1G` và `ESC[0J`. Kho không có sẵn trình giả lập terminal nào; cài thêm là đổi phụ thuộc của kho,
     ngoài PR này.
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-29:
+  - Ngoài-1: Người dán khoá không thấy khác gì: lệnh vẫn hỏi và nhận đủ năm câu như cũ. Chỉ có một điều bất tiện cho người viết bài kiểm về sau, vì đường đầu vào dạng ống dẫn chưa nhận luồng giả.
+  - Ngoài-2: Người dán khoá không bị ảnh hưởng. Phép tự kiểm phụ của hồ sơ nghiệm thu chưa chứng minh chặt rằng môi trường của máy chấm không bị ghi ra đĩa.
+  - Ngoài-3: Khi chủ kho dán khoá qua lệnh thật thì mọi thứ chạy đúng. Chỉ khi sau này có người dùng hàm hỏi này với luồng tự chọn thì câu hỏi có thể đi nhầm chỗ hoặc lệnh chờ mãi.
+  - Ngoài-4: Nếu phép tự kiểm của bộ chấm hỏng giữa chừng, một tệp tạm chứa môi trường máy chấm có thể còn lại trên máy chấm. Tệp nằm trong thư mục không đưa lên kho và người dùng sản phẩm không bị ảnh hưởng.
+  - Ngoài-5: Bài kiểm nhỏ của PR có thể không bắt được lỗi nếu sau này chữ khoá dán vào lại hiện lên màn. Lệnh thật hôm nay vẫn không hiện chữ dán và phép đo trên terminal thật bắt được lỗi ấy.
+  - Ngoài-6: Bài kiểm nhỏ chỉ nhìn chữ đã gửi ra, không nhìn màn sau khi xoá, nên có thể bỏ sót một kiểu xoá dòng mới. Phép đo trên terminal thật vẫn kiểm màn cuối cùng.
+  - Ngoài-7: Dòng báo xanh về công cụ gh giả chỉ nhắc lại điều kiện có sẵn, không phải một phép đo thật. Người dùng sản phẩm không bị ảnh hưởng.
+  - Ngoài-8: Nếu chạy phép đo CI từ một bản làm việc khác, kết quả xanh có thể là của bản khác chứ không phải bản đang chấm. Chạy đúng chỗ như hồ sơ ghi thì không sao.
