@@ -23,7 +23,8 @@
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
-// (default https://api.vercel.com).
+// (default https://api.vercel.com), KIEM_NHANH_LAN and KIEM_NHANH_CHO_MS (how often and how far apart the new
+// deployment's health is read again while only its connection role is not accepted; default 8 and 15 000).
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -259,6 +260,25 @@ function stepCachLy(root, env) {
  * Sets the login role's password as a SCRAM verifier, through psql's standard input on the owner connection: neither
  * the command line nor the statement Postgres receives holds the password.
  */
+/**
+ * Whether the login role already signs in with LOGIN_DB_PASSWORD, through the same connection string the app gets.
+ * Then its stored verifier is left as it is: setting the same password again stores a verifier with a new salt, and the
+ * Supabase pooler kept answering with the old one, so the new deployment's first connection was refused
+ * (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md). A password that changed (a
+ * rotation) does not sign in yet, so it is still set.
+ */
+export function loginRoleSignsIn(env) {
+  const url = env["LOGIN_DATABASE_URL"];
+  if (!url) return false;
+  const { cmd, args } = psqlCmd(env);
+  const r = spawnSync(cmd, [...args, "-d", url, "-X", "-q", "-A", "-t", "-c", "select 1"], {
+    env,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  return r.status === 0 && r.stdout.trim() === "1";
+}
+
 export function setLoginRolePassword(env) {
   const { cmd, args } = psqlCmd(env);
   const sql = `alter role ${LOGIN_ROLE} password '${scramVerifier(env["LOGIN_DB_PASSWORD"])}';\n`;
@@ -434,6 +454,25 @@ async function rollBack(appEnv, { root, env, say, before, newId }) {
   return 1;
 }
 
+/** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
+const VAI_CHUA_NOI = /^(sức khoẻ ok khác true|vai nối chưa đạt)/;
+
+/**
+ * The new deployment's health, read again while only its connection role is not accepted: a login password set a
+ * moment ago can be refused by the pooler for a short while. KIEM_NHANH_LAN reads (default 8), KIEM_NHANH_CHO_MS apart
+ * (default 15 000), so about two minutes; the domain has not moved, so waiting changes nothing for users.
+ */
+export async function kiemNhanhBanMoi(url, want, env) {
+  const tries = Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 8) || 1);
+  const waitMs = Math.max(0, Number(env["KIEM_NHANH_CHO_MS"] ?? 15_000) || 0);
+  let r = await kiemNhanh(url, want, env);
+  for (let i = 1; i < tries && !r.ok && VAI_CHUA_NOI.test(r.reason); i += 1) {
+    await new Promise((done) => setTimeout(done, waitMs));
+    r = await kiemNhanh(url, want, env);
+  }
+  return r;
+}
+
 export async function lenBan(
   appEnv,
   { cwd = process.cwd(), env = process.env, out = console.log } = {},
@@ -478,7 +517,9 @@ export async function lenBan(
       if (h.error || h.body?.commit !== head) throw new Red(`bản thử chưa chạy ${short(head)}`);
     },
     migration: async () => stepMigration(root, env),
-    "vai-dang-nhap": async () => setLoginRolePassword(env),
+    "vai-dang-nhap": async () => {
+      if (!loginRoleSignsIn(env)) setLoginRolePassword(env);
+    },
     "cach-ly": async () => stepCachLy(root, env),
     bien: async () => stepVercelVars(appEnv, env),
     dung: async () => {
@@ -509,7 +550,7 @@ export async function lenBan(
       if (!newUrl) throw new Red("vercel deploy không trả địa chỉ bản mới");
     },
     "kiem-nhanh": async () => {
-      const r = await kiemNhanh(newUrl, { env: appEnv, commit: head }, env);
+      const r = await kiemNhanhBanMoi(newUrl, { env: appEnv, commit: head }, env);
       if (!r.ok) throw new Red(r.reason);
     },
     "gan-ten-mien": async () => {
