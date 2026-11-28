@@ -6,15 +6,18 @@ feature_slug: vai-dang-nhap-khong-dat-lai
 # «vai-dang-nhap-khong-dat-lai · …»; ca của Postgres thật mang «E5 ·» trong tests/db/mat-khau-vai-dang-nhap.db.test.ts.
 #
 # Máy giả: phép thử đăng nhập được thay bằng lệnh giả bin/thu-dang-nhap (LOGIN_CHECK_CMD) — nó ghi người dùng nó nhận,
-# số đối số và mật khẩu nó thấy trong biến môi trường, và chỉ «vào được» khi ca đặt tệp vai-dang-nhap-duoc. Sức khoẻ bản
+# số đối số, và CHỈ dấu băm sha256 của mật khẩu và chuỗi nối nó thấy trong biến môi trường (không giá trị nào ra đĩa,
+# G-2811-111); như Postgres, nó «vào được» khi mật khẩu đã đặt (psql giả ghi vai.sql) hay khi ca đặt vai-dang-nhap-duoc. Sức khoẻ bản
 # mới đọc từ ctx.newSeq (mỗi lần đọc một câu trả lời) trước câu trả lời thường. KIEM_NHANH_CHO_MS=0 trong mọi ca.
 #
 # Ma trận ô:
 #   E1 (AC-1)  vai-dang-nhap-duoc × staging, production → 1 lần thử, 0 lần alter, dòng stderr «giữ mật khẩu», đúng 1 lần
-#              đọc sức khoẻ bản mới, xanh tới «xong».
+#              đọc sức khoẻ bản mới, xanh tới «xong»; đưa bản hai lần liền cùng mật khẩu × staging, production → lần một
+#              đặt (1 alter), lần hai «giữ mật khẩu», vẫn 1 alter tổng, kiem-nhanh đạt.
 #   E2 (AC-2)  mặc định (chưa vào được) × staging, production → 1 lần thử trước đúng 1 lần alter; lần thử nhận
 #              «quy_hang_login.<mã dự án>», 0 đối số, mật khẩu đúng LOGIN_DB_PASSWORD qua môi trường; không dòng in nào
-#              chứa mật khẩu; chuỗi nối lần thử nhận == DATABASE_URL đã đẩy cho Vercel; dòng stderr «đặt mật khẩu». Thứ tự
+#              chứa mật khẩu; dấu băm chuỗi nối lần thử nhận == dấu băm DATABASE_URL đã đẩy cho Vercel, dấu băm mật khẩu ==
+#              dấu băm LOGIN_DB_PASSWORD, tệp dấu băm không chứa mật khẩu; dòng stderr «đặt mật khẩu». Thứ tự
 #              bien → alter → vercel đầu giữ ở expectGreen của các ca xanh có sẵn.
 #   E3 (AC-3)  newSeq = [vai không nối, vai không nối] × staging, production → kiem-nhanh đạt, đúng 3 lần đọc, promote
 #              sau lần đọc thứ ba.
@@ -40,7 +43,9 @@ evals:
     expected: >-
       exit 0. Hai ca «E1 · staging/production · vai đã đăng nhập được …» xanh: dòng «vai-dang-nhap đạt», đúng một dòng
       «thu-dang-nhap …» trong nhật ký cuộc gọi, 0 dòng «psql vai», không có tệp vai.sql, dòng cuối «xong <commit>»,
-      stderr có «deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được», đúng 1 lần đọc sức khoẻ bản mới.
+      stderr có «deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được», đúng 1 lần đọc sức khoẻ bản mới. Hai
+      ca «E1 · <ENV>: đưa bản hai lần liền …» xanh: sau lần hai vẫn đúng 1 «psql vai», 2 dòng «thu-dang-nhap», stderr lần
+      hai có «giữ mật khẩu», «kiem-nhanh đạt», dòng cuối «xong».
       Chiều đỏ: mã cũ đặt lại mật khẩu → «psql vai» một lần → ca đỏ.
   - id: E2
     criterion: AC-2
@@ -51,7 +56,8 @@ evals:
     expected: >-
       exit 0. Hai ca «E2 · …» xanh: lần thử đứng trước «psql vai», đúng một «psql vai», dòng thử là
       «thu-dang-nhap quy_hang_login.abcdefghijklmnopqrst 0», mật khẩu lần thử thấy bằng LOGIN_DB_PASSWORD, đầu ra không
-      chứa mật khẩu, chuỗi nối lần thử nhận bằng đúng DATABASE_URL đã đẩy cho Vercel, stderr có «deploy <ENV>:
+      chứa mật khẩu, tệp thu.sha bằng «sha256(LOGIN_DB_PASSWORD) sha256(DATABASE_URL đã đẩy cho Vercel)» và không chứa
+      mật khẩu, stderr có «deploy <ENV>:
       vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này». Các ca xanh có sẵn (expectGreen) vẫn đòi bien → psql vai → vercel đầu và đúng một «psql vai».
       Chiều đỏ: mã cũ không thử → không có dòng «thu-dang-nhap» → ca đỏ.
   - id: E3
@@ -78,13 +84,12 @@ evals:
   - id: E5
     criterion: AC-5
     executor: test
-    cmd: config:executors.test.dk_vai_db
+    cmd: DB_LANE=${DB_LANE:-d} DB_PORT=${DB_PORT:-5571} npx vitest run -c vitest.db.config.ts tests/db/vai-dang-nhap-thu.db.test.ts --reporter=verbose
     layer: backend-effect
-    paths: ["tools/deploy/len-ban.mjs", "tests/db/mat-khau-vai-dang-nhap.db.test.ts"]
+    paths: ["tools/deploy/len-ban.mjs", "tests/db/vai-dang-nhap-thu.db.test.ts"]
     expected: >-
-      exit 0. Bốn ca của tệp xanh, trong đó «E4b · đối chứng …» đòi loginRoleSignsIn false trước bước, và «E5 · …» đòi
-      true với đúng mật khẩu, false với mật khẩu khác, false khi không có chuỗi nối. Chiều đỏ: phép thử trả true khi lỗi
-      → hai ca ấy đỏ.
+      exit 0. Hai ca «E5 · …» xanh: trước bước loginRoleSignsIn false (đối chứng); sau bước true với đúng mật khẩu, false
+      với mật khẩu khác, false khi không có chuỗi nối. Chiều đỏ: phép thử trả true khi lỗi → cả hai ca đỏ.
   - id: E6
     criterion: AC-6
     executor: script
@@ -92,10 +97,12 @@ evals:
     layer: backend-effect
     paths: ["docs/van-hanh/dua-ban-len.md", "wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md", "_acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs"]
     expected: >-
-      exit 0; dòng «so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi và trỏ trang sự cố; trang sự cố đủ bốn mục». Chiều đỏ
+      exit 0; dòng «so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi, chỉ lối xoay và trỏ trang sự cố; trang sự cố đủ bốn
+      mục»; hàng không còn câu «hai bên không lệch». Chiều đỏ
       (tự chạy trong lệnh): bản sao bỏ mục «## Root cause» phải báo «so-tay: trang sự cố thiếu mục Root cause»; bản sao
       bỏ liên kết phải báo «so-tay: hàng kiem-nhanh không trỏ trang sự cố»; bản sao bỏ lời dặn đợi phải báo «so-tay: hàng
-      kiem-nhanh không dặn đợi trước khi chạy lại»; thiếu một trong ba → lệnh báo «bản sao hỏng mà không đỏ», thoát 1.
+      kiem-nhanh không dặn đợi trước khi chạy lại»; bản sao bỏ lệnh xoay phải báo «so-tay: hàng kiem-nhanh không chỉ lối
+      xoay mật khẩu»; thiếu một trong bốn → lệnh báo «bản sao hỏng mà không đỏ», thoát 1.
   - id: E7
     criterion: AC-7
     executor: script

@@ -4,6 +4,7 @@
 // Row dat-khoa-mot-lenh (E4–E7) added two steps — vai-dang-nhap and bien — a fake Vercel API on the same server, and
 // the cells of the header of _acceptance/dat-khoa-mot-lenh/evals.yaml.
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   appendFileSync,
   chmodSync,
@@ -126,15 +127,17 @@ fs.appendFileSync(st, m[1] + "\\n");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " psql ap " + m[1] + "\\n");
 `;
 
-// Stands in for the pg driver's sign-in check (LOGIN_CHECK_CMD): signs in only when the case says the password is already
-// set. It records the login user it was handed, and whether the password reached it through the environment.
+// Stands in for the pg driver's sign-in check (LOGIN_CHECK_CMD). Like Postgres, the role signs in once its password has
+// been set (the fake psql wrote vai.sql), or when the case says it is already set (vai-dang-nhap-duoc). It records the
+// login user, its argument count, and only sha256 digests of the password and the connection string it was handed — no
+// value of the environment is written to disk (G-2811-111).
 const FAKE_THU_DANG_NHAP = `#!/usr/bin/env node
-const fs = require("fs"), path = require("path");
-const dir = process.env.FAKE_DIR, u = new URL(process.env.LOGIN_DATABASE_URL || "postgres://x@y/z");
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const dir = process.env.FAKE_DIR, raw = process.env.LOGIN_DATABASE_URL || "", u = new URL(raw || "postgres://x@y/z");
+const h = (v) => crypto.createHash("sha256").update(v).digest("hex");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " thu-dang-nhap " + decodeURIComponent(u.username) + " " + process.argv.slice(2).length + "\\n");
-fs.writeFileSync(path.join(dir, "thu.password"), decodeURIComponent(u.password));
-fs.writeFileSync(path.join(dir, "thu.url"), process.env.LOGIN_DATABASE_URL || "");
-process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) ? 0 : 1);
+fs.writeFileSync(path.join(dir, "thu.sha"), h(decodeURIComponent(u.password)) + " " + h(raw));
+process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) || fs.existsSync(path.join(dir, "vai.sql")) ? 0 : 1);
 `;
 
 const FAKE_CACH_LY = `#!/usr/bin/env node
@@ -1400,15 +1403,36 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       // The check gets the login role's connection string, with LOGIN_DB_PASSWORD, through the environment only: no
       // argument, and nothing of the password printed.
       expect(r.calls[tryAt]).toBe("thu-dang-nhap quy_hang_login.abcdefghijklmnopqrst 0");
-      expect(readFileSync(join(ctx.fake, "thu.password"), "utf8")).toBe(LOGIN_PW);
       expect(r.stdout + r.stderr).not.toContain(LOGIN_PW);
-      // The check signs in with exactly the connection string the app gets (DATABASE_URL pushed to Vercel).
+      // The check signs in with LOGIN_DB_PASSWORD and exactly the connection string the app gets (DATABASE_URL pushed to
+      // Vercel); the fake keeps only digests of both.
       const pushed = (ctx.api[1]!.body as VercelVar[]).find((v) => v.key === "DATABASE_URL")!.value;
-      expect(readFileSync(join(ctx.fake, "thu.url"), "utf8")).toBe(pushed);
+      const sha = (v: string) => createHash("sha256").update(v).digest("hex");
+      expect(readFileSync(join(ctx.fake, "thu.sha"), "utf8")).toBe(
+        `${sha(LOGIN_PW)} ${sha(pushed)}`,
+      );
+      expect(readFileSync(join(ctx.fake, "thu.sha"), "utf8")).not.toContain(LOGIN_PW);
       expect(r.stderr).toContain(
         `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này`,
       );
       expect(r.stderr).not.toContain("vai-dang-nhap giữ mật khẩu");
+    });
+
+    it(`E1 · ${appEnv}: đưa bản hai lần liền với cùng mật khẩu → lần hai không đặt lại, sức khoẻ đạt`, async () => {
+      const ctx = await fresh(appEnv);
+      const first = await deploy(ctx, appEnv);
+      expect(first.code, first.stdout + first.stderr).toBe(0);
+      expect(vaiCalls(first)).toBe(1);
+      const second = await deploy(ctx, appEnv);
+      expect(second.code, second.stdout + second.stderr).toBe(0);
+      // calls.log keeps both runs: still exactly one set, and the second run's check signed in.
+      expect(vaiCalls(second)).toBe(1);
+      expect(second.calls.filter((c) => c.startsWith("thu-dang-nhap "))).toHaveLength(2);
+      expect(second.stderr).toContain(
+        `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được`,
+      );
+      expect(second.lines).toContain(`deploy ${appEnv}: kiem-nhanh đạt`);
+      expect(second.lines.at(-1)).toBe(`deploy ${appEnv}: xong ${ctx.head.slice(0, 7)}`);
     });
 
     it(`E3 · ${appEnv}: bản mới hai lần đầu báo vai không nối được, lần ba đạt → đi tiếp, gắn tên miền`, async () => {

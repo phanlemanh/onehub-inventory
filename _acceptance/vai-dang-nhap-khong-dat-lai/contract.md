@@ -32,24 +32,30 @@ Source input: prompt — lời chủ kho tại phiên D, 28/11.
 - AC-1: Given vai đăng nhập đã đăng nhập được bằng `LOGIN_DB_PASSWORD`; When chạy `make deploy` ở `staging` và ở
   `production` với máy giả; Then bước `vai-dang-nhap` in `đạt`, nhật ký lỗi in đúng dòng
   `deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được`, có đúng một lần thử đăng nhập, KHÔNG có lệnh
-  `alter role … password`, sức khoẻ bản mới đọc đúng một lần, và lệnh chạy hết các bước tới `xong`.
+  `alter role … password`, sức khoẻ bản mới đọc đúng một lần, và lệnh chạy hết các bước tới `xong`. Given đưa bản hai lần
+  liền với cùng mật khẩu; Then lần một đặt mật khẩu, lần hai in `giữ mật khẩu`, không đặt lại, và `kiem-nhanh đạt`.
 - AC-2: Given vai đăng nhập chưa đăng nhập được bằng mật khẩu ấy (lần đầu, hay vừa xoay); When chạy `make deploy` ở hai
   môi trường; Then nhật ký lỗi in `deploy <ENV>: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này`,
   có đúng một lần thử đăng nhập, rồi đúng một lệnh `alter role … password` dạng băm SCRAM, theo thứ tự `bien` → thử
   đăng nhập → đặt mật khẩu → lệnh `vercel` đầu. Lần thử nhận ĐÚNG chuỗi nối `DATABASE_URL` mà bước `bien` đẩy cho ứng
-  dụng, chỉ qua biến môi trường (không đối số nào), và không dòng in nào chứa mật khẩu.
+  dụng, chỉ qua biến môi trường (không đối số nào); không dòng in nào chứa mật khẩu, và bài kiểm không ghi giá trị nào
+  của môi trường ra đĩa — chỉ dấu băm (G-2811-111). Bản đang chạy vẫn giữ mật khẩu cũ trong chuỗi nối của nó: từ lúc đặt
+  mật khẩu mới tới lúc tên miền sang bản mới, bản ấy không mở được kết nối mới — như mọi lần xoay hôm nay
+  (`docs/van-hanh/xoay-khoa.md`); vòng này không đổi điều ấy.
 - AC-3: Given sức khoẻ của bản mới trả `ok: false, vai: không nối được cơ sở dữ liệu` hai lần đầu rồi đạt; When chạy
   `make deploy` ở hai môi trường; Then `kiem-nhanh đạt`, không dòng ĐỎ nào, đúng ba lần đọc sức khoẻ bản mới, và lệnh
   gắn tên miền đứng sau lần đọc thứ ba.
 - AC-4: Given sức khoẻ của bản mới luôn trả `ok: false` vì vai; When chạy `make deploy` với `KIEM_NHANH_LAN=3`; Then
   `kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)`, rồi `DỪNG ở kiem-nhanh — tên miền không
-  đổi`, đúng ba lần đọc, không `vercel promote`. Given lý do khác — commit khác, `ok: false` mà vai đã nối, env khác, sức
+  đổi`, đúng ba lần đọc, không `vercel promote`. Trần mặc định là 16 lần cách 15 giây (khoảng bốn phút), đổi bằng
+  `KIEM_NHANH_LAN` và `KIEM_NHANH_CHO_MS`. Given lý do khác — commit khác, `ok: false` mà vai đã nối, env khác, sức
   khoẻ không trả lời; Then mỗi ca đỏ ở lần đọc đầu với đúng lý do ấy, đúng một lần đọc.
 - AC-5: Given một Postgres thật đã áp mọi migration; When gọi phép thử đăng nhập của bước (thư viện `pg`) trước và sau khi
   bước đặt mật khẩu; Then trước: «không vào được»; sau: «vào được» với đúng mật khẩu, «không» với mật khẩu khác; không có
   chuỗi nối thì «không», không ném lỗi.
 - AC-6: Given sổ tay `docs/van-hanh/dua-ban-len.md` và wiki; When người vận hành đọc hàng `kiem-nhanh` của mục «Đỏ thì làm
-  gì»; Then hàng nói lệnh đã đọc lại sức khoẻ khoảng bốn phút, dặn đợi ít nhất năm phút rồi mới chạy lại, và trỏ tới
+  gì»; Then hàng nói lệnh đã đọc lại sức khoẻ khoảng bốn phút, dặn đợi ít nhất năm phút rồi mới chạy lại, vẫn đỏ thì xoay
+  mật khẩu một lần (`make dat-khoa ENV=<ENV> XOAY=1`) rồi đưa bản lại, không còn nói «hai bên không lệch», và trỏ tới
   trang sự cố; trang sự cố có đủ bốn mục Symptoms, Root cause, Fix, Lessons.
 - AC-7: Given nhánh của vòng; When chạy `make check`; Then thoát 0.
 
@@ -75,7 +81,7 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 
 | Trục | Giá trị | Tiêu chí |
 | --- | --- | --- |
-| Mật khẩu vai lúc đưa bản | đã khớp · chưa khớp (lần đầu, vừa xoay) · lỗi khi thử · Postgres đã khớp mà bộ gom còn giữ dạng băm cũ (chạy lại ngay sau một lần đặt) | AC-1 · AC-2 · AC-2 (lỗi đọc như chưa khớp, AC-5) · AC-3 (đọc lại bốn phút) và AC-6 (sổ tay dặn đợi năm phút) — `[GIẢ ĐỊNH]` thời gian bộ gom nhận mật khẩu mới lấy từ một nhật ký |
+| Mật khẩu vai lúc đưa bản | đã khớp · đưa bản hai lần liền cùng mật khẩu · chưa khớp (lần đầu, vừa xoay) · lỗi khi thử · Postgres đã khớp mà bộ gom còn giữ dạng băm cũ (chạy lại ngay sau một lần đặt) | AC-1 · AC-1 · AC-2 · AC-2 (lỗi đọc như chưa khớp, AC-5) · AC-3 (đọc lại bốn phút) và AC-6 (sổ tay dặn đợi năm phút) — `[GIẢ ĐỊNH]` thời gian bộ gom nhận mật khẩu mới lấy từ một nhật ký |
 | Sức khoẻ bản mới | đạt ngay · vai chưa nối rồi đạt · vai mãi chưa nối · lý do khác (commit, `ok: false` mà vai đã nối, env, không trả lời) | AC-1 · AC-3 · AC-4 · AC-4 |
 | Đường thử đăng nhập | máy giả · Postgres thật | AC-1, AC-2 · AC-5 |
 | Môi trường | staging · production | AC-1, AC-2, AC-3 |
@@ -83,8 +89,14 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 
 ## Notes
 
+- Chứng trên bản thử trước: lượt Deploy sau khi gộp chạy bản thử trước; job ấy phải in dòng `vai-dang-nhap giữ mật khẩu`
+  và xanh. Gói xin chủ kho duyệt bản thật trích nguyên dòng ấy; in «đặt mật khẩu» thì chưa xin duyệt. Bản thật chỉ chạy
+  khi chủ kho duyệt trên GitHub.
 - Chứng trên bản thật, sau khi gộp: lần đưa bản thật kế tiếp phải in `vai-dang-nhap giữ mật khẩu` trong nhật ký của
   bước, và nhật ký Supabase của bản thật quanh lần ấy không có `alter role quy_hang_login`. In `đặt mật khẩu` khi mật
   khẩu không xoay nghĩa là phép thử không nối được qua bộ gom — cách sửa chưa có hiệu lực, báo người giữ kho mã.
-- Mã và bài kiểm viết trước hồ sơ (commit `91b86a90`, rồi chuyển phép thử sang thư viện `pg`); hồ sơ mở sau khi bước
-  kiểm trước khi gộp chặn vì `tools/**` là hạng T3.
+- Mã và bài kiểm viết TRƯỚC Cổng Phạm vi (commit `91b86a90`, rồi chuyển phép thử sang thư viện `pg`), theo lời chủ kho
+  «Sửa ở đây»; hồ sơ mở sau khi bước kiểm trước khi gộp chặn vì `tools/**` là hạng T3.
+- Vùng (G-2811-124): `tools/deploy/len-ban.mjs`, `tools/deploy/kiem-nhanh.mjs`, `tools/deploy/deploy.test.ts`,
+  `docs/van-hanh/**`, `wiki/incidents/**`, hồ sơ này; xin thêm `tests/db/vai-dang-nhap-thu.db.test.ts` (tệp mới),
+  `wiki/log/**` và tài liệu thiết kế, kế hoạch. Không chạm `tools/deploy/dat-khoa.mjs` (PR #134); thứ tự gộp hỏi giám sát.

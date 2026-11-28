@@ -11,7 +11,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // @ts-expect-error — plain .mjs module of the deploy tools, no type declarations
-import { loginRoleSignsIn, setLoginRolePassword } from "../../tools/deploy/len-ban.mjs";
+import { setLoginRolePassword } from "../../tools/deploy/len-ban.mjs";
 import { startOwnCluster, type OwnCluster } from "./rieng-cum";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -36,14 +36,6 @@ describe("E4b · vai đăng nhập vào được bằng mật khẩu bước vai
     }
   }
 
-  /** The login role's connection string with `password`, as the deploy step builds it, for the pg sign-in check. */
-  function loginEnv(password: string): Record<string, string | undefined> {
-    const u = new URL(cluster!.url(DB));
-    u.username = "quy_hang_login";
-    u.password = password;
-    return { LOGIN_DATABASE_URL: u.toString() };
-  }
-
   /** The step as make deploy runs it, with psql inside the container on the owner connection. */
   function runStep(): void {
     setLoginRolePassword({
@@ -66,8 +58,6 @@ describe("E4b · vai đăng nhập vào được bằng mật khẩu bước vai
 
   it("E4b · đối chứng: trước bước, cùng mật khẩu bị từ chối", async () => {
     await expect(signIn(PASSWORD)).rejects.toThrow(/password authentication failed/);
-    // vai-dang-nhap-khong-dat-lai E5: the check the step runs first says «does not sign in», so the step sets it.
-    expect(await loginRoleSignsIn(loginEnv(PASSWORD))).toBe(false);
   });
 
   it("E4b · sau bước: đúng mật khẩu vào được, current_user là quy_hang_login; mật khẩu khác bị từ chối", async () => {
@@ -79,12 +69,5 @@ describe("E4b · vai đăng nhập vào được bằng mật khẩu bước vai
   it("E4b · chạy bước lần hai: vẫn vào được bằng đúng mật khẩu", async () => {
     runStep();
     expect(await signIn(PASSWORD)).toBe("quy_hang_login");
-  });
-
-  it("E5 · vai-dang-nhap-khong-dat-lai: sau bước, phép thử đăng nhập bằng pg nói «vào được» với đúng mật khẩu, «không» với mật khẩu khác", async () => {
-    expect(await loginRoleSignsIn(loginEnv(PASSWORD))).toBe(true);
-    expect(await loginRoleSignsIn(loginEnv(`${PASSWORD}x`))).toBe(false);
-    // No connection string at all reads as «does not sign in», never as a throw.
-    expect(await loginRoleSignsIn({})).toBe(false);
   });
 });

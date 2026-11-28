@@ -1,5 +1,6 @@
 // vai-dang-nhap-khong-dat-lai E6 (AC-6): the runbook's kiem-nhanh row says the command read the health again for about
-// four minutes, says to wait five minutes before running it again, and links the incident page; the incident page has the four sections ontology/page-types.yaml asks for.
+// four minutes, says to wait five minutes before running it again, gives the rotation way out, no longer says both
+// sides cannot drift, and links the incident page; the incident page has the four sections ontology/page-types.yaml asks for.
 // Two-way: the same check on copies that drop one section and that drop the link must name what is missing.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,8 @@ function check(runbook, incident) {
   else {
     if (!/đọc lại sức khoẻ khoảng bốn phút/.test(row)) p.push("so-tay: hàng kiem-nhanh không nói đã đọc lại");
     if (!/Đợi ít nhất năm phút rồi mới chạy lại/.test(row)) p.push("so-tay: hàng kiem-nhanh không dặn đợi trước khi chạy lại");
+    if (/hai bên không lệch/.test(row)) p.push("so-tay: hàng kiem-nhanh còn nói hai bên không lệch");
+    if (!/make dat-khoa ENV=<ENV> XOAY=1/.test(row)) p.push("so-tay: hàng kiem-nhanh không chỉ lối xoay mật khẩu");
     if (!row.includes("2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md"))
       p.push("so-tay: hàng kiem-nhanh không trỏ trang sự cố");
   }
@@ -30,14 +33,16 @@ const out = check(runbook, incident);
 const noRoot = check(runbook, incident.replace(/^## Root cause$/m, "## Nguyên do"));
 const noLink = check(runbook.replace(/\(\.\.\/\.\.\/wiki\/incidents\/2026-11-28-[^)]+\)/, "(#)"), incident);
 const noWait = check(runbook.replace("Đợi ít nhất năm phút rồi mới chạy lại", "Chạy lại"), incident);
+const noRotate = check(runbook.replace("make dat-khoa ENV=<ENV> XOAY=1", "make dat-khoa"), incident);
 if (
   !noRoot.includes("so-tay: trang sự cố thiếu mục Root cause") ||
   !noLink.includes("so-tay: hàng kiem-nhanh không trỏ trang sự cố") ||
-  !noWait.includes("so-tay: hàng kiem-nhanh không dặn đợi trước khi chạy lại")
+  !noWait.includes("so-tay: hàng kiem-nhanh không dặn đợi trước khi chạy lại") ||
+  !noRotate.includes("so-tay: hàng kiem-nhanh không chỉ lối xoay mật khẩu")
 )
   out.push("so-tay: bản sao hỏng mà không đỏ");
 if (out.length) {
   console.log(out.join("\n"));
   process.exit(1);
 }
-console.log("so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi và trỏ trang sự cố; trang sự cố đủ bốn mục");
+console.log("so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi, chỉ lối xoay và trỏ trang sự cố; trang sự cố đủ bốn mục");
