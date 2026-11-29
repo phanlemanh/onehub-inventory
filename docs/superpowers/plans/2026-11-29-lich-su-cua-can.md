@@ -1,0 +1,160 @@
+# Lịch sử của căn (3c) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** An append-only, company-isolated log of listing events (created, price, status, details, owner confirmed), written
+in the same transaction as each change and shown as the «Lịch sử» section of the unit record.
+
+**Architecture:** New table `listing_events` (migration 022) beside `listings`; one pure function `eventsOf` decides which
+events a change makes, one server function `recordListingEvents` writes them; the two existing write paths
+(`createListings`, the PATCH handler) call it. A GET route reads the unit's events; a client section renders them with the
+ReUI Timeline (look A, `c-timeline-4`).
+
+**Tech Stack:** TypeScript, Next.js 16 route handlers, Postgres (RLS, `withCompany`), Vitest (+ `vitest.db.config.ts`),
+Playwright, ReUI `@reui/timeline`.
+
+**Spec:** `docs/superpowers/specs/2026-11-29-lich-su-cua-can-design.md` · contract `_acceptance/lich-su-cua-can/contract.md`
+(approved 2026-11-29) · evals `_acceptance/lich-su-cua-can/evals.yaml`.
+
+## Global Constraints
+
+- Start only after PR #137 (row 3h) is on `main` and `main` is merged into this branch; then re-read `save-door.ts`,
+  `listings-http.ts`, `create.ts`, `unit-attributes.ts` — 3h changed them.
+- Migration number **022**, file `db/migrations/022_lich_su_tin_rao.sql`. Touch nothing on `listings` (no column, trigger
+  or policy) — row 19b owns `listings.price_set_at` (G-2911-18).
+- Every query through `withCompany`; role `quy_hang_app` must not own `listing_events`; RLS enabled and forced.
+- Event `kind` values exactly: `Created`, `PriceChanged`, `StatusChanged`, `DetailsChanged`, `OwnerConfirmed`.
+- Free text (legalStatus, financing, custom fields of kind text) is never stored: the event names the field only.
+- No person name or phone in an event or in the GET body. GET body keys exactly `{kind, change, actorRoles, isMe,
+occurredAt, listingNumber}`.
+- Labels from `ontology/labels.yaml` only (`make check` fails on a hard-coded label).
+- DB tests: `DB_LANE=c DB_PORT=5572`. Heavy commands under `nice -n 19`, one at a time; take `s4` through the batch CLI.
+- Fixtures: `[Tên]`, `0900 000 0xx`.
+
+## Review Focus
+
+1. A paste of 40 cells then «Hoàn tác» — 80 events; the section must stay readable (newest first, phone shows 3). Test
+   `paste-undo-80` in Task 3 (GET returns 80, order newest first).
+2. Two people saving the same listing at once — the 409 loser must write no event. Covered by `duong-ghi-96-o` (409 row).
+3. Import undo of a listing that has only its `Created` event — the cascade must not be blocked by the append-only
+   trigger. Test `hoan-tac-nhap-xoa-day-chuyen` in Task 1.
+4. A unit with a pending unit code (no catalog unit) — history is that listing's events only. Test `chua-gan-can` in Task 3.
+5. A role change after the event — the line keeps the role at the time. Test `vai-luc-lam` in Task 2.
+
+---
+
+### Task 1: Concept, migration and isolation
+
+**Files:**
+
+- Create: `ontology/entities/ListingEvent.yaml`, `db/migrations/022_lich_su_tin_rao.sql`, `wiki/entities/listing-event.md`,
+  `db/tests/pha-thu/lich-su-cap-update.sql`, `db/tests/pha-thu/lich-su-khong-ep-rls.sql`, `tests/db/lich-su-cua-can.db.test.ts`,
+  `_acceptance/lich-su-cua-can/rang/chay.sh`
+- Modify: `ontology/labels.yaml` (ListingEvent + five kinds + «Xem cả {n} việc», «Thu gọn», three state lines, «Việc trước
+  ngày {d} chưa được ghi», «Đã xác nhận với chủ nhà», «Lần chào {n}»), `ontology/glossary/ListingEvent.md` (via
+  `python3 tools/ledgers.py add-term`), `db/tests/cach-ly.sql` (expected policies for `listing_events`), `db/scripts/cach-ly.sh`
+  if it lists tables; then `make gen`.
+
+**Interfaces:** Produces table `listing_events(company_id uuid, id uuid, listing_id uuid → listings(id) on delete cascade,
+seq bigint identity, kind text check in five values, change jsonb not null default '{}', actor_user_id uuid not null,
+actor_roles text[] not null, occurred_at timestamptz not null default now())`; policies `listing_events_read`
+(`company_id = app.company_id() and app.allowed('viewListings')`) and `listing_events_insert` (`with check` same company,
+`actor_user_id = app.user_id()`, listing of the same company); grants `select, insert` only; trigger
+`listing_events_append_only` refuses update always and delete unless `pg_trigger_depth() > 1` (cascade). Generated type
+`ListingEvent` in `src/generated/ontology`.
+
+Serves: E1, E1b, E11. `independent: false` (everything builds on it).
+
+- [ ] Step 1: write `tests/db/lich-su-cua-can.db.test.ts` case `cach-ly-12-o` — table of 12 cells (2 companies × read,
+      insert, update, delete; insert as another user; owner update; owner delete; cascade) with `expect(cells).toHaveLength(12)`;
+      each cell asserts rows/refusal with message `cach-ly-12-o: <cell>`; case `hoan-tac-nhap-xoa-day-chuyen` (undo removes the
+      listing and its event; a changed listing stays with its events).
+- [ ] Step 2: `rang/chay.sh` with groups `db` (`DB_LANE=c DB_PORT=5572 npx vitest run -c vitest.db.config.ts
+tests/db/lich-su-cua-can.db.test.ts`), `cach-ly` (`DB_LANE=c DB_PORT=5572 bash db/scripts/cach-ly.sh`), `unit`, `e2e-db`;
+      run `db` → FAIL (no table).
+- [ ] Step 3: `/ontology-add` for `ListingEvent`, then `/new-migration` writes 022; `make gen`.
+- [ ] Step 4: run `db` and `cach-ly` → PASS; break pairs: grant update → «cach-ly-12-o: sửa được»; drop `force row level
+security` → «cach-ly-12-o: sàn B đọc được».
+- [ ] Step 5: commit `feat(lich-su-cua-can): listing events table, concept and isolation cases`.
+
+### Task 2: One rule for events, written in the same transaction
+
+**Files:**
+
+- Create: `src/modules/listings/events.ts` (pure), `src/modules/listings/events.test.ts`,
+  `src/modules/listings/record-events.ts` (server)
+- Modify: `src/modules/listings/index.ts`, `server.ts` (exports), `save-door.ts` (`ListingChange` gains
+  `{ field: "ownerConfirmed" }`; `applyChange` stamps `lastConfirmedAt` and version only), `listings-http.ts` (after the
+  `update listings` succeeds, inside the same `withCompany` callback: `recordListingEvents`), `create.ts` (one `Created`
+  per inserted listing), imports' `writeBatch` call site passes the actor.
+
+**Interfaces:**
+
+- `eventsOf(before: Listing, after: Listing, change: ListingChange): ListingEventDraft[]` —
+  `ListingEventDraft = { kind: ListingEventKind; change: Record<string, { from: unknown; to: unknown } | { changed: true }> }`.
+  PriceChanged keys `listPrice`, `feeInclusion`; StatusChanged keys `standardStatus` (+ `closePrice`, `closeDate`,
+  `withdrawnReason` when entering); DetailsChanged one key per changed field (3h attributes carry `{from, to, sourceFrom,
+sourceTo}`; free-text fields `{ changed: true }`); no-op → `[]`.
+- `recordListingEvents(c: Queryable, listingId: string, drafts: ListingEventDraft[]): Promise<void>` — reads roles with
+  `select app.member_roles()` once, inserts with `actor_user_id = app.user_id()`.
+- `createdEvent(l: NewListing, importRunId: string): ListingEventDraft`.
+
+Serves: E2, E3, E3u, E4, E5, E6. `independent: false`.
+
+- [ ] Step 1: `events.test.ts` case `eventsOf-ma-tran` — the 16 write paths named in `evals.yaml` × changed/unchanged =
+      32 rows, `expect(rows).toHaveLength(32)`, each with message `eventsOf-ma-tran: thiếu <path>`; `mot-cho-ten-viec` scans
+      `src/` for the five kind strings outside `events.ts`/generated code.
+- [ ] Step 2: DB cases `duong-ghi-96-o` (16 paths × saved/403/409/400/rolled back/no-op = 96, constant pinned; saved row
+      asserts kind and from→to; others assert zero new events), `nhap-tao-n-viec`, `xac-nhan-4-vai`, `vai-luc-lam` (role
+      changed after the event, the event keeps the old role) → FAIL.
+- [ ] Step 3: implement; run `unit` and `db` → PASS. Break pairs: write the event after commit → «duong-ghi-96-o: 409 ghi 1
+      việc»; drop `from` → «duong-ghi-96-o: giá thiếu cũ»; drop one field from the comparison → «eventsOf-ma-tran: thiếu <path>».
+- [ ] Step 4: commit `feat(lich-su-cua-can): record listing events with every change`.
+
+### Task 3: Read route
+
+**Files:** Create `src/app/api/v1/listings/[id]/events/route.ts`, `src/modules/listings/events-http.ts` (+ test cases in the
+DB test file). Modify `server.ts` exports; `ontology/actions.yaml` `viewListings.doors.api` gains the GET.
+
+**Interfaces:** `GET /api/v1/listings/{id}/events` → `200 { events: EventView[]; startedOn: string | null }`,
+`EventView = { kind; change; actorRoles: string[]; isMe: boolean; occurredAt: string; listingNumber: number }` — events of
+every listing of the unit holding `{id}` (pending unit: that listing only), newest first, max 500; `startedOn` = day the
+log began when the oldest listing predates it, else null. Other company or unknown id → 404 with the same body.
+
+Serves: E10, E7 (data). `independent: false`.
+
+- [ ] Step 1: cases `cua-doc-3-ca`, `khoa-tra-ve` (key set exact), `phap-ly-co-ten-khong-ra` (legal status typed with
+      «[Tên]» and «0900 000 0xx»: neither string in body nor in `listing_events`), `trang-khach-khong-viec` (share payload of
+      `src/modules/sharing` has no event), `paste-undo-80`, `chua-gan-can` → FAIL.
+- [ ] Step 2: implement; PASS; break pair: add a name to the view → «khoa-tra-ve: thừa khoá».
+- [ ] Step 3: commit `feat(lich-su-cua-can): read a unit's history`.
+
+### Task 4: «Lịch sử» section and the confirm button
+
+**Files:** Create `src/modules/listings/ui/listing-history.tsx`, `src/modules/listings/ui/history-copy.ts`,
+`tests/lich-su-cua-can.test.tsx`, `tests/e2e-db/lich-su-cua-can.spec.ts`; add `src/components/reui/timeline` with
+`npx shadcn@latest add @reui/timeline` (skill `reui`, then `inventory-ui`). Modify `listing-record-full.tsx` (last section;
+confirm button in the current-listing section header through `PermittedAction` with `updateListing`), `ui/index.tsx`.
+
+**Interfaces:** `ListingHistory({ listingId: string; labels: HistoryLabels; compact: boolean })` — fetches the route after
+the record shows; states `loading | offline | failed | ready`; `compact` (under 768 px) shows 3 and «Xem cả {n} việc» ⇄
+«Thu gọn». Line: icon per kind (look A), title, detail «cũ → mới», «Bạn» or first role in order ListAgent, TeamLead,
+BuyerAgent, CompanyAdmin, `dd/mm/yyyy hh:mm`, «Lần chào {n}» when the unit has more than one listing.
+
+Serves: E6u, E7, E7e, E7-ui, E8, E9. `independent: false`.
+
+- [ ] Step 1: component cases `dong-nam-loai`, `ban-hay-vai`, `moi-truoc`, `gop-theo-can-nhan-lan-chao`, `gon-ba-viec`
+      (2, 3, 4 events, constant 3), `xem-ca-thu-gon`, `bon-trang-thai` (constant 4; «Hỏi đầu chủ» still clickable in each),
+      `co-truoc-so`, `nut-xac-nhan-theo-vai`, `xac-nhan-bao-da-ghi` → FAIL.
+- [ ] Step 2: implement; `unit` PASS; then `e2e-db` (`doi-gia-hien-lich-su`, `axe-sang-toi`) at four widths → PASS.
+- [ ] Step 3: commit `feat(lich-su-cua-can): history section and owner confirmation on the unit record`.
+
+### Task 5: Wiki and check
+
+**Files:** `wiki/entities/listing.md` (link to the log), `wiki/decisions/NNNN-lich-su-tin-rao.md` (append-only log beside
+state, no event sourcing; number from G), `make log m="…"`.
+
+Serves: E11. `independent: true` (docs only).
+
+- [ ] Step 1: `make check` under `nice -n 19` → green.
+- [ ] Step 2: commit `docs(lich-su-cua-can): wiki entry and decision`.

@@ -15,7 +15,7 @@ feature_slug: lich-su-cua-can
 #   AC-8: 3 lượng (2, 3, 4 việc) × nút có/không = 3 ô.
 #   AC-9: 4 trạng thái × hồ sơ còn dùng được = 4 ô; + có trước sổ.
 #   AC-10: 3 ca cửa đọc (sàn khác 404, không có 404, Quản trị sàn theo ô viewListings) + trang khách không có việc + khoá trả về chỉ
-#         gồm {kind, change, actorRoles, isMe, occurredAt}.
+#         gồm {kind, change, actorRoles, isMe, occurredAt, listingNumber}.
 # Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
 #   pha-thu-ghi-ngoai-giao-dich (ghi việc sau commit)       → «duong-ghi-96-o: 409 ghi 1 việc»
 #   pha-thu-cap-update (grant update listing_events)         → «cach-ly-12-o: sửa được»
@@ -155,7 +155,7 @@ evals:
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, src/app/api/v1/listings/**, src/modules/sharing/**, tests/db/lich-su-cua-can.db.test.ts]
-    expected: "exit 0; ca 'cua-doc-3-ca', 'phap-ly-co-ten-khong-ra' (Pháp lý gõ có «[Tên]» và «0900 000 0xx»: thân trả về và sổ không chứa hai chuỗi ấy, có «legalStatus» trong danh sách trường đổi), 'khoa-tra-ve' (khoá đúng tập {kind, change, actorRoles, isMe, occurredAt}), 'trang-khach-khong-viec'. Chiều đỏ: pha-thu-ten-nguoi → «khoa-tra-ve: thừa khoá»"
+    expected: "exit 0; ca 'cua-doc-3-ca', 'phap-ly-co-ten-khong-ra' (Pháp lý gõ có «[Tên]» và «0900 000 0xx»: thân trả về và sổ không chứa hai chuỗi ấy, có «legalStatus» trong danh sách trường đổi), 'khoa-tra-ve' (khoá đúng tập {kind, change, actorRoles, isMe, occurredAt, listingNumber}), 'trang-khach-khong-viec'. Chiều đỏ: pha-thu-ten-nguoi → «khoa-tra-ve: thừa khoá»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
