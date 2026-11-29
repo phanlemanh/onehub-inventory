@@ -136,7 +136,7 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
       await openRecord(page, PRODUCT);
       const key = `${info.project.name}-${scheme}`;
       const now = await shapeOf(page);
-      if (process.env.MOC_GHI === "1") {
+      if (process.env.KHUON_MOC_CHUP === "1") {
         // Writing the baseline: run on the merge-base, before the first slot commit (design.md).
         const file: Shape = existsSync(BASELINE)
           ? JSON.parse(readFileSync(BASELINE, "utf8"))
