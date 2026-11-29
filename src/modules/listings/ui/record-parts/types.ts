@@ -1,0 +1,47 @@
+// The unit record template (VP10 slice 2, design/patterns/ho-so-can.md): what every slot of the unit record receives,
+// and how a slot asks for a button without drawing it. The record frame draws every slot button itself — an outline
+// button at a section head, a menu item in the record head's «…» — so no row can add a second primary button to the
+// record (owner, 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»).
+import type { ReactNode } from "react";
+
+import type { PermissionAction } from "@/components/candidate/action-permission";
+
+import type { ListingView } from "../listing-record";
+import type { ListingRecordData, RecordListing } from "../listing-record-full";
+
+/** What the frame hands every slot: the listing in view, its unit and listings, and where the record stands. */
+export interface RecordPartProps {
+  /** The grid row the record opened from. */
+  view: ListingView;
+  /** The unit and all its listings, newest first. */
+  data: ListingRecordData;
+  /** The listing the record shows now (the newest, or an earlier one the person turned to). */
+  listing: RecordListing;
+  /** Whether the listing in view is the unit's newest listing. */
+  isNewest: boolean;
+  /** Whether the listing in view is still open (not sold, not withdrawn). */
+  open: boolean;
+}
+
+/**
+ * One thing a slot asks the frame to offer: the frame draws it as an outline button (section head) or a menu item
+ * (record head «…»), through the permission table. A slot never passes a drawn button.
+ */
+export interface RecordAction {
+  /** Stable key, also the button's `data-action-key`. */
+  key: string;
+  /** The button's words, from the module's copy or the label table. */
+  label: string;
+  /** An icon before the words; decorative, hidden from screen readers. */
+  icon?: ReactNode;
+  /** The permission table's action the button runs; the frame shows it only when the session may. */
+  permission: PermissionAction;
+  /** Whether the record in view is the session's own (for own-scope actions). */
+  mine?: boolean;
+  /** Runs the action. */
+  onSelect: () => void;
+  /** While true the button is turned off and reads «Đang lưu…» (owner, 27/11, question (e)). */
+  busy?: boolean;
+  /** A removal: last in a menu, in red, behind a confirmation (the «…» rule). */
+  destructive?: boolean;
+}

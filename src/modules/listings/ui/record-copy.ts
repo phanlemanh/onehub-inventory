@@ -4,6 +4,9 @@
 export const RECORD_COPY = {
   /** A part of the listing that has no value yet. */
   missing: "Chưa có",
+  /** A slot button while its action runs: turned off, these words (owner, 27/11, question (e): «nút tắt và đổi chữ
+   * «Đang lưu…»»). */
+  saving: "Đang lưu…",
   lacking: (parts: readonly string[]) => `Còn thiếu: ${parts.join(", ")}`,
   complete: "Đủ thông tin",
   /** Row 3h (B): a complete listing says it on one line, after a check mark: «Đủ thông tin · 5/5». */

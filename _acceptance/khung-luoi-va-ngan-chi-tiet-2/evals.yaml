@@ -5,8 +5,8 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E1
-    paths: [design/patterns/ho-so-can.md, design/screens/inventory.yaml, src/modules/listings/ui/record-parts/khuon.test.ts]
-    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.ts «tệp họ» đọc design/patterns/ho-so-can.md: frontmatter nhom ho-so-can, khuon RecordPanel; bảng «Thứ tự phần» đủ mười dòng, mỗi dòng có khe và hàng điền; hai chỗ Đầu, Đáy; mục khe có câu luật hai nút đầu phần trên điện thoại và câu một nút chính; rồi bộ đọc bản đồ khuôn của kit (design-floor-khuon --dem) nhận nhóm ho-so-can, và lệnh so sổ màn (so-man --kiem) không in câu đỏ nào về bảy trạng thái ST-inventory-ho-so-*. Chiều đỏ trên cùng tệp (bản sao): xoá dòng «Lịch sử» cho 'order table: missing part listing-history', xoá câu một nút chính cho 'slot rules: missing one-primary rule'"
+    paths: [design/patterns/ho-so-can.md, design/screens/inventory.yaml, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «tệp họ» đọc design/patterns/ho-so-can.md: frontmatter nhom ho-so-can, khuon RecordPanel; bảng «Thứ tự phần» đủ mười dòng, mỗi dòng có khe và hàng điền; hai chỗ Đầu, Đáy; mục khe có câu luật hai nút đầu phần trên điện thoại và câu một nút chính; rồi bộ đọc bản đồ khuôn của kit (design-floor-khuon --dem) nhận nhóm ho-so-can, và lệnh so sổ màn (so-man --kiem) không in câu đỏ nào về bảy trạng thái ST-inventory-ho-so-*. Chiều đỏ trên cùng tệp (bản sao): xoá dòng «Lịch sử» cho 'order table: missing part listing-history', xoá câu một nút chính cho 'slot rules: missing one-primary rule'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -30,8 +30,8 @@ evals:
     executor: test
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E4
     layer: backend-effect
-    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/khuon.test.ts]
-    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.ts «một tệp một khe»: mỗi khe của bảng thứ tự mang hàng 15, 19b, 3c, 12, sổ chủ nhà có đúng một tệp dưới record-parts/ với dòng «điền bởi hàng <mã>»; listing-record-full.tsx và listing-record.tsx chỉ nhập khe qua record-parts/order.ts; thay thân một tệp khe bằng phần đứng thay (bản sao cây) thì hồ sơ dựng ra có phần ấy đúng chỗ và git diff của tệp khung rỗng. Chiều đỏ: nhập thẳng record-parts/history.tsx vào listing-record-full.tsx cho 'frame imports a slot outside order.ts: history'; hai khe trỏ cùng một tệp cho 'two slots share record-parts/photos.tsx'"
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «một tệp một khe»: mỗi khe của bảng thứ tự mang hàng 15, 19b, 3c, 12, sổ chủ nhà có đúng một tệp dưới record-parts/ với dòng «điền bởi hàng <mã>»; listing-record-full.tsx và listing-record.tsx chỉ nhập khe qua record-parts/order.ts; thay thân một tệp khe bằng phần đứng thay (bản sao cây) thì hồ sơ dựng ra có phần ấy đúng chỗ và git diff của tệp khung rỗng. Chiều đỏ: nhập thẳng record-parts/history.tsx vào listing-record-full.tsx cho 'frame imports a slot outside order.ts: history'; hai khe trỏ cùng một tệp cho 'two slots share record-parts/photos.tsx'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -54,8 +54,8 @@ evals:
     criterion: AC-7
     executor: script
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E7
-    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-section.ts, tests/e2e/ho-so-can-khuon.spec.ts, src/modules/listings/ui/record-parts/khuon.test.ts]
-    expected: "exit 0; «một nút chính» ở 360 và 1440, vai Trưởng nhóm, mọi khe nút điền bằng phần đứng thay: đếm nút có data-variant default (xanh đặc) thấy được trong ngăn = 1 và đó là nút đáy; nút đầu phần là nút viền; vai Đầu chủ giữ căn: 0 nút đặc, không record-footer. Câu (a) đã chốt 27/11. Thêm hai ca chạy cả sau khi bốn hàng gộp: (1) hồ sơ thật ở /inventory dựng bằng các tệp khe thật trong record-parts/ (khe rỗng thì bỏ qua) đếm nút đặc trong ngăn ≤ 1; (2) src/modules/listings/ui/record-parts/khuon.test.ts — một khe nút trao mô tả việc mang variant default thì khối đầu phần vẫn vẽ nút viền. Chiều đỏ: khối đầu phần nhận variant từ khe cho 'section button drawn solid: ready'; ngăn thật có hai nút đặc cho 'two primary buttons in the record: ready, ask'"
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-section.ts, tests/e2e/ho-so-can-khuon.spec.ts, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; «một nút chính» ở 360 và 1440, vai Trưởng nhóm, mọi khe nút điền bằng phần đứng thay: đếm nút có data-variant default (xanh đặc) thấy được trong ngăn = 1 và đó là nút đáy; nút đầu phần là nút viền; vai Đầu chủ giữ căn: 0 nút đặc, không record-footer. Câu (a) đã chốt 27/11. Thêm hai ca chạy cả sau khi bốn hàng gộp: (1) hồ sơ thật ở /inventory dựng bằng các tệp khe thật trong record-parts/ (khe rỗng thì bỏ qua) đếm nút đặc trong ngăn ≤ 1; (2) src/modules/listings/ui/record-parts/khuon.test.tsx — một khe nút trao mô tả việc mang variant default thì khối đầu phần vẫn vẽ nút viền. Chiều đỏ: khối đầu phần nhận variant từ khe cho 'section button drawn solid: ready'; ngăn thật có hai nút đặc cho 'two primary buttons in the record: ready, ask'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -119,7 +119,7 @@ evals:
     executor: script
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E15
     paths: ["src/app/(app)/proto/[slug]/**", src/modules/listings/ui/record-parts/**]
-    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.ts «phần đứng thay không ra bản thật»: trang thử ho-so-can gọi notFound khi NODE_ENV là production, và không tệp nào dưới src/modules/** nhập phần đứng thay. Chiều đỏ: bỏ chặn production cho 'proto ho-so-can reachable in production'; nhập phần đứng thay vào record-parts/more.tsx cho 'stand-in imported by product code: more.tsx'"
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «phần đứng thay không ra bản thật»: trang thử ho-so-can gọi notFound khi NODE_ENV là production, và không tệp nào dưới src/modules/** nhập phần đứng thay. Chiều đỏ: bỏ chặn production cho 'proto ho-so-can reachable in production'; nhập phần đứng thay vào record-parts/more.tsx cho 'stand-in imported by product code: more.tsx'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E16
