@@ -1,0 +1,238 @@
+schema_version: 1
+feature_slug: ve-sinh-bai-do-va-luat-cham
+# Kế hoạch đo, viết trước khi làm (bản nháp 29/11, số tính lại sau VP11). Phần (a)(b)(c) gọi rang/kiem.mjs ở một chế độ,
+# phần (d) gọi rang/kiem-vung.mjs (bản 28/11 của khai-vung-cho-phep-do). Hai tệp đọc evals.yaml bằng hàm của kit
+# (evidence-core.cjs, eval-yaml.cjs của bản kit ở `node tools/kit-root.mjs`), không tự đọc YAML. Đỏ in
+# `DO <ca>: <thông điệp ghim>` và thoát 1; không chạy được (thiếu kit, thiếu git, thiếu gh) thoát 2 với
+# «<lệnh>: không chạy được — …». Mọi bản phá chạy trên bản chép tạm ngoài cây (git worktree ở thư mục tạm), không trên cây
+# đang chấm. Không phép nào của hàng chạy cả bộ kiểm của kho.
+evals:
+  # (a) Luật chấm
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --luat
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "wiki/decisions/**"]
+    expected: >-
+      exit 0, in «luat: <tệp> · 4/4 luật (L1 xem-truoc-ghi, L2 chan-vong, L3 quet-ca-lop, L4 thuoc-khong-chep-env) · mỗi luật
+      đủ gốc, giá, cách áp» và dòng «luat: make ontology xanh» (chạy `make ontology`, lệnh nhỏ, không phải cả bộ). Chiều đỏ trên
+      bản chép: bỏ một luật → «DO luat: thiếu <Ln>»; một luật thiếu giá → «DO luat: <Ln> thiếu giá»; không trang nào mới → «DO
+      luat: không thấy trang quyết định mới».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --agents --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "AGENTS.md"]
+    expected: >-
+      exit 0, in «agents: +1 −0 dòng, trỏ <tệp của E1>». Chiều đỏ: «DO agents: <n> dòng thêm», «DO agents: dòng bị đổi hay
+      bỏ: <dòng>», «DO agents: dòng mới không trỏ <tệp>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # (b) Ba phép nặng
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --phep-nang --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl", "_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml", "_acceptance/khung-luoi-va-ngan-chi-tiet/evals.yaml", "_acceptance/khung-luoi-va-ngan-chi-tiet/rang/chay.sh"]
+    expected: >-
+      exit 0, in «phep-nang: theo câu ba-phep-nang = <K|R|N> · <đổi> phép đổi · trường khác giữ nguyên». Lối đọc từ dòng sổ
+      gate1 cuối còn hiệu lực của câu ấy, phải là lời chủ kho, không phải dòng máy theo khuyến nghị. K: E14 và E15 khung lưới
+      gọi rang/doc-ci.mjs, E9 byte-y-nguyên. R: thêm E9 lặp `${<biến>:-20}`. N: hai hồ sơ không đổi byte nào. Chiều đỏ: «DO
+      phep-nang: chưa có lời chủ kho ở câu ba-phep-nang», «DO phep-nang: <hồ sơ>:<phép>.<trường> đổi», «DO phep-nang: <hồ
+      sơ>:<phép> khác lối <lối>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs --tu-kiem --cho 60
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs"]
+    expected: >-
+      exit 0, dòng cuối «tu-kiem: dữ liệu thật xanh · <n>/<n> bản phá đỏ đúng thông điệp» với n ≥ 5 — đọc bằng gh, chỉ đọc. Bản
+      phá trên chính dữ liệu ấy: e2e-db không xanh → «doc-ci: e2e-db trên <sha> không xanh (<kết>)»; chưa xong → «… chưa xong
+      (<trạng thái>)»; thiếu việc → «… không có việc e2e-db»; sai commit → «… lượt CI của <sha khác>, không phải <sha>»; dùng lại
+      có mã khác → «… lượt dùng lại ở <sha> có mã khác đầu nhánh». Bản phá không đỏ đúng → «DO tu-kiem: bản phá <n> không đỏ đúng».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # (c) Bài đo hỏng âm thầm
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --lop
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/bang-lop.tsv"]
+    expected: >-
+      exit 0, in «lop: C1 <a> phép (<h1> hỏng đã neo · <o1> ổn) · C2 <b> phép (<h2> hỏng đã neo · <o2> ổn) · bảng = lệnh quét ·
+      <h1+h2> phép đã neo xanh trên main». Lệnh quét tự tìm lại cả lớp, không đọc bảng để biết tìm gì. Mỗi phép «hỏng» đã neo
+      được chạy lại trên main. Chiều đỏ: «DO lop: quét thấy mà bảng không có: <hồ sơ>:<phép>», «DO lop: bảng có mà quét không
+      thấy: <…>», «DO lop: <hồ sơ>:<phép> hỏng chưa neo», «DO lop: <hồ sơ>:<phép> đã neo mà đỏ trên main (exit <m>)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --dem-migration
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs", "db/migrations/**"]
+    expected: >-
+      exit 0, in «dem-migration: số tệp lấy từ cây (<n> migration) · bản chép thêm 1 tệp giả → in <n+1> · bản phá viết cứng →
+      đỏ». Đo trên hàm đếm của kiem.mjs ở bản chép, không dựng Postgres. Chiều đỏ: «DO dem-migration: còn số viết cứng <k> ở
+      dòng <d>», «DO dem-migration: bản chép thêm tệp vẫn in <n>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --c4
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs", "tests/db/chu-khong-sieu-cap.db.test.ts", "tests/e2e/chuan-hoa-mau.spec.ts", "tests/e2e/chuan-hoa-sua-o.spec.ts", "_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs"]
+    expected: >-
+      exit 0, dòng cuối «c4: 5/5 chỗ có lượt đỏ thật». Mỗi chỗ chạy ĐÚNG bài của nó một lần trên bản chép đã phá:
+      (i) CSDL dừng giữa chừng → ca cach-ly-dich đỏ;
+      (ii) số ô so màu in ra = số ô so thật (in cả hai số, khác nhau là đỏ);
+      (iii) bản chép cho ổ khoá hiện lại trên trang → ca ổ khoá đỏ, đọc qua bộ đọc trang;
+      (iv) bản chép ghi cả giá trị chưa hiểu → bài E8 đỏ «an unread value was saved»;
+      (v) ca phá của #134 chạy đúng đường mã ghi tệp với môi trường giả, và tệp thật của máy không bị chạm (so băm trước/sau).
+      Bài trình duyệt chỉ chạy đúng một tệp spec ở một khổ, không chạy cả bộ. Chiều đỏ: «DO c4: <chỗ> không đỏ trên bản phá»,
+      «DO c4: <chỗ> đỏ vì lý do khác: <dòng>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: npx vitest run tests/unit/db-helpers-lane.test.ts --reporter=verbose
+    layer: backend-effect
+    paths: ["tests/db/helpers.ts", "tests/unit/db-helpers-lane.test.ts"]
+    expected: >-
+      exit 0: bài «thiếu DB_LANE thì dừng trước migrate.sh» đạt (không tiến trình con nào được gọi, câu lỗi có «DB_LANE»), và bài
+      quét «mọi chỗ gọi đặt DB_LANE» đạt. Đỏ khi đặt lại mặc định "n" (bản phá ghi trong bằng chứng).
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --khong-noi --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs"]
+    expected: >-
+      exit 0, in «khong-noi: <k> hồ sơ đã ký bị sửa · 0 phép bỏ · số và thứ tự giữ · <k> dòng sổ fix mới». Chiều đỏ: «DO
+      khong-noi: <hồ sơ> bỏ phép <E>», «DO khong-noi: <hồ sơ> đổi danh sách phép», «DO khong-noi: <hồ sơ> thiếu dòng sổ», «DO
+      khong-noi: <hồ sơ> có <n> dòng sổ mới».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9j
+    criterion: AC-9
+    executor: judgment
+    inputs: ["_acceptance/ve-sinh-bai-do-va-luat-cham/design.md", "_acceptance/ve-sinh-bai-do-va-luat-cham/bang-lop.tsv"]
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/design.md", "_acceptance/ve-sinh-bai-do-va-luat-cham/bang-lop.tsv"]
+    question: >-
+      Đọc `git diff origin/main...HEAD` của mọi `evals.yaml` và `rang/` của hồ sơ đã ký mà hàng sửa, và các bài kiểm trong
+      tests/ mà hàng sửa. Có kỳ vọng nào bị hạ, ca đỏ nào bị bỏ, ngưỡng nào bị nới, hay phép nào thôi đo điều nó từng đo (ngoài
+      đổi đã ghi ở AC-3 và AC-14) không? Trả «không nới» hay liệt từng chỗ nới kèm dòng.
+    expected: "«không nới»."
+    evidence_required: [run_id, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --adopt-checks
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/design-assembly-adopt-checks/**", ".claude/rules/design-assembly.md"]
+    expected: >-
+      exit 0, in «adopt-checks: E4 E6 E7 xanh trên <sha main> · bảng lớp ghi «đã sửa ở #136»». Chạy lệnh của chính ba phép
+      ấy, đọc từ evals.yaml của hồ sơ bằng hàm của kit. Chiều đỏ: «DO adopt-checks: <E> exit <m>», «DO adopt-checks: bảng lớp
+      thiếu dòng».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # (d) Khai vùng tệp — bản 28/11 của khai-vung-cho-phep-do, đánh số lại
+  - id: E11
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --mien-phi --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/va.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/no.tsv"]
+    expected: >-
+      exit 0, in «mien-phi: <n> hồ sơ miễn phí tính lại trên main · <n>/<n> đã khai, bộ lọc áp · cổng không nêu hồ sơ nào là cũ
+      ngoài các hồ sơ của phần (b)(c)». Tập do lệnh TỰ TÍNH lại (khai thử từng hồ sơ chưa áp trên bản chép tạm của main, chạy
+      cổng của kit). Chiều đỏ: «DO mien-phi: chưa khai: <hồ sơ>», «DO mien-phi: bộ lọc không áp: <hồ sơ> (<lý do kit>)», «DO
+      mien-phi: hồ sơ bị cũ: <hồ sơ>», «DO mien-phi: tập miễn phí rỗng».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-12
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --luat-khai --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/va.mjs"]
+    expected: >-
+      exit 0, in «luat-khai: <m> mục mới hoặc đổi ở <k> hồ sơ, 0 lệch luật» với m ≥ 1. Chiều đỏ: «DO luat-khai: <hồ sơ>:<phép>
+      nhận <mục> không có trong inputs», «DO luat-khai: <hồ sơ>:<phép> nhận **», «DO luat-khai: <hồ sơ>:<phép>:<mục> (<mã
+      kit>)», «DO luat-khai: <hồ sơ>:<phép> đổi <cũ> thành <mới>, bảng nói <đúng>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-13
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --chi-paths --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, in «chi-paths: <k> hồ sơ, mọi trường ngoài paths giữ nguyên». So theo id bằng parseEvals của kit ở main và HEAD,
+      VÀ theo byte: `git diff -U0 origin/main...HEAD` của mỗi evals.yaml được khai vùng chỉ có dòng mang khoá `paths:`. Hồ sơ
+      của AC-3 được so riêng ở E3. Chiều đỏ: «DO chi-paths: <hồ sơ> đổi dòng ngoài paths: <dòng>», «DO chi-paths:
+      <hồ sơ>:<phép>.<trường> đổi», «DO chi-paths: <hồ sơ> đổi danh sách phép», «DO chi-paths: không hồ sơ nào được sửa».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E14
+    criterion: AC-14
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --bo-chung --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl"]
+    expected: >-
+      exit 0, in «bo-chung: <j> phép chạy cả bộ · theo câu phep-chay-ca-bo = <hop|de-nguyen> · lời của chủ kho». Lối đọc từ dòng
+      gate1 cuối còn hiệu lực của câu ấy, và dòng ấy phải là lời người (`decided_by` là người ký), không phải dòng máy đi theo
+      khuyến nghị. «hop»: mỗi phép chạy cả bộ của hồ sơ đã sửa có vùng bằng đúng hợp vùng các phép khác. «de-nguyen»: không phép
+      chạy cả bộ nào có vùng, hồ sơ có dòng «theo câu phep-chay-ca-bo» trong no.tsv. Chiều đỏ: «DO bo-chung: <hồ sơ>:<phép>
+      vùng khác hợp vùng», «DO bo-chung: <hồ sơ>:<phép> có vùng dù câu phep-chay-ca-bo = de-nguyen», «DO bo-chung: chưa có lời
+      chủ kho ở câu phep-chay-ca-bo», «DO bo-chung: lời ở câu phep-chay-ca-bo là dòng máy».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E15
+    criterion: AC-15
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --no --base origin/main
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/va.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/no.tsv"]
+    expected: >-
+      exit 0, in «no: <p> hồ sơ bộ lọc chưa áp = <p> dòng nợ · mọi lý do đúng». Lý do được thử: «vùng đã trôi từ ngày ký» → khai
+      thử trên bản chép thì cổng nêu cũ; «không ghim lại được» → chỉ hồ sơ có tên trong danh sách ghim bản cũ của design.md
+      28/11; «theo câu phep-chay-ca-bo» → chỉ khi lời đã chốt là để nguyên. Chiều đỏ: «DO no: thiếu dòng nợ: <hồ sơ>», «DO no:
+      lý do lạ: <hồ sơ>», «DO no: lý do sai: <hồ sơ>», «DO no: dòng thừa: <hồ sơ>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E16
+    criterion: AC-16
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/no.tsv"]
+    expected: >-
+      exit 0, dòng cuối «kiem-vung: <h> hồ sơ đọc được · <a> bộ lọc áp · <p> trong danh sách nợ · 0 lỗi» với h = số hồ sơ có
+      evals.yaml và a + p = h. Chiều đỏ ở E16t.
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E16t
+    criterion: AC-16
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --tu-kiem
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, in «tu-kiem: vật lành xanh · 4/4 bản phá đỏ đúng thông điệp». Mỗi bản phá trên một bản chép mới: (1) bỏ paths một
+      phép của hồ sơ ngoài danh sách → «DO thieu-vung: <hồ sơ>:<phép>»; (2) đổi tên tệp đích của một mục vùng → «DO vung-tro-sai:
+      <hồ sơ>:<phép>:<mục>»; (3) không hồ sơ nào → «DO rong: đọc được 0 hồ sơ»; (4) hồ sơ trong danh sách nợ được khai đủ →
+      thoát 0 kèm «nhac: <hồ sơ> đã đủ — bỏ dòng nợ khi tiện». Bản phá không ra đúng → «DO tu-kiem: bản phá <n> không đỏ đúng».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E17
+    criterion: AC-17
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --cho-chay
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", ".github/workflows/ci.yml", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl"]
+    expected: >-
+      exit 0, in «cho-chay: theo câu cho-chay-phep-chan = <ci|luot-cham>». «ci»: việc gate của ci.yml có một bước chạy đúng nguyên
+      dòng `run: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`, sau bước tải kit, không `continue-on-error`;
+      bằng chứng kèm một lượt CI thật của PR thấy bước ấy chạy và thoát 0. «luot-cham»: ci.yml không đổi so với main. Chiều đỏ:
+      «DO cho-chay: không thấy bước kiem-vung trong việc gate», «DO cho-chay: bước kiem-vung được phép đỏ», «DO cho-chay: dòng
+      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

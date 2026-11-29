@@ -1,0 +1,74 @@
+// node vá.cjs <repoRoot> <suite: union|skip> [--write]  — proposes/apply paths with the kit's own readers
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const fs=require('fs'),path=require('path'),cp=require('child_process');
+const [root,suiteMode,w]=process.argv.slice(2); const WRITE=w==='--write';
+const K=(process.env.KIT_LIB || require('child_process').execFileSync('node',[require('path').join(__dirname,'../../../tools/kit-root.mjs')]).toString().trim()+'/lib');
+const L=require(K+'/evidence-core.cjs'), Y=require(K+'/eval-yaml.cjs');
+const cay=L.dungCayPaths(cp.execSync('git ls-files -z',{cwd:root}).toString().split('\0').filter(Boolean));
+const MAP={
+ 'design/screens.yaml':['design/screens/**'],
+ 'design/component-registry.json':['src/components/**'],
+ 'design/so-khoi.yaml':['design/intake/**'],
+ 'design/vai-man-nut.md':['design/screens/**','tools/coverage_matrix/buttons.py'],
+ 'design/role-screen-buttons.md':['design/screens/**','tools/coverage_matrix/buttons.py'],
+ 'src/app/(app)/contacts/**/*.tsx':[],
+ 'src/app/(app)/tuy-chinh-san/**':['src/app/(app)/company-layer/**'],
+ 'src/app/(app)/tuy-chinh-san/**/*.tsx':['src/app/(app)/company-layer/**/*.tsx'],
+ 'src/app/(app)/proto/bo-nut-theo-quyen/**':['src/app/(app)/proto/permitted-actions/**'],
+ 'wiki/log.md':['wiki/log/**'],
+ 'wiki/index.md':['wiki/index.head.md'],
+ 'src/components/templates/nav-menu.test.ts':['tests/nav-roles.test.tsx'],
+ 'src/components/shell/**':[],
+ 'ontology/glossary.md':['ontology/glossary/**'],
+};
+const SUITE=/config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
+const ok=m=>L.phanLoaiMucPaths(m,cay).nhan;
+const fix=list=>{const o=[];for(const m of list){ if(ok(m)){o.push(m);continue;} if(m in MAP){o.push(...MAP[m].filter(ok));continue;} o.push('?'+m);} return [...new Set(o)];};
+const q=s=>/[,[\]{}#&*!|>'"%@`]|^[-?:]/.test(s)&&!/^[\w./()*-]+$/.test(s)?JSON.stringify(s):s;
+const flow=a=>'['+a.map(q).join(', ')+']';
+const report=[]; let files=0;
+for(const slug of fs.readdirSync(path.join(root,'_acceptance')).sort()){
+ const ep=path.join(root,'_acceptance',slug,'evals.yaml'); if(!fs.existsSync(ep)) continue;
+ let txt=fs.readFileSync(ep,'utf8'); const evs=Y.parseEvals(txt,['executor','status','cmd']);
+ const IN=L.evalListsOf(txt,['inputs']).byId;
+ const lines=txt.split('\n'); const starts=[];
+ lines.forEach((l,i)=>{const m=l.match(/^(\s*)-\s+id:\s*(.*)$/); if(m) starts.push({i,id:L.parseFlowValue(m[2]).value,col:l.indexOf('id:',m[1].length)});});
+ const plan=new Map(); // id -> {kind, paths, old}
+ // pass 1: fix existing
+ for(const e of evs){ const p=L.evalPathsOf(txt,e.id); if(!p) continue; const f=fix(p); if(JSON.stringify(f)!==JSON.stringify(p)) plan.set(e.id,{kind:'sua',paths:f,old:p}); }
+ const cur=id=>plan.has(id)?plan.get(id).paths:(L.evalPathsOf(txt,id)||[]);
+ const union=()=>[...new Set(evs.flatMap(e=>cur(e.id)).filter(m=>!m.startsWith('?')))];
+ // pass 2: missing non-suite
+ for(const e of evs){ if(L.evalPathsOf(txt,e.id)||String(e.status).trim()==='not-run') continue; const c=String(e.cmd||'');
+   if(SUITE.test(c)) continue;
+   let p, kind;
+   if(e.executor.trim()==='judgment'){ const inp=(IN.get(e.id)||{}).inputs||[]; p=fix(inp).filter(m=>!m.startsWith('?')); kind='phan-doan:inputs'; if(!p.length){p=union();kind='phan-doan:hop';} }
+   else { const r=c.match(/_acceptance\/[^\s'"]+\/rang\/[^\s'"]+/g)||[]; p=r.filter(ok); kind='rang'; if(!p.length){p=['?'+c];kind='khac';} }
+   plan.set(e.id,{kind,paths:p});
+ }
+ // pass 3: suite
+ for(const e of evs){ if(L.evalPathsOf(txt,e.id)||String(e.status).trim()==='not-run') continue; if(!SUITE.test(String(e.cmd||''))) continue;
+   if(suiteMode==='union') plan.set(e.id,{kind:'bo-chung:hop',paths:union()}); else report.push({slug,id:e.id,kind:'bo-chung:de-nguyen'}); }
+ if(!plan.size) continue;
+ // write
+ for(const [id,v] of plan){ report.push({slug,id,kind:v.kind,paths:v.paths,old:v.old});
+   const k=starts.findIndex(s=>s.id===id); const s=starts[k]; const end=k+1<starts.length?starts[k+1].i:lines.length;
+   const pad=' '.repeat(s.col);
+   let pi=-1; for(let i=s.i+1;i<end;i++) if(lines[i].startsWith(pad+'paths:')&&lines[i][s.col]!==' ') {pi=i;break;}
+   const good=v.paths.filter(m=>!m.startsWith('?'));
+   const newLine=pad+'paths: '+flow(good);
+   if(pi>=0){ // replace flow or block list
+     let j=pi+1; if(/paths:\s*$/.test(lines[pi])) while(j<end && (/^\s*-\s/.test(lines[j]) && lines[j].search(/\S/)>=s.col)) j++;
+     lines.splice(pi,j-pi,newLine); const d=1-(j-pi); for(const t of starts) if(t.i>pi) t.i+=d;
+   } else { let ei=-1; for(let i=s.i+1;i<end;i++) if(lines[i].startsWith(pad+'executor:')){ei=i;break;}
+     if(ei<0) ei=s.i; lines.splice(ei+1,0,newLine); for(const t of starts) if(t.i>ei) t.i+=1; }
+ }
+ const nt=lines.join('\n');
+ const r=L.staleByPaths(['x'],nt,{cay}); report.push({slug,ketQua:r.apply?'AP':'KHONG:'+r.reason});
+ if(WRITE){fs.writeFileSync(ep,nt);files++;}
+}
+console.log(JSON.stringify(report));
+if(WRITE) console.error('files written',files);
