@@ -1,0 +1,107 @@
+---
+schema_version: 1
+feature: Đầu chủ gõ mã căn để thêm căn, hoặc tạo căn tay khi danh mục chưa có
+slug: them-can
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [api, config, ui]
+screens: [inventory]
+status: draft
+design_doc: docs/superpowers/specs/2026-11-29-them-can-design.md
+---
+
+# Acceptance Contract: them-can
+
+## Context
+
+Hàng 12 của `docs/plan/lo-trinh.json`, ô cơ hội `_acceptance/them-can/opportunity.md` đã quyết «build» bởi Manh Phan
+ngày 15/11/2026. Dựng trên hàng 10, 7e (căn chờ khớp), 11 (cửa tạo lần chào ở máy chủ) và 3h (giá trị riêng của tin rao,
+cửa «gắn sang căn khác»). Đầu chủ đưa MỘT căn vào Bảng hàng bằng mã căn; Danh mục chưa có căn thì tạo căn tay thành căn
+chờ khớp của sàn — Danh mục dùng chung không đổi. Nhận thêm nút «Gắn sang căn khác» mà 3h hoãn sang (chủ kho, 28/11:
+«Hoãn sang hàng 12»). Luật chạm: SP-1 (lần chào và căn chờ mới mang khoá sàn, qua một cửa). Không chạm SP-3, SP-4 (lần
+chào mới «Chưa đủ để rao», không ra trang khách). Hạng T3 vì chạm `ontology/` (cửa API, glossary, lưới vòng đời).
+
+## Criteria
+
+- AC-1 (cross-layer): Given Đầu chủ trên Bảng hàng khổ 1440 và danh mục mẫu, When bấm «Thêm căn», gõ một mã căn mà Danh
+  mục có đúng một căn, điền giá chào và bấm «Thêm», Then hộp hiện đúng căn ấy (toà, tầng, mã căn, diện tích, Loại hình theo
+  Danh mục) trước khi lưu; lưu xong có một lần chào mới «Chưa đủ để rao», người giữ là Đầu chủ ấy, giá đúng từng đồng, không
+  gắn lần nhập nào; dòng mới hiện trên Bảng hàng và hồ sơ căn của nó mở ra.
+- AC-2 (cross-layer): Given một mã khớp nhiều căn (mã căn có ở ba toà) hoặc một mã riêng của sàn, When gõ mã, Then ô tìm
+  trả đúng các căn theo luật tra mã đã có (mã riêng của sàn → mã gốc → bộ đọc toà · tầng · trục), không tự chọn khi nhiều
+  hơn một, và kết quả của ô tìm trùng từng căn với kết quả của luật tra mã mà màn nhập tệp dùng trên cùng bảng mã viết trước.
+- AC-3 (cross-layer): Given căn (hay căn chờ khớp) đã có lần chào đang mở trong sàn, When chọn căn ấy, Then hộp hiện
+  «<mã căn> đã có tin đang mở» kèm lối «Mở hồ sơ», nút «Thêm» tắt; gọi thẳng cửa thêm cho căn ấy (kể cả hai lời gọi cùng
+  lúc) trả 409 với cùng câu, và số lần chào của sàn không đổi.
+- AC-4 (cross-layer): Given mã căn Danh mục không có, When chọn «Tạo căn tay», điền toà, căn và bấm «Thêm», Then một căn
+  chờ khớp của sàn mang mã giữ nguyên văn (cắt khoảng trắng hai đầu), toà và căn đã gõ, cùng một lần chào trên căn chờ ấy,
+  ghi trong một giao dịch; Danh mục dùng chung không đổi dòng nào; mã trùng một căn chờ đang dùng của sàn thì dùng lại căn
+  chờ ấy; hồ sơ hiện mã đã gõ và nhãn căn chờ khớp.
+- AC-5 (cross-layer): Given ma trận viết trước mọi giá trị hộp thêm nhận (căn đã chọn, căn chờ, mã gõ, toà, căn, người
+  giữ, giá chào, trạng thái), When thêm theo từng ca, Then mỗi giá trị được ghi đúng chỗ ma trận nêu, so bằng giá trị đọc
+  lại, hoặc được giữ với đúng lý do ma trận nêu; không giá trị nào hộp đã nhận mà mất lặng lẽ.
+- AC-6 (cross-layer): Given bốn vai và hai sàn, When mở Bảng hàng và gọi cửa thêm, Then Đầu chủ thêm được cho chính mình,
+  Trưởng nhóm chọn được Đầu chủ giữ căn ngay trong hộp; Đầu chủ gửi người giữ là người khác bị từ chối; Đầu khách và Quản
+  trị sàn không thấy nút «Thêm căn» và cửa trả 403; sàn B không đọc được, không thêm trên, không gắn được căn chờ và lần chào
+  sàn A vừa thêm; bộ kiểm cách ly vẫn xanh.
+- AC-7 (cross-layer): Given ô tìm và hộp thêm, When mã rỗng, mã quá 80 ký tự, toà hay căn quá 80 ký tự, giá sai cách viết,
+  tìm hay lưu lỗi mạng, Then câu lỗi đúng chỗ (giá theo câu của hàng 4), chữ đã gõ giữ nguyên, «Thử lại» dùng được; mất mạng
+  thì nút «Thêm» tắt với «Cần mạng để thêm căn»; không lời gọi ghi nào đi khi offline.
+- AC-8 (cross-layer): Given hồ sơ căn của một tin đang mở, When chọn «Gắn sang căn khác» trong «…» đầu hồ sơ, Then phép đo
+  E10b của hàng 3h, chép nguyên văn: «ở 1440 và 360 trong hồ sơ căn: 'Gắn sang căn khác' mở ô tìm mã căn của hàng 12, chọn
+  căn Y → hồ sơ hiện mã căn Y, Diện tích riêng còn, dấu tính theo Y; chọn căn đã có tin mở → câu lỗi nêu mã căn, hồ sơ không
+  đổi»; và tin đang trỏ một căn chờ khớp gắn được sang căn của Danh mục (liên kết căn chờ đóng, căn chờ còn nguyên); lưới
+  không có lệnh này.
+- AC-9: Given khổ 1440 và 360, When dùng hộp thêm bằng chuột, bàn phím và cảm ứng, Then mọi trạng thái của bảng trạng
+  thái trong design doc hiện đúng chữ; ở 360 hộp là ngăn từ đáy, nút «Thêm» không bị bàn phím che; bàn phím: mở, Enter chọn
+  kết quả, Esc đóng, con trỏ về nút «Thêm căn»; các sàn thiết kế (hex thô, khuôn lưới) xanh.
+- AC-10: Given mô hình nghiệp vụ, When `make ontology` và `make check`, Then thao tác thêm lần chào có cửa API mới,
+  thuật ngữ Catalog (Danh mục) có mục glossary, lưới vòng đời ghi Căn chờ khớp «thêm» bằng thao tác thêm lớp riêng và ô «thêm»
+  của Căn theo lời chủ kho ở Hỏi-3; không chữ hiển thị nào viết cứng trong `src/`.
+
+## Coverage
+
+Quét theo khuôn entity-feature (skill morphological-scan). Chân sản phẩm: `[SUY-TỪ-REPO: docs/plan/lo-trinh.json#12]`
+(câu «bắt khi»), `[SUY-TỪ-REPO: ontology/entities/PendingUnit.yaml]`, `[SUY-TỪ-REPO: src/modules/catalog/resolve.ts]`,
+`[SUY-TỪ-REPO: _acceptance/tin-rao-giu-gia-tri-rieng/ban-giao-hang-12-them-can.md]`. Chân ngành: `[NGÀNH: Quỹ hàng V2/V3 —
+docs/tri-thuc/wiki/chu-de/nhap-excel.md]`.
+
+- Trục A — kết quả tra mã: một căn | nhiều căn | căn chờ của sàn | không có | đã có tin mở. [thước CE: luật tra mã 7d/7e]
+- Trục B — đích: căn Danh mục | căn chờ mới | căn chờ dùng lại | gắn sang căn khác (từ căn Danh mục, từ căn chờ).
+  [thước CE: bàn giao 3h, PendingUnit]
+- Trục C — ai, ở đâu: Đầu chủ | Trưởng nhóm | Đầu khách | Quản trị sàn | sàn khác × 1440 | 360. [thước CE: bảng quyền]
+- Trục D — hỏng: dữ liệu sai | mạng | hai người cùng lúc. [thước CE: luật offline MVP, luật một tin mở]
+
+Core: A×B (AC-1, AC-2, AC-3, AC-4), xem trước rồi ghi (AC-5), C (AC-6, AC-9), D (AC-7, AC-3), gắn sang căn khác (AC-8),
+mô hình (AC-10). Later: sửa căn chờ ở màn thêm; điền thuộc tính căn ngay lúc tạo căn tay. Never: ghi Danh mục chung; thêm
+nhiều căn một lần (hàng 11). [GIẢ ĐỊNH] bảng mã viết trước dùng danh mục mẫu 7d (mã ở ba toà có sẵn trong mẫu) — chủ kho
+không cần gạch.
+
+## Vai × Màn
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — «Thêm căn», người giữ là mình; «Gắn sang căn khác» theo quyền sửa | chặn — không nút, cửa 403 | được — chọn Đầu chủ giữ căn | chặn — không nút, cửa 403 |
+
+## Đường đo
+
+Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
+
+- Thêm bằng mã căn có trong Danh mục → AC-1, AC-2, AC-5.
+- Tạo căn tay thành căn chờ khớp của sàn khi Danh mục chưa có → AC-4, AC-5.
+- Xem trên Bảng hàng và hồ sơ căn → AC-1, AC-9.
+- Sửa giá, trạng thái (hàng 4), thông tin khác (3g), gỡ (18b), đưa lên bán (15): không ở hàng này — AC-1 đo lần chào mới
+  là «Chưa đủ để rao» và hồ sơ mở ra với các lệnh sửa của hàng 4 và 3g sẵn có.
+
+## Out of scope
+
+- Ghi vào Danh mục chung và ba kẽ hở cơ sở dữ liệu của Danh mục (d-…-3).
+- Thêm nhiều căn một lần (hàng 11); gỡ căn tạo nhầm (18b); đưa lên bán (15); khoá giá trị (3h lát B).
+- Sửa hay ngừng dùng căn chờ ở màn thêm (màn lớp riêng của 7e); thuộc tính căn ngay lúc tạo căn tay (sửa trong hồ sơ, 3h).
+
+## Notes
+
+- Không migration (d-…-9). Lượt chấm thấy thiếu quyền thì xin G số từ 022.
+- Mã chạm `src/modules/listings/**` chờ 3h (#137) vào main (G-2911-14). Bản bấm được của Cổng Phạm vi: `/proto/them-can`.
+- Vùng khai thêm sau Cổng Phạm vi: `src/app/api/v1/listings`, `src/app/api/v1/catalog`, `src/app/(app)/inventory`,
+  `src/app/(app)/proto/[slug]`, `src/modules/listings`, `src/modules/catalog`, `ontology/`, `tests/`, `db/tests` (ca cách ly).
