@@ -97,6 +97,8 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
 - Hạng T2. PR chạm `AGENTS.md` (mức high của `governance/autonomy.yaml`) nên chủ kho gộp. Máy không tự gộp PR này.
 - L4 không có trong gói 28/11; nó là câu «luật thứ tư» cho chủ kho ở cổng này.
 - Sửa ở AC-3–AC-6 chỉ siết hay neo. Phép nào phải nới để xanh thì dừng và hỏi, không sửa.
-- Ghim riêng sau khi làm: mỗi hồ sơ đã ký có tệp đổi dưới thư mục của nó. Ước khoảng 14 hồ sơ: khoảng 12 hồ sơ công cụ của C1,
-  `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien`. Phần lớn là phép nhỏ; số phút chốt khi bảng lớp đã viết.
+- Ghim riêng sau khi làm: mỗi hồ sơ đã ký mà lát sửa bài của nó. Ước khoảng 15 hồ sơ: khoảng 12 hồ sơ công cụ nhỏ của C1, và
+  ba hồ sơ lớn — `chuan-hoa-he-design` (VP11, hai tệp bài trình duyệt của nó đổi ở AC-5), `migration-vai-chu-khong-sieu-cap`,
+  `dat-khoa-cau-hoi-hien`. Ước khoảng một giờ máy, chưa đo (làn gần nhất của VP11 cùng bảy hồ sơ khác: 37,6 phút). Số chốt khi
+  bảng lớp đã viết.
 - Số đo trên main d14549be (`do-29-11.md`). Lúc làm, lệnh quét tính lại trên main khi ấy.

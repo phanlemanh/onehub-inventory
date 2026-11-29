@@ -66,9 +66,9 @@ A8 của gói (`DB_LANE` mặc định) là lớp C5.
 |---|---|---|---|
 | C1 thước điểm-rẽ-nhánh | phép so `merge-base..HEAD` hay `origin/main...HEAD` của nhánh đang chạy: chỉ đúng trên nhánh gốc của hồ sơ, sau khi gộp thì đo nhánh khác | G đo: 12 hồ sơ công cụ hỏng thật. Quét thô trên d14549be: 29 hồ sơ đã ký có dấu thước sống, phần lớn là bộ nâng công cụ và kit; bảng tách thước sống với mốc cố định, từng phép | neo khoảng commit cố định của chính hàng ấy, như E6 của `design-assembly-adopt-checks` (G-2811-116) |
 | C2 bài đọc kho đang sống | phép đếm hay liệt kê tệp của cây đang chạy (`git ls-files`, đọc thư mục hồ sơ) rồi so với số viết cứng | G đo: ≥ 8 bài. Quét thô: 2 hồ sơ đã ký gọi `git ls-files`; bài đọc thư mục hồ sơ được bảng kê khi làm | so với điều kiện bất biến, hay neo commit |
-| C3 số viết cứng của cây | `migration-vai-chu-khong-sieu-cap` (#135): E2/E4 ghim «14/15/13 tệp» trong khi cây có 20 migration | 1 hồ sơ | tính số từ cây, kỳ vọng thành quan hệ |
+| C3 số viết cứng của cây | `migration-vai-chu-khong-sieu-cap` (#135): E2/E4 ghim «14/15/13 tệp» trong khi cây có 22 migration | 1 hồ sơ | tính số từ cây, kỳ vọng thành quan hệ |
 | C4 đạt mà không đo | ca `cach-ly-dich` của #135 đạt trên CSDL nâng cấp dở. VP11: 12/44 ô so lưới với chính nó; ca đỏ «vẽ lại ổ khoá» chạy trên bản ghi dựng tay, không qua bộ đọc trang; E8 hứa lượt đỏ «ghi giá trị chưa hiểu» mà chưa có (lệch so với điều chủ kho duyệt ở Cổng Phạm vi VP11). #134: ca phá ghi thẳng biến mồi nên không còn đi cùng đường với lỗi thật | 5 chỗ ở 3 hồ sơ | mỗi chỗ một lượt đỏ thật đi qua đúng đường |
-| C5 mặc định rơi sang dãy khác | `tests/db/helpers.ts:108`: thiếu `DB_LANE` thì lấy `"n"`. Một lần chạy của dãy R đã gọi `migrate.sh` sang thùng CSDL của dãy N | 1 chỗ | thiếu `DB_LANE` thì dừng với câu nói rõ; bài kiểm cho điều ấy |
+| C5 mặc định rơi sang dãy khác | `tests/db/helpers.ts:111`: thiếu `DB_LANE` thì lấy `"n"`. Một lần chạy của dãy R đã gọi `migrate.sh` sang thùng CSDL của dãy N | 1 chỗ | thiếu `DB_LANE` thì dừng với câu nói rõ; bài kiểm cho điều ấy |
 
 Còn một phép ghi cứng lỗi đã biết, `design-assembly-adopt-checks` E4/E7, đã sửa trong #136. Hàng chỉ kiểm lại trên main sau
 khi VP11 gộp, và ghi vào bảng là «đã sửa ở #136».
@@ -89,8 +89,9 @@ và các phép phải vẫn xanh.
 1. Ban ngày, không cần máy: viết trang quyết định, bảng lớp (commit trước mọi sửa), mã sửa, bài đo của chính lát.
 2. Lượt chấm của lát: lệnh nhỏ, chỉ đọc hay chạy trên bản chép. Bài trình duyệt của C4 chạy đúng một tệp spec ở một khổ;
    không phép nào là cả bộ.
-3. Làn ghim riêng các hồ sơ đã ký có tệp đổi dưới thư mục của chúng: ước khoảng 14 hồ sơ (khoảng 12 hồ sơ công cụ của C1,
-   `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien`), phần lớn là phép nhỏ; số phút chốt khi bảng lớp đã viết.
+3. Làn ghim riêng các hồ sơ đã ký mà lát sửa bài: ước khoảng 15 hồ sơ — khoảng 12 hồ sơ công cụ nhỏ của C1 và ba hồ sơ lớn
+   (`chuan-hoa-he-design`, `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien`). Ước khoảng một giờ máy, chưa đo; số
+   chốt khi bảng lớp đã viết.
 4. Đề xuất thứ tự hai lát: lát `ve-sinh-bai-do-va-luat-cham` trước, vì nó bớt máy cho mọi làn ghim sau, kể cả làn ghim của
    lát này. Hai lát không chạy máy cùng lúc; hàng lộ trình luôn được máy trước. Mỗi lát một nhánh từ main, không dựng chồng.
 5. Không đẩy gì trước khi G soi thẻ; mọi lần xin máy theo LUAT.
