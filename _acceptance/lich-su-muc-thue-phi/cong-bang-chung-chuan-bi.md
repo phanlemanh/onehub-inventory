@@ -23,3 +23,14 @@ Số đo của lượt chấm điền sau.
 - Kho chưa có trang khách; bài quét các tệp thuộc phạm vi SP-4 tìm lúc đặt giá, Về tay, mã khoản, tỉ lệ, «theo mức».
 - Bài canh `noi-hang-16` xanh chừng nào chưa có trang khách; đỏ kèm lời dặn sửa bài khi hàng 16 bắt đầu.
 - Hàng nối khi có cửa thật: trang khách → hàng 16.
+
+## Mục riêng 4 — Mở rộng khuôn hồ sơ căn: thêm một đầu vào tuỳ chọn cho phần Về tay (G-2911-140)
+
+- Phần 3 của hồ sơ căn cần biết Về tay tính theo mức nào, mà khe của khuôn chỉ nhận thông tin căn và lần chào. Trang
+  Bảng hàng ghép sẵn chữ của dòng, khuôn thêm một ô tuỳ chọn để mang chữ ấy tới khe; không có ô ấy thì hồ sơ y như cũ.
+- Đã ghi vào bảng «Khe» của `design/patterns/ho-so-can.md`.
+
+## Hạn chế đã biết
+
+- Xem lần chào cũ của một căn (không phải lần mới nhất) thì không có dòng «theo mức». AC-5 nói về từng tin mở từ Bảng
+  hàng, tức lần chào mới nhất của căn.

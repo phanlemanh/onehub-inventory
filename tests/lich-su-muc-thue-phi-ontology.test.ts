@@ -45,6 +45,9 @@ describe("E10, AC-10", () => {
     const ledger = read("design/screens/company-layer.yaml");
     expect(ledger, "so-man-co-khung: Các mức đã áp").toContain("«Các mức đã áp»");
     expect(ledger, "so-man-co-khung: FeeScheduleVersion").toContain("FeeScheduleVersion");
+    const inventory = read("design/screens/inventory.yaml");
+    expect(inventory, "so-man-co-khung: dòng Về tay").toContain("record-net");
+    expect(inventory, "so-man-co-khung: dòng Về tay").toContain("«mức cũ»");
   });
 
   it("dinh-chinh-hang-10: sổ bang-hang-du-lieu-that có dòng đính chính trỏ lich-su-muc-thue-phi", () => {

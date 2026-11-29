@@ -38,7 +38,8 @@ export function netBasisOf(
   transaction: "sale" | "lease" = "sale",
 ): NetBasis | null {
   if (transaction === "lease" || !listing.listPrice || !listing.feeInclusion) return null;
-  if (listing.feeInclusion === "Excluded") return { text: V.netExcluded, old: false };
+  if (listing.feeInclusion === "Excluded")
+    return { text: V.netExcluded, old: false, oldWord: null };
   const used = feeVersionAt(versions, listing.priceSetAt ?? null);
   const net = netToSeller(listing.listPrice, "Included", used.items);
   if (net === null) return null;
@@ -46,9 +47,11 @@ export function netBasisOf(
   const basis =
     oldest || used.validFrom === null ? V.basisBefore : V.basisSince(formatDate(used.validFrom));
   const current = versions[0];
+  const old = current !== undefined && ratesOf(current.items) !== ratesOf(used.items);
   return {
     text: V.netLine(formatMoney(net), basis, includedItemsLine(used.items)),
-    old: current !== undefined && ratesOf(current.items) !== ratesOf(used.items),
+    old,
+    oldWord: old ? V.oldRate : null,
   };
 }
 

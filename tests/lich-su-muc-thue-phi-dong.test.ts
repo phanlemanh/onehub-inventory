@@ -52,13 +52,18 @@ const sale = (
 
 describe("dong-ve-tay-5-tin (E5, AC-5)", () => {
   it("each listing's line, word for word", () => {
-    const cases: [string, ReturnType<typeof sale>, { text: string; old: boolean } | null][] = [
+    const cases: [
+      string,
+      ReturnType<typeof sale>,
+      { text: string; old: boolean; oldWord: string | null } | null,
+    ][] = [
       [
         "X",
         sale("2026-11-15T00:00:00.000Z"),
         {
           text: "Về tay 2,88 tỷ · theo mức từ 14/11/2026: Thuế thu nhập cá nhân 2% · Phí môi giới 2%",
           old: true,
+          oldWord: "mức cũ",
         },
       ],
       [
@@ -67,6 +72,7 @@ describe("dong-ve-tay-5-tin (E5, AC-5)", () => {
         {
           text: "Về tay 2,91 tỷ · theo mức từ 18/11/2026: Thuế thu nhập cá nhân 2% · Phí môi giới 1%",
           old: false,
+          oldWord: null,
         },
       ],
       [
@@ -75,6 +81,7 @@ describe("dong-ve-tay-5-tin (E5, AC-5)", () => {
         {
           text: "Về tay 2,91 tỷ · theo mức từ 20/11/2026: Thuế thu nhập cá nhân 2% · [Hoa hồng] 1%",
           old: false,
+          oldWord: null,
         },
       ],
       [
@@ -83,12 +90,13 @@ describe("dong-ve-tay-5-tin (E5, AC-5)", () => {
         {
           text: "Về tay 2,9 tỷ · theo mức từ trước: Thuế thu nhập cá nhân 2% · Lệ phí trước bạ 0,5% · Phí môi giới 1%",
           old: true,
+          oldWord: "mức cũ",
         },
       ],
       [
         "Z",
         sale("2026-11-19T00:00:00.000Z", "Excluded"),
-        { text: "Về tay bằng Giá chào (Không bao phí)", old: false },
+        { text: "Về tay bằng Giá chào (Không bao phí)", old: false, oldWord: null },
       ],
       ["W", sale("2026-11-19T00:00:00.000Z", "Included", null), null],
     ];

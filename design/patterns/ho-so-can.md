@@ -46,16 +46,17 @@ nơi.
 
 ## Khe
 
-| Chỗ        | Khe                                                 | Hàng    | Ví dụ                                                    |
-| ---------- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
-| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng      | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
-| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi         | 12      | «Gắn sang căn khác»                                      |
-| Đầu phần 4 | `record-ready` — nút theo trạng thái                | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
-| Đầu phần 5 | nút của phần                                        | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
-| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                   | 3c      | «Đã xác nhận với chủ nhà»                                |
-| Đáy hồ sơ  | `record-footer` — đúng một nút                      | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
-| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
-| Đầu phần 9 | nút của phần Chủ nhà                                | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
+| Chỗ        | Khe                                                                                        | Hàng    | Ví dụ                                                    |
+| ---------- | ------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng                                             | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi                                                | 12      | «Gắn sang căn khác»                                      |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái                                                       | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
+| Đầu phần 5 | nút của phần                                                                               | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
+| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                                                          | 3c      | «Đã xác nhận với chủ nhà»                                |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
+| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
+| Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
+| Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b     | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»         |
 
 Luật của khe:
 

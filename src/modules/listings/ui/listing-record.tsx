@@ -15,7 +15,12 @@ import { AskListAgent } from "./ask-list-agent";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
 import { RecordMoreMenu } from "./record-more-menu";
-import { inventoryColumns, type InventoryField } from "./inventory-rows";
+import {
+  inventoryColumns,
+  NET_BASIS_FIELD,
+  type InventoryField,
+  type NetBasis,
+} from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
 
 /** The catalog properties a person may report wrong (row 3e): the shared unit catalog's, not the company's own. */
@@ -49,6 +54,8 @@ export interface ListingView {
   transaction?: "sale" | "lease";
   fields: readonly { column: TypedColumn; value: unknown }[];
   facts: readonly { column: TypedColumn; value: unknown }[];
+  /** Row 19b: the words of the net-to-seller line the page composed for this row (part 3 of the record); optional. */
+  netBasis?: NetBasis | null;
 }
 
 /**
@@ -96,6 +103,7 @@ export function listingView(
     transaction: row.transaction,
     fields: columns.map((column) => ({ column, value: row[column.field] })),
     facts: CARD_FACTS.map(pick),
+    netBasis: (row[NET_BASIS_FIELD] as NetBasis | null | undefined) ?? null,
   };
 }
 

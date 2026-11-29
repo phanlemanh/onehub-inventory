@@ -106,6 +106,8 @@ export const NET_BASIS_FIELD = "custom.netBasis" as const;
 export interface NetBasis {
   text: string;
   old: boolean;
+  /** The words of the «old schedule» mark when `old`, from the page (the listings module has no label table). */
+  oldWord: string | null;
 }
 /** The fee inclusion of a row (row 19), shown by its label. */
 export const FEE_INCLUSION_FIELD = "Listing.feeInclusion" as const;
