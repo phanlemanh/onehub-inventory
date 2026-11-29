@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: chuan-hoa-he-design
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 blocked: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 82a1d1fb48e3ddb4ad59468f2ae8d3068b33a4f1
-human_signoff:
+human_signoff: Manh Phan 2026-11-29
 ---
 
 # Evidence Report: chuan-hoa-he-design
@@ -253,7 +253,7 @@ Round 4. Bốn eval chạy lại ở round này (E10, E11, E12, E14) cùng một
     - Hoặc một câu ở mục Criteria hay Notes của contract.md nói rõ việc máy thêm, đã khai báo và chờ veto, được phép nằm trong bảng «Từng chỗ và cách làm — lát 1» (hoặc việc giám sát đòi G-2811-15, G-2811-25 tính là phần của lát 1). Nếu contract nói ngược lại thì kết quả là không đạt.
     - Hoặc bốn dòng ấy được bỏ khỏi bảng lát 1 của design.md, behaviors.md dòng «Sửa dữ liệu» và trang 0053.
     - Một dòng chủ kho đã xem và nhận hoặc veto các việc máy chọn trong lát 1 (chữ gợi ý bút chì d-20261128T010409Z-56, bút trên ô đang chọn K7 d-20261127T211358Z-17, tín hiệu sẵn sàng G-2811-25, dấu «đã sửa» đổi sang primary-light), từ decisions.jsonl sau Cổng Bằng chứng hoặc từ câu trả lời chủ kho ở sổ đợt.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-11-29 — Đạt
 
 ## Known limits
 

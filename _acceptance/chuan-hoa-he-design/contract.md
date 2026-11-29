@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-28T00:06:57Z
 design_doc: _acceptance/chuan-hoa-he-design/design.md
@@ -112,6 +112,17 @@ nào và không đổi ai vào màn nào. Bảng quyền giữ nguyên: ô chỉ
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-29:
+  - Ngoài-1: Mô tả PR từng nói thiếu tệp gây hạng rủi ro; đã sửa mô tả, giới hạn ghi để người duyệt sau biết lịch sử.
+  - Ngoài-6: Bằng chứng ký trên bản đã chấm; GitHub xanh trên đầu nhánh trình, chỉ ô cổng chờ chữ ký này.
+  - Ngoài-13: Hợp đồng mang địa chỉ git của chủ kho ở dòng chủ hồ sơ, như mọi hợp đồng khác của kho.
+  - Ngoài-15: Ca cách ly của hồ sơ chạy migration bằng vai chủ không siêu cấp có thể đạt trên cơ sở dữ liệu nâng cấp dở; xếp vào hàng Vệ sinh bài đo và luật chấm.
+  - Ngoài-16: Phép đo của cùng hồ sơ ấy ghim cứng số tệp migration cũ; xếp vào hàng Vệ sinh bài đo và luật chấm.
+  - Ngoài-20: Mô tả PR từng ghi sai hạng rủi ro; đã sửa.
+  - Ngoài-21: Trùng Ngoài-6, từ lượt chấm cũ.
+  - Ngoài-31: Bài «một màu mỗi trạng thái ở mọi nơi» có 32 ô so thật với lưới; 12 ô còn lại là lưới so với chính nó, không chứng gì.
+  - Ngoài-32: Ca đỏ của ổ khoá chứng bộ so sánh trên dữ liệu dựng tay, chưa chứng trên một ổ khoá thật hiện lại trên trang.
+  - Ngoài-33: Phép E8 hứa một lượt đỏ (ghi cả giá trị chưa hiểu thì bài phải đỏ) nhưng lượt ấy chưa có; ca «đúng một lần ghi» của cùng tệp cho thấy bộ đếm lần ghi có hoạt động.
 - Hai câu ở Cổng Phạm vi đổi hợp đồng: Hỏi-1 «giữ» thì AC-4, AC-5 và bài E5, E6 rơi khỏi lát 1, AC-8 và E9 mở sửa bằng
   F2, dòng sổ hành vi «Phím trong lưới» giữ như cũ; Hỏi-2 «tím như ảnh 27/11» thì ngưỡng AC-1 hạ xuống 10 (cặp «Đang giao
   dịch» – «Đã bán» đo được 10,4 ở nền sáng). Bảng đo 15 cặp × 2 nền ở `design.md`. Hỏi-4 «giữ như hôm nay» thì AC-11
