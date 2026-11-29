@@ -313,9 +313,11 @@ async function setAgain(page: Page, c: Company, l: Sample) {
 
 /** Where frames go: the evidence folder of the record with LSMTP_ANH=1, else this test's own output folder. */
 function frameDir(info: TestInfo): string {
-  const dir = ANH
-    ? join(process.cwd(), "_acceptance/lich-su-muc-thue-phi/evidence")
-    : info.outputPath("frames");
+  // Without the flag nothing is written into the record (tests/canh-ho-so.test.ts reads this early return).
+  if (process.env["LSMTP_ANH"] !== "1") return made(info.outputPath("frames"));
+  return made(join(process.cwd(), "_acceptance/lich-su-muc-thue-phi/evidence"));
+}
+function made(dir: string): string {
   mkdirSync(dir, { recursive: true });
   return dir;
 }
