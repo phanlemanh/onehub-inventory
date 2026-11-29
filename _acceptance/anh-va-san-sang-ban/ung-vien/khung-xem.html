@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hàng 15 · khung xem ảnh lớn</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mute:#666;--line:#e3e3e3;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mute:#aaa;--line:#333;--ok:#4ade80}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1400px;margin:auto}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:28px 0 10px}
+p.lead{color:var(--mute);margin:0 0 16px;max-width:900px}
+.row{display:grid;gap:16px;align-items:start}
+.w1440{grid-template-columns:repeat(3,minmax(0,1fr))}
+.w360{grid-template-columns:repeat(3,minmax(0,328px));justify-content:start}
+figure{margin:0;border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;border-radius:4px}
+figcaption{font-weight:600;margin:0 0 8px}
+figcaption small{display:block;font-weight:400;color:var(--mute)}
+.pick{border-color:var(--ok)}
+.mark{color:var(--ok)}
+.w1440 figcaption{min-height:66px}
+pre{border:1px solid var(--line);padding:10px;white-space:pre-wrap}
+@media (max-width:900px){.w1440,.w360{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>Hàng 15 · Khung xem ảnh lớn — anh chọn một lối</h1>
+<p class="lead">Bấm ảnh bìa hay một ảnh trong dải ở đầu hồ sơ căn thì mở khung xem ảnh lớn; phím ← → đổi ảnh, Esc đóng, điện thoại vuốt. Khối này dùng lần đầu nên anh chọn trước khi dựng. Ba lối dưới đây là ba mẫu của ReUI dựng thật trên Carousel của kho, cùng sáu ảnh giữ chỗ, chụp cùng lúc ở khổ máy tính và điện thoại. Trong hồ sơ, khối đặt trong khung tối phủ toàn màn như nền ở ảnh.</p>
+
+<h2>Khổ máy tính (1440)</h2>
+<div class="row w1440">
+<figure><figcaption>Lối 1 · Trượt từng ảnh, nút hai bên<small>Một ảnh vuông, nút trước/sau ở hai bên; không thấy còn bao nhiêu ảnh.</small></figcaption><img src="khung-xem/lua-1-1440.png" alt="Lối 1 ở khổ 1440"></figure>
+<figure><figcaption>Lối 2 · Ảnh rộng, chữ phủ dưới<small>Một ảnh ngang, dải tối dưới ảnh ghi «Ảnh 1 / 6»; nút trước/sau ở hai bên.</small></figcaption><img src="khung-xem/lua-8-1440.png" alt="Lối 2 ở khổ 1440"></figure>
+<figure class="pick"><figcaption>Lối 3 · Ảnh lớn kèm dải ảnh nhỏ <span class="mark">— máy khuyên</span><small>Ảnh lớn ở trên, dải ảnh nhỏ bên dưới, ảnh đang xem có viền; bấm ảnh nhỏ thì nhảy tới.</small></figcaption><img src="khung-xem/lua-9-1440.png" alt="Lối 3 ở khổ 1440"></figure>
+</div>
+
+<h2>Khổ điện thoại (360)</h2>
+<div class="row w360">
+<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-360.png" alt="Lối 1 ở khổ 360"></figure>
+<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-360.png" alt="Lối 2 ở khổ 360"></figure>
+<figure class="pick"><figcaption>Lối 3 <span class="mark">— máy khuyên</span></figcaption><img src="khung-xem/lua-9-360.png" alt="Lối 3 ở khổ 360"></figure>
+</div>
+
+<h2>Máy khuyên: Lối 3</h2>
+<p>Giống bản bấm được anh đã xem ngày 29/11 (ảnh lớn kèm dải ảnh nhỏ), và cùng dáng với đầu hồ sơ anh đã chọn «Theo A cộng C»: ảnh bìa lớn, dải ảnh nhỏ bên dưới. Thấy ngay căn có bao nhiêu ảnh và nhảy thẳng tới ảnh cần (sổ đỏ, mặt bằng). Máy sẽ sửa một chỗ mẫu để sẵn: ảnh nhỏ thành nút bấm được bằng bàn phím. Đổi lối sau khi dựng là sửa một khối dùng chung và chụp lại ảnh.</p>
+
+<h2>Dòng trả lời</h2>
+<pre>Khung xem ảnh lớn: Lối ___</pre>
+</main></body></html>
