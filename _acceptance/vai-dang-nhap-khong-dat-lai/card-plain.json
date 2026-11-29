@@ -7,7 +7,7 @@
     },
     {
       "id": "AC-2",
-      "p": "Sẽ đặt mật khẩu như trước khi vai chưa đăng nhập được (lần đầu, vừa xoay), ghi rõ «đặt mật khẩu»; mật khẩu không bao giờ hiện trên dòng lệnh, nhật ký hay tệp tạm. Khi xoay, bản đang chạy vẫn mất kết nối mới cho tới lúc bản mới lên, như hôm nay."
+      "p": "Sẽ đặt mật khẩu như trước khi vai chưa đăng nhập được (lần đầu, vừa xoay), ghi rõ «đặt mật khẩu», rồi CHỜ tới khi vai đăng nhập được mới cho bước sau chạy — để bước kiểm cách ly không bị từ chối như ở bản thử hôm 29/11. Mật khẩu không bao giờ hiện trên dòng lệnh, nhật ký hay tệp tạm."
     },
     {
       "id": "AC-3",
@@ -15,7 +15,7 @@
     },
     {
       "id": "AC-4",
-      "p": "Sẽ dừng, giữ tên miền ở bản cũ, khi bản mới mãi không nối được sau khoảng bốn phút; mọi lỗi khác vẫn dừng ngay ở lần đọc đầu."
+      "p": "Sẽ dừng, giữ tên miền ở bản cũ, khi vai hay bản mới mãi không nối được sau khoảng bốn phút; mọi lỗi khác vẫn dừng ngay ở lần đọc đầu."
     },
     {
       "id": "AC-5",
@@ -45,7 +45,7 @@
     },
     {
       "id": "OOS-4",
-      "p": "Không chứng trên bản thật trong vòng này — sau khi gộp, bản thử chạy trước và phải ghi «giữ mật khẩu»; bản thật chỉ chạy khi anh duyệt."
+      "p": "Không chứng trên bản thật trong vòng này — sau khi gộp, bản thử chạy trước (nó cũng đi qua bộ gom kết nối) và phải ghi «giữ mật khẩu»; bản thật chỉ chạy khi anh duyệt."
     }
   ],
   "gap_probe_plain": [

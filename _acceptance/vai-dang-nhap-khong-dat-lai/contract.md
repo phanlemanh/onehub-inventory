@@ -22,6 +22,10 @@ chạy có `alter role quy_hang_login password`, rồi khoảng 40 giây sau `pa
 thật từ chối lần nối đầu của bản mới. Trang sự cố:
 `wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md`.
 
+Ngày 29/11, giám sát đưa `f74843ab` lên bản thử: bước `cach-ly` chạy ngay sau `vai-dang-nhap` bị bộ gom kết nối từ
+chối `password authentication failed for user "quy_hang_login"`, và lệnh dừng ở `cach-ly`, tên miền không đổi. Bản thử
+cũng đi qua bộ gom; lỗi đánh cả bước kiểm cách ly, không chỉ kiểm sức khoẻ.
+
 Chủ kho giao tại phiên D: «Sửa ở đây». Giám sát nhận hàng vào dãy D (G-2811-124). Nhánh `fix/deploy-login-password` cắt
 từ `origin/main` ở `81bc090c`.
 
@@ -36,8 +40,10 @@ Source input: prompt — lời chủ kho tại phiên D, 28/11.
   liền với cùng mật khẩu; Then lần một đặt mật khẩu, lần hai in `giữ mật khẩu`, không đặt lại, và `kiem-nhanh đạt`.
 - AC-2: Given vai đăng nhập chưa đăng nhập được bằng mật khẩu ấy (lần đầu, hay vừa xoay); When chạy `make deploy` ở hai
   môi trường; Then nhật ký lỗi in `deploy <ENV>: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này`,
-  có đúng một lần thử đăng nhập, rồi đúng một lệnh `alter role … password` dạng băm SCRAM, theo thứ tự `bien` → thử
-  đăng nhập → đặt mật khẩu → lệnh `vercel` đầu. Lần thử nhận ĐÚNG chuỗi nối `DATABASE_URL` mà bước `bien` đẩy cho ứng
+  có một lần thử đăng nhập, rồi đúng một lệnh `alter role … password` dạng băm SCRAM, theo thứ tự `bien` → thử đăng
+  nhập → đặt mật khẩu → chờ tới khi vai đăng nhập được → bước kế (`cach-ly` ở bản thử, lệnh `vercel` đầu). Bộ gom còn từ
+  chối vài lần sau khi đặt thì bước thử lại, cùng trần với AC-4, rồi mới đi tiếp; không bước nào sau gặp lời từ chối,
+  và lời từ chối không bao giờ dẫn tới đặt mật khẩu lần nữa. Lần thử nhận ĐÚNG chuỗi nối `DATABASE_URL` mà bước `bien` đẩy cho ứng
   dụng, chỉ qua biến môi trường (không đối số nào); không dòng in nào chứa mật khẩu, và bài kiểm không ghi giá trị nào
   của môi trường ra đĩa — chỉ dấu băm (G-2811-111). Bản đang chạy vẫn giữ mật khẩu cũ trong chuỗi nối của nó: từ lúc đặt
   mật khẩu mới tới lúc tên miền sang bản mới, bản ấy không mở được kết nối mới — như mọi lần xoay hôm nay
@@ -47,7 +53,9 @@ Source input: prompt — lời chủ kho tại phiên D, 28/11.
   gắn tên miền đứng sau lần đọc thứ ba.
 - AC-4: Given sức khoẻ của bản mới luôn trả `ok: false` vì vai; When chạy `make deploy` với `KIEM_NHANH_LAN=3`; Then
   `kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)`, rồi `DỪNG ở kiem-nhanh — tên miền không
-  đổi`, đúng ba lần đọc, không `vercel promote`. Trần mặc định là 16 lần cách 15 giây (khoảng bốn phút), đổi bằng
+  đổi`, đúng ba lần đọc, không `vercel promote`. Given đã đặt mật khẩu mà vai mãi không đăng nhập được; Then
+  `vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau <giây> giây`, `DỪNG ở vai-dang-nhap`,
+  không bước nào sau chạy (không `cach-ly`, không `vercel`). Trần mặc định là 16 lần cách 15 giây (khoảng bốn phút), đổi bằng
   `KIEM_NHANH_LAN` và `KIEM_NHANH_CHO_MS`. Given lý do khác — commit khác, `ok: false` mà vai đã nối, env khác, sức
   khoẻ không trả lời; Then mỗi ca đỏ ở lần đọc đầu với đúng lý do ấy, đúng một lần đọc.
 - AC-5: Given một Postgres thật đã áp mọi migration; When gọi phép thử đăng nhập của bước (thư viện `pg`) trước và sau khi
@@ -86,7 +94,7 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 
 | Trục | Giá trị | Tiêu chí |
 | --- | --- | --- |
-| Mật khẩu vai lúc đưa bản | đã khớp · đưa bản hai lần liền cùng mật khẩu · chưa khớp (lần đầu, vừa xoay) · lỗi khi thử · Postgres đã khớp mà bộ gom còn giữ dạng băm cũ (chạy lại ngay sau một lần đặt) | AC-1 · AC-1 · AC-2 · AC-2 (lỗi đọc như chưa khớp, AC-5) · AC-3 (đọc lại bốn phút) và AC-6 (sổ tay dặn đợi năm phút) — `[GIẢ ĐỊNH]` thời gian bộ gom nhận mật khẩu mới lấy từ một nhật ký |
+| Mật khẩu vai lúc đưa bản | đã khớp · đưa bản hai lần liền cùng mật khẩu · chưa khớp (lần đầu, vừa xoay) · vừa đặt mà bộ gom còn từ chối vài lần · vừa đặt mà mãi không đăng nhập được · lỗi khi thử · Postgres đã khớp mà bộ gom còn giữ dạng băm cũ (chạy lại ngay sau một lần đặt) | AC-1 · AC-1 · AC-2 · AC-2 · AC-4 · AC-2 (lỗi đọc như chưa khớp, AC-5) · AC-3 (đọc lại bốn phút) và AC-6 (sổ tay dặn đợi năm phút) — `[GIẢ ĐỊNH]` thời gian bộ gom nhận mật khẩu mới lấy từ một nhật ký |
 | Sức khoẻ bản mới | đạt ngay · vai chưa nối rồi đạt · vai mãi chưa nối · lý do khác (commit, `ok: false` mà vai đã nối, env, không trả lời) | AC-1 · AC-3 · AC-4 · AC-4 |
 | Đường thử đăng nhập | máy giả · Postgres thật | AC-1, AC-2 · AC-5 |
 | Môi trường | staging · production | AC-1, AC-2, AC-3 |
@@ -96,8 +104,8 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 
 - Chứng trên bản thử trước: lượt Deploy chạy bản thử trước bản thật. Lần đưa bản sau khi gộp, bước bản thử của cùng lượt
   phải in dòng `vai-dang-nhap giữ mật khẩu` và kiểm sức khoẻ đạt TRƯỚC khi xin chủ kho duyệt bước bản thật; gói xin duyệt
-  nêu nguyên hai dòng ấy. In «đặt mật khẩu» thì chưa xin duyệt. Nói thật: bản thử không đi qua bộ gom kết nối, nên nó
-  chứng đường «giữ mật khẩu» trên hạ tầng thật, không chứng được chỗ bộ gom — chỗ ấy chỉ bản thật chứng được.
+  nêu nguyên hai dòng ấy. In «đặt mật khẩu» thì chưa xin duyệt. Bản thử cũng đi qua bộ gom kết nối (sự cố 29/11 ở bước
+  `cach-ly`), nên lượt bản thử chứng được cả đường «giữ mật khẩu» lẫn chỗ bộ gom trên hạ tầng thật.
 - Chứng trên bản thật, sau khi gộp: lần đưa bản thật kế tiếp phải in `vai-dang-nhap giữ mật khẩu` trong nhật ký của
   bước, và nhật ký Supabase của bản thật quanh lần ấy không có `alter role quy_hang_login`. In `đặt mật khẩu` khi mật
   khẩu không xoay nghĩa là phép thử không nối được qua bộ gom — cách sửa chưa có hiệu lực, báo người giữ kho mã.

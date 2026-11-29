@@ -21,7 +21,11 @@ liền, với dòng `sức khoẻ ok khác true (vai: không nối được cơ 
 
 Nhật ký Supabase của bản thật ghi, ở mỗi lần chạy: `alter role quy_hang_login password …`, rồi khoảng 40 giây sau
 `password authentication failed for user "quy_hang_login"`, đúng lúc bản mới đọc sức khoẻ. Vài phút sau, bản cũ mở
-một kết nối mới qua bộ gom kết nối (Supavisor, chế độ session) thì vẫn qua. Bản thử không có dòng nào của bộ gom.
+một kết nối mới qua bộ gom kết nối (Supavisor, chế độ session) thì vẫn qua.
+
+Ngày 29/11, lần đưa `f74843ab` lên bản thử dừng ở bước `cach-ly`, chạy ngay sau `vai-dang-nhap`: psql nối bằng vai
+đăng nhập qua bộ gom bị từ chối `password authentication failed for user "quy_hang_login"`. Bản thử cũng đi qua bộ gom;
+bản thử vẫn chạy `81bc090c` và khoẻ.
 
 ## Root cause
 
@@ -37,7 +41,9 @@ băm nào.
 
 - `vai-dang-nhap` thử đăng nhập bằng chính chuỗi nối của ứng dụng trước. Đăng nhập được thì không đặt lại mật khẩu, nên
   dạng băm không đổi. Mật khẩu vừa xoay thì chưa đăng nhập được, nên vẫn được đặt như trước
-  (`tools/deploy/len-ban.mjs`, `loginRoleSignsIn`).
+  (`tools/deploy/len-ban.mjs`, `loginRoleSignsIn`). Khi phải đặt, bước chờ tới khi vai đăng nhập được (cùng trần) rồi
+  mới cho bước kế chạy, nên bước `cach-ly` không gặp lời từ chối và lời từ chối không dẫn tới đặt lại lần nữa
+  (`waitLoginSignsIn`); quá trần thì đỏ ở `vai-dang-nhap`.
 - `kiem-nhanh` trên địa chỉ bản mới đọc lại sức khoẻ, tối đa 16 lần cách nhau 15 giây (khoảng bốn phút; bản cũ nối lại được sau khoảng 3 phút), khi lý do duy nhất là vai chưa nối
   được. Lý do khác (commit khác, env khác, lối thử còn mở, `ok: false` mà vai đã nối, sức khoẻ không trả lời) vẫn đỏ ngay. Tên miền chưa đổi trong lúc chờ
   (`kiemNhanhBanMoi`; `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`).
@@ -49,4 +55,5 @@ mật khẩu`), để lần đưa bản thật kế tiếp chứng được các
 
 - Một bước «đặt cho chắc» mà đổi trạng thái thật (ở đây là muối của dạng băm) thì không vô hại khi chạy lại; chỉ đặt khi
   giá trị hiện có không đúng.
-- Bản thử và bản thật nối cơ sở dữ liệu theo hai đường khác nhau, nên bản thử xanh không chứng được đường của bản thật.
+- Lỗi không chỉ ở một bước: mọi bước nối bằng vai ngay sau lệnh đặt đều có thể gặp. Chờ tại chính bước gây ra trạng
+  thái, không rải lần thử lại ở từng bước sau.

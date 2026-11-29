@@ -28,12 +28,18 @@ function check(runbook, incident) {
 }
 
 const runbook = readFileSync(join(root, RUNBOOK), "utf8");
+/** A copy of the runbook where `from` becomes `to` inside the kiem-nhanh row only (other rows may carry the same words). */
+const inRow = (from, to) =>
+  runbook
+    .split("\n")
+    .map((l) => (/^\| `kiem-nhanh` +\| `vai nối chưa đạt/.test(l) ? l.replace(from, to) : l))
+    .join("\n");
 const incident = readFileSync(join(root, INCIDENT), "utf8");
 const out = check(runbook, incident);
 const noRoot = check(runbook, incident.replace(/^## Root cause$/m, "## Nguyên do"));
-const noLink = check(runbook.replace(/\(\.\.\/\.\.\/wiki\/incidents\/2026-11-28-[^)]+\)/, "(#)"), incident);
-const noWait = check(runbook.replace("Đợi ít nhất năm phút rồi mới chạy lại", "Chạy lại"), incident);
-const noRotate = check(runbook.replace("make dat-khoa ENV=<ENV> XOAY=1", "make dat-khoa"), incident);
+const noLink = check(inRow(/\(\.\.\/\.\.\/wiki\/incidents\/2026-11-28-[^)]+\)/, "(#)"), incident);
+const noWait = check(inRow("Đợi ít nhất năm phút rồi mới chạy lại", "Chạy lại"), incident);
+const noRotate = check(inRow("make dat-khoa ENV=<ENV> XOAY=1", "make dat-khoa"), incident);
 if (
   !noRoot.includes("so-tay: trang sự cố thiếu mục Root cause") ||
   !noLink.includes("so-tay: hàng kiem-nhanh không trỏ trang sự cố") ||

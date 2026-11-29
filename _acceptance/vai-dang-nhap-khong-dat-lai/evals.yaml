@@ -18,16 +18,22 @@ feature_slug: vai-dang-nhap-khong-dat-lai
 #              «quy_hang_login.<mã dự án>», 0 đối số, mật khẩu đúng LOGIN_DB_PASSWORD qua môi trường; không dòng in nào
 #              chứa mật khẩu; dấu băm chuỗi nối lần thử nhận == dấu băm DATABASE_URL đã đẩy cho Vercel, dấu băm mật khẩu ==
 #              dấu băm LOGIN_DB_PASSWORD, tệp dấu băm không chứa mật khẩu; dòng stderr «đặt mật khẩu». Thứ tự
-#              bien → alter → vercel đầu giữ ở expectGreen của các ca xanh có sẵn.
+#              bien → alter → vercel đầu giữ ở expectGreen của các ca xanh có sẵn. Vừa đặt mà bộ gom còn từ chối 2 lần
+#              (vai-tu-choi-sau-dat=2) × staging, production → 4 lần thử (1 trước, 3 sau lần đặt), 1 alter, bước kế
+#              (cach-ly, vercel đầu) đứng sau lần thử cuối — ca thật của bản thử 29/11.
 #   E3 (AC-3)  newSeq = [vai không nối, vai không nối] × staging, production → kiem-nhanh đạt, đúng 3 lần đọc, promote
 #              sau lần đọc thứ ba.
 #   E4 (AC-4)  vai mãi không nối, KIEM_NHANH_LAN=3 → đỏ đúng dòng, DỪNG, đúng 3 lần đọc, 0 promote;
+#              đã đặt mà vai mãi không đăng nhập được (vai-khong-bao-gio, KIEM_NHANH_LAN=3) × staging, production → đỏ
+#              «vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây», DỪNG ở
+#              vai-dang-nhap, 4 lần thử, 1 alter, không cach-ly, không vercel;
 #              bốn lý do khác (commit khác · ok false mà vai đạt · env khác · không trả lời) → đỏ đúng lý do, đúng 1 lần đọc.
 #   E5 (AC-5)  Postgres thật (cụm riêng): trước bước false · sau bước true với đúng mật khẩu, false với mật khẩu khác ·
 #              không chuỗi nối → false.
 #   E6 (AC-6)  sổ tay + trang sự cố, đọc bằng _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs.
 #
 # Chiều đỏ:
+#   - Bỏ bước chờ sau khi đặt (waitLoginSignsIn) → 6 ca đỏ (E1 hai lần liền, E2 bộ gom từ chối, E4 mãi không đăng nhập).
 #   - E1–E4: đặt lại len-ban.mjs của 81bc090c → 7 trên 11 ca đỏ (bốn ca «lý do khác» là đối chứng cho việc KHÔNG đọc
 #     lại, xanh cả trên mã cũ); nới luật đọc lại cho mọi «ok khác true» và «không trả lời» → hai ca «lý do khác» đỏ.
 #   - E5: loginRoleSignsIn trả true khi lỗi → ca đối chứng «trước bước» và ca E5 đỏ.
@@ -58,7 +64,9 @@ evals:
       «thu-dang-nhap quy_hang_login.abcdefghijklmnopqrst 0», mật khẩu lần thử thấy bằng LOGIN_DB_PASSWORD, đầu ra không
       chứa mật khẩu, tệp thu.sha bằng «sha256(LOGIN_DB_PASSWORD) sha256(DATABASE_URL đã đẩy cho Vercel)» và không chứa
       mật khẩu, stderr có «deploy <ENV>:
-      vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này». Các ca xanh có sẵn (expectGreen) vẫn đòi bien → psql vai → vercel đầu và đúng một «psql vai».
+      vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này». Hai ca «E2 · <ENV>: vừa đặt mà bộ gom còn
+      từ chối hai lần …» xanh: đúng 4 dòng «thu-dang-nhap», 3 sau «psql vai», bước kế (cach-ly hay vercel đầu) đứng sau
+      dòng thử cuối. Các ca xanh có sẵn (expectGreen) vẫn đòi bien → psql vai → vercel đầu và đúng một «psql vai».
       Chiều đỏ: mã cũ không thử → không có dòng «thu-dang-nhap» → ca đỏ.
   - id: E3
     criterion: AC-3
@@ -76,7 +84,9 @@ evals:
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "tools/deploy/kiem-nhanh.mjs"]
     expected: >-
-      exit 0. Ca «E4 · vai mãi không nối …»: dòng «deploy production: kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không
+      exit 0. Hai ca «E4 · <ENV>: đã đặt mà vai mãi không đăng nhập được …»: dòng «deploy <ENV>: vai-dang-nhap ĐỎ — đã
+      đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây», dòng cuối «DỪNG ở vai-dang-nhap — tên miền không
+      đổi», 4 dòng «thu-dang-nhap», 1 «psql vai», không «cach-ly», không lệnh vercel. Ca «E4 · vai mãi không nối …»: dòng «deploy production: kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không
       nối được cơ sở dữ liệu)», dòng cuối «DỪNG ở kiem-nhanh — tên miền không đổi», đúng 3 lần đọc, 0 promote. Bốn ca
       «E4 · lý do khác (…)»: dòng đỏ bắt đầu «kiem-nhanh ĐỎ — » + «chạy commit 0123456» · «sức khoẻ ok khác true (vai:
       dat)» · «env là development» · «sức khoẻ không trả lời», mỗi ca đúng 1 lần đọc. Ma trận bước đỏ có sẵn

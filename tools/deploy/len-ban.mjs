@@ -466,6 +466,28 @@ async function rollBack(appEnv, { root, env, say, before, newId }) {
   return 1;
 }
 
+/** How often and how far apart the login role and the new deployment are checked again (KIEM_NHANH_LAN, KIEM_NHANH_CHO_MS). */
+function waitPlan(env) {
+  return {
+    tries: Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 16) || 1),
+    waitMs: Math.max(0, Number(env["KIEM_NHANH_CHO_MS"] ?? 15_000) || 0),
+  };
+}
+const waitSeconds = (env) => {
+  const { tries, waitMs } = waitPlan(env);
+  return Math.round(((tries - 1) * waitMs) / 1000);
+};
+
+/** After the password was set: checks again until the role signs in, within the same ceiling as kiem-nhanh. */
+export async function waitLoginSignsIn(env) {
+  const { tries, waitMs } = waitPlan(env);
+  for (let i = 0; i < tries; i += 1) {
+    if (i > 0) await new Promise((done) => setTimeout(done, waitMs));
+    if (await loginRoleSignsIn(env)) return true;
+  }
+  return false;
+}
+
 /** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
 // «ok khác true» counts only when the role is what fails (vai is not «dat»); an «ok: false» with the role accepted is final.
 const VAI_CHUA_NOI = /^(sức khoẻ ok khác true \(vai: (?!dat\))|vai nối chưa đạt)/;
@@ -477,8 +499,7 @@ const VAI_CHUA_NOI = /^(sức khoẻ ok khác true \(vai: (?!dat\))|vai nối ch
  * domain has not moved, so waiting changes nothing for users.
  */
 export async function kiemNhanhBanMoi(url, want, env) {
-  const tries = Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 16) || 1);
-  const waitMs = Math.max(0, Number(env["KIEM_NHANH_CHO_MS"] ?? 15_000) || 0);
+  const { tries, waitMs } = waitPlan(env);
   let r = await kiemNhanh(url, want, env);
   for (let i = 1; i < tries && !r.ok && VAI_CHUA_NOI.test(r.reason); i += 1) {
     await new Promise((done) => setTimeout(done, waitMs));
@@ -543,6 +564,13 @@ export async function lenBan(
           `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`,
         );
         setLoginRolePassword(env);
+        // The pooler can refuse a password set a moment ago (staging, 29/11: the isolation step right after was refused).
+        // Wait here until the role signs in, so no later step meets the refusal, and a refusal never sets it again.
+        if (!(await waitLoginSignsIn(env))) {
+          throw new Red(
+            `đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau ${waitSeconds(env)} giây`,
+          );
+        }
       }
     },
     "cach-ly": async () => stepCachLy(root, env),

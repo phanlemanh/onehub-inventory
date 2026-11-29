@@ -13,4 +13,7 @@ Hợp đồng: `_acceptance/vai-dang-nhap-khong-dat-lai/contract.md`. Mã và b�
 | 6. Ghim lại các hồ sơ đã ký có phép đo chạm tệp của vòng    | —                                                   | `_acceptance/*/run-log.jsonl`                                               | làn ghim lại                                                              | —       | không   |
 | 7. PR, gộp theo lời ký, đưa `main` lên bản thử rồi bản thật | Bản thật chạy hàng 11                               | GitHub, Vercel                                                              | nhật ký đưa bản in «giữ mật khẩu»; nhật ký Supabase không có `alter role` | Notes   | không   |
 
+Bổ sung 29/11 (ca thật của bản thử ở bước `cach-ly`): việc 1 thêm bước chờ tới khi vai đăng nhập được sau khi đặt
+mật khẩu, cùng trần với việc 2 (xong, `waitLoginSignsIn`; bỏ bước chờ thì 6 ca đỏ).
+
 Thứ tự: 1 → 2 → 3 → 4 (đã xong) → 5 → 6 → 7. Việc 7 có bước bản thật chờ chủ kho duyệt trên GitHub như mọi lần.

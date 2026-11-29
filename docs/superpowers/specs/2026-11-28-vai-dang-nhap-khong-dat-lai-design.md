@@ -11,7 +11,8 @@ tiết ở [trang sự cố](../../../wiki/incidents/2026-11-28-ban-that-tu-choi
 Nhật ký Supabase của bản thật cho thấy, ở mỗi lần chạy, `alter role quy_hang_login password` rồi khoảng 40 giây sau
 `password authentication failed for user "quy_hang_login"`. Bước `vai-dang-nhap` đặt lại mật khẩu ở mọi lần đưa bản,
 cả khi mật khẩu không đổi. Mỗi lần đặt, Postgres lưu dạng băm SCRAM với muối mới. Bộ gom kết nối Supavisor của bản thật
-giữ dạng băm cũ một lúc, nên lần nối đầu của bản mới bị từ chối. Bản thử không đi qua bộ gom nên không gặp.
+giữ dạng băm cũ một lúc, nên lần nối đầu của bản mới bị từ chối. Ngày 29/11 bản thử gặp đúng lỗi ấy ở bước `cach-ly`,
+chạy ngay sau `vai-dang-nhap`: bản thử cũng đi qua bộ gom.
 
 ## Cách làm
 
@@ -19,7 +20,8 @@ Hai thay đổi trong `tools/deploy/len-ban.mjs`:
 
 1. **Thử đăng nhập trước khi đặt.** Bước `vai-dang-nhap` thử đăng nhập bằng chuỗi nối của ứng dụng (vai
    `quy_hang_login`, `LOGIN_DB_PASSWORD`), với chính thư viện `pg` ứng dụng dùng. Vào được thì không đặt lại, dạng băm
-   giữ nguyên. Không vào được (lần đầu, vừa xoay mật khẩu, hay lỗi bất kỳ) thì đặt như trước. Mật khẩu chỉ đi qua biến
+   giữ nguyên. Không vào được (lần đầu, vừa xoay mật khẩu, hay lỗi bất kỳ) thì đặt như trước, rồi CHỜ tới khi vai đăng
+   nhập được (cùng trần với điểm 2) mới cho bước kế chạy; quá trần thì đỏ ở `vai-dang-nhap`. Mật khẩu chỉ đi qua biến
    môi trường, không nằm trên dòng lệnh. Bài kiểm có máy giả thay thư viện bằng một lệnh (`LOGIN_CHECK_CMD`), như cách
    kho đã thay bước kiểm cách ly (`CACH_LY_CMD`); bài trên Postgres thật (`tests/db/vai-dang-nhap-thu.db.test.ts`) chứng
    chính đường `pg`. Nhật ký lỗi in một dòng `vai-dang-nhap giữ mật khẩu …` hay `vai-dang-nhap đặt mật khẩu …`, để lượt

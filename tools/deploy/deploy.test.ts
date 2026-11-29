@@ -137,7 +137,16 @@ const dir = process.env.FAKE_DIR, raw = process.env.LOGIN_DATABASE_URL || "", u 
 const h = (v) => crypto.createHash("sha256").update(v).digest("hex");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " thu-dang-nhap " + decodeURIComponent(u.username) + " " + process.argv.slice(2).length + "\\n");
 fs.writeFileSync(path.join(dir, "thu.sha"), h(decodeURIComponent(u.password)) + " " + h(raw));
-process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) || fs.existsSync(path.join(dir, "vai.sql")) ? 0 : 1);
+// The pooler of 28–29/11: after a set it can refuse the role a few more times (vai-tu-choi-sau-dat holds how many), or
+// for good (vai-khong-bao-gio).
+const set = fs.existsSync(path.join(dir, "vai.sql"));
+const refuse = path.join(dir, "vai-tu-choi-sau-dat");
+if (set && fs.existsSync(path.join(dir, "vai-khong-bao-gio"))) process.exit(1);
+if (set && fs.existsSync(refuse)) {
+  const left = Number(fs.readFileSync(refuse, "utf8"));
+  if (left > 0) { fs.writeFileSync(refuse, String(left - 1)); process.exit(1); }
+}
+process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) || set ? 0 : 1);
 `;
 
 const FAKE_CACH_LY = `#!/usr/bin/env node
@@ -1425,14 +1434,37 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       expect(vaiCalls(first)).toBe(1);
       const second = await deploy(ctx, appEnv);
       expect(second.code, second.stdout + second.stderr).toBe(0);
-      // calls.log keeps both runs: still exactly one set, and the second run's check signed in.
+      // calls.log keeps both runs: still exactly one set; the first run checked before and after the set, the second
+      // run's one check signed in.
       expect(vaiCalls(second)).toBe(1);
-      expect(second.calls.filter((c) => c.startsWith("thu-dang-nhap "))).toHaveLength(2);
+      expect(second.calls.filter((c) => c.startsWith("thu-dang-nhap "))).toHaveLength(3);
       expect(second.stderr).toContain(
         `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được`,
       );
       expect(second.lines).toContain(`deploy ${appEnv}: kiem-nhanh đạt`);
       expect(second.lines.at(-1)).toBe(`deploy ${appEnv}: xong ${ctx.head.slice(0, 7)}`);
+    });
+
+    it(`E2 · ${appEnv}: vừa đặt mà bộ gom còn từ chối hai lần → bước chờ tới khi vai đăng nhập được rồi mới đi tiếp`, async () => {
+      const ctx = await fresh(appEnv);
+      writeFileSync(join(ctx.fake, "vai-tu-choi-sau-dat"), "2");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code, r.stdout + r.stderr).toBe(0);
+      expect(r.lines).toContain(`deploy ${appEnv}: vai-dang-nhap đạt`);
+      expect(vaiCalls(r)).toBe(1);
+      // One check before the set, then three after it: refused, refused, signed in.
+      const checks = r.calls
+        .map((c, i) => [c, i] as const)
+        .filter(([c]) => c.startsWith("thu-dang-nhap "));
+      expect(checks).toHaveLength(4);
+      const setAt = r.calls.indexOf("psql vai");
+      expect(checks.filter(([, i]) => i > setAt)).toHaveLength(3);
+      // No later step runs before the role signs in: the isolation step (staging) and the first vercel call come after.
+      const lastCheck = checks.at(-1)![1];
+      const nextStep = r.calls.findIndex(
+        (c, i) => i > setAt && (c.startsWith("cach-ly") || c.startsWith("vercel ")),
+      );
+      expect(nextStep).toBeGreaterThan(lastCheck);
     });
 
     it(`E3 · ${appEnv}: bản mới hai lần đầu báo vai không nối được, lần ba đạt → đi tiếp, gắn tên miền`, async () => {
@@ -1450,6 +1482,25 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       const log = readFileSync(join(ctx.fake, "calls.log"), "utf8").split("\n");
       const promoteAt = Number(log.find((l) => / vercel promote /.test(l))?.split(" ")[0]);
       expect(promoteAt).toBeGreaterThanOrEqual(reads[2]!.t);
+    });
+  }
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E4 · ${appEnv}: đã đặt mà vai mãi không đăng nhập được → đỏ ở vai-dang-nhap sau trần, không bước nào sau chạy`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["KIEM_NHANH_LAN"] = "3";
+      writeFileSync(join(ctx.fake, "vai-khong-bao-gio"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      expect(r.lines).toContain(
+        `deploy ${appEnv}: vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây`,
+      );
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở vai-dang-nhap — tên miền không đổi`);
+      // One check before the set, three after it (the ceiling), one set, and nothing after: no isolation, no vercel.
+      expect(r.calls.filter((c) => c.startsWith("thu-dang-nhap "))).toHaveLength(4);
+      expect(vaiCalls(r)).toBe(1);
+      expect(r.calls.some((c) => c.startsWith("cach-ly"))).toBe(false);
+      expect(r.vercel).toEqual([]);
     });
   }
 
