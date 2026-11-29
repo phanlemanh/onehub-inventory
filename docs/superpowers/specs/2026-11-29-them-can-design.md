@@ -108,19 +108,19 @@ so với bản ghi đọc lại:
 - Mã căn: cắt khoảng trắng hai đầu, 1–80 ký tự; tìm sau 250 ms ngừng gõ; Enter chọn kết quả đang sáng; ↑↓ đi giữa kết quả.
 - Giá chào: luật đọc giá của hàng 4 («4,65 tỷ», «950tr»); sai thì câu lỗi của hàng 4 ngay dưới ô.
 - Toà, căn (căn tay): tối đa 80 ký tự mỗi ô.
-- Phím: «Thêm căn» mở bằng nút; con trỏ vào ô mã; Esc đóng; Tab đi theo thứ tự ô. Điện thoại 360: ngăn từ đáy, ô mã ở
+- Phím: «Thêm căn» mở bằng nút; con trỏ vào ô mã; Esc đóng; Tab đi theo thứ tự ô. Điện thoại 360: hộp biểu mẫu của kho như mọi hộp khác ở điện thoại, ô mã ở
   trên, nút «Thêm» dính đáy.
 - Không ghi khi mất mạng (luật MVP: không ghi khi offline).
 
 ### 5. Xuất xứ component
 
-| Component                               | Nấc  | Vì sao                                                                                       |
-| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
-| Command (ô tìm + danh sách)             | dùng | đã dùng ở ô ⌘K của thanh trên (`unit-jump.tsx`)                                              |
-| Dialog / Drawer                         | dùng | hộp giữa màn ở máy tính, ngăn từ đáy ở điện thoại — ứng viên ReUI bày ở Cổng Phạm vi (Hỏi-2) |
-| Chọn Đầu chủ                            | dùng | `ask-list-agent.tsx` của hàng 11                                                             |
-| Ô giá                                   | dùng | ô giá của sửa trên ô (hàng 4)                                                                |
-| Ô tìm mã căn (khối mới của listings/ui) | ghép | Command + kết quả căn; một khối cho hộp thêm và «Gắn sang căn khác»                          |
+| Component                               | Nấc  | Vì sao                                                                                   |
+| --------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| Command (ô tìm + danh sách)             | dùng | đã dùng ở ô ⌘K của thanh trên (`unit-jump.tsx`)                                          |
+| FormDialog (hộp biểu mẫu của kho)       | dùng | bậc 1 của quyết định 0023 — hộp hỏi vài trường, giữ chữ khi gửi hỏng, đã duyệt từ hàng 9 |
+| Chọn Đầu chủ                            | dùng | `ask-list-agent.tsx` của hàng 11                                                         |
+| Ô giá                                   | dùng | ô giá của sửa trên ô (hàng 4)                                                            |
+| Ô tìm mã căn (khối mới của listings/ui) | ghép | Command + kết quả căn; một khối cho hộp thêm và «Gắn sang căn khác»                      |
 
 ### 6. Khuôn IA đã chọn + căn cứ
 

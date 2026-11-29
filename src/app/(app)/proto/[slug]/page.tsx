@@ -7,10 +7,12 @@ import { PageState } from "@/components/templates/page-state";
 import { BehaviorShowcase } from "./behavior-showcase";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
 import { GridShowcase } from "./grid-showcase";
+import { ThemCanShowcase } from "./them-can-showcase";
 
 const FRAME_SLUG = "khung-va-giao-dien";
 const GRID_SLUG = "luoi-va-o-theo-kieu";
 const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
+const THEM_CAN_SLUG = "them-can";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -26,7 +28,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
-  const { state, columns, permission } = await searchParams;
+  const { state, columns, permission, role } = await searchParams;
+  if (slug === THEM_CAN_SLUG) {
+    return (
+      <>
+        <PageHeader title="Bản mẫu Thêm căn" />
+        <ThemCanShowcase
+          state={typeof state === "string" ? state : undefined}
+          lead={role === "lead"}
+        />
+      </>
+    );
+  }
   if (slug === BEHAVIOR_SLUG) {
     return (
       <>

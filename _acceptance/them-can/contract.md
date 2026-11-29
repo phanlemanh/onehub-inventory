@@ -18,8 +18,8 @@ Hàng 12 của `docs/plan/lo-trinh.json`, ô cơ hội `_acceptance/them-can/opp
 ngày 15/11/2026. Dựng trên hàng 10, 7e (căn chờ khớp), 11 (cửa tạo lần chào ở máy chủ) và 3h (giá trị riêng của tin rao,
 cửa «gắn sang căn khác»). Đầu chủ đưa MỘT căn vào Bảng hàng bằng mã căn; Danh mục chưa có căn thì tạo căn tay thành căn
 chờ khớp của sàn — Danh mục dùng chung không đổi. Nhận thêm nút «Gắn sang căn khác» mà 3h hoãn sang (chủ kho, 28/11:
-«Hoãn sang hàng 12»). Luật chạm: SP-1 (lần chào và căn chờ mới mang khoá sàn, qua một cửa). Không chạm SP-3, SP-4 (lần
-chào mới «Chưa đủ để rao», không ra trang khách). Hạng T3 vì chạm `ontology/` (cửa API, glossary, lưới vòng đời).
+«Hoãn sang hàng 12»). Luật chạm: SP-1 (lần chào và căn chờ mới mang khoá sàn, qua một cửa). Không chạm SP-3; SP-4 chỉ có một đối chứng (lần
+chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách, E1). Hạng T3 vì chạm `ontology/` (cửa API, glossary, lưới vòng đời).
 
 ## Criteria
 
@@ -53,7 +53,7 @@ chào mới «Chưa đủ để rao», không ra trang khách). Hạng T3 vì ch
   đổi»; và tin đang trỏ một căn chờ khớp gắn được sang căn của Danh mục (liên kết căn chờ đóng, căn chờ còn nguyên); lưới
   không có lệnh này.
 - AC-9: Given khổ 1440 và 360, When dùng hộp thêm bằng chuột, bàn phím và cảm ứng, Then mọi trạng thái của bảng trạng
-  thái trong design doc hiện đúng chữ; ở 360 hộp là ngăn từ đáy, nút «Thêm» không bị bàn phím che; bàn phím: mở, Enter chọn
+  thái trong design doc hiện đúng chữ; ở 360 hộp vừa màn, nút «Thêm» không bị bàn phím che; bàn phím: mở, Enter chọn
   kết quả, Esc đóng, con trỏ về nút «Thêm căn»; các sàn thiết kế (hex thô, khuôn lưới) xanh.
 - AC-10: Given mô hình nghiệp vụ, When `make ontology` và `make check`, Then thao tác thêm lần chào có cửa API mới,
   thuật ngữ Catalog (Danh mục) có mục glossary, lưới vòng đời ghi Căn chờ khớp «thêm» bằng thao tác thêm lớp riêng và ô «thêm»

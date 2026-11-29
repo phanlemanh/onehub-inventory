@@ -1,0 +1,257 @@
+"use client";
+
+// Clickable prototype of roadmap row 12 (them-can) for its scope gate: the «add a unit» dialog on the inventory, over
+// the sample catalog, with no server. It shows the states of the design doc's state table; the real dialog lives in
+// src/modules/listings/ui after row 3h is merged. ?state= opens a state directly for the screenshots.
+import { useMemo, useState } from "react";
+
+import { FormDialog } from "@/components/candidate/form-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { sampleUnits, unitCode } from "@/modules/catalog";
+import { label } from "@/modules/company-config";
+
+type Found = { key: string; code: string; building: string; floor: string; area: number };
+
+const UNITS: Found[] = sampleUnits().map((u) => ({
+  key: u.upi,
+  code: unitCode(u),
+  building: u.buildingName,
+  floor: u.floor ?? "",
+  area: u.livingArea ?? 0,
+}));
+/** One sample unit already has an open listing, to show the refusal. */
+const LISTED = UNITS[3]!.code;
+/** Team lead's list agents: placeholder names only (.claude/rules/personal-data.md). */
+const AGENTS = ["[Tên] 01", "[Tên] 02", "[Tên] 03"];
+
+const lower = (s: string) => s.toLocaleLowerCase("vi");
+const COPY = {
+  open: `Thêm ${lower(label("Unit"))}`,
+  title: `Thêm ${lower(label("Unit"))} vào ${lower(label("Inventory"))}`,
+  why: `Gõ mã ${lower(label("Unit"))}. ${label("Listing")} mới ở «${label("StatusIncomplete")}»; điền tiếp trong hồ sơ.`,
+  code: `Mã ${lower(label("Unit"))}`,
+  hint: `Gõ mã ${lower(label("Unit"))}, ví dụ S1.05-1206`,
+  searching: "Đang tìm…",
+  many: (n: number) => `${n} ${lower(label("Unit"))} khớp — chọn một`,
+  listed: (code: string) => `${code} đã có tin đang mở.`,
+  openRecord: "Mở hồ sơ",
+  none: (code: string) => `Không tìm thấy ${lower(label("Unit"))} ${code}.`,
+  manual: `Tạo ${lower(label("Unit"))} tay`,
+  manualWhy: `${label("Unit")} tạo tay là ${lower(label("PendingUnit"))} của sàn, tự khớp khi có ${lower(label("Unit"))} ấy trong danh sách chung.`,
+  agent: label("ListAgent"),
+  agentPick: `Chọn ${lower(label("ListAgent"))}`,
+  self: "Bạn",
+  add: "Thêm",
+  adding: "Đang thêm…",
+  error: "Chưa thêm được. Mọi ô vẫn giữ nguyên.",
+  offline: "Cần mạng để thêm căn.",
+  done: (code: string) => `Đã thêm ${code}. Hồ sơ đang mở.`,
+};
+
+function search(code: string): Found[] {
+  const want = code.trim().toUpperCase();
+  if (!want) return [];
+  return UNITS.filter(
+    (u) => u.code.toUpperCase() === want || u.code.toUpperCase().endsWith(`-${want}`),
+  );
+}
+
+function UnitLine({ u }: { u: Found }) {
+  return (
+    <span className="flex w-full items-center justify-between gap-3">
+      <span className="font-medium whitespace-nowrap">{u.code}</span>
+      <span className="text-right text-xs text-muted-foreground">
+        {label("Building")} {u.building} · {label("UnitFloorLocation")} {u.floor} ·{" "}
+        {label("LivingArea")} {u.area} m² · {label("SubTypeCondominium")}
+      </span>
+    </span>
+  );
+}
+
+export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean }) {
+  const preset: Record<string, string> = {
+    "mot-can": "S1.05-1206",
+    "nhieu-can": "1206",
+    "da-co-tin": LISTED,
+    "khong-thay": "ZZ-12.08",
+    "can-tay": "ZZ-12.08",
+    loi: "S1.05-1206",
+    "can-mang": "S1.05-1206",
+  };
+  const [open, setOpen] = useState(Boolean(state));
+  const [code, setCode] = useState(state ? (preset[state] ?? "") : "");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [manual, setManual] = useState(state === "can-tay");
+  const [building, setBuilding] = useState(state === "can-tay" ? "Toà của sàn" : "");
+  const [unit, setUnit] = useState(state === "can-tay" ? "12.08" : "");
+  const [price, setPrice] = useState(state === "mot-can" ? "4,65 tỷ" : "");
+  const [agent, setAgent] = useState<string | null>(null);
+  const [busy, setBusy] = useState(state === "dang-luu");
+  const [failed, setFailed] = useState(state === "loi");
+  const offline = state === "can-mang";
+  const [done, setDone] = useState<string | null>(null);
+
+  const found = useMemo(() => search(code), [code]);
+  const chosen = picked ?? (found.length === 1 ? found[0]!.key : null);
+  const chosenUnit = found.find((u) => u.key === chosen);
+  const listed = chosenUnit?.code === LISTED;
+  const canSubmit =
+    !offline &&
+    !busy &&
+    (lead ? agent !== null : true) &&
+    (manual ? code.trim() !== "" : Boolean(chosenUnit) && !listed);
+
+  const submit = () => {
+    setBusy(true);
+    setFailed(false);
+    setTimeout(() => {
+      setBusy(false);
+      setOpen(false);
+      setDone(manual ? code.trim() : (chosenUnit?.code ?? ""));
+    }, 600);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <FormDialog
+          trigger={{ render: <Button />, label: COPY.open }}
+          title={COPY.title}
+          description={COPY.why}
+          submitLabel={COPY.add}
+          busyLabel={COPY.adding}
+          busy={busy}
+          open={open}
+          onOpenChange={(o) => {
+            setOpen(o);
+            if (!o) setPicked(null);
+          }}
+          onSubmit={submit}
+          formError={failed ? COPY.error : offline ? COPY.offline : undefined}
+          canSubmit={canSubmit}
+        >
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="them-can-ma">{COPY.code}</Label>
+            <Command shouldFilter={false} className="rounded-md border">
+              <CommandInput
+                id="them-can-ma"
+                value={code}
+                onValueChange={(v) => {
+                  setCode(v);
+                  setPicked(null);
+                  setManual(false);
+                }}
+                placeholder={COPY.hint}
+                autoFocus
+              />
+              {code.trim() && !manual ? (
+                <CommandList>
+                  <CommandEmpty>
+                    <span className="flex flex-col items-center gap-2">
+                      {COPY.none(code.trim())}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setManual(true)}
+                      >
+                        {COPY.manual}
+                      </Button>
+                    </span>
+                  </CommandEmpty>
+                  {found.length > 0 ? (
+                    <CommandGroup heading={found.length > 1 ? COPY.many(found.length) : undefined}>
+                      {found.map((u) => (
+                        <CommandItem
+                          key={u.key}
+                          value={u.key}
+                          onSelect={() => setPicked(u.key)}
+                          data-checked={u.key === chosen ? "true" : undefined}
+                        >
+                          <UnitLine u={u} />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  ) : null}
+                </CommandList>
+              ) : null}
+            </Command>
+            {listed ? (
+              <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                {COPY.listed(chosenUnit!.code)}
+                <Button type="button" variant="link" size="sm">
+                  {COPY.openRecord}
+                </Button>
+              </p>
+            ) : null}
+          </div>
+          {manual ? (
+            <div className="flex flex-col gap-3 rounded-md border p-3">
+              <p className="text-sm text-muted-foreground">{COPY.manualWhy}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="them-can-toa">{label("Building")}</Label>
+                  <Input
+                    id="them-can-toa"
+                    value={building}
+                    maxLength={80}
+                    onChange={(e) => setBuilding(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="them-can-can">{label("Unit")}</Label>
+                  <Input
+                    id="them-can-can"
+                    value={unit}
+                    maxLength={80}
+                    onChange={(e) => setUnit(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="them-can-nguoi">{COPY.agent}</Label>
+            {lead ? (
+              <select
+                id="them-can-nguoi"
+                className="h-9 rounded-md border bg-background px-2 text-sm"
+                value={agent ?? ""}
+                onChange={(e) => setAgent(e.target.value || null)}
+              >
+                <option value="">{COPY.agentPick}</option>
+                {AGENTS.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            ) : (
+              <p id="them-can-nguoi" className="text-sm">
+                {COPY.self}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="them-can-gia">{label("ListPrice")}</Label>
+            <Input
+              id="them-can-gia"
+              value={price}
+              inputMode="decimal"
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </div>
+        </FormDialog>
+      </div>
+      {done ? <p className="text-sm">{COPY.done(done)}</p> : null}
+    </div>
+  );
+}
