@@ -236,6 +236,32 @@ function luatKhai() {
   if (!red) console.log(`luat-khai: ${m} mục mới hoặc đổi ở ${k} hồ sơ, 0 lệch luật`);
 }
 
+/**
+ * A change the kit's pinning lane made, not this row: run-log.jsonl that only gained lines of kind «repin» or «repin-do»,
+ * or evidence-report.md whose only changes are its verified_commit line and added «### Re-pin lần» sections.
+ */
+function cuaLanGhim(f, goc, dinh) {
+  const cu = git(["show", `${goc}:${f}`]).stdout ?? "";
+  const moi = git(["show", `${dinh}:${f}`]).stdout ?? "";
+  const vc = (t) => (t.match(/^verified_commit: .*$/m) || [""])[0];
+  const cuCungDau = vc(cu) ? cu.replace(vc(cu), vc(moi)) : cu;
+  if (!moi.startsWith(cuCungDau)) return false;
+  const them = moi.slice(cuCungDau.length);
+  if (f.endsWith("/run-log.jsonl"))
+    return them
+      .split("\n")
+      .filter((l) => l.trim())
+      .every((l) => {
+        try {
+          return ["repin", "repin-do"].includes(JSON.parse(l).kind);
+        } catch {
+          return false;
+        }
+      });
+  if (f.endsWith("/evidence-report.md")) return /^\s*$/.test(them.replace(/\n### Re-pin lần [^\n]*\n[\s\S]*?(?=\n### Re-pin lần |$)/g, ""));
+  return false;
+}
+
 function chiPaths() {
   const { goc, dinh } = khoang();
   const g = doc(ROOT, goc);
@@ -259,7 +285,7 @@ function chiPaths() {
     const them = diff.filter((l) => /^\+\s*paths:/.test(l)).length;
     if (them > doiThat) DO("chi-paths", `${x.s}: ${them - doiThat} dòng paths chỉ đổi kiểu viết`);
     const tep = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${x.s}/`]).split("\n").filter(Boolean);
-    for (const f of tep) if (!/\/(evals\.yaml|decisions\.jsonl)$/.test(f)) DO("chi-paths", `${x.s} đổi thêm ${f}`);
+    for (const f of tep) if (!/\/(evals\.yaml|decisions\.jsonl)$/.test(f) && !cuaLanGhim(f, goc, dinh)) DO("chi-paths", `${x.s} đổi thêm ${f}`);
     const dong = (rev) => (git(["show", `${rev}:_acceptance/${x.s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim());
     const cuSo = new Set(dong(goc));
     const moiSo = dong(dinh).filter((l) => !cuSo.has(l));
