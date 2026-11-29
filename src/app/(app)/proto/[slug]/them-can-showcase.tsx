@@ -30,9 +30,9 @@ import {
 import { sampleUnits, unitCode } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
 
-type Found = { key: string; code: string; building: string; floor: string; area: number };
+export type Found = { key: string; code: string; building: string; floor: string; area: number };
 
-const UNITS: Found[] = sampleUnits().map((u) => ({
+export const UNITS: Found[] = sampleUnits().map((u) => ({
   key: u.upi,
   code: unitCode(u),
   building: u.buildingName,
@@ -47,7 +47,7 @@ const RELISTED = UNITS[5]!.code;
 const AGENTS = ["[Tên] 01", "[Tên] 02", "[Tên] 03"];
 
 const lower = (s: string) => s.toLocaleLowerCase("vi");
-const COPY = {
+export const COPY = {
   open: `Thêm ${lower(label("Unit"))}`,
   title: `Thêm ${lower(label("Unit"))} vào ${lower(label("Inventory"))}`,
   why: `Gõ mã ${lower(label("Unit"))}. ${label("Listing")} mới ở «${label("StatusIncomplete")}»; điền tiếp trong hồ sơ.`,
@@ -84,7 +84,7 @@ const COPY = {
   ].join(" · "),
 };
 
-function search(code: string): Found[] {
+export function search(code: string): Found[] {
   const want = code.trim().toUpperCase();
   if (!want) return [];
   return UNITS.filter(
@@ -108,13 +108,13 @@ function oneEdit(a: string, b: string): boolean {
   }
   return false;
 }
-function nearby(code: string): Found[] {
+export function nearby(code: string): Found[] {
   const want = norm(code.trim());
   if (!want) return [];
   return UNITS.filter((u) => oneEdit(norm(u.code), want)).slice(0, 5);
 }
 
-function UnitLine({ u }: { u: Found }) {
+export function UnitLine({ u }: { u: Found }) {
   return (
     <span className="flex w-full items-center justify-between gap-3">
       <span className="font-medium whitespace-nowrap">{u.code}</span>
