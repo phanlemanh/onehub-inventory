@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: c7be718fd5f594c60970622c9c4bd61f931c0b7a
+verified_commit: 180f895954d3e81d06662f7ae6c6294b47796462
 human_signoff: Manh Phan 2026-11-13
 ---
 
@@ -177,3 +177,7 @@ Round 2: E9 re-captured (frames 1-19) and the three suite commands re-run; E1-E8
 ### Re-pin lần 1 — 2026-11-13, do gộp nhánh chính (vai đăng nhập, hàng 1s) vào nhánh trước khi gộp PR #46
 run_id: repin-20261113T090923Z-56995
 sha: c7be718fd5f594c60970622c9c4bd61f931c0b7a · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · ngoài làn máy: E9
+
+### Re-pin lần 2 — 2026-11-29, do 3h (PR #137) ghim lại sau lượt 4, làn mới: 4 hồ sơ cổng nêu + 9 hồ sơ có dòng sửa-sau-ký của 3h (G-2811-62, G-2911-16)
+run_id: repin-20261129T053900Z-74159
+sha: 180f895954d3e81d06662f7ae6c6294b47796462 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · ngoài làn máy: E9 · diff chạm vật đo ngoài làn máy: E9 — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3
