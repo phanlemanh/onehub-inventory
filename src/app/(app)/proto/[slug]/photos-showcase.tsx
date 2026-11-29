@@ -137,7 +137,7 @@ export function PhotosShowcase({
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
     >
-      <Button size="sm" onClick={() => input.current?.click()}>
+      <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
         <UploadIcon aria-hidden /> {C.upload}
       </Button>
       <span>{C.dropHint}</span>
@@ -157,7 +157,7 @@ export function PhotosShowcase({
       </span>
       <p className="text-sm font-medium">{C.zoneTitle}</p>
       <p className="text-muted-foreground text-xs">{C.dropHint}</p>
-      <Button size="sm" onClick={() => input.current?.click()}>
+      <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
         <UploadIcon aria-hidden /> {C.upload}
       </Button>
     </div>
