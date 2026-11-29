@@ -78,7 +78,7 @@ mức mới. Lệnh «tính lại theo mức hiện hành» cho một tin hay c�
 
 ## Thấy trên căn (máy đề nghị: ngăn chi tiết)
 
-Hồ sơ căn (ngăn chi tiết của Bảng hàng, `src/modules/listings/ui/listing-record-full.tsx`) thêm một dòng dưới Giá chào:
+Hồ sơ căn (ngăn chi tiết của Bảng hàng, `src/modules/listings/ui/listing-record-full.tsx`) thêm một dòng ở phần 3, ngay dưới phần tóm tắt (giá), không có nút — theo khuôn hồ sơ căn anh duyệt 29/11 (VP10 lát 2 `khung-luoi-va-ngan-chi-tiet-2`):
 
 - Bao phí: «Về tay 2,88 tỷ · theo mức từ 14/11/2026: Thuế TNCN 2% · Phí môi giới 2%» — chỉ các khoản đang bật của mức ấy;
   mức «từ trước» ghi «theo mức từ trước».
@@ -130,13 +130,13 @@ chưa đổi mức lần nào». Danh sách dài thì hiện 10 mức gần nh�
 
 - Việc 1 — Quản trị sàn đổi mức và biết mức cũ còn đó: Tuỳ chỉnh của sàn › Thuế phí › sửa › Lưu › thấy mức mới «Đang áp»
   trên đầu «Các mức đã áp», mức cũ ngay dưới với khoảng ngày của nó.
-- Việc 2 — Đầu chủ mở hồ sơ căn và biết Về tay tính theo mức nào: Bảng hàng › chọn căn › ngăn chi tiết › dòng Về tay dưới
-  Giá chào.
+- Việc 2 — Đầu chủ mở hồ sơ căn và biết Về tay tính theo mức nào: Bảng hàng › chọn căn › ngăn chi tiết › phần 3, dòng Về tay ngay dưới
+  phần tóm tắt giá (không có nút).
 
 ### Khuôn IA đã chọn + căn cứ
 
 Danh sách khung (họ `FramedList`, hàng 9c) cho «Các mức đã áp» — cùng họ với khung các khoản ngay trên, một màn một họ
-khung (luật đồng nhất G-1411-87). Dòng phụ trong khối giá của hồ sơ căn (khuôn ngăn chi tiết của 3h). Luồng hiển nhiên,
+khung (luật đồng nhất G-1411-87). Dòng phụ ở phần 3 của hồ sơ căn, ngay dưới phần tóm tắt giá, không có nút (khuôn hồ sơ căn chủ kho duyệt 29/11). Luồng hiển nhiên,
 không tra mẫu thị trường; ứng viên ReUI bày ở Cổng Phạm vi (luật «Chọn từ ReUI trước, vẽ tay sau cùng»).
 
 ### Kiểm kê màn

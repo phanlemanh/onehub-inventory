@@ -4,7 +4,7 @@
     {"id": "AC-1", "p": "Sẽ chọn đúng mức đang áp lúc giá được đặt để tính Về tay, kể cả giá đặt đúng lúc mức mới bắt đầu."},
     {"id": "AC-2", "p": "Sẽ giữ mọi mức cũ kèm người đổi và lúc bắt đầu mỗi khi Quản trị sàn Lưu một mức khác; Lưu không đổi gì hay Lưu sai thì không thêm mức."},
     {"id": "AC-3", "p": "Sẽ ghi lúc đặt giá mỗi khi Giá chào hay Điều kiện phí đổi, qua mọi lối (sửa ô, trang chi tiết, tạo căn, nhập tệp); sửa trường khác hay xác nhận với chủ nhà thì giữ nguyên."},
-    {"id": "AC-5", "p": "Sẽ hiện trong hồ sơ căn một dòng «Về tay … · theo mức từ <ngày>: các khoản đang bật», kèm chữ «mức cũ» khi mức ấy không còn áp."},
+    {"id": "AC-5", "p": "Sẽ hiện trong hồ sơ căn, ở phần 3 ngay dưới phần tóm tắt giá và không có nút, một dòng «Về tay … · theo mức từ <ngày>: các khoản đang bật», kèm chữ «mức cũ» khi mức ấy không còn áp — theo khuôn hồ sơ căn anh duyệt 29/11."},
     {"id": "AC-6", "p": "Sẽ cho bốn vai xem khung chỉ đọc «Các mức đã áp» ở phần Thuế phí: mới nhất trên đầu, mỗi mức có khoảng ngày, người đổi và các khoản."},
     {"id": "AC-10", "p": "Sẽ ghi khái niệm mới vào mô hình nghiệp vụ, wiki, sổ màn và sửa đích của câu hỏi cũ ở hồ sơ Bảng hàng."}
   ],

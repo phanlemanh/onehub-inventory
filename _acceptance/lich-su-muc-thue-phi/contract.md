@@ -64,7 +64,8 @@ Phần dựng chạm `src/modules/listings/**` và migration 023 chờ hàng 3h 
 
 - **AC-5** — Hồ sơ căn nói Về tay tính theo mức nào. (cross-layer)
   Given các tin X (mức cũ), Y (mức đang áp), Z (Không bao phí), W (thiếu giá) của AC-4,
-  When Đầu chủ A mở ngăn chi tiết của từng tin,
+  When Đầu chủ A mở ngăn chi tiết của từng tin (dòng nằm ở phần 3, ngay dưới phần tóm tắt giá, không có nút — theo khuôn
+  hồ sơ căn anh duyệt 29/11),
   Then X có dòng «Về tay 2,88 tỷ · theo mức từ <ngày>: Thuế TNCN 2% · Phí môi giới 2%» kèm «mức cũ»; Y có dòng tương tự với
   Phí môi giới 1%, không có «mức cũ»; dòng chỉ kê các khoản đang bật của mức ấy; «mức cũ» chỉ hiện khi tỉ lệ hay công tắc
   của mức ấy khác mức đang áp — mức chỉ khác tên khoản thì không; tin đặt giá dưới mức «từ trước» ghi «theo
