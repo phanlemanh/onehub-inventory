@@ -66,6 +66,24 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
      đỏ, qua hộp xác nhận.
   3. «…» luôn hiện, không chỉ khi rê chuột; tên đọc «Việc với <tên bản ghi>» (ví dụ «Việc với căn 0905»).
      Hệ quả: «Đổi vai» của Thành viên hiện thẳng; hàng công cụ điện thoại của Bảng hàng hiện thẳng «Lưu góc nhìn» thay «…».
+- **Mười luật nút** (chủ kho 2026-11-27, Cổng Phạm vi VP10 lát 1, «duyệt», nhận cả mười khuyến nghị):
+  1. Mỗi khung nhìn một nút chính; ngăn là khung nhìn riêng. Trong ngăn hồ sơ, nút chính là nút đáy; nút đầu phần là nút
+     viền.
+  2. Chữ nút thêm: động từ đúng việc kèm danh từ; giữ «Mời người».
+  3. Trên điện thoại, nút thêm ở cuối hàng đầu trang (dựng ở VP10 lát 3).
+  4. Năm chỗ ngoài mô hình vào bản đồ chỗ đặt: chân hộp thoại, thông báo có nút, trạng thái trống và lỗi, tiêu đề cột,
+     thanh trên; thanh chọn nhiều dòng sau MVP.
+  5. Nút khi đang lưu: tắt và đổi chữ «Đang lưu…» (dựng cho mọi nút lưu ở VP10 lát 3; nút của hồ sơ căn đã theo).
+  6. Mở ngăn thì tiêu điểm vào tên bản ghi; chưa có phím tắt Trước, Sau.
+  7. Thanh công cụ khi ngăn ghim: nút chỉ còn hình (đã dựng ở lát 1).
+  8. Cột Căn không bỏ ghim được (dựng ở VP10 lát 3).
+  9. Trên điện thoại, hai nút lưu góc nhìn xuống một hàng riêng (dựng ở VP10 lát 3).
+  10. Nút đóng ở góc của hộp thoại và ngăn đáy là của kho, đọc «Đóng» (đã dựng ở lát 1).
+- **Nút đầu phần trên điện thoại** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt», lối X): dưới 768 px, đầu phần
+  có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px; một nút thì giữ cạnh tên. Đếm số nút, không xét
+  chữ có vừa hay không.
+- **Khuôn hồ sơ căn** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt»): thứ tự mười phần, chỗ của từng hàng và
+  luật nút của hồ sơ căn ở `design/patterns/ho-so-can.md`; quyết định 0061.
 - Thanh dính đáy hồ sơ (D, hàng 3e, giám sát G-1311-38): chỗ đặt thứ năm, ngoài vùng cuộn của thân, chứa đúng MỘT nút — bước
   kế với một con người («Hỏi đầu chủ» cho người không giữ căn; «Ghi cuộc gọi» của người giữ căn là hàng 14). Không phải thanh
   công cụ. Không có nút thì không có thanh. Căn chưa ai giữ, đã bán hay ngừng hẳn thì chỗ nút là một dòng chữ nhạt nói vì sao
