@@ -54,8 +54,8 @@ kho hỏi «Bỏ bản nháp này?». Trạng thái bản nháp của khung, lu�
    nhóm là lối phụ «Không phải — tạo căn tay». Đây là cảnh báo, không chặn. Luật «gần đúng» sống một chỗ cạnh luật tra
    mã (`src/modules/catalog`).
 9. **Lấy lại thông tin lần chào trước**: căn (hay căn chờ) đã chọn có lần chào đã đóng trong sàn («Đã bán», «Đã rút») thì
-   phần «Các lần chào» của bản nháp hiện lần ấy và ô đánh dấu «Lấy lại thông tin lần chào trước», mặc định bật; giá chào
-   điền sẵn vào ô giá (sửa được). Lưu thì lấy bốn chi tiết của 3g (pháp lý, nội thất, tài chính, tình trạng sử dụng), giá
+   phần «Các lần chào» của bản nháp hiện lần ấy và ô đánh dấu «Lấy lại thông tin lần chào trước» — bật sẵn khi lần ấy là «Đã
+   rút», tắt sẵn khi là «Đã bán» (chủ kho, Cổng 1.5, 29/11); khi ô bật, giá chào điền sẵn vào ô giá (sửa được). Lưu thì lấy bốn chi tiết của 3g (pháp lý, nội thất, tài chính, tình trạng sử dụng), giá
    trị trường riêng của sàn, và giá trị riêng của tin rao theo 3h (diện tích, tầng, phòng ngủ, hướng, loại hình) của lần
    đã đóng gần nhất; lần ấy không đổi gì (luật `details-locked-when-closed`). Tắt ô đánh dấu → lần chào mới trống như
    thường. Không lấy: trạng thái (luôn «Chưa đủ để rao»), người giữ, ảnh (kho ảnh hàng 15), chủ nhà (hàng 13 — hàng nào

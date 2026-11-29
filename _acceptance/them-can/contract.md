@@ -73,9 +73,9 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   phải — tạo căn tay» vẫn tạo được căn chờ như AC-4.
 - AC-12 (cross-layer): Given căn (hay căn chờ) có lần chào đã đóng trong sàn («Đã bán» hoặc «Đã rút») mang giá, bốn chi
   tiết của 3g, giá trị trường riêng và giá trị riêng 3h, When chọn căn ấy trong bản nháp, Then phần «Các lần
-  chào» của bản nháp hiện lần đã đóng («<trạng thái> · <ngày> · <giá>») và ô «Lấy lại thông tin lần chào trước» bật sẵn,
-  giá điền vào ô giá; lưu thì lần
-  chào mới mang đúng từng giá trị ấy so bằng giá trị đọc lại, lần đã đóng không đổi byte nào; tắt ô đánh dấu thì lần chào
+  chào» của bản nháp hiện lần đã đóng («<trạng thái> · <ngày> · <giá>») và ô «Lấy lại thông tin lần chào trước» — bật sẵn
+  khi lần ấy là «Đã rút», tắt sẵn khi là «Đã bán» (chủ kho, Cổng 1.5, 29/11: «Duyệt, tắt sẵn»); khi ô bật, giá điền vào ô
+  giá và lưu thì lần chào mới mang đúng từng giá trị ấy so bằng giá trị đọc lại, lần đã đóng không đổi byte nào; tắt ô đánh dấu thì lần chào
   mới không mang giá trị nào của lần trước; nhiều lần đã đóng thì lấy lần gần nhất; lần đã đóng của sàn khác không bao giờ
   được dùng.
 - AC-13 (cross-layer): Given hàng 15 «Sẵn sàng bán» đã vào main lúc hàng 12 chấm, When thêm căn xong, Then hồ sơ căn mới
