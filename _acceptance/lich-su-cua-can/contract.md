@@ -100,15 +100,15 @@ trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
 Cần anh quyết:
 
 - Hỏi-1 · Dáng vùng Lịch sử — ba lối trong ảnh, khuyên lối A (`c-timeline-4`).
-- Hỏi-2 · Chữ gõ tự do (Pháp lý, Tài chính) có giữ trong sổ lịch sử không sửa được không — khuyên không: chỉ ghi tên trường
-  «đã đổi» (khó đảo; dữ liệu cá nhân, hàng 18b).
+- Hỏi-2 · Nút «Đã xác nhận với chủ nhà» (AC-6) — khuyên thêm.
 
-Máy đề nghị theo việc giao và luật đã có — anh chỉ gạt nếu không đồng ý (G-2911-19):
+Máy đã quyết — anh lật được (G-2911-22):
 
-- Thêm nút «Đã xác nhận với chủ nhà» (AC-6): việc giao kể xác nhận với chủ nhà là một việc của lịch sử.
 - Ai mở được hồ sơ căn thì thấy lịch sử: theo bảng Vai × Màn (ô `viewListings`).
 - Không dựng lại việc cũ; dòng «Việc trước ngày … chưa được ghi».
 - Theo căn, dòng mang «Lần chào n»: đúng chữ việc giao «lịch sử của căn».
+- Chữ gõ tự do không vào sổ (hàng 18b). Sổ không sửa được, nên nếu sau này anh muốn giữ chữ cũ → mới thì chỉ áp cho việc
+  ghi từ lúc đổi.
 - Đổi điều kiện phí hiện là «Đổi giá»: khớp ranh giới với hàng 19b — chỉ hàng này ghi việc đổi giá.
 
 ## Notes

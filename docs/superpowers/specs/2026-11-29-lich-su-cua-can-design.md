@@ -100,13 +100,12 @@ quyết. Lệnh «Gắn sang căn khác» (hàng 12 nhận) gọi cùng `recordL
 
 ## 4. Câu hỏi cho chủ kho (Cổng Phạm vi)
 
-Cần chủ kho quyết: **Hỏi-1 · Dáng vùng Lịch sử** (ba lối ReUI, ảnh cạnh nhau; khuyên A) · **Hỏi-2 · Chữ gõ tự do trong sổ**
-(khuyên chỉ ghi tên trường «đã đổi»; lối khác ghi đủ chữ cũ → mới — đọc được hơn nhưng sổ không xoá được giữ dữ liệu cá
-nhân, đụng hàng 18b; khó đảo).
+Cần chủ kho quyết: **Hỏi-1 · Dáng vùng Lịch sử** (ba lối ReUI, ảnh cạnh nhau; khuyên A) · **Hỏi-2 · Nút «Đã xác nhận với
+chủ nhà»** (khuyên thêm; lối khác: không nút, lịch sử không có dòng xác nhận).
 
-Máy đi theo khuyến nghị, chủ kho gạt được (G-2911-19): nút «Đã xác nhận với chủ nhà» · ai mở hồ sơ thì thấy lịch sử (ô
-`viewListings`) · không ghi bù · theo căn · đổi phí là «Đổi giá». Mức Thuế phí áp lúc đổi giá: không nói ở hàng này; về sau
-đọc `feeVersionAt` của hàng 19b (G-2911-18).
+Máy đã quyết, chủ kho lật được (G-2911-22): ai mở hồ sơ thì thấy lịch sử (ô `viewListings`) · không ghi bù · theo căn · chữ
+gõ tự do không vào sổ (hàng 18b; sổ không sửa được, nên đổi ý sau chỉ áp cho việc ghi từ lúc đổi) · đổi phí là «Đổi giá».
+Mức Thuế phí áp lúc đổi giá: không nói ở hàng này; về sau đọc `feeVersionAt` của hàng 19b (G-2911-18).
 
 ### Đối chiếu với hàng 19b
 

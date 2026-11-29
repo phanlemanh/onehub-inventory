@@ -9,7 +9,7 @@ feature_slug: lich-su-cua-can
 #         ngày), Withdrawn (lý do), legalStatus, furnished, financing, occupantType, customField, livingArea, floor,
 #         bedroomsTotal, directionFaces, propertySubType, lấy lại theo Danh bạ × 6 kết cục (lưu: 1 việc đúng loại và chi
 #         tiết · 403 · 409 · 400 · rơi · không đổi: 0 việc) = 96 ô, hằng 96 (duong-ghi-96-o); chữ tự do (legalStatus,
-#         financing, customField kiểu chữ) ghi tên trường không ghi chữ (Hỏi-2); xác nhận: 4 vai × (200 + 1 việc / 403 + 0
+#         financing, customField kiểu chữ) ghi tên trường không ghi chữ; xác nhận: 4 vai × (200 + 1 việc / 403 + 0
 #         việc) = 4 ô.
 #   AC-7: 5 loại việc × (chữ việc, chi tiết, vai, lúc) = 5 dòng ghim; «Bạn» vs tên vai = 2 ca.
 #   AC-8: 3 lượng (2, 3, 4 việc) × nút có/không = 3 ô.
