@@ -3,20 +3,13 @@
 // file in the scope SP-4 declares (PRODUCT-INVARIANTS.md: src/app/s/**, src/modules/sharing/ui/**) plus the sharing
 // module's door, and fails naming the first internal word found. The positive control runs the same scan on an internal
 // file that must carry those words, so a scan that reads nothing cannot pass.
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+
+import { tempDir } from "./support/temp-dir";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -76,7 +69,7 @@ describe("ranh-gioi-khach (E9, AC-9)", () => {
   });
 
   it("pha-thu-khach-thay-ve-tay: a customer-page file that carries the price-set time is caught", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ranh-gioi-khach-"));
+    const dir = tempDir("ranh-gioi-khach-");
     try {
       writeFileSync(
         join(dir, "page.tsx"),

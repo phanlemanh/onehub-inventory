@@ -1,7 +1,7 @@
 "use client";
 
 // «Các mức đã áp» (row 19b, lich-su-muc-thue-phi, AC-6): every fee schedule the company applied, newest first, under the
-// fee items frame of the Thuế phí part. Read-only for the four roles — no field, no «…»: a version is never edited or
+// fee items frame of the fee schedule part. Read-only for the four roles — no field, no «…»: a version is never edited or
 // removed. Built from the framed list of the «danh sách khung» family (design/patterns/danh-sach-khung.md), the same
 // frame as the items above it.
 import { useState } from "react";
@@ -33,7 +33,7 @@ export function feeItemName(item: Pick<FeeItemValue, "code" | "name">): string {
   return item.code;
 }
 
-/** The switched-on items of a version with their rates: «Thuế TNCN 2% · Phí môi giới 1%». */
+/** The switched-on items of a version with their rates, each with its rate. */
 export function includedItemsLine(items: readonly FeeItemValue[]): string {
   const on = items.filter((i) => i.included);
   if (on.length === 0) return V.noneIncluded;

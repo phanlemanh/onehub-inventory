@@ -34,17 +34,8 @@ code:
   tests: src/modules/company-config/fee-schedule.test.ts
 wiki: wiki/entities/fee-schedule.md
 
-# Lifecycle (row 19b, _acceptance/lich-su-muc-thue-phi): a version is added inside the one save of the whole schedule,
-# read on the Thuế phí part by everyone of the company, and never edited or removed (contract Never, signed 29/11).
-vong_doi:
-  them:
-    co: setFeeSchedule
-    qua_luu: true
-    ly_do: "A version is added by the save of the whole schedule on the Thuế phí part, when the save changes it."
-  xem: { co: readFeeSchedule }
-  sua:
-    khong: "An applied fee schedule is never edited; a new save adds a new version."
-    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"
-  go:
-    khong: "An applied fee schedule is never removed; Về tay of prices set under it depends on it."
-    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"
+# Lifecycle (row 19b, _acceptance/lich-su-muc-thue-phi): a version is added by the system inside the one save of the whole
+# schedule (setFeeSchedule, an action of FeeItem) and read with readFeeSchedule; it is never edited or removed — the owner
+# signed «Never: sửa hay xoá một mức đã áp» at the scope gate (decisions.jsonl d-20261129T121623Z-48). No screen shows it
+# apart from FeeItem's Thuế phí part, so it carries no vong_doi block of its own: the lifecycle check's «qua_luu» cell
+# needs an edit action, and a version has none.

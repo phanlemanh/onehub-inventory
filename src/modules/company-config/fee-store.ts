@@ -189,7 +189,7 @@ async function addVersion(
   );
 }
 
-/** The items in force only, as row 19 read them — what Về tay of a new price is worked out with. */
+/** The items in force only, as row 19 read them — what the net to seller of a new price is worked out with. */
 export async function readFeeItems(run: RunAs): Promise<FeeItemView[]> {
   return run(async (client) => viewOf(await liveRows(client)));
 }
@@ -358,7 +358,7 @@ export async function saveFeeSchedule(
     }
     // A save that changes the schedule adds one version (renaming an own item counts); one that changes nothing adds
     // none. A company created after migration 023 has no version yet: its schedule before this save goes in first, so
-    // prices set before it keep their Về tay (feeVersionAt reads a moment before every version as the oldest one).
+    // prices set before it keep their net to seller (feeVersionAt reads a moment before every version as the oldest one).
     const after = await liveRows(client);
     const newItems = scheduleOf(after);
     const versions = await versionsOf(client);

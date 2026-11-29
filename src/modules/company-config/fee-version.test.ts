@@ -1,5 +1,5 @@
 // Row 19b (lich-su-muc-thue-phi), AC-1 / E1: the core picks the fee schedule version in force when a price was set, and
-// Về tay of 3 tỷ Bao phí under it. 18 cells — three setups × six moments — each written by hand before the code.
+// the net to seller of a 3 tỷ fees-included price under it. 18 cells — three setups × six moments — each written by hand before the code.
 import { describe, expect, it } from "vitest";
 
 import {
@@ -38,7 +38,7 @@ const MOMENTS: [string, string | null][] = [
   ["sau-muc-cuoi", "2026-11-29T00:00:00.000Z"],
 ];
 
-// [setup, versions given (out of order on purpose), the version each moment must pick, Về tay of each moment]
+// [setup, versions given (out of order on purpose), the version each moment must pick, net to seller of each moment]
 const SETUPS: [string, FeeScheduleVersion[], (FeeScheduleVersion | typeof DEFAULT)[], number[]][] =
   [
     ["khong-muc-", [], Array(6).fill(DEFAULT), Array(6).fill(2_895_000_000)],
@@ -71,7 +71,7 @@ describe("feeVersionAt — AC-1", () => {
     console.log(`chon-muc-18-o: ${cells} ô`);
   });
 
-  it("ve-tay-18-o: Về tay 3 tỷ Bao phí đúng số đồng viết tay mỗi ô (mặc định 2.895.000.000)", () => {
+  it("ve-tay-18-o: net to seller of 3 tỷ fees-included, the hand-written đồng of each cell (default 2.895.000.000)", () => {
     let cells = 0;
     for (const [setup, versions, , nets] of SETUPS) {
       MOMENTS.forEach(([key, at], i) => {
