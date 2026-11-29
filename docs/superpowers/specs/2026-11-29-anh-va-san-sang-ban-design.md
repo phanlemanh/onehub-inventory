@@ -136,7 +136,7 @@ không lọc ở giao diện. Hàng 16 dùng nó; hàng này có bài kiểm tr�
 ## Thứ tự và phụ thuộc
 
 Mã chạm `src/modules/listings/**` (ngăn hồ sơ, Bảng hàng, cửa ghi) và cần migration mới: chờ 3h (#137) vào main, số
-migration do G cấp (từ 022). Phần Cổng Phạm vi làm ngay.
+migration do G cấp: hàng này nhận 023. Phần Cổng Phạm vi làm ngay.
 
 ## Ngoài phạm vi
 
