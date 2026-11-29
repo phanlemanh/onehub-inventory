@@ -1,0 +1,50 @@
+// Row 12 (them-can), the record head's «…»: «Gắn sang căn khác» acts on the listing in view (ledger -54, from the
+// evidence gate of slice VP10-2), never on a closed one, and is not offered on the real screen while its dialog has no
+// unit-code search (supervisor's order G-2911-146: the search is slice «Tạo mới»'s, not yet chosen by the owner).
+import { describe, expect, it, vi } from "vitest";
+
+import { label } from "@/modules/company-config";
+
+import {
+  MOVE_TO_OTHER_UNIT_OFFERED,
+  moveToOtherUnitAction,
+  moveToOtherUnitWords,
+  useMoreActions,
+} from "./more";
+import type { RecordPartProps } from "./types";
+
+vi.mock("server-only", () => ({}));
+
+const listing = (id: string) => ({ id }) as RecordPartProps["listing"];
+const props = (over: Partial<RecordPartProps>) =>
+  ({ listing: listing("newest"), isNewest: true, open: true, ...over }) as RecordPartProps;
+
+describe("record-more · Gắn sang căn khác (them-can AC-8)", () => {
+  it("moves the listing in view, an earlier one too, through updateListing", () => {
+    const started: string[] = [];
+    const action = moveToOtherUnitAction(
+      props({ listing: listing("earlier"), isNewest: false }),
+      (id) => started.push(id),
+    );
+    expect(action).toMatchObject({
+      key: "move-to-other-unit",
+      label: moveToOtherUnitWords(label("Unit")),
+      permission: "updateListing",
+    });
+    action!.onSelect();
+    expect(started).toEqual(["earlier"]);
+  });
+
+  it("is not offered on a sold or withdrawn listing, nor on a record without a listing", () => {
+    expect(moveToOtherUnitAction(props({ open: false }), () => {})).toBeNull();
+    expect(moveToOtherUnitAction(props({ listing: undefined as never }), () => {})).toBeNull();
+  });
+
+  it("the real screen does not offer it while its dialog has no unit-code search", () => {
+    expect(
+      MOVE_TO_OTHER_UNIT_OFFERED,
+      "«Gắn sang căn khác» offered before slice «Tạo mới» gave its dialog the unit-code search",
+    ).toBe(false);
+    expect(useMoreActions(props({}))).toEqual([]);
+  });
+});
