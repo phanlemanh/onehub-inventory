@@ -26,6 +26,7 @@ vi.mock("@/components/templates/notify", () => ({
 const AT = "2026-11-14T03:00:00.000Z";
 const defaults = (rate: number, name: string) => ({ rateBasisPoints: rate, included: true, name });
 const VIEW: FeeScheduleView = {
+  versions: [],
   items: [
     {
       code: "pit",
@@ -66,6 +67,7 @@ const VIEW: FeeScheduleView = {
   ],
 };
 const DEFAULT_VIEW: FeeScheduleView = {
+  versions: [],
   items: VIEW.items.slice(0, 3).map((i) => ({
     ...i,
     rateBasisPoints: i.defaults!.rateBasisPoints,
@@ -238,6 +240,7 @@ describe("tra-ve-mac-dinh", () => {
   });
   it("a renamed default item sends its default name when reset, so the save brings the name back", async () => {
     const renamed: FeeScheduleView = {
+      versions: [],
       items: VIEW.items.map((i) => (i.code === "brokerage" ? { ...i, name: "Hoa hồng" } : i)),
     };
     await show("CompanyAdmin", renamed);
@@ -261,6 +264,7 @@ describe("ten-qua-mot-lan-luu-tren-man", () => {
   ] as const) {
     it(`${start} · tra-ve-mac-dinh`, async () => {
       const view: FeeScheduleView = {
+        versions: [],
         items: VIEW.items.map((i) =>
           i.code === "brokerage"
             ? {
