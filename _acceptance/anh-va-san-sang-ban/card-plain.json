@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Đầu chủ giữ ảnh căn ngay trong hồ sơ căn thay vì trong Zalo, và chỉ đưa được căn lên bán khi căn đã đủ thông tin để gửi khách.",
+  "will_do": [
+    {"id":"AC-1","p":"Sẽ cho Đầu chủ giữ căn kéo thả, dán hay chọn nhiều ảnh một lần vào ngăn Gửi được hoặc Nội bộ; ảnh chụp điện thoại nặng được thu nhỏ trước khi gửi nên vẫn lên."},
+    {"id":"AC-3","p":"Sẽ luôn có đúng một ảnh bìa khi ngăn Gửi được có ảnh: ảnh đầu tự là bìa, đổi được, gỡ bìa thì ảnh kế lên thay; ảnh bìa hiện ở đầu hồ sơ và trên thẻ điện thoại."},
+    {"id":"AC-4","p":"Sẽ cho chuyển ảnh giữa hai ngăn (sang Gửi được phải xác nhận) và gỡ ảnh có xác nhận; gỡ là xoá hẳn, ảnh không còn hiện ở đâu."},
+    {"id":"AC-5","p":"Sẽ chỉ cho Đầu chủ giữ căn và Trưởng nhóm thấy ngăn Nội bộ, chặn ngay ở dữ liệu; căn chưa ai giữ thì chỉ Trưởng nhóm thấy."},
+    {"id":"AC-6","p":"Sẽ giữ ảnh của mỗi sàn riêng: sàn khác không đọc, không sửa được, kể cả căn trùng mã; đường xem ảnh chỉ sống 60 giây."},
+    {"id":"AC-7","p":"Sẽ dựng sẵn cửa ảnh cho trang khách (hàng 16) chỉ trả ảnh Gửi được, không bao giờ ảnh Nội bộ."},
+    {"id":"AC-8","p":"Sẽ có nút «Sẵn sàng bán» trong hồ sơ căn: thiếu thì liệt đúng điều còn thiếu và đưa tới ô cần điền, đủ thì căn thành Đang bán."},
+    {"id":"AC-9","p":"Sẽ áp cùng một luật ở mọi đường đưa căn lên bán (ô trạng thái trên Bảng hàng, nhập tệp, nút) và giữ đúng khi căn đang bán."},
+    {"id":"AC-10","p":"Sẽ hiện ảnh đúng bố cục chủ kho đã chọn ở bốn khổ màn, sáng và tối: ô thấp «Chưa có ảnh», ảnh bìa và dải ảnh nhỏ, xem ảnh lớn, không thêm cột ảnh trên lưới."}
+  ],
+  "wont_do": [
+    {"id":"AC-2","p":"Chặn từng tệp không phải ảnh, tệp rỗng, tệp quá cỡ hay ảnh thứ 31 của một ngăn, kèm tên tệp và lý do; ảnh đúng trong cùng lần vẫn vào."},
+    {"id":"OOS-1","p":"Sẽ KHÔNG làm gửi link và trang khách ở hàng này — đó là hàng 16."},
+    {"id":"OOS-2","p":"Sẽ KHÔNG có ngăn ảnh «Từ danh mục» vì Danh bạ chưa có ảnh hay mặt bằng."},
+    {"id":"OOS-3","p":"Sẽ KHÔNG kéo đổi thứ tự ảnh, KHÔNG nhận chia sẻ thẳng từ app Zalo ở bản đầu (nếu anh giữ khuyến nghị Hỏi-4, Hỏi-5)."},
+    {"id":"OOS-4","p":"Sẽ KHÔNG có ô số ảnh tối thiểu để lên bán (chỉ làm nếu anh chọn đòi ảnh ở Hỏi-2)."},
+    {"id":"OOS-5","p":"Sẽ KHÔNG thêm cột ảnh trên lưới và KHÔNG giữ ảnh khi mất mạng."}
+  ],
+  "scope_plain": "Những việc dưới đây để hàng sau hoặc bỏ ở MVP:",
+  "coverage_plain": [
+    {"i":0,"p":"Vòng đời một ảnh — tải, xem, đặt bìa, chuyển ngăn, gỡ — đều có tiêu chí (AC-1 tải, AC-3 ảnh bìa, AC-4 chuyển và gỡ, AC-10 xem)."},
+    {"i":1,"p":"Ai làm được gì với ảnh được kiểm bằng một bảng ca viết trước: năm vai × sáu việc × bốn tình trạng giữ căn (AC-5)."},
+    {"i":2,"p":"Mọi loại tệp đưa vào — đúng, sai loại, rỗng, quá cỡ, quá số — đều có ca (AC-1, AC-2)."},
+    {"i":3,"p":"Mọi chỗ ảnh hiện ra — hồ sơ, thẻ điện thoại, xem ảnh lớn, trang khách — đều có ca (AC-3, AC-7, AC-10)."},
+    {"i":4,"p":"Mọi đường đưa căn lên bán, với căn đủ và căn thiếu từng điều, đều có ca (AC-8, AC-9)."},
+    {"i":5,"p":"Cách ly giữa các sàn có ca riêng (AC-6); những việc bỏ ngoài nằm ở mục không làm."},
+    {"i":6,"p":"Ảnh của căn chờ khớp đi theo khi căn được khớp vào Danh bạ: kiểm bằng một ca trong bài cơ sở dữ liệu, chưa thành tiêu chí riêng."}
+  ],
+  "gap_probe_plain": [
+    {"i":0,"p":"Máy đã tự quyết bốn điều kiện lên bán và các con số (2048 px, 30 ảnh, 60 giây) mà không hỏi anh — đã đổi thành hai câu hỏi cho anh (Hỏi-2, Hỏi-8)."},
+    {"i":1,"p":"Có hai đường sổ đỏ có thể lộ: chuyển ảnh sang Gửi được không hỏi lại, và căn chưa ai giữ thì Đầu chủ nào cũng thấy Nội bộ — đã thêm xác nhận, căn chưa ai giữ chỉ Trưởng nhóm thấy, và bài kiểm phủ bốn tình trạng giữ căn."},
+    {"i":2,"p":"Bài kiểm chưa thử tải nhiều ảnh cùng lúc, mất mạng giữa chừng, hay khớp căn chờ vào căn đã có ảnh bìa — đã thêm đủ các ca ấy."},
+    {"i":3,"p":"Luật lên bán chỉ kiểm lúc vào Đang bán, căn đang bán bị xoá pháp lý vẫn bán — đã thêm luật chặn khi đang bán và kiểm mọi đường ghi bằng hành vi thay vì đếm chữ trong mã."},
+    {"i":4,"p":"Phần đo ngưỡng trỏ nhầm bài và kho ảnh thật chưa có bài nào — đã sửa, thêm bài cho cửa kho ảnh, và ghi rõ bản thật chưa đo tới khi anh đặt khoá."}
+  ]
+}

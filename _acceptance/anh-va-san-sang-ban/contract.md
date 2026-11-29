@@ -4,7 +4,7 @@ feature: Đầu chủ tải ảnh lên hồ sơ căn, đổi ảnh bìa, gỡ �
 slug: anh-va-san-sang-ban
 owner: phanlemanh@gmail.com
 risk_tier: T3
-surfaces: [api, db, ui]
+surfaces: [api, ui]
 screens: [inventory]
 status: draft
 approved_by:
@@ -84,11 +84,11 @@ Quét theo khuôn hộp hình thái (trục × giá trị) của `morphological-
 
 ## Đường đo
 
-Ngưỡng «Ảnh của căn có đủ vòng đời: tải lên, xem, đổi ảnh bìa và gỡ ảnh» (ô cơ hội) — số từ E1, E4, E5 (bài DB), E2 (bài
-trình duyệt) và E12 (nhìn): bốn việc của vòng đời chạy trên bản dev của dãy với byte trong cơ sở dữ liệu; AC-1, AC-3,
-AC-4, AC-10 bảo đảm. Cửa kho ảnh thật đo bằng E14 (bài hợp đồng với kho giả ghi lời gọi). **Bản thật chưa đo** cho tới
-khi chủ kho đặt khoá: lúc ấy một lượt kiểm chỉ đọc trên bản thử (tải, xem, gỡ một ảnh giữ chỗ) — ghi ở Cổng Bằng chứng.
-Vế «pháp lý và tình trạng sử dụng điền ở hàng 3g» đã đo ở hồ sơ 3g; hàng này chỉ đọc hai trường ấy.
+- Tải lên, đặt bìa, gỡ trên bản dev của dãy (byte trong cơ sở dữ liệu) · số từ E1, E4, E5 (bài DB) · AC-1, AC-3, AC-4 bảo đảm.
+- Xem ảnh và ảnh bìa ở đầu hồ sơ, thẻ điện thoại, xem ảnh lớn · số từ E2 (bài trình duyệt) và E12 (nhìn) · AC-3, AC-10 bảo đảm.
+- Cửa kho ảnh thật (gỡ xoá cả hai bản, link hết hạn, thiếu khoá) · số từ E14 (kho giả ghi lời gọi) · AC-4, AC-6 bảo đảm.
+- Bản thật chưa đo cho tới khi chủ kho đặt khoá: lúc ấy một lượt kiểm chỉ đọc trên bản thử (tải, xem, gỡ một ảnh giữ chỗ), ghi ở Cổng Bằng chứng · AC-1, AC-4.
+- Vế «pháp lý và tình trạng sử dụng điền ở hàng 3g» đã đo ở hồ sơ 3g; hàng này chỉ đọc hai trường ấy · AC-8, AC-9.
 
 ## Out of scope
 
