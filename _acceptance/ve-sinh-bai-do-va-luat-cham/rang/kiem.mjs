@@ -82,6 +82,23 @@ const PHA = {
   },
   "chi-paths": (d) => {
     const { s, f } = hoSoMienPhi(d);
+    // The pair of the pinning-lane allowance (G-2911-102): a hand edit of the run log or the evidence report that is not
+    // what the lane writes must still turn the check red.
+    if (argv.includes("--run-log")) {
+      const rl = `_acceptance/${s}/run-log.jsonl`;
+      appendFileSync(join(d, rl), `${JSON.stringify({ ts: "2026-11-29T00:00:00Z", kind: "verify", note: "sửa tay" })}\n`);
+      commit(d, "pha chi-paths run-log");
+      return ["--chi-paths", "--khoang", `DO chi-paths: ${s} đổi thêm ${rl}`];
+    }
+    if (argv.includes("--bao-cao")) {
+      const bc = `_acceptance/${s}/evidence-report.md`;
+      const t = doc(d, bc).split("\n");
+      const i = t.findIndex((l, k) => k > 0 && l.trim() && !/^(verified_commit|---)/.test(l));
+      t[i] = `${t[i]} (sửa tay)`;
+      writeFileSync(join(d, bc), t.join("\n"));
+      commit(d, "pha chi-paths bao-cao");
+      return ["--chi-paths", "--khoang", `DO chi-paths: ${s} đổi thêm ${bc}`];
+    }
     const t = doc(d, f).split("\n");
     const i = t.findIndex((l) => /^\s*expected:/.test(l));
     t[i] = `${t[i]} `;
