@@ -82,3 +82,23 @@ describe("ranh-gioi-khach (E9, AC-9)", () => {
     }
   });
 });
+
+// The joining point with row 16 (the customer page) as a test, not a note: green while the sharing module has no
+// customer page and no data builder for it; red, with what to do, the day one appears — then the E9 case above must
+// build the data of one send with listing X and read it, not only scan the scope.
+describe("noi-hang-16 (E9)", () => {
+  it("the customer page and its data builder do not exist yet", () => {
+    const page = existsSync(join(ROOT, "src/app/s"));
+    const door = ["src/modules/sharing/index.ts", "src/modules/sharing/server.ts"]
+      .map((p) => join(ROOT, p))
+      .filter(existsSync)
+      .map((p) => readFileSync(p, "utf8"))
+      .join("\n");
+    const builder = /export (async )?function \w*(customer|public|khach|Page|View)\w*/i.test(door);
+    expect(
+      { page, builder },
+      "noi-hang-16: row 16 has started the customer page — rewrite ranh-gioi-khach of row 19b to build one send with " +
+        "listing X and assert price_set_at, net to seller, item codes, rates and «theo mức» are absent from its data",
+    ).toEqual({ page: false, builder: false });
+  });
+});
