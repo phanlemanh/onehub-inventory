@@ -129,3 +129,11 @@ evals:
     paths: [src/modules/listings/ui/record-parts/khuon.test.tsx, design/patterns/ho-so-can.md, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/**]
     expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «E16 ·»: mọi phần khung dựng (<Section slot> hay <section data-slot>) trong tệp khung là một dòng của bảng thứ tự tệp họ; rồi bước chấm khuôn của kit (design-floor-khuon --kiem) không có lệch mới. Chiều đỏ ghim trên cùng hàm: thêm thẳng <Section slot=\"record-ngoai-khe\"> vào listing-record-full.tsx cho 'part outside its slot: record-ngoai-khe'. Bước chấm khuôn của kit chỉ xét tệp có dùng khuôn RecordPanel, không thấy khe, nên phép giữ khe là bài của kho."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E17
+    criterion: AC-11
+    executor: script
+    cmd: config:executors.design.khuon
+    ref: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
