@@ -1,0 +1,1 @@
+Lộ trình: ba việc nối tiếp hàng 3h thành hàng — 9f cửa ghi theo cột trong bảng quyền (Ngoài-14), 11a màn nhập tệp khi máy chủ lỗi hay mất mạng (Ngoài-16), 11b tệp quá nhiều dòng (Ngoài-17); VP10-2 và VP11-2 đứng sau 3h — https://github.com/phanlemanh/onehub-inventory/pull/140
