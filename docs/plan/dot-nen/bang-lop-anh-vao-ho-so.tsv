@@ -9,12 +9,12 @@ tests/e2e-db/thue-phi.spec.ts	583	thue-phi	THUE_PHI_ANH=1 (test.skip dòng 577)	
 tests/e2e-db/sua-thong-tin-can.spec.ts	215	sua-thong-tin-can	SUA_CAN_CHUP=1 (mặc định .acceptance-runs/)	ổn	-
 tests/e2e-db/lop-rieng.spec.ts	431	lop-rieng-cua-san	LOP_RIENG_ANH=1 (test.skip dòng 430)	ổn	-
 tests/e2e-db/goc-nhin.spec.ts	630	luu-goc-nhin-cot-hai	GOC_NHIN_ANH (test.skip dòng 629)	ổn	-
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	178	tin-rao-giu-gia-tri-rieng	-	hỏng	ghi vào hồ sơ chỉ khi TIN_RAO_ANH=1, mặc định .acceptance-runs/
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	266	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	328	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	381	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	437	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	559	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	621	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	657	tin-rao-giu-gia-tri-rieng	-	hỏng	như trên
-(bài canh)	-	-	-	trống	một bài chặn tái phát: bộ có đăng nhập chạy xong mà cây _acceptance/ đổi (không bật cờ *_ANH / *_CHUP) thì đỏ, gọi tên tệp
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	178	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	266	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	328	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	381	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	437	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	559	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	621	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	657	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+(bài canh)	-	-	-	đã làm	tests/e2e-db/canh-ho-so.ts (setup/teardown của bộ có đăng nhập) và tests/canh-ho-so.test.ts (bộ so trên kho tạm, và quét tĩnh mọi bài trình duyệt)
