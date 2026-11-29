@@ -305,6 +305,7 @@ human_signoff:
 ## Known limits
 
 - Lệnh đọc lại các lần nhập cũ cộng số đếm của bản tóm tắt bên trong giao dịch của từng lần nhập. Một lần nhập dừng lệnh giữa chừng (bố cục ô đã giữ không đọc được) thì giao dịch ấy lùi lại nhưng số đã cộng vẫn còn; lệnh dừng ngay ở đó, nên chỉ số trong bản tóm tắt lúc báo lỗi có thể sai, dữ liệu không sai (G-2811-112).
+- Bài kiểm «vùng yên» ở khổ điện thoại lớn từng đỏ hai lần trên GitHub (28/11 và 29/11, cùng một dáng: một nửa số thẻ bị vẽ lại sau khi vùng báo sẵn), không tái hiện được tại máy; chưa rõ gốc; việc tìm gốc đã xếp cho lát 2 của hàng chuẩn hoá hệ design (G-2911-11).
 
 ## Ngoài hợp đồng
 

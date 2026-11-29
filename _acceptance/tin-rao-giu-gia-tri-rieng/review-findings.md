@@ -8,24 +8,26 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **SP-1 / AGENTS invariant 1: one query runs outside withCompany as the table owner, and the owner has not decided yet (blocking)**
   Người dùng thấy gì: Một lệnh chạy một lần của người vận hành, dùng để đọc lại các lần nhập cũ, liệt kê các lần nhập của mọi sàn bằng quyền chủ cơ sở dữ liệu, không qua cách ly theo sàn. Người dùng thường không chạm tới lệnh này, nhưng đây là điểm chủ kho phải tự quyết về luật cách ly giữa các sàn.
-  Căn cứ: Hậu quả nhẹ với người dùng vì lệnh chỉ người vận hành chạy và chỉ đọc danh sách, nhưng nó chạm luật cách ly giữa các sàn nên cần chủ kho nhận ghi vết ở Cổng Bằng chứng.
+  Căn cứ: Chủ kho quyết riêng (SP-1, G-2811-106/112): bước liệt kê chỉ đọc ba mã của lần nhập chưa đọc lại, máy chặn ghi nhầm trên kết nối ấy; không phải khoá tuyệt đối vì quyền chủ tự mở lại được chế độ ghi.
   file: `db/scripts/doc-lai-tep.ts`
   severity: high
-  Đề xuất: known-limits
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Evidence Gate card hides the SP-1 sign hit as 'machine recommends ship', and the committed card is stale**
   Người dùng thấy gì: Thẻ trình chủ kho đang xếp một điểm về cách ly giữa các sàn vào nhóm máy khuyên ký nhanh, và bản đã lưu còn là bản cũ. Chủ kho có thể ký mà không thấy điểm này cần mắt người.
-  Căn cứ: Không ảnh hưởng người dùng cuối, nhưng người ký có thể bỏ sót một điểm cần quyết; sửa thẻ rẻ và làm lại được trước khi ký.
+  Căn cứ: Đã sửa trên chính thẻ này: mục SP-1 đứng ở phần chủ kho quyết, không ở nhóm máy khuyên; thẻ vẽ lại sau làn ghim.
   file: `_acceptance/tin-rao-giu-gia-tri-rieng/card.html`
   severity: high
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Tier and evidence: high tier, CI red or missing on the reviewed commit**
   Người dùng thấy gì: Thay đổi này thuộc tầng cao nên phải có chủ mã gộp, và bản đang chấm chưa được đẩy lên nên chưa có kết quả kiểm tự động. Người dùng chưa nhận gì cho tới khi gộp.
-  Căn cứ: Không có hậu quả trực tiếp cho người dùng; chỉ cần đẩy bản chấm lên và chờ kiểm tự động xanh trước khi gộp.
+  Căn cứ: Đã xử lý: GitHub chạy trên đầu nhánh sau làn ghim, thẻ chỉ trình khi xanh; gộp do người giữ mã quyết.
   file: `ontology/entities/Listing.yaml`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **New write privilege on listing_units.upi: the lock and version rules live only in app code, and the PR says no new permission**
   Người dùng thấy gì: Ở tầng cơ sở dữ liệu, một vai có quyền sửa tin rao có thể đổi căn mà tin trỏ tới ngay cả khi tin đã bán hoặc ngừng, nếu đi vòng qua giao diện và cổng ghi. Qua giao diện thường dùng thì luật khoá vẫn giữ, và sàn này không thấy được dữ liệu sàn khác.
@@ -43,10 +45,11 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **Design / module boundary: imports module reaches into other modules' tables with raw SQL (r3)**
   Người dùng thấy gì: Người dùng không thấy khác biệt gì hôm nay. Rủi ro là về sau luật «căn đã có tin mở» nằm ở hai nơi và có thể lệch nhau, làm nhập tệp và sửa tin cho kết quả khác nhau.
-  Căn cứ: Không mất dữ liệu và không ảnh hưởng người dùng hiện tại; chỉ làm việc sửa về sau dễ sai, và đã có hàng riêng dự định siết lại.
+  Căn cứ: Không sửa ở hàng này: cùng nợ ranh giới, gom vào hàng nối tiếp «siết cửa máy chủ của nhập tệp» (G-2811-106).
   file: `src/modules/imports/store.ts`
   severity: medium
-  Đề xuất: new-contract
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Migration numbering: numbers reused instead of highest + 1 (r3)**
   Người dùng thấy gì: Người dùng không thấy gì. Nếu sau này có tệp đặt tên chen vào giữa, thứ tự cập nhật cơ sở dữ liệu có thể đổi âm thầm và gây lỗi khi triển khai.
@@ -57,10 +60,11 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **SP-1 (sign hit): the reread command's owner connection is read-only only by convention (r3 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh đọc lại tệp hiện chỉ liệt kê, nhưng về sau nếu ai sửa nhầm thì có thể ghi sang dữ liệu của sàn khác. Hôm nay chưa có sàn nào bị ảnh hưởng.
-  Căn cứ: Hiện lệnh chỉ đọc, chưa lộ hay mất dữ liệu của sàn nào; chủ kho đã được báo và sẽ duyệt riêng, còn việc thêm chốt chặn rẻ nên có thể làm sau.
+  Căn cứ: Đã sửa ở cd1f1007: kết nối chủ mở ở chế độ chỉ đọc, có ca kiểm lệnh ghi bị từ chối; phần còn lại thuộc quyết định SP-1 của chủ kho ở mục đầu.
   file: `db/scripts/doc-lai-tep.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Data integrity: the client chooses the value source ('File') in PATCH /api/v1/listings/[id] (r3)**
   Người dùng thấy gì: Một người trong sàn có quyền sửa có thể gọi thẳng để gắn nhãn «nhập từ tệp» cho giá trị tự gõ. Khi đó lần nhập lại sau này có thể ghi đè giá trị ấy.
@@ -71,38 +75,43 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **Shape 4 (a negative assertion on its own): the 'handed over, not red' cases have no counter-case that a screen still on its own page stays red (r3 · tệp đã đổi)**
   Người dùng thấy gì: Công cụ kiểm tra màn hình có thể bỏ qua một màn bị treo thật mà báo là đã chuyển sang đăng nhập. Người dùng không thấy gì, nhưng lỗi màn hình có thể lọt qua kiểm tra.
-  Căn cứ: Không ảnh hưởng người dùng cuối hay dữ liệu; chỉ làm bộ kiểm tra tự động kém chặt ở một ca hiếm.
+  Căn cứ: Đã sửa ở 5444e638: thêm ca đối — màn không ở trang đăng nhập mà hết giờ chờ vẫn đỏ; bỏ điều kiện thì ca đỏ.
   file: `tests/e2e/cho-trang-giua-chuyen-huong.spec.ts`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **SP-1 sign hit not raised for a person at the Evidence Gate (PR 'Người cần quyết' is incomplete) (r2 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh đọc lại các lần nhập cũ chạy bằng quyền chủ cơ sở dữ liệu và chủ kho chưa được nêu rõ điều này ở bước duyệt. Người dùng cuối không thấy gì khác.
-  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ là một dòng cần bổ sung vào lời trình, sửa rất rẻ ở bất kỳ lúc nào.
+  Căn cứ: Đã sửa: mục «Người cần quyết» của PR nay nêu bước liệt kê bằng quyền chủ; trên thẻ là quyết định riêng của chủ kho.
   file: `db/scripts/doc-lai-tep.ts`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Module boundary: imports writes tables owned by listings and company-config directly (r2)**
   Người dùng thấy gì: Phần nhập tệp ghi thẳng vào dữ liệu của phần khác thay vì đi qua cửa chung. Người dùng vẫn nhập được bình thường.
-  Căn cứ: Chỉ là chuyện cấu trúc bên trong, không làm mất hay lộ dữ liệu; đã được ghi nhận và có hàng riêng để siết.
+  Căn cứ: Không sửa ở hàng này: nợ đã ghi ở quyết định 0055, gom vào hàng nối tiếp «siết cửa máy chủ của nhập tệp» (G-2811-106).
   file: `src/modules/imports/store.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Module boundary: listings reads company-config's table without a declared dependency (r2)**
   Người dùng thấy gì: Phần tin rao đọc thẳng dữ liệu căn chờ khớp của phần cấu hình sàn mà chưa khai phụ thuộc. Người dùng không thấy khác biệt.
-  Căn cứ: Không có hậu quả với người dùng; chỉ là nợ cấu trúc, sửa sau không đắt và không gấp.
+  Căn cứ: Không sửa ở hàng này: gom vào hàng nối tiếp «siết cửa máy chủ của nhập tệp» (G-2811-106); người dùng không thấy khác.
   file: `src/modules/listings/listings-http.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Authorization doors: the new listing_units upi write is missing from updateListing's db doors and the role x door matrix (r2)**
   Người dùng thấy gì: Việc đổi liên kết căn của một tin chưa có phép thử riêng theo từng vai, dù hiện vẫn bị chặn đúng với vai không có quyền.
-  Căn cứ: Quyền hiện vẫn đúng nên người dùng không bị ảnh hưởng; rủi ro chỉ là về sau ai đó vô tình làm hở mà không có phép thử báo.
+  Căn cứ: Mục riêng cho chủ kho: ở cơ sở dữ liệu có một quyền ghi mới (đổi liên kết căn của tin); bảng kiểm quyền chỉ đo cửa theo cả bảng, cửa này mở theo cột; đề xuất một hàng riêng «khai cửa theo cột». Hôm nay vai không có quyền vẫn bị chặn đúng.
   file: `db/migrations/020_tin_rao_gia_tri_rieng.sql`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: new-contract
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Tier: high, code-owner merge required (r2)**
   Người dùng thấy gì: Thay đổi này thuộc mức cao nên chủ kho phải tự gộp, không tự gộp được.
@@ -148,24 +157,27 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **SP-1 / AGENTS invariant 1: writes to company tables bypass withCompany and row security (owner connection) (r1 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh chạy một lần để đọc lại các lần nhập cũ ghi vào tin của mọi sàn bằng quyền chủ cơ sở dữ liệu, không qua cửa cách ly từng sàn. Hôm nay không có dữ liệu nào lẫn giữa các sàn, nhưng việc giữ cách ly dựa vào mã chứ chưa phải cơ sở dữ liệu.
-  Căn cứ: Chỉ là lệnh chạy một lần do người vận hành bấm, không lộ dữ liệu cho người dùng nào; nhưng đây là điều giới hạn cứng nên cần người ký nhìn thấy và nhận.
+  Căn cứ: Đã sửa ở lượt 1 (882fe5e7): mọi đọc và ghi của từng lần nhập chạy qua cửa chung bằng quyền người đã nhập.
   file: `db/scripts/doc-lai-tep.ts`
   severity: high
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Records: PR 'Người cần quyết' does not list the SP-1 marker hit (r1 · tệp đã đổi)**
   Người dùng thấy gì: Bản mô tả thay đổi chưa nêu việc lệnh đọc lại dùng quyền chủ cơ sở dữ liệu, nên người ký có thể không biết để cân nhắc.
-  Căn cứ: Người dùng cuối không thấy gì khác đi; chỉ cần một dòng ghi chú vào mô tả khi ký, sửa rất rẻ và không mất dữ liệu.
+  Căn cứ: Đã sửa: PR nay nêu bước liệt kê bằng quyền chủ ở mục «Người cần quyết».
   file: `src/modules/imports/reread.ts`
   severity: medium
   Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Domain: new database door listing_units update (upi) is not declared in ontology/actions.yaml (r1)**
   Người dùng thấy gì: Bảng khai quyền chưa ghi việc đổi liên kết căn của tin, nên bảng quyền theo vai có thể thiếu một dòng. Người dùng không thấy khác biệt trên màn.
-  Căn cứ: Chỉ là khai báo thiếu, không làm lộ hay mất dữ liệu và không đổi cách dùng; bổ sung sau rất rẻ.
+  Căn cứ: Cùng chuyện với mục cửa theo cột ở trên; quyết ở đó, không mở trùng.
   file: `ontology/actions.yaml`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Convention: migration numbers reused (015, 020) against /new-migration 'highest number plus one' (r1)**
   Người dùng thấy gì: Hai cặp tệp cập nhật cơ sở dữ liệu dùng chung số thứ tự, thứ tự chạy dựa vào tên. Người dùng không nhận ra gì nếu mọi thứ chạy đúng thứ tự.
@@ -176,17 +188,19 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **Evidence: CI not green on the reviewed commit (r1)**
   Người dùng thấy gì: Một bước kiểm tra tự động của bản này đang đỏ và vài bước chưa xong, nên chưa thể coi kết quả kiểm thử là đã qua.
-  Căn cứ: Đỏ này đã được báo trước và sẽ hết sau vòng chấm; không đụng tới dữ liệu người dùng, và người gộp sẽ thấy trước khi gộp.
+  Căn cứ: Đã xử lý: GitHub chạy trên đầu nhánh sau làn ghim, thẻ chỉ trình khi xanh.
   file: `.github/workflows/deploy.yml`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **A living area of 0 from a file shows as a kept value in the preview, then is dropped without notice on write (r1)**
   Người dùng thấy gì: Nếu tệp nhập ghi diện tích là 0, bản xem trước báo sẽ giữ giá trị ấy nhưng khi ghi thì bỏ đi âm thầm, tin không có diện tích riêng.
-  Căn cứ: Hiếm gặp, chỉ mất một ô vốn vô nghĩa và người dùng gõ lại được; nhưng lời hứa ở bước xem trước lệch với kết quả.
+  Căn cứ: Đã sửa ở 2a764050: bản xem trước và bước ghi dùng chung một luật «giá trị có vừa không»; diện tích 0 nay hỏi người ở bản xem trước.
   file: `src/modules/imports/mark.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
+  Giám sát: đối chiếu sau khi gộp main d14549be (G-2911-6, G-2811-123)
 
 - **Shape 3 (presence of a string where the promise is a relation), with shape 1: the markValue sweep greps the source for the token `choice:` instead of checking that the person's choice is passed (r1)**
   Người dùng thấy gì: Một bài kiểm tra chỉ dò xem chữ có mặt trong mã chứ chưa chứng minh lựa chọn của người dùng được truyền đi, nên có thể bỏ sót một lỗi sau này.
