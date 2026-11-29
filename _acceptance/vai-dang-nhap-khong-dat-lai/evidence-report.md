@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: bf555f1c9a11e549ff795a6bf408a87b9347843b
+verified_commit: a51840b0ba7634b1846c2a54598ff6e07e78020c
 human_signoff:
 ---
 
@@ -16,9 +16,9 @@ human_signoff:
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | test | PASS |
-| E2 | AC-2 | test | PASS (mang từ vòng 1) |
-| E3 | AC-3 | test | PASS (mang từ vòng 1) |
-| E4 | AC-4 | test | PASS (mang từ vòng 1) |
+| E2 | AC-2 | test | PASS |
+| E3 | AC-3 | test | PASS |
+| E4 | AC-4 | test | PASS |
 | E5 | AC-5 | test | PASS |
 | E6 | AC-6 | script | PASS |
 | E7 | AC-7 | script | PASS |
@@ -26,81 +26,84 @@ human_signoff:
 ## Evidence
 
 - eval: E1
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E1-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E1-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.test.deploy_kiem
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
   output: |
-    npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose
-    chạy 1 lần, đạt 1/1, không phương sai
+    cmd: npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose
+    Các ca «E1 · …» xanh, lệnh kết thúc thành công.
 
 - eval: E2
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E2-r1
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E2-r3
   exit_code: 0
+  baseline: green
   verifier: config:executors.test.deploy_kiem
-  verified_at: 2026-11-29T08:44:54Z
-  carried_from_round: 1
+  verified_at: 2026-11-29T10:09:05Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    cmd: npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose
+    Các ca «E2 · …» xanh, lệnh kết thúc thành công.
 
 - eval: E3
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E3-r1
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E3-r3
   exit_code: 0
+  baseline: green
   verifier: config:executors.test.deploy_kiem
-  verified_at: 2026-11-29T08:44:54Z
-  carried_from_round: 1
+  verified_at: 2026-11-29T10:09:05Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    cmd: npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose
+    Các ca «E3 · …» xanh, lệnh kết thúc thành công.
 
 - eval: E4
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E4-r1
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E4-r3
   exit_code: 0
+  baseline: green
   verifier: config:executors.test.deploy_kiem
-  verified_at: 2026-11-29T08:44:54Z
-  carried_from_round: 1
+  verified_at: 2026-11-29T10:09:05Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    cmd: npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose
+    Các ca «E4 · …» xanh, lệnh kết thúc thành công.
 
 - eval: E5
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E5-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
   output: |
-    bash _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh
-    chạy 1 lần, đạt 1/1
+    cmd: bash _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh
+    Hai ca «E5 · …» xanh, lệnh kết thúc thành công.
 
 - eval: E6
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E6-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
   output: |
     so-tay: hàng kiem-nhanh nói đọc lại, dặn đợi, chỉ lối xoay và trỏ trang sự cố; trang sự cố đủ bốn mục
 
 - eval: E7
-  run_id: minted-vai-dang-nhap-khong-dat-lai-E7-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-E7-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.script.check
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-vai-dang-nhap-khong-dat-lai-SUITE-build-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-vai-dang-nhap-khong-dat-lai-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-vai-dang-nhap-khong-dat-lai-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-11-29T09:15:28Z
+  verified_at: 2026-11-29T10:09:05Z
 
 ## Known limits
 
@@ -108,15 +111,13 @@ human_signoff:
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên mã mới lẫn mã cũ, chứng minh khung chạy chứ chưa chứng minh tính năng; xác nhận là hàng rào hồi quy có chủ ý hoặc viết lại để đòi hành vi mới):
+Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải tính năng; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
+- npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose — E1, E2, E3, E4
+- make check — E7
 
-- E1: `npx vitest run tools/deploy --coverage.enabled=false --reporter=verbose`
-- E7: `make check`
-
-Baseline khong do:
-
-- bash _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh: bo qua baseline: tep _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh co o cay dang kiem nhung chua co o merge-base f74843abc133194bceee25e2c98825a155470e2b — eval moi, chay tren code cu khong phan biet gi
-- node _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs --root .: bo qua baseline: tep _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs co o cay dang kiem nhung chua co o merge-base f74843abc133194bceee25e2c98825a155470e2b — eval moi, chay tren code cu khong phan biet gi
+Baseline không đo:
+- bash _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh: bỏ qua baseline: tệp _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh có ở cây đang kiểm nhưng chưa có ở merge-base f74843abc133194bceee25e2c98825a155470e2b — eval mới, chạy trên code cũ không phân biệt gì
+- node _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs --root .: bỏ qua baseline: tệp _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs có ở cây đang kiểm nhưng chưa có ở merge-base f74843abc133194bceee25e2c98825a155470e2b — eval mới, chạy trên code cũ không phân biệt gì
 
 ## Variance
 
@@ -124,5 +125,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E1 đến E7 đều đạt trên commit 3bdefd2a.
-Round 2: E1, E5, E6, E7 chạy lại trên bf555f1c (E5 chạy qua tệp lệnh ghi hồ sơ, lời hồ sơ khớp bài kiểm); E2, E3, E4 mang sang từ round 1 vì thay đổi không chạm đường dẫn của chúng. Mọi eval đạt.
+Round 3: cả bảy eval và hai lệnh suite xanh; không có eval đỏ, không có mục chờ người chốt. Các round trước: xem lịch sử trong run-log.jsonl.
