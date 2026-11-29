@@ -7,7 +7,14 @@
 // listing on one line and a missing part that opens its section's edit dialog, a stale confirmation in the warning colour,
 // a fixed label column and the unit's listings as links.
 import { CheckIcon, ChevronRightIcon, LockIcon } from "lucide-react";
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 import { RECORD_SECTION_HEADER } from "@/components/candidate/record-section";
 import { TypedCell } from "@/components/candidate/typed-cell";
@@ -42,6 +49,7 @@ import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./re
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
+import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
 import {
@@ -173,6 +181,20 @@ function Section({
       {children}
     </section>
   );
+}
+
+/** One slot part: the row's own file, or the showcase's stand-in when one is provided (never in the product). */
+function SlotPart({
+  slot,
+  Own,
+  props,
+}: {
+  slot: string;
+  Own: ComponentType<RecordPartProps>;
+  props: RecordPartProps;
+}) {
+  const Part = useRecordStandIns().parts?.[slot] ?? Own;
+  return <Part {...props} />;
 }
 
 /** A head row for a part without a title (the completeness part): only there when a slot asks for a button. */
@@ -380,7 +402,7 @@ export function ListingRecordFull({
           {place}
         </p>
       ) : null}
-      <RECORD_QUICK_EDIT.Component {...partProps} />
+      <SlotPart slot={RECORD_QUICK_EDIT.slot} Own={RECORD_QUICK_EDIT.Component} props={partProps} />
     </div>
   );
   // Freshness and completeness, with row 15's «Sẵn sàng bán» at the part's head.
@@ -460,6 +482,7 @@ export function ListingRecordFull({
         <RecordSlotAction
           slot={RECORD_BUTTON_SLOTS.ready.slot}
           use={RECORD_BUTTON_SLOTS.ready.use}
+          standIn="ready"
           props={partProps}
         />
       </RecordSlotHead>
@@ -552,6 +575,7 @@ export function ListingRecordFull({
           <RecordSlotAction
             slot={RECORD_BUTTON_SLOTS.confirm.slot}
             use={RECORD_BUTTON_SLOTS.confirm.use}
+            standIn="confirm"
             props={partProps}
           />
           {open && isNewest && labels.edit && !oneEdit ? (
@@ -688,10 +712,10 @@ export function ListingRecordFull({
             data-slot={part.slot}
             className="empty:hidden max-md:-mx-4 max-md:-mt-4"
           >
-            <part.Component {...partProps} />
+            <SlotPart slot={part.slot} Own={part.Component} props={partProps} />
           </div>
         ) : (
-          <part.Component key={part.slot} {...partProps} />
+          <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
         ),
       )}
     </div>

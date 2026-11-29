@@ -7,6 +7,7 @@ import { RowActions } from "@/components/candidate/row-actions";
 
 import { RECORD_COPY } from "./record-copy";
 import { RECORD_MORE } from "./record-parts/order";
+import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 
 export function RecordMoreMenu({
@@ -17,7 +18,7 @@ export function RecordMoreMenu({
   /** The label table's word for a unit («Căn»). */
   unitWord: string;
 }) {
-  const actions = RECORD_MORE.use(props);
+  const actions = (useRecordStandIns().more ?? RECORD_MORE.use)(props);
   if (actions.length === 0) return null;
   const mine = actions.every((a) => a.mine ?? true);
   return (

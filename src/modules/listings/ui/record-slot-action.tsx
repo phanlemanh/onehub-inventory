@@ -7,6 +7,7 @@ import { useActionPermission } from "@/components/candidate/action-permission";
 import { Button } from "@/components/ui/button";
 
 import { RECORD_COPY } from "./record-copy";
+import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordAction, RecordPartProps } from "./record-parts/types";
 
 /** One section-head button, drawn by the frame from a slot's description; nothing when the slot asks for none. */
@@ -14,14 +15,18 @@ export function RecordSlotAction({
   slot,
   use,
   props,
+  standIn,
 }: {
   /** The slot's `data-slot`, kept on the button for the checks. */
   slot: string;
   /** The slot's hook from record-parts/order.ts. */
   use: (props: RecordPartProps) => RecordAction | null;
   props: RecordPartProps;
+  /** Which showcase stand-in may replace the slot's hook (never provided in the product). */
+  standIn?: "ready" | "confirm";
 }) {
-  const action = use(props);
+  const standIns = useRecordStandIns();
+  const action = ((standIn && standIns[standIn]) || use)(props);
   const permitted = useActionPermission();
   if (!action || !permitted(action.permission, action.mine ?? true)) return null;
   return (

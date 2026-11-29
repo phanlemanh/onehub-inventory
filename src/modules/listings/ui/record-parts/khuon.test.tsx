@@ -124,7 +124,7 @@ function frameReachesPast(sources: Record<string, string>): string | null {
   for (const [file, source] of Object.entries(sources)) {
     for (const match of source.matchAll(/from "\.\/record-parts\/([a-z-]+)"/g)) {
       const target = match[1]!;
-      if (target !== "order" && target !== "types")
+      if (target !== "order" && target !== "types" && target !== "stand-ins")
         return `frame imports a slot outside order.ts: ${target} (${file.split("/").pop()})`;
     }
   }
