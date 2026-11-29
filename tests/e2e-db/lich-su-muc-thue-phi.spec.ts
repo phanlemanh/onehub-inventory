@@ -19,6 +19,12 @@
 //   anh-ui-check           — only with LSMTP_ANH=1: the frames E4-ui and E6-ui open, saved into
 //                            _acceptance/lich-su-muc-thue-phi/evidence/ (E4-truoc-1440, E4-sau-1440, E4-dat-lai-1440,
 //                            E4-sau-360, E6-A-1440-sang, E6-A-1440-toi, E6-A-360-sang, E6-C-1440-sang).
+//   dong-ve-tay-tren-db    — E4 / E5-db, at 360 and 1440: the same scenario on companies of its own; once Y has its
+//                            price under the 1% version, A's ListAgent opens the unit record of X, Y, V, Z and W from
+//                            the grid row (the card below 768 px) and compares the whole Về tay line under the summary
+//                            with a string written by hand: X under the 2% version «mức cũ», Y under 1% without it,
+//                            V (priced before A's first save) «theo mức từ trước» with «mức cũ», Z «Về tay bằng Giá
+//                            chào (Không bao phí)», W no line. With LSMTP_ANH=1 also the E5-ui frames (E5-X-1440-sang/-toi, E5-Y/V/Z/W-1440-sang, E5-X-360-sang).
 //   axe-sang-toi           — the fee part with the versions frame, light and dark, no axe violation (1440).
 // Without LSMTP_ANH=1 no case writes into _acceptance/; a frame taken without it goes to the test's output folder.
 import { mkdirSync } from "node:fs";
@@ -36,7 +42,7 @@ import {
 import pg from "pg";
 
 import type { Role } from "../../src/generated/ontology";
-import { formatMoney } from "../../src/lib/format";
+import { formatDate, formatMoney } from "../../src/lib/format";
 import { formatRatePercent, label } from "../../src/modules/company-config";
 import { FEE_COPY, FEE_VERSIONS_COPY } from "../../src/modules/company-config/ui/fee-copy";
 
@@ -161,6 +167,9 @@ const Z: Sample = { name: "Z", sampleId: "4d415500-0001-4000-8000-000000000003" 
 const Z_PRICE = 4_320_000_000;
 /** 0801 · S1.02: fees included, no price. */
 const W: Sample = { name: "W", sampleId: "4d415500-0001-4000-8000-00000000000b" };
+/** 1101 · S1.01: 2,71 tỷ, fees included; never priced again, so it keeps A's schedule before its first save. */
+const V: Sample = { name: "V", sampleId: "4d415500-0001-4000-8000-000000000002" };
+const V_PRICE = 2_710_000_000;
 
 const priceOf = async (id: string) =>
   (
@@ -347,17 +356,105 @@ async function inventoryFrame(page: Page, info: TestInfo, c: Company, name: stri
   await frame(page, info, name);
 }
 
-// ---- the scenario of E4 ----------------------------------------------------------------------------------------------
+// ---- the Về tay line of the unit record --------------------------------------------------------------------------------
+
+const DONG = "dong-ve-tay-tren-db";
+
+/** The start days of company A's versions, oldest first, as the record prints them. */
+async function versionDays(c: Company): Promise<string[]> {
+  const rows = await owner<{ valid_from: Date | null }>(
+    "select valid_from from company_fee_schedule_versions where company_id = $1 order by valid_from nulls first, id",
+    [c.id],
+  );
+  return rows.map((r) => formatDate(r.valid_from));
+}
+
+/** Opens the listing's record from its grid row (its card below 768 px) on a freshly opened inventory. */
+async function openRecordFromRow(page: Page, c: Company, l: Sample) {
+  const id = c.idOf(l.sampleId);
+  await openInventory(page);
+  const row = await drawnRow(page, id);
+  if (!row) throw new Error(`${DONG}: ${l.name} khong ve tren bang`);
+  const opener = phoneOf(page) ? row : row.locator("button[data-record-open]").first();
+  await opener.click();
+  await expect(
+    page.locator(`[data-slot="listing-record"][data-listing-id="${id}"]`).first(),
+    `${DONG}: ${l.name} mo ho so`,
+  ).toBeVisible();
+}
 
 /**
- * E4 on companies of its own (`tag`): the 15 amounts. `onMoment` is called at «truoc», «sau» and «dat-lai» with the
- * ListAgent's page, for the frames of anh-ui-check.
+ * The whole line of the listing's record against a string written by hand: its text, then «mức cũ» when the badge is
+ * expected (the line's textContent runs the two together). `want` null: no line at all.
+ */
+async function seeLine(
+  page: Page,
+  c: Company,
+  l: Sample,
+  want: { text: string; old: boolean } | null,
+) {
+  await openRecordFromRow(page, c, l);
+  const record = page
+    .locator(`[data-slot="listing-record"][data-listing-id="${c.idOf(l.sampleId)}"]`)
+    .first();
+  const line = record.locator('[data-slot="record-net-line"]');
+  if (want === null) {
+    // The summary is drawn, so a missing line is the record's answer, not a record still loading.
+    await expect(record.locator('[data-slot="record-summary"]')).toBeVisible();
+    await expect(line, `${DONG}: ${l.name} khong co dong Ve tay`).toHaveCount(0);
+    return;
+  }
+  await expect(line, `${DONG}: ${l.name} co dong Ve tay`).toHaveCount(1);
+  const shown = ((await line.textContent()) ?? "").trim();
+  const expected = `${want.text}${want.old ? "mức cũ" : ""}`;
+  if (shown !== expected) throw new Error(`${DONG}: ${l.name} «${shown}» (can «${expected}»)`);
+}
+
+/** E4 / E5-db: the five lines, once X sits under the 2% version and Y under the 1% one. */
+async function seeFiveLines(page: Page, info: TestInfo, a: Company) {
+  const [, day2, day1] = await versionDays(a);
+  if (!day2 || !day1) throw new Error(`${DONG}: A has fewer than three versions`);
+  // V, priced before A's first save: the defaults, 2% + 0,5% + 1% off 2,71 tỷ.
+  const vNet = formatMoney((V_PRICE * 9_650) / 10_000);
+  const size = info.project.name;
+
+  await seeLine(page, a, X, {
+    text: `Về tay 2,88 tỷ · theo mức từ ${day2}: Thuế thu nhập cá nhân 2% · Phí môi giới 2%`,
+    old: true,
+  });
+  // Frames the E5-ui eval opens (evals.yaml): X light and dark at 1440 and light at 360; Y, V, Z, W light at 1440.
+  const sang = (s: "light" | "dark") => (s === "light" ? "-sang" : "-toi");
+  if (ANH && size === "1440") await frame(page, info, "E5-X-1440", ["light", "dark"], sang);
+  if (ANH && size === "360") await frame(page, info, "E5-X-360", ["light"], sang);
+  await seeLine(page, a, Y, {
+    text: `Về tay 2,91 tỷ · theo mức từ ${day1}: Thuế thu nhập cá nhân 2% · Phí môi giới 1%`,
+    old: false,
+  });
+  if (ANH && size === "1440") await frame(page, info, "E5-Y-1440", ["light"], sang);
+  await seeLine(page, a, V, {
+    text: `Về tay ${vNet} · theo mức từ trước: Thuế thu nhập cá nhân 2% · Lệ phí trước bạ 0,5% · Phí môi giới 1%`,
+    old: true,
+  });
+  if (ANH && size === "1440") await frame(page, info, "E5-V-1440", ["light"], sang);
+  await seeLine(page, a, Z, { text: "Về tay bằng Giá chào (Không bao phí)", old: false });
+  if (ANH && size === "1440") await frame(page, info, "E5-Z-1440", ["light"], sang);
+  await seeLine(page, a, W, null);
+  if (ANH && size === "1440") await frame(page, info, "E5-W-1440", ["light"], sang);
+}
+
+// ---- the scenario of E4 ----------------------------------------------------------------------------------------------
+
+type Moment = "truoc" | "sau" | "y-dat-gia" | "dat-lai";
+
+/**
+ * E4 on companies of its own (`tag`): the 15 amounts. `onMoment` is called at «truoc», «sau», «y-dat-gia» and
+ * «dat-lai» with the ListAgent's page, for the frames of anh-ui-check and the record lines of dong-ve-tay-tren-db.
  */
 async function scenarioE4(
   browser: Browser,
   info: TestInfo,
   tag: string,
-  onMoment?: (moment: "truoc" | "sau" | "dat-lai", agent: Page, a: Company) => Promise<void>,
+  onMoment?: (moment: Moment, agent: Page, a: Company) => Promise<void>,
 ) {
   const a = await makeCompany(`a${tag}`, ["ListAgent", "CompanyAdmin"]);
   const b = await makeCompany(`b${tag}`, ["ListAgent"]);
@@ -392,6 +489,7 @@ async function scenarioE4(
   await openInventory(agent);
   await seeAmount(agent, a, Y, "2,91 tỷ", "sau Y dat gia");
   await seeAmount(agent, a, X, "2,88 tỷ", "sau Y dat gia");
+  await onMoment?.("y-dat-gia", agent, a);
 
   // 4. X's price set again: now under the 1% version.
   await setAgain(agent, a, X);
@@ -486,6 +584,19 @@ test.describe("lich su muc thue phi", () => {
     await scenarioE4(browser, info, info.project.name);
   });
 
+  test("dong-ve-tay-tren-db", async ({ browser }, info) => {
+    const size = info.project.name;
+    test.skip(size !== "360" && size !== "1440", "the record lines are read at 360 and 1440");
+    test.setTimeout(360_000);
+    let read = false;
+    await scenarioE4(browser, info, `d${size}`, async (moment, agent, a) => {
+      if (moment !== "y-dat-gia") return;
+      await seeFiveLines(agent, info, a);
+      read = true;
+    });
+    expect(read, `${DONG}: the five lines were read`).toBe(true);
+  });
+
   test("cac-muc-tren-man", async ({ browser }, info) => {
     test.skip(!["360", "1440"].includes(info.project.name), "the fee part is read at 360 and 1440");
     test.setTimeout(240_000);
@@ -516,6 +627,7 @@ test.describe("lich su muc thue phi", () => {
     test.setTimeout(420_000);
     // E4-ui: the inventory around X and Y at the moments of the scenario.
     await scenarioE4(browser, info, `anh${size}`, async (moment, agent, a) => {
+      if (moment === "y-dat-gia") return;
       if (size === "1440" || moment === "sau")
         await inventoryFrame(agent, info, a, `E4-${moment}-${size}`);
       // The scenario reads the inventory again after each moment.
