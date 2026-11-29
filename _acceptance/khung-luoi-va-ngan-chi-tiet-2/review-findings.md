@@ -27,7 +27,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-- **Assert quan hệ bị nới (hình dạng 3): eval hứa mốc là merge-base nhưng chỉ đo 'là tổ tiên của merge-base'**
+- **Assert quan hệ bị nới (hình dạng 3): eval hứa mốc là merge-base nhưng chỉ đo 'là tổ tiên của merge-base' — đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên**
   Người dùng thấy gì: Phép kiểm mốc so sánh chiều cao cho qua cả một mốc cũ hơn dự định. Nếu mốc sai thì phép so sánh với bản trên main có thể không đúng bản cần so mà vẫn xanh.
   Căn cứ: Chỉ làm bài kiểm lỏng hơn lời hứa, người dùng không thấy gì sai ngay; có thể siết lại sau mà không mất dữ liệu.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
@@ -132,7 +132,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: high
   Đề xuất: known-limits
 
-- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi)**
+- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi) — đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên**
   Người dùng thấy gì: Mốc so sánh bố cục có thể lấy từ một điểm cũ hơn điểm đáng lẽ dùng, nên so sánh có thể kém chặt. Người dùng không thấy gì.
   Căn cứ: Chỉ làm bài so sánh kém chặt, không ảnh hưởng người dùng, sửa sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`

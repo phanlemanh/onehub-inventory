@@ -117,19 +117,25 @@ const shapeOf = (page: Page) =>
   );
 
 /** Says how the record differs from the baseline, or nothing when parts, words and heights agree (1 px). */
+/** A time said relative to today («26 ngày trước», «hôm nay») reads the same whatever day the check runs. */
+const RELATIVE_TIME = /\d+ (?:phút|giờ|ngày|tuần|tháng|năm) trước|hôm nay|hôm qua/g;
+const words = (text: string) => text.replace(RELATIVE_TIME, "‹lúc›");
+
 function shapeDiffers(
   before: Shape["sizes"][string],
   now: Shape["sizes"][string],
   heights = true,
 ): string | null {
   if (before.length !== now.length) {
-    const extra = now.find((p) => !before.some((b) => b.slot === p.slot && b.text === p.text));
+    const extra = now.find(
+      (p) => !before.some((b) => b.slot === p.slot && words(b.text) === words(p.text)),
+    );
     return `empty slot leaves a trace: ${extra?.slot || "a part"}`;
   }
   for (let i = 0; i < now.length; i++) {
     const a = before[i]!;
     const b = now[i]!;
-    if (a.slot !== b.slot || a.text !== b.text)
+    if (a.slot !== b.slot || words(a.text) !== words(b.text))
       return `empty slot leaves a trace: ${b.slot || "a part"}`;
     if (heights && !b.stacked && Math.abs(a.height - b.height) > 1)
       return `part height changed: ${b.slot} ${a.height} → ${b.height}`;
@@ -187,6 +193,20 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
     expect(shapeDiffers(before, now, false)).toBe(
       "empty slot leaves a trace: record-photo-manager",
     );
+    // The day the check runs changes no word: «26 ngày trước» and «27 ngày trước» read the same; another word does not.
+    const on = (text: string) => [{ slot: "listing-confirmation", text, height: 34 }];
+    expect(
+      shapeDiffers(
+        on("Xác nhận với chủ nhà 26 ngày trước"),
+        on("Xác nhận với chủ nhà 27 ngày trước"),
+      ),
+    ).toBeNull();
+    expect(
+      shapeDiffers(
+        on("Xác nhận với chủ nhà 26 ngày trước"),
+        on("Xác nhận với người bán 26 ngày trước"),
+      ),
+    ).toBe("empty slot leaves a trace: listing-confirmation");
   });
 });
 

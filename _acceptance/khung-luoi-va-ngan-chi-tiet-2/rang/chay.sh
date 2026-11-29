@@ -15,15 +15,21 @@ case "${1:-}" in
     if echo "$out" | grep -q "ST-inventory-ho-so"; then echo "screen register: record states missing" >&2; exit 1; fi ;;
   E2) pw "E2 ·" ;;
   E3)
-    # Where the baseline comes from: its commit stands before the branch left main (the commit the branch was cut
-    # from, or earlier). Checked here, on the grading machine with the full history; CI's shallow copy cannot.
+    # Where the baseline comes from: it was taken before the first commit that built the slots (F, the commit that
+    # added record-parts/order.ts), so it shows the record as it was before any slot. Checked here, on the grading
+    # machine with the full history; CI's shallow copy cannot, and a shallow copy stops here rather than pass.
     MOC="tests/e2e/ho-so-can-khuon.moc.json"
-    tu_nen() { git merge-base --is-ancestor "$1" "$(git merge-base HEAD origin/main)"; }
+    if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+      echo "baseline provenance needs the full history: shallow copy" >&2; exit 1
+    fi
+    F=$(git log --format=%H --diff-filter=A -- src/modules/listings/ui/record-parts/order.ts | tail -1)
+    [ -n "$F" ] || { echo "baseline provenance: no commit adds record-parts/order.ts" >&2; exit 1; }
+    truoc_khe() { [ "$1" != "$F" ] && git merge-base --is-ancestor "$1" "$F"; }
     sha=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha)' "$MOC")
-    tu_nen "$sha" || { echo "baseline not from merge-base: $sha" >&2; exit 1; }
-    # Red on the same check: this branch's own head does not stand before the branch left main.
-    if tu_nen "$(git rev-parse HEAD)"; then echo "provenance check never goes red" >&2; exit 1; fi
-    echo "baseline from merge-base: $sha"
+    truoc_khe "$sha" || { echo "baseline not from before the first slot commit: $sha" >&2; exit 1; }
+    # Red on the same check: the first slot commit itself is not before itself.
+    if truoc_khe "$F"; then echo "provenance check never goes red" >&2; exit 1; fi
+    echo "baseline from before the first slot commit ${F:0:8}: $sha"
     pw "E3 ·" ;;
   E4) vt "E4" ;;
   E5) pw "E5 ·" ;;
