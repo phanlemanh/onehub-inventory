@@ -238,3 +238,79 @@ describe("E7 · the frame draws slot buttons as outline buttons", () => {
     expect(document.querySelector('[data-slot="record-ready"]')).toBeNull();
   });
 });
+
+// ---- E16 · a part built outside its slot ---------------------------------------------------------------------------
+
+/** Says which part a frame file builds outside the template's table, or nothing when every part is a listed one. */
+function partOutsideSlot(
+  sources: Record<string, string>,
+  template: readonly string[],
+): string | null {
+  for (const source of Object.values(sources)) {
+    for (const match of source.matchAll(/<(?:Section\s+slot|section\s+data-slot)="([a-z-]+)"/g)) {
+      if (!template.includes(match[1]!)) return `part outside its slot: ${match[1]}`;
+    }
+  }
+  return null;
+}
+
+describe("E16 · the frame builds no part outside the template", () => {
+  const template = templateOrder(read("design/patterns/ho-so-can.md"));
+  const frames = Object.fromEntries(FRAME_FILES.map((f) => [f, read(f)]));
+
+  it("every part the frame builds is a row of the template's table", () => {
+    const built =
+      Object.values(frames)
+        .join("\n")
+        .match(/<Section\s+slot="([a-z-]+)"/g) ?? [];
+    expect(built.length).toBeGreaterThanOrEqual(3);
+    expect(partOutsideSlot(frames, template)).toBeNull();
+  });
+
+  it("break: a part added straight into the frame file is named", () => {
+    const broken = {
+      ...frames,
+      [FRAME_FILES[0]!]: `${frames[FRAME_FILES[0]!]}\n<Section slot="record-ngoai-khe" title="x">x</Section>`,
+    };
+    expect(partOutsideSlot(broken, template)).toBe("part outside its slot: record-ngoai-khe");
+  });
+});
+
+// ---- E15 · stand-ins never reach the product ----------------------------------------------------------------------
+
+/** Says how stand-ins could reach the product, or nothing when only the proto route provides them. */
+function standInsLeak(protoPage: string, productSources: Record<string, string>): string | null {
+  const guard = protoPage.indexOf('process.env.NODE_ENV === "production"');
+  const showcase = protoPage.indexOf("<RecordShowcase");
+  if (guard < 0 || showcase < 0 || guard > showcase)
+    return "proto ho-so-can reachable in production";
+  for (const [file, source] of Object.entries(productSources))
+    if (/record-showcase|RecordStandInProvider|STAND_INS/.test(source))
+      return `stand-in imported by product code: ${file.split("/").pop()}`;
+  return null;
+}
+
+describe("E15 · the showcase's stand-ins stay out of the product", () => {
+  const proto = read("src/app/(app)/proto/[slug]/page.tsx");
+  const product = Object.fromEntries(
+    [...FRAME_FILES, ...Object.values(SLOT_FILES).map((s) => `${SLOT_DIR}/${s.file}`)].map((f) => [
+      f,
+      read(f),
+    ]),
+  );
+
+  it("the proto route answers not found in production before the showcase; no product file provides stand-ins", () => {
+    expect(standInsLeak(proto, product)).toBeNull();
+  });
+
+  it("break: a guard after the showcase, or a slot file providing stand-ins, is named", () => {
+    expect(
+      standInsLeak(proto.replace('process.env.NODE_ENV === "production"', "false"), product),
+    ).toBe("proto ho-so-can reachable in production");
+    const leaky = {
+      ...product,
+      [`${SLOT_DIR}/more.tsx`]: `import { RecordStandInProvider } from "./stand-ins";`,
+    };
+    expect(standInsLeak(proto, leaky)).toBe("stand-in imported by product code: more.tsx");
+  });
+});
