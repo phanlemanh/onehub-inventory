@@ -77,7 +77,7 @@
   },
   {
    "id": "OOS-6",
-   "p": "Không dựng trạng thái bản nháp của ngăn hồ sơ, luật trường T1–T10, cũng không chọn khối ô có gợi ý (Autocomplete hay Combobox): đó là của lát chuẩn hoá «khuôn Tạo mới và luật trường» (dãy K, sau VP10-2); hàng 12 dùng chúng."
+   "p": "Không dựng trạng thái bản nháp của ngăn hồ sơ, mười luật trường, cũng không chọn khối ô có gợi ý (Autocomplete hay Combobox): đó là của lát chuẩn hoá «khuôn Tạo mới và luật trường» (dãy K, sau VP10-2); hàng 12 dùng chúng."
   }
  ],
  "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",
