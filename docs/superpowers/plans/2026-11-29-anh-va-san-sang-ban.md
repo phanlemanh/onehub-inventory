@@ -70,7 +70,8 @@ Vitest (+ `vitest.db.config.ts`), Playwright, ReUI (`c-file-upload-3` look A, Fr
   `manageUnitPhotos` scope `{ ListAgent: own, TeamLead: company }`), `ontology/labels.yaml` (UnitPhoto, PhotoDrawer
   Sendable «Gửi được» / Internal «Nội bộ», «Ảnh bìa», error words for `not-ready` and the file refusals),
   `ontology/glossary/UnitPhoto.md` (via `python3 tools/ledgers.py add-term`, noting the deliberate gap from RESO
-  `Media`→`Property`, as Quỹ hàng ADR-0014), `architecture/modules.yaml` (listings owns `UnitPhoto`), `db/tests/cach-ly.sql`
+  `Media`→`Property`, as Quỹ hàng ADR-0014), `architecture/modules.yaml` (listings owns `UnitPhoto`; a database-level dependency line: listings puts a trigger on
+  company-config's `company_pending_units`, so the boundary check and readers see it — G-2911-61 (1a)), `db/tests/cach-ly.sql`
   (expected policies for both tables); then `make gen`.
 
 **Interfaces:** `unit_photos(id uuid, company_id uuid, upi text → catalog_units(upi) null, pending_unit_id uuid →
@@ -84,7 +85,9 @@ both tables = same company and (`drawer = 'Sendable'` and `app.allowed('viewUnit
 `app.can_see_unit_internal(...)`); write grants only through `manageUnitPhotos`. Trigger «photos follow the match»: when
 `company_pending_units.matched_at` turns not null, the unit's photos move to `upi` in the same transaction, appended after
 the target's photos, the target keeps its cover (spec §1) — defined in 024 on the listings side so no company-config code
-changes.
+changes (a call from company-config into listings would close a dependency loop). The trigger function runs with the
+caller's rights — never `SECURITY DEFINER` — so row level security still decides which photos it can move. Undoing an
+import after a match does not move photos back: once matched they are the catalog unit's photos.
 
 Serves: E6 (AC-5 case table, DB side), E7 (AC-6 isolation). `independent: false`.
 
@@ -93,7 +96,10 @@ Serves: E6 (AC-5 case table, DB side), E7 (AC-6 isolation). `independent: false`
       reads it, builds the world from `tests/db/bang-quyen-world.ts`, and for each cell calls the API door and reads the
       table directly as the app role; `expect(cells).toHaveLength(<rows in json>)`; message `anh-can-quyen: <cell>`.
 - [ ] Step 2: isolation cases in the same file: company Y reads, inserts, removes, sets cover on X's photos and bytes →
-      0 rows or refusal, for both tables.
+      0 rows or refusal, for both tables; company Y matching its own pending unit moves none of company X's photos, with
+      the break pair «trigger as `SECURITY DEFINER`» → «anh-can-quyen: khớp của sàn Y dời ảnh sàn X»; match cases in the
+      case table: target unit already has a cover (keeps it), target over 30 (all kept), match then import undo (photos
+      stay on the catalog unit).
 - [ ] Step 3: `rang/chay.sh` with groups `nen`, `db`, `cach-ly`, `unit`, `e2e`, `axe`, all with `DB_LANE=n DB_PORT=5563`;
       run `db` → FAIL (no table).
 - [ ] Step 4: `/ontology-add` for `UnitPhoto` and the three actions, then `/new-migration` writes 024; `make gen`.
@@ -162,7 +168,14 @@ Serves: E11 (AC-9). `independent: false` (needs A2).
   `tools/` key scan if it needs the new file name
 
 The route takes the listing id because that is what the record holds; the server resolves the listing's unit (`upi` or
-pending unit) and acts on the unit's photos. Upload, cover choice and order run in one transaction holding a lock on the
+pending unit) and acts on the unit's photos. A listing id of another company answers 404 with the same body as an id that
+does not exist.
+
+Isolation of the bytes (G-2911-61 (4)): the file path is never taken from the request — it is built from the photo row
+read through `withCompany`, so row level security has already decided the row is visible; the browser gets either the
+bytes from our own route or a signed link the server issued for 60 seconds; the store key never leaves the server and
+never reaches the browser. A person of company Y asking for a photo id of company X gets 404; a Nội bộ answer carries
+`Cache-Control: private, no-store` and its signed link is not cached. Upload, cover choice and order run in one transaction holding a lock on the
 unit, so three photos at once into an empty unit give exactly one cover and no repeated order. Removing deletes both
 byte copies and keeps the row with `removed_by`, `removed_at`; every later read, including an old signed link through
 the file route, gives 404.
@@ -174,7 +187,9 @@ records the calls — remove deletes both copies, expired link, missing key → 
       order with original and thumb; cover rules (first Sendable is cover, set cover, remove cover → next Sendable, empty →
       no cover, Internal never cover); drawer move with and without the confirm flag (moving to Sendable requires
       `confirmPublish: true`, else 400 and nothing changes); remove → bytes gone, row marked, 404 everywhere; parallel three
-      uploads → one cover; pending unit matched → photos follow (the [CE chưa kiểm chứng] case of the contract).
+      uploads → one cover; pending unit matched → photos follow (the [CE chưa kiểm chứng] case of the contract); a listing
+      id of company Y → 404 with the same body as a missing id; a photo id of company X asked by company Y (list, file,
+      PATCH, DELETE) → 404; Nội bộ file answer has `private, no-store`.
 - [ ] Step 2: `anh-can-kho.test.ts` with the recording fake for the Supabase adapter.
 - [ ] Step 3: implement; PASS; break pairs: skip the lock → «anh-can: hai ảnh bìa»; remove without deleting thumb →
       «anh-can-kho: còn bản nhẹ».
@@ -197,10 +212,29 @@ Serves: E8 (AC-7). `independent: true` (after A4).
       ra trang khách (SP-4)».
 - [ ] Step 2: implement; PASS; commit `feat(anh-va-san-sang-ban): customer-page photo door with the SP-4 test`.
 
-### Task A6: Wiki and stage-A check
+### Task A6: Trial of the real store on staging (operations)
+
+**Files:** `docs/van-hanh/anh-can.md` (new step in the runbook), `_acceptance/anh-va-san-sang-ban/contract.md` Notes
+(the result line).
+
+The real store is measured by no CI job: CI only has the recording fake. So, after the owner has created the private
+bucket `unit-photos` and the storage key on the **staging** Supabase project and set it with `make dat-khoa` (the machine
+never creates, holds, types or prints the key):
+
+- [ ] Step 1: write the runbook step: what the owner does (bucket, key, `make dat-khoa`, on staging then production) and
+      what the machine then runs.
+- [ ] Step 2: on staging, through the app: upload one placeholder photo → read it (thumb and original, signed link answers
+      within 60 s and fails after) → remove it (both files gone, link 404). Record the result line in the contract Notes
+      and on the Gate 2 card.
+
+The row can merge before the bucket exists: then the photo section on the real environments says «Kho ảnh chưa sẵn
+sàng» and everything else runs. This trial is not a precondition of the merge; it is run when the owner has set the key.
+
+### Task A7: Wiki and stage-A check
 
 **Files:** `wiki/decisions/0059-anh-va-san-sang-ban.md` (byte store choice, unit-owned photos, readiness rule at every
-door, photo events), `wiki/entities/unit-photo.md`, `wiki/entities/listing.md` (readiness), one `make log` entry.
+door, photo events, the database-level dependency of the match trigger), `wiki/entities/unit-photo.md`,
+`wiki/entities/listing.md` (readiness), one `make log` entry.
 
 - [ ] Step 1: write the pages in the formats of `ontology/page-types.yaml`; `make check` green (`nice -n 19`).
 - [ ] Step 2: commit `docs(anh-va-san-sang-ban): decision 0059 and entity notes`. Stage A stops here until G reports VP10
@@ -285,9 +319,18 @@ Then S4 through `xin s4`, Gate 2 (Cổng Bằng chứng), PR into `main`.
 
 1. **Photos follow the match by trigger.** The trigger lives in 024 (listings side) and fires on
    `company_pending_units.matched_at`; the alternative is a listings server call from the company-config match path, which
-   would add a module dependency. G: say if you prefer the call.
+   would close a module dependency loop. Accepted by G (G-2911-61) with three conditions now in Task A1.
 2. **What the history records about photos.** Only Gửi được changes, never Nội bộ-only changes — or the history would leak
-   that internal papers exist to people who may not see them.
+   that internal papers exist to people who may not see them. Accepted by G (G-2911-61).
 3. **Route shape.** Photos belong to the unit but the routes hang under `/api/v1/listings/[id]/photos`, because the record
-   and the grid only know the listing id. A unit-level route would need a unit id the client does not have today.
-4. **Already-Active listings that fail the rule** are counted, not moved back (spec §7) — the count goes on the Gate 2 card.
+   and the grid only know the listing id. A unit-level route would need a unit id the client does not have today. Accepted by G (G-2911-61), with the
+   «another company's listing id → 404, same body» case.
+4. **Remove is final.** Removing a photo deletes both files and cannot be undone; only who removed it and when is kept.
+   The owner approved this at the Scope Gate as Hỏi-7 («Gỡ ảnh là xoá hẳn ảnh; chỉ giữ dấu vết ai gỡ, lúc nào»).
+5. **Already-Active listings that fail the rule** are counted, not moved back (spec §7) — the count goes on the Gate 2 card.
+
+## Later
+
+- Row 18b (personal-data deletion requests): the Nội bộ drawer may hold papers with personal data (red books, contracts,
+  owner papers), so a deletion request must also cover Nội bộ photos of the units concerned. This row keeps the SP-4 case:
+  no Nội bộ photo ever leaves through the customer-page door.

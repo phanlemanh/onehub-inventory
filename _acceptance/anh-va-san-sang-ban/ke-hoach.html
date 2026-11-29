@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hàng 15 · kế hoạch thi công</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mute:#666;--line:#e3e3e3;--warn:#b45309;--card:#fafafa}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mute:#aaa;--line:#333;--warn:#f59e0b;--card:#1c1c1c}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
+main{max-width:900px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
+p.lead{color:var(--mute);margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:nth-child(2){font-size:13px;color:var(--mute)}
+.box{border:1px solid var(--warn);border-radius:6px;padding:10px 14px;margin:8px 0}
+pre{background:var(--card);border:1px solid var(--line);padding:10px;white-space:pre-wrap}
+</style>
+</head>
+<body><main>
+<h1>Hàng 15 · Ảnh và Sẵn sàng bán — kế hoạch thi công (Cổng 1.5)</h1>
+<p class="lead">Anh đã duyệt phạm vi sáng nay. Đây là thứ tự làm. Giám sát đã soát trước. Làm hai chặng: phần không màn trước, phần màn sau khi khung hồ sơ căn anh duyệt hôm nay đã vào bản chính.</p>
+
+<h2>Chặng A — phần không màn (bắt đầu khi hàng 3h vào bản chính)</h2>
+<table>
+<tr><th>Người dùng thấy gì khác</th><th>Đụng đâu</th><th>Phục vụ tiêu chí</th></tr>
+<tr><td>Ảnh thuộc căn của sàn; sàn khác không đọc, không sửa được ảnh hay tệp ảnh nào; ngăn Nội bộ chỉ người giữ căn và Trưởng nhóm thấy, chặn ở cơ sở dữ liệu chứ không chỉ ẩn trên màn</td><td>bảng ảnh mới, luật theo dòng, bảng ca quyền viết trước</td><td>AC-5 (ai thấy gì), AC-6 (cách ly sàn)</td></tr>
+<tr><td>Căn chờ khớp có ảnh, khi được khớp vào căn danh mục thì ảnh đi theo; căn đích đã có ảnh bìa thì giữ bìa; sàn này khớp căn của mình không dời được ảnh của sàn khác</td><td>một bước tự chạy trong cơ sở dữ liệu</td><td>AC-1 (ca căn chờ khớp), AC-6</td></tr>
+<tr><td>Một căn chỉ lên Đang bán khi có đủ giá chào, điều kiện phí, pháp lý, tình trạng sử dụng — dù bấm nút, sửa ô ở Bảng hàng hay nhập tệp; căn đang bán bị xoá một điều thì lệnh sửa bị từ chối</td><td>một luật Sẵn sàng bán, gọi ở mọi cửa ghi</td><td>AC-8, AC-9 (một luật mọi cửa)</td></tr>
+<tr><td>Tải ảnh, đặt bìa, chuyển ngăn, gỡ ảnh chạy đúng; ba ảnh cùng lúc vào căn trống ra đúng một bìa; gỡ là xoá hẳn hai bản tệp, chỉ giữ ai gỡ và lúc nào (Hỏi-7 anh đã duyệt)</td><td>các đường tải và sửa ảnh, nơi giữ tệp</td><td>AC-1, AC-2, AC-3, AC-4</td></tr>
+<tr><td>Tệp ảnh chỉ tới được người được xem: đường tới tệp suy từ dòng đã qua lớp cách ly, link xem do máy chủ cấp sống 60 giây, khoá kho ảnh không bao giờ ra trình duyệt, ảnh Nội bộ không được lưu đệm; người sàn khác hỏi ảnh của sàn này nhận «không có»</td><td>đường xem tệp ảnh</td><td>AC-6 (cách ly tệp)</td></tr>
+<tr><td>Trang khách (hàng 16) chỉ lấy được ảnh Gửi được, bìa đứng đầu; có bài cố tình phá để chứng ảnh Nội bộ không lọt</td><td>cửa ảnh cho trang khách</td><td>AC-7 (SP-4)</td></tr>
+<tr><td>Lịch sử của căn ghi việc thêm, gỡ, đổi bìa, chuyển ảnh ra vào ngăn Gửi được — không ghi việc chỉ nằm trong Nội bộ, để Đầu khách không biết căn có giấy tờ nội bộ</td><td>điểm nối lịch sử của hàng 3c</td><td>AC-4 (dấu vết)</td></tr>
+<tr><td>Một lượt thử thật trên bản thử: tải lên, xem, gỡ một ảnh mẫu — chạy khi anh đã đặt khoá kho ảnh; kết quả ghi vào hồ sơ</td><td>sổ vận hành</td><td>AC-1, AC-4 (bản thật)</td></tr>
+</table>
+
+<h2>Chặng B — phần màn (chỉ khi khung hồ sơ căn đã vào bản chính)</h2>
+<table>
+<tr><th>Người dùng thấy gì khác</th><th>Đụng đâu</th><th>Phục vụ tiêu chí</th></tr>
+<tr><td>Ảnh bìa và dải ảnh ở đầu hồ sơ; căn chưa có ảnh hiện một dòng thấp «Chưa có ảnh»; bấm mở xem ảnh lớn, ← → Esc và vuốt chạy</td><td>chỗ ảnh ở đầu khung hồ sơ</td><td>AC-3, AC-10</td></tr>
+<tr><td>Mục «Hình ảnh» sau «Lần chào đang mở»: hai ngăn, thanh tải ảnh một dòng với nút viền, mỗi tệp báo «đã lưu» hay «không lưu — lý do»</td><td>chỗ «Hình ảnh» của khung</td><td>AC-1, AC-2, AC-4, AC-10</td></tr>
+<tr><td>Nút viền «Sẵn sàng bán» ở đầu phần mức đủ; thiếu thì «Còn thiếu» liệt đúng điều thiếu, mỗi điều đưa tới ô sửa; ô Trạng thái ở Bảng hàng báo cùng danh sách</td><td>chỗ nút của khung, phần mức đủ, ô Trạng thái</td><td>AC-8, AC-9</td></tr>
+<tr><td>Màn đúng ở 360, 768, 1280, 1440, sáng và tối, không tràn ngang</td><td>bài trình duyệt</td><td>AC-10</td></tr>
+</table>
+
+<h2>Việc chỉ anh làm được</h2>
+<div class="box">Trên hai dự án Supabase (bản thử và bản thật): tạo kho ảnh riêng tư <code>unit-photos</code> và một khoá chỉ chạm kho ảnh, rồi đặt khoá bằng <code>make dat-khoa</code>. Máy không tạo, không cầm, không gõ khoá. Hàng này gộp được trước khi có kho ảnh — khi ấy mục ảnh trên bản thật báo «Kho ảnh chưa sẵn sàng», mọi phần khác chạy. Đặt trên bản thử trước thì máy chạy lượt thử thật ngay.</div>
+
+<h2>Máy đã quyết — anh lật được</h2>
+<ul>
+<li>Ảnh của căn chờ khớp đi theo bằng một bước tự chạy trong cơ sở dữ liệu, không thêm phụ thuộc giữa hai phần mã. Hệ quả: đọc mã khớp căn không thấy ngay việc dời ảnh, nên điều này được ghi ở trang quyết định và bản đồ mô-đun.</li>
+<li>Khớp căn rồi hoàn tác lần nhập thì ảnh vẫn ở căn danh mục. Hệ quả: muốn đưa ảnh về căn chờ thì phải tải lại.</li>
+<li>Lịch sử của căn không ghi việc chỉ nằm trong ngăn Nội bộ. Hệ quả: muốn biết ai đổi giấy tờ nội bộ thì xem dấu vết trong mục ảnh, không xem ở Lịch sử.</li>
+</ul>
+
+<h2>Để sau</h2>
+<ul>
+<li>Ngăn Nội bộ có thể chứa giấy tờ mang dữ liệu cá nhân (sổ, hợp đồng). Hàng 18b — xử lý yêu cầu xoá dữ liệu cá nhân — phải xoá cả ảnh Nội bộ của căn liên quan.</li>
+</ul>
+
+<h2>Dòng trả lời</h2>
+<p>Gõ chữ quyết vào chỗ ___ («duyệt» là nhận kế hoạch; gạt điều gì thì «sửa: …»):</p>
+<pre>___</pre>
+<p class="lead">Dán kèm dòng dưới để máy chạy tiếp tới Cổng Bằng chứng mà không gọi anh giữa chừng:</p>
+<pre>/goal Feature anh-va-san-sang-ban: coi là HOÀN THÀNH chỉ khi transcript cho thấy phiên chính đã trình thẻ Cổng Bằng chứng của vòng anh-va-san-sang-ban, hoặc (làn V) đã mở PR ở S5, hoặc đã dừng ở một cổng có tên — Cổng Phạm vi, Gate 1.5, trần 3 round, dừng-vá, DỪNG-lỗi có tên. Lượt BLOCKED vì hạ tầng chưa thử lại cùng round = CHƯA hoàn thành: máy thử lại, không hỏi. Chỉ neo vào việc phiên đã trình trong transcript, không neo vào trạng thái tệp. Hoặc dừng sau 15 turns.</pre>
+</main></body></html>
