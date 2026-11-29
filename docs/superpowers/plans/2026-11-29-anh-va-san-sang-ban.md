@@ -131,19 +131,26 @@ Serves: E9 (AC-8, 16 combinations), E3 (AC-2 file matrix), E6 (AC-5, TS twin on 
 
 ### Task A3: Readiness at every write door
 
-**Files:**
+**Files** (re-read on `main` f74843ab after #137):
 
-- Modify: `src/modules/listings/listings-http.ts` (PATCH: a change that would make the listing Active, or that edits an
-  Active listing, runs `readyToList` on the result; missing → 409 `{ code: 'not-ready', missing }`, nothing written),
-  `src/modules/listings/edit-rules.ts` (only if the status-step table needs the reason code), `src/modules/imports/mark.ts`
-  (a file row asking for Đang bán that is not ready stays Chưa đủ để rao with the needs-person mark — the path row 11
-  already has for a step that may not go), `src/modules/listings/messages.ts` (the `not-ready` words)
+- Modify: `src/modules/listings/save-door.ts` — `applyChange` is the pure function the PATCH handler, the sample door and
+  the grid editors already share; it gains one check: when the result is Active (a move into Active, or any edit of an
+  Active listing), `readyToList(result)` must be ready, else `{ ok: false, why: { rule: "not-ready", missing } }` — a new
+  member of `Invalid`. The PATCH handler (`listings-http.ts`) already answers `invalid` with `why`, so the API says
+  `not-ready` with the list and writes nothing; no second check in the handler. `statusNeeds` (close price, close date,
+  withdrawn reason carried in the change) stays as it is: it asks for values sent with a closing move, not for the
+  listing's own values.
+- Modify: `src/modules/listings/paste-rules.ts` — a pasted Đang bán cell runs the same `applyChange` path or, where it
+  only checks `canMove` and `statusNeeds`, adds `readyToList` on the row's listing.
+- Modify: `src/modules/imports/mark.ts` — a file row asking for Đang bán that is not ready stays Chưa đủ để rao with the
+  needs-person mark (the path row 11 has for a step that may not go, next to `canMove` at the status cell).
+- Modify: `src/modules/listings/messages.ts` and `ontology/labels.yaml` — the `not-ready` words.
 - Create: `tests/db/san-sang-ban-cua.db.test.ts`
 
 Serves: E11 (AC-9). `independent: false` (needs A2).
 
 - [ ] Step 1: write the test first — for every source status the status table lets into Active (Chưa đủ để rao, Tạm
-      giữ, …), × three doors (PATCH, grid status editor through the same PATCH, file import) × ready / each one condition
+      giữ, …), × four doors (PATCH, grid status editor through the same PATCH, paste into the status column, file import) × ready / each one condition
       missing; plus Active listing with one condition cleared → `not-ready`, listing unchanged; ready listings go in exactly
       as before this row.
 - [ ] Step 2: implement; PASS; break pair: bypass the check in the import path → «san-sang-ban-cua: nhập tệp cho vào
