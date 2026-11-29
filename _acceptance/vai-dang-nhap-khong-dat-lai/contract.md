@@ -5,7 +5,7 @@ slug: vai-dang-nhap-khong-dat-lai
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: docs/superpowers/specs/2026-11-28-vai-dang-nhap-khong-dat-lai-design.md
@@ -120,3 +120,7 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 - Vùng (G-2811-124): `tools/deploy/len-ban.mjs`, `tools/deploy/kiem-nhanh.mjs`, `tools/deploy/deploy.test.ts`,
   `docs/van-hanh/**`, `wiki/incidents/**`, hồ sơ này; xin thêm `tests/db/vai-dang-nhap-thu.db.test.ts` (tệp mới),
   `wiki/log/**` và tài liệu thiết kế, kế hoạch. Không chạm `tools/deploy/dat-khoa.mjs` (PR #134); thứ tự gộp hỏi giám sát.
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-29:
+  - Ngoài-4: Trang sự cố và kế hoạch đo còn ghi số bài kiểm cũ («13 trên 17», «bốn ca lý do khác») trong khi khối bài kiểm nay có 19 bài và sáu ca.
+  - Ngoài-5: Hàng sổ tay của bước kiểm cách ly còn câu giải thích cũ «bước vai-dang-nhap vừa đặt mật khẩu nên lỗi này không còn ở lần đầu».
+  - Ngoài-6: Vài phép đo kiểm bằng ca điểm thay vì ma trận đủ cả lớp (lớp lý do được đọc lại, lời hứa «khoảng bốn phút» giữa mã và sổ tay, vài điều kiện của phép kiểm sổ tay).
