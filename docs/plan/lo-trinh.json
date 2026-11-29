@@ -498,7 +498,8 @@
       "dung_tren": [
         "3",
         "3b",
-        "3g"
+        "3g",
+        "3h"
       ],
       "slug": "khung-luoi-va-ngan-chi-tiet-2",
       "bat_khi": "Có nhóm khuôn hồ sơ căn trong design/patterns/ mà bộ đọc bản đồ khuôn nhận; thứ tự các phần trên màn trùng bảng thứ tự của tệp nhóm; mỗi phần của một hàng là một tệp khe riêng và hàng điền khe chỉ sửa tệp của mình; một phần dựng thẳng vào tệp khung thì bước chấm khuôn đỏ; trong ngăn đúng một nút xanh đặc, ở đáy; mở hồ sơ thì tiêu điểm vào tên căn; khi chưa hàng nào điền khe, hồ sơ trông như bản trước",
@@ -564,7 +565,8 @@
       "dung_tren": [
         "2a",
         "3",
-        "9c"
+        "9c",
+        "3h"
       ],
       "slug": "chuan-hoa-he-design-2",
       "bat_khi": "Mã căn mở đúng căn như một liên kết; nút mở hiện ở ô số thứ tự khi rê; ngăn hồ sơ đi theo dòng đang chọn; Tuỳ chỉnh sửa trong ô theo luật sửa trên ô; vai Thành viên không còn màu riêng; mỗi điều có một bài đỏ khi phá",
@@ -1294,6 +1296,28 @@
       ]
     },
     {
+      "ma": "9f",
+      "cau_giao": "Bảng quyền theo vai khai và đo được cả cửa ghi theo từng cột ở cơ sở dữ liệu, bắt đầu từ việc đổi căn mà một tin trỏ tới",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Chủ kho 2026-11-29 ở Cổng Bằng chứng của hàng 3h «Tin rao giữ giá trị riêng» chọn «mở hợp đồng mới» cho mục Ngoài-14 (`_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl` d-20261129T074333Z-69, Manh Phan): «Authorization doors: the new listing_units upi write is missing from updateListing's db doors and the role x door matrix» — hàng 3h mở một quyền ghi mới ở cơ sở dữ liệu (đổi căn của tin, cột upi của listing_units) mà bảng quyền chỉ khai và đo cửa theo cả bảng. Hôm nay vai không có quyền vẫn bị chặn đúng. Cùng chuyện: Ngoài-23 (cửa ấy chưa khai trong ontology/actions.yaml — chủ kho «chấp nhận, không sửa», quyết ở mục này) và Ngoài-4 (luật khoá và phiên bản của cửa ấy chỉ nằm trong mã ứng dụng — chủ kho «ghi Known limits»)",
+      "hang": "T3",
+      "dung_tren": [
+        "3h",
+        "9a"
+      ],
+      "slug": "cua-ghi-theo-cot",
+      "bat_khi": "Bảng quyền khai được một cửa ghi theo cột ở cơ sở dữ liệu, và việc đổi căn của tin (cột upi của listing_units) có dòng của nó dưới thao tác sửa tin; bài kiểm vai × cửa đo cửa ấy với từng vai, vai không có quyền bị chặn, và bài đỏ khi cửa mở thêm cột không khai; sàn khác không ghi được (SP-1)",
+      "nhom": "nen",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "ontology/actions.yaml",
+        "tests/db/bang-quyen.db.test.ts",
+        "tests/db/bang-quyen-api.db.test.ts",
+        "src/modules/identity/permission-table.test.ts"
+      ]
+    },
+    {
       "ma": "10",
       "cau_giao": "Đầu chủ đăng nhập và thấy, sửa được hàng thật của sàn mình trên Bảng hàng",
       "vai": "Đầu chủ",
@@ -1350,6 +1374,44 @@
         "src/modules/imports/**"
       ],
       "bat_khi": "Năm chỗ ghép trong một lần nhập: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô mang một trong bốn dấu giữ nguyên · máy sửa kèm lý do · cần người · chặn, không có đường nhập thẳng; trên bộ tệp thử bẩn có đáp án 100% ô có đích (trường chuẩn, trường riêng, hay giữ nguyên kèm dấu cần người), không ô nào bị bỏ lặng lẽ; lựa chọn của người ghi vào lớp riêng của sàn (hàng 7e) khi lần nhập thành công; lần nhập thứ hai cùng dạng tệp không hỏi lại câu nào đã trả lời; hoàn tác gỡ cả ô lẫn phần vừa học; không dùng AI (H5). Cổng Phạm vi cân việc tách làm hai hàng nếu vượt 12 tiêu chí. Khi hàng này có, trạng thái trống «Sàn chưa có căn» của Bảng hàng dẫn tới «Nạp tệp» (hôm nay chỉ có «Tải lại»)"
+    },
+    {
+      "ma": "11a",
+      "cau_giao": "Trưởng nhóm nhập tệp và được báo rõ khi máy chủ lỗi hay mất mạng lúc tải danh sách đầu chủ, màn nhập tệp không sập và thử lại được",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 4,
+      "vi_sao": "Chủ kho 2026-11-29 ở Cổng Bằng chứng của hàng 3h «Tin rao giữ giá trị riêng» chọn «mở hợp đồng mới» cho mục Ngoài-16 (`_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl` d-20261129T074333Z-71, Manh Phan): «Wizard crashes when the list-agents request fails: the error body is set as the agent list». Khi máy chủ lỗi lúc tải danh sách đầu chủ, màn nhập tệp có thể sập ở bước cuối; mất mạng thì danh sách trống mà không báo gì. Không mất dữ liệu vì chưa nhập xong. Tách khỏi Ngoài-17 vì khác cửa: đây là lời gọi máy chủ, Ngoài-17 là phần đọc tệp ở trình duyệt (hàng 11b)",
+      "hang": "T2",
+      "dung_tren": [
+        "11"
+      ],
+      "slug": "nhap-tep-khi-may-chu-loi",
+      "bat_khi": "Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm",
+      "nhom": "dua-hang",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/imports/ui/import-wizard.tsx",
+        "src/modules/imports/ui/**"
+      ]
+    },
+    {
+      "ma": "11b",
+      "cau_giao": "Đầu chủ nạp một tệp quá nhiều dòng và được báo ngay tệp vượt giới hạn dòng, màn nhập tệp không kẹt ở trạng thái đang bận",
+      "vai": "Đầu chủ",
+      "tieu_chi": 3,
+      "vi_sao": "Chủ kho 2026-11-29 ở Cổng Bằng chứng của hàng 3h «Tin rao giữ giá trị riêng» chọn «mở hợp đồng mới» cho mục Ngoài-17 (`_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl` d-20261129T074333Z-72, Manh Phan): «A file with very many rows throws RangeError before the row limit is checked; the screen stays busy and shows no message». Hiếm gặp, không mất dữ liệu, tải lại trang là thoát, nhưng không có lời báo. Cùng màn với hàng 11a mà khác cửa (đọc tệp ở trình duyệt, không qua máy chủ) nên là hàng riêng",
+      "hang": "T2",
+      "dung_tren": [
+        "11"
+      ],
+      "slug": "nhap-tep-qua-nhieu-dong",
+      "bat_khi": "Tệp vượt giới hạn dòng, kể cả tệp rất nhiều dòng ngắn, được đếm dòng trước khi đọc hết và màn báo «quá nhiều dòng» kèm giới hạn, không kẹt ở trạng thái đang bận; tệp dưới giới hạn đọc như cũ",
+      "nhom": "dua-hang",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/imports/read-file.ts",
+        "src/modules/imports/ui/**"
+      ]
     },
     {
       "ma": "12",
