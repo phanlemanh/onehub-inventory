@@ -3,7 +3,7 @@
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ cho Đầu chủ gõ mã căn, thấy đúng căn (toà, tầng, diện tích, loại hình) trước khi lưu, rồi thêm thành một tin mới «Chưa đủ để rao» hiện ngay trên Bảng hàng và mở hồ sơ. Việc «Tạo lần chào» ghi vào sổ lịch sử của hàng 3c (hàng nào vào sau thì nối)."
+   "p": "Sẽ cho Đầu chủ bấm «Thêm căn» và gõ mã căn trong ngăn hồ sơ ở dạng bản nháp: chọn mã xong, tóm tắt (dự án · loại hình) và các dòng toà, tầng, diện tích hiện ngay dưới ô mã trước khi lưu; «Thêm căn» ở đáy thì có một tin mới «Chưa đủ để rao» trên Bảng hàng và chính ngăn ấy thành hồ sơ của căn. Việc «Tạo lần chào» ghi vào sổ lịch sử của hàng 3c (hàng nào vào sau thì nối)."
   },
   {
    "id": "AC-2",
@@ -19,23 +19,23 @@
   },
   {
    "id": "AC-5",
-   "p": "Sẽ ghi đủ mọi giá trị hộp thêm đã nhận (căn, mã, toà, căn, người giữ, giá) — so từng ô với bảng viết trước, không ô nào mất lặng lẽ."
+   "p": "Sẽ ghi đủ mọi giá trị bản nháp đã nhận (căn, mã, toà, căn, người giữ, giá) — so từng ô với bảng viết trước, không ô nào mất lặng lẽ."
   },
   {
    "id": "AC-6",
-   "p": "Sẽ cho Đầu chủ thêm cho mình, Trưởng nhóm chọn Đầu chủ giữ căn; Đầu khách và Quản trị sàn không thấy nút; sàn khác không thấy căn chờ và tin vừa thêm."
+   "p": "Sẽ cho Đầu chủ thêm cho mình (dòng «Đầu chủ» ghi «Bạn»), Trưởng nhóm chọn Đầu chủ giữ căn ở đúng dòng ấy; Đầu khách và Quản trị sàn không thấy nút; sàn khác không thấy căn chờ và tin vừa thêm."
   },
   {
    "id": "AC-7",
-   "p": "Sẽ báo lỗi đúng chỗ khi mã, toà, căn quá dài hay giá sai, giữ nguyên chữ đã gõ, có «Thử lại»; mất mạng thì không cho thêm."
+   "p": "Sẽ báo lỗi đúng chỗ (lỗi một ô ngay dưới ô; lỗi khi lưu ngay trên nút đáy), giữ nguyên chữ đã gõ, có «Thử lại»; mất mạng thì không cho thêm; đóng bản nháp đã gõ thì hỏi «Bỏ bản nháp này?»."
   },
   {
    "id": "AC-8",
-   "p": "Sẽ có «Gắn sang căn khác» là một việc trong «…» ở đầu hồ sơ căn, theo khuôn hồ sơ căn anh duyệt 29/11, dùng chung ô tìm này (việc 3h để lại), kể cả gắn tin của căn chờ sang căn của danh mục. Việc gắn cũng ghi vào cùng sổ lịch sử của hàng 3c."
+   "p": "Sẽ có «Gắn sang căn khác» và «Thêm căn khác» là việc trong «…» ở đầu hồ sơ căn, theo khuôn hồ sơ căn anh duyệt 29/11, dùng cùng luật tra mã (việc 3h để lại), kể cả gắn tin của căn chờ sang căn của danh mục. Việc gắn cũng ghi vào cùng sổ lịch sử của hàng 3c."
   },
   {
    "id": "AC-9",
-   "p": "Sẽ hiện đúng mọi trạng thái của hộp thêm ở máy tính và điện thoại, dùng được bằng bàn phím và cảm ứng."
+   "p": "Sẽ hiện đúng mọi trạng thái của bản nháp ở máy tính và điện thoại (điện thoại: bản nháp mở toàn màn như hồ sơ), dùng được bằng bàn phím và cảm ứng."
   },
   {
    "id": "AC-10",
@@ -43,11 +43,11 @@
   },
   {
    "id": "AC-11",
-   "p": "Sẽ hỏi «Có phải căn này?» khi mã gõ không ra căn nào nhưng gần đúng một ký tự với căn đã có, trước khi cho tạo căn tay — tránh tạo căn trùng vì gõ nhầm (anh chốt 29/11)."
+   "p": "Sẽ có nhóm «Có phải căn này?» ngay trong danh sách gợi ý của ô mã khi mã gõ không ra căn nào nhưng gần đúng một ký tự với căn đã có, dòng cuối nhóm là «Không phải — tạo căn tay» — tránh tạo căn trùng vì gõ nhầm."
   },
   {
    "id": "AC-12",
-   "p": "Sẽ lấy lại thông tin lần chào trước khi căn từng được sàn rao (đã bán, đã rút): giá, pháp lý, nội thất, tài chính, hiện trạng, trường riêng, diện tích…; bật sẵn, tắt được, lần trước giữ nguyên."
+   "p": "Sẽ lấy lại thông tin lần chào trước khi căn từng được sàn rao (đã bán, đã rút): ở phần «Các lần chào» của bản nháp, ô «Lấy lại thông tin lần chào trước» bật sẵn; lấy giá, pháp lý, nội thất, tài chính, hiện trạng, trường riêng, diện tích…; lần trước giữ nguyên."
   },
   {
    "id": "AC-13",
@@ -65,7 +65,7 @@
   },
   {
    "id": "OOS-3",
-   "p": "Không sửa hay ngừng dùng căn chờ ở hộp thêm; diện tích, phòng ngủ của căn tay điền trong hồ sơ sau khi thêm."
+   "p": "Không sửa hay ngừng dùng căn chờ ở bản nháp; diện tích, phòng ngủ của căn tay điền trong hồ sơ sau khi thêm."
   },
   {
    "id": "OOS-4",
@@ -74,6 +74,10 @@
   {
    "id": "OOS-5",
    "p": "Không lấy ảnh và chủ nhà của lần chào trước (kho ảnh là hàng 15, chủ nhà là hàng 13 — hàng nào vào sau thì nối); không viết luật «Sẵn sàng bán» thứ hai."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không dựng trạng thái bản nháp của ngăn hồ sơ, luật trường T1–T10, cũng không chọn khối ô có gợi ý (Autocomplete hay Combobox): đó là của lát chuẩn hoá «khuôn Tạo mới và luật trường» (dãy K, sau VP10-2); hàng 12 dùng chúng."
   }
  ],
  "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",

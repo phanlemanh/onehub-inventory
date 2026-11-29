@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { sampleUnits, subdivisionNameOf } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
 import { ListingRecordFull, type RecordLabels } from "@/modules/listings/ui";
 
@@ -92,6 +93,28 @@ const LABELS: RecordLabels = {
 };
 
 const NEW_ID = "can-moi";
+const CATALOG = new Map(sampleUnits().map((u) => [u.upi, u]));
+const EMPTY = "—";
+const TYPE: Record<string, string> = { Condominium: label("SubTypeCondominium") };
+/** «dự án · loại hình» of a unit: the line under the status, as the read record writes it (behaviors.md). */
+function placeOf(key: string | undefined): string {
+  const u = key ? CATALOG.get(key) : undefined;
+  if (!u) return "";
+  return [subdivisionNameOf(u), TYPE[u.propertySubType]].filter(Boolean).join(" · ");
+}
+/** The unit's read rows, the read record's unit section (Loại căn, Diện tích, Tầng, Hướng, Toà, Dự án, Loại hình). */
+function unitRows(key: string): { label: string; value: string }[] {
+  const u = CATALOG.get(key)!;
+  return [
+    { label: label("UnitKind"), value: EMPTY },
+    { label: label("LivingArea"), value: u.livingArea ? area(u.livingArea) : EMPTY },
+    { label: label("UnitFloorLocation"), value: u.floor ?? EMPTY },
+    { label: label("DirectionFaces"), value: u.directionFaces ?? EMPTY },
+    { label: label("Building"), value: u.buildingName },
+    { label: label("Subdivision"), value: subdivisionNameOf(u) ?? EMPTY },
+    { label: label("PropertySubType"), value: TYPE[u.propertySubType] ?? EMPTY },
+  ];
+}
 const DRAFT_ID = "ban-nhap";
 
 function unitOf(code: string): Found | undefined {
@@ -169,11 +192,7 @@ function Summary({ unit, price }: { unit: Found | undefined; price: number | nul
           <TypedCell kind="money" value={price} />
         </span>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {unit
-          ? `${label("Building")} ${unit.building} · ${label("UnitFloorLocation")} ${unit.floor} · ${area(unit.area)}`
-          : COPY.hint}
-      </p>
+      {unit ? <p className="text-sm text-muted-foreground">{placeOf(unit.key)}</p> : null}
     </div>
   );
 }
@@ -284,6 +303,16 @@ export function TaoMoiAShowcase({
             open={luc === "goi-y"}
           />
         </Row>
+        {unit ? (
+          <dl className="flex flex-col gap-2 text-sm">
+            {unitRows(unit.key).map((row) => (
+              <div key={row.label} className="flex gap-4">
+                <dt className="w-24 shrink-0 text-muted-foreground md:w-28">{row.label}</dt>
+                <dd className="min-w-0 flex-1">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </Part>
       <Part title={label("CurrentListing")}>
         <Row id="tao-moi-nguoi" name={label("ListAgent")}>
@@ -370,12 +399,12 @@ export function TaoMoiAShowcase({
                 data={{
                   unit: {
                     unitNumber: CODE,
-                    bedroomsTotal: null,
+                    bedroomsTotal: CATALOG.get(unitOf(CODE)!.key)!.bedroomsTotal ?? null,
                     livingArea: unitOf(CODE)!.area,
                     floor: unitOf(CODE)!.floor,
-                    directionFaces: null,
+                    directionFaces: CATALOG.get(unitOf(CODE)!.key)!.directionFaces ?? null,
                     buildingName: unitOf(CODE)!.building,
-                    subdivisionName: null,
+                    subdivisionName: subdivisionNameOf(CATALOG.get(unitOf(CODE)!.key)!) ?? null,
                     propertySubType: "Condominium",
                   },
                   listings: [

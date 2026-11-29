@@ -1,7 +1,7 @@
 # Chứng minh màn — them-can
 
 Lối «màn mẫu mới» (họ Lưới, `design/patterns/luoi.md` ghi `Màn: inventory`, chính màn này). Hàng 12 thêm nút «Thêm căn»
-ở đầu Bảng hàng và hộp «Thêm căn» (hộp biểu mẫu của kho, `src/components/candidate/form-dialog.tsx`); «Gắn sang căn khác»
+ở đầu Bảng hàng, mở ngăn hồ sơ ở dạng bản nháp (trạng thái do lát chuẩn hoá «Tạo mới» dựng); «Gắn sang căn khác»
 là một việc trong «…» ở đầu hồ sơ căn, theo khuôn hồ sơ căn chủ kho duyệt 29/11. Không thêm màn. Viết theo đúng thẻ Cổng
 Phạm vi đang trình; mục đòi từ `implemented` (ma trận trạng thái, khối, vùng) viết khi dựng.
 
@@ -17,7 +17,7 @@ Phạm vi đang trình; mục đòi từ `implemented` (ma trận trạng thái,
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| grid | màn mẫu mới | Bảng hàng là màn mẫu của họ Lưới; hàng 12 thêm một nút ở đầu màn và một hộp biểu mẫu của kho, không đổi lưới |
+| grid | màn mẫu mới | Bảng hàng là màn mẫu của họ Lưới; hàng 12 thêm một nút ở đầu màn và dùng trạng thái bản nháp của ngăn hồ sơ, không đổi lưới |
 
 ### Ứng viên ReUI
 
@@ -26,14 +26,11 @@ Phạm vi đang trình; mục đòi từ `implemented` (ma trận trạng thái,
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
-| o-tim-ma-can | autocomplete | evidence/reui/autocomplete.png | |
-| o-tim-ma-can | c-combobox-6 | evidence/reui/c-combobox-6.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4 (ảnh chép từ `_acceptance/sua-tren-o/evidence/reui/`),
-như hàng 3h đã làm. Hộp «Thêm căn» là khối trong kho (hộp biểu mẫu, ô tìm và ô chọn của kho), nên không có nhóm ứng viên
-cho khối ấy.
+như hàng 3h đã làm. Khung «Thêm căn» là ngăn hồ sơ của kho ở trạng thái bản nháp; khung ấy và ô có gợi ý là phần của
+lát chuẩn hoá «Tạo mới», nên hàng 12 không có nhóm ứng viên cho chúng.
 
-Ô tìm mã căn (khối mới, dùng ở hộp «Thêm căn» và «Gắn sang căn khác»): chủ kho 29/11 «Bày ứng viên». Hai ứng viên ReUI
-dựng thật trong bản mẫu (`?khoi=autocomplete`, `?khoi=combobox`) trên cùng dữ liệu, cạnh lối của kho (Command như ô ⌘K,
-`?khoi=kho`); ảnh so ở `figures/ung-vien-*`. Cột Chọn để trống tới khi chủ kho trả lời Hỏi-3. Ở B và C, dòng chi tiết căn đã chọn dưới ô là phần ghép thêm
-(không có sẵn trong khối), để ba lối so được ở lúc «đã chọn căn, danh sách đóng».
+Ô có gợi ý cho mã căn và trạng thái bản nháp của ngăn hồ sơ là của lát chuẩn hoá «khuôn Tạo mới và luật trường»
+(chủ kho «Nhận» 29/11, LUAT G-2911-112): việc chọn giữa ReUI Autocomplete và Combobox chuyển sang lát ấy, nên hàng 12 không
+có nhóm ứng viên cho khối này; hai thành phần ứng viên còn trong bản mẫu tới khi lát ấy chọn.
