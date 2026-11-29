@@ -2,7 +2,7 @@
 // to its company, takes an event only under the person's own id, is never changed or deleted — not even by the owner of
 // the table — and an event leaves only with its listing. Through the identity module's door, withCompany, under the API
 // role, on this lane's Postgres. Company A holds LA, BA, TL, CA; B holds X and Y (CompanyAdmin).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -20,6 +20,7 @@ import { NO_CHOICES, valueKey } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { listingIdOf } from "@/modules/imports/server";
 import { createListingsHandlers, type ListingsDeps } from "@/modules/listings/listings-http";
+import { createEventsHandlers, HISTORY_LIMIT } from "@/modules/listings/server";
 import { setFileValues } from "@/modules/listings/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -291,7 +292,17 @@ async function apiWorld(suffix: string) {
             : await imports.batch(r, id!);
     return { status: res.status, body: (await res.json()) as Record<string, unknown> };
   };
-  return { w, patch, falling, listing, freeUpi, events, version, importAs };
+  const history = createEventsHandlers({ door, withCompany });
+  const read = async (who: Person, id: string) => {
+    const res = await history.read(
+      new Request(`${ORIGIN}/api/v1/listings/${id}/events`, {
+        headers: { cookie: await cookie(who) },
+      }),
+      id,
+    );
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+  return { w, patch, falling, listing, freeUpi, events, version, importAs, read };
 }
 
 type Want = { kind: string; key: string; trace: Record<string, unknown> };
@@ -630,4 +641,203 @@ describe("nhap-tao-n-viec", () => {
     expect((await e.events(ids[0]!)).map((x) => x.kind)).toEqual(["Created", "PriceChanged"]);
     expect([(await e.events(ids[1]!)).length, (await e.events(ids[2]!)).length]).toEqual([0, 0]);
   }, 120_000);
+});
+
+// ---- Read path (E10): GET /api/v1/listings/{id}/events.
+
+const BODY_KEYS = ["events", "startedOn", "truncated"];
+const EVENT_KEYS = ["actorRoles", "change", "isMe", "kind", "listingNumber", "occurredAt"];
+
+describe("cua-doc-3-ca", () => {
+  it("one's own company reads (200); another company's listing and an unknown id answer the same 404", async () => {
+    const e = await apiWorld("cua_doc");
+    const mine = await e.listing();
+    const theirs = crypto.randomUUID();
+    await e.w.db.owner.query(
+      "insert into listings (id, company_id, standard_status) values ($1, $2, 'Incomplete')",
+      [theirs, e.w.B],
+    );
+    const own = await e.read("LA", mine.id);
+    const other = await e.read("LA", theirs);
+    const none = await e.read("LA", crypto.randomUUID());
+    expect([own.status, other.status, none.status]).toEqual([200, 404, 404]);
+    expect(other.body).toEqual(none.body);
+  }, 60_000);
+});
+
+describe("khoa-tra-ve", () => {
+  it("the body and each event carry exactly the keys of the contract, role codes only", async () => {
+    const e = await apiWorld("khoa");
+    const l = await e.listing();
+    expect(
+      await e.patch("LA", l.id, {
+        version: await e.version(l.id),
+        change: { field: "ownerConfirmed" },
+      }),
+    ).toBe(200);
+    const { body } = await e.read("BA", l.id);
+    const extra = (have: string[], want: string[]) => [
+      ...have.filter((k) => !want.includes(k)).map((k) => `khoa-tra-ve: thừa khoá ${k}`),
+      ...want.filter((k) => !have.includes(k)).map((k) => `khoa-tra-ve: thiếu khoá ${k}`),
+    ];
+    const ev = (body["events"] as Record<string, unknown>[])[0]!;
+    expect([
+      ...extra(Object.keys(body).sort(), BODY_KEYS),
+      ...extra(Object.keys(ev).sort(), EVENT_KEYS),
+    ]).toEqual([]);
+    expect(ev).toMatchObject({
+      kind: "OwnerConfirmed",
+      actorRoles: ["ListAgent"],
+      isMe: false,
+      listingNumber: 1,
+    });
+    expect((await e.read("LA", l.id)).body["events"]).toMatchObject([{ isMe: true }]);
+  }, 60_000);
+});
+
+describe("phap-ly-co-ten-khong-ra", () => {
+  it("a legal status typed with a name and a phone number reaches neither the history nor the read", async () => {
+    const e = await apiWorld("phap_ly");
+    const l = await e.listing();
+    const words = "Sổ hồng chính chủ [Tên] 0900 000 009";
+    expect(
+      await e.patch("LA", l.id, {
+        version: await e.version(l.id),
+        change: { field: "details", legalStatus: words },
+      }),
+    ).toBe(200);
+    const stored = JSON.stringify(await e.events(l.id));
+    const read = JSON.stringify((await e.read("LA", l.id)).body);
+    for (const text of [stored, read]) {
+      expect(text).not.toContain("[Tên]");
+      expect(text).not.toContain("0900 000");
+    }
+    expect((await e.events(l.id))[0]!.change).toEqual({ legalStatus: { changed: true } });
+  }, 60_000);
+});
+
+describe("trang-khach-khong-viec", () => {
+  it("no role but the API role reads the history, and the sharing module never touches it (SP-4)", async () => {
+    const e = await apiWorld("trang_khach");
+    const roles = (
+      await e.w.db.owner.query<{ r: string }>(
+        `select r.rolname as r from pg_roles r
+          where r.rolname not in ('quy_hang_app') and not r.rolsuper
+            and r.rolname not like 'pg\\_%' and has_table_privilege(r.oid, 'listing_events', 'SELECT')
+            and r.oid <> (select relowner from pg_class where relname = 'listing_events')`,
+      )
+    ).rows.map((x) => x.r);
+    expect(roles).toEqual([]);
+    const dir = join(ROOT, "src/modules/sharing");
+    const scan = (d: string): string[] =>
+      readdirSync(d).flatMap((f) => {
+        const p = join(d, f);
+        return statSync(p).isDirectory() ? scan(p) : [readFileSync(p, "utf8")];
+      });
+    expect(scan(dir).filter((t) => /listing_events|eventsOf|\/events\b/.test(t))).toEqual([]);
+  }, 60_000);
+});
+
+describe("paste-undo-80", () => {
+  it("40 pasted cells and their undo are 80 events, newest first", async () => {
+    const e = await apiWorld("dan_80");
+    const l = await e.listing();
+    for (let i = 0; i < 40; i++)
+      expect(
+        await e.patch("LA", l.id, {
+          version: await e.version(l.id),
+          change: { field: "listPrice", listPrice: 3000000000 + (i + 1) * 1000000 },
+        }),
+      ).toBe(200);
+    for (let i = 39; i >= 0; i--)
+      expect(
+        await e.patch("LA", l.id, {
+          version: await e.version(l.id),
+          change: { field: "listPrice", listPrice: 3000000000 + i * 1000000 },
+        }),
+      ).toBe(200);
+    const events = (await e.read("LA", l.id)).body["events"] as {
+      change: { listPrice: { to: number } };
+    }[];
+    expect(events).toHaveLength(80);
+    expect(events[0]!.change.listPrice.to).toBe(3000000000);
+    expect(events[79]!.change.listPrice.to).toBe(3001000000);
+  }, 180_000);
+});
+
+describe("chua-gan-can", () => {
+  it("a listing on a pending unit reads its own events only; a catalog unit reads every listing's, numbered", async () => {
+    const e = await apiWorld("chua_gan");
+    const first = await e.listing();
+    await e.w.db.owner.query(
+      "update listings set standard_status = 'Withdrawn', withdrawn_reason = 'unreachable', original_entry_timestamp = '2025-03-01' where id = $1",
+      [first.id],
+    );
+    await e.w.db.owner.query("update listing_units set open = false where listing_id = $1", [
+      first.id,
+    ]);
+    const second = crypto.randomUUID();
+    await e.w.db.owner.query(
+      "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Active', 3000000000)",
+      [second, e.w.A],
+    );
+    await e.w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [second, e.w.A, first.upi],
+    );
+    expect(
+      await e.patch("LA", second, {
+        version: 1,
+        change: { field: "listPrice", listPrice: 2900000000 },
+      }),
+    ).toBe(200);
+    await e.w.db.owner.query(
+      `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values ($1, $2, 'OwnerConfirmed', $3, '{ListAgent}')`,
+      [e.w.A, first.id, e.w.id.LA],
+    );
+    const both = (await e.read("TL", second)).body;
+    expect(
+      (both["events"] as { listingNumber: number }[]).map((x) => x.listingNumber).sort(),
+    ).toEqual([1, 2]);
+    // Neither listing has its «Tạo lần chào»: both are older than the log, so the history says where it begins.
+    expect(typeof both["startedOn"]).toBe("string");
+    const pending = await e.w.db.owner.query<{ id: string }>(
+      "insert into company_pending_units (company_id, raw_code, building_text) values ($1, 'SA5-99.99', '[MAU] B1') returning id",
+      [e.w.A],
+    );
+    {
+      const lone = crypto.randomUUID();
+      await e.w.db.owner.query(
+        "insert into listings (id, company_id, standard_status) values ($1, $2, 'Incomplete')",
+        [lone, e.w.A],
+      );
+      await e.w.db.owner.query(
+        "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+        [lone, e.w.A, pending.rows[0]!.id],
+      );
+      expect(await e.patch("LA", lone, { version: 1, change: { field: "ownerConfirmed" } })).toBe(
+        200,
+      );
+      const own = (await e.read("LA", lone)).body["events"] as { listingNumber: number }[];
+      expect(own.map((x) => x.listingNumber)).toEqual([1]);
+    }
+  }, 120_000);
+});
+
+describe("cat-501", () => {
+  it("501 events → 500 returned and truncated, never cut in silence", async () => {
+    const e = await apiWorld("cat_501");
+    const l = await e.listing();
+    await e.w.db.owner.query(
+      `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles, occurred_at)
+       select $1, $2, 'OwnerConfirmed', $3, '{ListAgent}', now() - make_interval(mins => g) from generate_series(1, 501) g`,
+      [e.w.A, l.id, e.w.id.LA],
+    );
+    const { body } = await e.read("LA", l.id);
+    expect([(body["events"] as unknown[]).length, body["truncated"], HISTORY_LIMIT]).toEqual([
+      500,
+      true,
+      500,
+    ]);
+  }, 60_000);
 });

@@ -12,6 +12,7 @@ import {
 
 import type { InventoryData } from "./inventory-data";
 import { readInventory } from "./inventory-read";
+import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
@@ -26,6 +27,14 @@ export {
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
 // The one writer of a listing's history (row 3c): rows 12 and 15 call it, never a second insert.
 export { recordListingEvents } from "./record-events";
+export {
+  createEventsHandlers,
+  HISTORY_LIMIT,
+  type EventView,
+  type EventsDeps,
+  type EventsHandlers,
+  type HistoryBody,
+} from "./events-http";
 
 // Row 11 (nhap-excel): the create door of listings and the removal of an import's untouched listings.
 export {
@@ -44,6 +53,14 @@ let listingHandlers: ListingsHandlers | undefined;
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let historyHandlers: EventsHandlers | undefined;
+
+/** The handler behind GET /api/v1/listings/{id}/events (row 3c): a unit's history. */
+export function eventsHandlers(): EventsHandlers {
+  historyHandlers ??= createEventsHandlers({ door: actionDoor, withCompany });
+  return historyHandlers;
 }
 
 /** What the inventory read gives a screen: the company's inventory, or why there is none to show. */

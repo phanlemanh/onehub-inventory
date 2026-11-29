@@ -142,6 +142,8 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 3c: a unit's history, read like the listing.
+  "GET /api/v1/listings/[id]/events",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",

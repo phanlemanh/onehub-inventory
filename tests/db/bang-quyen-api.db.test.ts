@@ -15,6 +15,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createEventsHandlers } from "@/modules/listings/events-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 
@@ -37,8 +38,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles.
-const API_CELLS = 88;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 3c's history door of
+// viewListings × 4 roles.
+const API_CELLS = 92;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -82,6 +84,11 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
+  // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
+  const history = createEventsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   // Row 11: the import doors. Each handler opens its door before it reads the body, so an empty body answers 403 when
   // refused and 400 (or 404 for an import that does not exist) when allowed — nothing is written either way.
   const imports = createImportsHandlers({
@@ -212,6 +219,11 @@ async function apiWorld(suffix: string) {
             { version: 1, change: { field: "listPrice", listPrice: 2_800_000_000 } },
             cookie,
           ),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/events":
+        return history.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/events`, "GET", undefined, cookie),
           NO_LISTING,
         );
       case "POST /api/v1/imports/preview":

@@ -1228,7 +1228,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/listings/[id]/events"],
       db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select"],
     },
   },
