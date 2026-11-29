@@ -43,7 +43,7 @@ const T = {
   draft: `${label("Unit")} mới — bản nháp`,
   add: `Thêm ${lower(label("Unit"))}`,
   addAnother: `Thêm ${lower(label("Unit"))} khác`,
-  cancel: "Huỷ",
+  cancel: "Thôi",
   sheetWhy: `Gõ mã ${lower(label("Unit"))}; ${lower(label("Listing"))} mới ở «${label("StatusIncomplete")}».`,
   preview: "Xem trước",
 };
@@ -220,7 +220,7 @@ export function TaoMoiShowcase({ loi = "c", luc = "dien" }: { loi?: string; luc?
           footer: (
             <div className="flex justify-end gap-2 border-t p-4">
               <Button variant="outline">{T.cancel}</Button>
-              <Button disabled={!unit}>{T.add}</Button>
+              <Button disabled={!unit}>{COPY.add}</Button>
             </div>
           ),
         })}
@@ -244,7 +244,7 @@ export function TaoMoiShowcase({ loi = "c", luc = "dien" }: { loi?: string; luc?
           <SheetFooter>
             <div className="flex justify-end gap-2">
               <Button variant="outline">{T.cancel}</Button>
-              <Button disabled={!unit}>{T.add}</Button>
+              <Button disabled={!unit}>{COPY.add}</Button>
             </div>
           </SheetFooter>
         </SheetContent>
