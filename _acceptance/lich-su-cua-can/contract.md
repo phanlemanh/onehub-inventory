@@ -93,7 +93,10 @@ trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
   không đổi giá trị, ảnh (hàng 15), liên hệ chủ nhà (hàng 18, 18b), người đứng tin.
 - Không giữ chữ tự do cũ → mới trong sổ ; hàng 18b không phải xoá gì trong sổ.
 - Không lọc, tìm hay xuất lịch sử; không lịch sử ở cột Bảng hàng.
-- Nút «Gắn sang căn khác» và tạo căn tay: hàng 12 gọi cùng đường ghi việc.
+- Tạo căn tay: hàng 12 gọi cùng đường ghi việc.
+- «Gắn sang căn khác» (sửa sau Cổng Phạm vi, 29/11, G-2911-67): phần máy chủ đã có từ hàng 3h (`PATCH` với
+  `field "unit"`), nút ở hàng 12. Có ghi việc «Đổi thông tin» mã căn cũ → mới ở hàng này hay không: chờ mục (d) của
+  bước duyệt kế hoạch.
 
 ## Câu hỏi cho chủ kho
 
