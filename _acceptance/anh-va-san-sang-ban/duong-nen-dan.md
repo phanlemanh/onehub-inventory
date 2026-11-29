@@ -17,3 +17,8 @@ không phủ ba tệp ấy; chúng được kiểm bởi `make check` của chí
 
 Kit không có lối dẫn: `duong-nen.md` của kit chỉ do `feature-loop/scripts/duong-nen.mjs --root --slug` ghi cho chính hồ
 sơ, nên hàng này không có tệp `duong-nen.md`; thẻ Cổng Bằng chứng đọc tệp này qua dòng sổ quyết định.
+
+Đã thay bằng số đo thật (G-2911-76): `duong-nen.md`, lệnh của kit chạy trên chính nhánh @`456c8ff6` (main `af8632da` +
+chặng A), 2026-11-29 15:30Z → 15:48Z: nền xanh, công cụ xanh, suite xanh (`make check` đạt; bài trình duyệt 1458 đạt),
+lưới xanh (một vi phạm của chính vòng: hồ sơ còn `approved`), engine xanh, máy không dưới tải. Lượt đầu 14:55Z đỏ vì
+bài của chính nhánh chưa chạy và vì sửa tệp trong lúc đo; đã sửa ở `9b148dd4`. Tệp này giữ làm lịch sử.
