@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 5e3e1ca2f6ba. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 8664e937e1e3. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -30,6 +30,25 @@ Written from the design ledgers at 5e3e1ca2f6ba. Do not change it here: change a
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
+- **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteValue** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteTrigger** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteInput** (molecule), `src/components/reui/autocomplete.tsx`: showClear, showTrigger
+- **AutocompleteStatus** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePortal** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteBackdrop** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePositioner** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteContent** (molecule), `src/components/reui/autocomplete.tsx`: showBackdrop, align, sideOffset, alignOffset, side, anchor
+- **AutocompleteList** (molecule), `src/components/reui/autocomplete.tsx`: scrollAreaClassName
+- **AutocompleteCollection** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteRow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteItem** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroup** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroupLabel** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteEmpty** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteClear** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteArrow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteSeparator** (molecule), `src/components/reui/autocomplete.tsx`
 - **Badge** (atom), `src/components/reui/badge.tsx`: render
 - **CascaderColumnPanel** (organism), `src/components/reui/cascader/cascader-columns.tsx`: column, virtualized
 - **CascaderColumns** (organism), `src/components/reui/cascader/cascader-columns.tsx`: columnWidth, maxHeight
@@ -176,6 +195,21 @@ Written from the design ledgers at 5e3e1ca2f6ba. Do not change it here: change a
 - **ButtonGroupText** (molecule), `src/components/ui/button-group.tsx`: render
 - **Button** (atom), `src/components/ui/button.tsx`
 - **Checkbox** (atom), `src/components/ui/checkbox.tsx`
+- **Combobox** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxInput** (organism), `src/components/ui/combobox.tsx`: disabled, showTrigger, showClear
+- **ComboboxContent** (organism), `src/components/ui/combobox.tsx`: side, sideOffset, align, alignOffset, anchor
+- **ComboboxList** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxItem** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxGroup** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxLabel** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxCollection** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxEmpty** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxSeparator** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxChips** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxChip** (organism), `src/components/ui/combobox.tsx`: showRemove
+- **ComboboxChipsInput** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxTrigger** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxValue** (organism), `src/components/ui/combobox.tsx`
 - **Command** (organism), `src/components/ui/command.tsx`
 - **CommandDialog** (organism), `src/components/ui/command.tsx`: title, description, showCloseButton
 - **CommandInput** (organism), `src/components/ui/command.tsx`
