@@ -1,0 +1,102 @@
+---
+schema_version: 1
+feature: Vệ sinh bài đo, lát 2 — luật chấm vào kho và sửa bài đo hỏng âm thầm theo bảng cả lớp
+slug: luat-cham-va-bai-do-hong
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [config]
+status: draft
+approved_by:
+approved_at:
+design_doc: _acceptance/luat-cham-va-bai-do-hong/design.md
+---
+
+# Acceptance Contract: luat-cham-va-bai-do-hong
+
+## Context
+
+Gói đề xuất sửa 28/11 (`.acceptance-runs/dieu-phoi-nen/goi-de-xuat-sua-2026-11-28.md`, mục A2–A8) được chủ kho «Duyệt gói»
+(LUAT G-2811-109) với hàng V gồm bốn phần (a)–(d). Hợp đồng bốn phần có 18 tiêu chí, vượt trần 12 của kit. Vì vậy hàng tách
+hai lát (G-2911-7), trình trong cùng một lần ngồi:
+
+- lát này làm (a) luật chấm và (c) bài đo hỏng âm thầm;
+- lát `ve-sinh-bai-do-va-luat-cham` làm (b) ba phép nặng và (d) khai vùng tệp.
+
+Lời duyệt gói không thay cổng này: luật vào kho và đổi phép đã ký được quyết ở đây.
+
+«Hồ sơ đã ký» = hồ sơ có `status: signed-off` hay `machine-cleared` trên main lúc làm. «Khoảng commit của PR» = gốc và đỉnh
+ghi trong `rang/khoang.txt` (`design.md`, mục «Phép của chính lát»).
+
+## Criteria
+
+### (a) Luật chấm
+
+- AC-1: Given cây của PR và lời chủ kho ở câu «luật thứ tư», When đọc trang quyết định `wiki/decisions/*-luat-cham-bai-do.md`,
+  Then trang có đúng các luật của `design.md`: L1–L3, cộng L4 nếu chủ kho chọn đưa vào. Mỗi luật có gốc (hàng, vòng), giá đo
+  được và cách người chấm áp. Trang qua kiểm định dạng của kho (`make ontology`).
+- AC-2: Given `AGENTS.md`, When đọc trên cây và so trong khoảng commit của PR, Then:
+  - trên cây có đúng một dòng trỏ trang của AC-1;
+  - trong khoảng ấy, PR chỉ thêm đúng dòng đó, không đổi dòng nào khác.
+
+### (c) Bài đo hỏng âm thầm
+
+- AC-3: Given main lúc làm, When chạy lệnh quét ba lớp C1 (thước điểm-rẽ-nhánh), C2 (bài đọc kho đang sống) và C5 (mặc định
+  rơi sang dãy khác), Then:
+  - `bang-lop.tsv` có đúng một dòng cho mỗi phép lệnh quét thấy, với hồ sơ, phép, lớp, phán «hỏng» hay «ổn» kèm căn cứ;
+  - bảng được commit trước commit sửa đầu tiên của lát;
+  - số «hỏng» đạt sàn theo đo của giám sát (C1 ≥ 12 hồ sơ, C2 ≥ 4 hồ sơ), hoặc bảng có dòng đối chiếu nói vì sao khác;
+  - trên bản chép có cấy một phép mang mỗi dáng của mỗi lớp, lệnh quét thấy từng phép cấy;
+  - mỗi phép «hỏng» đã được neo khoảng commit cố định hay điều kiện bất biến, và còn xanh trên main.
+
+  C3 và C4 không có lệnh quét: lát chỉ sửa các chỗ đã gom (AC-4, AC-5).
+- AC-4: Given `migration-vai-chu-khong-sieu-cap` (C3), When đếm migration, Then các số tệp lấy từ cây, không viết cứng: trên
+  bản chép có thêm một migration giả, phép vẫn xanh và in số mới; bản phá viết cứng số cũ thì đỏ.
+- AC-5: Given năm chỗ của lớp C4, When chạy lượt đỏ của mỗi chỗ, Then mỗi lượt đỏ đi qua đúng đường của lỗi thật:
+  - (i) ca `cach-ly-dich` của #135 đỏ trên CSDL nâng cấp dở;
+  - (ii) VP11: số ô so màu in ra bằng số ô so thật, không còn ô so lưới với chính nó;
+  - (iii) ca đỏ «vẽ lại ổ khoá» đọc một ổ khoá thật hiện lại trên trang, qua bộ đọc trang;
+  - (iv) E8 của VP11 có lượt đỏ đã hứa: ghi một giá trị chưa hiểu thì bài đỏ;
+  - (v) ca phá của #134 đưa biến mồi vào môi trường và để đúng đường mã thật ghi ra, không ghi thẳng vào tệp.
+- AC-6: Given `tests/db/helpers.ts` (C5, A8 của gói), When chạy với `DB_PORT` mà thiếu `DB_LANE`, Then lệnh dừng trước khi gọi
+  `migrate.sh`, với câu nói tên biến thiếu. Một bài kiểm cho điều ấy, và mọi chỗ gọi trong kho đã đặt `DB_LANE`.
+- AC-7: Given mọi hồ sơ đã ký mà lát sửa, When so trong khoảng commit của PR, Then:
+  - không phép nào bị bỏ; số và thứ tự phép giữ nguyên;
+  - không kỳ vọng nào bị hạ. Vế này do một phép phán đoán đọc tệp diff mà phép máy sinh ra, kèm một tệp diff mồi có cấy một
+    chỗ nới mà hội đồng phải gọi đúng tên;
+  - mỗi hồ sơ có đúng một dòng mới `type: fix` trong `decisions.jsonl`, nêu tên lát này, các phép được đổi và vì sao.
+- AC-8: Given main lúc làm, When chạy E4, E6, E7 của `design-assembly-adopt-checks`, Then cả ba xanh. Bảng lớp ghi chúng là
+  «đã sửa ở #136».
+
+### Chung
+
+- AC-9: Given các phép của chính lát so «điều PR đổi», When chạy, Then chúng đọc khoảng commit cố định từ `rang/khoang.txt`,
+  không đọc `origin/main` hay điểm rẽ của nhánh đang chạy. Một ca tự kiểm chạy chúng trên bản chép có thêm một commit sau đỉnh
+  khoảng, commit ấy chạm vùng của chúng, và chúng vẫn xanh.
+
+## Coverage
+
+Trục: phần (a luật · c bài đo hỏng) × loại tệp chạm (trang wiki · hướng dẫn kho · `evals.yaml` và `rang/` của hồ sơ đã ký ·
+bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · không nới).
+
+- Trang wiki → AC-1; hướng dẫn kho → AC-2.
+- `evals.yaml` và `rang/` đã ký → AC-3, AC-4, AC-5(i, v), AC-7.
+- Bài kiểm của kho → AC-5(ii–iv), AC-6.
+- Đỏ trên bản phá → AC-4, AC-5; không nới → AC-7; xanh trên main → AC-3, AC-8.
+- Bài của chính lát hỏng khi kho đổi → AC-9.
+
+## Out of scope
+
+- Phần (b) ba phép nặng và (d) khai vùng tệp: lát `ve-sinh-bai-do-va-luat-cham`.
+- Quét cả lớp C3 (số viết cứng của cây) và C4 (đạt mà không đo): không có dấu chữ đủ chắc để quét bằng máy. Lát chỉ sửa sáu
+  chỗ đã gom.
+- Thu hẹp vùng rộng có sẵn (`**`, `src/**`) của 45 hồ sơ.
+- Sửa kit. Chủ kho mở riêng ở kho kit.
+
+## Notes
+
+- Hạng T2. PR chạm `AGENTS.md` (mức high của `governance/autonomy.yaml`) nên chủ kho gộp. Máy không tự gộp PR này.
+- L4 không có trong gói 28/11; nó là câu «luật thứ tư» cho chủ kho ở cổng này.
+- Sửa ở AC-3–AC-6 chỉ siết hay neo. Phép nào phải nới để xanh thì dừng và hỏi, không sửa.
+- Ghim riêng sau khi làm: mỗi hồ sơ đã ký có tệp đổi dưới thư mục của nó. Ước khoảng 14 hồ sơ: khoảng 12 hồ sơ công cụ của C1,
+  `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien`. Phần lớn là phép nhỏ; số phút chốt khi bảng lớp đã viết.
+- Số đo trên main d14549be (`do-29-11.md`). Lúc làm, lệnh quét tính lại trên main khi ấy.
