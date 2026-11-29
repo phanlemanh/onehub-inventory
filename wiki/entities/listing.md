@@ -111,4 +111,4 @@ lần nhập chưa đọc dùng quyền chủ, là quyết định của chủ k
 
 Hàng 3c, 29/11/2026: mỗi lần chào có lịch sử — [ListingEvent](listing-event.md), sổ chỉ thêm ghi cùng giao dịch với mỗi
 lần tạo, đổi giá, đổi trạng thái, đổi thông tin, đổi căn và xác nhận với chủ nhà. Bảng lần chào vẫn là nguồn giá trị.
-Hồ sơ: `_acceptance/lich-su-cua-can/`.
+Hồ sơ: `_acceptance/lich-su-cua-can/`, quyết định [0057](../decisions/0057-lich-su-tin-rao.md).
