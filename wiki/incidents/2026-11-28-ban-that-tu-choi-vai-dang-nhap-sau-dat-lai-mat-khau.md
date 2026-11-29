@@ -8,7 +8,11 @@ links:
     docs/van-hanh/dua-ban-len.md,
     wiki/decisions/0047-mot-lenh-dat-khoa.md,
   ]
-sources: [https://github.com/phanlemanh/onehub-inventory/actions/runs/46148231117]
+sources:
+  [
+    https://github.com/phanlemanh/onehub-inventory/actions/runs/46148231117,
+    https://github.com/phanlemanh/onehub-inventory/actions/runs/46259947010,
+  ]
 ---
 
 # Bản thật từ chối vai đăng nhập ngay sau khi đặt lại mật khẩu
@@ -52,6 +56,9 @@ băm nào.
 mật khẩu`), để lần đưa bản thật kế tiếp chứng được cách sửa.
 - Bài kiểm ở `tools/deploy/deploy.test.ts` (khối «vai đăng nhập không đặt lại …»): đặt lại mã cũ thì 13 trên 17 bài
   đỏ (bốn bài còn lại canh việc không đọc lại với lý do khác, nên xanh cả trên mã cũ).
+- 29/11/2026: lượt Deploy 46259947010 đưa `cbd19b5a` lên bản thử rồi bản thật; cả hai in «vai-dang-nhap giữ mật
+  khẩu — vai đã đăng nhập được», `kiem-nhanh` đạt ngay lần đầu. Bản thật áp hai migration `020_tin_rao_gia_tri_rieng`
+  và `021_doc_lai_mot_lan`.
 
 ## Lessons
 
