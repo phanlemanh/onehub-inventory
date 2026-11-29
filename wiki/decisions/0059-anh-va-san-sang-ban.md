@@ -60,6 +60,9 @@ giữ ảnh và cách gỡ; Quỹ hàng chặn lên bán khi thiếu ảnh làm 
 ## Consequences
 
 - Đọc mã khớp căn không thấy ảnh dời: dòng ở `modules.yaml` và trang này là chỗ nói.
+- Ảnh thuộc căn, không thuộc tin: khi một tin rời căn chờ sang căn Danh mục mà căn chờ chưa khớp («Gắn sang căn khác» của
+  hàng 12, căn chờ giữ nguyên, không đặt `matched_at`), ảnh ở lại căn chờ — hàng 12 quyết có dời hay không (G-2911-134).
+  Hạn chế đã biết, có chủ: hàng 12 giữ nó bằng một bài canh.
 - Cờ `app.photo_match`, đo ở `tests/db/anh-can-quyen.db.test.ts` (khối «app.photo_match», 29/11):
   - đặt bằng `set_config(..., true)` (cục bộ giao dịch) và trả về rỗng ngay sau câu lệnh của trigger; sau khi khớp xong,
     cùng giao dịch ấy, người khớp không có quyền Nội bộ đọc 0 ảnh Nội bộ;
