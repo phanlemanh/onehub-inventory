@@ -114,3 +114,27 @@ describe("dong-ve-tay-5-tin (E5, AC-5)", () => {
     expect(netBasisOf(sale("2026-11-19T00:00:00.000Z"), VERSIONS, "lease")).toBeNull();
   });
 });
+
+// G-3011-4: a version that starts at 00:00 Vietnam time on day D is 17:00 UTC on day D−1. A price set at 00:30 Vietnam
+// time on day D falls under that version and the line reads «từ D», whatever zone the test machine runs in.
+describe("mui-gio-ngay-doi-muc", () => {
+  it("00:00–07:00 Vietnam time on the day of the change belongs to the new version, dated that day", () => {
+    const versions: FeeScheduleVersion[] = [
+      {
+        id: 2,
+        validFrom: "2026-11-13T17:00:00.000Z",
+        items: items(200, false),
+        changedByName: "[Tên]",
+      },
+      { id: 1, validFrom: null, items: items(100, true), changedByName: null },
+    ];
+    const line = netBasisOf(sale("2026-11-13T17:30:00.000Z"), versions);
+    expect(line?.text, `mui-gio-ngay-doi-muc: TZ=${process.env["TZ"] ?? "máy"}`).toBe(
+      "Về tay 2,88 tỷ · theo mức từ 14/11/2026: Thuế thu nhập cá nhân 2% · Phí môi giới 2%",
+    );
+    // One minute before the change, still the old one.
+    expect(netBasisOf(sale("2026-11-13T16:59:00.000Z"), versions)?.text).toContain(
+      "theo mức từ trước",
+    );
+  });
+});
