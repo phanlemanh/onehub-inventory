@@ -48,6 +48,11 @@ người, không hiện là giữ rồi rơi mất khi ghi. «Gắn sang căn kh
 khớp đã khớp vào căn ấy. Đọc lại lần nhập cũ đọc và ghi qua cửa chung bằng quyền của người đã nhập; người nhập không còn
 quyền xem thì lần nhập để nguyên và được đếm.
 
+Sẵn sàng bán (hàng 15): một lần chào chỉ vào Đang bán khi có giá chào, điều kiện phí, pháp lý và tình trạng sử dụng
+(`readyToList`), dù qua nút, ô Trạng thái, ô dán hay nhập tệp; không đòi ảnh. Thiếu thì từ chối `not-ready` kèm điều thiếu;
+dòng nhập tệp ghi «Đang bán» mà thiếu thì giữ Chưa đủ để rao kèm dấu cần người. Sửa căn Đang bán làm mất một điều kiện thì
+bị từ chối; căn đã Đang bán từ trước mà thiếu sẵn không bị lùi ([0059](../decisions/0059-anh-va-san-sang-ban.md)).
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -58,7 +63,8 @@ gõ hay dán của trường riêng ở `custom-rules.ts`; một luật đọc k
 trị hiệu lực và luật đọc ở `unit-attributes.ts`, ô thuộc tính ở `ui/attribute-cells.ts`, dấu khác danh mục ở
 `ui/attribute-differs-mark.tsx`, hộp «Sửa» của khối căn ở `ui/unit-attributes-edit.tsx`, dán ở `ui/listing-paste.ts`,
 ghi giá trị tệp ở `create.ts` (`setFileValues`), đọc lại lần nhập cũ ở `src/modules/imports/reread.ts`; cột ở
-`db/migrations/020_tin_rao_gia_tri_rieng.sql`.
+`db/migrations/020_tin_rao_gia_tri_rieng.sql`. Hàng 15: luật Sẵn sàng bán ở `ready.ts`, gọi từ `applyChange` của
+`save-door.ts` và từ `src/modules/imports/table.ts`.
 
 ## History
 

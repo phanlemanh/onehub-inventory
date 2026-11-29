@@ -24,6 +24,7 @@ Hai vai sổ tay gọi tên:
 | Xoay khoá bí mật  | Khoá lộ, người giữ khoá rời đi, hay tới hạn đổi                                                                                                                  | [xoay-khoa.md](xoay-khoa.md)                 |
 | Khôi phục dữ liệu | Thử khôi phục lúc ra mắt rồi mỗi quý; mất hay hỏng dữ liệu thật                                                                                                  | [khoi-phuc.md](khoi-phuc.md)                 |
 | Nhật ký khôi phục | Ghi mỗi lần thử khôi phục                                                                                                                                        | [nhat-ky-khoi-phuc.md](nhat-ky-khoi-phuc.md) |
+| Kho ảnh của căn   | Mở kho ảnh riêng tư lần đầu trên bản thử rồi bản thật, và lượt thử thật một ảnh mẫu (hàng 15)                                                                    | [anh-can.md](anh-can.md)                     |
 
 Mỗi bước trong bốn quy trình ghi bốn điều: làm ở đâu, gõ hay bấm gì, thấy gì là đạt, đỏ thì làm gì. Mỗi việc ngoài kho
 (mục cuối) cũng ghi «Đạt khi» và «Đỏ thì».
