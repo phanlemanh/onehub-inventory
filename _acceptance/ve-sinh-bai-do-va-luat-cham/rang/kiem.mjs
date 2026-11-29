@@ -119,7 +119,18 @@ const PHA = {
     return ["--no", "--khoang", `DO no: thiếu dòng nợ: ${s}`];
   },
   "cho-chay": (d) => {
-    appendFileSync(join(d, ".github", "workflows", "ci.yml"), "# phá thử\n");
+    // the owner's answer decides the break: «ci-may» measures the step itself, the other ways the machine's commits
+    const ci = join(d, ".github", "workflows", "ci.yml");
+    const so = doc(d, `_acceptance/${SLUG}/decisions.jsonl`);
+    if (/«chỗ chạy phép chặn»: ci-may —/.test(so)) {
+      const t = doc(d, ".github/workflows/ci.yml");
+      const dong = t.split("\n").find((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
+      if (!dong) return khongChay("ci.yml chưa có bước kiem-vung để phá");
+      writeFileSync(ci, t.replace(dong, `${dong}\n        continue-on-error: true`));
+      commit(d, "pha cho-chay");
+      return ["--cho-chay", "DO cho-chay: bước kiem-vung được phép đỏ"];
+    }
+    appendFileSync(ci, "# phá thử\n");
     const h = commit(d, "pha cho-chay\n\nCo-Authored-By: Claude <noreply@anthropic.com>");
     return ["--cho-chay", `DO cho-chay: máy sửa .github/workflows/ ở ${h.slice(0, 8)}`];
   },

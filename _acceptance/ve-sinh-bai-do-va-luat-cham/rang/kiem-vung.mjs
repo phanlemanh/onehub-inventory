@@ -348,18 +348,34 @@ function choChay() {
   const w = loiChuKho("chỗ chạy phép chặn", dinh);
   if (!w.loi) return DO("cho-chay", "chưa có lời chủ kho ở câu cho-chay-phep-chan");
   const lua = w.lua;
-  // Every way: no commit of the machine in the range touches .github/workflows/.
-  const log = gitOut(["log", "--format=%H%x00%an%x00%B%x01", `${goc}..${dinh}`, "--", ".github/workflows/"]);
-  for (const c of log.split("\x01").filter((x) => x.trim())) {
-    const [h, an, body] = c.trim().split("\x00");
-    if (/claude/i.test(an) || /Co-Authored-By: Claude/i.test(body)) DO("cho-chay", `máy sửa .github/workflows/ ở ${h.slice(0, 8)}`);
+  // «ci» (the owner adds the step) and the other ways: no commit of the machine in the range touches .github/workflows/.
+  // «ci-may» (the owner's later word: the machine adds the step in this PR, the owner merges it): the step is measured.
+  if (lua !== "ci-may") {
+    const log = gitOut(["log", "--format=%H%x00%an%x00%B%x01", `${goc}..${dinh}`, "--", ".github/workflows/"]);
+    for (const c of log.split("\x01").filter((x) => x.trim())) {
+      const [h, an, body] = c.trim().split("\x00");
+      if (/claude/i.test(an) || /Co-Authored-By: Claude/i.test(body)) DO("cho-chay", `máy sửa .github/workflows/ ở ${h.slice(0, 8)}`);
+    }
   }
   const ci = gitOut(["show", `${dinh}:.github/workflows/ci.yml`]);
   const gate = ci.slice(ci.search(/^ {2}gate:\s*$/m));
   const lines = gate.split("\n");
   const at = lines.findIndex((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
   let note = "";
-  if (lua === "ci") {
+  const doBuoc = () => {
+    if (lines[at].trim() !== DONG_BUOC) DO("cho-chay", `dòng chạy khác nguyên văn: ${lines[at].trim()}`);
+    const kit = lines.findIndex((l) => /Fetch the kit/.test(l));
+    if (kit < 0 || kit > at) DO("cho-chay", "bước kiem-vung đứng trước bước tải kit");
+    const buoc = lines.slice(Math.max(0, at - 6), at + 3).join("\n");
+    if (/continue-on-error:\s*true/.test(buoc)) DO("cho-chay", "bước kiem-vung được phép đỏ");
+  };
+  if (lua === "ci-may") {
+    if (at < 0) DO("cho-chay", "không thấy bước kiem-vung trong việc gate");
+    else {
+      doBuoc();
+      note = " · bước có trong việc gate, máy thêm theo lời chủ kho (lượt CI thật: xem bằng chứng)";
+    }
+  } else if (lua === "ci") {
     if (at < 0) {
       const soan = git(["show", `${dinh}:_acceptance/${SLUG}/buoc-ci.md`]);
       if (soan.status !== 0 || !soan.stdout.includes(DONG_BUOC)) DO("cho-chay", "không thấy bước kiem-vung trong việc gate, và chưa có đoạn soạn sẵn buoc-ci.md");
