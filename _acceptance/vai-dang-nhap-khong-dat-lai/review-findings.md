@@ -4,161 +4,74 @@
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
-Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+22 mục của ba vòng chấm được soát lại trên cây a51840b0 ngày 29/11: mục trùng gộp vào một nhóm, mục đã sửa ra khỏi phần
+người quyết (xem «Đã soát lại» ở dưới). Các mục dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi — người quyết, máy
+không sửa trong vòng này.
 
-- **SP-1 / Design (runbook): hàng kiem-nhanh gộp lời từ chối của cửa cách ly vào lối «đợi rồi xoay mật khẩu»**
-  Người dùng thấy gì: Khi cửa cách ly giữa các sàn từ chối vai nối, sổ tay vẫn bảo người vận hành đợi, chạy lại rồi xoay mật khẩu và đưa bản lại. Lời dặn ấy không sửa được lỗi này và có thể khiến người ta đưa bản lên trong lúc cách ly đang hỏng.
-  Căn cứ: Hậu quả có thể nặng vì liên quan đến cách ly dữ liệu giữa các sàn, nhưng chỉ xảy ra khi người vận hành làm theo sổ tay, và sửa một dòng sổ tay rất rẻ nên nên mở một việc riêng.
+- **Sổ tay: lỗi cách ly giữa các sàn bị gộp vào lối «đợi rồi xoay mật khẩu» (gồm r3 t1, r3 t5, r2 t2)**
+  Người dùng thấy gì: Khi cửa cách ly giữa các sàn từ chối vai nối (vai chủ bảng hay vai vượt luật dòng), bước kiểm sức khoẻ nay đỏ ngay, nhưng hàng sổ tay của nó vẫn nói máy đã chờ khoảng bốn phút và bảo đợi, chạy lại rồi xoay mật khẩu. Lời dặn ấy không sửa được lỗi cách ly và có thể khiến người vận hành đưa bản lại trong lúc cách ly đang hỏng.
+  Căn cứ: Chỉ xảy ra khi người vận hành làm theo sổ tay; lệnh vẫn đỏ và tên miền không đổi nên bản lỗi không lên. Sửa là tách một hàng sổ tay riêng cho lời từ chối của cửa cách ly — một việc nhỏ có tiêu chí riêng.
   file: `docs/van-hanh/dua-ban-len.md`
   severity: medium
   Đề xuất: new-contract
 
-- **Records: số bài kiểm ghi trong trang sự cố và kế hoạch đo đã cũ (13 trên 17, «bốn ca lý do khác»)**
-  Người dùng thấy gì: Hồ sơ ghi số bài kiểm cũ so với số bài thật. Người dùng cuối không bị ảnh hưởng, chỉ người đọc hồ sơ có thể hiểu sai mức bằng chứng.
-  Căn cứ: Không ảnh hưởng người dùng hay dữ liệu, chỉ là con số trong hồ sơ lệch nhẹ, và có thể chỉnh lại bất cứ lúc nào.
+- **Phép thử đăng nhập bỏ qua lý do lỗi, nên lượt đỏ không nói vì sao (gồm r1 t7)**
+  Người dùng thấy gì: Khi phép thử đăng nhập lỗi vì mạng, hết giờ hay bộ gom trả lỗi khác, máy đọc như «mật khẩu chưa khớp», ghi «đặt mật khẩu» rồi đặt lại; nếu vẫn không vào được thì sau khoảng bốn phút lượt đỏ mà không nói lỗi gốc là gì. Người vận hành không biết là mật khẩu hay đường mạng.
+  Căn cứ: Đặt mật khẩu khi lỗi là lựa chọn đã duyệt; chỉ thiếu việc in lý do (đã có hàm che giá trị khoá để in an toàn). Không mất dữ liệu, không lộ khoá; thêm lý do là một việc nhỏ có tiêu chí riêng.
+  file: `tools/deploy/len-ban.mjs`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Bài đo dùng chuỗi lý do gõ tay thay vì chuỗi do trang sức khoẻ sinh ra (gồm r3 t7)**
+  Người dùng thấy gì: Người dùng không thấy khác biệt. Lý do duy nhất được đọc lại («vai: không nối được cơ sở dữ liệu») được gõ tay trong bài kiểm; nếu sau này trang sức khoẻ đổi chữ ấy, máy sẽ thôi chờ mà bài kiểm vẫn xanh.
+  Căn cứ: Hôm nay chữ khớp với trang sức khoẻ; chỉ là rủi ro lệch về sau, sửa bằng cách rút chữ từ chính mô-đun sức khoẻ — một việc nhỏ.
+  file: `tools/deploy/deploy.test.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Số bài kiểm ghi trong hồ sơ và trang sự cố đã cũ (gồm r3 t2, r3 t6, r1 t4)**
+  Người dùng thấy gì: Người dùng không thấy khác biệt. Trang sự cố và kế hoạch đo ghi «13 trên 17 bài đỏ» và «bốn ca lý do khác», trong khi khối bài kiểm nay có 19 bài và sáu ca lý do khác.
+  Căn cứ: Chỉ là con số trong tài liệu; đo lại và ghi đúng ở lần sửa kế tiếp, rất rẻ.
   file: `wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md`
   severity: low
   Đề xuất: known-limits
 
-- **Design: chú thích của setLoginRolePassword bị tách khỏi hàm của nó**
-  Người dùng thấy gì: Một đoạn giải thích trong mã nằm sai chỗ. Người dùng không thấy gì; chỉ người đọc mã có thể khó theo dõi hơn một chút.
-  Căn cứ: Không có hậu quả nào với người dùng và không làm hành vi đổi; chi phí mở việc riêng lớn hơn lợi ích.
-  file: `tools/deploy/len-ban.mjs`
-  severity: low
-  Đề xuất: wont-fix
-
-- **Records (runbook): hàng cach-ly «vai đăng nhập không nối được» còn lý lẽ cũ**
-  Người dùng thấy gì: Sổ tay còn giải thích cũ cho lỗi vai đăng nhập không nối được ở bước kiểm cách ly. Người vận hành có thể hiểu sai nguyên nhân khi gặp lỗi như ngày 29/11.
-  Căn cứ: Chỉ làm người đọc hiểu lệch nguyên nhân, không mất dữ liệu, lỗi vẫn hiện rõ và dừng lệnh nên người vận hành tự xử lý được.
+- **Sổ tay: hàng cach-ly «vai đăng nhập không nối được» còn lý lẽ cũ (gồm r3 t4, r2 t3)**
+  Người dùng thấy gì: Một câu giải thích trong sổ tay cho lỗi ở bước kiểm cách ly còn nói «bước vai-dang-nhap vừa đặt mật khẩu nên lỗi này không còn ở lần đầu». Nay bước có thể giữ mật khẩu, hoặc đặt rồi chờ; người đọc có thể hiểu sai nguyên nhân.
+  Căn cứ: Lệnh vẫn dừng rõ ràng; chỉ là câu giải thích; sửa cùng lần tách hàng sổ tay ở mục đầu.
   file: `docs/van-hanh/dua-ban-len.md`
   severity: low
   Đề xuất: known-limits
 
-- **Runbook still says every «sức khoẻ ok khác true» red comes after about four minutes of re-reads, and tells the operator to wait and rotate the password even when the door refuses the role**
-  Người dùng thấy gì: Sổ tay bảo người vận hành đợi rồi xoay mật khẩu cả khi lỗi là do cấu hình sai hoặc vai bị cửa cách ly từ chối. Làm theo thì tốn thời gian mà lỗi vẫn còn.
-  Căn cứ: Gây mất thời gian và có thể đưa bản lại khi lỗi chưa khắc phục, nhưng không làm mất dữ liệu; sửa lời sổ tay rẻ nên gộp chung với việc cùng loại.
-  file: `docs/van-hanh/dua-ban-len.md`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Red-direction counts in evals.yaml and the incident page are stale after two final-reason cases were added**
-  Người dùng thấy gì: Hồ sơ đo ghi số ca kiểm cũ. Người dùng không bị ảnh hưởng, chỉ người rà soát có thể tin vào con số lệch.
-  Căn cứ: Chỉ là con số ghi chép lệch, không đổi hành vi hay dữ liệu và chỉnh lại sau rất dễ.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **Shape 2: hand-written fixture. The only reason that gets re-read is a string typed by hand in the test, not produced by the health writer**
-  Người dùng thấy gì: Nếu ai đó đổi câu chữ báo lỗi của phần kiểm sức khoẻ, bài kiểm vẫn xanh nhưng lần đưa bản thật sẽ đỏ ngay lần đọc đầu, như sự cố 28 đến 29/11.
-  Căn cứ: Rủi ro quay lại sự cố cũ trên bản thật nhưng chỉ khi có người đổi câu chữ, lỗi hiện rõ và dừng lệnh, tên miền không đổi nên người dùng không mất gì.
-  file: `tools/deploy/deploy.test.ts`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Shape 5: class claim backed only by point cases. «Only 'không nối được cơ sở dữ liệu' is re-read» has no full matrix over the reasons that can actually occur**
-  Người dùng thấy gì: Một số lý do báo lỗi chưa có bài kiểm đếm số lần đọc, nên có thể lệnh đưa bản chờ lâu hơn cần thiết hoặc đỏ sớm hơn dự định mà không ai biết.
-  Căn cứ: Chỉ ảnh hưởng thời gian chờ của người vận hành, không mất dữ liệu và không đổi tên miền; bổ sung bài kiểm sau vẫn kịp.
+- **Bài đo chưa quét đủ cả lớp (gồm r3 t8, r1 t9, r1 t10, r1 t11)**
+  Người dùng thấy gì: Người dùng không thấy khác biệt. Vài phép đo kiểm bằng ca điểm thay vì ma trận đủ (lớp lý do được đọc lại, lời hứa «khoảng bốn phút» giữa mã và sổ tay, vài điều kiện của phép kiểm sổ tay chỉ có một chiều).
+  Căn cứ: Mỗi ca điểm có đối chứng và thông điệp ghim; quét đủ lớp là việc siết bài đo, làm ở lần sửa kế tiếp.
   file: `tools/deploy/deploy.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Sổ tay: hàng kiem-nhanh gộp lời từ chối SP-1 vào lối «đợi 5 phút rồi xoay mật khẩu» (r2)**
-  Người dùng thấy gì: Khi bản mới bị từ chối vì lỗi cách ly giữa các sàn, sổ tay vẫn khuyên người vận hành đợi rồi xoay mật khẩu, trong khi đúng ra phải báo người giữ kho mã. Người vận hành có thể làm sai bước xử lý lỗi này.
-  Căn cứ: Chỉ là lời dặn trong sổ tay, không mất hay lộ dữ liệu, xoay mật khẩu nhầm không phá gì và cổng vẫn đỏ nên bản lỗi không lên được; sửa sau rất rẻ.
-  file: `docs/van-hanh/dua-ban-len.md`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Sổ tay: hàng cach-ly «vai đăng nhập không nối được» còn mô tả hành vi cũ (r2)**
-  Người dùng thấy gì: Một câu giải thích trong sổ tay về lỗi ở bước kiểm cách ly còn mô tả cách làm cũ. Người đọc có thể hiểu sai vì sao lỗi này xảy ra.
-  Căn cứ: Chỉ là lời giải thích sai trong tài liệu, không ảnh hưởng hành vi lệnh hay dữ liệu, và sửa lại sau chỉ mất vài phút.
-  file: `docs/van-hanh/dua-ban-len.md`
-  severity: low
-  Đề xuất: known-limits
-
-- **Thiết kế: chú thích JSDoc của setLoginRolePassword bị tách khỏi hàm của nó (r2 · tệp đã đổi)**
-  Người dùng thấy gì: Một ghi chú về cam kết giữ kín mật khẩu nằm sai chỗ trong mã, nên người đọc mã sau này có thể không thấy ngay. Người dùng cuối không thấy gì khác.
-  Căn cứ: Chỉ ảnh hưởng người đọc mã, hành vi giữ kín mật khẩu vẫn đúng và không có dữ liệu nào bị mất hay lộ; chấp nhận và ghi vết là đủ.
+- **Chú thích của hàm đặt mật khẩu nằm lệch chỗ (gồm r3 t3, r2 t4, r1 t5)**
+  Người dùng thấy gì: Người dùng không thấy khác biệt. Chú thích nói mật khẩu không bao giờ lên dòng lệnh nằm trên hàm thử đăng nhập thay vì trên hàm đặt mật khẩu.
+  Căn cứ: Hành vi giữ kín mật khẩu vẫn đúng và có bài kiểm; chỉ là vị trí chú thích.
   file: `tools/deploy/len-ban.mjs`
   severity: low
   Đề xuất: wont-fix
 
-- **SP-1 / SP-3 / SP-4 product invariants: no violation found (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Không có lỗi: phép thử đăng nhập mới không đụng dữ liệu công ty và không nới lỏng cách ly giữa các công ty. Không cần làm gì thêm.
-  Căn cứ: Đây chỉ là ghi nhận không phát hiện vi phạm, nên không có hậu quả nào cho người dùng để sửa.
+- **Ghi nhận: không phạm luật sản phẩm; hạng cao (gồm r1 t1, r1 t6)**
+  Người dùng thấy gì: Người dùng không thấy khác biệt. Phép thử đăng nhập không đụng dữ liệu sàn và không nới cách ly; thay đổi chạm vùng được bảo vệ nên người giữ mã gộp.
+  Căn cứ: Là ghi nhận, không phải lỗi.
   file: `tools/deploy/len-ban.mjs`
   severity: low
   Đề xuất: wont-fix
 
-- **Records: evals.yaml E1 expects the wrong number of sign-in checks (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Bảng đo ghi sai số lần kiểm đăng nhập sau hai lần đưa bản liền. Người dùng cuối không thấy gì; chỉ người đọc hồ sơ có thể hiểu nhầm.
-  Căn cứ: Chỉ là con số ghi sai trong tài liệu, không mất dữ liệu, không ảnh hưởng bản chạy, sửa sau rất rẻ.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
+## Đã soát lại — không còn là việc người quyết
 
-- **Records: evals.yaml header names the wrong E5 test file and the wrong number of broken copies (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Phần đầu của bảng đo chỉ nhầm tên một bài thử và một con số. Người vận hành có thể tìm nhầm tệp, bản chạy không bị ảnh hưởng.
-  Căn cứ: Lỗi chú thích, người đọc tự phát hiện được và không gây hại gì cho người dùng.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
+Đã sửa trên nhánh:
 
-- **Records: red-run counts disagree between evals.yaml and the incident page (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Trang sự cố và bảng đo nêu hai số khác nhau về số bài thử chạy đỏ khi trả mã cũ. Chỉ gây bối rối khi đọc lại hồ sơ.
-  Căn cứ: Là số liệu lịch sử trong tài liệu, không ảnh hưởng người dùng và có thể đo lại, sửa sau rất rẻ.
-  file: `wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md`
-  severity: low
-  Đề xuất: known-limits
-
-- **Design: a doc comment is now attached to the wrong function (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Một lời giải thích trong mã nằm nhầm chỗ, nên hàm đặt mật khẩu mất chú thích. Người dùng không thấy gì.
-  Căn cứ: Chỉ ảnh hưởng người đọc mã, không gây lỗi chạy, sửa rất nhanh khi tiện.
-  file: `tools/deploy/len-ban.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **Tier: high (tools/deploy is a protected path) (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Thay đổi này đụng vùng được bảo vệ nên phải do chủ mã duyệt gộp, không tự gộp được. Đây là quy trình, không phải sự cố.
-  Căn cứ: Là ghi nhận về quy trình duyệt, không có hậu quả nào cho người dùng cần sửa.
-  file: `tools/deploy/len-ban.mjs`
-  severity: low
-  Đề xuất: wont-fix
-
-- **The sign-in check throws away every error, so a deploy can re-set the password, or fail after about four minutes, without saying why (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Khi kiểm đăng nhập gặp lỗi mạng hay lỗi khác, bước đưa bản có thể đặt lại mật khẩu hoặc dừng sau khoảng bốn phút mà không nói vì sao. Người vận hành khó biết nên làm gì.
-  Căn cứ: Không mất dữ liệu và bản vẫn chạy đúng thiết kế, nhưng người vận hành mất thời gian dò lỗi khi sự cố; đáng làm thành việc riêng.
-  file: `tools/deploy/len-ban.mjs`
-  severity: medium
-  Đề xuất: new-contract
-
-- **The E1 expected result in evals.yaml says 2 sign-in checks after two deploys, but the test (and the code) give 3 (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Bảng đo nói hai lần kiểm đăng nhập trong khi thực tế là ba. Người dùng không bị ảnh hưởng; chỉ hồ sơ cần chỉnh.
-  Căn cứ: Lỗi ghi chép trong tài liệu, không ảnh hưởng bản chạy, sửa sau rất rẻ.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 3 — assert «chuỗi có mặt» cho lời hứa «khoảng bốn phút», trong khi lời hứa là quan hệ giữa trần mặc định trong mã và lời của sổ tay (r1)**
-  Người dùng thấy gì: Không bài thử nào đo thời gian chờ mặc định thật, nên nếu ai đổi con số mà quên sửa sổ tay thì sổ tay vẫn nói bốn phút. Người vận hành có thể chờ không đúng như được dặn.
-  Căn cứ: Chỉ sai khi có người đổi số chờ sau này, không mất dữ liệu, và bài thử bổ sung được bất kỳ lúc nào.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 5 — lớp lý do «chỉ vai chưa nối» có hai nhánh, ma trận chỉ đo một (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Một trong hai trường hợp bản mới chỉ chưa nối được cơ sở dữ liệu chưa có bài thử riêng. Nếu về sau ai làm hỏng nhánh ấy thì sẽ không bị phát hiện ngay.
-  Căn cứ: Hành vi hiện đúng và không mất dữ liệu; rủi ro chỉ ở việc phát hiện hồi quy sau này, thêm ca thử sau rẻ.
-  file: `tools/deploy/deploy.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 4 / 5 — rằng so-tay tuyên đo hai chiều, nhưng nhiều điều kiện chỉ có một chiều (r1)**
-  Người dùng thấy gì: Một số điều kiện kiểm sổ tay chưa được chứng minh là báo đỏ khi sai. Nếu sổ tay bị sửa nhầm, bài kiểm có thể bỏ sót.
-  Căn cứ: Chỉ làm bài kiểm sổ tay kém nhạy, không ảnh hưởng bản chạy hay dữ liệu, dễ tự phát hiện khi đọc lại tài liệu.
-  file: `_acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs`
-  severity: low
-  Đề xuất: known-limits
+- S4-r2 t1 (trong hợp đồng, AC-4) · bước kiểm sức khoẻ đọc lại cả khi cửa cách ly từ chối vai — nay chỉ đọc lại «vai: không nối được cơ sở dữ liệu»; hai ca «lý do khác» mới (a51840b0)
+- S4-r1 t2, t8 · E1 ghi sai số lần thử đăng nhập — nay «3 dòng cộng dồn hai lượt» (bf555f1c)
+- S4-r1 t3 · đầu evals.yaml ghi sai tệp E5 và số bản sao hỏng — đã sửa (bf555f1c)
+- S4-r1 (bộ soát bằng chứng) · E5 gọi thẳng một dòng lệnh — nay chạy qua `rang/e5.sh` (bf555f1c)
 
 ## Chưa adversarial-verify (refuter chết)
 
