@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "tin-rao-giu-gia-tri-rieng",
-  "ghi_luc": "2026-11-28T13:14:26Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-11-29T02:56:10Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -20,6 +20,11 @@
     },
     {
       "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 4,
       "verdict": "PASS",
       "tang": []
     }
@@ -50,8 +55,8 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      657,
-      116
+      742,
+      119
     ],
     "thuoc": [
       21,
@@ -60,8 +65,8 @@
     "nhat": 2
   },
   "gio_may": {
-    "gio_may": 23.07,
-    "gio_cho": 12.07,
-    "phan_tram_tuan": 35.72
+    "gio_may": 27.25,
+    "gio_cho": 21.81,
+    "phan_tram_tuan": 33.87
   }
 }

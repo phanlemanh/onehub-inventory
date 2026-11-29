@@ -1,5 +1,3 @@
-# Review findings: tin-rao-giu-gia-tri-rieng (round 3)
-
 ## Trong hợp đồng
 
 (không có)
@@ -8,42 +6,77 @@
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Design / module boundary: imports module reaches into other modules' tables with raw SQL**
+- **SP-1 / AGENTS invariant 1: one query runs outside withCompany as the table owner, and the owner has not decided yet (blocking)**
+  Người dùng thấy gì: Một lệnh chạy một lần của người vận hành, dùng để đọc lại các lần nhập cũ, liệt kê các lần nhập của mọi sàn bằng quyền chủ cơ sở dữ liệu, không qua cách ly theo sàn. Người dùng thường không chạm tới lệnh này, nhưng đây là điểm chủ kho phải tự quyết về luật cách ly giữa các sàn.
+  Căn cứ: Hậu quả nhẹ với người dùng vì lệnh chỉ người vận hành chạy và chỉ đọc danh sách, nhưng nó chạm luật cách ly giữa các sàn nên cần chủ kho nhận ghi vết ở Cổng Bằng chứng.
+  file: `db/scripts/doc-lai-tep.ts`
+  severity: high
+  Đề xuất: known-limits
+
+- **Evidence Gate card hides the SP-1 sign hit as 'machine recommends ship', and the committed card is stale**
+  Người dùng thấy gì: Thẻ trình chủ kho đang xếp một điểm về cách ly giữa các sàn vào nhóm máy khuyên ký nhanh, và bản đã lưu còn là bản cũ. Chủ kho có thể ký mà không thấy điểm này cần mắt người.
+  Căn cứ: Không ảnh hưởng người dùng cuối, nhưng người ký có thể bỏ sót một điểm cần quyết; sửa thẻ rẻ và làm lại được trước khi ký.
+  file: `_acceptance/tin-rao-giu-gia-tri-rieng/card.html`
+  severity: high
+  Đề xuất: known-limits
+
+- **Tier and evidence: high tier, CI red or missing on the reviewed commit**
+  Người dùng thấy gì: Thay đổi này thuộc tầng cao nên phải có chủ mã gộp, và bản đang chấm chưa được đẩy lên nên chưa có kết quả kiểm tự động. Người dùng chưa nhận gì cho tới khi gộp.
+  Căn cứ: Không có hậu quả trực tiếp cho người dùng; chỉ cần đẩy bản chấm lên và chờ kiểm tự động xanh trước khi gộp.
+  file: `ontology/entities/Listing.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **New write privilege on listing_units.upi: the lock and version rules live only in app code, and the PR says no new permission**
+  Người dùng thấy gì: Ở tầng cơ sở dữ liệu, một vai có quyền sửa tin rao có thể đổi căn mà tin trỏ tới ngay cả khi tin đã bán hoặc ngừng, nếu đi vòng qua giao diện và cổng ghi. Qua giao diện thường dùng thì luật khoá vẫn giữ, và sàn này không thấy được dữ liệu sàn khác.
+  Căn cứ: Hậu quả nhẹ vì người dùng thường không đi vòng qua cổng ghi, và dữ liệu sửa nhầm vẫn nằm trong sàn mình; thêm lưới bảo vệ ở tầng dữ liệu sau này không đắt.
+  file: `db/migrations/020_tin_rao_gia_tri_rieng.sql`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Domain: new `Catalog` concept with kind: entity in labels.yaml has no glossary or ontology entry**
+  Người dùng thấy gì: Chữ «Danh mục» hiện trên màn nhưng chưa có dòng giải nghĩa trong bảng thuật ngữ nội bộ. Người dùng vẫn thấy chữ đúng, chỉ người làm tiếp có thể hiểu lẫn tên.
+  Căn cứ: Không ảnh hưởng người dùng và thêm dòng giải nghĩa sau rất rẻ, không mất dữ liệu.
+  file: `ontology/labels.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Design / module boundary: imports module reaches into other modules' tables with raw SQL (r3)**
   Người dùng thấy gì: Người dùng không thấy khác biệt gì hôm nay. Rủi ro là về sau luật «căn đã có tin mở» nằm ở hai nơi và có thể lệch nhau, làm nhập tệp và sửa tin cho kết quả khác nhau.
   Căn cứ: Không mất dữ liệu và không ảnh hưởng người dùng hiện tại; chỉ làm việc sửa về sau dễ sai, và đã có hàng riêng dự định siết lại.
   file: `src/modules/imports/store.ts`
   severity: medium
   Đề xuất: new-contract
 
-- **Migration numbering: numbers reused instead of highest + 1**
+- **Migration numbering: numbers reused instead of highest + 1 (r3)**
   Người dùng thấy gì: Người dùng không thấy gì. Nếu sau này có tệp đặt tên chen vào giữa, thứ tự cập nhật cơ sở dữ liệu có thể đổi âm thầm và gây lỗi khi triển khai.
   Căn cứ: Hiện thứ tự đang đúng và bộ kiểm có chạy qua; rủi ro chỉ xuất hiện khi thêm tệp mới và phát hiện được ở lần triển khai thử, không chạm dữ liệu người dùng.
   file: `db/migrations/020_thu_quyen_tao_sau_nhap_excel.sql`
   severity: low
   Đề xuất: known-limits
 
-- **SP-1 (sign hit): the reread command's owner connection is read-only only by convention**
+- **SP-1 (sign hit): the reread command's owner connection is read-only only by convention (r3 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh đọc lại tệp hiện chỉ liệt kê, nhưng về sau nếu ai sửa nhầm thì có thể ghi sang dữ liệu của sàn khác. Hôm nay chưa có sàn nào bị ảnh hưởng.
   Căn cứ: Hiện lệnh chỉ đọc, chưa lộ hay mất dữ liệu của sàn nào; chủ kho đã được báo và sẽ duyệt riêng, còn việc thêm chốt chặn rẻ nên có thể làm sau.
   file: `db/scripts/doc-lai-tep.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Data integrity: the client chooses the value source ('File') in PATCH /api/v1/listings/[id]**
+- **Data integrity: the client chooses the value source ('File') in PATCH /api/v1/listings/[id] (r3)**
   Người dùng thấy gì: Một người trong sàn có quyền sửa có thể gọi thẳng để gắn nhãn «nhập từ tệp» cho giá trị tự gõ. Khi đó lần nhập lại sau này có thể ghi đè giá trị ấy.
   Căn cứ: Chỉ người đã có quyền sửa tin của chính sàn mình mới làm được, không lộ dữ liệu ra ngoài và giá trị sửa lại được; hậu quả nhẹ.
   file: `src/modules/listings/listings-http.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 4 (a negative assertion on its own): the 'handed over, not red' cases have no counter-case that a screen still on its own page stays red**
+- **Shape 4 (a negative assertion on its own): the 'handed over, not red' cases have no counter-case that a screen still on its own page stays red (r3 · tệp đã đổi)**
   Người dùng thấy gì: Công cụ kiểm tra màn hình có thể bỏ qua một màn bị treo thật mà báo là đã chuyển sang đăng nhập. Người dùng không thấy gì, nhưng lỗi màn hình có thể lọt qua kiểm tra.
   Căn cứ: Không ảnh hưởng người dùng cuối hay dữ liệu; chỉ làm bộ kiểm tra tự động kém chặt ở một ca hiếm.
   file: `tests/e2e/cho-trang-giua-chuyen-huong.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **SP-1 sign hit not raised for a person at the Evidence Gate (PR 'Người cần quyết' is incomplete) (r2)**
+- **SP-1 sign hit not raised for a person at the Evidence Gate (PR 'Người cần quyết' is incomplete) (r2 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh đọc lại các lần nhập cũ chạy bằng quyền chủ cơ sở dữ liệu và chủ kho chưa được nêu rõ điều này ở bước duyệt. Người dùng cuối không thấy gì khác.
   Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ là một dòng cần bổ sung vào lời trình, sửa rất rẻ ở bất kỳ lúc nào.
   file: `db/scripts/doc-lai-tep.ts`
@@ -113,14 +146,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **SP-1 / AGENTS invariant 1: writes to company tables bypass withCompany and row security (owner connection) (r1)**
+- **SP-1 / AGENTS invariant 1: writes to company tables bypass withCompany and row security (owner connection) (r1 · tệp đã đổi)**
   Người dùng thấy gì: Lệnh chạy một lần để đọc lại các lần nhập cũ ghi vào tin của mọi sàn bằng quyền chủ cơ sở dữ liệu, không qua cửa cách ly từng sàn. Hôm nay không có dữ liệu nào lẫn giữa các sàn, nhưng việc giữ cách ly dựa vào mã chứ chưa phải cơ sở dữ liệu.
   Căn cứ: Chỉ là lệnh chạy một lần do người vận hành bấm, không lộ dữ liệu cho người dùng nào; nhưng đây là điều giới hạn cứng nên cần người ký nhìn thấy và nhận.
   file: `db/scripts/doc-lai-tep.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Records: PR 'Người cần quyết' does not list the SP-1 marker hit (r1)**
+- **Records: PR 'Người cần quyết' does not list the SP-1 marker hit (r1 · tệp đã đổi)**
   Người dùng thấy gì: Bản mô tả thay đổi chưa nêu việc lệnh đọc lại dùng quyền chủ cơ sở dữ liệu, nên người ký có thể không biết để cân nhắc.
   Căn cứ: Người dùng cuối không thấy gì khác đi; chỉ cần một dòng ghi chú vào mô tả khi ký, sửa rất rẻ và không mất dữ liệu.
   file: `src/modules/imports/reread.ts`
@@ -176,4 +209,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/5 lỗi rơi vào file không bộ đo nào phủ (db/scripts/doc-lai-tep.ts, tests/e2e/cho-trang-giua-chuyen-huong.spec.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+⚠ Cụm ngoài vùng phủ: 2/5 lỗi rơi vào file không bộ đo nào phủ (db/scripts/doc-lai-tep.ts, _acceptance/tin-rao-giu-gia-tri-rieng/card.html) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
