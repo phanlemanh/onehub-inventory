@@ -1351,7 +1351,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listings/[id]/photos/[photoId]/file"],
       db: ["table unit_photos select", "table unit_photo_files select"],
     },
   },
@@ -1401,7 +1401,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/listings/[id]/photos", "PATCH /api/v1/listings/[id]/photos/[photoId]", "DELETE /api/v1/listings/[id]/photos/[photoId]"],
       db: ["function app.can_change_unit_photos(uuid, text, uuid, text)", "table unit_photos insert", "table unit_photos update", "table unit_photo_files insert", "table unit_photo_files delete"],
     },
   },

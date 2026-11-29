@@ -13,6 +13,10 @@ import {
 import type { InventoryData } from "./inventory-data";
 import { readInventory } from "./inventory-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
+import { createPhotosHandlers, type PhotosHandlers } from "./photos/photos-http";
+import { dbPhotoStore } from "./photos/storage-db";
+import { supabasePhotoStore } from "./photos/storage-supabase";
+import type { PhotoStore } from "./photos/store";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
@@ -34,6 +38,35 @@ export {
   type NewListing,
   type Queryable,
 } from "./create";
+
+// Row 15 (anh-va-san-sang-ban): a unit's photos — the doors, the byte stores, the history drafts.
+export { createPhotosHandlers, type PhotosDeps, type PhotosHandlers } from "./photos/photos-http";
+export { dbPhotoStore } from "./photos/storage-db";
+export { supabasePhotoStore } from "./photos/storage-supabase";
+export type { PhotoStore } from "./photos/store";
+// The customer page's door (row 16 uses it; SP-4): Sendable photos only, the cover first.
+export { publicPhotosOf, type PublicPhoto } from "./photos/public-photos";
+
+/**
+ * The byte store of this server: the private Supabase bucket on the real environments (APP_ENV staging or production),
+ * not ready until the owner sets its key; the database table on a development machine, in CI and in a grading round.
+ */
+export function photoStore(env: Record<string, string | undefined> = process.env): PhotoStore {
+  const real = ["staging", "production"].includes((env.APP_ENV ?? "").trim());
+  return real ? supabasePhotoStore(env) : dbPhotoStore;
+}
+
+let photoHandlers: PhotosHandlers | undefined;
+
+/** The handlers behind /api/v1/listings/[id]/photos (row 15). */
+export function photosHandlers(): PhotosHandlers {
+  photoHandlers ??= createPhotosHandlers({
+    door: actionDoor,
+    withCompany,
+    store: () => photoStore(),
+  });
+  return photoHandlers;
+}
 
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;

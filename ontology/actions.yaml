@@ -324,6 +324,7 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listings/[id]/photos/[photoId]/file"]
       db: ["table unit_photos select", "table unit_photo_files select"]
 
   - name: viewInternalPhotos
@@ -344,6 +345,12 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     doors:
+      api:
+        [
+          "POST /api/v1/listings/[id]/photos",
+          "PATCH /api/v1/listings/[id]/photos/[photoId]",
+          "DELETE /api/v1/listings/[id]/photos/[photoId]",
+        ]
       db:
         [
           "function app.can_change_unit_photos(uuid, text, uuid, text)",

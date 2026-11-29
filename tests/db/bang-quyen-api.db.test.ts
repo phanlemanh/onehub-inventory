@@ -15,6 +15,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createPhotosHandlers, dbPhotoStore } from "@/modules/listings/server";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 
@@ -37,8 +38,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles.
-const API_CELLS = 88;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 15's five photo doors (two
+// of viewUnitPhotos, three of manageUnitPhotos) × 4 roles.
+const API_CELLS = 108;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -89,6 +91,15 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
+  // Row 15: a unit's photos through the same door; the door opens before the body is read, and a listing that does not
+  // exist is answered after it (404), so a refused role gets 403 and nothing is written.
+  const photos = createPhotosHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: () => dbPhotoStore,
+  });
+  const NO_PHOTO = "00000000-0000-4000-8000-0000000000fc";
+  const PHOTOS = `${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`;
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -233,6 +244,28 @@ async function apiWorld(suffix: string) {
         return imports.undo(
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
+        );
+      case "GET /api/v1/listings/[id]/photos":
+        return photos.list(req(PHOTOS, "GET", undefined, cookie), NO_LISTING);
+      case "GET /api/v1/listings/[id]/photos/[photoId]/file":
+        return photos.file(
+          req(`${PHOTOS}/${NO_PHOTO}/file?size=thumb`, "GET", undefined, cookie),
+          NO_LISTING,
+          NO_PHOTO,
+        );
+      case "POST /api/v1/listings/[id]/photos":
+        return photos.upload(req(PHOTOS, "POST", {}, cookie), NO_LISTING);
+      case "PATCH /api/v1/listings/[id]/photos/[photoId]":
+        return photos.change(
+          req(`${PHOTOS}/${NO_PHOTO}`, "PATCH", {}, cookie),
+          NO_LISTING,
+          NO_PHOTO,
+        );
+      case "DELETE /api/v1/listings/[id]/photos/[photoId]":
+        return photos.remove(
+          req(`${PHOTOS}/${NO_PHOTO}`, "DELETE", undefined, cookie),
+          NO_LISTING,
+          NO_PHOTO,
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
