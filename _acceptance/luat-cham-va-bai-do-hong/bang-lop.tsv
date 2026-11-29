@@ -151,7 +151,7 @@ C5	-	-	tools/deploy/thu-ban-dung.sh:150	ổn	chỉ chuyển biến đã có, kh�
 C5	-	-	playwright.db.config.ts:31	hỏng	thiếu biến thì lấy cổng cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563"; (thấy ở bản quét mở rộng, trên d14549be)
 C5	-	-	mk/db.mk:2	ổn	mặc định của make db-up cho dãy main của bản chép chính, khai ở đầu tệp; không trỏ dãy của hàng khác
 C5	-	-	mk/db.mk:3	ổn	cổng 5560 của chính dãy main ở dòng trên
-# AC-8: ba phép của design-assembly-adopt-checks mà đo 29/11 thấy đỏ trên main trước #136; đo lại trên cây của lát (chứa main d14549be).
+# AC-8: ba phép của design-assembly-adopt-checks mà gói 28/11 nêu là hỏng; đo lại trên cây của lát (chứa main d14549be).
 AC8	design-assembly-adopt-checks	E4	rang/chay.sh two-way	đã sửa ở #136	xanh trên 2301ff66: 17 bài đạt, 0 hỏng
 AC8	design-assembly-adopt-checks	E6	rang/chay.sh shape	đã sửa ở #136	xanh trên 2301ff66: shape: 8 rows gained a check, 2 rows added, no other row changed; files changed: 5
 AC8	design-assembly-adopt-checks	E7	rang/chay.sh rules	đã sửa ở #136	xanh trên 2301ff66: không dòng nào nói undefined (dòng sai cũ đã được #136 sửa ở .claude/rules/design-assembly.md)
