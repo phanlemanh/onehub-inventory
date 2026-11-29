@@ -47,8 +47,14 @@ const FILES = readdirSync(MIGRATIONS)
 // Counts and the break file's number come from the tree, not from the 15 files of PR #135: the tree grows, and a break
 // numbered 015 would now sit between real files (luat-cham-va-bai-do-hong, class C3).
 const PHA = `${String(Math.max(...FILES.map((f) => Number(f.slice(0, 3)))) + 1).padStart(3, "0")}_pha.sql`;
+/** Every file count the cases print, from the tree: `--dem` prints them without starting Postgres. */
+const DEM = { noi: FILES.length - 1, du: FILES.length, cu: FILES.length - NEW.length };
 
 const args = process.argv.slice(2);
+if (args.includes("--dem")) {
+  console.log(`dem: ${FILES.length} tệp · noi-ban-thu ${DEM.noi} · du-migration ${DEM.du} · da-ap-tu-truoc ${DEM.cu} · ban-pha ${PHA}`);
+  process.exit(0);
+}
 const pg = args[args.indexOf("--pg") + 1];
 const tuKiem = args.includes("--tu-kiem");
 if (!args.includes("--pg") || !["16", "17"].includes(pg)) {
@@ -236,16 +242,15 @@ function cases() {
   createDb("chu_noi", OWNER);
   r = migrate("chu_noi", OWNER, D([], {}, ["001_nen_cong_ty.sql"]));
   let r2 = migrate("chu_noi", OWNER, D());
-  const want = FILES.length - 1;
-  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${want} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
-    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${want} tệp`);
+  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${DEM.noi} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
+    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${DEM.noi} tệp`);
   else bad("noi-ban-thu", `vai chủ không nối được từ trạng thái bản thử: exit ${r.status}/${r2.status}\n  ${(r.stderr + r2.stderr).trim().split("\n").slice(-3).join("\n  ")}`);
 
   // du-migration
   createDb("chu_du", OWNER);
   r = migrate("chu_du", OWNER, D());
   if (r.status === 0 && !/ERROR/.test(r.stderr) && applied("chu_du").join() === FILES.join())
-    ok("du-migration", `vai chủ không siêu cấp áp đủ ${FILES.length} tệp`);
+    ok("du-migration", `vai chủ không siêu cấp áp đủ ${DEM.du} tệp`);
   else bad("du-migration", `vai chủ không áp đủ migration: exit ${r.status}\n  ${r.stderr.trim().split("\n").slice(-3).join("\n  ")}`);
 
   // giong-sieu-vai
@@ -268,7 +273,7 @@ function cases() {
   const e3 = sameAsSuper("cu", "postgres", ref);
   const tail = applied("cu");
   if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — 2 migration mới` && tail.length === FILES.length && !e3.errs.length)
-    ok("da-ap-tu-truoc", `đã áp ${FILES.length - NEW.length} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
+    ok("da-ap-tu-truoc", `đã áp ${DEM.cu} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
   else bad("da-ap-tu-truoc", `cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: exit ${r.status}/${r2.status}, in «${lines.join(" | ")}»${e3.errs.length ? "\n" + e3.errs.join("\n") : ""}`);
 
   // cach-ly-dich
