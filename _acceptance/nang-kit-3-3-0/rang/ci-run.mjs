@@ -14,12 +14,17 @@ function gh(args, cwd = repoRoot()) {
   return execFileSync("gh", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
 }
 
-// The CI run on `sha`: the newest pull_request run, else the newest push run; null when there is none.
+// The CI run on `sha` to read: the newest completed one (pull_request before push), so a re-run still in progress
+// on the same commit (marking the PR ready starts one) does not hide a finished run. With no completed run, the newest
+// run of any status, so the caller can say it is not finished; null when there is none.
+export function pickRun(runs, sha) {
+  const order = (a, b) => (a.event === b.event ? b.createdAt.localeCompare(a.createdAt) : a.event === "pull_request" ? -1 : 1);
+  const ours = runs.filter((r) => r.workflowName === WORKFLOW && r.headSha === sha);
+  return [...ours.filter((r) => r.status === "completed")].sort(order)[0] ?? [...ours].sort(order)[0] ?? null;
+}
+
 export function findRun(sha) {
-  const runs = JSON.parse(gh(["run", "list", "--commit", sha, "--json", "databaseId,workflowName,headSha,status,event,createdAt"]))
-    .filter((r) => r.workflowName === WORKFLOW && r.headSha === sha)
-    .sort((a, b) => (a.event === b.event ? b.createdAt.localeCompare(a.createdAt) : a.event === "pull_request" ? -1 : 1));
-  return runs[0] ?? null;
+  return pickRun(JSON.parse(gh(["run", "list", "--commit", sha, "--json", "databaseId,workflowName,headSha,status,event,createdAt"])), sha);
 }
 
 // Text of the gate job's log lines, timestamps dropped: `gh run view --log` prints `job<TAB>step<TAB><ts> <text>`.

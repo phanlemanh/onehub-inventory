@@ -50,7 +50,8 @@ export function cardText(html) {
     .filter(Boolean);
 }
 
-// true when the two text cards differ in exactly the two lines the exception allows.
+// true when the two text cards differ in exactly the two lines the exception allows, and those lines keep their
+// relation: old «a/n · c CHƯA» with a + c = n, new «n/n» with the same n, added «c eval mang …» with the same c.
 export function onlyCarryLines(oldHtml, newHtml) {
   const a = cardText(oldHtml);
   const b = cardText(newHtml);
@@ -59,7 +60,14 @@ export function onlyCarryLines(oldHtml, newHtml) {
   const b2 = b.filter((l) => !CARD_EXCEPTION.added.test(l));
   if (a.length !== b2.length) return false;
   const diff = a.map((l, i) => [l, b2[i]]).filter(([x, y]) => x !== y);
-  return diff.length === 1 && CARD_EXCEPTION.countOld.test(diff[0][0]) && CARD_EXCEPTION.countNew.test(diff[0][1]);
+  if (diff.length !== 1) return false;
+  const o = diff[0][0].match(CARD_EXCEPTION.countOld);
+  const w = diff[0][1].match(CARD_EXCEPTION.countNew);
+  const m = added[0].match(CARD_EXCEPTION.added);
+  if (!o || !w || !m) return false;
+  const [passedOld, total, notYet] = o.slice(1, 4).map(Number);
+  const [passedNew, totalNew] = w.slice(1, 3).map(Number);
+  return passedOld + notYet === total && passedNew === total && totalNew === total && Number(m[1]) === notYet;
 }
 
 // cards: Map slug -> {old: {status, html}, new: {status, html}}; want: the slugs counted from git.

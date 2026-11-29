@@ -104,7 +104,8 @@ export const SIGNED_STATES = ["signed-off", "machine-cleared"];
 // The one signed record whose card changes under 3.3.0 (Hỏi-9), and the only two text lines allowed to change.
 export const CARD_EXCEPTION = {
   slug: "english-query-words",
-  added: /^\d+ eval mang kết quả từ lượt trước — lượt này không chạy lại: /,
-  countOld: /^\d+\/\d+ phép kiểm máy đạt · \d+ CHƯA đạt/,
-  countNew: /^(\d+)\/\1 phép kiểm máy đều đạt/,
+  // m in «<m> eval mang …» must equal the old CHƯA count c; old «a/n · c CHƯA» must have a + c = n; new must be «n/n».
+  added: /^(\d+) eval mang kết quả từ lượt trước — lượt này không chạy lại: /,
+  countOld: /^(\d+)\/(\d+) phép kiểm máy đạt · (\d+) CHƯA đạt/,
+  countNew: /^(\d+)\/(\d+) phép kiểm máy đều đạt/,
 };

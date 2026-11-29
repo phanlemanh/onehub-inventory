@@ -251,6 +251,20 @@ test("E7 signed-cards (b): red when english-query-words changes one more line", 
   assert.notEqual(other, c.new.html, "fixture: no text node after the style block of the v3.3.0 card");
   const broken = new Map(cards).set(CARD_EXCEPTION.slug, { old: c.old, new: { ...c.new, html: other } });
   redWith(signedCards.judge(broken, want), "signed-cards: english-query-words differs beyond the two carry lines");
+  // The relation of the two allowed lines, broken one side at a time: new total ≠ old total, carried count ≠ CHƯA count.
+  const total = c.new.html.match(/(\d+)\/\1 phép kiểm máy đều đạt/)?.[1];
+  assert.ok(total, "fixture: the n/n count line not found in the v3.3.0 card");
+  const carried = c.new.html.match(/(\d+) eval mang kết quả từ lượt trước/)?.[1];
+  assert.ok(carried, "fixture: the carried-evals line not found in the v3.3.0 card");
+  const n = Number(total) + 82;
+  for (const html of [
+    c.new.html.replace(`${total}/${total} phép kiểm máy đều đạt`, `${n}/${n} phép kiểm máy đều đạt`),
+    c.new.html.replace(`${carried} eval mang kết quả từ lượt trước`, `${Number(carried) - 11} eval mang kết quả từ lượt trước`),
+  ]) {
+    assert.notEqual(html, c.new.html, "fixture: relation edit did not apply");
+    const rel = new Map(cards).set(CARD_EXCEPTION.slug, { old: c.old, new: { ...c.new, html } });
+    redWith(signedCards.judge(rel, want), "signed-cards: english-query-words differs beyond the two carry lines");
+  }
 });
 
 test("E7 signed-cards (c): red when the built set is one card short", () => {
@@ -313,9 +327,10 @@ test("E8 gate-branch (e): red before signature when no stop names this record", 
 let realLog = null;
 function ciLog() {
   if (realLog === null) {
-    realLog = ciRun.readLog(ROOT);
-    assert.ok(!realLog.code, `fixture: ${realLog.line}`);
-    assert.equal(ciRun.judge(realLog.log, realLog).ok, true, "fixture: the real CI log is not green");
+    const r = ciRun.readLog(ROOT);
+    assert.ok(!r.code, `fixture: ${r.line}`);
+    assert.equal(ciRun.judge(r.log, r).ok, true, "fixture: the real CI log is not green");
+    realLog = r; // cached only once it passed, so one failing test does not poison the next
   }
   return realLog;
 }
