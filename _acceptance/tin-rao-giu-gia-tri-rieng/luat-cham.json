@@ -1,0 +1,23 @@
+{
+ "ban": "8ee15fdf20865e117d188e4fcb9769b2318e98e0",
+ "base": "d14549be7e036215b6de3585be366182c18071be",
+ "den": "508debc396e38f8494be05111ea872d0ed4c3b7f",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/doc-lai-tep.ts",
+   "dong": 27,
+   "chu": "    new pg.Client({ connectionString: hostedOwner ?? lane(\"postgres\") }),"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/doc-lai-tep.ts",
+   "dong": 29,
+   "chu": "  const login = new pg.Pool({"
+  }
+ ]
+}
