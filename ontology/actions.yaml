@@ -279,6 +279,7 @@ actions:
           "table listings select",
           "table listing_units select",
           "table listing_pending_units select",
+          "table listing_events select",
         ]
 
   - name: createListing
@@ -293,6 +294,7 @@ actions:
           "table listings insert",
           "table listing_units insert",
           "table listing_pending_units insert",
+          "table listing_events insert",
         ]
 
   - name: updateListing
@@ -303,7 +305,7 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
-      db: ["table listings update"]
+      db: ["table listings update", "table listing_events insert"]
 
   - name: activateListing
     description: Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet).

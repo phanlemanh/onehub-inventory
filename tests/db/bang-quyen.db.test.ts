@@ -42,8 +42,9 @@ type Seen = "company" | "own" | null;
 // viewListings and listings changed by updateListing (3 doors) × 4 roles — 12; plus row 11: the pending-unit links read
 // by viewListings, three tables added to by createListing, the import table added to and the list agents of
 // importListings, the import table read by viewImports and written by continueImport, and the import table and the
-// listings of undoImport (10 doors) × 4 roles — 40.
-const DB_CELLS = 232;
+// listings of undoImport (10 doors) × 4 roles — 40; plus row 3c: the history read by viewListings and added to by
+// updateListing and createListing (3 doors) × 4 roles — 12.
+const DB_CELLS = 244;
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -106,6 +107,27 @@ function listingFixture(w: World): Promise<string> {
       return idOfA;
     })();
     listingsOf.set(w, p);
+  }
+  return p;
+}
+
+// Row 3c: one event on A's listing and one on B's, loaded once per world by the owner.
+const eventsOf = new WeakMap<World, Promise<string>>();
+function eventFixture(w: World): Promise<string> {
+  let p = eventsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const idOfA = await listingFixture(w);
+      await w.db.owner.query(
+        `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+         select company_id, id, 'Created', $1::uuid, '{ListAgent}'::text[] from listings where id = $2
+         union all
+         (select company_id, id, 'Created', $1::uuid, '{ListAgent}'::text[] from listings where company_id = $3 limit 1)`,
+        [w.id.LA, idOfA, w.B],
+      );
+      return idOfA;
+    })();
+    eventsOf.set(w, p);
   }
   return p;
 }
@@ -493,6 +515,31 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         const r = rows as { company_id: string }[];
         if (r.some((x) => x.company_id !== A)) return "?" as Seen;
         return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    // Row 3c: the history of a listing is read like the listing and written by whoever may change one.
+    case "table listing_events select":
+      await eventFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select company_id from listing_events");
+        const r = rows as { company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    case "table listing_events insert": {
+      const id = await listingFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(
+            `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+             values ($1, $2, 'OwnerConfirmed', $3, '{ListAgent}')`,
+            [A, id, w.id[who]],
+          );
+          return (r.rowCount === 1 ? "company" : "?") as Seen;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
       });
     }
     case "table listings update": {

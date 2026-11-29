@@ -53,6 +53,8 @@ export const FIELD_DISPLAY = {
   "Listing.subdivisionName": "text",
   "Listing.unitNumber": "text",
   "Listing.withdrawnReason": "select",
+  "ListingEvent.kind": "status",
+  "ListingEvent.occurredAt": "datetime",
   "Member.name": "person",
   "PendingUnit.buildingText": "text",
   "PendingUnit.matchedAt": "datetime",

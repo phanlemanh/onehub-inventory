@@ -271,6 +271,28 @@ export interface Listing {
   customFields?: Record<string, unknown> | unknown[];
 }
 
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+
+/** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
+export interface ListingEvent {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** Order of writing across the company; breaks ties between events of the same instant. */
+  seq: number;
+  kind: ListingEventKind;
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  change: Record<string, unknown> | unknown[];
+  /** id of Member */
+  actorUserId: string;
+  /** The roles the person held in the company when the event was written; a later role change leaves it. */
+  actorRoles: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  occurredAt: string;
+}
+
 export type ListingOwnerContactType = "Seller" | "Landlord";
 
 /** One contact linked to one listing as its owner, in a stated role, inside one company. */
@@ -1207,7 +1229,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: [],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select"],
     },
   },
   {
@@ -1232,7 +1254,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: [],
-      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert"],
+      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert", "table listing_events insert"],
     },
   },
   {
@@ -1258,7 +1280,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table listings update"],
+      db: ["table listings update", "table listing_events insert"],
     },
   },
   {

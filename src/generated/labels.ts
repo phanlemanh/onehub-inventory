@@ -99,6 +99,8 @@ export const LABELS = {
   CurrentListing: {"pref": "Lần chào đang mở"},
   ViewedListing: {"pref": "Lần chào đang xem"},
   ListingsOfUnit: {"pref": "Các lần chào"},
+  ListingEvent: {"pref": "Việc đã ghi"},
+  ListingHistory: {"pref": "Lịch sử"},
   WithdrawnReason: {"pref": "Lý do ngừng"},
   WithdrawnSoldElsewhere: {"pref": "Chủ bán nơi khác", "lease": "Cho thuê nơi khác"},
   WithdrawnOwnerChangedMind: {"pref": "Chủ đổi ý"},

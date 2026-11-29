@@ -108,3 +108,7 @@ dán trên ô, thân hồ sơ căn bốn nhóm A–D, dòng lý do thay nút b�
 Hàng 3h, 28/11/2026 (lượt chấm 1–2): đọc lại lần nhập cũ chạy qua `withCompany` bằng quyền người đã nhập; chỉ bước liệt kê
 lần nhập chưa đọc dùng quyền chủ, là quyết định của chủ kho ở Cổng Bằng chứng (SP-1). Bản xem trước và bước ghi chung luật
 `attributeFits`; «Gắn sang căn khác» đếm cả căn chờ khớp. Sổ: `_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl`.
+
+Hàng 3c, 29/11/2026: mỗi lần chào có lịch sử — [ListingEvent](listing-event.md), sổ chỉ thêm ghi cùng giao dịch với mỗi
+lần tạo, đổi giá, đổi trạng thái, đổi thông tin, đổi căn và xác nhận với chủ nhà. Bảng lần chào vẫn là nguồn giá trị.
+Hồ sơ: `_acceptance/lich-su-cua-can/`.

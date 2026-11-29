@@ -26,7 +26,7 @@ Playwright, ReUI `@reui/timeline`.
 - Event `kind` values exactly: `Created`, `PriceChanged`, `StatusChanged`, `DetailsChanged`, `OwnerConfirmed`.
 - Allow-list, not deny-list: `eventsOf` stores old → new only for fields named in `VALUE_FIELDS` (listPrice,
   feeInclusion, standardStatus, closePrice, closeDate, withdrawnReason, furnished, occupantType, custom fields of kind
-  number/date/choice/yes-no, the five 3h attributes and their sources). Every other field — free text (legalStatus,
+  number/date/choice/yes-no, the five 3h attributes and their sources, the unit code `unit` — Gate 1.5 point d). Every other field — free text (legalStatus,
   financing, custom text), and any field a later row adds (owner book, contacts, photos) — is stored as
   `{ changed: true }` by default. A case fails when the generated `Listing` type has a property not classified in
   `FIELD_CLASS` (value · name-only · not-an-event).

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 28 cases under the API role, using the door's own statements;
-#   3. eleven break cases (thirty-four break files), each file on its own scratch database: the suite must go red with the
+#   2. db/tests/cach-ly.sql — 29 cases under the API role, using the door's own statements;
+#   3. twelve break cases (thirty-six break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 44 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 46 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -58,6 +58,7 @@ CA_SQL=(
   nhap-excel-moi-noi-cua-minh
   gia-tri-rieng-theo-san
   gia-tri-rieng-cung-san
+  lich-su-theo-san
 )
 CA_LENH=(
   ap-hai-lan
@@ -72,6 +73,7 @@ CA_LENH=(
   pha-thu-ham-dac-quyen
   pha-thu-dang-xem-chi-ghi
   pha-thu-gia-tri-rieng-long
+  pha-thu-lich-su-chi-them
 )
 CA_DANG_NHAP=(
   vai-dang-nhap-khong-ve-chu
@@ -98,7 +100,8 @@ vai_dang_nhap_ghim() {
 # Break case → its break files (db/tests/pha-thu/<file>.sql), each on its own scratch database.
 pha_thu_tep() {
   case "$1" in
-    bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep ;;
+    bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
+      lich-su-khong-ep-rls ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo ;;
@@ -111,6 +114,7 @@ pha_thu_tep() {
     ham-dac-quyen) printf '%s\n' ham-dac-quyen-public ham-trigger-dac-quyen ;;
     dang-xem-chi-ghi) printf '%s\n' dang-xem-chi-xoa dang-xem-chi-sua-cot dang-xem-chi-them-schema-khac ;;
     gia-tri-rieng-long) printf '%s\n' gia-tri-rieng-khong-nguon gia-tri-rieng-gan-mo gia-tri-rieng-sua-mo ;;
+    lich-su-chi-them) printf '%s\n' lich-su-cap-update ;;
   esac
 }
 # Break file → the lines its red run must contain.
@@ -121,6 +125,7 @@ pha_thu_ghim() {
     lop-rieng-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fields" ;;
     thue-phi-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_items" ;;
     can-chao-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listings" ;;
+    lich-su-khong-ep-rls) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listing_events" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;
@@ -153,6 +158,7 @@ pha_thu_ghim() {
     gia-tri-rieng-khong-nguon) printf '%s\n' "HỎNG gia-tri-rieng-theo-san: câu chạy được" ;;
     gia-tri-rieng-gan-mo) printf '%s\n' "HỎNG gia-tri-rieng-theo-san: sàn B gắn được" ;;
     gia-tri-rieng-sua-mo) printf '%s\n' "HỎNG gia-tri-rieng-cung-san: quản trị sàn sửa được" ;;
+    lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
   esac
 }
 
@@ -235,7 +241,8 @@ done <<<"$ket_lanh"
 
 # 3. Break tests: every break file of a case must turn the suite red with its pinned lines.
 for pha in bo-ep-luat luat-them-khong-kiem luat-doc-mo bang-moi-luat-mo \
-  ghi-bi-chan quyen-nguy-hiem bang-khong-luat dang-xem-vuot ham-dac-quyen dang-xem-chi-ghi gia-tri-rieng-long; do
+  ghi-bi-chan quyen-nguy-hiem bang-khong-luat dang-xem-vuot ham-dac-quyen dang-xem-chi-ghi gia-tri-rieng-long \
+  lich-su-chi-them; do
   loi_ca=""
   while IFS= read -r tep; do
     db="cach_ly_${nhan:+${nhan}_}pha_${tep//-/_}"
