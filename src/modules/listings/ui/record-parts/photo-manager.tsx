@@ -21,9 +21,15 @@ import {
 import { Input } from "@/components/ui/input";
 
 import { drawerFull, PHOTO_DRAWERS, type PhotoDrawer } from "../../photos/rules";
-import { usePhotoDoor, type PhotoDoor, type PhotoItem, type PhotoWrite } from "../photo-door";
+import {
+  usePhotoDoor,
+  usePhotoWords,
+  type PhotoDoor,
+  type PhotoItem,
+  type PhotoWrite,
+} from "../photo-door";
 import { shrinkPhoto } from "../photo-shrink";
-import { PHOTOS_COPY as C } from "../photos-copy";
+import { photosCopy, type PhotosCopy } from "../photos-copy";
 import { useUnitPhotos } from "../use-unit-photos";
 
 import type { RecordPartProps } from "./types";
@@ -31,11 +37,12 @@ import type { RecordPartProps } from "./types";
 type Line = { key: string; text: string; failed: boolean };
 
 /** Throws the refusal's words, so the shared change door reports it and records nothing. */
-const done = (w: PhotoWrite) => {
+const doneWith = (C: PhotosCopy) => (w: PhotoWrite) => {
   if (w.kind === "refused") throw new Error(C.why(w.why));
 };
 
 function Drawer({
+  C,
   door,
   listingId,
   drawer,
@@ -49,7 +56,9 @@ function Drawer({
   photos: PhotoItem[];
   canChange: boolean;
   onChanged: () => Promise<void>;
+  C: PhotosCopy;
 }) {
+  const done = doneWith(C);
   const file = useRef<HTMLInputElement>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [over, setOver] = useState(false);
@@ -242,7 +251,7 @@ function Drawer({
   );
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ C, children }: { C: PhotosCopy; children: ReactNode }) {
   return (
     <section
       data-slot="record-photo-manager"
@@ -260,11 +269,14 @@ function Shell({ children }: { children: ReactNode }) {
 /** The photos section; nothing on a page that lends no photo door (the sample page). */
 export function RecordPhotoManager({ listing }: RecordPartProps): ReactNode {
   const door = usePhotoDoor();
+  const words = usePhotoWords();
   const { entry, reload } = useUnitPhotos(door, listing.id);
-  if (!door) return null;
+  // No door (the sample page), or no words (no page passed them): the slot draws nothing.
+  if (!door || !words) return null;
+  const C = photosCopy(words);
   if (entry.state === "loading")
     return (
-      <Shell>
+      <Shell C={C}>
         <p className="text-sm text-muted-foreground" aria-busy="true">
           …
         </p>
@@ -272,7 +284,7 @@ export function RecordPhotoManager({ listing }: RecordPartProps): ReactNode {
     );
   if (entry.state === "failed")
     return (
-      <Shell>
+      <Shell C={C}>
         <p role="alert" className="flex items-center gap-2 text-sm text-muted-foreground">
           {C.readFailed}
           <Button variant="link" size="sm" onClick={() => void reload()}>
@@ -283,7 +295,7 @@ export function RecordPhotoManager({ listing }: RecordPartProps): ReactNode {
     );
   const { photos, seesInternal, canChange, storeReady } = entry.listing;
   return (
-    <Shell>
+    <Shell C={C}>
       {storeReady ? null : (
         <p
           data-slot="photo-store-not-ready"
@@ -295,6 +307,7 @@ export function RecordPhotoManager({ listing }: RecordPartProps): ReactNode {
       )}
       {PHOTO_DRAWERS.filter((d) => d === "Sendable" || seesInternal).map((d) => (
         <Drawer
+          C={C}
           key={d}
           door={door}
           listingId={listing.id}

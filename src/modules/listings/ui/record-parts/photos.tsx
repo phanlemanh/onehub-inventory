@@ -10,8 +10,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { usePhotoDoor } from "../photo-door";
-import { PHOTOS_COPY as C } from "../photos-copy";
+import { usePhotoDoor, usePhotoWords } from "../photo-door";
+import { photosCopy } from "../photos-copy";
 import { useUnitPhotos } from "../use-unit-photos";
 
 import type { RecordPartProps } from "./types";
@@ -19,9 +19,11 @@ import type { RecordPartProps } from "./types";
 /** The cover and the strip; nothing on a page that lends no photo door, or while the photos are read. */
 export function RecordPhotos({ listing }: RecordPartProps): ReactNode {
   const door = usePhotoDoor();
+  const words = usePhotoWords();
   const { entry } = useUnitPhotos(door, listing.id);
   const [shown, setShown] = useState<string | null>(null);
-  if (!door || entry.state !== "ready") return null;
+  if (!door || !words || entry.state !== "ready") return null;
+  const C = photosCopy(words);
   const photos = entry.listing.photos.filter((p) => p.drawer === "Sendable");
   if (photos.length === 0)
     return (

@@ -34,6 +34,7 @@ import {
   inventoryEdgeRowsFrom,
   markLookFrom,
   type InventoryField,
+  type PhotoWords,
   type RecordLabels,
 } from "@/modules/listings/ui";
 
@@ -56,6 +57,26 @@ const ASK_WORDS = {
  * Headers of the eight inventory columns, from the label table (approved at the scope gate, Hỏi-2), with the
  * company's own words where it chose some (row 7e).
  */
+/** The label words of row 15's photo parts and ready-to-list button, the company's own where it chose them. */
+function photoWordsFor(options: Parameters<typeof label>[1]): PhotoWords {
+  const o = options ?? {};
+  return {
+    section: label("UnitPhoto", o),
+    cover: label("CoverPhoto", o),
+    sendable: label("PhotoDrawerSendable", o),
+    internal: label("PhotoDrawerInternal", o),
+    action: label("Action", o),
+    ready: label("ReadyToList", o),
+    readyLease: label("ReadyToList", { ...o, transaction: "lease" }),
+    parts: {
+      ListPrice: label("ListPrice", o),
+      FeeInclusion: label("FeeInclusion", o),
+      LegalStatus: label("LegalStatus", o),
+      OccupantType: label("OccupantType", o),
+    },
+  };
+}
+
 function headersFor(overrides: Parameters<typeof label>[1]): Record<InventoryField, string> {
   return {
     "Listing.unitNumber": label("Unit", overrides),
@@ -165,6 +186,7 @@ export default async function Page({ searchParams }: Props) {
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.
   const headers = headersFor({ overrides: labelOverrides(layer?.labels ?? []) });
+  const photoWords = photoWordsFor({ overrides: labelOverrides(layer?.labels ?? []) });
   // Each own column carries its field's kind and choices, so its cell edits and takes a paste by kind (row 3g).
   const fieldOf = new Map((layer?.fields ?? []).map((f) => [f.code, f]));
   const customColumns = customColumnsOf(layer?.fields ?? []).map((c) => ({
@@ -269,6 +291,7 @@ export default async function Page({ searchParams }: Props) {
         openView={openView}
         viewLabels={viewLabels}
         askWords={ASK_WORDS}
+        photoWords={photoWords}
         title={label("Listing")}
         headers={headers}
         customColumns={customColumns}

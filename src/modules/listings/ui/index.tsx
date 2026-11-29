@@ -97,3 +97,5 @@ export {
 } from "./geo-tree";
 export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
 export type { RecordAction as RecordSlotRequest, RecordPartProps } from "./record-parts/types";
+// Row 15: the label words the page passes to the photo parts and the ready-to-list button.
+export type { PhotoWords } from "./photos-copy";

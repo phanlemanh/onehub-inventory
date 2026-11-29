@@ -2,9 +2,11 @@
 // The browser's door to a unit's photos (row 15): the calls of /api/v1/listings/[id]/photos, each answered with one
 // outcome the photo parts of the record can show. Lent by the inventory page through PhotoDoorProvider only when the page
 // reads the database; the sample page lends none, and the photo parts then draw nothing.
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 import type { PhotoDrawer, PhotoRefusal } from "../photos/rules";
+
+import type { PhotoWords } from "./photos-copy";
 
 /** One photo as the server lists it (no uploader, no file path). */
 export interface PhotoItem {
@@ -105,23 +107,38 @@ export function httpPhotoDoor(
   };
 }
 
-const PhotoDoorContext = createContext<PhotoDoor | null>(null);
+interface PhotoContext {
+  door: PhotoDoor | null;
+  words: PhotoWords | null;
+}
 
-/** Lends the photo door to every record below it; `live` false (the sample page) lends none. */
+const PhotoDoorContext = createContext<PhotoContext>({ door: null, words: null });
+
+/**
+ * Lends the photo door and the screen's label words to every record below it. `live` false (the sample page) lends no
+ * door; `words` absent (no page passed them) lends none, and the row's slots then draw nothing.
+ */
 export function PhotoDoorProvider({
   live,
   door,
+  words,
   children,
 }: {
   live: boolean;
   /** A door of the tests; otherwise the real one when `live`. */
   door?: PhotoDoor;
+  /** The label words the page reads with label() (photos-copy.ts). */
+  words?: PhotoWords | undefined;
   children: ReactNode;
 }) {
   // One real door for the life of the page, so the photo parts do not read again on every render.
   const [real] = useState(() => httpPhotoDoor());
-  const value = door ?? (live ? real : null);
+  const value = useMemo(
+    () => ({ door: door ?? (live ? real : null), words: words ?? null }),
+    [door, live, real, words],
+  );
   return <PhotoDoorContext.Provider value={value}>{children}</PhotoDoorContext.Provider>;
 }
 
-export const usePhotoDoor = (): PhotoDoor | null => useContext(PhotoDoorContext);
+export const usePhotoDoor = (): PhotoDoor | null => useContext(PhotoDoorContext).door;
+export const usePhotoWords = (): PhotoWords | null => useContext(PhotoDoorContext).words;

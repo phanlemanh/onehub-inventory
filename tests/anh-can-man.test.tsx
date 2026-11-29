@@ -2,9 +2,14 @@
 // Row 15 (anh-va-san-sang-ban), AC-2, AC-3, AC-10 on the two photo slots, with a fake photo door: what each viewer sees,
 // the low «Chưa có ảnh» line, the cover first, every uploaded file ending saved or not saved with its reason, the store
 // not ready, a failed read with «Thử lại», and nothing at all on a page that lends no door (the sample page).
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { label } from "@/modules/company-config";
+import type { PhotoWords } from "@/modules/listings/ui/photos-copy";
 import {
   PhotoDoorProvider,
   type PhotoDoor,
@@ -21,6 +26,24 @@ afterEach(() => {
 });
 
 const PROPS = { listing: { id: "l-1" } } as unknown as RecordPartProps;
+
+/** The words the inventory page passes, read with label() like the page does; `section` overridable. */
+const wordsOf = (over: Partial<PhotoWords> = {}): PhotoWords => ({
+  section: label("UnitPhoto"),
+  cover: label("CoverPhoto"),
+  sendable: label("PhotoDrawerSendable"),
+  internal: label("PhotoDrawerInternal"),
+  action: label("Action"),
+  ready: label("ReadyToList"),
+  readyLease: label("ReadyToList", { transaction: "lease" }),
+  parts: {
+    ListPrice: label("ListPrice"),
+    FeeInclusion: label("FeeInclusion"),
+    LegalStatus: label("LegalStatus"),
+    OccupantType: label("OccupantType"),
+  },
+  ...over,
+});
 const photo = (id: string, drawer: "Sendable" | "Internal", seq: number, isCover = false) => ({
   id,
   drawer,
@@ -53,9 +76,9 @@ const BUYER: Omit<PhotoListing, "photos"> = {
   storeReady: true,
 };
 
-function Both({ door }: { door: PhotoDoor | undefined }) {
+function Both({ door, words = wordsOf() }: { door: PhotoDoor | undefined; words?: PhotoWords }) {
   return (
-    <PhotoDoorProvider live={door !== undefined} {...(door ? { door } : {})}>
+    <PhotoDoorProvider live={door !== undefined} words={words} {...(door ? { door } : {})}>
       <RecordPhotos {...PROPS} />
       <RecordPhotoManager {...PROPS} />
     </PhotoDoorProvider>
@@ -71,7 +94,7 @@ describe("anh-can-man", () => {
   it("leaves no trace at the top while the photos are read (no frame, no title, no space)", () => {
     const list = vi.fn(() => new Promise<PhotoListing | null>(() => {}));
     const { container } = render(
-      <PhotoDoorProvider live door={fakeDoor(null, { list })}>
+      <PhotoDoorProvider live words={wordsOf()} door={fakeDoor(null, { list })}>
         <RecordPhotos {...PROPS} />
       </PhotoDoorProvider>,
     );
@@ -145,5 +168,38 @@ describe("anh-can-man", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Thử lại" }));
     expect(await screen.findByText("Chưa có ảnh")).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the company's own word when it changed the label (the page passes it down)", async () => {
+    render(
+      <Both door={fakeDoor({ photos: [], ...KEEPER })} words={wordsOf({ section: "Ảnh căn" })} />,
+    );
+    expect(await screen.findByRole("region", { name: "Ảnh căn" })).toBeTruthy();
+  });
+
+  it("draws nothing when no page passed the words", async () => {
+    const { container } = render(
+      <PhotoDoorProvider live door={fakeDoor({ photos: [], ...KEEPER })}>
+        <RecordPhotos {...PROPS} />
+        <RecordPhotoManager {...PROPS} />
+      </PhotoDoorProvider>,
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("no UI file of the listings module reads the generated label table for words it shows", () => {
+    const dir = join(__dirname, "../src/modules/listings/ui");
+    const files = (d: string): string[] =>
+      readdirSync(d).flatMap((n) => {
+        const p = join(d, n);
+        return statSync(p).isDirectory()
+          ? files(p)
+          : /\.tsx?$/.test(n) && !/\.test\./.test(n)
+            ? [p]
+            : [];
+      });
+    const readers = files(dir).filter((f) => /generated\/labels/.test(readFileSync(f, "utf8")));
+    expect(readers.map((f) => f.slice(f.indexOf("src/")))).toEqual([]);
   });
 });

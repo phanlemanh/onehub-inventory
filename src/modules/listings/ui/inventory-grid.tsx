@@ -36,6 +36,7 @@ import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
 import { PhotoDoorProvider } from "./photo-door";
+import type { PhotoWords } from "./photos-copy";
 import type { SavedView } from "../saved-view";
 
 import {
@@ -99,6 +100,7 @@ export function InventoryGrid({
   openView,
   viewLabels,
   askWords,
+  photoWords,
   fullRecord,
   listings,
   editLabels,
@@ -138,6 +140,8 @@ export function InventoryGrid({
   viewLabels?: SavedViewLabels;
   /** Words of the AskListAgent and ReportUnitError buttons in the record (row 3e), from the label table. */
   askWords?: AskWords;
+  /** Row 15: the label words of the photo parts and the ready-to-list button, read by the page with label(). */
+  photoWords?: PhotoWords;
   /** Each row's unit and listings with the record's labels (row 3b); without it the record shows the eight fields. */
   fullRecord?: FullRecordInput;
   /** The listings the rows show: with them, price and status are edited in the cell under the permission table (row 4). */
@@ -404,7 +408,7 @@ export function InventoryGrid({
       <EditOneProvider value={unitAttributes?.editOne === true}>
         <DetailsEditProvider api={detailsApi}>
           {/* Row 15: the record's photo parts read the database's photos only when the page does; the sample page lends none. */}
-          <PhotoDoorProvider live={live}>
+          <PhotoDoorProvider live={live} words={photoWords}>
             {edit.dialogs}
             <DataRegion
               // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.

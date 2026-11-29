@@ -8,10 +8,9 @@
 // nothing and keeps the missing parts for the missing-parts line, until the listing in view changes.
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-import { LABELS } from "../../../../generated/labels";
-
 import { readyToList, type ReadyPart } from "../../ready";
 import { DetailsEditContext } from "../listing-details-edit";
+import { usePhotoWords } from "../photo-door";
 
 import type { RecordAction, RecordPartProps } from "./types";
 
@@ -39,12 +38,6 @@ export function useReadyLacking(listingId: string): ReadyPart[] {
   return now?.id === listingId ? now.parts : [];
 }
 
-/** A concept's word from the generated label table (listings may not use company-config); the lease word when it has one. */
-const word = (concept: keyof typeof LABELS, transaction?: "sale" | "lease"): string => {
-  const entry = LABELS[concept] as { pref: string; lease?: string };
-  return transaction === "lease" && entry.lease ? entry.lease : entry.pref;
-};
-
 /** The field each part is on, as the frame names a line it can take the person to. */
 const FIELD: Record<ReadyPart, string> = {
   ListPrice: "listPrice",
@@ -60,16 +53,19 @@ export function useReadyAction({
   keeper,
 }: RecordPartProps): RecordAction | null {
   const api = useContext(DetailsEditContext);
+  // The screen's words (the company's own, read by the page with label()); none passed, no button.
+  const words = usePhotoWords();
   const lackingNow = useReadyLacking(listing.id);
   const [busy, setBusy] = useState(false);
   // Turning to another listing drops the previous listing's missing parts (Quỹ hàng kept it: lỗi đã biết).
   useEffect(() => {
     if (lacking && lacking.id !== listing.id) setLacking(null);
   }, [listing.id]);
-  if (!api || !open || !isNewest || !FROM.has(listing.standardStatus)) return null;
+  if (!api || !words || !open || !isNewest || !FROM.has(listing.standardStatus)) return null;
+  const readyWord = listing.transaction === "lease" ? words.readyLease : words.ready;
   return {
     key: "ready",
-    label: word("ReadyToList", listing.transaction),
+    label: readyWord,
     permission: "activateListing",
     // Own scope of activateListing is the unit one keeps or one nobody keeps (keepers of the server, G-2911-142). On a
     // sample screen there is no keeper and the button follows the sample's rule, as the other sample buttons do.
@@ -79,8 +75,8 @@ export function useReadyAction({
     ...(lackingNow.length > 0
       ? {
           missing: {
-            lead: `${word("ReadyToList", listing.transaction)} còn thiếu:`,
-            items: lackingNow.map((part) => ({ key: FIELD[part], label: word(part) })),
+            lead: `${readyWord} còn thiếu:`,
+            items: lackingNow.map((part) => ({ key: FIELD[part], label: words.parts[part] })),
           },
         }
       : {}),
