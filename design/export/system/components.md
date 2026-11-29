@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 8664e937e1e3. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 84c8581dcb22. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -14,7 +14,7 @@ Written from the design ledgers at 8664e937e1e3. Do not change it here: change a
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
-- **RecordPanel** (organism), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus
+- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
 - **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
@@ -25,7 +25,7 @@ Written from the design ledgers at 8664e937e1e3. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
