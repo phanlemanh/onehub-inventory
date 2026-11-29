@@ -681,6 +681,15 @@ export function ListingRecordFull({
       {RECORD_PARTS.map((part) =>
         part.owner === "frame" ? (
           <Fragment key={part.slot}>{frame[part.slot]}</Fragment>
+        ) : part.slot === "record-photos" ? (
+          // The photos at the top: edge to edge on a phone, inside the body's padding from 768 px; empty, no trace.
+          <div
+            key={part.slot}
+            data-slot={part.slot}
+            className="empty:hidden max-md:-mx-4 max-md:-mt-4"
+          >
+            <part.Component {...partProps} />
+          </div>
         ) : (
           <part.Component key={part.slot} {...partProps} />
         ),
