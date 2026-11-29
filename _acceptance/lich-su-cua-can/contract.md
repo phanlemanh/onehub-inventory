@@ -43,26 +43,26 @@ Source input: ô cơ hội `_acceptance/lich-su-cua-can/opportunity.md` (build, 
   riêng của sàn, hay một trong năm giá trị riêng của Tin rao (hàng 3h, kể cả «lấy lại theo Danh bạ»), Then ghi một việc
   «Đổi thông tin» liệt kê từng trường đã đổi: giá trị chọn sẵn, số, ngày, có/không và năm giá trị của 3h ghi cũ → mới (3h
   kèm nguồn cũ → mới); chữ tự do (Pháp lý, Tài chính, trường riêng kiểu chữ) chỉ ghi tên trường «đã đổi», không giữ chữ
-  (Hỏi-6). Đủ 11 trường: bốn thông tin, trường riêng, năm giá trị 3h, lấy lại theo Danh bạ. (cross-layer)
+  . Đủ 11 trường: bốn thông tin, trường riêng, năm giá trị 3h, lấy lại theo Danh bạ. (cross-layer)
 - AC-6: Given hồ sơ căn của một lần chào đang mở, When vai có ô `updateListing` bấm «Đã xác nhận với chủ nhà», Then ghi
   việc «Xác nhận với chủ nhà», «Xác nhận lúc» của căn thành lúc bấm, thông báo nói đã ghi; vai không có ô không thấy nút và
   máy chủ từ chối (403) khi gửi thẳng. (cross-layer)
 - AC-7: Given lần chào có việc, When một người mở hồ sơ căn ở máy tính (từ 768 px), Then mục «Lịch sử» cuối hồ sơ hiện mọi
-  việc của căn (mọi lần chào của căn, Hỏi-5) mới nhất trước, mỗi dòng có việc, chi tiết (giá và nấc «cũ → mới»), vai người
+  việc của căn (mọi lần chào của căn) mới nhất trước, mỗi dòng có việc, chi tiết (giá và nấc «cũ → mới»), vai người
   làm («Bạn» khi là chính người xem), lúc làm, và «Lần chào n» khi căn có hơn một lần chào; không dòng nào có tên người hay
   số điện thoại, kể cả khi Pháp lý đã gõ có «[Tên]» và «0900 000 0xx». (cross-layer)
 - AC-8: Given lần chào có hơn ba việc, When mở hồ sơ trên điện thoại (360), Then chỉ hiện ba việc gần nhất kèm «Xem cả N
   việc»; bấm thì hiện đủ và nút thành «Thu gọn»; ba việc trở xuống thì không có nút.
 - AC-9: Given hồ sơ căn đang mở, When việc tải lịch sử đang chạy, mất mạng, hay máy chủ trả lỗi, Then vùng Lịch sử hiện
   khung chờ, «Lịch sử cần mạng để tải», hay «Không tải được lịch sử» kèm «Thử lại» (bấm thì tải lại) — phần còn lại của hồ
-  sơ vẫn đọc và bấm được; lần chào có trước hàng này hiện thêm «Việc trước ngày … chưa được ghi» (Hỏi-3).
+  sơ vẫn đọc và bấm được; lần chào có trước hàng này hiện thêm «Việc trước ngày … chưa được ghi» .
 - AC-10: Given sổ việc của sàn, When đọc qua `GET /api/v1/listings/{id}/events` (việc của căn chứa lần chào ấy) hay qua trang khách, Then cửa đọc đòi ô
-  `viewListings` theo Hỏi-2 và trả 404 như nhau cho lần chào của sàn khác lẫn lần chào không có; trang chia sẻ cho khách
+  `viewListings` theo ô viewListings và trả 404 như nhau cho lần chào của sàn khác lẫn lần chào không có; trang chia sẻ cho khách
   không mang việc nào (SP-4); dữ liệu việc trả về chỉ có mã vai, không tên, không số điện thoại. (cross-layer)
 
 ## Vai × Màn
 
-Theo khuyến nghị Hỏi-1, Hỏi-2 (chờ chủ kho).
+Theo ô `viewListings` (xem) và `updateListing` (nút xác nhận, Hỏi-1).
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
@@ -91,21 +91,26 @@ trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
 - Không chuyển Bảng hàng sang gấp từ sự kiện (khuôn Quỹ hàng ADR-0008): `listings` vẫn là nguồn giá trị.
 - Không ghi: mở, xem hồ sơ, chép liên kết, «Hỏi đầu chủ», «Báo sai thông tin», góc nhìn đã lưu, lần sửa bị từ chối, lần sửa
   không đổi giá trị, ảnh (hàng 15), liên hệ chủ nhà (hàng 18, 18b), người đứng tin.
-- Không giữ chữ tự do cũ → mới trong sổ (Hỏi-6); hàng 18b không phải xoá gì trong sổ.
+- Không giữ chữ tự do cũ → mới trong sổ ; hàng 18b không phải xoá gì trong sổ.
 - Không lọc, tìm hay xuất lịch sử; không lịch sử ở cột Bảng hàng.
 - Nút «Gắn sang căn khác» và tạo căn tay: hàng 12 gọi cùng đường ghi việc.
 
 ## Câu hỏi cho chủ kho
 
 - Hỏi-1 · Xác nhận với chủ nhà — khuyên thêm nút «Đã xác nhận với chủ nhà» (AC-6).
-- Hỏi-2 · Ai thấy lịch sử — khuyên mọi vai mở được hồ sơ căn.
-- Hỏi-3 · Lần chào có trước hàng này — khuyên không dựng lại, nói «Việc trước ngày … chưa được ghi».
-- Hỏi-4 · Dáng vùng Lịch sử — khuyên lối A (`c-timeline-4`).
-- Hỏi-5 · Lịch sử theo căn hay theo lần chào — khuyên theo căn, dòng mang «Lần chào n».
-- Hỏi-6 · Chữ tự do trong sổ không sửa được — khuyên chỉ ghi tên trường «đã đổi» (sổ không giữ dữ liệu cá nhân).
-- Hỏi-7 · Đổi điều kiện phí hiện là «Đổi giá» hay «Đổi thông tin» — khuyên «Đổi giá».
+- Hỏi-2 · Dáng vùng Lịch sử — khuyên lối A (`c-timeline-4`).
+
+Đã đi theo khuyến nghị, anh gạt được (suy từ luật đã có, G-2911-18): mọi vai mở được Bảng hàng thấy Lịch sử (ô
+`viewListings`); không ghi bù việc cũ; lịch sử theo căn, dòng mang «Lần chào n»; chữ tự do không vào sổ (hàng 18b); đổi điều
+kiện phí là «Đổi giá» (bảng thuật ngữ).
 
 ## Notes
 
 - Đường nền chưa đo vì máy bận (G-2911-15); đo trước lượt chấm.
 - Bài DB: `DB_LANE=c DB_PORT=5572`.
+- Cơ sở dữ liệu hàng này chạm (để G đối chiếu với hàng 19b, G-2911-18): migration `022_lich_su_tin_rao.sql` thêm bảng
+  `listing_events` (khoá ngoài `listing_id → listings(id) on delete cascade`), hai policy đọc/thêm, trigger
+  `listing_events_append_only` TRÊN `listing_events` (từ chối update; delete chỉ khi đến từ xoá dây chuyền). KHÔNG thêm cột,
+  trigger hay policy nào trên `listings`. Việc ghi do mã ứng dụng trong cùng giao dịch, không do trigger trên `listings`, nên
+  không đụng trigger `price_set_at` của 19b.
+- Không nói «tính theo mức Thuế phí nào» trên dòng Đổi giá ở hàng này; khi cần, đọc `feeVersionAt` của hàng 19b, không chép số.

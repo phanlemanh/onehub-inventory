@@ -56,13 +56,13 @@ ly `db/tests/cach-ly.sql` và bản phá thử.
 Hàm thuần `eventsOf(before, after, change)` trong `src/modules/listings` (cửa `index.ts`) trả các việc của một lần sửa;
 hàm máy chủ `recordListingEvents(client, …)` (cửa `server.ts`) ghi chúng. Hai nơi gọi:
 
-| Đường ghi                                                  | Việc ghi         | Chi tiết trong `change`                                                     |
-| ---------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------- |
-| `createListings` (Nhập Excel; sau này hàng 12 tạo căn tay) | `Created`        | giá, trạng thái lúc tạo, mã lần nhập                                        |
-| PATCH `listPrice`, `feeInclusion`                          | `PriceChanged`   | giá cũ → mới; điều kiện phí cũ → mới                                        |
-| PATCH `standardStatus`                                     | `StatusChanged`  | nấc cũ → mới; giá chốt + ngày, hoặc lý do rút                               |
-| PATCH `details`, `customField`, (3h) năm thuộc tính        | `DetailsChanged` | từng trường đổi: cũ → mới (3h: kèm nguồn); chữ tự do chỉ tên trường (Hỏi-6) |
-| Thao tác xác nhận (Hỏi-1)                                  | `OwnerConfirmed` | —                                                                           |
+| Đường ghi                                                  | Việc ghi         | Chi tiết trong `change`                                             |
+| ---------------------------------------------------------- | ---------------- | ------------------------------------------------------------------- |
+| `createListings` (Nhập Excel; sau này hàng 12 tạo căn tay) | `Created`        | giá, trạng thái lúc tạo, mã lần nhập                                |
+| PATCH `listPrice`, `feeInclusion`                          | `PriceChanged`   | giá cũ → mới; điều kiện phí cũ → mới                                |
+| PATCH `standardStatus`                                     | `StatusChanged`  | nấc cũ → mới; giá chốt + ngày, hoặc lý do rút                       |
+| PATCH `details`, `customField`, (3h) năm thuộc tính        | `DetailsChanged` | từng trường đổi: cũ → mới (3h: kèm nguồn); chữ tự do chỉ tên trường |
+| Thao tác xác nhận (Hỏi-1)                                  | `OwnerConfirmed` | —                                                                   |
 
 Lần sửa bị từ chối (403, 409, 400) hay giao dịch rơi: không ghi gì. Hoàn tác trên ô và dán nhiều ô: mỗi lệnh gửi lên là một
 việc (hoàn tác hiện thành việc ngược lại; sổ không xoá việc cũ). Lần sửa không đổi giá trị nào: không ghi. Vai lúc làm đọc
@@ -71,7 +71,7 @@ bằng `app.member_roles()` trong cùng giao dịch (không thêm vai vào cửa
 ### 3.4 Đọc và hiện
 
 - `GET /api/v1/listings/{id}/events` (cửa `viewListings`, trong `withCompany`): việc của căn chứa lần chào ấy (mọi lần chào của căn trong sàn), mới nhất trước, tối đa 500. Lần chào sàn khác hay không có: 404 như nhau.
-- Hồ sơ căn: mục «Lịch sử» là mục cuối của `ListingRecordFull`, theo **căn** (Hỏi-5): một dòng thời gian gộp việc của mọi
+- Hồ sơ căn: mục «Lịch sử» là mục cuối của `ListingRecordFull`, theo **căn** : một dòng thời gian gộp việc của mọi
   lần chào của căn, mỗi dòng mang «Lần chào n» khi căn có hơn một lần chào; lần chào chưa gắn căn chỉ có việc của nó. Mỗi dòng: việc · chi tiết («2,1 tỷ → 2,05 tỷ», «Đang bán → Đang giao
   dịch») · người làm («Bạn» nếu là người đang xem, ngược lại tên vai đầu tiên theo thứ tự Đầu chủ, Trưởng nhóm, Đầu khách,
   Quản trị sàn) · lúc làm (dd/mm/yyyy hh:mm). Không hiện tên người, số điện thoại.
@@ -88,8 +88,8 @@ bằng `app.member_roles()` trong cùng giao dịch (không thêm vai vào cửa
   nhập ghi lúc tạo (gộp vào `Created`), người đứng tin (chưa có thao tác đổi), ảnh (hàng 15), liên hệ chủ nhà (hàng 18/18b).
 - Dữ liệu cá nhân: sổ chỉ giữ mã người làm (để nói «Bạn») và mã vai; không tên, không số điện thoại, không dữ liệu chủ nhà.
   Chữ tự do (Pháp lý, Tài chính, trường riêng kiểu chữ) có thể chứa tên, số điện thoại: sổ chỉ ghi tên trường «đã đổi»,
-  không giữ chữ (Hỏi-6) — sổ chỉ thêm không bao giờ giữ thứ hàng 18b phải xoá.
-- Ai thấy gì: theo Hỏi-2. Lịch sử là phần nội bộ: không bao giờ ra trang khách (SP-4) — trang chia sẻ dựng từ luật ẩn, sổ
+  không giữ chữ — sổ chỉ thêm không bao giờ giữ thứ hàng 18b phải xoá.
+- Ai thấy gì: theo ô viewListings. Lịch sử là phần nội bộ: không bao giờ ra trang khách (SP-4) — trang chia sẻ dựng từ luật ẩn, sổ
   không nằm trong luật ấy.
 
 ### 3.6 Phần của hàng 3h
@@ -102,18 +102,18 @@ quyết. Lệnh «Gắn sang căn khác» (hàng 12 nhận) gọi cùng `recordL
 
 - **Hỏi-1 · Xác nhận với chủ nhà.** Khuyên: thêm một thao tác «Đã xác nhận với chủ nhà» trong hồ sơ (vai có quyền sửa lần
   chào), ghi việc `OwnerConfirmed` và đặt «Xác nhận lúc». Sửa giá, trạng thái, thông tin vẫn đặt «Xác nhận lúc» như luật
-  hàng 4 đã ký, nhưng lịch sử ghi đúng việc đã làm. Lối khác: không thêm nút — lịch sử không bao giờ có dòng «xác nhận»
-  (câu giao của hàng thiếu một việc).
-- **Hỏi-2 · Ai thấy lịch sử.** Khuyên: mọi vai mở được hồ sơ căn (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn chỉ đọc).
-  Lối khác: chỉ Đầu chủ và Trưởng nhóm — Đầu khách không thấy giá cũ.
-- **Hỏi-3 · Lần chào có trước hàng này.** Khuyên: không dựng lại việc cũ; mục Lịch sử nói «Việc trước ngày dd/mm/yyyy chưa
-  được ghi» ở cuối danh sách. Lối khác: ghi bù một dòng «Tạo lần chào» từ lần nhập (người nhập có, vai lúc ấy không có).
-- **Hỏi-4 · Dáng vùng Lịch sử** — ba lối ReUI, ảnh cạnh nhau trên trang cổng. Khuyên A.
-- **Hỏi-5 · Theo căn hay theo lần chào.** Khuyên theo căn (câu giao «lịch sử của căn»): căn bán lại vẫn thấy giá cũ của lần
-  chào trước. Lối khác: theo lần chào đang xem — gọn hơn, như Quỹ hàng.
-- **Hỏi-6 · Chữ tự do trong sổ.** Khuyên chỉ ghi tên trường «Pháp lý: đã đổi». Lối khác: ghi đủ chữ cũ → mới — đọc được
-  hơn, nhưng sổ không xoá được giữ dữ liệu cá nhân (đụng hàng 18b). Khó đảo: chữ đã ghi thì không gỡ khỏi sổ.
-- **Hỏi-7 · Điều kiện phí.** Khuyên đổi phí là «Đổi giá» (giá kèm điều kiện phí). Lối khác: «Đổi thông tin».
+  hàng 4 đã ký. Lối khác: không thêm nút — lịch sử không bao giờ có dòng «xác nhận».
+- **Hỏi-2 · Dáng vùng Lịch sử** — ba lối ReUI, ảnh cạnh nhau trên trang cổng. Khuyên A.
+
+Máy đã đi theo khuyến nghị, chủ kho gạt được (sổ quyết định, căn cứ từng dòng): ai thấy (ô `viewListings`) · không ghi bù ·
+theo căn · chữ tự do không vào sổ (hàng 18b) · đổi phí là «Đổi giá» (bảng thuật ngữ). Mức Thuế phí áp lúc đổi giá: không
+nói ở hàng này; về sau đọc `feeVersionAt` của hàng 19b (G-2911-18).
+
+### Đối chiếu với hàng 19b
+
+Migration 022 chỉ tạo `listing_events` và trigger `listing_events_append_only` trên chính bảng ấy; không cột, trigger,
+policy nào trên `listings`. Hàng 19b (023) thêm `listings.price_set_at` bằng trigger trên `listings` — hai hàng không chạm
+cùng đối tượng.
 
 ## Đặc tả UX
 
@@ -121,9 +121,9 @@ quyết. Lệnh «Gắn sang căn khác» (hàng 12 nhận) gọi cùng `recordL
 
 ### Kiểm kê màn
 
-| Màn                                                                          | Vai                                                        | Việc này chạm gì                                                          |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Bảng hàng — hồ sơ căn (`inventory`, ngăn hồ sơ và hồ sơ toàn màn điện thoại) | Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn (theo Hỏi-2) | thêm mục «Lịch sử» cuối hồ sơ; thêm nút «Đã xác nhận với chủ nhà» (Hỏi-1) |
+| Màn                                                                          | Vai                                                                 | Việc này chạm gì                                                          |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Bảng hàng — hồ sơ căn (`inventory`, ngăn hồ sơ và hồ sơ toàn màn điện thoại) | Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn (theo ô viewListings) | thêm mục «Lịch sử» cuối hồ sơ; thêm nút «Đã xác nhận với chủ nhà» (Hỏi-1) |
 
 ### Khuôn IA đã chọn + căn cứ
 
@@ -141,7 +141,7 @@ bằng mắt khi lướt, hợp khung hẹp 28–50% của ngăn hồ sơ.
 | Lịch sử      | cần mạng                     | «Lịch sử cần mạng để tải»                                                               |
 | Lịch sử      | không tải được               | «Không tải được lịch sử» + nút «Thử lại»                                                |
 | Lịch sử      | đã tải, có việc              | danh sách mới trước; điện thoại ba dòng + «Xem cả N việc» khi nhiều hơn ba              |
-| Lịch sử      | đã tải, lần chào có trước sổ | danh sách (có thể rỗng) + «Việc trước ngày … chưa được ghi» (Hỏi-3)                     |
+| Lịch sử      | đã tải, lần chào có trước sổ | danh sách (có thể rỗng) + «Việc trước ngày … chưa được ghi»                             |
 | Nút xác nhận | lưu được / lỗi               | thông báo «Đã ghi xác nhận với chủ nhà»; lỗi theo luật ghi hỏng chung (`write-failure`) |
 
 ### Thẻ việc
