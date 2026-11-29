@@ -4,6 +4,23 @@ import { useState } from "react";
 
 import { FramedList, type FramedListRow } from "@/components/candidate/framed-list";
 import { Badge } from "@/components/reui/badge";
+import {
+  Frame,
+  FrameDescription,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from "@/components/reui/frame";
+import {
+  Timeline,
+  TimelineContent,
+  TimelineDate,
+  TimelineHeader,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineSeparator,
+  TimelineTitle,
+} from "@/components/reui/timeline";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import { formatRatePercent, label } from "@/modules/company-config";
@@ -11,6 +28,7 @@ import { formatRatePercent, label } from "@/modules/company-config";
 import { PROTO_COPY } from "./copy";
 
 export type SampleCompany = "A" | "C" | "D";
+export type Layout = "A" | "B";
 
 interface SampleItem {
   concept: "PersonalIncomeTax" | "RegistrationFee" | "BrokerageFee";
@@ -82,7 +100,92 @@ function rowsOf(versions: SampleVersion[], all: boolean): FramedListRow[] {
   });
 }
 
-export function FeeVersionsShowcase({ initial }: { initial: SampleCompany }) {
+/** The fee items frame above, as the fee part shows it today (read-only here), so both layouts sit in the same place. */
+function ItemsFrame({ versions }: { versions: SampleVersion[] }) {
+  const current = versions.at(-1)?.items ?? A[0].items;
+  return (
+    <FramedList
+      slot="fee-items"
+      title={label("FeeSchedule")}
+      count={PROTO_COPY.itemsCount(current.length, current.filter((i) => i.included).length)}
+      rows={current.map((i) => ({
+        id: i.concept,
+        main: <span className="text-sm font-medium">{label(i.concept)}</span>,
+        control: (
+          <span className="text-sm">
+            {formatRatePercent(i.rate)}% · {i.included ? PROTO_COPY.on : PROTO_COPY.off}
+          </span>
+        ),
+      }))}
+    />
+  );
+}
+
+function periodOf(newest: SampleVersion[], idx: number): string {
+  const v = newest[idx];
+  const start = v.from ?? PROTO_COPY.fromBefore;
+  return idx === 0
+    ? PROTO_COPY.since(start)
+    : PROTO_COPY.between(start, newest[idx - 1]?.from ?? "");
+}
+
+/** Layout B: the ReUI timeline (c-timeline-6 family) inside a frame, newest on top. */
+function TimelineFrame({
+  versions,
+  all,
+  onMore,
+}: {
+  versions: SampleVersion[];
+  all: boolean;
+  onMore: () => void;
+}) {
+  const newest = [...versions].reverse();
+  const shown = all ? newest : newest.slice(0, SHOWN);
+  return (
+    <Frame spacing="default" data-slot="fee-versions">
+      <FrameHeader>
+        <FrameTitle>{PROTO_COPY.versionsTitle}</FrameTitle>
+        <FrameDescription>{PROTO_COPY.versionsCount(versions.length)}</FrameDescription>
+      </FrameHeader>
+      <FramePanel>
+        <Timeline defaultValue={0}>
+          {shown.map((v, idx) => (
+            <TimelineItem key={idx} step={idx + 1}>
+              <TimelineHeader>
+                <TimelineDate>{periodOf(newest, idx)}</TimelineDate>
+                <TimelineTitle className="flex items-center gap-2">
+                  {v.by}
+                  {idx === 0 ? <Badge variant="success-light">{PROTO_COPY.current}</Badge> : null}
+                </TimelineTitle>
+              </TimelineHeader>
+              <TimelineIndicator />
+              {idx < shown.length - 1 ? <TimelineSeparator /> : null}
+              <TimelineContent className="text-xs text-muted-foreground">
+                {itemsLine(v.items)}
+              </TimelineContent>
+            </TimelineItem>
+          ))}
+        </Timeline>
+        {versions.length > SHOWN && !all ? (
+          <div className="flex justify-end pt-3">
+            <Button variant="outline" size="sm" onClick={onMore}>
+              {PROTO_COPY.more(versions.length - SHOWN)}
+            </Button>
+          </div>
+        ) : null}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+export function FeeVersionsShowcase({
+  initial,
+  layout: initialLayout,
+}: {
+  initial: SampleCompany;
+  layout: Layout;
+}) {
+  const [layout, setLayout] = useState<Layout>(initialLayout);
   const [company, setCompany] = useState<SampleCompany>(initial);
   const [all, setAll] = useState(false);
   const versions = SAMPLES[company];
@@ -108,10 +211,24 @@ export function FeeVersionsShowcase({ initial }: { initial: SampleCompany }) {
               {PROTO_COPY.companies[c]}
             </Button>
           ))}
+          {(["A", "B"] as Layout[]).map((l) => (
+            <Button
+              key={l}
+              size="sm"
+              variant={l === layout ? "default" : "outline"}
+              onClick={() => setLayout(l)}
+            >
+              {PROTO_COPY.layouts[l]}
+            </Button>
+          ))}
         </div>
       </div>
 
-      {versions.length === 0 ? (
+      <ItemsFrame versions={versions} />
+
+      {layout === "B" && versions.length > 0 ? (
+        <TimelineFrame versions={versions} all={all} onMore={() => setAll(true)} />
+      ) : versions.length === 0 ? (
         <FramedList
           slot="fee-versions"
           title={PROTO_COPY.versionsTitle}

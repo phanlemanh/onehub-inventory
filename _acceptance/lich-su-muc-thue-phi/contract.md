@@ -170,15 +170,15 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
 - Dấu «mức cũ» trên ô của Bảng hàng và lọc theo mức — Later.
 - Ghi «theo mức nào» vào sự kiện đổi giá của lịch sử căn — hàng 3c, đọc qua `feeVersionAt`.
 - Hàng cho thuê: Về tay vẫn trống như hàng 19.
-- Áp ngược mức mới cho giá đã đặt — Never (máy đã quyết: không áp ngược).
+- Áp ngược mức mới cho giá đã đặt — Never (máy đề nghị: không áp ngược).
 - Sửa, xoá mức đã áp — Never.
 
 ## Notes
 
-- Bốn câu chờ chủ kho ở Cổng Phạm vi: Hỏi-1 (dữ liệu đang có tính theo mức nào), Hỏi-2 (lối nào là «đặt giá»), Hỏi-3
-  (khung «Các mức đã áp»), Hỏi-4 (đổi tên khoản có làm hiện «mức cũ» không). Bốn câu máy đã đi theo căn cứ có sẵn, chủ kho
-  gạt được: giữ mức chứ không giữ số, không áp ngược (ô cơ hội đã ký), dòng ở ngăn chi tiết, khung dựng bằng danh sách khung
-  (bản đồ khuôn) — G-2911-18.
+- Cần chủ kho quyết ở Cổng Phạm vi (G-2911-23): Hỏi-1 (dữ liệu đang có được coi là tính theo mức «từ trước» lúc chuyển
+  đổi, cho mọi sàn), Hỏi-2 (giữ mức chứ không giữ con số Về tay), Hỏi-3 (dáng khung «Các mức đã áp»: lối A hay lối B).
+- Máy đề nghị, chủ kho gạt được: không áp ngược; «đặt giá» là đổi Giá chào hay Điều kiện phí; dòng Về tay ở ngăn chi tiết;
+  khung chỉ đọc «Các mức đã áp»; đổi tên khoản không làm hiện «mức cũ».
 - Tên trên cơ sở dữ liệu để đối chiếu với hàng 3c (G-2911-18): migration `db/migrations/023_lich_su_muc_thue_phi.sql`
   (số do G cấp); bảng mới `company_fee_schedule_versions`; cột mới `listings.price_set_at`; trigger
   `listings_price_set_at` (BEFORE INSERT OR UPDATE OF list_price, fee_inclusion, price_set_at ON listings) với hàm

@@ -2,13 +2,13 @@
 
 | Điểm | Đếm | Hình |
 | --- | --- | --- |
-| máy đã quyết: giữ mức giữ mức hay giữ số | 2 nhánh rẽ → cần hình | truc-thoi-gian |
+| Hỏi-2 giữ mức hay giữ số | 2 nhánh rẽ → cần hình | truc-thoi-gian |
 | Hỏi-1 dữ liệu cũ theo mức «từ trước» | 3 bước nối (chuyển đổi → mức từ trước → Về tay cũ giữ nguyên) → cần hình | truc-thoi-gian |
-| máy đã quyết: không áp ngược không áp ngược | 3 bước nối (đổi mức → giá cũ giữ → đặt lại giá thì sang mức mới) → cần hình | truc-thoi-gian |
-| Hỏi-2 lối nào là đặt giá | dưới ngưỡng: một danh sách 7 lối, không nối bước | — |
-| máy đã quyết: ngăn chi tiết chỗ thấy trên căn | dưới ngưỡng: một chỗ, ảnh bản mẫu thay hình | ảnh bản mẫu |
-| Hỏi-3 khung «Các mức đã áp» | dưới ngưỡng: ảnh bản mẫu thay hình | ảnh bản mẫu |
-| máy đã quyết: danh sách khung lối A hay B | dưới ngưỡng: hai ảnh so cạnh nhau | ảnh ReUI |
+| máy đề nghị: không áp ngược không áp ngược | 3 bước nối (đổi mức → giá cũ giữ → đặt lại giá thì sang mức mới) → cần hình | truc-thoi-gian |
+| máy đề nghị: đặt giá lối nào là đặt giá | dưới ngưỡng: một danh sách 7 lối, không nối bước | — |
+| máy đề nghị: ngăn chi tiết chỗ thấy trên căn | dưới ngưỡng: một chỗ, ảnh bản mẫu thay hình | ảnh bản mẫu |
+| máy đề nghị: khung các mức khung «Các mức đã áp» | dưới ngưỡng: ảnh bản mẫu thay hình | ảnh bản mẫu |
+| Hỏi-3 lối A hay B | dưới ngưỡng: hai ảnh so cạnh nhau | ảnh ReUI |
 
 ## Đề bài hình truc-thoi-gian
 

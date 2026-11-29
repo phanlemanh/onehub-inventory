@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/templates/page-header";
 
 import { PROTO_COPY } from "./copy";
-import { FeeVersionsShowcase, type SampleCompany } from "./showcase";
+import { FeeVersionsShowcase, type Layout, type SampleCompany } from "./showcase";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -16,12 +16,13 @@ export const metadata: Metadata = { title: PROTO_COPY.title };
  */
 export default async function FeeVersionsProtoPage({ searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { san } = await searchParams;
+  const { san, loi } = await searchParams;
+  const layout: Layout = loi === "B" ? "B" : "A";
   const company: SampleCompany = san === "C" || san === "D" ? san : "A";
   return (
     <>
       <PageHeader title={PROTO_COPY.title} />
-      <FeeVersionsShowcase initial={company} />
+      <FeeVersionsShowcase initial={company} layout={layout} />
     </>
   );
 }

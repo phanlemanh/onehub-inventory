@@ -9,6 +9,11 @@ export const PROTO_COPY = {
   board:
     "Bảng chọn của bản mẫu: đổi sàn mẫu để thấy ba trạng thái của khung. Bảng này chỉ có ở bản mẫu.",
   companies: { A: "Sàn A · ba mức", C: "Sàn C · chưa đổi lần nào", D: "Sàn D · 12 mức" },
+  layouts: { A: "Lối A · danh sách khung", B: "Lối B · dòng thời gian" },
+  itemsCount: (items: number, included: number) =>
+    `${items} khoản · ${included} đang tính vào giá bao phí`,
+  on: "bật",
+  off: "tắt",
   versionsTitle: "Các mức đã áp",
   versionsCount: (n: number) => `${n} mức · mức mới áp cho giá đặt từ lúc ấy`,
   current: "Đang áp",
