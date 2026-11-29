@@ -138,6 +138,17 @@ không lọc ở giao diện. Hàng 16 dùng nó; hàng này có bài kiểm tr�
 Mã chạm `src/modules/listings/**` (ngăn hồ sơ, Bảng hàng, cửa ghi) và cần migration mới: chờ 3h (#137) vào main, số
 migration do G cấp: hàng này nhận 024. Phần Cổng Phạm vi làm ngay.
 
+## Áp khi dựng thật (G-2911-39, sổ đối chiếu màn của đợt)
+
+- Chỗ của ảnh bìa, dải ảnh và thao tác «Sẵn sàng bán» trên hồ sơ căn do tệp họ `design/patterns/ho-so-can.md` quyết
+  (hàng 3c làm chủ, một ảnh gộp bốn hàng trình chủ kho một lần). Hàng này không tự xếp chỗ ở hồ sơ căn trước ảnh ấy;
+  bản mẫu chỉ để duyệt phạm vi.
+- Hàng này là chủ hai khối mới: vùng tải ảnh và dải ảnh. Dựng thành khối có dòng `design/intake.yaml` (ho_so =
+  `anh-va-san-sang-ban`).
+- Khung tự vẽ trong bản mẫu (vùng thả nét đứt, ô cảnh báo viền vàng, nền xám của ô «Chưa có ảnh»…) không vào mã thật.
+  Ô «Còn thiếu» là cảnh báo trong một phần màn; kho mới có `ScreenBanner` cấp màn — hỏi giám sát trước khi dựng một khối
+  cảnh báo mới.
+
 ## Ngoài phạm vi
 
 - Gửi link, trang khách (hàng 16) — hàng này chỉ dựng cửa `publicPhotosOf` và bài của nó.
