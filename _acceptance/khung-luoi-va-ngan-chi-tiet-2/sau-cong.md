@@ -8,3 +8,11 @@ Ghi dưới dạng sửa sau Cổng Phạm vi (dòng sổ sau seal, trình ở C
    chạm hai câu đang chờ chủ kho. Khi dựng: tạo thêm tệp khe `quick-edit.tsx`; AC-4 đếm khe của 15, 19b, 3c, 12, 3d, 13.
 
 Ca «phần dựng ngoài khe thì đỏ ở bước chấm khuôn» đã vào hợp đồng (AC-11, E16) trước khi chủ kho ký, theo giám sát.
+
+## Cho Cổng Bằng chứng — mục riêng (giám sát G-2911-79)
+
+Trên điện thoại, phần «Căn» cao thêm 24 px dù chưa hàng nào thêm phần: lối X anh chọn (từ hai nút thì xuống hàng) áp cả
+vào hai nút «Sửa», «Báo sai thông tin» đang có, trong khi tiêu chí AC-3 hứa «khi chưa hàng nào thêm phần, hồ sơ trông y
+như hôm nay». Máy đã theo lối X và cho phép đo E3 không so chiều cao phần có đầu hai nút. Ảnh trước–sau ở 360:
+`evidence/can-360-truoc.png`, `evidence/can-360-sau.png`. Anh nhận, hay lật (giữ hai nút của «Căn» cạnh tên trên điện
+thoại)? Chưa coi là đã duyệt.
