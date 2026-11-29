@@ -9,12 +9,12 @@ feature_slug: lich-su-cua-can
 #         ngày), Withdrawn (lý do), legalStatus, furnished, financing, occupantType, customField, livingArea, floor,
 #         bedroomsTotal, directionFaces, propertySubType, lấy lại theo Danh bạ × 6 kết cục (lưu: 1 việc đúng loại và chi
 #         tiết · 403 · 409 · 400 · rơi · không đổi: 0 việc) = 96 ô, hằng 96 (duong-ghi-96-o); chữ tự do (legalStatus,
-#         financing, customField kiểu chữ) ghi tên trường không ghi chữ (Hỏi-6); xác nhận: 4 vai × (200 + 1 việc / 403 + 0
+#         financing, customField kiểu chữ) ghi tên trường không ghi chữ (Hỏi-2); xác nhận: 4 vai × (200 + 1 việc / 403 + 0
 #         việc) = 4 ô.
 #   AC-7: 5 loại việc × (chữ việc, chi tiết, vai, lúc) = 5 dòng ghim; «Bạn» vs tên vai = 2 ca.
 #   AC-8: 3 lượng (2, 3, 4 việc) × nút có/không = 3 ô.
 #   AC-9: 4 trạng thái × hồ sơ còn dùng được = 4 ô; + có trước sổ.
-#   AC-10: 3 ca cửa đọc (sàn khác 404, không có 404, Quản trị sàn theo Hỏi-2) + trang khách không có việc + khoá trả về chỉ
+#   AC-10: 3 ca cửa đọc (sàn khác 404, không có 404, Quản trị sàn theo ô viewListings) + trang khách không có việc + khoá trả về chỉ
 #         gồm {kind, change, actorRoles, isMe, occurredAt}.
 # Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
 #   pha-thu-ghi-ngoai-giao-dich (ghi việc sau commit)       → «duong-ghi-96-o: 409 ghi 1 việc»
@@ -129,7 +129,7 @@ evals:
     steps:
       - "With the lane C dev server signed in as the seeded ListAgent on lane C Postgres, open a listing whose sample history holds all five kinds at 1440 wide; scroll the record to «Lịch sử»; save _acceptance/lich-su-cua-can/evidence/E7-1440-sang.png, then dark theme as E7-1440-toi.png"
       - "Repeat at 360 wide as E7-360-sang.png (collapsed) and after pressing «Xem cả N việc» as E7-360-mo.png"
-    question: "Mục «Lịch sử» có nằm cuối hồ sơ, đúng dáng lối chủ kho chọn ở Hỏi-4, mới nhất trên, mỗi dòng đọc được việc · cũ → mới · vai · lúc, không tên người; trên điện thoại có đúng ba dòng và nút «Xem cả N việc» không? Nêu khung nào lệch."
+    question: "Mục «Lịch sử» có nằm cuối hồ sơ, đúng dáng lối chủ kho chọn ở Hỏi-1, mới nhất trên, mỗi dòng đọc được việc · cũ → mới · vai · lúc, không tên người; trên điện thoại có đúng ba dòng và nút «Xem cả N việc» không? Nêu khung nào lệch."
     expected: "Đúng chỗ, đúng dáng, đủ bốn phần mỗi dòng, ba dòng trên điện thoại"
     evidence_required: [run_id, screenshot, observed, verdict]
 

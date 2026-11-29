@@ -19,7 +19,7 @@ design_doc: docs/superpowers/specs/2026-11-29-lich-su-cua-can-design.md
 Hàng 3c của lộ trình (hạng T3, dựng trên hàng 3 và 10). Kho chưa có chỗ nào ghi việc đã làm trên một lần chào: bảng
 `listings` chỉ giữ giá trị hiện tại. Hàng này thêm sổ chỉ thêm `listing_events` (khái niệm `ListingEvent` trong
 `ontology/`, migration mới), ghi cùng giao dịch ở hai đường ghi đang có (Nhập Excel tạo lần chào; cửa sửa
-`PATCH /api/v1/listings/{id}`), một thao tác «Đã xác nhận với chủ nhà» (Hỏi-1), và mục «Lịch sử» cuối hồ sơ căn.
+`PATCH /api/v1/listings/{id}`), một thao tác «Đã xác nhận với chủ nhà», và mục «Lịch sử» cuối hồ sơ căn.
 Mã viết sau khi hàng 3h (PR #137) vào main; năm giá trị riêng của Tin rao do 3h thêm cũng vào lịch sử.
 
 Source input: ô cơ hội `_acceptance/lich-su-cua-can/opportunity.md` (build, Manh Phan, 2026-11-12) · hàng 3c của
@@ -62,7 +62,7 @@ Source input: ô cơ hội `_acceptance/lich-su-cua-can/opportunity.md` (build, 
 
 ## Vai × Màn
 
-Theo ô `viewListings` (xem) và `updateListing` (nút xác nhận, Hỏi-1).
+Theo ô `viewListings` (xem) và `updateListing` (nút xác nhận).
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
@@ -97,16 +97,25 @@ trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
 
 ## Câu hỏi cho chủ kho
 
-- Hỏi-1 · Xác nhận với chủ nhà — khuyên thêm nút «Đã xác nhận với chủ nhà» (AC-6).
-- Hỏi-2 · Dáng vùng Lịch sử — khuyên lối A (`c-timeline-4`).
+Cần anh quyết:
 
-Đã đi theo khuyến nghị, anh gạt được (suy từ luật đã có, G-2911-18): mọi vai mở được Bảng hàng thấy Lịch sử (ô
-`viewListings`); không ghi bù việc cũ; lịch sử theo căn, dòng mang «Lần chào n»; chữ tự do không vào sổ (hàng 18b); đổi điều
-kiện phí là «Đổi giá» (bảng thuật ngữ).
+- Hỏi-1 · Dáng vùng Lịch sử — ba lối trong ảnh, khuyên lối A (`c-timeline-4`).
+- Hỏi-2 · Chữ gõ tự do (Pháp lý, Tài chính) có giữ trong sổ lịch sử không sửa được không — khuyên không: chỉ ghi tên trường
+  «đã đổi» (khó đảo; dữ liệu cá nhân, hàng 18b).
+
+Máy đề nghị theo việc giao và luật đã có — anh chỉ gạt nếu không đồng ý (G-2911-19):
+
+- Thêm nút «Đã xác nhận với chủ nhà» (AC-6): việc giao kể xác nhận với chủ nhà là một việc của lịch sử.
+- Ai mở được hồ sơ căn thì thấy lịch sử: theo bảng Vai × Màn (ô `viewListings`).
+- Không dựng lại việc cũ; dòng «Việc trước ngày … chưa được ghi».
+- Theo căn, dòng mang «Lần chào n»: đúng chữ việc giao «lịch sử của căn».
+- Đổi điều kiện phí hiện là «Đổi giá»: khớp ranh giới với hàng 19b — chỉ hàng này ghi việc đổi giá.
 
 ## Notes
 
 - Đường nền chưa đo vì máy bận (G-2911-15); đo trước lượt chấm.
+- Bản mẫu ba lối là ảnh tĩnh, chưa bấm được trong sản phẩm, vì vùng hồ sơ căn đang do hàng 3h giữ; bản bấm được có ở
+  Cổng Bằng chứng.
 - Bài DB: `DB_LANE=c DB_PORT=5572`.
 - Cơ sở dữ liệu hàng này chạm (để G đối chiếu với hàng 19b, G-2911-18): migration `022_lich_su_tin_rao.sql` thêm bảng
   `listing_events` (khoá ngoài `listing_id → listings(id) on delete cascade`), hai policy đọc/thêm, trigger

@@ -62,7 +62,7 @@ hàm máy chủ `recordListingEvents(client, …)` (cửa `server.ts`) ghi chún
 | PATCH `listPrice`, `feeInclusion`                          | `PriceChanged`   | giá cũ → mới; điều kiện phí cũ → mới                                |
 | PATCH `standardStatus`                                     | `StatusChanged`  | nấc cũ → mới; giá chốt + ngày, hoặc lý do rút                       |
 | PATCH `details`, `customField`, (3h) năm thuộc tính        | `DetailsChanged` | từng trường đổi: cũ → mới (3h: kèm nguồn); chữ tự do chỉ tên trường |
-| Thao tác xác nhận (Hỏi-1)                                  | `OwnerConfirmed` | —                                                                   |
+| Thao tác xác nhận                                          | `OwnerConfirmed` | —                                                                   |
 
 Lần sửa bị từ chối (403, 409, 400) hay giao dịch rơi: không ghi gì. Hoàn tác trên ô và dán nhiều ô: mỗi lệnh gửi lên là một
 việc (hoàn tác hiện thành việc ngược lại; sổ không xoá việc cũ). Lần sửa không đổi giá trị nào: không ghi. Vai lúc làm đọc
@@ -100,14 +100,13 @@ quyết. Lệnh «Gắn sang căn khác» (hàng 12 nhận) gọi cùng `recordL
 
 ## 4. Câu hỏi cho chủ kho (Cổng Phạm vi)
 
-- **Hỏi-1 · Xác nhận với chủ nhà.** Khuyên: thêm một thao tác «Đã xác nhận với chủ nhà» trong hồ sơ (vai có quyền sửa lần
-  chào), ghi việc `OwnerConfirmed` và đặt «Xác nhận lúc». Sửa giá, trạng thái, thông tin vẫn đặt «Xác nhận lúc» như luật
-  hàng 4 đã ký. Lối khác: không thêm nút — lịch sử không bao giờ có dòng «xác nhận».
-- **Hỏi-2 · Dáng vùng Lịch sử** — ba lối ReUI, ảnh cạnh nhau trên trang cổng. Khuyên A.
+Cần chủ kho quyết: **Hỏi-1 · Dáng vùng Lịch sử** (ba lối ReUI, ảnh cạnh nhau; khuyên A) · **Hỏi-2 · Chữ gõ tự do trong sổ**
+(khuyên chỉ ghi tên trường «đã đổi»; lối khác ghi đủ chữ cũ → mới — đọc được hơn nhưng sổ không xoá được giữ dữ liệu cá
+nhân, đụng hàng 18b; khó đảo).
 
-Máy đã đi theo khuyến nghị, chủ kho gạt được (sổ quyết định, căn cứ từng dòng): ai thấy (ô `viewListings`) · không ghi bù ·
-theo căn · chữ tự do không vào sổ (hàng 18b) · đổi phí là «Đổi giá» (bảng thuật ngữ). Mức Thuế phí áp lúc đổi giá: không
-nói ở hàng này; về sau đọc `feeVersionAt` của hàng 19b (G-2911-18).
+Máy đi theo khuyến nghị, chủ kho gạt được (G-2911-19): nút «Đã xác nhận với chủ nhà» · ai mở hồ sơ thì thấy lịch sử (ô
+`viewListings`) · không ghi bù · theo căn · đổi phí là «Đổi giá». Mức Thuế phí áp lúc đổi giá: không nói ở hàng này; về sau
+đọc `feeVersionAt` của hàng 19b (G-2911-18).
 
 ### Đối chiếu với hàng 19b
 
@@ -121,9 +120,9 @@ cùng đối tượng.
 
 ### Kiểm kê màn
 
-| Màn                                                                          | Vai                                                                 | Việc này chạm gì                                                          |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Bảng hàng — hồ sơ căn (`inventory`, ngăn hồ sơ và hồ sơ toàn màn điện thoại) | Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn (theo ô viewListings) | thêm mục «Lịch sử» cuối hồ sơ; thêm nút «Đã xác nhận với chủ nhà» (Hỏi-1) |
+| Màn                                                                          | Vai                                                                 | Việc này chạm gì                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Bảng hàng — hồ sơ căn (`inventory`, ngăn hồ sơ và hồ sơ toàn màn điện thoại) | Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn (theo ô viewListings) | thêm mục «Lịch sử» cuối hồ sơ; thêm nút «Đã xác nhận với chủ nhà» |
 
 ### Khuôn IA đã chọn + căn cứ
 

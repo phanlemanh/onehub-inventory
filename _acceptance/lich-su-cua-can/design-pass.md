@@ -27,4 +27,4 @@ hồ sơ 420 px, cùng sáu việc mẫu, thêm lối A ở 360 (gọn ba việc
 ## Nấc
 
 - Ngữ cảnh: `standalone` — bản mẫu ngoài hồ sơ thật; Cổng Bằng chứng chụp lại trên hồ sơ thật (E7-ui).
-- Phản ứng: `async` — gói gửi cùng thẻ Cổng Phạm vi, chủ kho chọn ở Hỏi-2.
+- Phản ứng: `async` — gói gửi cùng thẻ Cổng Phạm vi, chủ kho chọn ở Hỏi-1.
