@@ -90,11 +90,12 @@ function doc(root = ROOT, rev = null) {
 }
 const signed = (h) => h.status === "signed-off" || h.status === "machine-cleared";
 
-function readNo(root = ROOT) {
-  const p = join(root, "_acceptance", SLUG, "no.tsv");
-  if (!existsSync(p)) return new Map();
+function readNo(root = ROOT, rev = null) {
+  const f = `_acceptance/${SLUG}/no.tsv`;
+  const txt = rev ? (git(["show", `${rev}:${f}`], root).status === 0 ? git(["show", `${rev}:${f}`], root).stdout : null) : existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : null;
+  if (txt === null) return new Map();
   const m = new Map();
-  for (const l of readFileSync(p, "utf8").split("\n")) {
+  for (const l of txt.split("\n")) {
     if (!l.trim() || l.startsWith("#") || l.startsWith("ho_so\t")) continue;
     const [s, ly] = l.split("\t");
     m.set(s, (m.get(s) || []).concat(ly ?? ""));
@@ -141,7 +142,7 @@ function chan(root = ROOT) {
   let a = 0;
   let p = 0;
   for (const h of hs) {
-    if (h.s === SLUG && !signed(h)) continue; // the round's own record is measured by its own evals
+    if (!signed(h)) continue; // only signed records carry a promise about their paths (a draft is still being written)
     if (no.has(h.s)) {
       p++;
       if (h.apply) console.log(`nhac: ${h.s} đã đủ — bỏ dòng nợ khi tiện`);
@@ -157,7 +158,7 @@ function chan(root = ROOT) {
     }
     if (!h.loi.length) DO("khong-ap", `${h.s} (${h.reason})`);
   }
-  const n = hs.filter((h) => !(h.s === SLUG && !signed(h))).length;
+  const n = hs.filter(signed).length;
   return { n, a, p };
 }
 
@@ -224,8 +225,9 @@ function luatKhai() {
       } else {
         // an existing line: an entry leaves only for its MAP replacement, or because it never matched a file
         for (const p of bo) {
-          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || !L.phanLoaiMucPaths(p, g.cay).nhan;
-          if (!ok) DO("luat-khai", `${x.s}:${e.id} đổi ${p} thành ${them.join(",") || "∅"}, bảng nói ${p in MAP ? MAP[p].join(",") || "bỏ" : "giữ"}`);
+          const tungCo = git(["log", "--all", "-1", "--format=%H", "--", `:(glob)${p}`]).stdout.trim() !== "";
+          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || (!tungCo && !L.phanLoaiMucPaths(p, g.cay).nhan);
+          if (!ok) DO("luat-khai", `${x.s}:${e.id} đổi ${p} thành ${them.join(",") || "∅"}, bảng nói ${p in MAP ? MAP[p].join(",") || "bỏ" : tungCo ? "giữ (từng có tệp khớp)" : "giữ"}`);
         }
       }
     }
@@ -276,8 +278,8 @@ function chiPaths() {
 }
 
 /** The owner's word on a gate question of this record: the last gate1 line pointing at the S1 line that asks it. */
-function loiChuKho(cau) {
-  const so = readFileSync(join(ROOT, "_acceptance", SLUG, "decisions.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+function loiChuKho(cau, rev) {
+  const so = gitOut(["show", `${rev}:_acceptance/${SLUG}/decisions.jsonl`]).split("\n").filter(Boolean).map((l) => JSON.parse(l));
   const bi = new Set(so.map((e) => e.supersedes).filter(Boolean));
   const s1 = so.filter((e) => e.stage === "S1" && !bi.has(e.id) && e.decision.includes(`«${cau}»`)).map((e) => e.id);
   const g = so.filter((e) => e.stage === "gate1" && s1.includes(e.ve)).pop();
@@ -287,14 +289,14 @@ function loiChuKho(cau) {
 
 function boChung() {
   const { goc, dinh } = khoang();
-  const w = loiChuKho("phép chạy cả bộ");
+  const w = loiChuKho("phép chạy cả bộ", dinh);
   if (!w.loi) return DO("bo-chung", "chưa có lời chủ kho ở câu phep-chay-ca-bo");
   if (!w.nguoi) return DO("bo-chung", "lời ở câu phep-chay-ca-bo là dòng máy");
   if (!["hop", "de-nguyen"].includes(w.lua)) return DO("bo-chung", `lời lạ ở câu phep-chay-ca-bo: ${w.lua ?? "không đọc được"}`);
   const lua = w.lua;
   const g = doc(ROOT, goc);
   const h = doc(ROOT, dinh);
-  const no = readNo();
+  const no = readNo(ROOT, dinh);
   let j = 0;
   for (const x of h.hs) {
     if (PHAN_B.includes(x.s) || x.s === SLUG) continue;
@@ -319,7 +321,7 @@ function boChung() {
 function no() {
   const { goc, dinh } = khoang();
   const h = doc(ROOT, dinh);
-  const n = readNo();
+  const n = readNo(ROOT, dinh);
   const chua = h.hs.filter((x) => signed(x) && !x.apply).map((x) => x.s);
   for (const s of chua) if (!n.has(s)) DO("no", `thiếu dòng nợ: ${s}`);
   for (const [s, ly] of n) {
@@ -328,14 +330,14 @@ function no() {
     if (!LY_DO.includes(ly[0])) DO("no", `lý do lạ: ${s}`);
   }
   // Reasons are tried, not read: declare every «drifted» record on a copy of the tip; the gate must call each one stale.
-  const troi = [...n].filter(([, ly]) => ly[0] === LY_DO[0]).map(([s]) => s).filter((s) => !PHAN_B.includes(s));
+  const troi = [...n].filter(([, ly]) => ly[0] === LY_DO[0]).map(([s]) => s);
   const d = banChep(dinh);
   vaThu(d, troi);
   commitTam(d, "khai thu no");
   const cu = cuTheoCong(d, dinh);
   for (const s of troi) if (!cu.has(s)) DO("no", `lý do sai: ${s} (khai thử mà không cũ)`);
   for (const [s, ly] of n) if (ly[0] === LY_DO[1] && !KHONG_GHIM_LAI.includes(s)) DO("no", `lý do sai: ${s} (không có tên trong danh sách ghim bản cũ)`);
-  const w = loiChuKho("phép chạy cả bộ");
+  const w = loiChuKho("phép chạy cả bộ", dinh);
   for (const [s, ly] of n) if (ly[0] === LY_DO[2] && w.lua === "hop") DO("no", `lý do sai: ${s} (lời đã chốt là hợp vùng)`);
   if (!red) console.log(`no: ${chua.length} hồ sơ bộ lọc chưa áp = ${n.size} dòng nợ · mọi lý do đúng (khai thử ${troi.length} hồ sơ trên ${dinh.slice(0, 8)}, gốc ${goc.slice(0, 8)})`);
 }
@@ -343,7 +345,7 @@ function no() {
 export const DONG_BUOC = `run: node _acceptance/${SLUG}/rang/kiem-vung.mjs`;
 function choChay() {
   const { goc, dinh } = khoang();
-  const w = loiChuKho("chỗ chạy phép chặn");
+  const w = loiChuKho("chỗ chạy phép chặn", dinh);
   if (!w.loi) return DO("cho-chay", "chưa có lời chủ kho ở câu cho-chay-phep-chan");
   const lua = w.lua;
   // Every way: no commit of the machine in the range touches .github/workflows/.
@@ -352,15 +354,15 @@ function choChay() {
     const [h, an, body] = c.trim().split("\x00");
     if (/claude/i.test(an) || /Co-Authored-By: Claude/i.test(body)) DO("cho-chay", `máy sửa .github/workflows/ ở ${h.slice(0, 8)}`);
   }
-  const ci = readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  const ci = gitOut(["show", `${dinh}:.github/workflows/ci.yml`]);
   const gate = ci.slice(ci.search(/^ {2}gate:\s*$/m));
   const lines = gate.split("\n");
   const at = lines.findIndex((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
   let note = "";
   if (lua === "ci") {
     if (at < 0) {
-      const soan = join(ROOT, "_acceptance", SLUG, "buoc-ci.md");
-      if (!existsSync(soan) || !readFileSync(soan, "utf8").includes(DONG_BUOC)) DO("cho-chay", "không thấy bước kiem-vung trong việc gate, và chưa có đoạn soạn sẵn buoc-ci.md");
+      const soan = git(["show", `${dinh}:_acceptance/${SLUG}/buoc-ci.md`]);
+      if (soan.status !== 0 || !soan.stdout.includes(DONG_BUOC)) DO("cho-chay", "không thấy bước kiem-vung trong việc gate, và chưa có đoạn soạn sẵn buoc-ci.md");
       else note = " · bước chưa có trong ci.yml — đoạn soạn sẵn ở buoc-ci.md, chờ chủ kho thêm";
     } else {
       if (lines[at].trim() !== DONG_BUOC) DO("cho-chay", `dòng chạy khác nguyên văn: ${lines[at].trim()}`);
@@ -379,7 +381,7 @@ function choChay() {
 // AC-1: the owner's answer at «ba phép nặng», and nothing else of the two records of part (b) moved.
 function phepNang() {
   const { goc, dinh } = khoang();
-  const w = loiChuKho("ba phép nặng");
+  const w = loiChuKho("ba phép nặng", dinh);
   if (!w.loi) return DO("phep-nang", "chưa có lời chủ kho ở câu ba-phep-nang");
   if (!w.nguoi) return DO("phep-nang", "lời ở câu ba-phep-nang là dòng máy");
   const lua = w.lua;
@@ -416,16 +418,17 @@ function phepNang() {
       if (s === "bo-kiem-chung-khi-dang-nhap" && e9(o.txt) !== e9(x.txt)) DO("phep-nang", `${s}:E9 khác lối K: E9 phải giữ nguyên từng byte`);
     }
     const cuSo = new Set((git(["show", `${goc}:_acceptance/${s}/decisions.jsonl`]).stdout || "").split("\n"));
-    const moi = (git(["show", `${dinh}:_acceptance/${s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim() && !cuSo.has(l));
-    const fix = moi.filter((l) => {
+    const moi = (git(["show", `${dinh}:_acceptance/${s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim() && !cuSo.has(l)).map((l) => {
       try {
-        const j = JSON.parse(l);
-        return j.type === "fix" && String(j.decision).includes(SLUG);
+        return JSON.parse(l);
       } catch {
-        return false;
+        return {};
       }
     });
-    if (moi.length !== 1 || fix.length !== 1) DO("phep-nang", `${s} có ${fix.length} dòng sổ fix mới`);
+    const thay = new Set(moi.map((j) => j.supersedes).filter(Boolean));
+    const song = moi.filter((j) => !thay.has(j.id));
+    const fix = song.filter((j) => j.type === "fix" && String(j.decision).includes(SLUG));
+    if (song.length !== 1 || fix.length !== 1) DO("phep-nang", `${s} có ${fix.length} dòng sổ fix mới còn hiệu lực`);
   }
   if (!red) console.log(`phep-nang: theo câu ba-phep-nang = ${lua} · ${doi} phép đổi · trường khác giữ nguyên`);
 }

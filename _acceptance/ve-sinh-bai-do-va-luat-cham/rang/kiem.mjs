@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Phép đo của chính lát ve-sinh-bai-do-va-luat-cham ngoài phần vùng tệp.
 //   --phep-nang --khoang   AC-1: chuyển cho kiem-vung.mjs (đọc sổ, khoảng commit và evals.yaml ở một chỗ)
-//   --tu-kiem-neo          AC-10: phép của lát đọc khoảng commit cố định, không đọc nhánh chính hay điểm rẽ; trên bản
-//                          chép có thêm một commit SAU đỉnh chạm vùng của chúng, E1, E3, E5 vẫn xanh
+//   --pha <ca>             chiều đỏ của một chế độ: trên bản chép của HEAD, phá đúng một chỗ, commit, chạy chế độ ấy;
+//                          phải thoát 1 với dòng ghim. <ca> ∈ phep-nang mien-phi luat-khai chi-paths bo-chung no cho-chay
+//   --tu-kiem-neo          AC-10: tệp đo của lát không đọc nhánh chính hay điểm rẽ; trên bản chép có thêm một commit SAU
+//                          đỉnh chạm vùng của chúng, E1, E3, E5 vẫn xanh; đối chứng: bỏ neo đỉnh thì E5 đỏ
 // Thoát 0 xanh · 1 đỏ («DO <ca>: …») · 2 không chạy được.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,55 +18,160 @@ const SLUG = "ve-sinh-bai-do-va-luat-cham";
 const argv = process.argv.slice(2);
 const KV = join(HERE, "kiem-vung.mjs");
 const git = (args, cwd = ROOT) => spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 30 });
+const khongChay = (m) => (console.log(`kiem: không chạy được — ${m}`), process.exit(2));
 
 if (argv.includes("--phep-nang")) {
   const r = spawnSync("node", [KV, ...argv], { cwd: ROOT, stdio: "inherit" });
   process.exit(r.status ?? 2);
 }
-if (!argv.includes("--tu-kiem-neo")) {
-  console.log("kiem: không chạy được — cần --phep-nang hay --tu-kiem-neo");
-  process.exit(2);
+
+// ── bản chép ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const copies = [];
+function banChep() {
+  const d = join(mkdtempSync(join(tmpdir(), "kiem-")), "cay");
+  if (git(["worktree", "add", "-q", "--detach", d, "HEAD"]).status !== 0) khongChay("không dựng được bản chép");
+  copies.push(d);
+  return d;
 }
+process.on("exit", () => copies.forEach((d) => git(["worktree", "remove", "--force", d])));
+const commit = (d, msg) => {
+  git(["add", "-A"], d);
+  const r = git(["-c", "core.hooksPath=/dev/null", "-c", "user.name=kiem", "-c", "user.email=kiem@localhost", "commit", "-q", "--no-verify", "-m", msg], d);
+  if (r.status !== 0) khongChay(`commit tạm: ${r.stderr.trim()}`);
+  return git(["rev-parse", "HEAD"], d).stdout.trim();
+};
+const chay = (d, mode) => spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "kiem-vung.mjs"), ...mode], { cwd: d, encoding: "utf8", maxBuffer: 1 << 30 });
+const doc = (d, f) => readFileSync(join(d, f), "utf8");
+const goc = () => readFileSync(join(HERE, "khoang.txt"), "utf8").match(/^goc\s+(\S+)/m)[1];
+/** First free record (declared in this range, not part of (b)) and its first eval whose paths line changed. */
+function hoSoMienPhi(d) {
+  const no = new Set(doc(d, `_acceptance/${SLUG}/no.tsv`).split("\n").map((l) => l.split("\t")[0]));
+  const doi = git(["diff", "--name-only", goc(), "HEAD", "--", "_acceptance/*/evals.yaml"], d).stdout.split("\n").filter(Boolean).map((f) => f.split("/")[1]);
+  const s = doi.filter((x) => !["bo-kiem-chung-khi-dang-nhap", "khung-luoi-va-ngan-chi-tiet", SLUG].includes(x) && !no.has(x)).sort()[0];
+  const diff = git(["diff", "-U0", goc(), "HEAD", "--", `_acceptance/${s}/evals.yaml`], d).stdout;
+  return { s, f: `_acceptance/${s}/evals.yaml`, diff };
+}
+
+// ── --pha: one break per mode, each pinned line built from the data of the copy ────────────────────────────────────
+const PHA = {
+  "phep-nang": (d) => {
+    const f = "_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml";
+    const t = doc(d, f).split("\n");
+    const i0 = t.findIndex((l) => /^\s*- id:\s*E9\s*$/.test(l));
+    const i = t.findIndex((l, k) => k > i0 && /^\s*expected:/.test(l));
+    t[i] = t[i].replace(/"\s*$/, ' (phá thử)"');
+    writeFileSync(join(d, f), t.join("\n"));
+    commit(d, "pha phep-nang");
+    return ["--phep-nang", "--khoang", "DO phep-nang: bo-kiem-chung-khi-dang-nhap:E9.expected đổi"];
+  },
+  "mien-phi": (d) => {
+    const { s, f } = hoSoMienPhi(d);
+    writeFileSync(join(d, f), git(["show", `${goc()}:${f}`], d).stdout);
+    commit(d, "pha mien-phi");
+    return ["--mien-phi", "--khoang", `DO mien-phi: chưa khai: ${s}`];
+  },
+  "luat-khai": (d) => {
+    const { s, f, diff } = hoSoMienPhi(d);
+    const dong = diff.split("\n").find((l) => /^\+\s*paths:\s*\[/.test(l)).slice(1);
+    writeFileSync(join(d, f), doc(d, f).replace(dong, dong.replace(/paths:\s*\[/, 'paths: ["**", ')));
+    commit(d, "pha luat-khai");
+    const ev = doc(d, f).split("\n");
+    const at = ev.findIndex((l) => l.includes('paths: ["**", '));
+    const id = ev.slice(0, at).reverse().find((l) => /^\s*- id:/.test(l)).split("id:")[1].trim();
+    return ["--luat-khai", "--khoang", `DO luat-khai: ${s}:${id} nhận **`];
+  },
+  "chi-paths": (d) => {
+    const { s, f } = hoSoMienPhi(d);
+    const t = doc(d, f).split("\n");
+    const i = t.findIndex((l) => /^\s*expected:/.test(l));
+    t[i] = `${t[i]} `;
+    writeFileSync(join(d, f), t.join("\n"));
+    commit(d, "pha chi-paths");
+    return ["--chi-paths", "--khoang", `DO chi-paths: ${s} đổi dòng ngoài paths: +`];
+  },
+  "bo-chung": (d) => {
+    // a suite eval of a record declared in this range: drop one entry of its union
+    const doi = git(["diff", "--name-only", goc(), "HEAD", "--", "_acceptance/*/evals.yaml"], d).stdout.split("\n").filter(Boolean);
+    for (const f of doi) {
+      const t = doc(d, f).split("\n");
+      for (let i = 0; i < t.length; i++) {
+        if (!/^\s*cmd:\s*config:executors\.(script|design)\.(check|build|e2e|floor)\b/.test(t[i])) continue;
+        const j = t.findIndex((l, k) => k > i && /^\s*paths:\s*\[.+,.+\]/.test(l));
+        const k = t.findIndex((l, n) => n > i && /^\s*- id:/.test(l));
+        if (j < 0 || (k >= 0 && j > k)) continue;
+        t[j] = t[j].replace(/,\s*[^,\]]+\]\s*$/, "]");
+        writeFileSync(join(d, f), t.join("\n"));
+        commit(d, "pha bo-chung");
+        const id = t.slice(0, i).reverse().find((l) => /^\s*- id:/.test(l)).split("id:")[1].trim();
+        return ["--bo-chung", "--khoang", `DO bo-chung: ${f.split("/")[1]}:${id} vùng khác hợp vùng`];
+      }
+    }
+    return khongChay("không có phép chạy cả bộ đã khai vùng nào để phá");
+  },
+  no: (d) => {
+    const f = `_acceptance/${SLUG}/no.tsv`;
+    const t = doc(d, f).split("\n");
+    const i = t.findIndex((l) => /\tvùng đã trôi/.test(l));
+    const s = t[i].split("\t")[0];
+    t.splice(i, 1);
+    writeFileSync(join(d, f), t.join("\n"));
+    commit(d, "pha no");
+    return ["--no", "--khoang", `DO no: thiếu dòng nợ: ${s}`];
+  },
+  "cho-chay": (d) => {
+    appendFileSync(join(d, ".github", "workflows", "ci.yml"), "# phá thử\n");
+    const h = commit(d, "pha cho-chay\n\nCo-Authored-By: Claude <noreply@anthropic.com>");
+    return ["--cho-chay", `DO cho-chay: máy sửa .github/workflows/ ở ${h.slice(0, 8)}`];
+  },
+};
+
+if (argv.includes("--pha")) {
+  const ca = argv[argv.indexOf("--pha") + 1];
+  if (!PHA[ca]) khongChay(`ca lạ: ${ca} (có: ${Object.keys(PHA).join(", ")})`);
+  const lanh = banChep();
+  const r0 = chay(lanh, ca === "cho-chay" ? ["--cho-chay"] : [`--${ca}`, "--khoang"]);
+  const d = banChep();
+  const [...a] = PHA[ca](d);
+  const want = a.pop();
+  const r = chay(d, a);
+  const dong = r.stdout.split("\n");
+  const hit = r.status === 1 && dong.some((l) => l.startsWith(want));
+  console.log(`${r0.status === 0 ? "ok" : "DO"} vat-lanh — ${r0.stdout.trim().split("\n").pop()}`);
+  console.log(`${hit ? "ok" : "DO"} ban-pha — ${hit ? dong.find((l) => l.startsWith(want)) : `thoát ${r.status}: ${r.stdout.trim().split("\n").pop()}`}`);
+  if (r0.status === 0 && hit) console.log(`pha ${ca}: vật lành xanh · bản phá đỏ đúng thông điệp`);
+  else console.log(`DO pha-${ca}: ${r0.status !== 0 ? "vật lành không xanh" : `bản phá không đỏ đúng (chờ «${want}»)`}`);
+  process.exit(r0.status === 0 && hit ? 0 : 1);
+}
+
+if (!argv.includes("--tu-kiem-neo")) khongChay("cần --phep-nang, --pha <ca> hay --tu-kiem-neo");
 
 let red = 0;
 const DO = (m) => (console.log(`DO tu-kiem-neo: ${m}`), red++);
-// The files the round's evals run. A ref to the moving branch or to a branch point in their code (not in comments) is
-// the shape the sister slice repairs; the words are put together here so this file does not match itself.
-const TEP = ["kiem.mjs", "kiem-vung.mjs", "doc-ci.mjs", "va.mjs"];
+// Every code file of rang/: a ref to the moving branch or to a branch point in its code (not in comments) is the shape the
+// sister slice repairs; the words are put together here so this file does not match itself.
+const TEP = readdirSync(HERE).filter((f) => /\.(mjs|cjs|js|sh)$/.test(f)).sort();
 const CAM = ["origin" + "/main", "merge" + "-base", "@" + "{u}"];
-let n = 0;
 for (const f of TEP) {
   readFileSync(join(HERE, f), "utf8")
     .split("\n")
     .forEach((l, i) => {
-      const code = l.replace(/^\s*\/\/.*$/, "").replace(/\s\/\/\s.*$/, "");
+      const code = l.replace(/^\s*(\/\/|#).*$/, "").replace(/\s\/\/\s.*$/, "");
       for (const c of CAM) if (code.includes(c)) DO(`${f}:${i + 1} đọc ${c}`);
     });
-  n++;
 }
 
 // A copy of HEAD, the range pinned to HEAD, then one later commit that touches the measured areas (an evals.yaml of a
-// record on the debt list, a file in the paths of bo-kiem-chung-khi-dang-nhap). The pinned range must hide it.
+// record on the debt list, a file in the paths of bo-kiem-chung-khi-dang-nhap). The pinned range must hide it; the
+// control is the same copy with the tip unpinned, where E5 must see the later commit and go red.
 const head = git(["rev-parse", "HEAD"]).stdout.trim();
-const d = join(mkdtempSync(join(tmpdir(), "kiem-neo-")), "cay");
-if (git(["worktree", "add", "-q", "--detach", d, head]).status !== 0) {
-  console.log("kiem: không chạy được — không dựng được bản chép");
-  process.exit(2);
-}
-const done = () => git(["worktree", "remove", "--force", d]);
-process.on("exit", done);
-const commit = (msg) => {
-  git(["add", "-A"], d);
-  git(["-c", "core.hooksPath=/dev/null", "-c", "user.name=kiem-neo", "-c", "user.email=kiem-neo@localhost", "commit", "-q", "--no-verify", "-m", msg], d);
-};
+const d = banChep();
 const kp = join(d, "_acceptance", SLUG, "rang", "khoang.txt");
-const goc = readFileSync(kp, "utf8").match(/^goc\s+(\S+)/m)[1];
-writeFileSync(kp, `goc ${goc}\ndinh ${head}\n`);
-commit("neo dinh");
-const no = readFileSync(join(d, "_acceptance", SLUG, "no.tsv"), "utf8").split("\n").find((l) => /\tvùng đã trôi/.test(l)).split("\t")[0];
+writeFileSync(kp, `goc ${goc()}\ndinh ${head}\n`);
+commit(d, "neo dinh");
+const no = doc(d, `_acceptance/${SLUG}/no.tsv`).split("\n").find((l) => /\tvùng đã trôi/.test(l)).split("\t")[0];
 appendFileSync(join(d, "_acceptance", no, "evals.yaml"), "# một commit sau đỉnh (kiem.mjs --tu-kiem-neo)\n");
 appendFileSync(join(d, "tools", "e2e_templates", "settle.ts"), "\n// một commit sau đỉnh (kiem.mjs --tu-kiem-neo)\n");
-commit("sau dinh");
+commit(d, "sau dinh");
 const CA = [
   ["E1", ["--phep-nang", "--khoang"]],
   ["E3", ["--mien-phi", "--khoang"]],
@@ -72,11 +179,17 @@ const CA = [
 ];
 let xanh = 0;
 for (const [e, a] of CA) {
-  const r = spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "kiem-vung.mjs"), ...a], { cwd: d, encoding: "utf8", maxBuffer: 1 << 30 });
+  const r = chay(d, a);
   const cuoi = r.stdout.trim().split("\n").pop();
   if (r.status === 0) xanh++;
   else DO(`${e} đỏ trên bản chép sau đỉnh: ${cuoi}`);
   console.log(`${r.status === 0 ? "ok" : "DO"} ${e} — ${cuoi}`);
 }
-if (!red) console.log(`tu-kiem-neo: ${CA.length} phép so khoảng · 0 phép đọc ${CAM[0]} hay điểm rẽ (${n} tệp đo) · bản chép có commit sau đỉnh chạm vùng → ${xanh}/${CA.length} vẫn xanh`);
+writeFileSync(kp, `goc ${goc()}\ndinh\n`);
+commit(d, "bo neo dinh");
+const dc = chay(d, ["--chi-paths", "--khoang"]);
+const dcDo = dc.status === 1 && dc.stdout.includes(`DO chi-paths: ${no} đổi dòng ngoài paths:`);
+console.log(`${dcDo ? "ok" : "DO"} doi-chung — bỏ neo đỉnh: ${dc.stdout.trim().split("\n").find((l) => l.startsWith("DO")) ?? dc.stdout.trim().split("\n").pop()}`);
+if (!dcDo) DO("đối chứng không đỏ: bỏ neo đỉnh mà E5 vẫn không thấy commit sau đỉnh");
+if (!red) console.log(`tu-kiem-neo: ${CA.length} phép so khoảng · 0 phép đọc ${CAM[0]} hay điểm rẽ (${TEP.length} tệp đo) · bản chép có commit sau đỉnh chạm vùng → ${xanh}/${CA.length} vẫn xanh · bỏ neo thì E5 đỏ`);
 process.exitCode = red ? 1 : 0;

@@ -21,19 +21,22 @@ evals:
       gate1 cuối còn hiệu lực của câu ấy, phải là lời chủ kho, không phải dòng máy theo khuyến nghị. K: E14 và E15 khung lưới
       gọi rang/doc-ci.mjs, E9 byte-y-nguyên. R: thêm E9 lặp `${<biến>:-20}`. N: hai hồ sơ không đổi byte nào. K, R: mỗi hồ sơ bị đổi có đúng một dòng sổ mới type fix nhắc «ve-sinh-bai-do-va-luat-cham». Chiều đỏ: «DO
       phep-nang: chưa có lời chủ kho ở câu ba-phep-nang», «DO phep-nang: <hồ sơ>:<phép>.<trường> đổi», «DO phep-nang: <hồ
-      sơ>:<phép> khác lối <lối>», «DO phep-nang: <hồ sơ> có <n> dòng sổ fix mới».
+      sơ>:<phép> khác lối <lối>», «DO phep-nang: <hồ sơ> có <n> dòng sổ fix mới còn hiệu lực» (dòng mới thay dòng trước bằng supersedes thì chỉ dòng sau cùng được đếm).
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs --tu-kiem --cho 60
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs --tu-kiem --cho 60 --dem-tep login.spec.ts,va-dang-nhap.spec.ts,members.spec.ts,app-shell-doi-san.spec.ts --goc-dem a97c71d
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs"]
     expected: >-
       exit 0, dòng cuối «tu-kiem: dữ liệu thật xanh · <n>/<n> bản phá đỏ đúng thông điệp» với n ≥ 5 — đọc bằng gh, chỉ đọc. Bản
       phá trên chính dữ liệu ấy: e2e-db không xanh → «doc-ci: e2e-db trên <sha> không xanh (<kết>)»; chưa xong → «… chưa xong
       (<trạng thái>)»; thiếu việc → «… không có việc e2e-db»; sai commit → «… lượt CI của <sha khác>, không phải <sha>»; dùng lại
-      có mã khác → «… lượt dùng lại ở <sha> có mã khác đầu nhánh». Bản phá không đỏ đúng → «DO tu-kiem: bản phá <n> không đỏ đúng».
+      có khoá khác → «… lượt dùng lại ở <sha> có khoá đầu vào khác commit đang đo» (khoá do tools/ci_inputs.py tính với
+      HEAVY_NOT_INPUTS của ci.yml, cùng định nghĩa với CI); dùng lại đỏ, sai commit, cũng không chạy thật; chập chờn (dựng từ một
+      dòng tổng kết thật); xoá một bài («<tệp> có <n> bài ở <sha>, <m> bài ở a97c71d4»); bỏ qua một bài («<tệp> đạt <p>/<n> bài
+      trên CI»). Bản phá không dựng được thì tính là hỏng. Bản phá không đỏ đúng → «DO tu-kiem: bản phá <n> không đỏ đúng».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   # (d) Khai vùng tệp — bản 28/11 của khai-vung-cho-phep-do
   - id: E3
@@ -68,8 +71,7 @@ evals:
     expected: >-
       exit 0, in «chi-paths: <k> hồ sơ, mọi trường ngoài paths giữ nguyên · dòng paths không cần đổi giữ nguyên byte». So theo id
       bằng parseEvals của kit ở gốc và đỉnh của khoảng, VÀ theo byte: `git diff -U0 <gốc>..<đỉnh>` của mỗi evals.yaml chỉ được
-      khai vùng chỉ có dòng mang khoá `paths:`, và mỗi dòng ấy có ít nhất một mục khác (không chỉ đổi dấu nháy). Hồ sơ của (b) và
-      (b) được so ở E1. Mỗi hồ sơ có đúng một dòng sổ mới type fix nhắc «ve-sinh-bai-do-va-luat-cham», và
+      khai vùng chỉ có dòng mang khoá `paths:`, và mỗi dòng ấy có ít nhất một mục khác (không chỉ đổi dấu nháy). Hồ sơ của (b) được so ở E1. Mỗi hồ sơ có đúng một dòng sổ mới type fix nhắc «ve-sinh-bai-do-va-luat-cham», và
       không tệp nào khác dưới thư mục hồ sơ đổi. Chiều đỏ: «DO chi-paths: <hồ sơ> đổi dòng ngoài paths: <dòng>», «DO chi-paths:
       <hồ sơ>:<phép>.<trường> đổi», «DO chi-paths: <hồ sơ> đổi danh sách phép», «DO chi-paths: <hồ sơ>:<phép> chỉ đổi kiểu viết», «DO chi-paths: <hồ sơ> có <n> dòng sổ
       fix mới», «DO chi-paths: <hồ sơ> đổi thêm <tệp>», «DO chi-paths: không hồ sơ
@@ -109,7 +111,7 @@ evals:
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/no.tsv"]
     expected: >-
       exit 0, dòng cuối «kiem-vung: <h> hồ sơ đọc được · <a> bộ lọc áp · <p> trong danh sách nợ · 0 lỗi» với h = số hồ sơ có
-      evals.yaml và a + p = h. Chiều đỏ ở E16t.
+      evals.yaml đã ký và a + p = h; hồ sơ chưa ký không bị xét. Chiều đỏ ở E8t.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8t
     criterion: AC-8
@@ -148,6 +150,85 @@ evals:
     expected: >-
       exit 0, in «tu-kiem-neo: <n> phép so khoảng · 0 phép đọc origin/main hay điểm rẽ · bản chép có commit sau đỉnh chạm vùng
       → <n>/<n> vẫn xanh». Quét chính rang/ của hàng: không lệnh git nào dùng `origin/main`, `merge-base`, `@{u}` ngoài lúc ghi
-      khoang.txt. Bản chép: thêm sau đỉnh một commit chạm vùng của chúng (một evals.yaml của hồ sơ khác, một tệp trong vùng
-      của bo-kiem-chung-khi-dang-nhap), rồi chạy E1, E3, E5. Chiều đỏ: «DO tu-kiem-neo: <tệp>:<dòng> đọc <ref>», «DO tu-kiem-neo: <E> đỏ trên bản chép sau đỉnh: <dòng>».
+      khoang.txt, quét MỌI tệp mã trong rang/. Bản chép: thêm sau đỉnh một commit chạm vùng của chúng (một evals.yaml của hồ
+      sơ khác, một tệp trong vùng của bo-kiem-chung-khi-dang-nhap), rồi chạy E1, E3, E5. Đối chứng: cùng bản chép bỏ neo đỉnh
+      thì E5 phải đỏ «DO chi-paths: <hồ sơ nợ> đổi dòng ngoài paths: …»; không đỏ → «DO tu-kiem-neo: đối chứng không đỏ: …». Chiều đỏ: «DO tu-kiem-neo: <tệp>:<dòng> đọc <ref>», «DO tu-kiem-neo: <E> đỏ trên bản chép sau đỉnh: <dòng>».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # Chiều đỏ của từng chế độ (vòng 2: hội đồng vòng 1 nêu các chế độ chưa có bản phá)
+  - id: E1t
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha phep-nang: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --phep-nang xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO phep-nang: bo-kiem-chung-khi-dang-nhap:E9.expected đổi». Chiều đỏ: «DO pha-phep-nang: vật lành không
+      xanh», «DO pha-phep-nang: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3t
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha mien-phi
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha mien-phi: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --mien-phi xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO mien-phi: chưa khai: <hồ sơ miễn phí đầu tiên>». Chiều đỏ: «DO pha-mien-phi: vật lành không
+      xanh», «DO pha-mien-phi: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4t
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha luat-khai: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --luat-khai xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO luat-khai: <hồ sơ>:<phép> nhận **». Chiều đỏ: «DO pha-luat-khai: vật lành không
+      xanh», «DO pha-luat-khai: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5t
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha chi-paths: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --chi-paths xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO chi-paths: <hồ sơ> đổi dòng ngoài paths: +…». Chiều đỏ: «DO pha-chi-paths: vật lành không
+      xanh», «DO pha-chi-paths: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6t
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha bo-chung
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha bo-chung: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --bo-chung xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO bo-chung: <hồ sơ>:<phép> vùng khác hợp vùng». Chiều đỏ: «DO pha-bo-chung: vật lành không
+      xanh», «DO pha-bo-chung: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7t
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha no
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha no: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --no xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO no: thiếu dòng nợ: <hồ sơ>». Chiều đỏ: «DO pha-no: vật lành không
+      xanh», «DO pha-no: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9t
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --cho-chay xanh; trên
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO cho-chay: máy sửa .github/workflows/ ở <commit>». Chiều đỏ: «DO pha-cho-chay: vật lành không
+      xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
