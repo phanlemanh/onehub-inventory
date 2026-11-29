@@ -1,7 +1,11 @@
 {
   "feature_plain": "Hồ sơ căn có khuôn cố định: mười phần đúng thứ tự, mỗi hàng sau chỉ điền chỗ của mình, nút đúng chỗ và đúng kiểu.",
   "decisions": [
-    {"id": "E9", "q": "Anh nhận ba điều thêm sau Cổng Phạm vi và cách ghi lời anh chứ?", "why": "Máy không tự chứng được ba điều này vì chỉ anh nói được: chỗ thứ chín cho hàng 3d sửa nhanh giá và trạng thái (giám sát thêm), phần «Căn» cao thêm 24 px trên điện thoại vì lối X (ảnh trước–sau), và mười luật nút nay chép nguyên văn từ sổ ngày 27/11, còn Hỏi-1, Hỏi-2 ghi theo dòng sổ chứ không chép lời. Máy khuyên nhận cả ba; đổi về sau đều rẻ."}
+    {
+      "id": "E9",
+      "q": "Anh nhận ba điều thêm sau Cổng Phạm vi và cách ghi lời anh chứ?",
+      "why": "Máy không tự chứng được ba điều này vì chỉ anh nói được: chỗ thứ chín cho hàng 3d sửa nhanh giá và trạng thái (giám sát thêm), phần «Căn» cao thêm 24 px trên điện thoại vì lối X (ảnh trước–sau), và mười luật nút nay chép nguyên văn từ sổ ngày 27/11, còn Hỏi-1, Hỏi-2 ghi theo dòng sổ chứ không chép lời. Máy khuyên nhận cả ba; đổi về sau đều rẻ."
+    }
   ],
-  "analyst_plain": "Mọi phép đo máy đều xanh ở lượt 3. Ba lượt đầu đỏ vì nút «Sẵn sàng bán» nằm ở đáy phần, khung ảnh rỗng còn trong trang, và các phép của lượt chấm ghi chồng lên nhau; cả ba đã sửa."
+  "analyst_plain": "Mọi phép đo máy đều xanh ở lượt 4. Lượt 1 và 2 đỏ vì nút «Sẵn sàng bán» nằm ở đáy phần, khung ảnh rỗng còn trong trang, và các phép của lượt chấm ghi chồng lên nhau. Lượt 3 xanh ở máy chấm nhưng đỏ trên GitHub, vì bài so hồ sơ với mốc cần lịch sử kho mà máy GitHub không có; nay phép kiểm nguồn gốc của mốc chạy ở máy chấm, còn trên GitHub chỉ so phần và chữ, chiều cao so ở máy chấm."
 }
