@@ -19,6 +19,12 @@ const PHONE = new Set(["360", "414"]);
 const SHOWCASE = "/proto/ho-so-can";
 const PRODUCT = "/inventory";
 const BASELINE = join(ROOT, "tests/e2e/ho-so-can-khuon.moc.json");
+/**
+ * E3 measures the frame with every slot empty (G-2911-148): the showcase's empty variant, so a row filling its slot
+ * never turns it red and the promise «an empty slot leaves no trace» is kept for good. The baseline is the same file.
+ */
+const EMPTY = `${SHOWCASE}?khe=rong`;
+const EMPTY_BROKEN = `${SHOWCASE}?khe=rong-pha`;
 /** The parts of the template, in the order the page shows them. */
 const PART =
   /^(record-(photos|summary|net|photo-manager|owner)|listing-(confirmation|unit|offer|history)|listings-of-unit)$/;
@@ -42,7 +48,7 @@ async function openRecord(page: Page, path: string, role = "TeamLead"): Promise<
   await regionHydrated(page);
   const id =
     (await page.locator("[data-record-open]").nth(2).getAttribute("data-record-open")) ?? "";
-  await page.goto(`${path}?role=${role}&record=${id}`);
+  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=${role}&record=${id}`);
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
   return id;
@@ -141,7 +147,7 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`${scheme}: parts, words and heights as on the baseline`, async ({ page }, info) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await openRecord(page, PRODUCT);
+      await openRecord(page, EMPTY);
       const key = `${info.project.name}-${scheme}`;
       const now = await shapeOf(page);
       if (process.env.KHUON_MOC_CHUP === "1") {
@@ -170,6 +176,18 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
       expect(shapeDiffers(base.sizes[key] ?? [], now, heights)).toBeNull();
     });
   }
+
+  test("break: the empty variant still catches an empty slot that draws a titled section", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "1440", "once");
+    await openRecord(page, EMPTY_BROKEN);
+    const base: Shape = JSON.parse(readFileSync(BASELINE, "utf8"));
+    const heights = base.platform === process.platform;
+    expect(shapeDiffers(base.sizes["1440-light"] ?? [], await shapeOf(page), heights)).toBe(
+      "empty slot leaves a trace: record-photo-manager",
+    );
+  });
 
   test("break: an empty slot drawing a titled section is named", async ({ browserName }, info) => {
     void browserName;
