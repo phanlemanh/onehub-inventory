@@ -34,3 +34,8 @@ Số đo của lượt chấm điền sau.
 
 - Xem lần chào cũ của một căn (không phải lần mới nhất) thì không có dòng «theo mức». AC-5 nói về từng tin mở từ Bảng
   hàng, tức lần chào mới nhất của căn.
+
+## Ghi chú cho thẻ
+
+- Bài E3 của khuôn đổi cách đo — commit dùng chung của hàng 15 (2024c805), G-2911-148; nền của nó là f96c4752 của khuôn,
+  nhánh 19b gộp khuôn tới 1dccc01a (G-2911-151).
