@@ -1,0 +1,1 @@
+Lộ trình cắt lại theo bề mặt: năm lát chuẩn hoá VP10-2, VP10-3, VP11-2, VP11-3, VP12 thành hàng; phần màn của 3c, 3d, 12, 13, 14, 15, 19b đứng sau khuôn hồ sơ căn VP10-2; 18 đứng sau 13a (màn Liên hệ); 14 và 17 để lại nhóm khuôn — chủ kho «Chuẩn hoá đi trước» 2026-11-29
