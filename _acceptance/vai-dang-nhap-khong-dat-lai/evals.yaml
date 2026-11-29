@@ -3,7 +3,7 @@ feature_slug: vai-dang-nhap-khong-dat-lai
 # Kế hoạch đo.
 #
 # Tên ca: mỗi ca mới của tools/deploy/deploy.test.ts mang tiền tố mã eval («E1 · staging · …»), trong khối
-# «vai-dang-nhap-khong-dat-lai · …»; ca của Postgres thật mang «E5 ·» trong tests/db/mat-khau-vai-dang-nhap.db.test.ts.
+# «vai-dang-nhap-khong-dat-lai · …»; ca của Postgres thật mang «E5 ·» trong tests/db/vai-dang-nhap-thu.db.test.ts (tệp riêng, cụm riêng).
 #
 # Máy giả: phép thử đăng nhập được thay bằng lệnh giả bin/thu-dang-nhap (LOGIN_CHECK_CMD) — nó ghi người dùng nó nhận,
 # số đối số, và CHỈ dấu băm sha256 của mật khẩu và chuỗi nối nó thấy trong biến môi trường (không giá trị nào ra đĩa,
@@ -34,10 +34,11 @@ feature_slug: vai-dang-nhap-khong-dat-lai
 #
 # Chiều đỏ:
 #   - Bỏ bước chờ sau khi đặt (waitLoginSignsIn) → 6 ca đỏ (E1 hai lần liền, E2 bộ gom từ chối, E4 mãi không đăng nhập).
-#   - E1–E4: đặt lại len-ban.mjs của 81bc090c → 7 trên 11 ca đỏ (bốn ca «lý do khác» là đối chứng cho việc KHÔNG đọc
+#   - E1–E4: đặt lại len-ban.mjs của 81bc090c → 13 trên 17 ca của khối đỏ (bốn ca «lý do khác» là đối chứng cho việc KHÔNG đọc
 #     lại, xanh cả trên mã cũ); nới luật đọc lại cho mọi «ok khác true» và «không trả lời» → hai ca «lý do khác» đỏ.
 #   - E5: loginRoleSignsIn trả true khi lỗi → ca đối chứng «trước bước» và ca E5 đỏ.
-#   - E6: rang/so-tay.mjs tự chạy ba bản sao hỏng (bỏ mục Root cause · bỏ liên kết · bỏ lời dặn đợi) → mỗi bản phải báo
+#   - E6: rang/so-tay.mjs tự chạy bốn bản sao hỏng (bỏ mục Root cause · bỏ liên kết · bỏ lời dặn đợi · bỏ lệnh xoay), chỉ phá
+#     hàng kiem-nhanh, → mỗi bản phải báo
 #     đúng thông điệp ghim.
 evals:
   - id: E1
@@ -50,7 +51,7 @@ evals:
       exit 0. Hai ca «E1 · staging/production · vai đã đăng nhập được …» xanh: dòng «vai-dang-nhap đạt», đúng một dòng
       «thu-dang-nhap …» trong nhật ký cuộc gọi, 0 dòng «psql vai», không có tệp vai.sql, dòng cuối «xong <commit>»,
       stderr có «deploy <ENV>: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được», đúng 1 lần đọc sức khoẻ bản mới. Hai
-      ca «E1 · <ENV>: đưa bản hai lần liền …» xanh: sau lần hai vẫn đúng 1 «psql vai», 2 dòng «thu-dang-nhap», stderr lần
+      ca «E1 · <ENV>: đưa bản hai lần liền …» xanh: sau lần hai vẫn đúng 1 «psql vai», 3 dòng «thu-dang-nhap» cộng dồn hai lượt (lượt một thử trước và sau khi đặt), stderr lần
       hai có «giữ mật khẩu», «kiem-nhanh đạt», dòng cuối «xong».
       Chiều đỏ: mã cũ đặt lại mật khẩu → «psql vai» một lần → ca đỏ.
   - id: E2
@@ -94,9 +95,9 @@ evals:
   - id: E5
     criterion: AC-5
     executor: test
-    cmd: DB_LANE=${DB_LANE:-d} DB_PORT=${DB_PORT:-5571} npx vitest run -c vitest.db.config.ts tests/db/vai-dang-nhap-thu.db.test.ts --reporter=verbose
+    cmd: bash _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh
     layer: backend-effect
-    paths: ["tools/deploy/len-ban.mjs", "tests/db/vai-dang-nhap-thu.db.test.ts"]
+    paths: ["tools/deploy/len-ban.mjs", "tests/db/vai-dang-nhap-thu.db.test.ts", "_acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh"]
     expected: >-
       exit 0. Hai ca «E5 · …» xanh: trước bước loginRoleSignsIn false (đối chứng); sau bước true với đúng mật khẩu, false
       với mật khẩu khác, false khi không có chuỗi nối. Chiều đỏ: phép thử trả true khi lỗi → cả hai ca đỏ.

@@ -49,7 +49,8 @@ băm nào.
   (`kiemNhanhBanMoi`; `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`).
 - Nhật ký đưa bản in một dòng cho biết bước giữ hay đặt mật khẩu (`vai-dang-nhap giữ mật khẩu` / `vai-dang-nhap đặt
 mật khẩu`), để lần đưa bản thật kế tiếp chứng được cách sửa.
-- Bài kiểm ở `tools/deploy/deploy.test.ts` (khối «vai đăng nhập không đặt lại …»): đặt lại mã cũ thì 7 trên 8 bài đỏ.
+- Bài kiểm ở `tools/deploy/deploy.test.ts` (khối «vai đăng nhập không đặt lại …»): đặt lại mã cũ thì 13 trên 17 bài
+  đỏ (bốn bài còn lại canh việc không đọc lại với lý do khác, nên xanh cả trên mã cũ).
 
 ## Lessons
 
