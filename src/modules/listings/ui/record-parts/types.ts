@@ -2,6 +2,8 @@
 // and how a slot asks for a button without drawing it. The record frame draws every slot button itself — an outline
 // button at a section head, a menu item in the record head's «…» — so no row can add a second primary button to the
 // record (owner, 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»).
+// A slot part is a plain function component that returns nothing when it has nothing to show: the frame calls the
+// photos part directly to draw the phone's edge-to-edge frame only around real content.
 import type { ReactNode } from "react";
 
 import type { PermissionAction } from "@/components/candidate/action-permission";

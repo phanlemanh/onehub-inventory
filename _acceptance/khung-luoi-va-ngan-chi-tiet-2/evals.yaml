@@ -102,7 +102,7 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx]
-    steps: "Mở bản bấm được ở trang thử /proto/ho-so-can?role=TeamLead (vai Trưởng nhóm; mọi khe điền bằng phần đứng thay, mỗi phần đứng thay mang chữ «Đứng thay <hàng>» thay cho nội dung thật) và ở /inventory?role=TeamLead (hồ sơ thật, khe rỗng), 1440 và 360, sáng; mở hồ sơ của một căn chưa đủ để rao; chụp hồ sơ từ đầu tới đáy (cuộn); đặt cạnh ảnh tĩnh chủ kho đã duyệt ở Cổng Phạm vi (cong-pham-vi/index.html)."
+    steps: "Mở bản bấm được ở trang thử /proto/ho-so-can?role=TeamLead (vai Trưởng nhóm; mọi khe điền bằng phần đứng thay, mỗi phần đứng thay mang chữ «Đứng thay <hàng>» thay cho nội dung thật) và ở /inventory?role=TeamLead (hồ sơ thật, khe rỗng), 1440 và 360, sáng; mở hồ sơ của một căn chưa đủ để rao; tệp tạm của người chấm (kịch bản thăm dò, ảnh nháp) đặt ngoài cây làm việc, ở thư mục tạm của hệ thống; chụp hồ sơ từ đầu tới đáy (cuộn); đặt cạnh ảnh tĩnh chủ kho đã duyệt ở Cổng Phạm vi (cong-pham-vi/index.html)."
     expected: "Ảnh trang thử khớp ảnh tĩnh đã duyệt về thứ tự và chỗ nút; ảnh /inventory giống hôm nay. Ảnh trang thử cho thấy, theo thứ tự: ô ảnh xám ở đầu (chỗ ảnh, hàng 15), tóm tắt, dòng «Đứng thay, hàng 19b» (chỗ Về tay), dòng xác nhận với nút viền «Đứng thay 15» ở đầu phần (chỗ Sẵn sàng bán) rồi mức đủ, Căn, Lần chào đang mở với hai nút «Đứng thay 3c» và «Sửa» (điện thoại: xuống hàng dưới tên phần), «Đứng thay 15» (chỗ Hình ảnh), Các lần chào, «Đứng thay 13» (chỗ Chủ nhà), «Đứng thay 3c» cuối (chỗ Lịch sử); một nút xanh đặc ở đáy; nút «…» tên «Việc với căn …» ở đầu hồ sơ, mở thấy «Đứng thay 12»."
     evidence_required: [run_id, screenshot, observed, verified_at]
 

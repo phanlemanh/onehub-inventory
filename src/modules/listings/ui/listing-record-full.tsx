@@ -197,6 +197,30 @@ function SlotPart({
   return <Part {...props} />;
 }
 
+/**
+ * The photos at the top: edge to edge on a phone, inside the body's padding from 768 px. The frame draws that edge only
+ * around what the slot gives, so an empty slot leaves nothing in the page (AC-3). Slot parts are plain function
+ * components (record-parts/types.ts), so the frame calls the slot's part to see whether it gives anything.
+ */
+function PhotosPart({
+  slot,
+  Own,
+  props,
+}: {
+  slot: string;
+  Own: ComponentType<RecordPartProps>;
+  props: RecordPartProps;
+}) {
+  const Part = (useRecordStandIns().parts?.[slot] ?? Own) as (p: RecordPartProps) => ReactNode;
+  const content = Part(props);
+  if (content === null || content === undefined || content === false) return null;
+  return (
+    <div data-slot={slot} className="max-md:-mx-4 max-md:-mt-4">
+      {content}
+    </div>
+  );
+}
+
 /** A head row for a part without a title (the completeness part): only there when a slot asks for a button. */
 function RecordSlotHead({ children }: { children: ReactNode }) {
   return (
@@ -709,14 +733,7 @@ export function ListingRecordFull({
         part.owner === "frame" ? (
           <Fragment key={part.slot}>{frame[part.slot]}</Fragment>
         ) : part.slot === "record-photos" ? (
-          // The photos at the top: edge to edge on a phone, inside the body's padding from 768 px; empty, no trace.
-          <div
-            key={part.slot}
-            data-slot={part.slot}
-            className="empty:hidden max-md:-mx-4 max-md:-mt-4"
-          >
-            <SlotPart slot={part.slot} Own={part.Component} props={partProps} />
-          </div>
+          <PhotosPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
         ) : (
           <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
         ),

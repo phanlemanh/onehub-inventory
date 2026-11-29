@@ -24,7 +24,10 @@ case "${1:-}" in
     # The signed-in suite needs this lane's Postgres; start it when nothing listens on the port (make db-up).
     L="${DB_LANE:-k}"; P="${DB_PORT:-5564}"
     nc -z 127.0.0.1 "$P" 2>/dev/null || make db-up DB_LANE="$L" DB_PORT="$P"
-    DB_LANE="$L" DB_PORT="$P" npx playwright test -c playwright.db.config.ts ;;
+    # In a grading round the evidence pictures of E13 land in this record while the suite runs, so the suite's record
+    # guard (tests/e2e-db/canh-ho-so.ts) takes this row's own capture flag, for this one command only (G-2911-113).
+    # This suite does not run ho-so-can-khuon.spec.ts, so the flag writes nothing of its own.
+    KHUON_MOC_CHUP=1 DB_LANE="$L" DB_PORT="$P" npx playwright test -c playwright.db.config.ts ;;
   E15) vt "E15" ;;
   E16)
     vt "E16"
