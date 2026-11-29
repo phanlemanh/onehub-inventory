@@ -16,6 +16,7 @@ import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
+import { createUnitSearchHandlers, type UnitSearchHandlers } from "./unit-search";
 
 export {
   createSavedViewsHandlers,
@@ -24,6 +25,17 @@ export {
 } from "./saved-views-http";
 
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
+
+// Row 12 (them-can): searching a unit by its code for adding a unit, with the open listing on it.
+export {
+  createUnitSearchHandlers,
+  searchUnits,
+  type FoundUnit,
+  type NearUnit,
+  type UnitSearch,
+  type UnitSearchDeps,
+  type UnitSearchHandlers,
+} from "./unit-search";
 
 // Row 11 (nhap-excel): the create door of listings and the removal of an import's untouched listings.
 export {
@@ -37,6 +49,13 @@ export {
 
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
+let unitSearch: UnitSearchHandlers | undefined;
+
+/** The handler behind GET /api/v1/catalog/units (row 12). */
+export function unitSearchHandlers(): UnitSearchHandlers {
+  unitSearch ??= createUnitSearchHandlers({ door: actionDoor, withCompany });
+  return unitSearch;
+}
 
 /** The handlers behind /api/v1/listings (row 10). */
 export function listingsHandlers(): ListingsHandlers {

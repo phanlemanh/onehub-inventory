@@ -17,6 +17,7 @@ import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 
 import {
   doorScope,
@@ -37,8 +38,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles.
-const API_CELLS = 88;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
+// readCatalog × 4 roles.
+const API_CELLS = 92;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -78,6 +80,11 @@ async function apiWorld(suffix: string) {
   });
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the unit search door of readCatalog.
+  const units = createUnitSearchHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -233,6 +240,11 @@ async function apiWorld(suffix: string) {
         return imports.undo(
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
+        );
+      // Row 12: a code nobody has — every role may search, so every role answers 200.
+      case "GET /api/v1/catalog/units":
+        return units.search(
+          req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
