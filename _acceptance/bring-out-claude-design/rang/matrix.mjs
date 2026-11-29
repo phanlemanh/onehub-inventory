@@ -63,7 +63,7 @@ export const NOT_IN_EXPORTS = [
   { name: "a path on this machine", re: /\/Users\/|\/private\/(?:tmp|var)\/|\/var\/folders\/|\/home\/[a-z]|\/tmp\/[A-Za-z0-9]/ },
 ];
 
-// The branch, from where it leaves origin/main to HEAD.
+// The branch, from where it left main to its tip (the fixed range of rang/khoang.txt).
 export const BRANCH_MUST_CHANGE = [...EXPORTS, PUSHED, LEDGER, THEME, WAITING];
 export const ADD_ONLY = [LEDGER, THEME];
 export const BRANCH_MAY_CHANGE = [

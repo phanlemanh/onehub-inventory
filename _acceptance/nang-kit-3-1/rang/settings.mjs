@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ciTag } from "./ci-tag.mjs";
-import { cli, fetchKit, git, mergeBase, repoRoot } from "./kit.mjs";
+import { cli, fetchKit, khoang, show } from "./kit.mjs";
 import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, SETTINGS_CHANGED } from "./matrix.mjs";
 
 export function kitMarketplace(kitDir) {
@@ -49,10 +49,12 @@ export function judge(text, baseText, market, ci) {
   };
 }
 
-export async function measure({ root = repoRoot() } = {}) {
-  const text = readFileSync(join(root, ".claude/settings.json"), "utf8");
-  const baseText = git(repoRoot(), "show", `${mergeBase()}:.claude/settings.json`);
-  const ci = ciTag(readFileSync(join(repoRoot(), ".github/workflows/ci.yml"), "utf8"));
+export async function measure() {
+  // Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): settings.json and ci.yml at dinh, against goc.
+  const { goc, dinh } = khoang();
+  const text = show(dinh, ".claude/settings.json");
+  const baseText = show(goc, ".claude/settings.json");
+  const ci = ciTag(show(dinh, ".github/workflows/ci.yml"));
   return judge(text, baseText, kitMarketplace(fetchKit(NEW_KIT)), ci);
 }
 

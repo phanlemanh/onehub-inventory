@@ -1,5 +1,6 @@
-// AC-8: the choose-first check holds in this repository, both ways. On a clone of HEAD whose main is
-// where the branch left it: the gate is green; a commit that adds a component file with no row of
+// AC-8: the choose-first check holds in this repository, both ways. On a clone of the branch tip
+// whose main is where the branch left it (the fixed range of rang/khoang.txt, never origin/main or
+// HEAD): the gate is green; a commit that adds a component file with no row of
 // the intake ledger turns it red, naming the file and the component; and a row of the intake ledger
 // naming that file turns it green again. The row is made from a row the plugin's writer already
 // wrote (`ROW_FROM` in the matrix), with its name, file and need changed, never typed in the
@@ -10,14 +11,16 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { branchBase, git, head, option, ROOT, run, workClone } from "./lib.mjs";
+import { fixedRange, git, option, ROOT, run, workClone } from "./lib.mjs";
 import { CHOOSE_FIRST, GATE, gateLine, THEME } from "./matrix.mjs";
 
 const root = path.resolve(option("--root", ROOT));
 const theme = option("--theme");
 const rowFile = option("--row-file", CHOOSE_FIRST.file);
-const base = branchBase(root);
-const clone = workClone(root);
+// Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1).
+const range = fixedRange(root, "choose-first");
+const base = range.goc;
+const clone = workClone(root, range.dinh);
 const at = (...args) => git(clone.dir, ...args);
 const commit = (message) => at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message);
 const found = [];
@@ -31,7 +34,8 @@ const said = `${CHOOSE_FIRST.file} holds ${component}, a component this branch a
 // A row of the intake ledger for the probe, made from a row the writer wrote: each key the matrix
 // names is replaced on its own line, and the call stops when the source row lacks one of them.
 function probeRow() {
-  const source = readFileSync(path.join(root, CHOOSE_FIRST.rowFrom), "utf8");
+  // The row at the tip, the tree the clone measures.
+  const source = readFileSync(path.join(clone.dir, CHOOSE_FIRST.rowFrom), "utf8");
   const values = { ten: component, tep: rowFile, nhu_cau: CHOOSE_FIRST.need };
   let text = source;
   for (const [key, value] of Object.entries(values)) {
@@ -74,7 +78,7 @@ try {
 for (const line of found) process.stdout.write(`choose-first: ${line}\n`);
 if (found.length === 0) {
   process.stdout.write(
-    `choose-first: on a clone of ${head(root).slice(0, 12)} with main at ${base.slice(0, 8)}, the gate is green, adding ${CHOOSE_FIRST.file} with no intake row turns it red (${said}), and an intake row for it made from ${CHOOSE_FIRST.rowFrom} turns it green again\n`,
+    `choose-first: on a clone of ${range.dinh.slice(0, 12)} with main at ${base.slice(0, 8)}, the gate is green, adding ${CHOOSE_FIRST.file} with no intake row turns it red (${said}), and an intake row for it made from ${CHOOSE_FIRST.rowFrom} turns it green again\n`,
   );
 }
 process.exitCode = found.length ? 1 : 0;

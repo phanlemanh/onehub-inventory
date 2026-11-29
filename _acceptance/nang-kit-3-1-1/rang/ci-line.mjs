@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ciTag } from "./ci-tag.mjs";
-import { cli, git, mergeBase, repoRoot } from "./kit.mjs";
+import { cli, khoang, show } from "./kit.mjs";
 import { CI_CHANGED, CI_PATCH, NEW_KIT, OLD_KIT } from "./matrix.mjs";
 
 const CI = ".github/workflows/ci.yml";
@@ -52,10 +52,12 @@ export function judge(text, baseText, patchText) {
   };
 }
 
-export async function measure({ root = repoRoot() } = {}) {
-  const text = readFileSync(join(root, CI), "utf8");
-  const baseText = `${git(root, "show", `${mergeBase(root)}:${CI}`)}\n`;
-  const patchText = readFileSync(join(root, CI_PATCH), "utf8");
+export async function measure() {
+  // Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): ci.yml and the kept patch at dinh, against goc.
+  const { goc, dinh } = khoang();
+  const text = show(dinh, CI);
+  const baseText = show(goc, CI);
+  const patchText = show(dinh, CI_PATCH);
   return judge(text, baseText, patchText);
 }
 

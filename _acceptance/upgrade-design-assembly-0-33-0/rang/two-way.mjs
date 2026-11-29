@@ -4,7 +4,7 @@
 import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
+import { fixedRange, git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
 import { GATE_STEP, PLUGIN_DIR, PLUGIN_FILES, RELEASE, RERUN, STAMP, THEME, TOOL_FOLDER, UPGRADE } from "./matrix.mjs";
 
 const only = option("--only");
@@ -90,11 +90,12 @@ cases["decision-states"] = () => {
 };
 
 cases["change-list"] = () => {
-  const clone = workClone(ROOT);
+  // Fixed range of PR #107 (luat-cham-va-bai-do-hong, class C1): the clone is the pinned tip, and a
+  // branch break is one more commit on it, measured with --head HEAD (the clone's own HEAD).
+  const range = fixedRange(ROOT, "two-way");
+  const clone = workClone(ROOT, range.dinh);
   const at = (...args) => git(clone.dir, ...args);
-  const mainNow = git(ROOT, "rev-parse", "origin/main").trim();
-  at("update-ref", "refs/remotes/origin/main", mainNow);
-  const head = at("rev-parse", "HEAD").trim();
+  const head = range.dinh;
   const edit = (rel, text) => appendFileSync(path.join(clone.dir, rel), text);
   // A commit with the changes of `rev`, edited by `change`, on `rev`'s parent.
   const remade = (rev, change) => {
@@ -105,7 +106,7 @@ cases["change-list"] = () => {
     at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "break");
     return at("rev-parse", "HEAD").trim();
   };
-  // A branch: HEAD with one more commit made by `change`.
+  // A branch: the pinned tip with one more commit made by `change`.
   const branch = (change) => {
     at("checkout", "-q", head);
     change();
@@ -114,6 +115,7 @@ cases["change-list"] = () => {
   };
   try {
     const root = ["--root", clone.dir];
+    const tip = [...root, "--head", "HEAD"];
     green("change-list as it is", "changes: the upgrade commit changes its 28 files; the 0.36.1 rerun changes its 10 files; the branch changes nothing beyond the upgrades and this record", "change-list.mjs", root);
     const extra = remade(UPGRADE, () => edit(THEME, "\n"));
     red("change-list with an extra upgrade file", "changes: upgrade commit changed outside the list: design/theme.json", "change-list.mjs", [...root, "--upgrade", extra]);
@@ -122,9 +124,9 @@ cases["change-list"] = () => {
     const rerun = remade(RERUN, () => edit(THEME, "\n"));
     red("change-list with an extra rerun file", "changes: rerun commit changed outside the list: design/theme.json", "change-list.mjs", [...root, "--rerun", rerun]);
     branch(() => edit("Makefile", "\n"));
-    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", root);
+    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", tip);
     branch(() => edit("design/decisions.yaml", "\n"));
-    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", root);
+    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", tip);
     // The two drawn pages, each changed by hand in one place; a digit-only case changes one digit and
     // nothing else.
     const page = (rel, from, to) =>
@@ -136,24 +138,24 @@ cases["change-list"] = () => {
       });
     const notDrawn = (rel) => `changes: ${rel} is not what the records at HEAD draw`;
     page("PRODUCT-MAP.md", "Đầu chủ gõ mã căn", "Đầu chủ nhập mã căn");
-    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
+    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
     page("PRODUCT-MAP.md", "(hàng 3f)", "(hàng 4f)");
-    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
+    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
     // The count of «Đã giao» as the page has it now, plus one: main moves this count.
-    const shipped = readFileSync(path.join(ROOT, "PRODUCT-MAP.md"), "utf8").match(/Đã giao<br\/>(\d+) việc/);
+    const shipped = at("show", `${head}:PRODUCT-MAP.md`).match(/Đã giao<br\/>(\d+) việc/);
     if (!shipped) throw new Error("PRODUCT-MAP.md has no count for «Đã giao»");
     page("PRODUCT-MAP.md", `Đã giao<br/>${shipped[1]} việc`, `Đã giao<br/>${Number(shipped[1]) + 1} việc`);
-    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
+    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
     page("LO-TRINH.html", "<b>2</b> — kế hoạch", "<b>4</b> — kế hoạch");
-    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
+    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
     page("LO-TRINH.html", "(hàng 7e) khi danh mục chưa có", "(hàng 8e) khi danh mục chưa có");
-    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
+    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
     page("LO-TRINH.html", '"ngay":"2026-11-11"', '"ngay":"2026-11-12"');
     red(
       "change-list with one digit changed in another row's summary, which the redraw does not compare",
       "changes: LO-TRINH.html changed the summary of row 1, the one part the redraw does not compare",
       "change-list.mjs",
-      root,
+      tip,
     );
     // Another record changed: the drawing would follow it, so the file list must stop it.
     branch(() => edit("_acceptance/du-lieu-mau/contract.md", "\n"));
@@ -161,11 +163,14 @@ cases["change-list"] = () => {
       "change-list with another record changed",
       "changes: branch changed beyond the upgrade and this record: _acceptance/du-lieu-mau/contract.md",
       "change-list.mjs",
-      root,
+      tip,
     );
-    at("checkout", "-q", head);
-    at("update-ref", "refs/remotes/origin/main", head);
-    green("change-list once merged", "the branch is in origin/main already, so only the commits were compared", "change-list.mjs", root);
+    // Once merged and measured from another branch: the clone at this repository's HEAD, with main
+    // there too, still measures the pinned range.
+    const now = git(ROOT, "rev-parse", "HEAD").trim();
+    at("checkout", "-q", now);
+    at("update-ref", "refs/remotes/origin/main", now);
+    green("change-list once merged", `the branch changes nothing beyond the upgrades and this record (68 files from ${range.goc.slice(0, 12)} to ${range.dinh.slice(0, 12)})`, "change-list.mjs", root);
   } finally {
     clone.remove();
   }

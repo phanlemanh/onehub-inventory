@@ -1,7 +1,7 @@
 // Shared helpers of this record's measures. Nothing here writes to the repository itself: every
 // change a measure or a break case makes is made in a clone under the system's temporary folder.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,31 @@ export const lines = (text) => text.split("\n").filter((line) => line.trim() !==
 export function run(cmd, args, cwd, env = {}) {
   const r = spawnSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, ...env } });
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
+// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
+// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
+// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
+// stops red with `label`, and never falls back to a moving point.
+export function fixedRange(root, label) {
+  const file = path.join(HERE, "khoang.txt");
+  const rel = path.relative(ROOT, file);
+  const stop = (why) => {
+    writeSync(1, `${label}: ${why}\n`);
+    process.exit(1);
+  };
+  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
+  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
+  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
+  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
+    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
+  }
+  const [goc, dinh] = got.map((m) => m[2]);
+  for (const sha of [goc, dinh]) {
+    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
+    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
+  }
+  return { goc, dinh };
 }
 
 // The commit HEAD names in `root`: a green line says which tree it measured.

@@ -1,17 +1,20 @@
-// AC-5: on a fresh depth-1 clone of HEAD whose origin has main where HEAD leaves origin/main, the
-// choose-first check, run first, fetches main itself and reads the base where HEAD leaves it; then
-// `make design-assembly` alone is green, both rows that compare with main say they fetched it, and
-// the clone leaves main where HEAD does.
+// AC-5: on a fresh depth-1 clone of the branch tip whose origin has main where the branch left it
+// (the fixed range of rang/khoang.txt, never origin/main or HEAD), the choose-first check, run
+// first, fetches main itself and reads the base where the tip leaves it; then `make design-assembly`
+// alone is green, both rows that compare with main say they fetched it, and the clone leaves main
+// where the branch did.
 // Usage: node shallow-alone.mjs [--root <repository>] [--main-at <rev>] [--no-main]
 //   (--main-at and --no-main set the middle repository's main, for the break copies)
 import path from "node:path";
 
-import { branchBase, git, head, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
+import { fixedRange, git, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
 import { CHOOSE_FIRST, FETCHED, GATE, gateLine, ROWS } from "./matrix.mjs";
 
 const root = path.resolve(option("--root", ROOT));
-const sha = head(root);
-const base = branchBase(root);
+// Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1).
+const range = fixedRange(root, "alone");
+const sha = range.dinh;
+const base = range.goc;
 const mainAt = option("--main-at", base);
 const clone = shallowClone(root, sha, { mainAt });
 process.stdout.write(`alone: clone made in ${path.dirname(clone.dir)}\n`);

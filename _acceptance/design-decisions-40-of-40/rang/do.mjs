@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Measures of the dossier design-decisions-40-of-40. Each measure reads the tree the file sits in
-// (three folders up), prints one green line with the HEAD it measured, or a red line naming what is
-// wrong and exits 1. Exit 2: the measure could not run.
+// (three folders up), prints one green line with the HEAD it measured (a range measure: the range), or a
+// red line naming what is wrong and exits 1. Exit 2: the measure could not run.
 //
-//   node _acceptance/design-decisions-40-of-40/rang/do.mjs <measure> [--base <sha>]
+//   node _acceptance/design-decisions-40-of-40/rang/do.mjs <measure> [--base <sha>] [--head <sha>]
 //
 // Measures: muc, sau-dong, loi-chu, kho-man, dong-gan, tep-nhanh, bo-chu, dong-khac.
-// --base is the commit the branch left main at; without it, `git merge-base origin/main HEAD`.
+// dong-gan, tep-nhanh and dong-khac measure PR #124's own change, base..head. Without --base / --head both
+// come from rang/khoang.txt («goc <sha>», «dinh <sha>»); a missing or malformed file cannot run (exit 2).
 // The design-assembly plugin is read from $DA_PLUGIN, default the owner's checkout.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -40,6 +41,7 @@ const CONFIRMED = /confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6 
 const args = process.argv.slice(2);
 const measure = args[0];
 const at = args.indexOf("--base");
+const headAt = args.indexOf("--head");
 
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
 const node = (script, ...a) => {
@@ -56,10 +58,34 @@ const node = (script, ...a) => {
   }
 };
 const head = () => git("rev-parse", "--short", "HEAD").trim();
-const base = () => (at > 0 ? args[at + 1] : git("merge-base", "origin/main", "HEAD").trim());
+const cannot = (why) => {
+  console.error(`${measure}: could not run: ${why}`);
+  process.exit(2);
+};
+/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+function khoang() {
+  const p = join(ROOT, "_acceptance", SLUG, "rang", "khoang.txt");
+  if (!existsSync(p)) cannot(`_acceptance/${SLUG}/rang/khoang.txt is missing (two lines «goc <sha>», «dinh <sha>»)`);
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    cannot(`_acceptance/${SLUG}/rang/khoang.txt must be exactly «goc <40 hex>» then «dinh <40 hex>»`);
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`khoang.txt names ${sha.slice(0, 8)}, not a commit here`);
+  return { goc: m[0][2], dinh: m[1][2] };
+}
+// Fixed range of PR #124 (luat-cham-va-bai-do-hong, class C1): --base / --head override, else rang/khoang.txt.
+let range = null;
+const base = () => {
+  const b = at > 0 ? git("rev-parse", args[at + 1]).trim() : khoang().goc;
+  const h = headAt > 0 ? git("rev-parse", args[headAt + 1]).trim() : khoang().dinh;
+  range = { b, h };
+  return b;
+};
+const tip = () => range?.h ?? (base(), range.h);
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const green = (text) => {
-  console.log(`${measure}: ${text} (HEAD ${head()})`);
+  console.log(`${measure}: ${text} (${range ? `range ${range.b.slice(0, 8)}..${range.h.slice(0, 8)}` : `HEAD ${head()}`})`);
   process.exit(0);
 };
 const red = (text) => {
@@ -155,13 +181,14 @@ const measures = {
   // AC-6: each tagged test gains exactly one first line naming its decision; the locked test is untouched.
   "dong-gan"() {
     const b = base();
+    const h = tip();
     const wrong = [];
     for (const [file, id] of Object.entries(TAGGED)) {
-      const now = read(file);
+      const now = git("show", `${h}:${file}`);
       const before = git("show", `${b}:${file}`);
       if (now !== `// decision:${id}\n${before}`) wrong.push(`${file} is not its ${b.slice(0, 8)} text with one first line // decision:${id}`);
     }
-    if (git("diff", "--name-only", b, "--", LOCKED).trim()) wrong.push(`${LOCKED} changed since ${b.slice(0, 8)}`);
+    if (git("diff", "--name-only", b, h, "--", LOCKED).trim()) wrong.push(`${LOCKED} changed since ${b.slice(0, 8)}`);
     if (wrong.length) red(wrong.join("; "));
     green(`four tests gained one first line each, ${LOCKED} untouched since ${b.slice(0, 8)}`);
   },
@@ -169,7 +196,7 @@ const measures = {
   // AC-7: the branch changes no file outside its list.
   "tep-nhanh"() {
     const b = base();
-    const changed = git("diff", "--name-only", b, "HEAD").split("\n").filter(Boolean);
+    const changed = git("diff", "--name-only", b, tip()).split("\n").filter(Boolean);
     const allowed = new Set(["design/decisions.yaml", "design/book-words.json", ...Object.keys(TAGGED)]);
     const logs = changed.filter((f) => f.startsWith("wiki/log/"));
     // The kit's two pages, redrawn at signing, are allowed only when they are exactly the kit's drawing.
@@ -216,7 +243,7 @@ const measures = {
   "dong-khac"() {
     const b = base();
     const before = rows(git("show", `${b}:design/decisions.yaml`));
-    const now = rows(read("design/decisions.yaml"));
+    const now = rows(git("show", `${tip()}:design/decisions.yaml`));
     const keep = (list) => list.filter((r) => !SIX.includes(r.id));
     const a = keep(before).map((r) => r.lines.join("\n"));
     const c = keep(now).map((r) => r.lines.join("\n"));
@@ -229,7 +256,7 @@ const measures = {
 };
 
 if (!measures[measure]) {
-  console.error(`usage: do.mjs <${Object.keys(measures).join("|")}> [--base <sha>]`);
+  console.error(`usage: do.mjs <${Object.keys(measures).join("|")}> [--base <sha>] [--head <sha>]`);
   process.exit(2);
 }
 try {

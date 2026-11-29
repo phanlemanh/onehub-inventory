@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 
 import { ciKit } from "./ci-tag.mjs";
-import { cli, coreRoot, fetchKit, repoRoot, runGate, saveRun } from "./kit.mjs";
+import { atHead, cli, coreRoot, fetchKit, runGate, saveRun, short } from "./kit.mjs";
 import { SLUG } from "./matrix.mjs";
 
 export function judge(out, { signed = false, tag = "?" } = {}) {
@@ -20,12 +20,24 @@ export function judge(out, { signed = false, tag = "?" } = {}) {
   };
 }
 
-export async function measure({ root = repoRoot(), base = "origin/main", signed = false, save = true } = {}) {
+function run(root, base, signed, save) {
   const kit = ciKit(root);
   const core = coreRoot(kit, fetchKit(kit));
   const { out } = runGate(core, root, ["--base", base]);
   if (save) saveRun(signed ? "gate-branch-signed.txt" : "gate-branch.txt", out);
   return judge(out, { signed, tag: kit.tag });
+}
+
+// With no root: the fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
+// A root (a probe tree of two-way.mjs) must come with its own base; there is no default base.
+export async function measure({ root, base, signed = false, save = true } = {}) {
+  if (root === undefined)
+    return atHead((dir, { goc, dinh }) => {
+      const r = run(dir, goc, signed, save);
+      return { ...r, line: [].concat(r.line, `gate-branch: range ${short(goc)}...${short(dinh)} of PR #109 from rang/khoang.txt (HEAD = dinh, base = goc)`) };
+    });
+  if (!base) throw new Error("gate-branch: a root without a base; pass the base of the probe explicitly");
+  return run(root, base, signed, save);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

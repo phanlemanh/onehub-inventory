@@ -13,13 +13,14 @@ import * as gateBranch from "./gate-branch.mjs";
 import * as gateControl from "./gate-control.mjs";
 import * as kiemBanCai from "./kiem-ban-cai.mjs";
 import * as kitDiff from "./kit-diff.mjs";
-import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
+import { atHead, commitAll, coreRoot, fetchKit, git, khoang, repoRoot, runGate, show, worktree } from "./kit.mjs";
 import { CI_PATCH, NEW_KIT, OLD_KIT, SLUG } from "./matrix.mjs";
 import * as settings from "./settings.mjs";
 import * as tag from "./tag.mjs";
 
 const ROOT = repoRoot();
-const BASE = mergeBase(ROOT);
+// Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): BASE = goc, TIP = dinh of rang/khoang.txt.
+const { goc: BASE, dinh: TIP } = khoang(ROOT);
 const CI = ".github/workflows/ci.yml";
 const lines = (r) => [].concat(r.line);
 
@@ -79,7 +80,7 @@ test("E1 settings (a): red on the settings of the merge-base", async () => {
 
 test("E1 settings (b): red when a second line changes", async () => {
   await greenOnce("settings", () => settings.measure());
-  const s = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8"));
+  const s = JSON.parse(show(TIP, ".claude/settings.json"));
   s.enabledPlugins["superpowers@claude-plugins-official"] = false;
   redWith(settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market()), "settings: differs from origin/main in 2 lines");
 });
@@ -99,9 +100,9 @@ test("E2 tag (b): red on the plugin versions of v3.1.0", async () => {
 });
 
 // --- E3 ci-line ----------------------------------------------------------------------------------------------------
-const headCi = () => readFileSync(join(ROOT, CI), "utf8");
-const baseCi = () => `${git(ROOT, "show", `${BASE}:${CI}`)}\n`;
-const patchText = () => readFileSync(join(ROOT, CI_PATCH), "utf8");
+const headCi = () => show(TIP, CI);
+const baseCi = () => show(BASE, CI);
+const patchText = () => show(TIP, CI_PATCH);
 
 test("E3 ci-line (a): red on the ci.yml of the merge-base", async () => {
   await greenOnce("ci-line", () => ciLine.measure());
@@ -220,8 +221,10 @@ test("E6 gate-control (c): red when the two kits print different verdict lines o
 let headGate = null;
 function headGateOut() {
   if (headGate === null) {
-    const kit = ciKit(ROOT);
-    headGate = runGate(coreRoot(kit, fetchKit(kit)), ROOT, ["--base", "origin/main"]).out;
+    headGate = atHead((dir, { goc }) => {
+      const kit = ciKit(dir);
+      return runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out;
+    });
   }
   assert.equal(gateBranch.judge(headGate).ok, true, "fixture: the unsigned gate output is not green without --signed");
   return headGate;
@@ -230,7 +233,7 @@ function headGateOut() {
 test("E7 gate-branch (a): red on the merge-base + the two pins without a record", async () => {
   await greenOnce("gate-branch", () => gateBranch.measure({ save: false }));
   await withWorktree(BASE, async (dir) => {
-    const patch = git(ROOT, "diff", BASE, "HEAD", "--", ".claude/settings.json", CI);
+    const patch = git(ROOT, "diff", BASE, TIP, "--", ".claude/settings.json", CI);
     execFileSync("git", ["-C", dir, "apply"], { input: `${patch}\n` });
     commitAll(dir, "chore: probe the pins without a record");
     redWith(await gateBranch.measure({ root: dir, base: BASE, save: false }), `gate-branch: VIOLATION not naming ${SLUG}`);
