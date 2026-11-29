@@ -3,7 +3,7 @@
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ xử lý ba phép nặng nhất của làn ghim theo lời anh. Khuyên: hai phép đang chạy lại cả bộ trình duyệt có CSDL (17,6 và 17,7 phút) đọc kết quả của chính bộ ấy mà CI đã chạy trên đúng commit; phép lặp 20 lần săn ca chập chờn giữ nguyên. Hệ quả: làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 hôm qua phải chờ GitHub rồi mới chấm); đổi lại mỗi làn bớt khoảng 35 phút máy."
+   "p": "Sẽ xử lý ba phép nặng nhất của làn ghim theo lời anh. Khuyên: hai phép đang chạy lại cả bộ trình duyệt có CSDL (17,6 và 17,7 phút) đọc kết quả của chính bộ ấy mà CI đã chạy trên đúng commit; phép lặp 20 lần săn ca chập chờn giữ nguyên. Hệ quả: làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 hôm qua phải chờ GitHub rồi mới chấm); đổi lại mỗi làn bớt khoảng 35 phút máy. Hai điều đi kèm: kết quả đọc từ GitHub là kết quả trên máy của GitHub, không còn là trên máy này; và bộ ấy trên GitHub hôm nay có đỏ cũng không chặn gộp, nhưng từ nay sẽ chặn việc ghim hai hồ sơ này. Hai hồ sơ ấy phải ghim lại một lần sau khi đổi: ước khoảng 40 phút máy (27 phút phép đo và 14 phút ba bộ chung, theo số của làn 28/11)."
   },
   {
    "id": "AC-2",
@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-3",
-   "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại — 11 hồ sơ trên main hôm nay — không tốn phút máy nào."
+   "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại — 11 hồ sơ trên main hôm nay, hoặc 9 nếu anh chọn «để nguyên» ở câu phép chạy cả bộ — không tốn phút máy nào."
   },
   {
    "id": "AC-4",
@@ -23,7 +23,7 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ xử lý 18 phép «chạy cả bộ kiểm» ở 10 hồ sơ cũ theo lời anh (khuyên: chỉ bảo chứng phần hàng ấy đổi)."
+   "p": "Sẽ xử lý phép «chạy cả bộ kiểm» theo lời anh (khuyên: chỉ bảo chứng phần hàng ấy đổi). Về lâu dài đó là 18 phép ở 10 hồ sơ cũ. Ngay trong lát này chỉ 4 phép ở 2 hồ sơ được đổi; 8 hồ sơ kia vào danh sách nợ, và theo cùng lời ấy khi có PR chạm tới."
   },
   {
    "id": "AC-7",
@@ -41,7 +41,7 @@
  "wont_do": [
   {
    "id": "AC-9",
-   "p": "Phép kiểm vùng tệp (chạy khoảng nửa giây) chạy ở chỗ anh chọn — máy không sửa tệp CI. Khuyên: anh thêm một bước vào CI, máy soạn sẵn đoạn ấy trong mô tả PR. «make check» không hợp: trên GitHub bước ấy không có bộ công cụ chấm nên chỉ bỏ qua, và đổi Makefile làm lát lên hạng cao nhất. Lối cuối: chỉ chạy khi chấm hồ sơ này."
+   "p": "Phép kiểm vùng tệp (chạy khoảng nửa giây) chạy ở chỗ anh chọn — máy không sửa tệp CI. Khuyên: anh thêm một bước vào CI, máy soạn sẵn đoạn ấy trong mô tả PR. «make check» không hợp: trên GitHub, bước kiểm nhanh (make check-quick) không có bộ công cụ chấm nên phép chỉ bỏ qua, và đổi Makefile làm lát lên hạng cao nhất. Lối cuối: chỉ chạy khi chấm hồ sơ này."
   },
   {
    "id": "OOS-1",

@@ -116,9 +116,14 @@ tệp của chính lát) × chiều (xanh trên main · đỏ trên bản phá �
 - Hạng T2, mức medium (mặc định của `governance/autonomy.yaml`): người gộp, máy không tự gộp. Máy không sửa
   `.github/workflows/` (tệp của người, G-2911-8). Lối «make check» của AC-9 đổi `Makefile` hay `mk/`: hai tệp ấy thuộc vùng T3
   và mức high, nên chọn lối ấy thì lát lên hạng T3.
-- Đổi phép đã ký: AC-1 đổi cách đo của hai phép, từ «chạy tại máy» sang «đọc kết quả CI cùng commit». AC-6 đổi nghĩa 18 phép
-  chạy cả bộ ở 10 hồ sơ, từ «cả kho xanh» thành «phần hàng ấy đổi vẫn xanh». Cả hai do chủ kho quyết ở cổng này.
-- Ghim riêng sau khi làm: hai hồ sơ của AC-1. Hồ sơ của tập miễn phí vào diff mà không cũ.
+- Đổi phép đã ký: AC-1 đổi cách đo của hai phép, từ «chạy tại máy» sang «đọc kết quả CI cùng commit». AC-6 đổi nghĩa phép chạy cả bộ, từ «cả kho xanh»
+  thành «phần hàng ấy đổi vẫn xanh»: 18 phép ở 10 hồ sơ về lâu dài; trong lát này 4 phép ở 2 hồ sơ của tập miễn phí
+  (`bien-do-sau-xoay-mat-khau`, `dat-khoa-cau-hoi-hien`), 8 hồ sơ kia ở danh sách nợ. Cả hai do chủ kho quyết ở cổng này.
+- Ghim riêng sau khi làm: hai hồ sơ của AC-1, một lần, ước khoảng 40 phút máy với lối K (27 phút phép đo sau khi bớt hai phép
+  nặng, cộng ba bộ chung 14 phút; số của làn 28/11). Chọn lối N thì không hồ sơ nào phải ghim. Hồ sơ của tập miễn phí vào diff
+  mà không cũ.
+- Với lối K, kết quả là của máy GitHub (Linux), không còn của máy chấm. Việc `e2e-db` hôm nay không nằm trong các việc bắt
+  buộc để gộp; từ nay nó đỏ hay quá giờ thì chặn việc ghim hai hồ sơ này.
 - Số đo trên main d14549be (sau VP11, `do-29-11.md`): 60 hồ sơ đã ký chưa hưởng bộ lọc; tập miễn phí 11 (lối hợp vùng) hay
   9 (để nguyên). Với hai tệp của #134: 5 trong 8 hồ sơ của VP11 đã thoát nếu có vùng tệp. Lúc làm, các lệnh tính lại trên main
   khi ấy.

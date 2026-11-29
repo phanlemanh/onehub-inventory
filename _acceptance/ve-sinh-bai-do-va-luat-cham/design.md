@@ -47,6 +47,16 @@ E15 của khung lưới chạy `make -s design-role-table` trước bộ trình 
 chỉ phần bộ trình duyệt đổi sang đọc CI. CI chạy bước `co-phien` của `make ci-db`, tức mọi tệp trình duyệt có đăng nhập
 (`db/scripts/ci-db.sh`).
 
+Ba điều đi kèm lối K, đã kiểm trên mã của kho:
+
+- Cùng bộ: E14 chạy `npx playwright test -c playwright.db.config.ts`; bước `co-phien` của CI chạy đúng lệnh ấy, bốn khổ màn
+  (`db/scripts/ci-db.sh` dòng 105–107).
+- Khác máy: kết quả là của máy GitHub (Linux), không còn của máy chấm.
+- `e2e-db` không nằm trong các việc bắt buộc để gộp (ci.yml dòng 159: `check` chỉ chờ `quick` và `e2e`), trần 60 phút. Với lối
+  K, nó đỏ hay quá giờ thì chặn việc ghim hai hồ sơ này.
+
+E9 khác: việc `e2e` của CI chạy các bài hãm CPU một lần, không lặp 20 lần, nên E9 không có kết quả CI để đọc.
+
 Kit không cho phép đo biết nó đang chạy trong làn ghim (làn chạy eval với môi trường đầy đủ, không có dấu nào). Vì vậy lối R
 cần một biến mà lệnh gọi làn của đợt đặt. Ngoài đợt, biến vắng thì E9 chạy đủ 20 lần. Ghi cho kit: nên có dấu «đang ghim».
 
@@ -105,7 +115,8 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
   (đo `rang/ke.mjs`, cùng hàm của kit), nên chỗ chạy không làm chậm ai. Ba lối:
   - **khuyên — chủ kho thêm một bước vào việc `gate` của CI**; máy soạn sẵn đoạn bước trong mô tả PR. Việc `gate` là chỗ duy
     nhất trên CI có bộ kit (ci.yml dòng 180–185), mà phép kiểm đọc vùng tệp bằng chính hàm của kit;
-  - `make check`: việc `check` của CI KHÔNG tải bộ kit, nên trên CI phép kiểm chỉ in «không có kit — bỏ qua» và không chặn gì.
+  - `make check`: CI không chạy `make check` nguyên; việc `quick` chạy `make check-quick` và không tải bộ kit (ci.yml dòng 34),
+    nên trên CI phép kiểm chỉ in «không có kit — bỏ qua» và không chặn gì.
     Nó chỉ chạy ở máy có cài kit. Thêm đích vào `Makefile` hay `mk/` còn làm lát lên hạng T3 (vùng T3, mức high);
   - chỉ trong lượt chấm và lượt ghim của hồ sơ này: tệp dời chỗ lại làm hồ sơ mất bộ lọc âm thầm như 17/11.
 
@@ -114,8 +125,8 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
 1. Ban ngày, không cần máy: viết `rang/doc-ci.mjs`, `rang/kiem-vung.mjs`, sửa bộ vá giữ kiểu viết, khai vùng.
 2. Tính lại tập miễn phí trên main lúc làm.
 3. Lượt chấm của lát: lệnh nhỏ, chỉ đọc hay chạy trên bản chép; E2 đọc CI bằng `gh`. Không phép nào là cả bộ.
-4. Làn ghim riêng hai hồ sơ của (b). Với lối K, hai phép nặng nhất của chúng thôi chạy tại máy, nên làn ngắn hơn làn cũ
-   khoảng 35 phút. Hồ sơ của tập miễn phí vào diff mà không cũ.
+4. Làn ghim riêng hai hồ sơ của (b), một lần: ước khoảng 40 phút máy với lối K (số làn 28/11: hai hồ sơ 62,5 phút, bớt 35,3
+   phút của hai phép nặng, cộng ba bộ chung 14,4 phút). Làn chạy sau khi GitHub xong trên đúng bản. Hồ sơ của tập miễn phí vào diff mà không cũ.
 5. Đề xuất thứ tự hai lát: **lát này trước**, vì nó bớt máy cho mọi làn ghim sau, kể cả làn ghim của lát 2. Hai lát không chạy
    máy cùng lúc; hàng lộ trình luôn được máy trước. Mỗi lát một nhánh từ main, không dựng chồng.
 6. Không đẩy gì trước khi G soi thẻ; mọi lần xin máy theo LUAT.
