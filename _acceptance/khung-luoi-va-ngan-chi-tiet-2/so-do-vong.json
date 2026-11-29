@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khung-luoi-va-ngan-chi-tiet-2",
-  "ghi_luc": "2026-11-29T16:13:58Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-11-29T17:26:41Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -26,6 +26,11 @@
     },
     {
       "vong": 4,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 5,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
     }
@@ -60,18 +65,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      384,
-      56
+      406,
+      58
     ],
     "thuoc": [
-      36,
+      42,
       272
     ],
     "nhat": 2
   },
   "gio_may": {
-    "gio_may": 8.58,
+    "gio_may": 9.8,
     "gio_cho": 1.3,
-    "phan_tram_tuan": 21.14
+    "phan_tram_tuan": 24.87
   }
 }

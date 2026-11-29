@@ -27,8 +27,10 @@ case "${1:-}" in
     truoc_khe() { [ "$1" != "$F" ] && git merge-base --is-ancestor "$1" "$F"; }
     sha=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha)' "$MOC")
     truoc_khe "$sha" || { echo "baseline not from before the first slot commit: $sha" >&2; exit 1; }
-    # Red on the same check: the first slot commit itself is not before itself.
-    if truoc_khe "$F"; then echo "provenance check never goes red" >&2; exit 1; fi
+    # Red on the same check, through the ancestry test itself: a commit made on top of F (an unreferenced probe object,
+    # no branch moves) does not come before F, and F itself does not come before itself.
+    SAU=$(git commit-tree "$F^{tree}" -p "$F" -m "provenance probe")
+    if truoc_khe "$SAU" || truoc_khe "$F"; then echo "provenance check never goes red" >&2; exit 1; fi
     echo "baseline from before the first slot commit ${F:0:8}: $sha"
     pw "E3 ·" ;;
   E4) vt "E4" ;;

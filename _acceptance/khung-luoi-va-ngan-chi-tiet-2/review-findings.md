@@ -1,40 +1,63 @@
-# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 4)
+# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 5)
 
 ## Trong hợp đồng
+
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Gate card and evidence page claim the round-3 result is all green, but the code has changed since and CI was red**
+- **Design: non-null assertion on the newest listing in the head slot**
+  Người dùng thấy gì: Nếu một căn chưa có lần chào nào, nút «…» ở đầu hồ sơ có thể nhận dữ liệu rỗng. Hôm nay chưa ai thấy lỗi vì menu đang trống, nhưng hàng sau thêm việc vào đó thì hồ sơ căn như vậy có thể hỏng.
+  Căn cứ: Hiện không ảnh hưởng người dùng nào và chỉ thành lỗi khi hàng sau dùng đến chỗ này, nên ghi lại để hàng ấy tự xử lý rồi sửa lúc đó vẫn rẻ.
+  file: `src/modules/listings/ui/listing-record.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **E3's red self-check on baseline provenance can never fail — đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên F, đi qua phép đo tổ tiên**
+  Người dùng thấy gì: Bước tự kiểm tra gốc của bản so sánh chiều cao luôn báo qua, nên nếu bản gốc bị chọn sai thì bài so sánh vẫn có thể xanh. Người dùng không thấy gì khác, nhưng độ tin của bài chấm giảm.
+  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ làm một bài chấm nội bộ bớt chặt, ghi lại rồi sửa sau rất rẻ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4: phép đối chứng đỏ của nguồn gốc mốc E3 không chạm phép đo tổ tiên — đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên F, đi qua phép đo tổ tiên**
+  Người dùng thấy gì: Phép kiểm tra nguồn gốc của mốc so sánh chỉ có một ca đúng mà không có ca sai thật, nên có thể bỏ lọt mốc chọn sai. Người dùng không thấy ảnh hưởng nào trên màn.
+  Căn cứ: Chỉ làm bài chấm nội bộ kém chặt, không mất dữ liệu và không chạm người dùng; sửa sau rẻ nên ghi lại là đủ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Gate card and evidence page claim the round-3 result is all green, but the code has changed since and CI was red (r4 · tệp đã đổi)**
   Người dùng thấy gì: Thẻ trình chủ kho nói mọi phép đo đều xanh, nhưng mã đã đổi sau đó và một lần chạy kiểm tự động từng đỏ. Chủ kho có thể ký dựa trên bằng chứng cũ hơn bản thật.
   Căn cứ: Không ảnh hưởng người dùng cuối của hồ sơ căn, chỉ làm chủ kho đọc bằng chứng cũ; dựng lại trang sau một lượt chấm mới là rẻ và làm được bất cứ lúc nào.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/card-plain.json`
   severity: medium
   Đề xuất: known-limits
 
-- **Card says three rounds failed, but only two did; round 3 is the passing one**
+- **Card says three rounds failed, but only two did; round 3 is the passing one (r4 · tệp đã đổi)**
   Người dùng thấy gì: Thẻ trình ghi ba lượt đầu đỏ trong khi thật ra chỉ hai lượt đỏ. Người đọc thấy một câu tự mâu thuẫn nhưng không hiểu sai kết quả sản phẩm.
   Căn cứ: Chỉ là một câu chữ sai nhẹ trên trang nội bộ, không mất dữ liệu và không đổi điều người dùng thấy; công sửa lớn hơn hậu quả.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/card.html`
   severity: low
   Đề xuất: wont-fix
 
-- **Resources section of the evidence page reports zero grading rounds and zero tokens**
+- **Resources section of the evidence page reports zero grading rounds and zero tokens (r4 · tệp đã đổi)**
   Người dùng thấy gì: Trang bằng chứng ghi 0 lượt chấm và 0 token trong khi thật ra đã chấm ba lượt. Chủ kho nhìn con số chi phí sai.
   Căn cứ: Chỉ sai số liệu thống kê chi phí trên trang nội bộ, không ảnh hưởng người dùng sản phẩm và không quyết định việc ký.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/evidence-page.html`
   severity: low
   Đề xuất: wont-fix
 
-- **Assert quan hệ bị nới (hình dạng 3): eval hứa mốc là merge-base nhưng chỉ đo 'là tổ tiên của merge-base' — đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên**
+- **Assert quan hệ bị nới (hình dạng 3): eval hứa mốc là merge-base nhưng chỉ đo 'là tổ tiên của merge-base' (r4 · tệp đã đổi)**
   Người dùng thấy gì: Phép kiểm mốc so sánh chiều cao cho qua cả một mốc cũ hơn dự định. Nếu mốc sai thì phép so sánh với bản trên main có thể không đúng bản cần so mà vẫn xanh.
   Căn cứ: Chỉ làm bài kiểm lỏng hơn lời hứa, người dùng không thấy gì sai ngay; có thể siết lại sau mà không mất dữ liệu.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Fixture viết tay đúng khuôn bên đọc (hình dạng 2): trường platform được chèn tay vào tệp mốc, bên ghi không bao giờ làm mới trường này**
+- **Fixture viết tay đúng khuôn bên đọc (hình dạng 2): trường platform được chèn tay vào tệp mốc, bên ghi không bao giờ làm mới trường này (r4)**
   Người dùng thấy gì: Nhãn hệ máy trong tệp mốc chiều cao được gõ tay. Nếu chụp lại mốc trên máy khác, phép so chiều cao có thể so sai hoặc bị bỏ qua mà bài vẫn xanh.
   Căn cứ: Rủi ro chỉ xảy ra khi chụp lại mốc trên máy khác, không chạm người dùng cuối và tự lộ ra khi đó; ghi lại để người chụp mốc biết là đủ.
   file: `tests/e2e/ho-so-can-khuon.moc.json`
@@ -132,7 +155,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: high
   Đề xuất: known-limits
 
-- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi) — đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên**
+- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi)**
   Người dùng thấy gì: Mốc so sánh bố cục có thể lấy từ một điểm cũ hơn điểm đáng lẽ dùng, nên so sánh có thể kém chặt. Người dùng không thấy gì.
   Căn cứ: Chỉ làm bài so sánh kém chặt, không ảnh hưởng người dùng, sửa sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
@@ -174,4 +197,6 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: wont-fix
 
-⚠ Cụm ngoài vùng phủ: 4/5 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-2/card-plain.json, _acceptance/khung-luoi-va-ngan-chi-tiet-2/card.html, _acceptance/khung-luoi-va-ngan-chi-tiet-2/evidence-page.html, _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+## Chưa adversarial-verify (refuter chết)
+
+⚠ Cụm ngoài vùng phủ: 2/3 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
