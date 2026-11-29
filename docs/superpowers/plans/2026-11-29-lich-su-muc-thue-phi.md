@@ -12,10 +12,20 @@ phần Thuế phí; dòng «Về tay … · theo mức từ <ngày>» trên hồ
 (`src/app/(app)/inventory-fees.ts`). Thiết kế: `docs/superpowers/specs/2026-11-29-lich-su-muc-thue-phi-design.md`. Hợp
 đồng: `_acceptance/lich-su-muc-thue-phi/contract.md` (đã ký 29/11/2026).
 
-**Thứ tự (G-2911-42, G-2911-65):** việc 1–7 và 9 làm ngay; việc 8 (dòng trên hồ sơ căn) chờ VP10 lát 2
+**Thứ tự (G-2911-42, G-2911-65, G-2911-90):** việc 0 đã làm trước cổng kế hoạch; việc 1–7 và 9 làm ngay sau cổng; việc 8 (dòng trên hồ sơ căn) chờ VP10 lát 2
 `khung-luoi-va-ngan-chi-tiet-2` vào nhánh chính. Mọi lệnh nặng `nice -n 19`, Postgres dãy V (`DB_LANE=v DB_PORT=5570`).
 
 ---
+
+## Việc 0 — Tệp chứng minh màn (đã làm, @5fe17555)
+
+- **Tệp:** `_acceptance/lich-su-muc-thue-phi/chung-minh-man.md`, `_acceptance/lich-su-muc-thue-phi/evidence/reui/*.png`.
+  `inventory` lối màn mẫu mới, `company-layer` lối theo mẫu; các mục đòi từ `approved` (`### Từ Quỹ hàng`, `### Họ`, nhóm
+  `màn` của `### Ứng viên ReUI`) chép đúng điều thẻ Cổng Phạm vi đã trình — không thêm quyết định. Các mục đòi từ
+  `implemented` (Khối, Vùng, Ma trận trạng thái, ảnh cạnh màn mẫu, Mặt so) điền ở việc 7 và 8.
+- **Tự kiểm:** `python3 tools/proof_gate/check.py` («mọi màn đang mở đã chứng minh đúng lối»); `make lint`; `make typecheck`;
+  bốn tệp bài từng đỏ ở đường nền (`tests/proof-matrix-self.test.ts`, `tools/proof_gate/proof-gate*.test.ts`) — 146 đạt.
+- **Phục vụ:** đường nền xanh; E10-check. **independent:** true.
 
 ## Việc 1 — Mô hình nghiệp vụ trước (ontology, nhãn)
 
@@ -37,8 +47,15 @@ changed_by_name, …)`; `valid_from` rỗng = «từ trước»; chỉ một dò
     INSERT OR UPDATE OF list_price, fee_inclusion, price_set_at): đổi khi `list_price` hay `fee_inclusion` IS DISTINCT
     FROM cũ, không thì ép `NEW.price_set_at := OLD.price_set_at`; giờ là `clock_timestamp()`.
   - Chuyển đổi: một mức «từ trước» cho MỌI sàn bằng trọn mức đang áp (`company_fee_items` sống, sàn chưa Lưu thì hằng mặc
-    định SQL); `price_set_at = updated_at` mà không đổi `updated_at` (tắt tạm trigger chạm `updated_at` trong migration
-    hay đặt cả hai cột bằng một câu — chọn khi đọc trigger `updated_at` hiện có).
+    định SQL).
+  - Giữ `updated_at` — đã chốt: `listings` KHÔNG có trigger nào chạm `updated_at` (cột có mặc định `now()` ở
+    `db/migrations/013_bang_can_chao.sql`; chỉ câu ghi của ứng dụng đặt nó, `src/modules/listings/listings-http.ts:242`).
+    Thứ tự trong migration: (1) `alter table listings add column price_set_at timestamptz`; (2) MỘT câu
+    `update listings set price_set_at = updated_at` — câu không nêu `updated_at` ở vế `set`, không trigger nào đổi nó;
+    (3) SAU câu ấy mới tạo hàm và trigger `listings_price_set_at` — tạo trước thì trigger ép `NEW.price_set_at :=
+OLD.price_set_at` và chặn chính câu chuyển đổi. Khoá: `alter table … add column` giữ khoá ACCESS EXCLUSIVE trên
+    `listings` tới hết giao dịch của migration, nên không lối ghi nào chen giữa (2) và (3). Bài AC-7 so `updated_at` từng
+    tin trước và sau.
   - Hàm SQL giữ hằng mặc định (để bài «mặc định SQL bằng lõi» so).
 - **Tự kiểm:** `make db-up` (dãy V) rồi áp migration; `make check` phần migration.
 - **Phục vụ:** E3, E7, E8, E9-db. **independent:** false.
@@ -89,8 +106,10 @@ tests/db/lich-su-muc-thue-phi.db.test.ts`; phá thử `pha-thu-luu-khong-doi`, `
   `design/patterns/danh-sach-khung.md`; mới nhất trên đầu; «Đang áp» dòng đầu; khoảng ngày, người đổi, các khoản đang bật
   kèm tỉ lệ; sàn chưa đổi «Sàn chưa đổi mức lần nào»; 10 dòng rồi «Xem thêm»; không ô sửa, không «…»),
   `ui/fee-copy.ts` (chữ qua `label()`), `fee-part.test.tsx`; e2e `tests/e2e-db/lich-su-muc-thue-phi.spec.ts` bốn vai × bốn
-  khổ. Gỡ `src/components/reui/timeline.tsx` (lối A đứng) và trang bản mẫu `src/app/(app)/proto/lich-su-muc-thue-phi/`.
-  Sổ màn: khung mới của `company-layer`.
+  khổ. Ảnh của bài ra ngoài `_acceptance/` (thư mục kết quả của bài); chỉ chép vào hồ sơ khi chạy với cờ chụp tên
+  `*_ANH` của bài (luật #142 — bài canh ở teardown đỏ nếu bài ghi vào `_acceptance/` mà không có cờ). Bản mẫu và
+  `src/components/reui/timeline.tsx` đã gỡ (@a0c0bc2a). Sổ màn: khung mới của `company-layer`; điền nốt mục Khối, Ảnh cạnh
+  màn mẫu, Mặt so của `company-layer` trong `chung-minh-man.md`.
 - **Tự kiểm:** vitest `fee-part.test.tsx`; `make e2e` cho spec này (theo lượt G gọi); khuôn
   `config:executors.design.khuon`.
 - **Phục vụ:** E6, E6-ui, E6-khuon. **independent:** false (cần việc 4).
@@ -100,7 +119,8 @@ tests/db/lich-su-muc-thue-phi.db.test.ts`; phá thử `pha-thu-luu-khong-doi`, `
 - **Tệp:** khe phần 3 của khuôn hồ sơ căn (`design/patterns/ho-so-can.md` sau khi VP10 lát 2 vào main),
   `src/modules/listings/ui/listing-record-full.tsx` hay khối của khuôn: dòng «Về tay … · theo mức từ <ngày>: các khoản
   đang bật» ngay dưới phần tóm tắt giá, không nút; «mức cũ» khi tỉ lệ hay công tắc khác mức đang áp; «theo mức từ trước»;
-  Không bao phí; thiếu giá không có dòng; 360 xuống hàng. Sổ màn: dòng của `inventory`.
+  Không bao phí; thiếu giá không có dòng; 360 xuống hàng. Sổ màn: dòng của `inventory`; điền nốt mục Khối, Ma trận trạng
+  thái của `inventory` trong `chung-minh-man.md`. Ảnh e2e theo cùng luật `*_ANH` của việc 7.
 - **Tự kiểm:** vitest khối; e2e AC-5 bốn khổ.
 - **Phục vụ:** E5, E5-ui. **independent:** false. **Chặn bởi:** VP10 lát 2 vào nhánh chính.
 
@@ -115,9 +135,16 @@ tests/db/lich-su-muc-thue-phi.db.test.ts`; phá thử `pha-thu-luu-khong-doi`, `
 
 ---
 
+## Tệp dùng chung với hàng đang mở (3c, 12, 15)
+
+`src/modules/listings/inventory-read.ts`, `src/modules/listings/record.ts`, `src/app/(app)/inventory/page.tsx`,
+`db/tests/cach-ly.sql`, `ontology/labels.yaml`, `ontology/entities/listing.yaml`. Luật: chỉ thêm, không sắp lại hay đổi
+dòng của người khác; nhập nhánh chính vào nhánh trước mỗi lần đẩy.
+
 ## Lựa chọn chịu lực
 
 - Không giữ con số Về tay trên tin: giữ mức + lúc đặt giá (Hỏi-2 đã ký).
 - `valid_from` lấy sau khoá tư vấn của sàn bằng `clock_timestamp()`, cùng đồng hồ với `price_set_at`.
-- Việc 8 tách khỏi PR nếu VP10 lát 2 chưa vào main khi việc 1–7, 9 xanh: PR này đóng AC-1…4, 6…10; AC-5 đi PR nối tiếp
-  cùng hồ sơ — điều phối quyết khi tới lúc.
+- Giữ `updated_at` bằng thứ tự trong migration (cột → một câu chuyển đổi → trigger), dưới khoá của `alter table`.
+- KHÔNG tách PR: AC-5 ở cùng PR với AC còn lại; việc 8 chờ VP10 lát 2 vào nhánh chính. Nếu VP10 lát 2 chậm khi việc 0–7, 9
+  đã xanh thì báo điều phối; tách hợp đồng đã ký là lời của chủ kho (G-2911-90).
