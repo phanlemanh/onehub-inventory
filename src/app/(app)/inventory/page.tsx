@@ -14,7 +14,7 @@ import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySource, standInRole } from "../inventory-source";
-import { placesOf, recordsOf, rowsOf } from "../inventory-view";
+import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
 import { savedViewLabels } from "../saved-view-labels";
 import {
@@ -32,9 +32,12 @@ import {
   inventoryOpeningFor,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
+  markLookFrom,
   type InventoryField,
   type RecordLabels,
 } from "@/modules/listings/ui";
+
+import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
 
 export const metadata: Metadata = { title: label("Inventory") };
 
@@ -106,6 +109,7 @@ const RECORD_LABELS: RecordLabels = {
     "Single Family Residence": label("SubTypeSingleFamily"),
     "Unimproved Land": label("SubTypeLand"),
   },
+  attributes: ATTRIBUTE_WORDS,
 };
 
 const FEE_HEADERS = feeHeaders();
@@ -296,6 +300,16 @@ export default async function Page({ searchParams }: Props) {
         filters={filters}
         geoTree={tree}
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
+        unitAttributes={{
+          words: ATTRIBUTE_WORDS,
+          catalog: data ? catalogAttributesOf(data) : {},
+          look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
+          // Variant B of row 3h, for comparison at the scope gate: outside production only, like `?state=`.
+          more:
+            process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.columns]) === "five",
+          // Variant (b) of the record's edit button, for the same comparison: one edit button for the whole record.
+          editOne: process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.edit]) === "one",
+        }}
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},
           labels: RECORD_LABELS,
