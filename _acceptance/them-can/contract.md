@@ -98,6 +98,8 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 - Ghi vào Danh mục chung và ba kẽ hở cơ sở dữ liệu của Danh mục (d-…-3).
 - Thêm nhiều căn một lần (hàng 11); gỡ căn tạo nhầm (18b); đưa lên bán (15); khoá giá trị (3h lát B).
 - Sửa hay ngừng dùng căn chờ ở màn thêm (màn lớp riêng của 7e); thuộc tính căn ngay lúc tạo căn tay (sửa trong hồ sơ, 3h).
+- Thêm căn kiểu Sheet ở máy tính: dòng trống cuối Bảng hàng và dán nhiều dòng dưới đáy bảng (việc hàng 5 để lại «để hàng 12») —
+  ai quyết: chủ kho, 29/11 «Tách hàng mới»; hàng mới gọi cùng cửa thêm và luật tra mã của hàng này.
 
 ## Notes
 

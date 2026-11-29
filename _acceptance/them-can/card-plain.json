@@ -54,6 +54,10 @@
   {
    "id": "OOS-3",
    "p": "Không sửa hay ngừng dùng căn chờ ở hộp thêm; diện tích, phòng ngủ của căn tay điền trong hồ sơ sau khi thêm."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không làm lối thêm kiểu Sheet ở máy tính — dòng trống cuối Bảng hàng và dán nhiều dòng dưới đáy bảng: anh tách thành một hàng mới (29/11), hàng ấy gọi cùng cửa thêm và luật tra mã của hàng 12."
   }
  ],
  "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",
