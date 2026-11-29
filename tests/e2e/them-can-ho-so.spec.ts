@@ -3,22 +3,20 @@
 // unit's name at the head of the record was cut to «1202 · …» once «…» stood beside it, losing the tower. This measures
 // the name as shown, at every size, on the frame's showcase (/proto/ho-so-can), whose «…» holds row 12's stand-in until
 // the real action is offered. A cut name is named with what it needs and what it shows; the break case narrows it.
-// On a phone the name is cut on the frame as it stands (30/11: 375 and 414 on 1dccc01a, 360 on 49d78bee; «1202 ·
-// S1.01» needs 101 px). The head belongs to the record frame; the supervisor gave its fix to slice «Tạo mới», and row
-// 12 presents it at its evidence gate with a 360 picture (ledger -53). Until it lands the phone sizes record the
-// measure on the run.
+// Measured 30/11, three times at each size, right away and after the fonts load (the same numbers each time): «1202 ·
+// S1.01» needs 101 px; it has 84 px at 360 — cut —, 138 px at 414, and fits at 1024 and 1440 (and is cut at 375 in the
+// preview pane, which has no project here). The head belongs to the record frame; the supervisor gave its fix to slice
+// «Tạo mới», and row 12 presents it at its evidence gate with a 360 picture (ledger -53). Until it lands, the measure at 360
+// holds the exact cut it found: the day the name fits there it turns red, so that entry is removed.
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionHydrated, rowsShown } from "./phone-list";
 
 const SHOWCASE = "/proto/ho-so-can";
-/**
- * Phone sizes: the name is cut there on the frame as it stands, at a size that moves with each version of the frame
- * (30/11: 375 and 414 on 1dccc01a, 360 on 49d78bee). The fix is the record frame's, given to slice «Tạo mới» by the
- * supervisor (G-3011-5); until it lands the phone sizes record the measure on the run instead of asserting it. When
- * the slice fixes the head, remove this set so every size asserts.
- */
-const PHONE_RECORDED = new Set(["360", "414"]);
+/** The sizes where the name is cut today, with exactly what was measured (30/11, the same over three runs). */
+const CUT_TODAY: Record<string, string> = {
+  "360": "unit name cut: «1202 · S1.01» needs 101px, shows 84px",
+};
 /** The record's name at its head: the record's first heading (its parts use h3), on a phone too. */
 const recordName = (page: Page) => page.locator('[data-slot="record-panel"] h2').first();
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
@@ -52,12 +50,9 @@ test.describe("them-can · đầu hồ sơ có «…»", () => {
     page,
   }, info) => {
     await openRecord(page);
-    const cut = await nameCut(page);
-    if (PHONE_RECORDED.has(info.project.name)) {
-      info.annotations.push({ type: "ledger -53", description: cut ?? "unit name whole" });
-      return;
-    }
-    expect(cut).toBeNull();
+    // Ledger -53: where the name is cut today the measure holds that exact cut, so the day it fits it turns red and
+    // this entry is removed; everywhere else the name is whole.
+    expect(await nameCut(page)).toBe(CUT_TODAY[info.project.name] ?? null);
   });
 
   test("break: a head narrowed until the name cannot fit is named", async ({ page }) => {
