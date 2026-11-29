@@ -29,14 +29,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
-  const { state, columns, permission, photos, viewer } = await searchParams;
+  const { state, columns, permission, photos, viewer, upload } = await searchParams;
   if (slug === PHOTOS_SLUG) {
     const count = Number(typeof photos === "string" ? photos : 6);
     return (
       <>
         <PageHeader title={PHOTOS_COPY.title} />
         <PhotosShowcase
-          key={`${count}-${String(viewer)}`}
+          key={`${count}-${String(viewer)}-${String(upload)}`}
+          upload={upload === "zone" || upload === "strip" ? upload : "bar"}
           count={Number.isFinite(count) ? Math.min(Math.max(count, 0), 8) : 6}
           keeper={viewer !== "other"}
         />

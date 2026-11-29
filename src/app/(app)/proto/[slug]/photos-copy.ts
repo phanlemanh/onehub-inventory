@@ -16,6 +16,7 @@ export const PHOTOS_COPY = {
   noPhoto: "Chưa có ảnh",
   viewAll: "Xem ảnh lớn",
   upload: "Tải ảnh",
+  zoneTitle: "Thả ảnh vào đây",
   dropHint: "Kéo thả, dán (Ctrl+V) hay chọn ảnh JPEG, PNG, WebP",
   section: "Hình ảnh",
   sendable: "Gửi được",

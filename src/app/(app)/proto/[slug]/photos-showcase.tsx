@@ -55,7 +55,17 @@ function seed(count: number): Photo[] {
 
 const READY_PARTS = ["ListPrice", "FeeInclusion", "LegalStatus", "OccupantType"] as const;
 
-export function PhotosShowcase({ count, keeper }: { count: number; keeper: boolean }) {
+export type UploadLayout = "bar" | "zone" | "strip";
+
+export function PhotosShowcase({
+  count,
+  keeper,
+  upload = "bar",
+}: {
+  count: number;
+  keeper: boolean;
+  upload?: UploadLayout;
+}) {
   const [photos, setPhotos] = useState<Photo[]>(() => seed(count));
   const [coverId, setCoverId] = useState<string | null>(count > 0 ? "p0" : null);
   const [drawer, setDrawer] = useState<Drawer>("sendable");
@@ -116,6 +126,42 @@ export function PhotosShowcase({ count, keeper }: { count: number; keeper: boole
       setActive(true);
     }
   }
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    add(e.dataTransfer.files);
+  };
+  const drop = !keeper ? null : upload === "bar" ? (
+    <div
+      className="text-muted-foreground flex items-center gap-3 rounded-md border border-dashed px-3 py-2 text-sm"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+    >
+      <Button size="sm" onClick={() => input.current?.click()}>
+        <UploadIcon aria-hidden /> {C.upload}
+      </Button>
+      <span>{C.dropHint}</span>
+    </div>
+  ) : (
+    <div
+      className={
+        upload === "zone"
+          ? "flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-8 text-center"
+          : "flex flex-col items-center gap-2 rounded-md border px-4 py-6 text-center"
+      }
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+    >
+      <span className="bg-muted flex size-10 items-center justify-center rounded-full">
+        <ImageIcon className="size-5" aria-hidden />
+      </span>
+      <p className="text-sm font-medium">{C.zoneTitle}</p>
+      <p className="text-muted-foreground text-xs">{C.dropHint}</p>
+      <Button size="sm" onClick={() => input.current?.click()}>
+        <UploadIcon aria-hidden /> {C.upload}
+      </Button>
+    </div>
+  );
 
   const uploadButton = keeper ? (
     <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
@@ -258,21 +304,7 @@ export function PhotosShowcase({ count, keeper }: { count: number; keeper: boole
             {drawer === "internal" ? (
               <p className="text-muted-foreground text-xs">{C.internalNote}</p>
             ) : null}
-            {keeper ? (
-              <div
-                className="text-muted-foreground flex items-center gap-3 rounded-md border border-dashed px-3 py-2 text-sm"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  add(e.dataTransfer.files);
-                }}
-              >
-                <Button size="sm" onClick={() => input.current?.click()}>
-                  <UploadIcon aria-hidden /> {C.upload}
-                </Button>
-                <span>{C.dropHint}</span>
-              </div>
-            ) : null}
+            {upload !== "strip" ? drop : null}
             {errors.map((e) => (
               <p key={e} role="alert" className="text-destructive text-sm">
                 {e}
@@ -281,9 +313,16 @@ export function PhotosShowcase({ count, keeper }: { count: number; keeper: boole
             {shown.length === 0 ? (
               <p className="text-muted-foreground text-sm">{C.emptySection}</p>
             ) : (
-              <ul className="grid grid-cols-3 gap-2">
+              <ul
+                className={
+                  upload === "strip" ? "flex gap-2 overflow-x-auto" : "grid grid-cols-3 gap-2"
+                }
+              >
                 {shown.map((p) => (
-                  <li key={p.id} className="relative">
+                  <li
+                    key={p.id}
+                    className={upload === "strip" ? "relative w-40 shrink-0" : "relative"}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element -- placeholder tile from memory */}
                     <img
                       src={p.src}
@@ -327,6 +366,7 @@ export function PhotosShowcase({ count, keeper }: { count: number; keeper: boole
                 ))}
               </ul>
             )}
+            {upload === "strip" ? drop : null}
           </section>
         </FramePanel>
       </Frame>

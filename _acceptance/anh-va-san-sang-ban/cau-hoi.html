@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hàng 15 · tám câu</title>
+<title>Hàng 15 · chín câu</title>
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--mute:#666;--line:#e3e3e3;--warn:#b45309;--card:#fafafa}
 @media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mute:#aaa;--line:#333;--warn:#f59e0b;--card:#1c1c1c}}
@@ -20,15 +20,16 @@ pre{background:var(--card);border:1px solid var(--line);padding:10px;white-space
 </style>
 </head>
 <body><main>
-<h1>Hàng 15 · Ảnh và Sẵn sàng bán — tám câu ở Cổng Phạm vi</h1>
+<h1>Hàng 15 · Ảnh và Sẵn sàng bán — chín câu ở Cổng Phạm vi</h1>
 <p class="lead">Số câu khớp số «Hỏi-n» trên thẻ (card.html). Nhóm đầu cần anh quyết; nhóm sau máy đề nghị, anh không nói gì thì máy làm theo đề nghị, gạt câu nào thì trả «sửa: Hỏi-n — …».</p>
 
 <h2>Cần anh quyết</h2>
 <table>
 <tr><th>Câu</th><th>Máy khuyên</th><th>Lối khác và giá</th><th>Vì sao cần anh</th></tr>
-<tr><td>Hỏi-1</td><td>Ảnh khi chạy thật cất ở kho ảnh riêng tư của Supabase, trên hai dự án đang có. Anh tạo kho và một khoá chỉ chạm kho ảnh, đặt bằng lệnh đặt khoá. Đường xem ảnh chỉ sống 60 giây.</td><td>Cất thẳng trong cơ sở dữ liệu: không cần khoá mới, nhưng phình ổ đĩa của gói và bản sao lưu.</td><td><span class="kd">khó đảo</span> · cam kết ngoài kho, cần anh tạo khoá</td></tr>
+<tr><td>Hỏi-1</td><td>Ảnh khi chạy thật cất ở kho ảnh riêng tư của Supabase, trên hai dự án đang có. Anh tạo kho và một khoá chỉ chạm kho ảnh, đặt bằng lệnh đặt khoá. Đường xem ảnh chỉ sống 60 giây.</td><td>Cất thẳng trong cơ sở dữ liệu: không cần khoá mới, nhưng phình ổ đĩa của gói và bản sao lưu.</td><td><span class="kd">khó đảo</span> · cam kết ngoài kho. Máy không tạo, không cầm, không gõ khoá. Việc của anh, sau Cổng Bằng chứng và trước khi đưa bản thật: tạo kho ảnh riêng tư <code>unit-photos</code> trên hai dự án Supabase, tạo khoá S3 chỉ chạm kho ảnh, đặt bằng <code>make dat-khoa</code>. Chưa đặt thì mục ảnh báo «Kho ảnh chưa sẵn sàng», phần khác chạy.</td></tr>
 <tr><td>Hỏi-2</td><td>Căn lên bán khi đủ bốn điều: giá chào, điều kiện phí, pháp lý, tình trạng sử dụng. Không đòi ảnh. Căn đang bán mà bị xoá một điều thì lệnh sửa bị từ chối.</td><td>Đòi thêm ít nhất một ảnh: căn nhập từ Sheet kẹt tới khi có ảnh. Hoặc chỉ đòi pháp lý và tình trạng sử dụng: căn chưa có giá vẫn lên bán.</td><td>Luật nghiệp vụ: quyết căn nào được gửi khách ở hàng 16</td></tr>
 <tr><td>Hỏi-7</td><td>Gỡ ảnh là xoá hẳn ảnh; chỉ giữ dấu vết ai gỡ, lúc nào.</td><td>Thùng rác 30 ngày: lấy lại được ảnh gỡ nhầm, nhưng giấy tờ chủ nhà còn nằm trong kho thêm 30 ngày.</td><td><span class="kd">khó đảo</span> · xoá dữ liệu</td></tr>
+<tr><td>Hỏi-9</td><td>Lối A: thanh tải ảnh một dòng nằm trên lưới ảnh ba cột (theo ReUI c-file-upload-3). Xem ảnh so ba lối: <a href="ung-vien/ba-loi.png">ung-vien/ba-loi.png</a>.</td><td>Lối B ô thả lớn: dễ thấy chỗ thả hơn, nhưng đẩy ảnh xuống khoảng 200px. Lối C dải ảnh trên ô thả: ảnh to hơn, nhưng phải cuộn ngang mới thấy hết.</td><td>Gu nhìn của màn anh dùng hằng ngày</td></tr>
 </table>
 
 <h2>Máy đề nghị, anh gạt được</h2>
@@ -41,8 +42,16 @@ pre{background:var(--card);border:1px solid var(--line);padding:10px;white-space
 <tr><td>Hỏi-8</td><td>Ảnh thu nhỏ cạnh dài 2048 px trước khi gửi; tối đa 30 ảnh mỗi ngăn; đường xem ảnh sống 60 giây.</td><td>Một ảnh dưới giới hạn 4,5 MB mỗi lần gửi; 30 ảnh đủ một căn hộ; 60 giây theo Quỹ hàng.</td></tr>
 </table>
 
+<p><img src="ung-vien/ba-loi.png" alt="Ba lối khối tải ảnh đặt cạnh nhau" style="max-width:100%;border:1px solid var(--line)"></p>
+
+<h2>Ghi chú</h2>
+<ul>
+<li>Cửa ảnh cho trang khách được dựng sẵn ở hàng này nhưng chưa có trang nào dùng tới — nó được kiểm bằng bài, chưa bằng người dùng thật, cho tới hàng 16.</li>
+<li>Chưa đo đường nền vì máy bận (dãy khác đang chạy lượt kiểm); sẽ đo trước lượt chấm.</li>
+</ul>
+
 <h2>Dòng trả lời</h2>
-<p>Dòng lệnh của thẻ, giữ nguyên:</p>
-<pre>/acceptance-gate:approve anh-va-san-sang-ban duyệt</pre>
-<p class="lead">«duyệt» là nhận mọi khuyến nghị. Gạt câu nào thì thay bằng «sửa: Hỏi-n — điều anh muốn».</p>
+<p>Một chạm nhận cả chín khuyến nghị — gõ chữ quyết vào chỗ ___:</p>
+<pre>/acceptance-gate:approve anh-va-san-sang-ban ___</pre>
+<p class="lead">Chữ «duyệt» là nhận mọi khuyến nghị. Gạt câu nào thì viết «sửa: Hỏi-n — điều anh muốn».</p>
 </main></body></html>
