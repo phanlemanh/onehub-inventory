@@ -45,7 +45,13 @@
 <p class="lead">Thứ tự phần theo <code>design/patterns/ho-so-can.md</code>. Số cam là thứ tự phần. Trang tĩnh, dữ liệu mẫu — chưa phải bản bấm được; ảnh chụp thật chờ máy rảnh.</p>
 <div class="row" id="row"></div>
 <script>
-function panel(phone){
+function sec6(phone,v){
+  const t='<span><span class="num">6</span><b>Lần chào đang mở</b></span>';
+  if(!phone) return `<div class="sh">${t}<span style="display:flex;gap:6px"><span class="btn">Đã xác nhận với chủ nhà</span><span class="btn">Sửa</span></span></div>`;
+  if(v==='X') return `<div class="sh">${t}</div><div style="display:flex;gap:6px"><span class="btn">Đã xác nhận với chủ nhà</span><span class="btn">Sửa</span></div>`;
+  return `<div class="sh">${t}<span style="display:flex;gap:6px"><span class="btn">Sửa</span><span class="ib" style="position:relative">…<div class="menu"><div>Đã xác nhận với chủ nhà</div></div></span></span></div>`;
+}
+function panel(phone,v){
   return `
   <div class="panel ${phone?'phone':''}" style="width:${phone?360:440}px">
     <div class="head"><b>A-1203 · Toà A</b><div class="icons"><span class="ib">🔗</span><span class="ib">…${phone?'':'<div class="menu"><div>Gắn sang căn khác</div></div>'}</span>${phone?'<span class="ib">✕</span>':''}</div></div>
@@ -58,7 +64,7 @@ function panel(phone){
         <div class="xs">Xác nhận với chủ nhà 1 ngày trước</div><div class="bar"><i></i></div><div class="sm">4/5 phần</div><div class="miss">Còn thiếu: Tình trạng sử dụng — hàng 15</div></section>
       <section><div class="sh"><span><span class="num">5</span><b>Căn</b></span><span class="btn">Báo sai thông tin</span></div>
         <dl><dt>Diện tích</dt><dd>70,5 m² <span class="xs">(sàn gõ)</span></dd><dt>Tầng</dt><dd>12</dd><dt>Hướng</dt><dd>Đông Nam</dd></dl></section>
-      <section><div class="sh"><span><span class="num">6</span><b>Lần chào đang mở</b></span><span style="display:flex;gap:6px"><span class="btn">Đã xác nhận với chủ nhà</span><span class="btn">Sửa</span></span></div>
+      <section>${sec6(phone,v)}
         <dl><dt>Pháp lý</dt><dd>Sổ hồng</dd><dt>Nội thất</dt><dd>Đầy đủ</dd><dt>Tài chính</dt><dd>—</dd></dl></section>
       <section><div class="sh"><span><span class="num">7</span><b>Các lần chào của căn</b></span></div>
         <div class="sm">Lần chào 2 · đang mở · từ 17/11/2026</div><div class="sm xs">Lần chào 1 · Đã bán · 03/2025</div></section>
@@ -74,8 +80,9 @@ function panel(phone){
   </div>`;
 }
 document.getElementById('row').innerHTML = `
-  <figure><figcaption>Máy tính · ngăn hồ sơ 440 px (menu «…» mở để thấy khe của hàng 12)</figcaption>${panel(false)}</figure>
-  <figure><figcaption>Điện thoại 360 · hồ sơ toàn màn</figcaption>${panel(true)}</figure>
+  <figure><figcaption>Máy tính · ngăn hồ sơ 440 px (menu «…» mở để thấy khe của hàng 12)</figcaption>${panel(false,'X')}</figure>
+  <figure><figcaption>Điện thoại 360 · lối X (khuyên): đầu phần có từ hai nút thì nút xuống một hàng dưới tên phần</figcaption>${panel(true,'X')}</figure>
+  <figure><figcaption>Điện thoại 360 · lối Y: nút phụ vào «…» của phần, «Sửa» giữ cạnh tên</figcaption>${panel(true,'Y')}</figure>
   <div class="legend"><b>Chỗ của từng hàng</b><br>
   1 Ảnh bìa, dải ảnh — 15<br>2 Tóm tắt — 3, 3h<br>3 Về tay theo mức nào — 19b<br>4 Độ tươi, mức đủ, «Sẵn sàng bán», «Còn thiếu» — 3b, 15<br>
   5 Căn, «Báo sai thông tin» — 3b, 3h, 3e<br>6 Lần chào, «Đã xác nhận với chủ nhà» (3c) cạnh «Sửa» (3g)<br>7 Các lần chào — 3b<br>8 Lịch sử — 3c, luôn cuối<br>

@@ -53,6 +53,10 @@ Không phần nào tự nổi lên đầu; không nút thứ hai cho cùng một
 
 Một phần có hai nút đầu phần thì nút phụ («Đã xác nhận với chủ nhà») đứng trái nút «Sửa», cùng dáng nút phụ.
 
+Điện thoại (dưới 768 px): đầu phần có từ hai nút thì các nút xuống một hàng ngay dưới tên phần, tên phần giữ một dòng
+(lối X, chờ chủ kho chốt cùng bản nháp bốn hàng; lối Y là nút phụ vào «…» của phần). Một nút thì giữ cạnh tên phần như
+máy tính.
+
 ## Màn mẫu
 
 Màn: inventory
