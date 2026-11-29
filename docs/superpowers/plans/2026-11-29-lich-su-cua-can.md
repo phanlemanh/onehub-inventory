@@ -50,15 +50,23 @@ Nothing else inserts into `listing_events`: Task 2's `xep-loai-du-truong` counts
 
 **Not recorded** (contract «Out of scope»): opening or viewing the record, copy link, «Hỏi đầu chủ», «Báo sai thông tin»,
 saved views, refused or no-op writes, photos (until row 15 adds them), owner contacts (rows 18/18b), list agent; free text
-values (field name only).
+values (field name only); the one-time re-read of older imports (`setFileValues` in `create.ts`, called by
+`rereadImportValues` in `imports/reread.ts`, row 3h) — it fills values the file already carried when the listing was made,
+runs as the importer with no person acting, keeps `version`, and reads only imports made before row 3h, all older than
+the log (their history starts with «Việc trước ngày … chưa được ghi»). Task 2 pins it: case `doc-lai-khong-ghi` runs
+`setFileValues` to `"set"` and asserts zero new events.
+
+**Found when #137 merged (main f74843ab, 29/11):** «Gắn sang căn khác» shipped in row 3h, not row 12 — `PATCH` with
+`change.field "unit"` (`UnitMoveChange` in `save-door.ts`, `moveUnit` in `listings-http.ts`). Recommended, pending point
+(d) of the plan gate: record it now as `DetailsChanged` with key `unit` (`{from, to}` of the catalog unit code `upi`, not
+personal data) in the same PATCH callback — the 17th write path, so `eventsOf-ma-tran` becomes 34 and `duong-ghi-96-o`
+becomes `duong-ghi-102-o` (evals change after Gate 1, so only with the owner's yes). Without it a move leaves no line.
 
 **Extension points for later rows** (3c is planned to merge before rows 12 and 15, G-2911-35):
 
 - Row 12 «Thêm căn»: creating a listing by hand goes through `createListings` and gets `Created` with
   `change.source = "Typed"` (import passes `"File"` and the import run id) — `createdEvent(l, source)` takes the source
-  now so row 12 adds no rule. «Gắn sang căn khác» calls `recordListingEvents` with a `DetailsChanged` draft whose key is
-  `unit` (`{from, to}` of the unit code) — `eventsOf` accepts a `relink` change kind reserved for it, with a case in
-  `eventsOf-ma-tran` marked pending until row 12.
+  now so row 12 adds no rule.
 - Row 15 «Ảnh»: photo events need a sixth kind (`PhotosChanged`): row 15 adds the value to `ListingEvent.kind` in
   `ontology/`, a migration that widens the `kind` check, a branch in `eventsOf` or a draft built by its own write path, and
   one label — and calls `recordListingEvents`, never a second insert.
