@@ -315,20 +315,40 @@ describe("listings-http", () => {
   });
 
   it("own scope moves to Active only the unit one keeps or one nobody keeps", async () => {
+    // A listing ready to list (row 15): this case is about the scope, the readiness rule has its own case below.
+    const ready = { occupant_type: "Vacant", legal_status: "Sổ hồng" };
     const active = { version: 1, change: { field: "standardStatus", standardStatus: "Active" } };
-    expect((await handlers({ door: { scope: "own" } }).patch(active)).status).toBe(403);
     expect(
-      (await handlers({ door: { scope: "own", userId: "keeper" } }).patch(active)).status,
+      (await handlers({ door: { scope: "own" }, found: row(ready) }).patch(active)).status,
+    ).toBe(403);
+    expect(
+      (
+        await handlers({ door: { scope: "own", userId: "keeper" }, found: row(ready) }).patch(
+          active,
+        )
+      ).status,
     ).toBe(200);
     expect(
       (
         await handlers({
           door: { scope: "own" },
-          found: row({ list_agent_user_id: null, list_agent_full_name: null }),
+          found: row({ ...ready, list_agent_user_id: null, list_agent_full_name: null }),
         }).patch(active)
       ).status,
     ).toBe(200);
-    expect((await handlers({ door: { scope: "company" } }).patch(active)).status).toBe(200);
+    expect(
+      (await handlers({ door: { scope: "company" }, found: row(ready) }).patch(active)).status,
+    ).toBe(200);
+  });
+
+  it("a move to Active without every readiness part is refused not-ready with the list (row 15)", async () => {
+    const active = { version: 1, change: { field: "standardStatus", standardStatus: "Active" } };
+    const res = await handlers({ door: { scope: "company" } }).patch(active);
+    expect(res.status).toBe(400);
+    expect((await res.json()).why).toEqual({
+      rule: "not-ready",
+      missing: ["LegalStatus", "OccupantType"],
+    });
   });
 
   it("a row the database does not let this role change is refused", async () => {

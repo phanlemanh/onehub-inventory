@@ -31,6 +31,7 @@ import {
   type UnitAttributeField,
   type UnitAttributeValues,
 } from "./unit-attributes";
+import { readyAfter, type ReadyPart } from "./ready";
 
 /** A new price, or a status move with what it needs: what a cell or a pasted region changes (rows 4, 5). */
 export type PriceOrStatusChange =
@@ -108,7 +109,9 @@ export type Invalid =
   /** The unit to move to already has an open listing of the company, named by its unit number (row 3h). */
   | { rule: "unit-open"; unitNumber: string }
   /** The unit to move to is not in the shared catalog, or is the unit the listing already points at (row 3h). */
-  | { rule: "unit" };
+  | { rule: "unit" }
+  /** The listing would be Đang bán without every part readyToList asks for (row 15): the parts it lacks. */
+  | { rule: "not-ready"; missing: ReadyPart[] };
 
 export type SaveOutcome =
   | { kind: "saved"; listing: Listing }
@@ -161,8 +164,23 @@ export interface ListingSaveDoor {
   save(request: SaveRequest): Promise<SaveOutcome>;
 }
 
-/** The listing after a change, or the rule it breaks. Pure: the sample door and row 10's server share it. */
+/**
+ * The listing after a change, or the rule it breaks. Pure: the sample door and row 10's server share it. A listing that
+ * lands in Đang bán passes the one readiness rule (row 15) here, so every door that goes through this function has it.
+ */
 export function applyChange(
+  listing: Listing,
+  change: ListingChange,
+  at: string,
+  custom?: CustomCheck,
+): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
+  const next = changed(listing, change, at, custom);
+  if (!next.ok) return next;
+  const ready = readyAfter(listing, next.listing);
+  return ready.ok ? next : { ok: false, why: { rule: "not-ready", missing: ready.missing } };
+}
+
+function changed(
   listing: Listing,
   change: ListingChange,
   at: string,

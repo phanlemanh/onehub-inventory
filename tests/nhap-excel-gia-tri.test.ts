@@ -239,6 +239,40 @@ describe("gia-tri", () => {
     expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.why]).toEqual(["ask", "status-needs"]);
   });
 
+  // Row 15 (AC-9): Đang bán from a file needs every part of the one readiness rule; a row without one keeps the
+  // listing Chưa đủ để rao (the asked cell writes nothing) and asks a person on its status cell.
+  it("a file row asking Đang bán without every readiness part asks on its status cell (row 15)", () => {
+    const headers = ["Mã căn", "Trạng thái", "Giá chào", "Điều kiện phí", "Pháp lý", "Hiện trạng"];
+    const full = [
+      label("StatusActive"),
+      "4,65 tỷ",
+      label("FeeIncluded"),
+      "Sổ hồng",
+      label("OccupantVacant"),
+    ];
+    const rows = [
+      ["A-1", ...full],
+      ["A-2", full[0]!, "", full[2]!, full[3]!, full[4]!],
+      ["A-3", full[0]!, full[1]!, "", full[3]!, full[4]!],
+      ["A-4", full[0]!, full[1]!, full[2]!, "", full[4]!],
+      ["A-5", full[0]!, full[1]!, full[2]!, full[3]!, ""],
+      ["A-6", label("StatusHold"), "", "", "", ""],
+    ];
+    const t = markTable({ headers, rows }, ctx(rows), NO_CHOICES);
+    const status = t.cells.map((r) => `${r[1]!.mark}:${r[1]!.why}`);
+    expect(status, "san-sang-ban-cua: nhập tệp cho vào Đang bán khi thiếu").toEqual([
+      "keep:standard",
+      "ask:status-not-ready",
+      "ask:status-not-ready",
+      "ask:status-not-ready",
+      "ask:status-not-ready",
+      "keep:standard",
+    ]);
+    // The word was read: a row that is not ready is no question of what «Đang bán» means.
+    expect(t.questions.filter((q) => q.kind === "value")).toEqual([]);
+    expect(t.canApply).toBe(true);
+  });
+
   it("37 cells «ĐN» and «đn» in one column make exactly one question", () => {
     const rows = Array.from({ length: 37 }, (_, i) => [`A-${i}`, i % 2 ? "ĐN" : "đn"]);
     const t = markTable({ headers: ["Mã căn", "Hướng"], rows }, ctx(rows), NO_CHOICES);

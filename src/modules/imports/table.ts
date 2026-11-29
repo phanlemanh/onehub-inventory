@@ -2,6 +2,8 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { fold } from "@/modules/company-config";
+import { readyToList } from "@/modules/listings";
+import type { Listing } from "@/generated/ontology";
 
 import {
   markUnit,
@@ -97,6 +99,10 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
       row[statusAt] = { mark: "ask", value: null, why: "status-needs" };
+    // Đang bán needs every part of the one readiness rule (row 15, AC-9): a row without one keeps the listing Chưa đủ
+    // để rao and asks a person on its status cell, the way a status the import may not set does.
+    if (status && status.value === "Active" && !readyToList(listingOf(columns, row)).ready)
+      row[statusAt] = { mark: "ask", value: null, why: "status-not-ready" };
     let fate: RowOutcome["fate"] = "create";
     let unit: RowOutcome["unit"] = null;
     if (unitAt >= 0) {
@@ -148,6 +154,21 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
     questions: questionsOf(table, columns, cells, unitAt, ctx),
   };
+}
+
+/** What a marked row would write on its listing, as the readiness rule reads it: asked cells write nothing. */
+function listingOf(columns: readonly ColumnMatch[], row: readonly CellMark[]): Listing {
+  const l: Record<string, unknown> = { standardStatus: "Active" };
+  columns.forEach((col, j) => {
+    const cell = row[j]!;
+    if (!col.target || !("standard" in col.target)) return;
+    if (cell.value === null || cell.mark === "ask") return;
+    const place = DESTINATION[col.target.standard];
+    if ("listing" in place) l[place.listing] = cell.value;
+    // A price column whose header says the fee (row 11: «Giá bao phí») sets it, as the write does.
+    if (col.implies && l.feeInclusion === undefined) l.feeInclusion = col.implies.feeInclusion;
+  });
+  return l as unknown as Listing;
 }
 
 /** A row the write leaves out because its unit is unresolved (a code naming several units, unanswered). */
@@ -239,7 +260,9 @@ export function questionsOf(
         }
         return;
       }
-      if (cell.why === "already-listed") return;
+      // Not a spelling question: the word was read, the row lacks a readiness part (row 15). The cell keeps its mark
+      // for a person, and no answer here could make the row ready.
+      if (cell.why === "already-listed" || cell.why === "status-not-ready") return;
       const key = `${j}|${fold(raw)}`;
       const q = values.get(key) ?? {
         kind: "value",

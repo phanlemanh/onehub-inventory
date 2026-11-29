@@ -7,6 +7,8 @@ export * from "./inventory-data";
 export * from "./record";
 // Edit rules (roadmap row 4, _acceptance/sua-tren-o): reading a typed price, asking again, status moves and needs.
 export * from "./edit-rules";
+// Ready to list (row 15, _acceptance/anh-va-san-sang-ban): the one rule for every door into Đang bán.
+export * from "./ready";
 // The save door of an edit (row 4): the four outcomes of the real write path, on the sample listings until row 10.
 export * from "./save-door";
 // Reading one pasted cell (row 5, _acceptance/dan-tu-excel): a pasted word on a price or a status, by the row 4 rules.

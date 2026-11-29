@@ -955,7 +955,9 @@ describe("ap (E9) — audit", () => {
     const e = await importWorld("trang_thai");
     const codes = await catalogCodes(e, 5, 3);
     const CASES: [string, string, string, string][] = [
-      [label("StatusActive"), "keep:standard", "Active", "Đang bán"],
+      // Row 15 (AC-9): a file with only a status column has no price, fee, legal status or occupant type, so Đang
+      // bán is not ready: the cell asks and the listing stays Chưa đủ để rao (one readiness rule, readyToList).
+      [label("StatusActive"), "ask:status-not-ready", "Incomplete", "Đang bán, not ready"],
       [label("StatusHold"), "keep:standard", "Hold", "Tạm ngừng (the eval's 'Tạm giữ')"],
       ["", "keep:empty", "Incomplete", "empty"],
       [label("StatusClosed"), "ask:status-not-reachable", "Incomplete", "Đã bán"],
