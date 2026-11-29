@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4ad8da3b2235ea7d1780465ec7926c535e1af9dd
+verified_commit: f96c475224bd9a6021cb3e6bf2723b8860f70292
 human_signoff:
 ---
 
@@ -18,8 +18,8 @@ human_signoff:
 | E1 | AC-1 | script | PASS (mang từ vòng 2) |
 | E2 | AC-2 | script | PASS |
 | E3 | AC-3 | script | PASS |
-| E4 | AC-4 | test | PASS |
-| E5 | AC-5 | script | PASS (mang từ vòng 2) |
+| E4 | AC-4 | test | PASS (mang từ vòng 3) |
+| E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
@@ -27,148 +27,135 @@ human_signoff:
 | E10 | AC-10 | script | PASS |
 | E11 | AC-10 | script | PASS |
 | E12 | AC-10 | script | PASS |
-| E13 | AC-2 | ui-check | PASS |
-| E14 | AC-10 | script | PASS |
-| E15 | AC-2 | script | PASS |
-| E16 | AC-11 | script | PASS |
-| E17 | AC-11 | script | PASS |
+| E13 | AC-2 | ui-check | PASS (mang từ vòng 3) |
+| E14 | AC-10 | script | PASS (mang từ vòng 3) |
+| E15 | AC-2 | script | PASS (mang từ vòng 3) |
+| E16 | AC-11 | script | PASS (mang từ vòng 3) |
+| E17 | AC-11 | script | PASS (mang từ vòng 3) |
 
-## Analyst
-
-Eval không-phân-biệt (xanh trên cả HEAD lẫn baseline; chứng minh harness chứ không phải feature — viết lại để assert hành vi mới, hoặc xác nhận là regression-guard có chủ ý):
-- E12 (`bash -c 'git diff --exit-code $(git merge-base HEAD origin/main) -- src/components/ui src/components/reui'`): xanh cả hai phía; là chốt chặn hồi quy có chủ ý (không sửa thư viện vendor).
-- E17 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): xanh cả hai phía; là chốt chặn hồi quy có chủ ý của bước chấm khuôn kit.
-
-Baseline khong do:
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E2: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E3: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E4: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E6: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E7: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E8: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E14: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E15: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E16: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base b5a8381cf4499eb11f7c0e896245b36431adc164 — eval moi, chay tren code cu khong phan biet gi
+Vòng 4 chạy lại E2, E3, E5, E6, E7, E8, E10, E11, E12 trên bản f96c4752. E1, E4, E13, E14, E15, E16, E17 giữ từ vòng trước vì delta không chạm đường dẫn của chúng. E9 là mục phán xét, còn chờ người.
 
 ## Evidence
 
 - eval: E1
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E1-r2
   exit_code: 0
+  carried_from_round: 2
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
   verified_at: 2026-11-29T13:32:13Z
-  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E2
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E2-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E3-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E4
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E4-r3
   exit_code: 0
-  baseline: n-a
+  carried_from_round: 3
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
   verified_at: 2026-11-29T14:00:56Z
   output: |
-    (khong co dong ket qua; lenh ket thuc thanh cong)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E5
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E5-r2
-  exit_code: 0
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T13:32:13Z
-  carried_from_round: 2
-  output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E6
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E6-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
+  output: |
+    gac-hydration: 0 canh bao
+
+- eval: E6
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E6-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E7
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E7-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E8
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E8-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E8-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E9
-  judged_by: judge-subagent (fresh context), ba thấu kính: domain-correctness, operational-feasibility, spec-alignment
+  judged_by: judge-subagent (fresh context)
   verdict: UNCERTAIN
-  rationale: Mười luật nút trong design/behaviors.md khớp nguyên văn dòng sổ d-20261127T090502Z-29 và có ngày. Nhưng các tệp được giao không chứng minh chủ kho cho phép khe sửa nhanh `record-quick-edit` của hàng 3d (tệp thứ chín), hàng nút của phần Chủ nhà, và phần «Căn» cao thêm 24 px; Hỏi-1 và Hỏi-2 của lát này chỉ được diễn đạt lại, không chép nguyên văn.
+  rationale: Mười câu nút có đủ nguyên văn, ngày 27/11 và nguồn dòng sổ; các câu dựng ở lát 3 đều ghi rõ. Nhưng Hỏi-1 và Hỏi-2 của lát này chỉ được diễn đạt lại (dòng sổ d-20261129T072856Z-16 không được chép nguyên văn), và các phần thêm (khe quick-edit của hàng 3d, chín tệp khe, phần «Căn» cao thêm 24 px trên điện thoại) chưa có lời chủ kho nhận.
+  panel: đề xuất ba lens, mỗi lens một vote dưới đây
+  - domain-correctness: UNCERTAIN — Hỏi-1 và Hỏi-2 chỉ có ngày và «duyệt, nhận khuyến nghị» kèm số sổ d-20261129T072856Z-16; dòng luật trong behaviors.md (dòng 83 và 86) và ho-so-can.md không chép nguyên văn. ho-so-can.md còn thêm khe record-quick-edit của hàng 3d, phần 9 gắn hàng 13 so-chu-nha và quy tắc ảnh đầu hồ sơ; chủ kho chỉ duyệt thứ tự mười phần, và d-20261129T073015Z-18 ghi các phần thêm là «chờ chủ kho duyệt».
+  - operational-feasibility: FAIL — Mười câu nút có đủ (behaviors.md dòng 69-82, chép nguyên văn từ d-20261127T090502Z-29, ngày 27/11). Hỏi-1 và Hỏi-2 thì không có nguyên văn, behaviors.md dòng 83-87 và ho-so-can.md chỉ diễn đạt lại. Khe quick-edit của hàng 3d và con số «chín tệp» do giám sát thêm (d-…-18, G-2911-48) khi chủ kho chưa bảo, và tệp ghi rõ còn chờ chủ kho duyệt.
+  - spec-alignment: UNCERTAIN — Mười câu nút đều có dòng luật ngày 2026-11-27; bốn điều dựng ở lát 3 (Hỏi-3, 5, 8, 9) ghi «dựng ở lát 3»; Hỏi-1 và Hỏi-2 có dòng luật kèm ngày 2026-11-29. Nhưng hai việc thêm chưa thấy chủ kho nhận: tệp khe thứ chín quick-edit cho hàng 3d (d-20261129T073015Z-18, «nếu chủ kho không nhận thì bỏ») và phần «Căn» cao thêm 24 px trên điện thoại (d-20261129T091634Z-20, «chờ chủ kho nhận hay lật»).
   required_evidence:
-    - Dòng sổ hoặc tin của chủ kho (decided_by Manh Phan) nhận khe `record-quick-edit` của hàng 3d và tệp khe thứ chín. Lấy ở _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, hoặc G-2911-48 trong LUAT.md của đợt.
-    - Dòng sổ của chủ kho nhận hoặc lật d-20261129T091634Z-20 (phần «Căn» cao thêm 24 px do lối X áp cho hai nút «Sửa», «Báo sai thông tin»). Lấy ở decisions.jsonl, ở một dòng sau d-24.
-    - Ở design/patterns/ho-so-can.md dòng 31, câu «Thứ tự chủ kho duyệt ngày 2026-11-29» ghi riêng khe sửa nhanh 3d và dòng Chủ nhà là bổ sung ngoài Hỏi-1; hoặc dòng sổ cho thấy chủ kho đã thấy hai khe này trước khi ký.
-    - Căn cứ cho hàng «Đầu phần 9 — nút của phần Chủ nhà» (ho-so-can.md dòng 58 và 77–78): dòng sổ của hàng 13 `so-chu-nha` do chủ kho duyệt, hoặc ghi rõ là chỗ để dành.
-    - Câu chữ của AC-9 trong _acceptance/khung-luoi-va-ngan-chi-tiet-2/contract.md để biết «nguyên văn» có áp cho Hỏi-1 và Hỏi-2 của lát này; và lời chủ kho ở d-20261129T072856Z-16 được trích nguyên văn trong behaviors.md (dòng 83–87) hoặc ho-so-can.md (dòng 31 và 72).
+    - Văn bản lời giao G-2911-48 của giám sát, nơi bảo thêm khe quick-edit (3d), chủ nhà (13) và quy tắc ảnh vào ho-so-can.md (lấy ở LUAT.md của đợt dieu-phoi-nen), hoặc một dòng sổ mới có decided_by Manh Phan nhận chín tệp khe. Nếu có, các phần thêm hết là việc không ai bảo.
+    - Một dòng luật trong behaviors.md hoặc ho-so-can.md chép nguyên văn câu chủ kho nhận Hỏi-1 và Hỏi-2 ngày 2026-11-29, lấy từ trường decision của dòng d-20261129T072856Z-16 trong _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl; hoặc ghi rõ chủ kho chấp nhận dạng tóm tắt hiện có.
+    - Dòng sổ (decided_by Manh Phan, sau d-20261129T091634Z-20) ghi chủ kho nhận hay lật việc phần «Căn» cao thêm 24 px trên điện thoại.
+    - Dòng sổ ghi chủ kho nhận khe quick-edit của hàng 3d và con số chín tệp khe, đặt sau dòng 18 của decisions.jsonl; nếu không có, ho-so-can.md phải ghi khe ấy là «giám sát thêm, chờ chủ kho duyệt».
   human_override:  # chi nguoi ghi
 
 - eval: E10
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E10-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E11
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E11-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E11-r4
   exit_code: 0
   baseline: red
   verifier: config:executors.script.e2e
-  verified_at: 2026-11-29T14:00:56Z
+  verified_at: 2026-11-29T15:52:13Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E12
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E12-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E12-r4
   exit_code: 0
   baseline: green
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
-  verified_at: 2026-11-29T14:00:56Z
+  verifier: không có nguồn
+  verified_at: 2026-11-29T15:52:13Z
   output: |
-    (khong co dong ket qua; khong tep nao duoi src/components/ui hay src/components/reui doi)
+    (không có dòng in ra; git diff không thấy tệp nào đổi dưới src/components/ui hay src/components/reui)
 
 - eval: E13
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E13-r3
   exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
+  carried_from_round: 3
+  verifier: ui-check
   verified_at: 2026-11-29T14:00:56Z
   screenshot: evidence/E13-proto-1440-full.png
   observed: |
@@ -197,67 +184,75 @@ Baseline khong do:
 
     Minor differences from the still: stand-in labels replace real content, and the proto adds "· 1" after "Đứng thay, hàng 19b". Both fit the expected description.
   network_observed: clean
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E14
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E14-r3
   exit_code: 0
-  baseline: n-a
+  carried_from_round: 3
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
   verified_at: 2026-11-29T14:00:56Z
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E15
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E15-r3
   exit_code: 0
-  baseline: n-a
+  carried_from_round: 3
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
   verified_at: 2026-11-29T14:00:56Z
   output: |
-    (khong co dong ket qua; lenh ket thuc thanh cong)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E16
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E16-r3
   exit_code: 0
-  baseline: n-a
+  carried_from_round: 3
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh
   verified_at: 2026-11-29T14:00:56Z
   output: |
-    21 tệp giao diện ngoài bản đồ
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E17
   run_id: minted-khung-luoi-va-ngan-chi-tiet-2-E17-r3
   exit_code: 0
-  baseline: green
+  carried_from_round: 3
   verifier: config:executors.design.khuon
   verified_at: 2026-11-29T14:00:56Z
   output: |
-    21 tệp giao diện ngoài bản đồ
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-SUITE-build-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-2-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-11-29T14:00:56Z
-
-### Ý kiến hội đồng chấm E9 (đề xuất, chưa có người quyết)
-
-Đề xuất panel: ba thấu kính; human_override của E9 để TRỐNG cho người quyết ở Cổng 2.
-- domain-correctness: UNCERTAIN — phần chính đạt (mười luật nút chép đúng nguyên văn dòng sổ d-20261127T090502Z-29, có ngày 2026-11-27; mục 3, 5, 8, 9 ghi «dựng ở lát 3»). Nhưng khe `record-quick-edit` của hàng 3d (d-18, «chờ chủ kho nhận hay lật») và phần «Căn» cao thêm 24 px (d-20, cũng «chờ chủ kho nhận hay lật») không có lời chủ kho trong các tệp được giao.
-- operational-feasibility: UNCERTAIN — Hỏi-1 và Hỏi-2 của lát này có dòng luật kèm ngày và sổ d-20261129T072856Z-16 nhưng chỉ ghi «duyệt, nhận khuyến nghị», không có nguyên văn; khe sửa nhanh 3d và hàng nút của phần Chủ nhà chưa có căn cứ của chủ kho.
-- spec-alignment: UNCERTAIN — Hỏi-1 và Hỏi-2 chỉ được diễn đạt lại ở behaviors.md dòng 83–87 và ho-so-can.md dòng 31, 70–72; khe 3d thêm sau khi cổng đã đóng (d-18); không có hợp đồng trong đầu vào để biết AC-9 đòi nguyên văn hay chỉ dẫn sổ.
+  verified_at: 2026-11-29T15:52:13Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
 
+## Analyst
+
+Eval không-phân-biệt (xanh cả trên bản đang kiểm lẫn baseline): E12 (hồi quy có chủ ý: không đổi src/components/ui và src/components/reui).
+
+Baseline không đo:
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E2: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E3: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E5: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E6: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E7: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E8: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7e620f0bd5ce81c706f2a3f573974ed0f473f2c8 — eval moi, chay tren code cu khong phan biet gi
+- make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
+
 ## Variance
 
-none — mọi eval nhiều lần chạy đều đồng nhất (không eval nào có runs lớn hơn 1).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: lịch sử round này không có trong dữ liệu round 3; xem run-log.jsonl.
-Round 2: E14 failed — khoá bảo vệ hồ sơ bắt việc ghi bằng chứng E13 vào _acceptance/ trong lúc bộ thử chạy. Returned to implementation.
-Round 3: mọi eval máy xanh (E1, E5 mang từ round 2); E9 còn UNCERTAIN chờ người quyết ở Cổng 2 → PENDING-JUDGMENT.
+Round 1: BLOCKED — bộ chấm chưa chạy được trọn vẹn; trả về thực hiện.
+Round 2: REJECT — có eval đỏ; đã sửa.
+Round 3: PENDING-JUDGMENT — mọi phép đo máy xanh, E9 còn chờ người.
+Round 4: PENDING-JUDGMENT — chạy lại E2, E3, E5, E6, E7, E8, E10, E11, E12 trên f96c4752 (E3 đổi cách chấm chiều cao sau khi CI báo clone nông không chạy được git merge-base); mọi phép đo máy xanh, E9 còn UNCERTAIN chờ người.
