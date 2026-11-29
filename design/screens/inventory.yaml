@@ -19,3 +19,13 @@ nut:
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
 hien: [Listing, Unit, ListingOwner, SavedView, ImportRun]
+# The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of
+# _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md).
+states:
+  - ho-so-dang-tai
+  - ho-so-khe-rong
+  - ho-so-khe-da-dien
+  - ho-so-loi
+  - ho-so-khong-quyen
+  - ho-so-khoa
+  - ho-so-hai-nut-dien-thoai
