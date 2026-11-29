@@ -26,7 +26,7 @@ export interface EventView {
 
 export interface HistoryBody {
   events: EventView[];
-  /** The day the history begins for a unit with a listing older than it; null when every listing's start is kept. */
+  /** When the history begins (an ISO moment) for a unit with a listing older than it; null when every start is kept. */
   startedOn: string | null;
   /** More events exist than the HISTORY_LIMIT returned. */
   truncated: boolean;
@@ -110,9 +110,10 @@ export function createEventsHandlers(deps: EventsDeps): EventsHandlers {
           let startedOn: string | null = null;
           if (units.some((u) => !u.has_start)) {
             const first = await c.query(
-              "select to_char(coalesce(min(occurred_at), now()), 'YYYY-MM-DD') as d from listing_events",
+              "select coalesce(min(occurred_at), now()) as d from listing_events",
             );
-            startedOn = (first.rows[0] as { d: string }).d;
+            // The moment, not a day cut in the database's time zone (UTC): the record words it in Vietnam time.
+            startedOn = new Date((first.rows[0] as { d: Date | string }).d).toISOString();
           }
           return {
             events: events.slice(0, HISTORY_LIMIT),

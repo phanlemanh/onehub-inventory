@@ -135,10 +135,11 @@ describe("RecordHistory", () => {
   });
 
   it("says where the history begins and when it was cut", async () => {
-    answer({ events: [ev()], startedOn: "2026-11-29", truncated: true });
+    answer({ events: [ev()], startedOn: "2026-11-29T18:30:00.000Z", truncated: true });
     const { container } = render(<RecordHistory {...props()} />);
     await waitFor(() => expect(container.querySelector("[data-history=started]")).not.toBeNull());
-    expect(container.textContent).toContain("chưa được ghi");
+    // 18:30 UTC is 01:30 the next morning in Vietnam: the day named is Vietnam's, whatever zone runs the test.
+    expect(container.textContent).toContain("Việc trước ngày 30/11/2026 chưa được ghi");
     expect(container.textContent).toContain("Chỉ hiện 1 việc gần nhất");
   });
 

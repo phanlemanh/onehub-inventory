@@ -800,7 +800,8 @@ describe("chua-gan-can", () => {
       (both["events"] as { listingNumber: number }[]).map((x) => x.listingNumber).sort(),
     ).toEqual([1, 2]);
     // Neither listing has its «Tạo lần chào»: both are older than the log, so the history says where it begins.
-    expect(typeof both["startedOn"]).toBe("string");
+    // A moment, never a day cut in the database's zone (G-3011-2): the record words it in Vietnam time.
+    expect(both["startedOn"]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     const pending = await e.w.db.owner.query<{ id: string }>(
       "insert into company_pending_units (company_id, raw_code, building_text) values ($1, 'SA5-99.99', '[MAU] B1') returning id",
       [e.w.A],
