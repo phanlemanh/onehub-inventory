@@ -59,8 +59,9 @@ export default async function ProtoPage({ params, searchParams }: Props) {
     );
   }
   if (slug === RECORD_SLUG) {
+    const { khe } = (await searchParams) as { khe?: string };
     return (
-      <RecordShowcase>
+      <RecordShowcase khe={khe}>
         <InventoryPage searchParams={searchParams} />
       </RecordShowcase>
     );
