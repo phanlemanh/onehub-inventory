@@ -26,7 +26,13 @@ Phạm vi đang trình; mục đòi từ `implemented` (ma trận trạng thái,
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
+| o-tim-ma-can | autocomplete | evidence/reui/autocomplete.png | |
+| o-tim-ma-can | c-combobox-6 | evidence/reui/c-combobox-6.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4 (ảnh chép từ `_acceptance/sua-tren-o/evidence/reui/`),
 như hàng 3h đã làm. Hộp «Thêm căn» là khối trong kho (hộp biểu mẫu, ô tìm và ô chọn của kho), nên không có nhóm ứng viên
 cho khối ấy.
+
+Ô tìm mã căn (khối mới, dùng ở hộp «Thêm căn» và «Gắn sang căn khác»): chủ kho 29/11 «Bày ứng viên». Hai ứng viên ReUI
+dựng thật trong bản mẫu (`?khoi=autocomplete`, `?khoi=combobox`) trên cùng dữ liệu, cạnh lối của kho (Command như ô ⌘K,
+`?khoi=kho`); ảnh so ở `figures/ung-vien-*`. Cột Chọn để trống tới khi chủ kho trả lời Hỏi-3.

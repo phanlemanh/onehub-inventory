@@ -16,6 +16,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
+
+import { AutocompleteCodeField, ComboboxCodeField } from "./them-can-candidates";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -124,7 +126,16 @@ function UnitLine({ u }: { u: Found }) {
   );
 }
 
-export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean }) {
+export function ThemCanShowcase({
+  state,
+  lead,
+  khoi = "kho",
+}: {
+  state?: string;
+  lead: boolean;
+  /** Which unit-code field to draw: the store's Command field, or one of the ReUI candidates. */
+  khoi?: string;
+}) {
   const preset: Record<string, string> = {
     "mot-can": "S1.05-1206",
     "nhieu-can": "1206",
@@ -196,22 +207,27 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="them-can-ma">{COPY.code}</Label>
-            <div className="rounded-md border">
-              <Command shouldFilter={false}>
-                <CommandInput
-                  id="them-can-ma"
-                  value={code}
-                  onValueChange={(v) => {
-                    setCode(v);
-                    setPicked(null);
-                    setManual(false);
-                  }}
-                  placeholder={COPY.hint}
-                  autoFocus
-                />
-                {code.trim() && !manual ? (
-                  <CommandList>
-                    <CommandEmpty>
+            {khoi === "autocomplete" || khoi === "combobox" ? (
+              (() => {
+                const Field = khoi === "autocomplete" ? AutocompleteCodeField : ComboboxCodeField;
+                return (
+                  <Field
+                    id="them-can-ma"
+                    code={code}
+                    onCode={(v) => {
+                      setCode(v);
+                      setPicked(null);
+                      setManual(false);
+                    }}
+                    units={found}
+                    heading={
+                      near.length > 0
+                        ? COPY.near
+                        : found.length > 1
+                          ? COPY.many(found.length)
+                          : undefined
+                    }
+                    empty={
                       <span className="flex flex-col items-center gap-2">
                         {COPY.none(code.trim())}
                         <Button
@@ -223,40 +239,78 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
                           {COPY.manual}
                         </Button>
                       </span>
-                    </CommandEmpty>
-                    {found.length > 0 ? (
-                      <CommandGroup
-                        heading={
-                          near.length > 0
-                            ? COPY.near
-                            : found.length > 1
-                              ? COPY.many(found.length)
-                              : undefined
-                        }
-                      >
-                        {found.map((u) => (
-                          <CommandItem
-                            key={u.key}
-                            value={u.key}
-                            onSelect={() => setPicked(u.key)}
-                            data-checked={u.key === chosen ? "true" : undefined}
+                    }
+                    placeholder={COPY.hint}
+                    chosen={chosen}
+                    onPick={setPicked}
+                    line={(u) => <UnitLine u={u} />}
+                    open={open && !manual}
+                  />
+                );
+              })()
+            ) : (
+              <div className="rounded-md border">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    id="them-can-ma"
+                    value={code}
+                    onValueChange={(v) => {
+                      setCode(v);
+                      setPicked(null);
+                      setManual(false);
+                    }}
+                    placeholder={COPY.hint}
+                    autoFocus
+                  />
+                  {code.trim() && !manual ? (
+                    <CommandList>
+                      <CommandEmpty>
+                        <span className="flex flex-col items-center gap-2">
+                          {COPY.none(code.trim())}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setManual(true)}
                           >
-                            <UnitLine u={u} />
+                            {COPY.manual}
+                          </Button>
+                        </span>
+                      </CommandEmpty>
+                      {found.length > 0 ? (
+                        <CommandGroup
+                          heading={
+                            near.length > 0
+                              ? COPY.near
+                              : found.length > 1
+                                ? COPY.many(found.length)
+                                : undefined
+                          }
+                        >
+                          {found.map((u) => (
+                            <CommandItem
+                              key={u.key}
+                              value={u.key}
+                              onSelect={() => setPicked(u.key)}
+                              data-checked={u.key === chosen ? "true" : undefined}
+                            >
+                              <UnitLine u={u} />
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      ) : null}
+                      {near.length > 0 ? (
+                        <CommandGroup>
+                          <CommandItem value="tao-can-tay" onSelect={() => setManual(true)}>
+                            {COPY.notNear}
                           </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    ) : null}
-                    {near.length > 0 ? (
-                      <CommandGroup>
-                        <CommandItem value="tao-can-tay" onSelect={() => setManual(true)}>
-                          {COPY.notNear}
-                        </CommandItem>
-                      </CommandGroup>
-                    ) : null}
-                  </CommandList>
-                ) : null}
-              </Command>
-            </div>
+                        </CommandGroup>
+                      ) : null}
+                    </CommandList>
+                  ) : null}
+                </Command>
+              </div>
+            )}
             {listed ? (
               <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
                 {COPY.listed(chosenUnit!.code)}

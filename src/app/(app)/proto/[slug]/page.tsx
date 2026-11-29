@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
-  const { state, columns, permission, role } = await searchParams;
+  const { state, columns, permission, role, khoi } = await searchParams;
   if (slug === THEM_CAN_SLUG) {
     return (
       <>
@@ -36,6 +36,7 @@ export default async function ProtoPage({ params, searchParams }: Props) {
         <ThemCanShowcase
           state={typeof state === "string" ? state : undefined}
           lead={role === "lead"}
+          khoi={typeof khoi === "string" ? khoi : undefined}
         />
       </>
     );
