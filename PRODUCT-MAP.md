@@ -11,7 +11,7 @@ flowchart TD
   GD --> XL["Xếp lại sau<br/>chưa có"]
   GD --> DB["Đã bác từ khám phá<br/>chưa có"]
   B --> CD["Chờ duyệt phạm vi<br/>chưa có"] --> GP{"Cổng Phạm vi"}
-  GP --> DL["Đang làm<br/>1 việc"] --> GB{"Cổng Bằng chứng"}
+  GP --> DL["Đang làm<br/>2 việc"] --> GB{"Cổng Bằng chứng"}
   GB --> DG["Đã giao<br/>36 việc"]
   GB --> CN["Chờ phiên nghiệm thu<br/>55 việc"] --> GG{"Cổng Giá trị"}
   GG --> NT["Đã nghiệm thu giá trị<br/>chưa có"]
@@ -34,6 +34,7 @@ flowchart TD
 
 ## Đang làm
 
+- Vệ sinh bài đo, lát 2 — luật chấm vào kho và sửa bài đo hỏng âm thầm theo bảng cả lớp (`luat-cham-va-bai-do-hong`)
 - Vệ sinh bài đo, lát 1 — bớt ba phép nặng chạy lại trong làn ghim và khai vùng tệp cho hồ sơ đã ký (`ve-sinh-bai-do-va-luat-cham`)
 
 ## Đã giao — chờ phiên nghiệm thu
