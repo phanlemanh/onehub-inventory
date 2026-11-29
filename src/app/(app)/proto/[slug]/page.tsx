@@ -7,6 +7,7 @@ import { PageState } from "@/components/templates/page-state";
 import { BehaviorShowcase } from "./behavior-showcase";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
 import { GridShowcase } from "./grid-showcase";
+import { TaoMoiAShowcase } from "./tao-moi-a-showcase";
 import { TaoMoiShowcase } from "./tao-moi-showcase";
 import { ThemCanShowcase } from "./them-can-showcase";
 
@@ -15,6 +16,7 @@ const GRID_SLUG = "luoi-va-o-theo-kieu";
 const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
 const THEM_CAN_SLUG = "them-can";
 const TAO_MOI_SLUG = "tao-moi";
+const TAO_MOI_A_SLUG = "tao-moi-a";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -31,6 +33,15 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
   const { state, columns, permission, role, khoi, loi, luc } = await searchParams;
+  if (slug === TAO_MOI_A_SLUG) {
+    return (
+      <TaoMoiAShowcase
+        luc={typeof luc === "string" ? luc : undefined}
+        lead={role === "lead"}
+        khoi={typeof khoi === "string" ? khoi : undefined}
+      />
+    );
+  }
   if (slug === TAO_MOI_SLUG) {
     return (
       <TaoMoiShowcase

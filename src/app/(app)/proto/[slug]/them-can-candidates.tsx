@@ -20,7 +20,10 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
+  ComboboxCollection,
+  ComboboxGroup,
   ComboboxItem,
+  ComboboxLabel,
   ComboboxList,
 } from "@/components/ui/combobox";
 
@@ -93,11 +96,16 @@ export function ComboboxCodeField<U extends CandidateUnit>(p: Props<U>) {
       <ComboboxContent>
         <ComboboxEmpty>{p.empty}</ComboboxEmpty>
         <ComboboxList>
-          {(u: U) => (
-            <ComboboxItem key={u.key} value={u}>
-              {p.line(u)}
-            </ComboboxItem>
-          )}
+          <ComboboxGroup items={p.units}>
+            {p.heading ? <ComboboxLabel>{p.heading}</ComboboxLabel> : null}
+            <ComboboxCollection>
+              {(u: U) => (
+                <ComboboxItem key={u.key} value={u}>
+                  {p.line(u)}
+                </ComboboxItem>
+              )}
+            </ComboboxCollection>
+          </ComboboxGroup>
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
