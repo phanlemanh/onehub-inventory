@@ -24,6 +24,8 @@ export {
 } from "./saved-views-http";
 
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
+// The one writer of a listing's history (row 3c): rows 12 and 15 call it, never a second insert.
+export { recordListingEvents } from "./record-events";
 
 // Row 11 (nhap-excel): the create door of listings and the removal of an import's untouched listings.
 export {

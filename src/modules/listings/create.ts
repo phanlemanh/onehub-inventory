@@ -5,6 +5,8 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
+import { createdEvent } from "./events";
+import { recordListingEvents } from "./record-events";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
 /** A query client of the caller's transaction (the identity module's DbClient). */
@@ -115,6 +117,8 @@ export async function createListings(
         `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)`,
         [l.id, companyId, l.unit.pendingUnitId, open],
       );
+    // Row 3c: each new listing's history starts with its one «Tạo lần chào», in the same transaction.
+    await recordListingEvents(c, l.id, [createdEvent({ kind: "File", importRunId })]);
     created.push(l.id);
   }
   return { created };

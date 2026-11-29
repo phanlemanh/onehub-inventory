@@ -85,7 +85,14 @@ export type ListingChange =
   | DetailsChange
   | CustomFieldChange
   | UnitAttributesChange
-  | UnitMoveChange;
+  | UnitMoveChange
+  | OwnerConfirmedChange;
+
+/**
+ * «Đã xác nhận với chủ nhà» (row 3c, AC-6): the person confirmed the listing with the owner just now. No value changes:
+ * lastConfirmedAt becomes now and the history gets one event. Same permission as any edit (Gate 1.5, point a).
+ */
+export type OwnerConfirmedChange = { field: "ownerConfirmed" };
 
 /**
  * «Gắn sang căn khác» (row 3h, AC-10): the listing points at another unit of the shared catalog. Its own values stay; the
@@ -183,6 +190,11 @@ export function applyChange(
     next = withPart(next, "financing", change.financing);
     next = withPart(next, "occupantType", change.occupantType);
     return { ok: true, listing: next };
+  }
+  if (change.field === "ownerConfirmed") {
+    // A sold or withdrawn listing is no longer offered: nothing to confirm with its owner.
+    if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
+    return { ok: true, listing: confirmed };
   }
   if (change.field === "unit") {
     // The link moves with the listing's details: a sold or withdrawn listing stays on the unit it was sold on.

@@ -1,13 +1,31 @@
-// Row 3c (lich-su-cua-can), evals E1 and E1b in the database: the history table `listing_events` (migration 022) keeps
+// Row 3c (lich-su-cua-can), evals E1, E1b and E2–E6 in the database: the history table `listing_events` (migration 022) keeps
 // to its company, takes an event only under the person's own id, is never changed or deleted — not even by the owner of
 // the table — and an event leaves only with its listing. Through the identity module's door, withCompany, under the API
 // role, on this lane's Postgres. Company A holds LA, BA, TL, CA; B holds X and Y (CompanyAdmin).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany, type DbClient, type DbPool } from "@/modules/identity/with-company";
+import { NO_CHOICES, valueKey } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { listingIdOf } from "@/modules/imports/server";
+import { createListingsHandlers, type ListingsDeps } from "@/modules/listings/listings-http";
+import { setFileValues } from "@/modules/listings/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+
+// The catalog's server door is imported by the handlers; outside Next.js its "server-only" guard has nothing to guard.
+vi.mock("server-only", () => ({}));
 
 const ROOT = join(__dirname, "..", "..");
 const worlds: World[] = [];
@@ -146,4 +164,470 @@ describe("cach-ly-12-o", () => {
     const fails = (await cells(w, a, b)).flatMap((c) => (c.fails ? [c.fails] : []));
     expect(fails).toContain("cach-ly-12-o: sàn B đọc được");
   });
+});
+
+// ---- Write paths (E2–E6): through the real handlers of PATCH /api/v1/listings/[id] and of the import, signed in.
+
+const ORIGIN = "http://127.0.0.1:3492";
+const NOW = new Date("2026-11-29T03:00:00.000Z");
+/** The company field the custom path writes; its kind lets the history keep old → new. */
+const CUSTOM = { code: "huong_ban_cong", kind: "single_select" } as const;
+
+async function apiWorld(suffix: string) {
+  const w = await world(`lich_su_${suffix}`);
+  worlds.push(w);
+  for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
+  const code = captureSender();
+  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-lich-su", sender: code.sender };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const options = {
+    customCheck: async () => () => ({ ok: true as const }),
+    customKinds: async () => ({ [CUSTOM.code]: CUSTOM.kind }),
+  };
+  const handlers = (wc: ListingsDeps["withCompany"] = withCompany) =>
+    createListingsHandlers({ door, withCompany: wc, now: () => NOW });
+  const h = handlers();
+  // A transaction that fails after the handler's work, the event included: everything rolls back.
+  const falling = handlers(
+    <T>(
+      pool: DbPool,
+      ctx: { userId: string; companyId: string },
+      fn: (c: DbClient) => Promise<T>,
+    ) =>
+      withCompany(pool, ctx, async (c) => {
+        await fn(c);
+        throw new Error("rơi giữa giao dịch");
+      }),
+  );
+  const cookies = new Map<string, string>();
+  const send = (url: string, method: string, body: unknown, c?: string) =>
+    new Request(url, {
+      method,
+      headers: { "content-type": "application/json", ...(c ? { cookie: c } : {}) },
+      body: JSON.stringify(body),
+    });
+  const cookie = async (who: Person): Promise<string> => {
+    const have = cookies.get(who);
+    if (have) return have;
+    const email = w.email[who];
+    await auth.requestCode(send(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+    const otp = [...code.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(
+      send(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
+    );
+    if (!res.ok) throw new Error(`đăng nhập ${who} trả ${res.status}`);
+    const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const json = (await res.json()) as { company: { id: string } | null };
+    if (json.company?.id !== w.A) {
+      const chosen = await auth.chooseCompany(
+        send(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: w.A }, c),
+      );
+      if (!chosen.ok) throw new Error(`chọn sàn của ${who} trả ${chosen.status}`);
+    }
+    cookies.set(who, c);
+    return c;
+  };
+  const patch = async (who: Person, id: string, body: unknown, through = h) =>
+    (
+      await through.change(
+        send(`${ORIGIN}/api/v1/listings/${id}`, "PATCH", body, await cookie(who)),
+        id,
+        options,
+      )
+    ).status;
+  const units = sampleCatalog().units;
+  let next = 0;
+  /** One Active listing of A on a free catalog unit, with a value in every field a path changes. */
+  const listing = async () => {
+    const upi = units[next++]!.upi;
+    const id = crypto.randomUUID();
+    await w.db.owner.query(
+      `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, furnished, occupant_type,
+         legal_status, financing, custom_fields, living_area, living_area_source, floor, floor_source, bedrooms_total,
+         bedrooms_total_source, direction_faces, direction_faces_source, property_sub_type, property_sub_type_source)
+       values ($1, $2, 'Active', 3000000000, 'Excluded', 'Furnished', 'Owner', 'Sổ hồng [Tên] 0900 000 001',
+         'Vay [Tên]', $3::jsonb, 70.5, 'Typed', '12', 'File', 2, 'Typed', 'Đông', 'Typed', 'Condominium', 'Typed')`,
+      [id, w.A, JSON.stringify({ [CUSTOM.code]: "Đông" })],
+    );
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [id, w.A, upi],
+    );
+    return { id, upi };
+  };
+  const freeUpi = () => units[next++]!.upi;
+  const events = async (id: string) =>
+    (
+      await w.db.owner.query<{
+        kind: string;
+        change: Record<string, unknown>;
+        actor_user_id: string;
+        actor_roles: string[];
+      }>(
+        "select kind, change, actor_user_id, actor_roles from listing_events where listing_id = $1 order by seq",
+        [id],
+      )
+    ).rows;
+  const version = async (id: string) =>
+    (
+      await w.db.owner.query<{ version: number }>("select version from listings where id = $1", [
+        id,
+      ])
+    ).rows[0]!.version;
+  const imports = createImportsHandlers({ door, withCompany });
+  const importAs = (who: Person) => async (path: string, body: unknown, id?: string) => {
+    const r = send(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await cookie(who));
+    const res =
+      path === "/preview"
+        ? await imports.preview(r)
+        : path === ""
+          ? await imports.open(r)
+          : path.endsWith("/undo")
+            ? await imports.undo(r, id!)
+            : await imports.batch(r, id!);
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+  return { w, patch, falling, listing, freeUpi, events, version, importAs };
+}
+
+type Want = { kind: string; key: string; trace: Record<string, unknown> };
+type WritePath = {
+  path: string;
+  changed: (e: { freeUpi: () => string }) => Record<string, unknown>;
+  same: (l: { upi: string }) => Record<string, unknown>;
+  want: (l: { upi: string }, changed: Record<string, unknown>) => Want;
+};
+
+const ft = (from: unknown, to: unknown) => ({ from, to });
+const fa = (from: unknown, to: unknown, sourceFrom: unknown, sourceTo: unknown) => ({
+  from,
+  to,
+  sourceFrom,
+  sourceTo,
+});
+
+/** The 17 write paths of evals.yaml (Gate 1.5 point d adds `unit`), written before the code. */
+const WRITE_PATHS: WritePath[] = [
+  {
+    path: "listPrice",
+    changed: () => ({ field: "listPrice", listPrice: 2800000000 }),
+    same: () => ({ field: "listPrice", listPrice: 3000000000 }),
+    want: () => ({ kind: "PriceChanged", key: "listPrice", trace: ft(3000000000, 2800000000) }),
+  },
+  {
+    path: "feeInclusion",
+    changed: () => ({ field: "feeInclusion", feeInclusion: "Included" }),
+    same: () => ({ field: "feeInclusion", feeInclusion: "Excluded" }),
+    want: () => ({ kind: "PriceChanged", key: "feeInclusion", trace: ft("Excluded", "Included") }),
+  },
+  {
+    path: "standardStatus",
+    changed: () => ({ field: "standardStatus", standardStatus: "Hold" }),
+    same: () => ({ field: "standardStatus", standardStatus: "Active" }),
+    want: () => ({ kind: "StatusChanged", key: "standardStatus", trace: ft("Active", "Hold") }),
+  },
+  {
+    path: "Closed",
+    changed: () => ({
+      field: "standardStatus",
+      standardStatus: "Closed",
+      closePrice: 2900000000,
+      closeDate: "2026-11-28",
+    }),
+    same: () => ({ field: "standardStatus", standardStatus: "Active" }),
+    want: () => ({ kind: "StatusChanged", key: "closePrice", trace: ft(null, 2900000000) }),
+  },
+  {
+    path: "Withdrawn",
+    changed: () => ({
+      field: "standardStatus",
+      standardStatus: "Withdrawn",
+      withdrawnReason: "unreachable",
+    }),
+    same: () => ({ field: "standardStatus", standardStatus: "Active" }),
+    want: () => ({ kind: "StatusChanged", key: "withdrawnReason", trace: ft(null, "unreachable") }),
+  },
+  {
+    path: "legalStatus",
+    changed: () => ({ field: "details", legalStatus: "Sổ đỏ [Tên] 0900 000 002" }),
+    same: () => ({ field: "details", legalStatus: "Sổ hồng [Tên] 0900 000 001" }),
+    want: () => ({ kind: "DetailsChanged", key: "legalStatus", trace: { changed: true } }),
+  },
+  {
+    path: "furnished",
+    changed: () => ({ field: "details", furnished: "Unfurnished" }),
+    same: () => ({ field: "details", furnished: "Furnished" }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "furnished",
+      trace: ft("Furnished", "Unfurnished"),
+    }),
+  },
+  {
+    path: "financing",
+    changed: () => ({ field: "details", financing: "Trả thẳng" }),
+    same: () => ({ field: "details", financing: "Vay [Tên]" }),
+    want: () => ({ kind: "DetailsChanged", key: "financing", trace: { changed: true } }),
+  },
+  {
+    path: "occupantType",
+    changed: () => ({ field: "details", occupantType: "Vacant" }),
+    same: () => ({ field: "details", occupantType: "Owner" }),
+    want: () => ({ kind: "DetailsChanged", key: "occupantType", trace: ft("Owner", "Vacant") }),
+  },
+  {
+    path: "customField",
+    changed: () => ({ field: "customField", code: CUSTOM.code, value: "Tây" }),
+    same: () => ({ field: "customField", code: CUSTOM.code, value: "Đông" }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: `customFields.${CUSTOM.code}`,
+      trace: ft("Đông", "Tây"),
+    }),
+  },
+  {
+    path: "livingArea",
+    changed: () => ({ field: "unitAttributes", livingArea: 72 }),
+    same: () => ({ field: "unitAttributes", livingArea: 70.5 }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "livingArea",
+      trace: fa(70.5, 72, "Typed", "Typed"),
+    }),
+  },
+  {
+    path: "floor",
+    changed: () => ({ field: "unitAttributes", floor: "14" }),
+    same: () => ({ field: "unitAttributes", floor: "12", sources: { floor: "File" } }),
+    want: () => ({ kind: "DetailsChanged", key: "floor", trace: fa("12", "14", "File", "Typed") }),
+  },
+  {
+    path: "bedroomsTotal",
+    changed: () => ({ field: "unitAttributes", bedroomsTotal: 3 }),
+    same: () => ({ field: "unitAttributes", bedroomsTotal: 2 }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "bedroomsTotal",
+      trace: fa(2, 3, "Typed", "Typed"),
+    }),
+  },
+  {
+    path: "directionFaces",
+    changed: () => ({ field: "unitAttributes", directionFaces: "Bắc" }),
+    same: () => ({ field: "unitAttributes", directionFaces: "Đông" }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "directionFaces",
+      trace: fa("Đông", "Bắc", "Typed", "Typed"),
+    }),
+  },
+  {
+    path: "propertySubType",
+    changed: () => ({ field: "unitAttributes", propertySubType: "Townhouse" }),
+    same: () => ({ field: "unitAttributes", propertySubType: "Condominium" }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "propertySubType",
+      trace: fa("Condominium", "Townhouse", "Typed", "Typed"),
+    }),
+  },
+  {
+    path: "lấy lại theo Danh bạ",
+    changed: () => ({ field: "unitAttributes", livingArea: null }),
+    same: () => ({ field: "unitAttributes", livingArea: 70.5 }),
+    want: () => ({
+      kind: "DetailsChanged",
+      key: "livingArea",
+      trace: fa(70.5, null, "Typed", null),
+    }),
+  },
+  {
+    path: "unit",
+    changed: (e) => ({ field: "unit", upi: e.freeUpi() }),
+    same: (l) => ({ field: "unit", upi: l.upi }),
+    want: (l, c) => ({ kind: "DetailsChanged", key: "unit", trace: ft(l.upi, c["upi"]) }),
+  },
+];
+
+const OUTCOMES = ["lưu", "403", "409", "400", "rơi", "không đổi"] as const;
+
+describe("duong-ghi-102-o", () => {
+  it("each write path × each outcome writes exactly the events it should, in the same transaction", async () => {
+    const e = await apiWorld("duong_ghi");
+    const cells: string[] = [];
+    const fails: string[] = [];
+    for (const p of WRITE_PATHS)
+      for (const o of OUTCOMES) {
+        cells.push(`${p.path} × ${o}`);
+        const l = await e.listing();
+        const v = await e.version(l.id);
+        const changed = p.changed(e);
+        const status =
+          o === "lưu"
+            ? await e.patch("LA", l.id, { version: v, change: changed })
+            : o === "403"
+              ? await e.patch("CA", l.id, { version: v, change: changed })
+              : o === "409"
+                ? await e.patch("LA", l.id, { version: v + 1, change: changed })
+                : o === "400"
+                  ? await e.patch("LA", l.id, { version: v, change: { ...changed, khac: 1 } })
+                  : o === "rơi"
+                    ? await e.patch("LA", l.id, { version: v, change: changed }, e.falling)
+                    : await e.patch("LA", l.id, { version: v, change: p.same(l) });
+        const got = await e.events(l.id);
+        const where = `duong-ghi-102-o: ${p.path} × ${o}`;
+        if (o === "lưu") {
+          const want = p.want(l, changed);
+          if (status !== 200) fails.push(`${where} trả ${status}`);
+          else if (got.length !== 1) fails.push(`${where} ghi ${got.length} việc`);
+          else if (got[0]!.kind !== want.kind) fails.push(`${where} ghi ${got[0]!.kind}`);
+          else if (!isDeepStrictEqual(got[0]!.change[want.key], want.trace))
+            fails.push(`${where}: giá thiếu cũ — ${JSON.stringify(got[0]!.change[want.key])}`);
+          else if (
+            got[0]!.actor_user_id !== e.w.id.LA ||
+            got[0]!.actor_roles.join() !== "ListAgent"
+          )
+            fails.push(`${where}: sai người làm`);
+        } else {
+          const want = { "403": 403, "409": 409, "400": 400, rơi: 500 }[o as "403"];
+          if (o !== "không đổi" && status !== want) fails.push(`${where} trả ${status}`);
+          if (got.length !== 0)
+            fails.push(`${o === "409" ? "duong-ghi-102-o: 409" : where} ghi ${got.length} việc`);
+        }
+      }
+    expect(cells).toHaveLength(102);
+    expect(fails).toEqual([]);
+  }, 180_000);
+});
+
+describe("xac-nhan-4-vai", () => {
+  it("three roles confirm (200, one OwnerConfirmed, «Xác nhận lúc» now); the company admin is refused and writes none", async () => {
+    const e = await apiWorld("xac_nhan");
+    const rows: string[] = [];
+    for (const who of ["LA", "BA", "TL", "CA"] as const) {
+      const l = await e.listing();
+      await e.w.db.owner.query(
+        "update listings set last_confirmed_at = '2026-11-01' where id = $1",
+        [l.id],
+      );
+      const status = await e.patch(who, l.id, {
+        version: await e.version(l.id),
+        change: { field: "ownerConfirmed" },
+      });
+      const got = await e.events(l.id);
+      const at = (
+        await e.w.db.owner.query<{ at: Date }>(
+          "select last_confirmed_at as at from listings where id = $1",
+          [l.id],
+        )
+      ).rows[0]!.at;
+      rows.push(
+        `${who} ${status} ${got.map((x) => x.kind).join(",") || "-"} ${at.toISOString() === NOW.toISOString()}`,
+      );
+    }
+    expect(rows).toHaveLength(4);
+    expect(rows).toEqual([
+      "LA 200 OwnerConfirmed true",
+      "BA 200 OwnerConfirmed true",
+      "TL 200 OwnerConfirmed true",
+      "CA 403 - false",
+    ]);
+  }, 120_000);
+});
+
+describe("vai-luc-lam", () => {
+  it("an event keeps the roles the person held when it was written", async () => {
+    const e = await apiWorld("vai_luc_lam");
+    const l = await e.listing();
+    expect(
+      await e.patch("LA", l.id, {
+        version: await e.version(l.id),
+        change: { field: "ownerConfirmed" },
+      }),
+    ).toBe(200);
+    await e.w.db.owner.query(
+      "update company_members set roles = '{TeamLead}' where user_id = $1 and company_id = $2",
+      [e.w.id.LA, e.w.A],
+    );
+    expect((await e.events(l.id)).map((x) => x.actor_roles)).toEqual([["ListAgent"]]);
+  }, 60_000);
+});
+
+describe("doc-lai-khong-ghi", () => {
+  it("the one-time re-read of an older import fills values and writes no event", async () => {
+    const e = await apiWorld("doc_lai");
+    const l = await e.listing();
+    await e.w.db.owner.query(
+      `update listings set living_area = null, living_area_source = null, floor = null, floor_source = null,
+         bedrooms_total = null, bedrooms_total_source = null, direction_faces = null, direction_faces_source = null,
+         property_sub_type = null, property_sub_type_source = null where id = $1`,
+      [l.id],
+    );
+    const set = await asPerson(e.w, "LA", e.w.A, (c) => setFileValues(c, l.id, { livingArea: 80 }));
+    expect(set).toBe("set");
+    expect(await e.events(l.id)).toEqual([]);
+  }, 60_000);
+});
+
+describe("nhap-tao-n-viec", () => {
+  it("an import of N listings writes N «Tạo lần chào», with the importer's role; undo still removes the untouched ones and their events", async () => {
+    const e = await apiWorld("nhap");
+    const codes = (
+      await e.w.db.owner.query<{ code: string }>(
+        `select a.value as code from catalog_aliases a join catalog_units u on u.unit_key = a.object_key
+          where a.kind = 'ma_goc' order by a.value limit 3`,
+      )
+    ).rows.map((r) => r.code);
+    const headers = ["Mã căn", "Block"];
+    const rows = codes.map((c) => [c, "[MAU] Toà"]);
+    const choices = {
+      ...NO_CHOICES,
+      columns: { 1: { target: { standard: "Unit.buildingName" } } },
+    };
+    void valueKey;
+    const run = e.importAs("LA");
+    const preview = await run("/preview", { headers, rows, choices });
+    expect(preview.status).toBe(200);
+    const p = preview.body as { counts: Record<string, number>; createCount: number };
+    const open = await run("", {
+      headers,
+      rows,
+      choices,
+      fileName: "bang-hang.xlsx",
+      sheetName: "Sheet1",
+      expected: { ...p.counts, createCount: p.createCount },
+    });
+    expect(open.status).toBe(201);
+    const runId = (open.body as { id: string }).id;
+    const batch = await run(
+      `/${runId}/batches`,
+      { headers, rows, choices, batchNo: 0, rowOffset: 0, last: true },
+      runId,
+    );
+    expect(batch.status).toBe(200);
+    const ids = rows.map((_, i) => listingIdOf(runId, i));
+    const created = await Promise.all(ids.map((id) => e.events(id)));
+    expect(
+      created.map((x) => x.map((y) => [y.kind, y.change, y.actor_user_id, y.actor_roles])),
+    ).toEqual(
+      ids.map(() => [
+        ["Created", { source: "File", importRunId: runId }, e.w.id.LA, ["ListAgent"]],
+      ]),
+    );
+    // hoan-tac-van-go-duoc: one listing changed since; undo removes the other two with their events.
+    expect(
+      await e.patch("LA", ids[0]!, {
+        version: 1,
+        change: { field: "listPrice", listPrice: 2500000000 },
+      }),
+    ).toBe(200);
+    const undo = await run(`/${runId}/undo`, {}, runId);
+    expect(undo.status).toBe(200);
+    expect((await e.events(ids[0]!)).map((x) => x.kind)).toEqual(["Created", "PriceChanged"]);
+    expect([(await e.events(ids[1]!)).length, (await e.events(ids[2]!)).length]).toEqual([0, 0]);
+  }, 120_000);
 });

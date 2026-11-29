@@ -166,14 +166,24 @@ describe("cua-tao-can", () => {
       },
     ]);
     expect(r.created).toEqual(["l1", "l2"]);
+    // Row 3c: each new listing's «Tạo lần chào» follows it, in the same transaction.
     expect(c.calls.map((x) => x.text.split("(")[0]!.trim())).toEqual([
       "insert into listings",
       "insert into listing_units",
+      "select app.member_roles",
+      "insert into listing_events",
       "insert into listings",
       "insert into listing_pending_units",
+      "select app.member_roles",
+      "insert into listing_events",
+    ]);
+    expect(c.calls[3]!.params!.slice(0, 3)).toEqual([
+      "l1",
+      "Created",
+      JSON.stringify({ source: "File", importRunId: "run-1" }),
     ]);
     expect(c.calls[0]!.params![13]).toBe("run-1");
-    expect(c.calls[3]!.params![3]).toBe(false);
+    expect(c.calls[5]!.params![3]).toBe(false);
   });
   it("undo removes version-1 listings and names the ones kept", async () => {
     const c = recorder([

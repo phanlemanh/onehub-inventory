@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
-import type { Listing } from "../../generated/ontology";
+import type { CustomFieldKind, Listing } from "../../generated/ontology";
 
 import { readCatalogUnits } from "../catalog/server";
 
@@ -20,6 +20,8 @@ import {
   toListing,
   type ListingRow,
 } from "./inventory-read";
+import { eventsOf } from "./events";
+import { recordListingEvents } from "./record-events";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
@@ -107,6 +109,8 @@ const Change = z.discriminatedUnion("field", [
     .strict(),
   // Row 3h, «Gắn sang căn khác»: the unit of the shared catalog the listing points at from now on.
   z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
+  // Row 3c, «Đã xác nhận với chủ nhà»: no value, only the confirmation and its event.
+  z.object({ field: z.literal("ownerConfirmed") }).strict(),
 ]);
 const Body = z.object({ version: z.number().int().min(1), change: Change }).strict();
 
@@ -129,6 +133,11 @@ export interface ChangeOptions {
    * route: listings does not depend on company-config (architecture/modules.yaml). Absent: no custom value is taken.
    */
   customCheck?: () => Promise<CustomCheck>;
+  /**
+   * The kind of each of the company's own fields, by code (row 3c): the history keeps old → new only for a number, a
+   * date, a choice or yes/no; a text, or a field not named here, is kept by name. From the same layer as customCheck.
+   */
+  customKinds?: () => Promise<Readonly<Record<string, CustomFieldKind>>>;
 }
 
 export interface ListingsHandlers {
@@ -271,6 +280,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           );
           // A role whose cell does not let it change listings sees no row to change.
           if (r.rowCount !== 1) return { kind: "forbidden" };
+          // Row 3c: the history of this change, in the same transaction; a change of no value writes none.
+          const kinds = change.field === "customField" ? await options.customKinds?.() : undefined;
+          await recordListingEvents(
+            c,
+            id,
+            eventsOf(listing, l, change, {
+              ...(kinds ? { customKinds: kinds } : {}),
+              ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
+            }),
+          );
           return { kind: "saved", listing: l };
         });
         switch (outcome.kind) {

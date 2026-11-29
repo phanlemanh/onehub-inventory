@@ -37,3 +37,15 @@ export {
 export * from "./custom-rules";
 // A listing's own values of five unit attributes (row 3h): which value wins over the catalog, and the readers.
 export * from "./unit-attributes";
+// A listing's history (row 3c): the one rule of which events a change writes; rows 12 and 15 build theirs here too.
+export {
+  CUSTOM_VALUE_KINDS,
+  FIELD_CLASS,
+  createdEvent,
+  eventsOf,
+  type CreatedSource,
+  type EventsContext,
+  type FieldClass,
+  type FieldTrace,
+  type ListingEventDraft,
+} from "./events";

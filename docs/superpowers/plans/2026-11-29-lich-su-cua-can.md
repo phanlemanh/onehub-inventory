@@ -143,14 +143,14 @@ security` → «cach-ly-12-o: sàn B đọc được».
 
 **Interfaces:**
 
-- `eventsOf(before: Listing, after: Listing, change: ListingChange): ListingEventDraft[]` —
+- `eventsOf(before: Listing, after: Listing, change: ListingChange, ctx?: EventsContext): ListingEventDraft[]` — `ctx` carries the kinds of the company's fields (`customKinds`, from the route) and the unit codes of a move (`unit`);
   `ListingEventDraft = { kind: ListingEventKind; change: Record<string, { from: unknown; to: unknown } | { changed: true }> }`.
   PriceChanged keys `listPrice`, `feeInclusion`; StatusChanged keys `standardStatus` (+ `closePrice`, `closeDate`,
   `withdrawnReason` when entering); DetailsChanged one key per changed field (3h attributes carry `{from, to, sourceFrom,
 sourceTo}`; free-text fields `{ changed: true }`); no-op → `[]`.
 - `recordListingEvents(c: Queryable, listingId: string, drafts: ListingEventDraft[]): Promise<void>` — reads roles with
   `select app.member_roles()` once, inserts with `actor_user_id = app.user_id()`.
-- `createdEvent(l: NewListing, source: { kind: "File"; importRunId: string } | { kind: "Typed" }): ListingEventDraft`.
+- `createdEvent(source: { kind: "File"; importRunId: string } | { kind: "Typed" }): ListingEventDraft` (the listing adds nothing to the event).
 
 Serves: E2, E3, E3u, E4, E5, E6. `independent: false`.
 
