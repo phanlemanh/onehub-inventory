@@ -47,7 +47,12 @@ const FIELD: Record<ReadyPart, string> = {
   OccupantType: "occupantType",
 };
 
-export function useReadyAction({ listing, open, isNewest }: RecordPartProps): RecordAction | null {
+export function useReadyAction({
+  listing,
+  open,
+  isNewest,
+  keeper,
+}: RecordPartProps): RecordAction | null {
   const api = useContext(DetailsEditContext);
   const lackingNow = useReadyLacking(listing.id);
   const [busy, setBusy] = useState(false);
@@ -60,9 +65,9 @@ export function useReadyAction({ listing, open, isNewest }: RecordPartProps): Re
     key: "ready",
     label: label("ReadyToList", { transaction: listing.transaction }),
     permission: "activateListing",
-    // Own scope is the unit one keeps or one nobody keeps. The browser does not know the session's person yet, so only
-    // «nobody keeps» is declared here; a unit someone else keeps is refused by the server (403) and the database.
-    mine: api.saved(listing.id)?.listAgentKey === undefined ? true : undefined,
+    // Own scope of activateListing is the unit one keeps or one nobody keeps (keepers of the server, G-2911-142). On a
+    // sample screen there is no keeper and the button follows the sample's rule, as the other sample buttons do.
+    ...(keeper === undefined ? {} : { mine: keeper === null || keeper.kind === "viewer" }),
     busy,
     // Not the completeness line's «Còn thiếu» (row 3b's five parts): what this button needs to list, named as such.
     ...(lackingNow.length > 0
