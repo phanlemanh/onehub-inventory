@@ -57,7 +57,7 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   kết quả, Esc đóng, con trỏ về nút «Thêm căn»; các sàn thiết kế (hex thô, khuôn lưới) xanh.
 - AC-10: Given mô hình nghiệp vụ, When `make ontology` và `make check`, Then thao tác thêm lần chào có cửa API mới,
   thuật ngữ Catalog (Danh mục) có mục glossary, lưới vòng đời ghi Căn chờ khớp «thêm» bằng thao tác thêm lớp riêng và ô «thêm»
-  của Căn theo lời chủ kho ở Hỏi-3; không chữ hiển thị nào viết cứng trong `src/`.
+  của Căn theo lời chủ kho ở câu hỏi về vòng đời của Căn; không chữ hiển thị nào viết cứng trong `src/`.
 
 ## Coverage
 
@@ -101,6 +101,8 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 
 ## Notes
 
+- Nhãn `Catalog` chỉ có trên nhánh của 3h; mục glossary của AC-10 viết sau khi 3h vào main.
+- Đường nền: chưa đo vì máy bận (G-2911-15, làn ghim của 3h); sẽ đo trước lượt chấm.
 - Không migration (d-…-9). Lượt chấm thấy thiếu quyền thì xin G số từ 022.
 - Mã chạm `src/modules/listings/**` chờ 3h (#137) vào main (G-2911-14). Bản bấm được của Cổng Phạm vi: `/proto/them-can`.
 - Vùng khai thêm sau Cổng Phạm vi: `src/app/api/v1/listings`, `src/app/api/v1/catalog`, `src/app/(app)/inventory`,
