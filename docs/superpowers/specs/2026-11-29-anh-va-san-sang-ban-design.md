@@ -140,9 +140,13 @@ migration do G cấp: hàng này nhận 024. Phần Cổng Phạm vi làm ngay.
 
 ## Áp khi dựng thật (G-2911-39, sổ đối chiếu màn của đợt)
 
-- Chỗ của ảnh bìa, dải ảnh và thao tác «Sẵn sàng bán» trên hồ sơ căn do tệp họ `design/patterns/ho-so-can.md` quyết
-  (hàng 3c làm chủ, một ảnh gộp bốn hàng trình chủ kho một lần). Hàng này không tự xếp chỗ ở hồ sơ căn trước ảnh ấy;
-  bản mẫu chỉ để duyệt phạm vi.
+- Thứ tự dựng (chủ kho G-2911-42, nguyên văn «Chuẩn hoá đi trước»): sau khi #137 (3h) vào main, làm trước phần không
+  màn — nơi lưu ảnh và quyền đọc, luật Sẵn sàng bán, cửa máy chủ, migration 024, bài cách ly. Phần màn trên hồ sơ căn
+  (ảnh bìa, dải ảnh, vùng tải ảnh, nút «Sẵn sàng bán», khung «Còn thiếu») chờ VP10 lát 2 `khung-luoi-va-ngan-chi-tiet-2`
+  (khuôn hồ sơ căn, dãy K) vào main, rồi cắm vào khe của khuôn ấy. Khuôn hồ sơ căn do VP10 lát 2 làm chủ (thay ý cũ «do
+  3c quyết»); câu «mỗi khung nhìn chỉ một nút chính» (chạm nút «Sẵn sàng bán») hỏi chủ kho ở Cổng Phạm vi của VP10 lát 2.
+  Bản mẫu của hàng này chỉ để duyệt phạm vi, không chốt chỗ.
+- Thẻ căn điện thoại và lớp xem ảnh lớn (ngoài hồ sơ căn): dùng khối có sẵn trong kho; cần khối mới thì hỏi giám sát.
 - Hàng này là chủ hai khối mới: vùng tải ảnh và dải ảnh. Dựng thành khối có dòng `design/intake.yaml` (ho_so =
   `anh-va-san-sang-ban`).
 - Khung tự vẽ trong bản mẫu (vùng thả nét đứt, ô cảnh báo viền vàng, nền xám của ô «Chưa có ảnh»…) không vào mã thật.
