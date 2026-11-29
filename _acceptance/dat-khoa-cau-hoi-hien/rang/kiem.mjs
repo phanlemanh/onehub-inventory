@@ -102,8 +102,9 @@ const resizeAnswers = () => {
   return a;
 };
 
-// Break of the self-test only: puts an environment back into the plan file, as the measure did before round 3. The
-// environment it writes is a fake one holding only the bait variable — never the grader's real environment.
+// Break of the self-test only: puts the run's environment back into the plan file through the same line the measure
+// used before round 3 (the env handed to pty.py). The break swaps process.env for a fake one first, so what reaches the
+// disk is the fake environment with the bait variable — never the grader's real one (luat-cham-va-bai-do-hong, C4 (v)).
 let planCarriesEnv = false;
 
 /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
@@ -111,19 +112,20 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
   const log = join(RUN, `${name}.gh.log`);
   const raw = join(RUN, `${name}.tty`);
   const plan = join(RUN, `${name}.plan.json`);
+  const env = envFor(log);
   writeFileSync(
     plan,
     JSON.stringify({
       cmd,
       cwd: ROOT,
-      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
+      ...(planCarriesEnv ? { env } : {}),
       timeout: 60,
       cols,
       answers,
     }),
   );
   // The environment goes to pty.py in memory, never through the plan file (no secret of the grader on disk).
-  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env: envFor(log) });
+  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env });
   if (r.status !== 0) cannot(`pty.py thoát ${r.status}: ${(r.stderr || "").trim().split("\n").pop()}`);
   const meta = JSON.parse(r.stdout.trim().split("\n").pop());
   const buf = readFileSync(raw);
@@ -201,15 +203,21 @@ function checkPipe(run) {
 }
 
 // ---- versions of the source under test ---------------------------------------------------------------------------
+/** Base of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
 function baseRef() {
-  try {
-    return execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
-  } catch {
-    return cannot("không tìm được điểm rẽ với origin/main");
-  }
+  // Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
+  const p = join(HERE, "khoang.txt");
+  if (!existsSync(p)) cannot("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    cannot("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
+  return m[0][2];
 }
 
-/** The file at the fork point with main: the order before the PR (question written after readline started). */
+/** The file at the PR's base: the order before the PR (question written after readline started). */
 function oldSource() {
   const p = join(RUN, "ban-cu", "dat-khoa.mjs");
   mkdirSync(dirname(p), { recursive: true });
@@ -323,12 +331,18 @@ function selfTest() {
   const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
   const dropBreakPlan = () => rmSync(breakPlan, { force: true });
   process.once("exit", dropBreakPlan);
+  const realEnv = process.env;
   try {
+    // A fake environment: what a run needs to start, plus the bait. The real one is put back in finally.
+    const keep = ["HOME", "TMPDIR", "USER", "LOGNAME", "SHELL"];
+    process.env = { ...Object.fromEntries(keep.filter((k) => realEnv[k]).map((k) => [k, realEnv[k]])), KIEM_MOI_THU: BAIT };
     planCarriesEnv = true;
     onTerminal("pha-plan-mang-env", viaMake);
     planCarriesEnv = false;
+    process.env = realEnv;
     expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
   } finally {
+    process.env = realEnv;
     planCarriesEnv = false;
     dropBreakPlan();
   }

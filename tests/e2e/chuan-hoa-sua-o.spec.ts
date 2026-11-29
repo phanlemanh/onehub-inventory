@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionReady } from "./phone-list";
+import { suaTrang } from "./sua-trang";
 import { oCua } from "./support/mo-sua-o";
 
 const WIDE = new Set(["1024", "1440"]);
@@ -294,6 +295,38 @@ async function typeInPrice(page: Page, dong: string, text: string): Promise<void
   await input.fill(text);
 }
 
+/** What the page did after a value not understood and a click away. */
+type Unread = { editor: boolean; line: string; saves: unknown[] };
+
+async function unreadOutcome(page: Page): Promise<Unread> {
+  await Promise.race([
+    line(page).filter({ hasText: "Chưa hiểu" }).waitFor({ state: "visible", timeout: 2_000 }),
+    editor(page).waitFor({ state: "hidden", timeout: 2_000 }),
+  ]).catch(() => {});
+  // The away save runs once the press ends, a turn after the grid's own mouse up (cell-editor.tsx): two frames and a
+  // turn later a write it asked for has reached the save door.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))),
+      ),
+  );
+  return {
+    editor: await editor(page).isVisible(),
+    line: (await line(page).count()) ? ((await line(page).first().textContent()) ?? "") : "",
+    saves: await saves(page),
+  };
+}
+
+/** AC-7: a value not understood, then a click away, keeps the editor open, says so, and writes nothing. */
+function checkUnreadKept(typed: string, got: Unread): void {
+  if (got.saves.length > 0)
+    throw new Error(`an unread value was saved: ${JSON.stringify(got.saves)}`);
+  if (!got.editor) throw new Error("an unread value closed the editor");
+  if (!got.line.includes(`Chưa hiểu «${typed}»`))
+    throw new Error(`the editor did not say «${typed}» was not understood`);
+}
+
 test.describe("AC-7 · clicking away saves", () => {
   test("a value read is saved once, with «Hoàn tác», and the clicked cell is selected", async ({
     page,
@@ -335,8 +368,51 @@ test.describe("AC-7 · clicking away saves", () => {
     await expect(editor(page)).toBeVisible();
     await expect(line(page)).toContainText("Chưa hiểu «abc»");
     expect(await saves(page), "an unread value was saved").toEqual([]);
+    // Read again once the away save has had its turn: still no write.
+    checkUnreadKept("abc", await unreadOutcome(page));
     await page.keyboard.press("Escape");
     await expect(await oCua(page, { dong: "1101", cot: "Giá chào" })).toHaveText("2,71 tỷ");
+  });
+
+  test("the check fails when the editor saves a value it does not understand", async ({ page }) => {
+    wideOnly();
+    await openAt(page, "/inventory");
+    await typeInPrice(page, "1101", "abc");
+    // The break (promised by E8 at the scope gate): on the press away, the price editor's own save takes the typed
+    // words as a number and the editor closes, as an editor that saved what it did not understand would. The write goes
+    // through the grid's save door, where the green run reads it.
+    const planted = await suaTrang(page, () => {
+      const input = document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input');
+      const key = input && Object.keys(input).find((k) => k.startsWith("__reactFiber"));
+      type Fiber = {
+        return: Fiber | null;
+        memoizedProps?: {
+          onSave?: (edit: { field: string; value: number }) => void;
+          session?: { close: () => void };
+        };
+      };
+      let fiber = key ? ((input as unknown as Record<string, Fiber>)[key] ?? null) : null;
+      while (fiber && !(fiber.memoizedProps?.onSave && fiber.memoizedProps.session))
+        fiber = fiber.return;
+      const props = fiber?.memoizedProps;
+      if (!input || !props?.onSave || !props.session) return false;
+      const { onSave, session } = props as Required<NonNullable<Fiber["memoizedProps"]>>;
+      const away = (event: PointerEvent) => {
+        if (input.closest('[data-slot="cell-editor"]')?.contains(event.target as Node)) return;
+        window.removeEventListener("pointerdown", away, true);
+        onSave({ field: "Listing.listPrice", value: Number(input.value) });
+        session.close();
+      };
+      window.addEventListener("pointerdown", away, true);
+      return true;
+    });
+    expect(planted, "the break found the price editor's save").toBe(true);
+    await (
+      await oCua(page, { dong: "1202", cot: "Diện tích" })
+    ).click({ position: { x: 3, y: 3 } });
+    await expect.poll(() => saves(page), { message: "the break wrote nothing" }).toHaveLength(1);
+    const got = await unreadOutcome(page);
+    expect(() => checkUnreadKept("abc", got)).toThrow("an unread value was saved");
   });
 
   test("Esc writes nothing, Tab writes and moves on", async ({ page }) => {

@@ -272,7 +272,7 @@ function cases() {
   const lines = r2.stdout.trim().split("\n");
   const e3 = sameAsSuper("cu", "postgres", ref);
   const tail = applied("cu");
-  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — 2 migration mới` && tail.length === FILES.length && !e3.errs.length)
+  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — ${NEW.length} migration mới` && tail.length === FILES.length && !e3.errs.length)
     ok("da-ap-tu-truoc", `đã áp ${DEM.cu} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
   else bad("da-ap-tu-truoc", `cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: exit ${r.status}/${r2.status}, in «${lines.join(" | ")}»${e3.errs.length ? "\n" + e3.errs.join("\n") : ""}`);
 

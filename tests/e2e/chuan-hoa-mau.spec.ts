@@ -3,6 +3,9 @@
 // never read from the declared style. Each check is a function, run on the real page (green) and on the same page broken
 // on purpose (red, pinned message).
 import { expect, test, type Page } from "@playwright/test";
+import { LockIcon } from "lucide-react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { columnLuminance, luminance } from "./do-diem-anh";
 import { regionReady } from "./phone-list";
@@ -150,14 +153,22 @@ test.describe("AC-1 · six statuses, six colours", () => {
 // ---- AC-2 · one colour per status everywhere ---------------------------------------------------------------------------
 
 type Place = "grid" | "card" | "head" | "history";
-/** Written before the code: 6 grid + 6 card + 6 head + 4 history = 22 cells per theme, 44 in all. */
 const HISTORY: readonly [string, Status][] = [
   ["0905", "Pending"],
   ["0905", "Withdrawn"],
   ["0905", "Closed"],
   ["1202", "Incomplete"],
 ];
-const PLACES_CELLS = 44;
+/**
+ * Written before the code: every surface's badge against the grid's badge of the same status and theme. The grid is the
+ * reference, never a cell of its own (a grid against itself proves nothing, Ngoài-31 of the signed record): 6 card +
+ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is worked out from this list.
+ */
+const COMPARED: readonly [Place, string][] = [
+  ...STATUSES.map((s) => ["card", s] as [Place, string]),
+  ...STATUSES.map((s) => ["head", s] as [Place, string]),
+  ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
+];
 
 async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
   await page.keyboard.press("Escape");
@@ -206,33 +217,38 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
   return out;
 }
 
-/** AC-2: every place's badge is the grid's colour (ΔE2000 ≤ 3); returns the cells measured. */
-function checkPlaces(byScheme: Record<Scheme, Map<string, Lab>>): number {
+/**
+ * AC-2: every surface's badge is the grid's colour (ΔE2000 ≤ 3). Returns the comparisons made, counted as they are made;
+ * red when the matrix holds a grid cell (the grid against itself) or when fewer comparisons were made than it lists.
+ */
+function checkPlaces(
+  byScheme: Record<Scheme, Map<string, Lab>>,
+  matrix: readonly [Place, string][] = COMPARED,
+): number {
   let cells = 0;
-  const places: [Place, string][] = [
-    ...STATUSES.map((s) => ["grid", s] as [Place, string]),
-    ...STATUSES.map((s) => ["card", s] as [Place, string]),
-    ...STATUSES.map((s) => ["head", s] as [Place, string]),
-    ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
-  ];
   for (const scheme of SCHEMES) {
     const m = byScheme[scheme];
-    for (const [place, what] of places) {
-      const got = m.get(`${place} ${what}`);
+    for (const [place, what] of matrix) {
+      if (place === "grid")
+        throw new Error(`a cell compares the grid with itself: grid ${what}, ${scheme}`);
       const status = what.split(" ")[0] as Status;
+      const grid = m.get(`grid ${status}`);
+      if (!grid) throw new Error(`no ${status} badge in grid, ${scheme}`);
+      const got = m.get(`${place} ${what}`);
       if (!got)
         throw new Error(
           `no ${status} badge in ${place === "history" ? "offer history" : place}, ${scheme}`,
         );
+      const d = deltaE2000(got, grid);
       cells += 1;
-      const d = deltaE2000(got, m.get(`grid ${status}`)!);
       if (d > 3)
         throw new Error(
           `status ${status} differs between grid and ${place === "head" ? "record head" : place}, ${scheme}: ${d.toFixed(1)}`,
         );
     }
   }
-  if (cells !== PLACES_CELLS) throw new Error(`measured ${cells} of ${PLACES_CELLS} cells`);
+  const listed = matrix.length * SCHEMES.length;
+  if (cells !== listed) throw new Error(`measured ${cells} of ${listed} cells`);
   return cells;
 }
 
@@ -242,7 +258,14 @@ test.describe("AC-2 · one colour per status everywhere", () => {
   }) => {
     at("1440");
     const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
-    expect(checkPlaces(by)).toBe(PLACES_CELLS);
+    const made = checkPlaces(by);
+    const listed = COMPARED.length * SCHEMES.length;
+    // Printed for the record: the comparisons this run made, each a surface against the grid.
+    console.log(
+      `AC-2 colour comparisons made: ${made} of ${listed} (${COMPARED.length} surfaces × ${SCHEMES.length} themes, each against the grid)`,
+    );
+    test.info().annotations.push({ type: "comparisons", description: `${made} of ${listed}` });
+    expect(made, "comparisons made").toBe(listed);
   });
 
   test("the check fails on a record head of another colour and on a missing cell", async ({
@@ -259,6 +282,13 @@ test.describe("AC-2 · one colour per status everywhere", () => {
     missing.delete("history Pending 0905");
     expect(() => checkPlaces({ ...by, dark: missing })).toThrow(
       "no Pending badge in offer history, dark",
+    );
+    // The grid is the reference: no grid badge, nothing to compare with; a grid cell in the matrix is no comparison.
+    const noGrid = new Map(by.light);
+    noGrid.delete("grid Closed");
+    expect(() => checkPlaces({ ...by, light: noGrid })).toThrow("no Closed badge in grid, light");
+    expect(() => checkPlaces(by, [...COMPARED, ["grid", "Active"]])).toThrow(
+      "a cell compares the grid with itself: grid Active, light",
     );
   });
 });
@@ -315,6 +345,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
   }, LOCKED_COLUMNS);
 }
 
+/**
+ * The padlock a locked cell drew before this round (src/components/candidate/typed-cell.tsx at ae33fce6): the same icon
+ * with the same props, drawn by React, so the red run of AC-3 plants on the page what the grid would show again.
+ */
+const OLD_PADLOCK = renderToStaticMarkup(
+  createElement(LockIcon, {
+    ...{ "data-slot": "cell-lock" },
+    "aria-hidden": "true",
+    className: "size-3 shrink-0 text-muted-foreground",
+  }),
+);
+
 function checkLocks(cells: readonly Locked[]): number {
   if (cells.length === 0) throw new Error("no locked row found");
   // A sold row's price is always on the grid. The sample grid has no column of the company's own (only the worked-out
@@ -368,9 +410,35 @@ for (const width of ["1024", "1440"]) {
     at(width);
     await open(page, "light");
     const cells = await lockedCells(page);
-    expect(() => checkLocks([...cells, { ...cells[0]!, svg: 1 }])).toThrow(
-      "padlock where the status explains the lock",
+    // A padlock drawn again on a real locked cell — the sold row's price — the way the grid drew it before this round,
+    // then read back from the page by the reader of the green run.
+    const price = cells.find((c) => c.col === "Listing.listPrice");
+    if (!price) throw new Error("no locked row found with a price");
+    const planted = await suaTrang(
+      page,
+      ({ unit, col, svg }) => {
+        const tr = [
+          ...document.querySelectorAll('[data-slot="data-region-body"] tbody tr[data-row-id]'),
+        ].find((row) => row.querySelector("[data-record-open]")?.textContent === unit);
+        const cell = tr?.querySelector(`td[data-col-id="${col}"] [data-slot="typed-cell"]`);
+        if (!cell) return 0;
+        const at = cell.querySelector('[data-slot="cell-lock-reason"]');
+        if (at) at.insertAdjacentHTML("afterend", svg);
+        else cell.insertAdjacentHTML("afterbegin", svg);
+        return cell.querySelectorAll('svg[data-slot="cell-lock"]').length;
+      },
+      { unit: price.unit, col: price.col, svg: OLD_PADLOCK },
     );
+    expect(planted, "padlock drawn on the page").toBe(1);
+    const padlocked = await lockedCells(page);
+    expect(() => checkLocks(padlocked)).toThrow(
+      `padlock where the status explains the lock: ${price.unit} ${price.col}`,
+    );
+    // The padlock taken off again: the same page reads green, so the red came from the padlock alone.
+    await suaTrang(page, () => {
+      for (const svg of document.querySelectorAll('svg[data-slot="cell-lock"]')) svg.remove();
+    });
+    expect(checkLocks(await lockedCells(page))).toBe(cells.length);
     // Another status's reason on a sold row's cell.
     expect(() =>
       checkLocks(cells.map((c, i) => (i === 0 ? { ...c, status: "Đang bán" } : c))),
