@@ -285,7 +285,7 @@ export interface ListingOwner {
   contactType: ListingOwnerContactType;
 }
 
-/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both. */
+/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved. */
 export interface ListingPendingUnit {
   id: string;
   /** id of Company */
@@ -294,6 +294,8 @@ export interface ListingPendingUnit {
   listingId: string;
   /** id of PendingUnit */
   pendingUnitId: string;
+  /** ISO datetime */
+  movedAt?: string;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */

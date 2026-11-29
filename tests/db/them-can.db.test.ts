@@ -777,3 +777,121 @@ describe("mac dinh lay lai", () => {
     expect((await e.find(e.units.t1.code)).units[0]).not.toHaveProperty("previous");
   });
 });
+
+describe("gan sang can khac tu can cho", () => {
+  it("a listing on a pending unit moves to a catalog unit: pending link closed and marked, pending unit kept", async () => {
+    const e = await addWorld("gan_tu_can_cho");
+    const o = e.w.db.owner;
+    const added = await e.add({ unit: { pendingUnitId: e.pendingA }, listPrice: "4 tỷ" });
+    const { id } = (await added.json()) as { id: string };
+    const y = e.freeUnit();
+    const pending0 = (
+      await o.query(`select * from company_pending_units where id = $1`, [e.pendingA])
+    ).rows;
+    const move = (upi: string, who: Person = "LA", company = e.w.A, version = 1) =>
+      e
+        .cookie(who, company)
+        .then((cookie) =>
+          e.listings.change(
+            req(
+              `${ORIGIN}/api/v1/listings/${id}`,
+              "PATCH",
+              { version, change: { field: "unit", upi } },
+              cookie,
+            ),
+            id,
+          ),
+        );
+    const links = async () => ({
+      pending: (
+        await o.query<{ open: boolean; moved: boolean }>(
+          `select open, moved_at is not null as moved from listing_pending_units where listing_id = $1`,
+          [id],
+        )
+      ).rows,
+      unit: (
+        await o.query<{ upi: string; open: boolean }>(
+          `select upi, open from listing_units where listing_id = $1`,
+          [id],
+        )
+      ).rows,
+    });
+    const before = await links();
+    expect(before).toEqual({ pending: [{ open: true, moved: false }], unit: [] });
+
+    // Refused, nothing changes: company B (404), A's company admin without updateListing (403), a unit with an open
+    // listing (the error names its unit number).
+    await o.query(
+      `update company_members set roles = array_append(roles, 'ListAgent') where company_id = $1 and user_id = $2`,
+      [e.w.B, e.w.id.Y],
+    );
+    expect((await move(y.upi, "Y", e.w.B)).status).toBe(404);
+    expect((await move(y.upi, "CA")).status).toBe(403);
+    const taken = await move(e.units.listed.upi);
+    expect(taken.status).toBe(400);
+    expect(await taken.json()).toMatchObject({ why: { rule: "unit-open" } });
+    expect(await links()).toEqual(before);
+
+    const res = await move(y.upi);
+    expect(res.status).toBe(200);
+    const after = await links();
+    expect(
+      after.pending.some((p) => p.open),
+      "listing still open on pending unit after move",
+    ).toBe(false);
+    expect(after).toEqual({
+      pending: [{ open: false, moved: true }],
+      unit: [{ upi: y.upi, open: true }],
+    });
+    expect(
+      (await o.query(`select * from company_pending_units where id = $1`, [e.pendingA])).rows,
+    ).toEqual(pending0);
+    // A status change opens the catalog link again, never the moved pending link.
+    await o.query(
+      `update listings set standard_status = 'Withdrawn', withdrawn_reason = 'unreachable' where id = $1`,
+      [id],
+    );
+    await o.query(
+      `update listings set standard_status = 'Incomplete', withdrawn_reason = null where id = $1`,
+      [id],
+    );
+    expect(await links()).toEqual({
+      pending: [{ open: false, moved: true }],
+      unit: [{ upi: y.upi, open: true }],
+    });
+  });
+
+  it("the rules of 015 hold for links not moved, and a moved link stays moved", async () => {
+    const e = await addWorld("gan_tu_can_cho_luat");
+    const o = e.w.db.owner;
+    const added = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    const { id } = (await added.json()) as { id: string };
+    // A listing on a pending unit not moved cannot also sit on a catalog unit.
+    await expect(
+      o.query(
+        `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, false)`,
+        [id, e.w.A, e.freeUnit().upi],
+      ),
+    ).rejects.toThrow(/listing_one_unit_link/);
+    // A listing on a catalog unit cannot get a pending link.
+    const onUnit = await e.add({ unit: { upi: e.freeUnit().upi } });
+    const { id: unitListing } = (await onUnit.json()) as { id: string };
+    await expect(
+      o.query(
+        `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)`,
+        [unitListing, e.w.A, e.pendingA],
+      ),
+    ).rejects.toThrow(/listing_one_unit_link/);
+    // A moved link is closed, and is never cleared or moved again.
+    await expect(
+      o.query(`update listing_pending_units set moved_at = now() where listing_id = $1`, [id]),
+    ).rejects.toThrow(/listing_pending_units_moved_closed/);
+    await o.query(
+      `update listing_pending_units set moved_at = now(), open = false where listing_id = $1`,
+      [id],
+    );
+    await expect(
+      o.query(`update listing_pending_units set moved_at = null where listing_id = $1`, [id]),
+    ).rejects.toThrow(/listing_pending_moved_once/);
+  });
+});

@@ -1,10 +1,13 @@
-// Roadmap row 12 (them-can), two joins that wait for rows not yet on main (plan steps A6 and A7, supervisor's order
+// Roadmap row 12 (them-can), three joins that wait for rows not yet on main (plan steps A5, A6, A7, supervisor's order
 // G-2911-129: a «join later» note does not count as closed, a machine holds it). Each watch reads the committed
 // migrations and stays green while the other row's table or column is not there; the day it arrives, the watch turns
 // red and says what row 12 owes:
 // - row 19b's `price_set_at`: its ten-way test of writing price_set_at gains one cell, «tạo tin tay», calling the add
 //   door of row 12 (POST /api/v1/listings) and checking price_set_at is set when a price is given;
-// - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it.
+// - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it;
+// - row 15's `unit_photos`: its photos follow a pending unit when the pending unit is matched, not when one listing is
+//   moved off it to a catalog unit (row 12, AC-8, migration 025) — someone decides whether they follow then too
+//   (supervisor's order G-2911-134, point 4a).
 import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,6 +28,11 @@ const JOINS = [
     found: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?listing_events\b/i,
     owe: "nối «Tạo lần chào» và «Gắn sang căn khác» của them-can (A6) vào sổ lịch sử listing_events của 3c",
   },
+  {
+    row: "15",
+    found: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?unit_photos\b/i,
+    owe: "quyết ảnh có đi theo khi gắn tin sang căn Danh mục không (them-can AC-8 × hàng 15)",
+  },
 ] as const;
 
 /** What the watches say of a migrations folder: one line per join whose other row has arrived. */
@@ -37,7 +45,7 @@ function watchJoins(dir: string): string[] {
   return JOINS.filter((j) => j.found.test(text)).map((j) => `hàng ${j.row} đã vào — ${j.owe}`);
 }
 
-describe("canh noi (them-can A6, A7)", () => {
+describe("canh noi (them-can A5, A6, A7)", () => {
   it("red on a copy: row 19b's price_set_at names the cell row 12 owes", () => {
     const dir = tempDir("canh-noi-19b-");
     cpSync(MIGRATIONS, dir, { recursive: true });
@@ -58,7 +66,14 @@ describe("canh noi (them-can A6, A7)", () => {
     expect(watchJoins(dir)).toEqual([`hàng 3c đã vào — ${JOINS[1].owe}`]);
   });
 
-  it("green today: neither row is in the committed migrations", () => {
+  it("red on a copy: row 15's unit_photos asks whether photos follow a moved listing", () => {
+    const dir = tempDir("canh-noi-15-");
+    cpSync(MIGRATIONS, dir, { recursive: true });
+    writeFileSync(join(dir, "099_anh.sql"), "create table unit_photos (id uuid primary key);\n");
+    expect(watchJoins(dir)).toEqual([`hàng 15 đã vào — ${JOINS[2].owe}`]);
+  });
+
+  it("green today: none of the three rows is in the committed migrations", () => {
     expect(watchJoins(MIGRATIONS)).toEqual([]);
   });
 });

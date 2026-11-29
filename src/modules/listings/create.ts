@@ -179,7 +179,7 @@ export async function removeImportListings(
        from listings l
        left join listing_units lu on lu.listing_id = l.id
        left join catalog_units cu on cu.upi = lu.upi
-       left join listing_pending_units lp on lp.listing_id = l.id
+       left join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
        left join company_pending_units cpu on cpu.id = lp.pending_unit_id
       where l.id = any($1::uuid[])
       order by l.original_entry_timestamp, l.id`,
@@ -205,7 +205,7 @@ export async function latestClosedListing(
     `select l.id::text, l.standard_status, l.list_price::text,
             coalesce(l.close_date, l.updated_at::date)::text as on
        from listings l
-       ${"upi" in unit ? "join listing_units lu on lu.listing_id = l.id and lu.upi = $1" : "join listing_pending_units lp on lp.listing_id = l.id and lp.pending_unit_id = $1::uuid"}
+       ${"upi" in unit ? "join listing_units lu on lu.listing_id = l.id and lu.upi = $1" : "join listing_pending_units lp on lp.listing_id = l.id and lp.pending_unit_id = $1::uuid and lp.moved_at is null"}
       where l.standard_status = any($2::text[])
       order by l.updated_at desc, l.created_at desc, l.id
       limit 1`,
