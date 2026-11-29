@@ -100,7 +100,7 @@ Quét theo khuôn hộp hình thái (trục × giá trị) của `morphological-
 
 ## Notes
 
-- Mã chạm `src/modules/listings/**` và migration mới chờ 3h (#137) vào main; số migration do G cấp: hàng này nhận 023 (3h giữ 020, 021; 3c giữ 022).
+- Mã chạm `src/modules/listings/**` và migration mới chờ 3h (#137) vào main; số migration do G cấp: hàng này nhận 024 (3h giữ 020, 021; 3c giữ 022; 19b giữ 023).
 - Chưa đo đường nền vì máy bận (G-2911-15: dãy R đang chạy làn ghim của 3h); sẽ đo trước lượt chấm, khi G báo máy rảnh.
 - Bản thật cần chủ kho tạo bucket riêng tư và khoá S3 của Storage trên hai dự án Supabase (Hỏi-1); thiếu khoá thì mục ảnh
   báo «Kho ảnh chưa sẵn sàng», phần còn lại chạy.
