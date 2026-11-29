@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-11-29T07:28:43Z
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md

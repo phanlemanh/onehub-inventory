@@ -1,14 +1,47 @@
-# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 2)
+# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 3)
 
 ## Trong hợp đồng
 
-(không có)
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-(không có mục mới trong vòng này; các mục mang từ vòng trước do máy tự chèn)
+- **Authorization and input: own-scope check opens by default when a slot leaves out `mine`**
+  Người dùng thấy gì: Khi các hàng sau điền nút vào hồ sơ căn mà quên khai báo đây có phải căn của chính mình không, một nhân viên chỉ được làm việc trên căn của mình có thể thấy nút trên căn của đồng nghiệp.
+  Căn cứ: Hiện chưa có nút thật nào bị lộ vì các khe còn rỗng; rủi ro chỉ xuất hiện khi hàng sau điền khe, và sửa lúc đó rẻ.
+  file: `src/modules/listings/ui/record-slot-action.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Design: slot hooks are called through a variable, so the rules-of-hooks lint cannot check them**
+  Người dùng thấy gì: Người dùng chưa gặp gì hôm nay. Về sau nếu các hàng thêm nút theo cách dễ vỡ, hồ sơ căn có thể báo lỗi hoặc nút nhảy lung tung.
+  Căn cứ: Hôm nay không ảnh hưởng ai, nếu lỗi xảy ra thì tải lại trang là hết, và việc chặn sớm có thể làm cùng lúc với các hàng điền khe.
+  file: `src/modules/listings/ui/record-slot-action.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Design: the head «…» always gets the newest listing, by a non-null assertion**
+  Người dùng thấy gì: Nếu người dùng đang xem một lần chào cũ mà bấm «…» ở đầu hồ sơ, việc có thể áp lên lần chào mới nhất thay vì lần đang xem. Căn chưa có lần chào nào thì có thể lỗi.
+  Căn cứ: Hiện «…» chưa có việc thật nào nên chưa làm sai dữ liệu; hàng 12 cần chốt lần chào nào khi thêm việc và sửa lúc đó rẻ.
+  file: `src/modules/listings/ui/listing-record.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **E14 sets a capture flag that turns off the record guard for the whole signed-in suite**
+  Người dùng thấy gì: Người dùng cuối không thấy gì. Khi chạy bài kiểm này, bộ thử không còn bắt được việc ghi nhầm vào thư mục hồ sơ nghiệm thu.
+  Căn cứ: Không ảnh hưởng người dùng hay dữ liệu thật, chỉ làm bài kiểm yếu đi trong lần chạy có chụp; chạy tuần tự hai việc là xử lý được.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **PhotosPart calls the slot component as a plain function, so its empty check covers only a direct null**
+  Người dùng thấy gì: Khi hàng ảnh được điền mà căn không có ảnh, đầu hồ sơ có thể để một khoảng trống thừa. Một số cách viết phần ảnh cũng có thể làm hồ sơ báo lỗi.
+  Căn cứ: Hôm nay khe rỗng không để lại gì; lỗi chỉ là khoảng trống nhìn thấy, tải lại không mất dữ liệu, và hàng 15 có thể sửa khi điền khe.
+  file: `src/modules/listings/ui/listing-record-full.tsx`
+  severity: medium
+  Đề xuất: known-limits
 
 - **Authorization and input: own-scope check fails open when a slot omits `mine` (r1)**
   Người dùng thấy gì: Nếu một hàng sau quên khai báo căn là của ai, nhân viên chỉ có quyền trên căn của mình vẫn có thể thấy một nút mà lẽ ra bị ẩn. Bấm vào thì máy chủ vẫn từ chối nên không lộ dữ liệu.
@@ -52,21 +85,21 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Assertion âm-tính-một-mình (hình 4): E6 kiểm 'phần 4 một nút cùng dòng tên' bằng một toBeNull lúc nào cũng đúng (r1 · tệp đã đổi)**
+- **Assertion âm-tính-một-mình (hình 4): E6 kiểm 'phần 4 một nút cùng dòng tên' bằng một toBeNull lúc nào cũng đúng (r1)**
   Người dùng thấy gì: Bài kiểm vị trí nút ở phần 4 không bắt được lỗi bố cục nếu nút lệch khỏi dòng tên. Người dùng có thể thấy nút sai chỗ mà bài vẫn xanh.
   Căn cứ: Không mất dữ liệu, chỉ là lưới kiểm thưa nên lỗi bố cục có thể lọt, và người dùng tự thấy được.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E7 hứa đúng một nút đặc nhưng primariesWrong cho qua khi không có nút nào (r1 · tệp đã đổi)**
+- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E7 hứa đúng một nút đặc nhưng primariesWrong cho qua khi không có nút nào (r1)**
   Người dùng thấy gì: Nếu nút chính ở đáy ngăn biến mất, bài kiểm vẫn xanh. Người dùng Trưởng nhóm khi đó mất nút chính mà không ai báo.
   Căn cứ: Chỉ rủi ro nếu về sau có thay đổi làm mất nút, người dùng tự thấy và tải lại không giúp, nhưng lỗi sẽ lộ ngay khi hàng sau điền khe.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi)**
+- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1)**
   Người dùng thấy gì: Mốc so sánh bố cục có thể lấy từ một điểm cũ hơn điểm đáng lẽ dùng, nên so sánh có thể kém chặt. Người dùng không thấy gì.
   Căn cứ: Chỉ làm bài so sánh kém chặt, không ảnh hưởng người dùng, sửa sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
@@ -94,7 +127,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E5 kiểm tiêu điểm và tên «…» chỉ bằng dạng chữ, không bằng mã căn (r1 · tệp đã đổi)**
+- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E5 kiểm tiêu điểm và tên «…» chỉ bằng dạng chữ, không bằng mã căn (r1)**
   Người dùng thấy gì: Bài kiểm tiêu điểm vào tên căn chỉ xét có một tiêu đề, không xét đúng căn đang mở, và chưa chạy cả hai lối mở bằng phím và chuột.
   Căn cứ: Chỉ là lưới kiểm thưa, hành vi thật chưa thấy sai, và bổ sung sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
@@ -107,7 +140,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `src/modules/listings/ui/record-parts/khuon.test.tsx`
   severity: medium
   Đề xuất: wont-fix
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
