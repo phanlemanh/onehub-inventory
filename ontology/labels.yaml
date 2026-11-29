@@ -359,6 +359,16 @@ concepts:
     own: true
     pref: Về tay
     en: Net to seller
+  FeeScheduleVersion:
+    kind: entity
+    own: true
+    pref: Mức thuế phí
+    en: Fee schedule version
+  PriceSetAt:
+    kind: field
+    own: true
+    pref: Lúc đặt giá
+    en: Price set at
   StandardStatus:
     kind: field
     reso: StandardStatus

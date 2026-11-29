@@ -1,0 +1,50 @@
+name: FeeScheduleVersion
+description: >-
+  One fee schedule a company has applied, kept whole (every item: code, kind, name, rate, switched on or off) with the
+  moment it started to apply. A save that changes the schedule adds one; none is ever edited or removed, and a version
+  ends when the next one starts. The first version of each company starts «from before» (no start), holding the
+  schedule in force when row 19b came in. Về tay of a listing is worked out under the version in force when its price
+  was set (Listing.priceSetAt). Internal; the customer page never reads it (SP-4).
+reso: none (our own)
+
+properties:
+  id: { type: integer, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  # The whole schedule of this version, as FeeItemValue[] of src/modules/company-config/fee-schedule.ts.
+  items: { type: json, required: true, display: none }
+  # Empty for the «from before» version; otherwise the database clock, taken after the company's lock.
+  validFrom: { type: datetime, display: datetime }
+  changedBy: { type: uuid, display: none }
+  changedByName: { type: string, max: 120, display: person, pii: true }
+
+rules:
+  - id: fee-version-append-only
+    description: >-
+      A fee schedule version is only added, by a save that changes the schedule (renaming an own item counts); a save
+      that changes nothing or is refused adds none. No version is edited or removed.
+    implemented_in: db/migrations/023_lich_su_muc_thue_phi.sql
+  - id: fee-version-in-force
+    description: >-
+      The version in force at a moment is the latest whose start is at or before it; an empty moment, or one before
+      every dated version, falls under the «from before» version; a company with no version uses the default schedule.
+    implemented_in: src/modules/company-config/fee-schedule.ts
+
+code:
+  model: src/modules/company-config/
+  tests: src/modules/company-config/fee-schedule.test.ts
+wiki: wiki/entities/fee-schedule.md
+
+# Lifecycle (row 19b, _acceptance/lich-su-muc-thue-phi): a version is added inside the one save of the whole schedule,
+# read on the Thuế phí part by everyone of the company, and never edited or removed (contract Never, signed 29/11).
+vong_doi:
+  them:
+    co: setFeeSchedule
+    qua_luu: true
+    ly_do: "A version is added by the save of the whole schedule on the Thuế phí part, when the save changes it."
+  xem: { co: readFeeSchedule }
+  sua:
+    khong: "An applied fee schedule is never edited; a new save adds a new version."
+    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"
+  go:
+    khong: "An applied fee schedule is never removed; Về tay of prices set under it depends on it."
+    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"

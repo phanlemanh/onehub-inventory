@@ -48,4 +48,6 @@ defines the concept; anything else is marked as our own. Every display label and
 | `NetToSeller`            | Số tiền chủ nhận về của một lần chào Bao phí: Giá chào trừ các khoản thuế phí đang bật, làm tròn xuống tới đồng. Riêng của ta.                                                                                                        | Giá chốt (`ClosePrice`)                                                              | Về tay           |
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
 
+| `FeeScheduleVersion` | Một mức thuế phí sàn đã áp, giữ trọn các khoản cùng lúc bắt đầu áp; Lưu làm đổi mức thì thêm một mức, không sửa, không xoá; mức đầu «từ trước». Riêng của ta. | Khoản phí (`FeeItem`), một khoản của mức đang áp | Mức thuế phí |
+| `PriceSetAt` | Lúc Giá chào hay Điều kiện phí của một lần chào đổi lần cuối; Về tay tính theo mức thuế phí đang áp lúc ấy. Cơ sở dữ liệu đặt, không lối ghi nào đặt tay. Riêng của ta. | Lúc đổi giá của RESO (`PriceChangeTimestamp`), chỉ tính đổi Giá chào | Lúc đặt giá |
 <!-- Add your terms above. Keep definitions to one sentence. -->
