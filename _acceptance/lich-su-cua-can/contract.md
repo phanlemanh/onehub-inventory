@@ -40,10 +40,11 @@ Source input: ô cơ hội `_acceptance/lich-su-cua-can/opportunity.md` (build, 
 - AC-4: Given một lần chào, When người có quyền đổi trạng thái, Then ghi một việc «Đổi trạng thái» mang nấc cũ → nấc mới,
   kèm giá chốt và ngày khi vào «Đã bán», kèm lý do khi vào «Đã rút». (cross-layer)
 - AC-5: Given một lần chào đang mở, When người có quyền đổi pháp lý, nội thất, tài chính, tình trạng sử dụng, giá trị trường
-  riêng của sàn, hay một trong năm giá trị riêng của Tin rao (hàng 3h, kể cả «lấy lại theo Danh bạ»), Then ghi một việc
+  riêng của sàn, một trong năm giá trị riêng của Tin rao (hàng 3h, kể cả «lấy lại theo Danh bạ»), hay căn mà tin
+  trỏ tới («Gắn sang căn khác», Gate 1.5 mục d), Then ghi một việc
   «Đổi thông tin» liệt kê từng trường đã đổi: giá trị chọn sẵn, số, ngày, có/không và năm giá trị của 3h ghi cũ → mới (3h
-  kèm nguồn cũ → mới); chữ tự do (Pháp lý, Tài chính, trường riêng kiểu chữ) chỉ ghi tên trường «đã đổi», không giữ chữ
-  . Đủ 11 trường: bốn thông tin, trường riêng, năm giá trị 3h, lấy lại theo Danh bạ. (cross-layer)
+  kèm nguồn cũ → mới; mã căn cũ → mới); chữ tự do (Pháp lý, Tài chính, trường riêng kiểu chữ) chỉ ghi tên trường «đã đổi», không giữ chữ
+  . Đủ 12 trường: bốn thông tin, trường riêng, năm giá trị 3h, lấy lại theo Danh bạ, mã căn. (cross-layer)
 - AC-6: Given hồ sơ căn của một lần chào đang mở, When vai có ô `updateListing` bấm «Đã xác nhận với chủ nhà», Then ghi
   việc «Xác nhận với chủ nhà», «Xác nhận lúc» của căn thành lúc bấm, thông báo nói đã ghi; vai không có ô không thấy nút và
   máy chủ từ chối (403) khi gửi thẳng. (cross-layer)
@@ -95,8 +96,8 @@ trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
 - Không lọc, tìm hay xuất lịch sử; không lịch sử ở cột Bảng hàng.
 - Tạo căn tay: hàng 12 gọi cùng đường ghi việc.
 - «Gắn sang căn khác» (sửa sau Cổng Phạm vi, 29/11, G-2911-67): phần máy chủ đã có từ hàng 3h (`PATCH` với
-  `field "unit"`), nút ở hàng 12. Có ghi việc «Đổi thông tin» mã căn cũ → mới ở hàng này hay không: chờ mục (d) của
-  bước duyệt kế hoạch.
+  `field "unit"`), nút ở hàng 12. Chủ kho duyệt Gate 1.5 mục (d) «nhận ở hàng này»: hàng này ghi việc «Đổi thông tin» mã
+  căn cũ → mới (AC-5); hàng 12 chỉ thêm nút.
 
 ## Câu hỏi cho chủ kho
 

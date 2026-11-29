@@ -96,7 +96,8 @@ bằng `app.member_roles()` trong cùng giao dịch (không thêm vai vào cửa
 
 Vào lịch sử ngay khi 3h ở trên main: việc đổi năm thuộc tính riêng của Tin rao và «lấy lại theo Danh bạ» (chi tiết ghi nguồn
 cũ → mới). Chờ 3h: toàn bộ mã của hàng này (cùng vùng `src/modules/listings/**`); 3h chưa vào main lúc viết mã thì G
-quyết. Lệnh «Gắn sang căn khác» (hàng 12 nhận) gọi cùng `recordListingEvents` với `DetailsChanged` — hàng 12 làm.
+quyết. Lệnh «Gắn sang căn khác»: phần máy chủ đã có từ hàng 3h; theo Gate 1.5 mục (d), hàng này ghi `DetailsChanged` khoá
+`unit` (mã căn cũ → mới) trong cùng giao dịch, hàng 12 chỉ thêm nút.
 
 ## 4. Câu hỏi cho chủ kho (Cổng Phạm vi)
 

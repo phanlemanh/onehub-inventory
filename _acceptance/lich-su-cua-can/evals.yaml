@@ -5,10 +5,10 @@ feature_slug: lich-su-cua-can
 # Ma trận viết trước (hằng số ca ghim trong tên ca):
 #   AC-1: 2 sàn × 4 thao tác (đọc, thêm, sửa, xoá) = 8 ô; + thêm dưới mã người khác = 1; + chủ bảng sửa/xoá = 2; + xoá dây
 #         chuyền khi hoàn tác lần nhập = 1. Hằng 12 (cach-ly-12-o).
-#   AC-3..AC-6: bảng đường ghi × kết cục — 16 đường ghi: listPrice, feeInclusion, standardStatus (mở), Closed (giá chốt +
+#   AC-3..AC-6: bảng đường ghi × kết cục — 17 đường ghi: listPrice, feeInclusion, standardStatus (mở), Closed (giá chốt +
 #         ngày), Withdrawn (lý do), legalStatus, furnished, financing, occupantType, customField, livingArea, floor,
-#         bedroomsTotal, directionFaces, propertySubType, lấy lại theo Danh bạ × 6 kết cục (lưu: 1 việc đúng loại và chi
-#         tiết · 403 · 409 · 400 · rơi · không đổi: 0 việc) = 96 ô, hằng 96 (duong-ghi-96-o); chữ tự do (legalStatus,
+#         bedroomsTotal, directionFaces, propertySubType, lấy lại theo Danh bạ, unit (Gắn sang căn khác, Gate 1.5 mục d) × 6 kết cục (lưu: 1 việc đúng loại và chi
+#         tiết · 403 · 409 · 400 · rơi · không đổi: 0 việc) = 102 ô, hằng 102 (duong-ghi-102-o); chữ tự do (legalStatus,
 #         financing, customField kiểu chữ) ghi tên trường không ghi chữ; xác nhận: 4 vai × (200 + 1 việc / 403 + 0
 #         việc) = 4 ô.
 #   AC-7: 5 loại việc × (chữ việc, chi tiết, vai, lúc) = 5 dòng ghim; «Bạn» vs tên vai = 2 ca.
@@ -17,10 +17,10 @@ feature_slug: lich-su-cua-can
 #   AC-10: 3 ca cửa đọc (sàn khác 404, không có 404, Quản trị sàn theo ô viewListings) + trang khách không có việc + khoá trả về chỉ
 #         gồm thân {events, startedOn, truncated}, mỗi việc {kind, change, actorRoles, isMe, occurredAt, listingNumber}.
 # Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
-#   pha-thu-ghi-ngoai-giao-dich (ghi việc sau commit)       → «duong-ghi-96-o: 409 ghi 1 việc»
+#   pha-thu-ghi-ngoai-giao-dich (ghi việc sau commit)       → «duong-ghi-102-o: 409 ghi 1 việc»
 #   pha-thu-cap-update (grant update listing_events)         → «cach-ly-12-o: sửa được»
 #   pha-thu-khong-ep-rls (bỏ force row level security)      → «cach-ly-12-o: sàn B đọc được»
-#   pha-thu-bo-cu (bỏ giá trị cũ khỏi change)                → «duong-ghi-96-o: giá thiếu cũ»
+#   pha-thu-bo-cu (bỏ giá trị cũ khỏi change)                → «duong-ghi-102-o: giá thiếu cũ»
 #   pha-thu-ten-nguoi (trả thêm tên người)                   → «khoa-tra-ve: thừa khoá»
 #   pha-thu-mot-bang-loai-thu-hai (dựng tên việc ở ui riêng) → «mot-cho-ten-viec»
 evals:
@@ -57,7 +57,7 @@ evals:
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, src/app/api/v1/listings/**, tests/db/lich-su-cua-can.db.test.ts]
-    expected: "exit 0; ca 'duong-ghi-96-o' (96 ô, hằng 96) phủ hàng giá và phí. Chiều đỏ: pha-thu-ghi-ngoai-giao-dich → «duong-ghi-96-o: 409 ghi 1 việc»; pha-thu-bo-cu → «duong-ghi-96-o: giá thiếu cũ»"
+    expected: "exit 0; ca 'duong-ghi-102-o' (102 ô, hằng 102) phủ hàng giá và phí. Chiều đỏ: pha-thu-ghi-ngoai-giao-dich → «duong-ghi-102-o: 409 ghi 1 việc»; pha-thu-bo-cu → «duong-ghi-102-o: giá thiếu cũ»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3u
@@ -65,7 +65,7 @@ evals:
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
     paths: [src/modules/listings/**]
-    expected: "exit 0; ca 'eventsOf-ma-tran' (16 đường ghi × đổi/không đổi, hằng 32, danh sách 16 đường ghim trong ca). Chiều đỏ thêm: bỏ một trường khỏi phép so → «eventsOf-ma-tran: thiếu <trường>» và 'mot-cho-ten-viec' (tên năm loại việc chỉ dựng ở một hàm) và 'xep-loai-du-truong' (mọi thuộc tính của kiểu Listing sinh ra đều có trong FIELD_CLASS; trường ngoài danh sách cho phép chỉ ghi tên). Chiều đỏ: pha-thu-mot-bang-loai-thu-hai → «mot-cho-ten-viec»"
+    expected: "exit 0; ca 'eventsOf-ma-tran' (17 đường ghi × đổi/không đổi, hằng 34, danh sách 17 đường ghim trong ca). Chiều đỏ thêm: bỏ một trường khỏi phép so → «eventsOf-ma-tran: thiếu <trường>» và 'mot-cho-ten-viec' (tên năm loại việc chỉ dựng ở một hàm) và 'xep-loai-du-truong' (mọi thuộc tính của kiểu Listing sinh ra đều có trong FIELD_CLASS; trường ngoài danh sách cho phép chỉ ghi tên). Chiều đỏ: pha-thu-mot-bang-loai-thu-hai → «mot-cho-ten-viec»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -74,7 +74,7 @@ evals:
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, tests/db/lich-su-cua-can.db.test.ts]
-    expected: "exit 0; hàng trạng thái, Đã bán (giá chốt + ngày), Đã rút (lý do) của 'duong-ghi-96-o'"
+    expected: "exit 0; hàng trạng thái, Đã bán (giá chốt + ngày), Đã rút (lý do) của 'duong-ghi-102-o'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -83,7 +83,7 @@ evals:
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, tests/db/lich-su-cua-can.db.test.ts]
-    expected: "exit 0; hàng thông tin, trường riêng, năm giá trị 3h (kèm nguồn) và lấy lại theo Danh bạ của 'duong-ghi-96-o'"
+    expected: "exit 0; hàng thông tin, trường riêng, năm giá trị 3h (kèm nguồn) lấy lại theo Danh bạ và Gắn sang căn khác (mã căn cũ → mới) của 'duong-ghi-102-o'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6

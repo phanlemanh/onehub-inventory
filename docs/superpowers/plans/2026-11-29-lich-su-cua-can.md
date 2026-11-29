@@ -56,11 +56,12 @@ runs as the importer with no person acting, keeps `version`, and reads only impo
 the log (their history starts with «Việc trước ngày … chưa được ghi»). Task 2 pins it: case `doc-lai-khong-ghi` runs
 `setFileValues` to `"set"` and asserts zero new events.
 
-**Found when #137 merged (main f74843ab, 29/11):** «Gắn sang căn khác» shipped in row 3h, not row 12 — `PATCH` with
-`change.field "unit"` (`UnitMoveChange` in `save-door.ts`, `moveUnit` in `listings-http.ts`). Recommended, pending point
-(d) of the plan gate: record it now as `DetailsChanged` with key `unit` (`{from, to}` of the catalog unit code `upi`, not
-personal data) in the same PATCH callback — the 17th write path, so `eventsOf-ma-tran` becomes 34 and `duong-ghi-96-o`
-becomes `duong-ghi-102-o` (evals change after Gate 1, so only with the owner's yes). Without it a move leaves no line.
+**Found when #137 merged (main f74843ab, 29/11), approved at Gate 1.5 point (d) «nhận ở hàng này»:** «Gắn sang căn
+khác» shipped in row 3h, not row 12 — `PATCH` with `change.field "unit"` (`UnitMoveChange` in `save-door.ts`, `moveUnit`
+in `listings-http.ts`). It is recorded here as `DetailsChanged` with key `unit` (`{from, to}` of the catalog unit code
+`upi`, not personal data, so `unit` is in `VALUE_FIELDS`) in the same PATCH callback, after `moveUnit` and the
+`update listings` succeed — the 17th write path: `eventsOf-ma-tran` is 34 rows, `duong-ghi-102-o` is 102 cells. Row 12
+adds only the button.
 
 **Extension points for later rows** (3c is planned to merge before rows 12 and 15, G-2911-35):
 
@@ -75,7 +76,7 @@ becomes `duong-ghi-102-o` (evals change after Gate 1, so only with the owner's y
 
 1. A paste of 40 cells then «Hoàn tác» — 80 events; the section must stay readable (newest first, phone shows 3). Test
    `paste-undo-80` in Task 3 (GET returns 80, order newest first).
-2. Two people saving the same listing at once — the 409 loser must write no event. Covered by `duong-ghi-96-o` (409 row).
+2. Two people saving the same listing at once — the 409 loser must write no event. Covered by `duong-ghi-102-o` (409 row).
 3. Import undo of a listing that has only its `Created` event — the cascade must not be blocked by the append-only
    trigger. Test `hoan-tac-nhap-xoa-day-chuyen` in Task 1.
 4. A unit with a pending unit code (no catalog unit) — history is that listing's events only. Test `chua-gan-can` in Task 3.
@@ -153,14 +154,14 @@ sourceTo}`; free-text fields `{ changed: true }`); no-op → `[]`.
 
 Serves: E2, E3, E3u, E4, E5, E6. `independent: false`.
 
-- [ ] Step 1: `events.test.ts` case `eventsOf-ma-tran` — the 16 write paths named in `evals.yaml` × changed/unchanged =
-      32 rows, `expect(rows).toHaveLength(32)`, each with message `eventsOf-ma-tran: thiếu <path>`; `mot-cho-ten-viec` scans
+- [ ] Step 1: `events.test.ts` case `eventsOf-ma-tran` — the 17 write paths named in `evals.yaml` × changed/unchanged =
+      34 rows, `expect(rows).toHaveLength(34)`, each with message `eventsOf-ma-tran: thiếu <path>`; `mot-cho-ten-viec` scans
       `src/` for the five kind strings outside `events.ts`/generated code.
-- [ ] Step 2: DB cases `duong-ghi-96-o` (16 paths × saved/403/409/400/rolled back/no-op = 96, constant pinned; saved row
+- [ ] Step 2: DB cases `duong-ghi-102-o` (17 paths × saved/403/409/400/rolled back/no-op = 102, constant pinned; saved row
       asserts kind and from→to; others assert zero new events), `nhap-tao-n-viec`, `xac-nhan-4-vai`, `vai-luc-lam` (role
       changed after the event, the event keeps the old role) → FAIL.
-- [ ] Step 3: implement; run `unit` and `db` → PASS. Break pairs: write the event after commit → «duong-ghi-96-o: 409 ghi 1
-      việc»; drop `from` → «duong-ghi-96-o: giá thiếu cũ»; drop one field from the comparison → «eventsOf-ma-tran: thiếu <path>».
+- [ ] Step 3: implement; run `unit` and `db` → PASS. Break pairs: write the event after commit → «duong-ghi-102-o: 409 ghi 1
+      việc»; drop `from` → «duong-ghi-102-o: giá thiếu cũ»; drop one field from the comparison → «eventsOf-ma-tran: thiếu <path>».
 - [ ] Step 4: commit `feat(lich-su-cua-can): record listing events with every change`.
 
 ### Task 3: Read route
