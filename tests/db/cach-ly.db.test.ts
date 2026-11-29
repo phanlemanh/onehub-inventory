@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import type pg from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { scratchDb, type ScratchDb } from "./helpers";
+import { laneVar, scratchDb, type ScratchDb } from "./helpers";
 import { tempDir } from "../support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -332,7 +332,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
       const out = execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
         env: {
           ...process.env,
-          DB_LANE: process.env["DB_LANE"] ?? "c",
+          DB_LANE: laneVar("DB_LANE"),
           TESTS_DIR: tests,
           CACH_LY_NHAN: TAG,
         },
@@ -369,7 +369,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
   it("a tag other than lowercase letters and digits is refused before any database is made", () => {
     try {
       execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
-        env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c", CACH_LY_NHAN: "x; drop" },
+        env: { ...process.env, DB_LANE: laneVar("DB_LANE"), CACH_LY_NHAN: "x; drop" },
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -485,7 +485,7 @@ describe("login-role session file (E2, E3)", () => {
         db,
         PHIEN,
       ],
-      { env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c" }, encoding: "utf8" },
+      { env: { ...process.env, DB_LANE: laneVar("DB_LANE") }, encoding: "utf8" },
     );
     return out
       .split("\n")

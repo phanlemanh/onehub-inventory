@@ -7,23 +7,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";
+import { laneVar } from "../support/lane";
 import { tempDir } from "../support/temp-dir";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+export { laneVar };
 
-/**
- * A lane variable the caller must set. There is no default lane: a run that lacks DB_LANE or DB_PORT would otherwise
- * reach the Postgres of another lane (one run of lane R once called migrate.sh on lane N's database; row
- * luat-cham-va-bai-do-hong, class C5).
- */
-export function laneVar(name: "DB_LANE" | "DB_PORT"): string {
-  const v = process.env[name];
-  if (!v)
-    throw new Error(
-      `tests/db: ${name} is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane`,
-    );
-  return v;
-}
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const adminUrl = (): string =>
   process.env["TEST_ADMIN_URL"] ??

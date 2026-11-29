@@ -27,10 +27,12 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
 import { signInWithCode } from "./dang-nhap-vai";
+import { laneVar } from "../support/lane";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
 const COMPANY = "[Sàn thử nạp tệp]";
 const personOf = (role: Role) => ({
@@ -43,7 +45,7 @@ let made: Promise<void> | null = null;
 /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
 function makeWorld(): Promise<void> {
   made ??= (async () => {
-    const db = new pg.Client({ connectionString: OWNER_URL });
+    const db = new pg.Client({ connectionString: ownerUrl() });
     await db.connect();
     try {
       const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
@@ -500,7 +502,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
   await expect(apply).toBeEnabled();
   await apply.click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ email: string }>(
@@ -519,7 +521,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
 
 /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
 async function emptyInventory(): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const company = "(select id from companies where name = $1)";
@@ -622,7 +624,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
  * import templates too, so the same file shape asks its column questions again.
  */
 async function retireLabels(templates = false): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])

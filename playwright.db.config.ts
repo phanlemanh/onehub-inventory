@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 import { chonCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { laneVar } from "./tests/support/lane";
 
 const SIZES = [
   { name: "360", width: 360, height: 800 },
@@ -28,7 +29,10 @@ const PORT = Number(
   process.env["E2E_DB_PORT"] ?? chonCong(digest, KHOANG_E2E_DB.first, KHOANG_E2E_DB.size),
 );
 const URL = `http://127.0.0.1:${PORT}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+// No default lane (luat-cham-va-bai-do-hong, C5): a run that connects needs this lane's DB_PORT. Listing tests
+// (`--list`) and reading this file from a unit test connect to nothing, so they get a port no Postgres listens on.
+const connects = /playwright/.test(process.argv[1] ?? "") && !process.argv.includes("--list");
+const DB_PORT = connects ? laneVar("DB_PORT") : (process.env["DB_PORT"] ?? "unset");
 // Outside .next: `next build` empties .next when it starts, so a build running beside these tests (a gate round runs
 // the build and this command side by side) would delete the dev server's folder under it (row 9, round 1).
 const DIST_DIR = join("node_modules", ".cache", "onehub-e2e-db", RUN, "next");

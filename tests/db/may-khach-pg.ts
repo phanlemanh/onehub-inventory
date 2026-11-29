@@ -11,7 +11,7 @@
 //   - otherwise (a lane): inside the lane's container onehub-inventory-db-$DB_LANE, 127.0.0.1:5432, trust.
 import { execFileSync } from "node:child_process";
 
-import { LOGIN_ROLE } from "./helpers";
+import { laneVar, LOGIN_ROLE } from "./helpers";
 
 const PASSWORD = "local-only";
 
@@ -42,14 +42,14 @@ function containerPublishing(port: string): string | undefined {
   }
 }
 
-export function pgClient(defaultLane: string): PgClient {
+export function pgClient(): PgClient {
   const env = process.env;
   let prefix: string;
   let hostPort: string;
   let withPassword: boolean;
   if (env["PSQL"]) {
     withPassword = true;
-    const port = env["DB_PORT"] ?? "5432";
+    const port = laneVar("DB_PORT");
     const container = env["CI_DB_CONTAINER"] || containerPublishing(port);
     if (container) {
       prefix = `docker exec -i -e PGPASSWORD=${PASSWORD} ${container} `;
@@ -60,7 +60,7 @@ export function pgClient(defaultLane: string): PgClient {
     }
   } else {
     withPassword = false;
-    prefix = `docker exec -i onehub-inventory-db-${env["DB_LANE"] ?? defaultLane} `;
+    prefix = `docker exec -i onehub-inventory-db-${laneVar("DB_LANE")} `;
     hostPort = "127.0.0.1:5432";
   }
   const url = (role: string, db: string) =>

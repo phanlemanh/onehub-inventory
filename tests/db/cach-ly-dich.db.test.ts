@@ -26,7 +26,7 @@ import { startOwnCluster, type OwnCluster } from "./rieng-cum";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SCRIPT = join(ROOT, "db/scripts/cach-ly-dich.sh");
-const PG = pgClient("k");
+const PG = pgClient();
 /** The case list written at the top of the script. */
 const CASES = [
   "bang-cong-ty-ep-luat-dong",

@@ -40,6 +40,7 @@ const code = (txt) =>
 export const SONG = [/origin\/main/, /merge-base/, /@\{u\}/, /\.\.\.?HEAD\b/];
 export const SONG_CMD = [/--base\s+origin\/main/, ...SONG];
 export const DOC_CAY = [/git\s+ls-files/, /["']ls-files["']/, /readdirSync\([^)]*_acceptance/];
+export const LANE_MAKE = /^\s*(DB_LANE|DB_PORT)\s*\?=/;
 export const LANE = /\b(DB_LANE|DB_PORT)\b[^\n]{0,60}?(\?\?|\|\||:-)\s*["'`]?[\w]/;
 
 const status = (s) => (/^status:\s*(\S+)/m.exec(tracked.has(`_acceptance/${s}/contract.md`) ? read(`_acceptance/${s}/contract.md`) : "") || [])[1] || "";
@@ -76,8 +77,11 @@ for (const s of slugs) {
 }
 if (LOP.has("C5")) {
   for (const f of files) {
-    if (!/^(tests|tools|db\/scripts|_acceptance\/[^/]+\/rang)\/.*\.(ts|tsx|js|mjs|cjs|sh|py)$/.test(f) || f.startsWith(`_acceptance/${SELF}/`)) continue;
-    for (const { i, l } of code(read(f))) if (l && LANE.test(l)) out.push({ lop: "C5", ho_so: f.startsWith("_acceptance/") ? f.split("/")[1] : "", phep: "", tep: f, dong: i, chu: l.trim().slice(0, 160) });
+    // Root configs (playwright.db.config.ts) and make files too: the first table missed the config (added 29/11).
+    const make = /^(Makefile|mk\/.*\.mk)$/.test(f);
+    if (!make && !/^((tests|tools|db\/scripts|_acceptance\/[^/]+\/rang)\/.*\.(ts|tsx|js|mjs|cjs|sh|py)|[^/]+\.config\.(ts|mjs|js))$/.test(f)) continue;
+    if (f.startsWith(`_acceptance/${SELF}/`)) continue;
+    for (const { i, l } of code(read(f))) if (l && (make ? LANE_MAKE : LANE).test(l)) out.push({ lop: "C5", ho_so: f.startsWith("_acceptance/") ? f.split("/")[1] : "", phep: "", tep: f, dong: i, chu: l.trim().slice(0, 160) });
   }
 }
 console.log(JSON.stringify(out, null, 1));
