@@ -1,0 +1,7 @@
+ten: HistoryTimeline
+tep: src/components/candidate/history-timeline.tsx
+nguon: c-timeline-4
+nhu_cau: dong-thoi-gian
+mo_ta: Lịch sử dọc, mới nhất trước — mỗi việc một nút đặc có hình, tên việc, chi tiết cũ → mới, người làm và lúc làm — dòng thời gian Git Activity của c-timeline-4
+ho_so: lich-su-cua-can
+duyet: 2026-11-29

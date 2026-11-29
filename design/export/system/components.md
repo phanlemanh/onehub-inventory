@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 39b857a6f93f. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 57d7a269d064. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -11,6 +11,7 @@ Written from the design ledgers at 39b857a6f93f. Do not change it here: change a
 - **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, canSubmit, focusSubmit
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
+- **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
@@ -146,6 +147,14 @@ Written from the design ledgers at 39b857a6f93f. Do not change it here: change a
 - **StepperPanel** (atom), `src/components/reui/stepper.tsx`
 - **StepperContent** (atom), `src/components/reui/stepper.tsx`: value, forceMount
 - **StepperNav** (atom), `src/components/reui/stepper.tsx`
+- **Timeline** (atom), `src/components/reui/timeline.tsx`: defaultValue, value, onValueChange, orientation, render
+- **TimelineContent** (atom), `src/components/reui/timeline.tsx`: render
+- **TimelineDate** (atom), `src/components/reui/timeline.tsx`: render
+- **TimelineHeader** (atom), `src/components/reui/timeline.tsx`: render
+- **TimelineIndicator** (atom), `src/components/reui/timeline.tsx`: render
+- **TimelineItem** (atom), `src/components/reui/timeline.tsx`: step, render
+- **TimelineSeparator** (atom), `src/components/reui/timeline.tsx`: render
+- **TimelineTitle** (atom), `src/components/reui/timeline.tsx`: render
 - **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, search, columnOpen
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
 - **ShellNavProvider** (template), `src/components/templates/app-shell/place-crumb.tsx`: items, roles

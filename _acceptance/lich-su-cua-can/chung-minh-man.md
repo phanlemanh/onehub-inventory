@@ -25,7 +25,27 @@ và nút «Đã xác nhận với chủ nhà» vào hồ sơ căn của Bảng h
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
+| HistoryTimeline | c-timeline-4 | evidence/reui/c-timeline-4.png | x |
+| HistoryTimeline | c-timeline-7 | evidence/reui/c-timeline-7.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4 (ảnh chép từ `_acceptance/sua-tren-o/evidence/reui/`).
 Khối mới của hàng 3c là dòng thời gian ReUI `c-timeline-4` (lối A, chủ kho chọn ở Cổng Phạm vi, ảnh so ba lối
 `proto/ba-loi.png`); nhóm ứng viên của khối ấy điền từ `implemented`.
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| c-timeline-4 | reui | kho chưa có dòng thời gian (`design/intake/`, `design/component-registry.json`); `tools/reui_catalog` «timeline» | c-timeline-7 | chấm màu một câu không phân biệt loại việc; chủ kho chọn lối A ở Cổng Phạm vi (Hỏi-1) | chọn khối |
+
+### Vùng
+
+| Khối | Vùng | Xử lý | Lý do |
+| --- | --- | --- | --- |
+| c-timeline-4 | nút đặc có hình theo loại việc | lấy | năm loại việc nhận ra bằng hình, đúng lối A chủ kho chọn |
+| c-timeline-4 | đường nối giữa các việc | lấy | đọc thứ tự mới trước liền mạch |
+| c-timeline-4 | tên việc | lấy | «Tạo lần chào», «Đổi giá»… là dòng chính của mỗi việc |
+| c-timeline-4 | câu mô tả | lấy | thành chi tiết cũ → mới (giá, trạng thái) hay tên trường đã đổi |
+| c-timeline-4 | dòng thời gian dưới mô tả | lấy | thành người làm theo vai («Bạn») và lúc làm |
+| c-timeline-4 | dữ liệu mẫu Git | bỏ | thay bằng việc thật từ GET /api/v1/listings/{id}/events |
+| c-timeline-4 | nhãn «Lần chào n» sau tên việc | thêm | căn có hơn một lần chào thì dòng nói việc của lần chào nào (AC-7) |
