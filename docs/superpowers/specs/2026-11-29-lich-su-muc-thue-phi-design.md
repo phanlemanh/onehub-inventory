@@ -21,7 +21,9 @@ Hai mảnh dữ liệu, mỗi mảnh ở đúng mô-đun sở hữu nó:
    và tên người. Dòng chỉ thêm, không sửa, không xoá; một mức hết áp khi mức kế bắt đầu (khoảng `[valid_from, valid_from
 của mức kế)`), nên không có cột phải cập nhật. Dòng đầu của mỗi sàn có `valid_from` rỗng, nghĩa là «từ trước».
 2. **Lúc đặt giá** (`listings`). Cột mới `listings.price_set_at`: lúc Giá chào hay Điều kiện phí của tin đổi lần cuối.
-   Một trigger `BEFORE INSERT OR UPDATE` trên chính bảng `listings` đặt cột khi một trong hai giá trị ấy khác trước — mọi
+   Một trigger `BEFORE INSERT OR UPDATE` trên chính bảng `listings` đặt cột khi một trong hai giá trị ấy khác trước (so
+   bằng `IS DISTINCT FROM`, nên rỗng thành có giá cũng tính), và ép `NEW.price_set_at := OLD.price_set_at` khi không khác —
+   lối ghi nào gửi kèm cột này (upsert của nhập lại tệp) cũng không đổi được nó — mọi
    lối ghi (sửa trên ô, trang chi tiết, nhập tệp hàng 11, tạo căn tay hàng 12, bộ mẫu) mang dấu mà không lối nào phải nhớ
    (bài học của Quỹ hàng, migration 050). Sửa trường khác, xác nhận với chủ nhà hay đổi trạng thái không đổi cột.
 
@@ -45,15 +47,24 @@ giao dịch, nếu mức sau Lưu khác mức đang áp (so trọn danh sách kh
 dòng mức nào (chưa từng Lưu sau hàng này) thì ghi trước dòng «từ trước» bằng mức đang áp TRƯỚC lần Lưu, rồi dòng mới.
 Lưu sai (400) hay Lưu không đổi gì thì không ghi dòng. Hai lần Lưu cùng lúc nối tiếp nhau dưới khoá, không chồng.
 
-Đổi tên khoản riêng cũng là đổi mức (tên hiện trong dòng «tính theo mức»), dù Về tay không đổi.
+Đổi tên khoản riêng cũng ghi một mức (tên hiện trong dòng «theo mức»), dù Về tay không đổi; chữ «mức cũ» trên căn chỉ hiện
+khi tỉ lệ hay công tắc khác mức đang áp (Hỏi-8).
+
+**Giờ và thứ tự.** `valid_from` và `price_set_at` cùng lấy `clock_timestamp()` của Postgres — không lấy đồng hồ của Node,
+để hai cột so được với nhau. `valid_from` lấy SAU khi giữ khoá tư vấn của sàn, nên hai lần Lưu cùng lúc cho lúc bắt đầu tăng
+theo thứ tự ghi. Giá ghi đúng trong lúc một lần Lưu chưa commit có thể rơi vào mức cũ trong khoảng vài mili giây — chấp
+nhận, và ca đua ở E2 ghi lại đúng hành vi ấy.
 
 ## Chuyển đổi dữ liệu đang có (Hỏi-2)
 
 Migration mới (số do giám sát cấp, từ 022):
 
-- Mỗi sàn đã có dòng `company_fee_items`: một dòng mức «từ trước» (`valid_from` rỗng) chép mức đang áp lúc chạy migration,
-  dựng bằng hàm SQL đọc `company_fee_items` + mặc định. Sàn chưa đổi gì thì không cần dòng: thiếu dòng nghĩa là mức mặc
-  định, lõi tự dựng.
+- MỌI sàn (kể cả sàn đang dùng mặc định): một dòng mức «từ trước» (`valid_from` rỗng) chép mức đang áp lúc chạy migration,
+  dựng bằng hàm SQL đọc `company_fee_items` + mặc định. Nhờ vậy về sau đổi hằng mặc định trong mã không đổi Về tay của giá
+  đã đặt ở sàn nào.
+- Sàn tạo sau migration và chưa Lưu lần nào: không có dòng, lõi dựng mức mặc định. Luật cho người sau: đổi hằng của khoản
+  theo luật trong mã thì migration đi kèm ghi mức «từ trước» cho mọi sàn chưa có dòng.
+- Cột `updated_at` không bị chạm khi điền `price_set_at` (bảng không có trigger cập nhật `updated_at`; bài AC-7 so).
 - `listings.price_set_at` của tin đang có = `updated_at`. Mọi tin đang có rơi vào mức «từ trước» (vì `valid_from` rỗng
   phủ mọi lúc trước mức kế), nên Về tay của mọi tin đang có không đổi một đồng qua migration — ca chứng so Về tay trước và
   sau trên bộ mẫu và trên bảng ca viết trước.
@@ -73,7 +84,7 @@ Hồ sơ căn (ngăn chi tiết của Bảng hàng, `src/modules/listings/ui/lis
   mức «từ trước» ghi «theo mức từ trước».
 - Không bao phí: «Về tay bằng Giá chào (Không bao phí)», không kê khoản.
 - Thiếu giá hay thiếu điều kiện: không có dòng.
-- Mức của giá khác mức đang áp: thêm chữ «mức cũ» ở cuối dòng.
+- Tỉ lệ hay công tắc của mức ấy khác mức đang áp: thêm chữ «mức cũ» ở cuối dòng (chỉ khác tên khoản thì không — Hỏi-8).
 
 Bảng hàng không đổi dáng: cột Về tay tính theo mức của từng giá. Dấu «mức cũ» trên ô lưới là việc sau (Later).
 Tệp hồ sơ căn đang được hàng 3h (PR #137) sửa: phần dựng chạm `src/modules/listings/**` chờ 3h vào main (G-2811-113).

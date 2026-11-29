@@ -41,14 +41,17 @@ Phần dựng chạm `src/modules/listings/**` và migration chờ hàng 3h (PR 
   When đặt Phí môi giới 2 và Lưu; rồi đổi về 1 và Lưu; rồi Lưu lại mà không đổi gì; rồi gửi thẳng một mức sai (môi giới 6),
   Then sau lần đầu sàn có hai mức: «từ trước» (môi giới 1%, mặc định) và mức mới (môi giới 2%) mang người và lúc bắt đầu;
   sau lần hai có ba mức, hai mức trước giữ nguyên từng khoản; lần Lưu không đổi gì và lần gửi sai (400) không thêm mức
-  nào; đổi tên khoản riêng cũng thêm một mức; vai ứng dụng gọi thẳng không sửa, không xoá được một mức đã ghi.
+  nào; đổi tên khoản riêng cũng thêm một mức; vai ứng dụng gọi thẳng không sửa, không xoá được một mức đã ghi; hai lần Lưu
+  chạy cùng lúc cho lúc bắt đầu tăng theo thứ tự ghi và mức mới nhất bằng trọn mức đang áp; lúc bắt đầu của mức và lúc đặt
+  giá cùng lấy giờ của cơ sở dữ liệu, lúc bắt đầu lấy sau khi giữ khoá của sàn.
 
 - **AC-3** — Mọi lối ghi giá đặt lúc đặt giá, lối khác thì không. (cross-layer)
   Given một tin của sàn A với lúc đặt giá đã biết,
-  When đổi Giá chào trên ô, đổi Điều kiện phí, tạo tin mới (tạo căn, nhập tệp), rồi ở các tin khác sửa diện tích, đổi trạng
-  thái, xác nhận với chủ nhà mà không đổi giá, và lưu lại đúng Giá chào cũ,
-  Then ba lối đầu đặt `price_set_at` bằng giờ máy chủ của lần ghi; bốn lối sau giữ nguyên `price_set_at` — bảng viết trước
-  7 lối × một assert mỗi lối.
+  When ghi tin theo mười lối viết trước: đổi Giá chào trên ô, đổi Giá chào ở trang chi tiết, đổi Điều kiện phí, tạo tin,
+  nhập tệp tin mới, rỗng thành có giá; nhập lại tệp với đúng Giá chào cũ, sửa diện tích, đổi trạng thái, xác nhận với chủ
+  nhà mà không đổi giá,
+  Then sáu lối đầu đặt `price_set_at` bằng giờ cơ sở dữ liệu của lần ghi; bốn lối sau giữ nguyên `price_set_at` (so bằng
+  «khác hay không», rỗng cũng tính) — bảng 10 lối, mỗi lối một assert.
 
 - **AC-4** — Về tay của giá đã đặt không đổi khi đổi mức; giá đặt sau tính theo mức mới. (cross-layer)
   Given sàn A Phí môi giới 2%, tắt Lệ phí trước bạ; tin X Bao phí 3 tỷ đặt giá trước; sàn B dùng mặc định cùng một tin giá
@@ -59,11 +62,12 @@ Phần dựng chạm `src/modules/listings/**` và migration chờ hàng 3h (PR 
   tin Không bao phí luôn bằng Giá chào; tin thiếu giá hay điều kiện trống; tin của B hiện 2,895 tỷ suốt — ở 360, 414, 1024
   và 1440.
 
-- **AC-5** — Hồ sơ căn nói Về tay tính theo mức nào.
+- **AC-5** — Hồ sơ căn nói Về tay tính theo mức nào. (cross-layer)
   Given các tin X (mức cũ), Y (mức đang áp), Z (Không bao phí), W (thiếu giá) của AC-4,
   When Đầu chủ A mở ngăn chi tiết của từng tin,
   Then X có dòng «Về tay 2,88 tỷ · theo mức từ <ngày>: Thuế TNCN 2% · Phí môi giới 2%» kèm «mức cũ»; Y có dòng tương tự với
-  Phí môi giới 1%, không có «mức cũ»; dòng chỉ kê các khoản đang bật của mức ấy; tin đặt giá dưới mức «từ trước» ghi «theo
+  Phí môi giới 1%, không có «mức cũ»; dòng chỉ kê các khoản đang bật của mức ấy; «mức cũ» chỉ hiện khi tỉ lệ hay công tắc
+  của mức ấy khác mức đang áp — mức chỉ khác tên khoản thì không; tin đặt giá dưới mức «từ trước» ghi «theo
   mức từ trước»; Z ghi «Về tay bằng Giá chào (Không bao phí)»; W không có dòng; mọi chữ đến từ `ontology/labels.yaml` hay
   tệp chữ của mô-đun; ở 360 dòng xuống hàng, không cắt chữ.
 
@@ -79,9 +83,10 @@ Phần dựng chạm `src/modules/listings/**` và migration chờ hàng 3h (PR 
   Given bộ mẫu và bảng ca viết trước của các sàn có mức đã đổi, mức mặc định và tin Bao phí, Không bao phí, thiếu giá, thiếu
   điều kiện, trên nhánh chính trước migration,
   When chạy migration của hàng này,
-  Then mỗi sàn đã đổi mức có đúng một mức «từ trước» bằng trọn mức đang áp lúc chạy; sàn chưa đổi không có dòng; mọi tin có
-  `price_set_at` bằng `updated_at` cũ; Về tay của từng tin sau migration bằng Về tay trước migration (so từng tin, số tin in
-  ra bằng số tin của bộ mẫu); và bài «mặc định SQL bằng lõi» so hằng mặc định trong hàm SQL với `defaultFeeSchedule()`.
+  Then MỌI sàn (đã đổi hay đang mặc định) có đúng một mức «từ trước» bằng trọn mức đang áp lúc chạy; mọi tin có
+  `price_set_at` bằng `updated_at` cũ và `updated_at` không đổi; Về tay của từng tin sau migration bằng Về tay trước
+  migration (so từng tin, số tin in ra bằng số tin của bộ mẫu); đổi hằng mặc định của lõi sau migration không đổi Về tay
+  của tin ở sàn mặc định; và bài «mặc định SQL bằng lõi» so hằng mặc định trong hàm SQL với `defaultFeeSchedule()`.
 
 - **AC-8** — Sàn khác không đọc, không ghi được mức của nhau. (SP-1)
   Given sàn A có ba mức, sàn B có một mức,
@@ -155,7 +160,9 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
   «theo mức nào» trong lịch sử của căn (hàng 3c đọc qua `feeVersionAt`) · luật đổi số thuế theo luật thì mọi sàn sang mức
   mới cùng ngày.
 - Never: sửa hay xoá một mức đã áp · áp ngược mức mới cho giá đã đặt · mức, Về tay ra trang khách.
-- Hai lần Lưu cùng lúc nối tiếp nhau dưới khoá tư vấn có sẵn của hàng 19; không có ca riêng [CE chưa kiểm chứng].
+- Hai lần Lưu cùng lúc: nối tiếp dưới khoá tư vấn của hàng 19, lúc bắt đầu lấy sau khoá — ca ở AC-2.
+- Sàn tạo SAU migration mà chưa Lưu lần nào: không có dòng mức, Về tay theo hằng mặc định của lõi; đổi hằng luật trong mã
+  thì migration kèm theo ghi mức «từ trước» cho mọi sàn chưa có — luật ghi ở trang quyết định [CE chưa kiểm chứng].
 
 ## Out of scope
 
@@ -169,7 +176,8 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
 ## Notes
 
 - Hỏi-1 (giá giữ mức hay giữ con số Về tay), Hỏi-2 (dữ liệu đang có tính theo mức nào), Hỏi-3 (áp ngược), Hỏi-4 (lối nào
-  là «đặt giá»), Hỏi-5 (thấy ở đâu trên căn), Hỏi-6 (khung «Các mức đã áp» cho Quản trị sàn) chờ chủ kho ở Cổng Phạm vi;
+  là «đặt giá»), Hỏi-5 (thấy ở đâu trên căn), Hỏi-6 (khung «Các mức đã áp» cho Quản trị sàn), Hỏi-7 (khung theo lối A
+  FramedList hay lối B dòng thời gian), Hỏi-8 (đổi tên khoản có làm hiện «mức cũ» không) chờ chủ kho ở Cổng Phạm vi;
   khuyến nghị ở sổ quyết định.
 - Đổi `ontology/` (khái niệm `FeeScheduleVersion`, thuộc tính `Listing.priceSetAt`, luật `fee-net-to-seller`) cần chủ kho
   duyệt ở cổng này.
