@@ -58,7 +58,11 @@ export const RECORD_BUTTON_SLOTS = {
 >;
 
 /** The record head's «…» (row 12: «Gắn sang căn khác»). */
-export const RECORD_MORE = { slot: "record-more", row: "12", use: useMoreActions } as const;
+export const RECORD_MORE: {
+  slot: string;
+  row: string;
+  use: (props: RecordPartProps) => readonly RecordAction[];
+} = { slot: "record-more", row: "12", use: useMoreActions };
 
 /** Inside the summary, around the price and the status (row 3d: change them in place on a phone). */
 export const RECORD_QUICK_EDIT: {

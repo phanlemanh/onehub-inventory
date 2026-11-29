@@ -220,6 +220,7 @@ export function RecordPanel({
     returnFocusRef.current = returnFocus;
   });
   const isPhone = useIsMobile();
+  const phoneTitle = useRef<HTMLHeadingElement>(null);
   const pin = useRecordPin();
   const index = openId === null ? -1 : ids.indexOf(openId);
   const view = openId === null ? null : render(openId);
@@ -281,10 +282,21 @@ export function RecordPanel({
           data-record-id={openId ?? undefined}
           // Focus goes back once the panel has closed (onOpenChangeComplete), to the row last shown.
           finalFocus={false}
+          // On opening, focus goes to the record's name, never to the first button (owner, 27/11, question (f):
+          // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
+          initialFocus={phoneTitle}
           className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none ${PHONE_HIT_AREA}`}
         >
           <PanelHeader
-            title={<Dialog.Title className={TITLE_CLASS}>{view?.title}</Dialog.Title>}
+            title={
+              <Dialog.Title
+                ref={phoneTitle}
+                tabIndex={-1}
+                className={`${TITLE_CLASS} outline-none`}
+              >
+                {view?.title}
+              </Dialog.Title>
+            }
             previous={previous}
             next={next}
             onNavigate={onNavigate}
