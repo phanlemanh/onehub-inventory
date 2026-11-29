@@ -8,43 +8,69 @@
 :root{--bg:#fff;--fg:#1a1a1a;--mute:#666;--line:#e3e3e3;--ok:#15803d}
 @media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mute:#aaa;--line:#333;--ok:#4ade80}}
 body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
-main{max-width:1400px;margin:auto}
-h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:28px 0 10px}
-p.lead{color:var(--mute);margin:0 0 16px;max-width:900px}
+main{max-width:1440px;margin:auto}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:17px;margin:32px 0 6px}h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:600}
+p.lead{color:var(--mute);margin:0 0 12px;max-width:960px}
 .row{display:grid;gap:16px;align-items:start}
 .w1440{grid-template-columns:repeat(3,minmax(0,1fr))}
-.w360{grid-template-columns:repeat(3,minmax(0,328px));justify-content:start}
-figure{margin:0;border:1px solid var(--line);border-radius:6px;padding:10px}
-figure img{display:block;width:100%;height:auto;border-radius:4px}
-figcaption{font-weight:600;margin:0 0 8px}
-figcaption small{display:block;font-weight:400;color:var(--mute)}
-.pick{border-color:var(--ok)}
-.mark{color:var(--ok)}
-.w1440 figcaption{min-height:66px}
+.w360{grid-template-columns:repeat(4,360px);justify-content:start;overflow-x:auto}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.w360 figure img{width:360px}
+figcaption{font-weight:600;margin:0 0 6px;min-height:22px}
+.pick figcaption{color:var(--ok)}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.names div{border:1px solid var(--line);border-radius:6px;padding:10px}
+.names .pick{border-color:var(--ok)}
+.names b{display:block}
+.names span{color:var(--mute);font-size:14px}
 pre{border:1px solid var(--line);padding:10px;white-space:pre-wrap}
-@media (max-width:900px){.w1440,.w360{grid-template-columns:1fr}}
+@media (max-width:900px){.w1440,.names{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
 <h1>Hàng 15 · Khung xem ảnh lớn — anh chọn một lối</h1>
-<p class="lead">Bấm ảnh bìa hay một ảnh trong dải ở đầu hồ sơ căn thì mở khung xem ảnh lớn; phím ← → đổi ảnh, Esc đóng, điện thoại vuốt. Khối này dùng lần đầu nên anh chọn trước khi dựng. Ba lối dưới đây là ba mẫu của ReUI dựng thật trên Carousel của kho, cùng sáu ảnh giữ chỗ, chụp cùng lúc ở khổ máy tính và điện thoại. Trong hồ sơ, khối đặt trong khung tối phủ toàn màn như nền ở ảnh.</p>
+<p class="lead">Ở hồ sơ căn, bấm ảnh bìa hay một ảnh trong dải thì mở khung xem ảnh lớn phủ lên màn: phím ← → đổi ảnh, Esc hay nút ✕ đóng, điện thoại vuốt. Khối này dùng lần đầu nên anh chọn trước khi máy dựng. Mỗi ảnh dưới đây là cả khung nhìn thật: Bảng hàng mẫu đang mở hồ sơ một căn phía sau, lớp phủ mờ của hộp thoại có sẵn trong kho, nút đóng, và khung xem ảnh đúng chỗ sẽ dựng. Ba lối là ba mẫu của ReUI, giữ nguyên cách vẽ của mẫu, dùng cùng sáu ảnh mẫu tự vẽ có đủ ba dáng ngang, dọc, vuông (không ảnh thật). Chụp cùng một lượt, khổ máy tính 1440×900 và điện thoại 360×780.</p>
 
-<h2>Khổ máy tính (1440)</h2>
+<div class="names">
+<div><b>Lối 1 · Ảnh vuông, nút hai bên</b><span>Một ảnh cắt vuông, nút trước/sau hai bên trên máy tính, điện thoại chỉ vuốt; không thấy căn có bao nhiêu ảnh.</span></div>
+<div><b>Lối 2 · Ảnh ngang, chữ đếm phủ dưới</b><span>Một ảnh cắt ngang, dải tối dưới ảnh ghi «Ảnh 1 / 6»; nút trước/sau hai bên trên máy tính.</span></div>
+<div class="pick"><b>Lối 3 · Ảnh lớn kèm dải ảnh nhỏ — máy khuyên</b><span>Ảnh lớn ở trên, dải ảnh nhỏ bên dưới, ảnh đang xem có viền; bấm ảnh nhỏ thì nhảy tới.</span></div>
+</div>
+
+<h2>Đang xem ảnh ngang (ảnh mẫu 1)</h2>
+<h3>Khổ máy tính 1440×900</h3>
 <div class="row w1440">
-<figure><figcaption>Lối 1 · Trượt từng ảnh, nút hai bên<small>Một ảnh vuông, nút trước/sau ở hai bên; không thấy còn bao nhiêu ảnh.</small></figcaption><img src="khung-xem/lua-1-1440.png" alt="Lối 1 ở khổ 1440"></figure>
-<figure><figcaption>Lối 2 · Ảnh rộng, chữ phủ dưới<small>Một ảnh ngang, dải tối dưới ảnh ghi «Ảnh 1 / 6»; nút trước/sau ở hai bên.</small></figcaption><img src="khung-xem/lua-8-1440.png" alt="Lối 2 ở khổ 1440"></figure>
-<figure class="pick"><figcaption>Lối 3 · Ảnh lớn kèm dải ảnh nhỏ <span class="mark">— máy khuyên</span><small>Ảnh lớn ở trên, dải ảnh nhỏ bên dưới, ảnh đang xem có viền; bấm ảnh nhỏ thì nhảy tới.</small></figcaption><img src="khung-xem/lua-9-1440.png" alt="Lối 3 ở khổ 1440"></figure>
+<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-1440.png" alt="Lối 1, ảnh ngang, khổ 1440"></figure>
+<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-1440.png" alt="Lối 2, ảnh ngang, khổ 1440"></figure>
+<figure class="pick"><figcaption>Lối 3 — máy khuyên</figcaption><img src="khung-xem/lua-9-1440.png" alt="Lối 3, ảnh ngang, khổ 1440"></figure>
 </div>
-
-<h2>Khổ điện thoại (360)</h2>
+<h3>Khổ điện thoại 360×780</h3>
 <div class="row w360">
-<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-360.png" alt="Lối 1 ở khổ 360"></figure>
-<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-360.png" alt="Lối 2 ở khổ 360"></figure>
-<figure class="pick"><figcaption>Lối 3 <span class="mark">— máy khuyên</span></figcaption><img src="khung-xem/lua-9-360.png" alt="Lối 3 ở khổ 360"></figure>
+<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-360.png" alt="Lối 1, ảnh ngang, khổ 360"></figure>
+<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-360.png" alt="Lối 2, ảnh ngang, khổ 360"></figure>
+<figure class="pick"><figcaption>Lối 3 — máy khuyên</figcaption><img src="khung-xem/lua-9-360.png" alt="Lối 3, ảnh ngang, khổ 360"></figure>
+<figure class="pick"><figcaption>Lối 3 · vuốt dải tới ảnh 6</figcaption><img src="khung-xem/lua-9-360-anh6.png" alt="Lối 3, đã vuốt dải ảnh nhỏ tới ảnh 6, khổ 360"></figure>
 </div>
+<p class="lead">Ở khổ 360, dải ảnh nhỏ của Lối 3 thấy năm ảnh; ảnh thứ sáu nằm khuất bên phải. Người dùng vuốt dải ảnh nhỏ sang trái (hay vuốt ảnh lớn) để tới nó — ảnh cuối bên phải ở trên.</p>
+
+<h2>Đang xem ảnh dọc (ảnh mẫu 2, dọc 3:4)</h2>
+<h3>Khổ máy tính 1440×900</h3>
+<div class="row w1440">
+<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-1440-doc.png" alt="Lối 1, ảnh dọc, khổ 1440"></figure>
+<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-1440-doc.png" alt="Lối 2, ảnh dọc, khổ 1440"></figure>
+<figure class="pick"><figcaption>Lối 3 — máy khuyên</figcaption><img src="khung-xem/lua-9-1440-doc.png" alt="Lối 3, ảnh dọc, khổ 1440"></figure>
+</div>
+<h3>Khổ điện thoại 360×780</h3>
+<div class="row w360">
+<figure><figcaption>Lối 1</figcaption><img src="khung-xem/lua-1-360-doc.png" alt="Lối 1, ảnh dọc, khổ 360"></figure>
+<figure><figcaption>Lối 2</figcaption><img src="khung-xem/lua-8-360-doc.png" alt="Lối 2, ảnh dọc, khổ 360"></figure>
+<figure class="pick"><figcaption>Lối 3 — máy khuyên</figcaption><img src="khung-xem/lua-9-360-doc.png" alt="Lối 3, ảnh dọc, khổ 360"></figure>
+</div>
+<p class="lead">Cả ba mẫu đều cắt ảnh cho vừa khung: ảnh dọc mất phần trên và dưới (Lối 1 cắt vuông, Lối 2 và Lối 3 cắt ngang). Với ảnh căn và giấy tờ, cắt là mất thông tin.</p>
 
 <h2>Máy khuyên: Lối 3</h2>
-<p>Giống bản bấm được anh đã xem ngày 29/11 (ảnh lớn kèm dải ảnh nhỏ), và cùng dáng với đầu hồ sơ anh đã chọn «Theo A cộng C»: ảnh bìa lớn, dải ảnh nhỏ bên dưới. Thấy ngay căn có bao nhiêu ảnh và nhảy thẳng tới ảnh cần (sổ đỏ, mặt bằng). Máy sẽ sửa một chỗ mẫu để sẵn: ảnh nhỏ thành nút bấm được bằng bàn phím. Đổi lối sau khi dựng là sửa một khối dùng chung và chụp lại ảnh.</p>
+<p>Giống bản bấm được anh đã xem ngày 29/11 (ảnh lớn kèm dải ảnh nhỏ) và cùng dáng với đầu hồ sơ anh đã chọn «Theo A cộng C». Thấy ngay căn có bao nhiêu ảnh và nhảy thẳng tới ảnh cần. Khi dựng, máy đổi hai chỗ của mẫu: ảnh lớn hiện đủ, không cắt (ảnh dọc có khoảng trống hai bên); ảnh nhỏ thành nút bấm được bằng bàn phím. Đổi lối sau khi dựng là sửa một khối dùng chung và chụp lại ảnh.</p>
 
 <h2>Dòng trả lời</h2>
 <pre>Khung xem ảnh lớn: Lối ___</pre>
