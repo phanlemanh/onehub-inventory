@@ -1,0 +1,106 @@
+---
+schema_version: 1
+feature: "Đầu chủ mở hồ sơ căn và thấy lịch sử của căn: tạo lần chào, đổi giá, đổi trạng thái, đổi thông tin, xác nhận với chủ nhà, mỗi việc kèm vai người làm và lúc làm"
+slug: lich-su-cua-can
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [ui, api, db]
+screens: [inventory]
+status: draft
+approved_by:
+approved_at:
+design_doc: docs/superpowers/specs/2026-11-29-lich-su-cua-can-design.md
+---
+
+# Acceptance Contract: lich-su-cua-can
+
+## Context
+
+Hàng 3c của lộ trình (hạng T3, dựng trên hàng 3 và 10). Kho chưa có chỗ nào ghi việc đã làm trên một lần chào: bảng
+`listings` chỉ giữ giá trị hiện tại. Hàng này thêm sổ chỉ thêm `listing_events` (khái niệm `ListingEvent` trong
+`ontology/`, migration mới), ghi cùng giao dịch ở hai đường ghi đang có (Nhập Excel tạo lần chào; cửa sửa
+`PATCH /api/v1/listings/{id}`), một thao tác «Đã xác nhận với chủ nhà» (Hỏi-1), và mục «Lịch sử» cuối hồ sơ căn.
+Mã viết sau khi hàng 3h (PR #137) vào main; năm giá trị riêng của Tin rao do 3h thêm cũng vào lịch sử.
+
+Source input: ô cơ hội `_acceptance/lich-su-cua-can/opportunity.md` (build, Manh Phan, 2026-11-12) · hàng 3c của
+`docs/plan/lo-trinh.json` · lời giao của G (`mo-phien-sau-hang-11.md`, mục 3c) · Quỹ hàng `1729b11f` ADR-0008 và hồ sơ căn.
+
+## Criteria
+
+- AC-1: Given cơ sở dữ liệu đã chạy migration mới, When vai ứng dụng của sàn A đọc, thêm, sửa hay xoá việc trong
+  `listing_events`, Then đọc và thêm chỉ được việc của sàn A (sàn B: 0 dòng đọc, thêm bị từ chối), thêm chỉ được dưới chính
+  mã người đang làm, sửa và xoá bị từ chối ở mọi vai kể cả chủ bảng; xoá một lần chào bằng hoàn tác lần nhập thì việc của
+  nó đi theo. Bộ cách ly `make cach-ly` vẫn xanh với ca mới. (cross-layer)
+- AC-2: Given Đầu chủ nhập một tệp Excel tạo N lần chào, When lần nhập ghi xong, Then mỗi lần chào có đúng một việc
+  «Tạo lần chào» mang vai của người nhập lúc ấy và lúc tạo; hoàn tác lần nhập vẫn gỡ được các lần chào chưa ai sửa (luật
+  `version = 1` không đổi). (cross-layer)
+- AC-3: Given một lần chào đang mở, When người có quyền đổi giá chào hay điều kiện phí (trên ô, dán, hoàn tác), Then ghi
+  một việc «Đổi giá» mang giá cũ → giá mới (và điều kiện phí cũ → mới), cùng giao dịch với lần lưu; lần sửa bị từ chối
+  (403, 409, 400), rơi giữa chừng, hay không đổi giá trị nào thì không ghi việc nào. (cross-layer)
+- AC-4: Given một lần chào, When người có quyền đổi trạng thái, Then ghi một việc «Đổi trạng thái» mang nấc cũ → nấc mới,
+  kèm giá chốt và ngày khi vào «Đã bán», kèm lý do khi vào «Đã rút». (cross-layer)
+- AC-5: Given một lần chào đang mở, When người có quyền đổi pháp lý, nội thất, tài chính, tình trạng sử dụng, giá trị trường
+  riêng của sàn, hay một trong năm giá trị riêng của Tin rao (hàng 3h, kể cả «lấy lại theo Danh bạ»), Then ghi một việc
+  «Đổi thông tin» liệt kê từng trường đã đổi cũ → mới (năm giá trị của 3h kèm nguồn cũ → mới). (cross-layer)
+- AC-6: Given hồ sơ căn của một lần chào đang mở, When vai có ô `updateListing` bấm «Đã xác nhận với chủ nhà», Then ghi
+  việc «Xác nhận với chủ nhà», «Xác nhận lúc» của căn thành lúc bấm, thông báo nói đã ghi; vai không có ô không thấy nút và
+  máy chủ từ chối (403) khi gửi thẳng. (cross-layer)
+- AC-7: Given lần chào có việc, When một người mở hồ sơ căn ở máy tính (từ 768 px), Then mục «Lịch sử» cuối hồ sơ hiện mọi
+  việc mới nhất trước, mỗi dòng có việc, chi tiết (giá và nấc «cũ → mới»), vai người làm («Bạn» khi là chính người xem) và
+  lúc làm; chạm một lần chào trước của căn thì lịch sử đổi theo lần chào ấy; không dòng nào có tên người hay số điện thoại.
+  (cross-layer)
+- AC-8: Given lần chào có hơn ba việc, When mở hồ sơ trên điện thoại (360), Then chỉ hiện ba việc gần nhất kèm «Xem cả N
+  việc»; bấm thì hiện đủ và nút thành «Thu gọn»; ba việc trở xuống thì không có nút.
+- AC-9: Given hồ sơ căn đang mở, When việc tải lịch sử đang chạy, mất mạng, hay máy chủ trả lỗi, Then vùng Lịch sử hiện
+  khung chờ, «Lịch sử cần mạng để tải», hay «Không tải được lịch sử» kèm «Thử lại» (bấm thì tải lại) — phần còn lại của hồ
+  sơ vẫn đọc và bấm được; lần chào có trước hàng này hiện thêm «Việc trước ngày … chưa được ghi» (Hỏi-3).
+- AC-10: Given sổ việc của sàn, When đọc qua `GET /api/v1/listings/{id}/events` hay qua trang khách, Then cửa đọc đòi ô
+  `viewListings` theo Hỏi-2 và trả 404 như nhau cho lần chào của sàn khác lẫn lần chào không có; trang chia sẻ cho khách
+  không mang việc nào (SP-4); dữ liệu việc trả về chỉ có mã vai, không tên, không số điện thoại. (cross-layer)
+
+## Vai × Màn
+
+Theo khuyến nghị Hỏi-1, Hỏi-2 (chờ chủ kho).
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — xem Lịch sử; nút «Đã xác nhận với chủ nhà» | được — xem Lịch sử; nút xác nhận (có ô `updateListing`) | được — như Đầu chủ | được — xem Lịch sử, không nút xác nhận |
+
+## Đường đo
+
+- Ngưỡng của ô cơ hội là chính câu «bật khi» của hàng. Đường đo: mỗi vế có một AC ở trên — năm việc ghi kèm sàn, vai, lúc
+  (AC-2…AC-6), cách ly (AC-1), mới trước và «cũ → mới» (AC-7), ba việc trên điện thoại (AC-8), bốn trạng thái (AC-9), khái
+  niệm trong mô hình và migration (AC-1, bài ontology của `make check`). Số sau khi bật: đếm việc theo loại mỗi sàn bằng một
+  câu đọc trên `listing_events` — không thêm bảng đếm.
+
+## Coverage
+
+Quét theo preset entity-feature trong lúc thiết kế. Trục: đường ghi (Nhập Excel tạo · hoàn tác lần nhập · PATCH giá · phí ·
+trạng thái · thông tin · trường riêng · năm giá trị 3h · lấy lại theo Danh bạ · xác nhận) × kết cục (lưu · từ chối 403 ·
+409 · 400 · rơi giữa giao dịch · không đổi gì) × vai (bốn vai) × sàn (cùng · khác) × khổ (360 · 768 · 1024 · 1440) × trạng
+thái vùng (đang tải · cần mạng · lỗi · đã tải · có trước sổ). Thước CE: ma trận đường ghi × kết cục là một bảng ca viết
+trước trong bài cửa ghi (E3–E5), hằng số ca ghim.
+
+- [GIẢ ĐỊNH] Tối đa 500 việc mỗi lần chào trong một lần đọc; chưa đo trên dữ liệu thật (dán nhiều ô là một việc mỗi ô).
+- [GIẢ ĐỊNH] Vai hiện trên dòng là vai đầu tiên của người làm theo thứ tự Đầu chủ, Trưởng nhóm, Đầu khách, Quản trị sàn.
+
+## Out of scope
+
+- Không chuyển Bảng hàng sang gấp từ sự kiện (khuôn Quỹ hàng ADR-0008): `listings` vẫn là nguồn giá trị.
+- Không ghi: mở, xem hồ sơ, chép liên kết, «Hỏi đầu chủ», «Báo sai thông tin», góc nhìn đã lưu, lần sửa bị từ chối, lần sửa
+  không đổi giá trị, ảnh (hàng 15), liên hệ chủ nhà (hàng 18, 18b), người đứng tin.
+- Không lịch sử gộp mọi lần chào của căn trên một danh sách: lịch sử theo lần chào đang xem.
+- Không lọc, tìm hay xuất lịch sử; không lịch sử ở cột Bảng hàng.
+- Nút «Gắn sang căn khác» và tạo căn tay: hàng 12 gọi cùng đường ghi việc.
+
+## Câu hỏi cho chủ kho
+
+- Hỏi-1 · Xác nhận với chủ nhà — khuyên thêm nút «Đã xác nhận với chủ nhà» (AC-6).
+- Hỏi-2 · Ai thấy lịch sử — khuyên mọi vai mở được hồ sơ căn.
+- Hỏi-3 · Lần chào có trước hàng này — khuyên không dựng lại, nói «Việc trước ngày … chưa được ghi».
+- Hỏi-4 · Dáng vùng Lịch sử — khuyên lối A (`c-timeline-4`).
+
+## Notes
+
+- Đường nền chưa đo vì máy bận (G-2911-15); đo trước lượt chấm.
+- Bài DB: `DB_LANE=c DB_PORT=5572`.
