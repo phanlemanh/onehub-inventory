@@ -31,29 +31,31 @@ phải tên phần; bước kế với một người ở đáy. Không phần n
 Thứ tự chờ chủ kho chốt ở Cổng Phạm vi VP10 lát 2 (Hỏi-1). Mã đọc thứ tự từ `record-parts/order.ts`; bài đo đối chiếu hai
 nơi.
 
-| #   | Phần                                          | `data-slot`                                    | Tệp khe                               | Hàng điền       |
-| --- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------- | --------------- |
-| 1   | Ảnh bìa và dải ảnh                            | `record-photos`                                | `record-parts/photos.tsx`             | 15              |
-| 2   | Tóm tắt: trạng thái, giá chào, nơi            | `record-summary`                               | khung                                 | 3, 3h           |
-| 3   | Về tay tính theo mức nào                      | `record-net`                                   | `record-parts/net.tsx`                | 19b             |
-| 4   | Xác nhận lúc · mức đủ thông tin · «Còn thiếu» | `listing-confirmation`, `listing-completeness` | khung; nút `record-parts/ready.tsx`   | 3b; nút: 15     |
-| 5   | Căn (thuộc tính của căn)                      | `listing-unit`                                 | khung                                 | 3b, 3h, 3e      |
-| 6   | Lần chào đang mở                              | `listing-offer`                                | khung; nút `record-parts/confirm.tsx` | 3g; nút: 3c     |
-| 7   | Hình ảnh (hai ngăn Gửi được, Nội bộ)          | `record-photo-manager`                         | `record-parts/photo-manager.tsx`      | 15              |
-| 8   | Các lần chào của căn                          | `listings-of-unit`                             | khung                                 | 3b              |
-| 9   | Chủ nhà                                       | `record-owner`                                 | `record-parts/owner.tsx`              | hàng sổ chủ nhà |
-| 10  | Lịch sử                                       | `listing-history`                              | `record-parts/history.tsx`            | 3c              |
+| #   | Phần                                          | `data-slot`                                     | Tệp khe                                        | Hàng điền            |
+| --- | --------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- | -------------------- |
+| 1   | Ảnh bìa và dải ảnh                            | `record-photos`                                 | `record-parts/photos.tsx`                      | 15                   |
+| 2   | Tóm tắt: trạng thái, giá chào, nơi            | `record-summary`; sửa nhanh `record-quick-edit` | khung; sửa nhanh `record-parts/quick-edit.tsx` | 3, 3h; sửa nhanh: 3d |
+| 3   | Về tay tính theo mức nào                      | `record-net`                                    | `record-parts/net.tsx`                         | 19b                  |
+| 4   | Xác nhận lúc · mức đủ thông tin · «Còn thiếu» | `listing-confirmation`, `listing-completeness`  | khung; nút `record-parts/ready.tsx`            | 3b; nút: 15          |
+| 5   | Căn (thuộc tính của căn)                      | `listing-unit`                                  | khung                                          | 3b, 3h, 3e           |
+| 6   | Lần chào đang mở                              | `listing-offer`                                 | khung; nút `record-parts/confirm.tsx`          | 3g; nút: 3c          |
+| 7   | Hình ảnh (hai ngăn Gửi được, Nội bộ)          | `record-photo-manager`                          | `record-parts/photo-manager.tsx`               | 15                   |
+| 8   | Các lần chào của căn                          | `listings-of-unit`                              | khung                                          | 3b                   |
+| 9   | Chủ nhà                                       | `record-owner`                                  | `record-parts/owner.tsx`                       | 13 `so-chu-nha`      |
+| 10  | Lịch sử                                       | `listing-history`                               | `record-parts/history.tsx`                     | 3c                   |
 
 ## Khe
 
-| Chỗ        | Khe                                            | Hàng    | Ví dụ                                           |
-| ---------- | ---------------------------------------------- | ------- | ----------------------------------------------- |
-| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý               |
-| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi    | 12      | «Gắn sang căn khác»                             |
-| Đầu phần 4 | `record-ready` — nút theo trạng thái           | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ   |
-| Đầu phần 5 | nút của phần                                   | 3h, 3e  | «Sửa», «Báo sai thông tin»                      |
-| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»              | 3c      | «Đã xác nhận với chủ nhà»                       |
-| Đáy hồ sơ  | `record-footer` — đúng một nút                 | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn |
+| Chỗ        | Khe                                                 | Hàng    | Ví dụ                                                    |
+| ---------- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng      | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi         | 12      | «Gắn sang căn khác»                                      |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái                | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
+| Đầu phần 5 | nút của phần                                        | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
+| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                   | 3c      | «Đã xác nhận với chủ nhà»                                |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                      | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
+| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
+| Đầu phần 9 | nút của phần Chủ nhà                                | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
 
 Luật của khe:
 
@@ -69,6 +71,12 @@ Luật của khe:
   một hàng ngay dưới tên phần, mỗi nút 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Áp cả cho phần
   «Căn» («Sửa», «Báo sai thông tin»). (Lối X, chờ chủ kho chốt ở Hỏi-2; lối Y: giữ «Sửa», nút kia vào «…» của phần.)
 - Ảnh đầu hồ sơ: điện thoại tràn hết bề ngang hồ sơ; máy tính nằm trong lề của thân.
+- Sửa nhanh ở phần tóm tắt (hàng 3d `sua-nhanh-tren-dien-thoai`): đổi giá chào và đổi trạng thái ngay trên hai giá trị ấy của
+  phần 2, theo cùng luật với sửa trên ô (hàng 4); không thêm nút chính, không thêm phần, không đổi thứ tự. Khe chỉ được
+  khai ở đây; cách chạm và hộp sửa do hàng 3d quyết ở Cổng Phạm vi của nó.
+- Chủ nhà (hàng 13 `so-chu-nha`): ghi và mở số chủ nhà trong phần 9; «Gỡ chủ nhà ghi nhầm» là việc xoá nên theo luật «…»
+  (đứng cuối, chữ đỏ, qua hộp xác nhận).
+- Một phần dựng ngoài khe (thêm thẳng một phần vào tệp khung thay vì tệp khe của mình) là lỗi: bước chấm khuôn đỏ.
 
 ## Màn mẫu
 
