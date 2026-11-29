@@ -12,7 +12,7 @@ flowchart TD
   GD --> DB["Đã bác từ khám phá<br/>chưa có"]
   B --> CD["Chờ duyệt phạm vi<br/>chưa có"] --> GP{"Cổng Phạm vi"}
   GP --> DL["Đang làm<br/>chưa có"] --> GB{"Cổng Bằng chứng"}
-  GB --> DG["Đã giao<br/>36 việc"]
+  GB --> DG["Đã giao<br/>37 việc"]
   GB --> CN["Chờ phiên nghiệm thu<br/>56 việc"] --> GG{"Cổng Giá trị"}
   GG --> NT["Đã nghiệm thu giá trị<br/>chưa có"]
 ```
@@ -129,3 +129,4 @@ flowchart TD
 - Lên đời bộ setup repo-setup từ 0.10.1 lên 0.10.2 — job conventional-commits rào đầu ra của hook để tin commit không thành lệnh của runner và không giữ token trong bản checkout; tools/autonomy.py cho phép chính sách gọi tên check gate khi kho không có pr-pipeline.yml (`upgrade-repo-setup-0-10-2`)
 - Lên đời bộ setup repo-setup từ 0.10.2 lên 0.10.3 — chính sách gộp lưu cách gộp PR (merge_method, kho này chọn merge), thước đo luồng in ngưỡng mà không đổi mã thoát, AGENTS.md bỏ câu nói về gate; tệp chính sách gộp tay (`upgrade-repo-setup-0-10-3`)
 - Lên đời bộ setup repo-setup từ 0.4.0 lên 0.9.0, phần máy chạy (CI xếp tầng, sổ ngoài git, đường nâng cấp); luật của kho giữ nguyên, trừ hai điểm chủ kho đồng ý ở Gate 1 (Hỏi-2, Hỏi-3) (`upgrade-repo-setup-0-9-0`)
+- Bước đưa bản lên không đặt lại mật khẩu vai đăng nhập khi vai đã đăng nhập được bằng mật khẩu ấy, và đọc lại sức khoẻ bản mới một lúc khi chỉ vai chưa nối — để bản thật không còn từ chối lần nối đầu của bản mới (`vai-dang-nhap-khong-dat-lai`)
