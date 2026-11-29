@@ -75,6 +75,20 @@ values (field name only).
 
 ---
 
+### Task 0: Shared record layout and the timeline block (G-2911-39)
+
+**Files:** `design/patterns/ho-so-can.md` (done on paper: order of the record's eight parts and the slots rows 12, 15,
+19b fill), `_acceptance/lich-su-cua-can/proto/ho-so-bon-hang.html` (draft of the record after the four rows, desktop
+440 and phone 360), `_acceptance/lich-su-cua-can/chung-minh-man.md`; at code time `npx shadcn@latest add @reui/timeline`
+once (3c owns it; 19b reuses it) and one ledger file `design/intake/dong-thoi-gian.yaml` (`ten: Timeline`, `nguon:
+c-timeline-4`, `ho_so: lich-su-cua-can`, `duyet: 2026-11-29`).
+
+Serves: E7-ui. `independent: true` for the paper part; the install waits for #137 like every code task.
+
+- [ ] Step 1: G checks the draft; the owner fixes the order once (presented by G's word).
+- [ ] Step 2: real screenshots of the draft at 1440 and 360 once G says the machine is free.
+- [ ] Step 3: at Task 4, install the block and write the ledger line; `python3 tools/proof_gate/check.py` green.
+
 ### Task 1: Concept, migration and isolation
 
 **Files:**
