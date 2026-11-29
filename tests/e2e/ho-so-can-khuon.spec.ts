@@ -1,0 +1,358 @@
+// decision:record-panel
+// The unit record template (VP10 slice 2, _acceptance/khung-luoi-va-ngan-chi-tiet-2, design/patterns/ho-so-can.md):
+// the parts in the template's order (E2), the record unchanged while no row has filled a slot (E3), the record head's
+// «…» and focus (E5), section buttons on a phone (E6), one primary button (E7) and the photos at the top (E8). Slots are
+// filled with stand-ins on the development showcase /proto/ho-so-can; the product record is /inventory. Every check is a
+// function run on the page; its break case runs the same function on a broken input and pins the message.
+import { execSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { regionHydrated, rowsShown } from "./phone-list";
+import { suaTrang } from "./sua-trang";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const PHONE = new Set(["360", "414"]);
+const SHOWCASE = "/proto/ho-so-can";
+const PRODUCT = "/inventory";
+const BASELINE = join(ROOT, "tests/e2e/ho-so-can-khuon.moc.json");
+/** The parts of the template, in the order the page shows them. */
+const PART =
+  /^(record-(photos|summary|net|photo-manager|owner)|listing-(confirmation|unit|offer|history)|listings-of-unit)$/;
+
+const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
+
+/** The first `data-slot` of each row of the template's table «Thứ tự phần». */
+function templateOrder(): string[] {
+  const md = readFileSync(join(ROOT, "design/patterns/ho-so-can.md"), "utf8");
+  const section = md.split("## Thứ tự phần")[1]?.split("\n## ")[0] ?? "";
+  return section
+    .split("\n")
+    .filter((line) => /^\|\s*\d+\s*\|/.test(line))
+    .map((line) => line.split("|")[3]?.match(/`([a-z-]+)`/)?.[1] ?? "");
+}
+
+/** Opens the third listing's record (a listing not ready for sale) on `path`, as `role`. */
+async function openRecord(page: Page, path: string, role = "TeamLead"): Promise<string> {
+  await page.goto(`${PRODUCT}?role=${role}`);
+  await rowsShown(page);
+  await regionHydrated(page);
+  const id =
+    (await page.locator("[data-record-open]").nth(2).getAttribute("data-record-open")) ?? "";
+  await page.goto(`${path}?role=${role}&record=${id}`);
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
+  return id;
+}
+
+const partsShown = (page: Page) =>
+  panel(page).evaluate(
+    (root, source) =>
+      [...root.querySelectorAll("[data-slot]")]
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => el.getAttribute("data-slot") ?? "")
+        .filter((slot) => new RegExp(source).test(slot)),
+    PART.source,
+  );
+
+/** Says where the page's order leaves the template's, or nothing when they agree. */
+function orderDiffers(template: readonly string[], shown: readonly string[]): string | null {
+  for (let i = 0; i < template.length; i++)
+    if (template[i] !== shown[i]) return `part order differs: ${shown[i]} before ${template[i]}`;
+  return null;
+}
+
+// ---- E2 · the template's order -----------------------------------------------------------------------------------
+
+test.describe("E2 · the parts in the template's order", () => {
+  test("every slot filled on the showcase: the parts show in the template's order", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    await openRecord(page, SHOWCASE);
+    expect(orderDiffers(templateOrder(), await partsShown(page))).toBeNull();
+  });
+
+  test("break: two parts swapped are named", async ({ browserName }, info) => {
+    void browserName;
+    test.skip(info.project.name !== "1440", "once");
+    const template = templateOrder();
+    const swapped = [...template];
+    [swapped[2], swapped[4]] = [swapped[4]!, swapped[2]!];
+    expect(orderDiffers(template, swapped)).toBe(
+      "part order differs: listing-unit before record-net",
+    );
+  });
+});
+
+// ---- E3 · no trace while no row has filled a slot ----------------------------------------------------------------
+
+interface Shape {
+  sha: string;
+  sizes: Record<string, { slot: string; text: string; height: number; stacked?: boolean }[]>;
+}
+
+const shapeOf = (page: Page) =>
+  panel(page).evaluate((root) =>
+    [...root.querySelectorAll('[data-slot="listing-record"] > *')]
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => ({
+        slot:
+          el.getAttribute("data-slot") ??
+          el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
+          "",
+        text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+        height: Math.round(el.getBoundingClientRect().height),
+        // A head with two buttons or more moves them under its title on a phone: that is the owner's option X (AC-6,
+        // Hỏi-2), measured there, so this part's height is not compared here.
+        stacked: el.querySelector('[data-buttons="many"]') !== null,
+      })),
+  );
+
+/** Says how the record differs from the baseline, or nothing when parts, words and heights agree (1 px). */
+function shapeDiffers(before: Shape["sizes"][string], now: Shape["sizes"][string]): string | null {
+  if (before.length !== now.length) {
+    const extra = now.find((p) => !before.some((b) => b.slot === p.slot && b.text === p.text));
+    return `empty slot leaves a trace: ${extra?.slot || "a part"}`;
+  }
+  for (let i = 0; i < now.length; i++) {
+    const a = before[i]!;
+    const b = now[i]!;
+    if (a.slot !== b.slot || a.text !== b.text)
+      return `empty slot leaves a trace: ${b.slot || "a part"}`;
+    if (!b.stacked && Math.abs(a.height - b.height) > 1)
+      return `part height changed: ${b.slot} ${a.height} → ${b.height}`;
+  }
+  return null;
+}
+
+test.describe("E3 · the record unchanged while no slot is filled", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${scheme}: parts, words and heights as on the baseline`, async ({ page }, info) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openRecord(page, PRODUCT);
+      const key = `${info.project.name}-${scheme}`;
+      const now = await shapeOf(page);
+      if (process.env.KHUON_MOC_CHUP === "1") {
+        // Writing the baseline: run on the merge-base, before the first slot commit (design.md).
+        const file: Shape = existsSync(BASELINE)
+          ? JSON.parse(readFileSync(BASELINE, "utf8"))
+          : { sha: execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim(), sizes: {} };
+        file.sizes[key] = now;
+        mkdirSync(dirname(BASELINE), { recursive: true });
+        writeFileSync(BASELINE, `${JSON.stringify(file, null, 2)}\n`);
+        return;
+      }
+      const base: Shape = JSON.parse(readFileSync(BASELINE, "utf8"));
+      const mergeBase = execSync("git merge-base HEAD origin/main", { cwd: ROOT })
+        .toString()
+        .trim();
+      const fromMergeBase = execSync(
+        `git merge-base --is-ancestor ${base.sha} ${mergeBase} && echo yes || echo no`,
+        {
+          cwd: ROOT,
+        },
+      )
+        .toString()
+        .trim();
+      expect(fromMergeBase, "baseline not from merge-base").toBe("yes");
+      expect(shapeDiffers(base.sizes[key] ?? [], now)).toBeNull();
+    });
+  }
+
+  test("break: an empty slot drawing a titled section is named", async ({ browserName }, info) => {
+    void browserName;
+    test.skip(info.project.name !== "1440", "once");
+    const before = [{ slot: "record-summary", text: "x", height: 40 }];
+    const now = [...before, { slot: "record-photo-manager", text: "", height: 33 }];
+    expect(shapeDiffers(before, now)).toBe("empty slot leaves a trace: record-photo-manager");
+    expect(shapeDiffers(before, [{ slot: "record-summary", text: "x", height: 60 }])).toBe(
+      "part height changed: record-summary 40 → 60",
+    );
+  });
+});
+
+// ---- E5 · the record head ----------------------------------------------------------------------------------------
+
+test.describe("E5 · the record head: focus on the name, «…» only with an action", () => {
+  test("focus on the unit name; «…» before the link, named, one line", async ({ page }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    await openRecord(page, SHOWCASE);
+    const head = panel(page).locator('[data-slot="record-panel-header"]');
+    // Focus: the record's name, never the first button (question (f)).
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.tagName ?? ""), {
+        message: "focus on open: copy link, not the unit name",
+      })
+      .toMatch(/^H[1-6]$/);
+    const more = head.getByRole("button", { name: /^Việc với căn / });
+    await expect(more).toBeVisible();
+    const order = await head
+      .locator("button")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    const at = order.findIndex((n) => n.startsWith("Việc với"));
+    expect(order[at + 1], "more must stand before copy link").toMatch(/đường dẫn/i);
+    const box = await more.boundingBox();
+    if (PHONE.has(info.project.name)) {
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      await page.setViewportSize({ width: 320, height: 720 });
+    } else expect(Math.round(box!.height)).toBe(28);
+    expect((await head.boundingBox())!.height).toBeLessThanOrEqual(64);
+  });
+
+  test("no action for the viewer: no «…»", async ({ page }, info) => {
+    test.skip(info.project.name !== "1440", "once");
+    await openRecord(page, PRODUCT);
+    await expect(
+      panel(page).getByRole("button", { name: /^Việc với / }),
+      "more shown with no action",
+    ).toHaveCount(0);
+  });
+});
+
+// ---- E6 · section buttons on a phone -----------------------------------------------------------------------------
+
+const headOf = (page: Page, part: string) =>
+  panel(page).locator(`[data-slot="${part}"] [data-slot="record-section-header"]`).first();
+
+/** Says whether a head with two buttons or more keeps them beside the title, or nothing when they sit below it. */
+async function crowded(page: Page, part: string): Promise<string | null> {
+  const head = headOf(page, part);
+  const title = (await head.locator("h3").boundingBox())!;
+  for (const button of await head.locator("button").all()) {
+    const box = (await button.boundingBox())!;
+    if (box.y < title.y + title.height - 1)
+      return `two section buttons beside the title at 360: ${part}`;
+    if (box.height < 44) return `section button under 44 px: ${part}`;
+  }
+  return null;
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Part 4 has no title: its head is its first line, the confirmation sentence. Its one button sits on that line,
+ * above the completeness block (design/patterns/ho-so-can.md, «Đầu phần 4»). */
+function readyNotAtHead(ready: Box, firstLine: Box, completeness: Box): string | null {
+  const overlapsLine =
+    ready.y < firstLine.y + firstLine.height && ready.y + ready.height > firstLine.y;
+  return overlapsLine && ready.y + ready.height <= completeness.y + 1
+    ? null
+    : "part 4's button is not at its head: record-ready";
+}
+
+test.describe("E6 · section buttons on a phone go under the title when there are two", () => {
+  test("parts 5 and 6 put their two buttons under the title; part 4's one button stays", async ({
+    page,
+  }, info) => {
+    await openRecord(page, SHOWCASE);
+    for (const part of ["listing-unit", "listing-offer"]) {
+      expect(await headOf(page, part).locator("button").count()).toBeGreaterThanOrEqual(2);
+      if (PHONE.has(info.project.name)) expect(await crowded(page, part)).toBeNull();
+      else {
+        const title = (await headOf(page, part).locator("h3").boundingBox())!;
+        for (const b of await headOf(page, part).locator("button").all())
+          expect((await b.boundingBox())!.y).toBeLessThan(title.y + title.height);
+      }
+    }
+    const ready = panel(page).locator('[data-slot="record-ready"]');
+    await expect(ready).toBeVisible();
+    expect(await ready.locator("xpath=..").getAttribute("data-buttons")).toBeNull();
+    expect(
+      readyNotAtHead(
+        (await ready.boundingBox())!,
+        (await panel(page).locator('p[data-slot="listing-confirmation"]').boundingBox())!,
+        (await panel(page).locator('[data-slot="listing-completeness"]').boundingBox())!,
+      ),
+    ).toBeNull();
+  });
+
+  test("break: part 4's button below the part is named", () => {
+    const line = { x: 0, y: 100, width: 200, height: 16 };
+    const completeness = { x: 0, y: 130, width: 300, height: 40 };
+    expect(readyNotAtHead({ x: 250, y: 96, width: 90, height: 24 }, line, completeness)).toBeNull();
+    expect(readyNotAtHead({ x: 250, y: 180, width: 90, height: 24 }, line, completeness)).toBe(
+      "part 4's button is not at its head: record-ready",
+    );
+  });
+
+  test("break: a head that keeps two buttons beside its title is named", async ({ page }, info) => {
+    test.skip(info.project.name !== "360", "phone");
+    await openRecord(page, SHOWCASE);
+    await suaTrang(headOf(page, "listing-unit"), (el: Element) => {
+      el.removeAttribute("data-buttons");
+    });
+    expect(await crowded(page, "listing-unit")).toBe(
+      "two section buttons beside the title at 360: listing-unit",
+    );
+  });
+});
+
+// ---- E7 · one primary button in the record -----------------------------------------------------------------------
+
+const solids = (page: Page) =>
+  panel(page)
+    .locator("button")
+    .evaluateAll((els) =>
+      els
+        .filter((e) => e.getClientRects().length > 0 && /(^|\s)bg-primary(\s|$)/.test(e.className))
+        .map(
+          (e) =>
+            (e.closest("[data-slot]")?.getAttribute("data-slot") ?? "") +
+            ":" +
+            (e.textContent ?? "").trim(),
+        ),
+    );
+
+/** Says which solid buttons break the one-primary rule, or nothing when the only one is at the record's foot. */
+function primariesWrong(found: readonly string[]): string | null {
+  if (found.length > 1) return `two primary buttons in the record: ${found.join(", ")}`;
+  if (
+    found.length === 1 &&
+    !found[0]!.startsWith("record-footer") &&
+    !found[0]!.startsWith("ask-list-agent")
+  )
+    return `primary button outside the record's foot: ${found[0]}`;
+  return null;
+}
+
+test.describe("E7 · one primary button in the record", () => {
+  for (const path of [SHOWCASE, PRODUCT]) {
+    test(`team lead on ${path}: one solid button, at the foot`, async ({ page }, info) => {
+      test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+      await openRecord(page, path);
+      expect(primariesWrong(await solids(page))).toBeNull();
+    });
+  }
+
+  test("break: a solid section button is named", async ({ browserName }, info) => {
+    void browserName;
+    test.skip(info.project.name !== "1440", "once");
+    expect(primariesWrong(["record-ready:Ready", "record-footer:Ask"])).toBe(
+      "two primary buttons in the record: record-ready:Ready, record-footer:Ask",
+    );
+  });
+});
+
+// ---- E8 · the photos at the top ----------------------------------------------------------------------------------
+
+test.describe("E8 · the photos at the top of the record", () => {
+  test("above the summary; edge to edge on a phone, inside the padding from 768 px", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    await openRecord(page, SHOWCASE);
+    const photos = (await panel(page).locator('[data-slot="record-photos"]').boundingBox())!;
+    const summary = (await panel(page).locator('[data-slot="record-summary"]').boundingBox())!;
+    const body = (await panel(page).locator('[data-slot="record-panel-body"]').boundingBox())!;
+    expect(photos.y).toBeLessThan(summary.y);
+    if (PHONE.has(info.project.name)) {
+      expect(Math.abs(photos.x - body.x), "phone photo must span the record").toBeLessThanOrEqual(
+        1,
+      );
+      expect(Math.abs(photos.x + photos.width - (body.x + body.width))).toBeLessThanOrEqual(1);
+    } else expect(photos.x).toBeGreaterThan(body.x + 8);
+  });
+});

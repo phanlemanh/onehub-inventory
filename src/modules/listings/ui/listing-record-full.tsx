@@ -7,7 +7,14 @@
 // listing on one line and a missing part that opens its section's edit dialog, a stale confirmation in the warning colour,
 // a fixed label column and the unit's listings as links.
 import { CheckIcon, ChevronRightIcon, LockIcon } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 import { RECORD_SECTION_HEADER } from "@/components/candidate/record-section";
 import { TypedCell } from "@/components/candidate/typed-cell";
@@ -41,6 +48,10 @@ import type { ListingView } from "./listing-record";
 import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./record-copy";
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
+import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
+import { useRecordStandIns } from "./record-parts/stand-ins";
+import type { RecordPartProps } from "./record-parts/types";
+import { RecordSlotAction } from "./record-slot-action";
 import {
   RecordEditOne,
   UnitAttributesEdit,
@@ -129,14 +140,31 @@ function Section({
   locked?: string | undefined;
   children: ReactNode;
 }) {
+  // Under 768 px a head with two buttons or more puts them on a row of their own under the title; one button stays
+  // beside it (owner, scope gate of VP10 slice 2, 29/11, Hỏi-2, option X: the rule counts buttons, never widths).
+  const actions = useRef<HTMLDivElement>(null);
+  const [many, setMany] = useState(false);
+  useLayoutEffect(() => {
+    const node = actions.current;
+    if (!node) return;
+    const count = () => setMany(node.querySelectorAll("button").length >= 2);
+    count();
+    const watch = new MutationObserver(count);
+    watch.observe(node, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
   return (
     <section data-slot={slot} aria-label={title} className="flex flex-col gap-2 border-t pt-4">
       {/* The section's head: the record frame gives its buttons the phone's 44 px hit area. */}
-      <div data-slot={RECORD_SECTION_HEADER} className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <div
+        data-slot={RECORD_SECTION_HEADER}
+        data-buttons={many ? "many" : undefined}
+        className="flex items-center justify-between gap-2 max-md:data-[buttons=many]:flex-col max-md:data-[buttons=many]:items-start"
+      >
+        <h3 className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {title}
         </h3>
-        <div className="flex items-center gap-3">
+        <div ref={actions} className="flex items-center gap-3">
           {/* A blocked edit keeps its place: a quiet line with the lock and the reason, never a dimmed button. */}
           {locked ? (
             <p
@@ -152,6 +180,53 @@ function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/** One slot part: the row's own file, or the showcase's stand-in when one is provided (never in the product). */
+function SlotPart({
+  slot,
+  Own,
+  props,
+}: {
+  slot: string;
+  Own: ComponentType<RecordPartProps>;
+  props: RecordPartProps;
+}) {
+  const Part = useRecordStandIns().parts?.[slot] ?? Own;
+  return <Part {...props} />;
+}
+
+/**
+ * The photos at the top: edge to edge on a phone, inside the body's padding from 768 px. The frame draws that edge only
+ * around what the slot gives, so an empty slot leaves nothing in the page (AC-3). Slot parts are plain function
+ * components (record-parts/types.ts), so the frame calls the slot's part to see whether it gives anything.
+ */
+function PhotosPart({
+  slot,
+  Own,
+  props,
+}: {
+  slot: string;
+  Own: ComponentType<RecordPartProps>;
+  props: RecordPartProps;
+}) {
+  const Part = (useRecordStandIns().parts?.[slot] ?? Own) as (p: RecordPartProps) => ReactNode;
+  const content = Part(props);
+  if (content === null || content === undefined || content === false) return null;
+  return (
+    <div data-slot={slot} className="max-md:-mx-4 max-md:-mt-4">
+      {content}
+    </div>
+  );
+}
+
+/** A head row for a part without a title (the completeness part): only there when a slot asks for a button. */
+function RecordSlotHead({ children }: { children: ReactNode }) {
+  return (
+    <div data-slot={RECORD_SECTION_HEADER} className="flex justify-end empty:hidden">
+      {children}
+    </div>
   );
 }
 
@@ -323,76 +398,61 @@ export function ListingRecordFull({
     offer.current?.openOn(part as DetailKey);
   };
   const days = picked.confirmedDays;
-  return (
-    <div
-      ref={top}
-      data-slot="listing-record"
-      data-listing-id={view.id}
-      data-listing-in-view={picked.id}
-      className="flex flex-col gap-4"
-    >
-      {oneEdit && words && labels.edit ? (
-        <div data-slot="record-edit-one" className="flex justify-end">
-          <RecordEditOne
-            key={`one:${picked.id}`}
-            id={picked.id}
-            unitNumber={unit.unitNumber}
-            own={own}
-            catalog={catalogUnit}
-            attributeWords={words}
-            details={details}
-            detailsWords={{
-              edit: labels.edit,
-              unit: labels.unit,
-              legalStatus: labels.parts.legalStatus,
-              furnished: labels.parts.furnished,
-              financing: labels.parts.financing,
-              occupantType: labels.parts.occupantType,
-              furnishedValues: labels.furnishedValues,
-              occupantValues: labels.occupantValues,
-            }}
-            titles={{ unit: labels.unit, offer: labels.currentListing }}
+  // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
+  const partProps: RecordPartProps = { view, data, listing: picked, isNewest, open };
+  const frame: Record<string, ReactNode> = {};
+  frame["record-summary"] = (
+    <div data-slot="record-summary" className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
+        <span data-slot="record-status">
+          <TypedCell kind="status" value={picked.standardStatus} transaction={picked.transaction} />
+        </span>
+        <span
+          ref={price}
+          tabIndex={-1}
+          data-slot="record-price"
+          aria-label={labels.listPrice}
+          className="shrink-0 text-lg font-semibold tabular-nums outline-none"
+        >
+          <TypedCell
+            kind="money"
+            value={picked.listPrice ?? null}
+            transaction={picked.transaction}
           />
-        </div>
-      ) : null}
-      <div data-slot="record-summary" className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3">
-          <span data-slot="record-status">
-            <TypedCell
-              kind="status"
-              value={picked.standardStatus}
-              transaction={picked.transaction}
-            />
-          </span>
-          <span
-            ref={price}
-            tabIndex={-1}
-            data-slot="record-price"
-            aria-label={labels.listPrice}
-            className="shrink-0 text-lg font-semibold tabular-nums outline-none"
-          >
-            <TypedCell
-              kind="money"
-              value={picked.listPrice ?? null}
-              transaction={picked.transaction}
-            />
-          </span>
-        </div>
-        {place ? (
-          <p data-slot="record-place" className="text-sm text-muted-foreground">
-            {place}
-          </p>
-        ) : null}
+        </span>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
-          {confirmationSentence(days)}
+      {place ? (
+        <p data-slot="record-place" className="text-sm text-muted-foreground">
+          {place}
         </p>
-        {days !== null && days > STALE_CONFIRMATION_DAYS ? (
-          <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
-            {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
+      ) : null}
+      <SlotPart slot={RECORD_QUICK_EDIT.slot} Own={RECORD_QUICK_EDIT.Component} props={partProps} />
+    </div>
+  );
+  // Freshness and completeness, with row 15's ready-to-list button at the part's head.
+  frame["listing-confirmation"] = (
+    <>
+      {/* Part 4 has no title: its head is this first line, and row 15's one button sits at its end (template,
+          «Đầu phần 4»). Empty, the head adds nothing. */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
+            {confirmationSentence(days)}
           </p>
-        ) : null}
+          {days !== null && days > STALE_CONFIRMATION_DAYS ? (
+            <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
+              {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
+            </p>
+          ) : null}
+        </div>
+        <RecordSlotHead>
+          <RecordSlotAction
+            slot={RECORD_BUTTON_SLOTS.ready.slot}
+            use={RECORD_BUTTON_SLOTS.ready.use}
+            standIn="ready"
+            props={partProps}
+          />
+        </RecordSlotHead>
       </div>
       {isNewest ? null : (
         <div
@@ -406,7 +466,6 @@ export function ListingRecordFull({
           </Button>
         </div>
       )}
-      {/* Row 15 places its ready-to-list button on this line, beside the count (LUAT, «Bộ nút của hồ sơ căn»). */}
       {done.missing.length === 0 ? (
         <p
           data-slot="listing-completeness"
@@ -454,87 +513,99 @@ export function ListingRecordFull({
           </p>
         </div>
       )}
-      <Section
-        slot="listing-unit"
-        title={labels.unit}
-        locked={lockedWhy}
-        action={
-          words && editable && !oneEdit ? (
-            <span className="flex items-center gap-1">
-              <UnitAttributesEdit
-                key={`attributes:${picked.id}`}
-                id={picked.id}
-                unitNumber={unit.unitNumber}
-                own={own}
-                catalog={catalogUnit}
-                words={words}
-              />
-              {report}
-            </span>
-          ) : (
-            report
-          )
-        }
-      >
-        <Rows
-          rows={[
-            {
-              key: "Unit.unitKind",
-              label: labels.unitKind,
-              value: shown(unitKind(unit.bedroomsTotal)),
-            },
-            ...(words
-              ? [
-                  {
-                    key: "Unit.bedroomsTotal",
-                    label: labels.bedrooms,
-                    value: shown(unit.bedroomsTotal),
-                    after: after("bedroomsTotal", attrs.bedroomsTotal),
-                  },
-                ]
-              : []),
-            {
-              key: "Unit.livingArea",
-              label: labels.livingArea,
-              value: unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
-              after: after("livingArea", attrs.livingArea),
-            },
-            {
-              key: "Unit.floor",
-              label: labels.floor,
-              value: shown(unit.floor),
-              after: after("floor", attrs.floor),
-            },
-            {
-              key: "Unit.directionFaces",
-              label: labels.direction,
-              value: shown(unit.directionFaces),
-              after: after("directionFaces", attrs.directionFaces),
-            },
-            {
-              key: "Listing.buildingName",
-              label: labels.building,
-              value: shown(unit.buildingName),
-            },
-            {
-              key: "Listing.subdivisionName",
-              label: labels.subdivision,
-              value: shown(unit.subdivisionName),
-            },
-            {
-              key: "Unit.propertySubType",
-              label: labels.propertyType,
-              value: shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
-              after: after("propertySubType", attrs.propertySubType),
-            },
-          ]}
-        />
-      </Section>
-      <Section
-        slot="listing-offer"
-        title={open ? labels.currentListing : labels.viewedListing}
-        action={
-          open && isNewest && labels.edit && !oneEdit ? (
+    </>
+  );
+  frame["listing-unit"] = (
+    <Section
+      slot="listing-unit"
+      title={labels.unit}
+      locked={lockedWhy}
+      action={
+        words && editable && !oneEdit ? (
+          <span className="flex items-center gap-1">
+            <UnitAttributesEdit
+              key={`attributes:${picked.id}`}
+              id={picked.id}
+              unitNumber={unit.unitNumber}
+              own={own}
+              catalog={catalogUnit}
+              words={words}
+            />
+            {report}
+          </span>
+        ) : (
+          report
+        )
+      }
+    >
+      <Rows
+        rows={[
+          {
+            key: "Unit.unitKind",
+            label: labels.unitKind,
+            value: shown(unitKind(unit.bedroomsTotal)),
+          },
+          ...(words
+            ? [
+                {
+                  key: "Unit.bedroomsTotal",
+                  label: labels.bedrooms,
+                  value: shown(unit.bedroomsTotal),
+                  after: after("bedroomsTotal", attrs.bedroomsTotal),
+                },
+              ]
+            : []),
+          {
+            key: "Unit.livingArea",
+            label: labels.livingArea,
+            value: unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
+            after: after("livingArea", attrs.livingArea),
+          },
+          {
+            key: "Unit.floor",
+            label: labels.floor,
+            value: shown(unit.floor),
+            after: after("floor", attrs.floor),
+          },
+          {
+            key: "Unit.directionFaces",
+            label: labels.direction,
+            value: shown(unit.directionFaces),
+            after: after("directionFaces", attrs.directionFaces),
+          },
+          {
+            key: "Listing.buildingName",
+            label: labels.building,
+            value: shown(unit.buildingName),
+          },
+          {
+            key: "Listing.subdivisionName",
+            label: labels.subdivision,
+            value: shown(unit.subdivisionName),
+          },
+          {
+            key: "Unit.propertySubType",
+            label: labels.propertyType,
+            value: shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
+            after: after("propertySubType", attrs.propertySubType),
+          },
+        ]}
+      />
+    </Section>
+  );
+  frame["listing-offer"] = (
+    <Section
+      slot="listing-offer"
+      title={open ? labels.currentListing : labels.viewedListing}
+      action={
+        <>
+          <RecordSlotAction
+            slot={RECORD_BUTTON_SLOTS.confirm.slot}
+            use={RECORD_BUTTON_SLOTS.confirm.use}
+            standIn="confirm"
+            props={partProps}
+          />
+          {open && isNewest && labels.edit && !oneEdit ? (
             <ListingDetailsEdit
               key={picked.id}
               ref={offer}
@@ -552,76 +623,121 @@ export function ListingRecordFull({
                 occupantValues: labels.occupantValues,
               }}
             />
-          ) : undefined
-        }
-      >
-        <Rows
-          rows={[
-            {
-              key: "Listing.legalStatus",
-              label: labels.parts.legalStatus,
-              value: picked.legalStatus?.trim() || null,
-            },
-            {
-              key: "Listing.furnished",
-              label: labels.parts.furnished,
-              value: picked.furnished ? labels.furnishedValues[picked.furnished] : null,
-            },
-            {
-              key: "Listing.financing",
-              label: labels.parts.financing,
-              value: picked.financing?.trim() || null,
-            },
-            {
-              key: "Listing.occupantType",
-              label: labels.parts.occupantType,
-              value: picked.occupantType ? labels.occupantValues[picked.occupantType] : null,
-            },
-          ]}
-        />
-      </Section>
-      <Section
-        slot="listings-of-unit"
-        title={RECORD_COPY.listingsOfUnit(labels.listingsOfUnit, labels.unit, data.listings.length)}
-      >
-        <ul className="flex flex-col gap-1">
-          {data.listings.map((l) => (
-            // (D) The listing in view says so, with no ground; the others read as links. Under 360 px each listing takes
-            // two even lines: its number and status, then its price and day.
-            <li
-              key={l.id}
-              data-listing-id={l.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
-            >
-              <span className="flex items-center gap-3 max-[360px]:w-full max-[360px]:justify-between">
-                {l.id === picked.id ? (
-                  <span
-                    aria-current="true"
-                    data-slot="listing-in-view"
-                    className="inline-flex h-7 items-center px-2.5 text-sm font-medium"
-                  >
-                    {RECORD_COPY.listingInView(l.number)}
-                  </span>
-                ) : (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    data-slot="listing-other"
-                    onClick={() => pick(l.id)}
-                  >
-                    {RECORD_COPY.listingNumber(l.number)}
-                    <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
-                  </Button>
-                )}
-                <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
-              </span>
-              <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5">
-                {formatMoney(l.listPrice)} · {l.createdOn}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+          ) : null}
+        </>
+      }
+    >
+      <Rows
+        rows={[
+          {
+            key: "Listing.legalStatus",
+            label: labels.parts.legalStatus,
+            value: picked.legalStatus?.trim() || null,
+          },
+          {
+            key: "Listing.furnished",
+            label: labels.parts.furnished,
+            value: picked.furnished ? labels.furnishedValues[picked.furnished] : null,
+          },
+          {
+            key: "Listing.financing",
+            label: labels.parts.financing,
+            value: picked.financing?.trim() || null,
+          },
+          {
+            key: "Listing.occupantType",
+            label: labels.parts.occupantType,
+            value: picked.occupantType ? labels.occupantValues[picked.occupantType] : null,
+          },
+        ]}
+      />
+    </Section>
+  );
+  frame["listings-of-unit"] = (
+    <Section
+      slot="listings-of-unit"
+      title={RECORD_COPY.listingsOfUnit(labels.listingsOfUnit, labels.unit, data.listings.length)}
+    >
+      <ul className="flex flex-col gap-1">
+        {data.listings.map((l) => (
+          // (D) The listing in view says so, with no ground; the others read as links. Under 360 px each listing takes
+          // two even lines: its number and status, then its price and day.
+          <li
+            key={l.id}
+            data-listing-id={l.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+          >
+            <span className="flex items-center gap-3 max-[360px]:w-full max-[360px]:justify-between">
+              {l.id === picked.id ? (
+                <span
+                  aria-current="true"
+                  data-slot="listing-in-view"
+                  className="inline-flex h-7 items-center px-2.5 text-sm font-medium"
+                >
+                  {RECORD_COPY.listingInView(l.number)}
+                </span>
+              ) : (
+                <Button
+                  variant="link"
+                  size="sm"
+                  data-slot="listing-other"
+                  onClick={() => pick(l.id)}
+                >
+                  {RECORD_COPY.listingNumber(l.number)}
+                  <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
+                </Button>
+              )}
+              <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
+            </span>
+            <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5">
+              {formatMoney(l.listPrice)} · {l.createdOn}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+  return (
+    <div
+      ref={top}
+      data-slot="listing-record"
+      data-listing-id={view.id}
+      data-listing-in-view={picked.id}
+      className="flex flex-col gap-4"
+    >
+      {oneEdit && words && labels.edit ? (
+        <div data-slot="record-edit-one" className="flex justify-end">
+          <RecordEditOne
+            key={`one:${picked.id}`}
+            id={picked.id}
+            unitNumber={unit.unitNumber}
+            own={own}
+            catalog={catalogUnit}
+            attributeWords={words}
+            details={details}
+            detailsWords={{
+              edit: labels.edit,
+              unit: labels.unit,
+              legalStatus: labels.parts.legalStatus,
+              furnished: labels.parts.furnished,
+              financing: labels.parts.financing,
+              occupantType: labels.parts.occupantType,
+              furnishedValues: labels.furnishedValues,
+              occupantValues: labels.occupantValues,
+            }}
+            titles={{ unit: labels.unit, offer: labels.currentListing }}
+          />
+        </div>
+      ) : null}
+      {RECORD_PARTS.map((part) =>
+        part.owner === "frame" ? (
+          <Fragment key={part.slot}>{frame[part.slot]}</Fragment>
+        ) : part.slot === "record-photos" ? (
+          <PhotosPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
+        ) : (
+          <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
+        ),
+      )}
     </div>
   );
 }
