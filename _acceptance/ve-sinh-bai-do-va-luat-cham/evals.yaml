@@ -228,16 +228,19 @@ evals:
   - id: E9t
     criterion: AC-9
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --lap && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --sua-khac
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --lap && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --sua-khac && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --them-dong && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --tep-khac && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --truoc-kit && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --dong-khac && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --khong-buoc
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
     expected: >-
-      exit 0, ba lần dòng «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Mỗi lần: trên một bản chép của HEAD chế độ
-      --cho-chay xanh; trên bản chép thứ hai phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng ghim của lối ci-may: bước
-      được thêm `continue-on-error: true` → «DO cho-chay: bước kiem-vung được phép đỏ»; `--lap` lặp bước → «DO cho-chay: bước
-      kiem-vung có 2 lần trong việc gate»; `--sua-khac` sửa dòng KIT_TAG → «DO cho-chay: dòng workflows bị đổi hay bỏ». Chiều đỏ:
-      «DO pha-cho-chay: vật lành không xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)». (Sửa ở S4-r2: bản trước ghim câu
-      của lối ci và chỉ chạy một bản phá.)
+      exit 0, tám lần dòng «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp», một lần cho mỗi dòng đỏ của lối ci-may
+      (bảng bang-lop-ci-may.tsv). Mỗi lần: trên một bản chép của HEAD chế độ --cho-chay xanh; trên bản chép thứ hai phá đúng một
+      chỗ rồi commit, chế độ ấy thoát 1 với dòng ghim: mặc định `continue-on-error: true` trong bước → «bước kiem-vung được phép
+      đỏ»; `--lap` → «bước kiem-vung có 2 lần trong việc gate»; `--sua-khac` sửa dòng KIT_TAG → «dòng workflows bị đổi hay bỏ»;
+      `--them-dong` thêm một dòng vào bước → «khoảng thêm 3 dòng vào workflows»; `--tep-khac` sửa security.yml → «khoảng đổi tệp
+      workflows khác ci.yml»; `--truoc-kit` dời bước lên trước bước tải kit → «bước kiem-vung đứng trước bước tải kit»;
+      `--dong-khac` → «dòng chạy khác nguyên văn»; `--khong-buoc` → «không thấy bước kiem-vung trong việc gate». Chiều đỏ: «DO
+      pha-cho-chay: vật lành không xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)». (Sửa ở S4-r2 theo bảng lớp: bản
+      trước ghim câu của lối ci và chỉ chạy một bản phá.)
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E9t2
     criterion: AC-9

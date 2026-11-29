@@ -3,6 +3,9 @@
 Lời chủ kho ở Cổng Phạm vi (29/11), câu «chỗ chạy phép chặn»: anh tự thêm một bước vào CI; máy soạn sẵn đoạn bước và không
 sửa tệp nào dưới `.github/workflows/`. Đoạn này cũng nằm trong mô tả PR của lát.
 
+Sau đó (29/11) anh bảo máy thêm chính đoạn này («Thêm bước CI vào ci.yml giúp tôi», lối ci-may, sổ `d-20261129T051945Z-29`):
+bước đã có trong `ci.yml` của PR, và phép chặn đo rằng khoảng commit chỉ thêm đúng hai dòng dưới đây vào `.github/workflows/`.
+
 Chỗ đặt: trong việc `gate` của `.github/workflows/ci.yml`, ngay SAU bước «Fetch the kit by tag, outside the repository» (bước
 ấy đặt `CLAUDE_PLUGIN_ROOT`, mà phép kiểm đọc vùng tệp bằng hàm của kit). Không thêm `continue-on-error`.
 
