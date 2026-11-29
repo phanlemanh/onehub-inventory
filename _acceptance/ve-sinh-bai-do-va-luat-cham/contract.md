@@ -39,6 +39,9 @@ nêu là cũ. Tập tính bằng `rang/va.mjs` và cổng của kit, trên cây 
   - (R) như K, và E9 lặp theo một biến môi trường, vắng thì 20 lần.
   - (N) không phép nào đổi.
 
+  Với lối K và R, làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 hôm qua phải
+  chờ GitHub rồi mới chấm); đổi lại mỗi làn bớt khoảng 35 phút máy.
+
   Với mọi lối: ngoài `cmd` và `expected` của phép được đổi, không trường nào của hai hồ sơ ấy đổi. Mỗi hồ sơ bị đổi có đúng
   một dòng mới `type: fix` trong `decisions.jsonl`, nêu tên hàng này, phép được đổi và vì sao.
 - AC-2: Given phép đọc CI của AC-1, When chạy trên dữ liệu CI thật và trên bản phá của chính dữ liệu ấy, Then dữ liệu thật
@@ -74,10 +77,13 @@ nêu là cũ. Tập tính bằng `rang/va.mjs` và cổng của kit, trên cây 
   - tệp đích của một mục vùng đổi tên → đỏ, gọi tên mục;
   - đọc được 0 hồ sơ → đỏ;
   - hồ sơ trong danh sách đã đủ → chỉ in một dòng nhắc, thoát 0.
-- AC-9: Given lời chủ kho ở câu «chỗ chạy phép chặn», When PR mở, Then phép chặn chạy đúng chỗ đã chọn:
-  - (khuyên) một bước trong việc `gate` của `.github/workflows/ci.yml`, sau bước tải kit, không `continue-on-error`, có một
-    lượt CI thật thấy bước ấy chạy;
-  - (lối khác) chỉ trong lượt chấm và lượt ghim của hồ sơ này, và `ci.yml` không đổi.
+- AC-9: Given lời chủ kho ở câu «chỗ chạy phép chặn», When PR mở, Then phép chặn chạy đúng chỗ đã chọn, và máy không sửa
+  tệp nào dưới `.github/workflows/`:
+  - (khuyên) bước CI do chủ kho thêm: mô tả PR có sẵn đoạn bước (một bước trong việc `gate`, sau bước tải kit, không
+    `continue-on-error`); khi ông đã thêm, phép đo thấy bước ấy và một lượt CI thật thấy nó chạy;
+  - (lối khác 1) trong `make check`: một đích mới gọi phép kiểm, và trên máy không có kit thì in một dòng «không có kit — bỏ
+    qua»;
+  - (lối khác 2) chỉ trong lượt chấm và lượt ghim của hồ sơ này; `ci.yml` và `Makefile` không đổi.
 
 ### Chung
 
@@ -107,8 +113,9 @@ tệp của chính lát) × chiều (xanh trên main · đỏ trên bản phá �
 
 ## Notes
 
-- Hạng T2. Nếu chọn bước CI ở AC-9, PR đổi `.github/workflows/ci.yml`, tệp do chủ kho gộp; lối kia thì PR là mức medium
-  (mặc định của `governance/autonomy.yaml`), cũng do người gộp. Máy không tự gộp PR này.
+- Hạng T2, mức medium (mặc định của `governance/autonomy.yaml`): người gộp, máy không tự gộp. Máy không sửa
+  `.github/workflows/` (tệp của người, G-2911-8). Lối «make check» của AC-9 đổi `Makefile` hay `mk/`: hai tệp ấy thuộc vùng T3
+  và mức high, nên chọn lối ấy thì lát lên hạng T3.
 - Đổi phép đã ký: AC-1 đổi cách đo của hai phép, từ «chạy tại máy» sang «đọc kết quả CI cùng commit». AC-6 đổi nghĩa 18 phép
   chạy cả bộ ở 10 hồ sơ, từ «cả kho xanh» thành «phần hàng ấy đổi vẫn xanh». Cả hai do chủ kho quyết ở cổng này.
 - Ghim riêng sau khi làm: hai hồ sơ của AC-1. Hồ sơ của tập miễn phí vào diff mà không cũ.

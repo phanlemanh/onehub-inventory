@@ -39,7 +39,7 @@ cùng một thứ.
 
 | Lối | E14 + E15 khung lưới | E9 | Máy mỗi làn chạm hồ sơ ấy | Mất gì |
 |---|---|---|---|---|
-| **K — khuyên** | Đọc kết quả `e2e-db` của GitHub trên đúng commit được ghim, hay một lượt dùng lại cùng đầu vào. Cùng khuôn `rang/ci.mjs` của `migration-vai-chu-khong-sieu-cap`: xanh, chạy thật hay dùng lại có mã giống, đúng commit | giữ nguyên | bớt ~35 phút | Đỏ khi CI chưa xong; PR nháp không có e2e-db (A6, dòng 39/92 của `ci.yml` là việc của chủ kho). Làn phải đợi CI |
+| **K — khuyên** | Đọc kết quả `e2e-db` của GitHub trên đúng commit được ghim, hay một lượt dùng lại cùng đầu vào. Cùng khuôn `rang/ci.mjs` của `migration-vai-chu-khong-sieu-cap`: xanh, chạy thật hay dùng lại có mã giống, đúng commit | giữ nguyên | bớt ~35 phút | Làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 phải chờ GitHub rồi mới chấm). PR nháp không có e2e-db (A6, dòng 39/92 của `ci.yml` là việc của chủ kho) |
 | R — rút gọn | như K | làn ghim lặp 3 lần thay vì 20, bằng biến môi trường; lượt chấm vẫn 20. Bằng chứng in số lần đã lặp | bớt ~45 phút | Phép săn ca chập chờn chỉ đủ sức ở lượt chấm; pin của làn nói «3 lần» |
 | N — để nguyên | — | — | 0 | Mọi làn chạm hai hồ sơ ấy trả 48 phút |
 
@@ -101,8 +101,13 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
   đã ký, nên chủ kho quyết. Khuyên: vùng = hợp vùng các phép khác của chính hồ sơ. Nghĩa là «lần chạy cả bộ của hồ sơ này bảo
   chứng phần hàng ấy đổi»; kho hôm nay có xanh không là việc của CI ở mỗi PR. Lối khác: để nguyên, và 10 hồ sơ ấy không bao
   giờ hưởng bộ lọc.
-- Câu «chỗ chạy phép chặn» giữ nguyên. Khuyên: một bước trong việc `gate` của CI. PR đổi `ci.yml` thì chủ kho gộp; PR của lát
-  vốn do người gộp, nên không thêm bước người nào.
+- **Câu «chỗ chạy phép chặn».** Máy không sửa tệp CI (tệp của người, G-2911-8). Phép kiểm chạy khoảng nửa giây cho 91 hồ sơ
+  (đo `rang/ke.mjs`, cùng hàm của kit), nên chỗ chạy không làm chậm ai. Ba lối:
+  - **khuyên — chủ kho thêm một bước vào việc `gate` của CI**; máy soạn sẵn đoạn bước trong mô tả PR. Việc `gate` là chỗ duy
+    nhất trên CI có bộ kit (ci.yml dòng 180–185), mà phép kiểm đọc vùng tệp bằng chính hàm của kit;
+  - `make check`: việc `check` của CI KHÔNG tải bộ kit, nên trên CI phép kiểm chỉ in «không có kit — bỏ qua» và không chặn gì.
+    Nó chỉ chạy ở máy có cài kit. Thêm đích vào `Makefile` hay `mk/` còn làm lát lên hạng T3 (vùng T3, mức high);
+  - chỉ trong lượt chấm và lượt ghim của hồ sơ này: tệp dời chỗ lại làm hồ sơ mất bộ lọc âm thầm như 17/11.
 
 ## Thứ tự và máy
 
@@ -119,7 +124,8 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
 
 - **«ba phép nặng»** (b): K, R hay N. Khuyên K.
 - **«phép chạy cả bộ»** (d): hợp vùng các phép khác, hay để nguyên. Khuyên hợp vùng.
-- **«chỗ chạy phép chặn»** (d): bước CI, hay chỉ trong lượt chấm của hồ sơ này. Khuyên bước CI.
+- **«chỗ chạy phép chặn»** (d): anh thêm một bước CI (máy soạn sẵn), `make check`, hay chỉ trong lượt chấm của hồ sơ này.
+  Khuyên bước CI do anh thêm.
 
 ## Ngoài lát này
 

@@ -128,13 +128,16 @@ evals:
     executor: script
     cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --cho-chay
     layer: backend-effect
-    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", ".github/workflows/ci.yml", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl"]
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", ".github/workflows/ci.yml", "Makefile", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl"]
     expected: >-
-      exit 0, in «cho-chay: theo câu cho-chay-phep-chan = <ci|luot-cham>». «ci»: việc gate của ci.yml có một bước chạy đúng nguyên
-      dòng `run: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`, sau bước tải kit, không `continue-on-error`;
-      bằng chứng kèm một lượt CI thật của PR thấy bước ấy chạy và thoát 0. «luot-cham»: ci.yml không đổi so với main. Chiều đỏ:
+      exit 0, in «cho-chay: theo câu cho-chay-phep-chan = <ci|make-check|luot-cham> · máy không đổi .github/workflows/». Mọi lối:
+      trong khoảng commit, không commit nào của máy (tác giả hay dòng Co-Authored-By của Claude) chạm .github/workflows/. «ci»: mô
+      tả PR có đoạn bước soạn sẵn; khi chủ kho đã thêm, việc gate của ci.yml có một bước chạy đúng nguyên dòng `run: node
+      _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`, sau bước tải kit, không `continue-on-error`, và bằng chứng
+      kèm một lượt CI thật thấy bước ấy chạy và thoát 0. «make-check»: `make check` gọi phép kiểm; trên bản chép không có kit,
+      nó in «kiem-vung: không có kit — bỏ qua» và thoát 0. «luot-cham»: ci.yml và Makefile không đổi. Chiều đỏ:
       «DO cho-chay: không thấy bước kiem-vung trong việc gate», «DO cho-chay: bước kiem-vung được phép đỏ», «DO cho-chay: dòng
-      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan».
+      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan», «DO cho-chay: máy sửa .github/workflows/ ở <commit>».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-10
