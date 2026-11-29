@@ -192,6 +192,8 @@ export interface ImportRun {
   tableHash?: string;
   /** Fingerprint of each slice of 200 rows opened; a batch is written only at its own place with its own rows (migration 017). */
   batchHashes?: Record<string, unknown> | unknown[];
+  /** When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again skips it (migration 021).; ISO datetime */
+  fileValuesReadAt?: string;
 }
 
 /** The shape of a sheet a company imported — its column names in order — and where each column goes: a standard field, a custom field, or left out on purpose. The next sheet of the same shape needs no matching again. */
@@ -217,6 +219,18 @@ export type ListingFurnished = "Furnished" | "Partially" | "Unfurnished";
 export type ListingOccupantType = "Owner" | "Tenant" | "Vacant";
 
 export type ListingFeeInclusion = "Included" | "Excluded";
+
+export type ListingLivingAreaSource = "Typed" | "File";
+
+export type ListingFloorSource = "Typed" | "File";
+
+export type ListingBedroomsTotalSource = "Typed" | "File";
+
+export type ListingDirectionFacesSource = "Typed" | "File";
+
+export type ListingPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
+
+export type ListingPropertySubTypeSource = "Typed" | "File";
 
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
@@ -244,6 +258,16 @@ export interface Listing {
   listAgentKey?: string;
   listAgentFullName?: string;
   version: number;
+  livingArea?: number;
+  livingAreaSource?: ListingLivingAreaSource;
+  floor?: string;
+  floorSource?: ListingFloorSource;
+  bedroomsTotal?: number;
+  bedroomsTotalSource?: ListingBedroomsTotalSource;
+  directionFaces?: string;
+  directionFacesSource?: ListingDirectionFacesSource;
+  propertySubType?: ListingPropertySubType;
+  propertySubTypeSource?: ListingPropertySubTypeSource;
   customFields?: Record<string, unknown> | unknown[];
 }
 

@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ed07ef111ea3edc3a45bffc322bdf1248ccfded1
+verified_commit: 180f895954d3e81d06662f7ae6c6294b47796462
 human_signoff: Manh Phan 2026-11-27
 ---
 
@@ -350,3 +350,7 @@ sha: 9e5cf640628157d835c23a4cf7060c1bd4299f82 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 3 — 2026-11-28, do bài sua-thong-tin-can.spec chụp E6 ra thư mục chạy (1cb3073b, chép từ d9d1c975) — G-2811-51
 run_id: repin-20261128T023849Z-78265
 sha: ed07ef111ea3edc3a45bffc322bdf1248ccfded1 · suites: 3 lệnh exit 0 · evals: 20/20 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E6-ui, E13-ui · diff chạm vật đo ngoài làn máy: E2-ui, E6-ui, E13-ui — chưa chứng lại, đi vòng S4 delta
+
+### Re-pin lần 4 — 2026-11-29, do 3h (PR #137) ghim lại sau lượt 4, làn mới: 4 hồ sơ cổng nêu + 9 hồ sơ có dòng sửa-sau-ký của 3h (G-2811-62, G-2911-16)
+run_id: repin-20261129T053900Z-74159
+sha: 180f895954d3e81d06662f7ae6c6294b47796462 · suites: 3 lệnh exit 0 · evals: 20/20 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E6-ui, E13-ui · diff chạm vật đo ngoài làn máy: E2-ui, E6-ui, E13-ui — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3
