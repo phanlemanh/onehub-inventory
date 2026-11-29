@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 
 import type { PermissionAction } from "@/components/candidate/action-permission";
 
+import type { Keeper } from "../../inventory-data";
+
 import type { ListingView } from "../listing-record";
 import type { ListingRecordData, RecordListing } from "../listing-record-full";
 
@@ -23,6 +25,8 @@ export interface RecordPartProps {
   isNewest: boolean;
   /** Whether the listing in view is still open (not sold, not withdrawn). */
   open: boolean;
+  /** Who keeps the listing in view, as the viewer sees it: null when no one keeps it, absent on a sample screen. */
+  keeper?: Keeper | null;
 }
 
 /**
