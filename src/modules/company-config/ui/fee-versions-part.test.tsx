@@ -102,6 +102,10 @@ describe("E6, AC-6", () => {
       expect(rows[2]!.textContent, `cac-muc-12-o: ${role} A dòng cuối «${V.fromBefore}»`).toContain(
         V.fromBefore,
       );
+      expect(
+        rows[2]!.textContent,
+        `cac-muc-12-o: ${role} A dòng «${V.fromBefore}» không tên người`,
+      ).not.toContain("[Tên]");
       // The 14/11 version has registration off: its line lists only the switched-on items.
       expect(rows[1]!.textContent).toContain(`${label("BrokerageFee")} 2%`);
       expect(rows[1]!.textContent).not.toContain(label("RegistrationFee"));

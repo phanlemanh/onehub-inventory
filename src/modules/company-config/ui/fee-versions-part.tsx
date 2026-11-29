@@ -69,7 +69,8 @@ export function FeeVersionsPart({ versions }: { versions: readonly FeeScheduleVe
   const shown = all ? versions : versions.slice(0, VERSIONS_SHOWN);
   const hidden = versions.length - shown.length;
   const rows: FramedListRow[] = shown.map((v, idx) => {
-    const start = startOf(v, idx === versions.length - 1);
+    const oldest = idx === versions.length - 1;
+    const start = startOf(v, oldest);
     const newer = versions[idx - 1];
     const period =
       idx === 0
@@ -84,7 +85,8 @@ export function FeeVersionsPart({ versions }: { versions: readonly FeeScheduleVe
           <span className="text-xs text-muted-foreground">{includedItemsLine(v.items)}</span>
         </span>
       ),
-      secondary: v.changedByName ?? undefined,
+      // The oldest version was in force before anyone saved here; whoever wrote it down did not set it.
+      secondary: oldest ? undefined : (v.changedByName ?? undefined),
       tags: idx === 0 ? <Badge variant="success-light">{V.current}</Badge> : null,
     };
   });
