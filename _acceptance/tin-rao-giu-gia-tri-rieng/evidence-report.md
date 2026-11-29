@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 508debc396e38f8494be05111ea872d0ed4c3b7f
-human_signoff:
+human_signoff: Manh Phan 2026-11-29
 ---
 
 # Evidence Report: tin-rao-giu-gia-tri-rieng

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-27
 design_doc: _acceptance/tin-rao-giu-gia-tri-rieng/design.md
@@ -175,3 +175,16 @@ Chủ kho duyệt 2026-11-27 tại phiên dãy R, nguyên văn dòng trả lời
 - Thi công đứng sau VP10 `khung-luoi-va-ngan-chi-tiet` và VP11 `chuan-hoa-he-design` (G-2711-12, G-2711-16): gộp main có
   cả hai rồi mới dựng; ảnh bằng chứng chụp trên khung mới.
 - Sửa sau ký khi 3h gộp: hàng 4, hàng 5, 3g, 3e, 12 (design §6).
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-29:
+  - SP-1 (chấp nhận có tên, Manh Phan): lệnh đọc lại các lần nhập cũ, chạy một lần sau phát hành, lấy danh sách lần nhập của mọi sàn bằng quyền chủ cơ sở dữ liệu ở chế độ chỉ đọc — chỉ mã lần nhập, mã sàn và người nhập; mọi bước đọc nội dung và ghi giá trị đi qua cửa chung bằng quyền của người đã nhập.
+  - Ngoài-1: cùng việc với SP-1 — bước liệt kê ấy không qua cách ly theo sàn; máy chặn ghi nhầm trên kết nối ấy nhưng không phải khoá tuyệt đối, vì quyền chủ tự mở lại được chế độ ghi.
+  - Ngoài-4: ở tầng cơ sở dữ liệu, vai có quyền sửa tin rao đổi được căn mà tin trỏ tới cả khi tin đã bán hay ngừng, nếu đi vòng qua giao diện và cổng ghi; qua giao diện thường dùng thì luật khoá vẫn giữ, và sàn không thấy dữ liệu sàn khác.
+  - Ngoài-5: chữ «Danh mục» hiện trên màn nhưng chưa có dòng giải nghĩa trong bảng thuật ngữ nội bộ.
+  - Ngoài-7: hai tệp cập nhật cơ sở dữ liệu cùng số 020; nếu sau này có tệp đặt tên chen vào giữa, thứ tự cập nhật có thể đổi âm thầm.
+  - Ngoài-9: người trong sàn có quyền sửa gọi thẳng được để gắn nhãn «nhập từ tệp» cho giá trị tự gõ, khi đó lần nhập lại sau này có thể ghi đè giá trị ấy.
+  - Ngoài-15: thay đổi này ở mức cao nên chủ kho tự gộp, không tự gộp được.
+  - Ngoài-18: màn xem trước của lần nhập có thể hiện một giá trị mà lúc ghi thật bị bỏ, và bộ kiểm chưa bắt được nếu hai chỗ lệch nhau về sau; hôm nay hai chỗ dùng chung một luật.
+  - Ngoài-19: phép thử thứ tự gửi các lô khi nhập tệp chưa liệt kê hết mọi thứ tự có thể xảy ra.
+  - Ngoài-20: phép thử chỉ kiểm số điện thoại ở một nơi lưu của lần nhập, chưa kiểm các nơi khác của cùng bản ghi.
+  - Ngoài-27: một bài kiểm chỉ dò chữ có mặt trong mã, chưa chứng minh lựa chọn của người dùng được truyền đi.
+  - Ngoài-29: bài kiểm ô tìm nhanh và cây địa lý chỉ kiểm là có kết quả, nên chúng đọc nhầm danh mục thì không bị bắt.
