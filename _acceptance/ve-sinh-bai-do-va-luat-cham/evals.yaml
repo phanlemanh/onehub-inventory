@@ -195,13 +195,17 @@ evals:
   - id: E5t
     criterion: AC-5
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths --run-log && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths --bao-cao
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
     expected: >-
       exit 0, dòng cuối «pha chi-paths: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --chi-paths xanh; trên
       bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO chi-paths: <hồ sơ> đổi dòng ngoài paths: +…». Chiều đỏ: «DO pha-chi-paths: vật lành không
       xanh», «DO pha-chi-paths: bản phá không đỏ đúng (chờ «…»)».
+      Thêm hai bản phá (S4-r2, G-2911-102), cặp của phần chừa cho làn ghim: `--run-log` thêm tay một dòng không phải repin
+      hay repin-do vào run-log của một hồ sơ trong tập → «DO chi-paths: <hồ sơ> đổi thêm …/run-log.jsonl»; `--bao-cao` sửa
+      tay một dòng của evidence-report không phải verified_commit hay mục Re-pin → «DO chi-paths: <hồ sơ> đổi thêm
+      …/evidence-report.md». Ba lần dòng cuối «pha chi-paths: vật lành xanh · bản phá đỏ đúng thông điệp».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6t
     criterion: AC-6
