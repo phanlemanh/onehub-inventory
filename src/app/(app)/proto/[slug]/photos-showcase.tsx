@@ -179,7 +179,7 @@ export function PhotosShowcase({
         hidden
         onChange={(e) => e.target.files && add(e.target.files)}
       />
-      <Frame className="lg:col-span-2">
+      <Frame className="min-w-0 lg:col-span-2">
         <FrameHeader>
           <FrameTitle>
             {label("Unit")} {C.unitCode}
