@@ -28,6 +28,19 @@ export const FEE_COPY = {
   limitReached: "Đã đủ 5 khoản riêng. Bỏ bớt một khoản rồi thêm.",
 } as const;
 
+/** Sentences of «Các mức đã áp» (row 19b, lich-su-muc-thue-phi): read-only, newest first. */
+export const FEE_VERSIONS_COPY = {
+  title: "Các mức đã áp",
+  count: (n: number) => `${n} mức · mức mới áp cho giá đặt từ lúc ấy`,
+  current: "Đang áp",
+  since: (date: string) => `Từ ${date}`,
+  between: (from: string, to: string) => `${from} – ${to}`,
+  fromBefore: "Từ trước",
+  noChange: `${label("Company")} chưa đổi mức lần nào`,
+  more: (n: number) => `Xem thêm ${n} mức`,
+  noneIncluded: "Không khoản nào tính vào giá bao phí",
+} as const;
+
 /** Why one item, or the whole schedule, cannot be saved — said at the row or under the list. */
 export const FEE_PROBLEM_COPY: Record<FeeProblemCode, string> = {
   "rate-below-zero": "Tỉ lệ không âm.",

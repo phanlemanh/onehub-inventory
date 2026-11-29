@@ -34,6 +34,7 @@ import type { FeeItemSource, FeeItemView, FeeScheduleView } from "../fee-store";
 import { label } from "../index";
 
 import { FEE_COPY as C, FEE_PROBLEM_COPY as P } from "./fee-copy";
+import { FeeVersionsPart } from "./fee-versions-part";
 
 /** Where the part reads and saves the schedule. */
 export const FEE_API = "/api/v1/company/fee-schedule";
@@ -358,6 +359,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
           ),
         }}
       />
+      <FeeVersionsPart versions={load.view.versions ?? []} />
     </div>
   );
 }

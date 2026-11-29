@@ -113,7 +113,9 @@ async function show(role: Role, view: FeeScheduleView = VIEW) {
   );
   await waitFor(() => expect(document.querySelector('[data-state="ready"]')).not.toBeNull());
 }
-const rows = () => screen.getAllByRole("listitem");
+// The items frame only: row 19b adds «Các mức đã áp» below it, a second list on the page.
+const rows = () =>
+  within(document.querySelector('[data-slot="fee-frame"]') as HTMLElement).getAllByRole("listitem");
 const rowOf = (code: string) => document.querySelector(`[data-fee="${code}"]`) as HTMLElement;
 const example = () => document.querySelector('[data-slot="fee-example"]')?.textContent;
 const save = () => document.querySelector('[data-slot="fee-save"]') as HTMLButtonElement | null;
