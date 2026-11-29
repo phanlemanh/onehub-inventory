@@ -132,16 +132,18 @@ evals:
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs", ".github/workflows/ci.yml", "Makefile", "_acceptance/ve-sinh-bai-do-va-luat-cham/decisions.jsonl"]
     expected: >-
-      exit 0, in «cho-chay: theo câu cho-chay-phep-chan = <ci|make-check|luot-cham> · máy không đổi .github/workflows/». Mọi lối:
-      trong khoảng commit, không commit nào của máy (tác giả hay dòng Co-Authored-By của Claude) chạm .github/workflows/. «ci»: mô
-      tả PR có đoạn bước soạn sẵn; khi chủ kho đã thêm, việc gate của ci.yml có một bước chạy đúng nguyên dòng `run: node
-      _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`, sau bước tải kit, không `continue-on-error`, và bằng chứng
-      kèm một lượt CI thật thấy bước ấy chạy và thoát 0. «make-check»: `make check` gọi phép kiểm; trên bản chép không có kit,
-      nó in «kiem-vung: không có kit — bỏ qua» và thoát 0. «luot-cham»: ci.yml và Makefile không đổi. Chiều đỏ:
-      «DO cho-chay: không thấy bước kiem-vung trong việc gate», «DO cho-chay: bước kiem-vung được phép đỏ», «DO cho-chay: dòng
-      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan», «DO cho-chay: máy sửa .github/workflows/ ở <commit>» (lối ci, luot-cham), «DO cho-chay: bước kiem-vung có <n> lần trong việc gate». Lối
-      «ci-may» (lời chủ kho sau Cổng Phạm vi, «Thêm bước CI vào ci.yml giúp tôi»): máy thêm đúng một bước, cùng các luật của bước như
-      lối «ci».
+      exit 0, in «cho-chay: theo câu cho-chay-phep-chan = <lời> · …». Lời đã chốt là «ci-may» (lời chủ kho sau Cổng Phạm vi,
+      «Thêm bước CI vào ci.yml giúp tôi», dòng sổ d-20261129T051945Z-29): dòng in «… = ci-may · máy thêm đúng một bước vào
+      .github/workflows/ci.yml theo lời chủ kho · bước đứng sau bước tải kit, không được phép đỏ · khoảng chỉ thêm đúng hai dòng
+      ấy vào ci.yml». Đo: việc gate của ci.yml ở đỉnh khoảng có đúng một bước chạy nguyên dòng `run: node
+      _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`, sau bước tải kit, không `continue-on-error` trong chính bước
+      ấy; trong khoảng commit, .github/workflows/ chỉ đổi ci.yml, chỉ thêm đúng hai dòng của bước (`- name: …` và dòng run), không
+      dòng nào bị đổi hay bỏ; bằng chứng kèm một lượt CI thật thấy bước chạy và thoát 0. Các lối khác (ci, make-check, luot-cham)
+      giữ luật cũ: không commit nào của máy chạm .github/workflows/. Chiều đỏ (ci-may): «DO cho-chay: bước kiem-vung được phép
+      đỏ», «DO cho-chay: bước kiem-vung có <n> lần trong việc gate», «DO cho-chay: dòng workflows bị đổi hay bỏ: <dòng>», «DO
+      cho-chay: khoảng thêm <n> dòng vào workflows, không đúng hai dòng của bước kiem-vung», «DO cho-chay: khoảng đổi tệp workflows
+      khác ci.yml: <tệp>», «DO cho-chay: không thấy bước kiem-vung trong việc gate», «DO cho-chay: dòng chạy khác nguyên văn:
+      <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan». (Sửa ở S4-r2: bản trước ghim câu của lối ci.)
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-10
@@ -226,13 +228,16 @@ evals:
   - id: E9t
     criterion: AC-9
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --lap && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --sua-khac
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
     expected: >-
-      exit 0, dòng cuối «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --cho-chay xanh; trên
-      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO cho-chay: máy sửa .github/workflows/ ở <commit>». Chiều đỏ: «DO pha-cho-chay: vật lành không
-      xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)».
+      exit 0, ba lần dòng «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Mỗi lần: trên một bản chép của HEAD chế độ
+      --cho-chay xanh; trên bản chép thứ hai phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng ghim của lối ci-may: bước
+      được thêm `continue-on-error: true` → «DO cho-chay: bước kiem-vung được phép đỏ»; `--lap` lặp bước → «DO cho-chay: bước
+      kiem-vung có 2 lần trong việc gate»; `--sua-khac` sửa dòng KIT_TAG → «DO cho-chay: dòng workflows bị đổi hay bỏ». Chiều đỏ:
+      «DO pha-cho-chay: vật lành không xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)». (Sửa ở S4-r2: bản trước ghim câu
+      của lối ci và chỉ chạy một bản phá.)
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E9t2
     criterion: AC-9
