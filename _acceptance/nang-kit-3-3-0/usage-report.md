@@ -41,3 +41,46 @@ wall: 958s
 - **claude-sonnet-5-5**: 5 agent · 11 calls · out 21,485 · in 22 · cache_read 213,425 · cache_create 215,408
 - **claude-haiku-5-5**: 13 agent · 41 calls · out 28,011 · in 82 · cache_read 927,412 · cache_create 459,651
 
+### S4 round 2 — wf_7151fa3c-1e9 (21 agent, 77,244 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:conventions | claude-opus-5-5 | 19 | 9,770 | 38 | 910,469 | 285 |
+| review:bugs | claude-opus-5-5 | 18 | 9,527 | 36 | 825,525 | 298 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 8,909 | 6 | 85,624 | 242 |
+| machine:node --test _acceptance/nang-kit-3-3-0/r | claude-haiku-5-5 | 7 | 7,791 | 14 | 222,780 | 483 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 7,235 | 4 | 41,456 | 44 |
+| review:measurement | claude-opus-5-5 | 6 | 5,500 | 12 | 225,251 | 69 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/gat | claude-haiku-5-5 | 5 | 4,125 | 10 | 142,899 | 228 |
+| machine:make check | claude-haiku-5-5 | 5 | 3,918 | 10 | 139,089 | 270 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 4 | 3,761 | 8 | 70,944 | 655 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/sig | claude-haiku-5-5 | 4 | 3,198 | 8 | 105,277 | 173 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/ci- | claude-haiku-5-5 | 3 | 2,295 | 6 | 68,650 | 14 |
+| triage | claude-sonnet-5-5 | 2 | 2,196 | 4 | 30,343 | 18 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/gat | claude-haiku-5-5 | 3 | 2,179 | 6 | 68,665 | 44 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/kie | claude-haiku-5-5 | 3 | 2,093 | 6 | 68,653 | 17 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,121 | 4 | 31,109 | 22 |
+| refute:signed-cards.mjs | claude-sonnet-5-5 | 2 | 873 | 4 | 26,606 | 9 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/kit | claude-haiku-5-5 | 2 | 671 | 4 | 31,156 | 6 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/ci- | claude-haiku-5-5 | 2 | 579 | 4 | 31,156 | 6 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/tag | claude-haiku-5-5 | 2 | 573 | 4 | 31,153 | 7 |
+| machine:node _acceptance/nang-kit-3-3-0/rang/set | claude-haiku-5-5 | 2 | 557 | 4 | 31,152 | 5 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 373 | 4 | 26,410 | 6 |
+
+
+wall: 1025s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 8,909 | 85,624 | 242 | 22:56:00 | 23:00:02 |
+| machine | 13 | 32,861 | 1,042,683 | 948 | 22:56:00 | 23:11:48 |
+| review | 3 | 24,797 | 1,961,245 | 300 | 22:56:06 | 23:01:06 |
+| triage | 1 | 2,196 | 30,343 | 18 | 23:11:48 | 23:12:06 |
+| refute | 1 | 873 | 26,606 | 9 | 23:12:06 | 23:12:15 |
+| capture | 1 | 373 | 26,410 | 6 | 23:12:15 | 23:12:20 |
+| synthesize | 1 | 7,235 | 41,456 | 44 | 23:12:20 | 23:13:05 |
+
+- **claude-opus-5-5**: 3 agent · 43 calls · out 24,797 · in 86 · cache_read 1,961,245 · cache_create 185,297
+- **claude-sonnet-5-5**: 5 agent · 11 calls · out 19,586 · in 22 · cache_read 210,439 · cache_create 212,507
+- **claude-haiku-5-5**: 13 agent · 44 calls · out 32,861 · in 88 · cache_read 1,042,683 · cache_create 460,552
+
