@@ -139,7 +139,9 @@ evals:
       kèm một lượt CI thật thấy bước ấy chạy và thoát 0. «make-check»: `make check` gọi phép kiểm; trên bản chép không có kit,
       nó in «kiem-vung: không có kit — bỏ qua» và thoát 0. «luot-cham»: ci.yml và Makefile không đổi. Chiều đỏ:
       «DO cho-chay: không thấy bước kiem-vung trong việc gate», «DO cho-chay: bước kiem-vung được phép đỏ», «DO cho-chay: dòng
-      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan», «DO cho-chay: máy sửa .github/workflows/ ở <commit>».
+      chạy khác nguyên văn: <dòng>», «DO cho-chay: chưa có lời chủ kho ở câu cho-chay-phep-chan», «DO cho-chay: máy sửa .github/workflows/ ở <commit>» (lối ci, luot-cham), «DO cho-chay: bước kiem-vung có <n> lần trong việc gate». Lối
+      «ci-may» (lời chủ kho sau Cổng Phạm vi, «Thêm bước CI vào ci.yml giúp tôi»): máy thêm đúng một bước, cùng các luật của bước như
+      lối «ci».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-10
@@ -231,4 +233,15 @@ evals:
       exit 0, dòng cuối «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --cho-chay xanh; trên
       bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO cho-chay: máy sửa .github/workflows/ ở <commit>». Chiều đỏ: «DO pha-cho-chay: vật lành không
       xanh», «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9t2
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha cho-chay --lap
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
+    expected: >-
+      exit 0, dòng cuối «pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp». Lối «ci-may»: trên bản chép thứ hai, bước kiem-vung
+      bị chép thành hai lần trong việc gate rồi commit; --cho-chay thoát 1 với «DO cho-chay: bước kiem-vung có 2 lần trong việc gate».
+      Chiều đỏ: «DO pha-cho-chay: bản phá không đỏ đúng (chờ «…»)».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

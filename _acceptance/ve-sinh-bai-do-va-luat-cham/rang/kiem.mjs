@@ -126,9 +126,11 @@ const PHA = {
       const t = doc(d, ".github/workflows/ci.yml");
       const dong = t.split("\n").find((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
       if (!dong) return khongChay("ci.yml chưa có bước kiem-vung để phá");
-      writeFileSync(ci, t.replace(dong, `${dong}\n        continue-on-error: true`));
+      // two breaks, one per red line of «ci-may»: the step allowed to fail, and the step twice
+      const ca2 = argv.includes("--lap");
+      writeFileSync(ci, ca2 ? t.replace(dong, `${dong}\n      - name: lặp\n${dong}`) : t.replace(dong, `${dong}\n        continue-on-error: true`));
       commit(d, "pha cho-chay");
-      return ["--cho-chay", "DO cho-chay: bước kiem-vung được phép đỏ"];
+      return ["--cho-chay", ca2 ? "DO cho-chay: bước kiem-vung có 2 lần trong việc gate" : "DO cho-chay: bước kiem-vung được phép đỏ"];
     }
     appendFileSync(ci, "# phá thử\n");
     const h = commit(d, "pha cho-chay\n\nCo-Authored-By: Claude <noreply@anthropic.com>");

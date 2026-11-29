@@ -369,11 +369,13 @@ function choChay() {
     const buoc = lines.slice(Math.max(0, at - 6), at + 3).join("\n");
     if (/continue-on-error:\s*true/.test(buoc)) DO("cho-chay", "bước kiem-vung được phép đỏ");
   };
+  const soLan = lines.filter((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`)).length;
+  if (soLan > 1) DO("cho-chay", `bước kiem-vung có ${soLan} lần trong việc gate`);
   if (lua === "ci-may") {
     if (at < 0) DO("cho-chay", "không thấy bước kiem-vung trong việc gate");
     else {
       doBuoc();
-      note = " · bước có trong việc gate, máy thêm theo lời chủ kho (lượt CI thật: xem bằng chứng)";
+      note = " · bước đứng sau bước tải kit, không được phép đỏ (lượt CI thật: xem bằng chứng)";
     }
   } else if (lua === "ci") {
     if (at < 0) {
@@ -391,7 +393,8 @@ function choChay() {
   } else if (lua === "luot-cham") {
     if (gitOut(["diff", "--name-only", goc, dinh, "--", ".github/workflows/ci.yml", "Makefile", "mk/"]).trim()) DO("cho-chay", "ci.yml hay Makefile đổi dù câu cho-chay-phep-chan = luot-cham");
   } else if (lua !== "make-check") DO("cho-chay", `lời lạ ở câu cho-chay-phep-chan: ${lua}`);
-  if (!red) console.log(`cho-chay: theo câu cho-chay-phep-chan = ${lua} · máy không đổi .github/workflows/${note}`);
+  const may = lua === "ci-may" ? "máy thêm đúng một bước vào .github/workflows/ci.yml theo lời chủ kho" : "máy không đổi .github/workflows/";
+  if (!red) console.log(`cho-chay: theo câu cho-chay-phep-chan = ${lua} · ${may}${note}`);
 }
 
 // AC-1: the owner's answer at «ba phép nặng», and nothing else of the two records of part (b) moved.
