@@ -223,59 +223,60 @@ export function PhotosShowcase({
             </div>
           )}
 
+          {/* Order of the unit record template the owner approved 29/11 (VP10 slice 2): 1 photos, 2 summary,
+              4 completeness with an outline «Sẵn sàng bán» at its head, 6 open listing, 7 Photos, 8 listings of the unit. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{label("StandardStatus")}</dt>
             <dd>{active ? label("StatusActive") : label("StatusIncomplete")}</dd>
             <dt className="text-muted-foreground">{label("ListPrice")}</dt>
             <dd>4.650.000.000</dd>
-            <dt className="text-muted-foreground">{label("LegalStatus")}</dt>
-            <dd>
-              {filled ? (
-                "Sổ hồng"
-              ) : (
-                <Button
-                  size="sm"
-                  variant="link"
-
-                  onClick={() => setFilled(true)}
-                >
-                  —
-                </Button>
-              )}
-            </dd>
           </dl>
 
-          {keeper && !active ? (
-            <div className="flex flex-col gap-2">
-              <Button className="self-start" onClick={ready}>
-                {label("ReadyToList")}
-              </Button>
-              {missing ? (
-                <div
-                  role="alert"
-                  className="border-warning/50 bg-warning/10 rounded-md border p-3 text-sm"
-                >
-                  <p className="font-medium">{C.missing}</p>
-                  <ul className="list-disc pl-5">
-                    {missing.map((m) => (
-                      <li key={m}>
-                        <Button
-                          size="sm"
-                          variant="link"
-
-                          onClick={() => setFilled(true)}
-                        >
-                          {label(m as (typeof READY_PARTS)[number])}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="text-muted-foreground">{C.missingNote}</p>
-                </div>
+          <section aria-labelledby="ready-head" className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="ready-head" className="text-sm font-semibold">
+                {C.completeness}
+              </h3>
+              {keeper && !active ? (
+                <Button size="sm" variant="outline" onClick={ready}>
+                  {label("ReadyToList")}
+                </Button>
               ) : null}
             </div>
-          ) : null}
-          {active ? <p className="text-sm">{C.nowActive}</p> : null}
+            {missing ? (
+              <p role="alert" className="text-sm font-medium">
+                {C.missing}:{" "}
+                {missing.map((m) => label(m as (typeof READY_PARTS)[number])).join(", ")}.{" "}
+                <span className="text-muted-foreground font-normal">{C.missingNote}</span>
+              </p>
+            ) : null}
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+              {READY_PARTS.map((part) => {
+                const value =
+                  part === "LegalStatus" ? (filled ? C.sample.LegalStatus : null) : C.sample[part];
+                return (
+                  <div key={part} className="contents">
+                    <dt className="text-muted-foreground">{label(part)}</dt>
+                    <dd>
+                      {value ?? (
+                        <Button size="sm" variant="link" onClick={() => setFilled(true)}>
+                          {missing?.includes(part) ? C.missing : "—"}
+                        </Button>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+            {active ? <p className="text-sm">{C.nowActive}</p> : null}
+          </section>
+
+          <section aria-labelledby="offer-head" className="flex flex-col gap-1">
+            <h3 id="offer-head" className="text-sm font-semibold">
+              {C.openListing}
+            </h3>
+            <p className="text-muted-foreground text-sm">{C.standIn}</p>
+          </section>
 
           <section aria-labelledby="photos-head" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
@@ -367,6 +368,13 @@ export function PhotosShowcase({
               </ul>
             )}
             {upload === "strip" ? drop : null}
+          </section>
+
+          <section aria-labelledby="history-head" className="flex flex-col gap-1">
+            <h3 id="history-head" className="text-sm font-semibold">
+              {C.listingsOfUnit}
+            </h3>
+            <p className="text-muted-foreground text-sm">{C.standIn}</p>
           </section>
         </FramePanel>
       </Frame>
