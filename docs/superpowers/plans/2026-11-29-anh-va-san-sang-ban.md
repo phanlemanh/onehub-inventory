@@ -305,6 +305,11 @@ Two drawers for those who may see Nội bộ, one for the others; the one-line u
 — the only «Tải ảnh» in the section once photos exist (the doubled button of the prototype is gone); drag, drop, paste,
 pick, camera; per-file «đang tải» then «đã lưu» or «không lưu — lý do»; tile menu: set cover, move drawer (to Gửi được
 asks «Ảnh này sẽ gửi được cho khách»), remove (asks, says the photo is deleted for good); 30-per-drawer message.
+The two confirms go through `useChange` (remove: `reversible: false`; into Gửi được: `leavesCompany: true`), never a
+`Dialog` in a screen file (tests/behavior-guard.test.ts; the prototype broke this and was taken out after the baseline of
+29/11). The full-screen viewer of B1 likewise needs a shared piece outside the screen files, found or added through the
+reuse order, before B1. When `storeReady` is false the section says «Kho ảnh chưa sẵn sàng» and shows no upload
+control (G-2911-128 (3)), with a browser case for it.
 
 Serves: E2 (AC-1), E12 and E13 (AC-10). `independent: true`.
 

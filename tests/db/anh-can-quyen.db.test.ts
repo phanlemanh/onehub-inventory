@@ -77,7 +77,7 @@ beforeAll(async () => {
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   units.push(
     ...(
-      await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi limit 8")
+      await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi limit 12")
     ).rows.map((r) => r.upi),
   );
   const keeperOf: Record<State, [Person | null, string]> = {
@@ -319,5 +319,75 @@ describe("photos follow the match (design §1)", () => {
       p,
     ]);
     expect((await photosOf(target)).map((x) => x.id)).toEqual([aPhoto]);
+  });
+});
+
+// G-2911-128 (1): the flag app.photo_match the match trigger sets is part of a row rule, so it is measured on its own —
+// (a) it is local to the trigger's statement, (b) what a caller who sets it by hand outside the trigger can reach,
+// (c) it never opens another company's photos. Decision 0059 records the measured answers.
+describe("app.photo_match (the match trigger's flag)", () => {
+  const owner = (sql: string, args: unknown[]) => w.db.owner.query(sql, args);
+  async function pendingWith(company: string, code: string) {
+    const p = (
+      await owner(
+        "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id",
+        [company, code],
+      )
+    ).rows[0] as { id: string };
+    const internal = await photo(company, { pending: p.id }, "Internal");
+    return { id: p.id, internal };
+  }
+  const internalSeen = (c: DbClient, ids: string[]) =>
+    c
+      .query("select count(*)::int as n from unit_photos where id = any($1::uuid[])", [ids])
+      .then((r) => (r.rows[0] as { n: number }).n);
+
+  it("(a) is empty again right after the trigger: later in the same transaction the matcher reads no Internal photo", async () => {
+    const p = await pendingWith(w.A, "F-1");
+    const target = units[8]!;
+    const key = (await owner("select unit_key as k from catalog_units where upi = $1", [target]))
+      .rows[0] as {
+      k: string;
+    };
+    // The company admin may match but never sees the Internal drawer.
+    const after = await asPerson(w, "CA", w.A, async (c) => {
+      const matched = await c.query(
+        "update company_pending_units set unit_key = $2, matched_at = now() where id = $1",
+        [p.id, key.k],
+      );
+      if (matched.rowCount !== 1) throw new Error("the match did not run");
+      const flag = (await c.query("select current_setting('app.photo_match', true) as f"))
+        .rows[0] as { f: string };
+      return { flag: flag.f, seen: await internalSeen(c, [p.internal]) };
+    });
+    expect(after, "anh-can-quyen: cờ khớp còn mở sau trigger").toEqual({ flag: "", seen: 0 });
+  });
+
+  it("(b) set by hand outside the trigger: reads the Internal photos of that one pending unit of the company, writes none", async () => {
+    const p = await pendingWith(w.A, "F-2");
+    const other = await pendingWith(w.A, "F-3");
+    const held = fixture.held!.internal;
+    const measured = await asPerson(w, "BA", w.A, async (c) => {
+      await c.query("select set_config('app.photo_match', $1, true)", [p.id]);
+      const sees = await internalSeen(c, [p.internal]);
+      const others = await internalSeen(c, [other.internal, held]);
+      const moved = await c
+        .query("update unit_photos set drawer = 'Sendable' where id = $1", [p.internal])
+        .then((r) => r.rowCount)
+        .catch((e: { code?: string }) => (e.code === "42501" ? "refused" : Promise.reject(e)));
+      return { sees, others, moved };
+    });
+    // Measured: the hand-set flag opens reading of exactly that pending unit's photos (one Internal photo here), no other
+    // unit's, and no write. Decision 0059 states it.
+    expect(measured).toEqual({ sees: 1, others: 0, moved: "refused" });
+  });
+
+  it("(c) never opens another company's photos, set by hand or by a match", async () => {
+    const theirs = await pendingWith(w.B, "F-4");
+    const seen = await asPerson(w, "LA", w.A, async (c) => {
+      await c.query("select set_config('app.photo_match', $1, true)", [theirs.id]);
+      return internalSeen(c, [theirs.internal]);
+    });
+    expect(seen, "anh-can-quyen: cờ khớp mở ảnh sàn khác").toBe(0);
   });
 });

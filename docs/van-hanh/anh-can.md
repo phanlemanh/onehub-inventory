@@ -26,7 +26,7 @@ Lệnh `make dat-khoa`, lệnh đưa bản lên và quy trình Deploy hôm nay c
    - tải ảnh lên một căn mẫu ở ngăn Gửi được: đáp 201;
    - đọc bản nhẹ và bản gốc: đáp 302 tới một link ký; link mở được trong 60 giây và hỏng sau đó;
    - gỡ ảnh: hai tệp biến khỏi kho, link cũ đáp 404, hồ sơ không còn ảnh.
-3. Ghi một dòng kết quả vào mục Notes của `_acceptance/anh-va-san-sang-ban/contract.md` và lên thẻ Cổng Bằng chứng.
+3. Ghi một dòng kết quả vào hồ sơ nghiệm thu của hàng 15 (mục Notes của hợp đồng) và lên thẻ Cổng Bằng chứng.
 
 ## Khi có sự cố
 

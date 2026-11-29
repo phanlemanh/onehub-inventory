@@ -12,7 +12,7 @@ import type { LoginDeps } from "@/modules/identity/login";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import TABLE from "@/modules/listings/photos/bang-quyen-anh.json";
-import { createPhotosHandlers, dbPhotoStore } from "@/modules/listings/server";
+import { createPhotosHandlers, dbPhotoStore, supabasePhotoStore } from "@/modules/listings/server";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -435,5 +435,37 @@ describe("anh-can cach-ly (E7, API side)", () => {
     expect((await file("LA", l.id, i)).headers.get("cache-control")).toBe("private, no-store");
     expect((await file("LA", l.id, s)).headers.get("cache-control")).toBe("private, max-age=60");
     expect((await file("BA", l.id, i)).status, "anh-can-quyen: Đầu khách thấy Nội bộ").toBe(404);
+  });
+});
+
+describe("anh-can without the photo store (G-2911-128 (3))", () => {
+  it("lists with storeReady false and answers store-not-ready to every byte door; nothing is written", async () => {
+    const off = createPhotosHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+      store: () => supabasePhotoStore({}),
+    });
+    const l = await listing(w.A, "LA");
+    const c = await cookie("LA");
+    const shown = await off.list(json(`${ORIGIN}/x`, "GET", undefined, c), l.id);
+    expect([shown.status, ((await shown.json()) as { storeReady: boolean }).storeReady]).toEqual([
+      200,
+      false,
+    ]);
+    const form = new FormData();
+    form.set("drawer", "Sendable");
+    form.set("width", "10");
+    form.set("height", "10");
+    form.set("original", new Blob([Buffer.from(JPEG)]));
+    form.set("thumb", new Blob([Buffer.from(JPEG)]));
+    const up = await off.upload(
+      new Request(`${ORIGIN}/x`, { method: "POST", headers: { cookie: c }, body: form }),
+      l.id,
+    );
+    expect([up.status, ((await up.json()) as { error: string }).error]).toEqual([
+      503,
+      "store-not-ready",
+    ]);
+    expect(await rowsOf(l.upi)).toEqual([]);
   });
 });

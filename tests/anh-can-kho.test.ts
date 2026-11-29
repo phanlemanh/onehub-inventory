@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { LINK_SECONDS } from "@/modules/listings";
+import { STARTUP_VARS } from "@/modules/identity/config";
+import { dbPhotoStore, photoStore } from "@/modules/listings/server";
 import { supabasePhotoStore } from "@/modules/listings/photos/storage-supabase";
 import type { DbClient } from "@/modules/identity/server";
 
@@ -90,5 +92,16 @@ describe("anh-can-kho", () => {
       .filter((f) => readFileSync(f, "utf8").includes("PHOTO_S3_SECRET_ACCESS_KEY"))
       .map((f) => f.slice(f.indexOf("src/")));
     expect(readers).toEqual(["src/modules/listings/photos/storage-supabase.ts"]);
+  });
+
+  // G-2911-128 (3): staging and production without the four variables. The photo feature turns off on its own: the
+  // store says it is not ready (the doors answer «store-not-ready», tests/db/anh-can.db.test.ts), and starting the server
+  // does not need them, so the health check stays green.
+  it("turns photos off on a real environment without the four variables, and the server still starts", () => {
+    expect(photoStore({ APP_ENV: "staging" }).ready).toBe(false);
+    expect(photoStore({ APP_ENV: "production" }).ready).toBe(false);
+    expect(photoStore({ APP_ENV: "staging", ...ENV }).ready).toBe(true);
+    expect(photoStore({ APP_ENV: "development" })).toBe(dbPhotoStore);
+    expect(STARTUP_VARS.filter((v) => v.startsWith("PHOTO_"))).toEqual([]);
   });
 });

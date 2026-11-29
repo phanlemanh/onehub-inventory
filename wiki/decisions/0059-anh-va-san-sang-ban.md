@@ -60,7 +60,16 @@ giữ ảnh và cách gỡ; Quỹ hàng chặn lên bán khi thiếu ảnh làm 
 ## Consequences
 
 - Đọc mã khớp căn không thấy ảnh dời: dòng ở `modules.yaml` và trang này là chỗ nói.
-- Cờ `app.photo_match` là một cài đặt phiên như `app.user_id`: chỉ máy chủ của kho đặt các cài đặt ấy.
+- Cờ `app.photo_match`, đo ở `tests/db/anh-can-quyen.db.test.ts` (khối «app.photo_match», 29/11):
+  - đặt bằng `set_config(..., true)` (cục bộ giao dịch) và trả về rỗng ngay sau câu lệnh của trigger; sau khi khớp xong,
+    cùng giao dịch ấy, người khớp không có quyền Nội bộ đọc 0 ảnh Nội bộ;
+  - người gọi tự đặt cờ bằng tay ngoài trigger, với mã một căn chờ của sàn mình: đọc được ảnh của đúng căn chờ ấy (đo: 1
+    ảnh Nội bộ), không đọc được ảnh của căn nào khác (đo: 0), không sửa được dòng nào (đo: bị từ chối); căn chờ đã khớp thì
+    cờ mở thêm ảnh của căn đích;
+  - cờ đặt bằng mã căn chờ của sàn khác không mở gì (đo: 0), vì căn chờ ấy không hiện dưới luật theo sàn.
+    Mô hình tin cậy: cờ cùng tầng với `app.user_id` và `app.company_id` — cài đặt phiên mà chỉ máy chủ của kho đặt, qua cửa
+    `withCompany`; không lời nào từ trình duyệt tới được nó. Nó yếu hơn cờ sàn: tự đặt sai `app.company_id` mở dữ liệu của
+    cả một sàn, tự đặt sai cờ này chỉ mở việc đọc ảnh của một căn chờ của chính sàn ấy.
 - Người giữ căn mất vai Đầu chủ: căn vẫn tính là có người giữ cho tới khi Trưởng nhóm đổi người giữ; trong lúc ấy chỉ
   Trưởng nhóm sửa ảnh.
 - Dùng kho ảnh thật cần lệnh đặt khoá, lệnh đưa bản và quy trình Deploy học bốn biến `PHOTO_S3_*`: một PR riêng có đổi
