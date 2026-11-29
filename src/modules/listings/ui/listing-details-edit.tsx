@@ -57,6 +57,8 @@ export interface ListingDetails {
 export interface DetailsEditApi {
   write: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
+  /** The listing as the page read it, before any save of this page (row 15: the ready button reads all its parts). */
+  read?: (id: string) => Listing | undefined;
   /** Tells the record a listing changed, so it shows the saved details. */
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */

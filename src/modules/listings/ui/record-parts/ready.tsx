@@ -79,7 +79,7 @@ export function useReadyAction({
         }
       : {}),
     onSelect: () => {
-      const saved = api.saved(listing.id);
+      const saved = api.saved(listing.id) ?? api.read?.(listing.id);
       if (!saved) return;
       const ready = readyToList(saved);
       if (!ready.ready) {

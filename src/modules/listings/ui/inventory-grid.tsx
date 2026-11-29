@@ -389,11 +389,12 @@ export function InventoryGrid({
         ? {
             write: writeListing,
             saved: savedListing,
+            read: (id: string) => listingOf.get(id),
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, detailsTick],
+    [listings, editLabels, writeListing, savedListing, detailsTick, listingOf],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
