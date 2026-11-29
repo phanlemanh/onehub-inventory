@@ -39,7 +39,7 @@ const UNITS: Found[] = sampleUnits().map((u) => ({
 }));
 /** One sample unit already has an open listing, to show the refusal. */
 const LISTED = UNITS[3]!.code;
-/** One sample unit has a closed earlier listing in the company, to show «lấy lại lần rao trước». */
+/** One sample unit has a closed earlier listing in the company, to show «lấy lại lần chào trước». */
 const RELISTED = UNITS[5]!.code;
 /** Team lead's list agents: placeholder names only (.claude/rules/personal-data.md). */
 const AGENTS = ["[Tên] 01", "[Tên] 02", "[Tên] 03"];
@@ -68,8 +68,8 @@ const COPY = {
   done: (code: string) => `Đã thêm ${code}. Hồ sơ đang mở.`,
   near: "Có phải căn này?",
   notNear: `Không phải — tạo ${lower(label("Unit"))} tay`,
-  previous: `Lần rao trước: ${label("StatusClosed")} 03/2026`,
-  reuse: "Lấy lại thông tin lần rao trước",
+  previous: `Lần chào trước: ${label("StatusClosed")} 03/2026`,
+  reuse: "Lấy lại thông tin lần chào trước",
   reuseWhat: [
     label("ListPrice"),
     label("LegalStatus"),

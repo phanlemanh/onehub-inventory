@@ -47,11 +47,11 @@
   },
   {
    "id": "AC-12",
-   "p": "Sẽ lấy lại thông tin lần rao trước khi căn từng được sàn rao (đã bán, đã rút): giá, pháp lý, nội thất, tài chính, hiện trạng, trường riêng, diện tích…; bật sẵn, tắt được, lần trước giữ nguyên."
+   "p": "Sẽ lấy lại thông tin lần chào trước khi căn từng được sàn rao (đã bán, đã rút): giá, pháp lý, nội thất, tài chính, hiện trạng, trường riêng, diện tích…; bật sẵn, tắt được, lần trước giữ nguyên."
   },
   {
    "id": "AC-13",
-   "p": "Sẽ mở hồ sơ căn mới với danh sách «Còn thiếu» ở đầu, đúng luật «Sẵn sàng bán» của hàng 15 — phần này chờ hàng 15 vào nhánh chính."
+   "p": "Sẽ để phần «Sẵn sàng bán / Còn thiếu» của hồ sơ căn — ở đúng chỗ khuôn hồ sơ căn anh duyệt đặt nó — liệt đúng những gì tin vừa thêm còn thiếu, theo luật của hàng 15. Hàng 12 không thêm vùng, chỉ thêm một bài kiểm nối; hàng 15 vào sau thì hàng 15 nối."
   }
  ],
  "wont_do": [
@@ -73,7 +73,7 @@
   },
   {
    "id": "OOS-5",
-   "p": "Không lấy ảnh và chủ nhà của lần rao trước (kho ảnh là hàng 15, chủ nhà là hàng 13 — hàng nào vào sau thì nối); không viết luật «Sẵn sàng bán» thứ hai."
+   "p": "Không lấy ảnh và chủ nhà của lần chào trước (kho ảnh là hàng 15, chủ nhà là hàng 13 — hàng nào vào sau thì nối); không viết luật «Sẵn sàng bán» thứ hai."
   }
  ],
  "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",

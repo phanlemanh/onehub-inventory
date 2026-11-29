@@ -9,7 +9,7 @@ reaction: nac-1 (anh-gui-kem-the)
 options: một lối — hộp biểu mẫu của kho (bậc 1 của quyết định 0023), không có ứng viên ReUI để bày
 divergence: none
 ds_skill: inventory-ui
-states: [mot-can, nhieu-can, da-co-tin, khong-thay, can-tay, loi, can-mang, lead]
+states: [mot-can, nhieu-can, da-co-tin, khong-thay, gan-dung, lan-truoc, can-tay, loi, can-mang, lead]
 breakpoints: [desktop-1440, phone-360]
 themes: [light]
 patched: 2
@@ -29,6 +29,8 @@ mẫu không vẽ lại.
 | nhieu-can | figures/them-can-nhieu-can-1440.png | figures/them-can-nhieu-can-360.png |
 | da-co-tin | figures/them-can-da-co-tin-1440.png | figures/them-can-da-co-tin-360.png |
 | khong-thay | figures/them-can-khong-thay-1440.png | figures/them-can-khong-thay-360.png |
+| gan-dung (Có phải căn này?, thêm 29/11) | figures/them-can-gan-dung-1440.png | figures/them-can-gan-dung-360.png |
+| lan-truoc (lấy lại lần chào trước, thêm 29/11) | figures/them-can-lan-truoc-1440.png | figures/them-can-lan-truoc-360.png |
 | can-tay | figures/them-can-can-tay-1440.png | figures/them-can-can-tay-360.png |
 | loi | figures/them-can-loi-1440.png | figures/them-can-loi-360.png |
 | can-mang | figures/them-can-can-mang-1440.png | figures/them-can-can-mang-360.png |

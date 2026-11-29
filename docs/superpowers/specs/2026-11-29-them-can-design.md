@@ -41,16 +41,18 @@ false`), liên kết căn mở, căn chờ giữ nguyên (vẫn khớp được 
    trắng, chấm, gạch), cách mã đã gõ đúng một ký tự (thêm, bớt, thay hay đổi chỗ hai ký tự liền nhau). Hộp hiện «Có phải
    căn này?» với các căn ấy (chọn được như kết quả thường) và lối phụ «Không phải — tạo căn tay». Đây là cảnh báo, không
    chặn: người vẫn tạo được căn tay. Luật «gần đúng» sống một chỗ cạnh luật tra mã (`src/modules/catalog`).
-9. **Lấy lại thông tin lần rao trước**: căn (hay căn chờ) đã chọn có lần chào đã đóng trong sàn («Đã bán», «Đã rút») thì
-   hộp hiện «Lần rao trước: <trạng thái> <ngày>» và ô đánh dấu «Lấy lại thông tin lần rao trước», mặc định bật, kèm danh
+9. **Lấy lại thông tin lần chào trước**: căn (hay căn chờ) đã chọn có lần chào đã đóng trong sàn («Đã bán», «Đã rút») thì
+   hộp hiện «Lần chào trước: <trạng thái> <ngày>» và ô đánh dấu «Lấy lại thông tin lần chào trước», mặc định bật, kèm danh
    sách đúng các giá trị sẽ lấy: giá chào (điền vào ô giá, sửa được), bốn chi tiết của 3g (pháp lý, nội thất, tài chính,
    tình trạng sử dụng), giá trị trường riêng của sàn, và giá trị riêng của tin rao theo 3h (diện tích, tầng, phòng ngủ,
    hướng, loại hình). Lần đã đóng gần nhất được dùng; lần ấy không đổi gì (luật `details-locked-when-closed`). Tắt ô đánh
    dấu → lần chào mới trống như thường. Không lấy: trạng thái (luôn «Chưa đủ để rao»), người giữ (chọn trong hộp), ảnh
    (chưa có kho ảnh tới hàng 15), chủ nhà (chưa có tới hàng 13 — hàng ấy vào sau thì nối), lịch sử (sổ của 3c).
-10. **Lưu xong, hồ sơ mở với danh sách «Còn thiếu» ở đầu**: danh sách là luật «Sẵn sàng bán» của hàng 15 (một luật một
-    chỗ, hàng 12 không viết luật thứ hai); mỗi mục bấm thì đưa con trỏ tới đúng ô trong hồ sơ. Phần này chờ hàng 15 vào
-    main như AC-8 chờ VP10 lát 2; tới lúc ấy hồ sơ mở như hiện nay.
+10. **Lưu xong, hồ sơ mở và phần «Còn thiếu» liệt đúng lần chào vừa thêm**: phần «Sẵn sàng bán / Còn thiếu» nằm ở đúng
+    chỗ khuôn hồ sơ căn đã duyệt đặt (phần thứ tư, sau ảnh bìa, tóm tắt, Về tay — `design/patterns/ho-so-can.md` của
+    VP10 lát 2); luật là của hàng 15, bấm một mục dùng hành vi 3h đã có. Hàng 12 không thêm vùng, không dời phần, không
+    viết luật: phần của hàng 12 chỉ là một bài kiểm nối (lần chào vừa thêm, kể cả giá trị lấy lại, đi qua luật hàng 15 ra
+    đúng danh sách). Hàng 15 chưa vào main lúc hàng 12 chấm thì ghi «chờ nối», hàng 15 nối khi vào; hàng 12 không chờ.
 
 Ràng buộc gộp: phần mã chạm `src/modules/listings/**` (hộp thêm ở Bảng hàng, nút trong hồ sơ, cửa POST) chờ 3h (#137) vào
 main rồi gộp main (G-2911-14). Bản bấm được của Cổng Phạm vi là bản mẫu ở `/proto/them-can`, không chạm mô-đun listings.
@@ -66,19 +68,19 @@ main rồi gộp main (G-2911-14). Bản bấm được của Cổng Phạm vi l
 Hộp thêm là bước xem trước: mọi giá trị hộp đã nhận phải được ghi hoặc giữ có lý do. Ma trận viết trước, mỗi ô một dòng
 so với bản ghi đọc lại:
 
-| Giá trị hộp nhận            | Ghi vào                                                                                                  | Giữ có lý do khi                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Căn đã chọn (upi)           | `listing_units.upi`                                                                                      | —                                                      |
-| Căn chờ đã chọn hay vừa tạo | `listing_pending_units.pending_unit_id`                                                                  | —                                                      |
-| Mã căn gõ (căn tay)         | `company_pending_units.raw_code`, nguyên văn sau cắt khoảng trắng hai đầu                                | trùng căn chờ đang dùng → dùng lại, không ghi lại      |
-| Toà (căn tay)               | `company_pending_units.building_text`                                                                    | trống → null                                           |
-| Căn (căn tay)               | `company_pending_units.unit_text`                                                                        | trống → null                                           |
-| Người giữ căn               | `listings.list_agent_user_id`, `list_agent_full_name`                                                    | —                                                      |
-| Giá chào                    | `listings.list_price` (đồng)                                                                             | trống → null                                           |
-| Trạng thái                  | `listings.standard_status = Incomplete`                                                                  | (không có ô; máy đặt)                                  |
-| «Lấy lại lần rao trước» bật | bốn chi tiết 3g, giá trị trường riêng, giá trị riêng 3h của lần chào mới, bằng đúng lần đã đóng gần nhất | tắt → không lấy gì; giá trị lần trước trống → để trống |
-| Giá chào lấy từ lần trước   | `listings.list_price` (như giá gõ tay; người sửa được trước khi lưu)                                     | người xoá → null                                       |
-| Căn gần đúng đã chọn        | như «Căn đã chọn» / «Căn chờ đã chọn»                                                                    | —                                                      |
+| Giá trị hộp nhận             | Ghi vào                                                                                                  | Giữ có lý do khi                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Căn đã chọn (upi)            | `listing_units.upi`                                                                                      | —                                                      |
+| Căn chờ đã chọn hay vừa tạo  | `listing_pending_units.pending_unit_id`                                                                  | —                                                      |
+| Mã căn gõ (căn tay)          | `company_pending_units.raw_code`, nguyên văn sau cắt khoảng trắng hai đầu                                | trùng căn chờ đang dùng → dùng lại, không ghi lại      |
+| Toà (căn tay)                | `company_pending_units.building_text`                                                                    | trống → null                                           |
+| Căn (căn tay)                | `company_pending_units.unit_text`                                                                        | trống → null                                           |
+| Người giữ căn                | `listings.list_agent_user_id`, `list_agent_full_name`                                                    | —                                                      |
+| Giá chào                     | `listings.list_price` (đồng)                                                                             | trống → null                                           |
+| Trạng thái                   | `listings.standard_status = Incomplete`                                                                  | (không có ô; máy đặt)                                  |
+| «Lấy lại lần chào trước» bật | bốn chi tiết 3g, giá trị trường riêng, giá trị riêng 3h của lần chào mới, bằng đúng lần đã đóng gần nhất | tắt → không lấy gì; giá trị lần trước trống → để trống |
+| Giá chào lấy từ lần trước    | `listings.list_price` (như giá gõ tay; người sửa được trước khi lưu)                                     | người xoá → null                                       |
+| Căn gần đúng đã chọn         | như «Căn đã chọn» / «Căn chờ đã chọn»                                                                    | —                                                      |
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 
@@ -90,9 +92,9 @@ so với bản ghi đọc lại:
   hộp đóng, dòng mới trên Bảng hàng, hồ sơ căn mở (điểm ra: hồ sơ căn mới).
 - Biên: một mã ở nhiều toà → danh sách để chọn; căn đã có tin mở → từ chối kèm «Mở hồ sơ»; không khớp → «Có phải căn
   này?» với căn gần đúng, rồi lối phụ «Không phải — tạo căn tay» với mã điền sẵn; mã trùng căn chờ của sàn → kết quả là căn
-  chờ ấy (nhãn «căn chờ khớp»); căn có lần rao đã đóng → «Lấy lại thông tin lần rao trước» bật sẵn, liệt đúng giá trị sẽ
+  chờ ấy (nhãn «căn chờ khớp»); căn có lần chào đã đóng → «Lấy lại thông tin lần chào trước» bật sẵn, liệt đúng giá trị sẽ
   lấy.
-- Sau khi lưu: hồ sơ căn mới mở, danh sách «Còn thiếu» của hàng 15 ở đầu (khi hàng 15 đã vào main).
+- Sau khi lưu: hồ sơ căn mới mở; phần «Còn thiếu» của khuôn hồ sơ (luật hàng 15) liệt đúng lần chào vừa thêm.
 - Lỗi & quay lại: mất mạng hay máy chủ lỗi khi tìm → «Chưa tìm được» + Thử lại, chữ đã gõ còn nguyên; lỗi khi lưu → hộp
   giữ mọi ô, câu lỗi + Thử lại; Esc hay «Huỷ» đóng hộp, không ghi gì.
 
@@ -107,22 +109,22 @@ so với bản ghi đọc lại:
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                       | Màn       | Hiển thị gì                                                        | Người làm gì tiếp      |
-| -------------------------------- | --------- | ------------------------------------------------------------------ | ---------------------- |
-| ST-inventory-them-can-trong      | inventory | Ô tìm trống, gợi ý «Gõ mã căn, ví dụ S1.05-12.06»                  | gõ mã                  |
-| ST-inventory-them-can-dang-tim   | inventory | Dòng «Đang tìm…» dưới ô, chữ gõ còn                                | chờ / gõ tiếp          |
-| ST-inventory-them-can-mot-can    | inventory | Một căn chọn sẵn: toà · tầng · mã · diện tích · Loại hình          | điền giá, «Thêm»       |
-| ST-inventory-them-can-nhieu-can  | inventory | Danh sách các căn khớp, chưa chọn                                  | chọn một căn           |
-| ST-inventory-them-can-da-co-tin  | inventory | «<mã> đã có tin đang mở» + «Mở hồ sơ»; nút «Thêm» tắt              | mở hồ sơ / gõ mã khác  |
-| ST-inventory-them-can-khong-thay | inventory | «Danh mục chưa có căn <mã>» + «Tạo căn tay»                        | tạo căn tay / sửa mã   |
-| ST-inventory-them-can-gan-dung   | inventory | «Có phải căn này?» + các căn gần đúng + «Không phải — tạo căn tay» | chọn căn / tạo căn tay |
-| ST-inventory-them-can-lan-truoc  | inventory | Căn chọn sẵn + «Lần rao trước: …» + ô «Lấy lại…» bật, liệt giá trị | giữ / tắt, «Thêm»      |
-| ST-inventory-them-can-can-tay    | inventory | Ba ô mã (điền sẵn), toà, căn + giá chào                            | «Thêm»                 |
-| ST-inventory-them-can-dang-luu   | inventory | Nút «Đang thêm…», ô khoá                                           | chờ                    |
-| ST-inventory-them-can-loi        | inventory | Câu lỗi + «Thử lại», mọi ô giữ nguyên                              | thử lại / huỷ          |
-| ST-inventory-them-can-can-mang   | inventory | «Cần mạng để thêm căn», nút «Thêm» tắt                             | nối mạng               |
-| ST-inventory-gan-can-chon        | inventory | Ô tìm trong hồ sơ, căn hiện tại ghi rõ                             | chọn căn Y             |
-| ST-inventory-gan-can-tu-choi     | inventory | «<mã Y> đã có tin đang mở», hồ sơ không đổi                        | gõ mã khác / huỷ       |
+| Trạng thái                       | Màn       | Hiển thị gì                                                         | Người làm gì tiếp      |
+| -------------------------------- | --------- | ------------------------------------------------------------------- | ---------------------- |
+| ST-inventory-them-can-trong      | inventory | Ô tìm trống, gợi ý «Gõ mã căn, ví dụ S1.05-12.06»                   | gõ mã                  |
+| ST-inventory-them-can-dang-tim   | inventory | Dòng «Đang tìm…» dưới ô, chữ gõ còn                                 | chờ / gõ tiếp          |
+| ST-inventory-them-can-mot-can    | inventory | Một căn chọn sẵn: toà · tầng · mã · diện tích · Loại hình           | điền giá, «Thêm»       |
+| ST-inventory-them-can-nhieu-can  | inventory | Danh sách các căn khớp, chưa chọn                                   | chọn một căn           |
+| ST-inventory-them-can-da-co-tin  | inventory | «<mã> đã có tin đang mở» + «Mở hồ sơ»; nút «Thêm» tắt               | mở hồ sơ / gõ mã khác  |
+| ST-inventory-them-can-khong-thay | inventory | «Danh mục chưa có căn <mã>» + «Tạo căn tay»                         | tạo căn tay / sửa mã   |
+| ST-inventory-them-can-gan-dung   | inventory | «Có phải căn này?» + các căn gần đúng + «Không phải — tạo căn tay»  | chọn căn / tạo căn tay |
+| ST-inventory-them-can-lan-truoc  | inventory | Căn chọn sẵn + «Lần chào trước: …» + ô «Lấy lại…» bật, liệt giá trị | giữ / tắt, «Thêm»      |
+| ST-inventory-them-can-can-tay    | inventory | Ba ô mã (điền sẵn), toà, căn + giá chào                             | «Thêm»                 |
+| ST-inventory-them-can-dang-luu   | inventory | Nút «Đang thêm…», ô khoá                                            | chờ                    |
+| ST-inventory-them-can-loi        | inventory | Câu lỗi + «Thử lại», mọi ô giữ nguyên                               | thử lại / huỷ          |
+| ST-inventory-them-can-can-mang   | inventory | «Cần mạng để thêm căn», nút «Thêm» tắt                              | nối mạng               |
+| ST-inventory-gan-can-chon        | inventory | Ô tìm trong hồ sơ, căn hiện tại ghi rõ                              | chọn căn Y             |
+| ST-inventory-gan-can-tu-choi     | inventory | «<mã Y> đã có tin đang mở», hồ sơ không đổi                         | gõ mã khác / huỷ       |
 
 <!-- UX-STATE-TABLE>>> -->
 
@@ -166,7 +168,7 @@ hàng + hồ sơ căn đã có; luồng hiển nhiên, không tra mẫu.
 ## Ngoài phạm vi
 
 - Thêm căn kiểu Sheet ở máy tính: dòng trống cuối bảng, dán dưới đáy, nhân bản căn cùng toà (hàng 12b, chủ kho 29/11).
-- Lấy ảnh và chủ nhà của lần rao trước (kho ảnh hàng 15, chủ nhà hàng 13 — hàng nào vào sau thì nối); luật «Sẵn sàng bán»
+- Lấy ảnh và chủ nhà của lần chào trước (kho ảnh hàng 15, chủ nhà hàng 13 — hàng nào vào sau thì nối); luật «Sẵn sàng bán»
   (hàng 15 làm chủ, hàng 12 chỉ hiện danh sách của nó).
 - Thêm nhiều căn một lần (hàng 11 nhập tệp); ghi vào Danh mục chung; sửa căn chờ ở màn thêm (7e có màn lớp riêng); gỡ căn
   tạo nhầm (18b); đưa lên bán (15); khoá giá trị (3h lát B).
