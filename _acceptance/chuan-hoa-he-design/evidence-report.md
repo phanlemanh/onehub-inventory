@@ -7,7 +7,7 @@ blocked: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 82a1d1fb48e3ddb4ad59468f2ae8d3068b33a4f1
+verified_commit: 81c41dfe511627912a85fafee10339de57650008
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -278,3 +278,7 @@ none — every multi-run eval is uniform
 
 Round 2: E1 đến E9, E13, E15, E17 đến E19 xác minh, kết quả đạt (khung ui E15 lưu ở evidence/).
 Round 4: E10, E11, E12, E14 và lệnh suite `npm run build` chạy lại trên commit 82a1d1fb, đều đạt; các eval còn lại mang từ round 2. E16 chờ người quyết ở Cổng 2.
+
+### Re-pin lần 1 — 2026-11-29, do hoá cũ do gộp main b590fea9 (#134) cùng commit chữ ký VP11 lát 1
+run_id: repin-20261129T003450Z-88583
+sha: 81c41dfe511627912a85fafee10339de57650008 · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E15, E16 (E16 không khai paths) · AC không có chốt máy: AC-10
