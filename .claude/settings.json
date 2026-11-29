@@ -26,6 +26,7 @@
       "Read(./.env.staging)",
       "Read(./secrets/**)",
       "Read(./**/*.pem)",
+      "Edit(./.github/workflows/**)",
       "Edit(./governance/**)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",

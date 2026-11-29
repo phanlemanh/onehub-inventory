@@ -62,9 +62,7 @@ const KEPT_ASKS = [
   { name: "gh release create", command: "gh release create v1.0.0" },
 ];
 
-// Copied from commit 84a2d597, the last version before the merge prompt was removed, less one line the owner took out
-// himself on 2026-11-29 (c6a4b037, row ve-sinh-bai-do-va-luat-cham): `Edit(./.github/workflows/**)`. Every other line
-// stays pinned, and any further change to the list still fails here.
+// Copied from commit 84a2d597, the last version before the merge prompt was removed.
 const BASE_DENY = [
   "Read(./.env)",
   "Read(./.env.local)",
@@ -73,6 +71,7 @@ const BASE_DENY = [
   "Read(./.env.staging)",
   "Read(./secrets/**)",
   "Read(./**/*.pem)",
+  "Edit(./.github/workflows/**)",
   "Edit(./governance/**)",
   "Bash(git push --force:*)",
   "Bash(git push -f:*)",
