@@ -1,0 +1,14 @@
+# Thứ tự dựng — lich-su-muc-thue-phi (hàng 19b)
+
+Ghi theo lời giám sát, áp khi dựng sau Cổng Phạm vi. Không đổi thẻ đang chờ ký.
+
+- G-2911-42 (chủ kho, nguyên văn «Chuẩn hoá đi trước»): sau khi G báo PR #137 (3h) vào main và đã gộp main —
+  1. phần không màn: bảng `company_fee_schedule_versions`, migration `023_lich_su_muc_thue_phi.sql`, cột và trigger
+     `listings.price_set_at`, lõi `feeVersionAt`, lưu mức, bài cách ly;
+  2. khung «Các mức đã áp» ở màn cài đặt, theo họ danh sách khung đã có (không chờ gì thêm).
+- Dòng «Về tay tính theo mức nào» trên hồ sơ căn (AC-5) chờ G báo VP10 lát 2 `khung-luoi-va-ngan-chi-tiet-2` (khuôn hồ sơ
+  căn, dãy K) vào main; cắm vào khe của khuôn ấy. Khuôn và ảnh gộp do VP10 lát 2 làm chủ.
+- G-2911-39: nếu chủ kho chọn dòng thời gian cho «Các mức đã áp» thì dùng lại khối dòng thời gian của 3c sau khi 3c gộp,
+  không cài riêng (gỡ `src/components/reui/timeline.tsx` cài cho bản mẫu); hai khung thẻ trần của bản mẫu không vào mã
+  thật — dùng khối của kho.
+- Đường nền: chờ G báo «máy rảnh cho đường nền», đo trước lượt chấm.
