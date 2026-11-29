@@ -24,9 +24,14 @@ Playwright, ReUI `@reui/timeline`.
   or policy) — row 19b owns `listings.price_set_at` (G-2911-18).
 - Every query through `withCompany`; role `quy_hang_app` must not own `listing_events`; RLS enabled and forced.
 - Event `kind` values exactly: `Created`, `PriceChanged`, `StatusChanged`, `DetailsChanged`, `OwnerConfirmed`.
-- Free text (legalStatus, financing, custom fields of kind text) is never stored: the event names the field only.
-- No person name or phone in an event or in the GET body. GET body keys exactly `{kind, change, actorRoles, isMe,
-occurredAt, listingNumber}`.
+- Allow-list, not deny-list: `eventsOf` stores old → new only for fields named in `VALUE_FIELDS` (listPrice,
+  feeInclusion, standardStatus, closePrice, closeDate, withdrawnReason, furnished, occupantType, custom fields of kind
+  number/date/choice/yes-no, the five 3h attributes and their sources). Every other field — free text (legalStatus,
+  financing, custom text), and any field a later row adds (owner book, contacts, photos) — is stored as
+  `{ changed: true }` by default. A case fails when the generated `Listing` type has a property not classified in
+  `FIELD_CLASS` (value · name-only · not-an-event).
+- No person name or phone in an event or in the GET body. GET body `{ events, startedOn, truncated }`; each event's keys
+  exactly `{kind, change, actorRoles, isMe, occurredAt, listingNumber}`; never cut silently (`truncated`).
 - Labels from `ontology/labels.yaml` only (`make check` fails on a hard-coded label).
 - DB tests: `DB_LANE=c DB_PORT=5572`. Heavy commands under `nice -n 19`, one at a time; take `s4` through the batch CLI.
 - Fixtures: `[Tên]`, `0900 000 0xx`.
@@ -39,7 +44,8 @@ occurredAt, listingNumber}`.
 | `PriceChanged`, `StatusChanged`, `DetailsChanged` | `eventsOf(before, after, change)` in `events.ts`   | `recordListingEvents`                       | PATCH handler `change` in `listings-http.ts`, after `update listings` succeeds, same `withCompany` callback |
 | `OwnerConfirmed`                                  | `eventsOf` for `change.field === "ownerConfirmed"` | `recordListingEvents`                       | same PATCH handler                                                                                          |
 
-Nothing else inserts into `listing_events`: Task 2's `mot-cho-ten-viec` scans `src/` for the kind strings and for
+Nothing else inserts into `listing_events`: Task 2's `xep-loai-du-truong` counts the properties of the generated `Listing` type against `FIELD_CLASS` and fails
+«xep-loai-du-truong: chưa xếp <field>» for any unclassified one; `mot-cho-ten-viec` scans `src/` for the kind strings and for
 `insert into listing_events` outside `record-events.ts`.
 
 **Not recorded** (contract «Out of scope»): opening or viewing the record, copy link, «Hỏi đầu chủ», «Báo sai thông tin»,
@@ -109,7 +115,8 @@ security` → «cach-ly-12-o: sàn B đọc được».
 
 - Create: `src/modules/listings/events.ts` (pure), `src/modules/listings/events.test.ts`,
   `src/modules/listings/record-events.ts` (server)
-- Modify: `src/modules/listings/index.ts`, `server.ts` (exports), `save-door.ts` (`ListingChange` gains
+- Modify: `src/modules/listings/index.ts` (exports `eventsOf`, `createdEvent`, `FIELD_CLASS`, types), `server.ts` (exports
+  `recordListingEvents`) — rows 12 and 15 call these doors, never copy the rule, `save-door.ts` (`ListingChange` gains
   `{ field: "ownerConfirmed" }`; `applyChange` stamps `lastConfirmedAt` and version only), `listings-http.ts` (after the
   `update listings` succeeds, inside the same `withCompany` callback: `recordListingEvents`), `create.ts` (one `Created`
   per inserted listing), imports' `writeBatch` call site passes the actor.
@@ -142,16 +149,16 @@ Serves: E2, E3, E3u, E4, E5, E6. `independent: false`.
 **Files:** Create `src/app/api/v1/listings/[id]/events/route.ts`, `src/modules/listings/events-http.ts` (+ test cases in the
 DB test file). Modify `server.ts` exports; `ontology/actions.yaml` `viewListings.doors.api` gains the GET.
 
-**Interfaces:** `GET /api/v1/listings/{id}/events` → `200 { events: EventView[]; startedOn: string | null }`,
+**Interfaces:** `GET /api/v1/listings/{id}/events` → `200 { events: EventView[]; startedOn: string | null; truncated: boolean }`,
 `EventView = { kind; change; actorRoles: string[]; isMe: boolean; occurredAt: string; listingNumber: number }` — events of
-every listing of the unit holding `{id}` (pending unit: that listing only), newest first, max 500; `startedOn` = day the
+every listing of the unit holding `{id}` (pending unit: that listing only), newest first, max 500 — when more exist, `truncated: true` (never cut silently); `startedOn` = day the
 log began when the oldest listing predates it, else null. Other company or unknown id → 404 with the same body.
 
 Serves: E10, E7 (data). `independent: false`.
 
 - [ ] Step 1: cases `cua-doc-3-ca`, `khoa-tra-ve` (key set exact), `phap-ly-co-ten-khong-ra` (legal status typed with
       «[Tên]» and «0900 000 0xx»: neither string in body nor in `listing_events`), `trang-khach-khong-viec` (share payload of
-      `src/modules/sharing` has no event), `paste-undo-80`, `chua-gan-can` → FAIL.
+      `src/modules/sharing` has no event), `paste-undo-80`, `chua-gan-can`, `cat-501` (501 events → 500 returned, `truncated: true`) → FAIL.
 - [ ] Step 2: implement; PASS; break pair: add a name to the view → «khoa-tra-ve: thừa khoá».
 - [ ] Step 3: commit `feat(lich-su-cua-can): read a unit's history`.
 
@@ -165,20 +172,20 @@ confirm button in the current-listing section header through `PermittedAction` w
 **Interfaces:** `ListingHistory({ listingId: string; labels: HistoryLabels; compact: boolean })` — fetches the route after
 the record shows; states `loading | offline | failed | ready`; `compact` (under 768 px) shows 3 and «Xem cả {n} việc» ⇄
 «Thu gọn». Line: icon per kind (look A), title, detail «cũ → mới», «Bạn» or first role in order ListAgent, TeamLead,
-BuyerAgent, CompanyAdmin, `dd/mm/yyyy hh:mm`, «Lần chào {n}» when the unit has more than one listing.
+BuyerAgent, CompanyAdmin, `dd/mm/yyyy hh:mm`, «Lần chào {n}» when the unit has more than one listing; when `truncated`, a last line «Chỉ hiện 500 việc gần nhất».
 
 Serves: E6u, E7, E7e, E7-ui, E8, E9. `independent: false`.
 
 - [ ] Step 1: component cases `dong-nam-loai`, `ban-hay-vai`, `moi-truoc`, `gop-theo-can-nhan-lan-chao`, `gon-ba-viec`
       (2, 3, 4 events, constant 3), `xem-ca-thu-gon`, `bon-trang-thai` (constant 4; «Hỏi đầu chủ» still clickable in each),
-      `co-truoc-so`, `nut-xac-nhan-theo-vai`, `xac-nhan-bao-da-ghi` → FAIL.
+      `co-truoc-so`, `bao-da-cat`, `nut-xac-nhan-theo-vai`, `xac-nhan-bao-da-ghi` → FAIL.
 - [ ] Step 2: implement; `unit` PASS; then `e2e-db` (`doi-gia-hien-lich-su`, `axe-sang-toi`) at four widths → PASS.
 - [ ] Step 3: commit `feat(lich-su-cua-can): history section and owner confirmation on the unit record`.
 
-### Task 5: Wiki and check
+### Task 5: Wiki and check (decision page 0057)
 
-**Files:** `wiki/entities/listing.md` (link to the log), `wiki/decisions/NNNN-lich-su-tin-rao.md` (append-only log beside
-state, no event sourcing; number from G), `make log m="…"`.
+**Files:** `wiki/entities/listing.md` (link to the log), `wiki/decisions/0057-lich-su-tin-rao.md` (append-only log beside
+state, no event sourcing; number 0057 from G), `make log m="…"`.
 
 Serves: E11. `independent: true` (docs only).
 

@@ -15,7 +15,7 @@ feature_slug: lich-su-cua-can
 #   AC-8: 3 lượng (2, 3, 4 việc) × nút có/không = 3 ô.
 #   AC-9: 4 trạng thái × hồ sơ còn dùng được = 4 ô; + có trước sổ.
 #   AC-10: 3 ca cửa đọc (sàn khác 404, không có 404, Quản trị sàn theo ô viewListings) + trang khách không có việc + khoá trả về chỉ
-#         gồm {kind, change, actorRoles, isMe, occurredAt, listingNumber}.
+#         gồm thân {events, startedOn, truncated}, mỗi việc {kind, change, actorRoles, isMe, occurredAt, listingNumber}.
 # Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
 #   pha-thu-ghi-ngoai-giao-dich (ghi việc sau commit)       → «duong-ghi-96-o: 409 ghi 1 việc»
 #   pha-thu-cap-update (grant update listing_events)         → «cach-ly-12-o: sửa được»
@@ -65,7 +65,7 @@ evals:
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
     paths: [src/modules/listings/**]
-    expected: "exit 0; ca 'eventsOf-ma-tran' (16 đường ghi × đổi/không đổi, hằng 32, danh sách 16 đường ghim trong ca). Chiều đỏ thêm: bỏ một trường khỏi phép so → «eventsOf-ma-tran: thiếu <trường>» và 'mot-cho-ten-viec' (tên năm loại việc chỉ dựng ở một hàm). Chiều đỏ: pha-thu-mot-bang-loai-thu-hai → «mot-cho-ten-viec»"
+    expected: "exit 0; ca 'eventsOf-ma-tran' (16 đường ghi × đổi/không đổi, hằng 32, danh sách 16 đường ghim trong ca). Chiều đỏ thêm: bỏ một trường khỏi phép so → «eventsOf-ma-tran: thiếu <trường>» và 'mot-cho-ten-viec' (tên năm loại việc chỉ dựng ở một hàm) và 'xep-loai-du-truong' (mọi thuộc tính của kiểu Listing sinh ra đều có trong FIELD_CLASS; trường ngoài danh sách cho phép chỉ ghi tên). Chiều đỏ: pha-thu-mot-bang-loai-thu-hai → «mot-cho-ten-viec»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -138,7 +138,7 @@ evals:
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
     paths: [src/modules/listings/ui/**, tests/lich-su-cua-can.test.tsx]
-    expected: "exit 0; ca 'gon-ba-viec' (2, 3, 4 việc × nút có/không, hằng 3) và 'xem-ca-thu-gon'"
+    expected: "exit 0; ca 'gon-ba-viec' (2, 3, 4 việc × nút có/không, hằng 3), 'xem-ca-thu-gon' và 'bao-da-cat' (truncated thì có dòng «Chỉ hiện 500 việc gần nhất»)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -155,7 +155,7 @@ evals:
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, src/app/api/v1/listings/**, src/modules/sharing/**, tests/db/lich-su-cua-can.db.test.ts]
-    expected: "exit 0; ca 'cua-doc-3-ca', 'phap-ly-co-ten-khong-ra' (Pháp lý gõ có «[Tên]» và «0900 000 0xx»: thân trả về và sổ không chứa hai chuỗi ấy, có «legalStatus» trong danh sách trường đổi), 'khoa-tra-ve' (khoá đúng tập {kind, change, actorRoles, isMe, occurredAt, listingNumber}), 'trang-khach-khong-viec'. Chiều đỏ: pha-thu-ten-nguoi → «khoa-tra-ve: thừa khoá»"
+    expected: "exit 0; ca 'cua-doc-3-ca', 'phap-ly-co-ten-khong-ra' (Pháp lý gõ có «[Tên]» và «0900 000 0xx»: thân trả về và sổ không chứa hai chuỗi ấy, có «legalStatus» trong danh sách trường đổi), 'khoa-tra-ve' (khoá đúng tập thân {events, startedOn, truncated}, mỗi việc {kind, change, actorRoles, isMe, occurredAt, listingNumber}), 'trang-khach-khong-viec', 'cat-501' (501 việc → 500 việc và truncated true, không cắt âm thầm). Chiều đỏ: pha-thu-ten-nguoi → «khoa-tra-ve: thừa khoá»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
