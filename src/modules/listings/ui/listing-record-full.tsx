@@ -28,6 +28,7 @@ import type {
 } from "@/generated/ontology";
 
 import { detailsLocked } from "../edit-rules";
+import type { Keeper } from "../inventory-data";
 import { completeness, unitKind, type CompletenessPart } from "../record";
 import { OPEN_STATUSES } from "../sample";
 import {
@@ -288,12 +289,15 @@ export function ListingRecordFull({
   data,
   labels,
   report,
+  keeper,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
+  /** Who keeps the listing, as the viewer sees it (the server's keepers); absent on a sample screen. */
+  keeper?: Keeper | null;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
@@ -399,7 +403,14 @@ export function ListingRecordFull({
   };
   const days = picked.confirmedDays;
   // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
-  const partProps: RecordPartProps = { view, data, listing: picked, isNewest, open };
+  const partProps: RecordPartProps = {
+    view,
+    data,
+    listing: picked,
+    isNewest,
+    open,
+    ...(keeper !== undefined ? { keeper } : {}),
+  };
   const frame: Record<string, ReactNode> = {};
   frame["record-summary"] = (
     <div data-slot="record-summary" className="flex flex-col gap-1">
