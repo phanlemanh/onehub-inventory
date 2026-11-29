@@ -36,11 +36,13 @@ ra trang khách — cửa ra dựng từ luật che). Không chạm SP-3 (ngư�
   và khi gỡ ảnh bìa, Then căn luôn có đúng một ảnh bìa nếu ngăn Gửi được có ảnh (ảnh đầu tự là bìa; bìa đổi theo lệnh; gỡ
   bìa thì ảnh Gửi được kế tiếp thành bìa; hết ảnh thì không có bìa); ảnh Nội bộ không bao giờ là bìa; ảnh bìa hiện ở đầu
   ngăn hồ sơ và ở thẻ căn điện thoại.
-- AC-4 (cross-layer): Given căn A có ảnh, When Đầu chủ chuyển một ảnh Gửi được ↔ Nội bộ, hay «Gỡ ảnh» rồi xác nhận, Then
-  chuyển ngăn đổi đúng một dòng; gỡ xoá hẳn byte bản gốc và bản nhẹ, giữ dòng ảnh đánh dấu đã gỡ cùng người và lúc gỡ, và
+- AC-4 (cross-layer): Given căn A có ảnh, When Đầu chủ chuyển một ảnh Gửi được ↔ Nội bộ (sang Gửi được phải xác nhận
+  một chạm «Ảnh này sẽ gửi được cho khách»), hay «Gỡ ảnh» rồi xác nhận, Then chuyển ngăn đổi đúng một dòng và huỷ xác nhận
+  thì không đổi gì; gỡ xoá hẳn byte bản gốc và bản nhẹ, giữ dòng ảnh đánh dấu đã gỡ cùng người và lúc gỡ, và
   ảnh ấy không còn ở bất kỳ lần đọc nào (hồ sơ, thẻ, link ký cũ trả 404).
 - AC-5: Given bảng ca viết trước của vai × việc (design doc mục 3: Đầu chủ giữ căn, Đầu chủ khác, Trưởng nhóm, Đầu khách,
-  Quản trị sàn × xem Gửi được, xem Nội bộ, tải, gỡ, đặt bìa, chuyển ngăn), When từng vai gọi đúng cửa API và đọc thẳng bảng
+  Quản trị sàn × xem Gửi được, xem Nội bộ, tải, gỡ, đặt bìa, chuyển ngăn — mỗi ô trên bốn tình trạng giữ căn: có người giữ,
+  chưa ai giữ, lần chào mới nhất đã đóng, vừa đổi người giữ), When từng vai gọi đúng cửa API và đọc thẳng bảng
   bằng vai ứng dụng, Then mỗi ô trả đúng đáp án của bảng; người không được xem Nội bộ nhận 0 dòng và 0 byte Nội bộ từ cơ
   sở dữ liệu (không phải chỉ ẩn trên màn); hàm cơ sở dữ liệu và bản TypeScript đọc cùng một tệp bảng ca.
 - AC-6: Given hai sàn X, Y cùng có căn trùng mã, When người của Y đọc, thêm, gỡ, đổi bìa ảnh hay byte của X qua API và qua
@@ -57,7 +59,9 @@ ra trang khách — cửa ra dựng từ luật che). Không chạm SP-3 (ngư�
 - AC-9 (cross-layer): Given lần chào thiếu ít nhất một điều kiện, When đưa vào Đang bán qua mọi cửa ghi — `PATCH
   /api/v1/listings/[id]`, trình sửa ô Trạng thái ở Bảng hàng, nhập tệp có dòng «Đang bán» — Then máy chủ từ chối với mã
   `not-ready` kèm danh sách thiếu (ô lưới hiện danh sách ấy, dòng nhập giữ Chưa đủ để rao kèm dấu cần người), cả ba cửa đi
-  qua đúng một hàm `readyToList`; lần chào đủ thì cả ba cửa cho vào như trước hàng này.
+  qua đúng một hàm `readyToList`; lần chào đủ thì cả ba cửa cho vào như trước hàng này; mọi nấc nguồn mà bảng nấc cho
+  vào Đang bán đều được thử; căn đang Đang bán mà bị xoá một điều kiện (hay đặt giá trống) thì lệnh sửa bị từ chối
+  `not-ready` và căn giữ nguyên (theo Hỏi-2).
 - AC-10 (ui-observed): Given bản chạy của dãy với căn mẫu có 0, 1 và 6 ảnh, When mở hồ sơ ở khổ 360, 768, 1280, 1440,
   sáng và tối, Then căn 0 ảnh hiện ô thấp «Chưa có ảnh» (kèm «Tải ảnh» khi có quyền) không đẩy số liệu xuống; căn có ảnh
   hiện ảnh bìa và dải ảnh nhỏ ở đầu ngăn, bấm mở xem toàn màn, phím ← → Esc và vuốt chạy, đóng thì tiêu điểm về ảnh vừa
@@ -80,8 +84,11 @@ Quét theo khuôn hộp hình thái (trục × giá trị) của `morphological-
 
 ## Đường đo
 
-Ngưỡng «Ảnh của căn có đủ vòng đời: tải lên, xem, đổi ảnh bìa và gỡ ảnh» (ô cơ hội) — số từ bài trình duyệt E10 và bài DB
-E1, E3, E4: bốn việc của vòng đời chạy trên bản thật với căn mẫu; AC-1, AC-3, AC-4, AC-10 bảo đảm.
+Ngưỡng «Ảnh của căn có đủ vòng đời: tải lên, xem, đổi ảnh bìa và gỡ ảnh» (ô cơ hội) — số từ E1, E4, E5 (bài DB), E2 (bài
+trình duyệt) và E12 (nhìn): bốn việc của vòng đời chạy trên bản dev của dãy với byte trong cơ sở dữ liệu; AC-1, AC-3,
+AC-4, AC-10 bảo đảm. Cửa kho ảnh thật đo bằng E14 (bài hợp đồng với kho giả ghi lời gọi). **Bản thật chưa đo** cho tới
+khi chủ kho đặt khoá: lúc ấy một lượt kiểm chỉ đọc trên bản thử (tải, xem, gỡ một ảnh giữ chỗ) — ghi ở Cổng Bằng chứng.
+Vế «pháp lý và tình trạng sử dụng điền ở hàng 3g» đã đo ở hồ sơ 3g; hàng này chỉ đọc hai trường ấy.
 
 ## Out of scope
 

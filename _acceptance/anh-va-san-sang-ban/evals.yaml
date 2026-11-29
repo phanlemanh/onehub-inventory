@@ -9,7 +9,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/photos/**, "src/app/api/v1/units/**", db/migrations/**, tests/db/anh-can.db.test.ts]
-    expected: "exit 0; tests/db/anh-can.db.test.ts khối 'tai len': POST qua route handler thật, phiên Đầu chủ giữ căn A sàn X, ba tệp mẫu tests/fixtures/anh-can/ (jpeg, png, webp — ảnh giữ chỗ tự sinh, NGUON.md ghi cách sinh) vào hai ngăn → đọc lại bằng vai quản trị của bài: đúng 3 dòng unit_photos (company X, căn A, ngăn, thứ tự 1..3), mỗi dòng 2 dòng unit_photo_files (original, thumb) có byte khác 0; ca căn chờ khớp: ảnh trên căn chờ khớp P, khớp P vào căn danh mục B → ảnh đọc được trên B, 0 dòng còn trỏ P; ca phá: bỏ ghi bản nhẹ → khẳng định 'photo saved without thumb'"
+    expected: "exit 0; tests/db/anh-can.db.test.ts khối 'tai len': POST qua route handler thật, phiên Đầu chủ giữ căn A sàn X, ba tệp mẫu tests/fixtures/anh-can/ (jpeg, png, webp — ảnh giữ chỗ tự sinh, NGUON.md ghi cách sinh) vào hai ngăn → đọc lại bằng vai quản trị của bài: đúng 3 dòng unit_photos (company X, căn A, ngăn, thứ tự 1..3), mỗi dòng 2 dòng unit_photo_files (original, thumb) có byte khác 0; ca căn chờ khớp: ảnh trên căn chờ khớp P, khớp P vào căn danh mục B → ảnh đọc được trên B, 0 dòng còn trỏ P; ca phá: bỏ ghi bản nhẹ → khẳng định 'photo saved without thumb'; ca đồng thời: 3 POST song song (Promise.all) vào căn trống → đúng 3 dòng, thứ tự 1..3 không trùng, đúng 1 bìa, 0 phản hồi 500; 2 POST song song khi ngăn có 29 ảnh → đúng 1 vào, 1 từ chối 'section-full', tổng 30; ca khớp căn chờ P (có bìa, 2 ảnh) vào B đã có bìa và 29 ảnh → B giữ bìa của B, 31 ảnh đều đọc được (giới hạn 30 chỉ chặn lần tải mới), lệnh khớp không lỗi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -18,7 +18,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh e2e
     layer: backend-effect
     paths: [src/modules/listings/ui/**, src/modules/listings/photos/**, tests/e2e-db/anh-can.spec.ts]
-    expected: "exit 0; tests/e2e-db/anh-can.spec.ts ca 'thu nho truoc khi gui': khổ 1440, chọn ảnh giữ chỗ 12 MB 6000×4000 (sinh trong bài) → ghi mọi yêu cầu tới /api/v1: mỗi yêu cầu thân ≤ 4 MB, ảnh lưu có cạnh dài ≤ 2048; ca kéo thả và ca dán (Ctrl+V) mỗi ca vào đúng ngăn đang mở; đối chứng dương: ảnh nhỏ 800×600 đi nguyên kích cỡ; ca phá trong bài: tắt bước thu nhỏ → khẳng định 'upload body over 4 MB'"
+    expected: "exit 0; tests/e2e-db/anh-can.spec.ts ca 'thu nho truoc khi gui': khổ 1440, chọn ảnh giữ chỗ 12 MB 6000×4000 (sinh trong bài) → ghi mọi yêu cầu tới /api/v1: mỗi yêu cầu thân ≤ 4 MB, ảnh lưu có cạnh dài ≤ 2048; ca kéo thả và ca dán (Ctrl+V) mỗi ca vào đúng ngăn đang mở; đối chứng dương: ảnh nhỏ 800×600 đi nguyên kích cỡ; ca phá trong bài: tắt bước thu nhỏ → khẳng định 'upload body over 4 MB'; ca hỏng giữa lô: route.abort cho tệp thứ hai, 413 cho tệp thứ ba, 500 cho tệp thứ tư của lô 5 tệp → số ô ảnh = 5, mỗi ô ở «đã lưu» hoặc «Không lưu được — Thử lại», bấm Thử lại tệp thứ hai → đã lưu; ca bìa: đặt bìa ảnh 3 → ảnh đầu ngăn và ảnh thẻ điện thoại (khổ 360) đổi sang ảnh 3 (so thuộc tính src với id ảnh); gỡ ảnh 3 → không còn ở đầu ngăn, dải ảnh, thẻ; ca xem toàn màn: mở từ ảnh 2, ArrowRight → 'Ảnh 3 / n', Escape → document.activeElement là nút mở ảnh 2; khổ 360 vuốt trái → ảnh kế"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -35,7 +35,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/photos/**, "src/app/api/v1/units/**", db/migrations/**, tests/db/anh-can.db.test.ts]
-    expected: "exit 0; khối 'anh bia': chuỗi viết trước 6 bước (tải G1 → bìa G1; tải G2 → bìa vẫn G1; đặt bìa G2 → bìa G2; tải N1 Nội bộ → bìa G2, đặt bìa N1 bị từ chối 'internal-cover'; gỡ G2 → bìa G1; gỡ G1 → không bìa) — sau mỗi bước đọc bảng: đúng 0 hoặc 1 dòng is_cover, khớp đáp án; ràng buộc cơ sở dữ liệu chặn hai bìa (chèn thẳng dòng bìa thứ hai → lỗi ràng buộc); ca phá: bỏ chuyển bìa khi gỡ → khẳng định 'no cover after removing cover'"
+    expected: "exit 0; khối 'anh bia': chuỗi viết trước 6 bước (tải G1 → bìa G1; tải G2 → bìa vẫn G1; đặt bìa G2 → bìa G2; tải N1 Nội bộ → bìa G2, đặt bìa N1 bị từ chối 'internal-cover'; gỡ G2 → bìa G1; gỡ G1 → không bìa) — sau mỗi bước đọc bảng: đúng 0 hoặc 1 dòng is_cover, khớp đáp án; ràng buộc cơ sở dữ liệu chặn hai bìa (chèn thẳng dòng bìa thứ hai → lỗi ràng buộc); ca phá: bỏ chuyển bìa khi gỡ → khẳng định 'no cover after removing cover'; ca đồng thời: 3 lệnh đặt bìa song song lên ba ảnh khác nhau → sau cùng đúng 1 bìa, 0 phản hồi 500"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -44,7 +44,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/photos/**, "src/app/api/v1/units/**", db/migrations/**, tests/db/anh-can.db.test.ts]
-    expected: "exit 0; khối 'chuyen va go': chuyển G1 sang Nội bộ → đúng 1 dòng đổi ngăn, bìa chuyển theo luật E4; gỡ G2 → 0 dòng unit_photo_files của G2, dòng unit_photos còn với removed_at, removed_by; GET danh sách ảnh của căn không có G2; GET link ký cũ của G2 → 404; ca phá: gỡ chỉ đánh dấu, không xoá byte → khẳng định 'bytes kept after remove'"
+    expected: "exit 0; khối 'chuyen va go': chuyển G1 sang Nội bộ → đúng 1 dòng đổi ngăn, bìa chuyển theo luật E4; gỡ G2 → 0 dòng unit_photo_files của G2, dòng unit_photos còn với removed_at, removed_by; GET danh sách ảnh của căn không có G2; GET link ký cũ của G2 → 404; ca phá: gỡ chỉ đánh dấu, không xoá byte → khẳng định 'bytes kept after remove'; ca chuyển sang Gửi được: phiên trình duyệt bấm «Chuyển sang Gửi được» trên ảnh Nội bộ → hộp xác nhận «Ảnh này sẽ gửi được cho khách»; Huỷ → ngăn không đổi (đọc lại bảng); Xác nhận → đổi đúng 1 dòng và publicPhotosOf trả ảnh ấy đúng 1 lần"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -53,7 +53,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/photos/**, db/migrations/**, tests/db/anh-can-quyen.db.test.ts, src/modules/listings/photos/bang-quyen-anh.json]
-    expected: "exit 0; tests/db/anh-can-quyen.db.test.ts: bảng ca src/modules/listings/photos/bang-quyen-anh.json viết trước 5 vai × 6 việc = 30 ô hằng 30, mỗi ô chạy hai đường — cửa API (mã trạng thái) và vai ứng dụng đọc/ghi thẳng bảng (số dòng, số byte) — khớp đáp án; Đầu khách và Đầu chủ khác: 0 dòng ngăn Nội bộ và 0 byte Nội bộ qua vai ứng dụng; bản TypeScript canSeeUnitInternal chạy cùng tệp bảng ca trong tests/anh-can-quyen.test.ts; ca phá: hàm cơ sở dữ liệu trả true cho Đầu khách → khẳng định 'buyer agent read internal photo'"
+    expected: "exit 0; tests/db/anh-can-quyen.db.test.ts: bảng ca src/modules/listings/photos/bang-quyen-anh.json viết trước 5 vai × 6 việc = 30 ô hằng 30, mỗi ô chạy hai đường — cửa API (mã trạng thái) và vai ứng dụng đọc/ghi thẳng bảng (số dòng, số byte) — khớp đáp án; Đầu khách và Đầu chủ khác: 0 dòng ngăn Nội bộ và 0 byte Nội bộ qua vai ứng dụng; bản TypeScript canSeeUnitInternal chạy cùng tệp bảng ca trong tests/anh-can-quyen.test.ts; ca phá: hàm cơ sở dữ liệu trả true cho Đầu khách → khẳng định 'buyer agent read internal photo'; bảng ca mở rộng bốn tình trạng giữ căn (có người giữ · chưa ai giữ · lần chào mới nhất đã đóng · vừa đổi người giữ) → 5 vai × 6 việc × 4 = 120 ô hằng 120; căn chưa ai giữ: chỉ Trưởng nhóm xem Nội bộ, Đầu chủ bất kỳ tải được vào Gửi được; vừa đổi người giữ: người giữ cũ mất Nội bộ ngay lần đọc kế"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -62,7 +62,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh cach-ly
     layer: backend-effect
     paths: [db/migrations/**, tests/db/**, src/modules/listings/photos/**]
-    expected: "exit 0; bộ cách ly tests/db có ca cho unit_photos, unit_photo_files, unit_photo_events: người sàn Y đọc, chèn, sửa, xoá dòng sàn X → 0 dòng hay lỗi quyền; API: người Y GET/POST/DELETE ảnh của căn trùng mã bên X → 404/403; link ký có hạn 60 giây (đồng hồ giả: giây 61 → 403); ảnh Nội bộ trả Cache-Control: private, no-store; ca phá: tắt FORCE ROW LEVEL SECURITY trên unit_photos → khẳng định tên bảng trong báo cáo đỏ"
+    expected: "exit 0; bộ cách ly tests/db có ca cho unit_photos, unit_photo_files: người sàn Y đọc, chèn, sửa, xoá dòng sàn X → 0 dòng hay lỗi quyền; API: người Y GET/POST/DELETE ảnh của căn trùng mã bên X → 404/403; link ký có hạn 60 giây (đồng hồ giả: giây 61 → 403); ảnh Nội bộ trả Cache-Control: private, no-store; ca phá: tắt FORCE ROW LEVEL SECURITY trên unit_photos → khẳng định tên bảng trong báo cáo đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -97,7 +97,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh db
     layer: backend-effect
     paths: [src/modules/listings/**, src/modules/imports/**, "src/app/api/v1/listings/**", tests/db/san-sang-ban-cua.db.test.ts]
-    expected: "exit 0; tests/db/san-sang-ban-cua.db.test.ts: ma trận viết trước 3 cửa × 2 (thiếu Pháp lý / đủ) = 6 ca hằng 6 — PATCH /api/v1/listings/[id] thiếu → 422 not-ready, missing ['legalStatus'], đủ → 200 Active; ô Trạng thái (cùng cửa PATCH với thân của trình sửa ô) thiếu → 422 cùng danh sách; nhập tệp dòng «Đang bán» thiếu → lần chào Incomplete kèm dấu cần người lý do 'not-ready', đủ → Active; quét mã: mọi chỗ chuyển sang Active trong src/modules gọi readyToList (bài quét đếm lời gọi và so danh sách cửa viết trước); ca phá: cửa nhập tệp bỏ kiểm → khẳng định 'import door skipped readyToList'"
+    expected: "exit 0; tests/db/san-sang-ban-cua.db.test.ts: ma trận viết trước rút từ bảng nấc của edit-rules (mọi nấc nguồn được vào Active) × 3 cửa (PATCH /api/v1/listings/[id], thân của trình sửa ô Trạng thái, nhập tệp) × 2 (thiếu Pháp lý / đủ) — số ca = 2 × 3 × số nấc nguồn, bài khẳng định số ca bằng tích ấy — thiếu → PATCH 422 not-ready missing ['legalStatus'], nhập tệp giữ Incomplete kèm dấu cần người lý do 'not-ready'; đủ → Active; ca giữ đúng khi đang bán: lần chào Active, PATCH xoá legalStatus hay đặt occupantType rỗng → 422 not-ready, đọc lại vẫn Active và giá trị cũ; kiểm hành vi cả bộ route ghi: liệt kê mọi tệp route trong src/app/api/v1 có PATCH/POST/PUT chạm listings (danh sách viết trước, bài đỏ khi có route mới chưa vào danh sách) và gọi từng route với bản ghi thiếu; ca phá: cửa nhập tệp bỏ kiểm → khẳng định 'import door skipped readyToList'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E12
@@ -116,4 +116,12 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh axe
     paths: [src/modules/listings/ui/**, tests/e2e/anh-can-axe.spec.ts]
     expected: "exit 0; tests/e2e/anh-can-axe.spec.ts: axe trên hồ sơ căn có ảnh, mục «Hình ảnh» mở ngăn Nội bộ, lớp phủ xem toàn màn, khung «Còn thiếu» — sáng và tối — 0 vi phạm; ca phá: bỏ nhãn của nút «Tải ảnh» → khẳng định 'button-name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh unit
+    paths: [src/modules/listings/photos/**, tests/anh-can-kho.test.ts]
+    expected: "exit 0; tests/anh-can-kho.test.ts: cửa kho ảnh thật chạy với kho S3 giả ghi mọi lời gọi — gỡ ảnh gọi xoá đúng hai khoá <company>/<photo>/original và /thumb rồi mới đánh dấu dòng đã gỡ; xoá khoá thứ hai lỗi → dòng KHÔNG bị đánh dấu, lỗi trả lên; link ký mang hạn 60 giây (đồng hồ giả: giây 61 hết hạn); thiếu một trong ba biến kho → trạng thái 'store-missing', không ném lỗi sập trang; quét mã: chỉ tệp cửa kho đọc ba biến kho (bài đỏ khi tệp khác đọc); ca phá: xoá chỉ khoá original → khẳng định 'thumb left in storage'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -37,7 +37,8 @@ trong hai. Mọi lần chào của sàn trên căn ấy cùng thấy một bộ 
 bộ là giấy của căn, không của lần chào. Lệch RESO (`Media` gắn `Property`) có chủ ý, như Quỹ hàng ADR-0014 — ghi ở glossary.
 Lối khác: gắn ảnh vào lần chào (`listing_id`) — đơn giản hơn một cột, nhưng chào lại thì mất ảnh.
 
-Căn chờ khớp được khớp vào căn danh mục (hàng `matchPendingUnits`) thì ảnh đi theo: một câu UPDATE trong cùng giao dịch
+Căn chờ khớp được khớp vào căn danh mục (hàng `matchPendingUnits`) thì ảnh đi theo, nối sau ảnh của căn đích; căn đích đã có
+bìa thì giữ bìa của nó; vượt 30 ảnh vẫn giữ đủ (giới hạn chỉ chặn lần tải mới): một câu UPDATE trong cùng giao dịch
 khớp — có bài kiểm. «Gắn sang căn khác» (hàng 12) KHÔNG mang ảnh theo: ảnh là ảnh của căn cũ.
 
 ### 2. Hai ngăn: Gửi được · Nội bộ (Hỏi-3)
@@ -46,7 +47,8 @@ khớp — có bài kiểm. «Gắn sang căn khác» (hàng 12) KHÔNG mang ả
 - **Nội bộ** — sổ, hợp đồng, giấy tờ chủ nhà. Không bao giờ ra trang khách (SP-4), không là ảnh bìa.
 - «Từ danh mục» (ngăn thứ ba của Quỹ hàng) chưa có gì để hiện vì Danh bạ chưa có ảnh; mở lại khi Danh bạ có mặt bằng.
 
-Chuyển một ảnh giữa hai ngăn: có (một lệnh), vì chụp nhầm sổ vào Gửi được là ca thật.
+Chuyển một ảnh giữa hai ngăn: có, vì chụp nhầm sổ vào Gửi được là ca thật. Chuyển SANG Gửi được hỏi xác nhận một chạm «Ảnh
+này sẽ gửi được cho khách» — đó là bước duy nhất đưa giấy tờ tới trang khách (phản biện P0-2a). Chuyển sang Nội bộ không hỏi.
 
 ### 3. Ai thấy, ai làm gì (Hỏi-3)
 
@@ -57,8 +59,9 @@ Chuyển một ảnh giữa hai ngăn: có (một lệnh), vì chụp nhầm s�
 | Tải, gỡ, đặt bìa, chuyển ngăn | có              | có          | không                   | không                         |
 | Bấm «Sẵn sàng bán»            | có              | có          | không                   | không                         |
 
-«Giữ căn» = là Đầu chủ của lần chào mở mới nhất trên căn, còn vai Đầu chủ; căn chưa ai giữ thì như `activateListing`
-(own scope gồm căn chưa ai giữ). Luật xem Nội bộ sống ở MỘT hàm cơ sở dữ liệu `app.can_see_unit_internal(...)`, luật theo
+«Giữ căn» = là Đầu chủ của lần chào mở mới nhất trên căn, còn vai Đầu chủ. Căn chưa ai giữ (hay lần chào mới nhất đã đóng):
+Nội bộ chỉ Trưởng nhóm thấy; Đầu chủ nào cũng tải được vào Gửi được, như own scope của `activateListing` (phản biện
+P0-2b). Đổi người giữ thì người cũ mất Nội bộ ngay lần đọc kế. Luật xem Nội bộ sống ở MỘT hàm cơ sở dữ liệu `app.can_see_unit_internal(...)`, luật theo
 dòng của bảng ảnh và byte dựa vào nó; mô-đun có bản TypeScript cùng bảng ca để giao diện ẩn nút (bảng ca viết trước,
 một tệp JSON hai bên cùng đọc). Hành động mới trong `ontology/actions.yaml`: `viewUnitPhotos`, `viewInternalPhotos`,
 `manageUnitPhotos` — scope `{ ListAgent: own, TeamLead: company }` cho hai cái sau.
@@ -86,7 +89,9 @@ Lối khác: byte trong Postgres cả ở bản thật — không khoá mới, n
   khi gửi: cạnh dài ≤ 2048 px, JPEG/WebP ≤ 2 MB, cộng bản nhẹ 480 px; mỗi ảnh một yêu cầu.
 - Máy chủ xét byte đầu tệp (JPEG, PNG, WebP), không xét đuôi tên; sai loại hay quá cỡ thì từ chối từng tệp kèm tên tệp,
   tệp khác trong lô vẫn vào. Không ảnh nào hỏng im lặng: mỗi tệp kết thúc ở «đã lưu» hoặc «không lưu — lý do».
-- Tối đa 30 ảnh mỗi ngăn mỗi căn (giới hạn cứng, nói ra khi chạm).
+- Tối đa 30 ảnh mỗi ngăn mỗi căn, chặn lần tải mới (nói ra khi chạm). Các con số 2048 px, 30 ảnh, link 60 giây là Hỏi-8.
+- Nhiều tệp tải song song: máy chủ xếp thứ tự và chọn bìa trong một giao dịch có khoá trên căn, nên ba ảnh cùng lúc vào
+  căn trống ra đúng một bìa và thứ tự không trùng.
 
 ### 6. Ảnh bìa, thứ tự, gỡ
 
@@ -106,6 +111,10 @@ Luật thuần trong `src/modules/listings/index.ts`: `readyToList(listing) → 
 
 Căn cứ: lộ trình hàng 15 «pháp lý và tình trạng sử dụng mà điều kiện Sẵn sàng bán đòi thì điền ở hàng 3g»; Quỹ hàng
 `san-sang-ban` AC-2 (giá, điều kiện phí, pháp lý, tình trạng sử dụng). Mã căn luôn có (lần chào nào cũng gắn căn).
+
+Luật giữ đúng khi đang bán (cùng Hỏi-2): lần chào Đang bán mà lệnh sửa xoá một điều kiện thì bị từ chối `not-ready`, căn
+giữ nguyên — không tự lùi trạng thái âm thầm. Căn đã Đang bán từ trước hàng này mà thiếu điều kiện: không lùi; thẻ Cổng
+Bằng chứng báo số căn như vậy trên bản thử và bản thật (đọc chỉ).
 
 Ảnh: KHÔNG đòi (khuyến nghị Hỏi-2). Quỹ hàng chặn khi thiếu ảnh thì mọi căn chuyển từ Sheet kẹt ngay bước đầu và phải gỡ
 lại (`anh-khong-chan-ban`). Căn Đang bán chưa có ảnh vẫn hiện «Chưa có ảnh» ở hồ sơ.
