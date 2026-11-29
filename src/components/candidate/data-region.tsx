@@ -430,6 +430,7 @@ export function DataRegion({
   onViewChange,
   hiddenAtFirst,
   phoneList,
+  cellMark,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -475,6 +476,11 @@ export function DataRegion({
   hiddenAtFirst?: readonly FieldKey[];
   /** Row 2b: below 768 px the rows show as the screen's cards instead of the table. */
   phoneList?: RegionPhoneList<GridRow>;
+  /**
+   * A small mark the screen draws after a cell's value (row 3h: a value that differs from the shared catalog); null
+   * for none. It never changes the cell's words or colour; a control inside it carries `data-cell-interactive`.
+   */
+  cellMark?: (row: GridRow, field: FieldKey) => ReactNode;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -887,7 +893,7 @@ export function DataRegion({
               }
               return column.field === groupCountField ? count : null;
             }
-            const cell = (
+            const typed = (
               <TypedCell
                 kind={column.kind}
                 value={info.getValue()}
@@ -903,6 +909,23 @@ export function DataRegion({
                 }
               />
             );
+            const mark = cellMark?.(row as GridRow, column.field) ?? null;
+            const cell =
+              mark === null ? (
+                typed
+              ) : (
+                // The mark sits right after the value, on its line; a text value too long gives way with an ellipsis.
+                <span
+                  data-slot="cell-with-mark"
+                  className={cn(
+                    "flex w-full min-w-0 items-center gap-1 whitespace-nowrap",
+                    column.align === "right" ? "justify-end" : "justify-start",
+                  )}
+                >
+                  {typed}
+                  {mark}
+                </span>
+              );
             if (index !== 0 || !opensRecord) return cell;
             const id = row.id;
             return (
@@ -1002,6 +1025,7 @@ export function DataRegion({
       groupLabelField,
       groupCountField,
       canEdit,
+      cellMark,
     ],
   );
 
