@@ -1,17 +1,17 @@
 ---
 slug: lich-su-muc-thue-phi
-at: 2026-11-29T11:37:26.677Z
-sha: bb16a133f14bb61b853080fbdd5215f355d251c4
-nen: do
+at: 2026-11-29T11:57:34.819Z
+sha: 4ee7cacbfda3a0ea8766ad3775ee698c242a67cb
+nen: xanh
 cong_cu: xanh
-suite: do
+suite: xanh
 luoi: xanh
 engine: xanh
 ---
 
 ## Dòng đỏ
 
-- nen suite: DO SAN executors.script.check ma 2
+- không có
 
 ## Dòng vàng
 
