@@ -81,7 +81,7 @@ evals:
   - id: E6
     criterion: AC-6
     executor: test
-    cmd: npx vitest run tests/db-helpers-lane.test.ts --reporter=verbose
+    cmd: npx vitest run tests/db-helpers-lane.test.ts --coverage.enabled=false --reporter=verbose
     layer: backend-effect
     paths: ["tests/db/helpers.ts", "tests/db-helpers-lane.test.ts"]
     expected: >-

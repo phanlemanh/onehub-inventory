@@ -123,8 +123,8 @@ C1	upgrade-design-assembly-0-76-0	E6	lib.mjs:165,lib.mjs:176	hỏng	như upgrade
 C1	upgrade-design-assembly-0-76-0	E7	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
 C1	upgrade-design-assembly-0-76-0	E8	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
 C1	upgrade-design-assembly-0-76-0	E9	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
-C2	nang-kit-3-1	E3	tro-ly.mjs:12	hỏng	tro-ly.mjs đếm thư mục hồ sơ của cây đang chạy rồi so với số trợ lý in ra: kho thêm hồ sơ là số đổi
-C2	nang-kit-3-1	E9	tro-ly.mjs:12	hỏng	tro-ly.mjs đếm thư mục hồ sơ của cây đang chạy rồi so với số trợ lý in ra: kho thêm hồ sơ là số đổi
+C2	nang-kit-3-1	E3	tro-ly.mjs:12	ổn	(phán lại 29/11 khi sửa) tro-ly.mjs so hai số của CÙNG cây: số trợ lý đếm = số thư mục hồ sơ có contract.md; kỳ vọng ghi <n>, không ghim số, nên kho thêm hồ sơ thì hai vế cùng đổi và phép vẫn đo đúng điều nó hứa — không phải bài đọc kho so với số cứng
+C2	nang-kit-3-1	E9	tro-ly.mjs:12	ổn	(phán lại 29/11 khi sửa) tro-ly.mjs so hai số của CÙNG cây: số trợ lý đếm = số thư mục hồ sơ có contract.md; kỳ vọng ghi <n>, không ghim số, nên kho thêm hồ sơ thì hai vế cùng đổi và phép vẫn đo đúng điều nó hứa — không phải bài đọc kho so với số cứng
 C2	doi-chieu-G	-	-	-	G đo ≥ 4 hồ sơ «bài dựa git ls-files» (LUAT 28/11) bằng grep cả cây; lệnh quét chỉ tính mã của tệp rang/ mà phép máy của hồ sơ ĐÃ KÝ gọi, bỏ chú thích: các chỗ còn lại nằm trong chữ của evals.yaml, chú thích, hay tệp không phép nào gọi
 C5	chuan-hoa-he-design	-	_acceptance/chuan-hoa-he-design/rang/chay.sh:16	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwrigh
 C5	chuan-hoa-he-design	-	_acceptance/chuan-hoa-he-design/rang/chay.sh:21	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: E18) DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwri
