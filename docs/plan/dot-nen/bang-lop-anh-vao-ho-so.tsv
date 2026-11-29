@@ -1,0 +1,20 @@
+# Bảng lớp viết trước khi sửa (G-2911-82, luật L3 quet-ca-lop của wiki/decisions/0056): bài trình duyệt ghi tệp vào _acceptance/** khi chạy thường.
+# Gốc: làn ghim repin-20261129T093148Z-65767 của #139 đỏ «sau eval: 24 tệp bị chạm» — ảnh trong _acceptance/tin-rao-giu-gia-tri-rieng/evidence/.
+# Quét: grep «_acceptance» trong mã (không tính chú thích) của tests/e2e/** và tests/e2e-db/** trên main f74843ab. tests/e2e/** không có chỗ nào.
+# Cột: tep · dong · ho_so · co (cờ bật ghi vào hồ sơ; «-» là ghi vô điều kiện) · phan · viec
+tep	dong	ho_so	co	phan	viec
+tests/e2e-db/thue-phi.spec.ts	142	thue-phi	THUE_PHI_ANH=1	ổn	-
+tests/e2e-db/thue-phi.spec.ts	561	thue-phi	THUE_PHI_ANH=1 (test.skip dòng 530)	ổn	-
+tests/e2e-db/thue-phi.spec.ts	583	thue-phi	THUE_PHI_ANH=1 (test.skip dòng 577)	ổn	-
+tests/e2e-db/sua-thong-tin-can.spec.ts	215	sua-thong-tin-can	SUA_CAN_CHUP=1 (mặc định .acceptance-runs/)	ổn	-
+tests/e2e-db/lop-rieng.spec.ts	431	lop-rieng-cua-san	LOP_RIENG_ANH=1 (test.skip dòng 430)	ổn	-
+tests/e2e-db/goc-nhin.spec.ts	630	luu-goc-nhin-cot-hai	GOC_NHIN_ANH (test.skip dòng 629)	ổn	-
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	178	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	266	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	328	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	381	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	437	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	559	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	621	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts	657	tin-rao-giu-gia-tri-rieng	-	hỏng → đã sửa	TIN_RAO_ANH=1, mặc định .acceptance-runs/ (hằng ANH đầu tệp)
+(bài canh)	-	-	-	đã làm	tests/e2e-db/canh-ho-so.ts (setup/teardown của bộ có đăng nhập) và tests/canh-ho-so.test.ts (bộ so trên kho tạm, và quét tĩnh mọi bài trình duyệt)
