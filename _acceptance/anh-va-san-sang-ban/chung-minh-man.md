@@ -1,0 +1,36 @@
+# Chứng minh màn — anh-va-san-sang-ban
+
+Lối «màn mẫu mới» (họ Lưới, `design/patterns/luoi.md` ghi `Màn: inventory`, chính màn này). Hàng 15 thêm ảnh bìa và dải
+ảnh ở đầu hồ sơ căn, mục «Hình ảnh» hai ngăn, nút «Sẵn sàng bán» và khung «Còn thiếu» trong hồ sơ căn của Bảng hàng; không
+thêm màn. Mọi dòng dưới đây chép từ thẻ Cổng Phạm vi chủ kho duyệt ngày 29/11/2026 (`card.html`, `cau-hoi.html`), không
+thêm quyết định mới. Ma trận trạng thái, Khối và Vùng viết khi hợp đồng sang `implemented`.
+
+## Màn inventory
+
+### Từ Quỹ hàng
+
+| Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
+| --- | --- | --- | --- | --- |
+| docs/tri-thuc/wiki/chu-de/ho-so-can.md | ảnh ba ngăn (Gửi được · Tự có từ mã · Nội bộ), kho ảnh riêng tư, link ký 60 giây (ADR-0014); Sẵn sàng bán một chạm liệt đúng điều thiếu | kho ảnh riêng tư, link xem 60 giây, ảnh thuộc căn, gỡ là xoá hẳn byte, thu nhỏ trước khi gửi, liệt đúng điều thiếu và bỏ danh sách của căn trước khi chuyển căn | ngăn «Tự có từ mã», chặn lên bán khi thiếu ảnh, kéo đổi thứ tự, chia sẻ thẳng từ app Zalo | chủ kho duyệt Cổng Phạm vi 29/11: Hỏi-3 (Danh bạ chưa có ảnh nên ngăn thứ ba trống), Hỏi-2 (căn từ Sheet không kẹt), Hỏi-4, Hỏi-5 (để hàng sau) |
+
+### Họ
+
+| Họ đề xuất | Lối | Vì sao |
+| --- | --- | --- |
+| grid | màn mẫu mới | Hồ sơ căn mở trong Bảng hàng, không thêm màn; Bảng hàng là màn mẫu của họ Lưới |
+
+### Ứng viên ReUI
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| màn | app-shell-11 | evidence/reui/app-shell-11.png | |
+| màn | sheet-9 | evidence/reui/sheet-9.png | x |
+| màn | solution-crm-9 | evidence/reui/solution-crm-9.png | |
+| c-file-upload-3 | c-file-upload-3 | evidence/reui/c-file-upload-3.png | x |
+| c-file-upload-3 | c-file-upload-4 | evidence/reui/c-file-upload-4.png | |
+| c-file-upload-3 | c-file-upload-7 | evidence/reui/c-file-upload-7.png | |
+
+Không chọn lại khối của màn: hàng này dựng trong hồ sơ căn, nên ba ứng viên và lựa chọn là của hàng 3b (ảnh chép từ
+`_acceptance/ho-so-du-thong-tin/evidence/reui/`). Khối tải ảnh: chủ kho nhận lối A — thanh một dòng theo `c-file-upload-3`
+trên lưới ảnh ba cột — ở Cổng Phạm vi 29/11 (Hỏi-9), trên ảnh so ba lối `ung-vien/ba-loi.png`; ảnh ba ứng viên chép từ
+`ung-vien/*.webp` sang PNG ở `evidence/reui/`.

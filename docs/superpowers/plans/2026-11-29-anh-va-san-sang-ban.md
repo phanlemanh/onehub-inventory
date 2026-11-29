@@ -47,6 +47,11 @@ Vitest (+ `vitest.db.config.ts`), Playwright, ReUI (`c-file-upload-3` look A, Fr
 
 ## Stage A — no screen
 
+### Task 0: Screen proof file (done before Gate 1.5, G-2911-90)
+
+`_acceptance/anh-va-san-sang-ban/chung-minh-man.md` with the sections the proof gate requires from `approved`, copied
+from the Scope Gate card; `python3 tools/proof_gate/check.py --root .` green. Sections due at `implemented` are B4.
+
 ### Task A0: Start line
 
 **Files:** none (merge only).
