@@ -289,7 +289,13 @@ function tuKiemNeo() {
   const kp = join(c, "_acceptance", SLUG, "rang", "khoang.txt");
   writeFileSync(kp, readFileSync(kp, "utf8").replace(/^dinh.*$/m, `dinh ${tip}`));
   commitTam(c, "pin the tip");
-  writeFileSync(join(c, "wiki", "decisions", "9999-trang-sau-dinh.md"), "---\ntype: decision\ntitle: Trang sau đỉnh\n---\n\n# 9999 Trang sau đỉnh\n");
+  // A well-formed decision page after the tip: this record's own page under another number and title.
+  const trang = gitOut(["ls-files", "wiki/decisions"], c).split("\n").find((f) => /\/\d+-luat-cham-bai-do\.md$/.test(f));
+  const so = basename(trang).slice(0, 4);
+  writeFileSync(
+    join(c, "wiki", "decisions", "9999-trang-sau-dinh.md"),
+    readFileSync(join(c, trang), "utf8").replaceAll(so, "9999").replace(/^title: .*$/m, "title: Trang sau đỉnh").replace(/^# 9999 .*$/m, "# 9999 Trang sau đỉnh"),
+  );
   writeFileSync(join(c, "AGENTS.md"), `${readFileSync(join(c, "AGENTS.md"), "utf8")}\n- A line added after the tip.\n`);
   writeFileSync(join(c, "db", "migrations", "999_sau_dinh.sql"), "-- fake migration after the tip\n");
   commitTam(c, "after the tip");
@@ -359,9 +365,9 @@ function lop() {
   for (const k of bk.keys()) if (!scan.has(k)) DO("lop", `bảng có mà quét không thấy: ${k.slice(3)}`);
   for (const r of quet) if (!["hỏng", "ổn"].includes(r.phan) || !r.can_cu) DO("lop", `${keyOf(r).slice(3)} thiếu phán hay căn cứ`);
   // 2. the table was committed before the slice's first fix (a commit touching anything but this record, wiki/, AGENTS.md).
-  const { goc } = khoang();
-  const t0 = gitOut(["log", "--diff-filter=A", "--format=%H", "--", BANG]).trim().split("\n").at(-1);
-  const order = gitOut(["rev-list", "--reverse", `${goc}..HEAD`]).trim().split("\n").filter(Boolean);
+  const { goc, dinh } = khoang();
+  const t0 = gitOut(["log", "--diff-filter=A", "--format=%H", dinh, "--", BANG]).trim().split("\n").at(-1);
+  const order = gitOut(["rev-list", "--reverse", `${goc}..${dinh}`]).trim().split("\n").filter(Boolean);
   const sua = order.find((c) => gitOut(["diff-tree", "--no-commit-id", "--name-only", "-r", c]).split("\n").filter(Boolean).some((f) => !f.startsWith(`_acceptance/${SLUG}/`) && !f.startsWith("wiki/") && f !== "AGENTS.md" && !f.startsWith("docs/")));
   if (!t0 || order.indexOf(t0) < 0 || (sua && order.indexOf(t0) > order.indexOf(sua))) DO("lop", "bảng commit sau sửa đầu tiên");
   // 3. the floor (supervisor, 28/11): C1 records «hỏng» ≥ 12, C2 records ≥ 4, unless a doi-chieu-G line says why.
