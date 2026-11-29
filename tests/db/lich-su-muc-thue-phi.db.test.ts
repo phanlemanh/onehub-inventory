@@ -2,8 +2,10 @@
 // it runs on a database migrated up to 021 that holds a changed company, a default company and a company with a renamed
 // own item, with listings of every status and every fee condition; Về tay of each listing is read before (the row-19
 // way: the schedule in force) and after (the version in force at price_set_at) and compared one by one.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import {
   defaultFeeSchedule,
   feeVersionAt,
@@ -21,6 +23,11 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
+import { NO_CHOICES } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { listingIdOf } from "@/modules/imports/server";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { createListings } from "@/modules/listings/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { migrate } from "./helpers";
@@ -503,5 +510,380 @@ describe("E2: sàn tạo sau migration 023", () => {
       netToSeller(3_000_000_000, "Included", feeVersionAt(v, at).items),
       "san-moi: ve-tay-giu",
     ).toBe(2_895_000_000);
+  });
+});
+
+// AC-1 at the database: every write path of a listing, through the product's real door, either sets price_set_at to
+// the database time of that write (the price or the fee condition changed, or the listing is new) or keeps it exactly.
+const listingWorlds: World[] = [];
+afterEach(async () => {
+  for (const w of listingWorlds.splice(0)) await dropWorld(w);
+});
+
+/** A world with every migration and the sample catalog, signed in through the real code door of identity. */
+async function listingWorld(suffix: string) {
+  const w = await world(`lsmtp_${suffix}`);
+  listingWorlds.push(w);
+  for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
+  const code = captureSender();
+  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-lua-ghi", sender: code.sender };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const listings = createListingsHandlers({ door, withCompany });
+  const imports = createImportsHandlers({ door, withCompany });
+  const send = (url: string, method: string, body: unknown, c?: string) =>
+    new Request(url, {
+      method,
+      headers: { "content-type": "application/json", ...(c ? { cookie: c } : {}) },
+      body: JSON.stringify(body),
+    });
+  const cookies = new Map<Person, string>();
+  const cookie = async (who: Person): Promise<string> => {
+    const have = cookies.get(who);
+    if (have) return have;
+    const email = w.email[who];
+    await auth.requestCode(send(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+    const otp = [...code.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(
+      send(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
+    );
+    if (!res.ok) throw new Error(`đăng nhập ${who} trả ${res.status}`);
+    const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const json = (await res.json()) as { company: { id: string } | null };
+    if (json.company?.id !== w.A) {
+      const chosen = await auth.chooseCompany(
+        send(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: w.A }, c),
+      );
+      if (!chosen.ok) throw new Error(`chọn sàn của ${who} trả ${chosen.status}`);
+    }
+    cookies.set(who, c);
+    return c;
+  };
+  /** PATCH /api/v1/listings/[id] with the body the screens send: the version edited and one change. */
+  const patch = async (who: Person, id: string, change: unknown) => {
+    const version = (
+      await w.db.owner.query<{ version: number }>("select version from listings where id = $1", [
+        id,
+      ])
+    ).rows[0]!.version;
+    const res = await listings.change(
+      send(`${ORIGIN}/api/v1/listings/${id}`, "PATCH", { version, change }, await cookie(who)),
+      id,
+    );
+    expect(res.status, `PATCH ${JSON.stringify(change)}`).toBe(200);
+  };
+  /** One import through the real door of row 11: preview, open, then one batch when the preview lets it apply. */
+  const importFile = async (who: Person, headers: string[], rows: string[][], choices: unknown) => {
+    const run = async (path: string, body: unknown, id?: string) => {
+      const r = send(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await cookie(who));
+      const res =
+        path === "/preview"
+          ? await imports.preview(r)
+          : path === ""
+            ? await imports.open(r)
+            : await imports.batch(r, id!);
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    const preview = await run("/preview", { headers, rows, choices });
+    expect(preview.status).toBe(200);
+    const p = preview.body as { counts: Record<string, number>; createCount: number };
+    const open = await run("", {
+      headers,
+      rows,
+      choices,
+      fileName: "bang-hang.xlsx",
+      sheetName: "Sheet1",
+      expected: { ...p.counts, createCount: p.createCount },
+    });
+    if (open.status !== 201) return { preview: p, open: open.status, id: null };
+    const id = (open.body as { id: string }).id;
+    const batch = await run(
+      `/${id}/batches`,
+      { headers, rows, choices, batchNo: 0, rowOffset: 0, last: true },
+      id,
+    );
+    expect(batch.status).toBe(200);
+    return { preview: p, open: open.status, id, created: batch.body["created"] };
+  };
+  /** The database clock, in microseconds. */
+  const clock = async () =>
+    BigInt(
+      (
+        await w.db.owner.query<{ t: string }>(
+          "select (extract(epoch from clock_timestamp()) * 1000000)::bigint::text as t",
+        )
+      ).rows[0]!.t,
+    );
+  /** A listing's price_set_at in microseconds (null when the listing or the value is absent). */
+  const stamp = async (id: string): Promise<bigint | null> => {
+    const r = await w.db.owner.query<{ t: string | null }>(
+      "select (extract(epoch from price_set_at) * 1000000)::bigint::text as t from listings where id = $1",
+      [id],
+    );
+    const t = r.rows[0]?.t;
+    return t === undefined || t === null ? null : BigInt(t);
+  };
+  return { w, patch, importFile, clock, stamp };
+}
+
+describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
+  it("lua-ghi-10-o: six write paths set price_set_at to the time of the write, four keep it exactly", async () => {
+    const { w, patch, importFile, clock, stamp } = await listingWorld("lua_ghi");
+    let count = 0;
+    /** Runs one write; the stamp afterwards must be new and lie within the database clock around the write. */
+    const sets = async (
+      key: string,
+      id: string | (() => string),
+      write: () => Promise<unknown>,
+    ) => {
+      const before = typeof id === "string" ? await stamp(id) : null;
+      const t0 = await clock();
+      await write();
+      const t1 = await clock();
+      const after = await stamp(typeof id === "string" ? id : id());
+      expect(
+        after !== null && after !== before && after >= t0 && after <= t1,
+        `lua-ghi-10-o: ${key}`,
+      ).toBe(true);
+      count += 1;
+    };
+    /** Runs one write; the stamp must stay the same value (IS NOT DISTINCT FROM: empty equals empty). */
+    const keeps = async (key: string, id: string, write: () => Promise<unknown>) => {
+      const before = await stamp(id);
+      await write();
+      expect(await stamp(id), `lua-ghi-10-o: ${key}`).toBe(before);
+      count += 1;
+    };
+
+    // Three catalog units by their original code: two for the import, one for the create door.
+    const units = (
+      await w.db.owner.query<{ code: string; upi: string }>(
+        `select a.value as code, u.upi
+           from catalog_aliases a join catalog_units u on u.unit_key = a.object_key
+          where a.kind = 'ma_goc' order by a.value limit 2`,
+      )
+    ).rows;
+    // «Giá BP» is Giá chào with the fee condition Bao phí (Included); the pending unit's row has no price.
+    const headers = ["Mã căn", "Block", "Giá BP"];
+    const rows = [
+      [units[0]!.code, "[MAU] Toà", "3500000000"],
+      ["SA5-99.99", "Sapphire 9", ""],
+    ];
+    const choices = {
+      ...NO_CHOICES,
+      columns: { 1: { target: { standard: "Unit.buildingName" } } },
+      units: { "sa5-99.99": { pending: true } },
+    };
+
+    // 5. nhap-tep-moi: a new listing created by the import door.
+    let runId = "";
+    await sets(
+      "nhap-tep-moi",
+      () => listingIdOf(runId, 0),
+      async () => {
+        const r = await importFile("LA", headers, rows, choices);
+        expect(r.created).toBe(2);
+        runId = r.id!;
+      },
+    );
+    const priced = listingIdOf(runId, 0);
+    const empty = listingIdOf(runId, 1);
+    expect(
+      (
+        await w.db.owner.query(
+          "select list_price::text, fee_inclusion from listings where id = $1",
+          [priced],
+        )
+      ).rows[0],
+    ).toEqual({ list_price: "3500000000", fee_inclusion: "Included" });
+
+    // 4. tao-tin: the create door of listings (createListings), the server door the import uses — there is no
+    // hand-made create screen or HTTP route yet (row 12). Run as the list agent, in that agent's import.
+    const created = crypto.randomUUID();
+    const other = (
+      await w.db.owner.query<{ upi: string }>(
+        `select upi from catalog_units where upi <> $1 order by upi limit 1`,
+        [units[0]!.upi],
+      )
+    ).rows[0]!.upi;
+    await sets(
+      "tao-tin",
+      () => created,
+      () =>
+        withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+          createListings(c, w.A, runId, [
+            {
+              id: created,
+              unit: { upi: other },
+              listAgentUserId: w.id.LA,
+              listAgentFullName: "[Tên] LA",
+              standardStatus: "Incomplete",
+              listPrice: 2_800_000_000,
+              feeInclusion: "Included",
+              furnished: null,
+              occupantType: null,
+              withdrawnReason: null,
+              legalStatus: null,
+              financing: null,
+              customFields: {},
+              lastConfirmedAt: null,
+            },
+          ]),
+        ),
+    );
+
+    // 1. gia-tren-o: the grid cell's edit of Giá chào (use-listing-cell-edit: { field: "listPrice" }).
+    await sets("gia-tren-o", priced, () =>
+      patch("LA", priced, { field: "listPrice", listPrice: 3_600_000_000 }),
+    );
+    // 2. gia-trang-chi-tiet: the record page shows Giá chào read-only and sends only { field: "details" } (the price
+    // «is edited on the grid», listing-record-full.tsx). The other sender of a price is the grid's «Hoàn tác», which
+    // writes the old price back with the same body; that is the write measured here.
+    await sets("gia-trang-chi-tiet", priced, () =>
+      patch("LA", priced, { field: "listPrice", listPrice: 3_500_000_000 }),
+    );
+    // 3. dieu-kien-phi: Bao phí → Không bao phí.
+    await sets("dieu-kien-phi", priced, () =>
+      patch("LA", priced, { field: "feeInclusion", feeInclusion: "Excluded" }),
+    );
+    // 6. rong-thanh-co-gia: the pending unit's listing had no price and gets one.
+    expect(
+      (await w.db.owner.query("select list_price from listings where id = $1", [empty])).rows[0],
+    ).toEqual({ list_price: null });
+    await sets("rong-thanh-co-gia", empty, () =>
+      patch("LA", empty, { field: "listPrice", listPrice: 950_000_000 }),
+    );
+
+    // 7. nhap-lai: the same file again, same Giá chào. Its unit is already listed, so the import door writes nothing on
+    // the listing (it has no upsert: a listed row is only marked «already-listed»).
+    await keeps("nhap-lai", priced, async () => {
+      const r = await importFile("LA", headers, rows, choices);
+      expect(r.preview.createCount).toBe(0);
+      expect(r.id).toBeNull();
+    });
+    // 8. dien-tich: the listing's own Diện tích.
+    await keeps("dien-tich", priced, () =>
+      patch("LA", priced, { field: "unitAttributes", livingArea: 72.5 }),
+    );
+    // 9. trang-thai: Incomplete → Hold.
+    await keeps("trang-thai", priced, () =>
+      patch("LA", priced, { field: "standardStatus", standardStatus: "Hold" }),
+    );
+    // 10. xac-nhan: confirmed with the owner at the same price — the API has no confirm-only change; every change
+    // stamps last_confirmed_at, and the price sent again unchanged is the confirmation that touches Giá chào.
+    const confirmedBefore = (
+      await w.db.owner.query<{ t: Date }>(
+        "select last_confirmed_at as t from listings where id = $1",
+        [priced],
+      )
+    ).rows[0]!.t;
+    await keeps("xac-nhan", priced, () =>
+      patch("LA", priced, { field: "listPrice", listPrice: 3_500_000_000 }),
+    );
+    const confirmedAfter = (
+      await w.db.owner.query<{ t: Date }>(
+        "select last_confirmed_at as t from listings where id = $1",
+        [priced],
+      )
+    ).rows[0]!.t;
+    expect(confirmedAfter.getTime()).toBeGreaterThan(confirmedBefore.getTime());
+
+    expect(count).toBe(10);
+    console.log("lua-ghi-10-o: 10 lối");
+  }, 120_000);
+});
+
+// E9-db / AC-9: the four roles of A, reading and adding a version, at the API and under the API role directly — 16 cells.
+describe("E9-db, AC-9: quyền theo vai", () => {
+  let api: Awaited<ReturnType<typeof apiWorld>>;
+  beforeAll(async () => {
+    api = await apiWorld("vai");
+  }, 120_000);
+  afterAll(async () => {
+    if (api) await dropWorld(api.w);
+  });
+
+  it("vai-16-o: bốn vai đọc được các mức; chỉ Quản trị sàn thêm mức, ở API và dưới vai ứng dụng", async () => {
+    const { w, h, cookie } = api;
+    const roles = [
+      ["LA", "ListAgent"],
+      ["BA", "BuyerAgent"],
+      ["TL", "TeamLead"],
+      ["CA", "CompanyAdmin"],
+    ] as const;
+    let cells = 0;
+    for (const [who, role] of roles) {
+      const c = await cookie(who);
+      const read = await h.read(req("GET", undefined, c));
+      expect(read.status, `vai-16-o: ${role} đọc API`).toBe(200);
+      expect((await versionsJson(read)).length, `vai-16-o: ${role} đọc API`).toBeGreaterThan(0);
+      cells += 1;
+      const rows = await asPerson(w, who, w.A, (cl) =>
+        cl.query("select count(*)::int as n from company_fee_schedule_versions"),
+      );
+      expect(
+        (rows.rows[0] as { n: number }).n,
+        `vai-16-o: ${role} đọc cơ sở dữ liệu`,
+      ).toBeGreaterThan(0);
+      cells += 1;
+      const save = await h.save(req("PUT", draft(who === "CA" ? 170 : 180), c));
+      expect(save.status, `vai-16-o: ${role} thêm API`).toBe(who === "CA" ? 200 : 403);
+      cells += 1;
+      const insert = asPerson(w, who, w.A, (cl) =>
+        cl.query(
+          `insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name)
+           values ($1, '[{"code":"pit"}]', $2, '[Tên]')`,
+          [w.A, w.id[who]],
+        ),
+      );
+      if (who === "CA") await expect(insert, `vai-16-o: ${role} thêm thẳng`).resolves.toBeDefined();
+      else
+        await expect(insert, `vai-16-o: ${role} thêm thẳng`).rejects.toThrow(/row-level security/);
+      cells += 1;
+    }
+    expect(cells).toBe(16);
+    console.log(`vai-16-o: ${cells} ô`);
+  });
+});
+
+// The trigger's «keep the old value» branch: no write path sends price_set_at today (the import has no upsert — row 11
+// skips a unit already listed), so the only writer that could is a statement naming the column. Under the API role, a
+// write that sends an earlier price_set_at without changing the price keeps the old value.
+describe("E3: lối ghi gửi kèm lúc đặt giá", () => {
+  let api: Awaited<ReturnType<typeof apiWorld>>;
+  beforeAll(async () => {
+    api = await apiWorld("gui_kem");
+  }, 120_000);
+  afterAll(async () => {
+    if (api) await dropWorld(api.w);
+  });
+
+  it("gui-kem-cot: gửi kèm price_set_at mà không đổi giá thì giữ nguyên", async () => {
+    const { w } = api;
+    const id = "00000000-0000-4000-8000-0000000000cc";
+    await w.db.owner.query(
+      "insert into listings (id, company_id, standard_status, list_price, fee_inclusion) values ($1, $2, 'Active', 3000000000, 'Included')",
+      [id, w.A],
+    );
+    const at = async () =>
+      (
+        await w.db.owner.query<{ p: Date }>(
+          "select price_set_at as p from listings where id = $1",
+          [id],
+        )
+      ).rows[0]!.p.getTime();
+    const before = await at();
+    // The list agent may update listings company-wide (updateListing); the statement must touch the row.
+    const r = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+      c.query(
+        "update listings set price_set_at = '2020-01-01T00:00:00Z', list_price = list_price where id = $1",
+        [id],
+      ),
+    );
+    expect(r.rowCount, "lua-ghi-10-o: gui-kem-cot chạm đúng một tin").toBe(1);
+    expect(await at(), "lua-ghi-10-o: gui-kem-cot").toBe(before);
   });
 });
