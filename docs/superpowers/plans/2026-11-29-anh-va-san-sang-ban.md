@@ -53,9 +53,10 @@ Vitest (+ `vitest.db.config.ts`), Playwright, ReUI (`c-file-upload-3` look A, Fr
 
 - [ ] Step 1: G has reported #137 merged. `git fetch origin main && git merge origin/main`; resolve only in row-15 files.
 - [ ] Step 2: re-read the six files listed under Global Constraints; note in the progress note any signature that moved.
-- [ ] Step 3: run the baseline once (`bash _acceptance/anh-va-san-sang-ban/rang/chay.sh nen` after Task A1 creates it,
-      or `make check` now) and record it in the contract Notes — the đường nền deferred by G-2911-15, run only when G says
-      «máy rảnh cho đường nền».
+- [ ] Step 3: the shared run of lane K is already cited in `duong-nen-dan.md` (G-2911-74). The branch's own baseline:
+      run the kit's command once — `node <feature-loop>/scripts/duong-nen.mjs --root . --slug anh-va-san-sang-ban` (about
+      15 minutes on an idle machine) — after the owner approves this plan and G says the machine is free; it writes
+      `duong-nen.md`, which the Gate 2 card reads. Never write `duong-nen.md` by hand (G-2911-76).
 
 `independent: false`.
 
