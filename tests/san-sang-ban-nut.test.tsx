@@ -31,7 +31,7 @@ const listing = (over: Partial<Listing> = {}) =>
   }) as Listing;
 
 function draw(saved: Listing, props: Partial<RecordPartProps> = {}, ownScope = false) {
-  const write = vi.fn(async () => "saved" as const);
+  const write = vi.fn<DetailsEditApi["write"]>(async () => "saved");
   const api: DetailsEditApi = { write, saved: () => saved, changed: () => {}, tick: 0 };
   const part = {
     listing: { id: saved.id, standardStatus: saved.standardStatus },
