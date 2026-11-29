@@ -96,6 +96,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: script
+    paths: [_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs]
     cmd: node _acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
     layer: backend-effect
     expected: >-
@@ -107,6 +108,7 @@ evals:
   - id: E5t
     criterion: AC-5
     executor: script
+    paths: [_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs]
     cmd: node _acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs --tu-kiem
     layer: backend-effect
     expected: >-
@@ -132,6 +134,7 @@ evals:
   - id: E6b
     criterion: AC-6
     executor: script
+    paths: [tools/deploy/dat-khoa.mjs, mk/deploy.mk, _acceptance/dat-khoa-cau-hoi-hien/rang/**, tools/deploy/dat-khoa-ask.test.ts, _acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs, _acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs, tools/deploy/**, _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs]
     cmd: config:executors.script.check
     layer: backend-effect
     expected: "exit 0: make check xanh."
@@ -139,6 +142,7 @@ evals:
   - id: E6c
     criterion: AC-6
     executor: script
+    paths: [tools/deploy/dat-khoa.mjs, mk/deploy.mk, _acceptance/dat-khoa-cau-hoi-hien/rang/**, tools/deploy/dat-khoa-ask.test.ts, _acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs, _acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs, tools/deploy/**, _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs]
     cmd: config:executors.script.build
     layer: backend-effect
     expected: "exit 0: npm run build xanh."
@@ -146,6 +150,7 @@ evals:
   - id: E6d
     criterion: AC-6
     executor: script
+    paths: [tools/deploy/dat-khoa.mjs, mk/deploy.mk, _acceptance/dat-khoa-cau-hoi-hien/rang/**, tools/deploy/dat-khoa-ask.test.ts, _acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs, _acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs, tools/deploy/**, _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs]
     cmd: config:executors.script.e2e
     layer: backend-effect
     expected: "exit 0: make e2e xanh ở bốn khổ màn."

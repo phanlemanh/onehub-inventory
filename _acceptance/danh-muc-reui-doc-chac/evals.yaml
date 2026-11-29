@@ -90,6 +90,7 @@ evals:
   - id: E11
     criterion: AC-10
     executor: judgment
+    paths: [tools/reui_catalog/README.md]
     inputs: [tools/reui_catalog/README.md]
     question: "Một agent chưa biết danh mục chỉ đọc tệp này, mục ghim lại. Tệp có nói rõ: (1) khi nguồn ReUI đổi cách ghi tiêu đề một nhóm, lệnh ghim lại dừng, không ghi tệp nào và gọi tên nhóm bị mất; (2) khi gặp lỗi ấy agent phải làm gì (không tự sửa ảnh chụp, sửa bộ đọc trong một PR có người duyệt)? Có điều nào tự mâu thuẫn với phần còn lại của tệp không?"
     expected: "PASS khi cả hai điều được nói rõ và tệp không tự mâu thuẫn; hành vi thật của lệnh do E1, E3, E4 đo"
@@ -114,6 +115,7 @@ evals:
   - id: E14
     criterion: AC-12
     executor: judgment
+    paths: [tools/reui_catalog/README.md]
     inputs: [tools/reui_catalog/README.md]
     question: "Một người bảo trì chỉ đọc tệp này khi ReUI đổi tiêu đề một nhóm. Tệp có nói rõ tiêu đề các nhóm bắt buộc chỉ khai ở MỘT chỗ trong mã (đổi ở đó là đủ), và lệnh dừng khi một nhóm bắt buộc không đọc được mục nào? Có câu nào khiến họ phải sửa thêm chỗ khác hay tự mâu thuẫn không?"
     expected: "PASS khi cả hai điều được nói rõ và không câu nào bảo sửa thêm chỗ khác; hành vi thật do E13 đo"

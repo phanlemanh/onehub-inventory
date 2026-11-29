@@ -1,10 +1,12 @@
-// node vá.cjs <repoRoot> <suite: union|skip> [--write]  — proposes/apply paths with the kit's own readers
+// node va.mjs <repoRoot> <suite: union|skip> [--write] [--chi slug,slug]  — proposes/applies paths with the kit's own readers.
+// A line is rewritten only when one of its entries must change, and keeps its own quoting (all quoted or as written).
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const fs=require('fs'),path=require('path'),cp=require('child_process');
-const [root,suiteMode,w]=process.argv.slice(2); const WRITE=w==='--write';
+const A=process.argv.slice(2); const [root,suiteMode]=A; const WRITE=A.includes('--write');
+const CHI=A.includes('--chi')?new Set(A[A.indexOf('--chi')+1].split(',')):null;
 const K=(process.env.KIT_LIB || require('child_process').execFileSync('node',[require('path').join(__dirname,'../../../tools/kit-root.mjs')]).toString().trim()+'/lib');
 const L=require(K+'/evidence-core.cjs'), Y=require(K+'/eval-yaml.cjs');
 const cay=L.dungCayPaths(cp.execSync('git ls-files -z',{cwd:root}).toString().split('\0').filter(Boolean));
@@ -28,10 +30,10 @@ const SUITE=/config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
 const ok=m=>L.phanLoaiMucPaths(m,cay).nhan;
 const fix=list=>{const o=[];for(const m of list){ if(ok(m)){o.push(m);continue;} if(m in MAP){o.push(...MAP[m].filter(ok));continue;} o.push('?'+m);} return [...new Set(o)];};
 const q=s=>/[,[\]{}#&*!|>'"%@`]|^[-?:]/.test(s)&&!/^[\w./()*-]+$/.test(s)?JSON.stringify(s):s;
-const flow=a=>'['+a.map(q).join(', ')+']';
+const flow=(a,quoted)=>'['+a.map(m=>quoted?JSON.stringify(m):q(m)).join(', ')+']';
 const report=[]; let files=0;
 for(const slug of fs.readdirSync(path.join(root,'_acceptance')).sort()){
- const ep=path.join(root,'_acceptance',slug,'evals.yaml'); if(!fs.existsSync(ep)) continue;
+ const ep=path.join(root,'_acceptance',slug,'evals.yaml'); if(!fs.existsSync(ep)||(CHI&&!CHI.has(slug))) continue;
  let txt=fs.readFileSync(ep,'utf8'); const evs=Y.parseEvals(txt,['executor','status','cmd']);
  const IN=L.evalListsOf(txt,['inputs']).byId;
  const lines=txt.split('\n'); const starts=[];
@@ -59,7 +61,8 @@ for(const slug of fs.readdirSync(path.join(root,'_acceptance')).sort()){
    const pad=' '.repeat(s.col);
    let pi=-1; for(let i=s.i+1;i<end;i++) if(lines[i].startsWith(pad+'paths:')&&lines[i][s.col]!==' ') {pi=i;break;}
    const good=v.paths.filter(m=>!m.startsWith('?'));
-   const newLine=pad+'paths: '+flow(good);
+   const quoted=pi>=0&&/"/.test(lines[pi]);
+   const newLine=pad+'paths: '+flow(good,quoted);
    if(pi>=0){ // replace flow or block list
      let j=pi+1; if(/paths:\s*$/.test(lines[pi])) while(j<end && (/^\s*-\s/.test(lines[j]) && lines[j].search(/\S/)>=s.col)) j++;
      lines.splice(pi,j-pi,newLine); const d=1-(j-pi); for(const t of starts) if(t.i>pi) t.i+=d;
