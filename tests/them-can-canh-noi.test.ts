@@ -7,8 +7,10 @@
 // - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it;
 // - row 15's `unit_photos`: its photos follow a pending unit when the pending unit is matched, not when one listing is
 //   moved off it to a catalog unit (row 12, AC-8, migration 025) — someone decides whether they follow then too
-//   (supervisor's order G-2911-134, point 4a).
-import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+//   (supervisor's order G-2911-134, point 4a);
+// - row 15's ready-to-list rule (`readyToList`, src/modules/listings/ready.ts): after adding a unit, the record's part
+//   «Sẵn sàng bán / Còn thiếu» lists exactly what that rule says is missing (plan B4, AC-13, E19).
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -16,6 +18,17 @@ import { describe, expect, it } from "vitest";
 import { tempDir } from "./support/temp-dir";
 
 const MIGRATIONS = join(__dirname, "..", "db", "migrations");
+const LISTINGS = join(__dirname, "..", "src", "modules", "listings");
+const READY_OWE =
+  "nối «Còn thiếu» sau khi thêm căn của them-can (B4, AC-13, E19) với luật readyToList của hàng 15: phần «Sẵn sàng bán / Còn thiếu» ở vị trí thứ tư của khuôn, các mục trùng từng mục với readyToList";
+
+/** What the watch says of the listings module: one line when row 15's ready-to-list rule is there. */
+function watchReady(dir: string): string[] {
+  const file = join(dir, "ready.ts");
+  return existsSync(file) && /export function readyToList\b/.test(readFileSync(file, "utf8"))
+    ? [`hàng 15 đã vào — ${READY_OWE}`]
+    : [];
+}
 
 const JOINS = [
   {
@@ -75,5 +88,19 @@ describe("canh noi (them-can A5, A6, A7)", () => {
 
   it("green today: none of the three rows is in the committed migrations", () => {
     expect(watchJoins(MIGRATIONS)).toEqual([]);
+  });
+
+  it("red on a copy: row 15's readyToList names the «Còn thiếu» join row 12 owes", () => {
+    const dir = tempDir("canh-noi-ready-");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "ready.ts"),
+      "export function readyToList() {\n  return { ready: true, missing: [] };\n}\n",
+    );
+    expect(watchReady(dir)).toEqual([`hàng 15 đã vào — ${READY_OWE}`]);
+  });
+
+  it("green today: the listings module has no ready-to-list rule of row 15", () => {
+    expect(watchReady(LISTINGS)).toEqual([]);
   });
 });
