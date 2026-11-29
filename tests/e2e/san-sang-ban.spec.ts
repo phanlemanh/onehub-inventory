@@ -24,7 +24,10 @@ async function openRecord(page: Page, n: number): Promise<string> {
   const id =
     (await page.locator("[data-record-open]").nth(n).getAttribute("data-record-open")) ?? "";
   await page.goto(`/inventory?role=TeamLead&record=${id}`);
-  await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
+  // Four sizes run at once on the lane's machine: the record may take longer than the default to open.
+  await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible({
+    timeout: 15_000,
+  });
   return id;
 }
 
