@@ -282,7 +282,7 @@ function loiChuKho(cau) {
   const s1 = so.filter((e) => e.stage === "S1" && !bi.has(e.id) && e.decision.includes(`«${cau}»`)).map((e) => e.id);
   const g = so.filter((e) => e.stage === "gate1" && s1.includes(e.ve)).pop();
   if (!g) return { loi: null };
-  return { loi: g, nguoi: !!g.decided_by && g.may !== "mac-ky", lua: (/: (\S+) —/.exec(g.decision) || [])[1] };
+  return { loi: g, nguoi: !!g.decided_by && g.may !== "mac-ky", lua: (/»: (?:lối )?(\S+) —/.exec(g.decision) || [])[1] };
 }
 
 function boChung() {
@@ -290,7 +290,8 @@ function boChung() {
   const w = loiChuKho("phép chạy cả bộ");
   if (!w.loi) return DO("bo-chung", "chưa có lời chủ kho ở câu phep-chay-ca-bo");
   if (!w.nguoi) return DO("bo-chung", "lời ở câu phep-chay-ca-bo là dòng máy");
-  const lua = w.lua === "hop" ? "hop" : "de-nguyen";
+  if (!["hop", "de-nguyen"].includes(w.lua)) return DO("bo-chung", `lời lạ ở câu phep-chay-ca-bo: ${w.lua ?? "không đọc được"}`);
+  const lua = w.lua;
   const g = doc(ROOT, goc);
   const h = doc(ROOT, dinh);
   const no = readNo();
@@ -375,6 +376,60 @@ function choChay() {
   if (!red) console.log(`cho-chay: theo câu cho-chay-phep-chan = ${lua} · máy không đổi .github/workflows/${note}`);
 }
 
+// AC-1: the owner's answer at «ba phép nặng», and nothing else of the two records of part (b) moved.
+function phepNang() {
+  const { goc, dinh } = khoang();
+  const w = loiChuKho("ba phép nặng");
+  if (!w.loi) return DO("phep-nang", "chưa có lời chủ kho ở câu ba-phep-nang");
+  if (!w.nguoi) return DO("phep-nang", "lời ở câu ba-phep-nang là dòng máy");
+  const lua = w.lua;
+  if (!["K", "R", "N"].includes(lua)) return DO("phep-nang", `lời lạ ở câu ba-phep-nang: ${lua ?? "không đọc được"}`);
+  const g = doc(ROOT, goc);
+  const h = doc(ROOT, dinh);
+  const DOI = { "bo-kiem-chung-khi-dang-nhap": ["E14"], "khung-luoi-va-ngan-chi-tiet": ["E15"] };
+  const CI = `_acceptance/${SLUG}/rang/doc-ci.mjs`;
+  let doi = 0;
+  for (const s of PHAN_B) {
+    const o = g.hs.find((x) => x.s === s);
+    const x = h.hs.find((y) => y.s === s);
+    const tep = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${s}/`]).split("\n").filter(Boolean);
+    if (lua === "N") {
+      if (tep.length) DO("phep-nang", `${s} đổi ${tep.join(", ")} dù câu ba-phep-nang = N`);
+      continue;
+    }
+    const cho = new Set([`_acceptance/${s}/evals.yaml`, `_acceptance/${s}/decisions.jsonl`, ...(s === "khung-luoi-va-ngan-chi-tiet" ? [`_acceptance/${s}/rang/chay.sh`] : [])]);
+    for (const f of tep) if (!cho.has(f)) DO("phep-nang", `${s} đổi thêm ${f}`);
+    if (o.evs.map((e) => e.id).join() !== x.evs.map((e) => e.id).join()) DO("phep-nang", `${s} đổi danh sách phép`);
+    for (const e of x.evs) {
+      const c = o.evs.find((y) => y.id === e.id);
+      const duocDoi = (DOI[s].includes(e.id) || (lua === "R" && s === "bo-kiem-chung-khi-dang-nhap" && e.id === "E9")) ? ["cmd", "expected"] : [];
+      for (const f of FIELDS) if (!duocDoi.includes(f) && JSON.stringify(c[f]) !== JSON.stringify(e[f])) DO("phep-nang", `${s}:${e.id}.${f} đổi`);
+      if (JSON.stringify(L.evalPathsOf(o.txt, e.id)) !== JSON.stringify(L.evalPathsOf(x.txt, e.id))) DO("phep-nang", `${s}:${e.id}.paths đổi`);
+      if (duocDoi.length && JSON.stringify(c.cmd) !== JSON.stringify(e.cmd) || (duocDoi.length && JSON.stringify(c.expected) !== JSON.stringify(e.expected))) doi++;
+    }
+    // the changed measure must reach the CI reader: directly (E14) or through the record's own script (E15)
+    const e = x.evs.find((y) => y.id === DOI[s][0]);
+    const goi = String(e.cmd).includes(CI) || (/rang\/chay\.sh/.test(String(e.cmd)) && readFileSync(join(ROOT, "_acceptance", s, "rang", "chay.sh"), "utf8").split("\n").some((l) => l.trim().startsWith(`${DOI[s][0]})`) && l.includes(CI)));
+    if (!goi) DO("phep-nang", `${s}:${DOI[s][0]} khác lối ${lua}: không gọi ${CI}`);
+    if (lua === "K") {
+      const e9 = (t2) => (t2.split(/\n(?=\s*- id:)/).find((b) => /- id:\s*E9\s*$/m.test(b)) || "");
+      if (s === "bo-kiem-chung-khi-dang-nhap" && e9(o.txt) !== e9(x.txt)) DO("phep-nang", `${s}:E9 khác lối K: E9 phải giữ nguyên từng byte`);
+    }
+    const cuSo = new Set((git(["show", `${goc}:_acceptance/${s}/decisions.jsonl`]).stdout || "").split("\n"));
+    const moi = (git(["show", `${dinh}:_acceptance/${s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim() && !cuSo.has(l));
+    const fix = moi.filter((l) => {
+      try {
+        const j = JSON.parse(l);
+        return j.type === "fix" && String(j.decision).includes(SLUG);
+      } catch {
+        return false;
+      }
+    });
+    if (moi.length !== 1 || fix.length !== 1) DO("phep-nang", `${s} có ${fix.length} dòng sổ fix mới`);
+  }
+  if (!red) console.log(`phep-nang: theo câu ba-phep-nang = ${lua} · ${doi} phép đổi · trường khác giữ nguyên`);
+}
+
 function tuKiem() {
   const head = gitOut(["rev-parse", "HEAD"]).trim();
   const run = (d) => spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "kiem-vung.mjs"), "--root", d], { cwd: d, encoding: "utf8", env: process.env });
@@ -441,6 +496,7 @@ else if (has("--chi-paths")) chiPaths();
 else if (has("--bo-chung")) boChung();
 else if (has("--no")) no();
 else if (has("--cho-chay")) choChay();
+else if (has("--phep-nang")) phepNang();
 else {
   const r = chan();
   if (r) console.log(`kiem-vung: ${r.n} hồ sơ đọc được · ${r.a} bộ lọc áp · ${r.p} trong danh sách nợ · ${red} lỗi`);
