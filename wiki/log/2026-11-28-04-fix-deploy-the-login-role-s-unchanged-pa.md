@@ -1,0 +1,1 @@
+fix(deploy): the login role's unchanged password is no longer set again on every deploy, and the new deployment's health is read again while only its connection role is refused — production refused it twice after each reset (incident 2026-11-28)
