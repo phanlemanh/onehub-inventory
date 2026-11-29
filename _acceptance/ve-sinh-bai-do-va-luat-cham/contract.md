@@ -5,9 +5,9 @@ slug: ve-sinh-bai-do-va-luat-cham
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-11-29
 design_doc: _acceptance/ve-sinh-bai-do-va-luat-cham/design.md
 ---
 
