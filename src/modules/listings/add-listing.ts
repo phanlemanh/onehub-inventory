@@ -17,7 +17,7 @@ import {
   type RunAs,
 } from "@/modules/company-config/server";
 
-import { createListings, type NewListing } from "./create";
+import { createListingFrom, createListings, latestClosedListing, type NewListing } from "./create";
 import { readPrice } from "./edit-rules";
 import { openListingRefusal } from "./messages";
 
@@ -38,6 +38,11 @@ const Body = z
     listAgentUserId: z.uuid().optional(),
     /** The list price as typed («4,65 tỷ»), read by the price rule of row 4; absent or empty, no price. */
     listPrice: z.string().max(40).optional(),
+    /**
+     * Take back the latest closed listing's details of this unit in the company (AC-12): its price unless one is
+     * typed, the four details, custom values and own unit values. Absent or false, nothing of it comes along.
+     */
+    reuse: z.boolean().optional(),
   })
   .strict();
 export type AddListingBody = z.infer<typeof Body>;
@@ -190,9 +195,11 @@ export async function addListing(
     customFields: {},
     lastConfirmedAt: null,
   };
+  const previous = body.reuse ? await latestClosedListing(c, listing.unit) : null;
   try {
     await c.query("savepoint add_listing");
-    await createListings(c, who.companyId, null, [listing]);
+    if (previous) await createListingFrom(c, who.companyId, listing, previous.id);
+    else await createListings(c, who.companyId, null, [listing]);
     await c.query("release savepoint add_listing");
   } catch (err) {
     const e = err as { code?: string; constraint?: string };

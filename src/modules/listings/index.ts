@@ -11,6 +11,8 @@ export * from "./edit-rules";
 export * from "./save-door";
 // Reading one pasted cell (row 5, _acceptance/dan-tu-excel): a pasted word on a price or a status, by the row 4 rules.
 export * from "./paste-rules";
+// Row 12: taking back an earlier listing's details, and whether that starts ticked.
+export * from "./reuse";
 // Saved views (row 2c): what a view holds and the one name rule, shared by the naming dialog and the API.
 export {
   checkViewName,

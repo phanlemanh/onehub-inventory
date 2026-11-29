@@ -560,3 +560,220 @@ describe("vai va san", () => {
     expect(rowsInB).toBe(0);
   });
 });
+
+/** A closed listing written as the owner, on a catalog unit or a pending unit, with the values a new one may take. */
+async function closedListing(
+  e: Env,
+  company: string,
+  unit: { upi: string } | { pendingUnitId: string },
+  v: {
+    status: "Closed" | "Withdrawn";
+    at: string;
+    price: number;
+    legal: string;
+    furnished: "Furnished" | "Partially" | "Unfurnished";
+    financing: string;
+    occupant: "Owner" | "Tenant" | "Vacant";
+    custom: Record<string, string>;
+    area: number;
+  },
+): Promise<string> {
+  const o = e.w.db.owner;
+  const id = (
+    await o.query<{ id: string }>(
+      `insert into listings (id, company_id, standard_status, list_price, close_price, close_date, withdrawn_reason,
+         legal_status, furnished, financing, occupant_type, custom_fields, living_area, living_area_source,
+         created_at, updated_at)
+       values (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, 'Typed', $13, $13)
+       returning id::text`,
+      [
+        company,
+        v.status,
+        v.price,
+        v.status === "Closed" ? v.price : null,
+        v.status === "Closed" ? v.at.slice(0, 10) : null,
+        v.status === "Withdrawn" ? "owner_changed_mind" : null,
+        v.legal,
+        v.furnished,
+        v.financing,
+        v.occupant,
+        JSON.stringify(v.custom),
+        v.area,
+        v.at,
+      ],
+    )
+  ).rows[0]!.id;
+  if ("upi" in unit)
+    await o.query(
+      `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, false)`,
+      [id, company, unit.upi],
+    );
+  else
+    await o.query(
+      `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)`,
+      [id, company, unit.pendingUnitId],
+    );
+  return id;
+}
+
+/** Written before the code (E18): the values of A's newer sold listing, the older withdrawn one, and B's. */
+const SOLD_A = {
+  status: "Closed",
+  at: "2026-11-01T09:00:00Z",
+  price: 3_900_000_000,
+  legal: "Sổ hồng",
+  furnished: "Furnished",
+  financing: "Vay 70%",
+  occupant: "Vacant",
+  custom: { ghi_chu_rieng: "[giá trị riêng A]" },
+  area: 110.4,
+} as const;
+const WITHDRAWN_A = {
+  status: "Withdrawn",
+  at: "2026-10-01T09:00:00Z",
+  price: 3_500_000_000,
+  legal: "HĐMB",
+  furnished: "Unfurnished",
+  financing: "Không vay",
+  occupant: "Owner",
+  custom: { ghi_chu_rieng: "[giá trị cũ A]" },
+  area: 99.5,
+} as const;
+const CLOSED_B = {
+  status: "Withdrawn",
+  at: "2026-11-20T09:00:00Z",
+  price: 7_700_000_000,
+  legal: "[pháp lý B]",
+  furnished: "Partially",
+  financing: "[tài chính B]",
+  occupant: "Tenant",
+  custom: { ghi_chu_rieng: "[giá trị B]" },
+  area: 77.7,
+} as const;
+
+const NEW_VALUES = `select list_price::text, legal_status, furnished, financing, occupant_type, custom_fields,
+  living_area::text, living_area_source, standard_status from listings where id = $1`;
+const expected = (v: typeof SOLD_A | typeof WITHDRAWN_A) => ({
+  list_price: String(v.price),
+  legal_status: v.legal,
+  furnished: v.furnished,
+  financing: v.financing,
+  occupant_type: v.occupant,
+  custom_fields: v.custom,
+  living_area: String(v.area),
+  living_area_source: "Typed",
+  standard_status: "Incomplete",
+});
+
+describe("lan chao truoc", () => {
+  it("a new listing takes the latest closed listing's values of A, never B's, and leaves the closed ones as they were", async () => {
+    const e = await addWorld("lan_chao_truoc");
+    const o = e.w.db.owner;
+    const u = e.freeUnit();
+    const older = await closedListing(e, e.w.A, { upi: u.upi }, WITHDRAWN_A);
+    const newer = await closedListing(e, e.w.A, { upi: u.upi }, SOLD_A);
+    await closedListing(e, e.w.B, { upi: u.upi }, CLOSED_B);
+    const closedRows = async () =>
+      (
+        await o.query<{ h: string }>(
+          `select md5(string_agg(l::text, '|' order by l.id)) as h from listings l where id = any($1::uuid[])`,
+          [[older, newer]],
+        )
+      ).rows[0]!.h;
+    const before = await closedRows();
+    const res = await e.add({ unit: { upi: u.upi }, reuse: true });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const got = (await o.query(NEW_VALUES, [id])).rows[0];
+    if (JSON.stringify(got) === JSON.stringify(expected(WITHDRAWN_A)))
+      throw new Error("copied from an older closed listing");
+    expect(got).toEqual(expected(SOLD_A));
+    expect(JSON.stringify(got)).not.toContain("B]");
+    expect(await closedRows()).toBe(before);
+
+    // The box off: nothing of the earlier listing, only the typed price.
+    await e.withdraw(id);
+    const plain = await e.add({ unit: { upi: u.upi }, reuse: false, listPrice: "4 tỷ" });
+    expect(plain.status).toBe(201);
+    const { id: plainId } = (await plain.json()) as { id: string };
+    expect((await o.query(NEW_VALUES, [plainId])).rows[0]).toEqual({
+      list_price: "4000000000",
+      legal_status: null,
+      furnished: null,
+      financing: null,
+      occupant_type: null,
+      custom_fields: {},
+      living_area: null,
+      living_area_source: null,
+      standard_status: "Incomplete",
+    });
+
+    // A typed price wins over the earlier one; the rest still comes (another unit, sold only).
+    const u2 = e.freeUnit();
+    await closedListing(e, e.w.A, { upi: u2.upi }, SOLD_A);
+    const typed = await e.add({ unit: { upi: u2.upi }, reuse: true, listPrice: "4,2 tỷ" });
+    expect(typed.status).toBe(201);
+    const { id: typedId } = (await typed.json()) as { id: string };
+    expect((await o.query(NEW_VALUES, [typedId])).rows[0]).toEqual({
+      ...expected(SOLD_A),
+      list_price: "4200000000",
+    });
+  });
+
+  it("a pending unit with a closed listing gives its values back too", async () => {
+    const e = await addWorld("lan_chao_truoc_cho");
+    await closedListing(e, e.w.A, { pendingUnitId: e.pendingA }, SOLD_A);
+    const res = await e.add({ unit: { pendingUnitId: e.pendingA }, reuse: true });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    expect((await e.w.db.owner.query(NEW_VALUES, [id])).rows[0]).toEqual(expected(SOLD_A));
+  });
+});
+
+describe("mac dinh lay lai", () => {
+  it("the search shows the latest closed listing: sold starts the box off, withdrawn starts it on", async () => {
+    const e = await addWorld("mac_dinh_lay_lai");
+    const sold = e.freeUnit();
+    const withdrawn = e.freeUnit();
+    await closedListing(e, e.w.A, { upi: sold.upi }, WITHDRAWN_A);
+    await closedListing(e, e.w.A, { upi: sold.upi }, SOLD_A);
+    await closedListing(
+      e,
+      e.w.A,
+      { upi: withdrawn.upi },
+      { ...SOLD_A, at: "2026-09-01T09:00:00Z" },
+    );
+    await closedListing(
+      e,
+      e.w.A,
+      { upi: withdrawn.upi },
+      { ...WITHDRAWN_A, at: "2026-11-15T09:00:00Z" },
+    );
+    const codeOf = async (upi: string) =>
+      (
+        await e.w.db.owner.query<{ code: string }>(
+          `select split_part(a.value, '/', 2) as code from catalog_units u
+             join catalog_aliases a on a.object_key = u.unit_key and a.kind = 'ma_goc' where u.upi = $1`,
+          [upi],
+        )
+      ).rows[0]!.code;
+    const soldFound = (await e.find(await codeOf(sold.upi))).units[0]!;
+    expect(soldFound.previous).toEqual({
+      id: expect.any(String),
+      standardStatus: "Closed",
+      on: "2026-11-01",
+      listPrice: SOLD_A.price,
+      reuseByDefault: false,
+    });
+    const wFound = (await e.find(await codeOf(withdrawn.upi))).units[0]!;
+    expect(wFound.previous).toMatchObject({
+      standardStatus: "Withdrawn",
+      on: "2026-11-15",
+      listPrice: WITHDRAWN_A.price,
+      reuseByDefault: true,
+    });
+    // A unit with no closed listing has none, and B's closed listing never shows in A.
+    await closedListing(e, e.w.B, { upi: e.units.t1.upi }, CLOSED_B);
+    expect((await e.find(e.units.t1.code)).units[0]).not.toHaveProperty("previous");
+  });
+});

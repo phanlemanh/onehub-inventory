@@ -5,6 +5,12 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
+import {
+  REUSABLE_STATUSES,
+  reuseByDefault,
+  type PreviousListing,
+  type ReusableStatus,
+} from "./reuse";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
 /** A query client of the caller's transaction (the identity module's DbClient). */
@@ -15,7 +21,7 @@ export interface Queryable {
 export interface NewListing {
   id: string;
   /** A catalog unit (upi) or a pending unit of the company. */
-  unit: { upi: string } | { pendingUnitId: string };
+  unit: ListingUnitRef;
   listAgentUserId: string;
   listAgentFullName: string;
   standardStatus: ListingStandardStatus;
@@ -107,17 +113,7 @@ export async function createListings(
         ...fileParams(l.fileValues),
       ],
     );
-    const open = OPEN.includes(l.standardStatus);
-    if ("upi" in l.unit)
-      await c.query(
-        `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)`,
-        [l.id, companyId, l.unit.upi, open],
-      );
-    else
-      await c.query(
-        `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)`,
-        [l.id, companyId, l.unit.pendingUnitId, open],
-      );
+    await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
     created.push(l.id);
   }
   return { created };
@@ -191,4 +187,95 @@ export async function removeImportListings(
   );
   const keptCodes = (codes.rows as { code: string }[]).map((r) => r.code);
   return { removed, kept, keptCodes };
+}
+
+/** A unit a listing goes on: a catalog unit (upi) or a pending unit of the company. */
+export type ListingUnitRef = { upi: string } | { pendingUnitId: string };
+
+/**
+ * Row 12 (AC-12): the latest closed listing — sold or withdrawn — of a unit in the caller's company, or null. Latest is
+ * the one closed last (its last change), so an older sold listing never wins over a newer withdrawn one. Another
+ * company's listings are never read: the caller's transaction sees only its own.
+ */
+export async function latestClosedListing(
+  c: Queryable,
+  unit: ListingUnitRef,
+): Promise<PreviousListing | null> {
+  const { rows } = await c.query(
+    `select l.id::text, l.standard_status, l.list_price::text,
+            coalesce(l.close_date, l.updated_at::date)::text as on
+       from listings l
+       ${"upi" in unit ? "join listing_units lu on lu.listing_id = l.id and lu.upi = $1" : "join listing_pending_units lp on lp.listing_id = l.id and lp.pending_unit_id = $1::uuid"}
+      where l.standard_status = any($2::text[])
+      order by l.updated_at desc, l.created_at desc, l.id
+      limit 1`,
+    ["upi" in unit ? unit.upi : unit.pendingUnitId, [...REUSABLE_STATUSES]],
+  );
+  const r = rows[0] as
+    | { id: string; standard_status: ReusableStatus; list_price: string | null; on: string }
+    | undefined;
+  if (!r) return null;
+  return {
+    id: r.id,
+    standardStatus: r.standard_status,
+    on: r.on,
+    listPrice: r.list_price === null ? null : Number(r.list_price),
+    reuseByDefault: reuseByDefault(r.standard_status),
+  };
+}
+
+/**
+ * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is typed, the
+ * four details of row 3g, its custom values and its own unit values of row 3h with their sources. Written in one
+ * insert from the earlier row, so a list agent who may not change listings still adds it; the earlier listing is
+ * read, never changed. Nothing of its status, fees, keeper, confirmation or import comes along.
+ */
+export async function createListingFrom(
+  c: Queryable,
+  companyId: string,
+  l: NewListing,
+  previousId: string,
+): Promise<void> {
+  const r = await c.query(
+    `insert into listings (id, company_id, standard_status, list_price, legal_status, furnished, financing,
+       occupant_type, custom_fields, list_agent_user_id, list_agent_full_name, living_area, living_area_source,
+       floor, floor_source, bedrooms_total, bedrooms_total_source, direction_faces, direction_faces_source,
+       property_sub_type, property_sub_type_source)
+     select $1, $2, $3, coalesce($4, o.list_price), o.legal_status, o.furnished, o.financing, o.occupant_type,
+            o.custom_fields, $5, $6, o.living_area, o.living_area_source, o.floor, o.floor_source, o.bedrooms_total,
+            o.bedrooms_total_source, o.direction_faces, o.direction_faces_source, o.property_sub_type,
+            o.property_sub_type_source
+       from listings o where o.id = $7 and o.standard_status = any($8::text[])`,
+    [
+      l.id,
+      companyId,
+      l.standardStatus,
+      l.listPrice,
+      l.listAgentUserId,
+      l.listAgentFullName,
+      previousId,
+      [...REUSABLE_STATUSES],
+    ],
+  );
+  if (r.rowCount !== 1) throw new Error(`createListingFrom: no closed listing ${previousId}`);
+  await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
+}
+
+async function linkUnit(
+  c: Queryable,
+  companyId: string,
+  listingId: string,
+  unit: ListingUnitRef,
+  open: boolean,
+): Promise<void> {
+  if ("upi" in unit)
+    await c.query(
+      `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)`,
+      [listingId, companyId, unit.upi, open],
+    );
+  else
+    await c.query(
+      `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)`,
+      [listingId, companyId, unit.pendingUnitId, open],
+    );
 }

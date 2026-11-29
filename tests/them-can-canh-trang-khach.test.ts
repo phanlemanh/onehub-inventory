@@ -5,11 +5,12 @@
 // nothing beyond the pinned list below. The day sharing exports something new, it turns red and says what to do: add
 // the measure of E1's customer-page point, or, when the new export builds no customer-page data, pin it here.
 // The ui door is left out: it draws screens, it builds no data.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { tempDir } from "./support/temp-dir";
 
 const SHARING = join(__dirname, "..", "src", "modules", "sharing");
 
@@ -60,15 +61,9 @@ function watchSharing(dir: string): string[] {
   return fresh.length ? [`sharing có cửa mới ${fresh.join(", ")} — ${WATCH_MESSAGE}`] : [];
 }
 
-const copies: string[] = [];
-afterAll(() => {
-  for (const dir of copies) rmSync(dir, { recursive: true, force: true });
-});
-
 describe("canh trang khach (them-can E1)", () => {
   it("red on a copy: a sharing module that builds customer-page data names E1's missing measure", () => {
-    const dir = mkdtempSync(join(tmpdir(), "canh-trang-khach-"));
-    copies.push(dir);
+    const dir = tempDir("canh-trang-khach-");
     cpSync(SHARING, dir, { recursive: true });
     writeFileSync(
       join(dir, "server.ts"),
@@ -82,8 +77,7 @@ describe("canh trang khach (them-can E1)", () => {
   });
 
   it("red on a copy: a value exported from index.ts counts too, a type does not", () => {
-    const dir = mkdtempSync(join(tmpdir(), "canh-trang-khach-"));
-    copies.push(dir);
+    const dir = tempDir("canh-trang-khach-");
     cpSync(SHARING, dir, { recursive: true });
     writeFileSync(
       join(dir, "index.ts"),

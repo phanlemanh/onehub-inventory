@@ -11,6 +11,9 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 import { readCatalogUnitsByKey, type CatalogUnitRead } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
+import { latestClosedListing } from "./create";
+import type { PreviousListing } from "./reuse";
+
 /** One unit the search found: a catalog unit, or a pending unit of the company not yet matched to one. */
 export type FoundUnit =
   | ({
@@ -19,6 +22,8 @@ export type FoundUnit =
       /** The pending unit of the company this catalog unit was matched from, when it came that way. */
       pendingId?: string;
       openListingId?: string;
+      /** The unit's latest closed listing in the company, for «Lấy lại thông tin lần chào trước» (AC-12). */
+      previous?: PreviousListing;
     } & CatalogUnitRead)
   | {
       kind: "pending";
@@ -27,6 +32,7 @@ export type FoundUnit =
       buildingText?: string;
       unitText?: string;
       openListingId?: string;
+      previous?: PreviousListing;
     };
 
 /** A near code (AC-11) with the unit it names. */
@@ -98,6 +104,18 @@ const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   ...(open ? { openListingId: open } : {}),
 });
 
+/** Each found unit with its latest closed listing in the company; a matched pending unit's listings count too. */
+async function withPrevious(c: DbClient, units: FoundUnit[]): Promise<FoundUnit[]> {
+  const out: FoundUnit[] = [];
+  for (const u of units) {
+    const previous =
+      (u.kind === "unit" ? await latestClosedListing(c, { upi: u.upi }) : null) ??
+      (u.pendingId ? await latestClosedListing(c, { pendingUnitId: u.pendingId }) : null);
+    out.push(previous ? { ...u, previous } : u);
+  }
+  return out;
+}
+
 /** The search itself, inside the caller's withCompany transaction. */
 export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearch> {
   const code = typed.trim();
@@ -115,22 +133,19 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
       pendingId ? [pendingId] : [],
     );
     const fromPending = pendingId ? open.onPending.get(pendingId) : undefined;
-    return {
-      code,
-      units: [
-        ...units.map((u): FoundUnit => {
-          const listing = open.onUnit.get(u.upi) ?? fromPending;
-          return {
-            kind: "unit",
-            ...u,
-            ...(pendingId ? { pendingId } : {}),
-            ...(listing ? { openListingId: listing } : {}),
-          };
-        }),
-        ...pending.map((p) => pendingItem(p, fromPending)),
-      ],
-      near: [],
-    };
+    const all: FoundUnit[] = [
+      ...units.map((u): FoundUnit => {
+        const listing = open.onUnit.get(u.upi) ?? fromPending;
+        return {
+          kind: "unit",
+          ...u,
+          ...(pendingId ? { pendingId } : {}),
+          ...(listing ? { openListingId: listing } : {}),
+        };
+      }),
+      ...pending.map((p) => pendingItem(p, fromPending)),
+    ];
+    return { code, units: await withPrevious(c, all), near: [] };
   }
   const near = await nearInCompany(run, code);
   const units = await catalogUnits(
