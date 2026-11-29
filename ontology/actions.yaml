@@ -314,6 +314,45 @@ actions:
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
 
+  # Row 15 (anh-va-san-sang-ban), cells approved at its scope gate on 2026-11-29 (Hỏi-3): everyone who reads the
+  # inventory sees the Sendable drawer; the Internal drawer and every change go with the unit one keeps (own) or the
+  # whole company (team lead). Own scope on a unit nobody keeps changes the Sendable drawer only (design §3).
+  - name: viewUnitPhotos
+    description: See the Sendable photos of a unit of the company (the cover first).
+    entity: UnitPhoto
+    kind: query
+    status: live
+    scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
+    doors:
+      db: ["table unit_photos select", "table unit_photo_files select"]
+
+  - name: viewInternalPhotos
+    description: See the Internal photos of a unit (own scope is the unit one keeps).
+    entity: UnitPhoto
+    kind: query
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      db: ["function app.can_see_unit_internal(uuid, text, uuid)"]
+
+  - name: manageUnitPhotos
+    description: >-
+      Upload, remove, set the cover of, or move between drawers the photos of a unit (own scope is the unit one keeps,
+      or the Sendable drawer of a unit nobody keeps).
+    entity: UnitPhoto
+    kind: command
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      db:
+        [
+          "function app.can_change_unit_photos(uuid, text, uuid, text)",
+          "table unit_photos insert",
+          "table unit_photos update",
+          "table unit_photo_files insert",
+          "table unit_photo_files delete",
+        ]
+
   - name: importListings
     description: >-
       Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for

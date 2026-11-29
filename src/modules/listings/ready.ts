@@ -1,10 +1,10 @@
 // Ready to list (roadmap row 15, _acceptance/anh-va-san-sang-ban, design §7, Hỏi-2): the one rule that says whether a
-// listing may be Đang bán. Every door into Active calls it — the save door (`applyChange`, shared by the API, the grid
+// listing may be Active. Every door into Active calls it — the save door (`applyChange`, shared by the API, the grid
 // editors and the sample door), a pasted status cell and a file import — so the rule lives here and nowhere else.
 // Photos are not a condition (Hỏi-2): a listing from a Sheet must not stick until it has photos.
 import type { Listing } from "../../generated/ontology";
 
-/** The four parts a listing needs to be Đang bán, named by their concept (the screen reads the label of each). */
+/** The four parts a listing needs to be Active, named by their concept (the screen reads the label of each). */
 export const READY_PARTS = ["ListPrice", "FeeInclusion", "LegalStatus", "OccupantType"] as const;
 export type ReadyPart = (typeof READY_PARTS)[number];
 
@@ -28,9 +28,9 @@ export function readyToList(listing: Listing): Readiness {
 }
 
 /**
- * Whether a change may leave a listing where it lands, by this rule. A move into Đang bán needs every part. An edit
- * of a listing that stays Đang bán may not take a part away (design §7: refused, the listing keeps what it had); a
- * listing that was Đang bán before row 15 without a part is not moved back, and edits that do not take a part away
+ * Whether a change may leave a listing where it lands, by this rule. A move into Active needs every part. An edit
+ * of a listing that stays Active may not take a part away (design §7: refused, the listing keeps what it had); a
+ * listing that was Active before row 15 without a part is not moved back, and edits that do not take a part away
  * still go. Any other status is not this rule's business. The answer lists what is missing after the change.
  */
 export function readyAfter(

@@ -157,3 +157,20 @@ relations:
     to: Listing
     cardinality: many-to-many
     description: A link carries one or more listings of its company; a listing can go out in several links.
+  - from: Company
+    name: photographs
+    to: UnitPhoto
+    cardinality: one-to-many
+    description: A company holds its own photos of its units (row 15).
+  - from: Unit
+    name: photographed_in
+    to: UnitPhoto
+    cardinality: one-to-many
+    description: >-
+      A catalog unit has the photos each company keeps of it; a company sees only its own (row 15).
+  - from: PendingUnit
+    name: photographed_before_match
+    to: UnitPhoto
+    cardinality: one-to-many
+    description: >-
+      A pending unit holds its photos until it is matched; then they move to the catalog unit (row 15).

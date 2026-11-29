@@ -135,6 +135,10 @@ export const LABELS = {
   MatchPendingUnits: {"pref": "Khớp với danh mục"},
   RetireItem: {"pref": "Ngừng dùng"},
   RenameTemplate: {"pref": "Đổi tên mẫu"},
+  UnitPhoto: {"pref": "Hình ảnh"},
+  PhotoDrawerSendable: {"pref": "Gửi được"},
+  PhotoDrawerInternal: {"pref": "Nội bộ"},
+  CoverPhoto: {"pref": "Ảnh bìa"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

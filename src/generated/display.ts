@@ -76,6 +76,9 @@ export const FIELD_DISPLAY = {
   "Unit.propertyType": "select",
   "Unit.stack": "text",
   "Unit.unitNumber": "text",
+  "UnitPhoto.drawer": "text",
+  "UnitPhoto.removedAt": "datetime",
+  "UnitPhoto.uploadedAt": "datetime",
 } as const satisfies Record<string, DisplayKind>;
 
 export const RIGHT_ALIGNED_KINDS: readonly DisplayKind[] = ["money", "area", "count"];

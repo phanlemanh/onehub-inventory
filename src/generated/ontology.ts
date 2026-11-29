@@ -409,6 +409,33 @@ export interface Unit {
   propertySubType: UnitPropertySubType;
 }
 
+export type UnitPhotoDrawer = "Sendable" | "Internal";
+
+export type UnitPhotoMime = "image/jpeg" | "image/png" | "image/webp";
+
+/** One photo a company keeps of one of its units — a catalog unit, or a pending unit until the catalog has it — in one of two drawers: Sendable (photos of the unit a customer may be sent; one of them is the cover) or Internal (papers of the owner: title, contract). Every listing of the company on that unit shows the same photos; a second listing does not upload them again. */
+export interface UnitPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  upi?: string;
+  /** id of PendingUnit */
+  pendingUnitId?: string;
+  drawer: UnitPhotoDrawer;
+  seq: number;
+  isCover: boolean;
+  mime: UnitPhotoMime;
+  width: number;
+  height: number;
+  bytes: number;
+  uploadedBy: string;
+  /** ISO datetime */
+  uploadedAt: string;
+  removedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
+}
+
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
 
 export type Role = "ListAgent" | "BuyerAgent" | "TeamLead" | "CompanyAdmin";
@@ -501,6 +528,15 @@ export interface UpdateListingInput {
 export interface ActivateListingInput {
 }
 
+export interface ViewUnitPhotosInput {
+}
+
+export interface ViewInternalPhotosInput {
+}
+
+export interface ManageUnitPhotosInput {
+}
+
 export interface ImportListingsInput {
 }
 
@@ -589,6 +625,12 @@ export interface ActionHandlers {
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** See the Sendable photos of a unit of the company (the cover first). */
+  viewUnitPhotos(input: ViewUnitPhotosInput, ctx: ActionContext): Promise<void>;
+  /** See the Internal photos of a unit (own scope is the unit one keeps). */
+  viewInternalPhotos(input: ViewInternalPhotosInput, ctx: ActionContext): Promise<void>;
+  /** Upload, remove, set the cover of, or move between drawers the photos of a unit (own scope is the unit one keeps, or the Sendable drawer of a unit nobody keeps). */
+  manageUnitPhotos(input: ManageUnitPhotosInput, ctx: ActionContext): Promise<void>;
   /** Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for oneself; company scope picks a list agent of the company). */
   importListings(input: ImportListingsInput, ctx: ActionContext): Promise<void>;
   /** See the company's recent imports and what each one added, taught and kept as written. */
@@ -1284,6 +1326,83 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "viewUnitPhotos",
+    description: "See the Sendable photos of a unit of the company (the cover first).",
+    entity: "UnitPhoto",
+    kind: "query",
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "company",
+      BuyerAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["table unit_photos select", "table unit_photo_files select"],
+    },
+  },
+  {
+    name: "viewInternalPhotos",
+    description: "See the Internal photos of a unit (own scope is the unit one keeps).",
+    entity: "UnitPhoto",
+    kind: "query",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["function app.can_see_unit_internal(uuid, text, uuid)"],
+    },
+  },
+  {
+    name: "manageUnitPhotos",
+    description: "Upload, remove, set the cover of, or move between drawers the photos of a unit (own scope is the unit one keeps, or the Sendable drawer of a unit nobody keeps).",
+    entity: "UnitPhoto",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["function app.can_change_unit_photos(uuid, text, uuid, text)", "table unit_photos insert", "table unit_photos update", "table unit_photo_files insert", "table unit_photo_files delete"],
     },
   },
   {

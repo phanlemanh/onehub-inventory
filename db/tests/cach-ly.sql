@@ -154,7 +154,38 @@ insert into luat_thu_hep values
   ('import_runs', 'import_runs_insert_by_permission',
    '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''importListings''::text) = ''company''::text) OR ((app.allowed(''importListings''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
   ('import_runs', 'import_runs_update_by_permission',
-   '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))');
+   '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))'),
+  -- 024_anh_cua_can.sql (hàng 15): photos are read with viewUnitPhotos, and the Internal drawer only when
+  -- app.can_see_unit_internal allows; added and changed when app.can_change_unit_photos allows the drawer; bytes follow
+  -- their photo row. The app.photo_match flag is set only inside the match trigger, for the one pending unit it matches.
+  ('unit_photos', 'unit_photos_insert_by_permission',
+   '(app.can_change_unit_photos(company_id, upi, pending_unit_id, drawer) AND ((pending_unit_id IS NULL) OR (EXISTS ( SELECT 1
+   FROM company_pending_units p
+  WHERE (p.id = unit_photos.pending_unit_id)))))'),
+  ('unit_photos', 'unit_photos_read_by_permission',
+   '((app.allowed(''viewUnitPhotos''::text) IS NOT NULL) AND ((drawer = ''Sendable''::text) OR app.can_see_unit_internal(company_id, upi, pending_unit_id) OR ((pending_unit_id)::text = current_setting(''app.photo_match''::text, true)) OR (upi = ( SELECT u.upi
+   FROM (company_pending_units mp
+     JOIN catalog_units u ON ((u.unit_key = mp.unit_key)))
+  WHERE ((mp.id)::text = NULLIF(current_setting(''app.photo_match''::text, true), ''''::text))))))'),
+  ('unit_photos', 'unit_photos_update_by_permission',
+   '(app.can_change_unit_photos(company_id, upi, pending_unit_id, drawer) OR ((pending_unit_id)::text = current_setting(''app.photo_match''::text, true)))'),
+  ('unit_photos', 'unit_photos_update_by_permission',
+   '(app.can_change_unit_photos(company_id, upi, pending_unit_id, drawer) OR ((pending_unit_id IS NULL) AND (upi = ( SELECT u.upi
+   FROM (company_pending_units mp
+     JOIN catalog_units u ON ((u.unit_key = mp.unit_key)))
+  WHERE ((mp.id)::text = NULLIF(current_setting(''app.photo_match''::text, true), ''''::text))))))'),
+  ('unit_photo_files', 'unit_photo_files_delete_by_permission',
+   '(EXISTS ( SELECT 1
+   FROM unit_photos p
+  WHERE ((p.id = unit_photo_files.photo_id) AND app.can_change_unit_photos(p.company_id, p.upi, p.pending_unit_id, p.drawer))))'),
+  ('unit_photo_files', 'unit_photo_files_insert_by_permission',
+   '(EXISTS ( SELECT 1
+   FROM unit_photos p
+  WHERE ((p.id = unit_photo_files.photo_id) AND (p.removed_at IS NULL) AND app.can_change_unit_photos(p.company_id, p.upi, p.pending_unit_id, p.drawer))))'),
+  ('unit_photo_files', 'unit_photo_files_read_by_permission',
+   '(EXISTS ( SELECT 1
+   FROM unit_photos p
+  WHERE ((p.id = unit_photo_files.photo_id) AND (p.removed_at IS NULL))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean

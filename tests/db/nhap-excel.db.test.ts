@@ -282,9 +282,17 @@ describe("khong-duong-thang (E8)", () => {
 describe("ap (E9)", () => {
   it("creates the listings — catalog and pending — kept by the importer, status through row 4's table, confirmation from the file", async () => {
     const e = await importWorld("ap");
-    const r = await applyAll(e, "LA", rowsOf(e.codes));
+    // Row 15 (AC-9): Đang bán from a file needs the four parts of readyToList, so the first row brings the other three.
+    const ready = [label("FeeIncluded"), "Sổ hồng", label("OccupantVacant")];
+    const rows = rowsOf(e.codes).map((row, i) => [...row, ...(i === 0 ? ready : ["", "", ""])]);
+    const r = await applyAll(e, "LA", rows, CHOICES, undefined, [
+      ...HEADERS,
+      "Điều kiện phí",
+      "Pháp lý",
+      "Hiện trạng",
+    ]);
     expect([r.status, r.body?.created]).toEqual([200, 3]);
-    const rows = (
+    const stored = (
       await e.w.db.owner.query<{
         standard_status: string;
         list_agent_user_id: string;
@@ -297,12 +305,12 @@ describe("ap (E9)", () => {
         [r.id],
       )
     ).rows;
-    expect(rows.map((x) => [x.standard_status, x.last_confirmed_at, x.pending])).toEqual([
+    expect(stored.map((x) => [x.standard_status, x.last_confirmed_at, x.pending])).toEqual([
       ["Active", "2026-11-15", false],
       ["Incomplete", null, false],
       ["Hold", null, true],
     ]);
-    expect(new Set(rows.map((x) => x.list_agent_user_id))).toEqual(new Set([e.w.id.LA]));
+    expect(new Set(stored.map((x) => x.list_agent_user_id))).toEqual(new Set([e.w.id.LA]));
   });
 
   it("E15: the inventory shows the imported listings, a pending unit by the file's code and tower text", async () => {

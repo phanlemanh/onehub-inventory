@@ -24,8 +24,11 @@ modules:
     depends_on: []
   - name: listings
     description: Listings, status, pricing and fees, freshness, events, photos
-    owns: [Listing, ListingUnit, SavedView, ListingPendingUnit]
+    owns: [Listing, ListingUnit, SavedView, ListingPendingUnit, UnitPhoto]
     depends_on: [identity, catalog] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039
+    # Database-level dependency, not a code import (row 15, decision 0059): migration 024 puts a trigger of this module on
+    # company-config's table company_pending_units, so a pending unit's photos move to the catalog unit when it is matched.
+    # No company-config code calls listings; reading the match code does not show the move, this line and 0059 do.
   - name: contacts
     description: Contacts, phones and duplicate detection
     owns: [Contact, ListingOwner]

@@ -1,0 +1,82 @@
+name: UnitPhoto
+description: >-
+  One photo a company keeps of one of its units — a catalog unit, or a pending unit until the catalog has it — in one of
+  two drawers: Sendable (photos of the unit a customer may be sent; one of them is the cover) or Internal (papers of the
+  owner: title, contract). Every listing of the company on that unit shows the same photos; a second listing does not
+  upload them again.
+own: >-
+  Our own concept. RESO Media hangs a photo on a Property (and so on a listing); here a photo belongs to the company's
+  unit, so the title photographed in the Internal drawer stays the unit's paper across listings (Quỹ hàng ADR-0014,
+  row 15 Hỏi-6). The name Media is not reused for a different owner.
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  upi: { type: string, display: none }
+  pendingUnitId: { type: ref, target: PendingUnit, display: none }
+  drawer: { type: enum, values: [Sendable, Internal], required: true, display: text }
+  seq: { type: integer, required: true, display: none }
+  isCover: { type: boolean, required: true, default: false, display: none }
+  mime: { type: enum, values: [image/jpeg, image/png, image/webp], required: true, display: none }
+  width: { type: integer, min: 1, required: true, display: none }
+  height: { type: integer, min: 1, required: true, display: none }
+  bytes: { type: integer, min: 1, required: true, display: none }
+  uploadedBy: { type: uuid, required: true, display: none }
+  uploadedAt: { type: datetime, required: true, display: datetime }
+  removedBy: { type: uuid, display: none }
+  removedAt: { type: datetime, display: datetime }
+
+rules:
+  - id: unit-photo-one-unit
+    description: >-
+      A photo points at exactly one unit of its company: a catalog unit (upi) or a pending unit, never both. When the
+      pending unit is matched to a catalog unit, its photos move to that unit after the unit's own photos; a unit that
+      already has a cover keeps it.
+    implemented_in: db/migrations/024_anh_cua_can.sql
+  - id: unit-photo-one-cover
+    description: >-
+      A unit with photos in Sendable has exactly one cover: the first Sendable photo becomes it, «Đặt làm ảnh bìa» moves
+      it, removing it makes the next Sendable photo the cover. An Internal photo is never the cover.
+    implemented_in: src/modules/listings/photos/rules.ts
+  - id: unit-photo-internal-seen-by
+    description: >-
+      The Internal drawer is seen only by the team lead and by the list agent of the unit's open listing who still holds
+      the ListAgent role; a unit nobody keeps shows it to the team lead only. Decided by one database function, which the
+      row rules of both photo tables use.
+    implemented_in: db/migrations/024_anh_cua_can.sql
+  - id: unit-photo-removed-for-good
+    description: >-
+      Removing a photo deletes both copies of its bytes (original and thumbnail); the row stays, marked with who removed
+      it and when, and no read shows it again.
+    implemented_in: src/modules/listings/photos/photos-http.ts
+  - id: unit-photo-limits
+    description: >-
+      A drawer of a unit takes at most 30 photos; a file is taken only when its first bytes are JPEG, PNG or WebP, and
+      the browser shrinks it to a long side of 2048 px first (Hỏi-8).
+    implemented_in: src/modules/listings/photos/rules.ts
+
+# Life of a photo (design §3, §6): viewUnitPhotos and viewInternalPhotos read it; manageUnitPhotos (one command, as the
+# scope gate set the cells) uploads it, sets the cover, moves it between drawers and removes it. Nothing else changes a
+# photo: a removed photo is not brought back (Hỏi-7).
+
+not_set:
+  system:
+    [
+      id,
+      companyId,
+      seq,
+      isCover,
+      mime,
+      width,
+      height,
+      bytes,
+      uploadedBy,
+      uploadedAt,
+      removedBy,
+      removedAt,
+    ]
+
+code:
+  model: src/modules/listings/photos/
+  tests: tests/db/anh-can-quyen.db.test.ts
+wiki: wiki/entities/unit-photo.md

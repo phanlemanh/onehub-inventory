@@ -99,8 +99,8 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
       row[statusAt] = { mark: "ask", value: null, why: "status-needs" };
-    // Đang bán needs every part of the one readiness rule (row 15, AC-9): a row without one keeps the listing Chưa đủ
-    // để rao and asks a person on its status cell, the way a status the import may not set does.
+    // Active needs every part of the one readiness rule (row 15, AC-9): a row without one keeps the listing Incomplete
+    // and asks a person on its status cell, the way a status the import may not set does.
     if (status && status.value === "Active" && !readyToList(listingOf(columns, row)).ready)
       row[statusAt] = { mark: "ask", value: null, why: "status-not-ready" };
     let fate: RowOutcome["fate"] = "create";

@@ -1,0 +1,45 @@
+{
+  "about": "Case table of unit photos (row 15, AC-5, design §3), written before the code. Expected answers only: neither the database function nor the TypeScript twin reads this file at run time; tests/db/anh-can-quyen.db.test.ts and tests/anh-can-quyen.test.ts check both against it. Personas: A and B are list agents, T the team lead, K a buyer agent, Q a company admin with no other role. States of the unit: held (A keeps its open listing), unheld (its open listing has no keeper), closed (A's listing, the latest, is closed: no open listing), changed (the open listing was A's and now is B's). Each answer is one character per action, in the order of `actions`: 1 = allowed, 0 = refused.",
+  "actions": [
+    "viewSendable",
+    "viewInternal",
+    "uploadSendable",
+    "uploadInternal",
+    "removeSendable",
+    "removeInternal",
+    "setCover",
+    "moveDrawer"
+  ],
+  "personas": {
+    "A": ["ListAgent"],
+    "B": ["ListAgent"],
+    "T": ["TeamLead"],
+    "K": ["BuyerAgent"],
+    "Q": ["CompanyAdmin"]
+  },
+  "states": ["held", "unheld", "closed", "changed"],
+  "answers": {
+    "held": { "A": "11111111", "B": "10000000", "T": "11111111", "K": "10000000", "Q": "10000000" },
+    "unheld": {
+      "A": "10101010",
+      "B": "10101010",
+      "T": "11111111",
+      "K": "10000000",
+      "Q": "10000000"
+    },
+    "closed": {
+      "A": "10101010",
+      "B": "10101010",
+      "T": "11111111",
+      "K": "10000000",
+      "Q": "10000000"
+    },
+    "changed": {
+      "A": "10000000",
+      "B": "11111111",
+      "T": "11111111",
+      "K": "10000000",
+      "Q": "10000000"
+    }
+  }
+}

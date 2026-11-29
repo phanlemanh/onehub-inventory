@@ -32,8 +32,8 @@ import { label } from "@/modules/company-config";
 import { PHOTOS_COPY as C } from "./photos-copy";
 
 /**
- * Clickable prototype of row 15 for its scope gate: the record's head (cover and strip, owner's «A»), the «Hình ảnh»
- * section with two drawers (owner's «C», two drawers per Hỏi-3), the «Sẵn sàng bán» button with its missing list, and
+ * Clickable prototype of row 15 for its scope gate: the record's head (cover and strip, owner's «A»), the photos
+ * section with two drawers (owner's «C», two drawers per Hỏi-3), the ready-to-list button with its missing list, and
  * the phone card. Nothing is saved; photos are coloured placeholder tiles, a chosen file is shown from memory only.
  */
 type Drawer = "sendable" | "internal";
@@ -224,7 +224,7 @@ export function PhotosShowcase({
           )}
 
           {/* Order of the unit record template the owner approved 29/11 (VP10 slice 2): 1 photos, 2 summary,
-              4 completeness with an outline «Sẵn sàng bán» at its head, 6 open listing, 7 Photos, 8 listings of the unit. */}
+              4 completeness with an outline ready-to-list button at its head, 6 open listing, 7 Photos, 8 listings of the unit. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{label("StandardStatus")}</dt>
             <dd>{active ? label("StatusActive") : label("StatusIncomplete")}</dd>

@@ -68,6 +68,14 @@ ra trang khách — cửa ra dựng từ luật che). Không chạm SP-3 (ngư�
   mở; mục «Hình ảnh» có hai ngăn với người được xem Nội bộ và một ngăn với Đầu khách; thẻ điện thoại hiện ảnh bìa; không
   cột ảnh trên lưới; bài axe sáng và tối không lỗi.
 
+## Vai × Màn
+
+Chép từ bảng «Ai thấy, ai làm gì» của design doc mục 3, chủ kho duyệt ở Cổng Phạm vi 29/11 (Hỏi-3); không thêm quyết định.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — xem ngăn Gửi được; căn mình giữ: xem Nội bộ, tải, gỡ, đặt bìa, chuyển ngăn, bấm «Sẵn sàng bán»; căn chưa ai giữ: sửa ngăn Gửi được | được — chỉ xem ngăn Gửi được | được — xem cả hai ngăn, tải, gỡ, đặt bìa, chuyển ngăn, bấm «Sẵn sàng bán» ở mọi căn | được — chỉ xem ngăn Gửi được, như Bảng hàng chỉ đọc |
+
 ## Coverage
 
 Quét theo khuôn hộp hình thái (trục × giá trị) của `morphological-scan`, phiên tự dựng trục — chưa gọi skill (dòng sổ

@@ -724,3 +724,25 @@ concepts:
     own: true
     pref: Đổi tên mẫu
     en: Rename
+  # Row 15 (anh-va-san-sang-ban): a unit's photos, its two drawers and the cover. Our own concept: RESO Media hangs a
+  # photo on a Property, here the photo belongs to the company's unit (ontology/entities/UnitPhoto.yaml).
+  UnitPhoto:
+    kind: entity
+    own: true
+    pref: Hình ảnh
+    en: Photos
+  PhotoDrawerSendable:
+    kind: value
+    own: true
+    pref: Gửi được
+    en: Sendable
+  PhotoDrawerInternal:
+    kind: value
+    own: true
+    pref: Nội bộ
+    en: Internal
+  CoverPhoto:
+    kind: field
+    own: true
+    pref: Ảnh bìa
+    en: Cover photo

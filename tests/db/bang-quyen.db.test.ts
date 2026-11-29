@@ -42,8 +42,10 @@ type Seen = "company" | "own" | null;
 // viewListings and listings changed by updateListing (3 doors) × 4 roles — 12; plus row 11: the pending-unit links read
 // by viewListings, three tables added to by createListing, the import table added to and the list agents of
 // importListings, the import table read by viewImports and written by continueImport, and the import table and the
-// listings of undoImport (10 doors) × 4 roles — 40.
-const DB_CELLS = 232;
+// listings of undoImport (10 doors) × 4 roles — 40; plus row 15's unit photos: two tables read by viewUnitPhotos, the
+// Internal drawer's function of viewInternalPhotos, and manageUnitPhotos' function and four table doors (8 doors) × 4
+// roles — 32.
+const DB_CELLS = 264;
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -311,6 +313,56 @@ function viewFixture(w: World): Promise<Record<string, string>> {
     views.set(w, p);
   }
   return p;
+}
+
+// Row 15: one catalog unit kept by each person of A (Y, of B only, keeps none: its probes use CA's), each with a Sendable cover and an Internal photo (the Internal one
+// has only its original, so a probe can add the thumbnail), loaded once per world by the owner.
+const PHOTO_KEEPERS = ["LA", "BA", "TL", "CA", "X"] as const;
+type PhotoFixture = Record<string, { upi: string; sendable: string; internal: string }>;
+const photoFixtures = new WeakMap<World, Promise<PhotoFixture>>();
+function photoFixture(w: World): Promise<PhotoFixture> {
+  let p = photoFixtures.get(w);
+  if (!p) {
+    p = (async () => {
+      await catalogFixture(w);
+      const units = sampleCatalog().units.slice(10);
+      const out: PhotoFixture = {};
+      for (const [i, who] of PHOTO_KEEPERS.entries()) {
+        const upi = units[i]!.upi;
+        const listing = crypto.randomUUID();
+        await w.db.owner.query(
+          `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+           values ($1, $2, 'Incomplete', $3, '[Tên]')`,
+          [listing, w.A, w.id[who]],
+        );
+        await w.db.owner.query(
+          "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+          [listing, w.A, upi],
+        );
+        const photo = async (drawer: string, cover: boolean, sizes: string[]) => {
+          const { rows } = await w.db.owner.query<{ id: string }>(
+            `insert into unit_photos (company_id, upi, drawer, is_cover, mime, width, height, bytes, uploaded_by)
+             values ($1, $2, $3, $4, 'image/jpeg', 10, 10, 3, $5) returning id`,
+            [w.A, upi, drawer, cover, w.id[who]],
+          );
+          for (const size of sizes)
+            await w.db.owner.query(
+              "insert into unit_photo_files (photo_id, company_id, size, data) values ($1, $2, $3, '\\xffd8ff')",
+              [rows[0]!.id, w.A, size],
+            );
+          return rows[0]!.id;
+        };
+        out[who] = {
+          upi,
+          sendable: await photo("Sendable", true, ["original", "thumb"]),
+          internal: await photo("Internal", false, ["original"]),
+        };
+      }
+      return out;
+    })();
+    photoFixtures.set(w, p);
+  }
+  return p.then((f) => new Proxy(f, { get: (t, k: string) => t[k] ?? t.CA }));
 }
 
 /** Someone else of A than `who`, whose saved view `who` must not touch. */
@@ -641,6 +693,102 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, _ownerId, viewId) =>
           (await c.query("delete from saved_view where id = $1", [viewId])).rowCount ?? 0,
       );
+    // Row 15: a unit's photos and their bytes. Everyone who reads the inventory sees the Sendable drawer; the Internal
+    // drawer and every change go with the unit one keeps (own) or the whole company.
+    case "table unit_photos select":
+    case "table unit_photo_files select": {
+      await photoFixture(w);
+      const sql =
+        door === "table unit_photos select"
+          ? "select company_id from unit_photos where drawer = 'Sendable'"
+          : "select f.company_id from unit_photo_files f join unit_photos p on p.id = f.photo_id where p.drawer = 'Sendable'";
+      const want = door === "table unit_photos select" ? 5 : 10;
+      return asPerson(w, who, A, async (c) => {
+        const r = (await c.query(sql)).rows as { company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        return (r.length === want ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    case "function app.can_see_unit_internal(uuid, text, uuid)": {
+      const f = await photoFixture(w);
+      const sees = (target: Person) =>
+        asPerson(w, who, A, async (c) => {
+          const { rows } = await c.query("select app.can_see_unit_internal($1, $2, null) as ok", [
+            A,
+            f[target]!.upi,
+          ]);
+          return (rows[0] as { ok: boolean }).ok;
+        });
+      const own = await sees(who);
+      const other = await sees(otherOf(who));
+      return (own ? (other ? "company" : "own") : other ? "?" : null) as Seen;
+    }
+    case "function app.can_change_unit_photos(uuid, text, uuid, text)": {
+      const f = await photoFixture(w);
+      const may = (target: Person) =>
+        asPerson(w, who, A, async (c) => {
+          const { rows } = await c.query(
+            "select app.can_change_unit_photos($1, $2, null, 'Internal') as ok",
+            [A, f[target]!.upi],
+          );
+          return (rows[0] as { ok: boolean }).ok;
+        });
+      const own = await may(who);
+      const other = await may(otherOf(who));
+      return (own ? (other ? "company" : "own") : other ? "?" : null) as Seen;
+    }
+    case "table unit_photos insert": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              `insert into unit_photos (company_id, upi, drawer, mime, width, height, bytes, uploaded_by)
+               values ($1, $2, 'Internal', 'image/png', 10, 10, 3, $3)`,
+              [A, f[target]!.upi, w.id[who]],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table unit_photos update": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query("update unit_photos set width = width where id = $1", [
+              f[target]!.internal,
+            ])
+          ).rowCount ?? 0,
+      );
+    }
+    case "table unit_photo_files insert": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              "insert into unit_photo_files (photo_id, company_id, size, data) values ($1, $2, 'thumb', '\\xffd8ff')",
+              [f[target]!.internal, A],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table unit_photo_files delete": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (await c.query("delete from unit_photo_files where photo_id = $1", [f[target]!.internal]))
+            .rowCount ?? 0,
+      );
+    }
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -869,8 +1017,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     const r = await checkPeopleFunctions(w);
     console.log(`quan-tri-nguoi-qua-bang: đã quét ${r.scanned} hàm`);
     expect(r.failures).toEqual([]);
-    // Twelve, plus row 11's app.import_list_agents (migration 016, REVIEWED_DEFINERS above): thirteen.
-    expect(r.scanned).toBe(13);
+    // Twelve, plus row 11's app.import_list_agents (migration 016, REVIEWED_DEFINERS above): thirteen; plus row 15's
+    // two photo functions (migration 024, invoker rights): fifteen.
+    expect(r.scanned).toBe(15);
   });
 
   it("the rule of Member points at the permission table", () => {

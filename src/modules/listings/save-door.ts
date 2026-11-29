@@ -110,7 +110,7 @@ export type Invalid =
   | { rule: "unit-open"; unitNumber: string }
   /** The unit to move to is not in the shared catalog, or is the unit the listing already points at (row 3h). */
   | { rule: "unit" }
-  /** The listing would be Đang bán without every part readyToList asks for (row 15): the parts it lacks. */
+  /** The listing would be Active without every part readyToList asks for (row 15): the parts it lacks. */
   | { rule: "not-ready"; missing: ReadyPart[] };
 
 export type SaveOutcome =
@@ -166,7 +166,7 @@ export interface ListingSaveDoor {
 
 /**
  * The listing after a change, or the rule it breaks. Pure: the sample door and row 10's server share it. A listing that
- * lands in Đang bán passes the one readiness rule (row 15) here, so every door that goes through this function has it.
+ * lands in Active passes the one readiness rule (row 15) here, so every door that goes through this function has it.
  */
 export function applyChange(
   listing: Listing,

@@ -1,9 +1,10 @@
 // Words of the row 15 prototype (anh-va-san-sang-ban) only. Concept names come from ontology/labels.yaml through label()
 // in the showcase; the words below are prototype controls and the photo section's sentences, to move into the listings
 // module's copy file when the row is built.
+import { label } from "@/modules/company-config";
 
 export const PHOTOS_COPY = {
-  title: "Bản mẫu Ảnh và Sẵn sàng bán",
+  title: `Bản mẫu ${label("UnitPhoto")} và ${label("ReadyToList")}`,
   controls: {
     heading: "Bảng chọn của bản mẫu",
     note: "Bảng này chỉ có ở bản mẫu; không có gì được ghi. Ảnh là khối màu giữ chỗ.",
@@ -18,13 +19,13 @@ export const PHOTOS_COPY = {
   upload: "Tải ảnh",
   zoneTitle: "Thả ảnh vào đây",
   dropHint: "Kéo thả, dán (Ctrl+V) hay chọn ảnh JPEG, PNG, WebP",
-  section: "Hình ảnh",
-  sendable: "Gửi được",
-  internal: "Nội bộ",
+  section: label("UnitPhoto"),
+  sendable: label("PhotoDrawerSendable"),
+  internal: label("PhotoDrawerInternal"),
   internalNote:
     "Sổ, hợp đồng, giấy tờ chủ nhà. Chỉ người giữ căn và trưởng nhóm thấy; không bao giờ ra trang khách.",
-  cover: "Ảnh bìa",
-  more: "Thao tác với ảnh",
+  cover: label("CoverPhoto"),
+  more: `${label("Action")} với ảnh`,
   setCover: "Đặt làm ảnh bìa",
   moveTo: (to: string) => `Chuyển sang ${to}`,
   remove: "Gỡ ảnh",
@@ -32,25 +33,24 @@ export const PHOTOS_COPY = {
   removeWhat: "Ảnh bị xoá hẳn, không lấy lại được. Ai gỡ và lúc nào vẫn được giữ.",
   cancel: "Huỷ",
   publishTitle: "Ảnh này sẽ gửi được cho khách",
-  publishWhat:
-    "Ảnh ở ngăn Gửi được có thể ra link gửi khách. Sổ, hợp đồng, giấy tờ chủ nhà phải ở lại Nội bộ.",
+  publishWhat: `Ảnh ở ngăn ${label("PhotoDrawerSendable")} có thể ra link gửi khách. Sổ, hợp đồng, giấy tờ chủ nhà phải ở lại ${label("PhotoDrawerInternal")}.`,
   uploading: "Đang tải",
   notImage: (name: string) => `${name}: không phải ảnh JPEG, PNG hay WebP`,
   full: "Ngăn này đã đủ 30 ảnh",
   emptySection: "Ngăn này chưa có ảnh.",
   completeness: "Độ tươi và mức đủ",
-  openListing: "Lần chào đang mở",
-  listingsOfUnit: "Các lần chào của căn",
+  openListing: label("CurrentListing"),
+  listingsOfUnit: label("ListingsOfUnit"),
   standIn: "Phần của hàng khác — bản mẫu chỉ giữ chỗ để thấy thứ tự.",
   sample: {
     ListPrice: "4.650.000.000",
     FeeInclusion: "Giá đã gồm phí",
     LegalStatus: "Sổ hồng",
-    OccupantType: "Để trống",
+    OccupantType: label("OccupantVacant"),
   },
   missing: "Còn thiếu",
   missingNote: "Điền đủ rồi bấm lại.",
-  nowActive: "Căn đã lên bán.",
+  nowActive: "Đã lên bán.",
   viewer: (i: number, n: number) => `Ảnh ${i} / ${n}`,
   prev: "Ảnh trước",
   next: "Ảnh sau",
