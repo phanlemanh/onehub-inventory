@@ -12,3 +12,5 @@ Ghi theo lời giám sát, áp khi dựng sau Cổng Phạm vi. Không đổi th
   không cài riêng (gỡ `src/components/reui/timeline.tsx` cài cho bản mẫu); hai khung thẻ trần của bản mẫu không vào mã
   thật — dùng khối của kho.
 - Đường nền: chờ G báo «máy rảnh cho đường nền», đo trước lượt chấm.
+
+- G-2911-63: khi G báo «máy rảnh cho đường nền», `make setup` là bước đầu của lượt (worktree thiếu gói `read-excel-file`), rồi mới chạy đường nền. Không chạy trước lời báo ấy.
