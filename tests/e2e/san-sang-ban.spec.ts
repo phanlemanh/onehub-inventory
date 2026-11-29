@@ -81,6 +81,8 @@ test.describe("san-sang-ban (AC-8)", () => {
     const both = await panel(page).locator('[data-slot="listing-completeness-missing"]').count();
     expect(both, "the completeness line shows beside the button's list").toBe(1);
     await panel(page).locator('[data-slot="record-ready-missing"]').scrollIntoViewIfNeeded();
+    // The development build's own badge is no part of the screen.
+    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
     mkdirSync(EVIDENCE, { recursive: true });
     await page.screenshot({ path: join(EVIDENCE, `hai-danh-sach-thieu-${info.project.name}.png`) });
   });
