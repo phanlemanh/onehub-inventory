@@ -77,16 +77,16 @@ evals:
   - id: E10
     criterion: AC-10
     executor: script
-    cmd: config:script.check
-    ref: config:script.check
+    cmd: config:executors.script.check
+    ref: config:executors.script.check
     expected: "exit 0; make check xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
     criterion: AC-10
     executor: script
-    cmd: config:script.e2e
-    ref: config:script.e2e
+    cmd: config:executors.script.e2e
+    ref: config:executors.script.e2e
     expected: "exit 0; bộ bài trình duyệt chung ở bốn khổ sáng và tối, axe không lỗi serious hay critical"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
