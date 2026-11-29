@@ -40,6 +40,18 @@
   {
    "id": "AC-10",
    "p": "Sẽ ghi vào mô hình nghiệp vụ: cửa thêm tin qua API, thuật ngữ Danh mục, và vòng đời của Căn và Căn chờ khớp theo lời anh ở câu hỏi. Chữ gọi danh mục dùng chung sẽ theo đúng nhãn của hàng 3h khi nó vào nhánh chính; bản mẫu đang dùng chữ tạm."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ hỏi «Có phải căn này?» khi mã gõ không ra căn nào nhưng gần đúng một ký tự với căn đã có, trước khi cho tạo căn tay — tránh tạo căn trùng vì gõ nhầm (anh chốt 29/11)."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ lấy lại thông tin lần rao trước khi căn từng được sàn rao (đã bán, đã rút): giá, pháp lý, nội thất, tài chính, hiện trạng, trường riêng, diện tích…; bật sẵn, tắt được, lần trước giữ nguyên."
+  },
+  {
+   "id": "AC-13",
+   "p": "Sẽ mở hồ sơ căn mới với danh sách «Còn thiếu» ở đầu, đúng luật «Sẵn sàng bán» của hàng 15 — phần này chờ hàng 15 vào nhánh chính."
   }
  ],
  "wont_do": [
@@ -58,6 +70,10 @@
   {
    "id": "OOS-4",
    "p": "Không làm lối thêm kiểu Sheet ở máy tính — dòng trống cuối Bảng hàng và dán nhiều dòng dưới đáy bảng: anh tách thành một hàng mới (29/11), hàng ấy gọi cùng cửa thêm và luật tra mã của hàng 12."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không lấy ảnh và chủ nhà của lần rao trước (kho ảnh là hàng 15, chủ nhà là hàng 13 — hàng nào vào sau thì nối); không viết luật «Sẵn sàng bán» thứ hai."
   }
  ],
  "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",

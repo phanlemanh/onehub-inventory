@@ -109,10 +109,10 @@ evals:
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**"]
     steps:
       - "mkdir -p _acceptance/them-can/evidence/ui, then from the repository root, with the lane P Postgres up (make db-up DB_LANE=p DB_PORT=5573 if it is not): THEM_CAN_CHUP=_acceptance/them-can/evidence/ui DB_LANE=p DB_PORT=5573 npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can.spec.ts -g 'chup them can' --project=1440 --project=360 — it saves them-can-<trạng thái>-<khổ>.png for every state of the design doc's state table"
-      - "Check that the 24 files of the written-ahead list exist and are not empty: them-can-<state>-<1440|360>.png for the 12 states trong, dang-tim, mot-can, nhieu-can, da-co-tin, khong-thay, can-tay, dang-luu, loi, can-mang, gan-can-chon, gan-can-tu-choi; report 'anh: <n>/24'"
+      - "Check that the 28 files of the written-ahead list exist and are not empty: them-can-<state>-<1440|360>.png for the 14 states trong, dang-tim, mot-can, nhieu-can, da-co-tin, khong-thay, gan-dung, lan-truoc, can-tay, dang-luu, loi, can-mang, gan-can-chon, gan-can-tu-choi; report 'anh: <n>/28'"
       - "Open every saved them-can-*.png and look at it"
-    question: "Có đủ 24/24 ảnh không; mỗi ảnh có đúng chữ của trạng thái trong bảng trạng thái của design doc không; ở 360 hộp có vừa màn không; ảnh nhiều căn có đủ các toà mà không căn nào chọn sẵn không; ảnh căn tay có mã điền sẵn đúng chữ đã gõ không? Nêu ảnh nào lệch."
-    expected: "Mỗi trạng thái của bảng trạng thái hiện đúng chữ ở 1440 và 360; 24/24 ảnh, ở 360 hộp vừa màn. Ảnh evidence/ui/them-can-<trang-thai>-<kho>.png"
+    question: "Có đủ 28/28 ảnh không; mỗi ảnh có đúng chữ của trạng thái trong bảng trạng thái của design doc không; ở 360 hộp có vừa màn không; ảnh nhiều căn có đủ các toà mà không căn nào chọn sẵn không; ảnh căn tay có mã điền sẵn đúng chữ đã gõ không; ảnh gần đúng có «Có phải căn này?» và lối phụ tạo căn tay không; ảnh lần trước có ngày, trạng thái và danh sách giá trị sẽ lấy không? Nêu ảnh nào lệch."
+    expected: "Mỗi trạng thái của bảng trạng thái hiện đúng chữ ở 1440 và 360; 28/28 ảnh, ở 360 hộp vừa màn. Ảnh evidence/ui/them-can-<trang-thai>-<kho>.png"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E13
@@ -145,4 +145,30 @@ evals:
     cmd: bash _acceptance/them-can/rang/chay.sh E16
     paths: [ontology/**, src/generated/**, wiki/**, src/modules/listings/**, src/modules/catalog/**]
     expected: "exit 0; make ontology xanh; ontology/actions.yaml createListing có cửa api 'POST /api/v1/listings'; ontology/glossary/Catalog.md tồn tại và ontology/glossary.md có mục Catalog — Danh mục; lưới vòng đời: PendingUnit.vong_doi.them.co = addCompanyLayer, Unit.vong_doi.them theo lời chủ kho ở câu hỏi về vòng đời của Căn; make check xanh (bao gồm bộ dò chữ viết cứng); ca phá trong bài: bản chép xoá mục glossary Catalog → make ontology đỏ với câu ghim của bộ kiểm nhãn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E17
+    layer: backend-effect
+    paths: [src/modules/catalog/**, "src/app/api/v1/catalog/**", tests/them-can-gan-dung.test.ts, tests/db/them-can.db.test.ts]
+    expected: "exit 0; tests/them-can-gan-dung.test.ts bảng viết trước hằng GAN_DUNG: mỗi mã gốc (ba mã Danh mục mẫu, một mã căn chờ ZZ-12.08) × biến thể cách một ký tự (thêm, bớt, thay, đổi chỗ hai ký tự liền nhau) → đúng mã gốc ấy có trong gợi ý; biến thể cách hai ký tự → 0 gợi ý; tối đa 5 gợi ý; tests/db/them-can.db.test.ts khối 'gan dung' qua GET /api/v1/catalog/units?code= thật: phiên sàn A gõ biến thể của căn chờ sàn B → không gợi ý căn chờ sàn B (đối chứng dương: biến thể căn chờ sàn A có gợi ý); chọn gợi ý rồi lưu → một lần chào trên đúng căn ấy; «Không phải — tạo căn tay» → căn chờ mới như E7; ca phá trong bài: nới ngưỡng lên hai ký tự → khẳng định 'near match beyond one edit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-12
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E18
+    layer: backend-effect
+    paths: [src/modules/listings/**, "src/app/api/v1/listings/**", tests/db/them-can.db.test.ts, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; tests/db/them-can.db.test.ts khối 'lan rao truoc': căn Danh mục có hai lần chào đã đóng của sàn A (Withdrawn cũ, Closed mới hơn, mang giá, pháp lý, nội thất, tài chính, tình trạng sử dụng, một giá trị trường riêng và diện tích riêng) và một lần đã đóng của sàn B; POST với lay_lai=true → lần chào mới mang đúng từng giá trị của lần Closed của sàn A, so bằng giá trị đọc lại theo bảng viết trước; md5 hai lần đã đóng trước và sau bằng nhau; không giá trị nào của sàn B; POST với lay_lai=false → lần chào mới không mang giá trị nào ngoài giá gõ tay; căn chờ có lần đã đóng cũng lấy được; tests/e2e-db/them-can.spec.ts ca 'lan truoc': chọn căn ấy → hộp hiện «Lần rao trước: Đã bán <ngày>», ô đánh dấu bật, danh sách giá trị đúng bảng, ô giá điền sẵn; ca phá trong bài: lấy lần đã đóng cũ nhất → khẳng định 'copied from an older closed listing'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-13
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E19
+    paths: [src/modules/listings/ui/**, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; chỉ chạy khi hàng 15 đã vào main (bài in 'cho hang 15' và thoát 0 khi luật Sẵn sàng bán chưa có, đối chiếu bằng git merge-base); khi có: thêm căn xong → hồ sơ mở với danh sách «Còn thiếu» ở đầu, các mục trùng từng mục với hàm luật của hàng 15 gọi trên cùng lần chào; bấm một mục → con trỏ ở đúng ô; grep mã của hàng 12 không có bản sao luật Sẵn sàng bán; ca phá trong bài: bỏ một mục khỏi danh sách → khẳng định 'missing list differs from readiness rule'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

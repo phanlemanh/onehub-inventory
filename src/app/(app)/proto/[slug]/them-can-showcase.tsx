@@ -15,6 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -38,6 +39,8 @@ const UNITS: Found[] = sampleUnits().map((u) => ({
 }));
 /** One sample unit already has an open listing, to show the refusal. */
 const LISTED = UNITS[3]!.code;
+/** One sample unit has a closed earlier listing in the company, to show «lấy lại lần rao trước». */
+const RELISTED = UNITS[5]!.code;
 /** Team lead's list agents: placeholder names only (.claude/rules/personal-data.md). */
 const AGENTS = ["[Tên] 01", "[Tên] 02", "[Tên] 03"];
 
@@ -63,6 +66,20 @@ const COPY = {
   error: "Chưa thêm được. Mọi ô vẫn giữ nguyên.",
   offline: "Cần mạng để thêm căn.",
   done: (code: string) => `Đã thêm ${code}. Hồ sơ đang mở.`,
+  near: "Có phải căn này?",
+  notNear: `Không phải — tạo ${lower(label("Unit"))} tay`,
+  previous: `Lần rao trước: ${label("StatusClosed")} 03/2026`,
+  reuse: "Lấy lại thông tin lần rao trước",
+  reuseWhat: [
+    label("ListPrice"),
+    label("LegalStatus"),
+    label("Furnished"),
+    label("Financing"),
+    label("OccupantType"),
+    label("LivingArea"),
+    label("BedroomsTotal"),
+    label("DirectionFaces"),
+  ].join(" · "),
 };
 
 function search(code: string): Found[] {
@@ -71,6 +88,28 @@ function search(code: string): Found[] {
   return UNITS.filter(
     (u) => u.code.toUpperCase() === want || u.code.toUpperCase().endsWith(`-${want}`),
   );
+}
+
+/** Codes one keystroke away (insert, delete, replace, swap two neighbours), after dropping spaces, dots and dashes. */
+const norm = (s: string) => s.toUpperCase().replace(/[\s.\-_]/g, "");
+function oneEdit(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    const diff = [...a].flatMap((ch, i) => (ch === b[i] ? [] : [i]));
+    if (diff.length === 1) return true;
+    const [i, j] = diff;
+    return diff.length === 2 && j === i! + 1 && a[i!] === b[j] && a[j] === b[i!];
+  }
+  const [long, short] = a.length > b.length ? [a, b] : [b, a];
+  for (let i = 0; i < long.length; i++) {
+    if (long.slice(0, i) + long.slice(i + 1) === short) return true;
+  }
+  return false;
+}
+function nearby(code: string): Found[] {
+  const want = norm(code.trim());
+  if (!want) return [];
+  return UNITS.filter((u) => oneEdit(norm(u.code), want)).slice(0, 5);
 }
 
 function UnitLine({ u }: { u: Found }) {
@@ -91,6 +130,8 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
     "nhieu-can": "1206",
     "da-co-tin": LISTED,
     "khong-thay": "ZZ-12.08",
+    "gan-dung": "S1.05-1260",
+    "lan-truoc": RELISTED,
     "can-tay": "ZZ-12.08",
     loi: "S1.05-1206",
     "can-mang": "S1.05-1206",
@@ -101,17 +142,23 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
   const [manual, setManual] = useState(state === "can-tay");
   const [building, setBuilding] = useState(state === "can-tay" ? "Toà của sàn" : "");
   const [unit, setUnit] = useState(state === "can-tay" ? "12.08" : "");
-  const [price, setPrice] = useState(state === "mot-can" ? "4,65 tỷ" : "");
+  const [price, setPrice] = useState(
+    state === "mot-can" ? "4,65 tỷ" : state === "lan-truoc" ? "3,9 tỷ" : "",
+  );
+  const [reuse, setReuse] = useState(true);
   const [agent, setAgent] = useState<string | null>(null);
   const [busy, setBusy] = useState(state === "dang-luu");
   const [failed, setFailed] = useState(state === "loi");
   const offline = state === "can-mang";
   const [done, setDone] = useState<string | null>(null);
 
-  const found = useMemo(() => search(code), [code]);
-  const chosen = picked ?? (found.length === 1 ? found[0]!.key : null);
+  const exact = useMemo(() => search(code), [code]);
+  const near = useMemo(() => (exact.length === 0 ? nearby(code) : []), [code, exact.length]);
+  const found = exact.length > 0 ? exact : near;
+  const chosen = picked ?? (exact.length === 1 ? exact[0]!.key : null);
   const chosenUnit = found.find((u) => u.key === chosen);
   const listed = chosenUnit?.code === LISTED;
+  const relisted = chosenUnit?.code === RELISTED;
   const canSubmit =
     !offline &&
     !busy &&
@@ -179,7 +226,13 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
                     </CommandEmpty>
                     {found.length > 0 ? (
                       <CommandGroup
-                        heading={found.length > 1 ? COPY.many(found.length) : undefined}
+                        heading={
+                          near.length > 0
+                            ? COPY.near
+                            : found.length > 1
+                              ? COPY.many(found.length)
+                              : undefined
+                        }
                       >
                         {found.map((u) => (
                           <CommandItem
@@ -191,6 +244,13 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
                             <UnitLine u={u} />
                           </CommandItem>
                         ))}
+                      </CommandGroup>
+                    ) : null}
+                    {near.length > 0 ? (
+                      <CommandGroup>
+                        <CommandItem value="tao-can-tay" onSelect={() => setManual(true)}>
+                          {COPY.notNear}
+                        </CommandItem>
                       </CommandGroup>
                     ) : null}
                   </CommandList>
@@ -206,6 +266,25 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
               </p>
             ) : null}
           </div>
+          {relisted ? (
+            <div className="flex flex-col gap-2 rounded-md border p-3">
+              <p className="text-sm font-medium">{COPY.previous}</p>
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  id="them-can-lay-lai"
+                  checked={reuse}
+                  onCheckedChange={(v) => {
+                    setReuse(v === true);
+                    setPrice(v === true ? "3,9 tỷ" : "");
+                  }}
+                />
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="them-can-lay-lai">{COPY.reuse}</Label>
+                  <p className="text-sm text-muted-foreground">{COPY.reuseWhat}</p>
+                </div>
+              </div>
+            </div>
+          ) : null}
           {manual ? (
             <div className="flex flex-col gap-3 rounded-md border p-3">
               <p className="text-sm text-muted-foreground">{COPY.manualWhy}</p>

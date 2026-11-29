@@ -59,6 +59,21 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   thuật ngữ Catalog (Danh mục) có mục glossary, lưới vòng đời ghi Căn chờ khớp «thêm» bằng thao tác thêm lớp riêng và ô «thêm»
   của Căn theo lời chủ kho ở câu hỏi về vòng đời của Căn; không chữ hiển thị nào viết cứng trong `src/`.
 
+- AC-11 (cross-layer): Given bảng mã viết trước (mã Danh mục và mã căn chờ của sàn, mỗi mã kèm các biến thể cách đúng một
+  ký tự: thêm, bớt, thay, đổi chỗ hai ký tự liền nhau, và các biến thể cách hai ký tự trở lên), When gõ một biến thể không
+  tra ra căn nào, Then hộp hiện «Có phải căn này?» với đúng các căn cách một ký tự (tối đa 5, căn của sàn khác không bao
+  giờ có mặt), chọn một căn thì đi tiếp như kết quả thường; biến thể cách hai ký tự trở lên không gợi ý căn nào; «Không
+  phải — tạo căn tay» vẫn tạo được căn chờ như AC-4.
+- AC-12 (cross-layer): Given căn (hay căn chờ) có lần chào đã đóng trong sàn («Đã bán» hoặc «Đã rút») mang giá, bốn chi
+  tiết của 3g, giá trị trường riêng và giá trị riêng 3h, When chọn căn ấy trong hộp, Then hộp hiện «Lần rao trước: <trạng
+  thái> <ngày>» và «Lấy lại thông tin lần rao trước» bật sẵn kèm danh sách giá trị sẽ lấy, giá điền vào ô giá; lưu thì lần
+  chào mới mang đúng từng giá trị ấy so bằng giá trị đọc lại, lần đã đóng không đổi byte nào; tắt ô đánh dấu thì lần chào
+  mới không mang giá trị nào của lần trước; nhiều lần đã đóng thì lấy lần gần nhất; lần đã đóng của sàn khác không bao giờ
+  được dùng.
+- AC-13 (cross-layer): Given hàng 15 «Sẵn sàng bán» đã vào main, When thêm căn xong, Then hồ sơ căn mới mở với danh sách
+  «Còn thiếu» của hàng 15 ở đầu (đúng luật của hàng 15, không luật thứ hai trong mã của hàng 12), mỗi mục đưa con trỏ tới
+  đúng ô; trước khi hàng 15 vào main, hồ sơ mở như AC-1.
+
 ## Coverage
 
 Quét theo khuôn entity-feature (skill morphological-scan). Chân sản phẩm: `[SUY-TỪ-REPO: docs/plan/lo-trinh.json#12]`
@@ -72,8 +87,12 @@ docs/tri-thuc/wiki/chu-de/nhap-excel.md]`.
 - Trục C — ai, ở đâu: Đầu chủ | Trưởng nhóm | Đầu khách | Quản trị sàn | sàn khác × 1440 | 360. [thước CE: bảng quyền]
 - Trục D — hỏng: dữ liệu sai | mạng | hai người cùng lúc. [thước CE: luật offline MVP, luật một tin mở]
 
+- Trục E — lần trước và dẫn đường (chủ kho 29/11 «Đưa vào hàng 12», sau tìm hiểu cách MLS, CRM và trang rao làm): mã gần
+  đúng | lần rao đã đóng của căn | danh sách «Còn thiếu» sau khi lưu. [thước CE: Flexmls Auto Assistant, Salesforce
+  duplicate rules, điểm độ đủ của Rentsync/Property Finder]
+
 Core: A×B (AC-1, AC-2, AC-3, AC-4), xem trước rồi ghi (AC-5), C (AC-6, AC-9), D (AC-7, AC-3), gắn sang căn khác (AC-8),
-mô hình (AC-10). Later: sửa căn chờ ở màn thêm; điền thuộc tính căn ngay lúc tạo căn tay. Never: ghi Danh mục chung; thêm
+mô hình (AC-10), E (AC-11, AC-12, AC-13). Later: sửa căn chờ ở màn thêm; điền thuộc tính căn ngay lúc tạo căn tay. Never: ghi Danh mục chung; thêm
 nhiều căn một lần (hàng 11). [GIẢ ĐỊNH] bảng mã viết trước dùng danh mục mẫu 7d (mã ở ba toà có sẵn trong mẫu) — chủ kho
 không cần gạch.
 
@@ -98,6 +117,7 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 - Ghi vào Danh mục chung và ba kẽ hở cơ sở dữ liệu của Danh mục (d-…-3).
 - Thêm nhiều căn một lần (hàng 11); gỡ căn tạo nhầm (18b); đưa lên bán (15); khoá giá trị (3h lát B).
 - Sửa hay ngừng dùng căn chờ ở màn thêm (màn lớp riêng của 7e); thuộc tính căn ngay lúc tạo căn tay (sửa trong hồ sơ, 3h).
+- Lấy ảnh (hàng 15) và chủ nhà (hàng 13) của lần rao trước; viết luật «Sẵn sàng bán» (hàng 15 làm chủ).
 - Thêm căn kiểu Sheet ở máy tính: dòng trống cuối Bảng hàng và dán nhiều dòng dưới đáy bảng (việc hàng 5 để lại «để hàng 12») —
   ai quyết: chủ kho, 29/11 «Tách hàng mới»; hàng mới gọi cùng cửa thêm và luật tra mã của hàng này.
 
@@ -110,6 +130,8 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
   main sau thì nối phần ấy.
 - Đường nền: chưa đo vì máy bận (G-2911-15, làn ghim của 3h); sẽ đo trước lượt chấm.
 - Không migration (d-…-9). Lượt chấm thấy thiếu quyền thì xin G số từ 022.
+- AC-13 chờ hàng 15 «Sẵn sàng bán» vào main (luật «Còn thiếu» là của hàng 15). Ảnh và chủ nhà của lần rao trước không lấy
+  ở hàng này: kho ảnh là hàng 15, chủ nhà là hàng 13; hàng nào vào sau thì nối vào AC-12.
 - Mã chạm `src/modules/listings/**` chờ 3h (#137) vào main (G-2911-14). Bản bấm được của Cổng Phạm vi: `/proto/them-can`.
 - Vùng khai thêm sau Cổng Phạm vi: `src/app/api/v1/listings`, `src/app/api/v1/catalog`, `src/app/(app)/inventory`,
   `src/app/(app)/proto/[slug]`, `src/modules/listings`, `src/modules/catalog`, `ontology/`, `tests/`, `db/tests` (ca cách ly).
