@@ -20,6 +20,10 @@ import { moSuaO, oCua } from "../e2e/support/mo-sua-o";
 import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
 
+// Pictures go into the signed record only when a grading round asks for them (TIN_RAO_ANH=1); every other run writes them
+// outside it, so a re-pin lane never touches the record (G-2911-82; table docs/plan/dot-nen/bang-lop-anh-vao-ho-so.tsv).
+const ANH = `${process.env["TIN_RAO_ANH"] === "1" ? "_acceptance" : ".acceptance-runs"}/tin-rao-giu-gia-tri-rieng/evidence`;
+
 let owner: pg.Client;
 test.beforeAll(async () => {
   owner = new pg.Client({ connectionString: DB_URL });
@@ -175,7 +179,7 @@ test("sua-nam-truong: one save sends the five values once; a floor «07» is ref
   await expect.poll(() => own(id).then((r) => r["floor"]), { timeout: 10_000 }).toBe("15A");
   await expect(unitSection(page).locator('[data-field="Unit.floor"] dd')).toContainText("15A");
   await chupAnh(page, {
-    path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E3-${info.project.name}.png`,
+    path: `${ANH}/E3-${info.project.name}.png`,
   });
   await page.getByRole("button", { name: "Hoàn tác" }).click();
   await expect.poll(() => own(id), { timeout: 10_000 }).toEqual(before);
@@ -263,7 +267,7 @@ test("dau-khac: only the value that differs is marked, on the grid and in the re
     }
     await page.emulateMedia({ colorScheme: "light" });
     await chupAnh(page, {
-      path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E4-${info.project.name}.png`,
+      path: `${ANH}/E4-${info.project.name}.png`,
     });
   } finally {
     await owner.query("update catalog_units set direction_faces = $2 where upi = $1", [
@@ -325,7 +329,7 @@ test("lay-lai: the mark's command takes the catalog value back — value and sou
     })
     .toEqual([null, null]);
   await chupAnh(page, {
-    path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E5-${info.project.name}.png`,
+    path: `${ANH}/E5-${info.project.name}.png`,
   });
   await page.getByRole("button", { name: "Hoàn tác" }).click();
   await expect
@@ -378,7 +382,7 @@ test("khoa-ba-trang-thai: sold and withdrawn keep «Sửa» and «Hỏi đầu c
       await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
       if (locked === SOLD)
         await chupAnh(page, {
-          path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E14b-${info.project.name}-${theme}.png`,
+          path: `${ANH}/E14b-${info.project.name}-${theme}.png`,
         });
     }
     await openRecord(page, w.idOf(UNKEPT));
@@ -434,7 +438,7 @@ test("o-dien-tich: the area cell saves «72,5» as typed, keeps it after a reloa
     })
     .toEqual([72.5, "Typed"]);
   await chupAnh(page, {
-    path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E2b-${info.project.name}.png`,
+    path: `${ANH}/E2b-${info.project.name}.png`,
   });
 
   await page.reload();
@@ -556,7 +560,7 @@ test("than-ho-so: status and price on one line, a fixed label column, two even l
       expect(await stale.evaluate((el) => getComputedStyle(el).color)).toBe(warningWords);
       expect(await axeFaults(page), `axe ${width} ${theme}`).toEqual([]);
       await chupAnh(page, {
-        path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E15b-${width}-${theme}.png`,
+        path: `${ANH}/E15b-${width}-${theme}.png`,
       });
     }
     // (B) a missing part pressed opens «Sửa» of its section on that field, and its line comes into view.
@@ -618,7 +622,7 @@ test("dau-xem-truoc: the import's preview marks only the area that differs from 
     await expect(page.locator('[data-state="dien-thoai"]')).toHaveText(IMPORT_COPY.phone);
     await expect(page.getByLabel(IMPORT_COPY.drop)).toBeHidden();
     await expect(page.locator('[data-slot="attribute-differs"]')).toHaveCount(0);
-    await chupAnh(page, { path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E8-360.png` });
+    await chupAnh(page, { path: `${ANH}/E8-360.png` });
     return;
   }
   // Two catalog units with a code and an area: the first row's area differs, the second's is the catalog's own.
@@ -654,5 +658,5 @@ test("dau-xem-truoc: the import's preview marks only the area that differs from 
   const cell = marks.first().locator("xpath=ancestor::span[contains(@class,'w-40')][1]");
   await expect(cell).toContainText(String(differs));
   await expect(cell).not.toContainText(formatArea(units[0]!.living_area));
-  await chupAnh(page, { path: `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/E8-1440.png` });
+  await chupAnh(page, { path: `${ANH}/E8-1440.png` });
 });
