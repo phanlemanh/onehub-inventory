@@ -101,7 +101,11 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 
 ## Notes
 
-- Nhãn `Catalog` chỉ có trên nhánh của 3h; mục glossary của AC-10 viết sau khi 3h vào main.
+- Nhãn `Catalog` chỉ có trên nhánh của 3h; mục glossary của AC-10 viết sau khi 3h vào main. Chữ gọi danh mục dùng chung
+  trên màn sẽ theo đúng nhãn ấy khi 3h vào nhánh chính; bản mẫu đang dùng chữ tạm «danh sách chung» (G-2911-20).
+- Ranh giới với hàng 3c `lich-su-cua-can` (G-2911-20): tin thêm bằng hộp này ghi việc «Tạo lần chào», và «Gắn sang căn
+  khác» ghi việc tương ứng, QUA đường ghi sổ lịch sử `listing_events` của 3c — không đường ghi thứ hai. Hàng nào vào
+  main sau thì nối phần ấy.
 - Đường nền: chưa đo vì máy bận (G-2911-15, làn ghim của 3h); sẽ đo trước lượt chấm.
 - Không migration (d-…-9). Lượt chấm thấy thiếu quyền thì xin G số từ 022.
 - Mã chạm `src/modules/listings/**` chờ 3h (#137) vào main (G-2911-14). Bản bấm được của Cổng Phạm vi: `/proto/them-can`.

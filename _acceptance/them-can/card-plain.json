@@ -1,34 +1,100 @@
 {
-"feature_plain": "Đầu chủ gõ mã căn trên Bảng hàng để thêm một căn mà không cần mở Sheet; căn chưa có trong danh mục thì tạo căn tay thành căn chờ khớp của sàn.",
-"will_do": [
- {"id":"AC-1","p":"Sẽ cho Đầu chủ gõ mã căn, thấy đúng căn (toà, tầng, diện tích, loại hình) trước khi lưu, rồi thêm thành một tin mới «Chưa đủ để rao» hiện ngay trên Bảng hàng và mở hồ sơ."},
- {"id":"AC-2","p":"Sẽ tìm mã căn theo đúng luật tra mã màn nhập tệp đang dùng; mã có ở nhiều toà thì bày danh sách để chọn, không tự chọn."},
- {"id":"AC-3","p":"Sẽ chặn thêm căn đã có tin đang mở: báo «<mã> đã có tin đang mở» kèm lối mở hồ sơ, kể cả khi hai người bấm cùng lúc."},
- {"id":"AC-4","p":"Sẽ cho tạo căn tay khi danh mục chưa có: thành căn chờ khớp của sàn giữ nguyên mã đã gõ; danh mục chung không đổi; gõ lại mã ấy thì dùng lại căn chờ cũ."},
- {"id":"AC-5","p":"Sẽ ghi đủ mọi giá trị hộp thêm đã nhận (căn, mã, toà, căn, người giữ, giá) — so từng ô với bảng viết trước, không ô nào mất lặng lẽ."},
- {"id":"AC-6","p":"Sẽ cho Đầu chủ thêm cho mình, Trưởng nhóm chọn Đầu chủ giữ căn; Đầu khách và Quản trị sàn không thấy nút; sàn khác không thấy căn chờ và tin vừa thêm."},
- {"id":"AC-7","p":"Sẽ báo lỗi đúng chỗ khi mã, toà, căn quá dài hay giá sai, giữ nguyên chữ đã gõ, có «Thử lại»; mất mạng thì không cho thêm."},
- {"id":"AC-8","p":"Sẽ có nút «Gắn sang căn khác» trong hồ sơ căn dùng chung ô tìm này (việc 3h để lại), kể cả gắn tin của căn chờ sang căn của danh mục."},
- {"id":"AC-9","p":"Sẽ hiện đúng mọi trạng thái của hộp thêm ở máy tính và điện thoại, dùng được bằng bàn phím và cảm ứng."},
- {"id":"AC-10","p":"Sẽ ghi vào mô hình nghiệp vụ: cửa thêm tin qua API, thuật ngữ Danh mục, và vòng đời của Căn và Căn chờ khớp theo lời anh ở câu hỏi."}
-],
-"wont_do": [
- {"id":"OOS-1","p":"Không ghi gì vào danh mục chung — căn tạo tay chỉ là căn chờ khớp của sàn."},
- {"id":"OOS-2","p":"Không thêm nhiều căn một lần (đã có nhập tệp), không gỡ căn tạo nhầm (hàng 18b), không đưa lên bán (hàng 15), không khoá giá trị (3h lát B)."},
- {"id":"OOS-3","p":"Không sửa hay ngừng dùng căn chờ ở hộp thêm; diện tích, phòng ngủ của căn tay điền trong hồ sơ sau khi thêm."}
-],
-"scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",
-"coverage_plain": [
- {"i":0,"p":"Mọi kết quả tra mã — một căn, nhiều căn, căn chờ của sàn, không có, đã có tin — đều có tiêu chí (AC-1 tới AC-4)."},
- {"i":1,"p":"Mọi đích — căn danh mục, căn chờ mới, căn chờ dùng lại, gắn sang căn khác — đều có tiêu chí (AC-1, AC-4, AC-8)."},
- {"i":2,"p":"Bốn vai, sàn khác, máy tính và điện thoại đều có phép đo (AC-6, AC-9)."},
- {"i":3,"p":"Dữ liệu sai, mất mạng, hai người bấm cùng lúc đều có phép đo (AC-7, AC-3)."}
-],
-"gap_probe_plain": [
- {"i":0,"p":"Hai lựa chọn máy tự quyết dựa trên câu trích không đủ sức quyết — đã viết lại bằng căn cứ đúng (luật «mỗi luật một chỗ», và ràng buộc của bảng căn chờ) và tách thành ba dòng."},
- {"i":1,"p":"Chưa đo quyền tạo căn tay theo từng vai — đã mở bảng quyền thành 4 vai × 4 việc và đọc quyền thật của cơ sở dữ liệu làm căn cứ cho «không cần thay đổi cơ sở dữ liệu»."},
- {"i":2,"p":"Hai người cùng tạo một căn tay chưa được đo — đã thêm ca đua lặp 20 lần, mỗi lần đúng một người thắng, không lỗi máy chủ."},
- {"i":3,"p":"Phép chụp ảnh chưa có danh sách ảnh viết trước và không đo được bàn phím điện thoại — đã khai 24 ảnh phải có và thêm ca cảm ứng, ca khung nhìn bị bàn phím thu nhỏ."},
- {"i":4,"p":"Chưa đo tin vừa thêm sửa được bằng lối sửa có sẵn, và chưa đo nó không lọt ra trang khách — đã thêm cả hai phép đo."}
-]
+ "feature_plain": "Đầu chủ gõ mã căn trên Bảng hàng để thêm một căn mà không cần mở Sheet; căn chưa có trong danh mục thì tạo căn tay thành căn chờ khớp của sàn.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho Đầu chủ gõ mã căn, thấy đúng căn (toà, tầng, diện tích, loại hình) trước khi lưu, rồi thêm thành một tin mới «Chưa đủ để rao» hiện ngay trên Bảng hàng và mở hồ sơ. Việc «Tạo lần chào» ghi vào sổ lịch sử của hàng 3c (hàng nào vào sau thì nối)."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ tìm mã căn theo đúng luật tra mã màn nhập tệp đang dùng; mã có ở nhiều toà thì bày danh sách để chọn, không tự chọn."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chặn thêm căn đã có tin đang mở: báo «<mã> đã có tin đang mở» kèm lối mở hồ sơ, kể cả khi hai người bấm cùng lúc."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho tạo căn tay khi danh mục chưa có: thành căn chờ khớp của sàn giữ nguyên mã đã gõ; danh mục chung không đổi; gõ lại mã ấy thì dùng lại căn chờ cũ."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ ghi đủ mọi giá trị hộp thêm đã nhận (căn, mã, toà, căn, người giữ, giá) — so từng ô với bảng viết trước, không ô nào mất lặng lẽ."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho Đầu chủ thêm cho mình, Trưởng nhóm chọn Đầu chủ giữ căn; Đầu khách và Quản trị sàn không thấy nút; sàn khác không thấy căn chờ và tin vừa thêm."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ báo lỗi đúng chỗ khi mã, toà, căn quá dài hay giá sai, giữ nguyên chữ đã gõ, có «Thử lại»; mất mạng thì không cho thêm."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ có nút «Gắn sang căn khác» trong hồ sơ căn dùng chung ô tìm này (việc 3h để lại), kể cả gắn tin của căn chờ sang căn của danh mục. Việc gắn cũng ghi vào cùng sổ lịch sử của hàng 3c."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ hiện đúng mọi trạng thái của hộp thêm ở máy tính và điện thoại, dùng được bằng bàn phím và cảm ứng."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ ghi vào mô hình nghiệp vụ: cửa thêm tin qua API, thuật ngữ Danh mục, và vòng đời của Căn và Căn chờ khớp theo lời anh ở câu hỏi. Chữ gọi danh mục dùng chung sẽ theo đúng nhãn của hàng 3h khi nó vào nhánh chính; bản mẫu đang dùng chữ tạm."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "Không ghi gì vào danh mục chung — căn tạo tay chỉ là căn chờ khớp của sàn."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không thêm nhiều căn một lần (đã có nhập tệp), không gỡ căn tạo nhầm (hàng 18b), không đưa lên bán (hàng 15), không khoá giá trị (3h lát B)."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không sửa hay ngừng dùng căn chờ ở hộp thêm; diện tích, phòng ngủ của căn tay điền trong hồ sơ sau khi thêm."
+  }
+ ],
+ "scope_plain": "Hàng 12 chỉ làm việc thêm; mọi việc sửa sau đó dùng lối sửa đã có.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi kết quả tra mã — một căn, nhiều căn, căn chờ của sàn, không có, đã có tin — đều có tiêu chí (AC-1 tới AC-4)."
+  },
+  {
+   "i": 1,
+   "p": "Mọi đích — căn danh mục, căn chờ mới, căn chờ dùng lại, gắn sang căn khác — đều có tiêu chí (AC-1, AC-4, AC-8)."
+  },
+  {
+   "i": 2,
+   "p": "Bốn vai, sàn khác, máy tính và điện thoại đều có phép đo (AC-6, AC-9)."
+  },
+  {
+   "i": 3,
+   "p": "Dữ liệu sai, mất mạng, hai người bấm cùng lúc đều có phép đo (AC-7, AC-3)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hai lựa chọn máy tự quyết dựa trên câu trích không đủ sức quyết — đã viết lại bằng căn cứ đúng (luật «mỗi luật một chỗ», và ràng buộc của bảng căn chờ) và tách thành ba dòng."
+  },
+  {
+   "i": 1,
+   "p": "Chưa đo quyền tạo căn tay theo từng vai — đã mở bảng quyền thành 4 vai × 4 việc và đọc quyền thật của cơ sở dữ liệu làm căn cứ cho «không cần thay đổi cơ sở dữ liệu»."
+  },
+  {
+   "i": 2,
+   "p": "Hai người cùng tạo một căn tay chưa được đo — đã thêm ca đua lặp 20 lần, mỗi lần đúng một người thắng, không lỗi máy chủ."
+  },
+  {
+   "i": 3,
+   "p": "Phép chụp ảnh chưa có danh sách ảnh viết trước và không đo được bàn phím điện thoại — đã khai 24 ảnh phải có và thêm ca cảm ứng, ca khung nhìn bị bàn phím thu nhỏ."
+  },
+  {
+   "i": 4,
+   "p": "Chưa đo tin vừa thêm sửa được bằng lối sửa có sẵn, và chưa đo nó không lọt ra trang khách — đã thêm cả hai phép đo."
+  }
+ ]
 }
