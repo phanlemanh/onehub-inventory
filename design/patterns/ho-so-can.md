@@ -1,0 +1,104 @@
+---
+nhom: ho-so-can
+doi_tuong: Phần màn trình hồ sơ một căn cạnh Bảng hàng (ngăn hồ sơ) và toàn màn trên điện thoại.
+khuon:
+  ten: RecordPanel
+  nhap: "@/components/candidate/record-panel"
+nhan_dien:
+  - "src/modules/listings/ui/listing-record.tsx"
+  - "src/modules/listings/ui/listing-record-full.tsx"
+  - "src/modules/listings/ui/record-parts/"
+mau_dang_chay:
+  tep: "src/modules/listings/ui/listing-record-full.tsx"
+khe_bat_buoc: [title, body]
+cam_ngoai_khuon: [Sheet, Dialog, DataGrid]
+ngoai_le: []
+nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa, xác nhận và xem lịch sử
+---
+
+Phần màn Hồ sơ căn trong màn Bảng hàng (`inventory`). Khung là `RecordPanel` (VP10 lát 1), ruột theo `solution-crm-4`
+(Cổng Phạm vi hàng 3b). Tệp này là chủ của thứ tự phần và chỗ nút trong hồ sơ căn (VP10 lát 2, giám sát G-2911-42): hàng
+nào thêm vào hồ sơ căn thì điền đúng khe của mình ở đây, không tự chọn chỗ, cỡ hay kiểu nút.
+
+## Triết lý
+
+Một căn một hồ sơ, đọc từ trên xuống: thấy căn (ảnh), biết giá và tình trạng, làm việc thường ngày với lần chào, rồi tới
+thứ ít dùng; lịch sử luôn cuối. Việc của cả hồ sơ ở đầu hồ sơ (đi lại, «…»); việc của một phần ở đầu chính phần ấy, bên
+phải tên phần; bước kế với một người ở đáy. Không phần nào tự nổi lên đầu, không nút thứ hai cho cùng một việc.
+
+## Thứ tự phần
+
+Thứ tự chờ chủ kho chốt ở Cổng Phạm vi VP10 lát 2 (Hỏi-1). Mã đọc thứ tự từ `record-parts/order.ts`; bài đo đối chiếu hai
+nơi.
+
+| #   | Phần                                          | `data-slot`                                    | Tệp khe                               | Hàng điền       |
+| --- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------- | --------------- |
+| 1   | Ảnh bìa và dải ảnh                            | `record-photos`                                | `record-parts/photos.tsx`             | 15              |
+| 2   | Tóm tắt: trạng thái, giá chào, nơi            | `record-summary`                               | khung                                 | 3, 3h           |
+| 3   | Về tay tính theo mức nào                      | `record-net`                                   | `record-parts/net.tsx`                | 19b             |
+| 4   | Xác nhận lúc · mức đủ thông tin · «Còn thiếu» | `listing-confirmation`, `listing-completeness` | khung; nút `record-parts/ready.tsx`   | 3b; nút: 15     |
+| 5   | Căn (thuộc tính của căn)                      | `listing-unit`                                 | khung                                 | 3b, 3h, 3e      |
+| 6   | Lần chào đang mở                              | `listing-offer`                                | khung; nút `record-parts/confirm.tsx` | 3g; nút: 3c     |
+| 7   | Hình ảnh (hai ngăn Gửi được, Nội bộ)          | `record-photo-manager`                         | `record-parts/photo-manager.tsx`      | 15              |
+| 8   | Các lần chào của căn                          | `listings-of-unit`                             | khung                                 | 3b              |
+| 9   | Chủ nhà                                       | `record-owner`                                 | `record-parts/owner.tsx`              | hàng sổ chủ nhà |
+| 10  | Lịch sử                                       | `listing-history`                              | `record-parts/history.tsx`            | 3c              |
+
+## Khe
+
+| Chỗ        | Khe                                            | Hàng    | Ví dụ                                           |
+| ---------- | ---------------------------------------------- | ------- | ----------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý               |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi    | 12      | «Gắn sang căn khác»                             |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái           | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ   |
+| Đầu phần 5 | nút của phần                                   | 3h, 3e  | «Sửa», «Báo sai thông tin»                      |
+| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»              | 3c      | «Đã xác nhận với chủ nhà»                       |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                 | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn |
+
+Luật của khe:
+
+- Mỗi khe nội dung là một tệp riêng dưới `src/modules/listings/ui/record-parts/`. Hàng điền khe chỉ sửa tệp của mình;
+  khung không biết nội dung khe. Khe rỗng không để lại tiêu đề, vạch hay khoảng trống.
+- Mỗi khe nhận cùng một bộ đầu vào (`RecordPartProps`); dữ liệu riêng của khe đọc qua cửa công khai của mô-đun chủ dữ liệu.
+- Nút đầu phần đi qua khối đầu phần chung (`RECORD_SECTION_HEADER`): 44 px trên điện thoại, 28 px từ 768 px.
+- Một nút chính trong ngăn (chủ kho 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»): nút xanh đặc chỉ ở
+  đáy; mọi nút đầu phần là nút viền, kể cả «Sẵn sàng bán».
+- «…» đầu hồ sơ: chỉ khi vai đang xem có ít nhất một việc; đứng trước «Chép đường dẫn», tên đọc «Việc với <mã căn>».
+- Mở hồ sơ thì tiêu điểm vào tên căn (chủ kho 27/11: «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
+- Điện thoại (dưới 768 px): đầu phần có từ hai nút thì các nút xuống một hàng ngay dưới tên phần, tên phần giữ một dòng;
+  một nút thì giữ cạnh tên như máy tính. (Lối X, chờ chủ kho chốt ở Hỏi-2; lối Y là nút phụ vào «…» của phần.)
+- Ảnh đầu hồ sơ: điện thoại tràn hết bề ngang hồ sơ; máy tính nằm trong lề của thân.
+
+## Màn mẫu
+
+Màn: inventory
+
+## Khổ so
+
+360, 414, 1024, 1440
+
+## Mặt so
+
+- Thứ tự phần
+- Nút đầu hồ sơ, đầu phần và đáy
+- Ảnh
+- Trạng thái tải, lỗi, không đủ quyền
+- Chữ và nhãn
+- Quyền theo vai
+- Điện thoại
+
+## Dùng khi
+
+Hồ sơ một bản ghi mở từ một dòng của Bảng hàng: căn và các lần chào của nó.
+
+## Không dùng
+
+Danh sách nhiều dòng (dùng họ Lưới, `design/patterns/luoi.md`); hộp sửa nhiều trường mở từ hồ sơ là hộp của phần, không
+phải một hồ sơ thứ hai.
+
+## Ví dụ sai
+
+```tsx
+// Nút của một phần đặt ở đáy hồ sơ, xa phần nó sửa; và thành nút chính thứ hai trong ngăn
+<RecordPanel footer={<Button>Đã xác nhận với chủ nhà</Button>} />
+```

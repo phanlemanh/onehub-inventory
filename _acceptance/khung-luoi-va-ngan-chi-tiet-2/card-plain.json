@@ -1,0 +1,40 @@
+{
+  "feature_plain": "Hồ sơ căn có sẵn một thứ tự phần cố định và chỗ có tên cho từng phần, từng nút, để bốn hàng đang làm (lịch sử, mức Thuế phí, thêm căn, ảnh và Sẵn sàng bán) mỗi hàng chỉ điền đúng chỗ của mình — Đầu chủ luôn thấy một hồ sơ cùng một kiểu.",
+  "scope_plain": "Hàng này dựng chỗ và luật, không dựng nội dung của bốn hàng; phần lưới và đầu màn đi lát sau.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ có tệp họ «Hồ sơ căn» ghi thứ tự mười phần, chỗ của từng nút và luật điện thoại; sổ màn mang các trạng thái của hồ sơ."},
+    {"id": "AC-2", "p": "Sẽ hiện các phần đúng thứ tự của tệp họ ở máy tính và điện thoại; đảo hai phần thì bài kiểm đỏ."},
+    {"id": "AC-3", "p": "Sẽ giữ hồ sơ y như hôm nay khi chưa hàng nào điền — không tiêu đề, vạch hay khoảng trống thừa."},
+    {"id": "AC-4", "p": "Sẽ cho mỗi hàng đúng một tệp chỗ riêng; điền chỗ không phải sửa tệp khung nào."},
+    {"id": "AC-5", "p": "Sẽ đưa tiêu điểm vào tên căn khi mở hồ sơ, và chỉ hiện «…» ở đầu hồ sơ khi người xem có việc để làm."},
+    {"id": "AC-6", "p": "Sẽ xếp hai nút ở đầu một phần trên điện thoại theo lối anh chọn ở Hỏi-2."},
+    {"id": "AC-7", "p": "Sẽ giữ đúng một nút xanh đặc trong ngăn hồ sơ — nút ở đáy; nút đầu phần luôn là nút viền, kể cả khi một hàng muốn khác."},
+    {"id": "AC-8", "p": "Sẽ đặt ảnh ở đầu hồ sơ: tràn bề ngang trên điện thoại, nằm trong lề trên máy tính."},
+    {"id": "AC-9", "p": "Sẽ ghi đủ mười luật nút anh chốt ngày 27/11 và lời anh ở cổng này vào sổ hành vi, kèm nguyên văn và ngày."},
+    {"id": "AC-10", "p": "Sẽ giữ toàn kho xanh: kiểm kho, bài trình duyệt bốn khổ sáng tối, bài có đăng nhập; không sửa tệp của bộ kit."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không dựng nội dung của bốn hàng (ảnh, Về tay, lịch sử, Sẵn sàng bán, Gắn sang căn khác) — mỗi hàng điền chỗ của mình."},
+    {"id": "OOS-2", "p": "Không dựng phần lưới và đầu màn (khung và thanh công cụ lưới, cuộn ngang, thẻ điện thoại, nút thêm điện thoại, «Đang lưu…», chặn bỏ ghim cột Căn, hai nút lưu) — lát 3; lời anh đã đủ, lát 3 không có câu hỏi."},
+    {"id": "OOS-3", "p": "Không làm phần máy tự giữ nút ở mọi màn — việc VP12 «máy giữ nút» anh đã duyệt."},
+    {"id": "OOS-4", "p": "Không sửa tệp của bộ kit giao diện."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Mỗi phần và mỗi chỗ nút có một tiêu chí: thứ tự (AC-1, AC-2), chỗ trống (AC-3), một tệp một chỗ (AC-4), đầu hồ sơ (AC-5), đầu phần (AC-6), nút chính (AC-7), ảnh đầu (AC-8)."},
+    {"i": 1, "p": "Đo ở năm khổ màn: 320 (đầu hồ sơ một dòng), 360, 414, 1024, 1440."},
+    {"i": 2, "p": "Đo cả nền sáng lẫn nền tối (AC-3 chỗ trống, AC-10 toàn kho)."},
+    {"i": 3, "p": "Đo cả khi chỗ còn trống lẫn khi chỗ đã điền bằng phần đứng thay ở trang thử."},
+    {"i": 4, "p": "Đo theo vai: người có việc và không có việc với «…» (AC-5); Trưởng nhóm thấy hai nút, Đầu chủ giữ căn không có nút đáy (AC-7)."},
+    {"i": 5, "p": "Đối chiếu lời anh: mười câu nút ngày 27/11 và hai câu của cổng này (AC-9)."},
+    {"i": 6, "p": "Mở hồ sơ bằng bàn phím và bằng chuột đều đưa tiêu điểm vào tên căn (AC-5)."},
+    {"i": 7, "p": "Để lát sau: phần lưới và đầu màn (lát 3); máy giữ nút ở mọi màn (VP12)."},
+    {"i": 8, "p": "Không bao giờ ở hàng này: nội dung của bốn hàng — mỗi hàng điền chỗ của mình."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Bài đếm nút chính chỉ đo phần đứng thay, nên một hàng sau tô «Sẵn sàng bán» xanh đặc vẫn lọt — đã sửa: chỗ nút chỉ nhận mô tả việc và khung tự vẽ nút viền; bài đo thêm hồ sơ thật và ca hàng đòi nút đặc."},
+    {"i": 1, "p": "Cổng duyệt trên ảnh dựng tĩnh, ảnh có thể lệch bản thật — đã xử: lý do ghi lại (giám sát đòi cổng sẵn trước khi 3h gộp); ảnh bản bấm được đặt cạnh ảnh anh duyệt trước khi bốn hàng điền chỗ."},
+    {"i": 2, "p": "Phần đứng thay có thể lọt vào bản thật — đã sửa: nó chỉ sống ở trang thử mà bản thật trả «không có», và có bài kiểm điều đó."},
+    {"i": 3, "p": "Mốc so «chỗ trống không để vết» chưa ghim vào bản nào, dễ tự so với chính mình — đã sửa: mốc lấy trên nhánh chính sau khi 3h gộp, lệch thì bài đỏ."},
+    {"i": 4, "p": "Hứa bài có đăng nhập xanh mà chưa có bài nào chạy nó — đã sửa: thêm một bài riêng chạy bộ có đăng nhập."}
+  ]
+}

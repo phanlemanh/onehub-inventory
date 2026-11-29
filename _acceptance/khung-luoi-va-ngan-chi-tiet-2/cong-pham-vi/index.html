@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khuôn hồ sơ căn</title>
+<style>
+:root{--bg:#fafafa;--card:#fff;--fg:#0a0a0a;--muted:#f4f4f5;--mfg:#71717a;--border:#e4e4e7;--primary:#1d4ed8;--warn:#b45309;--ok-bg:#dcfce7;--ok:#166534;--amber-bg:#fef3c7;--amber:#92400e;--violet-bg:#ede9fe;--violet:#6d28d9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);padding:24px 16px 64px;line-height:1.5}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin-bottom:6px}
+h2{font-size:17px;font-weight:600;margin:36px 0 10px;padding-top:16px;border-top:1px solid var(--border)}
+h3{font-size:14px;font-weight:600;margin:18px 0 8px}
+p,li{font-size:14px;max-width:880px}
+ul{padding-left:20px} li{margin:3px 0}
+.lead{color:#3f3f46;margin-bottom:8px}
+.ask{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;margin:12px 0}
+.ask b{font-size:15px}
+.rec{display:inline-block;font-size:12px;font-weight:600;background:var(--primary);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px}
+.alt{display:inline-block;font-size:12px;font-weight:600;background:var(--muted);color:#3f3f46;border-radius:999px;padding:1px 8px;margin-left:6px}
+table.t{border-collapse:collapse;font-size:13px;margin:8px 0;width:100%;max-width:1180px}
+.t th,.t td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+.t th{background:var(--muted);font-weight:600}
+.cmp{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin:10px 0}
+figure{margin:0} figcaption{font-size:13px;font-weight:600;margin-bottom:6px}
+.note{font-size:12px;color:var(--mfg);margin-top:6px;max-width:440px}
+.shot{border:1px solid var(--border);border-radius:8px;max-width:100%;height:auto;display:block}
+/* ---- mock panel ---- */
+.panel{position:relative;background:var(--card);border:1px solid var(--border);border-left:1px solid #d4d4d8;border-radius:10px;box-shadow:0 6px 24px #0000000f;overflow:hidden;font-size:13px;display:flex;flex-direction:column}
+.d{width:440px}.ph{width:360px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 16px;height:52px;border-bottom:1px solid var(--border)}
+.ph .hd{height:60px}
+.hd b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:2px solid transparent;border-radius:4px}
+.hd b.focus{outline-color:#3b82f6;outline-offset:2px}
+.ic{display:flex;gap:4px;flex-shrink:0}
+.ib{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#52525b;font-size:14px}
+.ph .ib{width:44px;height:44px;width:36px}
+.ib.more{border:1px solid var(--border)}
+.bd{padding:16px;display:flex;flex-direction:column;gap:14px}
+.ph .bd{padding:16px}
+.cover{height:150px;border-radius:8px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:11px}
+.ph .cover{height:200px;border-radius:0;margin:-16px -16px 0}
+.strip{display:flex;gap:6px;margin-top:-6px}.strip span{width:52px;height:38px;border-radius:5px;background:#cbd5e1}
+.sum .r{display:flex;justify-content:space-between;align-items:baseline}
+.sum .u{font-size:17px;font-weight:600}.sum .pr{font-size:17px;font-weight:600}
+.badge{font-size:11px;font-weight:500;border-radius:5px;padding:1px 6px;display:inline-block;white-space:nowrap;flex-shrink:0}
+.b-wait{background:var(--muted);color:#52525b}
+.muted{color:var(--mfg)} .xs{font-size:12px}
+.net{font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--muted);margin:4px 0}.bar i{display:block;height:6px;border-radius:3px;background:var(--primary);width:80%}
+.miss{font-size:12px;color:var(--amber)}
+sec{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:14px}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.sh h4{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--mfg);white-space:nowrap}
+.btns{display:flex;gap:6px;align-items:center}
+.btn{font-size:12px;border:1px solid var(--border);border-radius:6px;height:28px;padding:0 9px;display:inline-flex;align-items:center;gap:4px;background:#fff;white-space:nowrap;color:var(--fg)}
+.btn.ghost{border-color:transparent}
+.ph .btn{height:44px;padding:0 12px;font-size:13px}
+.solid{background:var(--primary);border-color:var(--primary);color:#fff}
+.stack{flex-direction:column;align-items:stretch}
+.stack .btns{justify-content:flex-start}
+dl{display:grid;grid-template-columns:112px 1fr;gap:5px 10px}.ph dl{grid-template-columns:96px 1fr} dt{color:var(--mfg)}
+.tl li{list-style:none;display:flex;gap:10px;font-size:12px}.tl .dot{width:8px;height:8px;border-radius:50%;background:#a1a1aa;margin-top:5px;flex-shrink:0}
+.tag{display:inline-block;font-size:10px;font-weight:600;color:#fff;background:#f59e0b;border-radius:999px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.who{font-size:10px;color:var(--violet);background:var(--violet-bg);border-radius:4px;padding:0 5px;margin-left:6px;font-weight:600;vertical-align:1px}
+.ft{border-top:1px solid var(--border);padding:12px 16px;background:#fff}
+.ft .btn{width:100%;justify-content:center;height:40px;font-size:14px}
+.ph .ft .btn{height:48px}
+.menu{position:absolute;right:120px;top:46px;z-index:3;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px #0000001a;background:#fff;font-size:12px;padding:4px;width:180px}
+.menu div{padding:6px 8px;border-radius:4px}.menu div:first-child{font-size:11px;color:var(--mfg)}
+.lgd{font-size:12px;color:#3f3f46;flex-basis:100%;max-width:880px}
+.lgd li{font-size:12px}
+.diffmark{outline:2px dashed #f59e0b;outline-offset:3px;border-radius:4px}
+.cut{font-size:12px;color:var(--mfg);text-align:center;padding:4px 0;border-top:1px dashed var(--border)}
+@media (max-width:760px){.d{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Cổng Phạm vi · Khuôn hồ sơ căn (VP10 lát 2)</h1>
+<p class="lead">Bốn hàng đang làm song song — <b>3c</b> Lịch sử của căn, <b>19b</b> Lịch sử mức Thuế phí, <b>12</b> Thêm căn, <b>15</b> Ảnh và Sẵn sàng bán — cùng thêm vào hồ sơ căn. Hàng này dựng sẵn <b>chỗ có tên</b> cho từng phần và từng nút, theo một thứ tự cố định, để bốn hàng sau mỗi hàng chỉ điền đúng chỗ của mình. Hàng này không dựng nội dung của bốn hàng.</p>
+<p class="lead">Ảnh dưới đây là <b>ảnh dựng tĩnh</b>, cùng khổ với bản thật (ngăn 440 px trên máy tính, 360 px điện thoại), dữ liệu mẫu. Bản bấm được dựng sau khi hàng 3h vào nhánh chính; anh xem lại trên bản bấm được ở Cổng Bằng chứng. Số cam là thứ tự phần; nhãn tím là hàng điền chỗ ấy.</p>
+
+<h2>Hai câu cần anh chọn</h2>
+
+<div class="ask"><b>Hỏi-1 · Thứ tự các phần của hồ sơ căn: giữ như ảnh bên trái?</b><span class="rec">khuyên: bên trái</span>
+<p style="margin-top:6px">Bản nháp anh đã xem (phiên 3c) có tám phần; hàng này thêm hai phần bản nháp còn thiếu: mục <b>Hình ảnh</b> của hàng 15 (anh chọn «Theo A cộng C»: ảnh bìa ở đầu, mục Hình ảnh quản lý theo quyền) và chỗ dành cho <b>Chủ nhà</b> (hàng sau). Câu hỏi là đặt mục Hình ảnh ở đâu.</p>
+<ul><li><b>Bên trái (khuyên):</b> Hình ảnh sau «Lần chào đang mở» — chỗ Đầu chủ sửa nhiều nhất đứng cao.</li>
+<li><b>Bên phải:</b> Hình ảnh ngay sau «Căn» (ảnh thuộc căn) — giá: «Lần chào đang mở» tụt xuống dưới hai ngăn ảnh; trên điện thoại phải cuộn thêm khoảng một màn mới tới nút «Sửa» của lần chào.</li></ul>
+<p class="xs muted">Đổi thứ tự về sau rẻ (một danh sách), nhưng mỗi lần đổi là bốn hàng chụp lại bằng chứng.</p>
+</div>
+<div class="cmp" id="q1"></div>
+
+<div class="ask"><b>Hỏi-2 · Trên điện thoại, phần có hai nút ở đầu: cho hai nút xuống một hàng ngay dưới tên phần (lối X)?</b><span class="rec">khuyên: X</span>
+<p style="margin-top:6px">Ở 360 px, «Đã xác nhận với chủ nhà» (hàng 3c) và «Sửa» không vừa một dòng với tên phần «Lần chào đang mở». Chưa lời nào của anh phủ ca này.</p>
+<ul><li><b>X (khuyên):</b> hai nút xuống một hàng dưới tên phần, mỗi nút cao 44 px; tên phần giữ một dòng. Phần chỉ có một nút thì giữ nút cạnh tên như máy tính. Đúng luật «…» anh đã duyệt: một hai việc thường thì hiện thẳng.</li>
+<li><b>Y:</b> «Đã xác nhận với chủ nhà» vào «…» của phần — giá: thêm một lần bấm cho việc hàng 3c muốn Đầu chủ làm thường xuyên, và trái luật «…».</li></ul>
+</div>
+<div class="cmp" id="q2"></div>
+
+<h2>Ảnh gộp: hồ sơ căn sau cả bốn hàng (theo lối khuyên)</h2>
+<p>Vai Trưởng nhóm, căn «Chưa đủ để rao», có ảnh, có lịch sử — trạng thái thấy nhiều nút nhất. Menu «…» đầu hồ sơ mở để thấy việc trong đó.</p>
+<div class="cmp" id="all"></div>
+
+<h2>Đã có lời anh — không hỏi lại</h2>
+<p>Mười câu nút anh trả lời ở Cổng Phạm vi lát 1 ngày 27/11 («duyệt», nhận cả mười khuyến nghị). Lời giao của hàng này ghi chúng là «chưa quyết» — đó là lệch sổ, đã báo giám sát; hàng này không hỏi lại.</p>
+<table class="t"><tr><th>Câu</th><th>Lời anh đã chốt (27/11)</th><th>Hàng này làm gì</th></tr>
+<tr><td>(a)</td><td>Mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng</td><td>Trong ngăn hồ sơ chỉ nút đáy là nút xanh đặc; mọi nút đầu phần là nút viền. Dựng ở lát này.</td></tr>
+<tr><td>(b)</td><td>«Động từ đúng việc + danh từ», giữ «Mời người»</td><td>Ghi luật vào sổ hành vi (màn đã đúng)</td></tr>
+<tr><td>(c)</td><td>Nút thêm cuối hàng đầu trang trên điện thoại</td><td>Ghi luật; dựng ở lát 3 (Tuỳ chỉnh của sàn đang rơi xuống trái)</td></tr>
+<tr><td>(d)</td><td>Năm chỗ ngoài mô hình vào bản đồ chỗ đặt; thanh chọn nhiều dòng sau MVP</td><td>Ghi luật; máy giữ ở VP12</td></tr>
+<tr><td>(e)</td><td>Nút tắt và đổi chữ «Đang lưu…»</td><td>Ghi luật (bốn hàng theo luật khi dựng nút của mình); dựng cho các nút lưu hiện có ở lát 3</td></tr>
+<tr><td>(f)</td><td>Tiêu điểm vào tên căn; chưa phím tắt Trước/Sau</td><td>Dựng ở lát này (hôm nay tiêu điểm rơi vào «Chép đường dẫn»)</td></tr>
+<tr><td>Hỏi-8</td><td>Chặn bỏ ghim cột Căn</td><td>Ghi luật; dựng ở lát 3</td></tr>
+<tr><td>Hỏi-9</td><td>Hai nút lưu xuống hàng riêng (điện thoại)</td><td>Ghi luật; dựng ở lát 3</td></tr>
+<tr><td>Hỏi-7, Hỏi-10</td><td>Chỉ hình cả khi ngăn ghim; nút đóng ở góc vào kho</td><td>Đã xong ở lát 1</td></tr>
+</table>
+<h3>Hệ quả của câu (a) lên bốn hàng</h3>
+<ul>
+<li><b>15</b> — «Sẵn sàng bán» là <b>nút viền</b> ở đầu phần «Độ tươi và mức đủ» (bản nháp 3c vẽ xanh đặc: đổi). Trưởng nhóm thấy cả «Sẵn sàng bán» (viền) lẫn «Hỏi đầu chủ» (đặc).</li>
+<li><b>3c</b> — «Đã xác nhận với chủ nhà» nút viền ở đầu phần lần chào (như bản nháp).</li>
+<li><b>12</b> — «Thêm căn» giữ nút chính ở đầu màn; hộp «Thêm căn» là khung nhìn riêng với một nút chính «Thêm»; «Gắn sang căn khác» là một việc trong «…» đầu hồ sơ.</li>
+<li><b>19b</b> — không có nút.</li>
+<li>Đầu chủ giữ căn không thấy «Hỏi đầu chủ», nên đáy ngăn của họ trống cho tới khi hàng 14 thêm «Ghi cuộc gọi».</li>
+</ul>
+
+<h2>Cắt lát</h2>
+<table class="t"><tr><th>Lát</th><th>Phạm vi</th><th>Vì sao</th></tr>
+<tr><td><b>Lát này</b> (10 tiêu chí)</td><td>Khuôn hồ sơ căn trọn vẹn: tệp họ, mười chỗ có tên trong mã, thứ tự, chỗ trống không để vết, «…» đầu hồ sơ, hai nút đầu phần trên điện thoại, một nút chính trong ngăn, ảnh đầu, tiêu điểm vào tên căn; ghi cả mười luật nút vào sổ hành vi</td><td>Bốn hàng cần ngay để cắm vào hồ sơ căn</td></tr>
+<tr><td><b>Lát 3</b> <code>khung-luoi-va-ngan-chi-tiet-3</code></td><td>D1, D2, D4 (khung và thanh công cụ lưới, cuộn ngang, thẻ điện thoại) · nút thêm cuối hàng đầu trang · «Đang lưu…» · chặn bỏ ghim cột Căn · hai nút lưu xuống hàng</td><td>Chạm lưới và đầu màn, không chạm hồ sơ căn; lời anh đã đủ, lát 3 không có câu hỏi</td></tr>
+</table>
+
+<h2>Lát này sẽ làm · sẽ không làm</h2>
+<h3>Sẽ làm (10 tiêu chí)</h3>
+<ol style="padding-left:20px">
+<li>Tệp họ «Hồ sơ căn» ghi thứ tự mười phần, chỗ của từng nút, luật điện thoại; sổ màn mang bảy trạng thái của hồ sơ.</li>
+<li>Thứ tự phần trên màn trùng tệp họ ở máy tính và điện thoại (đảo hai phần là bài đỏ).</li>
+<li>Khi chưa hàng nào điền, hồ sơ trông y như hôm nay — không tiêu đề, vạch hay khoảng trống thừa.</li>
+<li>Mỗi hàng có đúng một tệp chỗ của mình; điền chỗ không phải sửa tệp khung nào.</li>
+<li>Đầu hồ sơ: tiêu điểm vào tên căn khi mở; «…» chỉ khi có việc, tên «Việc với &lt;mã căn&gt;», đầu vẫn một dòng ở 320.</li>
+<li>Hai nút đầu phần trên điện thoại theo lối anh chọn ở Hỏi-2.</li>
+<li>Một nút xanh đặc trong ngăn — nút đáy.</li>
+<li>Ảnh đầu hồ sơ: tràn bề ngang trên điện thoại, trong lề trên máy tính.</li>
+<li>Sổ hành vi có đủ mười luật nút với lời và ngày của anh, và lời anh ở cổng này.</li>
+<li>Kiểm kho, bộ bài trình duyệt bốn khổ sáng tối và bộ có đăng nhập đều xanh; không sửa tệp của bộ kit.</li>
+</ol>
+<h3>Sẽ không làm</h3>
+<ul>
+<li>Nội dung của bốn hàng (ảnh, Về tay, lịch sử, Sẵn sàng bán, Gắn sang căn khác) — mỗi hàng điền chỗ của mình.</li>
+<li>Phần lưới và đầu màn — lát 3.</li>
+<li>Máy tự giữ nút ở mọi màn — việc VP12.</li>
+</ul>
+
+<h2>Tham chiếu trong kho</h2>
+<p>Hồ sơ căn hôm nay trên nhánh 3h (ảnh chụp thật của phiên 3h), đặt cạnh ảnh gộp cùng khổ.</p>
+<div class="cmp">
+<figure><figcaption>Hôm nay (nhánh 3h) · 1440</figcaption><img class="shot" src="tham-chieu/3h-ho-so-khac--1440--sang.png" width="560" alt="Hồ sơ căn hôm nay ở 1440"></figure>
+<figure><figcaption>Hôm nay (nhánh 3h) · 360</figcaption><img class="shot" src="tham-chieu/3h-ho-so-khac--360--sang.png" width="300" alt="Hồ sơ căn hôm nay ở 360"></figure>
+</div>
+<table class="t">
+<tr><th>Dùng lại của kho</th><th>Làm mới (vì sao kho chưa có)</th></tr>
+<tr><td>Khung ngăn <code>RecordPanel</code> (đầu một dòng, đáy dính — lát 1) · khối đầu phần chung (44 px điện thoại) · nút theo bảng quyền · trình đơn của bộ kit cho «…» · nút viền và nút đặc của bộ kit · luật «…» và chuẩn nút đã duyệt 27/11</td><td>Thư mục chỗ <code>record-parts/</code> và danh sách thứ tự — kho chưa có khuôn cho một vùng nhiều hàng cùng cắm vào · tệp họ «Hồ sơ căn» — sổ màn chỉ kê trang, chưa kê vùng</td></tr>
+</table>
+<p class="xs muted">Không đưa vào mã: khung thẻ tự vẽ trong bản mẫu của 12, 15, 19b — các hàng ấy dùng khối kho khi điền chỗ.</p>
+
+<h3>Đủ bộ phận của họ (hồ sơ một bản ghi)</h3>
+<table class="t"><tr><th>Bộ phận</th><th>Hồ sơ căn sau lát này</th></tr>
+<tr><td>Đầu hồ sơ: tên, đi lại, «…»</td><td>có — tên trái; Chép đường dẫn, Ghim (từ 800 px), Trước, Sau, Đóng; «…» khi có việc</td></tr>
+<tr><td>Nút đầu phần theo quyền</td><td>có — qua bảng quyền; hai nút trên điện thoại theo Hỏi-2</td></tr>
+<tr><td>Đáy hồ sơ một nút</td><td>có — «Hỏi đầu chủ»; người giữ căn: trống tới hàng 14</td></tr>
+<tr><td>Bốn trạng thái tải · lỗi · không quyền · khoá</td><td>có — như hôm nay; chỗ trống không thêm trạng thái riêng</td></tr>
+<tr><td>Điện thoại toàn màn, 44 px</td><td>có</td></tr>
+</table>
+
+<h3>Bảng thao tác của từng thứ trên hồ sơ căn</h3>
+<table class="t"><tr><th>Thứ người dùng thấy</th><th>Thêm</th><th>Xem</th><th>Sửa</th><th>Xoá / Gỡ</th><th>Việc riêng</th></tr>
+<tr><td>Lần chào (tin)</td><td>hàng 12 (hộp «Thêm căn» ở đầu màn)</td><td>có — hồ sơ</td><td>có — «Sửa» phần lần chào (3g)</td><td>không nút — đổi trạng thái «Đã rút» (luật đã ký 3b)</td><td>«Gắn sang căn khác» — 12, trong «…»</td></tr>
+<tr><td>Thuộc tính căn</td><td>theo Danh bạ / căn chờ khớp (12)</td><td>có — phần Căn</td><td>có — «Sửa» phần Căn (3h)</td><td>«lấy lại theo Danh bạ» (3h)</td><td>«Báo sai thông tin» (3e)</td></tr>
+<tr><td>Ảnh</td><td>hàng 15</td><td>hàng 15</td><td>hàng 15 (đặt bìa, chuyển ngăn)</td><td>hàng 15 («Gỡ ảnh»)</td><td>—</td></tr>
+<tr><td>Xác nhận với chủ nhà</td><td>hàng 3c</td><td>có — phần độ tươi</td><td>bấm lại lần nữa</td><td>không — sổ chỉ thêm (3c đã duyệt)</td><td>—</td></tr>
+<tr><td>Sẵn sàng bán · «Còn thiếu»</td><td>—</td><td>có</td><td>hàng 15</td><td>—</td><td>—</td></tr>
+<tr><td>Về tay theo mức</td><td>—</td><td>hàng 19b</td><td>ở màn Tuỳ chỉnh của sàn (19, 19b)</td><td>—</td><td>—</td></tr>
+<tr><td>Việc trong lịch sử</td><td>máy ghi (3c)</td><td>hàng 3c</td><td>không — sổ chỉ thêm (3c đã duyệt)</td><td>không — sổ chỉ thêm</td><td>—</td></tr>
+<tr><td>Chủ nhà</td><td>hàng sau</td><td>hàng sau</td><td>hàng sau</td><td>hàng sau</td><td>—</td></tr>
+</table>
+<p class="xs muted">Hàng này không thêm thao tác nào; mọi ô «không» trỏ luật đã ký của hàng ghi trong ngoặc.</p>
+</main>
+
+<script>
+const ORDER_A=['photos','summary','net','fresh','unit','offer','photoman','others','owner','history'];
+const ORDER_B=['photos','summary','net','fresh','unit','photoman','offer','others','owner','history'];
+const N={photos:1,summary:2,net:3,fresh:4,unit:5,offer:6,photoman:7,others:8,owner:9,history:10};
+function who(t){return `<span class="who">${t}</span>`}
+function tag(k,ord){return `<span class="tag">${ord.indexOf(k)+1}</span>`}
+function head(ph,menu){
+  return `<div class="hd"><b class="focus" title="Tiêu điểm khi mở (câu f)">1303 · S1.01</b><span class="ic">
+  <span class="ib more" title="Việc với căn 1303">…</span><span class="ib">🔗</span>${ph?'':'<span class="ib">📌</span>'}<span class="ib">‹</span><span class="ib">›</span><span class="ib">✕</span></span></div>
+  ${menu?`<div><div class="menu"><div>Việc với căn 1303</div><div>Gắn sang căn khác ${who('12')}</div></div></div>`:''}`;
+}
+function sh(title,btns,ph,mode){
+  // mode: 'X' stack below on phone when 2+ buttons, 'Y' secondary into …
+  if(ph && btns.length>1 && mode==='Y'){btns=[btns[btns.length-1],'<span class="btn">…</span>'];}
+  const stack = ph && btns.length>1 && mode!=='Y' && mode!=='one';
+  return `<div class="sh ${stack?'stack':''}"><h4>${title}</h4><span class="btns">${btns.join('')}</span></div>`;
+}
+const PART={
+ photos:(ph,o)=>`<div class="cover"><span>${tag('photos',o)}Ảnh bìa và dải ảnh ${who('15')}</span></div><div class="strip"><span></span><span></span><span></span><span></span></div>`,
+ summary:(ph,o)=>`<div class="sum"><div class="xs">${tag('summary',o)}</div><div class="r"><span class="u">1303</span><span class="pr">5,03 tỷ</span></div><div class="r"><span class="muted">Vinhomes Ocean Park 1 · S1.01 · Căn hộ</span><span class="badge b-wait">Chưa đủ để rao</span></div></div>`,
+ net:(ph,o)=>`<div class="net">${tag('net',o)}Về tay 4,83 tỷ <span class="muted xs">· theo mức từ 01/11/2026: Thuế TNCN 2% · Phí môi giới 2%</span>${who('19b')}</div>`,
+ fresh:(ph,o,m)=>`<sec>${sh(tag('fresh',o)+'Độ tươi và mức đủ',[`<span class="btn">Sẵn sàng bán</span>`],ph,'one')}
+   <div class="xs">Xác nhận với chủ nhà 23 ngày trước</div><div class="r xs" style="display:flex;justify-content:space-between"><b>Mức đủ thông tin</b><span>3/5</span></div><div class="bar"><i style="width:60%"></i></div><div class="miss">Còn thiếu: Nội thất, Tài chính</div><div class="xs muted">nút «Sẵn sàng bán» ${who('15')} — nút viền</div></sec>`,
+ unit:(ph,o)=>`<sec>${sh(tag('unit',o)+'Căn',[`<span class="btn ghost">✎ Sửa</span>`,`<span class="btn ghost">⚑ Báo sai thông tin</span>`],ph,'one')}
+   <dl><dt>Diện tích</dt><dd>78,5 m²</dd><dt>Tầng</dt><dd>13</dd><dt>Hướng</dt><dd>Tây Bắc</dd></dl></sec>`,
+ offer:(ph,o,m)=>`<sec ${m?'class=""':''}>${sh(tag('offer',o)+'Lần chào đang mở',[`<span class="btn">✓ Đã xác nhận với chủ nhà</span>`,`<span class="btn ghost">✎ Sửa</span>`],ph,m||'X')}
+   <dl><dt>Pháp lý</dt><dd>Sổ hồng</dd><dt>Nội thất</dt><dd class="muted">Chưa có</dd><dt>Điều kiện phí</dt><dd>Không bao phí</dd></dl><div class="xs muted">nút «Đã xác nhận» ${who('3c')}</div></sec>`,
+ photoman:(ph,o)=>`<sec>${sh(tag('photoman',o)+'Hình ảnh',[`<span class="btn ghost">⤒ Tải ảnh</span>`],ph,'one')}<div class="xs">Gửi được (4) · Nội bộ (2) ${who('15')}</div><div class="strip" style="margin:0"><span></span><span></span><span></span><span></span></div></sec>`,
+ others:(ph,o)=>`<sec>${sh(tag('others',o)+'Các lần chào của căn (2)',[],ph,'one')}<div class="xs">Lần 2 · đang xem</div><div class="xs" style="color:var(--primary)">Lần 1 · Đã rút · 03/2026 ›</div></sec>`,
+ owner:(ph,o)=>`<sec>${sh(tag('owner',o)+'Chủ nhà',[],ph,'one')}<div class="xs muted">chỗ dành sẵn ${who('hàng sau')}</div></sec>`,
+ history:(ph,o)=>`<sec>${sh(tag('history',o)+'Lịch sử',[],ph,'one')}<ul class="tl"><li><span class="dot"></span><span>Đổi giá 5,20 tỷ → 5,03 tỷ · Đầu chủ · 2 ngày trước</span></li><li><span class="dot"></span><span>Xác nhận với chủ nhà · Bạn · 23 ngày trước</span></li><li><span class="dot"></span><span>Tạo lần chào · Trưởng nhóm · 02/2026</span></li></ul><div class="xs muted">${who('3c')} luôn cuối hồ sơ</div></sec>`,
+};
+function panel(ph,ord,opt={}){
+  const parts=(opt.only||ord).map(k=>PART[k](ph,ord,opt.mode)).join('');
+  return `<div class="panel ${ph?'ph':'d'}">${head(ph,opt.menu)}<div class="bd">${parts}</div>
+  ${opt.cut?'<div class="cut">… phần dưới như ảnh gộp …</div>':''}
+  <div class="ft"><span class="btn solid">💬 Hỏi đầu chủ · [Tên] 05</span></div></div>`;
+}
+function fig(cap,html,note){return `<figure><figcaption>${cap}</figcaption>${html}${note?`<p class="note">${note}</p>`:''}</figure>`}
+document.getElementById('q1').innerHTML=
+  fig('Bên trái — khuyên · 360',panel(true,ORDER_A,{only:['summary','fresh','unit','offer','photoman'],cut:true}),'Lần chào đang mở (6) ngay sau Căn; Hình ảnh (7) sau đó.')+
+  fig('Bên phải · 360',panel(true,ORDER_B,{only:['summary','fresh','unit','photoman','offer'],cut:true}),'Hình ảnh (6) chen giữa Căn và Lần chào đang mở (7).');
+document.getElementById('q2').innerHTML=
+  fig('X — khuyên · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'X',cut:true}),'Hai nút xuống hàng dưới tên phần, mỗi nút 44 px. Phần Căn (một hàng hai nút chữ ngắn vừa một dòng) giữ cạnh tên.')+
+  fig('Y · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'Y',cut:true}),'«Đã xác nhận với chủ nhà» vào «…» của phần; thêm một lần bấm.');
+document.getElementById('all').innerHTML=
+  fig('Máy tính · ngăn 440 px (1440)',panel(false,ORDER_A,{menu:true}))+
+  fig('Điện thoại · 360 (toàn màn, cuộn)',panel(true,ORDER_A,{}))+
+  `<ul class="lgd"><li>Viền xanh quanh tên căn: tiêu điểm khi mở hồ sơ (câu f).</li><li>«…» đầu hồ sơ chỉ hiện khi vai đang xem có việc; tên đọc «Việc với căn 1303».</li><li>Nút xanh đặc duy nhất: đáy ngăn (câu a). «Sẵn sàng bán» và «Đã xác nhận» là nút viền.</li><li>Điện thoại: ảnh tràn bề ngang; phần lần chào có hai nút xuống hàng (Hỏi-2, lối X).</li><li>Phần nào chưa có hàng điền thì không hiện gì.</li></ul>`;
+</script>
+</body>
+</html>
