@@ -5,7 +5,7 @@ slug: vai-dang-nhap-khong-dat-lai
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: docs/superpowers/specs/2026-11-28-vai-dang-nhap-khong-dat-lai-design.md
