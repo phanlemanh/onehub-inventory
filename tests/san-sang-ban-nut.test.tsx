@@ -113,6 +113,29 @@ describe("san-sang-ban (the record's button)", () => {
     expect(screen.queryByRole("button", { name: "Sẵn sàng bán" })).toBeNull();
   });
 
+  it("leaves no trace, button or list, on a listing not in a state that has the button, or without the grid's write", () => {
+    const { view } = draw(listing({ standardStatus: "Pending" }));
+    expect(view.container.innerHTML).toBe("");
+    cleanup();
+    const part = {
+      listing: { id: "l-1", standardStatus: "Incomplete" },
+      open: true,
+      isNewest: true,
+    } as unknown as RecordPartProps;
+    const { container } = render(
+      <ActionPermissionProvider permitted={() => true}>
+        <RecordSlotAction slot="record-ready" use={useReadyAction} props={part} />
+        <RecordSlotMissing
+          slot="record-ready-missing"
+          use={useReadyAction}
+          props={part}
+          onPick={() => {}}
+        />
+      </ActionPermissionProvider>,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
   it("is not offered on a listing that is already Active, closed, or not the newest", () => {
     draw(listing({ standardStatus: "Active" }));
     expect(screen.queryByRole("button", { name: "Sẵn sàng bán" })).toBeNull();

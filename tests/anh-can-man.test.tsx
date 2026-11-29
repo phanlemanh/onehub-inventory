@@ -68,6 +68,16 @@ describe("anh-can-man", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("leaves no trace at the top while the photos are read (no frame, no title, no space)", () => {
+    const list = vi.fn(() => new Promise<PhotoListing | null>(() => {}));
+    const { container } = render(
+      <PhotoDoorProvider live door={fakeDoor(null, { list })}>
+        <RecordPhotos {...PROPS} />
+      </PhotoDoorProvider>,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
   it("shows the low line «Chưa có ảnh» with «Tải ảnh» for whom may upload, and both drawers for a keeper", async () => {
     render(<Both door={fakeDoor({ photos: [], ...KEEPER })} />);
     expect(await screen.findByText("Chưa có ảnh")).toBeTruthy();
