@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const PHONE = new Set(["360", "414"]);
 const SHOWCASE = "/proto/ho-so-can";
 const PRODUCT = "/inventory";
-const BASELINE = join(ROOT, "_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/moc-khe-rong.json");
+const BASELINE = join(ROOT, "tests/e2e/ho-so-can-khuon.moc.json");
 /** The parts of the template, in the order the page shows them. */
 const PART =
   /^(record-(photos|summary|net|photo-manager|owner)|listing-(confirmation|unit|offer|history)|listings-of-unit)$/;
@@ -231,6 +231,18 @@ async function crowded(page: Page, part: string): Promise<string | null> {
   return null;
 }
 
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Part 4 has no title: its head is its first line, the confirmation sentence. Its one button sits on that line,
+ * above the completeness block (design/patterns/ho-so-can.md, «Đầu phần 4»). */
+function readyNotAtHead(ready: Box, firstLine: Box, completeness: Box): string | null {
+  const overlapsLine =
+    ready.y < firstLine.y + firstLine.height && ready.y + ready.height > firstLine.y;
+  return overlapsLine && ready.y + ready.height <= completeness.y + 1
+    ? null
+    : "part 4's button is not at its head: record-ready";
+}
+
 test.describe("E6 · section buttons on a phone go under the title when there are two", () => {
   test("parts 5 and 6 put their two buttons under the title; part 4's one button stays", async ({
     page,
@@ -248,6 +260,22 @@ test.describe("E6 · section buttons on a phone go under the title when there ar
     const ready = panel(page).locator('[data-slot="record-ready"]');
     await expect(ready).toBeVisible();
     expect(await ready.locator("xpath=..").getAttribute("data-buttons")).toBeNull();
+    expect(
+      readyNotAtHead(
+        (await ready.boundingBox())!,
+        (await panel(page).locator('p[data-slot="listing-confirmation"]').boundingBox())!,
+        (await panel(page).locator('[data-slot="listing-completeness"]').boundingBox())!,
+      ),
+    ).toBeNull();
+  });
+
+  test("break: part 4's button below the part is named", () => {
+    const line = { x: 0, y: 100, width: 200, height: 16 };
+    const completeness = { x: 0, y: 130, width: 300, height: 40 };
+    expect(readyNotAtHead({ x: 250, y: 96, width: 90, height: 24 }, line, completeness)).toBeNull();
+    expect(readyNotAtHead({ x: 250, y: 180, width: 90, height: 24 }, line, completeness)).toBe(
+      "part 4's button is not at its head: record-ready",
+    );
   });
 
   test("break: a head that keeps two buttons beside its title is named", async ({ page }, info) => {

@@ -21,8 +21,8 @@ evals:
     criterion: AC-3
     executor: script
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E3
-    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.spec.ts]
-    expected: "exit 0; «khe rỗng» ở 360, 414, 1024, 1440, sáng và tối: danh sách data-slot, chữ và chiều cao từng phần của hồ sơ khi không khe nào được điền bằng số đo trong tệp mốc rang/moc-khe-rong.json (lệch ≤ 1 px); tệp mốc ghi SHA nguồn và SHA ấy phải là merge-base của nhánh với main sau khi #137 gộp, chưa có commit dựng khe nào. Chiều đỏ trên cùng hàm: khe rỗng trả một <section> có tiêu đề rỗng cho 'empty slot leaves a trace: record-photo-manager'; SHA mốc khác merge-base cho 'baseline not from merge-base'"
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.spec.ts, tests/e2e/ho-so-can-khuon.moc.json]
+    expected: "exit 0; «khe rỗng» ở 360, 414, 1024, 1440, sáng và tối: danh sách data-slot, chữ và chiều cao từng phần của hồ sơ khi không khe nào được điền bằng số đo trong tệp mốc tests/e2e/ho-so-can-khuon.moc.json (lệch ≤ 1 px); tệp mốc ghi SHA nguồn và SHA ấy phải là merge-base của nhánh với main sau khi #137 gộp, chưa có commit dựng khe nào. Chiều đỏ trên cùng hàm: khe rỗng trả một <section> có tiêu đề rỗng cho 'empty slot leaves a trace: record-photo-manager'; SHA mốc khác merge-base cho 'baseline not from merge-base'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -93,7 +93,7 @@ evals:
   - id: E12
     criterion: AC-10
     executor: script
-    cmd: "bash -c 'git diff --exit-code $(git merge-base HEAD origin/main) -- src/components/ui src/components/reui'"
+    cmd: bash -c 'git diff --exit-code $(git merge-base HEAD origin/main) -- src/components/ui src/components/reui'
     expected: "exit 0; không tệp nào dưới src/components/ui hay src/components/reui đổi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -102,8 +102,8 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx]
-    steps: "Mở bản bấm được ở trang thử /proto/ho-so-can (mọi khe điền bằng phần đứng thay) và ở /inventory (hồ sơ thật, khe rỗng), 1440 và 360, sáng; chụp hồ sơ từ đầu tới đáy (cuộn); đặt cạnh ảnh tĩnh chủ kho đã duyệt ở Cổng Phạm vi (cong-pham-vi/index.html)."
-    expected: "Ảnh trang thử khớp ảnh tĩnh đã duyệt về thứ tự và chỗ nút; ảnh /inventory giống hôm nay. Ảnh trang thử cho thấy: ảnh đầu, tóm tắt, Về tay, xác nhận và mức đủ với «Sẵn sàng bán» nút viền, Căn, Lần chào đang mở với hai nút (điện thoại: xuống hàng), Hình ảnh, Các lần chào, Chủ nhà, Lịch sử cuối; một nút xanh đặc ở đáy; «…» ở đầu hồ sơ."
+    steps: "Mở bản bấm được ở trang thử /proto/ho-so-can?role=TeamLead (vai Trưởng nhóm; mọi khe điền bằng phần đứng thay, mỗi phần đứng thay mang chữ «Đứng thay <hàng>» thay cho nội dung thật) và ở /inventory?role=TeamLead (hồ sơ thật, khe rỗng), 1440 và 360, sáng; mở hồ sơ của một căn chưa đủ để rao; chụp hồ sơ từ đầu tới đáy (cuộn); đặt cạnh ảnh tĩnh chủ kho đã duyệt ở Cổng Phạm vi (cong-pham-vi/index.html)."
+    expected: "Ảnh trang thử khớp ảnh tĩnh đã duyệt về thứ tự và chỗ nút; ảnh /inventory giống hôm nay. Ảnh trang thử cho thấy, theo thứ tự: ô ảnh xám ở đầu (chỗ ảnh, hàng 15), tóm tắt, dòng «Đứng thay, hàng 19b» (chỗ Về tay), dòng xác nhận với nút viền «Đứng thay 15» ở đầu phần (chỗ Sẵn sàng bán) rồi mức đủ, Căn, Lần chào đang mở với hai nút «Đứng thay 3c» và «Sửa» (điện thoại: xuống hàng dưới tên phần), «Đứng thay 15» (chỗ Hình ảnh), Các lần chào, «Đứng thay 13» (chỗ Chủ nhà), «Đứng thay 3c» cuối (chỗ Lịch sử); một nút xanh đặc ở đáy; nút «…» tên «Việc với căn …» ở đầu hồ sơ, mở thấy «Đứng thay 12»."
     evidence_required: [run_id, screenshot, observed, verified_at]
 
   - id: E14

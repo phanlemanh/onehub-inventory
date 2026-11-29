@@ -20,7 +20,11 @@ case "${1:-}" in
   E6) pw "E6 ·" ;;
   E7) vt "E7" && pw "E7 ·" ;;
   E8) pw "E8 ·" ;;
-  E14) DB_LANE="${DB_LANE:-k}" DB_PORT="${DB_PORT:-5564}" npx playwright test -c playwright.db.config.ts ;;
+  E14)
+    # The signed-in suite needs this lane's Postgres; start it when nothing listens on the port (make db-up).
+    L="${DB_LANE:-k}"; P="${DB_PORT:-5564}"
+    nc -z 127.0.0.1 "$P" 2>/dev/null || make db-up DB_LANE="$L" DB_PORT="$P"
+    DB_LANE="$L" DB_PORT="$P" npx playwright test -c playwright.db.config.ts ;;
   E15) vt "E15" ;;
   E16)
     vt "E16"

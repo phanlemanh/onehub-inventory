@@ -28,7 +28,7 @@ phải tên phần; bước kế với một người ở đáy. Không phần n
 
 ## Thứ tự phần
 
-Thứ tự chờ chủ kho chốt ở Cổng Phạm vi VP10 lát 2 (Hỏi-1). Mã đọc thứ tự từ `record-parts/order.ts`; bài đo đối chiếu hai
+Thứ tự chủ kho duyệt ngày 2026-11-29 ở Cổng Phạm vi VP10 lát 2 (Hỏi-1, «duyệt», nhận khuyến nghị; sổ `d-20261129T072856Z-16`). Mã đọc thứ tự từ `record-parts/order.ts`; bài đo đối chiếu hai
 nơi.
 
 | #   | Phần                                          | `data-slot`                                     | Tệp khe                                        | Hàng điền            |
@@ -69,7 +69,7 @@ Luật của khe:
 - Mở hồ sơ thì tiêu điểm vào tên căn (chủ kho 27/11: «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
 - Điện thoại (dưới 768 px), luật đếm số nút — không xét chữ có vừa hay không: đầu phần có từ hai nút thì mọi nút xuống
   một hàng ngay dưới tên phần, mỗi nút 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Áp cả cho phần
-  «Căn» («Sửa», «Báo sai thông tin»). (Lối X, chờ chủ kho chốt ở Hỏi-2; lối Y: giữ «Sửa», nút kia vào «…» của phần.)
+  «Căn» («Sửa», «Báo sai thông tin»). (Lối X, chủ kho duyệt ngày 2026-11-29 ở Hỏi-2, «duyệt», nhận khuyến nghị; sổ `d-20261129T072856Z-16`.)
 - Ảnh đầu hồ sơ: điện thoại tràn hết bề ngang hồ sơ; máy tính nằm trong lề của thân.
 - Sửa nhanh ở phần tóm tắt (hàng 3d `sua-nhanh-tren-dien-thoai`): đổi giá chào và đổi trạng thái ngay trên hai giá trị ấy của
   phần 2, theo cùng luật với sửa trên ô (hàng 4); không thêm nút chính, không thêm phần, không đổi thứ tự. Khe chỉ được

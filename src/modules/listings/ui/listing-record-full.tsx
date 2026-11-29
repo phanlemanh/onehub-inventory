@@ -408,15 +408,27 @@ export function ListingRecordFull({
   // Freshness and completeness, with row 15's ready-to-list button at the part's head.
   frame["listing-confirmation"] = (
     <>
-      <div className="flex flex-col gap-0.5">
-        <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
-          {confirmationSentence(days)}
-        </p>
-        {days !== null && days > STALE_CONFIRMATION_DAYS ? (
-          <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
-            {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
+      {/* Part 4 has no title: its head is this first line, and row 15's one button sits at its end (template,
+          «Đầu phần 4»). Empty, the head adds nothing. */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
+            {confirmationSentence(days)}
           </p>
-        ) : null}
+          {days !== null && days > STALE_CONFIRMATION_DAYS ? (
+            <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
+              {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
+            </p>
+          ) : null}
+        </div>
+        <RecordSlotHead>
+          <RecordSlotAction
+            slot={RECORD_BUTTON_SLOTS.ready.slot}
+            use={RECORD_BUTTON_SLOTS.ready.use}
+            standIn="ready"
+            props={partProps}
+          />
+        </RecordSlotHead>
       </div>
       {isNewest ? null : (
         <div
@@ -430,7 +442,6 @@ export function ListingRecordFull({
           </Button>
         </div>
       )}
-      {/* Row 15 places its ready-to-list button on this line, beside the count (LUAT, «Bộ nút của hồ sơ căn»). */}
       {done.missing.length === 0 ? (
         <p
           data-slot="listing-completeness"
@@ -478,14 +489,6 @@ export function ListingRecordFull({
           </p>
         </div>
       )}
-      <RecordSlotHead>
-        <RecordSlotAction
-          slot={RECORD_BUTTON_SLOTS.ready.slot}
-          use={RECORD_BUTTON_SLOTS.ready.use}
-          standIn="ready"
-          props={partProps}
-        />
-      </RecordSlotHead>
     </>
   );
   frame["listing-unit"] = (
