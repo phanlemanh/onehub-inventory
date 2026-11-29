@@ -14,7 +14,17 @@ case "${1:-}" in
     out=$(node "$R/scripts/so-man.cjs" --root . --kiem --slug khung-luoi-va-ngan-chi-tiet-2 2>&1); echo "$out"
     if echo "$out" | grep -q "ST-inventory-ho-so"; then echo "screen register: record states missing" >&2; exit 1; fi ;;
   E2) pw "E2 ·" ;;
-  E3) pw "E3 ·" ;;
+  E3)
+    # Where the baseline comes from: its commit stands before the branch left main (the commit the branch was cut
+    # from, or earlier). Checked here, on the grading machine with the full history; CI's shallow copy cannot.
+    MOC="tests/e2e/ho-so-can-khuon.moc.json"
+    tu_nen() { git merge-base --is-ancestor "$1" "$(git merge-base HEAD origin/main)"; }
+    sha=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha)' "$MOC")
+    tu_nen "$sha" || { echo "baseline not from merge-base: $sha" >&2; exit 1; }
+    # Red on the same check: this branch's own head does not stand before the branch left main.
+    if tu_nen "$(git rev-parse HEAD)"; then echo "provenance check never goes red" >&2; exit 1; fi
+    echo "baseline from merge-base: $sha"
+    pw "E3 ·" ;;
   E4) vt "E4" ;;
   E5) pw "E5 ·" ;;
   E6) pw "E6 ·" ;;
