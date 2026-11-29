@@ -61,6 +61,11 @@ export const parseReuse = (log) => {
   return m ? { run: m[1], commit: m[2] } : null;
 };
 export const CO_PHIEN = /ci-db: co-phien đạt \(mã 0/;
+// Playwright's summary line «  <n> flaky» in the co-phien step: a test that passed only on retry is not a clean run.
+// gh prints every log line behind «<job>\t<step>\t<timestamp>», so the count is matched after whitespace, not at ^.
+export const FLAKY = /\s(\d+) flaky\s*$/m;
+// A real summary line of the same log («…   241 skipped»), the shape the flaky line takes: the break is built from it.
+const SUMMARY = /^.*\s\d+ (?:skipped|passed|failed)\s*$/m;
 
 const sha = sh("git", ["rev-parse", opt("--commit") ?? "HEAD"]).trim();
 const s8 = (x) => String(x).slice(0, 8);
@@ -122,7 +127,9 @@ export function verdict(d) {
     real = d.reuse.log;
   }
   if (!CO_PHIEN.test(real)) errs.push("doc-ci: nhật ký e2e-db chạy thật không có «ci-db: co-phien đạt»");
-  return { errs, line: `doc-ci ok: ${s8(d.sha)} run ${d.run.databaseId} · e2e-db xanh · co-phien đạt · ${where}` };
+  const fl = FLAKY.exec(real);
+  if (fl) errs.push(`doc-ci: bộ có đăng nhập có ${fl[1]} ca chập chờn`);
+  return { errs, line: `doc-ci ok: ${s8(d.sha)} run ${d.run.databaseId} · e2e-db xanh · co-phien đạt, 0 chập chờn · ${where}` };
 }
 
 const d = gather();
@@ -154,6 +161,9 @@ add("pha-chua-xong", (c) => (c.run = { missing: "chưa xong (in_progress)" }), `
 add("pha-thieu-viec", (c) => (c.job = null), `doc-ci: lượt CI trên ${s} không có việc e2e-db`);
 add("pha-sai-commit", (c) => (c.runSha = "0".repeat(40)), `doc-ci: lượt CI của 00000000, không phải ${s}`);
 add("pha-thieu-co-phien", (c) => (realOf(c).log = realOf(c).log.replace(/ci-db: co-phien đạt/g, "ci-db: co-phien HỎNG")), "doc-ci: nhật ký e2e-db chạy thật không có «ci-db: co-phien đạt»");
+const mau = SUMMARY.exec(realOf(d).log)?.[0];
+if (mau) add("pha-chap-chon", (c) => (realOf(c).log += `\n${mau.replace(/\d+ (?:skipped|passed|failed)\s*$/, "1 flaky")}\n`), "doc-ci: bộ có đăng nhập có 1 ca chập chờn");
+else console.log("DO tu-kiem: nhật ký thật không có dòng tổng kết nào để dựng bản phá chập chờn");
 if (d.reuse) {
   add("pha-dung-lai-ma-khac", (c) => (c.reuse.sameCode = false), (c) => `doc-ci: lượt dùng lại ở ${s8(c.reuse.commit)} có mã khác đầu nhánh`);
   add("pha-dung-lai-do", (c) => (c.reuse.conclusion = "failure"), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) không xanh (failure)`);
