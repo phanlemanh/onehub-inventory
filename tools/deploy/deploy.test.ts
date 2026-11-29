@@ -1531,6 +1531,20 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       line: "sức khoẻ ok khác true (vai: dat)",
     },
     { name: "env khác", health: (h) => ({ ...h, env: "development" }), line: "env là development" },
+    {
+      name: "cửa cách ly từ chối vai (SP-1)",
+      health: (h) => ({
+        ...h,
+        ok: false,
+        vai: "cửa từ chối vai nối postgres: vai chủ bảng — nối bằng quy_hang_login",
+      }),
+      line: "sức khoẻ ok khác true (vai: cửa từ chối vai nối postgres: vai chủ bảng — nối bằng quy_hang_login)",
+    },
+    {
+      name: "không đọc được cấu hình",
+      health: (h) => ({ ...h, ok: false, vai: "không đọc được cấu hình" }),
+      line: "sức khoẻ ok khác true (vai: không đọc được cấu hình)",
+    },
     { name: "sức khoẻ không trả lời", health: () => "drop", line: "sức khoẻ không trả lời" },
   ];
   for (const c of final) {

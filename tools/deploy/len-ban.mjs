@@ -489,8 +489,10 @@ export async function waitLoginSignsIn(env) {
 }
 
 /** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
-// «ok khác true» counts only when the role is what fails (vai is not «dat»); an «ok: false» with the role accepted is final.
-const VAI_CHUA_NOI = /^(sức khoẻ ok khác true \(vai: (?!dat\))|vai nối chưa đạt)/;
+// Only the reason of 28–29/11 is read again: the door could not reach the database as the login role (a pooler still
+// holding the old verifier). The door refusing the role (SP-1: an owner or a role that bypasses row level security),
+// a configuration it cannot read, or any other reason is final at the first read (AC-4).
+const VAI_CHUA_NOI = /^sức khoẻ ok khác true \(vai: không nối được cơ sở dữ liệu\)$/;
 
 /**
  * The new deployment's health, read again while only its connection role is not accepted: a login password set a

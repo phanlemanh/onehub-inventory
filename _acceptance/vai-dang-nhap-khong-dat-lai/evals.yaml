@@ -27,7 +27,9 @@ feature_slug: vai-dang-nhap-khong-dat-lai
 #              đã đặt mà vai mãi không đăng nhập được (vai-khong-bao-gio, KIEM_NHANH_LAN=3) × staging, production → đỏ
 #              «vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây», DỪNG ở
 #              vai-dang-nhap, 4 lần thử, 1 alter, không cach-ly, không vercel;
-#              bốn lý do khác (commit khác · ok false mà vai đạt · env khác · không trả lời) → đỏ đúng lý do, đúng 1 lần đọc.
+#              sáu lý do khác (commit khác · ok false mà vai đạt · env khác · cửa cách ly từ chối vai (SP-1) · không đọc
+#              được cấu hình · không trả lời) → đỏ đúng lý do, đúng 1 lần đọc; chỉ «vai: không nối được cơ sở dữ liệu» được
+#              đọc lại (S4-r2 t1).
 #   E5 (AC-5)  Postgres thật (cụm riêng): trước bước false · sau bước true với đúng mật khẩu, false với mật khẩu khác ·
 #              không chuỗi nối → false.
 #   E6 (AC-6)  sổ tay + trang sự cố, đọc bằng _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs.
@@ -88,9 +90,10 @@ evals:
       exit 0. Hai ca «E4 · <ENV>: đã đặt mà vai mãi không đăng nhập được …»: dòng «deploy <ENV>: vai-dang-nhap ĐỎ — đã
       đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây», dòng cuối «DỪNG ở vai-dang-nhap — tên miền không
       đổi», 4 dòng «thu-dang-nhap», 1 «psql vai», không «cach-ly», không lệnh vercel. Ca «E4 · vai mãi không nối …»: dòng «deploy production: kiem-nhanh ĐỎ — sức khoẻ ok khác true (vai: không
-      nối được cơ sở dữ liệu)», dòng cuối «DỪNG ở kiem-nhanh — tên miền không đổi», đúng 3 lần đọc, 0 promote. Bốn ca
+      nối được cơ sở dữ liệu)», dòng cuối «DỪNG ở kiem-nhanh — tên miền không đổi», đúng 3 lần đọc, 0 promote. Sáu ca
       «E4 · lý do khác (…)»: dòng đỏ bắt đầu «kiem-nhanh ĐỎ — » + «chạy commit 0123456» · «sức khoẻ ok khác true (vai:
-      dat)» · «env là development» · «sức khoẻ không trả lời», mỗi ca đúng 1 lần đọc. Ma trận bước đỏ có sẵn
+      dat)» · «env là development» · «sức khoẻ ok khác true (vai: cửa từ chối vai nối postgres: …)» · «sức khoẻ ok khác
+      true (vai: không đọc được cấu hình)» · «sức khoẻ không trả lời», mỗi ca đúng 1 lần đọc. Ma trận bước đỏ có sẵn
       («make deploy — ma trận bước đỏ», bốn ca healthCase) vẫn xanh. Chiều đỏ: mã cũ đọc một lần → 1 ≠ 3 → ca đỏ.
   - id: E5
     criterion: AC-5

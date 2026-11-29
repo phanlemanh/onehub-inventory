@@ -45,7 +45,8 @@ băm nào.
   mới cho bước kế chạy, nên bước `cach-ly` không gặp lời từ chối và lời từ chối không dẫn tới đặt lại lần nữa
   (`waitLoginSignsIn`); quá trần thì đỏ ở `vai-dang-nhap`.
 - `kiem-nhanh` trên địa chỉ bản mới đọc lại sức khoẻ, tối đa 16 lần cách nhau 15 giây (khoảng bốn phút; bản cũ nối lại được sau khoảng 3 phút), khi lý do duy nhất là vai chưa nối
-  được. Lý do khác (commit khác, env khác, lối thử còn mở, `ok: false` mà vai đã nối, sức khoẻ không trả lời) vẫn đỏ ngay. Tên miền chưa đổi trong lúc chờ
+  được. Lý do khác (commit khác, env khác, lối thử còn mở, `ok: false` mà vai đã nối, cửa cách ly từ chối vai, không đọc được cấu hình, sức khoẻ không trả lời) vẫn đỏ ngay:
+  chỉ «vai: không nối được cơ sở dữ liệu» được đọc lại. Tên miền chưa đổi trong lúc chờ
   (`kiemNhanhBanMoi`; `KIEM_NHANH_LAN`, `KIEM_NHANH_CHO_MS`).
 - Nhật ký đưa bản in một dòng cho biết bước giữ hay đặt mật khẩu (`vai-dang-nhap giữ mật khẩu` / `vai-dang-nhap đặt
 mật khẩu`), để lần đưa bản thật kế tiếp chứng được cách sửa.
