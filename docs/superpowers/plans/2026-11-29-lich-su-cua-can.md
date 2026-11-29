@@ -31,6 +31,32 @@ occurredAt, listingNumber}`.
 - DB tests: `DB_LANE=c DB_PORT=5572`. Heavy commands under `nice -n 19`, one at a time; take `s4` through the batch CLI.
 - Fixtures: `[Tên]`, `0900 000 0xx`.
 
+## Where each event is written (one rule, one place)
+
+| Event                                             | Decided by                                         | Written by                                  | Called from                                                                                                 |
+| ------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Created`                                         | `createdEvent(l, source)` in `events.ts`           | `recordListingEvents` in `record-events.ts` | `createListings` (`create.ts`) — the only place a listing is inserted                                       |
+| `PriceChanged`, `StatusChanged`, `DetailsChanged` | `eventsOf(before, after, change)` in `events.ts`   | `recordListingEvents`                       | PATCH handler `change` in `listings-http.ts`, after `update listings` succeeds, same `withCompany` callback |
+| `OwnerConfirmed`                                  | `eventsOf` for `change.field === "ownerConfirmed"` | `recordListingEvents`                       | same PATCH handler                                                                                          |
+
+Nothing else inserts into `listing_events`: Task 2's `mot-cho-ten-viec` scans `src/` for the kind strings and for
+`insert into listing_events` outside `record-events.ts`.
+
+**Not recorded** (contract «Out of scope»): opening or viewing the record, copy link, «Hỏi đầu chủ», «Báo sai thông tin»,
+saved views, refused or no-op writes, photos (until row 15 adds them), owner contacts (rows 18/18b), list agent; free text
+values (field name only).
+
+**Extension points for later rows** (3c is planned to merge before rows 12 and 15, G-2911-35):
+
+- Row 12 «Thêm căn»: creating a listing by hand goes through `createListings` and gets `Created` with
+  `change.source = "Typed"` (import passes `"File"` and the import run id) — `createdEvent(l, source)` takes the source
+  now so row 12 adds no rule. «Gắn sang căn khác» calls `recordListingEvents` with a `DetailsChanged` draft whose key is
+  `unit` (`{from, to}` of the unit code) — `eventsOf` accepts a `relink` change kind reserved for it, with a case in
+  `eventsOf-ma-tran` marked pending until row 12.
+- Row 15 «Ảnh»: photo events need a sixth kind (`PhotosChanged`): row 15 adds the value to `ListingEvent.kind` in
+  `ontology/`, a migration that widens the `kind` check, a branch in `eventsOf` or a draft built by its own write path, and
+  one label — and calls `recordListingEvents`, never a second insert.
+
 ## Review Focus
 
 1. A paste of 40 cells then «Hoàn tác» — 80 events; the section must stay readable (newest first, phone shows 3). Test
@@ -97,7 +123,7 @@ security` → «cach-ly-12-o: sàn B đọc được».
 sourceTo}`; free-text fields `{ changed: true }`); no-op → `[]`.
 - `recordListingEvents(c: Queryable, listingId: string, drafts: ListingEventDraft[]): Promise<void>` — reads roles with
   `select app.member_roles()` once, inserts with `actor_user_id = app.user_id()`.
-- `createdEvent(l: NewListing, importRunId: string): ListingEventDraft`.
+- `createdEvent(l: NewListing, source: { kind: "File"; importRunId: string } | { kind: "Typed" }): ListingEventDraft`.
 
 Serves: E2, E3, E3u, E4, E5, E6. `independent: false`.
 
