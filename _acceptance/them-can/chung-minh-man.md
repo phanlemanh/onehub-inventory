@@ -35,4 +35,5 @@ cho khối ấy.
 
 Ô tìm mã căn (khối mới, dùng ở hộp «Thêm căn» và «Gắn sang căn khác»): chủ kho 29/11 «Bày ứng viên». Hai ứng viên ReUI
 dựng thật trong bản mẫu (`?khoi=autocomplete`, `?khoi=combobox`) trên cùng dữ liệu, cạnh lối của kho (Command như ô ⌘K,
-`?khoi=kho`); ảnh so ở `figures/ung-vien-*`. Cột Chọn để trống tới khi chủ kho trả lời Hỏi-3.
+`?khoi=kho`); ảnh so ở `figures/ung-vien-*`. Cột Chọn để trống tới khi chủ kho trả lời Hỏi-3. Ở B và C, dòng chi tiết căn đã chọn dưới ô là phần ghép thêm
+(không có sẵn trong khối), để ba lối so được ở lúc «đã chọn căn, danh sách đóng».

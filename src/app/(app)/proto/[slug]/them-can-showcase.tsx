@@ -244,7 +244,7 @@ export function ThemCanShowcase({
                     chosen={chosen}
                     onPick={setPicked}
                     line={(u) => <UnitLine u={u} />}
-                    open={open && !manual}
+                    open={open && !manual && !chosenUnit}
                   />
                 );
               })()
@@ -311,6 +311,12 @@ export function ThemCanShowcase({
                 </Command>
               </div>
             )}
+            {(khoi === "autocomplete" || khoi === "combobox") && chosenUnit && !manual ? (
+              // Added to the ReUI candidates (not part of either): the chosen unit's details under the field.
+              <div className="rounded-md bg-muted px-3 py-2 text-sm">
+                <UnitLine u={chosenUnit} />
+              </div>
+            ) : null}
             {listed ? (
               <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
                 {COPY.listed(chosenUnit!.code)}
