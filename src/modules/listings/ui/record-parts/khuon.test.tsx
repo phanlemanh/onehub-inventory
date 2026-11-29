@@ -199,7 +199,7 @@ function drawSlot(action: RecordAction | (RecordAction & { variant: string })) {
 describe("E7 · the frame draws slot buttons as outline buttons", () => {
   const ready: RecordAction = {
     key: "ready",
-    label: "Sẵn sàng bán",
+    label: "Ready",
     permission: "activateListing",
     onSelect: () => {},
   };

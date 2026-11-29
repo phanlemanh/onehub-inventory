@@ -35,7 +35,7 @@ const STAND_INS: RecordStandIns = {
     "record-photos": () => (
       <div data-stand-in="photos" className="flex flex-col gap-1.5">
         <div
-          aria-label="Ảnh bìa (đứng thay)"
+          aria-label="Đứng thay, hàng 15"
           role="img"
           className="aspect-video w-full bg-muted md:rounded-md"
         />
@@ -43,21 +43,21 @@ const STAND_INS: RecordStandIns = {
     ),
     "record-net": ({ listing }: RecordPartProps) => (
       <p data-slot="record-net" className="text-sm">
-        Về tay (đứng thay, hàng 19b) · {listing.number}
+        Đứng thay, hàng 19b · {listing.number}
       </p>
     ),
     "record-photo-manager": () => (
-      <StandInSection slot="record-photo-manager" title="Hình ảnh">
+      <StandInSection slot="record-photo-manager" title="Đứng thay 15">
         Đứng thay — hàng 15
       </StandInSection>
     ),
     "record-owner": () => (
-      <StandInSection slot="record-owner" title="Chủ nhà">
+      <StandInSection slot="record-owner" title="Đứng thay 13">
         Đứng thay — hàng 13
       </StandInSection>
     ),
     "listing-history": () => (
-      <StandInSection slot="listing-history" title="Lịch sử">
+      <StandInSection slot="listing-history" title="Đứng thay 3c">
         Đứng thay — hàng 3c
       </StandInSection>
     ),
@@ -65,18 +65,18 @@ const STAND_INS: RecordStandIns = {
   },
   ready: () => ({
     key: "ready",
-    label: "Sẵn sàng bán",
+    label: "Đứng thay 15",
     permission: "activateListing",
     onSelect: noop,
   }),
   confirm: () => ({
     key: "confirm",
-    label: "Đã xác nhận với chủ nhà",
+    label: "Đứng thay 3c",
     permission: "updateListing",
     onSelect: noop,
   }),
   more: () => [
-    { key: "attach", label: "Gắn sang căn khác", permission: "updateListing", onSelect: noop },
+    { key: "attach", label: "Đứng thay 12", permission: "updateListing", onSelect: noop },
   ],
 };
 

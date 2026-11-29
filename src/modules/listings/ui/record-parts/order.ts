@@ -1,5 +1,5 @@
 // The order of the unit record (VP10 slice 2): the one list the record frame reads. It follows the table «Thứ tự phần»
-// of design/patterns/ho-so-can.md, which the owner set at the scope gate on 29/11 (Hỏi-1: «Hình ảnh» after the open
+// of design/patterns/ho-so-can.md, which the owner set at the scope gate on 29/11 (Hỏi-1: the photo part after the open
 // listing); src/modules/listings/ui/record-parts/khuon.test.ts holds the two together. The frame imports slot files only
 // through this list, so a row filling its slot edits its own file and no frame file.
 import type { ComponentType } from "react";
@@ -48,9 +48,9 @@ export const RECORD_PARTS: readonly RecordPart[] = [
 
 /** The button slots: where a row asks the frame for a button, and which row fills each. */
 export const RECORD_BUTTON_SLOTS = {
-  /** At the head of the freshness and completeness part (row 15: «Sẵn sàng bán»). */
+  /** At the head of the freshness and completeness part (row 15: the ready-to-list button). */
   ready: { slot: "record-ready", row: "15", use: useReadyAction },
-  /** At the head of the open listing part, before «Sửa» (row 3c: «Đã xác nhận với chủ nhà»). */
+  /** At the head of the open listing part, before the edit button (row 3c: the confirmed-with-owner button). */
   confirm: { slot: "record-confirm", row: "3c", use: useConfirmAction },
 } as const satisfies Record<
   string,

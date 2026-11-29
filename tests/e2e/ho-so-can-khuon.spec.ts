@@ -7,12 +7,14 @@
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionHydrated, rowsShown } from "./phone-list";
+import { suaTrang } from "./sua-trang";
 
-const ROOT = join(__dirname, "../..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const PHONE = new Set(["360", "414"]);
 const SHOWCASE = "/proto/ho-so-can";
 const PRODUCT = "/inventory";
@@ -90,7 +92,7 @@ test.describe("E2 · the parts in the template's order", () => {
 
 interface Shape {
   sha: string;
-  sizes: Record<string, { slot: string; text: string; height: number }[]>;
+  sizes: Record<string, { slot: string; text: string; height: number; stacked?: boolean }[]>;
 }
 
 const shapeOf = (page: Page) =>
@@ -104,6 +106,9 @@ const shapeOf = (page: Page) =>
           "",
         text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
         height: Math.round(el.getBoundingClientRect().height),
+        // A head with two buttons or more moves them under its title on a phone: that is the owner's option X (AC-6,
+        // Hỏi-2), measured there, so this part's height is not compared here.
+        stacked: el.querySelector('[data-buttons="many"]') !== null,
       })),
   );
 
@@ -118,7 +123,7 @@ function shapeDiffers(before: Shape["sizes"][string], now: Shape["sizes"][string
     const b = now[i]!;
     if (a.slot !== b.slot || a.text !== b.text)
       return `empty slot leaves a trace: ${b.slot || "a part"}`;
-    if (Math.abs(a.height - b.height) > 1)
+    if (!b.stacked && Math.abs(a.height - b.height) > 1)
       return `part height changed: ${b.slot} ${a.height} → ${b.height}`;
   }
   return null;
@@ -164,6 +169,9 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
     const before = [{ slot: "record-summary", text: "x", height: 40 }];
     const now = [...before, { slot: "record-photo-manager", text: "", height: 33 }];
     expect(shapeDiffers(before, now)).toBe("empty slot leaves a trace: record-photo-manager");
+    expect(shapeDiffers(before, [{ slot: "record-summary", text: "x", height: 60 }])).toBe(
+      "part height changed: record-summary 40 → 60",
+    );
   });
 });
 
@@ -245,7 +253,7 @@ test.describe("E6 · section buttons on a phone go under the title when there ar
   test("break: a head that keeps two buttons beside its title is named", async ({ page }, info) => {
     test.skip(info.project.name !== "360", "phone");
     await openRecord(page, SHOWCASE);
-    await headOf(page, "listing-unit").evaluate((el) => {
+    await suaTrang(headOf(page, "listing-unit"), (el: Element) => {
       el.removeAttribute("data-buttons");
     });
     expect(await crowded(page, "listing-unit")).toBe(
@@ -294,8 +302,8 @@ test.describe("E7 · one primary button in the record", () => {
   test("break: a solid section button is named", async ({ browserName }, info) => {
     void browserName;
     test.skip(info.project.name !== "1440", "once");
-    expect(primariesWrong(["record-ready:Sẵn sàng bán", "record-footer:Hỏi đầu chủ"])).toBe(
-      "two primary buttons in the record: record-ready:Sẵn sàng bán, record-footer:Hỏi đầu chủ",
+    expect(primariesWrong(["record-ready:Ready", "record-footer:Ask"])).toBe(
+      "two primary buttons in the record: record-ready:Ready, record-footer:Ask",
     );
   });
 });

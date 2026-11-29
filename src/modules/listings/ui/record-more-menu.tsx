@@ -15,7 +15,7 @@ export function RecordMoreMenu({
   unitWord,
 }: {
   props: RecordPartProps;
-  /** The label table's word for a unit («Căn»). */
+  /** The label table's word for a unit (label("Unit")). */
   unitWord: string;
 }) {
   const actions = (useRecordStandIns().more ?? RECORD_MORE.use)(props);

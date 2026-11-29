@@ -405,7 +405,7 @@ export function ListingRecordFull({
       <SlotPart slot={RECORD_QUICK_EDIT.slot} Own={RECORD_QUICK_EDIT.Component} props={partProps} />
     </div>
   );
-  // Freshness and completeness, with row 15's «Sẵn sàng bán» at the part's head.
+  // Freshness and completeness, with row 15's ready-to-list button at the part's head.
   frame["listing-confirmation"] = (
     <>
       <div className="flex flex-col gap-0.5">
