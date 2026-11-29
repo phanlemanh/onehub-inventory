@@ -14,3 +14,5 @@ Ghi theo lời giám sát, áp khi dựng sau Cổng Phạm vi. Không đổi th
 - Đường nền: chờ G báo «máy rảnh cho đường nền», đo trước lượt chấm.
 
 - G-2911-63: khi G báo «máy rảnh cho đường nền», `make setup` là bước đầu của lượt (worktree thiếu gói `read-excel-file`), rồi mới chạy đường nền. Không chạy trước lời báo ấy.
+
+- G-2911-65: #137 vào main (f74843ab), đã gộp main sạch. Đường nền: KHÔNG tự đo — dẫn lượt chung của dãy K trên f74843ab khi G báo số; kit không nhận lối dẫn thì báo G. Sau ký: dựng ngay phần không màn + khung «Các mức đã áp» (ngoại lệ ghi sổ, trang quyết định 0058); dòng Về tay chờ VP10 lát 2. Báo G nguyên văn lời ký.
