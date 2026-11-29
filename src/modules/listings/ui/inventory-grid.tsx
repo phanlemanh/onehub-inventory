@@ -35,6 +35,7 @@ import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-at
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { PhotoDoorProvider } from "./photo-door";
 import type { SavedView } from "../saved-view";
 
 import {
@@ -401,63 +402,66 @@ export function InventoryGrid({
     <MarkLookProvider value={look}>
       <EditOneProvider value={unitAttributes?.editOne === true}>
         <DetailsEditProvider api={detailsApi}>
-          {edit.dialogs}
-          <DataRegion
-            // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
-            title={title}
-            columns={columns}
-            rows={shown}
-            status={status}
-            onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
-            record={record}
-            emptyWhy={emptyWhy}
-            initialFilters={filters}
-            initialView={geo.view ?? saved}
-            hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-            onViewChange={setView}
-            action={
-              savedViews && copy
-                ? {
-                    allowed: true,
-                    node: (
-                      <SaveViewButtons
-                        current={view}
-                        open={openView ?? null}
-                        changed={changed}
-                        taken={savedViews.map((v) => v.name)}
-                        copy={copy}
-                      />
-                    ),
-                  }
-                : undefined
-            }
-            groupBy={INVENTORY_GROUP_BY}
-            emptyAction={
-              // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
-              emptyLink && permitted("importListings") ? (
-                <PermittedAction action="importListings">
-                  <p data-slot="empty-link" className="text-sm text-muted-foreground">
-                    {emptyLink.lead}{" "}
-                    <Link
-                      href={emptyLink.href}
-                      className="font-medium text-foreground underline underline-offset-4"
-                    >
-                      {emptyLink.word}
-                    </Link>
-                    .
-                  </p>
-                </PermittedAction>
-              ) : (
-                <Button variant="outline" onClick={() => router.refresh()}>
-                  {reloadLabel}
-                </Button>
-              )
-            }
-            cellEdit={edit.cellEdit}
-            phoneList={phoneList}
-            cellMark={unitAttributes ? cellMark : undefined}
-          />
+          {/* Row 15: the record's photo parts read the database's photos only when the page does; the sample page lends none. */}
+          <PhotoDoorProvider live={live}>
+            {edit.dialogs}
+            <DataRegion
+              // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
+              key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+              title={title}
+              columns={columns}
+              rows={shown}
+              status={status}
+              onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
+              record={record}
+              emptyWhy={emptyWhy}
+              initialFilters={filters}
+              initialView={geo.view ?? saved}
+              hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
+              onViewChange={setView}
+              action={
+                savedViews && copy
+                  ? {
+                      allowed: true,
+                      node: (
+                        <SaveViewButtons
+                          current={view}
+                          open={openView ?? null}
+                          changed={changed}
+                          taken={savedViews.map((v) => v.name)}
+                          copy={copy}
+                        />
+                      ),
+                    }
+                  : undefined
+              }
+              groupBy={INVENTORY_GROUP_BY}
+              emptyAction={
+                // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
+                emptyLink && permitted("importListings") ? (
+                  <PermittedAction action="importListings">
+                    <p data-slot="empty-link" className="text-sm text-muted-foreground">
+                      {emptyLink.lead}{" "}
+                      <Link
+                        href={emptyLink.href}
+                        className="font-medium text-foreground underline underline-offset-4"
+                      >
+                        {emptyLink.word}
+                      </Link>
+                      .
+                    </p>
+                  </PermittedAction>
+                ) : (
+                  <Button variant="outline" onClick={() => router.refresh()}>
+                    {reloadLabel}
+                  </Button>
+                )
+              }
+              cellEdit={edit.cellEdit}
+              phoneList={phoneList}
+              cellMark={unitAttributes ? cellMark : undefined}
+            />
+          </PhotoDoorProvider>
         </DetailsEditProvider>
       </EditOneProvider>
     </MarkLookProvider>

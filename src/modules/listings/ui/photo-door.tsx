@@ -2,7 +2,7 @@
 // The browser's door to a unit's photos (row 15): the calls of /api/v1/listings/[id]/photos, each answered with one
 // outcome the photo parts of the record can show. Lent by the inventory page through PhotoDoorProvider only when the page
 // reads the database; the sample page lends none, and the photo parts then draw nothing.
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import type { PhotoDrawer, PhotoRefusal } from "../photos/rules";
 
@@ -118,7 +118,9 @@ export function PhotoDoorProvider({
   door?: PhotoDoor;
   children: ReactNode;
 }) {
-  const value = door ?? (live ? httpPhotoDoor() : null);
+  // One real door for the life of the page, so the photo parts do not read again on every render.
+  const [real] = useState(() => httpPhotoDoor());
+  const value = door ?? (live ? real : null);
   return <PhotoDoorContext.Provider value={value}>{children}</PhotoDoorContext.Provider>;
 }
 
