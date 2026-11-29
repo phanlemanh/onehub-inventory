@@ -10,12 +10,27 @@ import pg from "pg";
 import { tempDir } from "../support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PORT = process.env["DB_PORT"] ?? "5563";
-const ADMIN_URL =
-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
+
+/**
+ * A lane variable the caller must set. There is no default lane: a run that lacks DB_LANE or DB_PORT would otherwise
+ * reach the Postgres of another lane (one run of lane R once called migrate.sh on lane N's database; row
+ * luat-cham-va-bai-do-hong, class C5).
+ */
+export function laneVar(name: "DB_LANE" | "DB_PORT"): string {
+  const v = process.env[name];
+  if (!v)
+    throw new Error(
+      `tests/db: ${name} is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane`,
+    );
+  return v;
+}
+
+const adminUrl = (): string =>
+  process.env["TEST_ADMIN_URL"] ??
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
 
 function urlFor(db: string): string {
-  const u = new URL(ADMIN_URL);
+  const u = new URL(adminUrl());
   u.pathname = `/${db}`;
   return u.toString();
 }
@@ -77,7 +92,7 @@ async function ensureLogin(db: string): Promise<void> {
 }
 
 async function admin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
-  const c = new pg.Client({ connectionString: ADMIN_URL });
+  const c = new pg.Client({ connectionString: adminUrl() });
   await c.connect();
   try {
     return await fn(c);
@@ -108,7 +123,7 @@ export function migrate(name: string, upTo?: number): void {
     execFileSync("bash", [join(ROOT, "db/scripts/migrate.sh"), name], {
       env: {
         ...process.env,
-        DB_LANE: process.env["DB_LANE"] ?? "n",
+        DB_LANE: laneVar("DB_LANE"),
         ...(dir ? { MIGRATIONS_DIR: dir } : {}),
       },
       stdio: "pipe",
