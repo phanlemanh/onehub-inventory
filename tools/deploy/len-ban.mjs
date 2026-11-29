@@ -23,11 +23,14 @@
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
-// (default https://api.vercel.com).
+// (default https://api.vercel.com), KIEM_NHANH_LAN and KIEM_NHANH_CHO_MS (how often and how far apart the new
+// deployment's health is read again while only its connection role is not accepted; default 16 and 15 000).
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import pg from "pg";
 
 import { scramVerifier } from "./scram.mjs";
 import {
@@ -259,6 +262,35 @@ function stepCachLy(root, env) {
  * Sets the login role's password as a SCRAM verifier, through psql's standard input on the owner connection: neither
  * the command line nor the statement Postgres receives holds the password.
  */
+/**
+ * Whether the login role already signs in with LOGIN_DB_PASSWORD, through the connection string the app gets, with the
+ * driver the app uses (pg). Then its stored verifier is left as it is: setting the same password again stores a verifier
+ * with a new salt, and the Supabase pooler kept answering with the old one, so the new deployment's first connection was
+ * refused (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md). A password that changed (a
+ * rotation, the first deploy) does not sign in yet, so it is still set. Any failure reads as «does not sign in»: the
+ * step then sets the password as it always did. The password travels in the environment only, never on a command line.
+ * LOGIN_CHECK_CMD (tests) replaces the driver by a command that exits 0 when the role signs in.
+ */
+export async function loginRoleSignsIn(env) {
+  const url = env["LOGIN_DATABASE_URL"];
+  if (!url) return false;
+  if (env["LOGIN_CHECK_CMD"]?.trim()) {
+    const parts = env["LOGIN_CHECK_CMD"].trim().split(/\s+/);
+    const r = spawnSync(parts[0], parts.slice(1), { env, stdio: "ignore" });
+    return r.status === 0;
+  }
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
+  try {
+    await client.connect();
+    const r = await client.query("select 1 as x");
+    return r.rows[0]?.x === 1;
+  } catch {
+    return false;
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
 export function setLoginRolePassword(env) {
   const { cmd, args } = psqlCmd(env);
   const sql = `alter role ${LOGIN_ROLE} password '${scramVerifier(env["LOGIN_DB_PASSWORD"])}';\n`;
@@ -434,6 +466,50 @@ async function rollBack(appEnv, { root, env, say, before, newId }) {
   return 1;
 }
 
+/** How often and how far apart the login role and the new deployment are checked again (KIEM_NHANH_LAN, KIEM_NHANH_CHO_MS). */
+function waitPlan(env) {
+  return {
+    tries: Math.max(1, Number(env["KIEM_NHANH_LAN"] ?? 16) || 1),
+    waitMs: Math.max(0, Number(env["KIEM_NHANH_CHO_MS"] ?? 15_000) || 0),
+  };
+}
+const waitSeconds = (env) => {
+  const { tries, waitMs } = waitPlan(env);
+  return Math.round(((tries - 1) * waitMs) / 1000);
+};
+
+/** After the password was set: checks again until the role signs in, within the same ceiling as kiem-nhanh. */
+export async function waitLoginSignsIn(env) {
+  const { tries, waitMs } = waitPlan(env);
+  for (let i = 0; i < tries; i += 1) {
+    if (i > 0) await new Promise((done) => setTimeout(done, waitMs));
+    if (await loginRoleSignsIn(env)) return true;
+  }
+  return false;
+}
+
+/** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
+// Only the reason of 28–29/11 is read again: the door could not reach the database as the login role (a pooler still
+// holding the old verifier). The door refusing the role (SP-1: an owner or a role that bypasses row level security),
+// a configuration it cannot read, or any other reason is final at the first read (AC-4).
+const VAI_CHUA_NOI = /^sức khoẻ ok khác true \(vai: không nối được cơ sở dữ liệu\)$/;
+
+/**
+ * The new deployment's health, read again while only its connection role is not accepted: a login password set a
+ * moment ago can be refused by the pooler for a short while. KIEM_NHANH_LAN reads (default 16), KIEM_NHANH_CHO_MS apart
+ * (default 15 000), so about four minutes: the old deployment reconnected about 3 minutes after a reset on 28/11. The
+ * domain has not moved, so waiting changes nothing for users.
+ */
+export async function kiemNhanhBanMoi(url, want, env) {
+  const { tries, waitMs } = waitPlan(env);
+  let r = await kiemNhanh(url, want, env);
+  for (let i = 1; i < tries && !r.ok && VAI_CHUA_NOI.test(r.reason); i += 1) {
+    await new Promise((done) => setTimeout(done, waitMs));
+    r = await kiemNhanh(url, want, env);
+  }
+  return r;
+}
+
 export async function lenBan(
   appEnv,
   { cwd = process.cwd(), env = process.env, out = console.log } = {},
@@ -478,7 +554,27 @@ export async function lenBan(
       if (h.error || h.body?.commit !== head) throw new Red(`bản thử chưa chạy ${short(head)}`);
     },
     migration: async () => stepMigration(root, env),
-    "vai-dang-nhap": async () => setLoginRolePassword(env),
+    "vai-dang-nhap": async () => {
+      // Which way the step went is printed on stderr (the step lines on stdout stay one per step), so a deploy log
+      // shows whether the password was kept — the proof the fix of 28/11 works on the real pooler.
+      if (await loginRoleSignsIn(env)) {
+        process.stderr.write(
+          `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được\n`,
+        );
+      } else {
+        process.stderr.write(
+          `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`,
+        );
+        setLoginRolePassword(env);
+        // The pooler can refuse a password set a moment ago (staging, 29/11: the isolation step right after was refused).
+        // Wait here until the role signs in, so no later step meets the refusal, and a refusal never sets it again.
+        if (!(await waitLoginSignsIn(env))) {
+          throw new Red(
+            `đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau ${waitSeconds(env)} giây`,
+          );
+        }
+      }
+    },
     "cach-ly": async () => stepCachLy(root, env),
     bien: async () => stepVercelVars(appEnv, env),
     dung: async () => {
@@ -509,7 +605,7 @@ export async function lenBan(
       if (!newUrl) throw new Red("vercel deploy không trả địa chỉ bản mới");
     },
     "kiem-nhanh": async () => {
-      const r = await kiemNhanh(newUrl, { env: appEnv, commit: head }, env);
+      const r = await kiemNhanhBanMoi(newUrl, { env: appEnv, commit: head }, env);
       if (!r.ok) throw new Red(r.reason);
     },
     "gan-ten-mien": async () => {
