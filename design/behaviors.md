@@ -66,6 +66,25 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
      đỏ, qua hộp xác nhận.
   3. «…» luôn hiện, không chỉ khi rê chuột; tên đọc «Việc với <tên bản ghi>» (ví dụ «Việc với căn 0905»).
      Hệ quả: «Đổi vai» của Thành viên hiện thẳng; hàng công cụ điện thoại của Bảng hàng hiện thẳng «Lưu góc nhìn» thay «…».
+- **Mười luật nút** (chủ kho 2026-11-27, Cổng Phạm vi VP10 lát 1, «duyệt», nhận cả mười khuyến nghị; nguyên văn từng câu
+  trong «…» chép từ sổ `_acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl` dòng `d-20261127T090502Z-29`):
+  1. «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng». Trong ngăn hồ sơ, nút chính là nút đáy; nút đầu phần là nút
+     viền.
+  2. «"động từ đúng việc + danh từ", giữ "Mời người"» — chữ của nút thêm.
+  3. «nút thêm cuối hàng đầu trang trên điện thoại» (dựng ở lát 3).
+  4. «ghi năm chỗ ngoài mô hình vào bản đồ chỗ đặt, thanh chọn nhiều dòng sau MVP»: chân hộp thoại, thông báo có nút,
+     trạng thái trống và lỗi, tiêu đề cột, thanh trên.
+  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (dựng ở lát 3 cho mọi nút lưu; nút khe của hồ sơ căn đã theo).
+  6. «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau» — mở ngăn hồ sơ căn thì tiêu điểm vào tên căn.
+  7. «chỉ hình cả khi ngăn ghim, dựng ở lát 1» — nút của thanh công cụ khi ngăn ghim (đã dựng ở lát 1).
+  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  10. «nhận nút đóng ở góc vào kho, làm tay» — nút đóng ở góc của hộp thoại và ngăn đáy, đọc «Đóng» (đã dựng ở lát 1).
+- **Nút đầu phần trên điện thoại** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt», lối X): dưới 768 px, đầu phần
+  có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px; một nút thì giữ cạnh tên. Đếm số nút, không xét
+  chữ có vừa hay không.
+- **Khuôn hồ sơ căn** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt»): thứ tự mười phần, chỗ của từng hàng và
+  luật nút của hồ sơ căn ở `design/patterns/ho-so-can.md`; quyết định 0061.
 - Thanh dính đáy hồ sơ (D, hàng 3e, giám sát G-1311-38): chỗ đặt thứ năm, ngoài vùng cuộn của thân, chứa đúng MỘT nút — bước
   kế với một con người («Hỏi đầu chủ» cho người không giữ căn; «Ghi cuộc gọi» của người giữ căn là hàng 14). Không phải thanh
   công cụ. Không có nút thì không có thanh. Căn chưa ai giữ, đã bán hay ngừng hẳn thì chỗ nút là một dòng chữ nhạt nói vì sao

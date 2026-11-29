@@ -7,7 +7,10 @@ import { label } from "@/modules/company-config";
 
 import { BehaviorShowcase } from "./behavior-showcase";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
+import InventoryPage from "../../inventory/page";
+
 import { GridShowcase } from "./grid-showcase";
+import { RecordShowcase } from "./record-showcase";
 import { TaoMoiAShowcase } from "./tao-moi-a-showcase";
 import { ThemCanShowcase } from "./them-can-showcase";
 
@@ -16,6 +19,8 @@ const GRID_SLUG = "luoi-va-o-theo-kieu";
 const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
 const THEM_CAN_SLUG = "them-can";
 const TAO_MOI_A_SLUG = "tao-moi-a";
+/** The unit record template with a stand-in in every slot (VP10 slice 2, design/patterns/ho-so-can.md). */
+const RECORD_SLUG = "ho-so-can";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -51,6 +56,13 @@ export default async function ProtoPage({ params, searchParams }: Props) {
           khoi={typeof khoi === "string" ? khoi : undefined}
         />
       </>
+    );
+  }
+  if (slug === RECORD_SLUG) {
+    return (
+      <RecordShowcase>
+        <InventoryPage searchParams={searchParams} />
+      </RecordShowcase>
     );
   }
   if (slug === BEHAVIOR_SLUG) {

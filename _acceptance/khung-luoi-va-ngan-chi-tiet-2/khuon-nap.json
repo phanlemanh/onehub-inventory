@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "e29e3bbd21fa9389e5dd827ef8aacf7f1ce2d333",
+    "luoi": "6b8c84c46ff2e9199b817ee1eb7dc640af232340",
+    "luong-nhieu-buoc": "8f3bb7cbf62780db17f98d5260f44690cf7ead2b"
+  },
+  "tep": {
+    "dang-nhap": "design/patterns/dang-nhap.md",
+    "danh-sach-khung": "design/patterns/danh-sach-khung.md",
+    "ho-so-can": "design/patterns/ho-so-can.md",
+    "luoi": "design/patterns/luoi.md",
+    "luong-nhieu-buoc": "design/patterns/luong-nhieu-buoc.md"
+  },
+  "chon": {
+    "nhom": "ho-so-can",
+    "tep": "design/patterns/ho-so-can.md",
+    "mau": {
+      "tep": "src/modules/listings/ui/listing-record-full.tsx",
+      "bam": "c239741d7fce6262e7b4e2b24587360f349eab5c"
+    }
+  }
+}
