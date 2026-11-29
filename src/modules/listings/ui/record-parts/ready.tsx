@@ -8,7 +8,7 @@
 // nothing and keeps the missing parts for the missing-parts line, until the listing in view changes.
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-import { label } from "@/modules/company-config";
+import { LABELS } from "../../../../generated/labels";
 
 import { readyToList, type ReadyPart } from "../../ready";
 import { DetailsEditContext } from "../listing-details-edit";
@@ -39,6 +39,12 @@ export function useReadyLacking(listingId: string): ReadyPart[] {
   return now?.id === listingId ? now.parts : [];
 }
 
+/** A concept's word from the generated label table (listings may not use company-config); the lease word when it has one. */
+const word = (concept: keyof typeof LABELS, transaction?: "sale" | "lease"): string => {
+  const entry = LABELS[concept] as { pref: string; lease?: string };
+  return transaction === "lease" && entry.lease ? entry.lease : entry.pref;
+};
+
 /** The field each part is on, as the frame names a line it can take the person to. */
 const FIELD: Record<ReadyPart, string> = {
   ListPrice: "listPrice",
@@ -63,7 +69,7 @@ export function useReadyAction({
   if (!api || !open || !isNewest || !FROM.has(listing.standardStatus)) return null;
   return {
     key: "ready",
-    label: label("ReadyToList", { transaction: listing.transaction }),
+    label: word("ReadyToList", listing.transaction),
     permission: "activateListing",
     // Own scope of activateListing is the unit one keeps or one nobody keeps (keepers of the server, G-2911-142). On a
     // sample screen there is no keeper and the button follows the sample's rule, as the other sample buttons do.
@@ -73,8 +79,8 @@ export function useReadyAction({
     ...(lackingNow.length > 0
       ? {
           missing: {
-            lead: `${label("ReadyToList", { transaction: listing.transaction })} còn thiếu:`,
-            items: lackingNow.map((part) => ({ key: FIELD[part], label: label(part) })),
+            lead: `${word("ReadyToList", listing.transaction)} còn thiếu:`,
+            items: lackingNow.map((part) => ({ key: FIELD[part], label: word(part) })),
           },
         }
       : {}),

@@ -1,8 +1,11 @@
-// Words of a unit's photos in the record (row 15). Concept names come from ontology/labels.yaml through label(); the
-// sentences here are this module's own (design/language.md).
-import { label } from "@/modules/company-config";
+// Words of a unit's photos in the record (row 15). Concept names come from ontology/labels.yaml through the generated
+// label table (listings may not use company-config, architecture/modules.yaml); the sentences here are this module's own
+// (design/language.md).
+import { LABELS } from "../../../generated/labels";
 
 import { DRAWER_LIMIT, type PhotoDrawer, type PhotoRefusal } from "../photos/rules";
+
+const label = (concept: keyof typeof LABELS): string => LABELS[concept].pref;
 
 const drawerName = (d: PhotoDrawer) =>
   label(d === "Sendable" ? "PhotoDrawerSendable" : "PhotoDrawerInternal");
