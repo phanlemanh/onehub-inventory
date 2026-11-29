@@ -37,7 +37,7 @@ chuyện qua cửa công khai: trang Bảng hàng (`src/app`) đọc `price_set_
 `company-config`, rồi ghép. Mức cũ cũng hiện được cho Quản trị sàn như một danh sách, đúng câu giao «mức cũ được giữ lại
 cùng khoảng thời gian nó áp dụng».
 
-**Vì sao không giữ con số Về tay trên giá** (Hỏi-1): con số không nói được nó tính theo mức nào; mức thì vừa tính ra số
+**Vì sao không giữ con số Về tay trên giá** (máy đã quyết: giữ mức): con số không nói được nó tính theo mức nào; mức thì vừa tính ra số
 vừa giải thích được số. Đổi cách làm tròn sau này cũng không phải viết lại số đã lưu.
 
 ## Ghi mức
@@ -48,16 +48,16 @@ dòng mức nào (chưa từng Lưu sau hàng này) thì ghi trước dòng «t�
 Lưu sai (400) hay Lưu không đổi gì thì không ghi dòng. Hai lần Lưu cùng lúc nối tiếp nhau dưới khoá, không chồng.
 
 Đổi tên khoản riêng cũng ghi một mức (tên hiện trong dòng «theo mức»), dù Về tay không đổi; chữ «mức cũ» trên căn chỉ hiện
-khi tỉ lệ hay công tắc khác mức đang áp (Hỏi-8).
+khi tỉ lệ hay công tắc khác mức đang áp (Hỏi-4).
 
 **Giờ và thứ tự.** `valid_from` và `price_set_at` cùng lấy `clock_timestamp()` của Postgres — không lấy đồng hồ của Node,
 để hai cột so được với nhau. `valid_from` lấy SAU khi giữ khoá tư vấn của sàn, nên hai lần Lưu cùng lúc cho lúc bắt đầu tăng
 theo thứ tự ghi. Giá ghi đúng trong lúc một lần Lưu chưa commit có thể rơi vào mức cũ trong khoảng vài mili giây — chấp
 nhận, và ca đua ở E2 ghi lại đúng hành vi ấy.
 
-## Chuyển đổi dữ liệu đang có (Hỏi-2)
+## Chuyển đổi dữ liệu đang có (Hỏi-1)
 
-Migration mới (số do giám sát cấp, từ 022):
+Migration `db/migrations/023_lich_su_muc_thue_phi.sql` (số G cấp, G-2911-18); trigger `listings_price_set_at` với hàm `app.listings_price_set_at()`:
 
 - MỌI sàn (kể cả sàn đang dùng mặc định): một dòng mức «từ trước» (`valid_from` rỗng) chép mức đang áp lúc chạy migration,
   dựng bằng hàm SQL đọc `company_fee_items` + mặc định. Nhờ vậy về sau đổi hằng mặc định trong mã không đổi Về tay của giá
@@ -71,12 +71,12 @@ Migration mới (số do giám sát cấp, từ 022):
 - Mặc định trong hàm SQL là bản sao có canh của `LAW_FEE_ITEMS` và `defaultFeeSchedule()`; bài «mặc định SQL bằng lõi» đỏ
   khi hai bên lệch.
 
-## Áp ngược (Hỏi-3)
+## Áp ngược (máy đã quyết: không áp ngược)
 
 Không. Đổi mức không đổi Về tay của giá đã đặt. Giá đặt lại (đổi Giá chào hay Điều kiện phí) sau lần đổi mức thì tính theo
 mức mới. Lệnh «tính lại theo mức hiện hành» cho một tin hay cả sàn là việc sau (Later).
 
-## Thấy trên căn (Hỏi-5)
+## Thấy trên căn (máy đã quyết: ngăn chi tiết)
 
 Hồ sơ căn (ngăn chi tiết của Bảng hàng, `src/modules/listings/ui/listing-record-full.tsx`) thêm một dòng dưới Giá chào:
 
@@ -84,12 +84,12 @@ Hồ sơ căn (ngăn chi tiết của Bảng hàng, `src/modules/listings/ui/lis
   mức «từ trước» ghi «theo mức từ trước».
 - Không bao phí: «Về tay bằng Giá chào (Không bao phí)», không kê khoản.
 - Thiếu giá hay thiếu điều kiện: không có dòng.
-- Tỉ lệ hay công tắc của mức ấy khác mức đang áp: thêm chữ «mức cũ» ở cuối dòng (chỉ khác tên khoản thì không — Hỏi-8).
+- Tỉ lệ hay công tắc của mức ấy khác mức đang áp: thêm chữ «mức cũ» ở cuối dòng (chỉ khác tên khoản thì không — Hỏi-4).
 
 Bảng hàng không đổi dáng: cột Về tay tính theo mức của từng giá. Dấu «mức cũ» trên ô lưới là việc sau (Later).
 Tệp hồ sơ căn đang được hàng 3h (PR #137) sửa: phần dựng chạm `src/modules/listings/**` chờ 3h vào main (G-2811-113).
 
-## Lịch sử mức ở phần Thuế phí (Hỏi-6)
+## Lịch sử mức ở phần Thuế phí (Hỏi-3)
 
 Dưới khung các khoản của phần Thuế phí (`src/modules/company-config/ui/fee-part.tsx`), một khung thứ hai «Các mức đã áp»
 ghép từ cùng khối `FramedList`: mỗi mức một dòng, mới nhất trên đầu — «Từ 14/11/2026 · [Tên]» (mức đang áp ghi «Đang áp»),
@@ -120,7 +120,7 @@ chưa đổi mức lần nào». Danh sách dài thì hiện 10 mức gần nh�
 - 12 `them-can` (dãy K) tạo tin mới: trigger tự đặt `price_set_at`, hàng 12 không cần làm gì.
 - 3h (PR #137) sửa `load-sql.ts`, `listing-record-full.tsx`: 19b gộp main sau khi 3h vào rồi mới viết mã ở các tệp ấy.
 - Nợ của G (LUAT «Nợ giao HÀNG 19b»): PR của hàng này ghi một dòng đính chính vào sổ hồ sơ `bang-hang-du-lieu-that`:
-  đích của Hỏi-5 là hàng 19b `lich-su-muc-thue-phi`, không phải H13.
+  đích của Hỏi-5 (hàng 10) là hàng 19b `lich-su-muc-thue-phi`, không phải H13.
 
 ## Đặc tả UX
 

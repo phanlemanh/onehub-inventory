@@ -39,7 +39,7 @@
     {"i": 0, "p": "Chưa nói giờ lấy ở đâu và hai lần Lưu cùng lúc xếp thế nào — đã sửa: mọi mốc giờ lấy từ cơ sở dữ liệu, sau khi giữ khoá; có phép đo hai lần Lưu đua nhau."},
     {"i": 1, "p": "Sàn đang dùng mặc định không có mức «từ trước», nên đổi mặc định trong mã sẽ đổi Về tay cũ — đã sửa: chuyển đổi ghi mức «từ trước» cho mọi sàn và có phép đo."},
     {"i": 2, "p": "Phép đo lối ghi thiếu nhập lại tệp cùng giá và rỗng thành có giá — đã sửa: mười lối, nhập lại tệp không được đổi lúc đặt giá."},
-    {"i": 3, "p": "Đổi tên khoản sẽ làm mọi căn hiện «mức cũ» mà chưa ai hỏi chủ kho — thành câu Hỏi-8 cho anh."},
+    {"i": 3, "p": "Đổi tên khoản sẽ làm mọi căn hiện «mức cũ» mà chưa ai hỏi chủ kho — thành câu Hỏi-4 cho anh."},
     {"i": 4, "p": "Dòng trên hồ sơ căn chưa được đo trên dữ liệu thật cho đủ năm loại căn — đã sửa: thêm phép đo trên cơ sở dữ liệu và ảnh cho đủ năm."}
   ]
 }

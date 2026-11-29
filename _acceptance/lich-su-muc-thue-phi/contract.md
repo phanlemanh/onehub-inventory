@@ -25,7 +25,7 @@ một lúc đặt giá (`listings.price_set_at`, đổi khi Giá chào hay Đi�
 Luật chạm: **SP-1** (bảng mới có `company_id`, luật theo dòng bật và ép buộc trong cùng migration, ca mới ở bộ kiểm cách ly,
 mọi truy vấn qua `withCompany`); **SP-4** giữ (mức, khoản, Về tay và dòng «theo mức» là nội bộ). Không chạm SP-3. Không
 thêm dòng bảng quyền: đọc mức theo `readFeeSchedule`, ghi mức theo `setFeeSchedule`, thấy Về tay trên căn theo `viewListings`.
-Phần dựng chạm `src/modules/listings/**` và migration chờ hàng 3h (PR #137) vào nhánh chính và số migration do giám sát cấp.
+Phần dựng chạm `src/modules/listings/**` và migration 023 chờ hàng 3h (PR #137) vào nhánh chính.
 
 ## Criteria
 
@@ -108,8 +108,8 @@ Phần dựng chạm `src/modules/listings/**` và migration chờ hàng 3h (PR 
   When đọc mô hình nghiệp vụ, wiki và sổ màn,
   Then `ontology/` có `FeeScheduleVersion` và `Listing.priceSetAt` khai riêng của ta, luật `fee-net-to-seller` nói tính
   theo mức lúc đặt giá, glossary và `labels.yaml` có nhãn; `wiki/entities/fee-schedule.md` nói lịch sử mức; trang quyết định
-  mới và một sửa đổi có ngày ở 0037; một dòng `wiki/log/`; sổ màn có khung «Các mức đã áp» của `tuy-chinh-san` và dòng Về
-  tay ở ngăn chi tiết của `inventory`; sổ hồ sơ `bang-hang-du-lieu-that` có dòng đính chính đích Hỏi-5 là hàng 19b; và
+  mới và một sửa đổi có ngày ở 0037; một dòng `wiki/log/`; sổ màn có khung «Các mức đã áp» của `company-layer` và dòng Về
+  tay ở ngăn chi tiết của `inventory`; sổ hồ sơ `bang-hang-du-lieu-that` có dòng đính chính đích Hỏi-5 (hàng 10) là hàng 19b; và
   `make check` xanh.
 
 ## Vai × Màn
@@ -170,15 +170,20 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
 - Dấu «mức cũ» trên ô của Bảng hàng và lọc theo mức — Later.
 - Ghi «theo mức nào» vào sự kiện đổi giá của lịch sử căn — hàng 3c, đọc qua `feeVersionAt`.
 - Hàng cho thuê: Về tay vẫn trống như hàng 19.
-- Áp ngược mức mới cho giá đã đặt — Never (Hỏi-3).
+- Áp ngược mức mới cho giá đã đặt — Never (máy đã quyết: không áp ngược).
 - Sửa, xoá mức đã áp — Never.
 
 ## Notes
 
-- Hỏi-1 (giá giữ mức hay giữ con số Về tay), Hỏi-2 (dữ liệu đang có tính theo mức nào), Hỏi-3 (áp ngược), Hỏi-4 (lối nào
-  là «đặt giá»), Hỏi-5 (thấy ở đâu trên căn), Hỏi-6 (khung «Các mức đã áp» cho Quản trị sàn), Hỏi-7 (khung theo lối A
-  FramedList hay lối B dòng thời gian), Hỏi-8 (đổi tên khoản có làm hiện «mức cũ» không) chờ chủ kho ở Cổng Phạm vi;
-  khuyến nghị ở sổ quyết định.
+- Bốn câu chờ chủ kho ở Cổng Phạm vi: Hỏi-1 (dữ liệu đang có tính theo mức nào), Hỏi-2 (lối nào là «đặt giá»), Hỏi-3
+  (khung «Các mức đã áp»), Hỏi-4 (đổi tên khoản có làm hiện «mức cũ» không). Bốn câu máy đã đi theo căn cứ có sẵn, chủ kho
+  gạt được: giữ mức chứ không giữ số, không áp ngược (ô cơ hội đã ký), dòng ở ngăn chi tiết, khung dựng bằng danh sách khung
+  (bản đồ khuôn) — G-2911-18.
+- Tên trên cơ sở dữ liệu để đối chiếu với hàng 3c (G-2911-18): migration `db/migrations/023_lich_su_muc_thue_phi.sql`
+  (số do G cấp); bảng mới `company_fee_schedule_versions`; cột mới `listings.price_set_at`; trigger
+  `listings_price_set_at` (BEFORE INSERT OR UPDATE OF list_price, fee_inclusion, price_set_at ON listings) với hàm
+  `app.listings_price_set_at()`. Hàng này không ghi sự kiện lịch sử; hàng 3c là chỗ duy nhất ghi «đổi giá» và đọc «theo mức
+  nào» qua `feeVersionAt` của company-config.
 - Đổi `ontology/` (khái niệm `FeeScheduleVersion`, thuộc tính `Listing.priceSetAt`, luật `fee-net-to-seller`) cần chủ kho
   duyệt ở cổng này.
 - Thứ tự dựng: phần `company-config` (bảng mức, lõi, lưu, khung «Các mức đã áp») làm được ngay khi có số migration; phần

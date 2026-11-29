@@ -6,7 +6,7 @@ material: real-components
 context: host-embedded
 context_scenes: []
 reaction: nac-1 (anh-gui-kem-the)
-options: cong/reui-solution-users-8.webp (lối A, gốc của FramedList) · cong/reui-c-timeline-6.webp (lối B) — Hỏi-7
+options: cong/reui-solution-users-8.webp (lối A, gốc của FramedList) · cong/reui-c-timeline-6.webp (lối B) — máy đã quyết: danh sách khung
 divergence: opened
 ds_skill: inventory-ui
 states: [A-ba-muc, C-chua-doi, D-12-muc, ho-so-X-muc-cu, ho-so-Y-dang-ap, ho-so-V-tu-truoc, ho-so-Z-khong-bao-phi, ho-so-W-thieu-gia]
@@ -18,7 +18,7 @@ deferred: 1
 
 # design-pass — lich-su-muc-thue-phi
 
-- Khung «Các mức đã áp» dựng bằng khối chung `FramedList` thật (lối A của Hỏi-7), trong App Shell thật; lối B (dòng thời gian
+- Khung «Các mức đã áp» dựng bằng khối chung `FramedList` thật (lối A của máy đã quyết: danh sách khung), trong App Shell thật; lối B (dòng thời gian
   ReUI `c-timeline-6`) trình bằng ảnh của ReUI vì kho chưa cài thành phần Timeline.
 - Khối giá của hồ sơ căn là bản mẫu đứng riêng: ngăn chi tiết đang được hàng 3h (PR #137) sửa, dáng cuối theo bản của 3h sau
   khi gộp. Bản mẫu chỉ chứng chữ của dòng Về tay và chỗ đặt chữ «mức cũ».
