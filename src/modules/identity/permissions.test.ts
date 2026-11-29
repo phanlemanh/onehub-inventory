@@ -144,6 +144,7 @@ const API_DOORS = [
   "POST /api/v1/imports/[id]/undo",
   // Row 12: searching a unit by its code for adding a unit.
   "GET /api/v1/catalog/units",
+  "POST /api/v1/listings",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",

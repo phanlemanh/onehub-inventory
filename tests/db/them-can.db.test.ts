@@ -14,6 +14,8 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createUnitSearchHandlers, type UnitSearch } from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -103,6 +105,15 @@ async function addWorld(suffix: string) {
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const search = createUnitSearchHandlers({ door, withCompany });
+  const listings = createListingsHandlers({ door, withCompany });
+  // Units nobody in the fixture uses, handed out one at a time to the adds of a block.
+  const spare = (
+    await o.query<{ upi: string; unit_key: string }>(
+      `select upi, unit_key from catalog_units where unit_key <> all($1::text[]) order by unit_key limit 60`,
+      [[t1, t2, t3, listed, own].map((u) => u.unit_key)],
+    )
+  ).rows;
+  const freeUnit = () => spare.shift()!;
   const cookies = new Map<string, string>();
   const cookie = async (who: Person, company = w.A): Promise<string> => {
     const key = `${who}:${company}`;
@@ -140,7 +151,45 @@ async function addWorld(suffix: string) {
     expect(res.status).toBe(200);
     return (await res.json()) as UnitSearch;
   };
-  return { w, ask, find, units: { t1, t2, t3, listed, own }, pendingA, pendingB, listingId };
+  const add = async (
+    body: unknown,
+    who: Person = "LA",
+    company = w.A,
+    newId?: () => string,
+  ): Promise<Response> =>
+    createAddListingHandlers({ door, withCompany, ...(newId ? { newId } : {}) }).add(
+      req(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who, company)),
+    );
+  const count = async (sql: string, values: unknown[] = []) =>
+    Number((await o.query<{ n: string }>(sql, values)).rows[0]!.n);
+  /** Ends a listing as the owner, so its unit is free again (the open flag follows the status). */
+  const withdraw = (id: string) =>
+    o.query(
+      `update listings set standard_status = 'Withdrawn', withdrawn_reason = 'unreachable' where id = $1`,
+      [id],
+    );
+  const md5 = async (table: string) =>
+    (
+      await o.query<{ h: string }>(
+        `select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as h from ${table} t`,
+      )
+    ).rows[0]!.h;
+  return {
+    w,
+    ask,
+    find,
+    add,
+    count,
+    withdraw,
+    md5,
+    cookie,
+    listings,
+    freeUnit,
+    units: { t1, t2, t3, listed, own },
+    pendingA,
+    pendingB,
+    listingId,
+  };
 }
 
 const t1Code = (e: Awaited<ReturnType<typeof addWorld>>) => e.units.t1.code;
@@ -236,5 +285,278 @@ describe("gan dung", () => {
     expect((await e.find(twoOff)).near.some((n) => n.code === t1.code)).toBe(false);
     // A found code never carries near codes.
     expect((await e.find(t1.code)).near).toEqual([]);
+  });
+});
+
+type Env = Awaited<ReturnType<typeof addWorld>>;
+const LISTINGS_OF_A = (e: Env) =>
+  e.count(`select count(*) as n from listings where company_id = $1`, [e.w.A]);
+
+describe("them mot can", () => {
+  it("a list agent adds one listing on a catalog unit: Incomplete, theirs, the price to the đồng, no import", async () => {
+    const e = await addWorld("them_mot_can");
+    const before = await e.md5("catalog_units");
+    const u = e.freeUnit();
+    const res = await e.add({ unit: { upi: u.upi }, listPrice: "4,65 tỷ" });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const row = (
+      await e.w.db.owner.query<{
+        standard_status: string;
+        list_agent_user_id: string;
+        list_price: string | null;
+        import_run_id: string | null;
+      }>(
+        `select standard_status, list_agent_user_id::text, list_price::text, import_run_id::text
+           from listings where id = $1`,
+        [id],
+      )
+    ).rows[0]!;
+    expect(row.standard_status).toBe("Incomplete");
+    expect(row.list_agent_user_id).toBe(e.w.id.LA);
+    expect(row.list_price, `list price not written: ${row.list_price} != 4650000000`).toBe(
+      "4650000000",
+    );
+    expect(row.import_run_id).toBeNull();
+    const links = (
+      await e.w.db.owner.query<{ upi: string; open: boolean }>(
+        `select upi, open from listing_units where listing_id = $1`,
+        [id],
+      )
+    ).rows;
+    expect(links).toEqual([{ upi: u.upi, open: true }]);
+    expect(await e.md5("catalog_units")).toBe(before);
+  });
+});
+
+describe("da co tin", () => {
+  it("a unit with an open listing is refused with 409 and the same sentence; a closed one is not", async () => {
+    const e = await addWorld("da_co_tin");
+    const { listed } = e.units;
+    const n0 = await LISTINGS_OF_A(e);
+    const res = await e.add({ unit: { upi: listed.upi, code: listed.code } });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: "conflict",
+      message: `${listed.code} đã có tin đang mở.`,
+      listingId: e.listingId,
+    });
+    // A pending unit with an open listing: the second add names its code.
+    const first = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    expect(first.status).toBe(201);
+    const again = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ message: `${PENDING_A} đã có tin đang mở.` });
+    expect(await LISTINGS_OF_A(e)).toBe(n0 + 1);
+    // Control: once the listing is closed, the unit takes a new one.
+    await e.w.db.owner.query(
+      `update listings set standard_status = 'Closed', close_price = 4000000000, close_date = '2026-11-01'
+        where id = $1`,
+      [e.listingId],
+    );
+    expect((await e.add({ unit: { upi: listed.upi } })).status).toBe(201);
+  });
+
+  it("two adds at once on one unit give one listing and one 409, round after round, never a 500", async () => {
+    const e = await addWorld("da_co_tin_dua");
+    // Both people are signed in before the race, so the two calls leave together.
+    await e.cookie("LA");
+    await e.cookie("TL");
+    const race = async (body: unknown) => {
+      const both = await Promise.all([e.add(body, "LA"), e.add(body, "TL")]);
+      return both.map((r) => r.status).sort();
+    };
+    const u = e.freeUnit();
+    const n0 = await LISTINGS_OF_A(e);
+    expect(await race({ unit: { upi: u.upi } })).toEqual([201, 409]);
+    expect(await LISTINGS_OF_A(e)).toBe(n0 + 1);
+    const rounds: string[] = [];
+    // A new hand-made code: the first round makes its pending unit, the later ones reuse it.
+    for (let i = 0; i < 20; i += 1) {
+      const got = await race({ unit: { code: "ZZ-RACE", buildingText: "[Toà] ZZ" } });
+      if (JSON.stringify(got) !== "[201,409]") rounds.push(`ZZ-RACE vòng ${i}: ${got}`);
+      const open = await e.w.db.owner.query<{ id: string }>(
+        `select l.id::text from listings l join listing_pending_units lp on lp.listing_id = l.id
+           join company_pending_units p on p.id = lp.pending_unit_id where p.raw_code = 'ZZ-RACE' and lp.open`,
+      );
+      for (const r of open.rows) await e.withdraw(r.id);
+    }
+    expect(
+      await e.count(`select count(*) as n from company_pending_units where raw_code = 'ZZ-RACE'`),
+    ).toBe(1);
+    // A pending unit the company already has, free at the start of each round.
+    for (let i = 0; i < 20; i += 1) {
+      const got = await race({ unit: { pendingUnitId: e.pendingA } });
+      if (JSON.stringify(got) !== "[201,409]") rounds.push(`căn chờ vòng ${i}: ${got}`);
+      const open = await e.w.db.owner.query<{ id: string }>(
+        `select listing_id::text as id from listing_pending_units where pending_unit_id = $1 and open`,
+        [e.pendingA],
+      );
+      for (const r of open.rows) await e.withdraw(r.id);
+    }
+    expect(rounds).toEqual([]);
+  });
+});
+
+describe("can tay", () => {
+  it("a code the catalog does not have becomes the company's pending unit and its listing, in one transaction", async () => {
+    const e = await addWorld("can_tay");
+    const units0 = await e.md5("catalog_units");
+    const aliases0 = await e.md5("catalog_aliases");
+    const CODE = "ZZ-34.56";
+    const body = { unit: { code: `  ${CODE} `, buildingText: "Toà của sàn", unitText: "34.56" } };
+    // Break between the two writes: the listing's insert fails after the pending unit's; nothing stays.
+    const broken = await e.add(body, "LA", e.w.A, () => "not-a-uuid");
+    expect(broken.status).toBe(500);
+    const rows = async () => [
+      await e.count(`select count(*) as n from company_pending_units where raw_code = $1`, [CODE]),
+      await e.count(
+        `select count(*) as n from listing_pending_units lp join company_pending_units p
+           on p.id = lp.pending_unit_id where p.raw_code = $1`,
+        [CODE],
+      ),
+    ];
+    expect(await rows()).toEqual([0, 0]);
+    const res = await e.add(body);
+    expect(res.status).toBe(201);
+    const { id, code } = (await res.json()) as { id: string; code: string };
+    expect(code).toBe(CODE);
+    const pending = (
+      await e.w.db.owner.query<{
+        company_id: string;
+        raw_code: string;
+        building_text: string;
+        unit_text: string;
+      }>(
+        `select company_id::text, raw_code, building_text, unit_text from company_pending_units where raw_code = $1`,
+        [CODE],
+      )
+    ).rows;
+    expect(pending).toEqual([
+      { company_id: e.w.A, raw_code: CODE, building_text: "Toà của sàn", unit_text: "34.56" },
+    ]);
+    expect(await rows()).toEqual([1, 1]);
+    const listing = (
+      await e.w.db.owner.query<{ standard_status: string; open: boolean }>(
+        `select l.standard_status, lp.open from listings l join listing_pending_units lp on lp.listing_id = l.id
+          where l.id = $1`,
+        [id],
+      )
+    ).rows;
+    expect(listing).toEqual([{ standard_status: "Incomplete", open: true }]);
+    expect(await e.md5("catalog_units")).toBe(units0);
+    expect(await e.md5("catalog_aliases")).toBe(aliases0);
+    // Typed again once the first listing is withdrawn: the same pending unit, not a second one.
+    await e.withdraw(id);
+    expect((await e.add({ unit: { code: CODE } })).status).toBe(201);
+    expect(
+      await e.count(`select count(*) as n from company_pending_units where raw_code = $1`, [CODE]),
+      `pending unit duplicated for ${CODE}`,
+    ).toBe(1);
+    // Too long, and a code the catalog has: refused.
+    expect((await e.add({ unit: { code: "ZZ-1", buildingText: "T".repeat(81) } })).status).toBe(
+      400,
+    );
+    const inCatalog = await e.add({ unit: { code: e.units.t1.code } });
+    expect(inCatalog.status).toBe(400);
+    expect(await inCatalog.json()).toMatchObject({ why: "unit-in-catalog" });
+  });
+});
+
+describe("vai va san", () => {
+  it("four roles × four commands answer as written before the code; company B never reaches A's pending units", async () => {
+    const e = await addWorld("vai_va_san");
+    const o = e.w.db.owner;
+    // Y may add listings in B, so B's refusal of A's pending unit is the company wall (404), not the role door (403).
+    await o.query(
+      `update company_members set roles = array_append(roles, 'ListAgent') where company_id = $1 and user_id = $2`,
+      [e.w.B, e.w.id.Y],
+    );
+    const TABLES = ["listings", "listing_units", "listing_pending_units", "company_pending_units"];
+    const policies = await o.query(
+      `select tablename, policyname, cmd, permissive from pg_policies where tablename = any($1) order by 1, 2`,
+      [TABLES],
+    );
+    const grants = await o.query(
+      `select table_name, privilege_type from information_schema.role_table_grants
+        where grantee = 'quy_hang_app' and table_name = any($1) order by 1, 2`,
+      [TABLES],
+    );
+    console.log("vai-va-san · pg_policies", JSON.stringify(policies.rows));
+    console.log("vai-va-san · quyền cấp cho quy_hang_app", JSON.stringify(grants.rows));
+    // Written before the code: search, add a catalog unit for oneself, add by hand for oneself, add for someone else.
+    const WANT: Record<"LA" | "TL" | "BA" | "CA", number[]> = {
+      LA: [200, 201, 201, 403],
+      TL: [200, 201, 201, 201],
+      BA: [200, 403, 403, 403],
+      CA: [200, 403, 403, 403],
+    };
+    expect(Object.values(WANT).flat()).toHaveLength(16);
+    const other: Record<"LA" | "TL" | "BA" | "CA", Person> = {
+      LA: "X",
+      TL: "LA",
+      BA: "LA",
+      CA: "LA",
+    };
+    const failures: string[] = [];
+    let k = 0;
+    for (const who of ["LA", "TL", "BA", "CA"] as const) {
+      const got: number[] = [];
+      got.push((await e.ask(e.units.t1.code, who)).status);
+      const bodies = [
+        { unit: { upi: e.freeUnit().upi } },
+        { unit: { code: `VS-${(k += 1)}` } },
+        { unit: { upi: e.freeUnit().upi }, listAgentUserId: e.w.id[other[who]] },
+      ];
+      for (const body of bodies) {
+        const res = await e.add(body, who);
+        got.push(res.status);
+        if (res.status !== 201) continue;
+        const { id } = (await res.json()) as { id: string };
+        const back = await o.query<{ keeper: string; links: string }>(
+          `select l.list_agent_user_id::text as keeper,
+                  (select count(*) from listing_units where listing_id = l.id)
+                + (select count(*) from listing_pending_units where listing_id = l.id) as links
+             from listings l where l.id = $1 and l.company_id = $2`,
+          [id, e.w.A],
+        );
+        const keeper = body.listAgentUserId ?? e.w.id[who];
+        if (back.rows[0]?.keeper !== keeper || Number(back.rows[0]?.links) !== 1)
+          failures.push(`${who}: lần chào ${id} đọc lại không đúng`);
+      }
+      if (JSON.stringify(got) !== JSON.stringify(WANT[who]))
+        failures.push(`${who}: ${got.join(", ")} ≠ ${WANT[who].join(", ")}`);
+    }
+    expect(failures).toEqual([]);
+    // Company B: A's pending unit is not found, cannot be added on, its listing cannot be changed or read.
+    const seen = await e.find(PENDING_A, "Y", e.w.B);
+    expect(JSON.stringify(seen).includes(e.pendingA), "company B saw pending unit of A").toBe(
+      false,
+    );
+    expect((await e.add({ unit: { pendingUnitId: e.pendingA } }, "Y", e.w.B)).status).toBe(404);
+    const onA = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    const { id: listingA } = (await onA.json()) as { id: string };
+    const patch = await e.listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${listingA}`,
+        "PATCH",
+        { version: 1, change: { field: "listPrice", listPrice: 2_800_000_000 } },
+        await e.cookie("Y", e.w.B),
+      ),
+      listingA,
+    );
+    expect(patch.status).toBe(404);
+    const rowsInB = await asPerson(
+      e.w,
+      "Y",
+      e.w.B,
+      async (c) =>
+        (
+          await c.query(`select listing_id from listing_pending_units where listing_id = $1`, [
+            listingA,
+          ])
+        ).rows.length,
+    );
+    expect(rowsInB).toBe(0);
   });
 });

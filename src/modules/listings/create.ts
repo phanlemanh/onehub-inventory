@@ -64,11 +64,14 @@ const FILL_FILE_VALUES = `
                                          else property_sub_type_source end
    where id = $1`;
 
-/** Add listings of one import, each with its one unit link, in the caller's transaction. */
+/**
+ * Add listings, each with its one unit link, in the caller's transaction: those of one import, or one listing a person
+ * added by hand (row 12), which no import carries (`importRunId` null).
+ */
 export async function createListings(
   c: Queryable,
   companyId: string,
-  importRunId: string,
+  importRunId: string | null,
   items: readonly NewListing[],
 ): Promise<{ created: string[] }> {
   const created: string[] = [];

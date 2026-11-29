@@ -18,6 +18,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 
 import {
   doorScope,
@@ -39,8 +40,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
 // importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
-// readCatalog × 4 roles.
-const API_CELLS = 92;
+// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles.
+const API_CELLS = 96;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -80,6 +81,11 @@ async function apiWorld(suffix: string) {
   });
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the add door of createListing.
+  const adds = createAddListingHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -245,6 +251,11 @@ async function apiWorld(suffix: string) {
       case "GET /api/v1/catalog/units":
         return units.search(
           req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
+        );
+      // Row 12: a unit the catalog does not have — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/listings":
+        return adds.add(
+          req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: `KHONG-CO-${n}` } }, cookie),
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);

@@ -151,7 +151,9 @@ export function ThemCanShowcase({
   const [code, setCode] = useState(state ? (preset[state] ?? "") : "");
   const [picked, setPicked] = useState<string | null>(null);
   const [manual, setManual] = useState(state === "can-tay");
-  const [building, setBuilding] = useState(state === "can-tay" ? "Toà của sàn" : "");
+  const [building, setBuilding] = useState(
+    state === "can-tay" ? `${label("Building")} của sàn` : "",
+  );
   const [unit, setUnit] = useState(state === "can-tay" ? "12.08" : "");
   const [price, setPrice] = useState(
     state === "mot-can" ? "4,65 tỷ" : state === "lan-truoc" ? "3,9 tỷ" : "",

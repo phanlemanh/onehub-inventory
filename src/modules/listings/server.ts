@@ -17,6 +17,13 @@ import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
 import { createUnitSearchHandlers, type UnitSearchHandlers } from "./unit-search";
+export {
+  addListing,
+  createAddListingHandlers,
+  type AddListingDeps,
+  type AddListingHandlers,
+} from "./add-listing";
+import { createAddListingHandlers, type AddListingHandlers } from "./add-listing";
 
 export {
   createSavedViewsHandlers,
@@ -50,6 +57,13 @@ export {
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
 let unitSearch: UnitSearchHandlers | undefined;
+let addHandlers: AddListingHandlers | undefined;
+
+/** The handler behind POST /api/v1/listings (row 12): one listing added by hand. */
+export function addListingHandlers(): AddListingHandlers {
+  addHandlers ??= createAddListingHandlers({ door: actionDoor, withCompany });
+  return addHandlers;
+}
 
 /** The handler behind GET /api/v1/catalog/units (row 12). */
 export function unitSearchHandlers(): UnitSearchHandlers {

@@ -1,7 +1,7 @@
 "use client";
 
 // Way A of the shared «Tạo mới» frame, drawn by the proposed field rules T1–T10 (advisory session 29/11, supervisor's
-// order G-2911-109), for the owner to approve. The draft is a state of the unit record: the store's RecordPanel, the
+// order G-2911-109), for the owner to approve. The draft is a state of the unit record: the region's record panel, the
 // record's own summary and label column (96 px, 112 px from 768 px), one button at the foot. The read record beside it
 // is the module's real ListingRecordFull for the same unit. ?luc=doc|nhap|goi-y|lan-truoc|loi|dong, ?role=lead,
 // ?khoi=autocomplete|combobox. The panel has no draft state yet: this prototype hides the walking buttons of its head
@@ -11,7 +11,6 @@ import { createPortal } from "react-dom";
 
 import { typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
-import { RecordPanel } from "@/components/candidate/record-panel";
 import { TypedCell } from "@/components/candidate/typed-cell";
 import { useChange } from "@/components/candidate/use-change";
 import { Badge } from "@/components/reui/badge";
@@ -102,7 +101,7 @@ function placeOf(key: string | undefined): string {
   if (!u) return "";
   return [subdivisionNameOf(u), TYPE[u.propertySubType]].filter(Boolean).join(" · ");
 }
-/** The unit's read rows, the read record's unit section (Loại căn, Diện tích, Tầng, Hướng, Toà, Dự án, Loại hình). */
+/** The unit's read rows, the read record's unit section: kind, area, floor, direction, tower, project, property type. */
 function unitRows(key: string): { label: string; value: string }[] {
   const u = CATALOG.get(key)!;
   return [
@@ -115,7 +114,6 @@ function unitRows(key: string): { label: string; value: string }[] {
     { label: label("PropertySubType"), value: TYPE[u.propertySubType] ?? EMPTY },
   ];
 }
-const DRAFT_ID = "ban-nhap";
 
 function unitOf(code: string): Found | undefined {
   const hit = search(code);
@@ -383,69 +381,67 @@ export function TaoMoiAShowcase({
         columns={COLUMNS}
         rows={rows}
         record={{
-          render: () => ({
-            title: `${CODE} · ${unitOf(CODE)!.building}`,
-            body: (
-              <ListingRecordFull
-                view={{
-                  id: NEW_ID,
-                  unitNumber: CODE,
-                  place: "",
-                  status: "Incomplete",
-                  price: PRICE_VND,
-                  fields: [],
-                  facts: [],
-                }}
-                data={{
-                  unit: {
-                    unitNumber: CODE,
-                    bedroomsTotal: CATALOG.get(unitOf(CODE)!.key)!.bedroomsTotal ?? null,
-                    livingArea: unitOf(CODE)!.area,
-                    floor: unitOf(CODE)!.floor,
-                    directionFaces: CATALOG.get(unitOf(CODE)!.key)!.directionFaces ?? null,
-                    buildingName: unitOf(CODE)!.building,
-                    subdivisionName: subdivisionNameOf(CATALOG.get(unitOf(CODE)!.key)!) ?? null,
-                    propertySubType: "Condominium",
-                  },
-                  listings: [
-                    {
-                      id: NEW_ID,
-                      number: 1,
-                      standardStatus: "Incomplete",
-                      listPrice: PRICE_VND,
-                      createdOn: "29/11/2026",
-                      confirmedDays: null,
-                    },
-                  ],
-                }}
-                labels={LABELS}
-              />
-            ),
-          }),
-          address: { openId, navigate: setOpenId },
+          // The draft goes through the region's own record slot (decision record-panel), opened on the first row
+          // while nothing is saved: this prototype has no draft row to open.
+          render: () =>
+            saved
+              ? {
+                  title: `${CODE} · ${unitOf(CODE)!.building}`,
+                  body: (
+                    <ListingRecordFull
+                      view={{
+                        id: NEW_ID,
+                        unitNumber: CODE,
+                        place: "",
+                        status: "Incomplete",
+                        price: PRICE_VND,
+                        fields: [],
+                        facts: [],
+                      }}
+                      data={{
+                        unit: {
+                          unitNumber: CODE,
+                          bedroomsTotal: CATALOG.get(unitOf(CODE)!.key)!.bedroomsTotal ?? null,
+                          livingArea: unitOf(CODE)!.area,
+                          floor: unitOf(CODE)!.floor,
+                          directionFaces: CATALOG.get(unitOf(CODE)!.key)!.directionFaces ?? null,
+                          buildingName: unitOf(CODE)!.building,
+                          subdivisionName:
+                            subdivisionNameOf(CATALOG.get(unitOf(CODE)!.key)!) ?? null,
+                          propertySubType: "Condominium",
+                        },
+                        listings: [
+                          {
+                            id: NEW_ID,
+                            number: 1,
+                            standardStatus: "Incomplete",
+                            listPrice: PRICE_VND,
+                            createdOn: "29/11/2026",
+                            confirmedDays: null,
+                          },
+                        ],
+                      }}
+                      labels={LABELS}
+                    />
+                  ),
+                }
+              : {
+                  title: W.newUnit,
+                  body: draft,
+                  footer: (
+                    <div className="border-t p-4">
+                      <Button className="w-full" disabled={!unit}>
+                        {W.add}
+                      </Button>
+                    </div>
+                  ),
+                },
+          address: saved
+            ? { openId, navigate: setOpenId }
+            : { openId: rows[0]?.id ?? null, navigate: () => {} },
         }}
       />
-      {saved ? null : (
-        <>
-          <DraftHead />
-          <RecordPanel
-            ids={[DRAFT_ID]}
-            openId={DRAFT_ID}
-            onNavigate={() => {}}
-            render={() => ({
-              title: W.newUnit,
-              body: draft,
-              footer: (
-                <div className="border-t p-4">
-                  <Button className="w-full" disabled={!unit}>
-                    {W.add}
-                  </Button>
-                </div>
-              ),
-            })}
-          />
-        </>
-      )}
+      {saved ? null : <DraftHead />}
       {dialog}
     </div>
   );
