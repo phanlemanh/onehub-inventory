@@ -41,6 +41,10 @@
     {
       "id": "AC-10",
       "p": "Sẽ giữ toàn kho xanh: kiểm kho, bài trình duyệt bốn khổ sáng tối, bài có đăng nhập; không sửa tệp của bộ kit."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ báo đỏ khi một hàng thêm phần vào hồ sơ căn mà không qua chỗ đã định."
     }
   ],
   "wont_do": [
@@ -84,18 +88,22 @@
     },
     {
       "i": 5,
-      "p": "Đối chiếu lời anh: mười câu nút ngày 27/11 và hai câu của cổng này (AC-9)."
+      "p": "Máy giữ khuôn: hàng nào thêm phần ngoài chỗ đã định thì bước kiểm khuôn báo đỏ (AC-11)."
     },
     {
       "i": 6,
-      "p": "Mở hồ sơ bằng bàn phím và bằng chuột đều đưa tiêu điểm vào tên căn (AC-5)."
+      "p": "Đối chiếu lời anh: mười câu nút ngày 27/11 và hai câu của cổng này (AC-9)."
     },
     {
       "i": 7,
-      "p": "Để lát sau: phần lưới và đầu màn (lát 3); máy giữ nút ở mọi màn (VP12)."
+      "p": "Mở hồ sơ bằng bàn phím và bằng chuột đều đưa tiêu điểm vào tên căn (AC-5)."
     },
     {
       "i": 8,
+      "p": "Để lát sau: phần lưới và đầu màn (lát 3); máy giữ nút ở mọi màn (VP12)."
+    },
+    {
+      "i": 9,
       "p": "Không bao giờ ở hàng này: nội dung của bốn hàng — mỗi hàng điền chỗ của mình."
     }
   ],

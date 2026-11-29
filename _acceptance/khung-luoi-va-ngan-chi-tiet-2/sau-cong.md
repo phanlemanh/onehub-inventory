@@ -6,6 +6,5 @@ Ghi dưới dạng sửa sau Cổng Phạm vi (dòng sổ sau seal, trình ở C
    `record-parts/quick-edit.tsx`; không nút chính, không đổi thứ tự) và 13 `so-chu-nha` (phần 9 Chủ nhà; «Gỡ chủ nhà ghi
    nhầm» theo luật «…»). Đã ghi vào `design/patterns/ho-so-can.md` — không đổi thứ tự, không thêm nút chính, nên không
    chạm hai câu đang chờ chủ kho. Khi dựng: tạo thêm tệp khe `quick-edit.tsx`; AC-4 đếm khe của 15, 19b, 3c, 12, 3d, 13.
-2. Thêm eval khuôn (`cmd: config:executors.design.khuon`, kho đã nối) cho nhóm `ho-so-can`, kèm ca phá: một phần dựng
-   NGOÀI khe (thêm thẳng `<section data-slot>` vào `listing-record-full.tsx`) thì bước chấm khuôn đỏ, thông điệp ghim
-   tên phần. Không có eval này thì lượt chấm không mở (`s4-args` đòi eval khuôn cho hồ sơ chạm vùng một nhóm).
+
+Ca «phần dựng ngoài khe thì đỏ ở bước chấm khuôn» đã vào hợp đồng (AC-11, E16) trước khi chủ kho ký, theo giám sát.

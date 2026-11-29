@@ -121,3 +121,11 @@ evals:
     paths: ["src/app/(app)/proto/[slug]/**", src/modules/listings/ui/record-parts/**]
     expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.ts «phần đứng thay không ra bản thật»: trang thử ho-so-can gọi notFound khi NODE_ENV là production, và không tệp nào dưới src/modules/** nhập phần đứng thay. Chiều đỏ: bỏ chặn production cho 'proto ho-so-can reachable in production'; nhập phần đứng thay vào record-parts/more.tsx cho 'stand-in imported by product code: more.tsx'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E16
+    paths: [design/patterns/ho-so-can.md, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/**]
+    expected: "exit 0; trên cây thật, bước chấm khuôn của kho (config:executors.design.khuon, design-floor-khuon --kiem) không có lệch mới ở nhóm ho-so-can; trên bản sao cây, thêm thẳng một <section data-slot=\"record-ngoai-khe\"> vào listing-record-full.tsx thì cùng lệnh đỏ và thông điệp gọi tên phần record-ngoai-khe. Chiều đỏ ghim: 'part outside its slot: record-ngoai-khe'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

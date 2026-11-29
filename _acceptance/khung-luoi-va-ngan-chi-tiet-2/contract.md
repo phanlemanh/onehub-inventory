@@ -65,6 +65,9 @@ bốn hàng, lát 1 `khung-luoi-va-ngan-chi-tiet`.
 - AC-10: Given cây sau vòng này, When chạy `make check`, bộ bài trình duyệt chung ở bốn khổ sáng và tối và bộ có đăng nhập
   trên Postgres, Then tất cả xanh, axe không lỗi serious hay critical, và không tệp nào dưới `src/components/ui` hay
   `src/components/reui` đổi.
+- AC-11: Given hồ sơ căn đã dựng theo khuôn `ho-so-can`, When một hàng thêm một phần thẳng vào tệp khung
+  (`listing-record-full.tsx`) thay vì vào tệp khe của mình, Then bước chấm khuôn của kho đỏ và gọi tên phần dựng ngoài khe;
+  cây dựng đúng khuôn thì bước ấy xanh.
 
 ## Coverage
 
@@ -77,6 +80,7 @@ giao diện, hai tình trạng của khe (rỗng, đã điền), các vai thấy
 - Trục giao diện: sáng | tối (AC-3, AC-10).
 - Trục tình trạng khe: rỗng (AC-3, AC-5, AC-8) | đã điền bằng phần đứng thay (AC-2, AC-4..AC-8).
 - Trục vai: có việc «…» / không (AC-5) | Trưởng nhóm thấy hai nút (AC-7) | Đầu chủ giữ căn không có nút đáy (AC-7).
+- Trục giữ khuôn: phần dựng ngoài khe thì bước chấm khuôn đỏ (AC-11).
 - Trục ghi lời: mười câu nút 27/11 + Hỏi-1, Hỏi-2 của cổng này (AC-9).
 - Trục tiêu điểm: mở bằng bàn phím | chuột (AC-5).
 - Later: dựng D1, D2, D4, (c), (e), Hỏi-8, Hỏi-9 — lát `khung-luoi-va-ngan-chi-tiet-3`; máy giữ nút ở mọi màn — VP12
