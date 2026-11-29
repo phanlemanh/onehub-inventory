@@ -366,8 +366,18 @@ function choChay() {
     if (lines[at].trim() !== DONG_BUOC) DO("cho-chay", `dòng chạy khác nguyên văn: ${lines[at].trim()}`);
     const kit = lines.findIndex((l) => /Fetch the kit/.test(l));
     if (kit < 0 || kit > at) DO("cho-chay", "bước kiem-vung đứng trước bước tải kit");
-    const buoc = lines.slice(Math.max(0, at - 6), at + 3).join("\n");
+    // The step's own lines only: from its «- » line to the next step of the job, not a fixed window that catches neighbours.
+    const dau = lines.slice(0, at + 1).map((l, i) => [l, i]).filter(([l]) => /^ {6}- /.test(l)).at(-1)?.[1] ?? at;
+    const sau = lines.findIndex((l, i) => i > at && /^ {6}- |^ {2}\S/.test(l));
+    const buoc = lines.slice(dau, sau < 0 ? lines.length : sau).join("\n");
     if (/continue-on-error:\s*true/.test(buoc)) DO("cho-chay", "bước kiem-vung được phép đỏ");
+    // «ci-may» lets the machine edit .github/workflows/ in this PR: only to add these two lines, nothing else anywhere.
+    const tep = gitOut(["diff", "--name-only", goc, dinh, "--", ".github/workflows/"]).split("\n").filter(Boolean);
+    if (tep.join() !== ".github/workflows/ci.yml") DO("cho-chay", `khoảng đổi tệp workflows khác ci.yml: ${tep.join(" ")}`);
+    const d = gitOut(["diff", "--unified=0", goc, dinh, "--", ".github/workflows/"]).split("\n");
+    const them = d.filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1).trim());
+    for (const l of d.filter((x) => x.startsWith("-") && !x.startsWith("---"))) DO("cho-chay", `dòng workflows bị đổi hay bỏ: ${l.slice(1).trim()}`);
+    if (them.length !== 2 || !/^- name: \S/.test(them[0]) || them[1] !== DONG_BUOC) DO("cho-chay", `khoảng thêm ${them.length} dòng vào workflows, không đúng hai dòng của bước kiem-vung`);
   };
   const soLan = lines.filter((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`)).length;
   if (soLan > 1) DO("cho-chay", `bước kiem-vung có ${soLan} lần trong việc gate`);
@@ -375,7 +385,7 @@ function choChay() {
     if (at < 0) DO("cho-chay", "không thấy bước kiem-vung trong việc gate");
     else {
       doBuoc();
-      note = " · bước đứng sau bước tải kit, không được phép đỏ (lượt CI thật: xem bằng chứng)";
+      note = " · bước đứng sau bước tải kit, không được phép đỏ · khoảng chỉ thêm đúng hai dòng ấy vào ci.yml (lượt CI thật: xem bằng chứng)";
     }
   } else if (lua === "ci") {
     if (at < 0) {

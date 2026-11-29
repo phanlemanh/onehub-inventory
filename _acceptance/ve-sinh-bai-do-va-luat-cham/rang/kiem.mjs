@@ -126,7 +126,15 @@ const PHA = {
       const t = doc(d, ".github/workflows/ci.yml");
       const dong = t.split("\n").find((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
       if (!dong) return khongChay("ci.yml chưa có bước kiem-vung để phá");
-      // two breaks, one per red line of «ci-may»: the step allowed to fail, and the step twice
+      // three breaks of «ci-may»: the step allowed to fail (default), the step twice (--lap), and another line of ci.yml
+      // edited in the same range (--sua-khac: the machine may add the step's two lines, nothing else)
+      if (argv.includes("--sua-khac")) {
+        const khac = t.split("\n").find((l) => /^\s+KIT_TAG:/.test(l));
+        if (!khac) return khongChay("ci.yml không có dòng KIT_TAG để phá");
+        writeFileSync(ci, t.replace(khac, `${khac}-pha`));
+        commit(d, "pha cho-chay");
+        return ["--cho-chay", "DO cho-chay: dòng workflows bị đổi hay bỏ"];
+      }
       const ca2 = argv.includes("--lap");
       writeFileSync(ci, ca2 ? t.replace(dong, `${dong}\n      - name: lặp\n${dong}`) : t.replace(dong, `${dong}\n        continue-on-error: true`));
       commit(d, "pha cho-chay");
