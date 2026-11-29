@@ -214,7 +214,8 @@ function luatKhai() {
         // a new paths line: judgment → its inputs (renamed by MAP); rang call → that file; suite → union (E6)
         const cmd = String(e.cmd || "");
         if (String(e.executor).trim() === "judgment") {
-          const inp = ((IN.get(e.id) || {}).inputs || []).flatMap((f) => (f in MAP ? MAP[f] : [f]));
+          // same rule as va.mjs fix(): an input the kit accepts stays; only a dead one is renamed through MAP
+          const inp = ((IN.get(e.id) || {}).inputs || []).flatMap((f) => (L.phanLoaiMucPaths(f, h.cay).nhan ? [f] : f in MAP ? MAP[f] : []));
           for (const p of them) if (!inp.includes(p)) DO("luat-khai", `${x.s}:${e.id} nhận ${p} không có trong inputs`);
         } else if (!SUITE.test(cmd)) {
           const rang = cmd.match(/_acceptance\/[^\s'"]+\/rang\/[^\s'"]+/g) || [];
@@ -257,8 +258,17 @@ function chiPaths() {
     if (them > doiThat) DO("chi-paths", `${x.s}: ${them - doiThat} dòng paths chỉ đổi kiểu viết`);
     const tep = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${x.s}/`]).split("\n").filter(Boolean);
     for (const f of tep) if (!/\/(evals\.yaml|decisions\.jsonl)$/.test(f)) DO("chi-paths", `${x.s} đổi thêm ${f}`);
-    const moiSo = gitOut(["diff", "-U0", goc, dinh, "--", `_acceptance/${x.s}/decisions.jsonl`]).split("\n").filter((l) => l.startsWith("+{"));
-    const fix = moiSo.filter((l) => /"type":"fix"/.test(l) && l.includes(SLUG));
+    const dong = (rev) => (git(["show", `${rev}:_acceptance/${x.s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim());
+    const cuSo = new Set(dong(goc));
+    const moiSo = dong(dinh).filter((l) => !cuSo.has(l));
+    const fix = moiSo.filter((l) => {
+      try {
+        const e = JSON.parse(l);
+        return e.type === "fix" && String(e.decision).includes(SLUG);
+      } catch {
+        return false;
+      }
+    });
     if (moiSo.length !== 1 || fix.length !== 1) DO("chi-paths", `${x.s} có ${fix.length} dòng sổ fix mới`);
   }
   if (!k) DO("chi-paths", "không hồ sơ nào được sửa");
