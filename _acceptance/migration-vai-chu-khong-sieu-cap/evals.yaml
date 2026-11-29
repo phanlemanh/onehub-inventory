@@ -23,8 +23,8 @@ evals:
     layer: backend-effect
     paths: ["db/migrations/**", "db/scripts/migrate.sh", "db/scripts/psql.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
     expected: >-
-      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt 14 tệp» và «ok du-migration — vai chủ không siêu
-      cấp áp đủ 15 tệp». Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
+      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt N−1 tệp» và «ok du-migration — vai chủ không siêu
+      cấp áp đủ N tệp», với N là số tệp migration trên cây đang đo (15 lúc ký). Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
       vai chủ không áp đủ migration» kèm ba dòng lỗi cuối của psql; bản phá E1t «pha-thieu-001-vai-khi-da-co-vai» cho
       thấy thiếu 001 thì 002 dừng.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -48,7 +48,8 @@ evals:
     layer: backend-effect
     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
     expected: >-
-      exit 0; in «ok da-ap-tu-truoc — đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi».
+      exit 0; in «ok da-ap-tu-truoc — đã áp N−2 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi», với N
+      là số tệp migration trên cây đang đo (13 tệp cũ lúc ký).
       Chiều đỏ: «DO da-ap-tu-truoc: cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: … in «<các dòng>»» khi lệnh
       in khác đúng ba dòng «đã áp 001_vai_chu_khong_sieu_cap.sql | đã áp 004_thu_quyen_tao_cua_vai_danh_tinh.sql | xong
       — 2 migration mới», kèm dòng lệch bản siêu vai nếu có.
@@ -62,7 +63,8 @@ evals:
     expected: >-
       exit 0; in «ok cach-ly-dich — cach-ly-dich: <n> ca đạt» với n ≥ 4; hai sàn mẫu ghi bằng vai chủ giả Supabase,
       vai đăng nhập do vai chủ ấy tạo qua migration 008. Chiều đỏ: «DO cach-ly-dich: cach-ly-dich.sh
-      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>»; các bản phá của chính cach-ly-dich.sh do hồ sơ
+      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>», hay «DO cach-ly-dich: cơ sở chưa nâng cấp đủ: …» khi sổ
+      migration của cơ sở khác danh sách tệp (ca phá pha-cach-ly-dich-nang-cap-do của E1t); các bản phá của chính cach-ly-dich.sh do hồ sơ
       moi-truong-thu-va-ban-that ghim (executors.test.cach_ly_dich), không đo lại ở đây.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1t
@@ -72,10 +74,11 @@ evals:
     layer: backend-effect
     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
     expected: >-
-      exit 0, dòng cuối «tu-kiem: 5/5 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
+      exit 0, dòng cuối «tu-kiem: 6/6 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
       trạng thái cuối lệch bản siêu vai» (thông điệp có «vai danh tính còn quyền CREATE»); «ok
       pha-quyen-chi-khi-khong-sieu — trạng thái cuối lệch bản siêu vai»; «ok pha-thieu-001-vai-khi-da-co-vai — vai chủ
-      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
+      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-cach-ly-dich-nang-cap-do — cơ sở chưa nâng cấp đủ: <k>/N migration đã áp, không chạy cach-ly-dich.sh» (cơ sở dừng
+      sau 008, N là số tệp migration trên cây); «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
       thông điệp → «DO <ca>: …» và exit 1.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6

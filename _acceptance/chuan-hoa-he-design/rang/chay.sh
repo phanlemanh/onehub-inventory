@@ -30,9 +30,11 @@ case "${1:-}" in
   # The round's own commits only, from the approved record (ae33fce6), first parent, no merges: what other rows bring
   # in through a merge (row 11 adds reui/stepper.tsx by the CLI) is not this round's, and the measure stays the same
   # after this branch is merged (kit item 9: merge-base to HEAD means nothing then).
-  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..HEAD -- src/components/ui src/components/reui | sort -u)"
+  # Head fixed at the PR #136 tip merged into main (f91baac1), not HEAD: on main or another branch HEAD's first parent
+  # is no longer this round's history (luat-cham-va-bai-do-hong, class C1).
+  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d -- src/components/ui src/components/reui | sort -u)"
        if [ -n "$touched" ]; then echo "vendor files changed by this round:"; echo "$touched"; exit 1; fi
-       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..HEAD | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
+       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
        echo "vendor folders untouched" ;;
   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
 esac

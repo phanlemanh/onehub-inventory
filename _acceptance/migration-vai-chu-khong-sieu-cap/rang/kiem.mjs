@@ -44,6 +44,9 @@ const NEW = ["001_vai_chu_khong_sieu_cap.sql", "004_thu_quyen_tao_cua_vai_danh_t
 const FILES = readdirSync(MIGRATIONS)
   .filter((f) => /^\d{3}_.*\.sql$/.test(f))
   .sort();
+// Counts and the break file's number come from the tree, not from the 15 files of PR #135: the tree grows, and a break
+// numbered 015 would now sit between real files (luat-cham-va-bai-do-hong, class C3).
+const PHA = `${String(Math.max(...FILES.map((f) => Number(f.slice(0, 3)))) + 1).padStart(3, "0")}_pha.sql`;
 
 const args = process.argv.slice(2);
 const pg = args[args.indexOf("--pg") + 1];
@@ -265,21 +268,35 @@ function cases() {
   const e3 = sameAsSuper("cu", "postgres", ref);
   const tail = applied("cu");
   if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — 2 migration mới` && tail.length === FILES.length && !e3.errs.length)
-    ok("da-ap-tu-truoc", "đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi");
+    ok("da-ap-tu-truoc", `đã áp ${FILES.length - NEW.length} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
   else bad("da-ap-tu-truoc", `cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: exit ${r.status}/${r2.status}, in «${lines.join(" | ")}»${e3.errs.length ? "\n" + e3.errs.join("\n") : ""}`);
 
   // cach-ly-dich
+  const cl = cachLyDich("chu_du");
+  if (cl.ok) ok("cach-ly-dich", cl.msg);
+  else bad("cach-ly-dich", cl.msg);
+
+  return out;
+}
+
+/**
+ * The isolation suite on `db` as the non-superuser owner. It counts only when every migration of the tree is in the
+ * database's ledger first: «n ca đạt» on a half-upgraded database proves nothing about the tables still to come (VP11
+ * Ngoài-15; luat-cham-va-bai-do-hong, class C4).
+ */
+function cachLyDich(db) {
+  const have = applied(db);
+  if (have.join() !== FILES.join())
+    return { ok: false, msg: `cơ sở chưa nâng cấp đủ: ${have.length}/${FILES.length} migration đã áp, không chạy cach-ly-dich.sh` };
   // The sample rows go in as the non-superuser owner, as the deploy writes as that owner.
-  psql(OWNER, "chu_du", readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
-  const url = (role) => `postgres://${role}@127.0.0.1:5432/chu_du`;
-  r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
+  psql(OWNER, db, readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
+  const url = (role) => `postgres://${role}@127.0.0.1:5432/${db}`;
+  const r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
     env: { ...process.env, PSQL_DICH: `docker exec -i ${C} psql`, MIGRATE_DATABASE_URL: url(OWNER), LOGIN_DATABASE_URL: url("quy_hang_login") },
   });
   const last = r.stdout.trim().split("\n").at(-1) ?? "";
-  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) ok("cach-ly-dich", last);
-  else bad("cach-ly-dich", `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}`);
-
-  return out;
+  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) return { ok: true, msg: last };
+  return { ok: false, msg: `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}` };
 }
 
 /** Break copies: each must turn red with its pinned message. */
@@ -308,17 +325,24 @@ function breaks() {
   tryBreak(
     "pha-quyen-chi-khi-khong-sieu",
     "pha_quyen",
-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
+    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
     "trạng thái cuối lệch bản siêu vai",
   );
   // Roles already exist here and the owner already may SET to quy_hang_identity (vat-lanh ran 001): without 001 the
   // other half — CREATE lent on schema app — is missing, so 002 stops on it. The SET ROLE half is the control case.
   tryBreak("pha-thieu-001-vai-khi-da-co-vai", "pha_thieu_001", D([NEW[0]]), "permission denied for schema app");
+  // A database stopped half way (migrations up to 008, the login role's file): the isolation case must refuse it,
+  // not print «n ca đạt» on the tables that happen to exist (luat-cham-va-bai-do-hong, class C4).
+  createDb("pha_nang_cap_do", OWNER);
+  const half = FILES.filter((f) => f < "009");
+  const rh = migrate("pha_nang_cap_do", OWNER, D([], {}, half));
+  const ch = rh.status === 0 ? cachLyDich("pha_nang_cap_do") : { ok: true, msg: `không dựng được cơ sở nâng cấp dở: exit ${rh.status}` };
+  out.push({ name: "pha-cach-ly-dich-nang-cap-do", ok: !ch.ok && ch.msg.startsWith("cơ sở chưa nâng cấp đủ"), msg: ch.ok ? "(xanh — ca cách ly nhận cơ sở nâng cấp dở)" : ch.msg });
   // Last: a membership is cluster-wide, so this break must not run before any other measure.
   tryBreak(
     "pha-them-thanh-vien",
     "pha_thanh_vien",
-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
+    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
     "vai lệch bản siêu vai",
     true,
   );
