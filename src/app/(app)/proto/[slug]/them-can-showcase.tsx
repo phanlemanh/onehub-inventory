@@ -17,6 +17,13 @@ import {
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { sampleUnits, unitCode } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
 
@@ -142,50 +149,54 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="them-can-ma">{COPY.code}</Label>
-            <Command shouldFilter={false} className="rounded-md border">
-              <CommandInput
-                id="them-can-ma"
-                value={code}
-                onValueChange={(v) => {
-                  setCode(v);
-                  setPicked(null);
-                  setManual(false);
-                }}
-                placeholder={COPY.hint}
-                autoFocus
-              />
-              {code.trim() && !manual ? (
-                <CommandList>
-                  <CommandEmpty>
-                    <span className="flex flex-col items-center gap-2">
-                      {COPY.none(code.trim())}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setManual(true)}
-                      >
-                        {COPY.manual}
-                      </Button>
-                    </span>
-                  </CommandEmpty>
-                  {found.length > 0 ? (
-                    <CommandGroup heading={found.length > 1 ? COPY.many(found.length) : undefined}>
-                      {found.map((u) => (
-                        <CommandItem
-                          key={u.key}
-                          value={u.key}
-                          onSelect={() => setPicked(u.key)}
-                          data-checked={u.key === chosen ? "true" : undefined}
+            <div className="rounded-md border">
+              <Command shouldFilter={false}>
+                <CommandInput
+                  id="them-can-ma"
+                  value={code}
+                  onValueChange={(v) => {
+                    setCode(v);
+                    setPicked(null);
+                    setManual(false);
+                  }}
+                  placeholder={COPY.hint}
+                  autoFocus
+                />
+                {code.trim() && !manual ? (
+                  <CommandList>
+                    <CommandEmpty>
+                      <span className="flex flex-col items-center gap-2">
+                        {COPY.none(code.trim())}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setManual(true)}
                         >
-                          <UnitLine u={u} />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  ) : null}
-                </CommandList>
-              ) : null}
-            </Command>
+                          {COPY.manual}
+                        </Button>
+                      </span>
+                    </CommandEmpty>
+                    {found.length > 0 ? (
+                      <CommandGroup
+                        heading={found.length > 1 ? COPY.many(found.length) : undefined}
+                      >
+                        {found.map((u) => (
+                          <CommandItem
+                            key={u.key}
+                            value={u.key}
+                            onSelect={() => setPicked(u.key)}
+                            data-checked={u.key === chosen ? "true" : undefined}
+                          >
+                            <UnitLine u={u} />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    ) : null}
+                  </CommandList>
+                ) : null}
+              </Command>
+            </div>
             {listed ? (
               <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
                 {COPY.listed(chosenUnit!.code)}
@@ -223,17 +234,22 @@ export function ThemCanShowcase({ state, lead }: { state?: string; lead: boolean
           <div className="flex flex-col gap-1">
             <Label htmlFor="them-can-nguoi">{COPY.agent}</Label>
             {lead ? (
-              <select
-                id="them-can-nguoi"
-                className="h-9 rounded-md border bg-background px-2 text-sm"
-                value={agent ?? ""}
-                onChange={(e) => setAgent(e.target.value || null)}
+              <Select
+                value={agent}
+                onValueChange={(v) => setAgent(v ? String(v) : null)}
+                items={AGENTS.map((a) => ({ value: a, label: a }))}
               >
-                <option value="">{COPY.agentPick}</option>
-                {AGENTS.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </select>
+                <SelectTrigger id="them-can-nguoi" aria-label={COPY.agentPick}>
+                  <SelectValue placeholder={COPY.agentPick} />
+                </SelectTrigger>
+                <SelectContent>
+                  {AGENTS.map((a) => (
+                    <SelectItem key={a} value={a}>
+                      {a}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             ) : (
               <p id="them-can-nguoi" className="text-sm">
                 {COPY.self}
