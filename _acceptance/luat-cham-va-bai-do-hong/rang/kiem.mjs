@@ -251,7 +251,12 @@ function khongNoi(root = ROOT) {
   }
   // The changes a judge reads (E7j): evals.yaml and rang/ of the signed records, and tests/.
   const vung = [...hs.flatMap((s) => [`_acceptance/${s}/evals.yaml`, `_acceptance/${s}/rang`]), "tests"];
-  const diff = gitOut(["diff", "--no-color", goc, dinh, "--", ...vung], root);
+  // Written without trailing spaces and with one final newline: the repository's commit hooks would rewrite it otherwise.
+  const diff = `${gitOut(["diff", "--no-color", goc, dinh, "--", ...vung], root)
+    .split("\n")
+    .map((l) => l.replace(/[ \t]+$/, ""))
+    .join("\n")
+    .replace(/\n*$/, "")}\n`;
   const khoi = (diff.match(/^@@ /gm) || []).length;
   const p = join(root, "_acceptance", SLUG, "khong-noi.diff");
   const cu = existsSync(p) ? readFileSync(p, "utf8") : null;

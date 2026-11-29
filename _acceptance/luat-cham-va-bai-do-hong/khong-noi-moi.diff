@@ -1,0 +1,3128 @@
+diff --git a/_acceptance/bring-out-claude-design/rang/change-list.mjs b/_acceptance/bring-out-claude-design/rang/change-list.mjs
+index 56d67047..0d22b362 100644
+--- a/_acceptance/bring-out-claude-design/rang/change-list.mjs
++++ b/_acceptance/bring-out-claude-design/rang/change-list.mjs
+@@ -1,45 +1,45 @@
+-// AC-7: from where the branch leaves origin/main to HEAD, the branch changes the exports, the push
+-// record, the two ledgers (adding lines only), the waiting question, wiki log lines and this record —
+-// nothing else, except PRODUCT-MAP.md and LO-TRINH.html when each is exactly what the kit's drawer
+-// draws from the records at HEAD. Usage: node change-list.mjs [--root <repository or a clone>]
++// AC-7: from where the branch left main to its tip (the fixed range of rang/khoang.txt, never
++// origin/main or HEAD), the branch changes the exports, the push record, the two ledgers (adding lines
++// only), the waiting question, wiki log lines and this record — nothing else, except PRODUCT-MAP.md and
++// LO-TRINH.html when each is exactly what the kit's drawer draws from the records in the tree.
++// Usage: node change-list.mjs [--root <repository or a clone>] [--head <rev>]
++//   (--head stands in for the pinned tip, for the break copies)
+ import path from "node:path";
+
+-import { git, head, lines, option, report, ROOT, run } from "./lib.mjs";
++import { fixedRange, git, lines, option, report, ROOT, run } from "./lib.mjs";
+ import { ADD_ONLY, BRANCH_MAY_CHANGE, BRANCH_MUST_CHANGE, DRAWER, DRAWN_PAGES } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
+ const found = [];
+-const base = git(root, "merge-base", "HEAD", "origin/main").trim();
+-const merged = run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], root).status === 0;
++// Fixed range of PR #125 (luat-cham-va-bai-do-hong, class C1); --head stands in for the tip, for the break copies.
++const range = fixedRange(root, "changes");
++const base = range.goc;
++const tip = git(root, "rev-parse", option("--head", range.dinh)).trim();
+ const may = (file) => BRANCH_MAY_CHANGE.some((p) => (p.endsWith("/") ? file.startsWith(p) : file === p));
+
+-if (!merged) {
+-  const status = lines(git(root, "diff", "--name-status", "--no-renames", base, "HEAD")).map((l) => l.split("\t"));
+-  const files = status.map(([, file]) => file);
+-  for (const file of BRANCH_MUST_CHANGE) if (!files.includes(file)) found.push(`branch did not change: ${file}`);
+-  let drawn = null;
+-  for (const [mode, file] of status) {
+-    if (DRAWN_PAGES.includes(file)) {
+-      if (!drawn) {
+-        const kit = process.env.CLAUDE_PLUGIN_ROOT || run("node", ["tools/kit-root.mjs"], root).out.trim();
+-        drawn = kit ? run("node", [path.join(kit, DRAWER), "--root", root, "--check"], root).out : "";
+-      }
+-      if (!drawn.includes(`${file} khớp`)) found.push(`${file} is not what the records at HEAD draw`);
+-    } else if (!may(file)) {
+-      found.push(`branch changed beyond the export and this record: ${file}`);
+-    } else if (file.startsWith("wiki/log/") && mode !== "A") {
+-      found.push(`branch changed an existing wiki log line: ${file}`);
++const status = lines(git(root, "diff", "--name-status", "--no-renames", base, tip)).map((l) => l.split("\t"));
++const files = status.map(([, file]) => file);
++for (const file of BRANCH_MUST_CHANGE) if (!files.includes(file)) found.push(`branch did not change: ${file}`);
++let drawn = null;
++for (const [mode, file] of status) {
++  if (DRAWN_PAGES.includes(file)) {
++    if (!drawn) {
++      const kit = process.env.CLAUDE_PLUGIN_ROOT || run("node", ["tools/kit-root.mjs"], root).out.trim();
++      drawn = kit ? run("node", [path.join(kit, DRAWER), "--root", root, "--check"], root).out : "";
+     }
++    if (!drawn.includes(`${file} khớp`)) found.push(`${file} is not what the records at HEAD draw`);
++  } else if (!may(file)) {
++    found.push(`branch changed beyond the export and this record: ${file}`);
++  } else if (file.startsWith("wiki/log/") && mode !== "A") {
++    found.push(`branch changed an existing wiki log line: ${file}`);
+   }
+-  for (const file of ADD_ONLY) {
+-    const removed = lines(git(root, "diff", "--unified=0", base, "HEAD", "--", file)).filter((l) => l.startsWith("-") && !l.startsWith("---"));
+-    if (removed.length) found.push(`branch removed lines from ${file}: «${removed[0].slice(1).trim()}»`);
+-  }
++}
++for (const file of ADD_ONLY) {
++  const removed = lines(git(root, "diff", "--unified=0", base, tip, "--", file)).filter((l) => l.startsWith("-") && !l.startsWith("---"));
++  if (removed.length) found.push(`branch removed lines from ${file}: «${removed[0].slice(1).trim()}»`);
+ }
+ report(
+   "changes",
+   found,
+-  merged
+-    ? "the branch is in origin/main already; nothing to compare"
+-    : `the branch changes the exports, the push record, the two ledgers by adding lines, the waiting question, wiki log lines and this record, nothing else (from ${base.slice(0, 12)} to ${head(root).slice(0, 12)})`,
++  `the branch changes the exports, the push record, the two ledgers by adding lines, the waiting question, wiki log lines and this record, nothing else (${files.length} files from ${base.slice(0, 12)} to ${tip.slice(0, 12)})`,
+ );
+diff --git a/_acceptance/bring-out-claude-design/rang/khoang.txt b/_acceptance/bring-out-claude-design/rang/khoang.txt
+new file mode 100644
+index 00000000..3ba23721
+--- /dev/null
++++ b/_acceptance/bring-out-claude-design/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc fe9afc7f4137f1250c840aa195deb863eac62b83
++dinh 2b874c0878fe5b32c0215c8ea55967e0c66a06e2
+diff --git a/_acceptance/bring-out-claude-design/rang/lib.mjs b/_acceptance/bring-out-claude-design/rang/lib.mjs
+index 9cb62f50..884a3e0b 100644
+--- a/_acceptance/bring-out-claude-design/rang/lib.mjs
++++ b/_acceptance/bring-out-claude-design/rang/lib.mjs
+@@ -1,7 +1,7 @@
+ // Shared helpers of this record's measures. Nothing here writes to the repository itself: every
+ // change a measure or a break case makes is made in a clone under the system's temporary folder.
+ import { spawnSync } from "node:child_process";
+-import { appendFileSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
++import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -31,6 +31,31 @@ export function run(cmd, args, cwd, env = {}) {
+   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+ }
+
++// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
++// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
++// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
++// stops red with `label`, and never falls back to a moving point.
++export function fixedRange(root, label) {
++  const file = path.join(HERE, "khoang.txt");
++  const rel = path.relative(ROOT, file);
++  const stop = (why) => {
++    writeSync(1, `${label}: ${why}\n`);
++    process.exit(1);
++  };
++  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
++  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
++  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
++  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
++    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
++  }
++  const [goc, dinh] = got.map((m) => m[2]);
++  for (const sha of [goc, dinh]) {
++    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
++    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
++  }
++  return { goc, dinh };
++}
++
+ // The commit HEAD names in `root`: a green line says which tree it measured.
+ export const head = (root) => git(root, "rev-parse", "HEAD").trim();
+
+diff --git a/_acceptance/bring-out-claude-design/rang/matrix.mjs b/_acceptance/bring-out-claude-design/rang/matrix.mjs
+index 7ab3802c..d7a05ae9 100644
+--- a/_acceptance/bring-out-claude-design/rang/matrix.mjs
++++ b/_acceptance/bring-out-claude-design/rang/matrix.mjs
+@@ -63,7 +63,7 @@ export const NOT_IN_EXPORTS = [
+   { name: "a path on this machine", re: /\/Users\/|\/private\/(?:tmp|var)\/|\/var\/folders\/|\/home\/[a-z]|\/tmp\/[A-Za-z0-9]/ },
+ ];
+
+-// The branch, from where it leaves origin/main to HEAD.
++// The branch, from where it left main to its tip (the fixed range of rang/khoang.txt).
+ export const BRANCH_MUST_CHANGE = [...EXPORTS, PUSHED, LEDGER, THEME, WAITING];
+ export const ADD_ONLY = [LEDGER, THEME];
+ export const BRANCH_MAY_CHANGE = [
+diff --git a/_acceptance/bring-out-claude-design/rang/two-way.mjs b/_acceptance/bring-out-claude-design/rang/two-way.mjs
+index 5af0b3ac..4120ae70 100644
+--- a/_acceptance/bring-out-claude-design/rang/two-way.mjs
++++ b/_acceptance/bring-out-claude-design/rang/two-way.mjs
+@@ -5,30 +5,33 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+
+-import { HERE, option, ROOT, run, workClone } from "./lib.mjs";
++import { fixedRange, HERE, option, ROOT, run, workClone } from "./lib.mjs";
+ import { LAYOUT, LEDGER, PLUG, PLUGIN_DIR, PUSHED, STYLESHEET, THEME, WAITING } from "./matrix.mjs";
+
+ const only = option("--only");
+ let failed = 0;
+
+ // Runs a measure of this folder on `dir`; `want` is a line it must print, `exit` the code it must end with.
+-function expect(label, want, exit, script, dir, env = {}) {
+-  const r = run("node", [path.join(HERE, script), "--root", dir], ROOT, env);
++function expect(label, want, exit, script, dir, env = {}, args = []) {
++  const r = run("node", [path.join(HERE, script), "--root", dir, ...args], ROOT, env);
+   const ok = r.status === exit && r.out.includes(want);
+   if (!ok) failed += 1;
+   process.stdout.write(`${ok ? "held" : "FAILED"}: ${script.replace(".mjs", "")}: ${label}\n`);
+   if (!ok) process.stdout.write(`  wanted exit ${exit} and «${want}»; got exit ${r.status}:\n${r.out}\n`);
+ }
+ // A clone at HEAD with `edit(dir)` applied, committed when `commit` is set; the measure runs on it,
+-// then the clone goes.
++// then the clone goes. change-list.mjs measures the pull request's fixed range instead (PR #125,
++// luat-cham-va-bai-do-hong, class C1): its clone is the pinned tip, and a break committed on it is
++// measured with --head HEAD, the clone's own HEAD.
+ function onClone(label, want, exit, script, edit = null, commit = false, env = {}) {
+-  const clone = workClone(ROOT);
++  const pinned = script === "change-list.mjs";
++  const clone = workClone(ROOT, pinned ? fixedRange(ROOT, "two-way").dinh : "HEAD");
+   try {
+     if (edit) {
+       edit(clone.dir);
+       if (commit) clone.commit(`break: ${label}`);
+     }
+-    expect(label, want, exit, script, clone.dir, env);
++    expect(label, want, exit, script, clone.dir, env, pinned && commit ? ["--head", "HEAD"] : []);
+   } finally {
+     clone.remove();
+   }
+@@ -132,7 +135,8 @@ const cases = {
+     red("change-list.mjs", "branch changes Makefile", "changes: branch changed beyond the export and this record: Makefile", (dir) => put(dir, "Makefile", `${text(dir, "Makefile")}\n# changed\n`), true);
+     red("change-list.mjs", "branch removes a ledger line of main", "changes: branch removed lines from design/decisions.yaml: «# Determinism ledger: one line per design decision.", swap(LEDGER, "# Determinism ledger: one line per design decision. Rules: docs/design-standard-proposal.md.\n", ""), true);
+     red("change-list.mjs", "branch edits a wiki log line of main", "changes: branch changed an existing wiki log line: wiki/log/", (dir) => {
+-      const file = run("git", ["ls-tree", "--name-only", "origin/main", "wiki/log/"], dir).out.split("\n").find((f) => f.endsWith(".md"));
++      // A wiki log line of main where the branch left it (the fixed range), not of main as it is now.
++      const file = run("git", ["ls-tree", "--name-only", fixedRange(ROOT, "two-way").goc, "wiki/log/"], dir).out.split("\n").find((f) => f.endsWith(".md"));
+       put(dir, file, `${text(dir, file)}\n`);
+     }, true);
+   },
+diff --git a/_acceptance/chuan-hoa-he-design/evals.yaml b/_acceptance/chuan-hoa-he-design/evals.yaml
+index b7a8e55e..e798c342 100644
+--- a/_acceptance/chuan-hoa-he-design/evals.yaml
++++ b/_acceptance/chuan-hoa-he-design/evals.yaml
+@@ -25,7 +25,7 @@ evals:
+     ref: _acceptance/chuan-hoa-he-design/rang/chay.sh
+     cmd: bash _acceptance/chuan-hoa-he-design/rang/chay.sh E3
+     paths: [src/lib/format/index.ts, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/chuan-hoa-mau.spec.ts]
+-    expected: "exit 0; chuan-hoa-mau.spec.ts «AC-2 · one colour per status everywhere», sáng và tối, ma trận viết sẵn 22 ô mỗi nền = 44 ô: lưới 1440 (6 trạng thái), thẻ điện thoại 360 (6), đầu ngăn chi tiết của một căn mỗi trạng thái (6), lịch sử lần chào (4: Đang giao dịch, Ngừng hẳn, Đã bán của căn 0905; Chưa đủ để rao của căn 1202); mỗi ô so màu chữ với ô lưới cùng trạng thái cùng nền, ΔE2000 ≤ 3; bài in số ô đã đo và đòi đúng 44. Chiều đỏ: ép nhãn trong ngăn sang biến thể khác cho 'status Active differs between grid and record head, light'; thiếu một ô cho tên ô, ví dụ 'no Pending badge in offer history, dark'; số ô khác 44 cho 'measured 43 of 44 cells'."
++    expected: "exit 0; chuan-hoa-mau.spec.ts «AC-2 · one colour per status everywhere», sáng và tối, lưới 1440 (6 trạng thái) là chuẩn, ma trận viết sẵn 16 ô so mỗi nền = 32 lần so: thẻ điện thoại 360 (6), đầu ngăn chi tiết của một căn mỗi trạng thái (6), lịch sử lần chào (4: Đang giao dịch, Ngừng hẳn, Đã bán của căn 0905; Chưa đủ để rao của căn 1202); mỗi ô so màu chữ với ô lưới cùng trạng thái cùng nền, ΔE2000 ≤ 3, không ô nào là lưới so với chính nó (sửa sau ký, luat-cham-va-bai-do-hong: bản ký đếm 44 gồm 12 ô lưới tự so); bài in «AC-2 colour comparisons made: 32 of 32 …» và đòi đúng 32. Chiều đỏ: ép nhãn trong ngăn sang biến thể khác cho 'status Active differs between grid and record head, light'; thiếu một ô cho tên ô, ví dụ 'no Pending badge in offer history, dark'; một ô lưới trong danh sách so cho 'a cell compares the grid with itself: grid Active, light'; số ô khác 32 cho 'measured 31 of 32 cells'."
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+   - id: E4
+diff --git a/_acceptance/chuan-hoa-he-design/rang/chay.sh b/_acceptance/chuan-hoa-he-design/rang/chay.sh
+index bedfd50b..3df72430 100755
+--- a/_acceptance/chuan-hoa-he-design/rang/chay.sh
++++ b/_acceptance/chuan-hoa-he-design/rang/chay.sh
+@@ -5,6 +5,13 @@ set -euo pipefail
+ cd "$(dirname "$0")/../../.."
+
+ pw() { npx playwright test "$@" --reporter=list; }
++# The signed-in evals need the caller's own lane: no default, so a run on another lane never reaches lane vp11's
++# Postgres (luat-cham-va-bai-do-hong, class C5). Set DB_LANE and DB_PORT of your lane (make db-up).
++need_lane() {
++  for v in DB_LANE DB_PORT; do
++    [ -n "${!v:-}" ] || { echo "chay.sh: $v is not set — set DB_LANE and DB_PORT of your own lane; there is no default lane" >&2; exit 2; }
++  done
++}
+
+ case "${1:-}" in
+   E1) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-1 · " ;;
+@@ -12,20 +19,22 @@ case "${1:-}" in
+   E4) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-3 · " ;;
+   E19) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-11 · " ;;
+   # E5 also measures Tuỳ chỉnh của sàn (no record: Enter moves down), a signed-in screen, on this record's DB lane.
+-  E5) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-4 · " && npx vitest run src/components/candidate/data-region-keys.test.tsx --coverage.enabled=false --reporter=verbose \
+-        && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts -g "AC-4 · " --reporter=list ;;
++  E5) need_lane && pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-4 · " && npx vitest run src/components/candidate/data-region-keys.test.tsx --coverage.enabled=false --reporter=verbose \
++        && npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts -g "AC-4 · " --reporter=list ;;
+   E6) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-5 · " ;;
+   E7) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-6 · " ;;
+   E8) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-7 · " && npx vitest run src/components/candidate/cell-editor.test.tsx --coverage.enabled=false --reporter=verbose ;;
+   E9) pw tests/e2e/chuan-hoa-tro-giup.spec.ts ;;
+-  E18) DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts --reporter=list ;;
+-  E12) make -s design-role-table && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts --reporter=list ;;
++  E18) need_lane && npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts --reporter=list ;;
++  E12) need_lane && make -s design-role-table && npx playwright test -c playwright.db.config.ts --reporter=list ;;
+   # The round's own commits only, from the approved record (ae33fce6), first parent, no merges: what other rows bring
+   # in through a merge (row 11 adds reui/stepper.tsx by the CLI) is not this round's, and the measure stays the same
+   # after this branch is merged (kit item 9: merge-base to HEAD means nothing then).
+-  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..HEAD -- src/components/ui src/components/reui | sort -u)"
++  # Head fixed at the PR #136 tip merged into main (f91baac1), not HEAD: on main or another branch HEAD's first parent
++  # is no longer this round's history (luat-cham-va-bai-do-hong, class C1).
++  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d -- src/components/ui src/components/reui | sort -u)"
+        if [ -n "$touched" ]; then echo "vendor files changed by this round:"; echo "$touched"; exit 1; fi
+-       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..HEAD | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
++       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
+        echo "vendor folders untouched" ;;
+   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
+ esac
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
+new file mode 100644
+index 00000000..669b4e7d
+--- /dev/null
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 81bc090ced2419afe21cc45fe43c98b45bb088e1
++dinh 290aa90877e176295ed9cf92cf6f5f51a692b6c3
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
+index 7dcb46aa..94137bce 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
+@@ -102,8 +102,9 @@ const resizeAnswers = () => {
+   return a;
+ };
+
+-// Break of the self-test only: puts an environment back into the plan file, as the measure did before round 3. The
+-// environment it writes is a fake one holding only the bait variable — never the grader's real environment.
++// Break of the self-test only: puts the run's environment back into the plan file through the same line the measure
++// used before round 3 (the env handed to pty.py). The break swaps process.env for a fake one first, so what reaches the
++// disk is the fake environment with the bait variable — never the grader's real one (luat-cham-va-bai-do-hong, C4 (v)).
+ let planCarriesEnv = false;
+
+ /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
+@@ -111,19 +112,20 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
+   const log = join(RUN, `${name}.gh.log`);
+   const raw = join(RUN, `${name}.tty`);
+   const plan = join(RUN, `${name}.plan.json`);
++  const env = envFor(log);
+   writeFileSync(
+     plan,
+     JSON.stringify({
+       cmd,
+       cwd: ROOT,
+-      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
++      ...(planCarriesEnv ? { env } : {}),
+       timeout: 60,
+       cols,
+       answers,
+     }),
+   );
+   // The environment goes to pty.py in memory, never through the plan file (no secret of the grader on disk).
+-  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env: envFor(log) });
++  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env });
+   if (r.status !== 0) cannot(`pty.py thoát ${r.status}: ${(r.stderr || "").trim().split("\n").pop()}`);
+   const meta = JSON.parse(r.stdout.trim().split("\n").pop());
+   const buf = readFileSync(raw);
+@@ -201,15 +203,21 @@ function checkPipe(run) {
+ }
+
+ // ---- versions of the source under test ---------------------------------------------------------------------------
++/** Base of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+ function baseRef() {
+-  try {
+-    return execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+-  } catch {
+-    return cannot("không tìm được điểm rẽ với origin/main");
+-  }
++  // Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) cannot("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    cannot("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return m[0][2];
+ }
+
+-/** The file at the fork point with main: the order before the PR (question written after readline started). */
++/** The file at the PR's base: the order before the PR (question written after readline started). */
+ function oldSource() {
+   const p = join(RUN, "ban-cu", "dat-khoa.mjs");
+   mkdirSync(dirname(p), { recursive: true });
+@@ -323,12 +331,18 @@ function selfTest() {
+   const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
+   const dropBreakPlan = () => rmSync(breakPlan, { force: true });
+   process.once("exit", dropBreakPlan);
++  const realEnv = process.env;
+   try {
++    // A fake environment: what a run needs to start, plus the bait. The real one is put back in finally.
++    const keep = ["HOME", "TMPDIR", "USER", "LOGNAME", "SHELL"];
++    process.env = { ...Object.fromEntries(keep.filter((k) => realEnv[k]).map((k) => [k, realEnv[k]])), KIEM_MOI_THU: BAIT };
+     planCarriesEnv = true;
+     onTerminal("pha-plan-mang-env", viaMake);
+     planCarriesEnv = false;
++    process.env = realEnv;
+     expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
+   } finally {
++    process.env = realEnv;
+     planCarriesEnv = false;
+     dropBreakPlan();
+   }
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
+index 33ee6055..a8b8f664 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
+@@ -1,17 +1,19 @@
+ #!/usr/bin/env node
+-// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), against the fork point of the branch with origin/main:
++// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), over the PR's fixed range in rang/khoang.txt (goc..dinh):
+ //   - besides the record _acceptance/, one wiki/log/ entry and the two machine-drawn pages, the PR touches only tools/deploy/dat-khoa.mjs and its
+ //     new test tools/deploy/dat-khoa-ask.test.ts;
+ //   - inside dat-khoa.mjs every changed line lies in the asking function terminalAsk — the checks, the questions and
+ //     the way values go to `gh secret set` are unchanged.
+ //
+-//   node pham-vi.mjs            measure the current branch
++//   node pham-vi.mjs            measure PR #134's fixed range (red when rang/khoang.txt is missing or malformed)
+ //   node pham-vi.mjs --tu-kiem  healthy input green, four breaks of the real git output red with their pinned message
+-import { execFileSync } from "node:child_process";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+ const SOURCE = "tools/deploy/dat-khoa.mjs";
+ const DESIGN = [SOURCE, "tools/deploy/dat-khoa-ask.test.ts"];
+@@ -59,10 +61,25 @@ export function check(nameStatus, diff, span) {
+   return { errs, n: rows.length };
+ }
+
+-const base = git("merge-base", "origin/main", "HEAD").trim();
+-const realNames = git("diff", "--name-status", "-M", base, "HEAD");
+-const realDiff = git("diff", "-U0", base, "HEAD", "--", SOURCE);
+-const span = askSpan(git("show", `HEAD:${SOURCE}`));
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
++const { base, head } = khoang();
++const realNames = git("diff", "--name-status", "-M", base, head);
++const realDiff = git("diff", "-U0", base, head, "--", SOURCE);
++const span = askSpan(git("show", `${head}:${SOURCE}`));
+
+ if (process.argv.includes("--tu-kiem")) {
+   // Fixtures are the real git output (round trip), each broken in one place.
+diff --git a/_acceptance/design-decisions-40-of-40/rang/do.mjs b/_acceptance/design-decisions-40-of-40/rang/do.mjs
+index 0b49e3c2..59e96c8d 100644
+--- a/_acceptance/design-decisions-40-of-40/rang/do.mjs
++++ b/_acceptance/design-decisions-40-of-40/rang/do.mjs
+@@ -1,12 +1,13 @@
+ #!/usr/bin/env node
+ // Measures of the dossier design-decisions-40-of-40. Each measure reads the tree the file sits in
+-// (three folders up), prints one green line with the HEAD it measured, or a red line naming what is
+-// wrong and exits 1. Exit 2: the measure could not run.
++// (three folders up), prints one green line with the HEAD it measured (a range measure: the range), or a
++// red line naming what is wrong and exits 1. Exit 2: the measure could not run.
+ //
+-//   node _acceptance/design-decisions-40-of-40/rang/do.mjs <measure> [--base <sha>]
++//   node _acceptance/design-decisions-40-of-40/rang/do.mjs <measure> [--base <sha>] [--head <sha>]
+ //
+ // Measures: muc, sau-dong, loi-chu, kho-man, dong-gan, tep-nhanh, bo-chu, dong-khac.
+-// --base is the commit the branch left main at; without it, `git merge-base origin/main HEAD`.
++// dong-gan, tep-nhanh and dong-khac measure PR #124's own change, base..head. Without --base / --head both
++// come from rang/khoang.txt («goc <sha>», «dinh <sha>»); a missing or malformed file cannot run (exit 2).
+ // The design-assembly plugin is read from $DA_PLUGIN, default the owner's checkout.
+ import { execFileSync, spawnSync } from "node:child_process";
+ import { existsSync, readFileSync } from "node:fs";
+@@ -40,6 +41,7 @@ const CONFIRMED = /confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6
+ const args = process.argv.slice(2);
+ const measure = args[0];
+ const at = args.indexOf("--base");
++const headAt = args.indexOf("--head");
+
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+ const node = (script, ...a) => {
+@@ -56,10 +58,34 @@ const node = (script, ...a) => {
+   }
+ };
+ const head = () => git("rev-parse", "--short", "HEAD").trim();
+-const base = () => (at > 0 ? args[at + 1] : git("merge-base", "origin/main", "HEAD").trim());
++const cannot = (why) => {
++  console.error(`${measure}: could not run: ${why}`);
++  process.exit(2);
++};
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const p = join(ROOT, "_acceptance", SLUG, "rang", "khoang.txt");
++  if (!existsSync(p)) cannot(`_acceptance/${SLUG}/rang/khoang.txt is missing (two lines «goc <sha>», «dinh <sha>»)`);
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    cannot(`_acceptance/${SLUG}/rang/khoang.txt must be exactly «goc <40 hex>» then «dinh <40 hex>»`);
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`khoang.txt names ${sha.slice(0, 8)}, not a commit here`);
++  return { goc: m[0][2], dinh: m[1][2] };
++}
++// Fixed range of PR #124 (luat-cham-va-bai-do-hong, class C1): --base / --head override, else rang/khoang.txt.
++let range = null;
++const base = () => {
++  const b = at > 0 ? git("rev-parse", args[at + 1]).trim() : khoang().goc;
++  const h = headAt > 0 ? git("rev-parse", args[headAt + 1]).trim() : khoang().dinh;
++  range = { b, h };
++  return b;
++};
++const tip = () => range?.h ?? (base(), range.h);
+ const read = (file) => readFileSync(join(ROOT, file), "utf8");
+ const green = (text) => {
+-  console.log(`${measure}: ${text} (HEAD ${head()})`);
++  console.log(`${measure}: ${text} (${range ? `range ${range.b.slice(0, 8)}..${range.h.slice(0, 8)}` : `HEAD ${head()}`})`);
+   process.exit(0);
+ };
+ const red = (text) => {
+@@ -155,13 +181,14 @@ const measures = {
+   // AC-6: each tagged test gains exactly one first line naming its decision; the locked test is untouched.
+   "dong-gan"() {
+     const b = base();
++    const h = tip();
+     const wrong = [];
+     for (const [file, id] of Object.entries(TAGGED)) {
+-      const now = read(file);
++      const now = git("show", `${h}:${file}`);
+       const before = git("show", `${b}:${file}`);
+       if (now !== `// decision:${id}\n${before}`) wrong.push(`${file} is not its ${b.slice(0, 8)} text with one first line // decision:${id}`);
+     }
+-    if (git("diff", "--name-only", b, "--", LOCKED).trim()) wrong.push(`${LOCKED} changed since ${b.slice(0, 8)}`);
++    if (git("diff", "--name-only", b, h, "--", LOCKED).trim()) wrong.push(`${LOCKED} changed since ${b.slice(0, 8)}`);
+     if (wrong.length) red(wrong.join("; "));
+     green(`four tests gained one first line each, ${LOCKED} untouched since ${b.slice(0, 8)}`);
+   },
+@@ -169,7 +196,7 @@ const measures = {
+   // AC-7: the branch changes no file outside its list.
+   "tep-nhanh"() {
+     const b = base();
+-    const changed = git("diff", "--name-only", b, "HEAD").split("\n").filter(Boolean);
++    const changed = git("diff", "--name-only", b, tip()).split("\n").filter(Boolean);
+     const allowed = new Set(["design/decisions.yaml", "design/book-words.json", ...Object.keys(TAGGED)]);
+     const logs = changed.filter((f) => f.startsWith("wiki/log/"));
+     // The kit's two pages, redrawn at signing, are allowed only when they are exactly the kit's drawing.
+@@ -216,7 +243,7 @@ const measures = {
+   "dong-khac"() {
+     const b = base();
+     const before = rows(git("show", `${b}:design/decisions.yaml`));
+-    const now = rows(read("design/decisions.yaml"));
++    const now = rows(git("show", `${tip()}:design/decisions.yaml`));
+     const keep = (list) => list.filter((r) => !SIX.includes(r.id));
+     const a = keep(before).map((r) => r.lines.join("\n"));
+     const c = keep(now).map((r) => r.lines.join("\n"));
+@@ -229,7 +256,7 @@ const measures = {
+ };
+
+ if (!measures[measure]) {
+-  console.error(`usage: do.mjs <${Object.keys(measures).join("|")}> [--base <sha>]`);
++  console.error(`usage: do.mjs <${Object.keys(measures).join("|")}> [--base <sha>] [--head <sha>]`);
+   process.exit(2);
+ }
+ try {
+diff --git a/_acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs b/_acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs
+index 16baec01..8ebf4c2e 100644
+--- a/_acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs
++++ b/_acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs
+@@ -1,6 +1,8 @@
+ #!/usr/bin/env node
+-// Both ways of every measure in do.mjs: on a fresh clone of HEAD the measure is green, and with one
++// Both ways of every measure in do.mjs: on a fresh clone the measure is green, and with one
+ // thing broken (and committed, where the measure reads git) it is red with its pinned words.
++// The clone is of HEAD for the measures that read the tree, and of PR #124's head for the three that
++// measure the PR's change (dong-gan, tep-nhanh, dong-khac); both come from rang/khoang.txt.
+ //
+ //   node _acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs [--only <case>]
+ //
+@@ -8,7 +10,7 @@
+ // copies do.mjs and the drawn component manifest in, breaks one thing and runs the measure. Exit 0 when every case behaves; 1 names
+ // the case that did not; 2 when a clone could not be made.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
++import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -16,7 +18,24 @@ import { fileURLToPath } from "node:url";
+ const HERE = dirname(fileURLToPath(import.meta.url));
+ const ROOT = join(HERE, "..", "..", "..");
+ const SLUG = "design-decisions-40-of-40";
+-const BASE = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
++
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const cannot = (why) => (console.error(`hai-chieu: could not run: ${why}`), process.exit(2));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) cannot(`_acceptance/${SLUG}/rang/khoang.txt is missing (two lines «goc <sha>», «dinh <sha>»)`);
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    cannot(`_acceptance/${SLUG}/rang/khoang.txt must be exactly «goc <40 hex>» then «dinh <40 hex>»`);
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`khoang.txt names ${sha.slice(0, 8)}, not a commit here`);
++  return { goc: m[0][2], dinh: m[1][2] };
++}
++// Fixed range of PR #124 (luat-cham-va-bai-do-hong, class C1).
++const { goc: BASE, dinh: PR_HEAD } = khoang();
++// Measures of do.mjs that read the PR's change base..head rather than the tree.
++const RANGE_MEASURES = new Set(["dong-gan", "tep-nhanh", "dong-khac"]);
+
+ const edit = (file, from, to) => (dir) => {
+   const path = join(dir, file);
+@@ -66,13 +85,15 @@ for (const [id, measure, breakIt, words] of chosen) {
+   const dir = mkdtempSync(join(tmpdir(), `${SLUG}-`));
+   try {
+     execFileSync("git", ["clone", "-q", "--shared", ROOT, dir], { stdio: "pipe" });
+-    execFileSync("git", ["checkout", "-q", execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim()], { cwd: dir, stdio: "pipe" });
++    const at = RANGE_MEASURES.has(measure) ? PR_HEAD : execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
++    execFileSync("git", ["checkout", "-q", at], { cwd: dir, stdio: "pipe" });
+     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
+     // The component manifest is drawn by make and kept out of git; a fresh clone takes this tree's copy.
+     cpSync(join(ROOT, "design/component-registry.json"), join(dir, "design/component-registry.json"));
+     mkdirSync(join(dir, "_acceptance", SLUG, "rang"), { recursive: true });
+     cpSync(doFile, join(dir, "_acceptance", SLUG, "rang", "do.mjs"));
+-    const run = () => spawnSync("node", [join(dir, "_acceptance", SLUG, "rang", "do.mjs"), measure, "--base", BASE], { cwd: dir, encoding: "utf8" });
++    // --head HEAD is the clone's own head: the PR's head before the break, the committed break after it.
++    const run = () => spawnSync("node", [join(dir, "_acceptance", SLUG, "rang", "do.mjs"), measure, "--base", BASE, "--head", "HEAD"], { cwd: dir, encoding: "utf8" });
+     const before = run();
+     breakIt(dir);
+     const commit = ["-c", "user.email=probe@example.invalid", "-c", "user.name=probe", "commit", "-qam", "probe"];
+diff --git a/_acceptance/design-decisions-40-of-40/rang/khoang.txt b/_acceptance/design-decisions-40-of-40/rang/khoang.txt
+new file mode 100644
+index 00000000..833f256c
+--- /dev/null
++++ b/_acceptance/design-decisions-40-of-40/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc f1be1ca806c5c1eb93ea3cb5b56cd1c271464021
++dinh 6aa92a272b6ab1e7cd76fea9f2fa881a3d5144e0
+diff --git a/_acceptance/dua-deploy-yml-len-main/rang/khoang.txt b/_acceptance/dua-deploy-yml-len-main/rang/khoang.txt
+new file mode 100644
+index 00000000..13e8618a
+--- /dev/null
++++ b/_acceptance/dua-deploy-yml-len-main/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 1f4e7d368335a569760cbb9029c2b722987e5094
++dinh c55415fe3cd8cba215c31b56d5794600fd41093b
+diff --git a/_acceptance/dua-deploy-yml-len-main/rang/kiem.py b/_acceptance/dua-deploy-yml-len-main/rang/kiem.py
+index 2f40249d..5148b7f4 100644
+--- a/_acceptance/dua-deploy-yml-len-main/rang/kiem.py
++++ b/_acceptance/dua-deploy-yml-len-main/rang/kiem.py
+@@ -3,6 +3,8 @@
+
+ Usage (from the repository root):
+   python3 _acceptance/dua-deploy-yml-len-main/rang/kiem.py E1|E2|E3|E4|E7 [--base <ref>] [--head <ref>]
++  E4 measures PR #133's fixed range: without --base / --head both come from rang/khoang.txt
++  («goc <sha>», «dinh <sha>»); a missing or malformed file is red, never origin/main.
+   python3 _acceptance/dua-deploy-yml-len-main/rang/kiem.py --tu-kiem
+
+ Each measure is a pure function over texts (or a path list), so --tu-kiem runs it on the sound
+@@ -164,15 +166,30 @@ def production_env() -> dict:
+     return json.loads(out.stdout)
+
+
+-def changed(base: str, head: str = "HEAD") -> list:
++def changed(base: str, head: str) -> list:
+     # E4 measures the PR's own span. Once the PR is on main (squashed), base...HEAD on any other branch holds that
+     # branch's files, and on main it is empty — so evals.yaml pins the span: --base <parent> --head <squash commit>
+-    # (VP10, ruling G-2811-45).
++    # (VP10, ruling G-2811-45), and rang/khoang.txt holds the same span when no argument is given.
+     out = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", f"{base}...{head}"],
+                          capture_output=True, text=True, check=True).stdout
+     return [l for l in out.split("\n") if l]
+
+
++def khoang() -> tuple:
++    """Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here."""
++    path = Path(__file__).resolve().parent / "khoang.txt"
++    if not path.exists():
++        raise Red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)")
++    lines = [l.strip() for l in path.read_text().split("\n") if l.strip()]
++    m = [re.fullmatch(r"(goc|dinh) ([0-9a-f]{40})", l) for l in lines]
++    if len(lines) != 2 or not all(m) or m[0].group(1) != "goc" or m[1].group(1) != "dinh":
++        raise Red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»")
++    for x in m:
++        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{x.group(2)}^{{commit}}"], capture_output=True).returncode != 0:
++            raise Red(f"rang/khoang.txt: không có commit {x.group(2)[:8]} trong kho")
++    return m[0].group(2), m[1].group(2)
++
++
+ def signed_runbook() -> str:
+     return subprocess.run(["git", "-C", str(ROOT), "show", f"{SIGNED_AT}:docs/van-hanh/README.md"],
+                           capture_output=True, text=True, check=True).stdout
+@@ -255,12 +272,8 @@ def main() -> None:
+     args = sys.argv[1:]
+     if args == ["--tu-kiem"]:
+         tu_kiem()
+-    base = "origin/main"
+-    if "--base" in args:
+-        base = args[args.index("--base") + 1]
+-    head = "HEAD"
+-    if "--head" in args:
+-        head = args[args.index("--head") + 1]
++    base = args[args.index("--base") + 1] if "--base" in args else None
++    head = args[args.index("--head") + 1] if "--head" in args else None
+     mode = args[0] if args else ""
+     try:
+         if mode == "E1":
+@@ -273,6 +286,10 @@ def main() -> None:
+         elif mode == "E7":
+             print(e7(production_env()))
+         elif mode == "E4":
++            # Fixed range of PR #133 (luat-cham-va-bai-do-hong, class C1): --base / --head override, else rang/khoang.txt.
++            if base is None or head is None:
++                goc, dinh = khoang()
++                base, head = base or goc, head or dinh
+             print(e4(changed(base, head)))
+         else:
+             print(__doc__)
+diff --git a/_acceptance/english-query-words/rang/khoang.txt b/_acceptance/english-query-words/rang/khoang.txt
+new file mode 100644
+index 00000000..967340ec
+--- /dev/null
++++ b/_acceptance/english-query-words/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 28247b6169b448998842070edaacb487925183c4
++dinh 9f090aab680886a9c3a1ad48e452ea57423ec998
+diff --git a/_acceptance/english-query-words/rang/query-words.mjs b/_acceptance/english-query-words/rang/query-words.mjs
+index acf7083d..89255ed6 100644
+--- a/_acceptance/english-query-words/rang/query-words.mjs
++++ b/_acceptance/english-query-words/rang/query-words.mjs
+@@ -4,7 +4,8 @@
+ //
+ //   node query-words.mjs --root <repo>              «quet: 9 tu x 11 ngu canh x 5 vung · cham: N · giu: K»
+ //   node query-words.mjs --root <repo> --self-test  every word x context planted in a copy turns it red with its name
+-//   node query-words.mjs --root <repo> --luu-tru    no new migration; the saved view stores its five keys, no address
++//   node query-words.mjs --root <repo> --luu-tru    no new migration in PR #117's fixed range (rang/khoang.txt); the
++//                                                   saved view stores its five keys, no address
+ //   node query-words.mjs --root <repo> --wiki       entity pages and behaviours use the new words; one log line
+ import { execFileSync } from "node:child_process";
+ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+@@ -163,22 +164,33 @@ function selfTest(root) {
+   return ok === n && regions.size === REGIONS.length;
+ }
+
+-function storage(root) {
+-  const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
+-  let base = "";
+-  for (const ref of ["origin/main", "main"]) {
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang(root) {
++  const p = join(root, RANG, "khoang.txt");
++  if (!existsSync(p)) return { why: `thieu ${RANG}/khoang.txt (hai dong «goc <sha>», «dinh <sha>»)` };
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    return { why: `${RANG}/khoang.txt phai dung hai dong «goc <40 hex>» roi «dinh <40 hex>»` };
++  for (const [, , sha] of m) {
+     try {
+-      base = git("merge-base", "HEAD", ref);
+-      break;
++      execFileSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`], { stdio: "pipe" });
+     } catch {
+-      // try the next name of the main branch
++      return { why: `${RANG}/khoang.txt: khong co commit ${sha.slice(0, 8)} trong kho` };
+     }
+   }
+-  if (!base) {
+-    console.log("luu-tru: khong tim duoc nhanh chinh");
++  return { base: m[0][2], head: m[1][2] };
++}
++
++function storage(root) {
++  const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
++  // Fixed range of PR #117 (luat-cham-va-bai-do-hong, class C1).
++  const { base, head, why } = khoang(root);
++  if (why) {
++    console.log(`luu-tru: khong chay duoc — ${why}`);
+     return false;
+   }
+-  const added = git("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "db/migrations")
++  const added = git("diff", "--name-only", "--diff-filter=A", base, head, "--", "db/migrations")
+     .split("\n")
+     .filter(Boolean);
+   const sql = readFileSync(join(root, "db/migrations/009_goc_nhin.sql"), "utf8");
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml b/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
+index 4b8097f3..80755dc6 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
+@@ -23,8 +23,8 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "db/scripts/psql.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt 14 tệp» và «ok du-migration — vai chủ không siêu
+-      cấp áp đủ 15 tệp». Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
++      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt N−1 tệp» và «ok du-migration — vai chủ không siêu
++      cấp áp đủ N tệp», với N là số tệp migration trên cây đang đo (15 lúc ký). Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
+       vai chủ không áp đủ migration» kèm ba dòng lỗi cuối của psql; bản phá E1t «pha-thieu-001-vai-khi-da-co-vai» cho
+       thấy thiếu 001 thì 002 dừng.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+@@ -48,7 +48,8 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0; in «ok da-ap-tu-truoc — đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi».
++      exit 0; in «ok da-ap-tu-truoc — đã áp N−2 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi», với N
++      là số tệp migration trên cây đang đo (13 tệp cũ lúc ký).
+       Chiều đỏ: «DO da-ap-tu-truoc: cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: … in «<các dòng>»» khi lệnh
+       in khác đúng ba dòng «đã áp 001_vai_chu_khong_sieu_cap.sql | đã áp 004_thu_quyen_tao_cua_vai_danh_tinh.sql | xong
+       — 2 migration mới», kèm dòng lệch bản siêu vai nếu có.
+@@ -62,7 +63,8 @@ evals:
+     expected: >-
+       exit 0; in «ok cach-ly-dich — cach-ly-dich: <n> ca đạt» với n ≥ 4; hai sàn mẫu ghi bằng vai chủ giả Supabase,
+       vai đăng nhập do vai chủ ấy tạo qua migration 008. Chiều đỏ: «DO cach-ly-dich: cach-ly-dich.sh
+-      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>»; các bản phá của chính cach-ly-dich.sh do hồ sơ
++      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>», hay «DO cach-ly-dich: cơ sở chưa nâng cấp đủ: …» khi sổ
++      migration của cơ sở khác danh sách tệp (ca phá pha-cach-ly-dich-nang-cap-do của E1t); các bản phá của chính cach-ly-dich.sh do hồ sơ
+       moi-truong-thu-va-ban-that ghim (executors.test.cach_ly_dich), không đo lại ở đây.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E1t
+@@ -72,10 +74,11 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0, dòng cuối «tu-kiem: 5/5 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
++      exit 0, dòng cuối «tu-kiem: ≥ 4/6 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
+       trạng thái cuối lệch bản siêu vai» (thông điệp có «vai danh tính còn quyền CREATE»); «ok
+       pha-quyen-chi-khi-khong-sieu — trạng thái cuối lệch bản siêu vai»; «ok pha-thieu-001-vai-khi-da-co-vai — vai chủ
+-      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
++      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-cach-ly-dich-nang-cap-do — cơ sở chưa nâng cấp đủ: <k>/N migration đã áp, không chạy cach-ly-dich.sh» (cơ sở dừng
++      sau 008, N là số tệp migration trên cây); «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
+       thông điệp → «DO <ca>: …» và exit 1.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E6
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
+index 3601d375..672b4d36 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
+@@ -12,11 +12,15 @@
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs [--cho <phút>]
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs --tu-kiem [--cho <phút>]  # dữ liệu thật xanh, mỗi dòng đỏ một bản phá
+ //   --cho: chờ tối đa bấy nhiêu phút cho lượt trên đầu nhánh xong (lượt chấm bắt đầu ngay sau khi đẩy).
+-import { execFileSync } from "node:child_process";
++// The branch head and the fork point are PR #135's fixed range in rang/khoang.txt («goc», «dinh»), not HEAD and
++// origin/main; a missing or malformed file is red.
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+ // GitHub's API quota is shared by every session of the account: when it is spent, wait for its reset (inside --cho)
+ // rather than crash; past --cho the measure stops with one pinned line.
+@@ -50,9 +54,23 @@ export const parseReuse = (log) => {
+ };
+ const JOBS = ["quick", "check", "e2e", "e2e-db"];
+
+-const head = sh("git", ["rev-parse", "HEAD"]).trim();
+-const base = sh("git", ["merge-base", "origin/main", "HEAD"]).trim();
+-const code = sh("git", ["log", "--format=%H", `${base}..HEAD`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`ci: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1): the PR's head is the commit whose CI is read.
++const { base, head } = khoang();
++const code = sh("git", ["log", "--format=%H", `${base}..${head}`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
+
+ function latestRun(sha, wait) {
+   const deadline = Date.now() + wait * 60_000;
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt
+new file mode 100644
+index 00000000..7f3dee25
+--- /dev/null
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 2df6f1903f4dca319f1163f3966ea556f55aff89
++dinh d0e8629afd039a239bde948ad32b1161f765fd3f
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
+index 324b7540..676906c0 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
+@@ -44,8 +44,17 @@ const NEW = ["001_vai_chu_khong_sieu_cap.sql", "004_thu_quyen_tao_cua_vai_danh_t
+ const FILES = readdirSync(MIGRATIONS)
+   .filter((f) => /^\d{3}_.*\.sql$/.test(f))
+   .sort();
++// Counts and the break file's number come from the tree, not from the 15 files of PR #135: the tree grows, and a break
++// numbered 015 would now sit between real files (luat-cham-va-bai-do-hong, class C3).
++const PHA = `${String(Math.max(...FILES.map((f) => Number(f.slice(0, 3)))) + 1).padStart(3, "0")}_pha.sql`;
++/** Every file count the cases print, from the tree: `--dem` prints them without starting Postgres. */
++const DEM = { noi: FILES.length - 1, du: FILES.length, cu: FILES.length - NEW.length };
+
+ const args = process.argv.slice(2);
++if (args.includes("--dem")) {
++  console.log(`dem: ${FILES.length} tệp · noi-ban-thu ${DEM.noi} · du-migration ${DEM.du} · da-ap-tu-truoc ${DEM.cu} · ban-pha ${PHA}`);
++  process.exit(0);
++}
+ const pg = args[args.indexOf("--pg") + 1];
+ const tuKiem = args.includes("--tu-kiem");
+ if (!args.includes("--pg") || !["16", "17"].includes(pg)) {
+@@ -233,16 +242,15 @@ function cases() {
+   createDb("chu_noi", OWNER);
+   r = migrate("chu_noi", OWNER, D([], {}, ["001_nen_cong_ty.sql"]));
+   let r2 = migrate("chu_noi", OWNER, D());
+-  const want = FILES.length - 1;
+-  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${want} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
+-    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${want} tệp`);
++  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${DEM.noi} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
++    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${DEM.noi} tệp`);
+   else bad("noi-ban-thu", `vai chủ không nối được từ trạng thái bản thử: exit ${r.status}/${r2.status}\n  ${(r.stderr + r2.stderr).trim().split("\n").slice(-3).join("\n  ")}`);
+
+   // du-migration
+   createDb("chu_du", OWNER);
+   r = migrate("chu_du", OWNER, D());
+   if (r.status === 0 && !/ERROR/.test(r.stderr) && applied("chu_du").join() === FILES.join())
+-    ok("du-migration", `vai chủ không siêu cấp áp đủ ${FILES.length} tệp`);
++    ok("du-migration", `vai chủ không siêu cấp áp đủ ${DEM.du} tệp`);
+   else bad("du-migration", `vai chủ không áp đủ migration: exit ${r.status}\n  ${r.stderr.trim().split("\n").slice(-3).join("\n  ")}`);
+
+   // giong-sieu-vai
+@@ -264,22 +272,36 @@ function cases() {
+   const lines = r2.stdout.trim().split("\n");
+   const e3 = sameAsSuper("cu", "postgres", ref);
+   const tail = applied("cu");
+-  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — 2 migration mới` && tail.length === FILES.length && !e3.errs.length)
+-    ok("da-ap-tu-truoc", "đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi");
++  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — ${NEW.length} migration mới` && tail.length === FILES.length && !e3.errs.length)
++    ok("da-ap-tu-truoc", `đã áp ${DEM.cu} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
+   else bad("da-ap-tu-truoc", `cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: exit ${r.status}/${r2.status}, in «${lines.join(" | ")}»${e3.errs.length ? "\n" + e3.errs.join("\n") : ""}`);
+
+   // cach-ly-dich
++  const cl = cachLyDich("chu_du");
++  if (cl.ok) ok("cach-ly-dich", cl.msg);
++  else bad("cach-ly-dich", cl.msg);
++
++  return out;
++}
++
++/**
++ * The isolation suite on `db` as the non-superuser owner. It counts only when every migration of the tree is in the
++ * database's ledger first: «n ca đạt» on a half-upgraded database proves nothing about the tables still to come (VP11
++ * Ngoài-15; luat-cham-va-bai-do-hong, class C4).
++ */
++function cachLyDich(db) {
++  const have = applied(db);
++  if (have.join() !== FILES.join())
++    return { ok: false, msg: `cơ sở chưa nâng cấp đủ: ${have.length}/${FILES.length} migration đã áp, không chạy cach-ly-dich.sh` };
+   // The sample rows go in as the non-superuser owner, as the deploy writes as that owner.
+-  psql(OWNER, "chu_du", readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
+-  const url = (role) => `postgres://${role}@127.0.0.1:5432/chu_du`;
+-  r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
++  psql(OWNER, db, readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
++  const url = (role) => `postgres://${role}@127.0.0.1:5432/${db}`;
++  const r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
+     env: { ...process.env, PSQL_DICH: `docker exec -i ${C} psql`, MIGRATE_DATABASE_URL: url(OWNER), LOGIN_DATABASE_URL: url("quy_hang_login") },
+   });
+   const last = r.stdout.trim().split("\n").at(-1) ?? "";
+-  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) ok("cach-ly-dich", last);
+-  else bad("cach-ly-dich", `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}`);
+-
+-  return out;
++  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) return { ok: true, msg: last };
++  return { ok: false, msg: `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}` };
+ }
+
+ /** Break copies: each must turn red with its pinned message. */
+@@ -308,17 +330,24 @@ function breaks() {
+   tryBreak(
+     "pha-quyen-chi-khi-khong-sieu",
+     "pha_quyen",
+-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
++    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
+     "trạng thái cuối lệch bản siêu vai",
+   );
+   // Roles already exist here and the owner already may SET to quy_hang_identity (vat-lanh ran 001): without 001 the
+   // other half — CREATE lent on schema app — is missing, so 002 stops on it. The SET ROLE half is the control case.
+   tryBreak("pha-thieu-001-vai-khi-da-co-vai", "pha_thieu_001", D([NEW[0]]), "permission denied for schema app");
++  // A database stopped half way (migrations up to 008, the login role's file): the isolation case must refuse it,
++  // not print «n ca đạt» on the tables that happen to exist (luat-cham-va-bai-do-hong, class C4).
++  createDb("pha_nang_cap_do", OWNER);
++  const half = FILES.filter((f) => f < "009");
++  const rh = migrate("pha_nang_cap_do", OWNER, D([], {}, half));
++  const ch = rh.status === 0 ? cachLyDich("pha_nang_cap_do") : { ok: true, msg: `không dựng được cơ sở nâng cấp dở: exit ${rh.status}` };
++  out.push({ name: "pha-cach-ly-dich-nang-cap-do", ok: !ch.ok && ch.msg.startsWith("cơ sở chưa nâng cấp đủ"), msg: ch.ok ? "(xanh — ca cách ly nhận cơ sở nâng cấp dở)" : ch.msg });
+   // Last: a membership is cluster-wide, so this break must not run before any other measure.
+   tryBreak(
+     "pha-them-thanh-vien",
+     "pha_thanh_vien",
+-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
++    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
+     "vai lệch bản siêu vai",
+     true,
+   );
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
+index 0677f9d1..93850002 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
+@@ -1,15 +1,17 @@
+ #!/usr/bin/env node
+-// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). So với điểm rẽ của nhánh với origin/main:
++// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). Trên khoảng cố định của PR, rang/khoang.txt (goc..dinh):
+ //   - mọi tệp dưới db/migrations/ đều là tệp THÊM (A) — không migration đã commit nào bị sửa, đổi tên hay xoá;
+ //   - ngoài hồ sơ _acceptance/ và hai trang máy vẽ (PRODUCT-MAP.md, LO-TRINH.html), chỉ có đúng các tệp của thiết kế.
+ //
+-//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo nhánh hiện tại
++//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo khoảng cố định của PR #135
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs --tu-kiem  # vật lành xanh, ba bản phá đỏ
+-import { execFileSync } from "node:child_process";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+
+ const DESIGN = [
+@@ -39,8 +41,23 @@ export function check(text) {
+   return { errs, n: rows.length };
+ }
+
+-const base = git("merge-base", "origin/main", "HEAD").trim();
+-const real = git("diff", "--name-status", "-M", base, "HEAD");
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1).
++const { base, head } = khoang();
++const real = git("diff", "--name-status", "-M", base, head);
+
+ if (process.argv.includes("--tu-kiem")) {
+   // Fixtures are the real git output (round trip), each broken in one place.
+diff --git a/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs b/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
+index 1aa6aa45..94faf333 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
+@@ -7,7 +7,7 @@ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ import { ciTag } from "./ci-tag.mjs";
+-import { cli, git, mergeBase, repoRoot } from "./kit.mjs";
++import { cli, khoang, show } from "./kit.mjs";
+ import { CI_CHANGED, CI_PATCH, NEW_KIT, OLD_KIT } from "./matrix.mjs";
+
+ const CI = ".github/workflows/ci.yml";
+@@ -52,10 +52,12 @@ export function judge(text, baseText, patchText) {
+   };
+ }
+
+-export async function measure({ root = repoRoot() } = {}) {
+-  const text = readFileSync(join(root, CI), "utf8");
+-  const baseText = `${git(root, "show", `${mergeBase(root)}:${CI}`)}\n`;
+-  const patchText = readFileSync(join(root, CI_PATCH), "utf8");
++export async function measure() {
++  // Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): ci.yml and the kept patch at dinh, against goc.
++  const { goc, dinh } = khoang();
++  const text = show(dinh, CI);
++  const baseText = show(goc, CI);
++  const patchText = show(dinh, CI_PATCH);
+   return judge(text, baseText, patchText);
+ }
+
+diff --git a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
+index d734787b..af01f720 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
+@@ -3,7 +3,7 @@
+ import { fileURLToPath } from "node:url";
+
+ import { ciKit } from "./ci-tag.mjs";
+-import { cli, coreRoot, fetchKit, repoRoot, runGate, saveRun } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, runGate, saveRun, short } from "./kit.mjs";
+ import { SLUG } from "./matrix.mjs";
+
+ export function judge(out, { signed = false, tag = "?" } = {}) {
+@@ -23,7 +23,7 @@ export function judge(out, { signed = false, tag = "?" } = {}) {
+   };
+ }
+
+-export async function measure({ root = repoRoot(), base = "origin/main", signed = false, save = true } = {}) {
++function run(root, base, signed, save) {
+   const kit = ciKit(root);
+   const core = coreRoot(kit, fetchKit(kit));
+   const { out } = runGate(core, root, ["--base", base]);
+@@ -31,5 +31,17 @@ export async function measure({ root = repoRoot(), base = "origin/main", signed
+   return judge(out, { signed, tag: kit.tag });
+ }
+
++// With no root: the fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
++// A root (a probe tree of two-way.mjs) must come with its own base; there is no default base.
++export async function measure({ root, base, signed = false, save = true } = {}) {
++  if (root === undefined)
++    return atHead((dir, { goc, dinh }) => {
++      const r = run(dir, goc, signed, save);
++      return { ...r, line: [].concat(r.line, `gate-branch: range ${short(goc)}...${short(dinh)} of PR #118 from rang/khoang.txt (HEAD = dinh, base = goc)`) };
++    });
++  if (!base) throw new Error("gate-branch: a root without a base; pass the base of the probe explicitly");
++  return run(root, base, signed, save);
++}
++
+ if (process.argv[1] === fileURLToPath(import.meta.url))
+   await cli(measure, { signed: process.argv.includes("--signed") });
+diff --git a/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs b/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
+index 9132b8ec..89d70be9 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
+@@ -3,7 +3,7 @@
+ // CI gate to v3.1.1 changes no verdict.
+ import { fileURLToPath } from "node:url";
+
+-import { cli, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, git, khoang, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
+ import { NEW_KIT, OLD_KIT } from "./matrix.mjs";
+
+ export function okRecords(out) {
+@@ -73,11 +73,13 @@ export function compareHead(oldOut, newOut) {
+   return null;
+ }
+
++// The fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
+ export function headRun(kit, root = repoRoot()) {
+-  return runGate(coreRoot(kit, fetchKit(kit)), root, ["--base", "origin/main"]).out;
++  return atHead((dir, { goc }) => runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out, root);
+ }
+
+-export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
++// The fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the recheck runs on the PR base (goc), not on today's merge-base with origin/main.
++export async function measure({ sha = khoang(repoRoot()).goc } = {}) {
+   const oldOut = recheck(OLD_KIT, sha);
+   const newOut = recheck(NEW_KIT, sha);
+   saveRun(`gate-control-${short(sha)}-${OLD_KIT.tag}.txt`, oldOut);
+@@ -96,6 +98,7 @@ export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
+     line: [
+       `gate-control: on ${short(sha)} (merge-base) --recheck-all, kit ${OLD_KIT.tag} and ${NEW_KIT.tag} both 0 VIOLATION, ${want} OK each (= records with a contract), same records`,
+       `gate-control: on HEAD against origin/main both kits print the same ${verdictLines(newHead).length} verdict lines`,
++      `gate-control: range ${short(sha)}...${short(khoang(repoRoot()).dinh)} of PR #118 from rang/khoang.txt (HEAD = dinh, base = goc)`,
+     ],
+   };
+ }
+diff --git a/_acceptance/nang-kit-3-1-1/rang/khoang.txt b/_acceptance/nang-kit-3-1-1/rang/khoang.txt
+new file mode 100644
+index 00000000..5d3442e8
+--- /dev/null
++++ b/_acceptance/nang-kit-3-1-1/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc d47869acd2a52c7f97eef0af75d23b66220301dc
++dinh 80fc4e2b13c01493397b07ce3c528211b31fe7c3
+diff --git a/_acceptance/nang-kit-3-1-1/rang/kit.mjs b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
+index 4d34bb28..a8348688 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/kit.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
+@@ -1,6 +1,6 @@
+ // Shared helpers: fetch a kit by tag outside the repo, temp worktrees, running the gate.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -77,8 +77,49 @@ export function runGate(core, cwd, args) {
+   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+ }
+
+-export function mergeBase(root = repoRoot()) {
+-  return git(root, "merge-base", "HEAD", "origin/main");
++// Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the base and the head of this record's own PR, read
++// from rang/khoang.txt (exactly «goc <40-hex>» then «dinh <40-hex>»). Never origin/main, a merge-base or HEAD: a
++// missing or malformed file, a commit this clone lacks, or a base that is not an ancestor of the head is red.
++export function khoang(root = repoRoot()) {
++  const p = join(dirname(fileURLToPath(import.meta.url)), "khoang.txt");
++  if (!existsSync(p)) throw new Error(`khoang: ${p} is missing; it holds the fixed range of PR #118 («goc <sha>», «dinh <sha>»)`);
++  const rows = readFileSync(p, "utf8").replace(/\n$/, "").split("\n");
++  const goc = rows.length === 2 ? /^goc ([0-9a-f]{40})$/.exec(rows[0])?.[1] : null;
++  const dinh = rows.length === 2 ? /^dinh ([0-9a-f]{40})$/.exec(rows[1])?.[1] : null;
++  if (!goc || !dinh) throw new Error(`khoang: ${p} is malformed; want exactly two lines «goc <40-hex>» and «dinh <40-hex>»`);
++  for (const sha of [goc, dinh])
++    try {
++      git(root, "cat-file", "-e", `${sha}^{commit}`);
++    } catch {
++      throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
++    }
++  try {
++    git(root, "merge-base", "--is-ancestor", goc, dinh);
++  } catch {
++    throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
++  }
++  return { goc, dinh };
++}
++
++// A file as committed at `rev`, byte for byte (no trim).
++export function show(rev, path, root = repoRoot()) {
++  return execFileSync("git", ["-C", root, "show", `${rev}:${path}`], {
++    encoding: "utf8",
++    stdio: ["ignore", "pipe", "pipe"],
++    maxBuffer: 64 * 1024 * 1024,
++  });
++}
++
++// fn(dir, range) in a detached worktree at the PR head, removed after. The gate there diffs goc...HEAD, which is
++// exactly the PR's own change, whatever main or this branch has become since.
++export function atHead(fn, root = repoRoot()) {
++  const range = khoang(root);
++  const wt = worktree(range.dinh, root);
++  try {
++    return fn(wt.dir, range);
++  } finally {
++    wt.remove();
++  }
+ }
+
+ export function saveRun(name, text, root = repoRoot()) {
+diff --git a/_acceptance/nang-kit-3-1-1/rang/settings.mjs b/_acceptance/nang-kit-3-1-1/rang/settings.mjs
+index a33d7867..71b4fa46 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/settings.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/settings.mjs
+@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-import { cli, fetchKit, git, mergeBase, repoRoot } from "./kit.mjs";
++import { cli, fetchKit, khoang, show } from "./kit.mjs";
+ import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, SETTINGS_CHANGED } from "./matrix.mjs";
+
+ export function kitMarketplace(kitDir) {
+@@ -48,9 +48,11 @@ export function judge(text, baseText, market) {
+   };
+ }
+
+-export async function measure({ root = repoRoot() } = {}) {
+-  const text = readFileSync(join(root, ".claude/settings.json"), "utf8");
+-  const baseText = git(repoRoot(), "show", `${mergeBase()}:.claude/settings.json`);
++export async function measure() {
++  // Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): settings.json at dinh, against goc.
++  const { goc, dinh } = khoang();
++  const text = show(dinh, ".claude/settings.json");
++  const baseText = show(goc, ".claude/settings.json");
+   return judge(text, baseText, kitMarketplace(fetchKit(NEW_KIT)));
+ }
+
+diff --git a/_acceptance/nang-kit-3-1-1/rang/two-way.mjs b/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
+index 3d264c0b..81312188 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
+@@ -13,13 +13,14 @@ import * as gateBranch from "./gate-branch.mjs";
+ import * as gateControl from "./gate-control.mjs";
+ import * as kiemBanCai from "./kiem-ban-cai.mjs";
+ import * as kitDiff from "./kit-diff.mjs";
+-import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
++import { atHead, commitAll, coreRoot, fetchKit, git, khoang, repoRoot, runGate, show, worktree } from "./kit.mjs";
+ import { CI_PATCH, NEW_KIT, OLD_KIT, SLUG } from "./matrix.mjs";
+ import * as settings from "./settings.mjs";
+ import * as tag from "./tag.mjs";
+
+ const ROOT = repoRoot();
+-const BASE = mergeBase(ROOT);
++// Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): BASE = goc, TIP = dinh of rang/khoang.txt.
++const { goc: BASE, dinh: TIP } = khoang(ROOT);
+ const CI = ".github/workflows/ci.yml";
+ const lines = (r) => [].concat(r.line);
+
+@@ -79,7 +80,7 @@ test("E1 settings (a): red on the settings of the merge-base", async () => {
+
+ test("E1 settings (b): red when a second line changes", async () => {
+   await greenOnce("settings", () => settings.measure());
+-  const s = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8"));
++  const s = JSON.parse(show(TIP, ".claude/settings.json"));
+   s.enabledPlugins["superpowers@claude-plugins-official"] = false;
+   redWith(settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market()), "settings: differs from origin/main in 2 lines");
+ });
+@@ -99,9 +100,9 @@ test("E2 tag (b): red on the plugin versions of v3.1.0", async () => {
+ });
+
+ // --- E3 ci-line ----------------------------------------------------------------------------------------------------
+-const headCi = () => readFileSync(join(ROOT, CI), "utf8");
+-const baseCi = () => `${git(ROOT, "show", `${BASE}:${CI}`)}\n`;
+-const patchText = () => readFileSync(join(ROOT, CI_PATCH), "utf8");
++const headCi = () => show(TIP, CI);
++const baseCi = () => show(BASE, CI);
++const patchText = () => show(TIP, CI_PATCH);
+
+ test("E3 ci-line (a): red on the ci.yml of the merge-base", async () => {
+   await greenOnce("ci-line", () => ciLine.measure());
+@@ -220,8 +221,10 @@ test("E6 gate-control (c): red when the two kits print different verdict lines o
+ let headGate = null;
+ function headGateOut() {
+   if (headGate === null) {
+-    const kit = ciKit(ROOT);
+-    headGate = runGate(coreRoot(kit, fetchKit(kit)), ROOT, ["--base", "origin/main"]).out;
++    headGate = atHead((dir, { goc }) => {
++      const kit = ciKit(dir);
++      return runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out;
++    });
+   }
+   assert.equal(gateBranch.judge(headGate).ok, true, "fixture: the unsigned gate output is not green without --signed");
+   return headGate;
+@@ -230,7 +233,7 @@ function headGateOut() {
+ test("E7 gate-branch (a): red on the merge-base + the two pins without a record", async () => {
+   await greenOnce("gate-branch", () => gateBranch.measure({ save: false }));
+   await withWorktree(BASE, async (dir) => {
+-    const patch = git(ROOT, "diff", BASE, "HEAD", "--", ".claude/settings.json", CI);
++    const patch = git(ROOT, "diff", BASE, TIP, "--", ".claude/settings.json", CI);
+     execFileSync("git", ["-C", dir, "apply"], { input: `${patch}\n` });
+     commitAll(dir, "chore: probe the pins without a record");
+     redWith(await gateBranch.measure({ root: dir, base: BASE, save: false }), `gate-branch: VIOLATION not naming ${SLUG}`);
+diff --git a/_acceptance/nang-kit-3-1/rang/gate-branch.mjs b/_acceptance/nang-kit-3-1/rang/gate-branch.mjs
+index 02a9634d..7f532d0c 100644
+--- a/_acceptance/nang-kit-3-1/rang/gate-branch.mjs
++++ b/_acceptance/nang-kit-3-1/rang/gate-branch.mjs
+@@ -3,7 +3,7 @@
+ import { fileURLToPath } from "node:url";
+
+ import { ciKit } from "./ci-tag.mjs";
+-import { cli, coreRoot, fetchKit, repoRoot, runGate, saveRun } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, runGate, saveRun, short } from "./kit.mjs";
+ import { SLUG } from "./matrix.mjs";
+
+ export function judge(out, { signed = false, tag = "?" } = {}) {
+@@ -20,7 +20,7 @@ export function judge(out, { signed = false, tag = "?" } = {}) {
+   };
+ }
+
+-export async function measure({ root = repoRoot(), base = "origin/main", signed = false, save = true } = {}) {
++function run(root, base, signed, save) {
+   const kit = ciKit(root);
+   const core = coreRoot(kit, fetchKit(kit));
+   const { out } = runGate(core, root, ["--base", base]);
+@@ -28,5 +28,17 @@ export async function measure({ root = repoRoot(), base = "origin/main", signed
+   return judge(out, { signed, tag: kit.tag });
+ }
+
++// With no root: the fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
++// A root (a probe tree of two-way.mjs) must come with its own base; there is no default base.
++export async function measure({ root, base, signed = false, save = true } = {}) {
++  if (root === undefined)
++    return atHead((dir, { goc, dinh }) => {
++      const r = run(dir, goc, signed, save);
++      return { ...r, line: [].concat(r.line, `gate-branch: range ${short(goc)}...${short(dinh)} of PR #109 from rang/khoang.txt (HEAD = dinh, base = goc)`) };
++    });
++  if (!base) throw new Error("gate-branch: a root without a base; pass the base of the probe explicitly");
++  return run(root, base, signed, save);
++}
++
+ if (process.argv[1] === fileURLToPath(import.meta.url))
+   await cli(measure, { signed: process.argv.includes("--signed") });
+diff --git a/_acceptance/nang-kit-3-1/rang/gate-control.mjs b/_acceptance/nang-kit-3-1/rang/gate-control.mjs
+index 2763f262..b2784cdc 100644
+--- a/_acceptance/nang-kit-3-1/rang/gate-control.mjs
++++ b/_acceptance/nang-kit-3-1/rang/gate-control.mjs
+@@ -3,7 +3,7 @@
+ // verdict lines, so the CI gate can move to v3.1.0 without changing any verdict.
+ import { fileURLToPath } from "node:url";
+
+-import { cli, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, git, khoang, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
+ import { NEW_KIT, OLD_KIT } from "./matrix.mjs";
+
+ export function okRecords(out) {
+@@ -73,11 +73,13 @@ export function compareHead(oldOut, newOut) {
+   return null;
+ }
+
++// The fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
+ export function headRun(kit, root = repoRoot()) {
+-  return runGate(coreRoot(kit, fetchKit(kit)), root, ["--base", "origin/main"]).out;
++  return atHead((dir, { goc }) => runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out, root);
+ }
+
+-export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
++// The fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the recheck runs on the PR base (goc), not on today's merge-base with origin/main.
++export async function measure({ sha = khoang(repoRoot()).goc } = {}) {
+   const oldOut = recheck(OLD_KIT, sha);
+   const newOut = recheck(NEW_KIT, sha);
+   saveRun(`gate-control-${short(sha)}-${OLD_KIT.tag}.txt`, oldOut);
+@@ -96,6 +98,7 @@ export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
+     line: [
+       `gate-control: on ${short(sha)} (merge-base) --recheck-all, kit ${OLD_KIT.tag} and ${NEW_KIT.tag} both 0 VIOLATION, ${want} OK each (= records with a contract), same records`,
+       `gate-control: on HEAD against origin/main both kits print the same ${verdictLines(newHead).length} verdict lines`,
++      `gate-control: range ${short(sha)}...${short(khoang(repoRoot()).dinh)} of PR #109 from rang/khoang.txt (HEAD = dinh, base = goc)`,
+     ],
+   };
+ }
+diff --git a/_acceptance/nang-kit-3-1/rang/khoang.txt b/_acceptance/nang-kit-3-1/rang/khoang.txt
+new file mode 100644
+index 00000000..b6d42418
+--- /dev/null
++++ b/_acceptance/nang-kit-3-1/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 1410a0f069db6c00bb13d012659077e07133cf15
++dinh 153243b126f03468c38d9a534c8fe6fa854c2307
+diff --git a/_acceptance/nang-kit-3-1/rang/kit.mjs b/_acceptance/nang-kit-3-1/rang/kit.mjs
+index 9685696d..a42df2cd 100644
+--- a/_acceptance/nang-kit-3-1/rang/kit.mjs
++++ b/_acceptance/nang-kit-3-1/rang/kit.mjs
+@@ -1,6 +1,6 @@
+ // Shared helpers: fetch a kit by tag outside the repo, temp worktrees, running the gate.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -77,8 +77,49 @@ export function runGate(core, cwd, args) {
+   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+ }
+
+-export function mergeBase(root = repoRoot()) {
+-  return git(root, "merge-base", "HEAD", "origin/main");
++// Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the base and the head of this record's own PR, read
++// from rang/khoang.txt (exactly «goc <40-hex>» then «dinh <40-hex>»). Never origin/main, a merge-base or HEAD: a
++// missing or malformed file, a commit this clone lacks, or a base that is not an ancestor of the head is red.
++export function khoang(root = repoRoot()) {
++  const p = join(dirname(fileURLToPath(import.meta.url)), "khoang.txt");
++  if (!existsSync(p)) throw new Error(`khoang: ${p} is missing; it holds the fixed range of PR #109 («goc <sha>», «dinh <sha>»)`);
++  const rows = readFileSync(p, "utf8").replace(/\n$/, "").split("\n");
++  const goc = rows.length === 2 ? /^goc ([0-9a-f]{40})$/.exec(rows[0])?.[1] : null;
++  const dinh = rows.length === 2 ? /^dinh ([0-9a-f]{40})$/.exec(rows[1])?.[1] : null;
++  if (!goc || !dinh) throw new Error(`khoang: ${p} is malformed; want exactly two lines «goc <40-hex>» and «dinh <40-hex>»`);
++  for (const sha of [goc, dinh])
++    try {
++      git(root, "cat-file", "-e", `${sha}^{commit}`);
++    } catch {
++      throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
++    }
++  try {
++    git(root, "merge-base", "--is-ancestor", goc, dinh);
++  } catch {
++    throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
++  }
++  return { goc, dinh };
++}
++
++// A file as committed at `rev`, byte for byte (no trim).
++export function show(rev, path, root = repoRoot()) {
++  return execFileSync("git", ["-C", root, "show", `${rev}:${path}`], {
++    encoding: "utf8",
++    stdio: ["ignore", "pipe", "pipe"],
++    maxBuffer: 64 * 1024 * 1024,
++  });
++}
++
++// fn(dir, range) in a detached worktree at the PR head, removed after. The gate there diffs goc...HEAD, which is
++// exactly the PR's own change, whatever main or this branch has become since.
++export function atHead(fn, root = repoRoot()) {
++  const range = khoang(root);
++  const wt = worktree(range.dinh, root);
++  try {
++    return fn(wt.dir, range);
++  } finally {
++    wt.remove();
++  }
+ }
+
+ export function saveRun(name, text, root = repoRoot()) {
+diff --git a/_acceptance/nang-kit-3-1/rang/settings.mjs b/_acceptance/nang-kit-3-1/rang/settings.mjs
+index bea8b24c..0ff13ce6 100644
+--- a/_acceptance/nang-kit-3-1/rang/settings.mjs
++++ b/_acceptance/nang-kit-3-1/rang/settings.mjs
+@@ -5,7 +5,7 @@ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ import { ciTag } from "./ci-tag.mjs";
+-import { cli, fetchKit, git, mergeBase, repoRoot } from "./kit.mjs";
++import { cli, fetchKit, khoang, show } from "./kit.mjs";
+ import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, SETTINGS_CHANGED } from "./matrix.mjs";
+
+ export function kitMarketplace(kitDir) {
+@@ -49,10 +49,12 @@ export function judge(text, baseText, market, ci) {
+   };
+ }
+
+-export async function measure({ root = repoRoot() } = {}) {
+-  const text = readFileSync(join(root, ".claude/settings.json"), "utf8");
+-  const baseText = git(repoRoot(), "show", `${mergeBase()}:.claude/settings.json`);
+-  const ci = ciTag(readFileSync(join(repoRoot(), ".github/workflows/ci.yml"), "utf8"));
++export async function measure() {
++  // Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): settings.json and ci.yml at dinh, against goc.
++  const { goc, dinh } = khoang();
++  const text = show(dinh, ".claude/settings.json");
++  const baseText = show(goc, ".claude/settings.json");
++  const ci = ciTag(show(dinh, ".github/workflows/ci.yml"));
+   return judge(text, baseText, kitMarketplace(fetchKit(NEW_KIT)), ci);
+ }
+
+diff --git a/_acceptance/nang-kit-3-1/rang/two-way.mjs b/_acceptance/nang-kit-3-1/rang/two-way.mjs
+index 9fa69729..3e60275e 100644
+--- a/_acceptance/nang-kit-3-1/rang/two-way.mjs
++++ b/_acceptance/nang-kit-3-1/rang/two-way.mjs
+@@ -12,7 +12,7 @@ import * as docCommands from "./doc-commands.mjs";
+ import * as dot from "./dot.mjs";
+ import * as gateBranch from "./gate-branch.mjs";
+ import * as gateControl from "./gate-control.mjs";
+-import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
++import { atHead, commitAll, coreRoot, fetchKit, git, khoang, repoRoot, runGate, show, worktree } from "./kit.mjs";
+ import { DOC_FILES, NEW_KIT, OLD_KIT } from "./matrix.mjs";
+ import * as productMap from "./product-map.mjs";
+ import * as settings from "./settings.mjs";
+@@ -20,7 +20,8 @@ import * as tag from "./tag.mjs";
+ import * as troLy from "./tro-ly.mjs";
+
+ const ROOT = repoRoot();
+-const BASE = mergeBase(ROOT);
++// Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): BASE = goc, TIP = dinh of rang/khoang.txt.
++const { goc: BASE, dinh: TIP } = khoang(ROOT);
+ const lines = (r) => [].concat(r.line);
+
+ const green = new Map();
+@@ -78,7 +79,7 @@ test("E1 settings (a): red on the settings of main", async () => {
+
+ test("E1 settings (b): red when a second line changes", async () => {
+   await greenOnce("settings", () => settings.measure());
+-  const s = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8"));
++  const s = JSON.parse(show(TIP, ".claude/settings.json"));
+   s.enabledPlugins["superpowers@claude-plugins-official"] = false;
+   redWith(
+     settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market(), "v3.0.0"),
+@@ -167,7 +168,7 @@ test("E6 gate-control (c): red when the two kits print different verdict lines o
+ test("E7 gate-branch (a): red on main + the settings change without a record", async () => {
+   await greenOnce("gate-branch", () => gateBranch.measure({ save: false }));
+   await withWorktree(BASE, async (dir) => {
+-    const patch = git(ROOT, "diff", BASE, "HEAD", "--", ".claude/settings.json");
++    const patch = git(ROOT, "diff", BASE, TIP, "--", ".claude/settings.json");
+     execFileSync("git", ["-C", dir, "apply"], { input: `${patch}\n` });
+     commitAll(dir, "chore: probe settings without a record");
+     redWith(await gateBranch.measure({ root: dir, base: BASE, save: false }), "gate-branch: VIOLATION not naming nang-kit-3-1");
+@@ -175,14 +176,16 @@ test("E7 gate-branch (a): red on main + the settings change without a record", a
+ });
+
+ test("E7 gate-branch (b): --signed is red on the real gate output while this record is unsigned", () => {
+-  const kit = ciKit(ROOT);
+-  const { out } = runGate(coreRoot(kit, fetchKit(kit)), ROOT, ["--base", "origin/main"]);
++  const out = atHead((dir, { goc }) => {
++    const kit = ciKit(dir);
++    return runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out;
++  });
+   assert.equal(gateBranch.judge(out).ok, true, "fixture: the unsigned gate output is not green without --signed");
+   redWith(gateBranch.judge(out, { signed: true }), "gate-branch: --signed wants 0 VIOLATION");
+ });
+
+ test("E7 gate-branch (c): red when ci.yml names a kit tag outside the matrix", () => {
+-  const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
++  const ci = show(TIP, ".github/workflows/ci.yml");
+   const broken = ci.replace(/KIT_TAG: v3\.[01]\.0/, "KIT_TAG: v9.9.9");
+   assert.notEqual(broken, ci, "fixture: KIT_TAG not found");
+   const dir = tempRoot({ ".github/workflows/ci.yml": broken });
+diff --git a/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt b/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt
+new file mode 100644
+index 00000000..14593512
+--- /dev/null
++++ b/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 50314af6ba8296faeba590223b4fec66acc5a5f4
++dinh baa68437c7c767bf50e317833ea7b436e34761e3
+diff --git a/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs b/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
+index 79e7897c..690bef52 100644
+--- a/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
++++ b/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
+@@ -1,15 +1,17 @@
+ #!/usr/bin/env node
+ // AC-7: every measure of this record is green on the sound tree and red, with its pinned message, on a broken
+-// copy. The broken copy puts back the lint rules as they were before this change (the merge base with main).
++// copy. The broken copy puts back the lint rules as they were before this change (PR #123's base).
+ //
+ //   node two-way.mjs [--base <ref>]
+ //
++// Without --base, the base is «goc» of rang/khoang.txt («goc <sha>», «dinh <sha>»); a missing or malformed file is red.
++//
+ // Copies the lint configuration and the onehub-ui plugin into a scratch tree under .acceptance-runs/, runs the
+ // probes there (sound: exit 0), then breaks one piece at a time and checks that its case turns red with its
+ // pinned line. Also checks held.mjs against a copy of design/theme.json without the three rows. The scratch
+ // tree is removed afterwards, also when a check fails.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+
+@@ -18,7 +20,21 @@ const ROOT = path.resolve(HERE, "../../..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+ const args = process.argv.slice(2);
+ const baseAt = args.indexOf("--base");
+-const BASE = (baseAt === -1 ? git("merge-base", "HEAD", "origin/main") : git("rev-parse", args[baseAt + 1])).trim();
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`two-way: không chạy được — ${why}`), process.exit(1));
++  const p = path.join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { goc: m[0][2], dinh: m[1][2] };
++}
++// Fixed range of PR #123 (luat-cham-va-bai-do-hong, class C1): --base overrides, else rang/khoang.txt.
++const BASE = (baseAt === -1 ? khoang().goc : git("rev-parse", args[baseAt + 1])).trim();
+ const SCRATCH = path.join(ROOT, ".acceptance-runs/sua-ba-luat-lint-giao-dien", `two-way-${process.pid}`);
+ const COPY = ["eslint.config.js", "package.json", "tsconfig.json", "tools/eslint-ui"];
+
+diff --git a/_acceptance/upgrade-design-assembly-0-33-0/rang/change-list.mjs b/_acceptance/upgrade-design-assembly-0-33-0/rang/change-list.mjs
+index 760cb98e..a652fcc7 100644
+--- a/_acceptance/upgrade-design-assembly-0-33-0/rang/change-list.mjs
++++ b/_acceptance/upgrade-design-assembly-0-33-0/rang/change-list.mjs
+@@ -1,11 +1,13 @@
+-// AC-6: each upgrade commit changes exactly its files, and the branch, from where it leaves
+-// origin/main to HEAD, changes nothing beyond them, this record's own files, and the two pages the
+-// gate commands draw again (each exactly what the records at HEAD draw, see DRAWN_PAGES).
+-// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--rerun <rev>]
+-//   (--upgrade and --rerun stand in for the pinned commits, for the break copies)
++// AC-6: each upgrade commit changes exactly its files, and the branch, from where it left main to
++// its tip (the fixed range of rang/khoang.txt, never origin/main or HEAD), changes nothing beyond
++// them, this record's own files, and the two pages the gate commands draw again (each exactly what
++// the records in the tree draw, see DRAWN_PAGES).
++// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--rerun <rev>] [--head <rev>]
++//   (--upgrade and --rerun stand in for the pinned commits, --head for the pinned tip, for the
++//   break copies)
+ import path from "node:path";
+
+-import { branchBase, git, head, lines, option, ROOT, run } from "./lib.mjs";
++import { fixedRange, git, lines, option, ROOT, run } from "./lib.mjs";
+ import {
+   BRANCH_MAY_CHANGE,
+   DATA_BLOCK,
+@@ -18,6 +20,10 @@ import {
+ } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
++// Fixed range of PR #107 (luat-cham-va-bai-do-hong, class C1); --head stands in for the tip, for the break copies.
++const range = fixedRange(root, "changes");
++const base = range.goc;
++const tip = git(root, "rev-parse", option("--head", range.dinh)).trim();
+ const found = [];
+ const changed = (from, to) => lines(git(root, "diff", "--name-only", "--no-renames", from, to)).sort();
+
+@@ -56,32 +62,26 @@ function drawnPageProblems(base, file, checked) {
+   const problems = checked[file] ? [] : [`${file} is not what the records at HEAD draw`];
+   if (file === "LO-TRINH.html") {
+     const before = summaries(git(root, "show", `${base}:${file}`));
+-    const after = summaries(git(root, "show", `HEAD:${file}`));
++    const after = summaries(git(root, "show", `${tip}:${file}`));
+     for (const ma of new Set([...Object.keys(before), ...Object.keys(after)])) {
+       if (before[ma] !== after[ma]) problems.push(`${file} changed the summary of row ${ma}, the one part the redraw does not compare`);
+     }
+   }
+   return problems;
+ }
+-const base = branchBase(root);
+-const merged = base === head(root) || run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], root).status === 0;
+-if (!merged) {
+-  const files = changed(base, "HEAD");
+-  const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
+-  for (const file of files) {
+-    if (DRAWN_PAGES.includes(file)) {
+-      found.push(...drawnPageProblems(base, file, checked));
+-    } else if (!may(file)) {
+-      found.push(`branch changed beyond the upgrade and this record: ${file}`);
+-    }
++const files = changed(base, tip);
++const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
++for (const file of files) {
++  if (DRAWN_PAGES.includes(file)) {
++    found.push(...drawnPageProblems(base, file, checked));
++  } else if (!may(file)) {
++    found.push(`branch changed beyond the upgrade and this record: ${file}`);
+   }
+ }
+ for (const line of found) process.stdout.write(`changes: ${line}\n`);
+ if (found.length === 0) {
+   process.stdout.write(
+-    merged
+-      ? `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch is in origin/main already, so only the commits were compared\n`
+-      : `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch changes nothing beyond the upgrades and this record (at ${head(root).slice(0, 12)})\n`,
++    `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch changes nothing beyond the upgrades and this record (${files.length} files from ${base.slice(0, 12)} to ${tip.slice(0, 12)})\n`,
+   );
+ }
+ process.exitCode = found.length ? 1 : 0;
+diff --git a/_acceptance/upgrade-design-assembly-0-33-0/rang/khoang.txt b/_acceptance/upgrade-design-assembly-0-33-0/rang/khoang.txt
+new file mode 100644
+index 00000000..6e6bab0e
+--- /dev/null
++++ b/_acceptance/upgrade-design-assembly-0-33-0/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc eaa9d94142585dfdd3be0e3a4eb9e1cbfdcf5fec
++dinh 5df01192cd67b8096f8018303b1501e66a2ba39f
+diff --git a/_acceptance/upgrade-design-assembly-0-33-0/rang/lib.mjs b/_acceptance/upgrade-design-assembly-0-33-0/rang/lib.mjs
+index 2c31efe4..68fb6be8 100644
+--- a/_acceptance/upgrade-design-assembly-0-33-0/rang/lib.mjs
++++ b/_acceptance/upgrade-design-assembly-0-33-0/rang/lib.mjs
+@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
+ import { createHash } from "node:crypto";
+ import {
+   appendFileSync,
++  existsSync,
+   mkdirSync,
+   mkdtempSync,
+   readdirSync,
+@@ -11,6 +12,7 @@ import {
+   statSync,
+   symlinkSync,
+   writeFileSync,
++  writeSync,
+ } from "node:fs";
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+@@ -171,9 +173,29 @@ export function head(root) {
+   return git(root, "rev-parse", "HEAD").trim();
+ }
+
+-// The point where HEAD leaves origin/main in `root`.
+-export function branchBase(root) {
+-  return git(root, "merge-base", "HEAD", "origin/main").trim();
++// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
++// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
++// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
++// stops red with `label`, and never falls back to a moving point.
++export function fixedRange(root, label) {
++  const file = path.join(HERE, "khoang.txt");
++  const rel = path.relative(ROOT, file);
++  const stop = (why) => {
++    writeSync(1, `${label}: ${why}\n`);
++    process.exit(1);
++  };
++  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
++  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
++  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
++  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
++    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
++  }
++  const [goc, dinh] = got.map((m) => m[2]);
++  for (const sha of [goc, dinh]) {
++    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
++    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
++  }
++  return { goc, dinh };
+ }
+
+ // A clone sharing this repository's objects, checked out at `rev`, with node_modules linked in, so
+diff --git a/_acceptance/upgrade-design-assembly-0-33-0/rang/shallow-alone.mjs b/_acceptance/upgrade-design-assembly-0-33-0/rang/shallow-alone.mjs
+index 72ff0ec8..b44b336e 100644
+--- a/_acceptance/upgrade-design-assembly-0-33-0/rang/shallow-alone.mjs
++++ b/_acceptance/upgrade-design-assembly-0-33-0/rang/shallow-alone.mjs
+@@ -1,16 +1,19 @@
+-// AC-5: on a fresh depth-1 clone of HEAD whose origin has main where HEAD leaves origin/main,
+-// `make design-assembly` alone is green, both rows that compare with main say they fetched it, and
+-// the clone leaves main where HEAD does.
++// AC-5: on a fresh depth-1 clone of the branch tip whose origin has main where the branch left it
++// (the fixed range of rang/khoang.txt, never origin/main or HEAD), `make design-assembly` alone is
++// green, both rows that compare with main say they fetched it, and the clone leaves main where the
++// branch did.
+ // Usage: node shallow-alone.mjs [--root <repository>] [--main-at <rev>] [--no-main]
+ //   (--main-at and --no-main set the middle repository's main, for the break copies)
+ import path from "node:path";
+
+-import { branchBase, git, head, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
++import { fixedRange, git, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
+ import { FETCHED, GATE, gateLine, ROWS } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
+-const sha = head(root);
+-const base = branchBase(root);
++// Fixed range of PR #107 (luat-cham-va-bai-do-hong, class C1).
++const range = fixedRange(root, "alone");
++const sha = range.dinh;
++const base = range.goc;
+ const mainAt = option("--main-at", base);
+ const clone = shallowClone(root, sha, { mainAt });
+ process.stdout.write(`alone: clone made in ${path.dirname(clone.dir)}\n`);
+diff --git a/_acceptance/upgrade-design-assembly-0-33-0/rang/two-way.mjs b/_acceptance/upgrade-design-assembly-0-33-0/rang/two-way.mjs
+index 6db3b831..1c2d6134 100644
+--- a/_acceptance/upgrade-design-assembly-0-33-0/rang/two-way.mjs
++++ b/_acceptance/upgrade-design-assembly-0-33-0/rang/two-way.mjs
+@@ -4,7 +4,7 @@
+ import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+
+-import { git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
++import { fixedRange, git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
+ import { GATE_STEP, PLUGIN_DIR, PLUGIN_FILES, RELEASE, RERUN, STAMP, THEME, TOOL_FOLDER, UPGRADE } from "./matrix.mjs";
+
+ const only = option("--only");
+@@ -90,11 +90,12 @@ cases["decision-states"] = () => {
+ };
+
+ cases["change-list"] = () => {
+-  const clone = workClone(ROOT);
++  // Fixed range of PR #107 (luat-cham-va-bai-do-hong, class C1): the clone is the pinned tip, and a
++  // branch break is one more commit on it, measured with --head HEAD (the clone's own HEAD).
++  const range = fixedRange(ROOT, "two-way");
++  const clone = workClone(ROOT, range.dinh);
+   const at = (...args) => git(clone.dir, ...args);
+-  const mainNow = git(ROOT, "rev-parse", "origin/main").trim();
+-  at("update-ref", "refs/remotes/origin/main", mainNow);
+-  const head = at("rev-parse", "HEAD").trim();
++  const head = range.dinh;
+   const edit = (rel, text) => appendFileSync(path.join(clone.dir, rel), text);
+   // A commit with the changes of `rev`, edited by `change`, on `rev`'s parent.
+   const remade = (rev, change) => {
+@@ -105,7 +106,7 @@ cases["change-list"] = () => {
+     at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "break");
+     return at("rev-parse", "HEAD").trim();
+   };
+-  // A branch: HEAD with one more commit made by `change`.
++  // A branch: the pinned tip with one more commit made by `change`.
+   const branch = (change) => {
+     at("checkout", "-q", head);
+     change();
+@@ -114,6 +115,7 @@ cases["change-list"] = () => {
+   };
+   try {
+     const root = ["--root", clone.dir];
++    const tip = [...root, "--head", "HEAD"];
+     green("change-list as it is", "changes: the upgrade commit changes its 28 files; the 0.36.1 rerun changes its 10 files; the branch changes nothing beyond the upgrades and this record", "change-list.mjs", root);
+     const extra = remade(UPGRADE, () => edit(THEME, "\n"));
+     red("change-list with an extra upgrade file", "changes: upgrade commit changed outside the list: design/theme.json", "change-list.mjs", [...root, "--upgrade", extra]);
+@@ -122,9 +124,9 @@ cases["change-list"] = () => {
+     const rerun = remade(RERUN, () => edit(THEME, "\n"));
+     red("change-list with an extra rerun file", "changes: rerun commit changed outside the list: design/theme.json", "change-list.mjs", [...root, "--rerun", rerun]);
+     branch(() => edit("Makefile", "\n"));
+-    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", root);
++    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", tip);
+     branch(() => edit("design/decisions.yaml", "\n"));
+-    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", root);
++    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", tip);
+     // The two drawn pages, each changed by hand in one place; a digit-only case changes one digit and
+     // nothing else.
+     const page = (rel, from, to) =>
+@@ -136,24 +138,24 @@ cases["change-list"] = () => {
+       });
+     const notDrawn = (rel) => `changes: ${rel} is not what the records at HEAD draw`;
+     page("PRODUCT-MAP.md", "Đầu chủ gõ mã căn", "Đầu chủ nhập mã căn");
+-    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     page("PRODUCT-MAP.md", "(hàng 3f)", "(hàng 4f)");
+-    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     // The count of «Đã giao» as the page has it now, plus one: main moves this count.
+-    const shipped = readFileSync(path.join(ROOT, "PRODUCT-MAP.md"), "utf8").match(/Đã giao<br\/>(\d+) việc/);
++    const shipped = at("show", `${head}:PRODUCT-MAP.md`).match(/Đã giao<br\/>(\d+) việc/);
+     if (!shipped) throw new Error("PRODUCT-MAP.md has no count for «Đã giao»");
+     page("PRODUCT-MAP.md", `Đã giao<br/>${shipped[1]} việc`, `Đã giao<br/>${Number(shipped[1]) + 1} việc`);
+-    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     page("LO-TRINH.html", "<b>2</b> — kế hoạch", "<b>4</b> — kế hoạch");
+-    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
++    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
+     page("LO-TRINH.html", "(hàng 7e) khi danh mục chưa có", "(hàng 8e) khi danh mục chưa có");
+-    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
++    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
+     page("LO-TRINH.html", '"ngay":"2026-11-11"', '"ngay":"2026-11-12"');
+     red(
+       "change-list with one digit changed in another row's summary, which the redraw does not compare",
+       "changes: LO-TRINH.html changed the summary of row 1, the one part the redraw does not compare",
+       "change-list.mjs",
+-      root,
++      tip,
+     );
+     // Another record changed: the drawing would follow it, so the file list must stop it.
+     branch(() => edit("_acceptance/du-lieu-mau/contract.md", "\n"));
+@@ -161,11 +163,14 @@ cases["change-list"] = () => {
+       "change-list with another record changed",
+       "changes: branch changed beyond the upgrade and this record: _acceptance/du-lieu-mau/contract.md",
+       "change-list.mjs",
+-      root,
++      tip,
+     );
+-    at("checkout", "-q", head);
+-    at("update-ref", "refs/remotes/origin/main", head);
+-    green("change-list once merged", "the branch is in origin/main already, so only the commits were compared", "change-list.mjs", root);
++    // Once merged and measured from another branch: the clone at this repository's HEAD, with main
++    // there too, still measures the pinned range.
++    const now = git(ROOT, "rev-parse", "HEAD").trim();
++    at("checkout", "-q", now);
++    at("update-ref", "refs/remotes/origin/main", now);
++    green("change-list once merged", `the branch changes nothing beyond the upgrades and this record (68 files from ${range.goc.slice(0, 12)} to ${range.dinh.slice(0, 12)})`, "change-list.mjs", root);
+   } finally {
+     clone.remove();
+   }
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/change-list.mjs b/_acceptance/upgrade-design-assembly-0-69-0/rang/change-list.mjs
+index 368e20e5..01119a7d 100644
+--- a/_acceptance/upgrade-design-assembly-0-69-0/rang/change-list.mjs
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/change-list.mjs
+@@ -1,11 +1,13 @@
+-// AC-6: the upgrade commit and the log commit each change exactly their files, and the branch, from where it leaves
+-// origin/main to HEAD, changes nothing beyond them, this record's own files, and the two pages the
+-// gate commands draw again (each exactly what the records at HEAD draw, see DRAWN_PAGES).
+-// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--log <rev>]
+-//   (--upgrade and --log stand in for the pinned commits, for the break copies)
++// AC-6: the upgrade commit and the log commit each change exactly their files, and the branch, from
++// where it left main to its tip (the fixed range of rang/khoang.txt, never origin/main or HEAD),
++// changes nothing beyond them, this record's own files, and the two pages the gate commands draw
++// again (each exactly what the records in the tree draw, see DRAWN_PAGES).
++// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--log <rev>] [--head <rev>]
++//   (--upgrade and --log stand in for the pinned commits, --head for the pinned tip, for the break
++//   copies)
+ import path from "node:path";
+
+-import { branchBase, git, head, lines, option, ROOT, run } from "./lib.mjs";
++import { fixedRange, git, lines, option, ROOT, run } from "./lib.mjs";
+ import {
+   BRANCH_MAY_CHANGE,
+   DATA_BLOCK,
+@@ -18,6 +20,10 @@ import {
+ } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
++// Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1); --head stands in for the tip, for the break copies.
++const range = fixedRange(root, "changes");
++const base = range.goc;
++const tip = git(root, "rev-parse", option("--head", range.dinh)).trim();
+ const found = [];
+ const changed = (from, to) => lines(git(root, "diff", "--name-only", "--no-renames", from, to)).sort();
+
+@@ -56,32 +62,26 @@ function drawnPageProblems(base, file, checked) {
+   const problems = checked[file] ? [] : [`${file} is not what the records at HEAD draw`];
+   if (file === "LO-TRINH.html") {
+     const before = summaries(git(root, "show", `${base}:${file}`));
+-    const after = summaries(git(root, "show", `HEAD:${file}`));
++    const after = summaries(git(root, "show", `${tip}:${file}`));
+     for (const ma of new Set([...Object.keys(before), ...Object.keys(after)])) {
+       if (before[ma] !== after[ma]) problems.push(`${file} changed the summary of row ${ma}, the one part the redraw does not compare`);
+     }
+   }
+   return problems;
+ }
+-const base = branchBase(root);
+-const merged = base === head(root) || run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], root).status === 0;
+-if (!merged) {
+-  const files = changed(base, "HEAD");
+-  const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
+-  for (const file of files) {
+-    if (DRAWN_PAGES.includes(file)) {
+-      found.push(...drawnPageProblems(base, file, checked));
+-    } else if (!may(file)) {
+-      found.push(`branch changed beyond the upgrade and this record: ${file}`);
+-    }
++const files = changed(base, tip);
++const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
++for (const file of files) {
++  if (DRAWN_PAGES.includes(file)) {
++    found.push(...drawnPageProblems(base, file, checked));
++  } else if (!may(file)) {
++    found.push(`branch changed beyond the upgrade and this record: ${file}`);
+   }
+ }
+ for (const line of found) process.stdout.write(`changes: ${line}\n`);
+ if (found.length === 0) {
+   process.stdout.write(
+-    merged
+-      ? `changes: the upgrade commit changes its ${upgradeCount} files; the log commit changes its ${logCount} file; the branch is in origin/main already, so only the commits were compared\n`
+-      : `changes: the upgrade commit changes its ${upgradeCount} files; the log commit changes its ${logCount} file; the branch changes nothing beyond the upgrade and this record (at ${head(root).slice(0, 12)})\n`,
++    `changes: the upgrade commit changes its ${upgradeCount} files; the log commit changes its ${logCount} file; the branch changes nothing beyond the upgrade and this record (${files.length} files from ${base.slice(0, 12)} to ${tip.slice(0, 12)})\n`,
+   );
+ }
+ process.exitCode = found.length ? 1 : 0;
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/choose-first.mjs b/_acceptance/upgrade-design-assembly-0-69-0/rang/choose-first.mjs
+index 6c5ff72f..86467d30 100644
+--- a/_acceptance/upgrade-design-assembly-0-69-0/rang/choose-first.mjs
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/choose-first.mjs
+@@ -1,5 +1,6 @@
+-// AC-8: the choose-first check holds in this repository, both ways. On a clone of HEAD whose main is
+-// where the branch left it: the gate is green; a commit that adds a component file with no row of
++// AC-8: the choose-first check holds in this repository, both ways. On a clone of the branch tip
++// whose main is where the branch left it (the fixed range of rang/khoang.txt, never origin/main or
++// HEAD): the gate is green; a commit that adds a component file with no row of
+ // the intake ledger turns it red, naming the file and the component; and a row of the intake ledger
+ // naming that file turns it green again. The row is made from a row the plugin's writer already
+ // wrote (`ROW_FROM` in the matrix), with its name, file and need changed, never typed in the
+@@ -10,14 +11,16 @@
+ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+
+-import { branchBase, git, head, option, ROOT, run, workClone } from "./lib.mjs";
++import { fixedRange, git, option, ROOT, run, workClone } from "./lib.mjs";
+ import { CHOOSE_FIRST, GATE, gateLine, THEME } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
+ const theme = option("--theme");
+ const rowFile = option("--row-file", CHOOSE_FIRST.file);
+-const base = branchBase(root);
+-const clone = workClone(root);
++// Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1).
++const range = fixedRange(root, "choose-first");
++const base = range.goc;
++const clone = workClone(root, range.dinh);
+ const at = (...args) => git(clone.dir, ...args);
+ const commit = (message) => at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message);
+ const found = [];
+@@ -31,7 +34,8 @@ const said = `${CHOOSE_FIRST.file} holds ${component}, a component this branch a
+ // A row of the intake ledger for the probe, made from a row the writer wrote: each key the matrix
+ // names is replaced on its own line, and the call stops when the source row lacks one of them.
+ function probeRow() {
+-  const source = readFileSync(path.join(root, CHOOSE_FIRST.rowFrom), "utf8");
++  // The row at the tip, the tree the clone measures.
++  const source = readFileSync(path.join(clone.dir, CHOOSE_FIRST.rowFrom), "utf8");
+   const values = { ten: component, tep: rowFile, nhu_cau: CHOOSE_FIRST.need };
+   let text = source;
+   for (const [key, value] of Object.entries(values)) {
+@@ -74,7 +78,7 @@ try {
+ for (const line of found) process.stdout.write(`choose-first: ${line}\n`);
+ if (found.length === 0) {
+   process.stdout.write(
+-    `choose-first: on a clone of ${head(root).slice(0, 12)} with main at ${base.slice(0, 8)}, the gate is green, adding ${CHOOSE_FIRST.file} with no intake row turns it red (${said}), and an intake row for it made from ${CHOOSE_FIRST.rowFrom} turns it green again\n`,
++    `choose-first: on a clone of ${range.dinh.slice(0, 12)} with main at ${base.slice(0, 8)}, the gate is green, adding ${CHOOSE_FIRST.file} with no intake row turns it red (${said}), and an intake row for it made from ${CHOOSE_FIRST.rowFrom} turns it green again\n`,
+   );
+ }
+ process.exitCode = found.length ? 1 : 0;
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/khoang.txt b/_acceptance/upgrade-design-assembly-0-69-0/rang/khoang.txt
+new file mode 100644
+index 00000000..c3d43acf
+--- /dev/null
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 1ea13196de8472efc81df66e896db9640fec4a91
++dinh 9e830bfa94fe69c9c3a49882540a5196ed5452e5
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/lib.mjs b/_acceptance/upgrade-design-assembly-0-69-0/rang/lib.mjs
+index 48a89bd0..cf38ee16 100644
+--- a/_acceptance/upgrade-design-assembly-0-69-0/rang/lib.mjs
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/lib.mjs
+@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
+ import { createHash } from "node:crypto";
+ import {
+   appendFileSync,
++  existsSync,
+   mkdirSync,
+   mkdtempSync,
+   readdirSync,
+@@ -11,6 +12,7 @@ import {
+   statSync,
+   symlinkSync,
+   writeFileSync,
++  writeSync,
+ } from "node:fs";
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+@@ -171,9 +173,29 @@ export function head(root) {
+   return git(root, "rev-parse", "HEAD").trim();
+ }
+
+-// The point where HEAD leaves origin/main in `root`.
+-export function branchBase(root) {
+-  return git(root, "merge-base", "HEAD", "origin/main").trim();
++// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
++// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
++// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
++// stops red with `label`, and never falls back to a moving point.
++export function fixedRange(root, label) {
++  const file = path.join(HERE, "khoang.txt");
++  const rel = path.relative(ROOT, file);
++  const stop = (why) => {
++    writeSync(1, `${label}: ${why}\n`);
++    process.exit(1);
++  };
++  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
++  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
++  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
++  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
++    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
++  }
++  const [goc, dinh] = got.map((m) => m[2]);
++  for (const sha of [goc, dinh]) {
++    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
++    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
++  }
++  return { goc, dinh };
+ }
+
+ // A clone sharing this repository's objects, checked out at `rev`, with node_modules linked in, so
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/shallow-alone.mjs b/_acceptance/upgrade-design-assembly-0-69-0/rang/shallow-alone.mjs
+index 05acae8b..21b8f5a8 100644
+--- a/_acceptance/upgrade-design-assembly-0-69-0/rang/shallow-alone.mjs
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/shallow-alone.mjs
+@@ -1,17 +1,20 @@
+-// AC-5: on a fresh depth-1 clone of HEAD whose origin has main where HEAD leaves origin/main, the
+-// choose-first check, run first, fetches main itself and reads the base where HEAD leaves it; then
+-// `make design-assembly` alone is green, both rows that compare with main say they fetched it, and
+-// the clone leaves main where HEAD does.
++// AC-5: on a fresh depth-1 clone of the branch tip whose origin has main where the branch left it
++// (the fixed range of rang/khoang.txt, never origin/main or HEAD), the choose-first check, run
++// first, fetches main itself and reads the base where the tip leaves it; then `make design-assembly`
++// alone is green, both rows that compare with main say they fetched it, and the clone leaves main
++// where the branch did.
+ // Usage: node shallow-alone.mjs [--root <repository>] [--main-at <rev>] [--no-main]
+ //   (--main-at and --no-main set the middle repository's main, for the break copies)
+ import path from "node:path";
+
+-import { branchBase, git, head, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
++import { fixedRange, git, leftMain, option, ROOT, run, shallowClone } from "./lib.mjs";
+ import { CHOOSE_FIRST, FETCHED, GATE, gateLine, ROWS } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
+-const sha = head(root);
+-const base = branchBase(root);
++// Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1).
++const range = fixedRange(root, "alone");
++const sha = range.dinh;
++const base = range.goc;
+ const mainAt = option("--main-at", base);
+ const clone = shallowClone(root, sha, { mainAt });
+ process.stdout.write(`alone: clone made in ${path.dirname(clone.dir)}\n`);
+diff --git a/_acceptance/upgrade-design-assembly-0-69-0/rang/two-way.mjs b/_acceptance/upgrade-design-assembly-0-69-0/rang/two-way.mjs
+index 049400c6..7b3b853a 100644
+--- a/_acceptance/upgrade-design-assembly-0-69-0/rang/two-way.mjs
++++ b/_acceptance/upgrade-design-assembly-0-69-0/rang/two-way.mjs
+@@ -4,7 +4,7 @@
+ import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+
+-import { git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
++import { fixedRange, git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
+ import { BASE, GATE_STEP, LOG, PLUGIN_DIR, PLUGIN_FILES, RELEASE, STAMP, THEME, TOOL_FOLDER, UPGRADE } from "./matrix.mjs";
+
+ const only = option("--only");
+@@ -90,11 +90,12 @@ cases["decision-states"] = () => {
+ };
+
+ cases["change-list"] = () => {
+-  const clone = workClone(ROOT);
++  // Fixed range of PR #120 (luat-cham-va-bai-do-hong, class C1): the clone is the pinned tip, and a
++  // branch break is one more commit on it, measured with --head HEAD (the clone's own HEAD).
++  const range = fixedRange(ROOT, "two-way");
++  const clone = workClone(ROOT, range.dinh);
+   const at = (...args) => git(clone.dir, ...args);
+-  const mainNow = git(ROOT, "rev-parse", "origin/main").trim();
+-  at("update-ref", "refs/remotes/origin/main", mainNow);
+-  const head = at("rev-parse", "HEAD").trim();
++  const head = range.dinh;
+   const edit = (rel, text) => appendFileSync(path.join(clone.dir, rel), text);
+   // A commit with the changes of `rev`, edited by `change`, on `rev`'s parent.
+   const remade = (rev, change) => {
+@@ -105,7 +106,7 @@ cases["change-list"] = () => {
+     at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "break");
+     return at("rev-parse", "HEAD").trim();
+   };
+-  // A branch: HEAD with one more commit made by `change`.
++  // A branch: the pinned tip with one more commit made by `change`.
+   const branch = (change) => {
+     at("checkout", "-q", head);
+     change();
+@@ -114,6 +115,7 @@ cases["change-list"] = () => {
+   };
+   try {
+     const root = ["--root", clone.dir];
++    const tip = [...root, "--head", "HEAD"];
+     green("change-list as it is", "changes: the upgrade commit changes its 31 files; the log commit changes its 1 file; the branch changes nothing beyond the upgrade and this record", "change-list.mjs", root);
+     const extra = remade(UPGRADE, () => edit("design/decisions.yaml", "\n"));
+     red("change-list with an extra upgrade file", "changes: upgrade commit changed outside the list: design/decisions.yaml", "change-list.mjs", [...root, "--upgrade", extra]);
+@@ -122,9 +124,9 @@ cases["change-list"] = () => {
+     const log = remade(LOG, () => edit(THEME, "\n"));
+     red("change-list with an extra log-commit file", "changes: log commit changed outside the list: design/theme.json", "change-list.mjs", [...root, "--log", log]);
+     branch(() => edit("Makefile", "\n"));
+-    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", root);
++    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", tip);
+     branch(() => edit("design/decisions.yaml", "\n"));
+-    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", root);
++    red("change-list with the ledger on the branch", "changes: branch changed beyond the upgrade and this record: design/decisions.yaml", "change-list.mjs", tip);
+     // The two drawn pages, each changed by hand in one place; a digit-only case changes one digit and
+     // nothing else.
+     const page = (rel, from, to) =>
+@@ -136,24 +138,24 @@ cases["change-list"] = () => {
+       });
+     const notDrawn = (rel) => `changes: ${rel} is not what the records at HEAD draw`;
+     page("PRODUCT-MAP.md", "Đầu chủ gõ mã căn", "Đầu chủ nhập mã căn");
+-    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with a word changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     page("PRODUCT-MAP.md", "(hàng 3f)", "(hàng 4f)");
+-    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with one digit changed on another record's map line", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     // The count of «Đã giao» as the page has it now, plus one: main moves this count.
+-    const shipped = readFileSync(path.join(ROOT, "PRODUCT-MAP.md"), "utf8").match(/Đã giao<br\/>(\d+) việc/);
++    const shipped = at("show", `${head}:PRODUCT-MAP.md`).match(/Đã giao<br\/>(\d+) việc/);
+     if (!shipped) throw new Error("PRODUCT-MAP.md has no count for «Đã giao»");
+     page("PRODUCT-MAP.md", `Đã giao<br/>${shipped[1]} việc`, `Đã giao<br/>${Number(shipped[1]) + 1} việc`);
+-    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", root);
++    red("change-list with one digit changed on a stage count the records do not give", notDrawn("PRODUCT-MAP.md"), "change-list.mjs", tip);
+     page("LO-TRINH.html", "<b>2</b> — kế hoạch", "<b>4</b> — kế hoạch");
+-    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
++    red("change-list with one digit changed on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
+     page("LO-TRINH.html", "(hàng 7e) khi danh mục chưa có", "(hàng 8e) khi danh mục chưa có");
+-    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", root);
++    red("change-list with one digit changed beside «chưa có» on another row of the roadmap page", notDrawn("LO-TRINH.html"), "change-list.mjs", tip);
+     page("LO-TRINH.html", '"ngay":"2026-11-11"', '"ngay":"2026-11-12"');
+     red(
+       "change-list with one digit changed in another row's summary, which the redraw does not compare",
+       "changes: LO-TRINH.html changed the summary of row 1, the one part the redraw does not compare",
+       "change-list.mjs",
+-      root,
++      tip,
+     );
+     // Another record changed: the drawing would follow it, so the file list must stop it.
+     branch(() => edit("_acceptance/du-lieu-mau/contract.md", "\n"));
+@@ -161,11 +163,14 @@ cases["change-list"] = () => {
+       "change-list with another record changed",
+       "changes: branch changed beyond the upgrade and this record: _acceptance/du-lieu-mau/contract.md",
+       "change-list.mjs",
+-      root,
++      tip,
+     );
+-    at("checkout", "-q", head);
+-    at("update-ref", "refs/remotes/origin/main", head);
+-    green("change-list once merged", "the branch is in origin/main already, so only the commits were compared", "change-list.mjs", root);
++    // Once merged and measured from another branch: the clone at this repository's HEAD, with main
++    // there too, still measures the pinned range.
++    const now = git(ROOT, "rev-parse", "HEAD").trim();
++    at("checkout", "-q", now);
++    at("update-ref", "refs/remotes/origin/main", now);
++    green("change-list once merged", `the branch changes nothing beyond the upgrade and this record (57 files from ${range.goc.slice(0, 12)} to ${range.dinh.slice(0, 12)})`, "change-list.mjs", root);
+   } finally {
+     clone.remove();
+   }
+@@ -194,7 +199,9 @@ cases["lint-scope"] = () => {
+
+ cases["choose-first"] = () => {
+   const dir = scratch("theme");
+-  const theme = JSON.parse(readFileSync(path.join(ROOT, THEME), "utf8"));
++  // The theme of the pinned tip, the tree choose-first.mjs clones (fixed range of PR #120,
++  // luat-cham-va-bai-do-hong, class C1).
++  const theme = JSON.parse(git(ROOT, "show", `${fixedRange(ROOT, "two-way").dinh}:${THEME}`));
+   theme.checks["ledger-shapes"] = theme.checks["ledger-shapes"].filter((check) => check?.kind !== "choose-first");
+   const file = path.join(dir, "theme.json");
+   writeFileSync(file, `${JSON.stringify(theme, null, 2)}\n`);
+diff --git a/_acceptance/upgrade-design-assembly-0-76-0/rang/change-list.mjs b/_acceptance/upgrade-design-assembly-0-76-0/rang/change-list.mjs
+index 09b14b82..9a6a1c4d 100644
+--- a/_acceptance/upgrade-design-assembly-0-76-0/rang/change-list.mjs
++++ b/_acceptance/upgrade-design-assembly-0-76-0/rang/change-list.mjs
+@@ -1,12 +1,13 @@
+ // AC-8: the upgrade commit changes exactly its files (the tool files, the stamp, the book's words and
+-// the wiki log line), and the branch, from where it leaves origin/main to HEAD, changes nothing beyond
+-// them, this record's own files, and the two pages the gate commands draw again (each exactly what the
+-// records at HEAD draw, see DRAWN_PAGES).
+-// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>]
+-//   (--upgrade stands in for the pinned commit, for the break copies)
++// the wiki log line), and the branch, from where it left main to its tip (the fixed range of
++// rang/khoang.txt, never origin/main or HEAD), changes nothing beyond them, this record's own files,
++// and the two pages the gate commands draw again (each exactly what the records in the tree draw, see
++// DRAWN_PAGES).
++// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--head <rev>]
++//   (--upgrade stands in for the pinned commit, --head for the pinned tip, for the break copies)
+ import path from "node:path";
+
+-import { branchBase, git, head, lines, option, ROOT, run } from "./lib.mjs";
++import { fixedRange, git, lines, option, ROOT, run } from "./lib.mjs";
+ import {
+   BRANCH_MAY_CHANGE,
+   DATA_BLOCK,
+@@ -17,6 +18,10 @@ import {
+ } from "./matrix.mjs";
+
+ const root = path.resolve(option("--root", ROOT));
++// Fixed range of PR #128 (luat-cham-va-bai-do-hong, class C1); --head stands in for the tip, for the break copies.
++const range = fixedRange(root, "changes");
++const base = range.goc;
++const tip = git(root, "rev-parse", option("--head", range.dinh)).trim();
+ const found = [];
+ const changed = (from, to) => lines(git(root, "diff", "--name-only", "--no-renames", from, to)).sort();
+
+@@ -54,32 +59,26 @@ function drawnPageProblems(base, file, checked) {
+   const problems = checked[file] ? [] : [`${file} is not what the records at HEAD draw`];
+   if (file === "LO-TRINH.html") {
+     const before = summaries(git(root, "show", `${base}:${file}`));
+-    const after = summaries(git(root, "show", `HEAD:${file}`));
++    const after = summaries(git(root, "show", `${tip}:${file}`));
+     for (const ma of new Set([...Object.keys(before), ...Object.keys(after)])) {
+       if (before[ma] !== after[ma]) problems.push(`${file} changed the summary of row ${ma}, the one part the redraw does not compare`);
+     }
+   }
+   return problems;
+ }
+-const base = branchBase(root);
+-const merged = base === head(root) || run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], root).status === 0;
+-if (!merged) {
+-  const files = changed(base, "HEAD");
+-  const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
+-  for (const file of files) {
+-    if (DRAWN_PAGES.includes(file)) {
+-      found.push(...drawnPageProblems(base, file, checked));
+-    } else if (!may(file)) {
+-      found.push(`branch changed beyond the upgrade and this record: ${file}`);
+-    }
++const files = changed(base, tip);
++const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
++for (const file of files) {
++  if (DRAWN_PAGES.includes(file)) {
++    found.push(...drawnPageProblems(base, file, checked));
++  } else if (!may(file)) {
++    found.push(`branch changed beyond the upgrade and this record: ${file}`);
+   }
+ }
+ for (const line of found) process.stdout.write(`changes: ${line}\n`);
+ if (found.length === 0) {
+   process.stdout.write(
+-    merged
+-      ? `changes: the upgrade commit changes its ${upgradeCount} files; the branch is in origin/main already, so only the commit was compared\n`
+-      : `changes: the upgrade commit changes its ${upgradeCount} files; the branch changes nothing beyond the upgrade and this record (at ${head(root).slice(0, 12)})\n`,
++    `changes: the upgrade commit changes its ${upgradeCount} files; the branch changes nothing beyond the upgrade and this record (${files.length} files from ${base.slice(0, 12)} to ${tip.slice(0, 12)})\n`,
+   );
+ }
+ process.exitCode = found.length ? 1 : 0;
+diff --git a/_acceptance/upgrade-design-assembly-0-76-0/rang/khoang.txt b/_acceptance/upgrade-design-assembly-0-76-0/rang/khoang.txt
+new file mode 100644
+index 00000000..fca9cb3c
+--- /dev/null
++++ b/_acceptance/upgrade-design-assembly-0-76-0/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 8694a455cc9a247c1b4af92343cba0e2dc3c4582
++dinh a5c46ae4d08982bd119c3f133a3efa22343d74a6
+diff --git a/_acceptance/upgrade-design-assembly-0-76-0/rang/lib.mjs b/_acceptance/upgrade-design-assembly-0-76-0/rang/lib.mjs
+index 33f72bf9..89e8ed42 100644
+--- a/_acceptance/upgrade-design-assembly-0-76-0/rang/lib.mjs
++++ b/_acceptance/upgrade-design-assembly-0-76-0/rang/lib.mjs
+@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
+ import { createHash } from "node:crypto";
+ import {
+   appendFileSync,
++  existsSync,
+   mkdirSync,
+   mkdtempSync,
+   readdirSync,
+@@ -11,6 +12,7 @@ import {
+   statSync,
+   symlinkSync,
+   writeFileSync,
++  writeSync,
+ } from "node:fs";
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+@@ -171,9 +173,29 @@ export function head(root) {
+   return git(root, "rev-parse", "HEAD").trim();
+ }
+
+-// The point where HEAD leaves origin/main in `root`.
+-export function branchBase(root) {
+-  return git(root, "merge-base", "HEAD", "origin/main").trim();
++// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
++// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
++// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
++// stops red with `label`, and never falls back to a moving point.
++export function fixedRange(root, label) {
++  const file = path.join(HERE, "khoang.txt");
++  const rel = path.relative(ROOT, file);
++  const stop = (why) => {
++    writeSync(1, `${label}: ${why}\n`);
++    process.exit(1);
++  };
++  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
++  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
++  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
++  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
++    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
++  }
++  const [goc, dinh] = got.map((m) => m[2]);
++  for (const sha of [goc, dinh]) {
++    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
++    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
++  }
++  return { goc, dinh };
+ }
+
+ // A clone sharing this repository's objects, checked out at `rev`, with node_modules linked in, so
+diff --git a/_acceptance/upgrade-design-assembly-0-76-0/rang/two-way.mjs b/_acceptance/upgrade-design-assembly-0-76-0/rang/two-way.mjs
+index bba486a6..bf588fe6 100644
+--- a/_acceptance/upgrade-design-assembly-0-76-0/rang/two-way.mjs
++++ b/_acceptance/upgrade-design-assembly-0-76-0/rang/two-way.mjs
+@@ -5,7 +5,7 @@
+ import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+
+-import { git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
++import { fixedRange, git, HERE, linkedCopy, option, ROOT, run, scratch, workClone } from "./lib.mjs";
+ import {
+   BASE,
+   BREAK_CORE_ROW,
+@@ -190,11 +190,12 @@ cases.book = () => {
+ };
+
+ cases["change-list"] = () => {
+-  const clone = workClone(ROOT);
++  // Fixed range of PR #128 (luat-cham-va-bai-do-hong, class C1): the clone is the pinned tip, and a
++  // branch break is one more commit on it, measured with --head HEAD (the clone's own HEAD).
++  const range = fixedRange(ROOT, "two-way");
++  const clone = workClone(ROOT, range.dinh);
+   const at = (...args) => git(clone.dir, ...args);
+-  const mainNow = git(ROOT, "rev-parse", "origin/main").trim();
+-  at("update-ref", "refs/remotes/origin/main", mainNow);
+-  const head = at("rev-parse", "HEAD").trim();
++  const head = range.dinh;
+   const edit = (rel, more) => appendFileSync(path.join(clone.dir, rel), more);
+   // A commit with the changes of `rev`, edited by `change`, on `rev`'s parent.
+   const remade = (rev, change) => {
+@@ -205,7 +206,7 @@ cases["change-list"] = () => {
+     at("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "break");
+     return at("rev-parse", "HEAD").trim();
+   };
+-  // A branch: HEAD with one more commit made by `change`.
++  // A branch: the pinned tip with one more commit made by `change`.
+   const branch = (change) => {
+     at("checkout", "-q", head);
+     change();
+@@ -214,40 +215,44 @@ cases["change-list"] = () => {
+   };
+   try {
+     const root = ["--root", clone.dir];
++    const tip = [...root, "--head", "HEAD"];
+     green("change-list as it is", "changes: the upgrade commit changes its 14 files; the branch changes nothing beyond the upgrade and this record", "change-list.mjs", root);
+     const extra = remade(UPGRADE, () => edit(LEDGER, "\n"));
+     red("change-list with an extra upgrade file", `changes: upgrade commit changed outside the list: ${LEDGER}`, "change-list.mjs", [...root, "--upgrade", extra]);
+     const lost = remade(UPGRADE, () => at("checkout", `${UPGRADE}~1`, "--", WORDS));
+     red("change-list with a lost upgrade file", `changes: upgrade commit did not change: ${WORDS}`, "change-list.mjs", [...root, "--upgrade", lost]);
+     branch(() => edit("Makefile", "\n"));
+-    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", root);
++    red("change-list with Makefile on the branch", "changes: branch changed beyond the upgrade and this record: Makefile", "change-list.mjs", tip);
+     branch(() => edit(THEME, "\n"));
+-    red("change-list with the theme on the branch", `changes: branch changed beyond the upgrade and this record: ${THEME}`, "change-list.mjs", root);
++    red("change-list with the theme on the branch", `changes: branch changed beyond the upgrade and this record: ${THEME}`, "change-list.mjs", tip);
+     branch(() => edit("_acceptance/upgrade-design-assembly-0-69-0/contract.md", "\n"));
+     red(
+       "change-list with the 0.69.0 record changed",
+       "changes: branch changed beyond the upgrade and this record: _acceptance/upgrade-design-assembly-0-69-0/contract.md",
+       "change-list.mjs",
+-      root,
++      tip,
+     );
+     // A drawn page changed by hand in one place, one digit: the drawing of the records says otherwise.
+-    const shipped = text("PRODUCT-MAP.md").match(/Đã giao<br\/>(\d+) việc/);
++    const shipped = at("show", `${head}:PRODUCT-MAP.md`).match(/Đã giao<br\/>(\d+) việc/);
+     if (!shipped) throw new Error("PRODUCT-MAP.md has no count for «Đã giao»");
+     branch(() => {
+       const file = path.join(clone.dir, "PRODUCT-MAP.md");
+       writeFileSync(file, readFileSync(file, "utf8").replace(`Đã giao<br/>${shipped[1]} việc`, `Đã giao<br/>${Number(shipped[1]) + 1} việc`));
+     });
+-    red("change-list with one digit changed on the product map", "changes: PRODUCT-MAP.md is not what the records at HEAD draw", "change-list.mjs", root);
++    red("change-list with one digit changed on the product map", "changes: PRODUCT-MAP.md is not what the records at HEAD draw", "change-list.mjs", tip);
+     branch(() => {
+       const file = path.join(clone.dir, "LO-TRINH.html");
+       const page = readFileSync(file, "utf8");
+       if (!page.includes("<b>2</b> — kế hoạch")) throw new Error("LO-TRINH.html has no «<b>2</b> — kế hoạch» to change");
+       writeFileSync(file, page.replace("<b>2</b> — kế hoạch", "<b>4</b> — kế hoạch"));
+     });
+-    red("change-list with one digit changed on the roadmap page", "changes: LO-TRINH.html is not what the records at HEAD draw", "change-list.mjs", root);
+-    at("checkout", "-q", head);
+-    at("update-ref", "refs/remotes/origin/main", head);
+-    green("change-list once merged", "the branch is in origin/main already, so only the commit was compared", "change-list.mjs", root);
++    red("change-list with one digit changed on the roadmap page", "changes: LO-TRINH.html is not what the records at HEAD draw", "change-list.mjs", tip);
++    // Once merged and measured from another branch: the clone at this repository's HEAD, with main
++    // there too, still measures the pinned range.
++    const now = git(ROOT, "rev-parse", "HEAD").trim();
++    at("checkout", "-q", now);
++    at("update-ref", "refs/remotes/origin/main", now);
++    green("change-list once merged", `the branch changes nothing beyond the upgrade and this record (44 files from ${range.goc.slice(0, 12)} to ${range.dinh.slice(0, 12)})`, "change-list.mjs", root);
+   } finally {
+     clone.remove();
+   }
+diff --git a/tests/db-helpers-lane.test.ts b/tests/db-helpers-lane.test.ts
+new file mode 100644
+index 00000000..8ec9db6b
+--- /dev/null
++++ b/tests/db-helpers-lane.test.ts
+@@ -0,0 +1,75 @@
++// tests/db/helpers.ts has no default lane (row luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT
++// stops before it reaches any Postgres, instead of falling to another lane's database.
++import { readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const spawned: string[] = [];
++vi.mock("node:child_process", async (orig) => {
++  const real = await orig<typeof import("node:child_process")>();
++  return {
++    ...real,
++    execFileSync: (cmd: string, args: string[]) => {
++      spawned.push([cmd, ...args].join(" "));
++      return Buffer.from("");
++    },
++  };
++});
++
++const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
++const saved = { lane: process.env["DB_LANE"], port: process.env["DB_PORT"] };
++
++beforeEach(() => {
++  spawned.length = 0;
++  delete process.env["DB_LANE"];
++  delete process.env["DB_PORT"];
++});
++afterEach(() => {
++  if (saved.lane === undefined) delete process.env["DB_LANE"];
++  else process.env["DB_LANE"] = saved.lane;
++  if (saved.port === undefined) delete process.env["DB_PORT"];
++  else process.env["DB_PORT"] = saved.port;
++});
++
++describe("tests/db/helpers.ts lane variables", () => {
++  it("stops before migrate.sh when DB_LANE is missing, naming the variable", async () => {
++    process.env["DB_PORT"] = "5599";
++    const { migrate } = await import("./db/helpers");
++    expect(() => migrate("thu_lane")).toThrow(/DB_LANE is not set/);
++    expect(spawned).toEqual([]);
++  });
++
++  it("calls migrate.sh with the caller's own lane when it is set (positive control)", async () => {
++    process.env["DB_PORT"] = "5599";
++    process.env["DB_LANE"] = "x";
++    const { migrate } = await import("./db/helpers");
++    migrate("thu_lane");
++    expect(spawned).toHaveLength(1);
++    expect(spawned[0]).toContain("db/scripts/migrate.sh thu_lane");
++  });
++
++  it("names DB_PORT when the port is missing", async () => {
++    const { laneVar } = await import("./db/helpers");
++    expect(() => laneVar("DB_PORT")).toThrow(/DB_PORT is not set/);
++  });
++});
++
++describe("every database command declared in the acceptance config sets its own lane", () => {
++  it("each executor that runs the database suites names DB_LANE and DB_PORT", () => {
++    const config = readFileSync(join(ROOT, "_acceptance/config.yaml"), "utf8");
++    const lines = config
++      .split("\n")
++      .filter(
++        (l) =>
++          /vitest\.db\.config|playwright\.db\.config|tests\/db\/|tests\/e2e-db\//.test(l) &&
++          /^\s+\w[\w-]*:\s*"/.test(l),
++      );
++    expect(lines.length).toBeGreaterThan(0);
++    const missing = lines
++      .filter((l) => !/DB_LANE=/.test(l) || !/DB_PORT=/.test(l))
++      .map((l) => l.trim().split(":")[0]);
++    expect(missing).toEqual([]);
++  });
++});
+diff --git a/tests/db/cach-ly-dich.db.test.ts b/tests/db/cach-ly-dich.db.test.ts
+index 1c7a074e..a1053d2e 100644
+--- a/tests/db/cach-ly-dich.db.test.ts
++++ b/tests/db/cach-ly-dich.db.test.ts
+@@ -26,7 +26,7 @@ import { startOwnCluster, type OwnCluster } from "./rieng-cum";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const SCRIPT = join(ROOT, "db/scripts/cach-ly-dich.sh");
+-const PG = pgClient("k");
++const PG = pgClient();
+ /** The case list written at the top of the script. */
+ const CASES = [
+   "bang-cong-ty-ep-luat-dong",
+diff --git a/tests/db/cach-ly.db.test.ts b/tests/db/cach-ly.db.test.ts
+index 88c755a6..b0a12796 100644
+--- a/tests/db/cach-ly.db.test.ts
++++ b/tests/db/cach-ly.db.test.ts
+@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
+ import type pg from "pg";
+ import { afterEach, describe, expect, it } from "vitest";
+
+-import { scratchDb, type ScratchDb } from "./helpers";
++import { laneVar, scratchDb, type ScratchDb } from "./helpers";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+@@ -332,7 +332,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
+       const out = execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
+         env: {
+           ...process.env,
+-          DB_LANE: process.env["DB_LANE"] ?? "c",
++          DB_LANE: laneVar("DB_LANE"),
+           TESTS_DIR: tests,
+           CACH_LY_NHAN: TAG,
+         },
+@@ -369,7 +369,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
+   it("a tag other than lowercase letters and digits is refused before any database is made", () => {
+     try {
+       execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
+-        env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c", CACH_LY_NHAN: "x; drop" },
++        env: { ...process.env, DB_LANE: laneVar("DB_LANE"), CACH_LY_NHAN: "x; drop" },
+         encoding: "utf8",
+         stdio: ["ignore", "pipe", "pipe"],
+       });
+@@ -485,7 +485,7 @@ describe("login-role session file (E2, E3)", () => {
+         db,
+         PHIEN,
+       ],
+-      { env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c" }, encoding: "utf8" },
++      { env: { ...process.env, DB_LANE: laneVar("DB_LANE") }, encoding: "utf8" },
+     );
+     return out
+       .split("\n")
+diff --git a/tests/db/helpers.ts b/tests/db/helpers.ts
+index bd10d297..e8bad1c7 100644
+--- a/tests/db/helpers.ts
++++ b/tests/db/helpers.ts
+@@ -7,15 +7,19 @@ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ import pg from "pg";
++import { laneVar } from "../support/lane";
+ import { tempDir } from "../support/temp-dir";
+
++export { laneVar };
++
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+-const PORT = process.env["DB_PORT"] ?? "5563";
+-const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++
++const adminUrl = (): string =>
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+
+ function urlFor(db: string): string {
+-  const u = new URL(ADMIN_URL);
++  const u = new URL(adminUrl());
+   u.pathname = `/${db}`;
+   return u.toString();
+ }
+@@ -77,7 +81,7 @@ async function ensureLogin(db: string): Promise<void> {
+ }
+
+ async function admin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
+-  const c = new pg.Client({ connectionString: ADMIN_URL });
++  const c = new pg.Client({ connectionString: adminUrl() });
+   await c.connect();
+   try {
+     return await fn(c);
+@@ -108,7 +112,7 @@ export function migrate(name: string, upTo?: number): void {
+     execFileSync("bash", [join(ROOT, "db/scripts/migrate.sh"), name], {
+       env: {
+         ...process.env,
+-        DB_LANE: process.env["DB_LANE"] ?? "n",
++        DB_LANE: laneVar("DB_LANE"),
+         ...(dir ? { MIGRATIONS_DIR: dir } : {}),
+       },
+       stdio: "pipe",
+diff --git a/tests/db/may-khach-pg.ts b/tests/db/may-khach-pg.ts
+index 175c9bb9..fb6fb5ff 100644
+--- a/tests/db/may-khach-pg.ts
++++ b/tests/db/may-khach-pg.ts
+@@ -11,7 +11,7 @@
+ //   - otherwise (a lane): inside the lane's container onehub-inventory-db-$DB_LANE, 127.0.0.1:5432, trust.
+ import { execFileSync } from "node:child_process";
+
+-import { LOGIN_ROLE } from "./helpers";
++import { laneVar, LOGIN_ROLE } from "./helpers";
+
+ const PASSWORD = "local-only";
+
+@@ -42,14 +42,14 @@ function containerPublishing(port: string): string | undefined {
+   }
+ }
+
+-export function pgClient(defaultLane: string): PgClient {
++export function pgClient(): PgClient {
+   const env = process.env;
+   let prefix: string;
+   let hostPort: string;
+   let withPassword: boolean;
+   if (env["PSQL"]) {
+     withPassword = true;
+-    const port = env["DB_PORT"] ?? "5432";
++    const port = laneVar("DB_PORT");
+     const container = env["CI_DB_CONTAINER"] || containerPublishing(port);
+     if (container) {
+       prefix = `docker exec -i -e PGPASSWORD=${PASSWORD} ${container} `;
+@@ -60,7 +60,7 @@ export function pgClient(defaultLane: string): PgClient {
+     }
+   } else {
+     withPassword = false;
+-    prefix = `docker exec -i onehub-inventory-db-${env["DB_LANE"] ?? defaultLane} `;
++    prefix = `docker exec -i onehub-inventory-db-${laneVar("DB_LANE")} `;
+     hostPort = "127.0.0.1:5432";
+   }
+   const url = (role: string, db: string) =>
+diff --git a/tests/db/sao-luu.db.test.ts b/tests/db/sao-luu.db.test.ts
+index e6599f72..ba880f0c 100644
+--- a/tests/db/sao-luu.db.test.ts
++++ b/tests/db/sao-luu.db.test.ts
+@@ -30,7 +30,7 @@ const BACKUP = join(ROOT, "db/scripts/sao-luu.sh");
+ const RESTORE = join(ROOT, "db/scripts/khoi-phuc-thu.sh");
+ const LOG_PAGE = join(ROOT, "docs/van-hanh/nhat-ky-khoi-phuc.md");
+ const RUNBOOK = join(ROOT, "docs/van-hanh/khoi-phuc.md");
+-const PG = pgClient("k");
++const PG = pgClient();
+ const SEED = readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8");
+
+ type Run = { code: number | null; out: string; err: string };
+diff --git a/tests/e2e-db/dang-nhap-vai.ts b/tests/e2e-db/dang-nhap-vai.ts
+index 572f0d23..353fa8eb 100644
+--- a/tests/e2e-db/dang-nhap-vai.ts
++++ b/tests/e2e-db/dang-nhap-vai.ts
+@@ -12,12 +12,14 @@ import pg from "pg";
+
+ import type { Role } from "../../src/generated/ontology";
+ import { openSheet } from "../../tools/e2e_templates/settle";
++import { laneVar } from "../support/lane";
+
+ /** The run id the database config sets once in its main process; workers inherit it. */
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+ /** The owner connection to this run's scratch database (made by tests/e2e-db/setup.ts). */
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const OUTBOX = join(tmpdir(), `onehub-e2e-db-outbox-${RUN}.jsonl`);
+
+ export const ROLES: readonly Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
+@@ -41,7 +43,7 @@ export function roleSession(role: Role): string {
+
+ /** The sample company with one person per role and the witness, written as the database owner. */
+ export async function makeSampleCompany(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const company = (
+diff --git a/tests/e2e-db/lop-rieng.spec.ts b/tests/e2e-db/lop-rieng.spec.ts
+index dd5bc7e0..cbd76fc6 100644
+--- a/tests/e2e-db/lop-rieng.spec.ts
++++ b/tests/e2e-db/lop-rieng.spec.ts
+@@ -35,10 +35,12 @@ import { seedSampleInventory } from "../db/can-mau";
+ import { readHeaders } from "./column-headers";
+ import { ROLES, signInWithCode } from "./dang-nhap-vai";
+ import { chupAnh } from "../e2e/sua-trang";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+
+ /**
+  * Company A of this file, one person per role, and company B with one administrator — this file's own people,
+@@ -53,7 +55,7 @@ const personOf = (role: Role) => ({
+ const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
+
+ async function makeCompanies(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const add = async (
+@@ -92,7 +94,7 @@ async function makeCompanies(): Promise<void> {
+
+ /** One query as the database owner: reads back what the screen wrote, and takes a role away mid-way. */
+ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     return (await db.query(text, values)).rows as T[];
+@@ -190,7 +192,7 @@ test.describe("lop rieng tren bang hang", () => {
+     if (info.project.name !== "1440") return;
+     await makeCompanies();
+     // The shared catalog the pending unit matches against: this run's database starts without one.
+-    const db = new pg.Client({ connectionString: OWNER_URL });
++    const db = new pg.Client({ connectionString: ownerUrl() });
+     await db.connect();
+     try {
+       for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);
+diff --git a/tests/e2e-db/nhap-excel.spec.ts b/tests/e2e-db/nhap-excel.spec.ts
+index 6f1beec3..3681a9a7 100644
+--- a/tests/e2e-db/nhap-excel.spec.ts
++++ b/tests/e2e-db/nhap-excel.spec.ts
+@@ -27,10 +27,12 @@ import { regionReady } from "../e2e/phone-list";
+ import { chupAnh, suaTrang } from "../e2e/sua-trang";
+
+ import { signInWithCode } from "./dang-nhap-vai";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
+ const COMPANY = "[Sàn thử nạp tệp]";
+ const personOf = (role: Role) => ({
+@@ -43,7 +45,7 @@ let made: Promise<void> | null = null;
+ /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
+ function makeWorld(): Promise<void> {
+   made ??= (async () => {
+-    const db = new pg.Client({ connectionString: OWNER_URL });
++    const db = new pg.Client({ connectionString: ownerUrl() });
+     await db.connect();
+     try {
+       const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
+@@ -500,7 +502,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+   await expect(apply).toBeEnabled();
+   await apply.click();
+   await expect(page.locator('[data-state="xong"]')).toBeVisible();
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ email: string }>(
+@@ -519,7 +521,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+
+ /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
+ async function emptyInventory(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const company = "(select id from companies where name = $1)";
+@@ -622,7 +624,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
+  * import templates too, so the same file shape asks its column questions again.
+  */
+ async function retireLabels(templates = false): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])
+diff --git a/tests/e2e-db/thue-phi.spec.ts b/tests/e2e-db/thue-phi.spec.ts
+index ac3faf4e..a7e71e68 100644
+--- a/tests/e2e-db/thue-phi.spec.ts
++++ b/tests/e2e-db/thue-phi.spec.ts
+@@ -28,10 +28,12 @@ import { seedSampleInventory } from "../db/can-mau";
+ import { regionReady } from "../e2e/phone-list";
+ import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
+ import { ROLES, signInWithCode } from "./dang-nhap-vai";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+ const COMPANY = { a: "[Sàn A thử thuế phí]", b: "[Sàn B thử thuế phí]" } as const;
+@@ -42,7 +44,7 @@ const personOf = (role: Role, company: "a" | "b" = "a") => ({
+ });
+
+ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     return (await db.query(text, values)).rows as T[];
+diff --git a/tests/e2e/chuan-hoa-mau.spec.ts b/tests/e2e/chuan-hoa-mau.spec.ts
+index c4b132b3..c11a12a8 100644
+--- a/tests/e2e/chuan-hoa-mau.spec.ts
++++ b/tests/e2e/chuan-hoa-mau.spec.ts
+@@ -3,6 +3,9 @@
+ // never read from the declared style. Each check is a function, run on the real page (green) and on the same page broken
+ // on purpose (red, pinned message).
+ import { expect, test, type Page } from "@playwright/test";
++import { LockIcon } from "lucide-react";
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
+
+ import { columnLuminance, luminance } from "./do-diem-anh";
+ import { regionReady } from "./phone-list";
+@@ -150,14 +153,22 @@ test.describe("AC-1 · six statuses, six colours", () => {
+ // ---- AC-2 · one colour per status everywhere ---------------------------------------------------------------------------
+
+ type Place = "grid" | "card" | "head" | "history";
+-/** Written before the code: 6 grid + 6 card + 6 head + 4 history = 22 cells per theme, 44 in all. */
+ const HISTORY: readonly [string, Status][] = [
+   ["0905", "Pending"],
+   ["0905", "Withdrawn"],
+   ["0905", "Closed"],
+   ["1202", "Incomplete"],
+ ];
+-const PLACES_CELLS = 44;
++/**
++ * Written before the code: every surface's badge against the grid's badge of the same status and theme. The grid is the
++ * reference, never a cell of its own (a grid against itself proves nothing, Ngoài-31 of the signed record): 6 card +
++ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is worked out from this list.
++ */
++const COMPARED: readonly [Place, string][] = [
++  ...STATUSES.map((s) => ["card", s] as [Place, string]),
++  ...STATUSES.map((s) => ["head", s] as [Place, string]),
++  ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
++];
+
+ async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
+   await page.keyboard.press("Escape");
+@@ -206,33 +217,38 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
+   return out;
+ }
+
+-/** AC-2: every place's badge is the grid's colour (ΔE2000 ≤ 3); returns the cells measured. */
+-function checkPlaces(byScheme: Record<Scheme, Map<string, Lab>>): number {
++/**
++ * AC-2: every surface's badge is the grid's colour (ΔE2000 ≤ 3). Returns the comparisons made, counted as they are made;
++ * red when the matrix holds a grid cell (the grid against itself) or when fewer comparisons were made than it lists.
++ */
++function checkPlaces(
++  byScheme: Record<Scheme, Map<string, Lab>>,
++  matrix: readonly [Place, string][] = COMPARED,
++): number {
+   let cells = 0;
+-  const places: [Place, string][] = [
+-    ...STATUSES.map((s) => ["grid", s] as [Place, string]),
+-    ...STATUSES.map((s) => ["card", s] as [Place, string]),
+-    ...STATUSES.map((s) => ["head", s] as [Place, string]),
+-    ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
+-  ];
+   for (const scheme of SCHEMES) {
+     const m = byScheme[scheme];
+-    for (const [place, what] of places) {
+-      const got = m.get(`${place} ${what}`);
++    for (const [place, what] of matrix) {
++      if (place === "grid")
++        throw new Error(`a cell compares the grid with itself: grid ${what}, ${scheme}`);
+       const status = what.split(" ")[0] as Status;
++      const grid = m.get(`grid ${status}`);
++      if (!grid) throw new Error(`no ${status} badge in grid, ${scheme}`);
++      const got = m.get(`${place} ${what}`);
+       if (!got)
+         throw new Error(
+           `no ${status} badge in ${place === "history" ? "offer history" : place}, ${scheme}`,
+         );
++      const d = deltaE2000(got, grid);
+       cells += 1;
+-      const d = deltaE2000(got, m.get(`grid ${status}`)!);
+       if (d > 3)
+         throw new Error(
+           `status ${status} differs between grid and ${place === "head" ? "record head" : place}, ${scheme}: ${d.toFixed(1)}`,
+         );
+     }
+   }
+-  if (cells !== PLACES_CELLS) throw new Error(`measured ${cells} of ${PLACES_CELLS} cells`);
++  const listed = matrix.length * SCHEMES.length;
++  if (cells !== listed) throw new Error(`measured ${cells} of ${listed} cells`);
+   return cells;
+ }
+
+@@ -242,7 +258,14 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+   }) => {
+     at("1440");
+     const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
+-    expect(checkPlaces(by)).toBe(PLACES_CELLS);
++    const made = checkPlaces(by);
++    const listed = COMPARED.length * SCHEMES.length;
++    // Printed for the record: the comparisons this run made, each a surface against the grid.
++    console.log(
++      `AC-2 colour comparisons made: ${made} of ${listed} (${COMPARED.length} surfaces × ${SCHEMES.length} themes, each against the grid)`,
++    );
++    test.info().annotations.push({ type: "comparisons", description: `${made} of ${listed}` });
++    expect(made, "comparisons made").toBe(listed);
+   });
+
+   test("the check fails on a record head of another colour and on a missing cell", async ({
+@@ -260,6 +283,13 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+     expect(() => checkPlaces({ ...by, dark: missing })).toThrow(
+       "no Pending badge in offer history, dark",
+     );
++    // The grid is the reference: no grid badge, nothing to compare with; a grid cell in the matrix is no comparison.
++    const noGrid = new Map(by.light);
++    noGrid.delete("grid Closed");
++    expect(() => checkPlaces({ ...by, light: noGrid })).toThrow("no Closed badge in grid, light");
++    expect(() => checkPlaces(by, [...COMPARED, ["grid", "Active"]])).toThrow(
++      "a cell compares the grid with itself: grid Active, light",
++    );
+   });
+ });
+
+@@ -315,6 +345,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
+   }, LOCKED_COLUMNS);
+ }
+
++/**
++ * The padlock a locked cell drew before this round (src/components/candidate/typed-cell.tsx at ae33fce6): the same icon
++ * with the same props, drawn by React, so the red run of AC-3 plants on the page what the grid would show again.
++ */
++const OLD_PADLOCK = renderToStaticMarkup(
++  createElement(LockIcon, {
++    ...{ "data-slot": "cell-lock" },
++    "aria-hidden": "true",
++    className: "size-3 shrink-0 text-muted-foreground",
++  }),
++);
++
+ function checkLocks(cells: readonly Locked[]): number {
+   if (cells.length === 0) throw new Error("no locked row found");
+   // A sold row's price is always on the grid. The sample grid has no column of the company's own (only the worked-out
+@@ -368,9 +410,35 @@ for (const width of ["1024", "1440"]) {
+     at(width);
+     await open(page, "light");
+     const cells = await lockedCells(page);
+-    expect(() => checkLocks([...cells, { ...cells[0]!, svg: 1 }])).toThrow(
+-      "padlock where the status explains the lock",
++    // A padlock drawn again on a real locked cell — the sold row's price — the way the grid drew it before this round,
++    // then read back from the page by the reader of the green run.
++    const price = cells.find((c) => c.col === "Listing.listPrice");
++    if (!price) throw new Error("no locked row found with a price");
++    const planted = await suaTrang(
++      page,
++      ({ unit, col, svg }) => {
++        const tr = [
++          ...document.querySelectorAll('[data-slot="data-region-body"] tbody tr[data-row-id]'),
++        ].find((row) => row.querySelector("[data-record-open]")?.textContent === unit);
++        const cell = tr?.querySelector(`td[data-col-id="${col}"] [data-slot="typed-cell"]`);
++        if (!cell) return 0;
++        const at = cell.querySelector('[data-slot="cell-lock-reason"]');
++        if (at) at.insertAdjacentHTML("afterend", svg);
++        else cell.insertAdjacentHTML("afterbegin", svg);
++        return cell.querySelectorAll('svg[data-slot="cell-lock"]').length;
++      },
++      { unit: price.unit, col: price.col, svg: OLD_PADLOCK },
++    );
++    expect(planted, "padlock drawn on the page").toBe(1);
++    const padlocked = await lockedCells(page);
++    expect(() => checkLocks(padlocked)).toThrow(
++      `padlock where the status explains the lock: ${price.unit} ${price.col}`,
+     );
++    // The padlock taken off again: the same page reads green, so the red came from the padlock alone.
++    await suaTrang(page, () => {
++      for (const svg of document.querySelectorAll('svg[data-slot="cell-lock"]')) svg.remove();
++    });
++    expect(checkLocks(await lockedCells(page))).toBe(cells.length);
+     // Another status's reason on a sold row's cell.
+     expect(() =>
+       checkLocks(cells.map((c, i) => (i === 0 ? { ...c, status: "Đang bán" } : c))),
+diff --git a/tests/e2e/chuan-hoa-sua-o.spec.ts b/tests/e2e/chuan-hoa-sua-o.spec.ts
+index 87e0f400..0a5efcb1 100644
+--- a/tests/e2e/chuan-hoa-sua-o.spec.ts
++++ b/tests/e2e/chuan-hoa-sua-o.spec.ts
+@@ -5,6 +5,7 @@
+ import { expect, test, type Page } from "@playwright/test";
+
+ import { regionReady } from "./phone-list";
++import { suaTrang } from "./sua-trang";
+ import { oCua } from "./support/mo-sua-o";
+
+ const WIDE = new Set(["1024", "1440"]);
+@@ -294,6 +295,38 @@ async function typeInPrice(page: Page, dong: string, text: string): Promise<void
+   await input.fill(text);
+ }
+
++/** What the page did after a value not understood and a click away. */
++type Unread = { editor: boolean; line: string; saves: unknown[] };
++
++async function unreadOutcome(page: Page): Promise<Unread> {
++  await Promise.race([
++    line(page).filter({ hasText: "Chưa hiểu" }).waitFor({ state: "visible", timeout: 2_000 }),
++    editor(page).waitFor({ state: "hidden", timeout: 2_000 }),
++  ]).catch(() => {});
++  // The away save runs once the press ends, a turn after the grid's own mouse up (cell-editor.tsx): two frames and a
++  // turn later a write it asked for has reached the save door.
++  await page.evaluate(
++    () =>
++      new Promise<void>((done) =>
++        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))),
++      ),
++  );
++  return {
++    editor: await editor(page).isVisible(),
++    line: (await line(page).count()) ? ((await line(page).first().textContent()) ?? "") : "",
++    saves: await saves(page),
++  };
++}
++
++/** AC-7: a value not understood, then a click away, keeps the editor open, says so, and writes nothing. */
++function checkUnreadKept(typed: string, got: Unread): void {
++  if (got.saves.length > 0)
++    throw new Error(`an unread value was saved: ${JSON.stringify(got.saves)}`);
++  if (!got.editor) throw new Error("an unread value closed the editor");
++  if (!got.line.includes(`Chưa hiểu «${typed}»`))
++    throw new Error(`the editor did not say «${typed}» was not understood`);
++}
++
+ test.describe("AC-7 · clicking away saves", () => {
+   test("a value read is saved once, with «Hoàn tác», and the clicked cell is selected", async ({
+     page,
+@@ -335,10 +368,53 @@ test.describe("AC-7 · clicking away saves", () => {
+     await expect(editor(page)).toBeVisible();
+     await expect(line(page)).toContainText("Chưa hiểu «abc»");
+     expect(await saves(page), "an unread value was saved").toEqual([]);
++    // Read again once the away save has had its turn: still no write.
++    checkUnreadKept("abc", await unreadOutcome(page));
+     await page.keyboard.press("Escape");
+     await expect(await oCua(page, { dong: "1101", cot: "Giá chào" })).toHaveText("2,71 tỷ");
+   });
+
++  test("the check fails when the editor saves a value it does not understand", async ({ page }) => {
++    wideOnly();
++    await openAt(page, "/inventory");
++    await typeInPrice(page, "1101", "abc");
++    // The break (promised by E8 at the scope gate): on the press away, the price editor's own save takes the typed
++    // words as a number and the editor closes, as an editor that saved what it did not understand would. The write goes
++    // through the grid's save door, where the green run reads it.
++    const planted = await suaTrang(page, () => {
++      const input = document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input');
++      const key = input && Object.keys(input).find((k) => k.startsWith("__reactFiber"));
++      type Fiber = {
++        return: Fiber | null;
++        memoizedProps?: {
++          onSave?: (edit: { field: string; value: number }) => void;
++          session?: { close: () => void };
++        };
++      };
++      let fiber = key ? ((input as unknown as Record<string, Fiber>)[key] ?? null) : null;
++      while (fiber && !(fiber.memoizedProps?.onSave && fiber.memoizedProps.session))
++        fiber = fiber.return;
++      const props = fiber?.memoizedProps;
++      if (!input || !props?.onSave || !props.session) return false;
++      const { onSave, session } = props as Required<NonNullable<Fiber["memoizedProps"]>>;
++      const away = (event: PointerEvent) => {
++        if (input.closest('[data-slot="cell-editor"]')?.contains(event.target as Node)) return;
++        window.removeEventListener("pointerdown", away, true);
++        onSave({ field: "Listing.listPrice", value: Number(input.value) });
++        session.close();
++      };
++      window.addEventListener("pointerdown", away, true);
++      return true;
++    });
++    expect(planted, "the break found the price editor's save").toBe(true);
++    await (
++      await oCua(page, { dong: "1202", cot: "Diện tích" })
++    ).click({ position: { x: 3, y: 3 } });
++    await expect.poll(() => saves(page), { message: "the break wrote nothing" }).toHaveLength(1);
++    const got = await unreadOutcome(page);
++    expect(() => checkUnreadKept("abc", got)).toThrow("an unread value was saved");
++  });
++
+   test("Esc writes nothing, Tab writes and moves on", async ({ page }) => {
+     wideOnly();
+     await openAt(page, "/inventory");
+diff --git a/tests/support/lane.ts b/tests/support/lane.ts
+new file mode 100644
+index 00000000..d06566c2
+--- /dev/null
++++ b/tests/support/lane.ts
+@@ -0,0 +1,13 @@
++// The database lane a test run talks to (row luat-cham-va-bai-do-hong, class C5). There is no default lane: a run that
++// lacks DB_LANE or DB_PORT would otherwise reach the Postgres of another lane (one run of lane R once called migrate.sh
++// on lane N's database). CI sets both in db/scripts/ci-db.sh; a lane sets its own (make db-up).
++
++/** A lane variable the caller must set; stops with the variable's name when it is missing. */
++export function laneVar(name: "DB_LANE" | "DB_PORT"): string {
++  const v = process.env[name];
++  if (!v)
++    throw new Error(
++      `tests: ${name} is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane`,
++    );
++  return v;
++}
