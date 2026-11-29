@@ -1,0 +1,24 @@
+# Bảng lớp «ai thêm bước CI» (luật L3 quet-ca-lop của wiki/decisions/0056; G-2911-54). Lớp: lời chủ kho đổi từ «chủ kho tự thêm» (lối ci, Cổng Phạm vi) sang «máy thêm» (lối ci-may, 29/11, sổ d-20261129T051945Z-29), mà kỳ vọng, câu in ra, bản phá và tài liệu chưa theo hết. Vòng 2 S4 nêu dáng này ba lần.
+# Thật về thứ tự: hai sửa bcbe5ca5 và df4d58a5 làm TRƯỚC bảng này (ngay sau vòng 2); các ô ấy ghi commit. Mọi ô «trống» sửa SAU khi bảng được commit, và chỉ theo bảng.
+# Cột: cho = chỗ · tu_them = nhánh lối ci (chủ kho tự thêm) · ci_may = nhánh lối ci-may · cau_in = câu in ra (ci-may) · chieu_do = dòng đỏ và bản phá (ci-may) · so_diff = phép so diff .github/workflows/ · trang_thai.
+cho	tu_them	ci_may	cau_in	chieu_do	so_diff	trang_thai
+contract.md AC-9	có (khuyên): chủ kho thêm, máy không sửa .github/workflows/	KHÔNG có lối ci-may	-	-	-	trống: hợp đồng phải có lối ci-may; đổi hợp đồng sau Cổng 1 nên chủ kho duyệt ở Cổng Bằng chứng (nêu trên thẻ), không sửa lặng
+design.md câu «chỗ chạy phép chặn» (dòng 114–116, 138)	có	không: còn ghi «máy không sửa tệp CI»	-	-	-	trống: thêm đoạn lối ci-may và lời 29/11
+buoc-ci.md dòng 3–4	có	không: còn ghi «máy … không sửa tệp nào dưới .github/workflows/»	-	-	-	trống: ghi lời ci-may ở đầu tệp
+mô tả PR #139 (mục Bước CI)	có	có (dòng 19–22: anh bảo máy thêm, PR mang bước mới)	-	-	-	đủ
+kiem-vung.mjs choChay · câu kết	«máy không đổi .github/workflows/ · bước có trong việc gate»	có	«… = ci-may · máy thêm đúng một bước … · khoảng chỉ thêm đúng hai dòng ấy vào ci.yml»	-	-	đã sửa ở bcbe5ca5
+kiem-vung.mjs choChay · phép so diff	soi commit của máy (tác giả, Co-Authored-By) chạm .github/workflows/	có	-	«dòng workflows bị đổi hay bỏ», «khoảng thêm <n> dòng …», «khoảng đổi tệp workflows khác ci.yml»	chỉ ci.yml, +2 −0, đúng dòng name và dòng run	đã sửa ở bcbe5ca5
+kiem-vung.mjs choChay · continue-on-error	cửa sổ cố định at−6…at+3, bắt nhầm bước kế bên	trong chính bước (từ dòng «- » tới bước kế)	-	«bước kiem-vung được phép đỏ»	-	ci-may đã sửa ở bcbe5ca5 · trống: nhánh ci còn cửa sổ cố định và chép lại mã — dùng chung một hàm
+kiem.mjs --pha cho-chay · bản phá được phép đỏ	-	có	-	continue-on-error → «bước kiem-vung được phép đỏ»	-	đủ
+kiem.mjs --pha cho-chay · bản phá lặp bước	-	có (--lap)	-	«bước kiem-vung có 2 lần trong việc gate»	-	đủ
+kiem.mjs --pha cho-chay · bản phá sửa dòng khác của ci.yml	-	có (--sua-khac, KIT_TAG)	-	«dòng workflows bị đổi hay bỏ»	có	đã sửa ở bcbe5ca5
+kiem.mjs --pha cho-chay · bản phá thêm dòng thừa	-	thiếu	-	«khoảng thêm 3 dòng vào workflows …»	có	trống
+kiem.mjs --pha cho-chay · bản phá đổi tệp workflows khác	-	thiếu	-	«khoảng đổi tệp workflows khác ci.yml: …»	có	trống
+kiem.mjs --pha cho-chay · bản phá bước trước bước tải kit	-	thiếu	-	«bước kiem-vung đứng trước bước tải kit»	-	trống
+kiem.mjs --pha cho-chay · bản phá dòng run khác nguyên văn	-	thiếu	-	«dòng chạy khác nguyên văn: …»	-	trống
+kiem.mjs --pha cho-chay · bản phá không có bước	-	thiếu	-	«không thấy bước kiem-vung trong việc gate»	-	trống
+kiem.mjs --pha cho-chay · bản phá máy sửa workflows	có («máy sửa .github/workflows/ ở <commit>»)	không áp (lối ci-may cho máy sửa)	-	-	-	đủ (nhánh không còn là lời đã chốt)
+evals.yaml E9	câu cũ	có	ghim câu kết mới	liệt đủ dòng đỏ ci-may	nêu	đã sửa ở df4d58a5
+evals.yaml E9t	-	có	-	ba bản phá	-	đã sửa ở df4d58a5 · trống: chạy cả các bản phá mới của bảng này
+evals.yaml E9t2	-	có (--lap)	-	«bước kiem-vung có 2 lần …»	-	đủ (trùng một vế của E9t, giữ: không bỏ phép)
+bằng chứng lượt CI thật (E9 hứa)	-	có	«kiem-vung: 91 hồ sơ đọc được · 42 bộ lọc áp · 49 trong danh sách nợ · 0 lỗi» ở việc gate 141254088169 trên ccf5bb11	-	-	trống: dẫn vào báo cáo bằng chứng vòng 3
