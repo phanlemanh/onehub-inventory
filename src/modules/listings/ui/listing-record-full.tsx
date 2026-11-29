@@ -51,7 +51,7 @@ import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
-import { RecordSlotAction } from "./record-slot-action";
+import { RecordSlotAction, RecordSlotMissing } from "./record-slot-action";
 import {
   RecordEditOne,
   UnitAttributesEdit,
@@ -454,6 +454,18 @@ export function ListingRecordFull({
           />
         </RecordSlotHead>
       </div>
+      {/* What row 15's button found missing to list, when pressed; each part goes to its line like «Còn thiếu». */}
+      <RecordSlotMissing
+        slot="record-ready-missing"
+        use={RECORD_BUTTON_SLOTS.ready.use}
+        standIn="ready"
+        props={partProps}
+        onPick={(key) =>
+          key === "listPrice" || key === "feeInclusion"
+            ? jump("listPrice")
+            : jump(key as CompletenessPart)
+        }
+      />
       {isNewest ? null : (
         <div
           data-slot="listing-earlier-note"

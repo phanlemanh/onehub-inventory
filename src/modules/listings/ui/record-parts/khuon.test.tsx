@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ActionPermissionProvider } from "@/components/candidate/action-permission";
 import { buttonVariants } from "@/components/ui/button";
 
-import { RecordSlotAction } from "../record-slot-action";
+import { RecordSlotAction, RecordSlotMissing } from "../record-slot-action";
 
 import { RECORD_PARTS } from "./order";
 import type { RecordAction, RecordPartProps } from "./types";
@@ -236,6 +236,66 @@ describe("E7 · the frame draws slot buttons as outline buttons", () => {
       </ActionPermissionProvider>,
     );
     expect(document.querySelector('[data-slot="record-ready"]')).toBeNull();
+  });
+});
+
+// ---- E7b · a slot's button may bring a list of what is missing (row 15, G-2911-140) --------------------------------
+
+describe("E7b · the list a slot's button brings", () => {
+  const ready: RecordAction = {
+    key: "ready",
+    label: "Ready",
+    permission: "activateListing",
+    onSelect: () => {},
+  };
+  const draw = (action: RecordAction, permitted = true) => {
+    const picked: string[] = [];
+    render(
+      <ActionPermissionProvider permitted={() => permitted}>
+        <RecordSlotMissing
+          slot="record-ready-missing"
+          use={() => action}
+          props={PROPS}
+          onPick={(k) => picked.push(k)}
+        />
+      </ActionPermissionProvider>,
+    );
+    return {
+      list: document.querySelector<HTMLElement>('[data-slot="record-ready-missing"]'),
+      picked,
+    };
+  };
+
+  it("leaves no trace when the slot brings no list, or an empty one", () => {
+    expect(draw(ready).list).toBeNull();
+    cleanup();
+    expect(draw({ ...ready, missing: { lead: "Lead:", items: [] } }).list).toBeNull();
+  });
+
+  it("draws the lead and each item as a link that takes the person to its part", () => {
+    const { list, picked } = draw({
+      ...ready,
+      missing: {
+        lead: "Lead:",
+        items: [
+          { key: "feeInclusion", label: "Fee" },
+          { key: "legalStatus", label: "Legal" },
+        ],
+      },
+    });
+    expect(list?.textContent).toBe("Lead: Fee, Legal");
+    const links = list!.querySelectorAll<HTMLButtonElement>('[data-slot="missing-part"]');
+    expect([...links].map((b) => b.dataset.part)).toEqual(["feeInclusion", "legalStatus"]);
+    links[1]!.click();
+    expect(picked).toEqual(["legalStatus"]);
+  });
+
+  it("draws nothing without the permission of the slot's action", () => {
+    const { list } = draw(
+      { ...ready, missing: { lead: "Lead:", items: [{ key: "listPrice", label: "Price" }] } },
+      false,
+    );
+    expect(list).toBeNull();
   });
 });
 

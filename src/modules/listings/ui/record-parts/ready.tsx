@@ -39,8 +39,17 @@ export function useReadyLacking(listingId: string): ReadyPart[] {
   return now?.id === listingId ? now.parts : [];
 }
 
+/** The field each part is on, as the frame names a line it can take the person to. */
+const FIELD: Record<ReadyPart, string> = {
+  ListPrice: "listPrice",
+  FeeInclusion: "feeInclusion",
+  LegalStatus: "legalStatus",
+  OccupantType: "occupantType",
+};
+
 export function useReadyAction({ listing, open, isNewest }: RecordPartProps): RecordAction | null {
   const api = useContext(DetailsEditContext);
+  const lackingNow = useReadyLacking(listing.id);
   const [busy, setBusy] = useState(false);
   // Turning to another listing drops the previous listing's missing parts (Quỹ hàng kept it: lỗi đã biết).
   useEffect(() => {
@@ -55,6 +64,15 @@ export function useReadyAction({ listing, open, isNewest }: RecordPartProps): Re
     // «nobody keeps» is declared here; a unit someone else keeps is refused by the server (403) and the database.
     mine: api.saved(listing.id)?.listAgentKey === undefined ? true : undefined,
     busy,
+    // Not the completeness line's «Còn thiếu» (row 3b's five parts): what this button needs to list, named as such.
+    ...(lackingNow.length > 0
+      ? {
+          missing: {
+            lead: `${label("ReadyToList", { transaction: listing.transaction })} còn thiếu:`,
+            items: lackingNow.map((part) => ({ key: FIELD[part], label: label(part) })),
+          },
+        }
+      : {}),
     onSelect: () => {
       const saved = api.saved(listing.id);
       if (!saved) return;

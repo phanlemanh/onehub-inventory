@@ -46,16 +46,17 @@ nơi.
 
 ## Khe
 
-| Chỗ        | Khe                                                 | Hàng    | Ví dụ                                                    |
-| ---------- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
-| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng      | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
-| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi         | 12      | «Gắn sang căn khác»                                      |
-| Đầu phần 4 | `record-ready` — nút theo trạng thái                | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
-| Đầu phần 5 | nút của phần                                        | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
-| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                   | 3c      | «Đã xác nhận với chủ nhà»                                |
-| Đáy hồ sơ  | `record-footer` — đúng một nút                      | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
-| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
-| Đầu phần 9 | nút của phần Chủ nhà                                | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
+| Chỗ        | Khe                                                  | Hàng    | Ví dụ                                                    |
+| ---------- | ---------------------------------------------------- | ------- | -------------------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng       | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi          | 12      | «Gắn sang căn khác»                                      |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái                 | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
+| Phần 4     | `record-ready-missing` — điều nút vừa thấy còn thiếu | 15      | «Sẵn sàng bán còn thiếu: Điều kiện phí, Pháp lý»         |
+| Đầu phần 5 | nút của phần                                         | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
+| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                    | 3c      | «Đã xác nhận với chủ nhà»                                |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                       | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
+| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ  | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
+| Đầu phần 9 | nút của phần Chủ nhà                                 | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
 
 Luật của khe:
 
@@ -63,6 +64,11 @@ Luật của khe:
   khung không biết nội dung khe. Khe rỗng không để lại tiêu đề, vạch hay khoảng trống.
 - Mỗi khe nhận cùng một bộ đầu vào (`RecordPartProps`); dữ liệu riêng của khe đọc qua cửa công khai của mô-đun chủ dữ liệu.
 - Nút đầu phần đi qua khối đầu phần chung (`RECORD_SECTION_HEADER`): 44 px trên điện thoại, 28 px từ 768 px.
+- Nút đầu phần có thể kèm danh sách điều còn thiếu (`RecordAction.missing`, hàng 15, G-2911-140): khung vẽ ngay dưới đầu
+  phần (`RecordSlotMissing` của `record-slot-action.tsx`) thành một câu nhỏ, lời dẫn rồi từng điều là nút liên kết, bấm
+  thì đưa tới dòng của phần ấy bằng lối «nhảy tới ô» sẵn có của khung — như «Còn thiếu» của mức đủ, không vẽ nút mới. Lời
+  dẫn nói rõ danh sách thuộc nút nào (chữ lấy từ bảng nhãn), không dùng nhãn trần «Còn thiếu». Khe không đưa danh sách
+  thì khung không vẽ gì thêm.
 - Một nút chính trong ngăn (chủ kho 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»): nút xanh đặc chỉ ở
   đáy; mọi nút đầu phần là nút viền, kể cả «Sẵn sàng bán».
 - «…» đầu hồ sơ: chỉ khi vai đang xem có ít nhất một việc; đứng trước «Chép đường dẫn», tên đọc «Việc với <mã căn>».

@@ -45,3 +45,52 @@ export function RecordSlotAction({
     </Button>
   );
 }
+
+/**
+ * The list a slot's button may bring (RecordAction.missing): one quiet sentence under the part's head, each item a link
+ * the frame turns into its own jump to that part's line. Nothing when the slot brings none, or may not run its action.
+ */
+export function RecordSlotMissing({
+  slot,
+  use,
+  props,
+  standIn,
+  onPick,
+}: {
+  slot: string;
+  use: (props: RecordPartProps) => RecordAction | null;
+  props: RecordPartProps;
+  standIn?: "ready" | "confirm";
+  /** Takes the person to the part named by an item's key. */
+  onPick: (key: string) => void;
+}) {
+  const standIns = useRecordStandIns();
+  const action = ((standIn && standIns[standIn]) || use)(props);
+  const permitted = useActionPermission();
+  const missing = action?.missing;
+  if (!action || !missing || missing.items.length === 0) return null;
+  if (!permitted(action.permission, action.mine ?? true)) return null;
+  return (
+    <p
+      data-slot={slot}
+      role="status"
+      className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
+    >
+      <span>{`${missing.lead} `}</span>
+      {missing.items.map((item, i) => (
+        <span key={item.key} className="inline-flex items-center">
+          <Button
+            variant="link"
+            size="xs"
+            data-slot="missing-part"
+            data-part={item.key}
+            onClick={() => onPick(item.key)}
+          >
+            {item.label}
+          </Button>
+          {i < missing.items.length - 1 ? ", " : null}
+        </span>
+      ))}
+    </p>
+  );
+}

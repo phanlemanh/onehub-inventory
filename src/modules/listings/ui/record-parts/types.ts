@@ -46,4 +46,10 @@ export interface RecordAction {
   busy?: boolean;
   /** A removal: last in a menu, in red, behind a confirmation (the «…» rule). */
   destructive?: boolean;
+  /**
+   * What the slot found missing when its button was pressed (row 15: the parts the listing lacks to be listed). The
+   * frame draws it under the part's head as one sentence, the lead then each item as a link that takes the person to
+   * that part's line, the way the completeness line does. Absent or empty: the frame draws nothing more.
+   */
+  missing?: { lead: string; items: readonly { key: string; label: string }[] };
 }
