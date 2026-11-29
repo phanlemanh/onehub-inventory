@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 508debc396e38f8494be05111ea872d0ed4c3b7f
+verified_commit: 020740214d759089f0402cad33329ffb74079dcd
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -330,3 +330,7 @@ Round 1: E12 đỏ (make check dừng ở bước design-assembly vì thiếu th
 Round 2: mọi eval khai báo đều xanh; E14, E15, E15b, E16 được mang từ round 1 vì thay đổi không chạm đường dẫn của chúng. Lệnh suite `DATABASE_URL= make e2e` thoát với mã 2 do một ca khung mẫu hỏng ở khổ 360 (màn nhap-tep, pha khung khong-loi-trinh-duyet). Trả về triển khai.
 Round 3: E12, the build and the e2e suite all green on a629a776; the other evals carried forward from rounds 1 and 2 because the delta does not touch their paths. Verdict PASS.
 Round 4: code đổi sau round 3 (bộ liệt kê chỉ đọc, ca đối chứng của harness, main kèm VP11); chạy lại E1b, E6, E7, E8, E9, E10, E11, E12, E17 cùng build và e2e, tất cả xanh; các eval còn lại mang từ round trước vì delta không chạm paths của chúng.
+
+### Re-pin lần 1 — 2026-11-29, do #142: ảnh của bài trình duyệt ra ngoài hồ sơ trừ khi TIN_RAO_ANH=1; làn chứng 0 tệp bị chạm (G-2911-82)
+run_id: repin-20261129T103531Z-74985
+sha: 020740214d759089f0402cad33329ffb74079dcd · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5

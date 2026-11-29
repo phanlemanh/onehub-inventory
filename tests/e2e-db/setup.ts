@@ -6,9 +6,12 @@ import { dirname } from "node:path";
 import { DB_NAME, OUTBOX, SESSION_FILE, TEST_PERSON } from "../../playwright.db.config";
 import { scratchDb } from "../db/helpers";
 import { seedSampleInventory } from "../db/can-mau";
+import { batDauCanh } from "./canh-ho-so";
 import { claimRunFolder } from "./don-dung-tam";
 
 export default async function setup(): Promise<void> {
+  // The state of _acceptance/ before any test runs: the teardown fails the run if a test wrote into a record.
+  batDauCanh();
   // This run's build folder: owned, dead runs swept, deleted at exit (row 1s, AC-8).
   claimRunFolder("onehub-e2e-db", process.env["E2E_DB_RUN"] ?? `${process.pid}`);
   const db = await scratchDb(DB_NAME.replace(/^dang_nhap_/, ""));
