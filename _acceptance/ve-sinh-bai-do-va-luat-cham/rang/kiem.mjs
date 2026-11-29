@@ -128,6 +128,30 @@ const PHA = {
       if (!dong) return khongChay("ci.yml chưa có bước kiem-vung để phá");
       // three breaks of «ci-may»: the step allowed to fail (default), the step twice (--lap), and another line of ci.yml
       // edited in the same range (--sua-khac: the machine may add the step's two lines, nothing else)
+      // five more from the class table bang-lop-ci-may.tsv: one per red line of «ci-may» that had no break
+      const kiTu = t.split("\n").find((l) => /Fetch the kit/.test(l));
+      const phaThem = {
+        "--them-dong": [() => writeFileSync(ci, t.replace(dong, `${dong}\n        env: { PHA: "1" }`)), "DO cho-chay: khoảng thêm 3 dòng vào workflows"],
+        "--tep-khac": [() => appendFileSync(join(d, ".github", "workflows", "security.yml"), "# phá thử\n"), "DO cho-chay: khoảng đổi tệp workflows khác ci.yml"],
+        "--truoc-kit": [
+          () => {
+            const buoc = t.slice(t.lastIndexOf("\n      - name:", t.indexOf(dong)) + 1, t.indexOf(dong) + dong.length + 1);
+            const kitAt = t.lastIndexOf("\n      - name:", t.indexOf(kiTu)) + 1;
+            const bo = t.replace(buoc, "");
+            writeFileSync(ci, bo.slice(0, kitAt) + buoc + bo.slice(kitAt));
+          },
+          "DO cho-chay: bước kiem-vung đứng trước bước tải kit",
+        ],
+        "--dong-khac": [() => writeFileSync(ci, t.replace(dong, `${dong} --tu-kiem`)), "DO cho-chay: dòng chạy khác nguyên văn"],
+        "--khong-buoc": [() => writeFileSync(ci, t.replace(dong, dong.replace("kiem-vung.mjs", "kiem-vung-khac.mjs"))), "DO cho-chay: không thấy bước kiem-vung trong việc gate"],
+      };
+      const chon = Object.keys(phaThem).find((k) => argv.includes(k));
+      if (chon) {
+        if (!kiTu) return khongChay("ci.yml không có bước tải kit để phá");
+        phaThem[chon][0]();
+        commit(d, "pha cho-chay");
+        return ["--cho-chay", phaThem[chon][1]];
+      }
       if (argv.includes("--sua-khac")) {
         const khac = t.split("\n").find((l) => /^\s+KIT_TAG:/.test(l));
         if (!khac) return khongChay("ci.yml không có dòng KIT_TAG để phá");
