@@ -1,9 +1,15 @@
-# Thiết kế: vệ sinh bài đo và luật chấm (ve-sinh-bai-do-va-luat-cham)
+# Thiết kế: vệ sinh bài đo, lát 1 — ba phép nặng và vùng tệp (ve-sinh-bai-do-va-luat-cham)
 
 Ngày 29/11/2026 · dãy H của đợt `nen` · hàng phát sinh từ gói đề xuất sửa 28/11, chủ kho «Duyệt gói» (LUAT G-2811-109) ·
-hạng T2. PR chạm `AGENTS.md` (mức high của `governance/autonomy.yaml`) nên chủ kho gộp, máy không tự gộp.
+hạng T2. PR do người gộp (mức medium; thêm `ci.yml` nếu chọn bước CI), máy không tự gộp.
 
-Lời duyệt gói KHÔNG thay Cổng Phạm vi: các chữ ký cụ thể (đổi phép đã ký, luật vào kho) nằm ở thẻ này.
+Gói đặt hàng V gồm bốn phần (a)–(d) trong một Cổng Phạm vi. Hợp đồng bốn phần có 18 tiêu chí, vượt trần 12 của kit, nên hàng
+tách hai lát (G-2911-7), trình trong cùng một lần ngồi:
+
+- lát này làm (b) ba phép nặng và (d) khai vùng tệp: bớt máy cho mọi hàng sau;
+- lát `luat-cham-va-bai-do-hong` làm (a) luật chấm và (c) bài đo hỏng âm thầm.
+
+Lời duyệt gói KHÔNG thay Cổng Phạm vi: chữ ký đổi phép đã ký nằm ở thẻ này.
 
 > Số đo trên main d14549be (29/11 09:23, sau hàng 11, #134 và VP11), bằng hàm của kit 3.1.1 trên bản chép tạm ngoài cây.
 > Lúc làm, các lệnh của hồ sơ tính lại trên main khi ấy; số có thể đổi nếu main đi tiếp.
@@ -11,43 +17,20 @@ Lời duyệt gói KHÔNG thay Cổng Phạm vi: các chữ ký cụ thể (đ�
 ## Vấn đề
 
 Hàng 11 (Nhập Excel) tốn 33 giờ 20 phút, và phần lớn số giờ thừa không do mã mà do bài đo và luật chấm (gói 28/11, ba trang
-đo của phiên ĐO). Ba loại giá:
+đo của phiên ĐO). Lát này lo một loại giá: **làn ghim chạy lại phép nặng không liên quan.**
 
-1. **Luật chấm chỉ nằm trong luật đợt.** Thiếu tiêu chí so giá trị cho hàng «xem trước rồi ghi» làm hàng 11 thừa 6 vòng
-   (~3 giờ). Một lỗi mất dữ liệu nêu ở vòng 1 bị mang qua 9 vòng. Một dáng lỗi chỉ được quét cả lớp sau lần thứ năm (~3 giờ).
-   Ba luật này đã có hiệu lực trong đợt, nhưng chưa vào kho, nên phiên ngoài đợt và đợt sau không thấy.
-2. **Làn ghim chạy lại phép nặng không liên quan.** Trong làn 106 phút của #130, ba phép chiếm 48,1 phút:
-   - `khung-luoi-va-ngan-chi-tiet` E15: 17,7 phút, cả bộ trình duyệt có CSDL;
-   - `bo-kiem-chung-khi-dang-nhap` E14: 17,6 phút, cùng bộ ấy;
-   - `bo-kiem-chung-khi-dang-nhap` E9: 12,8 phút, lặp 20 lần với CPU hãm.
+Trong làn 106 phút của #130, ba phép chiếm 48,1 phút:
 
-   Kit ghim theo cả hồ sơ: hồ sơ cũ thì mọi phép của nó chạy lại. Sáng 29/11, #134 chỉ đổi hai tệp công cụ mà làm 8 hồ sơ
-   của VP11 cũ: hai làn liền sau chữ ký, 32,7 và 37,6 phút máy (G-2911-2).
-3. **Bài đo hỏng âm thầm.** Bài vẫn xanh trên nhánh nó được viết, rồi đỏ, hay xanh mà không đo gì, khi kho đổi. Lỗi chỉ lộ
-   khi một làn ghim chạm, tức là đúng lúc đắt nhất. Danh sách đã gom ở phần (c).
+- `khung-luoi-va-ngan-chi-tiet` E15: 17,7 phút, cả bộ trình duyệt có CSDL;
+- `bo-kiem-chung-khi-dang-nhap` E14: 17,6 phút, cùng bộ ấy;
+- `bo-kiem-chung-khi-dang-nhap` E9: 12,8 phút, lặp 20 lần với CPU hãm.
 
-## Bốn phần
+Kit ghim theo cả hồ sơ: hồ sơ cũ thì mọi phép của nó chạy lại. Sáng 29/11, #134 chỉ đổi hai tệp công cụ mà làm 8 hồ sơ của
+VP11 cũ: hai làn liền sau chữ ký, 32,7 và 37,6 phút máy (G-2911-2).
 
-### (a) Luật chấm vào kho
+Hai việc bớt khoản ấy: (b) phép nặng nào đo trùng CI thì đọc CI; (d) hồ sơ có vùng tệp thì PR ngoài vùng không làm nó cũ.
 
-Một trang quyết định `wiki/decisions/NNNN-luat-cham-bai-do.md` (số kế tiếp lúc viết) ghi bốn luật, mỗi luật có gốc, giá đo
-được và cách người chấm áp:
-
-- L1 «xem trước rồi ghi»: hàng có bước xem trước rồi ghi phải có tiêu chí so GIÁ TRỊ của từng ô ghi với ô đã xem, kèm bảng
-  viết trước ở Cổng Phạm vi. Chỉ đếm số dòng là không đủ.
-- L2 «lỗi chặn vòng»: phát hiện ngoài hợp đồng thuộc loại mất dữ liệu, sai quyền hay lộ dữ liệu cá nhân thì chặn vòng. Nó
-  không được ghi «Known limits» rồi mang sang vòng sau.
-- L3 «lặp hai lần thì quét cả lớp»: một dáng lỗi gặp lần thứ hai thì trước vòng kế phải có bảng viết trước cho cả lớp ấy
-  (mọi chỗ cùng dáng, có số đếm). Sửa từng điểm là không đủ.
-- L4 «thước không chép môi trường máy ra đĩa»: bài đo và bản phá không ghi biến môi trường thật của máy ra tệp. Bản phá
-  dùng môi trường giả chỉ có biến mồi, và dọn trong `finally`.
-
-L1–L3 là A2–A4 của gói đã duyệt. L4 KHÔNG có trong gói: nó lấy từ danh sách gom của giám sát cho phần (c) (bài học của #134,
-G-2811-111 và 127). Vì vậy L4 vào kho là câu «luật thứ tư» cho chủ kho. Khuyên đưa vào, vì cùng loại với ba luật kia và đảo
-rẻ (bỏ một mục trên trang). Lối khác: chỉ sửa chỗ của #134 ở C4, không ghi luật.
-
-`AGENTS.md` thêm đúng một dòng trỏ trang ấy, trong mục «After you finish a task» hay một mục chấm. `CLAUDE.md` đã nạp
-`AGENTS.md`, nên không phải đổi.
+## Hai phần
 
 ### (b) Ba phép nặng của làn ghim (đổi phép ĐÃ KÝ → câu cho chủ kho)
 
@@ -67,46 +50,15 @@ chỉ phần bộ trình duyệt đổi sang đọc CI. CI chạy bước `co-ph
 Kit không cho phép đo biết nó đang chạy trong làn ghim (làn chạy eval với môi trường đầy đủ, không có dấu nào). Vì vậy lối R
 cần một biến mà lệnh gọi làn của đợt đặt. Ngoài đợt, biến vắng thì E9 chạy đủ 20 lần. Ghi cho kit: nên có dấu «đang ghim».
 
-### (c) Bài đo hỏng âm thầm
+Hai hồ sơ của (b) bị sửa ngoài dòng `paths`: không phép nào bị bỏ, ngoài `cmd` và `expected` của phép đổi không trường nào
+đổi. Mỗi hồ sơ nhận một dòng sửa-sau-ký (tiền lệ A1, G-2811-116) và được ghim riêng.
 
-Theo L3, lớp nào quét được bằng máy thì quét cả lớp bằng một bảng viết trước (`bang-lop.tsv`), không sửa từng điểm. Bảng
-được commit TRƯỚC commit sửa đầu tiên.
+### Phép của chính lát không dùng thước điểm rẽ nhánh
 
-- **Ba lớp có lệnh quét: C1, C2, C5.** Lệnh quét tự tìm, in danh sách, và bảng phải bằng danh sách ấy. Mỗi lệnh có sàn số đếm
-  theo đo của giám sát: C1 ≥ 12 hồ sơ «hỏng»; C2 ≥ 4 hồ sơ. Dưới sàn thì đỏ, trừ khi bảng có dòng đối chiếu nói vì sao khác số
-  G đo. Mỗi lệnh còn có ca mồi: trên bản chép, cấy một phép mang đúng dáng (từng biến thể của thước sống; một bài
-  `git ls-files` so số cứng; một mặc định `?? "<dãy>"`), và lệnh quét phải thấy.
-- **Hai lớp chỉ sửa điểm đã biết: C3, C4.** «Số viết cứng của cây» và «đạt mà không đo» không có dấu chữ đủ chắc để quét bằng
-  máy. Hàng sửa đúng sáu chỗ đã gom; thẻ nói rõ điều này, không hứa đã quét cả lớp.
-
-A8 của gói (`DB_LANE` mặc định) là lớp C5.
-
-| Lớp | Dáng | Đã biết | Sửa |
-|---|---|---|---|
-| C1 thước điểm-rẽ-nhánh | phép so `merge-base..HEAD` hay `origin/main...HEAD` của nhánh đang chạy: chỉ đúng trên nhánh gốc của hồ sơ, sau khi gộp thì đo nhánh khác | G đo: 12 hồ sơ công cụ hỏng thật. Quét thô trên d14549be: 29 hồ sơ đã ký có dấu thước sống, phần lớn là bộ nâng công cụ và kit; bảng tách thước sống với mốc cố định, từng phép | neo khoảng commit cố định của chính hàng ấy, như E6 của `design-assembly-adopt-checks` (G-2811-116) |
-| C2 bài đọc kho đang sống | phép đếm hay liệt kê tệp của cây đang chạy (`git ls-files`, đọc thư mục hồ sơ) rồi so với số viết cứng | G đo: ≥ 8 bài. Quét thô: 2 hồ sơ đã ký gọi `git ls-files`; bài đọc thư mục hồ sơ được bảng kê khi làm | so với điều kiện bất biến, hay neo commit |
-| C3 số viết cứng của cây | `migration-vai-chu-khong-sieu-cap` (#135): E2/E4 ghim «14/15/13 tệp» trong khi cây có 20 migration | 1 hồ sơ | tính số từ cây, kỳ vọng thành quan hệ |
-| C4 đạt mà không đo | ca `cach-ly-dich` của #135 đạt trên CSDL nâng cấp dở. VP11: 12/44 ô so lưới với chính nó; ca đỏ «vẽ lại ổ khoá» chạy trên bản ghi dựng tay, không qua bộ đọc trang; E8 hứa lượt đỏ «ghi giá trị chưa hiểu» mà chưa có (lệch so với điều chủ kho duyệt ở Cổng Phạm vi VP11). #134: ca phá ghi thẳng biến mồi nên không còn đi cùng đường với lỗi thật | 5 chỗ ở 3 hồ sơ | mỗi chỗ một lượt đỏ thật đi qua đúng đường |
-| C5 mặc định rơi sang dãy khác | `tests/db/helpers.ts:108`: thiếu `DB_LANE` thì lấy `"n"`. Một lần chạy của dãy R đã gọi `migrate.sh` sang thùng CSDL của dãy N | 1 chỗ | thiếu `DB_LANE` thì dừng với câu nói rõ; bài kiểm cho điều ấy |
-
-Còn một phép ghi cứng lỗi đã biết, `design-assembly-adopt-checks` E4/E7, đã sửa trong #136. Hàng chỉ kiểm lại trên main sau
-khi VP11 gộp, và ghi vào bảng là «đã sửa ở #136».
-
-Mọi sửa ở (b) và (c) chỉ siết hoặc neo, không nới. Ngoại lệ duy nhất là đổi cách đo ở (b), do chủ kho quyết. Không phép
-nào bị bỏ hay hạ kỳ vọng. Mỗi hồ sơ đã ký bị sửa ở (b), (c) nhận một dòng sửa-sau-ký (tiền lệ A1, G-2811-116) và được ghim
-riêng.
-
-Hồ sơ của phần (d) chỉ đổi dòng `paths`, và nhận một dòng sổ ghi đã khai gì, vì sao. Dòng sổ không làm hồ sơ cũ: cổng của kit
-bỏ mọi tệp dưới `_acceptance/` khỏi danh sách tệp đổi (đo 28/11). Hồ sơ vừa ở (c) vừa ở tập miễn phí (`chuan-hoa-he-design`,
-`dat-khoa-cau-hoi-hien`) theo luật của (c). Tập miễn phí được tính lại trên cây của chính PR: sửa ở (c) chạm `tests/` có thể
-làm một hồ sơ rời tập.
-
-### Phép của chính hàng không dùng thước điểm rẽ nhánh
-
-Hàng đi sửa dáng C1, nên phép của nó không được mang dáng ấy. Mọi phép so «điều PR đổi» đọc một khoảng commit cố định từ
+Lát 2 đi sửa dáng «thước điểm rẽ nhánh» (bài so `origin/main...HEAD` chỉ đúng trên nhánh gốc), nên phép của lát này cũng không
+được mang dáng ấy. Mọi phép so «điều PR đổi» đọc một khoảng commit cố định từ
 `rang/khoang.txt`: gốc là commit của main mà nhánh rẽ ra; đỉnh để trống thì là HEAD. Khi PR gộp, một dòng sửa-sau-ký ghi đỉnh là
-đầu nhánh đã gộp. Phép nói về trạng thái (trang có đủ luật, `AGENTS.md` có đúng một dòng trỏ trang) đo điều bất biến trên cây,
-không đo «có trang mới». Một ca tự kiểm chạy các phép ấy trên bản chép của main có thêm một commit sau đỉnh chạm vùng của chúng,
+đầu nhánh đã gộp. Một ca tự kiểm chạy các phép ấy trên bản chép của main có thêm một commit sau đỉnh chạm vùng của chúng,
 và các phép phải vẫn xanh.
 
 ### (d) Khai vùng tệp (việc đã soạn 28/11, nhập nguyên)
@@ -117,6 +69,10 @@ Thiết kế, số đo và bảng 57 hồ sơ của hàng `khai-vung-cho-phep-do
 - khai vùng cho mọi hồ sơ mà khai xong không bị coi là cũ («tập miễn phí»: 11 hồ sơ ngày 28/11, tính lại);
 - ghi phần còn lại vào danh sách nợ `no.tsv`;
 - thêm phép chặn `rang/kiem-vung.mjs`: đỏ khi hồ sơ ngoài danh sách nợ thiếu vùng, hay có vùng trỏ vào tệp không còn.
+
+Hồ sơ của phần (d) chỉ đổi dòng `paths`, và nhận một dòng sổ ghi đã khai gì, vì sao. Dòng sổ không làm hồ sơ cũ: cổng của kit
+bỏ mọi tệp dưới `_acceptance/` khỏi danh sách tệp đổi (đo 28/11; dòng 295 của `pre-merge-check.sh`). Tập miễn phí được tính lại trên cây của chính PR, và lại một lần nữa
+nếu lát 2 gộp trước: sửa ở (c) của lát 2 chạm `tests/` có thể làm một hồ sơ rời tập.
 
 Số trên main d14549be (91 hồ sơ có `evals.yaml`):
 
@@ -145,31 +101,30 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
   đã ký, nên chủ kho quyết. Khuyên: vùng = hợp vùng các phép khác của chính hồ sơ. Nghĩa là «lần chạy cả bộ của hồ sơ này bảo
   chứng phần hàng ấy đổi»; kho hôm nay có xanh không là việc của CI ở mỗi PR. Lối khác: để nguyên, và 10 hồ sơ ấy không bao
   giờ hưởng bộ lọc.
-- Câu «chỗ chạy phép chặn» giữ nguyên. Khuyên: một bước trong việc `gate` của CI. PR đã do chủ kho gộp vì `AGENTS.md`, nên
-  đổi `ci.yml` không thêm người.
+- Câu «chỗ chạy phép chặn» giữ nguyên. Khuyên: một bước trong việc `gate` của CI. PR đổi `ci.yml` thì chủ kho gộp; PR của lát
+  vốn do người gộp, nên không thêm bước người nào.
 
 ## Thứ tự và máy
 
-1. Ban ngày, không cần máy: viết trang quyết định, bảng lớp, mã sửa, bài đo của chính hàng.
-2. Tính lại tập miễn phí và bảng lớp trên main sau VP11.
-3. Lượt chấm của hàng: các phép của hàng V đều là lệnh nhỏ, chỉ đọc hay chạy trên bản chép. Không phép nào là cả bộ.
-4. Làn ghim các hồ sơ đã ký mà hàng sửa trong thư mục hồ sơ của chúng ở (b) và (c). Cổng chỉ xét hồ sơ có tệp trong diff;
-   hồ sơ của tập miễn phí vào diff mà không cũ. Ước khoảng 16 hồ sơ: 2 của (b), khoảng 12 hồ sơ công cụ của C1, và
-   `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien` của C3, C4. Khoảng 2–2,5 giờ máy, phần lớn ở
-   `bo-kiem-chung-khi-dang-nhap` và `khung-luoi-va-ngan-chi-tiet`; với lối K, hai phép nặng nhất của chúng thôi chạy tại máy.
-   Chạy lúc máy rảnh hay ban đêm (gói 28/11); hàng lộ trình luôn được máy trước. Số đúng chốt khi bảng lớp đã viết.
-5. Không đẩy gì trước khi G soi thẻ; mọi lần xin máy theo LUAT.
+1. Ban ngày, không cần máy: viết `rang/doc-ci.mjs`, `rang/kiem-vung.mjs`, sửa bộ vá giữ kiểu viết, khai vùng.
+2. Tính lại tập miễn phí trên main lúc làm.
+3. Lượt chấm của lát: lệnh nhỏ, chỉ đọc hay chạy trên bản chép; E2 đọc CI bằng `gh`. Không phép nào là cả bộ.
+4. Làn ghim riêng hai hồ sơ của (b). Với lối K, hai phép nặng nhất của chúng thôi chạy tại máy, nên làn ngắn hơn làn cũ
+   khoảng 35 phút. Hồ sơ của tập miễn phí vào diff mà không cũ.
+5. Đề xuất thứ tự hai lát: **lát này trước**, vì nó bớt máy cho mọi làn ghim sau, kể cả làn ghim của lát 2. Hai lát không chạy
+   máy cùng lúc; hàng lộ trình luôn được máy trước. Mỗi lát một nhánh từ main, không dựng chồng.
+6. Không đẩy gì trước khi G soi thẻ; mọi lần xin máy theo LUAT.
 
 ## Câu hỏi cho chủ kho
 
-- **«luật thứ tư»** (a): đưa L4 vào trang cùng ba luật, hay chỉ sửa chỗ của #134. Khuyên đưa vào.
 - **«ba phép nặng»** (b): K, R hay N. Khuyên K.
 - **«phép chạy cả bộ»** (d): hợp vùng các phép khác, hay để nguyên. Khuyên hợp vùng.
 - **«chỗ chạy phép chặn»** (d): bước CI, hay chỉ trong lượt chấm của hồ sơ này. Khuyên bước CI.
 
-## Ngoài hàng này
+## Ngoài lát này
 
+- Phần (a) và (c): lát `luat-cham-va-bai-do-hong`.
 - Thu hẹp vùng rộng có sẵn (`**`, `src/**`) của 45 hồ sơ, ví dụ E12/E13 `**` của `bo-kiem-chung-khi-dang-nhap`. Việc này đổi
   nghĩa từng phép; để một hàng riêng nếu chủ kho muốn.
 - `ci.yml` dòng 39, 92 (bỏ điều kiện nháp của bộ nặng): việc của chủ kho (A6).
-- Việc của kit: dấu «đang ghim» cho phép đo; ghim theo phép bị chạm thay vì cả hồ sơ; ba ghi chú K1–K3 ngày 28/11.
+- Việc của kit: dấu «đang ghim» cho phép đo; ghim theo phép bị chạm thay vì cả hồ sơ; các ghi chú K1–K5.
