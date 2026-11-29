@@ -98,6 +98,15 @@ export interface InventoryCustomColumn {
 
 /** The worked-out net-to-seller value of a row (row 19): not a field of the model, so it is keyed like a computed column. */
 export const NET_TO_SELLER_FIELD = "custom.netToSeller" as const;
+/**
+ * The line under the summary of the unit record (row 19b): which fee schedule the net to seller used, as words the page
+ * composes, and whether that schedule is no longer the one in force. Not a grid column.
+ */
+export const NET_BASIS_FIELD = "custom.netBasis" as const;
+export interface NetBasis {
+  text: string;
+  old: boolean;
+}
 /** The fee inclusion of a row (row 19), shown by its label. */
 export const FEE_INCLUSION_FIELD = "Listing.feeInclusion" as const;
 

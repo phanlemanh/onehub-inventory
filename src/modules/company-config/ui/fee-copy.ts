@@ -1,6 +1,12 @@
 // Every sentence of the fee part (row 19, thue-phi), in one file for the reviewer (design/language.md). Concept
 // names — the part, the three items, the add, rename, remove and reset buttons, the company — come from label().
-import type { FeeProblemCode } from "../fee-schedule";
+import {
+  DEFAULT_OWN_ITEM,
+  LAW_FEE_ITEMS,
+  formatRatePercent,
+  type FeeItemValue,
+  type FeeProblemCode,
+} from "../fee-schedule";
 import { label } from "../index";
 
 export const FEE_COPY = {
@@ -39,6 +45,13 @@ export const FEE_VERSIONS_COPY = {
   noChange: `${label("Company")} chưa đổi mức lần nào`,
   more: (n: number) => `Xem thêm ${n} mức`,
   noneIncluded: "Không khoản nào tính vào giá bao phí",
+  /** The line under the summary of the unit record (row 19b, AC-5): which schedule the net to seller used. */
+  netLine: (net: string, basis: string, items: string) =>
+    `${label("NetToSeller")} ${net} · theo mức ${basis}: ${items}`,
+  basisSince: (date: string) => `từ ${date}`,
+  basisBefore: "từ trước",
+  netExcluded: `${label("NetToSeller")} bằng ${label("ListPrice")} (${label("FeeExcluded")})`,
+  oldRate: "mức cũ",
 } as const;
 
 /** Why one item, or the whole schedule, cannot be saved — said at the row or under the list. */
@@ -56,3 +69,19 @@ export const FEE_PROBLEM_COPY: Record<FeeProblemCode, string> = {
   "total-above-max": "Tổng các khoản đang tính tối đa 10%.",
   "nothing-included": "Bật ít nhất một khoản.",
 };
+
+/** The display name of an item of a version: a law item's and the untouched default's from the label table. */
+export function feeItemName(item: Pick<FeeItemValue, "code" | "name">): string {
+  if (item.name) return item.name;
+  const law = LAW_FEE_ITEMS.find((l) => l.code === item.code);
+  if (law) return label(law.concept);
+  if (item.code === DEFAULT_OWN_ITEM.code) return label(DEFAULT_OWN_ITEM.concept);
+  return item.code;
+}
+
+/** The switched-on items of a version with their rates, each with its rate. */
+export function includedItemsLine(items: readonly FeeItemValue[]): string {
+  const on = items.filter((i) => i.included);
+  if (on.length === 0) return FEE_VERSIONS_COPY.noneIncluded;
+  return on.map((i) => `${feeItemName(i)} ${formatRatePercent(i.rateBasisPoints)}%`).join(" · ");
+}

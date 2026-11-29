@@ -11,34 +11,11 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 
-import {
-  DEFAULT_OWN_ITEM,
-  LAW_FEE_ITEMS,
-  formatRatePercent,
-  type FeeItemValue,
-  type FeeScheduleVersion,
-} from "../fee-schedule";
-import { label } from "../index";
-import { FEE_VERSIONS_COPY as V } from "./fee-copy";
+import type { FeeScheduleVersion } from "../fee-schedule";
+import { FEE_VERSIONS_COPY as V, includedItemsLine } from "./fee-copy";
 
 /** How many versions show before «Xem thêm». */
 export const VERSIONS_SHOWN = 10;
-
-/** The display name of an item of a version: a law item's and the untouched default's from the label table. */
-export function feeItemName(item: Pick<FeeItemValue, "code" | "name">): string {
-  if (item.name) return item.name;
-  const law = LAW_FEE_ITEMS.find((l) => l.code === item.code);
-  if (law) return label(law.concept);
-  if (item.code === DEFAULT_OWN_ITEM.code) return label(DEFAULT_OWN_ITEM.concept);
-  return item.code;
-}
-
-/** The switched-on items of a version with their rates, each with its rate. */
-export function includedItemsLine(items: readonly FeeItemValue[]): string {
-  const on = items.filter((i) => i.included);
-  if (on.length === 0) return V.noneIncluded;
-  return on.map((i) => `${feeItemName(i)} ${formatRatePercent(i.rateBasisPoints)}%`).join(" · ");
-}
 
 /**
  * The start of a version as a person reads it: its date, or «Từ trước» for the first one — the «from before» version,

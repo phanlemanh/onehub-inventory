@@ -11,11 +11,46 @@ import {
   type FeeItemValue,
   type FeeScheduleVersion,
 } from "@/modules/company-config";
+import { FEE_VERSIONS_COPY as V, includedItemsLine } from "@/modules/company-config/ui";
+import { formatDate, formatMoney } from "@/lib/format";
 import {
   FEE_INCLUSION_FIELD,
+  NET_BASIS_FIELD,
   NET_TO_SELLER_FIELD,
   type InventoryFeeHeaders,
+  type NetBasis,
 } from "@/modules/listings/ui";
+
+/** Rates and switches of a schedule, item by item: what «mức cũ» compares (a renamed item is the same schedule). */
+const ratesOf = (items: readonly FeeItemValue[]) =>
+  JSON.stringify(items.map((i) => [i.code, i.rateBasisPoints, i.included]));
+
+/**
+ * The line under the summary of the unit record (row 19b, AC-5): the net to seller, the version it used (its start or
+ * «from before») and that version's switched-on items,
+ * for a fees-included sale, with «mức cũ» when the version it used differs in a rate or a switch from the one in force;
+ * the list price for a fees-excluded one; nothing without a price or a fee inclusion, or for a lease. `versions` newest
+ * first, as company-config reads them.
+ */
+export function netBasisOf(
+  listing: Pick<Listing, "listPrice" | "feeInclusion" | "priceSetAt">,
+  versions: readonly FeeScheduleVersion[],
+  transaction: "sale" | "lease" = "sale",
+): NetBasis | null {
+  if (transaction === "lease" || !listing.listPrice || !listing.feeInclusion) return null;
+  if (listing.feeInclusion === "Excluded") return { text: V.netExcluded, old: false };
+  const used = feeVersionAt(versions, listing.priceSetAt ?? null);
+  const net = netToSeller(listing.listPrice, "Included", used.items);
+  if (net === null) return null;
+  const oldest = versions.length === 0 || used === versions[versions.length - 1];
+  const basis =
+    oldest || used.validFrom === null ? V.basisBefore : V.basisSince(formatDate(used.validFrom));
+  const current = versions[0];
+  return {
+    text: V.netLine(formatMoney(net), basis, includedItemsLine(used.items)),
+    old: current !== undefined && ratesOf(current.items) !== ratesOf(used.items),
+  };
+}
 
 /** Headers of the two fee columns, from the label table. */
 export function feeHeaders(): InventoryFeeHeaders {
@@ -41,6 +76,7 @@ export function withFees(
     return {
       ...row,
       [FEE_INCLUSION_FIELD]: inclusion ? words[inclusion] : null,
+      [NET_BASIS_FIELD]: versions && l ? netBasisOf(l, versions) : null,
       [NET_TO_SELLER_FIELD]:
         items && l
           ? netToSeller(

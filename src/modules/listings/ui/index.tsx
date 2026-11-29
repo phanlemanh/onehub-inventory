@@ -14,6 +14,8 @@ export {
   inventoryStatusHref,
   FEE_INCLUSION_FIELD,
   NET_TO_SELLER_FIELD,
+  NET_BASIS_FIELD,
+  type NetBasis,
   cardNetOf,
   inventoryColumns,
   type InventoryCustomColumn,
