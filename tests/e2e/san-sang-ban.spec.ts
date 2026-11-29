@@ -2,8 +2,8 @@
 // offers «Sẵn sàng bán» at the head of part 4 as an outline button; pressed, it writes nothing and says what is missing
 // to list under the head, each part a link to its line, while the completeness line of row 3b stays as it was; another
 // listing drops the list. The sample page lends no photo door, so the photo slots draw nothing there (photos are
-// tested on the database lane, tests/e2e-db). With SAN_SANG_ANH=1 the pictures of both lists at once go to the record
-// (_acceptance/anh-va-san-sang-ban/evidence/), for the owner's choice at the evidence gate (G-2911-140 (3)).
+// tested on the database lane, tests/e2e-db). With SAN_SANG_ANH=1 the pictures of both lists at once go to the row's
+// evidence folder, for the owner's choice at the evidence gate (G-2911-140 (3)).
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,9 +11,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionHydrated, rowsShown } from "./phone-list";
+import { chupAnh, themKieu } from "./sua-trang";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const EVIDENCE = join(ROOT, "_acceptance/anh-va-san-sang-ban/evidence");
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
 
 /** Opens the record of the `n`th listing of the sample inventory, as the team lead. */
@@ -71,10 +71,8 @@ test.describe("san-sang-ban (AC-8)", () => {
   });
 
   test("both missing lists at once, for the owner (SAN_SANG_ANH=1)", async ({ page }, info) => {
-    test.skip(
-      process.env.SAN_SANG_ANH !== "1" || !["360", "1440"].includes(info.project.name),
-      "pictures on demand",
-    );
+    test.skip(process.env.SAN_SANG_ANH !== "1", "pictures on demand");
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
     await openNotReady(page);
     await panel(page).locator('[data-slot="record-ready"]').click();
     await expect(panel(page).locator('[data-slot="record-ready-missing"]')).toBeVisible();
@@ -82,8 +80,9 @@ test.describe("san-sang-ban (AC-8)", () => {
     expect(both, "the completeness line shows beside the button's list").toBe(1);
     await panel(page).locator('[data-slot="record-ready-missing"]').scrollIntoViewIfNeeded();
     // The development build's own badge is no part of the screen.
-    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-    mkdirSync(EVIDENCE, { recursive: true });
-    await page.screenshot({ path: join(EVIDENCE, `hai-danh-sach-thieu-${info.project.name}.png`) });
+    await themKieu(page, { content: "nextjs-portal{display:none!important}" });
+    const dir = join(ROOT, "_acceptance/anh-va-san-sang-ban/evidence");
+    mkdirSync(dir, { recursive: true });
+    await chupAnh(page, { path: join(dir, `hai-danh-sach-thieu-${info.project.name}.png`) });
   });
 });
