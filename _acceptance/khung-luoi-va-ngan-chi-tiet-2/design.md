@@ -105,10 +105,11 @@ sửa nhiều nhất — tụt xuống dưới hai ngăn ảnh, trên điện th
 Đầu phần có hai nút (phần 6: «Đã xác nhận với chủ nhà» + «Sửa»; phần 5: «Sửa» + «Báo sai thông tin») mà chữ không vừa
 một dòng với tên phần ở 360 px.
 
-- **Lối X (khuyên):** dưới 768 px, đầu phần có từ hai nút thì các nút xuống một hàng ngay dưới tên phần, mỗi nút ≥ 44 px,
-  tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Căn cứ: luật «…» đã duyệt nói một hoặc hai việc thường
+- **Lối X (khuyên):** luật đếm số nút, không xét chữ có vừa hay không — dưới 768 px, đầu phần có từ hai nút thì mọi nút
+  xuống một hàng ngay dưới tên phần, mỗi nút ≥ 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Áp cả
+  cho phần 5 «Căn» («Sửa», «Báo sai thông tin»). Căn cứ: luật «…» đã duyệt nói một hoặc hai việc thường
   thì hiện thẳng — lối Y trái luật ấy.
-- **Lối Y:** nút phụ vào «…» của phần. Giá: thêm một lần bấm cho việc xác nhận — việc hàng 3c muốn Đầu chủ làm thường
+- **Lối Y:** áp cho mọi phần hai nút — giữ «Sửa», nút kia vào «…» của phần. Giá: thêm một lần bấm cho việc xác nhận — việc hàng 3c muốn Đầu chủ làm thường
   xuyên; trái luật «…».
 
 ### Một nút chính trong ngăn hồ sơ (câu (a) đã chốt — không hỏi lại)
@@ -191,6 +192,11 @@ khổ, TRƯỚC khi bốn hàng điền khe; lệch thì trình lại một lầ
 
 Mốc so cho «khe rỗng không để vết» (AC-3) chụp trên merge-base của nhánh này với main SAU khi #137 gộp, trước commit dựng
 khe đầu tiên; tệp mốc ghi SHA ấy và bài đỏ «baseline not from merge-base» khi SHA lệch (phản biện F4).
+
+## Trang quyết định
+
+`wiki/decisions/0061-khuon-ho-so-can.md` (số do giám sát cấp, G-2911-44): khe một tệp một chỗ, khung vẽ nút từ mô tả việc,
+thứ tự đọc từ một danh sách.
 
 ## Dựng sau #137
 

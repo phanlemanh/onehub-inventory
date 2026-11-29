@@ -92,10 +92,10 @@ dl{display:grid;grid-template-columns:112px 1fr;gap:5px 10px}.ph dl{grid-templat
 </div>
 <div class="cmp" id="q1"></div>
 
-<div class="ask"><b>Hỏi-2 · Trên điện thoại, phần có hai nút ở đầu: cho hai nút xuống một hàng ngay dưới tên phần (lối X)?</b><span class="rec">khuyên: X</span>
+<div class="ask"><b>Hỏi-2 · Trên điện thoại, phần có từ hai nút ở đầu: cho mọi nút xuống một hàng ngay dưới tên phần (lối X)?</b><span class="rec">khuyên: X</span>
 <p style="margin-top:6px">Ở 360 px, «Đã xác nhận với chủ nhà» (hàng 3c) và «Sửa» không vừa một dòng với tên phần «Lần chào đang mở». Chưa lời nào của anh phủ ca này.</p>
-<ul><li><b>X (khuyên):</b> hai nút xuống một hàng dưới tên phần, mỗi nút cao 44 px; tên phần giữ một dòng. Phần chỉ có một nút thì giữ nút cạnh tên như máy tính. Đúng luật «…» anh đã duyệt: một hai việc thường thì hiện thẳng.</li>
-<li><b>Y:</b> «Đã xác nhận với chủ nhà» vào «…» của phần — giá: thêm một lần bấm cho việc hàng 3c muốn Đầu chủ làm thường xuyên, và trái luật «…».</li></ul>
+<ul><li><b>X (khuyên):</b> đếm số nút, không xét vừa hay không vừa — dưới 768 px, phần có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút cao 44 px; phần một nút thì giữ nút cạnh tên. Áp cả cho «Căn» («Sửa», «Báo sai thông tin»). Đúng luật «…» anh đã duyệt: một hai việc thường thì hiện thẳng.</li>
+<li><b>Y:</b> giữ «Sửa», nút còn lại vào «…» của phần («Đã xác nhận với chủ nhà», «Báo sai thông tin») — giá: thêm một lần bấm cho việc hàng 3c muốn Đầu chủ làm thường xuyên, và trái luật «…».</li></ul>
 </div>
 <div class="cmp" id="q2"></div>
 
@@ -208,8 +208,8 @@ function head(ph,menu){
 }
 function sh(title,btns,ph,mode){
   // mode: 'X' stack below on phone when 2+ buttons, 'Y' secondary into …
-  if(ph && btns.length>1 && mode==='Y'){btns=[btns[btns.length-1],'<span class="btn">…</span>'];}
-  const stack = ph && btns.length>1 && mode!=='Y' && mode!=='one';
+  if(ph && btns.length>1 && mode==='Y'){btns=[btns.find(b=>b.includes('Sửa')),'<span class="btn">…</span>'];}
+  const stack = ph && btns.length>1 && mode!=='Y';
   return `<div class="sh ${stack?'stack':''}"><h4>${title}</h4><span class="btns">${btns.join('')}</span></div>`;
 }
 const PART={
@@ -218,7 +218,7 @@ const PART={
  net:(ph,o)=>`<div class="net">${tag('net',o)}Về tay 4,83 tỷ <span class="muted xs">· theo mức từ 01/11/2026: Thuế TNCN 2% · Phí môi giới 2%</span>${who('19b')}</div>`,
  fresh:(ph,o,m)=>`<sec>${sh(tag('fresh',o)+'Độ tươi và mức đủ',[`<span class="btn">Sẵn sàng bán</span>`],ph,'one')}
    <div class="xs">Xác nhận với chủ nhà 23 ngày trước</div><div class="r xs" style="display:flex;justify-content:space-between"><b>Mức đủ thông tin</b><span>3/5</span></div><div class="bar"><i style="width:60%"></i></div><div class="miss">Còn thiếu: Nội thất, Tài chính</div><div class="xs muted">nút «Sẵn sàng bán» ${who('15')} — nút viền</div></sec>`,
- unit:(ph,o)=>`<sec>${sh(tag('unit',o)+'Căn',[`<span class="btn ghost">✎ Sửa</span>`,`<span class="btn ghost">⚑ Báo sai thông tin</span>`],ph,'one')}
+ unit:(ph,o,m)=>`<sec>${sh(tag('unit',o)+'Căn',[`<span class="btn ghost">✎ Sửa</span>`,`<span class="btn ghost">⚑ Báo sai thông tin</span>`],ph,m||'X')}
    <dl><dt>Diện tích</dt><dd>78,5 m²</dd><dt>Tầng</dt><dd>13</dd><dt>Hướng</dt><dd>Tây Bắc</dd></dl></sec>`,
  offer:(ph,o,m)=>`<sec ${m?'class=""':''}>${sh(tag('offer',o)+'Lần chào đang mở',[`<span class="btn">✓ Đã xác nhận với chủ nhà</span>`,`<span class="btn ghost">✎ Sửa</span>`],ph,m||'X')}
    <dl><dt>Pháp lý</dt><dd>Sổ hồng</dd><dt>Nội thất</dt><dd class="muted">Chưa có</dd><dt>Điều kiện phí</dt><dd>Không bao phí</dd></dl><div class="xs muted">nút «Đã xác nhận» ${who('3c')}</div></sec>`,
@@ -238,12 +238,12 @@ document.getElementById('q1').innerHTML=
   fig('Bên trái — khuyên · 360',panel(true,ORDER_A,{only:['summary','fresh','unit','offer','photoman'],cut:true}),'Lần chào đang mở (6) ngay sau Căn; Hình ảnh (7) sau đó.')+
   fig('Bên phải · 360',panel(true,ORDER_B,{only:['summary','fresh','unit','photoman','offer'],cut:true}),'Hình ảnh (6) chen giữa Căn và Lần chào đang mở (7).');
 document.getElementById('q2').innerHTML=
-  fig('X — khuyên · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'X',cut:true}),'Hai nút xuống hàng dưới tên phần, mỗi nút 44 px. Phần Căn (một hàng hai nút chữ ngắn vừa một dòng) giữ cạnh tên.')+
-  fig('Y · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'Y',cut:true}),'«Đã xác nhận với chủ nhà» vào «…» của phần; thêm một lần bấm.');
+  fig('X — khuyên · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'X',cut:true}),'Luật đếm số nút: phần có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px — cả «Căn» lẫn «Lần chào đang mở». Phần một nút (như «Độ tươi và mức đủ», «Hình ảnh») giữ nút cạnh tên.')+
+  fig('Y · 360',panel(true,ORDER_A,{only:['unit','offer'],mode:'Y',cut:true}),'Y áp cho mọi phần hai nút: giữ «Sửa», nút kia vào «…» của phần — ở «Căn» là «Báo sai thông tin», ở «Lần chào đang mở» là «Đã xác nhận với chủ nhà»; mỗi việc ấy thêm một lần bấm.');
 document.getElementById('all').innerHTML=
   fig('Máy tính · ngăn 440 px (1440)',panel(false,ORDER_A,{menu:true}))+
   fig('Điện thoại · 360 (toàn màn, cuộn)',panel(true,ORDER_A,{}))+
-  `<ul class="lgd"><li>Viền xanh quanh tên căn: tiêu điểm khi mở hồ sơ (câu f).</li><li>«…» đầu hồ sơ chỉ hiện khi vai đang xem có việc; tên đọc «Việc với căn 1303».</li><li>Nút xanh đặc duy nhất: đáy ngăn (câu a). «Sẵn sàng bán» và «Đã xác nhận» là nút viền.</li><li>Điện thoại: ảnh tràn bề ngang; phần lần chào có hai nút xuống hàng (Hỏi-2, lối X).</li><li>Phần nào chưa có hàng điền thì không hiện gì.</li></ul>`;
+  `<ul class="lgd"><li>Viền xanh quanh tên căn: tiêu điểm khi mở hồ sơ (câu f).</li><li>«…» đầu hồ sơ chỉ hiện khi vai đang xem có việc; tên đọc «Việc với căn 1303».</li><li>Nút xanh đặc duy nhất: đáy ngăn (câu a). «Sẵn sàng bán» và «Đã xác nhận» là nút viền.</li><li>Điện thoại: ảnh tràn bề ngang; phần «Căn» và «Lần chào đang mở» có hai nút nên nút xuống hàng (Hỏi-2, lối X).</li><li>Phần nào chưa có hàng điền thì không hiện gì.</li></ul>`;
 </script>
 </body>
 </html>

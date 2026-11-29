@@ -65,8 +65,9 @@ Luật của khe:
   đáy; mọi nút đầu phần là nút viền, kể cả «Sẵn sàng bán».
 - «…» đầu hồ sơ: chỉ khi vai đang xem có ít nhất một việc; đứng trước «Chép đường dẫn», tên đọc «Việc với <mã căn>».
 - Mở hồ sơ thì tiêu điểm vào tên căn (chủ kho 27/11: «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
-- Điện thoại (dưới 768 px): đầu phần có từ hai nút thì các nút xuống một hàng ngay dưới tên phần, tên phần giữ một dòng;
-  một nút thì giữ cạnh tên như máy tính. (Lối X, chờ chủ kho chốt ở Hỏi-2; lối Y là nút phụ vào «…» của phần.)
+- Điện thoại (dưới 768 px), luật đếm số nút — không xét chữ có vừa hay không: đầu phần có từ hai nút thì mọi nút xuống
+  một hàng ngay dưới tên phần, mỗi nút 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Áp cả cho phần
+  «Căn» («Sửa», «Báo sai thông tin»). (Lối X, chờ chủ kho chốt ở Hỏi-2; lối Y: giữ «Sửa», nút kia vào «…» của phần.)
 - Ảnh đầu hồ sơ: điện thoại tràn hết bề ngang hồ sơ; máy tính nằm trong lề của thân.
 
 ## Màn mẫu

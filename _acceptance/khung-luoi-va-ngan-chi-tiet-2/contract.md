@@ -46,9 +46,11 @@ bốn hàng, lát 1 `khung-luoi-va-ngan-chi-tiet`.
   (phần đứng thay «Gắn sang căn khác»), Then tiêu điểm vào tên căn ở đầu hồ sơ (không vào «Chép đường dẫn»; câu (f)); có
   việc: «…» đứng trước «Chép đường dẫn», tên đọc «Việc với <mã căn>», mở thì thấy việc; không việc: không có «…»; ở 320 và
   360 đầu hồ sơ vẫn một dòng, «…» ≥ 44 px; ở 1440 cao 28 px.
-- AC-6: Given đầu phần 6 có hai nút (phần đứng thay «Đã xác nhận với chủ nhà» và «Sửa») và đầu phần 5 có một nút, When
-  mở ở 360, 414, 1024, 1440, Then theo lối chủ kho chọn ở Hỏi-2 (khuyên X: dưới 768 px hai nút xuống một hàng ngay dưới tên
-  phần, mỗi nút ≥ 44 px, tên phần một dòng; một nút giữ cạnh tên; từ 768 px mọi nút cùng dòng tên phần).
+- AC-6: Given đầu phần 5 «Căn» và phần 6 «Lần chào đang mở» mỗi phần có hai nút (phần 6: phần đứng thay «Đã xác nhận với
+  chủ nhà» và «Sửa»; phần 5: «Sửa» và «Báo sai thông tin») và đầu phần 4 có đúng một nút (phần đứng thay «Sẵn sàng bán»), When
+  mở ở 360, 414, 1024, 1440, Then theo lối chủ kho chọn ở Hỏi-2 — luật đếm số nút, không xét chữ có vừa hay không (khuyên X:
+  dưới 768 px phần có từ hai nút thì mọi nút xuống một hàng ngay dưới tên phần, mỗi nút ≥ 44 px, tên phần một dòng; phần một
+  nút giữ nút cạnh tên; từ 768 px mọi nút cùng dòng tên phần).
 - AC-7: Given hồ sơ căn với mọi khe nút được điền, xem bằng vai Trưởng nhóm (thấy cả «Sẵn sàng bán» lẫn «Hỏi đầu chủ»), When
   đếm nút xanh đặc thấy được trong ngăn ở 360 và 1440, Then đúng một nút — nút đáy; mọi nút đầu phần là nút viền (câu (a)
   đã chốt: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»); xem bằng Đầu chủ giữ căn thì ngăn không có nút xanh
