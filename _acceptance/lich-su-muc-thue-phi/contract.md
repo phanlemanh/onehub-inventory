@@ -175,8 +175,9 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
 
 ## Notes
 
-- Cần chủ kho quyết ở Cổng Phạm vi (G-2911-23): Hỏi-1 (dữ liệu đang có được coi là tính theo mức «từ trước» lúc chuyển
-  đổi, cho mọi sàn), Hỏi-2 (giữ mức chứ không giữ con số Về tay), Hỏi-3 (dáng khung «Các mức đã áp»: lối A hay lối B).
+- Cần chủ kho quyết ở Cổng Phạm vi (G-2911-23, G-2911-25): Hỏi-1 (dữ liệu đang có được coi là tính theo mức «từ trước» lúc
+  chuyển đổi, cho mọi sàn), Hỏi-2 (giữ mức chứ không giữ con số Về tay). Dáng khung «Các mức đã áp» máy quyết theo bản đồ
+  khuôn (danh sách khung; lối kia là dòng thời gian ReUI), chủ kho lật được.
 - Máy đề nghị, chủ kho gạt được: không áp ngược; «đặt giá» là đổi Giá chào hay Điều kiện phí; dòng Về tay ở ngăn chi tiết;
   khung chỉ đọc «Các mức đã áp»; đổi tên khoản không làm hiện «mức cũ».
 - Tên trên cơ sở dữ liệu để đối chiếu với hàng 3c (G-2911-18): migration `db/migrations/023_lich_su_muc_thue_phi.sql`

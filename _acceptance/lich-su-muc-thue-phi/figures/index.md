@@ -8,7 +8,7 @@
 | máy đề nghị: đặt giá lối nào là đặt giá | dưới ngưỡng: một danh sách 7 lối, không nối bước | — |
 | máy đề nghị: ngăn chi tiết chỗ thấy trên căn | dưới ngưỡng: một chỗ, ảnh bản mẫu thay hình | ảnh bản mẫu |
 | máy đề nghị: khung các mức khung «Các mức đã áp» | dưới ngưỡng: ảnh bản mẫu thay hình | ảnh bản mẫu |
-| Hỏi-3 lối A hay B | dưới ngưỡng: hai ảnh so cạnh nhau | ảnh ReUI |
+| máy đã quyết: danh sách khung lối A hay B | dưới ngưỡng: hai ảnh so cạnh nhau | ảnh ReUI |
 
 ## Đề bài hình truc-thoi-gian
 
