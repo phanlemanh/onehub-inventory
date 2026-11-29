@@ -2,9 +2,79 @@
 // Slot of the unit record template (design/patterns/ho-so-can.md): the ready-to-list button at the head of the freshness and completeness part.
 // Filled by row 15 `anh-va-san-sang-ban`. Only that row edits this file; the record frame reads it through ./order.ts and draws the
 // button itself (an outline button, or a menu item), so the row chooses what the button does, never how it looks.
-import type { RecordAction } from "./types";
+// The ready-to-list button (design §7, AC-8): on the newest open listing that is Incomplete or Hold, for whom activateListing lets.
+// Pressed, it reads the one readiness rule (readyToList) on the listing as last saved: every part there, it writes the
+// one move to Active through the grid's write (the server checks the same rule again); a part missing, it writes
+// nothing and keeps the missing parts for the missing-parts line, until the listing in view changes.
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-/** Empty until row 15 fills it: asks for no button. */
-export function useReadyAction(): RecordAction | null {
-  return null;
+import { label } from "@/modules/company-config";
+
+import { readyToList, type ReadyPart } from "../../ready";
+import { DetailsEditContext } from "../listing-details-edit";
+
+import type { RecordAction, RecordPartProps } from "./types";
+
+/** The statuses the moves table lets into Active from the record's button (Pending moves on through its own steps). */
+const FROM = new Set(["Incomplete", "Hold"]);
+
+// The missing parts of the last press, by listing id: read by the missing-parts line, dropped when another listing shows.
+let lacking: { id: string; parts: ReadyPart[] } | null = null;
+const listeners = new Set<() => void>();
+const setLacking = (next: typeof lacking) => {
+  lacking = next;
+  for (const l of listeners) l();
+};
+
+/** The parts the last press of the ready-to-list button found missing on `listingId`; empty for any other listing. */
+export function useReadyLacking(listingId: string): ReadyPart[] {
+  const now = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => lacking,
+    () => null,
+  );
+  return now?.id === listingId ? now.parts : [];
+}
+
+export function useReadyAction({ listing, open, isNewest }: RecordPartProps): RecordAction | null {
+  const api = useContext(DetailsEditContext);
+  const [busy, setBusy] = useState(false);
+  // Turning to another listing drops the previous listing's missing parts (Quỹ hàng kept it: lỗi đã biết).
+  useEffect(() => {
+    if (lacking && lacking.id !== listing.id) setLacking(null);
+  }, [listing.id]);
+  if (!api || !open || !isNewest || !FROM.has(listing.standardStatus)) return null;
+  return {
+    key: "ready",
+    label: label("ReadyToList", { transaction: listing.transaction }),
+    permission: "activateListing",
+    // Own scope is the unit one keeps or one nobody keeps. The browser does not know the session's person yet, so only
+    // «nobody keeps» is declared here; a unit someone else keeps is refused by the server (403) and the database.
+    mine: api.saved(listing.id)?.listAgentKey === undefined ? true : undefined,
+    busy,
+    onSelect: () => {
+      const saved = api.saved(listing.id);
+      if (!saved) return;
+      const ready = readyToList(saved);
+      if (!ready.ready) {
+        setLacking({ id: listing.id, parts: ready.missing });
+        return;
+      }
+      setLacking(null);
+      setBusy(true);
+      void api
+        .write(
+          listing.id,
+          { field: "standardStatus", standardStatus: "Active" },
+          new Date().toISOString(),
+        )
+        .then((out) => {
+          if (out === "saved") api.changed();
+        })
+        .finally(() => setBusy(false));
+    },
+  };
 }
