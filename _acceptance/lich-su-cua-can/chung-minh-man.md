@@ -1,8 +1,8 @@
 # Chứng minh màn — lich-su-cua-can
 
 Lối «màn mẫu mới» (họ Lưới, `design/patterns/luoi.md` ghi `Màn: inventory`, chính màn này). Hàng 3c thêm mục «Lịch sử»
-và nút «Đã xác nhận với chủ nhà» vào hồ sơ căn của Bảng hàng; không thêm màn. Thứ tự phần và khe của hồ sơ căn ghi ở
-`design/patterns/ho-so-can.md` (G-2911-39). Ma trận trạng thái, bảng Khối và Vùng điền trước lượt chấm (từ `implemented`).
+và nút «Đã xác nhận với chủ nhà» vào hồ sơ căn của Bảng hàng; không thêm màn. Thứ tự phần và khe của hồ sơ căn là khuôn của hàng VP10 lát 2
+`khung-luoi-va-ngan-chi-tiet-2` (G-2911-42); mục Lịch sử cắm vào khe `listing-history` của khuôn ấy. Ma trận trạng thái, bảng Khối và Vùng điền trước lượt chấm (từ `implemented`).
 
 ## Màn inventory
 
