@@ -25,7 +25,7 @@ modules:
   - name: listings
     description: Listings, status, pricing and fees, freshness, events, photos
     owns: [Listing, ListingUnit, SavedView, ListingPendingUnit]
-    depends_on: [identity, catalog] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039
+    depends_on: [identity, catalog, company-config] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039; row 12: adding a unit finds or adds the company's pending unit in the same transaction, decision 0062
   - name: contacts
     description: Contacts, phones and duplicate detection
     owns: [Contact, ListingOwner]
