@@ -44,7 +44,6 @@ const T = {
   add: `Thêm ${lower(label("Unit"))}`,
   addAnother: `Thêm ${lower(label("Unit"))} khác`,
   cancel: "Thôi",
-  sheetWhy: `Gõ mã ${lower(label("Unit"))}; ${lower(label("Listing"))} mới ở «${label("StatusIncomplete")}».`,
   preview: "Xem trước",
 };
 
@@ -218,7 +217,7 @@ export function TaoMoiShowcase({ loi = "c", luc = "dien" }: { loi?: string; luc?
             </div>
           ),
           footer: (
-            <div className="flex justify-end gap-2 border-t p-4">
+            <div className="flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end">
               <Button variant="outline">{T.cancel}</Button>
               <Button disabled={!unit}>{COPY.add}</Button>
             </div>
@@ -231,8 +230,8 @@ export function TaoMoiShowcase({ loi = "c", luc = "dien" }: { loi?: string; luc?
       <Sheet open>
         <SheetContent side="right">
           <SheetHeader>
-            <SheetTitle>{T.add}</SheetTitle>
-            <SheetDescription>{T.sheetWhy}</SheetDescription>
+            <SheetTitle>{COPY.title}</SheetTitle>
+            <SheetDescription>{COPY.why}</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-4 overflow-y-auto px-4">
             <div className="flex flex-col gap-2 rounded-md border p-3">
@@ -242,7 +241,7 @@ export function TaoMoiShowcase({ loi = "c", luc = "dien" }: { loi?: string; luc?
             {fields}
           </div>
           <SheetFooter>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline">{T.cancel}</Button>
               <Button disabled={!unit}>{COPY.add}</Button>
             </div>
