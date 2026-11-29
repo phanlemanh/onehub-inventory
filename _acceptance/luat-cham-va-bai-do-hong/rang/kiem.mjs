@@ -319,7 +319,7 @@ const BANG = `_acceptance/${SLUG}/bang-lop.tsv`;
 export const NO_T3 = ["db/scripts/nap-mau-dev.ts:20", "tools/deploy/thu-ban-dung.sh:26", "tools/deploy/thu-ban-dung.sh:27"];
 // Commands an anchored eval runs that need a browser, a database or a Postgres container: the re-pin lane of each record
 // runs them on main; this measure lists them instead of running a heavy suite (design.md, «Không phép nào … cả bộ»).
-const NANG = /playwright|vitest\.db|--pg\s|docker|make (check|e2e|ci-db)|chay\.sh E(1|3|4|5|6|7|8|9|12|18|19)\b/;
+const NANG = /playwright|vitest\.db|--pg\s|docker|make (check|e2e|ci-db)|chuan-hoa-he-design\/rang\/chay\.sh E(1|3|4|5|6|7|8|9|12|18|19)\b/;
 function bangLop(root = ROOT) {
   return readFileSync(join(root, BANG), "utf8")
     .split("\n")
@@ -417,7 +417,8 @@ function lop() {
   }
   let xanh = 0;
   const nang = [];
-  for (const [cmd, ten] of cmds) {
+  // --chua-chay-lai (while building only, not an eval): stop before running the anchored evals.
+  for (const [cmd, ten] of has("--chua-chay-lai") ? [] : cmds) {
     if (NANG.test(cmd)) {
       nang.push(ten);
       continue;
@@ -429,7 +430,9 @@ function lop() {
   if (red > before) return;
   const dem = (l) => {
     const q = quet.filter((r) => r.lop === l);
-    return `${q.length} ${l === "C5" ? "chỗ" : `phép ở ${new Set(q.map((r) => r.ho_so)).size} hồ sơ`} (${q.filter((r) => r.phan === "hỏng").length} hỏng đã neo · ${q.filter((r) => r.phan === "ổn").length} ổn)`;
+    const h = q.filter((r) => r.phan === "hỏng");
+    const t3 = h.filter((r) => no.includes(r.cho)).length;
+    return `${q.length} ${l === "C5" ? "chỗ" : `phép ở ${new Set(q.map((r) => r.ho_so)).size} hồ sơ`} (${h.length - t3} hỏng đã neo${t3 ? ` · ${t3} nợ vùng T3` : ""} · ${q.filter((r) => r.phan === "ổn").length} ổn)`;
   };
   console.log(`lop: C1 ${dem("C1")} · C2 ${dem("C2")} · C5 ${dem("C5")} · bảng = lệnh quét · bảng commit trước sửa · sàn đạt · ${duoc}/${thay.length} phép cấy được thấy · ${xanh} phép đã neo xanh trên main`);
   console.log(`lop: ${nang.length} phép nặng (trình duyệt, CSDL) để làn ghim chạy lại: ${nang.join(" ")}`);
@@ -495,6 +498,40 @@ function c4() {
   if (red === before) console.log(`c4: ${dat}/5 chỗ có lượt đỏ thật`);
 }
 
+// ── --pha · the red direction of E1, E2, E7, E8 on copies ─────────────────────────
+// Each break is applied to a fresh copy of HEAD and committed there (the range's head is the copy's HEAD); the mode
+// must exit 1 with its pinned message. E3, E4, E9 carry their own breaks (planted shapes, hard-coded count, after-tip).
+function pha() {
+  const trang = (c) => gitOut(["ls-files", "wiki/decisions"], c).split("\n").find((f) => /\/\d+-luat-cham-bai-do\.md$/.test(f));
+  const sua = (c, f, fn) => writeFileSync(join(c, f), fn(readFileSync(join(c, f), "utf8")));
+  const boMuc = (t, n) => t.replace(new RegExp(`^### ${n} [\\s\\S]*?(?=^### |^## )`, "m"), "");
+  const { goc } = khoang();
+  const kyRoi = gitOut(["diff", "--name-only", goc, "HEAD"]).split("\n").filter((f) => /^_acceptance\/[^/]+\/evals\.yaml$/.test(f) && !f.includes(SLUG))[0];
+  const ca = [
+    ["luat-bo-L3", ["--luat", "--khong-make"], "DO luat: thiếu L3", (c) => sua(c, trang(c), (t) => boMuc(t, "L3"))],
+    ["luat-L2-thieu-gia", ["--luat", "--khong-make"], "DO luat: L2 thiếu giá", (c) => sua(c, trang(c), (t) => t.replace(/(### L2[\s\S]*?)^- Giá:[^\n]*\n/m, "$1"))],
+    ["luat-L4-vang", ["--luat", "--khong-make"], "DO luat: L4 khác lời chủ kho", (c) => sua(c, trang(c), (t) => boMuc(t, "L4"))],
+    ["luat-hai-trang", ["--luat", "--khong-make"], "DO luat: 2 trang luat-cham-bai-do", (c) => writeFileSync(join(c, "wiki/decisions/9998-luat-cham-bai-do.md"), readFileSync(join(c, trang(c)), "utf8"))],
+    ["agents-hai-dong", ["--agents", "--khoang"], "DO agents: trên cây 2 dòng trỏ", (c) => sua(c, "AGENTS.md", (t) => `${t}\n- again: \`${trang(c)}\`.\n`)],
+    ["agents-doi-dong", ["--agents", "--khoang"], "DO agents: dòng bị đổi hay bỏ", (c) => sua(c, "AGENTS.md", (t) => t.replace("- Never commit secrets.", "- Never commit secret values."))],
+    ["khong-noi-bo-phep", ["--khong-noi", "--khoang"], "DO khong-noi:", (c) => sua(c, kyRoi, (t) => t.replace(/\n {2}- id: \S+\n[\s\S]*?(?=\n {2}- id: |\s*$)/, ""))],
+    ["khong-noi-hai-dong", ["--khong-noi", "--khoang"], "có 2 dòng sổ mới", (c) => sua(c, kyRoi.replace("evals.yaml", "decisions.jsonl"), (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
+    ["adopt-thieu-dong", ["--adopt-checks"], "DO adopt-checks: bảng lớp thiếu dòng E6", (c) => sua(c, BANG, (t) => t.replace(/^AC8\tdesign-assembly-adopt-checks\tE6\t[^\n]*\n/m, ""))],
+  ];
+  let dung = 0;
+  for (const [ten, args, ghim, phaFn] of ca) {
+    const c = banChep("HEAD");
+    phaFn(c);
+    commitTam(c, `break ${ten}`);
+    const r = chayO(c, args);
+    if (r.code === 1 && r.out.includes(ghim)) {
+      dung++;
+      console.log(`ok ${ten} — ${r.out.split("\n").find((l) => l.includes(ghim))}`);
+    } else DO("pha", `${ten} không đỏ «${ghim}» (exit ${r.code}: ${r.out.trim().split("\n").at(-1)})`);
+  }
+  console.log(`pha: ${dung}/${ca.length} bản phá đỏ đúng thông điệp ghim`);
+}
+
 // ── dispatch ─────────────────────────────────────────────────────────────────────
 const modes = {
   "--luat": () => luat(ROOT, { make: !has("--khong-make") }),
@@ -505,6 +542,7 @@ const modes = {
   "--tu-kiem-neo": () => tuKiemNeo(),
   "--lop": () => lop(),
   "--c4": () => c4(),
+  "--pha": () => pha(),
 };
 const chon = Object.keys(modes).filter(has);
 if (chon.length !== 1) fail(`chọn đúng một chế độ: ${Object.keys(modes).join(" ")}`);
