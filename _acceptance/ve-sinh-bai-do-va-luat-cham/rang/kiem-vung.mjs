@@ -173,7 +173,7 @@ function mienPhi() {
   const cu = cuTheoCong(d, goc);
   const tap = chua.filter((s) => !cu.has(s));
   if (!tap.length) return DO("mien-phi", "tập miễn phí rỗng");
-  const h = doc();
+  const h = doc(ROOT, dinh);
   const changed = new Set(gitOut(["diff", "--name-only", goc, dinh]).split("\n").filter((f) => /^_acceptance\/[^/]+\/evals\.yaml$/.test(f)).map((f) => f.split("/")[1]));
   for (const s of tap) {
     const x = h.hs.find((y) => y.s === s);
@@ -440,7 +440,7 @@ function phepNang() {
     }
     // the changed measure must reach the CI reader: directly (E14) or through the record's own script (E15)
     const e = x.evs.find((y) => y.id === DOI[s][0]);
-    const goi = String(e.cmd).includes(CI) || (/rang\/chay\.sh/.test(String(e.cmd)) && readFileSync(join(ROOT, "_acceptance", s, "rang", "chay.sh"), "utf8").split("\n").some((l) => l.trim().startsWith(`${DOI[s][0]})`) && l.includes(CI)));
+    const goi = String(e.cmd).includes(CI) || (/rang\/chay\.sh/.test(String(e.cmd)) && gitOut(["show", `${dinh}:_acceptance/${s}/rang/chay.sh`]).split("\n").some((l) => l.trim().startsWith(`${DOI[s][0]})`) && l.includes(CI)));
     if (!goi) DO("phep-nang", `${s}:${DOI[s][0]} khác lối ${lua}: không gọi ${CI}`);
     if (lua === "K") {
       const e9 = (t2) => (t2.split(/\n(?=\s*- id:)/).find((b) => /- id:\s*E9\s*$/m.test(b)) || "");

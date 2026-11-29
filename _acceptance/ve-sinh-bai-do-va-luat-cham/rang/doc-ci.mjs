@@ -79,7 +79,6 @@ export const datTheoTep = (log, files) =>
   Object.fromEntries(files.map((f) => [f, (coPhien(log).match(new RegExp(`✓\\s+\\d+\\s+\\[[^\\]]+\\] › tests/e2e-db/${esc(f)}:`, "g")) || []).length]));
 
 const sha = sh("git", ["rev-parse", opt("--commit") ?? "HEAD"]).trim();
-const head = sh("git", ["rev-parse", "HEAD"]).trim();
 const s8 = (x) => String(x).slice(0, 8);
 // What is not an input of the heavy tier: the very list CI passes to ci_inputs.py (the HEAVY_NOT_INPUTS env of ci.yml at the
 // measured commit), read, not copied, so «same inputs» here and on CI is one definition.
@@ -96,19 +95,17 @@ function khoa(rev) {
 }
 /** Tests per file that `playwright --list` prints for the signed-in config at a revision (no browser, no database). */
 function liet(rev) {
-  let cwd = ROOT;
-  if (rev !== head) {
-    cwd = join(mkdtempSync(join(tmpdir(), "doc-ci-")), "cay");
-    sh("git", ["worktree", "add", "-q", "--detach", cwd, rev]);
-    symlinkSync(join(ROOT, "node_modules"), join(cwd, "node_modules"));
-  }
+  // Always a clean copy of the revision, HEAD included: a dirty working tree must not change the count.
+  const cwd = join(mkdtempSync(join(tmpdir(), "doc-ci-")), "cay");
+  sh("git", ["worktree", "add", "-q", "--detach", cwd, rev]);
+  symlinkSync(join(ROOT, "node_modules"), join(cwd, "node_modules"));
   try {
     // only the counted files: other specs may read files the repository draws on the spot (not in a fresh copy)
     const r = spawnSync("npx", ["playwright", "test", "-c", "playwright.db.config.ts", "--list", ...demTep.map((f) => `tests/e2e-db/${f}`)], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     if (r.status !== 0) khongChay(`playwright --list ở ${s8(rev)} thoát ${r.status}: ${(r.stderr || r.stdout).trim().split("\n").pop()}`);
     return Object.fromEntries(demTep.map((f) => [f, (r.stdout.match(new RegExp(`\\] › ${esc(f)}:`, "g")) || []).length]));
   } finally {
-    if (cwd !== ROOT) sh("git", ["worktree", "remove", "--force", cwd]);
+    sh("git", ["worktree", "remove", "--force", cwd]);
   }
 }
 

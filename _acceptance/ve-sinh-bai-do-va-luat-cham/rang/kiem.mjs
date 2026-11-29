@@ -188,7 +188,41 @@ if (argv.includes("--pha")) {
   process.exit(r0.status === 0 && hit ? 0 : 1);
 }
 
-if (!argv.includes("--tu-kiem-neo")) khongChay("cần --phep-nang, --pha <ca> hay --tu-kiem-neo");
+// --cay-ban (S4-r2, G-2911-54): the modes that read a pinned revision give the same result on a dirty working tree.
+// A copy of HEAD; run --mien-phi and --phep-nang; then change, without committing, a free record's paths, E14's command of
+// part (b) and the record script of khung-luoi; run again. Same exit code and same lines, or red.
+if (argv.includes("--cay-ban")) {
+  const d = banChep();
+  const CA = [
+    ["--mien-phi", "--khoang"],
+    ["--phep-nang", "--khoang"],
+  ];
+  const ket = (m) => {
+    const r = chay(d, m);
+    return `${r.status}\n${r.stdout}`.replace(/\/\S*\/(kiem-vung|doc-ci)-[^/\s]+/g, "<tam>");
+  };
+  const truoc = CA.map(ket);
+  const sua = (f, a, b) => {
+    const t = doc(d, f);
+    if (!t.includes(a)) khongChay(`${f} không có «${a}» để làm bẩn`);
+    writeFileSync(join(d, f), t.replace(a, b));
+  };
+  const mp = doc(d, "_acceptance/bien-do-sau-xoay-mat-khau/evals.yaml").match(/^ {4}paths: .*$/m)[0];
+  sua("_acceptance/bien-do-sau-xoay-mat-khau/evals.yaml", mp, '    paths: ["**"]');
+  sua("_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml", "doc-ci.mjs --cho 60", "doc-ci.mjs --cho 61");
+  sua("_acceptance/khung-luoi-va-ngan-chi-tiet/rang/chay.sh", "doc-ci.mjs --cho 60", "doc-ci.mjs --cho 61");
+  const sau = CA.map(ket);
+  let red = 0;
+  CA.forEach((m, i) => {
+    if (truoc[i] !== sau[i]) {
+      red++;
+      console.log(`DO cay-ban: ${m[0]} đổi kết quả khi cây làm việc bẩn: «${truoc[i].split("\n").slice(0, 2).join(" ")}» → «${sau[i].split("\n").slice(0, 2).join(" ")}»`);
+    }
+  });
+  if (!red) console.log(`cay-ban: ${CA.length}/${CA.length} chế độ cho cùng kết quả khi cây làm việc bẩn (ba tệp đổi chưa commit)`);
+  process.exit(red ? 1 : 0);
+}
+if (!argv.includes("--tu-kiem-neo")) khongChay("cần --phep-nang, --pha <ca> --tu-kiem-neo hay --cay-ban");
 
 let red = 0;
 const DO = (m) => (console.log(`DO tu-kiem-neo: ${m}`), red++);
