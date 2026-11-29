@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9e5cf640628157d835c23a4cf7060c1bd4299f82
+verified_commit: 180f895954d3e81d06662f7ae6c6294b47796462
 human_signoff: Manh Phan 2026-11-14
 ---
 
@@ -196,3 +196,7 @@ sha: 1c0db7a53ead8ac3ca23c20991b2746df50d1e98 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 5 — 2026-11-26, do giờ chờ ca quét trợ năng tám lần (G-2611-14)
 run_id: repin-20261126T180905Z-49173
 sha: 9e5cf640628157d835c23a4cf7060c1bd4299f82 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10
+
+### Re-pin lần 6 — 2026-11-29, do 3h (PR #137) ghim lại sau lượt 4, làn mới: 4 hồ sơ cổng nêu + 9 hồ sơ có dòng sửa-sau-ký của 3h (G-2811-62, G-2911-16)
+run_id: repin-20261129T053900Z-74159
+sha: 180f895954d3e81d06662f7ae6c6294b47796462 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3
