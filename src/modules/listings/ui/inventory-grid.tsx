@@ -49,6 +49,7 @@ import {
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
+import { recordInputFor } from "./sample-record";
 import { SaveViewButtons } from "./save-view-buttons";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
@@ -192,8 +193,8 @@ export function InventoryGrid({
   }, [changed, openHref, setChanged, copy]);
   useEffect(() => () => setChanged(null), [setChanged]);
   const record = useMemo(
-    () => listingRecord(headers, fullRecord, askWords),
-    [headers, fullRecord, askWords],
+    () => listingRecord(headers, recordInputFor(fullRecord, live), askWords),
+    [headers, fullRecord, live, askWords],
   );
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);

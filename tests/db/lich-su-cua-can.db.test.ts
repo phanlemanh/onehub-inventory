@@ -309,6 +309,8 @@ type WritePath = {
   changed: (e: { freeUpi: () => string }) => Record<string, unknown>;
   same: (l: { upi: string }) => Record<string, unknown>;
   want: (l: { upi: string }, changed: Record<string, unknown>) => Want;
+  /** What the server answers to the same value again: 200 (saved, nothing changed) unless the path refuses it. */
+  sameStatus?: number;
 };
 
 const ft = (from: unknown, to: unknown) => ({ from, to });
@@ -335,12 +337,14 @@ const WRITE_PATHS: WritePath[] = [
   },
   {
     path: "standardStatus",
+    sameStatus: 400, // a status or unit cannot move to itself: refused, nothing written
     changed: () => ({ field: "standardStatus", standardStatus: "Hold" }),
     same: () => ({ field: "standardStatus", standardStatus: "Active" }),
     want: () => ({ kind: "StatusChanged", key: "standardStatus", trace: ft("Active", "Hold") }),
   },
   {
     path: "Closed",
+    sameStatus: 400, // a status or unit cannot move to itself: refused, nothing written
     changed: () => ({
       field: "standardStatus",
       standardStatus: "Closed",
@@ -352,6 +356,7 @@ const WRITE_PATHS: WritePath[] = [
   },
   {
     path: "Withdrawn",
+    sameStatus: 400, // a status or unit cannot move to itself: refused, nothing written
     changed: () => ({
       field: "standardStatus",
       standardStatus: "Withdrawn",
@@ -456,6 +461,7 @@ const WRITE_PATHS: WritePath[] = [
   },
   {
     path: "unit",
+    sameStatus: 400, // a status or unit cannot move to itself: refused, nothing written
     changed: (e) => ({ field: "unit", upi: e.freeUpi() }),
     same: (l) => ({ field: "unit", upi: l.upi }),
     want: (l, c) => ({ kind: "DetailsChanged", key: "unit", trace: ft(l.upi, c["upi"]) }),
@@ -503,7 +509,8 @@ describe("duong-ghi-102-o", () => {
             fails.push(`${where}: sai người làm`);
         } else {
           const want = { "403": 403, "409": 409, "400": 400, rơi: 500 }[o as "403"];
-          if (o !== "không đổi" && status !== want) fails.push(`${where} trả ${status}`);
+          const expected = o === "không đổi" ? (p.sameStatus ?? 200) : want;
+          if (status !== expected) fails.push(`${where} trả ${status}, chờ ${expected}`);
           if (got.length !== 0)
             fails.push(`${o === "409" ? "duong-ghi-102-o: 409" : where} ghi ${got.length} việc`);
         }

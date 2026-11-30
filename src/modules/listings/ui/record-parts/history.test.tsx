@@ -19,6 +19,7 @@ import { HistoryTimeline } from "@/components/candidate/history-timeline";
 import { Button } from "@/components/ui/button";
 
 import { LABELS } from "@/generated/labels";
+import { formatDateTime, statusLabel } from "@/lib/format";
 
 import { DetailsEditContext, type DetailsEditApi } from "../listing-details-edit";
 
@@ -81,7 +82,8 @@ describe("detailOf, actorOf", () => {
         }) as never,
         w,
       ),
-    ).toMatch(/→/);
+      "detailOf: giá cũ → giá mới",
+    ).toBe("2,1 tỷ → 2,05 tỷ");
     expect(
       detailOf(
         ev({
@@ -90,7 +92,8 @@ describe("detailOf, actorOf", () => {
         }) as never,
         w,
       ),
-    ).toMatch(/→/);
+      "detailOf: nấc cũ → nấc mới",
+    ).toBe(`${statusLabel("Active")} → ${statusLabel("Hold")}`);
     expect(
       detailOf(
         ev({
@@ -308,23 +311,43 @@ describe("dong-nam-loai, ban-hay-vai, moi-truoc", () => {
     expect(got).toHaveLength(5);
     const want = [
       /^Xác nhận với chủ nhà.*Bạn · /,
-      new RegExp(`^Đổi trạng thái.*→.*${label("TeamLead")} · `),
-      /^Đổi giá.*→.* · /,
+      new RegExp(
+        `^Đổi trạng thái.*${statusLabel("Active")} → ${statusLabel("Pending")}.*${label("TeamLead")} · `,
+      ),
+      /^Đổi giá.*2,1 tỷ → 2,05 tỷ.* · /,
       /^Đổi thông tin.*Đã đổi: .* · /,
       /^Tạo lần chào.* · /,
     ];
     got.forEach((line, i) => expect(line, `dong-nam-loai: dòng ${i + 1}`).toMatch(want[i]!));
-    expect(
-      got.every((l) => /\d{2}\/\d{2}\/\d{4}/.test(l)),
-      "dong-nam-loai: lúc làm",
-    ).toBe(true);
+    // The time is the event's own, in Vietnam time: 09:05 UTC on 28/11 reads 16:05 28/11/2026.
+    expect(got[0], "dong-nam-loai: lúc làm").toMatch(/ · 16:05 28\/11\/2026$/);
+    got.forEach((line, i) =>
+      expect(line, `dong-nam-loai: lúc làm dòng ${i + 1}`).toMatch(
+        new RegExp(` · ${formatDateTime(FIVE[i]!.occurredAt as string)}$`),
+      ),
+    );
   });
   it("ban-hay-vai: the reader's own event says «Bạn», another's names the role, never a name", async () => {
     const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });
     const got = lines(container);
     expect(got[0]).toContain("Bạn");
+    expect(got[1], "ban-hay-vai: vai của người khác").toMatch(
+      new RegExp(`${label("TeamLead")} · `),
+    );
     expect(got[1]).not.toContain("Bạn");
-    expect(got.join(" ")).not.toContain("[Tên]");
+  });
+  it("ban-hay-vai: a name the server might carry never reaches a line", async () => {
+    // Positive control first: the name is in the input the part reads.
+    const named = FIVE.map((e) => ({
+      ...e,
+      actorName: "[Tên]",
+      change: { ...e.change, by: "[Tên]" },
+    }));
+    expect(JSON.stringify(named)).toContain("[Tên]");
+    const { container } = await ready({ events: named, startedOn: null, truncated: false });
+    const got = lines(container);
+    expect(got).toHaveLength(5);
+    expect(got.join(" "), "ban-hay-vai: không tên người").not.toContain("[Tên]");
   });
   it("moi-truoc: the order the server gives (newest first) is the order shown", async () => {
     const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });

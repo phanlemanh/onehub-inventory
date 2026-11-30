@@ -11,6 +11,7 @@ import pg from "pg";
 
 import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
+import { formatMoney } from "../../src/lib/format";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
@@ -35,6 +36,12 @@ const OPEN = DATA.current.find(
 )!;
 const UNIT = DATA.units.find(
   (u) => u.upi === DATA.listingUnits.find((x) => x.listingId === OPEN.id)!.upi,
+)!;
+/** An open sample listing kept by someone else: its record carries «Hỏi đầu chủ» (row 3e hides it from the keeper). */
+const ASKABLE = DATA.current.find(
+  (l) =>
+    ["Incomplete", "Active", "Hold"].includes(l.standardStatus) &&
+    DATA.keepers[l.id]?.kind === "other",
 )!;
 const wide = (info: TestInfo) => ["1024", "1440"].includes(info.project.name);
 
@@ -137,8 +144,22 @@ test("doi-gia-hien-lich-su: a price changed on the cell is the record's first hi
   test.skip(!wide(info), "ô sửa từ 768 px (hàng 4); điện thoại đo bằng nút xác nhận ở ca dưới");
   const w = await world(info, "gia");
   await signIn(page, w.email, w.company);
+  // A search address that finds one unit moves on to its record's address (row 3f) before the page settles; the record
+  // is closed so the row's price cell is on screen.
   await page.goto(`/inventory?unit=${encodeURIComponent(UNIT.unitNumber)}`);
+  await page.waitForLoadState("networkidle");
+  const record = page.locator('[data-slot="record-panel"]');
+  if (
+    await record.waitFor({ timeout: 3_000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await page.keyboard.press("Escape");
+    await expect(record).toHaveCount(0);
+  }
   await regionReady(page);
+  await pageReady(page);
   await typePriceOnCell(page, "2,8 tỷ");
   await expect
     .poll(async () =>
@@ -150,10 +171,13 @@ test("doi-gia-hien-lich-su: a price changed on the cell is the record's first hi
     .toBe(2_800_000_000);
   await openRecord(page, w.listing);
   await expect(firstLine(page), "doi-gia-hien-lich-su: dòng đầu").toContainText("Đổi giá");
-  await expect(firstLine(page)).toContainText("→");
+  // The line pairs the sample's old price with the new one, in that order.
+  const pair = `${formatMoney(OPEN.listPrice!)} → ${formatMoney(2_800_000_000)}`;
+  await expect(firstLine(page), "doi-gia-hien-lich-su: giá cũ → giá mới").toContainText(pair);
   await expect(firstLine(page)).toContainText("Bạn");
   await openRecord(page, w.listing);
   await expect(firstLine(page), "doi-gia-hien-lich-su: tải lại").toContainText("Đổi giá");
+  await expect(firstLine(page), "doi-gia-hien-lich-su: tải lại").toContainText(pair);
 });
 
 test("xac-nhan-hien-lich-su: «Đã xác nhận với chủ nhà» writes its line at every width", async ({
@@ -206,7 +230,7 @@ test("hoi-dau-chu-khi-loi: a history the server fails to read says so and leaves
     route.fulfill({ status: 500, body: "{}" }),
   );
   await signIn(page, w.email, w.company);
-  await openRecord(page, w.listing);
+  await openRecord(page, companyListingId(w.company.id, ASKABLE.id));
   await expect(history(page).locator("[data-history=failed]")).toBeVisible();
   const ask = page.getByRole("button", { name: "Hỏi đầu chủ" }).filter({ visible: true }).first();
   await expect(ask, "hoi-dau-chu-khi-loi").toBeEnabled();
