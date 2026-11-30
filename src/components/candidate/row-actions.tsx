@@ -54,11 +54,17 @@ export function RowActions({
   title,
   run,
   inGrid = false,
+  name,
 }: {
   actions: readonly RecordAction[];
   mine: boolean;
   /** The record's name, so each «…» has its own accessible name. */
   title: string;
+  /**
+   * The «…»'s whole accessible name, when the screen words it by the «…» rule («Việc với <tên bản ghi>», owner
+   * 27/11); absent, the grid's wording with `title`.
+   */
+  name?: string;
   run?: (change: Change) => Promise<boolean>;
   /** In the shared grid the table is the one keyboard stop: the «…» opens by a click, or Enter on its cell. */
   inGrid?: boolean;
@@ -92,7 +98,8 @@ export function RowActions({
               data-slot="row-actions"
               data-cell-interactive={inGrid ? "" : undefined}
               tabIndex={inGrid ? -1 : undefined}
-              aria-label={GRID_COPY.rowActions.more(title)}
+              aria-label={name ?? GRID_COPY.rowActions.more(title)}
+              title={name}
             />
           }
         >

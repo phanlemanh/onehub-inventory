@@ -1,0 +1,374 @@
+Cổng Phạm vi · Khuôn hồ sơ căn (VP10 lát 2)
+
+Bốn hàng đang làm song song — 3c Lịch sử của căn, 19b Lịch sử mức Thuế phí, 12 Thêm căn, 15 Ảnh và Sẵn sàng bán — cùng thêm vào hồ sơ căn. Hàng này dựng sẵn chỗ có tên cho từng phần và từng nút, theo một thứ tự cố định, để bốn hàng sau mỗi hàng chỉ điền đúng chỗ của mình. Hàng này không dựng nội dung của bốn hàng.
+
+Ảnh dưới đây là ảnh dựng tĩnh, cùng khổ với bản thật (ngăn 440 px trên máy tính, 360 px điện thoại), dữ liệu mẫu. Bản bấm được dựng sau khi hàng 3h vào nhánh chính; anh xem lại trên bản bấm được ở Cổng Bằng chứng. Số cam là thứ tự phần; nhãn tím là hàng điền chỗ ấy.
+
+Hai câu cần anh chọn
+Hỏi-1 · Thứ tự các phần của hồ sơ căn: giữ như ảnh bên trái?khuyên: bên trái
+
+Bản nháp anh đã xem (phiên 3c) có tám phần; hàng này thêm hai phần bản nháp còn thiếu: mục Hình ảnh của hàng 15 (anh chọn «Theo A cộng C»: ảnh bìa ở đầu, mục Hình ảnh quản lý theo quyền) và chỗ dành cho Chủ nhà (hàng sau). Câu hỏi là đặt mục Hình ảnh ở đâu.
+
+Bên trái (khuyên): Hình ảnh sau «Lần chào đang mở» — chỗ Đầu chủ sửa nhiều nhất đứng cao.
+Bên phải: Hình ảnh ngay sau «Căn» (ảnh thuộc căn) — giá: «Lần chào đang mở» tụt xuống dưới hai ngăn ảnh; trên điện thoại phải cuộn thêm khoảng một màn mới tới nút «Sửa» của lần chào.
+
+Đổi thứ tự về sau rẻ (một danh sách), nhưng mỗi lần đổi là bốn hàng chụp lại bằng chứng.
+
+Bên trái — khuyên · 360
+1303 · S1.01
+…
+🔗
+‹
+›
+✕
+2
+1303
+5,03 tỷ
+Vinhomes Ocean Park 1 · S1.01 · Căn hộ
+Chưa đủ để rao
+4ĐỘ TƯƠI VÀ MỨC ĐỦ
+Sẵn sàng bán
+Xác nhận với chủ nhà 23 ngày trước
+Mức đủ thông tin
+3/5
+Còn thiếu: Nội thất, Tài chính
+nút «Sẵn sàng bán» 15 — nút viền
+5CĂN
+✎ Sửa
+⚑ Báo sai thông tin
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6LẦN CHÀO ĐANG MỞ
+✓ Đã xác nhận với chủ nhà
+✎ Sửa
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+7HÌNH ẢNH
+⤒ Tải ảnh
+Gửi được (4) · Nội bộ (2) 15
+… phần dưới như ảnh gộp …
+💬 Hỏi đầu chủ · [Tên] 05
+
+Lần chào đang mở (6) ngay sau Căn; Hình ảnh (7) sau đó.
+
+Bên phải · 360
+1303 · S1.01
+…
+🔗
+‹
+›
+✕
+2
+1303
+5,03 tỷ
+Vinhomes Ocean Park 1 · S1.01 · Căn hộ
+Chưa đủ để rao
+4ĐỘ TƯƠI VÀ MỨC ĐỦ
+Sẵn sàng bán
+Xác nhận với chủ nhà 23 ngày trước
+Mức đủ thông tin
+3/5
+Còn thiếu: Nội thất, Tài chính
+nút «Sẵn sàng bán» 15 — nút viền
+5CĂN
+✎ Sửa
+⚑ Báo sai thông tin
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6HÌNH ẢNH
+⤒ Tải ảnh
+Gửi được (4) · Nội bộ (2) 15
+7LẦN CHÀO ĐANG MỞ
+✓ Đã xác nhận với chủ nhà
+✎ Sửa
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+… phần dưới như ảnh gộp …
+💬 Hỏi đầu chủ · [Tên] 05
+
+Hình ảnh (6) chen giữa Căn và Lần chào đang mở (7).
+
+Hỏi-2 · Trên điện thoại, phần có từ hai nút ở đầu: cho mọi nút xuống một hàng ngay dưới tên phần (lối X)?khuyên: X
+
+Ở 360 px, «Đã xác nhận với chủ nhà» (hàng 3c) và «Sửa» không vừa một dòng với tên phần «Lần chào đang mở». Chưa lời nào của anh phủ ca này.
+
+X (khuyên): đếm số nút, không xét vừa hay không vừa — dưới 768 px, phần có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút cao 44 px; phần một nút thì giữ nút cạnh tên. Áp cả cho «Căn» («Sửa», «Báo sai thông tin»). Đúng luật «…» anh đã duyệt: một hai việc thường thì hiện thẳng.
+Y: giữ «Sửa», nút còn lại vào «…» của phần («Đã xác nhận với chủ nhà», «Báo sai thông tin») — giá: thêm một lần bấm cho việc hàng 3c muốn Đầu chủ làm thường xuyên, và trái luật «…».
+X — khuyên · 360
+1303 · S1.01
+…
+🔗
+‹
+›
+✕
+5CĂN
+✎ Sửa
+⚑ Báo sai thông tin
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6LẦN CHÀO ĐANG MỞ
+✓ Đã xác nhận với chủ nhà
+✎ Sửa
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+… phần dưới như ảnh gộp …
+💬 Hỏi đầu chủ · [Tên] 05
+
+Luật đếm số nút: phần có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px — cả «Căn» lẫn «Lần chào đang mở». Phần một nút (như «Độ tươi và mức đủ», «Hình ảnh») giữ nút cạnh tên.
+
+Y · 360
+1303 · S1.01
+…
+🔗
+‹
+›
+✕
+5CĂN
+✎ Sửa
+…
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6LẦN CHÀO ĐANG MỞ
+✎ Sửa
+…
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+… phần dưới như ảnh gộp …
+💬 Hỏi đầu chủ · [Tên] 05
+
+Y áp cho mọi phần hai nút: giữ «Sửa», nút kia vào «…» của phần — ở «Căn» là «Báo sai thông tin», ở «Lần chào đang mở» là «Đã xác nhận với chủ nhà»; mỗi việc ấy thêm một lần bấm.
+
+Ảnh gộp: hồ sơ căn sau cả bốn hàng (theo lối khuyên)
+
+Vai Trưởng nhóm, căn «Chưa đủ để rao», có ảnh, có lịch sử — trạng thái thấy nhiều nút nhất. Menu «…» đầu hồ sơ mở để thấy việc trong đó.
+
+Máy tính · ngăn 440 px (1440)
+1303 · S1.01
+…
+🔗
+📌
+‹
+›
+✕
+Việc với căn 1303
+Gắn sang căn khác 12
+1Ảnh bìa và dải ảnh 15
+2
+1303
+5,03 tỷ
+Vinhomes Ocean Park 1 · S1.01 · Căn hộ
+Chưa đủ để rao
+3Về tay 4,83 tỷ · theo mức từ 01/11/2026: Thuế TNCN 2% · Phí môi giới 2%19b
+4ĐỘ TƯƠI VÀ MỨC ĐỦ
+Sẵn sàng bán
+Xác nhận với chủ nhà 23 ngày trước
+Mức đủ thông tin
+3/5
+Còn thiếu: Nội thất, Tài chính
+nút «Sẵn sàng bán» 15 — nút viền
+5CĂN
+✎ Sửa
+⚑ Báo sai thông tin
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6LẦN CHÀO ĐANG MỞ
+✓ Đã xác nhận với chủ nhà
+✎ Sửa
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+7HÌNH ẢNH
+⤒ Tải ảnh
+Gửi được (4) · Nội bộ (2) 15
+8CÁC LẦN CHÀO CỦA CĂN (2)
+Lần 2 · đang xem
+Lần 1 · Đã rút · 03/2026 ›
+9CHỦ NHÀ
+chỗ dành sẵn hàng sau
+10LỊCH SỬ
+Đổi giá 5,20 tỷ → 5,03 tỷ · Đầu chủ · 2 ngày trước
+Xác nhận với chủ nhà · Bạn · 23 ngày trước
+Tạo lần chào · Trưởng nhóm · 02/2026
+3c luôn cuối hồ sơ
+💬 Hỏi đầu chủ · [Tên] 05
+Điện thoại · 360 (toàn màn, cuộn)
+1303 · S1.01
+…
+🔗
+‹
+›
+✕
+1Ảnh bìa và dải ảnh 15
+2
+1303
+5,03 tỷ
+Vinhomes Ocean Park 1 · S1.01 · Căn hộ
+Chưa đủ để rao
+3Về tay 4,83 tỷ · theo mức từ 01/11/2026: Thuế TNCN 2% · Phí môi giới 2%19b
+4ĐỘ TƯƠI VÀ MỨC ĐỦ
+Sẵn sàng bán
+Xác nhận với chủ nhà 23 ngày trước
+Mức đủ thông tin
+3/5
+Còn thiếu: Nội thất, Tài chính
+nút «Sẵn sàng bán» 15 — nút viền
+5CĂN
+✎ Sửa
+⚑ Báo sai thông tin
+Diện tích
+78,5 m²
+Tầng
+13
+Hướng
+Tây Bắc
+6LẦN CHÀO ĐANG MỞ
+✓ Đã xác nhận với chủ nhà
+✎ Sửa
+Pháp lý
+Sổ hồng
+Nội thất
+Chưa có
+Điều kiện phí
+Không bao phí
+nút «Đã xác nhận» 3c
+7HÌNH ẢNH
+⤒ Tải ảnh
+Gửi được (4) · Nội bộ (2) 15
+8CÁC LẦN CHÀO CỦA CĂN (2)
+Lần 2 · đang xem
+Lần 1 · Đã rút · 03/2026 ›
+9CHỦ NHÀ
+chỗ dành sẵn hàng sau
+10LỊCH SỬ
+Đổi giá 5,20 tỷ → 5,03 tỷ · Đầu chủ · 2 ngày trước
+Xác nhận với chủ nhà · Bạn · 23 ngày trước
+Tạo lần chào · Trưởng nhóm · 02/2026
+3c luôn cuối hồ sơ
+💬 Hỏi đầu chủ · [Tên] 05
+Viền xanh quanh tên căn: tiêu điểm khi mở hồ sơ (câu f).
+«…» đầu hồ sơ chỉ hiện khi vai đang xem có việc; tên đọc «Việc với căn 1303».
+Nút xanh đặc duy nhất: đáy ngăn (câu a). «Sẵn sàng bán» và «Đã xác nhận» là nút viền.
+Điện thoại: ảnh tràn bề ngang; phần «Căn» và «Lần chào đang mở» có hai nút nên nút xuống hàng (Hỏi-2, lối X).
+Phần nào chưa có hàng điền thì không hiện gì.
+Luật anh đã chốt ngày 27/11 áp lên ảnh này — «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»
+Hàng	Nút trên hồ sơ căn	Kiểu nút
+15 · Ảnh và Sẵn sàng bán	«Sẵn sàng bán» ở đầu phần Độ tươi và mức đủ	nút viền (bản nháp cũ vẽ xanh đặc — đổi)
+3c · Lịch sử của căn	«Đã xác nhận với chủ nhà» ở đầu phần Lần chào đang mở	nút phụ, viền
+12 · Thêm căn	«Gắn sang căn khác» trong «…» đầu hồ sơ; «Thêm căn» ở đầu màn Bảng hàng	việc trong trình đơn; «Thêm căn» là nút chính của màn
+19b · Lịch sử mức Thuế phí	dòng «Về tay … theo mức từ …»	không nút
+Đáy ngăn	«Hỏi đầu chủ»	nút chính duy nhất trong ngăn
+Đã có lời anh — không hỏi lại
+
+Mười câu nút anh trả lời ở Cổng Phạm vi lát 1 ngày 27/11 («duyệt», nhận cả mười khuyến nghị). Lời giao của hàng này ghi chúng là «chưa quyết» — đó là lệch sổ, đã báo giám sát; hàng này không hỏi lại.
+
+Nguyên văn lời ghi ở sổ, 27/11/2026 09:05Z, anh trả «duyệt»: «Chủ kho nhận cả mười khuyến nghị ở Cổng Phạm vi: Hỏi-1 mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng; Hỏi-2 «động từ đúng việc + danh từ», giữ «Mời người»; Hỏi-3 nút thêm cuối hàng đầu trang trên điện thoại; Hỏi-4 ghi năm chỗ ngoài mô hình vào bản đồ chỗ đặt, thanh chọn nhiều dòng sau MVP; Hỏi-5 nút tắt và đổi chữ «Đang lưu…»; Hỏi-6 tiêu điểm vào tên căn, chưa phím tắt Trước/Sau; Hỏi-7 chỉ hình cả khi ngăn ghim, dựng ở lát 1; Hỏi-8 chặn bỏ ghim cột Căn, lát 2; Hỏi-9 hai nút lưu xuống hàng riêng, lát 2; Hỏi-10 nhận nút đóng ở góc vào kho, làm tay.»
+Câu	Lời anh đã chốt (27/11)	Hàng này làm gì
+(a)	Mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng	Trong ngăn hồ sơ chỉ nút đáy là nút xanh đặc; mọi nút đầu phần là nút viền. Dựng ở lát này.
+(b)	«Động từ đúng việc + danh từ», giữ «Mời người»	Ghi luật vào sổ hành vi (màn đã đúng)
+(c)	Nút thêm cuối hàng đầu trang trên điện thoại	Ghi luật; dựng ở lát 3 (Tuỳ chỉnh của sàn đang rơi xuống trái)
+(d)	Năm chỗ ngoài mô hình vào bản đồ chỗ đặt; thanh chọn nhiều dòng sau MVP	Ghi luật; máy giữ ở VP12
+(e)	Nút tắt và đổi chữ «Đang lưu…»	Ghi luật (bốn hàng theo luật khi dựng nút của mình); dựng cho các nút lưu hiện có ở lát 3
+(f)	Tiêu điểm vào tên căn; chưa phím tắt Trước/Sau	Dựng ở lát này (hôm nay tiêu điểm rơi vào «Chép đường dẫn»)
+Hỏi-8	Chặn bỏ ghim cột Căn	Ghi luật; dựng ở lát 3
+Hỏi-9	Hai nút lưu xuống hàng riêng (điện thoại)	Ghi luật; dựng ở lát 3
+Hỏi-7, Hỏi-10	Chỉ hình cả khi ngăn ghim; nút đóng ở góc vào kho	Đã xong ở lát 1
+Hệ quả của câu (a) lên bốn hàng
+15 — «Sẵn sàng bán» là nút viền ở đầu phần «Độ tươi và mức đủ» (bản nháp 3c vẽ xanh đặc: đổi). Trưởng nhóm thấy cả «Sẵn sàng bán» (viền) lẫn «Hỏi đầu chủ» (đặc).
+3c — «Đã xác nhận với chủ nhà» nút viền ở đầu phần lần chào (như bản nháp).
+12 — «Thêm căn» giữ nút chính ở đầu màn; hộp «Thêm căn» là khung nhìn riêng với một nút chính «Thêm»; «Gắn sang căn khác» là một việc trong «…» đầu hồ sơ.
+19b — không có nút.
+Đầu chủ giữ căn không thấy «Hỏi đầu chủ», nên đáy ngăn của họ trống cho tới khi hàng 14 thêm «Ghi cuộc gọi».
+Cắt lát
+Lát	Phạm vi	Vì sao
+Lát này (10 tiêu chí)	Khuôn hồ sơ căn trọn vẹn: tệp họ, mười chỗ có tên trong mã, thứ tự, chỗ trống không để vết, «…» đầu hồ sơ, hai nút đầu phần trên điện thoại, một nút chính trong ngăn, ảnh đầu, tiêu điểm vào tên căn; ghi cả mười luật nút vào sổ hành vi	Bốn hàng cần ngay để cắm vào hồ sơ căn
+Lát 3 khung-luoi-va-ngan-chi-tiet-3	D1, D2, D4 (khung và thanh công cụ lưới, cuộn ngang, thẻ điện thoại) · nút thêm cuối hàng đầu trang · «Đang lưu…» · chặn bỏ ghim cột Căn · hai nút lưu xuống hàng	Chạm lưới và đầu màn, không chạm hồ sơ căn; lời anh đã đủ, lát 3 không có câu hỏi
+Lát này sẽ làm · sẽ không làm
+Sẽ làm (10 tiêu chí)
+Tệp họ «Hồ sơ căn» ghi thứ tự mười phần, chỗ của từng nút, luật điện thoại; sổ màn mang bảy trạng thái của hồ sơ.
+Thứ tự phần trên màn trùng tệp họ ở máy tính và điện thoại (đảo hai phần là bài đỏ).
+Khi chưa hàng nào điền, hồ sơ trông y như hôm nay — không tiêu đề, vạch hay khoảng trống thừa.
+Mỗi hàng có đúng một tệp chỗ của mình; điền chỗ không phải sửa tệp khung nào.
+Đầu hồ sơ: tiêu điểm vào tên căn khi mở; «…» chỉ khi có việc, tên «Việc với <mã căn>», đầu vẫn một dòng ở 320.
+Hai nút đầu phần trên điện thoại theo lối anh chọn ở Hỏi-2.
+Một nút xanh đặc trong ngăn — nút đáy.
+Ảnh đầu hồ sơ: tràn bề ngang trên điện thoại, trong lề trên máy tính.
+Sổ hành vi có đủ mười luật nút với lời và ngày của anh, và lời anh ở cổng này.
+Kiểm kho, bộ bài trình duyệt bốn khổ sáng tối và bộ có đăng nhập đều xanh; không sửa tệp của bộ kit.
+Sẽ không làm
+Nội dung của bốn hàng (ảnh, Về tay, lịch sử, Sẵn sàng bán, Gắn sang căn khác) — mỗi hàng điền chỗ của mình.
+Phần lưới và đầu màn — lát 3.
+Máy tự giữ nút ở mọi màn — việc VP12.
+Tham chiếu trong kho
+
+Hồ sơ căn hôm nay trên nhánh 3h (ảnh chụp thật của phiên 3h), đặt cạnh ảnh gộp cùng khổ.
+
+Hôm nay (nhánh 3h) · 1440
+Hôm nay (nhánh 3h) · 360
+Dùng lại của kho	Làm mới (vì sao kho chưa có)
+Khung ngăn RecordPanel (đầu một dòng, đáy dính — lát 1) · khối đầu phần chung (44 px điện thoại) · nút theo bảng quyền · trình đơn của bộ kit cho «…» · nút viền và nút đặc của bộ kit · luật «…» và chuẩn nút đã duyệt 27/11	Thư mục chỗ record-parts/ và danh sách thứ tự — kho chưa có khuôn cho một vùng nhiều hàng cùng cắm vào · tệp họ «Hồ sơ căn» — sổ màn chỉ kê trang, chưa kê vùng
+
+Không đưa vào mã: khung thẻ tự vẽ trong bản mẫu của 12, 15, 19b — các hàng ấy dùng khối kho khi điền chỗ.
+
+Đủ bộ phận của họ (hồ sơ một bản ghi)
+Bộ phận	Hồ sơ căn sau lát này
+Đầu hồ sơ: tên, đi lại, «…»	có — tên trái; Chép đường dẫn, Ghim (từ 800 px), Trước, Sau, Đóng; «…» khi có việc
+Nút đầu phần theo quyền	có — qua bảng quyền; hai nút trên điện thoại theo Hỏi-2
+Đáy hồ sơ một nút	có — «Hỏi đầu chủ»; người giữ căn: trống tới hàng 14
+Bốn trạng thái tải · lỗi · không quyền · khoá	có — như hôm nay; chỗ trống không thêm trạng thái riêng
+Điện thoại toàn màn, 44 px	có
+Bảng thao tác của từng thứ trên hồ sơ căn
+Thứ người dùng thấy	Thêm	Xem	Sửa	Xoá / Gỡ	Việc riêng
+Lần chào (tin)	hàng 12 (hộp «Thêm căn» ở đầu màn)	có — hồ sơ	có — «Sửa» phần lần chào (3g)	không nút — đổi trạng thái «Đã rút» (luật đã ký 3b)	«Gắn sang căn khác» — 12, trong «…»
+Thuộc tính căn	theo Danh bạ / căn chờ khớp (12)	có — phần Căn	có — «Sửa» phần Căn (3h)	«lấy lại theo Danh bạ» (3h)	«Báo sai thông tin» (3e)
+Ảnh	hàng 15	hàng 15	hàng 15 (đặt bìa, chuyển ngăn)	hàng 15 («Gỡ ảnh»)	—
+Xác nhận với chủ nhà	hàng 3c	có — phần độ tươi	bấm lại lần nữa	không — sổ chỉ thêm (3c đã duyệt)	—
+Sẵn sàng bán · «Còn thiếu»	—	có	hàng 15	—	—
+Về tay theo mức	—	hàng 19b	ở màn Tuỳ chỉnh của sàn (19, 19b)	—	—
+Việc trong lịch sử	máy ghi (3c)	hàng 3c	không — sổ chỉ thêm (3c đã duyệt)	không — sổ chỉ thêm	—
+Chủ nhà	hàng sau	hàng sau	hàng sau	hàng sau	—
+
+Hàng này không thêm thao tác nào; mọi ô «không» trỏ luật đã ký của hàng ghi trong ngoặc.
