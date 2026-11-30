@@ -55,8 +55,9 @@ export const photosCopy = (w: PhotoWords) => {
       ({
         empty: "tệp rỗng",
         "not-image": "không phải ảnh JPEG, PNG hay WebP",
-        "too-big": "ảnh vẫn quá nặng sau khi thu nhỏ",
-        "drawer-full": `ngăn đã đủ ${DRAWER_LIMIT} ảnh`,
+        "unsupported-format": "ảnh HEIC chưa nhận được, hãy lưu thành JPEG rồi tải lại",
+        "too-large": "ảnh vẫn quá nặng sau khi thu nhỏ",
+        "section-full": `ngăn đã đủ ${DRAWER_LIMIT} ảnh`,
         forbidden: "vai của bạn không tải được vào ngăn này",
         "store-not-ready": "kho ảnh chưa sẵn sàng",
         offline: "máy đang mất mạng",

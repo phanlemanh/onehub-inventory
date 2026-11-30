@@ -118,19 +118,34 @@ export function presignedGet(s: Signer, url: URL, now: Date, seconds = LINK_SECO
   return `${url.origin}${url.pathname}?${qs}&X-Amz-Signature=${signature}`;
 }
 
+/** The real store with what it found in the environment: `store-missing` when a variable is not set. */
+export type SupabasePhotoStore = PhotoStore & {
+  status: "ready" | "store-missing";
+  missing: readonly string[];
+};
+
 /**
- * The real store, from the environment. Missing any variable: a store that is not ready and refuses every call, so a
- * mistake shows as «Kho ảnh chưa sẵn sàng», never as a photo written somewhere else.
+ * The real store, from the environment. Missing any variable: a store that is not ready (status `store-missing`) and
+ * refuses every call without throwing at start, so a mistake shows as «Kho ảnh chưa sẵn sàng», never as a photo written
+ * somewhere else and never as a page that does not open.
  */
 export function supabasePhotoStore(
   env: Env = process.env,
   deps: { fetch?: Fetch; now?: () => Date } = {},
-): PhotoStore {
+): SupabasePhotoStore {
   const missing = PHOTO_STORE_VARS.filter((n) => !(env[n] ?? "").trim());
   const notReady = async (): Promise<never> => {
-    throw new Error("photo store not ready");
+    throw new Error("photo store not ready: store-missing");
   };
-  if (missing.length > 0) return { ready: false, put: notReady, remove: notReady, read: notReady };
+  if (missing.length > 0)
+    return {
+      ready: false,
+      status: "store-missing",
+      missing,
+      put: notReady,
+      remove: notReady,
+      read: notReady,
+    };
   const signer: Signer = {
     region: env.PHOTO_S3_REGION!.trim(),
     accessKeyId: env.PHOTO_S3_ACCESS_KEY_ID!.trim(),
@@ -150,6 +165,8 @@ export function supabasePhotoStore(
   const urlOf = (path: string) => new URL(`${base}/${encode(bucket)}/${encodePath(path)}`);
   return {
     ready: true,
+    status: "ready",
+    missing: [],
     async put(_c, photo, size, data) {
       const url = urlOf(photoPath(photo, size));
       const headers = signedHeaders(signer, "PUT", url, data, now(), {

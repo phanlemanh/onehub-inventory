@@ -233,7 +233,7 @@ describe("anh-can (E1, E4, E5)", () => {
       [w.A, l.upi, w.id.LA],
     );
     const full = await upload("LA", l.id, "Internal");
-    expect([full.status, full.body.why]).toEqual([400, "drawer-full"]);
+    expect([full.status, full.body.why]).toEqual([400, "section-full"]);
     expect((await upload("LA", l.id, "Sendable")).status).toBe(201);
   });
 

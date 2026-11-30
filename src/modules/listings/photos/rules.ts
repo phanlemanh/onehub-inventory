@@ -25,6 +25,11 @@ export const LINK_SECONDS = 60;
 const starts = (bytes: Uint8Array, at: number, sig: readonly number[]) =>
   sig.every((b, i) => bytes[at + i] === b);
 
+/** Whether the first bytes are an ISO media file of the HEIF family (HEIC, HEIF, AVIF): «ftyp» at byte 4. */
+export function isHeif(bytes: Uint8Array): boolean {
+  return bytes.length >= 12 && starts(bytes, 4, [0x66, 0x74, 0x79, 0x70]);
+}
+
 /** What a file is by its first bytes, never by its name: JPEG, PNG or WebP, or null for anything else (HEIC, PDF). */
 export function sniffImage(bytes: Uint8Array): PhotoKind | null {
   if (bytes.length >= 3 && starts(bytes, 0, [0xff, 0xd8, 0xff])) return "jpeg";
@@ -40,7 +45,8 @@ export function sniffImage(bytes: Uint8Array): PhotoKind | null {
 }
 
 /** Why one file of an upload is not kept; the screen says it with the file's name. */
-export type PhotoRefusal = "empty" | "not-image" | "too-big" | "drawer-full";
+export type PhotoRefusal =
+  "empty" | "not-image" | "unsupported-format" | "too-large" | "section-full";
 
 /** Whether one file may be kept, before anything is written. `count` is the drawer's photos now. */
 export function checkPhotoFile(
@@ -49,9 +55,10 @@ export function checkPhotoFile(
 ): { ok: true; kind: PhotoKind } | { ok: false; why: PhotoRefusal } {
   if (bytes.length === 0) return { ok: false, why: "empty" };
   const kind = sniffImage(bytes);
-  if (!kind) return { ok: false, why: "not-image" };
-  if (bytes.length > UPLOAD_LIMIT) return { ok: false, why: "too-big" };
-  if (count >= DRAWER_LIMIT) return { ok: false, why: "drawer-full" };
+  // A photo format the store does not take (HEIC from an iPhone) is told apart from a file that is no photo at all.
+  if (!kind) return { ok: false, why: isHeif(bytes) ? "unsupported-format" : "not-image" };
+  if (bytes.length > UPLOAD_LIMIT) return { ok: false, why: "too-large" };
+  if (count >= DRAWER_LIMIT) return { ok: false, why: "section-full" };
   return { ok: true, kind };
 }
 

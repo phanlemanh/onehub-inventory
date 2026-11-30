@@ -65,20 +65,36 @@ function listingOf(bits: string): Listing {
   return l as unknown as Listing;
 }
 
+/** The 16 combinations under one rule: the pinned message of every combination the rule answers wrongly. */
+function matrix(rule: (l: Listing) => { ready: boolean; missing: ReadyPart[] }): string[] {
+  return COMBINATIONS.flatMap(([bits, missing]) => {
+    const r = rule(listingOf(bits));
+    if (r.ready && missing.includes("FeeInclusion")) return ["fee inclusion not required"];
+    if (r.ready !== (missing.length === 0)) return [`san-sang-ban: ${bits} ready wrong`];
+    return JSON.stringify(r.missing) === JSON.stringify(missing)
+      ? []
+      : [`san-sang-ban: ${bits} missing ${r.missing.join(",")}`];
+  });
+}
+
 describe("readyToList", () => {
   it("answers every one of the 16 combinations as written", () => {
     expect(COMBINATIONS).toHaveLength(16);
-    for (const [bits, missing] of COMBINATIONS) {
-      const r = readyToList(listingOf(bits));
-      expect(r.missing, `san-sang-ban: ${bits}`).toEqual(missing);
-      expect(r.ready, `san-sang-ban: thiếu ${missing.join(", ")} mà vẫn đủ`).toBe(
-        missing.length === 0,
-      );
-    }
+    expect(matrix(readyToList)).toEqual([]);
+  });
+
+  it("break: a rule that skips the fee inclusion lets a listing without it be ready", () => {
+    const skipsFee = (l: Listing) =>
+      readyToList({ ...l, feeInclusion: l.feeInclusion ?? "Included" } as Listing);
+    expect(matrix(skipsFee)).toContain("fee inclusion not required");
   });
 
   it("counts a legal status of only spaces as missing", () => {
     expect(readyToList(base({ ...FULL, legalStatus: "   " })).missing).toEqual(["LegalStatus"]);
+  });
+
+  it("counts a price of 0 as missing", () => {
+    expect(readyToList(base({ ...FULL, listPrice: 0 })).missing).toEqual(["ListPrice"]);
   });
 
   it("does not ask for photos, furnishing or financing (Hỏi-2)", () => {

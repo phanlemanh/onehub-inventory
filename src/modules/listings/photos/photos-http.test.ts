@@ -129,7 +129,7 @@ describe("photos-http", () => {
     expect([pdf.status, ((await pdf.json()) as { why: string }).why]).toEqual([400, "not-image"]);
     const full = Array.from({ length: 30 }, () => ({ ...ROW, is_cover: false }));
     const over = await world({ photos: full }).h.upload(req("POST", form(JPEG), false), LISTING);
-    expect(((await over.json()) as { why: string }).why).toBe("drawer-full");
+    expect(((await over.json()) as { why: string }).why).toBe("section-full");
     const off = await world({ store: { ready: false } }).h.upload(
       req("POST", form(JPEG), false),
       LISTING,
