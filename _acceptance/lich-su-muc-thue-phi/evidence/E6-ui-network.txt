@@ -1,1 +1,1 @@
-n-a (driver): playwright via chay.sh, no network read
+driver: playwright spec (own webServer); network not read via browser tool; WebServer log: db idle-connection closed notices only, 0 failed app requests
