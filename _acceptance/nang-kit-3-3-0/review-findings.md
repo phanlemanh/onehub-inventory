@@ -1,34 +1,26 @@
-# Review findings: nang-kit-3-3-0 (round 2)
+# Review findings: nang-kit-3-3-0 (round 3)
 
 ## Trong hợp đồng
-
-- **onlyCarryLines still lets the rest of the new count line change freely, e.g. 'bằng chứng đủ, không lỗi' can become 'bằng chứng THIẾU'**
-  AC: AC-10
-  file: `_acceptance/nang-kit-3-3-0/rang/signed-cards.mjs:55`
-  severity: medium
-  source: conventions
-  detail: The round-1 finding (review-findings.md:8) gave two holes: no link between old n and new n, and regexes not anchored at the end, so the tail of the count line can change. The fix ties a+c=n, n/n and m=c, but countNew in matrix.mjs:110 is still `/^(\d+)\/(\d+) phép kiểm máy đều đạt/` with no end anchor and no pinned tail. Nothing checks the tail of the added line either (the list of E ids against m). Checked on the saved real cards in .acceptance-runs/nang-kit-3-3-0/: replacing the new tail '· 2 thật sự mới … · 1 canh hồi quy · bằng chứng đủ, không lỗi.' with '· bằng chứng THIẾU' still leaves onlyCarryLines(oldHtml, tampered) true, so E7 stays green while the verdict text on a signed card has changed. decisions.jsonl d-…-36 and the commit message say the round-1 finding is fixed, without noting that the tail half is still open. The new E7 (b) cases in two-way.mjs only break the numbers, never the tail.
-  rationale: The signed-card check is meant to catch any change to the count line beyond the allowed one, but it stays green when the verdict text is altered, so the broken copy that AC-10 requires to go red does not.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **pickRun treats a cancelled CI run as finished and reads it ahead of the run that will finish**
+- **pickRun treats a cancelled CI run as finished and reads it ahead of the run that will finish (r2)**
   Người dùng thấy gì: When a CI run is cancelled because a newer one started, the acceptance check may read the cancelled run and report a failure when it should say 'not finished yet'. The user only has to re-run the check once CI has finished.
   Căn cứ: The consequence is mild: a false alarm that disappears on retry, loses no data, and the check was green on the real commit.
   file: `_acceptance/nang-kit-3-3-0/rang/ci-run.mjs`
   severity: medium
   Đề xuất: known-limits
 
-- **pickRun treats a cancelled CI run as finished, so a run that cancel-in-progress cut short can still be read while the newer run on the same commit is running**
+- **pickRun treats a cancelled CI run as finished, so a run that cancel-in-progress cut short can still be read while the newer run on the same commit is running (r2)**
   Người dùng thấy gì: If CI cancels an older run when a newer one starts, the acceptance check can read the cancelled one and wrongly report a failure. Re-running the check after CI finishes gives the right answer.
   Căn cứ: The consequence is mild: a transient false alarm that goes away on retry and does not touch any data. Fixing it later costs little.
   file: `_acceptance/nang-kit-3-3-0/rang/ci-run.mjs`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (claims to cover a class with point cases only): the E7 (b) relation cases break 2 of the 4 equalities in onlyCarryLines, and nothing breaks the old-side a + c = n**
+- **Shape 5 (claims to cover a class with point cases only): the E7 (b) relation cases break 2 of the 4 equalities in onlyCarryLines, and nothing breaks the old-side a + c = n (r2 · tệp đã đổi)**
   Người dùng thấy gì: The check on signed cards is proven to fail for some tampering but not for every kind of number mismatch. A later edit could silently weaken one comparison without any test turning red.
   Căn cứ: The consequence is mild and invisible to users today. It only matters if someone edits the check later, and the gap can be closed any time without user impact.
   file: `_acceptance/nang-kit-3-3-0/rang/two-way.mjs`
@@ -69,5 +61,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `_acceptance/nang-kit-3-3-0/rang/two-way.mjs`
   severity: medium
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
