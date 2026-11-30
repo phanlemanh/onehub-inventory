@@ -125,6 +125,10 @@ Hợp đồng khai màn `inventory` vì bản nháp là một trạng thái củ
 nào và không thêm nút ghi nào: nút «Thêm căn» và quyền tạo lần chào (`createListing`) là của hàng 12. Bản bấm được cho cổng
 sống ở trang thử `/proto/khuon-tao-moi-va-luat-truong` (màn `proto`, người xem: dev; bản thật trả «không có»).
 
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — ngăn hồ sơ như hiện nay; bản nháp «Tạo mới» theo khuôn và mọi ô nhập theo luật trường; nút mở bản nháp do hàng 12 gắn | được — ngăn hồ sơ như hiện nay, ô nhập theo luật trường; ai được tạo căn do quyền `createListing` của hàng 12 | được — như Đầu khách | chặn — vùng báo không đủ quyền theo bảng quyền hàng 9a; lát này không đổi |
+
 ## Đường đo
 
 - Bỏ đường đo — vòng không có ô cơ hội và ngưỡng (lát chuẩn hoá, chủ kho xếp ở G-2911-112); xem dòng sổ «bỏ đường-đo».
