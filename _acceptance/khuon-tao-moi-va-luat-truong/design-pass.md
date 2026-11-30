@@ -25,4 +25,15 @@ Bản bấm được: `/proto/khuon-tao-moi-va-luat-truong?khoi=<lối>&luc=<lú
 
 ## Findings
 
-(điền sau khi chụp)
+Chụp 30/11 bằng Playwright trên máy chủ dev của nhánh @69ed5d68, dưới khoá s4, cả tám ảnh trong một lượt; mỗi ảnh chụp khi
+hộp gợi ý đã hiện hẳn (Combobox mở chậm vài giây, chụp sớm thì hộp còn mờ).
+
+| # | Thấy gì | Ảnh | Nặng | Xử lý |
+| --- | --- | --- | --- | --- |
+| F1 | Ở 1440 hai lối gần như một: cùng chỗ dưới ô, cùng bề ngang, đủ sáu mã. Khác duy nhất: Combobox có mũi tên ở ô và chừa một cột dấu chọn bên phải danh sách. | `*--dang-go--1440.png` | — | Căn cứ cho Hỏi-1: ở máy tính, chọn lối nào cũng không đổi bố cục. |
+| F2 | Ở 360 gõ tự do bày đủ sáu mã, dòng phụ gãy hai dòng; chọn trong danh sách chỉ thấy bốn mã rồi phải cuộn, dòng phụ gãy ba dòng vì cột dấu chọn ăn chỗ. | `*--dang-go--360.png` | P1 | Nghiêng về gõ tự do (khuyên của Hỏi-1). |
+| F3 | Mũi tên của Combobox gợi «chọn từ danh sách có sẵn», trong khi người dùng gõ tự do và mã có thể chưa có trong Danh bạ (lúc «không có mã»). | `chon-trong-danh-sach--khong-co-ma--*.png` | P2 | Thêm một căn cứ cho gõ tự do; chọn Combobox thì ghi lại vào hợp đồng. |
+| F4 | Nhóm «Có phải căn này?» hiện đúng ở cả hai lối; ở 360 dòng phụ của Combobox gãy ba dòng. | `*--khong-co-ma--360.png` | P2 | Như F2. |
+| F5 | Chung cả hai lối: tiêu đề phần «Lần chào đang mở» trông như bị cắt ở 360 («LẦN CHÀO ĐANG M»). Soi mã: tiêu đề rộng hết ngăn, phần cuối nằm dưới hộp gợi ý đang mở — hộp phủ lên, không phải cắt chữ. | `*--360.png` | — | Không phải lỗi; hộp đóng thì tiêu đề đủ chữ. |
+
+Khuyên cho Hỏi-1: **gõ tự do, gợi ý bên dưới (ReUI Autocomplete)** — F2, F3, F4; ở máy tính hai lối ngang nhau (F1).

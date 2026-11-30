@@ -26,6 +26,8 @@ hàng phía sau): `_acceptance/khuon-tao-moi-va-luat-truong/evidence/ung-vien/`.
 | Mã chưa có trong danh mục | chữ gõ giữ nguyên — hàng 12 tạo căn tay, hàng 12b mở bản nháp từ mã lạ | giá trị phải là một dòng của danh sách; chữ không khớp bị xoá khi rời ô, phải dựng lối riêng cho căn tay |
 | Bấm mũi tên mở cả danh sách | không có | có — với hàng nghìn căn của một sàn, danh sách trọn không giúp ai |
 | Nhóm «Có phải căn này?» | có tiêu đề nhóm | có tiêu đề nhóm |
+| Trên ảnh 1440 | sáu mã, hộp thẳng mép ô | sáu mã, hộp thẳng mép ô, thêm cột dấu chọn — ngang nhau |
+| Trên ảnh 360 | đủ sáu mã, dòng phụ gãy hai dòng | bốn mã rồi phải cuộn, dòng phụ gãy ba dòng |
 
 **Khuyên: Autocomplete.** Căn cứ: T5 đã nhận («trông y như ô nhập thường»), và mã chưa có trong danh mục là lối thật của hàng
 12 (căn tay) và 12b — Combobox buộc giá trị nằm trong danh sách nên phải vá thêm một lối. Đánh đổi: không có nút mở cả danh
