@@ -1,0 +1,11 @@
+{
+  "feature_plain": "Hồ sơ căn có khuôn cố định: mười phần đúng thứ tự, mỗi hàng sau chỉ điền chỗ của mình, nút đúng chỗ và đúng kiểu.",
+  "decisions": [
+    {
+      "id": "E9",
+      "q": "Anh nhận ba điều thêm sau Cổng Phạm vi và cách ghi lời anh chứ?",
+      "why": "Máy không tự chứng được ba điều này vì chỉ anh nói được: chỗ thứ chín cho hàng 3d sửa nhanh giá và trạng thái (giám sát thêm), phần «Căn» cao thêm 24 px trên điện thoại vì lối X (ảnh trước–sau), và mười luật nút nay chép nguyên văn từ sổ ngày 27/11, còn Hỏi-1, Hỏi-2 ghi theo dòng sổ chứ không chép lời. Máy khuyên nhận cả ba; đổi về sau đều rẻ."
+    }
+  ],
+  "analyst_plain": "Mọi phép đo máy đều xanh ở lượt 6 (bộ thử trình duyệt chung đỏ năm ca lúc máy tải cao sau khi khởi động lại, chạy lại riêng trên máy yên thì xanh). Lượt 1 và 2 đỏ vì nút «Sẵn sàng bán» nằm ở đáy phần, khung ảnh rỗng còn trong trang, và các phép của lượt chấm ghi chồng lên nhau. Lượt 3 và 4 xanh ở máy chấm, nhưng bài so hồ sơ với mốc vấp hai chỗ ngoài máy chấm: trên GitHub nó cần lịch sử kho, và sang ngày mới thì chữ «26 ngày trước» thành «27 ngày trước». Nay phép kiểm nguồn gốc của mốc chạy ở máy chấm và chạy được cả trên nhánh chính, trên GitHub chỉ so phần và chữ, còn chữ chỉ thời gian tương đối được coi là như nhau dù chạy ngày nào."
+}

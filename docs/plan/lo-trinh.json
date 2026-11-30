@@ -556,6 +556,32 @@
       ]
     },
     {
+      "ma": "VP10-4",
+      "cau_giao": "Đầu chủ tạo mới một căn ngay trong ngăn hồ sơ ở dạng bản nháp; mọi ô nhập trong ngăn và trong hộp xếp theo một bộ luật trường, nên tạo mới, sửa và đọc trông cùng một khuôn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho 2026-11-29 ở phiên tư vấn: «tôi muốn tạo một khuôn nhất quán trong luồng \"tạo mới\": Một Listing, Một contact (sau này), Tạo mới bất kỳ»; chốt lối A, tạo trong ngăn hồ sơ ở dạng bản nháp (sổ đợt G-2911-108); rồi «Nhận» cho bản rà khuôn bản nháp và luật trường (G-2911-112). Không có lát này thì hàng 12 và 12b mỗi hàng tự dựng một dáng tạo mới, và các ô Mã căn, Đầu chủ, Giá chào ra ba dáng khác nhau",
+      "hang": "T2",
+      "dung_tren": [
+        "VP10-2"
+      ],
+      "slug": "khuon-tao-moi-va-luat-truong",
+      "nhom": "nen",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "design/patterns/ho-so-can.md",
+        "design/behaviors.md",
+        "design/screens/inventory.yaml",
+        "src/components/candidate/**",
+        "src/components/reui/**",
+        "src/modules/listings/ui/listing-record.tsx",
+        "src/modules/listings/ui/record-parts/**",
+        "tests/e2e/**"
+      ],
+      "bat_khi": "Khuôn hồ sơ căn và khung ngăn có trạng thái «bản nháp»: đầu ngăn ghi «Căn mới» kèm nhãn «Bản nháp» và chỉ còn nút Đóng, đáy ngăn một nút, đóng một bản nháp đã gõ thì hỏi «Bỏ bản nháp này?», bản nháp chưa gõ gì thì đóng ngay; phần «Các lần chào» có thêm một chỗ trống cho «Lấy lại thông tin lần chào trước», chủ của chỗ ấy là hàng 12; `design/behaviors.md` có mục «Trường» với mười luật (nhãn theo khung: trong ngăn nhãn bên trái thẳng cột với hồ sơ ở dạng đọc, trong hộp nhãn ở trên; bề rộng; chiều cao; trường chỉ đọc; ô có gợi ý; thứ tự; trường không bắt buộc; lỗi; khổ 360; số viết theo vi-VN), mỗi luật có phép đo trên màn đã vẽ, lệch thì đỏ; kho nhập một khối ô có gợi ý, Cổng Phạm vi của lát chọn ReUI Autocomplete hay Combobox; hồ sơ căn ở dạng đọc và dạng sửa đang có vẫn qua mọi bài cũ",
+      "ghi_chu": "Lát chuẩn hoá thứ tư của họ VP10, dãy K (sổ đợt G-2911-112). Mã VP10-4 theo lệ mã lát của họ VP10 (VP10-2, VP10-3); VP10-3 đã có và đứng sau VP12, lát này chỉ đứng sau VP10-2. Đứng trước phần màn của hàng 12 và 12b. Nguồn chi tiết: tệp `TV-tao-moi-ra-soat-khuon-va-truong-2026-11-29.md` trong thư mục ghi chú chung của đợt, và các ảnh `_acceptance/them-can/figures/tao-moi-a-so-*.png` trên nhánh `claude/them-can-6d1e12` (chưa đẩy lúc ghi hàng này). Liên hệ (hàng 13a) và các lối tạo mới khác dùng lại khuôn này về sau, theo lời chủ kho. Tiêu chí là số máy ước, Cổng Phạm vi chốt"
+    },
+    {
       "ma": "VP11-2",
       "cau_giao": "Đầu chủ bấm mã căn như một liên kết thật, mở hồ sơ từ ô số thứ tự, thấy ngăn hồ sơ đi theo dòng đang chọn, sửa Tuỳ chỉnh ngay trong ô, và vai Thành viên hiện màu trung tính",
       "vai": "Đầu chủ",
@@ -1422,7 +1448,8 @@
       "hang": "T2",
       "dung_tren": [
         "10",
-        "VP10-2"
+        "VP10-2",
+        "VP10-4"
       ],
       "slug": "them-can",
       "nhom": "dua-hang",
@@ -1436,7 +1463,30 @@
         "src/modules/listings/ui/**"
       ],
       "bat_khi": "Căn thêm ở hàng này có đủ vòng đời, ghi đích danh vế nào ở hàng nào: thêm ở hàng này — gõ mã căn có trong danh mục, hoặc tạo căn tay thành căn chờ khớp của sàn (hàng 7e) khi danh mục chưa có; xem trên Bảng hàng và hồ sơ căn; sửa giá và trạng thái theo hàng 4, sửa thông tin khác ở hàng 3g; gỡ căn tạo nhầm để hàng 18b; đưa lên bán để hàng 15",
-      "ghi_chu": "Bề mặt hồ sơ căn (chủ kho 2026-11-29 «Chuẩn hoá đi trước», sổ đợt G-2911-42): phần màn của hàng điền khe của nhóm khuôn hồ sơ căn mà hàng VP10-2 để lại, không tự chọn chỗ, cỡ hay kiểu nút. Lộ trình không tách được phần màn khỏi phần dữ liệu của một hàng, nên cả hàng đứng sau VP10-2; phần không màn (bảng, luật, cửa máy chủ) mở sớm được bằng một dòng ngoại lệ của giám sát đợt, phụ thuộc giữ nguyên. Khe của hàng này: khe «…» ở đầu hồ sơ («Gắn sang căn khác»); hộp «Thêm căn» ở đầu màn Bảng hàng theo khuôn Lưới, không chờ"
+      "ghi_chu": "Bề mặt hồ sơ căn (chủ kho 2026-11-29 «Chuẩn hoá đi trước», sổ đợt G-2911-42): phần màn của hàng điền khe của nhóm khuôn hồ sơ căn mà hàng VP10-2 để lại, không tự chọn chỗ, cỡ hay kiểu nút. Lộ trình không tách được phần màn khỏi phần dữ liệu của một hàng, nên cả hàng đứng sau VP10-2; phần không màn (bảng, luật, cửa máy chủ) mở sớm được bằng một dòng ngoại lệ của giám sát đợt, phụ thuộc giữ nguyên. Khe của hàng này: khe «…» ở đầu hồ sơ («Gắn sang căn khác»); lối thêm ở đầu màn Bảng hàng theo khuôn Lưới; chỗ «Lấy lại thông tin lần chào trước» ở phần «Các lần chào» mà lát VP10-4 để lại. Khung «Thêm căn» là ngăn hồ sơ ở dạng bản nháp (chủ kho 2026-11-29 chốt lối A, G-2911-108, «Nhận» G-2911-112), nên phần màn của hàng chờ lát VP10-4 vào main"
+    },
+    {
+      "ma": "12b",
+      "cau_giao": "Đầu chủ thêm căn ngay trên Bảng hàng như Sheet ở máy tính: gõ mã vào dòng trống cuối bảng (ô mã có gợi ý, Enter rồi xuống dòng kế), hoặc dán nhiều dòng dưới đáy bảng qua bước xem trước",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-11-29 tại phiên hàng 12 «Thêm căn» chọn «Tách hàng mới» (sổ đợt G-2911-96). Hàng 5 «Dán từ Excel» để lối dán dưới đáy bảng cho hàng 12 (`_acceptance/dan-tu-excel/contract.md`: bảng thao tác «để hàng 12 — dán dưới đáy bảng không thêm căn», mục Never và mục Out of scope «Thêm căn bằng dán dưới đáy bảng»), mà theo giám sát đợt, hợp đồng hàng 12 chỉ nhận hộp «Thêm căn» nên lối thêm kiểu Sheet chưa có hàng nào làm chủ",
+      "hang": "T2",
+      "dung_tren": [
+        "12",
+        "5",
+        "11"
+      ],
+      "slug": "them-can-tren-luoi",
+      "nhom": "dua-hang",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**"
+      ],
+      "bat_khi": "Gõ mã có trong danh mục vào dòng trống cuối Bảng hàng thì ô mã gợi ý, Enter thêm căn qua đúng cửa thêm và luật tra mã của hàng 12, rồi con trỏ xuống dòng trống kế; mã không có trong danh mục thì mở ngăn bản nháp của hàng 12, không tạo căn lặng lẽ; dán nhiều dòng dưới đáy bảng mở bước xem trước như hàng 5 và hàng 11 (dòng nào thêm, dòng nào lỗi và vì sao) và chỉ ghi khi người bấm áp; vai không có quyền thêm căn không thấy dòng trống và không dán thêm được; lối ở điện thoại do Cổng Phạm vi chọn",
+      "ghi_chu": "Bề mặt: Bảng hàng, theo khuôn Lưới; không có màn mới. Mã 12b theo lệ hậu tố chữ của hàng nối tiếp (11a, 11b). Tiêu chí là số máy ước, Cổng Phạm vi chốt"
     },
     {
       "ma": "13",
@@ -1776,6 +1826,71 @@
         "src/modules/identity/config.ts"
       ],
       "dot": "mvp-dot-1"
+    },
+    {
+      "ma": "22a",
+      "cau_giao": "Người vận hành đưa bản lên mà gặp lỗi vai đăng nhập thì lệnh và sổ tay nói đúng lỗi gốc: cửa cách ly từ chối vai thì không bảo chờ rồi chạy lại, đăng nhập thử hỏng vì mạng hay hết giờ thì in lý do thật thay vì coi là mật khẩu chưa khớp",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Chủ kho 2026-11-29 ở Cổng Bằng chứng của hàng «Vai đăng nhập không đặt lại» (PR #143) chọn «mở hợp đồng mới» cho Ngoài-1, Ngoài-2, Ngoài-3 (`_acceptance/vai-dang-nhap-khong-dat-lai/decisions.jsonl` d-20261129T110356Z-29, -30, -31, Manh Phan); giám sát đợt gom ba mục thành một hàng (G-2911-96). Người vận hành gặp: (1) cửa cách ly từ chối vai thì bước kiểm sức khoẻ đỏ ngay, nhưng sổ tay vẫn bảo đợi khoảng bốn phút, chạy lại rồi xoay mật khẩu, lời dặn có thể khiến người ta đưa bản lại khi cách ly đang hỏng; (2) đăng nhập thử lỗi vì mạng, hết giờ hay bộ gom kết nối trả lỗi khác bị đọc như mật khẩu chưa khớp, máy đặt lại mật khẩu, và nếu vẫn hỏng thì đỏ sau khoảng bốn phút mà không nói lỗi gốc; (3) chữ lý do mà bước kiểm nhanh chờ được gõ tay trong bài kiểm, trang sức khoẻ đổi chữ thì máy thôi chờ mà bài vẫn xanh. Không mục nào làm bản hỏng lên bản thật: lệnh vẫn đỏ, tên miền không đổi",
+      "hang": "T2",
+      "dung_tren": [
+        "22"
+      ],
+      "slug": "loi-dua-ban-noi-dung-loi-goc",
+      "nhom": "ra-mat",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "tools/deploy/**",
+        "docs/van-hanh/**",
+        "src/modules/identity/health.ts",
+        "src/modules/identity/health.test.ts"
+      ],
+      "bat_khi": "Sổ tay đưa bản có hàng riêng cho lời từ chối của cửa cách ly: dừng và kiểm cách ly, không bảo chờ, chạy lại hay xoay mật khẩu; đăng nhập thử hỏng vì lý do khác mật khẩu thì nhật ký in lý do đã che khoá, và lượt đỏ thì dòng cuối nói lỗi gốc; chữ lý do mà bước kiểm nhanh chờ lấy từ chính mô-đun sức khoẻ, đổi chữ ở đó thì bài kiểm đỏ; không khoá nào lên nhật ký hay dòng lệnh",
+      "ghi_chu": "Dãy D (giám sát đợt, G-2911-96). Không có màn: chỉ lệnh đưa bản, sổ tay vận hành và bài kiểm. Mã 22a theo lệ hậu tố chữ, sau hàng 22 «Môi trường thử và bản thật», nơi lệnh đưa bản sinh ra. Ngoài-4 (con số bài trong trang sự cố) và Ngoài-5 (một câu giải thích trong sổ tay) chủ kho để ở hạn chế đã biết; thẻ #143 nói sửa được cùng lần này, Cổng Phạm vi quyết có kéo vào không. Tiêu chí là số máy ước"
+    },
+    {
+      "ma": "1w",
+      "cau_giao": "Bộ thử có đăng nhập trên CI chạy xong dưới trần thời gian với dư địa rõ, cả khi máy GitHub chậm và khi các hàng 3c, 15, 19b thêm bài",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Số đo 29/11 của giám sát đợt (G-2911-96): 5 lượt chạy trọn của việc `e2e-db`, 4 xanh trong 45–51 phút, 1 bị huỷ ở 60 phút khi máy GitHub chậm khoảng 30%. Trần 60 phút là quyết định đã ký của hàng 1s «CI có Postgres» (`_acceptance/ci-co-postgres/decisions.jsonl` d-20261118T160000Z-24: nâng trần từ 40 lên 60, bước có phiên giữ một thợ vì lượt thử hai thợ đỏ hai bài dùng trạng thái chung), và `tests/ci-yml-patch.test.ts` ràng con số ấy. Hàng 3c, 15, 19b sắp thêm bài vào bộ này",
+      "hang": "T3",
+      "dung_tren": [
+        "1s"
+      ],
+      "slug": "bo-thu-dang-nhap-duoi-tran",
+      "nhom": "nen",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "playwright.db.config.ts",
+        "tests/e2e-db/**",
+        "tests/ci-yml-patch.test.ts"
+      ],
+      "bat_khi": "Cổng Phạm vi chọn một trong ba lối, kèm số đo: (a) nâng trần, tức đổi quyết định đã ký của hàng 1s và bài ràng trần, chủ kho chốt trần mới; (b) chia bộ có đăng nhập thành nhiều việc chạy song song; (c) tách trạng thái chung của lượt để chạy hai thợ, và hai bài từng đỏ ở lượt thử hai thợ phải xanh. Sau hàng này các lượt trên main xong dưới trần với dư địa chủ kho chốt ở Cổng Phạm vi; không bài nào bị bỏ hay nới để kịp giờ; tệp trong .github/workflows/ do người giữ mã gộp",
+      "ghi_chu": "Dãy H, sau hai hàng `ve-sinh-bai-do-va-luat-cham` và `go-hoi-khi-gop` của sổ đợt (giám sát đợt, G-2911-96). Hai hàng ấy chưa có mã trong lộ trình, nên thứ tự giữ ở sổ đợt chứ không ở `dung_tren`. Không có màn. Mã 1w theo lệ hàng nền của bộ kiểm (1s, 1t, 1u, 1v). Tiêu chí là số máy ước"
+    },
+    {
+      "ma": "1x",
+      "cau_giao": "Bài kiểm vòng đời nhận ô «thêm do hệ thống trong lần lưu của thực thể khác», để một thực thể chỉ sinh ra khi người lưu thực thể khác vẫn khai được vòng đời thay vì phải bỏ khối",
+      "vai": "nen",
+      "tieu_chi": 3,
+      "vi_sao": "Hàng 19b «Lịch sử mức thuế phí» phải bỏ khối vòng đời của `FeeScheduleVersion`, vì `tests/vong-doi-thao-tac.test.ts` và công cụ vòng đời không có dạng ô ấy: một mức mới chỉ sinh ra khi người Lưu thuế phí, và mức đã áp không bao giờ sửa hay xoá (`_acceptance/lich-su-muc-thue-phi/decisions.jsonl` d-20261129T121623Z-48, Manh Phan, trên nhánh `claude/lich-su-muc-thue-phi-873584`; sổ đợt G-2911-112)",
+      "hang": "T2",
+      "dung_tren": [
+        "1t",
+        "19b"
+      ],
+      "slug": "vong-doi-them-do-he-thong",
+      "nhom": "nen",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "tools/coverage_matrix/**",
+        "tests/vong-doi-thao-tac.test.ts",
+        "ontology/entities/FeeScheduleVersion.yaml"
+      ],
+      "bat_khi": "Khối vòng đời của một thực thể khai được ô thêm là «thêm do hệ thống trong lần lưu của» một thực thể khác, trỏ tới thực thể ấy; công cụ vòng đời đọc dạng này, và đỏ khi thực thể được trỏ tới không có cửa lưu trên màn nào; một ca phá ghim dòng công cụ in ra; `FeeScheduleVersion` khai lại khối vòng đời bằng dạng mới và bài xanh; các khối vòng đời đang có không đổi",
+      "ghi_chu": "Dãy H, sau hàng 1w (sổ đợt G-2911-112). Không có màn. Mã 1x là mã kế của họ hàng nền về bộ kiểm (1s … 1w). Đứng trên 19b vì `FeeScheduleVersion` chỉ có trên main khi 19b vào. Tiêu chí là số máy ước"
     }
   ],
   "chan_troi": [
