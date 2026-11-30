@@ -93,7 +93,7 @@ evals:
   - id: E12
     criterion: AC-10
     executor: script
-    cmd: bash -c 'git diff --exit-code $(git merge-base HEAD origin/main) -- src/components/ui src/components/reui'
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E12
     expected: "exit 0; không tệp nào dưới src/components/ui hay src/components/reui đổi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
