@@ -99,7 +99,7 @@ evals:
     criterion: AC-6
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
-    paths: [src/modules/listings/ui/**, tests/lich-su-cua-can.test.tsx]
+    paths: [src/modules/listings/ui/**, src/modules/listings/ui/record-parts/history.test.tsx]
     expected: "exit 0; ca 'nut-xac-nhan-theo-vai' (nút có cho ba vai, không cho Quản trị sàn, không ở lần chào đã đóng) và 'xac-nhan-bao-da-ghi'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -107,7 +107,7 @@ evals:
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
-    paths: [src/modules/listings/**, tests/lich-su-cua-can.test.tsx]
+    paths: [src/modules/listings/**, src/modules/listings/ui/record-parts/history.test.tsx]
     expected: "exit 0; ca 'dong-nam-loai' (5 dòng ghim chữ việc, chi tiết cũ→mới, vai, lúc), 'ban-hay-vai', 'moi-truoc', 'gop-theo-can-nhan-lan-chao' (căn hai lần chào: việc của cả hai, mỗi dòng mang «Lần chào n»; căn một lần chào: không nhãn)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -137,7 +137,7 @@ evals:
     criterion: AC-8
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
-    paths: [src/modules/listings/ui/**, tests/lich-su-cua-can.test.tsx]
+    paths: [src/modules/listings/ui/**, src/modules/listings/ui/record-parts/history.test.tsx]
     expected: "exit 0; ca 'gon-ba-viec' (2, 3, 4 việc × nút có/không, hằng 3), 'xem-ca-thu-gon' và 'bao-da-cat' (truncated thì có dòng «Chỉ hiện 500 việc gần nhất»)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -145,7 +145,7 @@ evals:
     criterion: AC-9
     executor: test
     cmd: bash _acceptance/lich-su-cua-can/rang/chay.sh unit
-    paths: [src/modules/listings/ui/**, tests/lich-su-cua-can.test.tsx]
+    paths: [src/modules/listings/ui/**, src/modules/listings/ui/record-parts/history.test.tsx]
     expected: "exit 0; ca 'bon-trang-thai' (đang tải, cần mạng, lỗi + Thử lại gọi lại đúng một lần, đã tải; mỗi ô kiểm nút «Hỏi đầu chủ» của hồ sơ vẫn bấm được, hằng 4) và 'co-truoc-so'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -164,4 +164,20 @@ evals:
     cmd: config:executors.script.check
     paths: ["**"]
     expected: "exit 0; make check xanh (bài ontology: ListingEvent có trong ontology/ và mã sinh khớp; ranh mô-đun; nhãn không viết cứng)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
