@@ -65,6 +65,9 @@ Luật của khe:
 - Mỗi khe nhận cùng một bộ đầu vào (`RecordPartProps`); dữ liệu riêng của khe đọc qua cửa công khai của mô-đun chủ dữ liệu.
   Bộ đầu vào có người giữ căn nhìn từ người đang xem (`keeper`, máy chủ tính sẵn; vắng ở màn mẫu): nút chỉ dành cho người
   giữ căn khai `mine = keeper?.kind === "viewer"` (G-2911-142).
+  Chữ của khe đến qua `words` (`RecordWords`): bảng thuần mã khái niệm → chữ, trang dựng bằng `label()` giữ nhãn riêng của
+  sàn; chữ có biến thể cho thuê nằm thêm ở khoá `lease:<mã>`. Màn mẫu không truyền bảng: khe cần chữ thì không vẽ gì
+  (G-3011-27).
 - Nút đầu phần đi qua khối đầu phần chung (`RECORD_SECTION_HEADER`): 44 px trên điện thoại, 28 px từ 768 px.
 - Nút đầu phần có thể kèm danh sách điều còn thiếu (`RecordAction.missing`, hàng 15, G-2911-140): khung vẽ ngay dưới đầu
   phần (`RecordSlotMissing` của `record-slot-action.tsx`) thành một câu nhỏ, lời dẫn rồi từng điều là nút liên kết, bấm

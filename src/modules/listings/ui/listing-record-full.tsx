@@ -52,6 +52,7 @@ import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
+import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction, RecordSlotMissing } from "./record-slot-action";
 import {
   RecordEditOne,
@@ -290,10 +291,13 @@ export function ListingRecordFull({
   labels,
   report,
   keeper,
+  words: slotWords,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
+  /** The slots' words (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
   /** Who keeps the listing, as the viewer sees it (the server's keepers); absent on a sample screen. */
@@ -410,6 +414,7 @@ export function ListingRecordFull({
     isNewest,
     open,
     ...(keeper !== undefined ? { keeper } : {}),
+    ...(slotWords !== undefined ? { words: slotWords } : {}),
   };
   const frame: Record<string, ReactNode> = {};
   frame["record-summary"] = (

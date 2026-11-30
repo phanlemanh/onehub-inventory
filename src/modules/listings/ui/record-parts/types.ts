@@ -13,6 +13,13 @@ import type { Keeper } from "../../inventory-data";
 import type { ListingView } from "../listing-record";
 import type { ListingRecordData, RecordListing } from "../listing-record-full";
 
+/**
+ * The words a slot shows, by concept code (ontology/labels.yaml), as the page built them with label() — the company's
+ * own labels kept. Plain data, so the server page can hand it into the client record. A word with a lease variant is
+ * also under `lease:<code>`. The record's other words stay in RecordLabels; slots read theirs here (G-3011-27).
+ */
+export type RecordWords = Readonly<Record<string, string>>;
+
 /** What the frame hands every slot: the listing in view, its unit and listings, and where the record stands. */
 export interface RecordPartProps {
   /** The grid row the record opened from. */
@@ -27,6 +34,8 @@ export interface RecordPartProps {
   open: boolean;
   /** Who keeps the listing in view, as the viewer sees it: null when no one keeps it, absent on a sample screen. */
   keeper?: Keeper | null;
+  /** The words of the slots, from the page; absent on a sample screen, where a slot that needs words draws nothing. */
+  words?: RecordWords;
 }
 
 /**
