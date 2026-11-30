@@ -28,10 +28,13 @@ const MAP={
 };
 const SUITE=/config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
 const ok=m=>L.phanLoaiMucPaths(m,cay).nhan;
-const fix=list=>{const o=[];for(const m of list){ if(ok(m)){o.push(m);continue;} if(m in MAP){o.push(...MAP[m].filter(ok));continue;} o.push('?'+m);} return [...new Set(o)];};
+// A bare folder («dir/») the kit does not take becomes «dir/**» when that matches; anything still unknown keeps its «?»
+// mark, and a record with a «?» entry is never written: dropping an entry narrows the paths without anyone seeing
+// (S4-r2 of ve-sinh-bai-do-va-luat-cham, G-3011-21).
+const fix=list=>{const o=[];for(const m of list){ if(ok(m)){o.push(m);continue;} if(m in MAP){o.push(...MAP[m].filter(ok));continue;} if(m.endsWith('/')&&ok(m+'**')){o.push(m+'**');continue;} o.push('?'+m);} return [...new Set(o)];};
 const q=s=>/[,[\]{}#&*!|>'"%@`]|^[-?:]/.test(s)&&!/^[\w./()*-]+$/.test(s)?JSON.stringify(s):s;
 const flow=(a,quoted)=>'['+a.map(m=>quoted?JSON.stringify(m):q(m)).join(', ')+']';
-const report=[]; let files=0;
+const report=[]; let files=0; const khong=[];
 for(const slug of fs.readdirSync(path.join(root,'_acceptance')).sort()){
  const ep=path.join(root,'_acceptance',slug,'evals.yaml'); if(!fs.existsSync(ep)||(CHI&&!CHI.has(slug))) continue;
  let txt=fs.readFileSync(ep,'utf8'); const evs=Y.parseEvals(txt,['executor','status','cmd']);
@@ -70,8 +73,11 @@ for(const slug of fs.readdirSync(path.join(root,'_acceptance')).sort()){
      if(ei<0) ei=s.i; lines.splice(ei+1,0,newLine); for(const t of starts) if(t.i>ei) t.i+=1; }
  }
  const nt=lines.join('\n');
+ const hoi=[...plan].filter(([,v])=>v.paths.some(m=>m.startsWith('?')));
+ if(hoi.length){ for(const [id,v] of hoi) khong.push(`${slug}:${id}: ${v.paths.filter(m=>m.startsWith('?')).map(m=>m.slice(1)).join(', ')}`); continue; }
  const r=L.staleByPaths(['x'],nt,{cay}); report.push({slug,ketQua:r.apply?'AP':'KHONG:'+r.reason});
  if(WRITE){fs.writeFileSync(ep,nt);files++;}
 }
 console.log(JSON.stringify(report));
 if(WRITE) console.error('files written',files);
+if(khong.length){ console.error(`va: không khai được, tệp không ghi — mục không trỏ tệp nào: ${khong.join(' · ')}`); process.exit(1); }

@@ -205,6 +205,38 @@ if (argv.includes("--pha")) {
   process.exit(r0.status === 0 && hit ? 0 : 1);
 }
 
+// --tu-kiem-va (S4-r2, G-3011-21): va.mjs never drops an entry. On a copy, one eval of a signed record gets a bare
+// folder entry: va.mjs must write «<folder>/**». Another gets an entry that names no file: va.mjs must exit 1 with
+// «không khai được» and leave the file as it was. Before the fix the bare folder was silently left out.
+if (argv.includes("--tu-kiem-va")) {
+  const S = "luoi-va-o-theo-kieu";
+  const F = `_acceptance/${S}/evals.yaml`;
+  const va = (d) => spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "va.mjs"), d, "union", "--write", "--chi", S], { cwd: d, encoding: "utf8", maxBuffer: 1 << 30 });
+  const datMuc = (d, them) => {
+    const t = doc(d, F).split("\n");
+    const i = t.findIndex((l) => /^\s+paths:\s*\[/.test(l));
+    t[i] = t[i].replace(/\]\s*$/, `, ${them}]`);
+    writeFileSync(join(d, F), t.join("\n"));
+    commit(d, `dat muc ${them}`);
+    return i;
+  };
+  let red = 0;
+  const d1 = banChep();
+  const i1 = datMuc(d1, "src/components/candidate/");
+  const r1 = va(d1);
+  const dong1 = doc(d1, F).split("\n")[i1];
+  if (r1.status === 0 && dong1.includes("src/components/candidate/**")) console.log("ok thu-muc-tran — va.mjs ghi «src/components/candidate/**»");
+  else (red++, console.log(`DO tu-kiem-va: thư mục trần không thành «/**» (exit ${r1.status}): ${dong1.trim().slice(0, 160)}`));
+  const d2 = banChep();
+  datMuc(d2, "khong-co-tep-nay/x.ts");
+  const truoc = doc(d2, F);
+  const r2 = va(d2);
+  if (r2.status === 1 && /không khai được/.test(r2.stderr) && doc(d2, F) === truoc) console.log("ok muc-khong-tro-tep — va.mjs thoát 1 «không khai được», tệp không đổi");
+  else (red++, console.log(`DO tu-kiem-va: mục không trỏ tệp không bị chặn (exit ${r2.status}, tệp ${doc(d2, F) === truoc ? "không đổi" : "BỊ GHI"})`));
+  console.log(red ? `tu-kiem-va: ${2 - red}/2 ca đúng` : "tu-kiem-va: 2/2 ca đúng");
+  process.exit(red ? 1 : 0);
+}
+
 // --cay-ban (S4-r2, G-2911-54): the modes that read a pinned revision give the same result on a dirty working tree.
 // A copy of HEAD; run --mien-phi and --phep-nang; then change, without committing, a free record's paths, E14's command of
 // part (b) and the record script of khung-luoi; run again. Same exit code and same lines, or red.
