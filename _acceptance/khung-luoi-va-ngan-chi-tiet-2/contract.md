@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-29T07:28:43Z
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md
@@ -126,6 +126,35 @@ không thêm nút ghi nào. Phần đứng thay chỉ sống ở trang thử `/p
 - Bỏ đường đo — vòng không có ô cơ hội và ngưỡng (việc phụ chuẩn hoá, chủ kho quyết ở G-2911-42); xem dòng sổ «bỏ đường-đo».
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-30:
+  - Ngoài-1: Khi một hàng sau thêm nút vào hồ sơ căn mà quên khai báo ai giữ căn, người chỉ được thao tác trên căn của mình vẫn có thể thấy nút ở căn của đồng nghiệp. Bấm vào vẫn bị hệ thống từ chối.
+  - Ngoài-2: Nếu sau này có một việc xoá được đặt vào menu «…» của hồ sơ căn, nó sẽ hiện như việc thường, không nằm cuối, không màu đỏ và chạy ngay không hỏi lại.
+  - Ngoài-3: Khi hàng ảnh thay phần đứng thay bằng phần thật, phần ảnh của hồ sơ căn có thể báo lỗi khó truy ra và không hiện được.
+  - Ngoài-5: Phép kiểm xác nhận không có tệp bộ kit nào bị sửa chưa có ca thử chứng minh nó thật sự đỏ khi tệp bị sửa, nên có thể báo xanh nhầm nếu lệnh gõ sai. Người dùng không thấy ảnh hưởng trực tiếp.
+  - Ngoài-6: Nếu một căn chưa có lần chào nào, nút «…» ở đầu hồ sơ có thể nhận dữ liệu rỗng. Hôm nay chưa ai thấy lỗi vì menu đang trống, nhưng hàng sau thêm việc vào đó thì hồ sơ căn như vậy có thể hỏng.
+  - Ngoài-7: Bước tự kiểm tra gốc của bản so sánh chiều cao luôn báo qua, nên nếu bản gốc bị chọn sai thì bài so sánh vẫn có thể xanh. Người dùng không thấy gì khác, nhưng độ tin của bài chấm giảm. (Đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên commit dựng khe đầu tiên.)
+  - Ngoài-8: Phép kiểm tra nguồn gốc của mốc so sánh chỉ có một ca đúng mà không có ca sai thật, nên có thể bỏ lọt mốc chọn sai. Người dùng không thấy ảnh hưởng nào trên màn. (Đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên commit dựng khe đầu tiên.)
+  - Ngoài-9: Thẻ trình chủ kho nói mọi phép đo đều xanh, nhưng mã đã đổi sau đó và một lần chạy kiểm tự động từng đỏ. Chủ kho có thể ký dựa trên bằng chứng cũ hơn bản thật.
+  - Ngoài-12: Phép kiểm mốc so sánh chiều cao cho qua cả một mốc cũ hơn dự định. Nếu mốc sai thì phép so sánh với bản trên main có thể không đúng bản cần so mà vẫn xanh. (Đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên.)
+  - Ngoài-13: Nhãn hệ máy trong tệp mốc chiều cao được gõ tay. Nếu chụp lại mốc trên máy khác, phép so chiều cao có thể so sai hoặc bị bỏ qua mà bài vẫn xanh.
+  - Ngoài-14: Khi các hàng sau điền nút vào hồ sơ căn mà quên khai báo đây có phải căn của chính mình không, một nhân viên chỉ được làm việc trên căn của mình có thể thấy nút trên căn của đồng nghiệp.
+  - Ngoài-15: Người dùng chưa gặp gì hôm nay. Về sau nếu các hàng thêm nút theo cách dễ vỡ, hồ sơ căn có thể báo lỗi hoặc nút nhảy lung tung.
+  - Ngoài-16: Nếu người dùng đang xem một lần chào cũ mà bấm «…» ở đầu hồ sơ, việc có thể áp lên lần chào mới nhất thay vì lần đang xem. Căn chưa có lần chào nào thì có thể lỗi.
+  - Ngoài-17: Người dùng cuối không thấy gì. Khi chạy bài kiểm này, bộ thử không còn bắt được việc ghi nhầm vào thư mục hồ sơ nghiệm thu.
+  - Ngoài-18: Khi hàng ảnh được điền mà căn không có ảnh, đầu hồ sơ có thể để một khoảng trống thừa. Một số cách viết phần ảnh cũng có thể làm hồ sơ báo lỗi.
+  - Ngoài-19: Nếu một hàng sau quên khai báo căn là của ai, nhân viên chỉ có quyền trên căn của mình vẫn có thể thấy một nút mà lẽ ra bị ẩn. Bấm vào thì máy chủ vẫn từ chối nên không lộ dữ liệu.
+  - Ngoài-20: Khi người dùng đã xem một lần chào cũ, nút «…» ở đầu hồ sơ có thể tác động lên lần chào mới nhất thay vì lần đang xem. Hiện chưa có việc thật nào gắn vào nút này.
+  - Ngoài-21: Trong hồ sơ căn, hai nút lưu hiện chữ «Đang lưu» khác nhau, một có dấu ba chấm, một không. Chỉ lệch về câu chữ.
+  - Ngoài-22: Phần đứng thay chỉ dành cho trang thử có thể bị một màn thật vô tình dùng và đổi các nút trong hồ sơ. Hiện chưa có màn nào làm vậy.
+  - Ngoài-24: Sau khi xem một lần chào cũ, các nút trong thân hồ sơ theo lần chào đó nhưng nút «…» ở đầu vẫn theo lần chào mới nhất.
+  - Ngoài-25: Bài kiểm vị trí nút ở phần 4 không bắt được lỗi bố cục nếu nút lệch khỏi dòng tên. Người dùng có thể thấy nút sai chỗ mà bài vẫn xanh.
+  - Ngoài-26: Nếu nút chính ở đáy ngăn biến mất, bài kiểm vẫn xanh. Người dùng Trưởng nhóm khi đó mất nút chính mà không ai báo.
+  - Ngoài-27: Mốc so sánh bố cục có thể lấy từ một điểm cũ hơn điểm đáng lẽ dùng, nên so sánh có thể kém chặt. Người dùng không thấy gì. (Đã sửa sau lượt 4: phép xuất xứ nay đo theo commit dựng khe đầu tiên.)
+  - Ngoài-28: Bài kiểm mỗi khe một tệp riêng chạy trên bảng chép tay, nên nếu hai khe dùng chung một tệp thì có thể không bị bắt. Người dùng không thấy ngay.
+  - Ngoài-29: Bài kiểm chỉ canh một số tệp, nên phần đứng thay chỉ dành cho trang thử có thể lọt sang tệp khác mà không bị báo.
+  - Ngoài-30: Trang thử có thể không bị chặn ở bản thật mà bài kiểm vẫn xanh nếu mã được viết lại theo cách khác. Hiện mã đang chặn đúng.
+  - Ngoài-31: Bài kiểm tiêu điểm vào tên căn chỉ xét có một tiêu đề, không xét đúng căn đang mở, và chưa chạy cả hai lối mở bằng phím và chuột.
 
 - Mã sản phẩm dựng sau khi PR #137 (3h) vào main và nhánh này gộp main (luật đợt; #137 giữ `src/modules/listings/**`).
 - Đầu vào: bản nháp 3c (`claude/lich-su-cua-can-a8301a` @`4c6653a7`); từ nay hàng này là chủ tệp họ và ảnh gộp (G-2911-42).
