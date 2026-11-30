@@ -1,7 +1,16 @@
 // Row 3c (lich-su-cua-can), evals E3u and E5: the one rule that decides which events a change writes. The matrix is
 // written before the code — the 17 write paths named in evals.yaml × changed / unchanged = 34 rows — and every property
 // of the generated Listing type is classified (value · name only · not an event), so a field a later row adds is caught.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -329,5 +338,75 @@ describe("mot-cho-ten-viec", () => {
         outside.push(`mot-cho-ten-viec: ${rel} ghi thẳng vào sổ việc`);
     }
     expect(outside).toEqual([]);
+  });
+});
+
+/**
+ * The guard that ties E10 «trang-khach-khong-viec» to row 16 (G-3011-26): today no customer page exists, so the measure
+ * is that only the API role reads the history and the sharing module never touches it. The day the sharing module
+ * starts building the customer page's data (its server door, or a route outside the signed-in app), a test named
+ * «trang-that-khong-mang-viec» must measure the real page; until then this guard goes red.
+ */
+function customerPageGuard(root: string): string[] {
+  const exists = (p: string) => {
+    try {
+      statSync(join(root, p));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const routes = exists("src/app")
+    ? readdirSync(join(root, "src/app")).filter(
+        (d) =>
+          statSync(join(root, "src/app", d)).isDirectory() &&
+          !["(app)", "api", "login"].includes(d),
+      )
+    : [];
+  const building = exists("src/modules/sharing/server.ts") || routes.length > 0;
+  if (!building) return [];
+  const tests = (dir: string): string[] =>
+    !exists(dir)
+      ? []
+      : readdirSync(join(root, dir)).flatMap((f) => {
+          const p = join(dir, f);
+          return statSync(join(root, p)).isDirectory()
+            ? tests(p)
+            : /\.(test|spec)\.tsx?$/.test(f)
+              ? [readFileSync(join(root, p), "utf8")]
+              : [];
+        });
+  const measured = [...tests("tests"), ...tests("src")].some((t) =>
+    /(?:it|test)\(\s*["'`][^"'`]*trang-that-khong-mang-viec/.test(t),
+  );
+  return measured
+    ? []
+    : [
+        `trang-khach-canh-hang-16: the customer page is being built (${routes.length ? `route ${routes.join(", ")}` : "src/modules/sharing/server.ts"}) without a test «trang-that-khong-mang-viec»`,
+      ];
+}
+
+describe("trang-khach-canh-hang-16", () => {
+  it("today no customer page is built, so the guard is quiet", () => {
+    expect(customerPageGuard(join(__dirname, "../../.."))).toEqual([]);
+  });
+  it("break: a sharing server door with no real-page test turns it red; the test named after it makes it quiet", () => {
+    const root = mkdtempSync(join(tmpdir(), "trang-khach-"));
+    try {
+      mkdirSync(join(root, "src/modules/sharing"), { recursive: true });
+      mkdirSync(join(root, "src/app/(app)"), { recursive: true });
+      writeFileSync(join(root, "src/modules/sharing/server.ts"), "export {};\n");
+      expect(customerPageGuard(root)).toEqual([
+        "trang-khach-canh-hang-16: the customer page is being built (src/modules/sharing/server.ts) without a test «trang-that-khong-mang-viec»",
+      ]);
+      mkdirSync(join(root, "tests"), { recursive: true });
+      writeFileSync(
+        join(root, "tests/trang.test.ts"),
+        'it("trang-that-khong-mang-viec: the real page carries no event", () => {});\n',
+      );
+      expect(customerPageGuard(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
