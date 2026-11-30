@@ -327,4 +327,5 @@ lo_trinh:
   tep: docs/plan/lo-trinh.json
 tro_ly_quyet_dinh:
   mac_ky: true             # mặc-ký có phủ quyết cho hàng backend — chủ kho ký 2026-11-22 (LUAT đợt nen)
+  thang_cap: [chon-cach-lam, thu-tu-lam]   # the machine decides these two kinds itself, off the card; the count of 95 records: followed 10/10 and 6/6, no veto; one veto demotes the kind (owner, 2026-11-30: «Mở và dọn»)
   nguoi_quyet: "Manh Phan"
