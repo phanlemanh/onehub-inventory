@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFees } from "@/app/(app)/inventory-fees";
 import type { FeeItemValue, FeeScheduleVersion } from "@/modules/company-config";
-import { NET_TO_SELLER_FIELD } from "@/modules/listings/ui";
+import { NET_BASIS_FIELD, NET_TO_SELLER_FIELD } from "@/modules/listings/ui";
 
 const items = (brokerage: number): FeeItemValue[] => [
   { code: "pit", kind: "Law", rateBasisPoints: 200, included: true },
@@ -58,5 +58,16 @@ describe("ve-tay-theo-muc-luc-dat-gia", () => {
   it("no readable schedule leaves Về tay empty even with versions", () => {
     const rows = withFees(ROWS, LISTINGS, null, VERSIONS);
     expect(rows.every((r) => r[NET_TO_SELLER_FIELD] === null)).toBe(true);
+  });
+});
+
+// Out of contract, found by the grading round (round 1, t5): a lease row with a price and a fee inclusion has no line
+// under the unit record's summary, as AC-5 and «Hàng cho thuê: Về tay vẫn trống» say.
+describe("cho-thue-khong-co-dong", () => {
+  it("a lease row gets no net-to-seller line; the same row as a sale gets one", () => {
+    const lease = withFees([{ id: "X", transaction: "lease" }], LISTINGS, items(100), VERSIONS);
+    expect(lease[0]![NET_BASIS_FIELD], "cho-thue-khong-co-dong: lease").toBeNull();
+    const sale = withFees([{ id: "X" }], LISTINGS, items(100), VERSIONS);
+    expect(sale[0]![NET_BASIS_FIELD]).not.toBeNull();
   });
 });

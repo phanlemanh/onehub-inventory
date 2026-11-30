@@ -79,7 +79,7 @@ export function withFees(
     return {
       ...row,
       [FEE_INCLUSION_FIELD]: inclusion ? words[inclusion] : null,
-      [NET_BASIS_FIELD]: versions && l ? netBasisOf(l, versions) : null,
+      [NET_BASIS_FIELD]: versions && l ? netBasisOf(l, versions, row.transaction ?? "sale") : null,
       [NET_TO_SELLER_FIELD]:
         items && l
           ? netToSeller(
