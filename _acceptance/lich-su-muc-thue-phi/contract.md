@@ -98,11 +98,13 @@ Phần dựng chạm `src/modules/listings/**` và migration 023 chờ hàng 3h 
   có ca mới và tệp phá thử, xanh trên Postgres của dãy V.
 
 - **AC-9** — Quyền theo vai và không ra trang khách. (cross-layer)
-  Given bốn vai của sàn A và trang khách của một lần gửi có tin X,
-  When mỗi vai đọc mức qua API, ghi mức qua API, và mở trang khách,
+  Given bốn vai của sàn A và các tệp thuộc phạm vi trang khách của SP-4 (`src/app/s/**`, `src/modules/sharing/ui/**`, cửa
+  của mô-đun sharing),
+  When mỗi vai đọc mức qua API, ghi mức qua API, và bộ kiểm quét các tệp ấy,
   Then đọc các mức theo đúng `readFeeSchedule` (bốn vai), thêm mức chỉ qua lần Lưu của `setFeeSchedule` (Quản trị sàn),
-  cơ sở dữ liệu chặn chèn mức của vai khác kể cả gọi thẳng dưới vai ứng dụng; trang khách không có Về tay, khoản, tỉ lệ
-  hay dòng «theo mức» và dữ liệu nó dựng không có `price_set_at`.
+  cơ sở dữ liệu chặn chèn mức của vai khác kể cả gọi thẳng dưới vai ứng dụng; các tệp ấy không chứa Về tay, mã khoản, tỉ
+  lệ, chữ «theo mức» hay `price_set_at`, và bài canh nối hàng 16 đỏ kèm lời dặn ngay khi trang khách xuất hiện. (Thu phạm
+  vi, chủ kho duyệt 30/11: «thu phạm vi AC-9 lich-su-muc-thue-phi: duyệt».)
 
 - **AC-10** — Điều đang đúng đã ghi.
   Given hàng xong,
@@ -173,6 +175,12 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
 - Hàng cho thuê: Về tay vẫn trống như hàng 19.
 - Áp ngược mức mới cho giá đã đặt — Never (máy đề nghị: không áp ngược).
 - Sửa, xoá mức đã áp — Never.
+
+## Known limits
+
+- Chưa dựng dữ liệu trang khách của một lần gửi có tin X để kiểm từng chữ cấm: kho chưa có trang khách. Vế ấy nối hàng 16;
+  bài canh `noi-hang-16` (tests/lich-su-muc-thue-phi-ranh-gioi.test.ts) đỏ kèm lời dặn khi hàng 16 bắt đầu. Chủ kho duyệt
+  thu phạm vi 30/11.
 
 ## Notes
 

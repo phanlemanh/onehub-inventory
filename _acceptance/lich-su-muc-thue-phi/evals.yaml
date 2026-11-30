@@ -149,7 +149,7 @@ evals:
     executor: test
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9
     paths: [src/modules/sharing/**, src/app/s/**, src/app/(app)/sent/**]
-    expected: "exit 0; ca 'ranh-gioi-khach' dựng dữ liệu trang khách của một lần gửi có tin X và không thấy price_set_at, Về tay, mã khoản, tỉ lệ hay chữ «theo mức» (4 chuỗi cấm, mỗi chuỗi một assert); ca đối chứng dương thấy Giá chào. Chiều đỏ: pha-thu-khach-thay-ve-tay đỏ với «ranh-gioi-khach: price_set_at»"
+    expected: "exit 0; ca 'ranh-gioi-khach' quét các tệp thuộc phạm vi trang khách của SP-4 và không thấy price_set_at, Về tay, mã khoản và tỉ lệ, chữ «theo mức» (4 nhóm chữ cấm, mỗi nhóm một assert); ca đối chứng dương: cùng phép quét thấy đủ 4 nhóm trong tệp nội bộ; ca 'noi-hang-16' xanh khi chưa có trang khách và đỏ kèm lời dặn khi có. Chiều đỏ: pha-thu-khach-thay-ve-tay (một tệp trang khách mang priceSetAt) bị bắt với «price_set_at» (thu phạm vi 30/11, chủ kho duyệt)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
