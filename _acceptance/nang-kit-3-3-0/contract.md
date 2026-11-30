@@ -5,7 +5,7 @@ slug: nang-kit-3-3-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-11-30
 design_doc: docs/superpowers/specs/2026-11-29-nang-kit-3-3-0-design.md
@@ -112,3 +112,11 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   commit ấy. (4) AC-7 đo trên `7e620f0b`; hồ sơ ký sau commit ấy (như #147 nếu gộp trước) không được AC-7 phủ. (5) E11 cần
   nhánh đã đẩy và CI đã chạy việc `gate` trên đầu nhánh — máy đẩy nhánh (PR nháp) trước S4.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-11-30:
+  - Ngoài-1: Khi CI huỷ một lần chạy cũ vì lần mới bắt đầu, phép đo E11 có thể đọc lần bị huỷ và báo hỏng thay vì «chưa xong»; chạy lại sau khi CI xong thì ra đúng.
+  - Ngoài-2: Cùng lỗi với Ngoài-1, ghi từ một lượt soi khác — lần chạy bị huỷ vì lần mới cùng commit vẫn có thể bị đọc như đã xong.
+  - Ngoài-3: Bộ hai chiều của phép đo thẻ đã ký chỉ phá vài dạng sai lệch số, chưa phủ mọi dạng; một lần sửa sau có thể làm yếu phép so mà không bài nào đỏ.
+  - Ngoài-4: Nhật ký wiki của kho chưa có dòng ghi việc nâng kit lên 3.3.0.
+  - Ngoài-5: Phép đo gate-control nhận một lần chạy in `rules ran=0` như đã chạy luật; chỉ xảy ra khi kit hỏng bất thường.
+  - Ngoài-7: Lời mô tả chiều đỏ của E8 trong `evals.yaml` nói khác với bài kiểm thực sự chạy.
+  - Ngoài-8: Bài E4 (b)/(c) kiểm dòng tổng kết bằng dòng giả mà kiem-ban-cai không bao giờ in; dòng đỏ thật vẫn bị chặn bằng mã thoát.
