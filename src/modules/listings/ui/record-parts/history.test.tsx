@@ -223,6 +223,24 @@ describe("useConfirmAction", () => {
     ).toBeNull();
   });
 
+  it.each(["expired", "conflict"] as const)(
+    "a confirmation answered %s writes nothing and tells nobody the record changed",
+    async (out) => {
+      const a = {
+        write: vi.fn(async () => out),
+        saved: () => undefined,
+        changed: vi.fn(),
+        tick: 0,
+      };
+      const { result } = renderHook(() => useConfirmAction(props()), {
+        wrapper: wrap(a as unknown as DetailsEditApi),
+      });
+      await act(async () => result.current!.onSelect());
+      expect(a.write).toHaveBeenCalledTimes(1);
+      expect(a.changed).not.toHaveBeenCalled();
+    },
+  );
+
   it("a write that does not go through tells nobody the record changed", async () => {
     const a = api("offline");
     const { result } = renderHook(() => useConfirmAction(props()), {

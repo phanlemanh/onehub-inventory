@@ -13,7 +13,7 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
-import { pageReady } from "../e2e/sua-trang";
+import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
 
 let owner: pg.Client;
@@ -232,4 +232,42 @@ test("axe-sang-toi: the record with its history passes axe, light and dark", asy
     ).toEqual([]);
   }
   await page.emulateMedia({ colorScheme: "light" });
+});
+
+// Frames for the ui-check E7-ui, taken only when asked (LICH_SU_ANH=1): a listing whose history holds all five kinds,
+// at 1440 light and dark, and at 360 folded and after «Xem cả N việc».
+test("e7-anh: the history with five kinds, for the judge (LICH_SU_ANH=1)", async ({
+  page,
+}, info) => {
+  test.skip(!process.env["LICH_SU_ANH"], "ảnh chỉ khi được gọi");
+  test.skip(!["360", "1440"].includes(info.project.name), "ảnh ở 360 và 1440");
+  const w = await world(info, "anh");
+  await owner.query(
+    `insert into listing_events (company_id, listing_id, kind, change, actor_user_id, actor_roles, occurred_at) values
+       ($1, $2, 'Created', '{"source": "File"}', $3, '{ListAgent}', now() - interval '12 days'),
+       ($1, $2, 'DetailsChanged', '{"furnished": {"from": "Partially", "to": "Furnished"}, "livingArea": {"from": 68, "to": 70.5}}', $3, '{ListAgent}', now() - interval '9 days'),
+       ($1, $2, 'PriceChanged', '{"listPrice": {"from": 2100000000, "to": 2050000000}}', $3, '{ListAgent}', now() - interval '4 days'),
+       ($1, $2, 'StatusChanged', '{"standardStatus": {"from": "Incomplete", "to": "Active"}}', $3, '{TeamLead}', now() - interval '2 days'),
+       ($1, $2, 'OwnerConfirmed', '{}', $3, '{ListAgent}', now() - interval '1 hour')`,
+    [w.company.id, w.listing, w.userId],
+  );
+  await signIn(page, w.email, w.company);
+  const out = (name: string) => `_acceptance/lich-su-cua-can/evidence/${name}.png`;
+  const shoot = async (name: string) => {
+    await history(page).scrollIntoViewIfNeeded();
+    await chupAnh(history(page), { path: out(name) });
+  };
+  if (info.project.name === "1440") {
+    await openRecord(page, w.listing);
+    await shoot("E7-1440-sang");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openRecord(page, w.listing);
+    await shoot("E7-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  } else {
+    await openRecord(page, w.listing);
+    await shoot("E7-360-sang");
+    await history(page).getByRole("button", { name: "Xem cả 5 việc" }).click();
+    await shoot("E7-360-mo");
+  }
 });

@@ -25,8 +25,8 @@ và nút «Đã xác nhận với chủ nhà» vào hồ sơ căn của Bảng h
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
-| HistoryTimeline | c-timeline-4 | evidence/reui/c-timeline-4.png | x |
-| HistoryTimeline | c-timeline-7 | evidence/reui/c-timeline-7.png | |
+| c-timeline-4 | c-timeline-4 | evidence/reui/c-timeline-4.png | x |
+| c-timeline-4 | c-timeline-7 | evidence/reui/c-timeline-7.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4 (ảnh chép từ `_acceptance/sua-tren-o/evidence/reui/`).
 Khối mới của hàng 3c là dòng thời gian ReUI `c-timeline-4` (lối A, chủ kho chọn ở Cổng Phạm vi, ảnh so ba lối
@@ -45,8 +45,8 @@ Khối mới của hàng 3c là dòng thời gian ReUI `c-timeline-4` (lối A, 
 | Một phần hỏng | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: vùng Lịch sử hỏng, nút khác của hồ sơ vẫn bấm được); tests/e2e-db/lich-su-cua-can.spec.ts (hoi-dau-chu-khi-loi) |
 | Chữ dài | đạt | src/modules/listings/ui/record-parts/history.test.tsx (dong-nam-loai: dòng «Đã đổi:» nhiều trường xuống dòng, chi tiết bọc chữ) |
 | Không đủ quyền | đạt | tests/db/lich-su-cua-can.db.test.ts (cua-doc-3-ca: sàn khác và mã không có trả cùng 404); src/modules/listings/ui/record-parts/history.test.tsx (nut-xac-nhan-theo-vai: Quản trị sàn không có nút) |
-| Xung đột khi lưu | đạt | tests/db/lich-su-cua-can.db.test.ts (duong-ghi-102-o: 409 không ghi việc nào); src/modules/listings/ui/history-copy.ts (câu xung đột của nút xác nhận) |
-| Phiên hết hạn | đạt | src/modules/listings/ui/history-copy.ts và record-parts/confirm.tsx (hết phiên: câu mời đăng nhập lại, không ghi); tests/e2e-db/lich-su-cua-can.spec.ts (đăng nhập trước mỗi ca) |
+| Xung đột khi lưu | đạt | tests/db/lich-su-cua-can.db.test.ts (duong-ghi-102-o: 409 không ghi việc nào); src/modules/listings/ui/record-parts/history.test.tsx (a confirmation answered conflict writes nothing and tells nobody the record changed) |
+| Phiên hết hạn | đạt | src/modules/listings/ui/record-parts/history.test.tsx (a confirmation answered expired writes nothing and tells nobody the record changed; câu mời đăng nhập lại ở history-copy.ts) |
 | Mất mạng khi lưu | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: offline — cần mạng, không đọc; a write that does not go through tells nobody the record changed) |
 | Link hết hạn | không áp | Trạng thái của trang khách; lịch sử không bao giờ ra trang khách (trang-khach-khong-viec) |
 

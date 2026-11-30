@@ -148,19 +148,17 @@ describe("cach-ly-12-o", () => {
     expect(got.flatMap((c) => (c.fails ? [c.fails] : []))).toEqual([]);
   });
 
-  it("goes red when an event can be changed (update granted, append-only trigger gone)", async () => {
+  it("pha-thu-cap-update: goes red when an event can be changed (update granted, append-only trigger gone)", async () => {
     const pha = readFileSync(join(ROOT, "db/tests/pha-thu/lich-su-cap-update.sql"), "utf8");
     const { w, a, b } = await eventWorld("pha_sua", pha);
     const fails = (await cells(w, a, b)).flatMap((c) => (c.fails ? [c.fails] : []));
     expect(fails).toContain("cach-ly-12-o: sửa được");
   });
 
-  it("goes red when the read rule is open to every company", async () => {
+  it("pha-thu-khong-ep-rls: goes red when the history table keeps no row rule", async () => {
     const { w, a, b } = await eventWorld(
-      "pha_doc",
-      `drop policy listing_events_read_by_permission on listing_events;
-       drop policy listing_events_read on listing_events;
-       create policy listing_events_read on listing_events for select using (true);`,
+      "pha_rls",
+      "alter table listing_events disable row level security",
     );
     const fails = (await cells(w, a, b)).flatMap((c) => (c.fails ? [c.fails] : []));
     expect(fails).toContain("cach-ly-12-o: sàn B đọc được");
@@ -584,7 +582,7 @@ describe("doc-lai-khong-ghi", () => {
   }, 60_000);
 });
 
-describe("nhap-tao-n-viec", () => {
+describe("nhap-tao-n-viec, hoan-tac-van-go-duoc, hoan-tac-nhap-xoa-day-chuyen", () => {
   it("an import of N listings writes N «Tạo lần chào», with the importer's role; undo still removes the untouched ones and their events", async () => {
     const e = await apiWorld("nhap");
     const codes = (

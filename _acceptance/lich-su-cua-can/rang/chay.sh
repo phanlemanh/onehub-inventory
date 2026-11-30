@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record lich-su-cua-can (row 3c), one per eval group, run from the repository root on lane C.
-# Usage: bash _acceptance/lich-su-cua-can/rang/chay.sh <db|cach-ly|unit|e2e-db>
+# Usage: bash _acceptance/lich-su-cua-can/rang/chay.sh <db|cach-ly|unit|e2e-db|E7-ui>
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5572}"
@@ -11,5 +11,7 @@ case "${1:-}" in
   unit) npx vitest run src/modules/listings/events.test.ts src/modules/listings/ui/record-parts/history.test.tsx \
           --coverage.enabled=false --reporter=verbose ;;
   e2e-db) npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-cua-can.spec.ts --reporter=list ;;
+  # The four frames of the ui-check E7-ui (evidence/E7-*.png), behind the record's capture flag.
+  E7-ui) LICH_SU_ANH=1 npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-cua-can.spec.ts -g "e7-anh" --reporter=list ;;
   *) echo "chay.sh: unknown group '${1:-}'" >&2; exit 2 ;;
 esac
