@@ -81,3 +81,4 @@
 {"ts":"2026-11-29T06:43:04Z","sha":"ccf5bb11aa23b70f25ee38de02e656e44c8b020c","round":2,"kind":"baseline","evals_hash":"a1e4203d1d3144a9f87580a46e348310be4933a9917bbafdb3fa76e4b2ecc52d","non_discriminating":[]}
 {"ts":"2026-11-29T06:43:04Z","sha":"ccf5bb11aa23b70f25ee38de02e656e44c8b020c","round":2,"kind":"round-tally","verdict":"BLOCKED","expected":22,"returned":22,"blocked":1}
 {"ts":"2026-11-29T06:43:04Z","sha":"ccf5bb11aa23b70f25ee38de02e656e44c8b020c","round":2,"kind":"chot-truong-nguoi","human_signoff":0,"human_override":0,"bypass_ack":0,"verified_at":22}
+{"ts":"2026-11-30T04:28:18Z","kind":"repin-loai","sha":"92e5dec2b1dd216ad8ec7436362833b235813747","slug":"dat-khoa-cau-hoi-hien","ref":"G-3011-36","note":"dat-khoa-cau-hoi-hien được loại khỏi lượt ghim theo G-3011-36; đỏ ở E1, E5, E7 là lỗi của phép đo, đã biết; chuyển sang lát 2"}
