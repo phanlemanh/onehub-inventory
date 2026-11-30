@@ -52,12 +52,15 @@ const tileMenu = (page: Page, drawer: "Sendable" | "Internal", photo: string) =>
     .locator(`[data-slot="photo-tile"][data-photo="${photo}"]`)
     .getByRole("button");
 
-/** The photos of a listing's unit as the database keeps them, in upload order (removed ones left out). */
+/**
+ * The photos of a listing's unit as the database keeps them, in upload order (removed ones left out). Of the listing's
+ * company only: every test makes its own company on the same sample units, and the owner's connection sees them all.
+ */
 async function stored(listing: string) {
   return (
     await owner.query<{ id: string; drawer: string; width: number; height: number }>(
       `select p.id, p.drawer, p.width, p.height from unit_photos p
-         join listing_units u on u.upi = p.upi and u.listing_id = $1
+         join listing_units u on u.upi = p.upi and u.company_id = p.company_id and u.listing_id = $1
         where p.removed_at is null order by p.seq`,
       [listing],
     )

@@ -53,7 +53,10 @@ export function useReadyAction({
   useEffect(() => {
     if (lacking && lacking.id !== listing.id) setLacking(null);
   }, [listing.id]);
-  if (!api || !words || !open || !isNewest || !FROM.has(listing.standardStatus)) return null;
+  // The status as the grid last saved it: the record's own copy is the one the page read, so after this button's own
+  // write it would still say Incomplete and keep the button.
+  const status = api?.saved(listing.id)?.standardStatus ?? listing.standardStatus;
+  if (!api || !words || !open || !isNewest || !FROM.has(status)) return null;
   const readyWord = listing.transaction === "lease" ? words.readyLease : words.ready;
   return {
     key: "ready",

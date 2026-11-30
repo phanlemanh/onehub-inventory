@@ -7,7 +7,7 @@ import type { DbClient } from "@/modules/identity/server";
 import { publicPhotosOf } from "../photos/public-photos";
 
 import { httpPhotoDoor } from "./photo-door";
-import { fitSize } from "./photo-shrink";
+import { fitSize, fitsOneUpload, shrinkTypes } from "./photo-shrink";
 
 vi.mock("server-only", () => ({}));
 
@@ -81,6 +81,19 @@ describe("fitSize", () => {
     expect(fitSize(4000, 3000, 2048)).toEqual({ width: 2048, height: 1536 });
     expect(fitSize(3000, 4000, 480)).toEqual({ width: 360, height: 480 });
     expect(fitSize(800, 600, 2048)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe("shrinkTypes and fitsOneUpload", () => {
+  it("keeps a PNG as PNG first and falls back to JPEG; anything else goes as JPEG", () => {
+    expect(shrinkTypes("image/png")).toEqual(["image/png", "image/jpeg"]);
+    expect(shrinkTypes("image/jpeg")).toEqual(["image/jpeg"]);
+    expect(shrinkTypes("image/webp")).toEqual(["image/jpeg"]);
+  });
+  it("says a shrunk PNG still over the upload limit does not fit, so the JPEG is tried", () => {
+    const mb = 1024 * 1024;
+    expect(fitsOneUpload(3 * mb, 100 * 1024)).toBe(true);
+    expect(fitsOneUpload(4 * mb, 100 * 1024)).toBe(false);
   });
 });
 

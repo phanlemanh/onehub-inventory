@@ -167,27 +167,25 @@ function Drawer({
         </div>
       ) : null}
       {lines.length > 0 ? (
-        <ul
-          data-slot="photo-upload-lines"
-          role="status"
-          aria-live="polite"
-          className="flex flex-col gap-0.5 text-xs"
-        >
-          {lines.map((l) => (
-            <li
-              key={l.key}
-              data-failed={l.failed || undefined}
-              className="text-muted-foreground data-failed:text-destructive"
-            >
-              {l.text}
-              {l.again ? (
-                <Button variant="link" size="xs" onClick={() => void again(l)}>
-                  {C.retry}
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        // The live region wraps the list: a role on the <ul> itself would take the list away from its items.
+        <div role="status" aria-live="polite">
+          <ul data-slot="photo-upload-lines" className="flex flex-col gap-0.5 text-xs">
+            {lines.map((l) => (
+              <li
+                key={l.key}
+                data-failed={l.failed || undefined}
+                className="text-muted-foreground data-failed:text-destructive"
+              >
+                {l.text}
+                {l.again ? (
+                  <Button variant="link" size="xs" onClick={() => void again(l)}>
+                    {C.retry}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {mine.length > 0 ? (
         <ul className="grid grid-cols-3 gap-2">

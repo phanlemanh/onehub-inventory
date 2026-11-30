@@ -164,6 +164,36 @@ describe("san-sang-ban (the record's button)", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("goes once the grid has saved the move to Active, though the record still holds the status the page read", () => {
+    const { container } = render(
+      <ActionPermissionProvider permitted={() => true}>
+        <PhotoDoorProvider live={false} words={WORDS}>
+          <DetailsEditProvider
+            api={{
+              write: vi.fn(),
+              saved: () => listing({ standardStatus: "Active" }),
+              changed: () => {},
+              tick: 1,
+            }}
+          >
+            <RecordSlotAction
+              slot="record-ready"
+              use={useReadyAction}
+              props={
+                {
+                  listing: { id: "l-1", standardStatus: "Incomplete" },
+                  open: true,
+                  isNewest: true,
+                } as unknown as RecordPartProps
+              }
+            />
+          </DetailsEditProvider>
+        </PhotoDoorProvider>
+      </ActionPermissionProvider>,
+    );
+    expect(container.innerHTML, "san-sang-ban: nút còn sau khi đã Đang bán").toBe("");
+  });
+
   it("is not offered on a listing that is already Active, closed, or not the newest", () => {
     draw(listing({ standardStatus: "Active" }));
     expect(screen.queryByRole("button", { name: "Sẵn sàng bán" })).toBeNull();
