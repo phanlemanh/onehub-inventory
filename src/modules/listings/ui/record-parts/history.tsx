@@ -16,15 +16,14 @@ import { useCallback, useContext, useEffect, useState, type ReactNode } from "re
 
 import { HistoryTimeline, type HistoryItem } from "@/components/candidate/history-timeline";
 import { Button } from "@/components/ui/button";
-import { label } from "@/modules/company-config";
 import type { ConceptCode } from "@/generated/labels";
 import type { ListingEventKind, ListingStandardStatus } from "@/generated/ontology";
 import { formatDate, formatDateTime, formatMoney, statusLabel } from "@/lib/format";
 
-import { HISTORY_COPY as C } from "../history-copy";
+import { HISTORY_COPY as C, type Word } from "../history-copy";
 import { DetailsEditContext } from "../listing-details-edit";
 
-import type { RecordPartProps } from "./types";
+import type { RecordPartProps, RecordWords } from "./types";
 
 /** One event as GET /api/v1/listings/{id}/events answers it (events-http.ts). */
 interface EventView {
@@ -79,59 +78,59 @@ const trace = (e: EventView, key: string) =>
   e.change[key] as { from?: unknown; to?: unknown } | undefined;
 
 const money = (v: unknown) => (typeof v === "number" ? formatMoney(v) : C.none);
-const fee = (v: unknown) =>
-  v === "Included" ? label("FeeIncluded") : v === "Excluded" ? label("FeeExcluded") : C.none;
+const fee = (v: unknown, w: Word) =>
+  v === "Included" ? w("FeeIncluded") : v === "Excluded" ? w("FeeExcluded") : C.none;
 const status = (v: unknown) =>
   typeof v === "string" ? statusLabel(v as ListingStandardStatus) : C.none;
 
 /** What changed, in the record's words: old → new for the price and the status, the field names for details. */
-const DETAIL: Record<ListingEventKind, (e: EventView) => string | undefined> = {
+const DETAIL: Record<ListingEventKind, (e: EventView, w: Word) => string | undefined> = {
   Created: () => undefined,
   OwnerConfirmed: () => undefined,
-  PriceChanged: (e) => {
+  PriceChanged: (e, w) => {
     const parts: string[] = [];
     const p = trace(e, "listPrice");
     if (p) parts.push(C.arrow(money(p.from), money(p.to)));
     const f = trace(e, "feeInclusion");
-    if (f) parts.push(C.arrow(fee(f.from), fee(f.to)));
+    if (f) parts.push(C.arrow(fee(f.from, w), fee(f.to, w)));
     return parts.join(" · ") || undefined;
   },
-  StatusChanged: (e) => {
+  StatusChanged: (e, w) => {
     const s = trace(e, "standardStatus");
     const close = trace(e, "closePrice");
     return [
       s ? C.arrow(status(s.from), status(s.to)) : null,
-      close ? `${label("ClosePrice")} ${money(close.to)}` : null,
+      close ? `${w("ClosePrice")} ${money(close.to)}` : null,
     ]
       .filter(Boolean)
       .join(" · ");
   },
-  DetailsChanged: (e) => {
+  DetailsChanged: (e, w) => {
     const names = Object.keys(e.change).map((k) =>
-      k.startsWith("customFields.") ? label("CustomField") : label(FIELD[k] ?? "Listing"),
+      k.startsWith("customFields.") ? w("CustomField") : w(FIELD[k] ?? "Listing"),
     );
     return C.changedFields([...new Set(names)]);
   },
 };
 
-export const detailOf = (e: EventView): string | undefined => DETAIL[e.kind](e);
+export const detailOf = (e: EventView, w: Word): string | undefined => DETAIL[e.kind](e, w);
 
 /** Who made it: «Bạn» for the reader, else the first role's name. */
-export function actorOf(e: EventView): string {
+export function actorOf(e: EventView, w: Word): string {
   if (e.isMe) return C.me;
   const role = ROLE_ORDER.find((r) => e.actorRoles.includes(r));
-  return role ? label(role) : C.none;
+  return role ? w(role) : C.none;
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ w, children }: { w: Word; children: ReactNode }) {
   return (
     <section
       data-slot="listing-history"
-      aria-label={C.section()}
+      aria-label={C.section(w)}
       className="flex flex-col gap-3 border-t pt-4"
     >
       <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {C.section()}
+        {C.section(w)}
       </h3>
       {children}
     </section>
@@ -139,6 +138,12 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const offlineNow = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+/** A word getter over the page's words table. */
+export const wordsOf =
+  (words: RecordWords): Word =>
+  (code) =>
+    words[code] ?? "";
 
 /** Reads the unit's history; again when the record saved something. */
 function useHistory(
@@ -177,7 +182,7 @@ function useHistory(
   return [load, retry];
 }
 
-function Loading() {
+function Loading({ w }: { w: Word }) {
   // Under one second nothing shows (design/states.md «Chờ tải»); from one second a quiet line holds the place.
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -186,36 +191,42 @@ function Loading() {
   }, []);
   return (
     <p data-history="loading" aria-busy="true" className="text-sm text-muted-foreground">
-      {shown ? C.loading() : null}
+      {shown ? C.loading(w) : null}
     </p>
   );
 }
 
-export function RecordHistory({ listing, keeper, data }: RecordPartProps): ReactNode {
+export function RecordHistory({ listing, keeper, data, words }: RecordPartProps): ReactNode {
   const edit = useContext(DetailsEditContext);
-  const [load, retry] = useHistory(listing.id, edit?.tick, keeper !== undefined);
+  const [load, retry] = useHistory(
+    listing.id,
+    edit?.tick,
+    keeper !== undefined && words !== undefined,
+  );
   const [all, setAll] = useState(false);
   // A sample screen reads no server: no history part at all (the slot leaves nothing behind).
-  if (keeper === undefined) return null;
+  // Without the page's words (a sample screen) the part draws nothing (G-3011-27).
+  if (keeper === undefined || words === undefined) return null;
+  const w = wordsOf(words);
   if (load.state === "loading")
     return (
-      <Shell>
-        <Loading />
+      <Shell w={w}>
+        <Loading w={w} />
       </Shell>
     );
   if (load.state === "offline")
     return (
-      <Shell>
+      <Shell w={w}>
         <p data-history="offline" className="text-sm text-muted-foreground">
-          {C.offline()}
+          {C.offline(w)}
         </p>
       </Shell>
     );
   if (load.state === "failed")
     return (
-      <Shell>
+      <Shell w={w}>
         <div data-history="failed" className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">{C.failed()}</p>
+          <p className="text-sm text-muted-foreground">{C.failed(w)}</p>
           <Button variant="outline" size="sm" onClick={retry}>
             {C.retry}
           </Button>
@@ -229,12 +240,12 @@ export function RecordHistory({ listing, keeper, data }: RecordPartProps): React
     icon: ICON[e.kind],
     title: C.kind[e.kind],
     ...(many ? { tag: C.listingNumber(e.listingNumber) } : {}),
-    ...(detailOf(e) ? { detail: detailOf(e)! } : {}),
-    meta: `${actorOf(e)} · ${formatDateTime(e.occurredAt)}`,
+    ...(detailOf(e, w) ? { detail: detailOf(e, w)! } : {}),
+    meta: `${actorOf(e, w)} · ${formatDateTime(e.occurredAt)}`,
     hiddenOnPhone: !all && i >= PHONE_EVENTS,
   }));
   return (
-    <Shell>
+    <Shell w={w}>
       {items.length === 0 ? (
         <p data-history="empty" className="text-sm text-muted-foreground">
           {C.empty}

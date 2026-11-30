@@ -17,15 +17,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HistoryTimeline } from "@/components/candidate/history-timeline";
 import { Button } from "@/components/ui/button";
-import { label } from "@/modules/company-config";
+
+import { LABELS } from "@/generated/labels";
 
 import { DetailsEditContext, type DetailsEditApi } from "../listing-details-edit";
 
 import { useConfirmAction } from "./confirm";
-import { actorOf, detailOf, PHONE_EVENTS, RecordHistory } from "./history";
+import { actorOf, detailOf, PHONE_EVENTS, RecordHistory, wordsOf } from "./history";
 import type { RecordPartProps } from "./types";
 
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+
+/** The sample words table a page would pass (the preferred labels), so the slots' tests read no company-config. */
+const WORDS: Record<string, string> = Object.fromEntries(
+  Object.entries(LABELS).map(([code, l]) => [code, (l as { pref: string }).pref]),
+);
+const w = wordsOf(WORDS);
+const label = (code: keyof typeof LABELS) => WORDS[code]!;
 
 afterEach(() => {
   cleanup();
@@ -52,6 +60,7 @@ function props(over: Partial<RecordPartProps> = {}, listings = 1): RecordPartPro
     isNewest: true,
     open: true,
     keeper: null,
+    words: WORDS,
     ...over,
   };
 }
@@ -70,6 +79,7 @@ describe("detailOf, actorOf", () => {
           kind: "PriceChanged",
           change: { listPrice: { from: 2_100_000_000, to: 2_050_000_000 } },
         }) as never,
+        w,
       ),
     ).toMatch(/→/);
     expect(
@@ -78,6 +88,7 @@ describe("detailOf, actorOf", () => {
           kind: "StatusChanged",
           change: { standardStatus: { from: "Active", to: "Hold" } },
         }) as never,
+        w,
       ),
     ).toMatch(/→/);
     expect(
@@ -86,14 +97,17 @@ describe("detailOf, actorOf", () => {
           kind: "DetailsChanged",
           change: { legalStatus: { changed: true }, "customFields.x": { changed: true } },
         }) as never,
+        w,
       ),
     ).toMatch(/^Đã đổi: /);
-    expect(detailOf(ev({ kind: "Created", change: { source: "File" } }) as never)).toBeUndefined();
+    expect(
+      detailOf(ev({ kind: "Created", change: { source: "File" } }) as never, w),
+    ).toBeUndefined();
   });
   it("names the reader «Bạn», else the first role in the contract's order", () => {
-    expect(actorOf(ev({ isMe: true }) as never)).toBe("Bạn");
-    expect(actorOf(ev({ actorRoles: ["CompanyAdmin", "TeamLead"] }) as never)).not.toBe(
-      actorOf(ev({ actorRoles: ["CompanyAdmin"] }) as never),
+    expect(actorOf(ev({ isMe: true }) as never, w)).toBe("Bạn");
+    expect(actorOf(ev({ actorRoles: ["CompanyAdmin", "TeamLead"] }) as never, w)).not.toBe(
+      actorOf(ev({ actorRoles: ["CompanyAdmin"] }) as never, w),
     );
   });
 });
@@ -481,5 +495,32 @@ describe("khe-rong-khong-ve", () => {
       "",
     );
     expect(renderHook(() => useConfirmAction(props())).result.current).toBeNull();
+  });
+});
+
+describe("khe-thieu-chu-khong-ve", () => {
+  it("without the page's words table each slot of row 3c draws nothing and reads nothing", () => {
+    const fetch = answer({ events: [ev()], startedOn: null, truncated: false });
+    const { words: _w, ...noWords } = props();
+    expect(render(<RecordHistory {...noWords} />).container.innerHTML).toBe("");
+    expect(fetch).not.toHaveBeenCalled();
+    const a = {
+      write: vi.fn(async () => "saved" as const),
+      saved: () => undefined,
+      changed: vi.fn(),
+      tick: 0,
+    };
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <DetailsEditContext.Provider value={a as unknown as DetailsEditApi}>
+        {children}
+      </DetailsEditContext.Provider>
+    );
+    expect(
+      renderHook(() => useConfirmAction(noWords), { wrapper: Wrapper }).result.current,
+    ).toBeNull();
+    // Control: the same props with the words table draw the button.
+    expect(
+      renderHook(() => useConfirmAction(props()), { wrapper: Wrapper }).result.current,
+    ).not.toBeNull();
   });
 });

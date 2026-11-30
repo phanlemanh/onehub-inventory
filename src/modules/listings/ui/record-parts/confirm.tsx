@@ -13,6 +13,7 @@ import { runDoorChange } from "@/components/candidate/use-change";
 import { HISTORY_COPY as C } from "../history-copy";
 import { DetailsEditContext } from "../listing-details-edit";
 
+import { wordsOf } from "./history";
 import type { RecordAction, RecordPartProps } from "./types";
 
 export function useConfirmAction({
@@ -20,10 +21,13 @@ export function useConfirmAction({
   listing,
   open,
   isNewest,
+  words,
 }: RecordPartProps): RecordAction | null {
   const api = useContext(DetailsEditContext);
   const [busy, setBusy] = useState(false);
-  if (!api || !open || !isNewest) return null;
+  // Without the page's words (a sample screen) the slot asks for no button (G-3011-27).
+  if (!api || !open || !isNewest || !words) return null;
+  const w = wordsOf(words);
   return {
     key: "confirm",
     label: C.confirm,
@@ -43,8 +47,8 @@ export function useConfirmAction({
           return out;
         },
         undone: "",
-        failed: (why) => C.confirmFailed(why),
-        undoFailed: (why) => C.confirmFailed(why),
+        failed: (why) => C.confirmFailed(why, w),
+        undoFailed: (why) => C.confirmFailed(why, w),
       }).finally(() => setBusy(false));
     },
   };
