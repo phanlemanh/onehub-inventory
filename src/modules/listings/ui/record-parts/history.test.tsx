@@ -16,6 +16,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HistoryTimeline } from "@/components/candidate/history-timeline";
+import { Button } from "@/components/ui/button";
+import { label } from "@/modules/company-config";
 
 import { DetailsEditContext, type DetailsEditApi } from "../listing-details-edit";
 
@@ -23,7 +25,7 @@ import { useConfirmAction } from "./confirm";
 import { actorOf, detailOf, PHONE_EVENTS, RecordHistory } from "./history";
 import type { RecordPartProps } from "./types";
 
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -228,5 +230,238 @@ describe("useConfirmAction", () => {
     });
     await act(async () => result.current!.onSelect());
     expect(a.changed).not.toHaveBeenCalled();
+  });
+});
+
+// ---- The record's pinned cases (evals.yaml E6u, E7, E8, E9; G-3011-18 for the empty slots) --------------------------
+
+const FIVE = [
+  ev({ kind: "OwnerConfirmed", isMe: true, occurredAt: "2026-11-28T09:05:00.000Z" }),
+  ev({
+    kind: "StatusChanged",
+    change: { standardStatus: { from: "Active", to: "Pending" } },
+    actorRoles: ["TeamLead"],
+    occurredAt: "2026-11-27T03:12:00.000Z",
+  }),
+  ev({
+    kind: "PriceChanged",
+    change: { listPrice: { from: 2_100_000_000, to: 2_050_000_000 } },
+    occurredAt: "2026-11-25T02:40:00.000Z",
+  }),
+  ev({
+    kind: "DetailsChanged",
+    change: { furnished: { from: "Partially", to: "Furnished" } },
+    occurredAt: "2026-11-20T07:31:00.000Z",
+  }),
+  ev({ kind: "Created", change: { source: "File" }, occurredAt: "2026-11-17T08:20:00.000Z" }),
+];
+
+async function ready(body: unknown, p: RecordPartProps = props()) {
+  answer(body);
+  const out = render(<RecordHistory {...p} />);
+  await waitFor(() =>
+    expect(
+      out.container.querySelector("[data-history=ready], [data-history=empty]"),
+    ).not.toBeNull(),
+  );
+  return out;
+}
+const lines = (root: ParentNode) =>
+  [...root.querySelectorAll("[data-history-item]")].map((li) => li.textContent ?? "");
+
+describe("dong-nam-loai, ban-hay-vai, moi-truoc", () => {
+  it("dong-nam-loai: five kinds, each line with its title, what changed, who and when", async () => {
+    const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });
+    const got = lines(container);
+    expect(got).toHaveLength(5);
+    const want = [
+      /^Xác nhận với chủ nhà.*Bạn · /,
+      new RegExp(`^Đổi trạng thái.*→.*${label("TeamLead")} · `),
+      /^Đổi giá.*→.* · /,
+      /^Đổi thông tin.*Đã đổi: .* · /,
+      /^Tạo lần chào.* · /,
+    ];
+    got.forEach((line, i) => expect(line, `dong-nam-loai: dòng ${i + 1}`).toMatch(want[i]!));
+    expect(
+      got.every((l) => /\d{2}\/\d{2}\/\d{4}/.test(l)),
+      "dong-nam-loai: lúc làm",
+    ).toBe(true);
+  });
+  it("ban-hay-vai: the reader's own event says «Bạn», another's names the role, never a name", async () => {
+    const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });
+    const got = lines(container);
+    expect(got[0]).toContain("Bạn");
+    expect(got[1]).not.toContain("Bạn");
+    expect(got.join(" ")).not.toContain("[Tên]");
+  });
+  it("moi-truoc: the order the server gives (newest first) is the order shown", async () => {
+    const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });
+    expect(lines(container)[0]).toMatch(/^Xác nhận/);
+    expect(lines(container)[4]).toMatch(/^Tạo lần chào/);
+  });
+});
+
+describe("gop-theo-can-nhan-lan-chao", () => {
+  it("a unit with two listings tags every line «Lần chào n»; a unit with one tags none", async () => {
+    const two = await ready(
+      {
+        events: [ev({ listingNumber: 2 }), ev({ listingNumber: 1 })],
+        startedOn: null,
+        truncated: false,
+      },
+      props({}, 2),
+    );
+    expect(lines(two.container).map((l) => l.match(/Lần chào \d/)?.[0])).toEqual([
+      "Lần chào 2",
+      "Lần chào 1",
+    ]);
+    cleanup();
+    const one = await ready({ events: [ev(), ev()], startedOn: null, truncated: false });
+    expect(lines(one.container).some((l) => l.includes("Lần chào"))).toBe(false);
+  });
+});
+
+describe("gon-ba-viec, xem-ca-thu-gon, bao-da-cat", () => {
+  it.each([
+    [2, false],
+    [3, false],
+    [4, true],
+  ])("gon-ba-viec: %i events → button %s, at most three on a phone", async (n, button) => {
+    const { container } = await ready({
+      events: Array.from({ length: n }, () => ev()),
+      startedOn: null,
+      truncated: false,
+    });
+    expect(PHONE_EVENTS).toBe(3);
+    expect(container.querySelector("[data-history=toggle]") !== null, "gon-ba-viec: nút").toBe(
+      button,
+    );
+    expect(
+      container.querySelectorAll("[data-history-item]:not([data-hidden-on-phone=true])"),
+    ).toHaveLength(Math.min(n, 3));
+  });
+  it("xem-ca-thu-gon: «Xem cả N việc» shows every event, then «Thu gọn» folds them again", async () => {
+    const { container } = await ready({ events: FIVE, startedOn: null, truncated: false });
+    fireEvent.click(screen.getByText("Xem cả 5 việc"));
+    expect(container.querySelectorAll("[data-hidden-on-phone=true]")).toHaveLength(0);
+    fireEvent.click(screen.getByText("Thu gọn"));
+    expect(container.querySelectorAll("[data-hidden-on-phone=true]")).toHaveLength(2);
+  });
+  it("bao-da-cat: a cut history says «Chỉ hiện N việc gần nhất»; an uncut one does not", async () => {
+    const cut = await ready({ events: FIVE, startedOn: null, truncated: true });
+    expect(cut.container.textContent).toContain("Chỉ hiện 5 việc gần nhất");
+    cleanup();
+    const whole = await ready({ events: FIVE, startedOn: null, truncated: false });
+    expect(whole.container.textContent).not.toContain("Chỉ hiện");
+  });
+});
+
+describe("bon-trang-thai, co-truoc-so", () => {
+  const STATES = ["loading", "offline", "failed", "ready"] as const;
+  it.each(STATES)(
+    "bon-trang-thai: %s — the part says its state, the rest of the record stays usable",
+    async (state) => {
+      if (state === "loading")
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(() => new Promise<Response>(() => {})),
+        );
+      else if (state === "offline") {
+        answer({ events: [], startedOn: null, truncated: false });
+        vi.stubGlobal("navigator", { onLine: false });
+      } else if (state === "failed") answer({ error: "server-error" }, 500);
+      else answer({ events: [ev()], startedOn: null, truncated: false });
+      const ask = vi.fn();
+      const { container } = render(
+        <>
+          <RecordHistory {...props()} />
+          <Button onClick={ask}>{label("AskListAgent")}</Button>
+        </>,
+      );
+      await waitFor(() =>
+        expect(
+          container.querySelector(`[data-history=${state}]`),
+          `bon-trang-thai: ${state}`,
+        ).not.toBeNull(),
+      );
+      fireEvent.click(screen.getByText(label("AskListAgent")));
+      expect(ask, "bon-trang-thai: nút ngoài vùng").toHaveBeenCalledTimes(1);
+      expect(STATES).toHaveLength(4);
+    },
+  );
+  it("bon-trang-thai: «Thử lại» reads again exactly once", async () => {
+    const fetch = answer({ error: "server-error" }, 500);
+    const { container } = render(<RecordHistory {...props()} />);
+    await waitFor(() => expect(container.querySelector("[data-history=failed]")).not.toBeNull());
+    fireEvent.click(screen.getByText("Thử lại"));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("co-truoc-so: a unit older than the log says where its history begins; one whose start is kept does not", async () => {
+    const old = await ready({
+      events: [ev()],
+      startedOn: "2026-11-29T03:00:00.000Z",
+      truncated: false,
+    });
+    expect(old.container.textContent).toContain("Việc trước ngày 29/11/2026 chưa được ghi");
+    cleanup();
+    const kept = await ready({ events: [ev()], startedOn: null, truncated: false });
+    expect(kept.container.querySelector("[data-history=started]")).toBeNull();
+  });
+});
+
+describe("nut-xac-nhan-theo-vai, xac-nhan-bao-da-ghi", () => {
+  it("nut-xac-nhan-theo-vai: the button asks for updateListing, which the signed table gives the three roles and not the company admin", async () => {
+    const { ACTIONS } = await import("@/generated/ontology");
+    const scope = ACTIONS.find((a) => a.name === "updateListing")!.scope;
+    expect(Object.keys(scope).sort()).toEqual(["BuyerAgent", "ListAgent", "TeamLead"]);
+    const a = {
+      write: vi.fn(async () => "saved" as const),
+      saved: () => undefined,
+      changed: vi.fn(),
+      tick: 0,
+    };
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <DetailsEditContext.Provider value={a as unknown as DetailsEditApi}>
+        {children}
+      </DetailsEditContext.Provider>
+    );
+    expect(
+      renderHook(() => useConfirmAction(props()), { wrapper: Wrapper }).result.current?.permission,
+    ).toBe("updateListing");
+    expect(
+      renderHook(() => useConfirmAction(props({ open: false })), { wrapper: Wrapper }).result
+        .current,
+    ).toBeNull();
+  });
+  it("xac-nhan-bao-da-ghi: a saved confirmation says it was written, naming the unit", async () => {
+    const { notifyResult } = await import("@/components/templates/notify");
+    const a = {
+      write: vi.fn(async () => "saved" as const),
+      saved: () => undefined,
+      changed: vi.fn(),
+      tick: 0,
+    };
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <DetailsEditContext.Provider value={a as unknown as DetailsEditApi}>
+        {children}
+      </DetailsEditContext.Provider>
+    );
+    const { result } = renderHook(() => useConfirmAction(props()), { wrapper: Wrapper });
+    await act(async () => result.current!.onSelect());
+    expect(notifyResult).toHaveBeenCalledWith({
+      message: "Đã ghi xác nhận với chủ nhà cho căn A-1203.",
+    });
+  });
+});
+
+describe("khe-rong-khong-ve", () => {
+  it("each slot of row 3c draws nothing when it has nothing: no history on a sample screen, no button without a write", () => {
+    answer({ events: [], startedOn: null, truncated: false });
+    expect(render(<RecordHistory {...props({ keeper: undefined })} />).container.innerHTML).toBe(
+      "",
+    );
+    expect(renderHook(() => useConfirmAction(props())).result.current).toBeNull();
   });
 });

@@ -32,6 +32,24 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 Khối mới của hàng 3c là dòng thời gian ReUI `c-timeline-4` (lối A, chủ kho chọn ở Cổng Phạm vi, ảnh so ba lối
 `proto/ba-loi.png`); nhóm ứng viên của khối ấy điền từ `implemented`.
 
+### Ma trận trạng thái
+
+Đo trên vùng Lịch sử và nút xác nhận của hồ sơ căn (hàng 3c); các trạng thái của lưới là của hàng 10 và giữ nguyên.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: loading — dưới 1 giây không chữ, từ 1 giây dòng chờ) |
+| Trống | đạt | src/modules/listings/ui/record-parts/history.test.tsx (an empty history says so; khe-rong-khong-ve) |
+| Không có dòng nào khớp | không áp | Lịch sử không có ô lọc; không lọc, không tìm (hợp đồng «Out of scope») |
+| Lỗi | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: failed, «Thử lại» đọc lại đúng một lần); tests/e2e-db/lich-su-cua-can.spec.ts (hoi-dau-chu-khi-loi) |
+| Một phần hỏng | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: vùng Lịch sử hỏng, nút khác của hồ sơ vẫn bấm được); tests/e2e-db/lich-su-cua-can.spec.ts (hoi-dau-chu-khi-loi) |
+| Chữ dài | đạt | src/modules/listings/ui/record-parts/history.test.tsx (dong-nam-loai: dòng «Đã đổi:» nhiều trường xuống dòng, chi tiết bọc chữ) |
+| Không đủ quyền | đạt | tests/db/lich-su-cua-can.db.test.ts (cua-doc-3-ca: sàn khác và mã không có trả cùng 404); src/modules/listings/ui/record-parts/history.test.tsx (nut-xac-nhan-theo-vai: Quản trị sàn không có nút) |
+| Xung đột khi lưu | đạt | tests/db/lich-su-cua-can.db.test.ts (duong-ghi-102-o: 409 không ghi việc nào); src/modules/listings/ui/history-copy.ts (câu xung đột của nút xác nhận) |
+| Phiên hết hạn | đạt | src/modules/listings/ui/history-copy.ts và record-parts/confirm.tsx (hết phiên: câu mời đăng nhập lại, không ghi); tests/e2e-db/lich-su-cua-can.spec.ts (đăng nhập trước mỗi ca) |
+| Mất mạng khi lưu | đạt | src/modules/listings/ui/record-parts/history.test.tsx (bon-trang-thai: offline — cần mạng, không đọc; a write that does not go through tells nobody the record changed) |
+| Link hết hạn | không áp | Trạng thái của trang khách; lịch sử không bao giờ ra trang khách (trang-khach-khong-viec) |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
