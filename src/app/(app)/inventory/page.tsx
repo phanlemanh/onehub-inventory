@@ -292,6 +292,7 @@ export default async function Page({ searchParams }: Props) {
         viewLabels={viewLabels}
         askWords={ASK_WORDS}
         photoWords={photoWords}
+        {...(data?.covers ? { covers: data.covers } : {})}
         title={label("Listing")}
         headers={headers}
         customColumns={customColumns}

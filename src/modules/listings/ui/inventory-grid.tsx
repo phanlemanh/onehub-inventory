@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 
 import {
   CONTENT_WIDTH_KINDS,
@@ -35,7 +35,8 @@ import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-at
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
-import { PhotoDoorProvider } from "./photo-door";
+import { PhotoDoorProvider, usePhotoDoor } from "./photo-door";
+import { useSeenCover } from "./use-unit-photos";
 import type { PhotoWords } from "./photos-copy";
 import type { SavedView } from "../saved-view";
 
@@ -101,6 +102,7 @@ export function InventoryGrid({
   viewLabels,
   askWords,
   photoWords,
+  covers,
   fullRecord,
   listings,
   editLabels,
@@ -142,6 +144,8 @@ export function InventoryGrid({
   askWords?: AskWords;
   /** Row 15: the label words of the photo parts and the ready-to-list button, read by the page with label(). */
   photoWords?: PhotoWords;
+  /** The cover photo of each listing's unit, by listing id, as the server read it (row 15: the phone card shows it). */
+  covers?: Readonly<Record<string, string>>;
   /** Each row's unit and listings with the record's labels (row 3b); without it the record shows the eight fields. */
   fullRecord?: FullRecordInput;
   /** The listings the rows show: with them, price and status are edited in the cell under the permission table (row 4). */
@@ -374,7 +378,9 @@ export function InventoryGrid({
           ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
           : null;
         return (
-          <ListingCard
+          <CardWithCover
+            listingId={row.id}
+            cover={covers?.[row.id]}
             layout="row"
             view={listingView(row, headers)}
             priceLabel={headers["Listing.listPrice"]}
@@ -385,7 +391,7 @@ export function InventoryGrid({
         );
       },
     }),
-    [headers, feeHeaders, inclusionOf, cardMark],
+    [headers, feeHeaders, inclusionOf, cardMark, covers],
   );
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
@@ -470,5 +476,23 @@ export function InventoryGrid({
         </DetailsEditProvider>
       </EditOneProvider>
     </MarkLookProvider>
+  );
+}
+
+/**
+ * The phone card with its unit's cover (row 15, AC-10): the cover the record last read when it has read this unit, so a
+ * change of cover shows at once; otherwise the cover the server read with the inventory. No photo door (the sample
+ * page), or no cover: the card's muted tile.
+ */
+function CardWithCover({
+  listingId,
+  cover,
+  ...card
+}: { listingId: string; cover: string | undefined } & ComponentProps<typeof ListingCard>) {
+  const door = usePhotoDoor();
+  const seen = useSeenCover(listingId);
+  const id = seen === undefined ? cover : (seen ?? undefined);
+  return (
+    <ListingCard {...card} {...(door && id ? { photo: door.src(listingId, id, "thumb") } : {})} />
   );
 }

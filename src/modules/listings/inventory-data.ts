@@ -32,6 +32,8 @@ export interface InventoryData {
   units: InventoryUnitRead[];
   /** Who keeps each current listing. */
   keepers: Record<string, Keeper>;
+  /** The cover photo of each current listing's unit, by listing id (row 15: the phone card shows it); none, no key. */
+  covers?: Record<string, string>;
 }
 
 /** Who keeps `listing`, seen by `viewerId`. */

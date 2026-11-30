@@ -51,6 +51,7 @@ export const photosCopy = (w: PhotoWords) => {
     uploading: (name: string) => `${name} — đang tải`,
     saved: (name: string) => `${name} — đã lưu`,
     notSaved: (name: string, why: string) => `${name} — không lưu: ${why}`,
+    notSavedRetry: (name: string) => `${name} — Không lưu được — `,
     why: (w: PhotoRefusal | "forbidden" | "store-not-ready" | "offline" | "fault"): string =>
       ({
         empty: "tệp rỗng",

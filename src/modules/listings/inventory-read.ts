@@ -199,5 +199,23 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   const listingUnits = listingRows.map((r) => ({ listingId: r.id, upi: r.upi }));
   const { current, earlier } = splitCurrent(listings, listingUnits);
   const keepers = Object.fromEntries(current.map((l) => [l.id, keeperOf(l, viewerId)]));
-  return { current, earlier, listingUnits, units, keepers };
+  // Row 15 (AC-10): the cover of each current listing's unit, a catalog unit or a pending one, in one read. The cover is
+  // a Sendable photo, which every role that sees the inventory may see (unit_photos read rule).
+  const { rows: coverRows } = await client.query(
+    `select x.listing_id::text as listing_id, p.id::text as photo_id
+       from (select listing_id, upi, null::uuid as pending from listing_units where open
+             union all
+             select listing_id, null, pending_unit_id from listing_pending_units where open) x
+       join unit_photos p on p.is_cover and p.removed_at is null
+                         and (p.upi = x.upi or p.pending_unit_id = x.pending)
+      where x.listing_id = any($1::uuid[])`,
+    [current.map((l) => l.id)],
+  );
+  const covers = Object.fromEntries(
+    (coverRows as { listing_id: string; photo_id: string }[]).map((r) => [
+      r.listing_id,
+      r.photo_id,
+    ]),
+  );
+  return { current, earlier, listingUnits, units, keepers, covers };
 }

@@ -8,7 +8,7 @@
 // nothing and keeps the missing parts for the missing-parts line, until the listing in view changes.
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-import { readyToList, type ReadyPart } from "../../ready";
+import { READY_FIELD, readyToList, type ReadyPart } from "../../ready";
 import { DetailsEditContext } from "../listing-details-edit";
 import { usePhotoWords } from "../photo-door";
 
@@ -37,14 +37,6 @@ export function useReadyLacking(listingId: string): ReadyPart[] {
   );
   return now?.id === listingId ? now.parts : [];
 }
-
-/** The field each part is on, as the frame names a line it can take the person to. */
-const FIELD: Record<ReadyPart, string> = {
-  ListPrice: "listPrice",
-  FeeInclusion: "feeInclusion",
-  LegalStatus: "legalStatus",
-  OccupantType: "occupantType",
-};
 
 export function useReadyAction({
   listing,
@@ -76,7 +68,7 @@ export function useReadyAction({
       ? {
           missing: {
             lead: `${readyWord} còn thiếu:`,
-            items: lackingNow.map((part) => ({ key: FIELD[part], label: words.parts[part] })),
+            items: lackingNow.map((part) => ({ key: READY_FIELD[part], label: words.parts[part] })),
           },
         }
       : {}),

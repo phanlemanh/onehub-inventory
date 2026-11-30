@@ -344,11 +344,10 @@ describe("listings-http", () => {
   it("a move to Active without every readiness part is refused not-ready with the list (row 15)", async () => {
     const active = { version: 1, change: { field: "standardStatus", standardStatus: "Active" } };
     const res = await handlers({ door: { scope: "company" } }).patch(active);
-    expect(res.status).toBe(400);
-    expect((await res.json()).why).toEqual({
-      rule: "not-ready",
-      missing: ["LegalStatus", "OccupantType"],
-    });
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect([body.error, body.missing]).toEqual(["not-ready", ["legalStatus", "occupantType"]]);
+    expect(body.why).toEqual({ rule: "not-ready", missing: ["LegalStatus", "OccupantType"] });
   });
 
   it("a row the database does not let this role change is refused", async () => {

@@ -24,7 +24,13 @@ import {
 import { PHOTO_SIZES, type PhotoSize, type PhotoStore } from "./store";
 
 export type PhotosErrorCode =
-  DoorError | "not-found" | "bad-request" | "refused" | "confirm" | "store-not-ready";
+  | DoorError
+  | "not-found"
+  | "bad-request"
+  | "refused"
+  | "confirm"
+  | "internal-cover"
+  | "store-not-ready";
 
 const STATUS: Record<PhotosErrorCode, number> = {
   unauthenticated: 401,
@@ -33,6 +39,7 @@ const STATUS: Record<PhotosErrorCode, number> = {
   "bad-request": 400,
   refused: 400,
   confirm: 400,
+  "internal-cover": 400,
   "store-not-ready": 503,
   "server-error": 500,
 };
@@ -352,7 +359,8 @@ export function createPhotosHandlers(deps: PhotosDeps): PhotosHandlers {
           const photos = (await photosOf(c, unit)).map(cover);
           let event: PhotoChange;
           if ("cover" in input) {
-            if (photo.drawer !== "Sendable") return { kind: "error", code: "bad-request" };
+            // An Internal paper is never the cover: the cover is what the customer page shows first.
+            if (photo.drawer !== "Sendable") return { kind: "error", code: "internal-cover" };
             if (!(await rights(c, unit)).canChange.Sendable)
               return { kind: "error", code: "forbidden" };
             await setCover(c, unit, photo.id);

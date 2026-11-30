@@ -58,6 +58,26 @@ export function useUnitPhotos(door: PhotoDoor | null, listingId: string) {
   return { entry, reload };
 }
 
+/**
+ * The cover the record last read for this listing's unit, without reading anything: the phone card shows it once the
+ * record changed the cover; undefined while the record has not read the unit's photos.
+ */
+export function useSeenCover(listingId: string): string | null | undefined {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => {
+      const e = entries.get(listingId);
+      return e?.state === "ready"
+        ? (e.listing.photos.find((p) => p.isCover)?.id ?? null)
+        : undefined;
+    },
+    () => undefined,
+  );
+}
+
 /** Forgets every read (tests). */
 export function forgetUnitPhotos() {
   entries.clear();

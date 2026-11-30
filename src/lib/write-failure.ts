@@ -16,7 +16,8 @@ export function failureOfStatus(status: number): Exclude<WriteFailure, "offline"
   if (status === 401) return "expired";
   if (status === 403) return "refused";
   if (status === 409 || status === 404) return "conflict";
-  if (status === 400) return "invalid";
+  // 422: the change was understood and refused by a rule (row 15: a listing not ready to list).
+  if (status === 400 || status === 422) return "invalid";
   return "fault";
 }
 

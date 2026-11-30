@@ -3,7 +3,7 @@
 Lối «màn mẫu mới» (họ Lưới, `design/patterns/luoi.md` ghi `Màn: inventory`, chính màn này). Hàng 15 thêm ảnh bìa và dải
 ảnh ở đầu hồ sơ căn, mục «Hình ảnh» hai ngăn, nút «Sẵn sàng bán» và khung «Còn thiếu» trong hồ sơ căn của Bảng hàng; không
 thêm màn. Mọi dòng dưới đây chép từ thẻ Cổng Phạm vi chủ kho duyệt ngày 29/11/2026 (`card.html`, `cau-hoi.html`), không
-thêm quyết định mới. Ma trận trạng thái, Khối và Vùng viết khi hợp đồng sang `implemented`.
+thêm quyết định mới. Ma trận trạng thái, Khối và Vùng viết ở chặng dựng, trước khi hợp đồng sang `implemented`.
 
 ## Màn inventory
 
@@ -42,13 +42,40 @@ Khung xem ảnh lớn: chủ kho chốt Lối 3 (`c-carousel-9`, ảnh lớn kè
 `ung-vien/khung-xem.html` (ba lối, khổ 1440 và 360, ảnh ngang và ảnh dọc); Lối 1 là `c-carousel-1`, Lối 2 là
 `c-carousel-8`.
 
+### Ma trận trạng thái
+
+Trạng thái của các phần hàng 15 thêm vào hồ sơ căn (ảnh bìa và dải ảnh, mục «Hình ảnh», khung xem ảnh lớn, nút «Sẵn sàng
+bán» và danh sách «… còn thiếu»); lưới và khung hồ sơ giữ ma trận của hàng 2 và 3b.
+
+| Trạng thái             | Kết quả  | Căn cứ                                                                                                  |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| Chờ tải                | đạt      | tests/anh-can-man.test.tsx (trong lúc đọc ảnh không để dấu gì ở đầu hồ sơ)                              |
+| Trống                  | đạt      | tests/anh-can-man.test.tsx (dòng thấp «Chưa có ảnh» kèm «Tải ảnh» cho người được tải)                   |
+| Không có dòng nào khớp | không áp | Ảnh của một căn không có ô lọc                                                                          |
+| Lỗi                    | đạt      | tests/anh-can-man.test.tsx («Chưa đọc được ảnh» kèm «Thử lại», bấm thì đọc lại)                         |
+| Một phần hỏng          | đạt      | tests/e2e-db/anh-can.spec.ts (lo-hong-giua-chung: ba tệp hỏng trong lô năm, hai tệp kia vẫn lưu)        |
+| Chữ dài                | đạt      | tests/anh-can-tep.test.ts (dòng mỗi tệp mang tên tệp và lý do; lô ba tệp)                               |
+| Không đủ quyền         | đạt      | tests/db/anh-can.db.test.ts (160 ô qua API) và tests/e2e-db/san-sang-ban.spec.ts (Đầu khách không có nút) |
+| Xung đột khi lưu       | đạt      | tests/db/anh-can.db.test.ts (ba lệnh đặt bìa song song: đúng một bìa, không 500)                         |
+| Phiên hết hạn          | không áp | Của khung (App Shell), không của phần ảnh                                                               |
+| Mất mạng khi lưu       | đạt      | tests/anh-can-man.test.tsx và tests/e2e-db/anh-can.spec.ts («Không lưu được — Thử lại», Thử lại thì lưu) |
+| Link hết hạn           | đạt      | tests/anh-can-kho.test.ts và tests/db/anh-can.db.test.ts (link xem ảnh hết hạn ở giây 61)                 |
+
 ### Khối
 
-Bảng còn dựng tiếp tới khi hợp đồng sang `implemented`; dòng dưới là khối hàng này nhận vào kho.
+Khối hàng này nhận vào kho là khung xem ảnh (`c-carousel-9`); còn lại là khối có sẵn trong kho. Thanh tải ảnh của mục
+«Hình ảnh» theo lối A chủ kho nhận ở Cổng Phạm vi (dáng `c-file-upload-3`), dựng từ Button và Input của kho ngay trong
+mô-đun lần chào, không thành khối dùng chung.
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
 | c-carousel-9 | reui | khung xem ảnh lớn có dải ảnh nhỏ (c-carousel-*, kho chưa có khung xem ảnh) | c-carousel-8 | chủ kho chọn c-carousel-9 (Lối 3, 30/11) | chọn khối |
+| RecordPanel | trong-kho | | | | |
+| CornerClose | trong-kho | | | | |
+| Button | trong-kho | | | | |
+| Badge | trong-kho | | | | |
+| DropdownMenu | trong-kho | | | | |
+| Input | trong-kho | | | | |
 
 ### Vùng
 

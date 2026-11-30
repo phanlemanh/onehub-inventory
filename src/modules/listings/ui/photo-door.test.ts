@@ -85,16 +85,16 @@ describe("fitSize", () => {
 });
 
 describe("publicPhotosOf", () => {
-  it("asks for the Sendable drawer only, cover first, and gives url, width, height", async () => {
+  it("asks for the Sendable drawer only, cover first, and gives id, url, width, height, isCover", async () => {
     const seen: string[] = [];
     const c = {
       query: async (text: string) => {
         seen.push(text.replace(/\s+/g, " "));
-        return { rows: [{ id: "a", width: 10, height: 5 }], rowCount: 1 };
+        return { rows: [{ id: "a", width: 10, height: 5, is_cover: true }], rowCount: 1 };
       },
     } as unknown as DbClient;
     expect(await publicPhotosOf(c, { pendingUnitId: "p" }, (id) => `/p/${id}`)).toEqual([
-      { url: "/p/a", width: 10, height: 5 },
+      { id: "a", url: "/p/a", width: 10, height: 5, isCover: true },
     ]);
     expect(seen[0]).toContain("drawer = 'Sendable'");
     expect(seen[0]).toContain("pending_unit_id = $1");

@@ -18,7 +18,7 @@ import {
 import { RecordPhotoManager } from "@/modules/listings/ui/record-parts/photo-manager";
 import { RecordPhotos } from "@/modules/listings/ui/record-parts/photos";
 import type { RecordPartProps } from "@/modules/listings/ui/record-parts/types";
-import { forgetUnitPhotos } from "@/modules/listings/ui/use-unit-photos";
+import { forgetUnitPhotos, useSeenCover } from "@/modules/listings/ui/use-unit-photos";
 
 afterEach(() => {
   cleanup();
@@ -151,6 +151,47 @@ describe("anh-can-man", () => {
           .map((l) => l.textContent),
       ).toEqual(["a.jpg — đã lưu", "so.jpg — không lưu: không phải ảnh JPEG, PNG hay WebP"]),
     );
+  });
+
+  it("a file the network dropped says «Không lưu được — Thử lại», and «Thử lại» sends the same file again", async () => {
+    const upload = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: "refused", why: "fault" })
+      .mockResolvedValueOnce({ kind: "saved" });
+    render(<Both door={fakeDoor({ photos: [], ...KEEPER }, { upload })} />);
+    const section = await screen.findByRole("region", { name: "Hình ảnh" });
+    const input = within(section).getByLabelText("Tải ảnh — Gửi được") as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(["a"], "a.jpg", { type: "image/jpeg" })] },
+    });
+    const again = await within(section).findByRole("button", { name: "Thử lại" });
+    expect(within(section).getByRole("listitem").textContent).toBe(
+      "a.jpg — Không lưu được — Thử lại",
+    );
+    fireEvent.click(again);
+    await waitFor(() =>
+      expect(within(section).getByRole("listitem").textContent).toBe("a.jpg — đã lưu"),
+    );
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload.mock.calls[1]![2]).toBe(upload.mock.calls[0]![2]);
+  });
+
+  it("tells the phone card the cover the record read, and nothing before it read one", async () => {
+    const seen: (string | null | undefined)[] = [];
+    function Card() {
+      seen.push(useSeenCover("l-1"));
+      return null;
+    }
+    const photos = [photo("a", "Sendable", 1), photo("b", "Sendable", 2, true)];
+    render(
+      <>
+        <Card />
+        <Both door={fakeDoor({ photos, ...BUYER })} />
+      </>,
+    );
+    await screen.findByRole("region", { name: "Hình ảnh" });
+    expect(seen[0], "anh-can-man: thẻ có bìa trước khi đọc").toBeUndefined();
+    expect(seen.at(-1)).toBe("b");
   });
 
   it("says «Kho ảnh chưa sẵn sàng» and offers no upload when the store is not ready", async () => {

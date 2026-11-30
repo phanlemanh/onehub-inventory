@@ -20,6 +20,7 @@ import {
   toListing,
   type ListingRow,
 } from "./inventory-read";
+import { READY_FIELD, type ReadyPart } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
@@ -30,7 +31,8 @@ import {
   WITHDRAWN_REASONS,
 } from "./edit-rules";
 
-export type ListingsErrorCode = DoorError | "not-found" | "bad-request" | "invalid" | "conflict";
+export type ListingsErrorCode =
+  DoorError | "not-found" | "bad-request" | "invalid" | "not-ready" | "conflict";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -38,6 +40,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   "not-found": 404,
   "bad-request": 400,
   invalid: 400,
+  "not-ready": 422,
   conflict: 409,
   "server-error": 500,
 };
@@ -278,8 +281,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             return Response.json({ listing: outcome.listing });
           case "conflict":
             return error("conflict", { current: outcome.current });
-          case "invalid":
+          case "invalid": {
+            // Not ready to list (row 15, AC-9): 422 with the missing fields by name; `why` keeps the parts for the grid.
+            const why = outcome.why as { rule?: string; missing?: ReadyPart[] };
+            if (why.rule === "not-ready")
+              return error("not-ready", {
+                missing: (why.missing ?? []).map((p) => READY_FIELD[p]),
+                why: outcome.why,
+              });
             return error("invalid", { why: outcome.why });
+          }
           default:
             return error(outcome.kind);
         }

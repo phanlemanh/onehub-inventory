@@ -2,6 +2,9 @@
 // unit's photos through the real handlers of /api/v1/listings/[id]/photos, signed in through row 8's handlers, on this
 // lane's Postgres with the database byte store (migration 024). Company A holds the permission-table world's people.
 //   DB_LANE=n DB_PORT=5563 npx vitest run -c vitest.db.config.ts tests/db/anh-can.db.test.ts
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { sampleCatalog } from "@/modules/catalog";
@@ -12,16 +15,15 @@ import type { LoginDeps } from "@/modules/identity/login";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import TABLE from "@/modules/listings/photos/bang-quyen-anh.json";
+import { readInventory } from "@/modules/listings/inventory-read";
 import { createPhotosHandlers, dbPhotoStore, supabasePhotoStore } from "@/modules/listings/server";
 
-import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 vi.mock("server-only", () => ({}));
 
 const ORIGIN = "http://127.0.0.1:3485";
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
-const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50, 1]);
 
 let w: World;
 const cookies = new Map<string, string>();
@@ -198,157 +200,417 @@ afterAll(async () => {
   if (w) await dropWorld(w);
 });
 
-describe("anh-can (E1, E4, E5)", () => {
-  it("keeps three photos of three kinds in the right drawer, in order, each with its original and thumbnail", async () => {
+/** The three placeholder files of tests/fixtures/anh-can (NGUON.md says how they were made). */
+const FIXTURE = (name: string) =>
+  new Uint8Array(readFileSync(join(__dirname, "../fixtures/anh-can", name)));
+
+/** One unit's photos as the test's admin role (the database owner) reads them, in upload order. */
+const readBack = async (upi: string) =>
+  (
+    await w.db.owner.query<{
+      id: string;
+      company_id: string;
+      upi: string;
+      drawer: string;
+      rank: number;
+      is_cover: boolean;
+      sizes: string;
+      empty: number;
+    }>(
+      `select p.id, p.company_id, p.upi, p.drawer, p.is_cover,
+              (row_number() over (order by p.seq))::int as rank,
+              (select string_agg(f.size, ',' order by f.size) from unit_photo_files f where f.photo_id = p.id) as sizes,
+              (select count(*)::int from unit_photo_files f where f.photo_id = p.id and octet_length(f.data) = 0) as empty
+         from unit_photos p where p.upi = $1 and p.removed_at is null order by p.seq`,
+      [upi],
+    )
+  ).rows;
+
+/** The pinned message of each photo of `upi` kept without one of its two copies. */
+const missingCopies = async (upi: string) =>
+  (await readBack(upi)).flatMap((r) =>
+    r.sizes === "original,thumb"
+      ? []
+      : [r.sizes === "original" ? "photo saved without thumb" : `photo ${r.id} copies ${r.sizes}`],
+  );
+
+/** Uploads with handlers over another byte store (a break case). */
+async function uploadWith(store: typeof dbPhotoStore, listingId: string, bytes: Uint8Array) {
+  const form = new FormData();
+  form.set("drawer", "Sendable");
+  form.set("width", "800");
+  form.set("height", "600");
+  form.set("name", "anh.jpg");
+  form.set("original", new Blob([Buffer.from(bytes)]));
+  form.set("thumb", new Blob([Buffer.from(bytes)]));
+  const handlers = createPhotosHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: () => store,
+  });
+  return handlers.upload(
+    new Request(`${ORIGIN}/x`, {
+      method: "POST",
+      headers: { cookie: await cookie("LA") },
+      body: form,
+    }),
+    listingId,
+  );
+}
+
+/** Thirty photos straight in the table for a full drawer, as the owner: `n` of them, the first the cover when asked. */
+async function seedPhotos(
+  company: string,
+  unit: { upi?: string; pending?: string },
+  n: number,
+  cover: boolean,
+) {
+  await w.db.owner.query(
+    `insert into unit_photos (company_id, upi, pending_unit_id, drawer, is_cover, mime, width, height, bytes, uploaded_by)
+     select $1, $2, $3, 'Sendable', $5 and g = 1, 'image/jpeg', 10, 10, 3, $6 from generate_series(1, $4) g`,
+    [company, unit.upi ?? null, unit.pending ?? null, n, cover, w.id.LA],
+  );
+}
+
+/** A pending unit of company A with an open listing kept by LA. */
+async function pendingListing(code: string) {
+  const p = (
+    await w.db.owner.query<{ id: string }>(
+      "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id",
+      [w.A, code],
+    )
+  ).rows[0]!.id;
+  const id = crypto.randomUUID();
+  await w.db.owner.query(
+    `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+     values ($1, $2, 'Incomplete', $3, '[Tên]')`,
+    [id, w.A, w.id.LA],
+  );
+  await w.db.owner.query(
+    "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+    [id, w.A, p],
+  );
+  return { pending: p, id };
+}
+
+/** Matches pending unit `p` into catalog unit `upi`, as the team lead in the door. */
+async function match(p: string, upi: string) {
+  const key = (
+    await w.db.owner.query<{ k: string }>(
+      "select unit_key as k from catalog_units where upi = $1",
+      [upi],
+    )
+  ).rows[0]!.k;
+  await withCompany(w.pool, { userId: w.id.TL, companyId: w.A }, (c) =>
+    c.query("update company_pending_units set unit_key = $2, matched_at = now() where id = $1", [
+      p,
+      key,
+    ]),
+  );
+}
+
+describe("tai len (E1)", () => {
+  it("keeps three files of three kinds in two drawers: three rows in order, each with an original and a thumbnail of some bytes", async () => {
     const l = await listing(w.A, "LA");
-    const a = await upload("LA", l.id, "Sendable", JPEG);
-    const b = await upload("LA", l.id, "Internal", PNG);
-    const c = await upload("LA", l.id, "Sendable", WEBP);
+    const a = await upload("LA", l.id, "Sendable", FIXTURE("anh-mau.jpg"));
+    const b = await upload("LA", l.id, "Internal", FIXTURE("anh-mau.png"));
+    const c = await upload("LA", l.id, "Sendable", FIXTURE("anh-mau.webp"));
     expect([a.status, b.status, c.status]).toEqual([201, 201, 201]);
-    const rows = await rowsOf(l.upi);
-    expect(rows.map((r) => [r.id, r.drawer, r.is_cover, r.files])).toEqual([
-      [a.body.photo!.id, "Sendable", true, 2],
-      [b.body.photo!.id, "Internal", false, 2],
-      [c.body.photo!.id, "Sendable", false, 2],
+    const rows = await readBack(l.upi);
+    expect(
+      rows.map((r) => [r.id, r.company_id, r.upi, r.drawer, r.rank, r.sizes, r.empty]),
+    ).toEqual([
+      [a.body.photo!.id, w.A, l.upi, "Sendable", 1, "original,thumb", 0],
+      [b.body.photo!.id, w.A, l.upi, "Internal", 2, "original,thumb", 0],
+      [c.body.photo!.id, w.A, l.upi, "Sendable", 3, "original,thumb", 0],
     ]);
-    const mimes = await w.db.owner.query<{ mime: string }>(
-      "select mime from unit_photos where upi = $1 order by seq",
-      [l.upi],
-    );
-    expect(mimes.rows.map((r) => r.mime)).toEqual(["image/jpeg", "image/png", "image/webp"]);
+    expect(await missingCopies(l.upi)).toEqual([]);
   });
 
-  it("refuses a file by its bytes with its name and reason, and the 31st photo of a drawer", async () => {
+  it("break: a store that never writes the thumbnail is caught", async () => {
     const l = await listing(w.A, "LA");
-    const pdf = await upload(
-      "LA",
-      l.id,
-      "Sendable",
-      new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]),
-    );
-    expect([pdf.status, pdf.body.error, pdf.body.why]).toEqual([400, "refused", "not-image"]);
-    await w.db.owner.query(
-      `insert into unit_photos (company_id, upi, drawer, mime, width, height, bytes, uploaded_by)
-       select $1, $2, 'Internal', 'image/jpeg', 10, 10, 3, $3 from generate_series(1, 30)`,
-      [w.A, l.upi, w.id.LA],
-    );
-    const full = await upload("LA", l.id, "Internal");
-    expect([full.status, full.body.why]).toEqual([400, "section-full"]);
-    expect((await upload("LA", l.id, "Sendable")).status).toBe(201);
+    const noThumb = {
+      ...dbPhotoStore,
+      put: (
+        c: Parameters<typeof dbPhotoStore.put>[0],
+        p: Parameters<typeof dbPhotoStore.put>[1],
+        size: Parameters<typeof dbPhotoStore.put>[2],
+        d: Uint8Array,
+      ) => (size === "thumb" ? Promise.resolve() : dbPhotoStore.put(c, p, size, d)),
+    };
+    expect((await uploadWith(noThumb, l.id, FIXTURE("anh-mau.jpg"))).status).toBe(201);
+    expect(await missingCopies(l.upi)).toContain("photo saved without thumb");
   });
 
-  it("keeps exactly one cover: first Sendable, set by hand, passed on when removed, none when empty; never Internal", async () => {
-    const l = await listing(w.A, "LA");
-    const a = (await upload("LA", l.id, "Sendable")).body.photo!.id;
-    const i = (await upload("LA", l.id, "Internal")).body.photo!.id;
-    const b = (await upload("LA", l.id, "Sendable")).body.photo!.id;
-    expect((await patch("LA", l.id, i, { cover: true })).status).toBe(400);
-    expect((await patch("LA", l.id, b, { cover: true })).status).toBe(200);
-    const covers = async () =>
-      (await rowsOf(l.upi)).filter((r) => r.is_cover && !r.removed).map((r) => r.id);
-    expect(await covers()).toEqual([b]);
-    expect((await remove("LA", l.id, b)).status).toBe(200);
-    expect(await covers(), "anh-can: gỡ bìa mà không chuyển bìa").toEqual([a]);
-    expect((await remove("LA", l.id, a)).status).toBe(200);
-    expect(await covers()).toEqual([]);
-  });
-
-  it("moves into Sendable only with the confirm, out of it without; a cancelled move changes nothing", async () => {
-    const l = await listing(w.A, "LA");
-    const a = (await upload("LA", l.id, "Sendable")).body.photo!.id;
-    const i = (await upload("LA", l.id, "Internal")).body.photo!.id;
-    const ask = await patch("LA", l.id, i, { drawer: "Sendable" });
-    expect([ask.status, ((await ask.json()) as { error: string }).error]).toEqual([400, "confirm"]);
-    expect((await rowsOf(l.upi)).find((r) => r.id === i)!.drawer).toBe("Internal");
-    expect((await patch("LA", l.id, i, { drawer: "Sendable", confirmPublish: true })).status).toBe(
-      200,
-    );
-    expect((await patch("LA", l.id, a, { drawer: "Internal" })).status).toBe(200);
-    const rows = await rowsOf(l.upi);
-    expect(rows.map((r) => [r.id, r.drawer, r.is_cover])).toEqual([
-      [a, "Internal", false],
-      [i, "Sendable", true],
-    ]);
-  });
-
-  it("removes for good: both copies gone, the row marked, and every later read answers 404", async () => {
-    const l = await listing(w.A, "LA");
-    const a = (await upload("LA", l.id, "Sendable")).body.photo!.id;
-    expect((await file("LA", l.id, a)).status).toBe(200);
-    expect((await remove("LA", l.id, a)).status).toBe(200);
-    const [row] = await rowsOf(l.upi);
-    expect([row!.removed, row!.files]).toEqual([true, 0]);
-    const by = await w.db.owner.query<{ removed_by: string }>(
-      "select removed_by from unit_photos where id = $1",
-      [a],
-    );
-    expect(by.rows[0]!.removed_by).toBe(w.id.LA);
-    expect((await file("LA", l.id, a)).status).toBe(404);
-    expect((await file("LA", l.id, a, w.A, "original")).status).toBe(404);
-    expect((await list("LA", l.id)).body.photos).toEqual([]);
-    expect((await remove("LA", l.id, a)).status).toBe(404);
-  });
-
-  it("gives an empty unit exactly one cover when three photos arrive at once", async () => {
+  it("three uploads at once to an empty unit: three rows, distinct order 1..3, one cover, no 500", async () => {
     const l = await listing(w.A, "LA");
     await cookie("LA"); // signed in once before, so the three requests race only on the unit
     const all = await Promise.all([1, 2, 3].map(() => upload("LA", l.id, "Sendable")));
+    expect(
+      all.filter((x) => x.status >= 500),
+      "anh-can: phản hồi 500",
+    ).toEqual([]);
     expect(all.map((x) => x.status)).toEqual([201, 201, 201]);
-    const rows = await rowsOf(l.upi);
+    const rows = await readBack(l.upi);
+    expect(rows.map((r) => r.rank)).toEqual([1, 2, 3]);
     expect(
       rows.filter((r) => r.is_cover),
       "anh-can: hai ảnh bìa",
     ).toHaveLength(1);
-    const seqs = await w.db.owner.query<{ n: string }>(
-      "select count(distinct seq)::text as n from unit_photos where upi = $1",
-      [l.upi],
-    );
-    expect(seqs.rows[0]!.n).toBe("3");
   });
 
-  it("follows a pending unit to the catalog unit it is matched to ([CE chưa kiểm chứng] of the contract)", async () => {
-    const p = (
-      await w.db.owner.query<{ id: string }>(
-        "insert into company_pending_units (company_id, raw_code) values ($1, 'P-9') returning id",
-        [w.A],
-      )
-    ).rows[0]!.id;
-    const id = crypto.randomUUID();
-    await w.db.owner.query(
-      `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
-       values ($1, $2, 'Incomplete', $3, '[Tên]')`,
-      [id, w.A, w.id.LA],
-    );
-    await w.db.owner.query(
-      "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
-      [id, w.A, p],
-    );
+  it("two uploads at once to a drawer of 29: one in, one refused section-full, thirty in all", async () => {
+    const l = await listing(w.A, "LA");
+    await seedPhotos(w.A, { upi: l.upi }, 29, true);
+    await cookie("LA");
+    const both = await Promise.all([1, 2].map(() => upload("LA", l.id, "Sendable")));
+    expect(both.map((x) => x.status).sort()).toEqual([201, 400]);
+    expect(both.find((x) => x.status === 400)!.body.why).toBe("section-full");
+    expect(await readBack(l.upi)).toHaveLength(30);
+  });
+
+  it("follows a pending unit to the catalog unit it is matched to: readable there, no row left on the pending unit", async () => {
+    const { pending, id } = await pendingListing("P-9");
     const a = (await upload("LA", id, "Sendable")).body.photo!.id;
     const target = units[next++]!;
-    const key = (
-      await w.db.owner.query<{ k: string }>(
-        "select unit_key as k from catalog_units where upi = $1",
-        [target],
-      )
-    ).rows[0]!.k;
-    await withCompany(w.pool, { userId: w.id.TL, companyId: w.A }, (c) =>
-      c.query("update company_pending_units set unit_key = $2, matched_at = now() where id = $1", [
-        p,
-        key,
-      ]),
-    );
-    expect((await rowsOf(target)).map((r) => r.id)).toEqual([a]);
+    await match(pending, target);
+    expect((await readBack(target)).map((r) => r.id)).toEqual([a]);
     expect((await list("LA", id)).body.photos.map((x) => x.id)).toEqual([a]);
+    const left = await w.db.owner.query("select 1 from unit_photos where pending_unit_id = $1", [
+      pending,
+    ]);
+    expect(left.rowCount, "anh-can: ảnh còn trỏ căn chờ").toBe(0);
+  });
+
+  it("a pending unit with a cover and 2 photos matched into a unit with a cover and 29: the unit keeps its cover, 31 readable", async () => {
+    const b = await listing(w.A, "LA");
+    await seedPhotos(w.A, { upi: b.upi }, 29, true);
+    const bCover = (await readBack(b.upi)).find((r) => r.is_cover)!.id;
+    const { pending } = await pendingListing("P-31");
+    await seedPhotos(w.A, { pending }, 2, true);
+    // The match itself must not fail on a full unit: the limit stops only a new upload.
+    await match(pending, b.upi);
+    const rows = await readBack(b.upi);
+    expect(rows).toHaveLength(31);
+    expect(
+      rows.filter((r) => r.is_cover).map((r) => r.id),
+      "anh-can: căn đích mất bìa",
+    ).toEqual([bCover]);
+    expect((await list("TL", b.id)).body.photos).toHaveLength(31);
+  });
+});
+
+describe("anh bia (E4)", () => {
+  /** The live covers of a unit, read from the table after a step. */
+  const covers = async (upi: string) =>
+    (await readBack(upi)).filter((r) => r.is_cover).map((r) => r.id);
+  /** The pinned message when a unit with Sendable photos left has no cover. */
+  const noCover = async (upi: string) => {
+    const rows = (await readBack(upi)).filter((r) => r.drawer === "Sendable");
+    return rows.length > 0 && !rows.some((r) => r.is_cover)
+      ? ["no cover after removing cover"]
+      : [];
+  };
+
+  it("six steps written before the code: the cover after each, read from the table", async () => {
+    const l = await listing(w.A, "LA");
+    const steps: [string, () => Promise<unknown>, () => string[]][] = [];
+    const id: Record<string, string> = {};
+    const up = (name: string, drawer: string) => async () => {
+      id[name] = (await upload("LA", l.id, drawer)).body.photo!.id;
+    };
+    steps.push(["tải G1 → bìa G1", up("G1", "Sendable"), () => [id.G1!]]);
+    steps.push(["tải G2 → bìa vẫn G1", up("G2", "Sendable"), () => [id.G1!]]);
+    steps.push([
+      "đặt bìa G2 → bìa G2",
+      () => patch("LA", l.id, id.G2!, { cover: true }),
+      () => [id.G2!],
+    ]);
+    steps.push([
+      "tải N1 Nội bộ → bìa G2, đặt bìa N1 bị từ chối",
+      async () => {
+        await up("N1", "Internal")();
+        const res = await patch("LA", l.id, id.N1!, { cover: true });
+        expect([res.status, ((await res.json()) as { error: string }).error]).toEqual([
+          400,
+          "internal-cover",
+        ]);
+      },
+      () => [id.G2!],
+    ]);
+    steps.push([
+      "gỡ G2 → bìa G1",
+      async () => {
+        await remove("LA", l.id, id.G2!);
+        expect(await noCover(l.upi)).toEqual([]);
+      },
+      () => [id.G1!],
+    ]);
+    steps.push(["gỡ G1 → không bìa", () => remove("LA", l.id, id.G1!), () => []]);
+    expect(steps, "anh-bia: chuỗi viết trước sáu bước").toHaveLength(6);
+    for (const [name, run, want] of steps) {
+      await run();
+      const now = await covers(l.upi);
+      expect(now.length, `anh-bia: ${name} — số dòng bìa`).toBeLessThanOrEqual(1);
+      expect(now, `anh-bia: ${name}`).toEqual(want());
+    }
+  });
+
+  it("the inventory read gives each listing its unit's cover, for the phone card", async () => {
+    const l = await listing(w.A, "LA");
+    const none = await listing(w.A, "LA");
+    await upload("LA", l.id, "Sendable");
+    const second = (await upload("LA", l.id, "Sendable")).body.photo!.id;
+    expect((await patch("LA", l.id, second, { cover: true })).status).toBe(200);
+    const data = await asPerson(w, "LA", w.A, (c) => readInventory(c, w.id.LA));
+    expect(data.covers?.[l.id], "anh-bia: thẻ điện thoại không có bìa").toBe(second);
+    expect(data.covers?.[none.id]).toBeUndefined();
+  });
+
+  it("the database refuses a second cover written straight into the table", async () => {
+    const l = await listing(w.A, "LA");
+    await seedPhotos(w.A, { upi: l.upi }, 2, true);
+    const second = (await readBack(l.upi)).find((r) => !r.is_cover)!.id;
+    await expect(
+      w.db.owner.query("update unit_photos set is_cover = true where id = $1", [second]),
+    ).rejects.toThrow(/unit_photos_one_cover_upi/);
+  });
+
+  it("break: a removal that does not pass the cover on leaves the unit without one", async () => {
+    const l = await listing(w.A, "LA");
+    await upload("LA", l.id, "Sendable");
+    await upload("LA", l.id, "Sendable");
+    // The removal as it would be without the cover rule: the cover's row marked, nothing passed on.
+    await w.db.owner.query(
+      "update unit_photos set removed_by = $2, removed_at = now(), is_cover = false where id = $1",
+      [(await readBack(l.upi)).find((r) => r.is_cover)!.id, w.id.LA],
+    );
+    expect(await noCover(l.upi)).toContain("no cover after removing cover");
+  });
+
+  it("three cover changes at once on three photos: one cover after, no 500", async () => {
+    const l = await listing(w.A, "LA");
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i += 1) ids.push((await upload("LA", l.id, "Sendable")).body.photo!.id);
+    const res = await Promise.all(ids.map((p) => patch("LA", l.id, p, { cover: true })));
+    expect(
+      res.filter((r) => r.status >= 500),
+      "anh-bia: phản hồi 500",
+    ).toEqual([]);
+    expect(await covers(l.upi)).toHaveLength(1);
+  });
+});
+
+describe("chuyen va go (E5)", () => {
+  it("moving G1 to Internal changes exactly that row and passes the cover on by the cover rule", async () => {
+    const l = await listing(w.A, "LA");
+    const g1 = (await upload("LA", l.id, "Sendable")).body.photo!.id;
+    const g2 = (await upload("LA", l.id, "Sendable")).body.photo!.id;
+    const before = await readBack(l.upi);
+    expect((await patch("LA", l.id, g1, { drawer: "Internal" })).status).toBe(200);
+    const after = await readBack(l.upi);
+    const changed = after.filter((r) => {
+      const was = before.find((b) => b.id === r.id)!;
+      return was.drawer !== r.drawer;
+    });
+    expect(
+      changed.map((r) => [r.id, r.drawer]),
+      "chuyen: số dòng đổi ngăn",
+    ).toEqual([[g1, "Internal"]]);
+    expect(after.filter((r) => r.is_cover).map((r) => r.id)).toEqual([g2]);
+  });
+
+  it("asks for the confirm to move into Sendable; without it nothing changes", async () => {
+    const l = await listing(w.A, "LA");
+    const i = (await upload("LA", l.id, "Internal")).body.photo!.id;
+    const ask = await patch("LA", l.id, i, { drawer: "Sendable" });
+    expect([ask.status, ((await ask.json()) as { error: string }).error]).toEqual([400, "confirm"]);
+    expect((await readBack(l.upi)).find((r) => r.id === i)!.drawer).toBe("Internal");
+    expect((await patch("LA", l.id, i, { drawer: "Sendable", confirmPublish: true })).status).toBe(
+      200,
+    );
+    expect((await readBack(l.upi)).find((r) => r.id === i)!.drawer).toBe("Sendable");
+  });
+
+  /** After removing `id`: the pinned message when its bytes or its row are still there to read. */
+  const leftAfterRemove = async (id: string) => {
+    const files = await w.db.owner.query("select 1 from unit_photo_files where photo_id = $1", [
+      id,
+    ]);
+    const row = await w.db.owner.query<{ removed_at: Date | null; removed_by: string | null }>(
+      "select removed_at, removed_by from unit_photos where id = $1",
+      [id],
+    );
+    return [
+      ...((files.rowCount ?? 0) > 0 ? ["bytes kept after remove"] : []),
+      ...(row.rows[0]?.removed_at && row.rows[0].removed_by ? [] : ["row not marked removed"]),
+    ];
+  };
+
+  it("removing G2: no file rows, the row marked with who and when, gone from the list, its old link answers 404", async () => {
+    const l = await listing(w.A, "LA");
+    const g2 = (await upload("LA", l.id, "Sendable")).body.photo!.id;
+    expect((await file("LA", l.id, g2)).status).toBe(200);
+    expect((await remove("LA", l.id, g2)).status).toBe(200);
+    expect(await leftAfterRemove(g2)).toEqual([]);
+    const by = await w.db.owner.query<{ removed_by: string }>(
+      "select removed_by from unit_photos where id = $1",
+      [g2],
+    );
+    expect(by.rows[0]!.removed_by).toBe(w.id.LA);
+    expect((await list("LA", l.id)).body.photos.map((p) => p.id)).not.toContain(g2);
+    expect((await file("LA", l.id, g2)).status, "chuyen-va-go: link cũ còn sống").toBe(404);
+    expect((await file("LA", l.id, g2, w.A, "original")).status).toBe(404);
+    expect((await remove("LA", l.id, g2)).status).toBe(404);
+  });
+
+  it("break: a removal that only marks the row keeps the bytes", async () => {
+    const l = await listing(w.A, "LA");
+    const g = (await upload("LA", l.id, "Sendable")).body.photo!.id;
+    const marksOnly = { ...dbPhotoStore, remove: async () => {} };
+    const res = await createPhotosHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+      store: () => marksOnly,
+    }).remove(json(`${ORIGIN}/x`, "DELETE", undefined, await cookie("LA")), l.id, g);
+    expect(res.status).toBe(200);
+    expect(await leftAfterRemove(g)).toContain("bytes kept after remove");
   });
 });
 
 describe("anh-can quyen (E6, API side)", () => {
   type Persona = keyof typeof TABLE.personas;
+  type Action = (typeof TABLE.actions)[number];
   const PLAYS: Record<Persona, Person> = { A: "LA", B: "X", T: "TL", K: "BA", Q: "CA" };
   const ANSWERS = TABLE.answers as Record<string, Record<string, string>>;
 
-  it("answers what each persona sees and may change, in every holding state, as the written table", async () => {
-    const states: Record<string, () => Promise<{ id: string }>> = {
+  /** Four photos straight in the table, each with both copies: the cover, two more Sendable, one Internal. */
+  async function seedCell(upi: string) {
+    const one = async (drawer: string, cover: boolean) => {
+      const id = (
+        await w.db.owner.query<{ id: string }>(
+          `insert into unit_photos (company_id, upi, drawer, is_cover, mime, width, height, bytes, uploaded_by)
+           values ($1, $2, $3, $4, 'image/jpeg', 10, 10, 3, $5) returning id`,
+          [w.A, upi, drawer, cover, w.id.TL],
+        )
+      ).rows[0]!.id;
+      for (const size of ["original", "thumb"])
+        await w.db.owner.query(
+          "insert into unit_photo_files (photo_id, company_id, size, data) values ($1, $2, $3, $4)",
+          [id, w.A, size, Buffer.from(JPEG)],
+        );
+      return id;
+    };
+    return {
+      cover: await one("Sendable", true),
+      second: await one("Sendable", false),
+      third: await one("Sendable", false),
+      internal: await one("Internal", false),
+    };
+  }
+
+  it("every cell of the written table through the API: each persona does each of the eight actions in each holding state", async () => {
+    const states: Record<string, () => Promise<{ id: string; upi: string }>> = {
       held: () => listing(w.A, "LA"),
       unheld: () => listing(w.A, null),
       closed: () => listing(w.A, "LA", true),
@@ -361,37 +623,44 @@ describe("anh-can quyen (E6, API side)", () => {
         return l;
       },
     };
+    const ok = (status: number) => (status >= 200 && status < 300 ? "1" : "0");
     let cells = 0;
-    for (const [state, make] of Object.entries(states)) {
-      const l = await make();
-      await w.db.owner.query(
-        `insert into unit_photos (company_id, upi, drawer, is_cover, mime, width, height, bytes, uploaded_by)
-         select $1, u.upi, d, d = 'Sendable', 'image/jpeg', 10, 10, 3, $3
-           from listing_units u, unnest(array['Sendable', 'Internal']) d where u.listing_id = $2`,
-        [w.A, l.id, w.id.TL],
-      );
+    for (const [state, make] of Object.entries(states))
       for (const p of Object.keys(TABLE.personas) as Persona[]) {
-        const want = ANSWERS[state]![p]!;
-        const got = await list(PLAYS[p], l.id);
-        const b = got.body as unknown as {
-          seesInternal: boolean;
-          canChange: Record<string, boolean>;
-          photos: { drawer: string }[];
+        const who = PLAYS[p];
+        const l = await make();
+        const f = await seedCell(l.upi);
+        const run: Record<Action, () => Promise<number>> = {
+          viewSendable: async () => (await file(who, l.id, f.second)).status,
+          viewInternal: async () => (await file(who, l.id, f.internal)).status,
+          uploadSendable: async () => (await upload(who, l.id, "Sendable")).status,
+          uploadInternal: async () => (await upload(who, l.id, "Internal")).status,
+          setCover: async () => (await patch(who, l.id, f.second, { cover: true })).status,
+          moveDrawer: async () => (await patch(who, l.id, f.third, { drawer: "Internal" })).status,
+          removeSendable: async () => (await remove(who, l.id, f.cover)).status,
+          removeInternal: async () => (await remove(who, l.id, f.internal)).status,
         };
-        const seen = [
-          got.status === 200,
-          b.photos.some((x) => x.drawer === "Internal"),
-          b.canChange.Sendable,
-          b.canChange.Internal,
+        // Reads first, then the writes in an order where none takes away a photo a later one needs.
+        const order: Action[] = [
+          "viewSendable",
+          "viewInternal",
+          "uploadSendable",
+          "uploadInternal",
+          "setCover",
+          "moveDrawer",
+          "removeSendable",
+          "removeInternal",
         ];
-        const bits = [want[0], want[1], want[2], want[3]].map((x) => x === "1");
-        expect(seen, `anh-can-quyen (API): ${p} ${state}`).toEqual(bits);
-        expect(b.seesInternal).toBe(bits[1]);
-        cells += 1;
+        const got: Record<string, string> = {};
+        for (const action of order) {
+          got[action] = ok(await run[action]!());
+          cells += 1;
+        }
+        const answer = (TABLE.actions as Action[]).map((action) => got[action]).join("");
+        expect(answer, `anh-can-quyen (API): ${p} ${state}`).toBe(ANSWERS[state]![p]);
       }
-    }
-    expect(cells).toBe(20);
-  }, 120_000);
+    expect(cells, "anh-can-quyen (API): số ô của bảng ca").toBe(160);
+  }, 300_000);
 });
 
 describe("anh-can cach-ly (E7, API side)", () => {
@@ -426,6 +695,87 @@ describe("anh-can cach-ly (E7, API side)", () => {
     );
     expect(await bodies(moved)).toEqual(want);
     expect((await rowsOf(mine.upi))[0]!.removed).toBe(false);
+  });
+
+  it("a person of company Y gets nothing of X's unit with the same code: list, upload and removal", async () => {
+    const mine = await listing(w.A, "LA");
+    const photo = (await upload("LA", mine.id, "Sendable")).body.photo!.id;
+    // Company B has its own listing on the very same catalog unit.
+    const theirs = crypto.randomUUID();
+    await w.db.owner.query(
+      "insert into listings (id, company_id, standard_status) values ($1, $2, 'Incomplete')",
+      [theirs, w.B],
+    );
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [theirs, w.B, mine.upi],
+    );
+    const shown = await list("Y", theirs, w.B);
+    expect([shown.status, shown.body.photos], "cach-ly: sàn Y thấy ảnh sàn X").toEqual([200, []]);
+    const posted = await upload("Y", mine.id, "Sendable", JPEG, w.B);
+    expect([posted.status, posted.body.error]).toEqual([404, "not-found"]);
+    expect((await remove("Y", theirs, photo, w.B)).status).toBe(404);
+    expect((await readBack(mine.upi)).map((r) => r.id)).toEqual([photo]);
+  });
+
+  it("a viewing link of the real store opens for 60 seconds: second 61 answers 403 (a fake bucket and clock)", async () => {
+    const keys = new Set<string>();
+    let clock = new Date("2026-11-29T08:00:00.000Z");
+    const store = supabasePhotoStore(
+      {
+        PHOTO_S3_ENDPOINT: "https://abc.supabase.example.test/storage/v1/s3",
+        PHOTO_S3_REGION: "ap-southeast-1",
+        PHOTO_S3_ACCESS_KEY_ID: "khoa-thu",
+        PHOTO_S3_SECRET_ACCESS_KEY: ["gia", "tri", "thu"].join("-"),
+      },
+      {
+        now: () => clock,
+        fetch: async (url, init) => {
+          const key = new URL(url).pathname.split("/unit-photos/")[1]!;
+          if (init.method === "PUT") keys.add(key);
+          return { ok: true, status: 200 };
+        },
+      },
+    );
+    const bucketGet = (link: string, at: Date) => {
+      const u = new URL(link);
+      const d = u.searchParams.get("X-Amz-Date")!;
+      const signed = Date.parse(
+        `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${d.slice(9, 11)}:${d.slice(11, 13)}:${d.slice(13, 15)}Z`,
+      );
+      const key = u.pathname.split("/unit-photos/")[1]!;
+      return at.getTime() <= signed + Number(u.searchParams.get("X-Amz-Expires")) * 1000 &&
+        keys.has(key)
+        ? 200
+        : 403;
+    };
+    const real = createPhotosHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+      store: () => store,
+    });
+    const l = await listing(w.A, "LA");
+    const form = new FormData();
+    form.set("drawer", "Sendable");
+    form.set("width", "800");
+    form.set("height", "600");
+    form.set("name", "anh.jpg");
+    form.set("original", new Blob([Buffer.from(JPEG)]));
+    form.set("thumb", new Blob([Buffer.from(JPEG)]));
+    const c = await cookie("LA");
+    const up = await real.upload(
+      new Request(`${ORIGIN}/x`, { method: "POST", headers: { cookie: c }, body: form }),
+      l.id,
+    );
+    const id = ((await up.json()) as { photo: { id: string } }).photo.id;
+    const res = await real.file(json(`${ORIGIN}/x?size=thumb`, "GET", undefined, c), l.id, id);
+    expect(res.status).toBe(302);
+    const link = res.headers.get("location")!;
+    const t0 = clock.getTime();
+    clock = new Date(t0 + 60_000);
+    expect(bucketGet(link, clock), "cach-ly: link hết hạn trước giây 60").toBe(200);
+    clock = new Date(t0 + 61_000);
+    expect(bucketGet(link, clock), "cach-ly: link còn sống ở giây 61").toBe(403);
   });
 
   it("serves an Internal file private and never kept; a Sendable one for the life of a link", async () => {

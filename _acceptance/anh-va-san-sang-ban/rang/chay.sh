@@ -42,6 +42,14 @@ pw() {
   for f in "$@"; do passed "$log" "$(basename "$f")"; done
 }
 
+# pwg <spec> <case>: one case of a browser test by its name, every size.
+pwg() {
+  local log
+  log="$(mktemp)"
+  npx playwright test -c playwright.db.config.ts "$1" -g "$2" --reporter=list | tee "$log"
+  passed "$log" "$2"
+}
+
 case "${1:-}" in
   db)
     up
@@ -52,7 +60,10 @@ case "${1:-}" in
       tests/db/san-sang-ban-cua.db.test.ts \
       tests/db/bang-quyen.db.test.ts \
       tests/db/bang-quyen-api.db.test.ts \
-      tests/db/nhap-excel.db.test.ts ;;
+      tests/db/nhap-excel.db.test.ts \
+      tests/db/bang-hang-that.db.test.ts
+    # E5's browser part: the confirm before a photo goes into Sendable (decision d-20261130T025116Z-71).
+    pwg tests/e2e-db/anh-can.spec.ts "chuyen-gui-duoc" ;;
   unit)
     vt - \
       tests/san-sang-ban.test.ts \

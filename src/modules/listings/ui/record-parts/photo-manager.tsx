@@ -28,13 +28,14 @@ import {
   type PhotoItem,
   type PhotoWrite,
 } from "../photo-door";
-import { shrinkPhoto } from "../photo-shrink";
+import { shrinkPhoto, type ShrunkPhoto } from "../photo-shrink";
 import { photosCopy, type PhotosCopy } from "../photos-copy";
 import { useUnitPhotos } from "../use-unit-photos";
 
 import type { RecordPartProps } from "./types";
 
-type Line = { key: string; text: string; failed: boolean };
+/** One file of an upload, as its line says it; a file the server never answered keeps what it was, to send again. */
+type Line = { key: string; text: string; failed: boolean; again?: ShrunkPhoto };
 
 /** Throws the refusal's words, so the shared change door reports it and records nothing. */
 const doneWith = (C: PhotosCopy) => (w: PhotoWrite) => {
@@ -67,22 +68,42 @@ function Drawer({
   const full = drawerFull(photos, drawer);
   const other: PhotoDrawer = drawer === "Sendable" ? "Internal" : "Sendable";
 
+  /** Sends one shrunk file and says how it ended on its line: saved, refused with its reason, or not saved — try again. */
+  async function send(key: string, shrunk: ShrunkPhoto) {
+    const out = await door.upload(listingId, drawer, shrunk);
+    // A file the network or the server dropped (offline, a cut connection, 413, 500) is not refused by a rule: its line
+    // offers «Thử lại» with the same file (design, state ST-inventory-photos-upload-failed).
+    const dropped = out.kind === "refused" && (out.why === "fault" || out.why === "offline");
+    setLines((l) =>
+      l.map((x) =>
+        x.key !== key
+          ? x
+          : out.kind === "saved"
+            ? { key, text: C.saved(shrunk.name), failed: false }
+            : dropped
+              ? { key, text: C.notSavedRetry(shrunk.name), failed: true, again: shrunk }
+              : { key, text: C.notSaved(shrunk.name, C.why(out.why)), failed: true },
+      ),
+    );
+  }
+
   async function take(files: readonly File[]) {
     for (const f of files) {
       const key = `${f.name}-${f.size}-${Math.random()}`;
       setLines((l) => [...l, { key, text: C.uploading(f.name), failed: false }]);
-      const shrunk = await shrinkPhoto(f);
-      const out = await door.upload(listingId, drawer, shrunk);
-      setLines((l) =>
-        l.map((x) =>
-          x.key !== key
-            ? x
-            : out.kind === "saved"
-              ? { key, text: C.saved(f.name), failed: false }
-              : { key, text: C.notSaved(f.name, C.why(out.why)), failed: true },
-        ),
-      );
+      await send(key, await shrinkPhoto(f));
     }
+    await onChanged();
+  }
+
+  async function again(line: Line) {
+    if (!line.again) return;
+    setLines((l) =>
+      l.map((x) =>
+        x.key === line.key ? { key: x.key, text: C.uploading(line.again!.name), failed: false } : x,
+      ),
+    );
+    await send(line.key, line.again);
     await onChanged();
   }
 
@@ -159,6 +180,11 @@ function Drawer({
               className="text-muted-foreground data-failed:text-destructive"
             >
               {l.text}
+              {l.again ? (
+                <Button variant="link" size="xs" onClick={() => void again(l)}>
+                  {C.retry}
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>

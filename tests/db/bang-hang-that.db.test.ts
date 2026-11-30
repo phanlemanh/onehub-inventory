@@ -111,10 +111,12 @@ async function listing(
   const id = crypto.randomUUID();
   const company = over.company ?? w.A;
   const keeper = over.keeper === undefined ? null : over.keeper;
+  // Ready to list (row 15): the legal status and the occupant type are there, so a move into Active here measures who may
+  // make it, not whether the listing is ready (tests/db/san-sang-ban-cua.db.test.ts measures that).
   await w.db.owner.query(
     `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, list_agent_user_id,
-                           list_agent_full_name)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
+                           list_agent_full_name, legal_status, occupant_type)
+     values ($1, $2, $3, $4, $5, $6, $7, 'Sổ hồng', 'Vacant')`,
     [
       id,
       company,

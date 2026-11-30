@@ -73,6 +73,8 @@ export function RecordSlotMissing({
   return (
     <p
       data-slot={slot}
+      // Whose list this is: a list shown under another listing's record is a list of the previous unit (row 15, E10).
+      data-listing={props.listing?.id}
       role="status"
       className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
     >

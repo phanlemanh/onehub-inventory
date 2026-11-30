@@ -8,6 +8,17 @@ import type { Listing } from "../../generated/ontology";
 export const READY_PARTS = ["ListPrice", "FeeInclusion", "LegalStatus", "OccupantType"] as const;
 export type ReadyPart = (typeof READY_PARTS)[number];
 
+/** The listing field each part is on: what the write door names in its refusal and the record takes the person to. */
+export const READY_FIELD: Record<
+  ReadyPart,
+  "listPrice" | "feeInclusion" | "legalStatus" | "occupantType"
+> = {
+  ListPrice: "listPrice",
+  FeeInclusion: "feeInclusion",
+  LegalStatus: "legalStatus",
+  OccupantType: "occupantType",
+};
+
 export interface Readiness {
   ready: boolean;
   /** The parts the listing lacks, in the order of READY_PARTS. */

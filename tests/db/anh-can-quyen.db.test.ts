@@ -154,11 +154,43 @@ describe("anh-can-quyen (database)", () => {
         let got = "";
         for (const action of TABLE.actions as Action[])
           got += (await tries(who, w.A, act(action, fixture[state]!, w.id[who]))) ? "1" : "0";
-        cells.push(`${state} ${p}`);
+        for (const [i, action] of (TABLE.actions as Action[]).entries())
+          cells.push(`${state} ${p} ${action} ${got[i]}`);
         expect(got, `anh-can-quyen: ${p} ${state}`).toBe(ANSWERS[state]![p]);
       }
-    expect(cells).toHaveLength(20);
+    // 4 holding states × 5 personas × 8 actions: upload and remove are written per drawer, because their answers differ
+    // between the drawers (decision d-20261130T025116Z-69: the case table splits the contract's six actions into eight).
+    expect(cells, "anh-can-quyen: số ô của bảng ca").toHaveLength(160);
   }, 120_000);
+
+  it("break: a visibility function that says yes to the buyer agent shows the Internal drawer", async () => {
+    const def = (
+      await w.db.owner.query<{ d: string }>(
+        "select pg_get_functiondef('app.can_see_unit_internal(uuid, text, uuid)'::regprocedure) as d",
+      )
+    ).rows[0]!.d;
+    const internalRead = () =>
+      asPerson(w, "BA", w.A, async (c) =>
+        c
+          .query("select count(*)::int as n from unit_photos where id = $1", [
+            fixture.held!.internal,
+          ])
+          .then((r) => (r.rows[0] as { n: number }).n),
+      );
+    const said = async () =>
+      (await internalRead()) > 0 ? ["buyer agent read internal photo"] : [];
+    expect(await said()).toEqual([]);
+    try {
+      await w.db.owner.query(
+        `create or replace function app.can_see_unit_internal(p_company uuid, p_upi text, p_pending uuid)
+           returns boolean language sql stable as $$ select p_company = app.current_company_id() $$`,
+      );
+      expect(await said()).toContain("buyer agent read internal photo");
+    } finally {
+      await w.db.owner.query(def);
+    }
+    expect(await said(), "anh-can-quyen: hàm chưa được trả lại").toEqual([]);
+  });
 
   it("gives a person who may not see the Internal drawer 0 rows and 0 bytes of it", async () => {
     const counted = await asPerson(w, "BA", w.A, async (c) => {
@@ -174,6 +206,24 @@ describe("anh-can-quyen (database)", () => {
       return [(rows.rows[0] as { n: number }).n, (bytes.rows[0] as { n: number }).n];
     });
     expect(counted, "anh-can-quyen: Đầu khách thấy Nội bộ").toEqual([0, 0]);
+  });
+
+  it("gives a list agent who does not keep the unit 0 rows and 0 bytes of its Internal drawer", async () => {
+    const f = fixture.held!;
+    const counted = await asPerson(w, "X", w.A, async (c) => [
+      (
+        (await c.query("select count(*)::int as n from unit_photos where id = $1", [f.internal]))
+          .rows[0] as { n: number }
+      ).n,
+      (
+        (
+          await c.query("select count(*)::int as n from unit_photo_files where photo_id = $1", [
+            f.internal,
+          ])
+        ).rows[0] as { n: number }
+      ).n,
+    ]);
+    expect(counted, "anh-can-quyen: Đầu chủ khác thấy Nội bộ").toEqual([0, 0]);
   });
 });
 
@@ -203,6 +253,15 @@ describe("anh-can cach-ly (company isolation, E7)", () => {
         .then((r) => r.rowCount ?? 0),
     );
     expect(added, "anh-can-quyen: sàn Y thêm ảnh vào căn của sàn X").toBe(false);
+    const bytesAdded = await tries("Y", w.B, (c) =>
+      c
+        .query(
+          "insert into unit_photo_files (photo_id, company_id, size, data) values ($1, $2, 'thumb', '\\xffd8ff')",
+          [f.second, w.A],
+        )
+        .then((r) => r.rowCount ?? 0),
+    );
+    expect(bytesAdded, "anh-can-quyen: sàn Y ghi byte vào ảnh của sàn X").toBe(false);
     // A's team lead still sees all three of the unit's photos: the refusal above is the company rule, not a broken table.
     const own = await asPerson(w, "TL", w.A, (c) =>
       c.query("select 1 from unit_photos where upi = $1", [f.upi]).then((r) => r.rowCount),
