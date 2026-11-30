@@ -164,6 +164,24 @@ evals:
     criterion: AC-10
     executor: script
     cmd: config:executors.script.check
+    paths:
+      - "src/modules/company-config/**"
+      - "src/app/api/v1/company/fee-schedule/**"
+      - "db/migrations/**"
+      - "src/modules/listings/**"
+      - "src/app/api/v1/listings/**"
+      - "src/app/(app)/inventory*"
+      - "tests/e2e-db/lich-su-muc-thue-phi.spec.ts"
+      - "ontology/**"
+      - "db/tests/**"
+      - "db/scripts/cach-ly.sh"
+      - "src/modules/sharing/**"
+      - "src/app/s/**"
+      - "src/app/(app)/sent/**"
+      - "src/generated/**"
+      - "wiki/**"
+      - "design/screens/**"
+      - "design/patterns/danh-sach-khung.md"
     expected: "exit 0"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

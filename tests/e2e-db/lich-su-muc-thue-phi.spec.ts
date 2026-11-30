@@ -657,4 +657,18 @@ test.describe("lich su muc thue phi", () => {
     await expect(versionsFrame(admin).getByRole("listitem")).toHaveCount(3);
     await axeClean(admin, "lich-su-muc-thue-phi");
   });
+
+  // The screen proof of chung-minh-man.md (proof gate, «theo mẫu»): the fee part beside the reference screen, the
+  // inventory, at each width, on one company with three versions — only with LSMTP_ANH=1.
+  test("anh-chung-minh", async ({ browser }, info) => {
+    test.skip(process.env["LSMTP_ANH"] !== "1", "frames only with LSMTP_ANH=1");
+    test.setTimeout(240_000);
+    const size = info.project.name;
+    const { a, admin } = await companyWithVersions(browser, info, `cm${size}`);
+    await openPart(admin);
+    await frame(admin, info, `company-layer-${size}`);
+    const agent = await signedIn(browser, info, a.email("ListAgent"));
+    await openInventory(agent);
+    await frame(agent, info, `inventory-${size}`);
+  });
 });
