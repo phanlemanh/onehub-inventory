@@ -1,0 +1,49 @@
+{
+  "feature_plain": "Mọi phiên Claude mở ở kho này và việc gate của CI cùng chạy bộ kit nghiệm thu bản 3.3.0 — bản sửa thẻ Cổng Bằng chứng đếm sai ô mang sang và thêm lưới xét lại hồ sơ đã ký — thay cho bản 3.1.1.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho phiên mở ở kho này cài bộ kit theo thẻ v3.3.0, chỉ đổi đúng một dòng ghim (AC-1, ghim của phiên)."},
+    {"id": "AC-2", "p": "Sẽ kiểm thẻ v3.3.0 trỏ đúng commit gộp của mốc và năm gói mang số 3.3.0 (AC-2, thẻ đúng chỗ)."},
+    {"id": "AC-3", "p": "Sẽ cho CI chạy luật của bản 3.3.0 bằng một dòng đổi trong cấu hình CI — chỉ khi anh cho máy áp bản vá ở Hỏi-1 (AC-3, ghim của CI)."},
+    {"id": "AC-4", "p": "Sẽ chứng một bản cài sạch theo thẻ qua đủ tám mục kiểm của chính bộ kit (AC-4, cài đúng thẻ)."},
+    {"id": "AC-5", "p": "Sẽ chứng ba tệp lớp CI mà mốc dặn chép lại chính là bản ở thẻ, vì CI kéo cả bộ kit theo thẻ và kho không giữ bản chép nào (AC-5, lớp CI)."},
+    {"id": "AC-6", "p": "Sẽ chứng cổng chặn gộp cho cùng kết quả ở hai bản trên mọi hồ sơ cũ: 93 hồ sơ thông, không chặn oan (AC-6, cổng hai bản)."},
+    {"id": "AC-7", "p": "Sẽ chứng thẻ của 92 hồ sơ đã ký giữ nguyên từng chữ; riêng thẻ english-query-words đổi đúng hai dòng đếm, theo câu anh trả ở Hỏi-9 (AC-7, thẻ đã ký)."},
+    {"id": "AC-8", "p": "Sẽ chứng cổng chặn gộp của CI chạy bản 3.3.0 trên chính PR này, đọc cả nhật ký lần chạy thật trên GitHub (AC-8, CI thật)."},
+    {"id": "AC-9", "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh (AC-9, make check)."},
+    {"id": "AC-10", "p": "Sẽ chứng mỗi phép đo của vòng biết đỏ: xanh trên vật lành, đỏ đúng câu báo trên bản cố tình làm hỏng (AC-10, phép đo hai chiều)."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Sẽ KHÔNG cài hay gỡ gói trên máy anh, không đụng cấu hình máy hay tệp bí mật — máy in lệnh cài cho anh chạy."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG bật khoá nào của bảng khoá, không viết bản uỷ quyền, không sửa gói đợt nen — khoá anh nói bật thành PR riêng."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG ghim lại hồ sơ đã ký hàng loạt, không sửa kho kit, không đụng PR đang mở (#147, #139, #141…)."},
+    {"id": "OOS-4", "p": "Sẽ KHÔNG ghim kit vào một commit hay nhánh khi thẻ v3.3.0 chưa có — việc đổi ghim chờ thẻ."},
+    {"id": "OOS-5", "p": "Sẽ KHÔNG gộp PR khi anh chưa bảo ở phiên này."}
+  ],
+  "scope_plain": "Những việc vòng này cố ý để ngoài:",
+  "coverage_plain": [
+    {"i": 0, "p": "Phủ theo từng chỗ kit đổi mà kho có người đọc; không quét thêm không gian tiêu chí (đã ghi lý do trong sổ)."},
+    {"i": 2, "p": "Ghim của phiên: AC-1 đòi đúng một dòng đổi và sáu gói bật khớp chợ ở thẻ; máy cài đúng thẻ là việc của anh (Hỏi-2)."},
+    {"i": 3, "p": "Thẻ và số phiên bản sáu gói: AC-2."},
+    {"i": 4, "p": "Ghim của CI: AC-3 (một dòng) và AC-8 (CI thật chạy bản mới)."},
+    {"i": 5, "p": "Bản cài sạch theo thẻ: AC-4."},
+    {"i": 6, "p": "Ba tệp lớp CI mốc dặn chép lại: AC-5 chứng chúng là bản ở thẻ vì CI kéo theo thẻ."},
+    {"i": 7, "p": "Bốn lệnh chấm của kho dùng tệp của bộ kit: AC-5 kiểm chúng còn ở thẻ."},
+    {"i": 8, "p": "Cổng chặn gộp trên mọi hồ sơ cũ khi CI đổi bản (luật xét lại mới, luật dòng sổ bị thay): AC-6."},
+    {"i": 9, "p": "Thẻ của hồ sơ đã ký: AC-7."},
+    {"i": 10, "p": "Thẻ của hai hồ sơ đang giữa vòng: không thành tiêu chí — số đo trước/sau ở thẻ này (Hỏi-3), hai hồ sơ thuộc PR khác."},
+    {"i": 11, "p": "Hai đổi hành vi của 3.2.0 (nối lại đợt quá ngưỡng, mở PR bỏ qua tệp máy sinh): không thành tiêu chí — không đợt nào chạy ở máy này."},
+    {"i": 12, "p": "Máy thôi tự ghi mục ngoài hợp đồng mức nặng: không thành tiêu chí — số đo lịch sử ở design; hồ sơ này hạng T3 nên máy không tự định tuyến."},
+    {"i": 13, "p": "Năm dòng bảng khoá: không thành tiêu chí — câu anh trả vào sổ, không khoá nào bật trong PR này."},
+    {"i": 14, "p": "CI trên chính nhánh này: AC-8."},
+    {"i": 15, "p": "Bộ kiểm của kho: AC-9."},
+    {"i": 16, "p": "Phép đo của vòng: AC-10."},
+    {"i": 17, "p": "Sổ cài gói trên máy: ngoài phạm vi, việc mức máy của anh (Hỏi-2)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự nhận việc thẻ một hồ sơ anh đã ký (english-query-words) đổi chữ sau khi nâng — việc ấy phải là của anh. Đã chuyển thành câu hỏi Hỏi-9; tiêu chí thẻ đã ký đi theo câu anh trả."},
+    {"i": 1, "p": "Căn cứ của lựa chọn «ghim bằng thẻ» trích lời duyệt của một vòng trước, không quyết cho vòng này. Đã thay căn cứ bằng lệnh cấm của đề bài: không ghim vào commit hay nhánh."},
+    {"i": 2, "p": "Phép đo thẻ đã ký đo trên nhánh chính lúc chấm, nên một hồ sơ khác gộp trước có thể làm nó đỏ oan. Đã cố định cây đo ở commit lúc soạn và khai hạn chế."},
+    {"i": 3, "p": "Không phép đo nào đọc lần chạy CI thật trên GitHub. Đã thêm phép đọc nhật ký việc gate của lần chạy trên đầu nhánh PR; máy đẩy nhánh trước lượt chấm."},
+    {"i": 4, "p": "Phép kiểm bản cài có thể xanh khi không mục kiểm nào chạy. Đã ghim đúng tám mục của thẻ và thêm ca đỏ cho «0/0»."}
+  ]
+}
