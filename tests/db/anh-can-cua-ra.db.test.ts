@@ -19,7 +19,8 @@ let upi: string;
 const ids: Record<string, string> = {};
 
 beforeAll(async () => {
-  w = await world("anh_can_cua_ra");
+  // One database per run: a grading round runs the same file side by side, and a shared name drops the other run's.
+  w = await world(`anh_can_cua_ra_${process.pid}`);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   upi = (
     await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi limit 1")

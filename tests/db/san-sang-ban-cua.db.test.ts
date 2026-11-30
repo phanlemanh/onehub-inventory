@@ -194,7 +194,8 @@ const importSkipped = (out: { cell: { mark: string; why?: string }; status: stri
   out.status === "Active" || out.cell.mark !== "ask" ? ["import door skipped readyToList"] : [];
 
 beforeAll(async () => {
-  w = await world("san_sang_ban_cua");
+  // One database per run: a grading round runs the same file side by side, and a shared name drops the other run's.
+  w = await world(`san_sang_ban_cua_${process.pid}`);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   units = (
     await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi")

@@ -186,7 +186,8 @@ const rowsOf = async (upi: string) =>
   ).rows;
 
 beforeAll(async () => {
-  w = await world("anh_can");
+  // One database per run: a grading round runs the same file side by side, and a shared name drops the other run's.
+  w = await world(`anh_can_${process.pid}`);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   units = (
     await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi")

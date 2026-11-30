@@ -73,7 +73,8 @@ async function listing(upi: string, keeper: Person | null, status = "Incomplete"
 }
 
 beforeAll(async () => {
-  w = await world("anh_can_quyen");
+  // One database per run: a grading round runs the same file side by side, and a shared name drops the other run's.
+  w = await world(`anh_can_quyen_${process.pid}`);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   units.push(
     ...(
