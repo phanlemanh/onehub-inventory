@@ -8,7 +8,7 @@ db() { npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 case "${1:-}" in
   E1) unit src/modules/company-config/fee-version.test.ts ;;
   E2|E3|E7|E9-db) db tests/db/lich-su-muc-thue-phi.db.test.ts ;;
-  E5|E6) unit src/modules/company-config/ui/fee-versions-part.test.tsx src/modules/listings/ui/net-to-seller-line.test.tsx ;;
+  E5|E6) unit src/modules/company-config/ui/fee-versions-part.test.tsx src/modules/listings/ui/net-to-seller-line.test.tsx tests/lich-su-muc-thue-phi-dong.test.ts ;;
   E4) npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-muc-thue-phi.spec.ts ;;
   E8) bash db/scripts/cach-ly.sh ;;
   E9) unit tests/lich-su-muc-thue-phi-ranh-gioi.test.ts ;;

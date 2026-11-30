@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import {
+  DEFAULT_OWN_ITEM,
   defaultFeeSchedule,
   feeVersionAt,
   netToSeller,
@@ -33,6 +34,10 @@ import { asPerson, dropWorld, world, type Person, type World } from "./bang-quye
 import { migrate } from "./helpers";
 
 vi.mock("server-only", () => ({}));
+
+// Each run of this file gets databases of its own: the grading round runs the file several times at once (E2, E3, E7,
+// E9-db), and a shared name would let one run drop another's database mid-test.
+const RUN = String(process.pid);
 
 const STATUSES = ["Incomplete", "Active", "Pending", "Closed", "Hold", "Withdrawn"] as const;
 // [list price, fee inclusion]: Bao phí, Không bao phí, thiếu giá, thiếu điều kiện.
@@ -78,7 +83,7 @@ describe("chuyển đổi của migration 023 (E7, AC-7)", () => {
   const who = new Map<string, Person>();
 
   beforeAll(async () => {
-    w = await world("lsmtp_chuyen_doi", undefined, 21);
+    w = await world(`lsmtp_chuyen_doi_${RUN}`, undefined, 21);
     const o = w.db.owner;
     C = (
       await o.query<{ id: string }>("insert into companies (name) values ('[Sàn C]') returning id")
@@ -228,16 +233,37 @@ describe("chuyển đổi của migration 023 (E7, AC-7)", () => {
     }
   });
 
-  it("chuyen-doi-hang-doi: Về tay ở sàn mặc định không đọc hằng mặc định của lõi sau migration", async () => {
+  // The core's default really changes here: Phí môi giới of the default goes from 1% to 3% for the length of the case.
+  // A company with a version keeps its Về tay; a company with none (the control) follows the new default.
+  it("chuyen-doi-hang-doi: đổi hằng mặc định của lõi sau migration không đổi Về tay của sàn mặc định", async () => {
     const versions = await versionsOf(w, w.B);
-    for (const l of listings.filter((x) => x.company === w.B)) {
-      expect(feeVersionAt(versions, "2026-10-01T00:00:00.000Z").id).not.toBeNull();
-      // A changed default in code would only reach a company with no version; B has its «from before» version.
-      const changedDefault = defaultFeeSchedule().map((i) => ({ ...i, rateBasisPoints: 0 }));
-      expect(changedDefault).not.toEqual(versions[0]!.items);
-      expect(netToSeller(l.price, l.inclusion, feeVersionAt(versions, null).items)).toBe(
-        before.get(l.id),
-      );
+    const brokerage = DEFAULT_OWN_ITEM as { rateBasisPoints: number };
+    const was = brokerage.rateBasisPoints;
+    const after = new Map(
+      (
+        await w.db.owner.query<{ id: string; price_set_at: Date | null }>(
+          "select id, price_set_at from listings where company_id = $1",
+          [w.B],
+        )
+      ).rows.map((r) => [r.id, r.price_set_at]),
+    );
+    brokerage.rateBasisPoints = 300;
+    try {
+      expect(defaultFeeSchedule().find((i) => i.code === "brokerage")?.rateBasisPoints).toBe(300);
+      let changedForControl = 0;
+      for (const l of listings.filter((x) => x.company === w.B)) {
+        const at = after.get(l.id) ?? null;
+        expect(
+          netToSeller(l.price, l.inclusion, feeVersionAt(versions, at).items),
+          `chuyen-doi-hang-doi: ${l.id}`,
+        ).toBe(before.get(l.id));
+        const control = netToSeller(l.price, l.inclusion, feeVersionAt([], at).items);
+        if (control !== before.get(l.id)) changedForControl += 1;
+      }
+      // Control: without a version the same listings would have moved with the new default (Bao phí with a price).
+      expect(changedForControl, "chuyen-doi-hang-doi: doi chung").toBeGreaterThan(0);
+    } finally {
+      brokerage.rateBasisPoints = was;
     }
   });
 
@@ -271,7 +297,7 @@ function req(method: string, body?: unknown, cookie?: string): Request {
 
 async function apiWorld(suffix: string) {
   // Companies made before migration 023, as on the real database: each gets its «from before» version.
-  const w = await world(`lsmtp_${suffix}`, undefined, 21);
+  const w = await world(`lsmtp_${suffix}_${RUN}`, undefined, 21);
   migrate(w.db.name);
   const code = captureSender();
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-lsmtp", sender: code.sender };
@@ -522,7 +548,7 @@ afterEach(async () => {
 
 /** A world with every migration and the sample catalog, signed in through the real code door of identity. */
 async function listingWorld(suffix: string) {
-  const w = await world(`lsmtp_${suffix}`);
+  const w = await world(`lsmtp_${suffix}_${RUN}`);
   listingWorlds.push(w);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   const code = captureSender();

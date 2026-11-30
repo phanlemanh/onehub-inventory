@@ -13,7 +13,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { FeeItemValue, FeeScheduleVersion } from "../fee-schedule";
 import type { FeeScheduleView } from "../fee-store";
 import { label } from "../index";
-import { FEE_VERSIONS_COPY as V } from "./fee-copy";
+import { FEE_VERSIONS_COPY as V, includedItemsLine } from "./fee-copy";
 import { FeePart } from "./fee-part";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -144,5 +144,50 @@ describe("E6, AC-6", () => {
     expect(src).toContain('from "@/components/candidate/framed-list"');
     expect(src).not.toMatch(/<(section|article|ul|ol|table)\b/);
     expect(src).not.toMatch(/className="[^"]*\b(border|rounded|shadow)\b/);
+  });
+});
+
+// E5 «chu-tu-bang-nhan»: every concept word of the line comes from the label table (ontology/labels.yaml); the files
+// that build and show the line never write one by hand.
+describe("chu-tu-bang-nhan (E5)", () => {
+  const CONCEPTS = [
+    "NetToSeller",
+    "ListPrice",
+    "FeeExcluded",
+    "PersonalIncomeTax",
+    "RegistrationFee",
+    "BrokerageFee",
+  ] as const;
+
+  it("the line's concept words are the labels", () => {
+    expect(V.netExcluded).toBe(
+      `${label("NetToSeller")} bằng ${label("ListPrice")} (${label("FeeExcluded")})`,
+    );
+    expect(V.netLine("1 tỷ", "từ trước", "x")).toBe(
+      `${label("NetToSeller")} 1 tỷ · theo mức từ trước: x`,
+    );
+    expect(
+      includedItemsLine([
+        { code: "pit", kind: "Law", rateBasisPoints: 200, included: true },
+        { code: "registration", kind: "Law", rateBasisPoints: 50, included: true },
+        { code: "brokerage", kind: "Own", rateBasisPoints: 100, included: true },
+      ]),
+    ).toBe(
+      `${label("PersonalIncomeTax")} 2% · ${label("RegistrationFee")} 0,5% · ${label("BrokerageFee")} 1%`,
+    );
+  });
+
+  it("no file of the line writes a label by hand", () => {
+    const files = [
+      "src/modules/listings/ui/record-parts/net.tsx",
+      "src/app/(app)/inventory-fees.ts",
+      "src/modules/company-config/ui/fee-versions-part.tsx",
+    ];
+    for (const f of files) {
+      const src = readFileSync(join(__dirname, "../../../..", f), "utf8");
+      for (const c of CONCEPTS) {
+        expect(src.includes(label(c)), `chu-tu-bang-nhan: ${f} viết tay «${label(c)}»`).toBe(false);
+      }
+    }
   });
 });
