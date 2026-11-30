@@ -192,6 +192,19 @@ evals:
       bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO luat-khai: <hồ sơ>:<phép> nhận **». Chiều đỏ: «DO pha-luat-khai: vật lành không
       xanh», «DO pha-luat-khai: bản phá không đỏ đúng (chờ «…»)».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4t2
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --tu-kiem-va
+    layer: backend-effect
+    paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/va.mjs"]
+    expected: >-
+      exit 0, dòng cuối «tu-kiem-va: 2/2 ca đúng». Thêm ở S4-r2 (G-3011-21) sau khi va.mjs lặng lẽ bỏ mục thư mục trần của E17
+      ở khung-luoi-va-ngan-chi-tiet-2: trên bản chép, một phép của luoi-va-o-theo-kieu thêm mục «src/components/candidate/»
+      thì va.mjs ghi «src/components/candidate/**» («ok thu-muc-tran»); một phép khác thêm mục không trỏ tệp nào thì va.mjs
+      thoát 1 «không khai được» và tệp không đổi («ok muc-khong-tro-tep»). Chiều đỏ: «DO tu-kiem-va: thư mục trần không thành
+      «/**» …», «DO tu-kiem-va: mục không trỏ tệp không bị chặn …».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5t
     criterion: AC-5
     executor: script
