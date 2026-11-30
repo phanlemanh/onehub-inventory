@@ -1,0 +1,45 @@
+{
+  "feature_plain": "Đầu chủ tạo một căn mới ngay trong ngăn hồ sơ cạnh Bảng hàng, ở dạng bản nháp; mọi ô nhập trong ngăn và trong các hộp theo cùng một bộ luật, nên tạo mới, sửa và đọc trông cùng một khuôn.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ ghi rõ trong bản mô tả khuôn hồ sơ căn ba dạng của nó (đọc, sửa, bản nháp) và mọi chỗ trống các hàng khác điền vào, có bài kiểm báo đỏ khi bản mô tả và màn thật lệch nhau."},
+    {"id": "AC-2", "p": "Sẽ mở bản nháp với đầu ngăn «Căn mới · Bản nháp», chỉ một nút Đóng và một nút chính ở đáy; đã gõ chữ mà đóng thì hỏi «Bỏ bản nháp này?», bấm «Thôi» giữ nguyên mọi chữ."},
+    {"id": "AC-3", "p": "Sẽ cho bản nháp và hồ sơ đọc của cùng căn trông như một: cùng khối tóm tắt, cùng thứ tự phần; lưu xong ngăn chuyển sang hồ sơ đọc mà tóm tắt đứng yên."},
+    {"id": "AC-4", "p": "Sẽ mở sẵn các chỗ trống của bản nháp để hàng «Thêm căn» điền mà không phải sửa khung, và hàng ấy cắm thử thật ít nhất một ca trước khi chấm."},
+    {"id": "AC-5", "p": "Sẽ đo bộ luật ô nhập trên mọi ô thấy được trong ngăn và trong mọi hộp «Sửa», «Báo sai», «Thêm», «Mời» — kể cả ô của ba hàng gộp trước; ô lệch thì sửa, hoặc ghi ngoại lệ có tên để chủ kho phê."},
+    {"id": "AC-6", "p": "Sẽ cho ô tìm mã căn (khối chủ kho chọn ở Hỏi-1) trông như ô nhập thường, gợi ý nổi bám dưới ô, «Có phải căn này?» là một nhóm trong danh sách, số và diện tích viết kiểu Việt Nam."},
+    {"id": "AC-7", "p": "Sẽ buộc mỗi nút do hàng khác thêm vào hồ sơ khai rõ «chỉ cho căn của mình hay không»; việc xoá trong «…» đứng cuối, chữ đỏ, hỏi lại; tên căn ở đầu hồ sơ không bị cắt ở mọi khổ từ 320 tới 1440."},
+    {"id": "AC-8", "p": "Sẽ đưa sổ lỗi lọt về thiết kế vào kho với 22 dòng, mỗi lỗi một dòng, lỗi nào lát này chặn bằng máy thì ghi tên bài kiểm."},
+    {"id": "AC-9", "p": "Sẽ ghi mỗi luật ô nhập kèm nguồn và ngày chủ kho đã nhận, không hỏi lại và không đổi nghĩa câu nào."},
+    {"id": "AC-10", "p": "Sẽ giữ hồ sơ căn ở dạng đọc và sửa đang có qua mọi bài cũ ở bốn khổ sáng và tối, không sửa tệp nào của bộ giao diện gốc."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không làm nội dung bản nháp (tra mã, gần đúng, tạo căn tay, lấy lại lần chào trước, lưu) — việc của hàng «Thêm căn»."},
+    {"id": "OOS-2", "p": "Không làm nút «+ Tạo» chung trên thanh đầu và «Thêm căn» trong ô tìm nhanh — chưa hàng nào nhận, giám sát xếp."},
+    {"id": "OOS-3", "p": "Không đổi hộp «Sửa» của lần chào và của căn thành sửa tại chỗ trong ngăn — việc riêng sau."},
+    {"id": "OOS-4", "p": "Không làm khuôn hồ sơ liên hệ — hàng 13a dùng lại khuôn này sau."},
+    {"id": "OOS-5", "p": "Không sửa tệp có sẵn của bộ giao diện gốc (luật kho)."}
+  ],
+  "scope_plain": "Lát này chỉ dựng khung và luật; nội dung bản nháp và các lối vào khác để cho hàng sau.",
+  "coverage_plain": [
+    {"i": 0, "p": "Ba dạng của khuôn — đọc, sửa, bản nháp — mỗi dạng có tiêu chí giữ (AC-2, AC-3, AC-4, AC-5, AC-10)."},
+    {"i": 1, "p": "Chỗ trống của khuôn — tám chỗ cũ, các chỗ mới của bản nháp, và «…» có việc xoá (AC-1, AC-4, AC-7)."},
+    {"i": 2, "p": "Mười luật ô nhập chia ba nhóm: bố cục ô (AC-5), ô có gợi ý (AC-6), lời và nguồn (AC-9)."},
+    {"i": 3, "p": "Hai chỗ chứa ô: ngăn hồ sơ và hộp (AC-2, AC-3, AC-5)."},
+    {"i": 4, "p": "Ô được đo: ô của bản nháp, ô trong bảy hộp có sẵn, và ô của ba hàng gộp trước (AC-5, AC-6)."},
+    {"i": 5, "p": "Khổ màn từ 320 tới 1440, gồm hai khổ đang cắt tên căn (AC-2, AC-5, AC-7, AC-10)."},
+    {"i": 6, "p": "Giao diện sáng và tối (AC-10)."},
+    {"i": 7, "p": "Bản nháp qua bốn lúc: chưa gõ, đã gõ, đã chọn căn, lưu xong (AC-2, AC-3, AC-6)."},
+    {"i": 8, "p": "Nút do hàng khác thêm: khai «của mình», việc xoá, tên căn không bị cắt (AC-7)."},
+    {"i": 9, "p": "Bài giữ khuôn còn đúng ở ba ca khó: bản chép nông, chạy ngày khác, sau khi một chỗ trống đã điền (AC-10)."},
+    {"i": 10, "p": "Sổ lỗi lọt đủ 22 dòng (AC-8)."},
+    {"i": 11, "p": "Để sau: nút «+ Tạo» chung, sửa tại chỗ thay hộp «Sửa», khuôn hồ sơ liên hệ, nội dung bản nháp."},
+    {"i": 12, "p": "Không làm trong lát này: sửa ô của hàng chưa gộp; với hàng đã gộp chỉ sửa phần ô nhập; không đổi mặc định của «Lấy lại thông tin lần chào trước»."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Cách sửa tên căn bị cắt trên điện thoại từng ghi là lối duy nhất trong khi còn hai lối khác — đã ghi lại vì sao hai lối kia không được (Ghim không có trên điện thoại; dời Trước/Sau làm mất đường đi lại)."},
+    {"i": 1, "p": "Việc buộc khai «của mình» từng dựa một câu chỉ tả rủi ro — đã ghi lại: mặc định «không phải của mình» giấu nút trên căn của chính người dùng mà không bài nào bắt."},
+    {"i": 2, "p": "Năm phép đo đang chạy trên trang thử có đầu ngăn riêng — đã thêm một ca đỏ khi đầu ngăn không do khung vẽ; trang thử sẽ dùng khung thật từ lúc dựng."},
+    {"i": 3, "p": "Hai phép đo mâu thuẫn nhau về phần rỗng — đã tách ca và khai danh sách miễn có ca đỏ."},
+    {"i": 4, "p": "Phép đo luật ô nhập chỉ đo ô do lát tự viết và thiếu vế dương — đã thêm bài bắt ô ngoài khuôn và đòi một ca xanh trên chỗ trống thật của hàng «Thêm căn»."}
+  ]
+}
