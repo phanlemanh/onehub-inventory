@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khung-luoi-va-ngan-chi-tiet-2",
-  "ghi_luc": "2026-11-29T17:26:41Z",
-  "vong_cham": 5,
+  "ghi_luc": "2026-11-30T02:03:12Z",
+  "vong_cham": 6,
   "luot": [
     {
       "vong": 1,
@@ -33,6 +33,13 @@
       "vong": 5,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
+    },
+    {
+      "vong": 6,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -47,10 +54,14 @@
     {
       "nguon": "r2",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r6",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 2,
+    "bai-kiem-ha-tang": 3,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
