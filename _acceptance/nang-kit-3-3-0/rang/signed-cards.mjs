@@ -50,24 +50,18 @@ export function cardText(html) {
     .filter(Boolean);
 }
 
-// true when the two text cards differ in exactly the two lines the exception allows, and those lines keep their
-// relation: old «a/n · c CHƯA» with a + c = n, new «n/n» with the same n, added «c eval mang …» with the same c.
+// true when the new text card is exactly the old one with the pinned old count line (present once) replaced in place
+// by the pinned new count line, plus the pinned carried-evals line added once. Lines are compared whole, so any change
+// to a number or to the tail of either line is a difference.
 export function onlyCarryLines(oldHtml, newHtml) {
+  const { countOld, countNew, added } = CARD_EXCEPTION;
   const a = cardText(oldHtml);
   const b = cardText(newHtml);
-  const added = b.filter((l) => CARD_EXCEPTION.added.test(l));
-  if (added.length !== 1 || a.some((l) => CARD_EXCEPTION.added.test(l))) return false;
-  const b2 = b.filter((l) => !CARD_EXCEPTION.added.test(l));
-  if (a.length !== b2.length) return false;
-  const diff = a.map((l, i) => [l, b2[i]]).filter(([x, y]) => x !== y);
-  if (diff.length !== 1) return false;
-  const o = diff[0][0].match(CARD_EXCEPTION.countOld);
-  const w = diff[0][1].match(CARD_EXCEPTION.countNew);
-  const m = added[0].match(CARD_EXCEPTION.added);
-  if (!o || !w || !m) return false;
-  const [passedOld, total, notYet] = o.slice(1, 4).map(Number);
-  const [passedNew, totalNew] = w.slice(1, 3).map(Number);
-  return passedOld + notYet === total && passedNew === total && totalNew === total && Number(m[1]) === notYet;
+  if (a.filter((l) => l === countOld).length !== 1 || a.includes(added)) return false;
+  if (b.filter((l) => l === added).length !== 1) return false;
+  const want = a.map((l) => (l === countOld ? countNew : l));
+  const got = b.filter((l) => l !== added);
+  return want.length === got.length && want.every((l, i) => l === got[i]);
 }
 
 // cards: Map slug -> {old: {status, html}, new: {status, html}}; want: the slugs counted from git.

@@ -101,11 +101,13 @@ export const KIT_EXECUTORS = ["script.product_map", "design.floor", "design.khuo
 // AC-7: the gate cards of signed records are rendered on this fixed tree (origin/main when the contract was written).
 export const FIXED_TREE = "7e620f0bd5ce81c706f2a3f573974ed0f473f2c8";
 export const SIGNED_STATES = ["signed-off", "machine-cleared"];
-// The one signed record whose card changes under 3.3.0 (Hỏi-9), and the only two text lines allowed to change.
+// The one signed record whose card changes under 3.3.0 (Hỏi-9), and the only text lines allowed to change, verbatim
+// (read 2026-11-30 from the two real cards at 7e620f0b): the count line of kit v3.1.1 becomes the count line of
+// v3.3.0, and the carried-evals line is added once. Every byte of the three lines is pinned, tails included.
 export const CARD_EXCEPTION = {
   slug: "english-query-words",
-  // m in «<m> eval mang …» must equal the old CHƯA count c; old «a/n · c CHƯA» must have a + c = n; new must be «n/n».
-  added: /^(\d+) eval mang kết quả từ lượt trước — lượt này không chạy lại: /,
-  countOld: /^(\d+)\/(\d+) phép kiểm máy đạt · (\d+) CHƯA đạt/,
-  countNew: /^(\d+)\/(\d+) phép kiểm máy đều đạt/,
+  countOld: "5/17 phép kiểm máy đạt · 12 CHƯA đạt — xem lại trước khi ký.",
+  countNew:
+    "17/17 phép kiểm máy đều đạt · 2 thật sự mới (chạy code cũ là hỏng → đúng là test feature) · 1 canh hồi quy · bằng chứng đủ, không lỗi.",
+  added: "12 eval mang kết quả từ lượt trước — lượt này không chạy lại: E2, E4, E5, E6, E7, E8, E9, E11, E13, E14, E15, E16",
 };

@@ -251,18 +251,21 @@ test("E7 signed-cards (b): red when english-query-words changes one more line", 
   assert.notEqual(other, c.new.html, "fixture: no text node after the style block of the v3.3.0 card");
   const broken = new Map(cards).set(CARD_EXCEPTION.slug, { old: c.old, new: { ...c.new, html: other } });
   redWith(signedCards.judge(broken, want), "signed-cards: english-query-words differs beyond the two carry lines");
-  // The relation of the two allowed lines, broken one side at a time: new total ≠ old total, carried count ≠ CHƯA count.
-  const total = c.new.html.match(/(\d+)\/\1 phép kiểm máy đều đạt/)?.[1];
-  assert.ok(total, "fixture: the n/n count line not found in the v3.3.0 card");
-  const carried = c.new.html.match(/(\d+) eval mang kết quả từ lượt trước/)?.[1];
-  assert.ok(carried, "fixture: the carried-evals line not found in the v3.3.0 card");
-  const n = Number(total) + 82;
-  for (const html of [
-    c.new.html.replace(`${total}/${total} phép kiểm máy đều đạt`, `${n}/${n} phép kiểm máy đều đạt`),
-    c.new.html.replace(`${carried} eval mang kết quả từ lượt trước`, `${Number(carried) - 11} eval mang kết quả từ lượt trước`),
+  // The three pinned lines, each changed in one place on the real cards: a number, a tail, the old side, a second copy.
+  // Edits are made on the card markup (a count line is split by a <b> tag), each inside one of the three lines.
+  const { added } = CARD_EXCEPTION;
+  for (const [side, from, to] of [
+    ["new", "<b>17/17 phép kiểm máy đều đạt</b>", "<b>99/99 phép kiểm máy đều đạt</b>"],
+    ["new", "· bằng chứng đủ, không lỗi.</div>", "· bằng chứng THIẾU</div>"],
+    ["new", `>${added}<`, `>${added.replace(/^12 /, "1 ")}<`],
+    ["new", `>${added}<`, `>${added.replace(", E16", "")}<`],
+    ["new", `>${added}</div>`, `>${added}</div><div>${added}</div>`],
+    ["old", "<b>5/17 phép kiểm máy đạt · 12 CHƯA đạt</b>", "<b>6/17 phép kiểm máy đạt · 11 CHƯA đạt</b>"],
+    ["old", "</b> — xem lại trước khi ký.</div>", "</b></div>"],
   ]) {
-    assert.notEqual(html, c.new.html, "fixture: relation edit did not apply");
-    const rel = new Map(cards).set(CARD_EXCEPTION.slug, { old: c.old, new: { ...c.new, html } });
+    const html = c[side].html.replace(from, to);
+    assert.notEqual(html, c[side].html, `fixture: the pinned line not found in the ${side} card: ${from}`);
+    const rel = new Map(cards).set(CARD_EXCEPTION.slug, { ...c, [side]: { ...c[side], html } });
     redWith(signedCards.judge(rel, want), "signed-cards: english-query-words differs beyond the two carry lines");
   }
 });
