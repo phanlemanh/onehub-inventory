@@ -51,6 +51,7 @@ import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
+import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
 import {
   RecordEditOne,
@@ -288,10 +289,13 @@ export function ListingRecordFull({
   data,
   labels,
   report,
+  words: slotWords,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
+  /** The slots' words (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
 }) {
@@ -399,7 +403,14 @@ export function ListingRecordFull({
   };
   const days = picked.confirmedDays;
   // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
-  const partProps: RecordPartProps = { view, data, listing: picked, isNewest, open };
+  const partProps: RecordPartProps = {
+    view,
+    data,
+    listing: picked,
+    isNewest,
+    open,
+    ...(slotWords !== undefined ? { words: slotWords } : {}),
+  };
   const frame: Record<string, ReactNode> = {};
   frame["record-summary"] = (
     <div data-slot="record-summary" className="flex flex-col gap-1">

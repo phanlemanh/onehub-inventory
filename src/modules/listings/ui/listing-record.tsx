@@ -12,6 +12,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import type { RecordWords } from "./record-parts/types";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
 import { RecordMoreMenu } from "./record-more-menu";
@@ -314,6 +315,8 @@ export function reportFieldsOf(view: ListingView): { name: string; shown: string
 export interface FullRecordInput {
   records: Readonly<Record<string, ListingRecordData>>;
   labels: RecordLabels;
+  /** The slots' words, by concept code (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
 }
@@ -356,6 +359,7 @@ export function listingRecord(
               view={view}
               data={data}
               labels={full.labels}
+              {...(full.words ? { words: full.words } : {})}
               report={report}
             />
           ) : (

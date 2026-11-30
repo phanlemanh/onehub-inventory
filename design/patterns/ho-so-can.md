@@ -62,6 +62,9 @@ Luật của khe:
 - Mỗi khe nội dung là một tệp riêng dưới `src/modules/listings/ui/record-parts/`. Hàng điền khe chỉ sửa tệp của mình;
   khung không biết nội dung khe. Khe rỗng không để lại tiêu đề, vạch hay khoảng trống.
 - Mỗi khe nhận cùng một bộ đầu vào (`RecordPartProps`); dữ liệu riêng của khe đọc qua cửa công khai của mô-đun chủ dữ liệu.
+  Chữ của khe đến qua `words` (`RecordWords`): bảng thuần mã khái niệm → chữ, trang dựng bằng `label()` giữ nhãn riêng của
+  sàn; chữ có biến thể cho thuê nằm thêm ở khoá `lease:<mã>`. Màn mẫu không truyền bảng: khe cần chữ thì không vẽ gì
+  (G-3011-27).
 - Nút đầu phần đi qua khối đầu phần chung (`RECORD_SECTION_HEADER`): 44 px trên điện thoại, 28 px từ 768 px.
 - Một nút chính trong ngăn (chủ kho 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»): nút xanh đặc chỉ ở
   đáy; mọi nút đầu phần là nút viền, kể cả «Sẵn sàng bán».
