@@ -38,6 +38,11 @@ case "${1:-}" in
   E6) pw "E6 ·" ;;
   E7) vt "E7" && pw "E7 ·" ;;
   E8) pw "E8 ·" ;;
+  E12)
+    # No file under the vendor folders changed on this branch (AC-10): src/components/ui and src/components/reui stay
+    # as the CLI installed them.
+    git diff --exit-code "$(git merge-base HEAD origin/main)" -- src/components/ui src/components/reui
+    echo "vendor folders unchanged" ;;
   E14)
     # The signed-in suite needs this lane's Postgres; start it when nothing listens on the port (make db-up).
     L="${DB_LANE:-k}"; P="${DB_PORT:-5564}"
@@ -51,5 +56,5 @@ case "${1:-}" in
     vt "E16"
     R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}"
     node "$R/scripts/design-floor-khuon.mjs" --kiem --root . ;;
-  *) echo "usage: chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E14|E15|E16>" >&2; exit 2 ;;
+  *) echo "usage: chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E12|E14|E15|E16>" >&2; exit 2 ;;
 esac

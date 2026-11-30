@@ -1,28 +1,63 @@
-# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 5)
+# Review findings: khung-luoi-va-ngan-chi-tiet-2 (round 6)
 
 ## Trong hợp đồng
 
-Không có.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Design: non-null assertion on the newest listing in the head slot**
+- **Authorization (check 6): slot buttons default to «own record» when ownership is not given**
+  Người dùng thấy gì: Khi một hàng sau thêm nút vào hồ sơ căn mà quên khai báo ai giữ căn, người chỉ được thao tác trên căn của mình vẫn có thể thấy nút ở căn của đồng nghiệp. Bấm vào vẫn bị hệ thống từ chối.
+  Căn cứ: Hiện chưa có nút nào bị ảnh hưởng, người dùng chỉ thấy thừa một nút và việc ghi vẫn bị chặn ở phía máy chủ, nên nhẹ và có thể ghi lại để các hàng sau lưu ý.
+  file: `src/modules/listings/ui/record-slot-action.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **«…» rule (design/behaviors.md): the record head's «…» drops `destructive`**
+  Người dùng thấy gì: Nếu sau này có một việc xoá được đặt vào menu «…» của hồ sơ căn, nó sẽ hiện như việc thường, không nằm cuối, không màu đỏ và chạy ngay không hỏi lại.
+  Căn cứ: Hiện chưa có việc xoá nào trong menu nên người dùng chưa gặp gì, và lỗi chỉ lộ khi một hàng sau thêm việc xoá, lúc đó sửa còn rẻ.
+  file: `src/modules/listings/ui/record-more-menu.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Design (check 9): photos slot calls a component as a plain function**
+  Người dùng thấy gì: Khi hàng ảnh thay phần đứng thay bằng phần thật, phần ảnh của hồ sơ căn có thể báo lỗi khó truy ra và không hiện được.
+  Căn cứ: Chưa ảnh hưởng người dùng ở bản hiện tại, chỉ có thể xảy ra khi hàng ảnh vào; tải lại không chữa được nhưng lỗi sẽ bị phát hiện ngay khi hàng ấy thử, nên nên ghi lại để hàng đó biết.
+  file: `src/modules/listings/ui/listing-record-full.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **E1: when the screen-register check fails, its output is swallowed and the script exits with no message**
+  Người dùng thấy gì: Người dùng cuối không bị ảnh hưởng. Khi kiểm tra sổ màn thất bại, người chấm chỉ thấy lỗi trống mà không biết lý do.
+  Căn cứ: Không đụng tới người dùng và phép kiểm vẫn đỏ đúng khi sai, chỉ làm người chấm mất thêm ít phút tìm nguyên nhân, nên chấp nhận.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Assertion âm-tính-một-mình (hình dạng 4): E12 trong chay.sh chỉ khẳng định 'không có diff', không có ca đỏ đối chứng**
+  Người dùng thấy gì: Phép kiểm xác nhận không có tệp bộ kit nào bị sửa chưa có ca thử chứng minh nó thật sự đỏ khi tệp bị sửa, nên có thể báo xanh nhầm nếu lệnh gõ sai. Người dùng không thấy ảnh hưởng trực tiếp.
+  Căn cứ: Không ảnh hưởng người dùng cuối, chỉ làm giảm độ tin của một chốt chặn nội bộ, và thêm ca đối chứng sau này khá rẻ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
+  severity: low
+  Đề xuất: known-limits
+
+- **Design: non-null assertion on the newest listing in the head slot (r5)**
   Người dùng thấy gì: Nếu một căn chưa có lần chào nào, nút «…» ở đầu hồ sơ có thể nhận dữ liệu rỗng. Hôm nay chưa ai thấy lỗi vì menu đang trống, nhưng hàng sau thêm việc vào đó thì hồ sơ căn như vậy có thể hỏng.
   Căn cứ: Hiện không ảnh hưởng người dùng nào và chỉ thành lỗi khi hàng sau dùng đến chỗ này, nên ghi lại để hàng ấy tự xử lý rồi sửa lúc đó vẫn rẻ.
   file: `src/modules/listings/ui/listing-record.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **E3's red self-check on baseline provenance can never fail — đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên F, đi qua phép đo tổ tiên**
+- **E3's red self-check on baseline provenance can never fail (r5 · tệp đã đổi)**
   Người dùng thấy gì: Bước tự kiểm tra gốc của bản so sánh chiều cao luôn báo qua, nên nếu bản gốc bị chọn sai thì bài so sánh vẫn có thể xanh. Người dùng không thấy gì khác, nhưng độ tin của bài chấm giảm.
   Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ làm một bài chấm nội bộ bớt chặt, ghi lại rồi sửa sau rất rẻ.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4: phép đối chứng đỏ của nguồn gốc mốc E3 không chạm phép đo tổ tiên — đã sửa sau lượt 5: chiều đỏ nay thử một commit dựng trên F, đi qua phép đo tổ tiên**
+- **Hình dạng 4: phép đối chứng đỏ của nguồn gốc mốc E3 không chạm phép đo tổ tiên (r5 · tệp đã đổi)**
   Người dùng thấy gì: Phép kiểm tra nguồn gốc của mốc so sánh chỉ có một ca đúng mà không có ca sai thật, nên có thể bỏ lọt mốc chọn sai. Người dùng không thấy ảnh hưởng nào trên màn.
   Căn cứ: Chỉ làm bài chấm nội bộ kém chặt, không mất dữ liệu và không chạm người dùng; sửa sau rẻ nên ghi lại là đủ.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh`
@@ -141,21 +176,21 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Assertion âm-tính-một-mình (hình 4): E6 kiểm 'phần 4 một nút cùng dòng tên' bằng một toBeNull lúc nào cũng đúng (r1 · tệp đã đổi)**
+- **Assertion âm-tính-một-mình (hình 4): E6 kiểm 'phần 4 một nút cùng dòng tên' bằng một toBeNull lúc nào cũng đúng (r1)**
   Người dùng thấy gì: Bài kiểm vị trí nút ở phần 4 không bắt được lỗi bố cục nếu nút lệch khỏi dòng tên. Người dùng có thể thấy nút sai chỗ mà bài vẫn xanh.
   Căn cứ: Không mất dữ liệu, chỉ là lưới kiểm thưa nên lỗi bố cục có thể lọt, và người dùng tự thấy được.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E7 hứa đúng một nút đặc nhưng primariesWrong cho qua khi không có nút nào (r1 · tệp đã đổi)**
+- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E7 hứa đúng một nút đặc nhưng primariesWrong cho qua khi không có nút nào (r1)**
   Người dùng thấy gì: Nếu nút chính ở đáy ngăn biến mất, bài kiểm vẫn xanh. Người dùng Trưởng nhóm khi đó mất nút chính mà không ai báo.
   Căn cứ: Chỉ rủi ro nếu về sau có thay đổi làm mất nút, người dùng tự thấy và tải lại không giúp, nhưng lỗi sẽ lộ ngay khi hàng sau điền khe.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1 · tệp đã đổi)**
+- **Assert quan hệ bị nới (hình 3): E3 hứa SHA mốc là merge-base nhưng bài chỉ kiểm 'là tổ tiên' (r1)**
   Người dùng thấy gì: Mốc so sánh bố cục có thể lấy từ một điểm cũ hơn điểm đáng lẽ dùng, nên so sánh có thể kém chặt. Người dùng không thấy gì.
   Căn cứ: Chỉ làm bài so sánh kém chặt, không ảnh hưởng người dùng, sửa sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
@@ -183,7 +218,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E5 kiểm tiêu điểm và tên «…» chỉ bằng dạng chữ, không bằng mã căn (r1 · tệp đã đổi)**
+- **Assert 'chuỗi có mặt' khi lời hứa là quan hệ (hình 3): E5 kiểm tiêu điểm và tên «…» chỉ bằng dạng chữ, không bằng mã căn (r1)**
   Người dùng thấy gì: Bài kiểm tiêu điểm vào tên căn chỉ xét có một tiêu đề, không xét đúng căn đang mở, và chưa chạy cả hai lối mở bằng phím và chuột.
   Căn cứ: Chỉ là lưới kiểm thưa, hành vi thật chưa thấy sai, và bổ sung sau không đắt.
   file: `tests/e2e/ho-so-can-khuon.spec.ts`
@@ -197,6 +232,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: wont-fix
 
-## Chưa adversarial-verify (refuter chết)
-
-⚠ Cụm ngoài vùng phủ: 2/3 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+⚠ Cụm ngoài vùng phủ: 2/5 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
