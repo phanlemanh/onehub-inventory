@@ -6,11 +6,16 @@ import { PageState } from "@/components/templates/page-state";
 
 import { BehaviorShowcase } from "./behavior-showcase";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
+import InventoryPage from "../../inventory/page";
+
 import { GridShowcase } from "./grid-showcase";
+import { RecordShowcase } from "./record-showcase";
 
 const FRAME_SLUG = "khung-va-giao-dien";
 const GRID_SLUG = "luoi-va-o-theo-kieu";
 const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
+/** The unit record template with a stand-in in every slot (VP10 slice 2, design/patterns/ho-so-can.md). */
+const RECORD_SLUG = "ho-so-can";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -27,6 +32,13 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
   const { state, columns, permission } = await searchParams;
+  if (slug === RECORD_SLUG) {
+    return (
+      <RecordShowcase>
+        <InventoryPage searchParams={searchParams} />
+      </RecordShowcase>
+    );
+  }
   if (slug === BEHAVIOR_SLUG) {
     return (
       <>

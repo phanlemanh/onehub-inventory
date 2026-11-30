@@ -1,0 +1,139 @@
+schema_version: 1
+feature_slug: khung-luoi-va-ngan-chi-tiet-2
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E1
+    paths: [design/patterns/ho-so-can.md, design/screens/inventory.yaml, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «tệp họ» đọc design/patterns/ho-so-can.md: frontmatter nhom ho-so-can, khuon RecordPanel; bảng «Thứ tự phần» đủ mười dòng, mỗi dòng có khe và hàng điền; hai chỗ Đầu, Đáy; mục khe có câu luật hai nút đầu phần trên điện thoại và câu một nút chính; rồi bộ đọc bản đồ khuôn của kit (design-floor-khuon --dem) nhận nhóm ho-so-can, và lệnh so sổ màn (so-man --kiem) không in câu đỏ nào về bảy trạng thái ST-inventory-ho-so-*. Chiều đỏ trên cùng tệp (bản sao): xoá dòng «Lịch sử» cho 'order table: missing part listing-history', xoá câu một nút chính cho 'slot rules: missing one-primary rule'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E2
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/ho-so-can-khuon.spec.ts]
+    expected: "exit 0; tests/e2e/ho-so-can-khuon.spec.ts «thứ tự phần» ở 1440 và 360: mọi khe điền bằng phần đứng thay (cờ bài thử), thứ tự data-slot đọc trên màn trùng bảng thứ tự đọc từ design/patterns/ho-so-can.md (không chép số). Chiều đỏ trên cùng hàm: đảo record-net và listing-unit trong record-parts/order.ts cho 'part order differs: record-net before listing-unit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E3
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.spec.ts, tests/e2e/ho-so-can-khuon.moc.json]
+    expected: "exit 0; «khe rỗng» ở 360, 414, 1024, 1440, sáng và tối: danh sách data-slot, chữ và chiều cao từng phần của hồ sơ khi không khe nào được điền bằng số đo trong tệp mốc tests/e2e/ho-so-can-khuon.moc.json (lệch ≤ 1 px); tệp mốc ghi SHA nguồn và SHA ấy phải là merge-base của nhánh với main sau khi #137 gộp, chưa có commit dựng khe nào. Chiều đỏ trên cùng hàm: khe rỗng trả một <section> có tiêu đề rỗng cho 'empty slot leaves a trace: record-photo-manager'; SHA mốc khác merge-base cho 'baseline not from merge-base'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E4
+    layer: backend-effect
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «một tệp một khe»: mỗi khe của bảng thứ tự mang hàng 15, 19b, 3c, 12, sổ chủ nhà có đúng một tệp dưới record-parts/ với dòng «điền bởi hàng <mã>»; listing-record-full.tsx và listing-record.tsx chỉ nhập khe qua record-parts/order.ts; thay thân một tệp khe bằng phần đứng thay (bản sao cây) thì hồ sơ dựng ra có phần ấy đúng chỗ và git diff của tệp khung rỗng. Chiều đỏ: nhập thẳng record-parts/history.tsx vào listing-record-full.tsx cho 'frame imports a slot outside order.ts: history'; hai khe trỏ cùng một tệp cho 'two slots share record-parts/photos.tsx'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E5
+    paths: [src/components/candidate/record-panel.tsx, src/modules/listings/ui/record-parts/more.tsx, tests/e2e/ho-so-can-khuon.spec.ts]
+    expected: "exit 0; «đầu hồ sơ» ở 320, 360, 1440: mở hồ sơ bằng Enter trên dòng và bằng chuột thì document.activeElement là tên căn ở đầu hồ sơ (không phải «Chép đường dẫn»); có việc đứng thay thì nút tên «Việc với <mã căn>» đứng ngay trước «Chép đường dẫn», mở thấy việc; đầu hồ sơ một dòng (chiều cao ≤ 64 px) ở 320 và 360, nút ≥ 44 px; ở 1440 cao 28 px; không việc thì không nút nào tên «Việc với». Chiều đỏ: «…» hiện khi danh sách rỗng cho 'more shown with no action'; trả tiêu điểm về «Chép đường dẫn» cho 'focus on open: copy link, not the unit name'; đặt «…» sau «Đóng» cho 'more must stand before copy link'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E6
+    paths: [src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-section.ts, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.spec.ts]
+    expected: "exit 0; «hai nút đầu phần» ở 360, 414, 1024, 1440 theo lối chủ kho chọn ở Hỏi-2 (khuyên X), luật đếm số nút: dưới 768 px, ở CẢ phần 5 «Căn» lẫn phần 6 «Lần chào đang mở» (mỗi phần hai nút) mọi nút nằm trên một hàng dưới tên phần (đỉnh nút > đáy tên), mỗi nút cao ≥ 44 px, tên phần một dòng; nút duy nhất của phần 4 cùng dòng tên; từ 768 px mọi nút cùng dòng tên. Chiều đỏ trên cùng hàm: luật xuống hàng xét bề rộng chữ thay vì số nút (phần 5 giữ hai nút cạnh tên) cho 'two section buttons beside the title at 360: listing-unit'; bỏ luật xuống hàng cho 'two section buttons beside the title at 360: listing-offer'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E7
+    paths: [src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-section.ts, tests/e2e/ho-so-can-khuon.spec.ts, src/modules/listings/ui/record-parts/khuon.test.tsx]
+    expected: "exit 0; «một nút chính» ở 360 và 1440, vai Trưởng nhóm, mọi khe nút điền bằng phần đứng thay: đếm nút có data-variant default (xanh đặc) thấy được trong ngăn = 1 và đó là nút đáy; nút đầu phần là nút viền; vai Đầu chủ giữ căn: 0 nút đặc, không record-footer. Câu (a) đã chốt 27/11. Thêm hai ca chạy cả sau khi bốn hàng gộp: (1) hồ sơ thật ở /inventory dựng bằng các tệp khe thật trong record-parts/ (khe rỗng thì bỏ qua) đếm nút đặc trong ngăn ≤ 1; (2) src/modules/listings/ui/record-parts/khuon.test.tsx — một khe nút trao mô tả việc mang variant default thì khối đầu phần vẫn vẽ nút viền. Chiều đỏ: khối đầu phần nhận variant từ khe cho 'section button drawn solid: ready'; ngăn thật có hai nút đặc cho 'two primary buttons in the record: ready, ask'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E8
+    paths: [src/modules/listings/ui/record-parts/photos.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/ho-so-can-khuon.spec.ts]
+    expected: "exit 0; «ảnh đầu» ở 360 và 1440: ảnh đứng thay nằm trên record-summary; ở 360 mép trái ảnh = mép trái thân hồ sơ và mép phải = mép phải (lệch ≤ 1 px); ở 1440 ảnh nằm trong lề của thân; khe rỗng thì record-summary là phần đầu. Chiều đỏ: ảnh trong lề ở 360 cho 'phone photo must span the record'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: judgment
+    inputs: [_acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md, design/behaviors.md, design/patterns/ho-so-can.md, _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl]
+    question: "Trong các tệp này, mỗi lời chủ kho — mười câu nút ngày 27/11 (dòng sổ d-20261127T090502Z-29, chép ở design.md) và Hỏi-1, Hỏi-2 của Cổng Phạm vi lát này — có một dòng luật với nguyên văn và ngày không; điều nào dựng ở lát 3 có ghi rõ «dựng ở lát 3» không; có câu nào bị đổi nghĩa, hỏi lại, hay việc nào được thêm mà chủ kho không bảo không?"
+    expected: "Mỗi lời một dòng luật có nguyên văn và ngày; phần lát 3 ghi rõ; không đổi nghĩa, không hỏi lại, không thêm việc."
+    evidence_required: [run_id, verdict, judges, verified_at]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.script.check
+    ref: config:executors.script.check
+    expected: "exit 0; make check xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.script.e2e
+    ref: config:executors.script.e2e
+    expected: "exit 0; bộ bài trình duyệt chung ở bốn khổ sáng và tối, axe không lỗi serious hay critical"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E12
+    expected: "exit 0; không tệp nào dưới src/components/ui hay src/components/reui đổi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-2
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx]
+    steps: "Mở bản bấm được ở trang thử /proto/ho-so-can?role=TeamLead (vai Trưởng nhóm; mọi khe điền bằng phần đứng thay, mỗi phần đứng thay mang chữ «Đứng thay <hàng>» thay cho nội dung thật) và ở /inventory?role=TeamLead (hồ sơ thật, khe rỗng), 1440 và 360, sáng; mở hồ sơ của một căn chưa đủ để rao; tệp tạm của người chấm (kịch bản thăm dò, ảnh nháp) đặt ngoài cây làm việc, ở thư mục tạm của hệ thống; chụp hồ sơ từ đầu tới đáy (cuộn); đặt cạnh ảnh tĩnh chủ kho đã duyệt ở Cổng Phạm vi (cong-pham-vi/index.html)."
+    expected: "Ảnh trang thử khớp ảnh tĩnh đã duyệt về thứ tự và chỗ nút; ảnh /inventory giống hôm nay. Ảnh trang thử cho thấy, theo thứ tự: ô ảnh xám ở đầu (chỗ ảnh, hàng 15), tóm tắt, dòng «Đứng thay, hàng 19b» (chỗ Về tay), dòng xác nhận với nút viền «Đứng thay 15» ở đầu phần (chỗ Sẵn sàng bán) rồi mức đủ, Căn, Lần chào đang mở với hai nút «Đứng thay 3c» và «Sửa» (điện thoại: xuống hàng dưới tên phần), «Đứng thay 15» (chỗ Hình ảnh), Các lần chào, «Đứng thay 13» (chỗ Chủ nhà), «Đứng thay 3c» cuối (chỗ Lịch sử); một nút xanh đặc ở đáy; nút «…» tên «Việc với căn …» ở đầu hồ sơ, mở thấy «Đứng thay 12»."
+    evidence_required: [run_id, screenshot, observed, verified_at]
+
+  - id: E14
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E14
+    paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx, tests/e2e-db/**]
+    expected: "exit 0; bộ bài trình duyệt có đăng nhập (playwright.db.config.ts) trên Postgres của dãy K (DB_LANE=k, DB_PORT=5564) xanh trọn, không lọc ca"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E15
+    paths: ["src/app/(app)/proto/[slug]/**", src/modules/listings/ui/record-parts/**]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «phần đứng thay không ra bản thật»: trang thử ho-so-can gọi notFound khi NODE_ENV là production, và không tệp nào dưới src/modules/** nhập phần đứng thay. Chiều đỏ: bỏ chặn production cho 'proto ho-so-can reachable in production'; nhập phần đứng thay vào record-parts/more.tsx cho 'stand-in imported by product code: more.tsx'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E16
+    paths: [src/modules/listings/ui/record-parts/khuon.test.tsx, design/patterns/ho-so-can.md, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/**]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «E16 ·»: mọi phần khung dựng (<Section slot> hay <section data-slot>) trong tệp khung là một dòng của bảng thứ tự tệp họ; rồi bước chấm khuôn của kit (design-floor-khuon --kiem) không có lệch mới. Chiều đỏ ghim trên cùng hàm: thêm thẳng <Section slot=\"record-ngoai-khe\"> vào listing-record-full.tsx cho 'part outside its slot: record-ngoai-khe'. Bước chấm khuôn của kit chỉ xét tệp có dùng khuôn RecordPanel, không thấy khe, nên phép giữ khe là bài của kho."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E17
+    criterion: AC-11
+    executor: script
+    cmd: config:executors.design.khuon
+    ref: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

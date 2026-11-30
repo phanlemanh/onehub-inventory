@@ -10,10 +10,11 @@ import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 
 import type { Keeper } from "../inventory-data";
-import { sampleKeeperOf } from "../sample";
+import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
+import { RecordMoreMenu } from "./record-more-menu";
 import { inventoryColumns, type InventoryField } from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
 
@@ -379,7 +380,28 @@ export function listingRecord(
           />
         ) : undefined,
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.
-        actions: <CopyLink id={view.id} />,
+        // The template's head slot (VP10 slice 2): row 12's «…» before the link, only when the viewer has an action.
+        actions:
+          data && full ? (
+            <>
+              <RecordMoreMenu
+                key={`more:${view.id}`}
+                unitWord={full.labels.unit}
+                props={{
+                  view,
+                  data,
+                  listing: data.listings[0]!,
+                  isNewest: true,
+                  open:
+                    data.listings[0] !== undefined &&
+                    OPEN_STATUSES.includes(data.listings[0].standardStatus),
+                }}
+              />
+              <CopyLink id={view.id} />
+            </>
+          ) : (
+            <CopyLink id={view.id} />
+          ),
       };
     },
   };
