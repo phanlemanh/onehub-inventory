@@ -10,12 +10,15 @@ import InventoryPage from "../../inventory/page";
 
 import { GridShowcase } from "./grid-showcase";
 import { RecordShowcase } from "./record-showcase";
+import { TaoMoiKhuonShowcase } from "./tao-moi-khuon-showcase";
 
 const FRAME_SLUG = "khung-va-giao-dien";
 const GRID_SLUG = "luoi-va-o-theo-kieu";
 const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
 /** The unit record template with a stand-in in every slot (VP10 slice 2, design/patterns/ho-so-can.md). */
 const RECORD_SLUG = "ho-so-can";
+/** The draft «Tạo mới» in the record pane, with the two unit-code field candidates (VP10-4 scope gate). */
+const TAO_MOI_SLUG = "khuon-tao-moi-va-luat-truong";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -31,7 +34,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProtoPage({ params, searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { slug } = await params;
-  const { state, columns, permission } = await searchParams;
+  const { state, columns, permission, khoi, luc } = await searchParams;
+  if (slug === TAO_MOI_SLUG) {
+    return (
+      <TaoMoiKhuonShowcase
+        khoi={typeof khoi === "string" ? khoi : undefined}
+        luc={typeof luc === "string" ? luc : undefined}
+      />
+    );
+  }
   if (slug === RECORD_SLUG) {
     return (
       <RecordShowcase>
