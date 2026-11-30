@@ -1,0 +1,7 @@
+ten: PhotoViewer
+tep: src/components/candidate/photo-viewer.tsx
+nguon: c-carousel-9
+nhu_cau: khung-xem-anh-lon
+mo_ta: Khung xem ảnh lớn phủ lên màn, ảnh hiện đủ không cắt, dải ảnh nhỏ bên dưới; phím ← →, vuốt, Esc và ✕
+ho_so: anh-va-san-sang-ban
+duyet: 2026-11-29

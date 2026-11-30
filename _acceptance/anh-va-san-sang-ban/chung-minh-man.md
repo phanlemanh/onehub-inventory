@@ -29,8 +29,31 @@ thêm quyết định mới. Ma trận trạng thái, Khối và Vùng viết kh
 | c-file-upload-3 | c-file-upload-3 | evidence/reui/c-file-upload-3.png | x |
 | c-file-upload-3 | c-file-upload-4 | evidence/reui/c-file-upload-4.png | |
 | c-file-upload-3 | c-file-upload-7 | evidence/reui/c-file-upload-7.png | |
+| c-carousel-9 | c-carousel-1 | ung-vien/khung-xem/lua-1-1440.png | |
+| c-carousel-9 | c-carousel-8 | ung-vien/khung-xem/lua-8-1440.png | |
+| c-carousel-9 | c-carousel-9 | ung-vien/khung-xem/lua-9-1440.png | x |
 
 Không chọn lại khối của màn: hàng này dựng trong hồ sơ căn, nên ba ứng viên và lựa chọn là của hàng 3b (ảnh chép từ
 `_acceptance/ho-so-du-thong-tin/evidence/reui/`). Khối tải ảnh: chủ kho nhận lối A — thanh một dòng theo `c-file-upload-3`
 trên lưới ảnh ba cột — ở Cổng Phạm vi 29/11 (Hỏi-9), trên ảnh so ba lối `ung-vien/ba-loi.png`; ảnh ba ứng viên chép từ
 `ung-vien/*.webp` sang PNG ở `evidence/reui/`.
+
+Khung xem ảnh lớn: chủ kho chốt Lối 3 (`c-carousel-9`, ảnh lớn kèm dải ảnh nhỏ) ngày 30/11 trên trang so
+`ung-vien/khung-xem.html` (ba lối, khổ 1440 và 360, ảnh ngang và ảnh dọc); Lối 1 là `c-carousel-1`, Lối 2 là
+`c-carousel-8`.
+
+### Khối
+
+Bảng còn dựng tiếp tới khi hợp đồng sang `implemented`; dòng dưới là khối hàng này nhận vào kho.
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| c-carousel-9 | reui | khung xem ảnh lớn có dải ảnh nhỏ (c-carousel-*, kho chưa có khung xem ảnh) | c-carousel-8 | chủ kho chọn c-carousel-9 (Lối 3, 30/11) | chọn khối |
+
+### Vùng
+
+| Khối | Vùng | Xử lý | Lý do |
+| --- | --- | --- | --- |
+| c-carousel-9 | carousel ảnh lớn | lấy | ảnh đang xem, vuốt đổi ảnh; ảnh hiện đủ không cắt (object-contain), như trang so đã nói với chủ kho |
+| c-carousel-9 | dải ảnh nhỏ, viền ảnh đang xem | lấy | thấy căn có bao nhiêu ảnh và nhảy thẳng tới ảnh cần; mỗi ảnh nhỏ là nút bấm được bằng bàn phím, cùng nút ảnh nhỏ của dải đầu hồ sơ, trong một danh sách cuộn ngang thay carousel thứ hai vì carousel thứ hai giữ phím ← → cho riêng nó |
+| c-carousel-9 | hộp thoại phủ màn, nút Đóng ở góc | thêm | khung xem phủ lên màn, đóng bằng Esc hay nút Đóng của kho (CornerClose); tiêu điểm về ảnh vừa mở |
