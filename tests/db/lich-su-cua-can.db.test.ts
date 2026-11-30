@@ -38,7 +38,7 @@ const code = (err: unknown) => (err as { code?: string }).code;
 
 /** One listing in each company and one event on A's, written by the owner. */
 async function eventWorld(suffix: string, breakSql?: string) {
-  const w = await world(`lich_su_${suffix}`);
+  const w = await world(`lich_su_${suffix}_${process.pid}`);
   worlds.push(w);
   const listing = async (company: string) => {
     const id = crypto.randomUUID();
@@ -173,7 +173,7 @@ const NOW = new Date("2026-11-29T03:00:00.000Z");
 const CUSTOM = { code: "huong_ban_cong", kind: "single_select" } as const;
 
 async function apiWorld(suffix: string) {
-  const w = await world(`lich_su_${suffix}`);
+  const w = await world(`lich_su_${suffix}_${process.pid}`);
   worlds.push(w);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   const code = captureSender();

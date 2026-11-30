@@ -7,7 +7,8 @@ export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5572}"
 
 case "${1:-}" in
   db) npx vitest run -c vitest.db.config.ts tests/db/lich-su-cua-can.db.test.ts --reporter=verbose ;;
-  cach-ly) bash db/scripts/cach-ly.sh ;;
+  # A grading round may run this group several times at once: each run keeps its own scratch databases.
+  cach-ly) CACH_LY_NHAN="c$$" bash db/scripts/cach-ly.sh ;;
   unit) npx vitest run src/modules/listings/events.test.ts src/modules/listings/ui/record-parts/history.test.tsx \
           --coverage.enabled=false --reporter=verbose ;;
   e2e-db) npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-cua-can.spec.ts --reporter=list ;;
