@@ -1,20 +1,12 @@
 // Row 3c (lich-su-cua-can), evals E3u and E5: the one rule that decides which events a change writes. The matrix is
 // written before the code — the 17 write paths named in evals.yaml × changed / unchanged = 34 rows — and every property
 // of the generated Listing type is classified (value · name only · not an event), so a field a later row adds is caught.
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { tempDir } from "../../../tests/support/temp-dir";
 import type { Listing } from "../../generated/ontology";
 
 import { FIELD_CLASS, createdEvent, eventsOf, type ListingEventDraft } from "./events";
@@ -391,8 +383,8 @@ describe("trang-khach-canh-hang-16", () => {
     expect(customerPageGuard(join(__dirname, "../../.."))).toEqual([]);
   });
   it("break: a sharing server door with no real-page test turns it red; the test named after it makes it quiet", () => {
-    const root = mkdtempSync(join(tmpdir(), "trang-khach-"));
-    try {
+    const root = tempDir("trang-khach-");
+    {
       mkdirSync(join(root, "src/modules/sharing"), { recursive: true });
       mkdirSync(join(root, "src/app/(app)"), { recursive: true });
       writeFileSync(join(root, "src/modules/sharing/server.ts"), "export {};\n");
@@ -405,8 +397,6 @@ describe("trang-khach-canh-hang-16", () => {
         'it("trang-that-khong-mang-viec: the real page carries no event", () => {});\n',
       );
       expect(customerPageGuard(root)).toEqual([]);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
     }
   });
 });
