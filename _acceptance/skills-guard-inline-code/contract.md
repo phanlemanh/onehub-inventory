@@ -5,7 +5,7 @@ slug: skills-guard-inline-code
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: verified
 approved_by:
 approved_at:
 veto_state: mo
@@ -118,3 +118,9 @@ Bỏ quét không gian: bài toán một chiều (một bài kiểm, một chỗ
 
 - Bài kiểm đọc dòng, không hiểu nghĩa. Một đoạn mã nội dòng tự nó trông như lệnh ghi vào `governance/` thì bị báo, kể cả
   khi câu văn quanh nó nói «đừng chạy».
+- Ngoài-1 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Tài liệu thiết kế còn ghi số ca kiểm cũ (5 thay vì 7) và chưa nhắc một ca mới. Người dùng cuối không bị ảnh hưởng, chỉ người đọc tài liệu có thể hiểu sai. — `docs/superpowers/specs/2026-12-01-skills-guard-inline-code-design.md`
+- Ngoài-2 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Thay đổi này cần một người duyệt và ký hồ sơ trước khi gộp, không tự gộp được. Nếu mô tả sai là tự gộp thì người duyệt có thể bỏ sót bước này. — `_acceptance/skills-guard-inline-code/contract.md`
+- Ngoài-3 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Tài liệu thiết kế ghi sai số ca kiểm (5 thay vì 7). Hành vi thật của bài kiểm vẫn đúng, chỉ có chữ trong tài liệu lệch. — `docs/superpowers/specs/2026-12-01-skills-guard-inline-code-design.md`
+- Ngoài-4 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Khi một dòng có nhiều lệnh ghi, bài kiểm báo tên dạng của lệnh nào chưa được phép đo chứng minh chắc chắn. Nếu sai thì chỉ nhãn dạng trong thông báo lệch, dòng vi phạm vẫn bị báo. — `_acceptance/skills-guard-inline-code/rang/matrix.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Một ca kiểm phụ chưa chứng minh được thứ tự đọc dòng trước hay đoạn mã trước. Bài kiểm vẫn báo đúng các lệnh ghi đã khai. — `tests/skills-leave-governance.test.ts`
+- Ngoài-6 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Phép đo các dòng chỉ đọc có thể xanh dù bài kiểm không đọc gì, vì không có dòng đối chứng đi kèm. Một lỗi kiểu này vẫn bị phép đo cài lỗi sẵn bắt ở chỗ khác. — `_acceptance/skills-guard-inline-code/rang/inline-shapes.mjs`
