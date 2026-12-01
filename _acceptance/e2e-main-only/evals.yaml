@@ -41,8 +41,8 @@ evals:
   - id: E6
     criterion: AC-6
     executor: test
-    cmd: npx vitest run tests/ci-yml-patch.test.ts --coverage.enabled=false --reporter=verbose
-    paths: ["tests/ci-yml-patch.test.ts", ".github/workflows/ci.yml", "_acceptance/ci-co-postgres/ci-yml.patch", "db/scripts/ci-thu.sh"]
+    cmd: bash _acceptance/e2e-main-only/rang/e6.sh
+    paths: ["tests/ci-yml-patch.test.ts", ".github/workflows/ci.yml", "_acceptance/ci-co-postgres/ci-yml.patch", "db/scripts/ci-thu.sh", "_acceptance/e2e-main-only/rang/e6.sh"]
     expected: "exit 0; danh sách bài có '✓ … job e2e chi chay tren main sau khi gop, khong chay tren PR (chu kho 2026-12-01)', không bài nào 'failed' hay 'skipped'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
