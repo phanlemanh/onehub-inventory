@@ -119,6 +119,9 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: ["src/app/globals.css", "src/styles/**", "design/waiting/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    steps:
+      - "From the repository root run npx playwright test -c _acceptance/dung-he-theo-figma/rang/man-mau.config.mjs (it starts its own dev server, signed out, with the sample data of the six statuses). It saves _acceptance/dung-he-theo-figma/evidence/E13-<360|1440>-<light|dark>.png, E13-360-<light|dark>-thanh-ben.png (the phone's sidebar sheet open) and E13-<360|1440>-<light|dark>-so-mau.md (each role's colour painted on the running page beside the target of rang/matrix.mjs --bang); it fails naming any role that is off."
+      - "Open the six frames and the four so-mau tables; check text, borders, grid, sidebar and status labels read clearly in light and dark, and that no row of a table says LỆCH."
     question: "Trên màn Bảng hàng ở 360 (thanh bên mở) và 1440, sáng và tối, với dữ liệu mẫu có đủ sáu trạng thái: chữ, viền, nền của lưới, thanh bên và nhãn trạng thái có đọc được không, và màu đo được trên màn (getComputedStyle của nền, viền, chữ thanh bên và nhãn) có khớp bảng mã màu đích mà rang/matrix.mjs --bang in theo lời trả lời không?"
     expected: "bốn ảnh (360 sáng, 360 tối, 1440 sáng, 1440 tối) lưu ở evidence/; mỗi ảnh chữ và viền đọc được; bảng so mã màu đo trên màn với mã màu đích của ma trận, từng vai, không ô lệch"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
