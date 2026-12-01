@@ -109,7 +109,16 @@ describe("ban va workflow (AC-9)", () => {
     expect(block).toMatch(
       /^ {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m,
     );
-    expect(job(workflow, "check")).toMatch(/^ {4}needs: \[quick, e2e\]$/m);
+    // The summary check waits for quick only: never for e2e-db (owner, 2026-11-18), and no
+    // longer for e2e, which runs on main only (owner, 2026-12-01).
+    expect(job(workflow, "check")).toMatch(/^ {4}needs: \[quick\]$/m);
+    expect(job(workflow, "check")).not.toMatch(/e2e-db/);
+  });
+
+  it("job e2e chi chay tren main sau khi gop, khong chay tren PR (chu kho 2026-12-01)", () => {
+    const block = job(workflow, "e2e");
+    expect(block).toMatch(/^ {4}needs: quick$/m);
+    expect(block).toMatch(/^ {4}if: github\.event_name == 'push'$/m);
   });
 
   it("job e2e-db: cac buoc da chot theo dung thu tu, checkout van nong", () => {
