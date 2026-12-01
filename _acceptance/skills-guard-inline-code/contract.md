@@ -5,7 +5,7 @@ slug: skills-guard-inline-code
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: verified
+status: machine-cleared
 approved_by:
 approved_at:
 veto_state: mo
