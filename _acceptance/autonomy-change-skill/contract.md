@@ -5,7 +5,7 @@ slug: autonomy-change-skill
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-change-skill-design.md
@@ -119,3 +119,9 @@ Bỏ quét không gian: bài toán một chiều (một skill, một luật). Xe
   bắt. Skill đã gỡ bị bắt nhờ dòng `git add`.
 - Bài kiểm chỉ đọc tệp git theo dõi, để worktree của các phiên (`.claude/worktrees/`, cắt từ nhánh cũ còn mang skill)
   không làm `make check` đỏ ở máy người làm.
+- Ngoài-1 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Ghi chép nói bài kiểm chặn mọi hướng dẫn ghi vào thư mục quyền hạn, nhưng thực tế chỉ chặn 13 kiểu lệnh. Một hướng dẫn dùng lệnh xoá hay câu văn thường vẫn lọt mà kho vẫn báo xanh. — `wiki/log/2026-12-01-02-chore-g-skill-autonomy-change-b-o-tr-l-t.md`
+- Ngoài-2 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Thẻ tóm tắt cho chủ kho hứa bài kiểm bắt cả lệnh xoá, nhưng chỉ lệnh xoá qua git được bắt. Người đọc thẻ có thể tin vào mức bảo vệ rộng hơn thực tế. — `_acceptance/autonomy-change-skill/card-plain.json`
+- Ngoài-3 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Bài kiểm chỉ đọc các tệp hướng dẫn dạng văn bản, không đọc các tệp tự chạy như móc hay cấu hình. Một lần nâng cấp sau có thể mang về tệp tự chạy ghi vào thư mục quyền hạn mà kho vẫn xanh. — `tests/skills-leave-governance.test.ts`
+- Ngoài-4 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Lý do giữ băm của skill đã gỡ chỉ nằm trong hồ sơ và tài liệu thiết kế, chưa có trang quyết định trong wiki. Người dọn tệp kkê khai sau này có thể vô tình đưa skill trở lại. — `_acceptance/autonomy-change-skill/decisions.jsonl`
+- Ngoài-6 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Bài kiểm chỉ chứng minh bắt được 13 kiểu lệnh ghi đã chọn, chưa phải mọi lệnh ghi. Lệnh như xoá thẳng hay tạo liên kết vào thư mục quyền hạn vẫn lọt. — `tests/skills-leave-governance.test.ts`
+- Ngoài-7 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Phép đo kiểm tra danh sách tệp đổi chỉ được thử đỏ bằng dữ liệu viết tay, chưa qua kết quả git thật. Nếu đọc kết quả git bị lỗi thì phép đo này có thể không phát hiện. — `_acceptance/autonomy-change-skill/rang/two-way.mjs`
