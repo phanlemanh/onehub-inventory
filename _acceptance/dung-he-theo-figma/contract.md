@@ -1,0 +1,86 @@
+---
+schema_version: 1
+feature: Dựng hệ thiết kế Inventory theo Figma OneHub — khai bốn bề rộng màn, xếp mọi chỗ Figma khác kho lên phiếu quyết định, rồi đổi màu, độ đậm chữ, bo góc của kho đúng theo câu trả lời của chủ kho; kho giữ tương phản, thang chữ và linh kiện
+slug: dung-he-theo-figma
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [ui, config, docs]
+status: draft
+approved_by:
+approved_at:
+design_doc: docs/superpowers/specs/2026-12-02-dung-he-theo-figma-design.md
+---
+
+# Acceptance Contract: dung-he-theo-figma
+
+## Context
+
+PR phanlemanh/onehub-inventory#161, nhánh `claude/design-figma-brand`, cắt từ `main` ở `5f7fc488`. Ba commit đã có:
+`design/screen-sizes.json` (bốn bề rộng), và 13 câu hỏi trên phiếu `/design-assembly:decide` trong `design/waiting/`
+(repo-declares, ba câu bộ cắm, logo-logo, figma-export-in-repo, default-claude-design, hai câu nguồn ngoài do bring-in
+0.110.0 xếp, figma-neutral-roles, figma-status-tones, figma-chart-colors, figma-font-weights). Vòng thêm câu thứ 14,
+`figma-contrast-holds`: ba chỗ màu Figma dưới ngưỡng tương phản.
+
+Chủ kho chốt 02/12: Figma là chuẩn cho màu, kiểu chữ, bo góc; kho là chuẩn cho tương phản, thang chữ, linh kiện. Căn cứ
+trong kho: `.claude/skills/inventory-ui/SKILL.md`, mục Authority.
+
+Source input: lời giao của phiên Figma ngày 02/12 và bàn giao `pr161-vong-nghiem-thu-ban-giao.md`; design doc ở
+`design_doc`.
+
+## Criteria
+
+- AC-1: Given `design/screen-sizes.json` và `playwright.config.ts` ở HEAD, When đọc hai tệp, Then danh sách bề rộng của
+  tệp màn bằng đúng danh sách bề rộng các dự án Playwright, cùng thứ tự (360, 414, 1024, 1440); khi một bản chép đổi một bề
+  rộng của tệp màn thì phép đo đỏ và gọi tên bề rộng lệch.
+- AC-2: Given tệp Figma `🦄 OMRE - OneHub Design System.fig` trên máy chấm và kho ở HEAD, When chạy bring-in 0.110.0 ở chế
+  độ chỉ xem và so tay theo ma trận viết trước, Then mỗi chỗ Figma khác kho ở màu, độ đậm chữ, bo góc, thang chữ có đúng
+  một câu trên phiếu (đã trả lời hay còn chờ), hoặc có tên trong mục «Ngoài phạm vi»; khi một bản chép xoá một tệp câu
+  hỏi thì phép đo đỏ và gọi tên chỗ lệch mất câu.
+- AC-3: Given các câu `figma-neutral-roles`, `figma-status-tones`, `figma-chart-colors`, `figma-font-weights`, và hai câu
+  nguồn ngoài bo góc và thang chữ ở HEAD, When đọc lời trả lời của từng câu và `design/tokens.json`, Then câu nào lời là
+  lấy theo Figma thì mọi vai câu ấy kể (danh sách vai theo câu ghim ở ma trận viết trước; vai họ màu chính như
+  `--sidebar-primary`, `--sidebar-ring` không thuộc câu xám) giữ đúng giá trị Figma của ma trận ở cả sáng lẫn tối, trừ chỗ
+  AC-6 giữ và chỗ Figma không có giá trị ở chế độ ấy (viền, ô nhập chế độ tối: giữ giá trị kho); câu nào bị bác hoặc còn chờ thì
+  các vai ấy giữ đúng giá trị của `main` ở `5f7fc488`; khi một bản chép đổi một vai ra khỏi giá trị câu trả lời đòi thì phép
+  đo đỏ và gọi tên vai, chế độ và câu.
+- AC-4: Given HEAD, When chạy cổng design-assembly của kho, Then mọi cặp màu kho khai đạt ngưỡng tương phản ở cả hai chế độ
+  và cổng thoát 0; khi một bản chép đặt màu chính chế độ tối bằng `#0246ff` của Figma thì cổng đỏ và gọi tên cặp ấy.
+- AC-5: Given HEAD, When chạy bài màu trạng thái, Then sáu trạng thái của căn vẫn có sáu màu khác nhau ở cả hai chế độ, và
+  «Đang giao dịch» không mang xanh thương hiệu (bài `tests/mau-trang-thai.test.ts` và `tests/e2e/chuan-hoa-mau.spec.ts`
+  xanh).
+- AC-6: Given câu `figma-contrast-holds`, `src/styles/dark.css`, `src/app/globals.css` và `design/decisions.yaml` ở HEAD, When
+  chủ kho giữ câu ấy và máy đọc màu chính chế độ tối và vòng tiêu điểm chế độ sáng, Then hai giá trị bằng giá trị ở `5f7fc488` (màu
+  chính tối pha 60% với trắng, vòng tiêu điểm sáng `#0246ff`), và — khi câu `figma-status-tones` được lấy theo Figma — màu lỗi chế độ tối cũng bằng giá trị ở
+  `5f7fc488`; sổ có đúng một dòng cho mỗi chỗ giữ, nói giá trị Figma và tỉ lệ tương phản vì sao kho giữ; khi một bản chép
+  bỏ một dòng sổ ấy thì phép đo đỏ và gọi tên chỗ giữ. Chủ kho trả lời khác thì mỗi chỗ giữ đúng màu chủ kho nêu, và
+  phép đo tương phản của AC-4 vẫn phải xanh.
+- AC-7: Given bản chạy được của HEAD với dữ liệu mẫu, When mở màn Bảng hàng ở bề rộng 360 và 1440, chế độ sáng và tối,
+  Then chữ, viền, nền của lưới, thanh bên và nhãn trạng thái đọc được, màu trên màn khớp lời trả lời đã ghi (ui-observed);
+  và bài axe của `make e2e` không báo lỗi tương phản ở cả hai chế độ.
+- AC-8: Given câu `logo-logo` ở HEAD, When đọc lời trả lời và `design/sources/`, Then lời «giữ» thì có một dòng logo ghim
+  `public/brand/logo-mark.svg` và `public/brand/logo-horizontal.svg` theo đúng mã tệp hiện tại, và cổng design-assembly giữ
+  phép kiểm ghim logo; lời khác hoặc còn chờ thì không có dòng logo; khi một bản chép đổi một byte của tệp logo đã ghim thì
+  cổng đỏ và gọi tên tệp.
+- AC-9: Given nhánh ở HEAD, When chạy `make check`, Then lệnh thoát 0.
+
+## Coverage
+
+Bỏ quét không gian tiêu chí — xem dòng sổ «bỏ coverage-scan»: không gian đã được liệt kê đủ ở phiếu quyết định (mỗi chỗ
+Figma khác kho là một câu, AC-2 đo điều đó), và các tiêu chí còn lại là các lưới sẵn có của kho.
+
+## Out of scope
+
+- Ghi `.claude/settings.json` theo câu `repo-declares`, và miễn móc pre-commit cho `design/outside/` theo câu
+  `figma-export-in-repo`: chạm tệp hạng T3, sang PR riêng; vòng này chỉ ghi câu trả lời lên phiếu.
+- Gửi hệ thiết kế sang Claude Design (`bring-out`, câu `default-claude-design`): cam kết ra ngoài kho.
+- Bốn câu `color-roles-*`: lệnh decide không nhận chúng ở kho đã adopt (lỗ của công cụ).
+- Vai Figma kho chưa có (gradient AI, nền chọn, biểu tượng, tông nâu/lục lam/hồng/tím, biểu đồ tuần tự và phân kỳ, mật độ,
+  Pointer/Touch, Portal, Breakpoint): đi qua `intake`/`change` khi một màn cần.
+- Dòng nguồn phông Inter: `font-source` 0.110.0 không ghim được phông tải qua `next/font/google`.
+- Đổi cấu trúc màn, thêm linh kiện, đổi thang chữ khi chủ kho giữ thang của kho.
+- Bo góc riêng của thẻ trong Figma (12px): kho tính bo góc mọi cỡ từ một `--radius` theo thang của shadcn; một vai bo góc
+  riêng cho thẻ là đổi linh kiện.
+
+## Notes
+
+- Chấm (S4) chạy từ bản chép ngoài kho `~/dev/onehub-inventory-cham-161`, theo lệ G-0212-2 của đợt «nen», nếu chủ kho cho.

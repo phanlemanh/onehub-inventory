@@ -1,0 +1,8 @@
+{
+  "id": "figma-contrast-holds",
+  "question": "Ở ba chỗ màu Figma dưới ngưỡng tương phản, kho giữ giá trị của mình và ghi mỗi chỗ một dòng design/decisions.yaml: màu chính chế độ tối (Figma #0246ff, 3.03:1 trên nền tối; kho pha 60% với trắng, 7.37:1), vòng tiêu điểm chế độ sáng (Figma #75a2fe, 2.51:1 trên trắng; kho #0246ff, 6.32:1 — cũng là viền tiêu điểm sáng của chính Figma), và màu lỗi chế độ tối khi lấy ba tông Figma (Figma #df2622, 4.05:1 trên nền tối, 2.99:1 trên thẻ tối; kho đỏ hiện tại, 7.16:1). Giữ như vậy?",
+  "recommendation": "giữ giá trị của kho ở cả ba chỗ",
+  "basis": "chủ kho chốt 02/12 kho là chuẩn tương phản; design/behaviors.md đòi cả sáng và tối đạt kiểm tương phản; ba giá trị kho đều đạt và vẫn là xanh, đỏ thương hiệu. Lối khác: chọn một màu khác trong bảng Figma đạt ngưỡng cho từng chỗ (Figma có chữ thương hiệu tối #a7c4fd, viền tiêu điểm sáng #0246ff, chữ lỗi tối #ffb7ad) — được, nhưng mỗi chỗ là một lựa chọn màu của chủ kho",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02"
+}

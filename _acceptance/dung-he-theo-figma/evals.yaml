@@ -1,0 +1,166 @@
+schema_version: 1
+feature_slug: dung-he-theo-figma
+# Ma trận viết trước: _acceptance/dung-he-theo-figma/rang/matrix.mjs (viết ở S3 TRƯỚC khi sửa stylesheet).
+#   Giá trị Figma của từng vai, sáng và tối, rút bằng bộ đọc Figma của design-assembly 0.110.0 từ tệp .fig
+#   (round-trip từ bên đọc thật, không chép tay); giá trị main lấy từ design/tokens.json ở 5f7fc488.
+#   Câu → vai: figma-neutral-roles (background, foreground, card, popover, secondary, muted, accent, border, input,
+#   sidebar*), figma-status-tones (destructive, success, warning và -foreground), figma-chart-colors (chart-1..5),
+#   figma-font-weights (độ đậm chữ thường, đậm vừa), corner-radius (radius), type-scale (thang chữ).
+#   Chỗ giữ vì tương phản: primary tối = color-mix(in oklch, #0246ff 60%, white); ring sáng = #0246ff;
+#   destructive tối = giá trị 5f7fc488 khi figma-status-tones lấy theo Figma (Figma #df2622: 4.05:1 nền tối, 2.99:1 thẻ tối).
+#   Vai tông: --X ← color.X, --X-foreground ← color.tone.X.text (không dùng tone.X.solid).
+#   Ma trận kê câu × lời (lấy theo Figma | bác | giá trị riêng) × vai × chế độ cho đủ 14 câu, và tỉ lệ tương phản
+#   của mọi cặp kho khai với giá trị Figma ở hai chế độ — danh sách chỗ giữ vì tương phản rút từ đó, không kê tay.
+#   Cặp hai chiều: rang/two-way.mjs, mỗi ca phá ghim một thông điệp kê ở `expected` của eval đỏ.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/screen-sizes.mjs
+    layer: backend-effect
+    paths: ["design/screen-sizes.json", "playwright.config.ts", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; dòng 'screen-sizes: 360, 414, 1024, 1440 = playwright projects'. Chiều đỏ: E2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only screen-sizes
+    layer: backend-effect
+    paths: ["design/screen-sizes.json", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; ca 'screen-sizes' xanh trên bản sao lành, đỏ khi bản chép đổi 414 thành 400 với 'screen-sizes: width 400 is not a playwright project'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/every-difference-asked.mjs
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/waiting/**", "design/tokens.json", "src/app/globals.css", "src/styles/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; dòng 'every-difference-asked: N differences, each with one question or named out of scope' (N ghim ở ma trận). Không có tệp .fig trên máy: exit 3 với 'every-difference-asked: no .fig here' — không phải xanh. Chiều đỏ: E4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only every-difference-asked
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/waiting/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; ca 'every-difference-asked' đỏ khi bản chép xoá design/waiting/figma-chart-colors.json, với 'every-difference-asked: chart-1 differs and has no question'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/tokens-follow-answers.mjs
+    layer: backend-effect
+    paths: ["design/waiting/**", "design/tokens.json", "src/app/globals.css", "src/styles/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; mỗi câu một dòng 'tokens-follow-answers: <câu> <lời> — <k> roles hold <figma|main> in light and dark', tổng ghim ở ma trận. Chiều đỏ: E6"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only tokens-follow-answers
+    layer: backend-effect
+    paths: ["design/tokens.json", "src/app/globals.css", "src/styles/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; hai ca đỏ: bản chép đổi --border sáng sang giá trị kia của câu figma-neutral-roles, với 'tokens-follow-answers: --border light is <giá trị> but figma-neutral-roles asks <giá trị>'; bản chép lật lời một câu đã trả lời sang phía ngược lại (lấy Figma ↔ bác) mà giữ nguyên stylesheet, với 'tokens-follow-answers: <câu> answered <lời> but <vai> <chế độ> holds <giá trị>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: bash -c 'make design-assembly'
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/**", "src/app/globals.css", "src/styles/**", "tools/design-assembly/**"]
+    expected: "exit 0; dòng 'design-assembly: <n> decisions held by <m> checks, each seen failing on a changed copy' (n, m ghim ở ma trận sau S3). Chiều đỏ: E8"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only contrast
+    long_running: 5
+    layer: backend-effect
+    paths: ["src/styles/dark.css", "design/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; ca 'contrast' đỏ khi bản chép đặt --primary tối bằng #0246ff, cổng design-assembly thoát khác 0 và đầu ra gọi tên cặp primary trên background ở chế độ tối"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: test
+    cmd: npx vitest run tests/mau-trang-thai.test.ts --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["src/app/globals.css", "src/styles/**", "tests/mau-trang-thai.test.ts"]
+    expected: "exit 0; mọi ca của tests/mau-trang-thai.test.ts đạt, số ca bằng số ca ở 5f7fc488"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-5
+    executor: test
+    cmd: npx playwright test tests/e2e/chuan-hoa-mau.spec.ts
+    long_running: 10
+    layer: ui-observed
+    paths: ["src/app/globals.css", "src/styles/**", "tests/e2e/chuan-hoa-mau.spec.ts"]
+    expected: "exit 0; mọi ca đạt ở bốn bề rộng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/contrast-holds.mjs
+    layer: backend-effect
+    paths: ["src/styles/dark.css", "src/app/globals.css", "design/decisions.yaml", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; dòng 'contrast-holds: dark primary, light ring<, dark destructive> equal 5f7fc488, each with one ledger row naming the Figma value and its ratio' (dark destructive chỉ khi figma-status-tones lấy theo Figma). Chiều đỏ: E12"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only contrast-holds
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; ca 'contrast-holds' đỏ khi bản chép bỏ dòng sổ của vòng tiêu điểm, với 'contrast-holds: light ring has no ledger row'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-7
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/globals.css", "src/styles/**", "design/waiting/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    question: "Trên màn Bảng hàng ở 360 (thanh bên mở) và 1440, sáng và tối, với dữ liệu mẫu có đủ sáu trạng thái: chữ, viền, nền của lưới, thanh bên và nhãn trạng thái có đọc được không, và màu đo được trên màn (getComputedStyle của nền, viền, chữ thanh bên và nhãn) có khớp bảng mã màu đích mà rang/matrix.mjs --bang in theo lời trả lời không?"
+    expected: "bốn ảnh (360 sáng, 360 tối, 1440 sáng, 1440 tối) lưu ở evidence/; mỗi ảnh chữ và viền đọc được; bảng so mã màu đo trên màn với mã màu đích của ma trận, từng vai, không ô lệch"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+  - id: E14
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 30
+    layer: ui-observed
+    paths: ["src/**", "tests/e2e/**"]
+    expected: "exit 0; bài axe sáng và tối không báo lỗi color-contrast"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E15
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/logo-row.mjs
+    layer: backend-effect
+    paths: ["design/waiting/logo-logo.json", "design/sources/**", "public/brand/**", "design/theme.json", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; lời 'keep' → 'logo-row: two files pinned, the gate holds logo-pins'; lời khác hoặc còn chờ → 'logo-row: no logo row, as answered'. Chiều đỏ: E16"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E16
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only logo-row
+    layer: backend-effect
+    paths: ["design/sources/**", "public/brand/**", "_acceptance/dung-he-theo-figma/rang/**"]
+    expected: "exit 0; khi lời là 'keep': bản chép đổi một byte của public/brand/logo-mark.svg thì cổng design-assembly đỏ và gọi tên tệp; khi không: ca ghi 'logo-row: no row to break'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E17
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E18
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.floor
+    layer: backend-effect
+    paths: ["src/**"]
+    expected: "exit 0; không hex thô trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
