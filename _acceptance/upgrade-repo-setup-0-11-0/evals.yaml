@@ -1,0 +1,63 @@
+schema_version: 1
+feature_slug: upgrade-repo-setup-0-11-0
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền của PR: d6f095ec (merge của PR 149). Commit nâng 32de8561, nhật ký wiki 5f9cd6ff.
+#   repo-setup: cây ở commit 9bb5896f, bóc từ thẻ repo-setup-v0.11.0, tải theo sha.
+#   apply.py trên nền: created 11, updated 10, merged 3, marked 5.
+#   PR: lấy 19 tệp đúng như thẻ ghi; gộp tay wiki_lint.py (hai phía); giữ 8 tệp của kho + không đặt governance/outside.toml.
+#   make check trên HEAD: 188 tệp bài, 2957 đạt, 2 bỏ qua (số đổi khi nhánh gộp main; chỉ 0 đỏ và đúng 2 bỏ qua là ghim).
+#   autonomy.py mới trên luật cũ: cùng hạng với autonomy.py của nền.
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    paths: ["**"]
+    expected: "exit 0; đầu ra có dòng 'Test Files  <n> passed (<n>)' (hôm nay 188), dòng 'Tests  <m> passed | 2 skipped (<m+2>)' (hôm nay 2957), không dòng nào có 'failed', và dòng 'make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance'; không thêm bài bỏ qua nào ngoài 2 bài (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-0/rang/apply-again.mjs
+    long_running: 10
+    paths: [".repo-setup.json", "tools/**", "mk/**", "ops/**", ".claude/**", ".github/pull_request_template.md", "README.md", "AGENTS.md", "governance/**", "ontology/README.md", "ontology/entities/_template.yaml"]
+    expected: "exit 0; dòng 'apply-again: apply.py of repo-setup-v0.11.0 on HEAD would only lay governance/outside.toml (nothing marked, the 8 deleted samples not made again); on the base it creates 11, updates 10, merges 3 and marks 5 files, nothing else; applied to a copy of the base it writes HEAD's 19 taken files byte for byte, and HEAD's manifest less the hash of governance/outside.toml'; trên HEAD không tệp nào bị đánh dấu hay cập nhật (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-0/rang/kept.mjs
+    paths: [".claude/**", "AGENTS.md", "governance/**", "tools/**", "ontology/README.md", "ontology/entities/_template.yaml", ".repo-setup.json", ".gitattributes", ".github/workflows/security.yml", "Makefile", "mk/**", "package.json"]
+    expected: "exit 0; dòng 'kept: the 8 kept files are the base's byte for byte and governance/outside.toml is neither in HEAD nor hashed in .repo-setup.json; the 0.11.0 side of .claude/settings.json drops both Edit deny lines, which HEAD keeps; tools/ontology_checks.py is in the tree and nothing calls it; .gitattributes and security.yml are the base's'; không tệp nào gọi ontology_checks, không dòng cấm nào mất (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-0/rang/wiki-lint.mjs
+    paths: ["tools/wiki_lint.py", "tools/ontology_actions.py", "wiki/**", "ontology/**"]
+    expected: "exit 0; dòng 'wiki-lint: tools/wiki_lint.py is the tag's marked file with both sides of its block (check_decision_numbers, then not_drawn); on HEAD the model check is clean, a second decision 0046 is an error, a link to an ignored missing file is \"not drawn yet\" and one to a missing file git tracks nothing of is a broken link'; liên kết tới tệp git bỏ qua không là lỗi (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-0/rang/change-set.mjs
+    paths: ["**"]
+    expected: "exit 0; dòng 'change-set: 32de8561 is unchanged on the base and changes the 21 files of the upgrade, then 5f9cd6ff adds one wiki log entry; besides them the pull request changes only this dossier, its design doc and new wiki log entries, nothing of CI, governance/, the settings, the rules, the hook or the config; tools/** and mk/** make it T3 by the base's tiers and autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule'; không tệp ngoài danh sách (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/upgrade-repo-setup-0-11-0/rang/two-way.mjs
+    long_running: 10
+    paths: ["_acceptance/upgrade-repo-setup-0-11-0/rang/**"]
+    expected: "exit 0; node --test báo 'tests 17', 'pass 17', 'fail 0': năm phép đo xanh trên cây và mười hai bài phá đỏ đúng lời (apply-again, năm bài kept, hai bài wiki-lint, ba bài change-set, tier-same)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-0/rang/tier-same.mjs
+    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml"]
+    expected: "exit 0; dòng bắt đầu 'tier-same: on the policy the repository kept, the base's and HEAD's tools/autonomy.py give the same tier and reason for all' và có 'the same tier for the six sets (ci high, docs low, governance high, migrations high, product medium, wiki log low), a deleted test and a bot update, the same policy problems (0) and the same CODEOWNERS block'; không tệp nào đổi hạng (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
