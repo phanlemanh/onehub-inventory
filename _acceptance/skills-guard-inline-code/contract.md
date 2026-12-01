@@ -5,9 +5,11 @@ slug: skills-guard-inline-code
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: draft
+status: approved
 approved_by:
 approved_at:
+veto_state: mo
+veto_opened_at: 2026-12-01T12:46:39Z
 design_doc: docs/superpowers/specs/2026-12-01-skills-guard-inline-code-design.md
 ---
 
