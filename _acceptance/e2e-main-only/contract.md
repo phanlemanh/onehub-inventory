@@ -5,7 +5,9 @@ slug: e2e-main-only
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-01T12:39:22Z
 design_doc: docs/superpowers/specs/2026-12-01-e2e-main-only-design.md
 ---
 
