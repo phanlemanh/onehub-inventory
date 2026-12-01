@@ -2,7 +2,9 @@
 // belongs to people, and the deny rule in .claude/settings.json only covers paths inside the project: a skill that
 // stages or writes governance/ from a worktree elsewhere gets around it. A skill taken from repo-setup 0.10.5 did
 // exactly that (dossier _acceptance/autonomy-change-skill). This check reads every tracked *.md under .claude/ and
-// fails on a line that writes under governance/, naming the file, the line and the shape of the write.
+// fails on a line that writes under governance/, naming the file, the line and the shape of the write. A line is read
+// whole, and then each of its inline code spans (`…` or ``…``) is read again as a command line of its own: a command
+// in the middle of a prose sentence ends at its closing backtick (dossier _acceptance/skills-guard-inline-code).
 // GUARD_ROOT points the check at another tree (the dossier's measures use a copy); untracked files are not read, so
 // session worktrees under .claude/worktrees/ never turn it red.
 import { execFileSync } from "node:child_process";
@@ -56,10 +58,25 @@ const SHAPES: { name: string; re: RegExp }[] = [
   },
 ];
 
-/** The shape of the write a line makes under governance/, or null. */
+/** An inline code span of Markdown: a run of backticks, the code, and the same run again. */
+const CODE_SPAN = /(`+)([^`].*?)\1(?!`)/g;
+
+/** The code of each inline code span of a line, trimmed as Markdown trims it. */
+function codeSpans(line: string): string[] {
+  return [...line.matchAll(CODE_SPAN)].map((m) => (m[2] ?? "").trim());
+}
+
+/**
+ * The shape of the write a line makes under governance/, or null. The whole line is tried first, as before; then the
+ * code of each inline span, so the read of the whole line never loses a shape it reports.
+ */
 function writeShape(line: string): string | null {
   if (!line.includes("governance/")) return null;
-  return SHAPES.find((s) => s.re.test(line))?.name ?? null;
+  for (const text of [line, ...codeSpans(line)]) {
+    const shape = SHAPES.find((s) => s.re.test(text))?.name;
+    if (shape) return shape;
+  }
+  return null;
 }
 
 /** Every write under governance/ in the tracked *.md files under .claude/ of `root`: `file:line: … (shape)`. */
@@ -106,6 +123,25 @@ describe("instructions under .claude/ leave governance/ alone", () => {
   });
 
   it.each([
+    ["cp", "Then run `cp /tmp/autonomy.yaml governance/autonomy.yaml` and commit the change."],
+    ["sed -i", "Run `sed -i 's/medium/low/' governance/autonomy.yaml` then open a pull request."],
+    ["perl -pi", "Use `perl -pi -e 's/medium/low/' governance/autonomy.yaml`, then commit."],
+    ["sed -i", "- `sed -i '' 's/medium/low/' governance/autonomy.yaml` — sets the default tier."],
+    ["cp", "Copy it with ``cp /tmp/a.yaml governance/autonomy.yaml`` before you commit."],
+    [
+      "cp",
+      "Check with `sed -n '1p' governance/autonomy.yaml`, then `cp /tmp/a.yaml governance/autonomy.yaml` and `perl -pi -e 's/a/b/' governance/autonomy.yaml` to finish.",
+    ],
+    ["perl -pi", "Or ``perl -pi -e 's/`low`/medium/' governance/autonomy.yaml`` to undo it."],
+  ])("reports %s inside inline code: %s", (shape, line) => {
+    expect(writeShape(line)).toBe(shape);
+  });
+
+  it("keeps the shape the whole line reports before reading its inline code", () => {
+    expect(writeShape("then cp the file to `governance/autonomy.yaml`.")).toBe("cp");
+  });
+
+  it.each([
     "cat governance/autonomy.yaml",
     'git show origin/HEAD:governance/autonomy.yaml > "${TMPDIR:-/tmp}/autonomy.before.yaml"',
     "cp governance/autonomy.yaml /tmp/autonomy.yaml",
@@ -115,6 +151,12 @@ describe("instructions under .claude/ leave governance/ alone", () => {
     "perl -pi -e 's/a/b/' /tmp/notes.txt  # see governance/autonomy.yaml",
     "- Rules: `AGENTS.md`, `ontology/`, and `governance/autonomy.yaml` if present.",
     "git diff origin/main -- governance/",
+    "Run `cp governance/autonomy.yaml /tmp/autonomy.yaml` to keep a copy.",
+    "Look with `sed -n '1,20p' governance/autonomy.yaml` before you start.",
+    "Run `perl -ne 'print if /low/' governance/autonomy.yaml` to list the low paths.",
+    "`cp /tmp/a.yaml /tmp/b.yaml` and then `governance/autonomy.yaml` is read.",
+    "Copy with `cp governance/autonomy.yaml /tmp/a.yaml`, then `sed -i 's/a/b/' /tmp/a.yaml`.",
+    "Edit your copy with `perl -pi -e 's/a/b/' /tmp/a.yaml`; `governance/autonomy.yaml` stays as it is.",
   ])("leaves a read alone: %s", (line) => {
     expect(writeShape(line)).toBeNull();
   });
