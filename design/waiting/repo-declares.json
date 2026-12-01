@@ -9,5 +9,8 @@
   "where": ".claude/settings.json and .mcp.json at the repository's root; references/own-plugin.json and references/plugs/ of the plugin",
   "if_refused": "nothing is declared: .claude/settings.json and .mcp.json stay as they are",
   "item": "decision:repo-declares",
-  "asked_on": "2026-12-02"
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
 }

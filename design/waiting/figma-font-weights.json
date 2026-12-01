@@ -4,5 +4,8 @@
   "recommendation": "lấy theo Figma",
   "basis": "chủ kho chốt 02/12 Figma là chuẩn kiểu chữ; trong tệp Figma regular = 450, semibold = 550, bold = 600; Inter mà kho tải qua next/font là bản biến thiên với độ đậm 100 đến 900 nên hiện được 450 và 550 mà không cần thêm tệp phông",
   "hard_to_undo": false,
-  "asked_on": "2026-12-02"
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
 }

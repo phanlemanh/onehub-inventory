@@ -8,5 +8,9 @@
   "hard_to_undo": false,
   "where": "design/theme.json, radius-value",
   "if_refused": "nothing changes by itself: adopted values are the repository's own and the guide does not write over them; to take 8px, the owner changes the stylesheet, and the gate then says what it holds",
-  "asked_on": "2026-12-02"
+  "asked_on": "2026-12-02",
+  "answer": "value",
+  "said": "lấy 8px",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
 }

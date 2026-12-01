@@ -4,5 +4,8 @@
   "recommendation": "giữ giá trị của kho ở cả ba chỗ",
   "basis": "chủ kho chốt 02/12 kho là chuẩn tương phản; design/behaviors.md đòi cả sáng và tối đạt kiểm tương phản; ba giá trị kho đều đạt và vẫn là xanh, đỏ thương hiệu. Lối khác: chọn một màu khác trong bảng Figma đạt ngưỡng cho từng chỗ (Figma có chữ thương hiệu tối #a7c4fd, viền tiêu điểm sáng #0246ff, chữ lỗi tối #ffb7ad) — được, nhưng mỗi chỗ là một lựa chọn màu của chủ kho",
   "hard_to_undo": false,
-  "asked_on": "2026-12-02"
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
 }
