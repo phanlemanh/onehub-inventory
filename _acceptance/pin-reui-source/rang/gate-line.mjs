@@ -15,14 +15,20 @@ const lineAt = (rev, swap) => {
   try {
     if (swap) copyFileSync(path.resolve(swap), path.join(clone.dir, THEME));
     const gate = run("node", ["tools/design-assembly/check.mjs"], clone.dir);
-    return gate.out.match(gateLinePattern)?.[0] ?? `no gate line (exit ${gate.status})`;
+    return gate.out.match(gateLinePattern)?.[0] ?? null;
   } finally {
     clone.remove();
   }
 };
 const main = lineAt("origin/main");
 const now = lineAt("HEAD", theme);
-if (now !== main) {
+// A side that prints no gate line is red on its own: two silent sides are not «the same line».
+if (now === null || main === null) {
+  for (const [side, line] of [["HEAD", now], ["origin/main", main]]) {
+    if (line === null) process.stdout.write(`gate: no design-assembly line at ${side}\n`);
+  }
+  process.exitCode = 1;
+} else if (now !== main) {
   process.stdout.write(`gate: HEAD prints «${now}», origin/main prints «${main}»\n`);
   process.exitCode = 1;
 } else {

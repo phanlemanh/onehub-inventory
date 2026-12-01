@@ -39,6 +39,9 @@ cases["gate-line"] = () => {
   try {
     green("gate-line as it is", "gate: HEAD and origin/main print the same design-assembly line", "gate-line.mjs");
     red(`gate-line without one check of ${id}`, "gate: HEAD prints", "gate-line.mjs", ["--theme", file]);
+    const broken = path.join(dir, "broken.json");
+    writeFileSync(broken, "{ not json");
+    red("gate-line when the gate prints no line at HEAD", "gate: no design-assembly line at HEAD", "gate-line.mjs", ["--theme", broken]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -48,6 +51,11 @@ cases.find = () => {
   const row = JSON.parse(text(SOURCE_ROW));
   const after = changedClone((dir) => writeFileSync(path.join(dir, SOURCE_ROW), JSON.stringify({ ...row, ladder_place: "after-family" }, null, 2)));
   const none = changedClone((dir) => rmSync(path.join(dir, SOURCE_ROW)));
+  const other = changedClone((dir) => writeFileSync(path.join(dir, SOURCE_ROW), JSON.stringify({ ...row, install: "npx shadcn@latest add @other/{name}" }, null, 2)));
+  const bare = changedClone((dir) => {
+    const { install: _drop, ...rest } = row;
+    writeFileSync(path.join(dir, SOURCE_ROW), JSON.stringify(rest, null, 2));
+  });
   const comp = JSON.parse(text(COMPONENTS));
   comp.registries = { "@other": comp.registries["@reui"] };
   const renamed = changedClone((dir) => writeFileSync(path.join(dir, COMPONENTS), JSON.stringify(comp, null, 2)));
@@ -58,10 +66,12 @@ cases.find = () => {
     green("find as it is", "find gives app-shell-", "find.mjs");
     red("find with ReUI after the family", "find: the first answer to «application frame» is not from sources/reui", "find.mjs", ["--root", after.dir]);
     red("find without the source row", "find: no candidate comes from sources/reui", "find.mjs", ["--root", none.dir]);
+    red("find when the plugin prints another prefix", "find: the install line takes @other, not @reui", "find.mjs", ["--root", other.dir]);
+    red("find when the plugin prints no install line", "find: the plugin printed no install line with a registry prefix", "find.mjs", ["--root", bare.dir]);
     red("find with the registry renamed", "find: components.json has no registry @reui", "find.mjs", ["--root", renamed.dir]);
     red("find with the plugin at another version", "find: the plugin is 0.76.0", "find.mjs", [], { DA_PLUGIN: older.dir });
   } finally {
-    for (const c of [after, none, renamed, older]) c.remove();
+    for (const c of [after, none, other, bare, renamed, older]) c.remove();
   }
 };
 

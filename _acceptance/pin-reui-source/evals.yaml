@@ -32,7 +32,7 @@ evals:
     long_running: 15
     layer: backend-effect
     paths: ["_acceptance/pin-reui-source/rang/**", "design/theme.json"]
-    expected: "exit 0; bài 'gate-line' xanh như nó là và đỏ khi design/theme.json của bản chép HEAD mất một phép kiểm, với 'gate: HEAD prints'"
+    expected: "exit 0; bài 'gate-line' xanh như nó là và đỏ khi design/theme.json của bản chép HEAD mất một phép kiểm, với 'gate: HEAD prints'; đỏ khi cổng ở HEAD không in dòng nào (theme hỏng), với 'gate: no design-assembly line at HEAD'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-2
@@ -50,7 +50,7 @@ evals:
     long_running: 10
     layer: backend-effect
     paths: ["_acceptance/pin-reui-source/rang/**", "design/sources/**", "components.json"]
-    expected: "exit 0; bài 'find' xanh như nó là; đỏ ở bốn ca: dòng nguồn after-family → 'find: the first answer to «application frame» is not from sources/reui'; không có dòng nguồn → 'find: no candidate comes from sources/reui'; components.json đổi tên sổ @reui → 'find: components.json has no registry @reui'; plugin khác phiên bản → 'find: the plugin is'"
+    expected: "exit 0; bài 'find' xanh như nó là; đỏ ở sáu ca: dòng nguồn after-family → 'find: the first answer to «application frame» is not from sources/reui'; không có dòng nguồn → 'find: no candidate comes from sources/reui'; dòng cài plugin in ra mang @other → 'find: the install line takes @other, not @reui'; plugin không in dòng cài → 'find: the plugin printed no install line with a registry prefix'; components.json đổi tên sổ @reui → 'find: components.json has no registry @reui'; plugin khác phiên bản → 'find: the plugin is'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-3

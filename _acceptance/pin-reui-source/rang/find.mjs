@@ -37,18 +37,13 @@ try {
   const candidate = intake.out.match(/^ {2}1\. (\S+) \(([^)]*)\)/m);
   if (!candidate || !/outside source reui/.test(candidate[2])) found.push("no candidate comes from sources/reui");
   else if (!REUI_FIRST.test(candidate[1])) found.push(`the first intake candidate is ${candidate[1]}, not an app shell of ReUI`);
-  install = (intake.out.match(/npx shadcn@latest add (@\w+)\//) ?? search.out.match(/npx shadcn@latest add (@\w+)\//))?.[1] ?? null;
+  // The prefix of the install line the plugin itself prints, for the block it offers first.
+  install = intake.out.match(/npx shadcn@latest add (@[\w-]+)\//)?.[1] ?? search.out.match(/npx shadcn@latest add (@[\w-]+)\//)?.[1] ?? null;
 } finally {
   clone.remove();
 }
-let row = {};
-try {
-  row = JSON.parse(readFileSync(path.join(root, "design/sources/reui.json"), "utf8"));
-} catch {
-  // No source row: the install line, if any, comes from the search.
-}
-const prefix = String(row.install ?? "").match(/add (@\w+)\//)?.[1] ?? install;
-if (prefix !== null && prefix !== REGISTRY) found.push(`the install line takes ${prefix}, not ${REGISTRY}`);
+if (!install) found.push("the plugin printed no install line with a registry prefix");
+else if (install !== REGISTRY) found.push(`the install line takes ${install}, not ${REGISTRY}`);
 for (const line of found) process.stdout.write(`find: ${line}\n`);
 if (found.length === 0) {
   process.stdout.write(
