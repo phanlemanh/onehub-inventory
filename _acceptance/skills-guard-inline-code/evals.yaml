@@ -1,0 +1,73 @@
+schema_version: 1
+feature_slug: skills-guard-inline-code
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền: fcd94376 (merge của PR 155). Bài kiểm lâu dài: tests/skills-leave-governance.test.ts, đọc tệp *.md git theo
+#   dõi dưới .claude/ của gốc kho hoặc GUARD_ROOT.
+#   7 dòng ghi trong mã nội dòng (INLINE_WRITES), 6 dòng chỉ đọc (INLINE_READS) và dòng đối chứng của nền
+#   (BASE_CONTROL) ở rang/matrix.mjs.
+#   AC-4 chạy lại hai phép đo của hồ sơ đã ký autonomy-change-skill (13 dạng ghi, 9 dòng chỉ đọc, skill thật).
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml). Mốc so cố định trong lệnh.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    paths: ["**"]
+    expected: "exit 0; dòng 'Test Files  <n> passed (<n>)', dòng 'Tests  <m> passed | 2 skipped (<m+2>)', không dòng nào có 'failed', có tệp tests/skills-leave-governance.test.ts trong số tệp chạy, và dòng 'make check passed: …'; không thêm bài bỏ qua nào ngoài 2 bài (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/skills-guard-inline-code/rang/inline-shapes.mjs --part writes
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", "_acceptance/skills-guard-inline-code/rang/**"]
+    expected: "exit 0; dòng 'inline-shapes: tests/skills-leave-governance.test.ts reports each of the 7 inline-code writes at its file:1 by name and nothing else of it, and the guard of fcd94376 reports the control line as cp and none of the 7'; bài kiểm nền không chạy được hoặc không báo dòng đối chứng → đỏ 'the check of fcd94376 does not report its control'. Chiều đỏ (two-way.mjs): bài kiểm chỉ đọc cả dòng → 'the check does not report \"<tệp>:1: writes under governance/ (sed -i)\"'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/skills-guard-inline-code/rang/inline-shapes.mjs --part reads
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", "_acceptance/skills-guard-inline-code/rang/**"]
+    expected: "exit 0; dòng 'inline-shapes: tests/skills-leave-governance.test.ts passes on a tree of the 6 inline-code read-only lines and names none of them' (should-NOT-fire). Chiều đỏ (two-way.mjs): bài kiểm báo mọi đoạn mã nêu governance/ → 'the check fails on the inline read-only tree'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/guard-shapes.mjs
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", "_acceptance/autonomy-change-skill/rang/**"]
+    expected: "exit 0; dòng 'guard-shapes: tests/skills-leave-governance.test.ts reports each of the 13 write shapes at its file:1 by name, leaves the 9 read-only lines and an untracked writing skill under .claude/worktrees/ alone, and passes on the tree without the write shapes'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/guard-real.mjs --base 5884faa160c81a611608d46c52cc39b10fc381db
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", ".claude/**"]
+    expected: "exit 0; dòng 'guard-real: tests/skills-leave-governance.test.ts passes on a clean copy of HEAD and fails on the same copy with .claude/skills/autonomy-change/SKILL.md back from the base, naming .claude/skills/autonomy-change/SKILL.md:90 (git add governance/autonomy.yaml .github/CODEOWNERS)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/skills-guard-inline-code/rang/unit-cases.mjs
+    long_running: 5
+    paths: ["tests/skills-leave-governance.test.ts", "_acceptance/skills-guard-inline-code/rang/**"]
+    expected: "exit 0; dòng 'unit-cases: tests/skills-leave-governance.test.ts passes with a passing case named for each of the 7 inline-code writes and each of the 6 inline-code read-only lines, keeps the 13 write cases and 9 read cases of the base passing, none failed or skipped'. Chiều đỏ (two-way.mjs): một ca nội dòng bị bỏ → 'has no passing case for'; bài kiểm chỉ đọc cả dòng → 'has a failed case: reports sed -i inside inline code'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/skills-guard-inline-code/rang/change-set.mjs --base fcd94376396bdb4775f8216eaeeaf36ffbc0eca0
+    paths: ["**"]
+    expected: "exit 0; dòng 'change-set: from fcd94376 the pull request changes tests/skills-leave-governance.test.ts and otherwise only this dossier, its design doc, its plan and new wiki log entries; nothing of governance/, .github/, .claude/, tools/, mk/, the signed dossier autonomy-change-skill, AGENTS.md, CLAUDE.md, PRODUCT-INVARIANTS.md, the manifest, Makefile, package.json or the acceptance config; it merges into origin/main without a conflict; every commit passes the base's rule'. Chiều đỏ (two-way.mjs): commit sửa governance/ → 'changes governance/autonomy.yaml, which this round leaves'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: script
+    cmd: node --test _acceptance/skills-guard-inline-code/rang/two-way.mjs
+    long_running: 20
+    paths: ["_acceptance/skills-guard-inline-code/rang/**", "tests/skills-leave-governance.test.ts"]
+    expected: "exit 0; node --test báo 'tests 5', 'pass 5', 'fail 0': ba phép đo mới xanh trên cây, và bốn bài phá trên bản sao git đỏ đúng lời (bài kiểm chỉ đọc cả dòng — inline-shapes và unit-cases cùng đỏ, bài kiểm báo mọi đoạn mã nêu governance/, một ca nội dòng bị bỏ, một commit sửa governance/)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
