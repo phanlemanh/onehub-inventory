@@ -1,0 +1,1 @@
+chore: gỡ skill autonomy-change (bảo trợ lý tự sửa governance/), thêm bài kiểm tests/skills-leave-governance.test.ts chặn mọi hướng dẫn dưới .claude/ ghi vào governance/ — hồ sơ _acceptance/autonomy-change-skill
