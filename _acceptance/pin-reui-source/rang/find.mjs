@@ -31,7 +31,7 @@ if (!first || first[2] !== "sources/reui" || !REUI_FIRST.test(first[1])) {
 }
 // The intake preview, on a clone, so nothing it would write can reach the repository.
 const clone = workClone(root);
-let install = null;
+let install;
 try {
   const intake = run("node", [path.join(plugin, "scripts/intake.mjs"), "--need", NEED_KEY, NEED, "--dry-run", "--target", clone.dir], clone.dir);
   const candidate = intake.out.match(/^ {2}1\. (\S+) \(([^)]*)\)/m);
