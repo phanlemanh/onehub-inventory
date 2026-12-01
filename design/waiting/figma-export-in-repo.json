@@ -1,0 +1,8 @@
+{
+  "id": "figma-export-in-repo",
+  "question": "Giữ bản xuất biến Figma (design/outside/onehub-ds.json, 758 KB, 1 535 biến) trong kho để ghim, và miễn riêng thư mục design/outside/ khỏi hai móc chặn commit: giới hạn tệp 500 KB và gitleaks (đang báo nhầm trường key của thư viện Figma là khoá bí mật)?",
+  "recommendation": "giữ, miễn hẹp đúng design/outside/*.json",
+  "basis": "có ghim thì variables-source --check báo khi tệp Figma đổi mà kho chưa theo — điều cần khi Figma là chuẩn màu, chữ, bo góc; trường key là mã định danh biến và bộ sưu tập của thư viện Figma, không phải khoá truy cập; không ghim thì vẫn đối chiếu được từ tệp .fig, chỉ mất cảnh báo lệch",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02"
+}
