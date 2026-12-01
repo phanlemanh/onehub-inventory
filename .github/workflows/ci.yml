@@ -34,10 +34,12 @@ jobs:
       - run: make check-quick
       - run: make build
 
-  # The heavy tier, part 1: browser tests, once quick is green and the pull request is not a draft.
+  # The heavy tier, part 1: browser tests, on main only, after a merge (owner, 2026-12-01: the
+  # acceptance round already runs this whole suite locally on the graded commit, so a pull request
+  # does not wait for it twice). A red run here is a red main, read by the next row's baseline.
   e2e:
     needs: quick
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -154,9 +156,10 @@ jobs:
 
   # The one check that stands for the tiers it waits for: green only when each is "success".
   # e2e-db is not one of them (owner, 2026-11-18): it runs and reports, as before, but a slow
-  # run that reaches its 40-minute ceiling does not hold a merge.
+  # run that reaches its 40-minute ceiling does not hold a merge. Nor is e2e (owner, 2026-12-01):
+  # it runs on main only, after the merge.
   check:
-    needs: [quick, e2e]
+    needs: [quick]
     if: always()
     runs-on: ubuntu-latest
     steps:
