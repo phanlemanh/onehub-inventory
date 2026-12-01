@@ -98,7 +98,8 @@ def main() -> int:
     sys.path.insert(0, str(HERE))
     import ci_run  # noqa: E402
 
-    run_data = ci_run.fetch(sha)
+    # Wait for the finished run, as E7 does: a fixture taken while quick still runs has no e2e job to break.
+    run_data = ci_run.fetch_done(sha, 25)
     if run_data:
         live = put("run-live.json", json.dumps(run_data))
         broken = json.loads(json.dumps(run_data))
@@ -108,7 +109,7 @@ def main() -> int:
         case("E7 green on the live run", ["ci_run.py", "--from", live], 0, "E7 ok:")
         case("E7 red when e2e ran on the PR", ["ci_run.py", "--from", put("run-e2e.json", json.dumps(broken), json.dumps(run_data))], 1, "E7 HONG: job e2e ket thuc success, can skipped")
     else:
-        results.append(("E7 fixtures from the live run", False, f"no CI run for {sha[:8]} yet"))
+        results.append(("E7 fixtures from the live run", False, f"no finished CI run for {sha[:8]} after 25 minutes"))
 
     failed = [r for r in results if not r[1]]
     for name, ok, why in results:

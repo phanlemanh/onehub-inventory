@@ -37,6 +37,21 @@ def fetch(sha: str) -> dict | None:
     return {"run": run, "jobs": jobs}
 
 
+def fetch_done(sha: str, wait: float) -> dict | None:
+    """The CI run of sha once quick, e2e and check have all finished (a skipped job appears only after
+    quick ends), or None after wait minutes."""
+    end = time.time() + wait * 60
+    while True:
+        data = fetch(sha)
+        if data:
+            jobs = {j["name"]: j for j in data["jobs"]}
+            if all(jobs.get(n, {}).get("status") == "completed" for n in ("quick", "e2e", "check")):
+                return data
+        if time.time() > end:
+            return None
+        time.sleep(30)
+
+
 def judge(data: dict) -> int:
     run, jobs = data["run"], {j["name"]: j for j in data["jobs"]}
     print(f"ci-run: run {run['id']} ({run['html_url']}), event {run['event']}, head {run['head_sha'][:8]}")
@@ -75,18 +90,11 @@ def main(argv: list[str]) -> int:
         return judge(json.loads(Path(argv[argv.index("--from") + 1]).read_text()))
     sha = argv[argv.index("--sha") + 1] if "--sha" in argv else lib.git("rev-parse", "HEAD").strip()
     wait = float(argv[argv.index("--wait") + 1]) if "--wait" in argv else 25
-    end = time.time() + wait * 60
-    while True:
-        data = fetch(sha)
-        if data:
-            jobs = {j["name"]: j for j in data["jobs"]}
-            done = all(jobs.get(n, {}).get("status") == "completed" for n in ("quick", "check"))
-            if done:
-                return judge(data)
-        if time.time() > end:
-            print(f"E7 HONG: chua co luot CI xong cho {sha[:8]} sau {wait:g} phut (commit da day len PR chua?)")
-            return 1
-        time.sleep(30)
+    data = fetch_done(sha, wait)
+    if data is None:
+        print(f"E7 HONG: chua co luot CI xong cho {sha[:8]} sau {wait:g} phut (commit da day len PR chua?)")
+        return 1
+    return judge(data)
 
 
 if __name__ == "__main__":
