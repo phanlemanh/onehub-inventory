@@ -12,7 +12,7 @@ const root = path.resolve(here, "../../..");
 export default {
   ...base,
   testDir: here,
-  testMatch: "man-mau.spec.mjs",
+  testMatch: "man-mau.pw.mjs",
   projects: base.projects.filter((p) => ["360", "1440"].includes(p.name)),
   webServer: { ...base.webServer, cwd: root },
   outputDir: path.join(root, "node_modules/.cache/onehub-e2e/man-mau"),
