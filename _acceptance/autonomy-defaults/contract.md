@@ -5,7 +5,7 @@ slug: autonomy-defaults
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-defaults-design.md
@@ -167,3 +167,8 @@ Phủ theo năm điều brief đòi đo, cộng độ tin của chính phép đo
   gộp.
 - `.claude/settings*` khớp cả `settings.local.json` (máy riêng, thường không commit).
 - Kho bật `feature_loop.gop_theo_loi_ky`. PR này bậc `high` theo luật của nền: chủ kho gộp. Máy không gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-01:
+  - Ngoài-1: Một thay đổi chỉ sửa AGENTS.md hay CLAUDE.md, kể cả bỏ câu cấm tác tử tự gộp, gộp được khi xanh mà không ai duyệt; khi đó không còn gì giữ tầng thay đổi cần anh quyết.
+  - Ngoài-3: Thay đổi hạ mức duyệt mang dấu đồng tác giả của tác tử, nên ngoại lệ của AGENTS.md chỉ đúng khi chính anh bấm gộp PR này.
+  - Ngoài-4: Thêm công cụ ngoài cho tác tử (`.mcp.json`) hay đổi quy tắc, kỹ năng của tác tử nay gộp được không người duyệt, chỉ còn bước kiểm hồ sơ máy thông được.
+  - Ngoài-6: Không quy trình CI nào chạy bộ xếp bậc, nên câu «CI xếp bậc bằng bản của nhánh nền» ở trên không đúng; bậc chỉ được đọc khi tác tử tự chạy nó.

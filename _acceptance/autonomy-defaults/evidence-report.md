@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 4eac982fe5afd8e649edd51244306c32ae505704
-human_signoff:
+human_signoff: Manh Phan 2026-12-01
 ---
 
 # Evidence Report: autonomy-defaults
