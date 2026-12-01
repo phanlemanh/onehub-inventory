@@ -158,9 +158,13 @@ test("change-set is red when the pull request touches ci.yml", () => {
   red("change-set", "the pull request changes .github/workflows/ci.yml (M)", "--root", at);
 });
 
-test("change-set is red when the policy changes a third line", () => {
-  const at = committedCopy("test: one break", ["governance/autonomy.yaml", (t) => replaceOnce(t, "merge_method: merge", "merge_method: squash")]);
+test("change-set is red when the policy changes a third line, and ranks with the base's policy", () => {
+  // The third line takes HEAD's high list away: ranked by HEAD's policy the pull request would not
+  // be high, so a measure that read HEAD's policy would also say "ranks the pull request".
+  const at = committedCopy("test: one break", ["governance/autonomy.yaml", (t) => replaceOnce(t, "\nhigh:\n", "\nhigh_off:\n")]);
   red("change-set", "governance/autonomy.yaml changes more than the two lines", "--root", at);
+  const r = measure("change-set", "--root", at);
+  assert.ok(!r.out.includes("ranks the pull request"), `change-set ranked with HEAD's policy: ${r.out}`);
 });
 
 test("change-set is red when a commit breaks the commit rule", () => {

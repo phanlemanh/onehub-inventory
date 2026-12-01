@@ -63,7 +63,7 @@ try {
       writeFileSync(join(tmp, f.split("/")[1]), text);
     }
     // The base's classifier and the base's policy judge the pull request, as CI does.
-    const cls = run("python3", ["-I", join(tmp, "autonomy.py"), "--root", dir, "--base", base, "--head", "HEAD"], { cwd: dir });
+    const cls = run("python3", ["-I", join(tmp, "autonomy.py"), "--root", dir, "--policy", join(tmp, "autonomy.yaml"), "--base", base, "--head", "HEAD"], { cwd: dir });
     let tier = `exit ${cls.code}`;
     try {
       tier = JSON.parse(cls.out).tier;

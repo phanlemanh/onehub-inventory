@@ -1,0 +1,40 @@
+### S4 round 1 — wf_e3412cd2-d4b (18 agent, 45,676 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 6,326 | 6 | 45,424 | 33 |
+| review:conventions | claude-opus-5-5 | 16 | 6,317 | 34 | 442,053 | 67 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 6,025 | 4 | 23,711 | 35 |
+| review:bugs | claude-opus-5-5 | 9 | 5,406 | 18 | 281,912 | 56 |
+| review:measurement | claude-opus-5-5 | 4 | 5,282 | 8 | 67,597 | 53 |
+| machine:node --test _acceptance/autonomy-proof-g | claude-haiku-5-5 | 4 | 3,583 | 8 | 53,173 | 186 |
+| triage | claude-sonnet-5-5 | 2 | 2,752 | 4 | 15,129 | 20 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 3 | 2,018 | 6 | 34,760 | 76 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,591 | 4 | 12,223 | 159 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 4 | 1,354 | 8 | 35,057 | 660 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,088 | 4 | 15,608 | 9 |
+| refute:change-set.mjs | claude-sonnet-5-5 | 4 | 913 | 8 | 41,511 | 10 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 2 | 595 | 4 | 15,648 | 12 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 2 | 577 | 4 | 15,652 | 8 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 2 | 565 | 4 | 15,649 | 7 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 2 | 507 | 4 | 15,649 | 6 |
+| machine:node _acceptance/autonomy-proof-gate/ran | claude-haiku-5-5 | 2 | 479 | 4 | 15,648 | 5 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 298 | 4 | 10,995 | 4 |
+
+
+wall: 897s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 6,326 | 45,424 | 33 | 08:25:11 | 08:25:44 |
+| review | 3 | 17,005 | 791,562 | 67 | 08:25:11 | 08:26:18 |
+| machine | 10 | 12,357 | 229,067 | 828 | 08:25:11 | 08:38:59 |
+| triage | 1 | 2,752 | 15,129 | 20 | 08:38:59 | 08:39:19 |
+| refute | 1 | 913 | 41,511 | 10 | 08:39:19 | 08:39:29 |
+| capture | 1 | 298 | 10,995 | 4 | 08:39:29 | 08:39:33 |
+| synthesize | 1 | 6,025 | 23,711 | 35 | 08:39:33 | 08:40:08 |
+
+- **claude-sonnet-5-5**: 5 agent · 13 calls · out 16,314 · in 26 · cache_read 136,770 · cache_create 114,934
+- **claude-opus-5-5**: 3 agent · 29 calls · out 17,005 · in 60 · cache_read 791,562 · cache_create 127,127
+- **claude-haiku-5-5**: 10 agent · 25 calls · out 12,357 · in 50 · cache_read 229,067 · cache_create 147,257
+
