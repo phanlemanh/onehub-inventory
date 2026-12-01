@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 1dd1446bcf6b1170bb0f022df9741be5aea76768
-human_signoff:
+human_signoff: Manh Phan 2026-12-01
 ---
 
 # Evidence Report: upgrade-repo-setup-0-11-0

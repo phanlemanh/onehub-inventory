@@ -5,7 +5,7 @@ slug: upgrade-repo-setup-0-11-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-upgrade-repo-setup-0-11-0-design.md
@@ -189,4 +189,16 @@ Không quét không gian tiêu chí: nâng là việc tất định (sổ quyế
 - CHANGELOG 0.11.0 ghi: bộ kiểm mô hình dùng chung cho 127 lỗi trên mô hình của kho này (chín lỗi là thuộc tính kiểu
   `json`). Bộ kiểm ấy nằm ở `tools/ontology_checks.py`, không được gọi ở đây; `make check` dùng bộ kiểm của kho.
 - Kho bật `feature_loop.gop_theo_loi_ky`. PR này bậc `high`: chủ kho gộp. Máy không gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-01:
+  - Ngoài-1: Hướng dẫn mới `autonomy-change` chỉ trợ lý tự sửa luật phân hạng ở `governance/`, trái luật của kho; mọi sửa vẫn qua PR chủ kho gộp.
+  - Ngoài-2: Tệp quan hệ của mô hình nghiệp vụ bị hỏng thì bộ kiểm wiki vẫn báo xanh, vì bộ kiểm mô hình mới không được gọi.
+  - Ngoài-3: Công cụ việc ngoài kho có lệnh tự tạo khoá bí mật nếu chủ kho thêm danh mục lệnh; hôm nay chưa có danh mục nên chưa chạy được.
+  - Ngoài-4: Lần áp dụng cài đặt GitHub kế tiếp bỏ yêu cầu người sở hữu mã duyệt; cài đặt hôm nay đã không đòi.
+  - Ngoài-5: Mẫu mô tả PR và luật của kho nói hơi khác nhau về việc thay đổi hạng thấp có tự gộp hay không.
+  - Ngoài-8: Như Ngoài-3, ghi ở lượt chấm 1: lệnh `apply` của công cụ việc ngoài kho tự tạo khoá.
+  - Ngoài-9: Như Ngoài-4, ghi ở lượt chấm 1: cài đặt GitHub kế tiếp không đòi người có quyền duyệt thay đổi nhạy cảm.
+  - Ngoài-10: Như Ngoài-2, ghi ở lượt chấm 1: tệp quan hệ hỏng không làm bộ kiểm wiki báo lỗi.
+  - Ngoài-13: Phép đo «không gì gọi bộ kiểm mô hình mới» chỉ dò vài cách gọi nên có thể bỏ sót.
+  - Ngoài-14: Vài phép đo đọc tệp đang để trên máy thay vì bản đã commit; đúng khi cây sạch.
+  - Ngoài-15: Bài thử giả lập của phép đo tập thay đổi không bắt được việc sửa một mục nhật ký wiki có sẵn.
 - Clone này không cài hook git, nên tiêu đề commit của hồ sơ được kiểm bằng `tools/commit_msg.py` của nền (AC-5).
