@@ -5,7 +5,7 @@ slug: e2e-main-only
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: implemented
+status: machine-cleared
 approved_by: Manh Phan
 approved_at: 2026-12-01T12:39:22Z
 design_doc: docs/superpowers/specs/2026-12-01-e2e-main-only-design.md
@@ -90,3 +90,5 @@ sau gộp là phép kiểm thật (Notes).
 - Ngoài-2 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Mỗi lần gộp vào nhánh chính vẫn ghi thêm một bản lưu tạm không ai dùng lại, và người đọc quy trình có thể hiểu nhầm cách dùng lại lượt xanh. Không ảnh hưởng đến việc gộp hay kết quả kiểm. — `.github/workflows/ci.yml`
 - Ngoài-3 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Lời giải thích trong công cụ cài đặt GitHub mô tả sai cách bài kiểm trình duyệt bị bỏ qua. Người đọc có thể hiểu sai rủi ro, nhưng hành vi thật không đổi. — `tools/github_setup.py`
 - Ngoài-4 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Phép kiểm xác nhận bộ bài trình duyệt không bị lọc chỉ dò một số từ khoá quen thuộc, nên cách lọc viết khác đi có thể lọt mà vẫn báo xanh. Hiện chưa có lọc nào như vậy. — `_acceptance/e2e-main-only/rang/suite.py`
+- Ngoài-1 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Nếu ai đó chạy bước kiểm bài ghim từ một thư mục khác kho này, nó có thể báo xanh trong khi thật ra đã kiểm nhầm bản khác. Chạy đúng từ kho này thì kết quả vẫn đúng. — `_acceptance/e2e-main-only/rang/e6.sh`
+- Ngoài-2 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Bản ghi kiểm xem có chạm luật sản phẩm chưa tính đến commit mới nhất. Người dùng cuối không thấy gì khác đi. — `_acceptance/e2e-main-only/luat-cham.json`

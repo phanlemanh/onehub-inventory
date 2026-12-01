@@ -1,12 +1,24 @@
-# Review findings: e2e-main-only (round 2)
-
 ## Trong hợp đồng
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **two_way.py reads the live rulesets with unchecked gh calls instead of the checked reader rules.py already has**
+- **e6.sh moves to the root of whatever repo it is called from, not its own repo, and still exits 0 when that lookup fails**
+  Người dùng thấy gì: Nếu ai đó chạy bước kiểm bài ghim từ một thư mục khác kho này, nó có thể báo xanh trong khi thật ra đã kiểm nhầm bản khác. Chạy đúng từ kho này thì kết quả vẫn đúng.
+  Căn cứ: Hậu quả nhẹ vì chỉ xảy ra khi chạy sai chỗ, không làm mất hay lộ dữ liệu, người chạy tự tránh được bằng cách chạy từ đúng kho, và sửa sau vẫn rẻ.
+  file: `_acceptance/e2e-main-only/rang/e6.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **luat-cham.json stops at the round-2 commit, so the newest commit is not covered**
+  Người dùng thấy gì: Bản ghi kiểm xem có chạm luật sản phẩm chưa tính đến commit mới nhất. Người dùng cuối không thấy gì khác đi.
+  Căn cứ: Commit mới chỉ đổi tài liệu và một tập lệnh kiểm, không chạm luật sản phẩm nào, nên nguy cơ rất thấp và chạy quét lại lúc nào cũng được.
+  file: `_acceptance/e2e-main-only/luat-cham.json`
+  severity: low
+  Đề xuất: known-limits
+
+- **two_way.py reads the live rulesets with unchecked gh calls instead of the checked reader rules.py already has (r2)**
   Người dùng thấy gì: Nếu việc đọc luật nhánh từ GitHub lỗi (mất mạng, hết quyền), bộ kiểm vẫn đỏ nhưng báo sai nguyên nhân: nói là bản thử hỏng thay vì nói không đọc được GitHub. Người chạy có thể mất thời gian đi tìm sai chỗ.
   Căn cứ: Không có kết quả xanh giả và không mất dữ liệu; chỉ thông báo lỗi gây hiểu nhầm, chạy lại khi mạng ổn là hết, và bộ kiểm này chỉ dùng nội bộ lúc chấm.
   file: `_acceptance/e2e-main-only/rang/two_way.py`
@@ -33,7 +45,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `_acceptance/e2e-main-only/rang/suite.py`
   severity: low
   Đề xuất: known-limits
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
