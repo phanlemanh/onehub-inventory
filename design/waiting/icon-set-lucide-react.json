@@ -5,5 +5,8 @@
   "basis": "components.json đã chọn lucide, mọi màn đang dùng nó, khoá phiên bản theo lockfile; giấy phép ISC đọc từ gói đã cài",
   "hard_to_undo": false,
   "item": "icon-set:lucide-react",
-  "asked_on": "2026-12-01"
+  "asked_on": "2026-12-01",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-01"
 }
