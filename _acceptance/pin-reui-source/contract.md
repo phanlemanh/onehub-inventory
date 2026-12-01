@@ -5,7 +5,7 @@ slug: pin-reui-source
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config, docs]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-pin-reui-source-design.md
@@ -25,7 +25,7 @@ Source input: chủ kho ngày 2026-12-01 — «Khoá ReUI», sau khi audit cho t
 
 - AC-1: Given nhánh ở HEAD, When chạy `make check`, Then lệnh thoát 0, và dòng cổng design-assembly đúng bằng dòng mà
   `origin/main` in — dòng nguồn không thêm quyết định hay phép kiểm nào.
-- AC-2: Given HEAD và plugin đã cài cùng phiên bản với `design/tool-stamp.json` của kho, When bước tìm khối tìm «app shell
+- AC-2: Given HEAD và plugin đã cài cùng phiên bản với `design/tool-stamp.json` của kho, When bước tìm khối tìm «application
   frame» — một nhu cầu mà cả bộ khởi đầu (`AppFrame`) lẫn ReUI (`app-shell-*`) đáp được — và bản xem trước của bước nhận
   khối (`intake --dry-run`, không ghi gì) chạy cho cùng nhu cầu, Then kết quả đầu của bước tìm và ứng viên đầu của bước nhận
   khối đều đến từ `sources/reui`; dòng cài mang tiền tố `@reui` mà `components.json` khai trong `registries`. Trên bản chép

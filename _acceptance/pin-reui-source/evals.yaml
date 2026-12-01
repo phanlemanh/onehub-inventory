@@ -41,7 +41,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["design/sources/**", "design/reui-catalog.json", "design/tool-stamp.json", "components.json", "_acceptance/pin-reui-source/rang/**"]
-    expected: "exit 0; dòng 'find: the plugin is <phiên bản>, as the repository's tool stamp; for «app shell frame», which the starter kit (AppFrame) and ReUI both answer, find gives app-shell-* from sources/reui first and intake --dry-run offers it first; its install line takes @reui, a registry of components.json'. Plugin tìm qua DA_PLUGIN, mặc định bộ nhớ đệm plugin ở phiên bản của dấu công cụ. Chiều đỏ: E5"
+    expected: "exit 0; dòng 'find: the plugin is <phiên bản>, as the repository's tool stamp; for «application frame», which the starter kit (AppFrame) and ReUI both answer, find gives app-shell-* from sources/reui first and intake --dry-run offers it first; its install line takes @reui, a registry of components.json'. Plugin tìm qua DA_PLUGIN, mặc định bộ nhớ đệm plugin ở phiên bản của dấu công cụ. Chiều đỏ: E5"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-2
@@ -50,7 +50,7 @@ evals:
     long_running: 10
     layer: backend-effect
     paths: ["_acceptance/pin-reui-source/rang/**", "design/sources/**", "components.json"]
-    expected: "exit 0; bài 'find' xanh như nó là; đỏ ở bốn ca: dòng nguồn after-family → 'find: the first answer to «app shell frame» is not from sources/reui'; không có dòng nguồn → 'find: no candidate comes from sources/reui'; components.json đổi tên sổ @reui → 'find: components.json has no registry @reui'; plugin khác phiên bản → 'find: the plugin is'"
+    expected: "exit 0; bài 'find' xanh như nó là; đỏ ở bốn ca: dòng nguồn after-family → 'find: the first answer to «application frame» is not from sources/reui'; không có dòng nguồn → 'find: no candidate comes from sources/reui'; components.json đổi tên sổ @reui → 'find: components.json has no registry @reui'; plugin khác phiên bản → 'find: the plugin is'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-3
