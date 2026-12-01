@@ -1,0 +1,23 @@
+{
+  "id": "plug-screen-build",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the screen build socket in this repository?",
+  "recommendation": "rules-page: The plugin's own plug, as today.",
+  "basis": "frontend-design (decision d0097) did not beat the plugin's plug at holding the decision or at what the user must guess; an outside plug is recommended only when its measure wins, so the plugin's plug comes first",
+  "hard_to_undo": false,
+  "where": "the screen-build socket; references/plugs/frontend-design.json of the plugin",
+  "if_refused": "the screen-build socket keeps the plugin's plug rules-page",
+  "item": "decision:plug-screen-build",
+  "asked_on": "2026-12-01",
+  "candidates": [
+    {
+      "name": "rules-page",
+      "about": "The plugin's own plug, as today."
+    },
+    {
+      "name": "frontend-design",
+      "about": "A skill that builds an interface with a deliberate visual direction."
+    }
+  ]
+}
