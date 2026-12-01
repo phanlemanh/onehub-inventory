@@ -92,3 +92,10 @@ sau gộp là phép kiểm thật (Notes).
 - Ngoài-4 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Phép kiểm xác nhận bộ bài trình duyệt không bị lọc chỉ dò một số từ khoá quen thuộc, nên cách lọc viết khác đi có thể lọt mà vẫn báo xanh. Hiện chưa có lọc nào như vậy. — `_acceptance/e2e-main-only/rang/suite.py`
 - Ngoài-1 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Nếu ai đó chạy bước kiểm bài ghim từ một thư mục khác kho này, nó có thể báo xanh trong khi thật ra đã kiểm nhầm bản khác. Chạy đúng từ kho này thì kết quả vẫn đúng. — `_acceptance/e2e-main-only/rang/e6.sh`
 - Ngoài-2 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Bản ghi kiểm xem có chạm luật sản phẩm chưa tính đến commit mới nhất. Người dùng cuối không thấy gì khác đi. — `_acceptance/e2e-main-only/luat-cham.json`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-01:
+  - Ngoài-1: Kịch bản kiểm bài ghim E6 gọi từ một thư mục ngoài kho này có thể kiểm nhầm bản khác mà vẫn báo xanh; gọi từ kho này thì đúng.
+  - Ngoài-2: Bản ghi soi luật sản phẩm dừng ở commit chấm vòng 2, chưa tính commit mới nhất (chỉ đổi hồ sơ và một kịch bản kiểm).
+  - Ngoài-3: Khi đọc luật nhánh từ GitHub lỗi, phép đo hai chiều vẫn đỏ nhưng báo nhầm nguyên nhân là bản thử hỏng.
+  - Ngoài-4: Mỗi lần gộp vào main vẫn lưu một bản cache «lượt xanh» của e2e mà không lượt PR nào đọc lại; hai bước chỉ chạy trên PR của job e2e nay thừa.
+  - Ngoài-5: Lời chú thích trong công cụ cài đặt GitHub còn mô tả e2e bị bỏ qua chỉ khi PR nháp hoặc tầng nhẹ đỏ.
+  - Ngoài-6: Phép kiểm E5 dò bộ lọc bài của Playwright bằng một danh sách từ khoá cố định; cách lọc viết khác có thể lọt.
