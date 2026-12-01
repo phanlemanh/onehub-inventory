@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "lucide-react",
+  "kind": "icon-set",
+  "title": "lucide-react",
+  "module": "lucide-react",
+  "pin": {
+    "package": "lucide-react",
+    "version": "1.70.0"
+  },
+  "own": true,
+  "licence": "ISC",
+  "licence_from": {
+    "package": "lucide-react",
+    "version": "1.70.0",
+    "file": "node_modules/lucide-react/package.json"
+  },
+  "proposed": {
+    "by": "adopt",
+    "on": "2026-12-01"
+  }
+}
