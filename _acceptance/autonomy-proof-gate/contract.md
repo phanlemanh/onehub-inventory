@@ -5,7 +5,7 @@ slug: autonomy-proof-gate
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-proof-gate-design.md
