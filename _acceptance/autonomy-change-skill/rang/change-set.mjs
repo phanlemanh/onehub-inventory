@@ -16,7 +16,20 @@ import { BASE, DESIGN_DOC, DOSSIER, GUARD, SKILL, UNTOUCHED, WIKI_LOG_DIR } from
 import { flag, git, root, run, show, verdict } from "./lib.mjs";
 
 const dir = root();
-const base = flag("--base", BASE);
+const fixed = flag("--base", BASE);
+/**
+ * The pull request's own changes start where it last met main. When main moved on and was merged into the branch,
+ * that meeting point is newer than the fixed base, and main's own files must not count as the pull request's. The
+ * fixed base stays the floor: before the merge, or once the branch is in main, the meeting point is not newer.
+ */
+function prBase() {
+  const mb = run("git", ["-C", dir, "merge-base", "HEAD", "origin/main"]).out.trim();
+  if (!mb || mb === fixed) return fixed;
+  const newer = run("git", ["-C", dir, "merge-base", "--is-ancestor", fixed, mb]).code === 0;
+  const inMain = run("git", ["-C", dir, "merge-base", "--is-ancestor", "HEAD", "origin/main"]).code === 0;
+  return newer && !inMain ? mb : fixed;
+}
+const base = flag("--status", null) ? fixed : prBase();
 const problems = [];
 const lines = (s) => s.split("\n").filter(Boolean);
 
@@ -69,5 +82,5 @@ try {
 verdict(
   "change-set",
   problems,
-  `from ${base.slice(0, 8)} the pull request deletes ${SKILL}, adds ${GUARD}, and otherwise changes only this dossier, its design doc and new wiki log entries; nothing of governance/, .github/, the settings, hooks, rules, tools/, mk/, AGENTS.md, CLAUDE.md, the manifest, Makefile, package.json or the acceptance config; it merges into origin/main without a conflict; every commit passes the base's rule`,
+  `from ${fixed.slice(0, 8)} the pull request deletes ${SKILL}, adds ${GUARD}, and otherwise changes only this dossier, its design doc and new wiki log entries; nothing of governance/, .github/, the settings, hooks, rules, tools/, mk/, AGENTS.md, CLAUDE.md, the manifest, Makefile, package.json or the acceptance config; it merges into origin/main without a conflict; every commit passes the base's rule${base === fixed ? "" : ` (main merged in: the pull request's own changes counted from ${base.slice(0, 8)})`}`,
 );
