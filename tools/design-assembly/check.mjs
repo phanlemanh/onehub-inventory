@@ -56,6 +56,7 @@ import {
   importsProblem,
   readSources,
   resolveImport,
+  slipsClosedProblem,
   slipsProblem,
 } from "./governance.mjs";
 import {
@@ -75,12 +76,25 @@ import {
   sizesProblem,
 } from "./screens.mjs";
 import {
+  failureStatesProblem,
   offersOf,
   readModel,
   screenActionsDebts,
   screenActionsProblem,
+  structureCoverage,
+  saveClashProblem,
+  structureCoverageProblem,
 } from "./screen-actions.mjs";
 import { seenFilesProblem } from "./screen-actions-seen.mjs";
+import { RECORD_STATES, recordStatesProblem } from "./record-states.mjs";
+import { rulesFilesProblem } from "./structure-rules.mjs";
+import {
+  keysOf as structureKeysOf,
+  readStructureBranch,
+  STRUCTURE_FIRST,
+  structureFirstProblem,
+  unreadLine as structureUnreadLine,
+} from "./structure-first.mjs";
 import { floatingFilesProblem } from "./floating-parts.mjs";
 import { drawDerived, keptOutOfGit } from "./derived.mjs";
 import {
@@ -97,6 +111,7 @@ import {
   listLine,
   readScreenLedger,
   twinNames,
+  readStructure,
 } from "./screen-ledger.mjs";
 import { DEFAULT_STYLESHEET, findStylesheet, loadStyles, resolve } from "./styles.mjs";
 import { lintProbes } from "./lint.mjs";
@@ -141,6 +156,7 @@ import {
   choiceLines,
   sheetProblem,
   taggedTests,
+  gateLines,
   wallProblem,
 } from "./owner-calls.mjs";
 import { readWaiting } from "./waiting.mjs";
@@ -1055,6 +1071,28 @@ const KINDS = {
   // The ledger of screens agrees with the domain model: every action is offered to every role that
   // may run it, no screen shows a record to a role that may not view it, and no button is one no
   // role that opens its screen may press.
+  // Each built screen offering an action that changes data declares a state of its failure.
+  "failure-states": {
+    run(state, check) {
+      const text = state.files?.[check.file];
+      if (text === null || text === undefined) return `${check.file} is missing`;
+      return failureStatesProblem(text, state.models?.[check.model], check.file);
+    },
+    // One more built screen, offering the first action that changes data, with its ready state only.
+    change(state, check) {
+      const action = (state.models?.[check.model]?.actions ?? []).find(
+        (item) => String(item.kind ?? "command") !== "query",
+      );
+      if (!action) return state;
+      const added = `  - id: changed-copy\n    route: /changed-copy\n    title: null\n    family: null\n    status: built\n    actions:\n      - ${action.name}\n    states:\n      - ready\n`;
+      // First in the list, so that keys written after the screens stay where they are.
+      const before = state.files?.[check.file] ?? "";
+      const text = /^screens:\n/m.test(before)
+        ? before.replace(/^screens:\n/m, `screens:\n${added}`)
+        : `${before}screens:\n${added}`;
+      return { ...state, files: { ...state.files, [check.file]: text } };
+    },
+  },
   "screen-actions": {
     run(state, check) {
       const text = state.files?.[check.file];
@@ -1085,6 +1123,104 @@ const KINDS = {
       return { ...state, files: { ...state.files, [check.file]: text } };
     },
   },
+  // Is it covered (spec 0021): every entity and task a screen carries through the actions it opens
+  // with and offers has a row of the structure ledger with a surface and a mode. A repository
+  // without a table of actions is told so once, and its rows written by hand are read.
+  "structure-coverage": {
+    run(state, check) {
+      return structureCoverageProblem(structureInput(state, check));
+    },
+    notes(state, check) {
+      return structureCoverage(structureInput(state, check)).notes;
+    },
+    // One more row, which says neither a surface nor a mode. No screen carries it, yet it is caught:
+    // every row is held to its surface and mode, whether or not a screen carries its pair.
+    change(state) {
+      const rows = [...(state.structure?.rows ?? []), { entity: "ChangedCopy", task: "create" }];
+      return {
+        ...state,
+        structure: { file: "design/structure.yaml", faults: [], ...state.structure, rows },
+      };
+    },
+  },
+  // One way to save per entity (spec 0021, candidate 2): the rows of the structure ledger that name
+  // a save for one entity all name the same one; a row with no save never clashes.
+  "structure-save": {
+    run(state) {
+      return saveClashProblem(state.structure ?? null);
+    },
+    // Two rows of one entity that save two ways.
+    change(state) {
+      const rows = [
+        ...(state.structure?.rows ?? []),
+        { entity: "ChangedCopy", task: "create", save: "whole" },
+        { entity: "ChangedCopy", task: "edit", save: "part" },
+      ];
+      return {
+        ...state,
+        structure: { file: "design/structure.yaml", faults: [], ...state.structure, rows },
+      };
+    },
+  },
+  // Record states (item 17.4): a draft row of the structure ledger names an entity with a draft
+  // state, and where built screens offer an action that runs only in some states, the browser test
+  // by role reads the state of each record it meets.
+  [RECORD_STATES]: {
+    run(state, check) {
+      return recordStatesProblem(
+        { ...structureInput(state, check), test: state.files?.[check.test] ?? null },
+        check,
+      );
+    },
+    // A row of the structure ledger in draft mode, for an entity the model gives no states.
+    change(state) {
+      const rows = [
+        ...(state.structure?.rows ?? []),
+        { entity: "ChangedCopy", task: "create", surface: "panel", mode: "draft" },
+      ];
+      return {
+        ...state,
+        structure: { file: "design/structure.yaml", faults: [], ...state.structure, rows },
+      };
+    },
+  },
+  // Structure first (spec 0021, item 16.7): a screen this branch adds, an action it adds to a
+  // screen's row, and an action of the model it adds or changes, each have a row of the structure
+  // ledger with a surface and a mode before anything is built, whether or not the ledger is there.
+  // What the main branch has is not held to it. A pair the row structure-coverage holds is left to
+  // that row, so one missing row is said once.
+  [STRUCTURE_FIRST]: {
+    run(state, check) {
+      const branch = state.structureBranch;
+      if (branch?.problem) return structureUnreadLine(branch.problem);
+      if (!branch?.base) return null;
+      return structureFirstProblem({
+        base: branch.base,
+        ...structureInput(state, check),
+        keys: structureKeysOf(check),
+        said: coveredPairs(state),
+      });
+    },
+    notes: (state) => (state.structureBranch?.note ? [state.structureBranch.note] : []),
+    // The branch adds an action of an entity no row answers, compared with what the repository has.
+    change(state, check) {
+      const model = state.models?.[check.model] ?? { present: false, actions: [], entities: {} };
+      const added = { name: "changedCopyCreate", entity: "ChangedCopy", kind: "create" };
+      return {
+        ...state,
+        models: {
+          ...state.models,
+          [check.model]: { ...model, present: true, actions: [...(model.actions ?? []), added] },
+        },
+        structureBranch: {
+          base: state.structureBranch?.base ?? {
+            screens: state.files?.[check.file] ?? null,
+            model,
+          },
+        },
+      };
+    },
+  },
   // Each role sees in a browser the buttons the ledger of screens and the model give it: the
   // browser test that walks the screens as each role is there, reads the gate's own plan and
   // enters by the repository's file of ways in, and that file is there. The test itself runs with
@@ -1102,6 +1238,37 @@ const KINDS = {
     // The file of ways in is gone.
     change(state, check) {
       return { ...state, files: { ...state.files, [check.door]: null } };
+    },
+  },
+  // The structure rules read in a browser (spec 0021): the plugin's browser test is there, names
+  // the decision and calls the plugin's rules. The test itself runs with the repository's browser
+  // checks.
+  "structure-rules": {
+    run(state, check) {
+      return rulesFilesProblem(state.files?.[check.test] ?? null, check.decision, check.test);
+    },
+    // The browser test is gone.
+    change(state, check) {
+      return { ...state, files: { ...state.files, [check.test]: null } };
+    },
+  },
+  // The repository's own test that proves the part of a rule this tool cannot read from source is
+  // there and names the decision; that the test proves it is the test's own, run with the repository's
+  // tests.
+  "test-names": {
+    run(state, check) {
+      const test = state.files?.[check.test];
+      if (test === null || test === undefined) {
+        return `${check.test} is missing: it is the test that proves what ${check.decision} holds beyond the source. Run the guide again to install it, or take the decision's row away`;
+      }
+      if (!namesDecision(test, check.decision)) {
+        return `${check.test} does not name decision:${check.decision}: put the mark back, or run the guide again so the row holds only what this tool reads`;
+      }
+      return null;
+    },
+    // The test is gone.
+    change(state, check) {
+      return { ...state, files: { ...state.files, [check.test]: null } };
     },
   },
   // No screen writes its own words.
@@ -1193,6 +1360,7 @@ const KINDS = {
         sources,
         check.pages,
         state.files?.[check.ledger] ?? null,
+        state.structure ?? null,
       );
     },
     // No page at all: every screen is left without a kind.
@@ -1290,6 +1458,22 @@ const KINDS = {
       return { ...state, files: { ...state.files, [check.file]: text } };
     },
   },
+  // Every line of that record is closed: by a check of the gate, a row of the decision ledger, or
+  // the owner's acceptance not to hold it.
+  "slips-closed": {
+    run(state, check) {
+      return slipsClosedProblem(
+        state.files?.[check.file],
+        { gate: state.theme?.checks, ledger: state.ledger },
+        check.file,
+      );
+    },
+    // One more line, closed none of the three ways.
+    change(state, check) {
+      const text = `${state.files?.[check.file] ?? "| a | b | c | d |\n| - | - | - | - |"}\n| 2000-01-01 | a changed copy | governance | nothing |\n`;
+      return { ...state, files: { ...state.files, [check.file]: text } };
+    },
+  },
   // Every choice points at a row, and every judgment nobody confirmed waits on the decision sheet:
   // a judgment this branch writes that no person answered and no question asks, source that goes
   // around a decided scale, and a test that proves a decision the ledger has no row for, fail.
@@ -1331,18 +1515,28 @@ const KINDS = {
       };
     },
   },
-  // The wall: a new kind of screen and the brand colour are the owner's calls. A branch that adds a
-  // page of a kind of screen, or changes the root colour line, fails until the waiting list holds
-  // the owner's answer that keeps that very item.
+  // The wall: a new kind of screen, the brand colour, the mark and the icon set are the owner's
+  // calls. A branch that adds a page of a kind of screen, changes the root colour line, adds or
+  // changes a mark, or adds an icon set row or makes one name another set, fails until the waiting
+  // list holds the owner's answer that keeps that very item.
   "owner-calls": {
     run(state) {
-      return wallProblem({ branch: state.branch ?? null, waiting: state.waiting });
+      return wallProblem({
+        branch: state.branch ?? null,
+        waiting: state.waiting,
+        structure: state.structure ?? null,
+      });
     },
     notes: (state) => branchNotes(state.branch ?? null),
     // What the wall read, beside the history fetched: the mark the owner chose among candidates.
     done: (state) => [
       ...branchDone(state.branch ?? null),
       ...choiceLines({ branch: state.branch ?? null, waiting: state.waiting }),
+      ...gateLines({
+        branch: state.branch ?? null,
+        waiting: state.waiting,
+        structure: state.structure ?? null,
+      }),
     ],
     // The branch adds a page of a kind of screen that nobody asked the owner about.
     change(state) {
@@ -1546,7 +1740,7 @@ export function checkFolders(checks) {
 }
 
 // The checks whose `file` is a ledger of screens.
-const SCREEN_KINDS = ["screen-ledger", "screen-actions", FRAGMENTS];
+const SCREEN_KINDS = ["screen-ledger", "screen-actions", FRAGMENTS, RECORD_STATES];
 
 // Why the fragments a repository keeps a ledger in are not what they must be, or null. `found` is
 // what the disk holds for the ledger the check names. `copy` is what the one file beside the
@@ -1647,6 +1841,25 @@ function readLedgerFolder(root, folder, ending) {
   );
 }
 
+// What the check of the structure ledger reads: the ledger of screens, the model, the ledger.
+const structureInput = (state, check) => ({
+  screens: state.files?.[check.file],
+  model: state.models?.[check.model],
+  structure: state.structure ?? null,
+});
+
+// The pairs the row structure-coverage holds, where the gate has it: `entity × task` for each pair
+// a screen carries. Structure first leaves those to that row.
+function coveredPairs(state) {
+  const coverage = Object.values(state.theme?.checks ?? {})
+    .flat()
+    .find((check) => check.kind === "structure-coverage");
+  if (!coverage) return [];
+  return structureCoverage(structureInput(state, coverage)).pairs.map(
+    (pair) => `${pair.entity} × ${pair.task}`,
+  );
+}
+
 export function readState(root) {
   const read = (file) => {
     const full = path.join(root, file);
@@ -1721,6 +1934,7 @@ export function readState(root) {
         });
   const testsOf = asking.find((check) => check.tests)?.tests;
   const choosing = checks.find((check) => check.kind === "choose-first") ?? null;
+  const structuring = checks.find((check) => check.kind === STRUCTURE_FIRST) ?? null;
   const styles = loadStyles(root, stylesheet);
   return {
     root,
@@ -1766,6 +1980,8 @@ export function readState(root) {
     ),
     sources: Object.fromEntries(sources),
     models: Object.fromEntries(models),
+    // The structure ledger, one file or a folder of one file per entity.
+    structure: readStructure(root),
     // The column type each field of the data model names.
     displays: readDisplays(root),
     gate: read(FILES.gate),
@@ -1779,6 +1995,11 @@ export function readState(root) {
     branch,
     // What the check that holds the choice compares: read only where a check asks.
     choice: choosing ? readChoice(root, choosing) : null,
+    // The ledger of screens and the model where this branch left the main one: read only where
+    // the check that holds structure first is laid.
+    structureBranch: structuring
+      ? readStructureBranch(root, structuring, checks.find((check) => check.main)?.main ?? null)
+      : null,
     // The family core the repository pinned, and how it holds each answer: read only where the
     // check of its locked answers is laid.
     familyCore: checks.some((check) => check.kind === FAMILY_CORE_CHECK.kind)
@@ -1834,6 +2055,11 @@ export function noteLines(results) {
     ...(r.done ?? []).map((line) => `  ${r.id}: ${line}`),
     ...r.notes.map((note) => `  ${r.id}, debt: ${note}`),
   ]);
+}
+
+// Whether a test's text carries the mark of a decision, `decision:ID`, as a word of its own.
+export function namesDecision(text, id) {
+  return new RegExp(`(?<![\\w-])decision:${id}(?![\\w-])`).test(text);
 }
 
 // The ledger and this tool must agree in both directions.

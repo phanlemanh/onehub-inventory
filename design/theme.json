@@ -296,6 +296,13 @@
         "file": "design/export/system/assets.json",
         "name": "onehub-inventory"
       }
+    ],
+    "structure-first": [
+      {
+        "kind": "structure-first",
+        "file": "design/screens.yaml",
+        "model": "ontology"
+      }
     ]
   },
   "affected": {

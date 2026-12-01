@@ -2,6 +2,9 @@
 // data every tool reads alike. The code says how each state is reached; this file says what there
 // is. The gate holds that the two list the same screens, and the repository's own test that they
 // list the same states and titles.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
 import { readYaml } from "./yaml.mjs";
 
 export const SCREEN_LEDGER = "design/screens.yaml";
@@ -342,4 +345,156 @@ export function lostEntries(before, after, spec = SCREENS_LIST) {
   const was = valuesOf(before, spec);
   const now = valuesOf(after, spec);
   return [...was.keys()].filter((key) => now.get(key) !== was.get(key)).sort();
+}
+
+// The structure ledger (spec 0021) as data: one row per entity and task, kept as one file or as a
+// folder of one file per entity, like the screens. Its shape is the contract's; the check of what
+// the screens carry is in screen-actions.mjs.
+export const STRUCTURE_LEDGER = "design/structure.yaml";
+export const STRUCTURE_FOLDER = "design/structure";
+export const STRUCTURE_SHARED = "_shared.yaml";
+// The values the owner approved (spec 0021, open question 2), and those of the spec's table.
+export const SURFACES = ["page", "panel", "dialog", "inline", "steps", "in-parent"];
+export const MODES = ["read", "edit", "draft"];
+export const THEN = ["same-surface-read", "back", "next-step"];
+export const SAVE = ["whole", "part", "with-parent"];
+// Where creating starts (item 17.3): a button on the screen that carries the surface, one in the
+// frame, a command of the command menu, or the record of the parent.
+export const ENTRIES = ["screen", "frame", "command", "parent"];
+
+const readText = (full) => (existsSync(full) ? readFileSync(full, "utf8") : null);
+const versionOf = (value) =>
+  value === undefined ? {} : { version: /^\d+$/.test(String(value)) ? Number(value) : value };
+
+// The ledger as data: `file` is the one file or the folder it was read from, `version`, `rows`, and
+// `faults`, the rows of the folder kept in a file named after another entity. Null when the
+// repository has neither. The folder is the ledger when it holds its shared part, as the screens'.
+export function readStructure(root) {
+  const folder = path.join(root, STRUCTURE_FOLDER);
+  const shared = readText(path.join(folder, STRUCTURE_SHARED));
+  if (shared !== null) {
+    const names = readdirSync(folder)
+      .filter((name) => /^[^_.].*\.yaml$/.test(name))
+      .filter((name) => statSync(path.join(folder, name)).isFile())
+      .sort();
+    const parts = names.map((name) => {
+      const file = `${STRUCTURE_FOLDER}/${name}`;
+      const read = structureOfText(readFileSync(path.join(folder, name), "utf8"), file);
+      // A part is nothing but its rows: without them it is a fault, never dropped in silence.
+      const lacking = read.rows.length === 0 && read.faults.length === 0 && !read.listed;
+      return {
+        name,
+        file,
+        rows: read.rows,
+        faults: lacking ? [`${file}: rows must be a list`] : read.faults,
+      };
+    });
+    return {
+      file: STRUCTURE_FOLDER,
+      ...versionOf(readYaml(shared)?.version),
+      rows: parts.flatMap((part) => part.rows),
+      faults: parts.flatMap((part) => [
+        ...part.faults,
+        ...part.rows
+          .filter((row) => String(row?.entity ?? "") !== part.name.replace(/\.yaml$/, ""))
+          .map((row) => `${part.file} holds a row of ${row?.entity}`),
+      ]),
+    };
+  }
+  const text = readText(path.join(root, STRUCTURE_LEDGER));
+  if (text === null) return null;
+  const { version, rows, faults } = structureOfText(text);
+  return { file: STRUCTURE_LEDGER, ...(version === undefined ? {} : { version }), rows, faults };
+}
+
+// One file's text as data: `faults` says a `rows` that is there and is not a list, which is read
+// as no rows; `listed` says `rows` is there as a list.
+export function structureOfText(text, file = STRUCTURE_LEDGER) {
+  const data = readYaml(text);
+  const there = data && typeof data === "object" && "rows" in data;
+  const listed = Array.isArray(data?.rows);
+  return {
+    ...versionOf(data?.version),
+    rows: listed ? data.rows : [],
+    faults: there && !listed ? [`${file}: rows must be a list`] : [],
+    listed,
+  };
+}
+
+// The shape of the structure ledger this plugin knows; a newer one is never written over.
+export const STRUCTURE_VERSION = 1;
+// The keys of a row, in the order a row is written.
+export const STRUCTURE_ROW_KEYS = [
+  "entity",
+  "task",
+  "actions",
+  "surface",
+  "mode",
+  "screen",
+  "pattern",
+  "then",
+  "save",
+  "entry",
+  "decided",
+];
+
+// One row as block-style YAML, two spaces in under `rows:`. The owner's words are a double-quoted
+// scalar with `\` and `"` escaped, so that whatever they say reads back as written; a key with no value is left out.
+export function renderStructureRow(row) {
+  const lines = [];
+  for (const key of STRUCTURE_ROW_KEYS) {
+    const value = row[key];
+    if (value === undefined || value === null || value === "") continue;
+    const lead = lines.length === 0 ? "  - " : "    ";
+    if (Array.isArray(value)) {
+      if (value.length === 0) continue;
+      lines.push(`${lead}${key}:`, ...value.map((item) => `      - ${item}`));
+    } else
+      lines.push(`${lead}${key}: ${key === "decided" ? JSON.stringify(String(value)) : value}`);
+  }
+  return lines;
+}
+
+// Puts `row` into the text of one file of the structure ledger: the row of the same entity and
+// task is replaced (a twin of it goes too, so the pair keeps one row), a new pair is added at the
+// end of `rows`, and every other byte is kept. Gives the text and how many rows were replaced.
+export function mergeStructureRow(text, row) {
+  const lines = String(text ?? "")
+    .replace(/\n+$/, "")
+    .split("\n")
+    .filter((line, index, all) => !(all.length === 1 && line === ""));
+  let at = lines.findIndex((line) => /^rows:\s*(\[\s*\])?\s*$/.test(line));
+  if (at === -1) {
+    lines.push("rows:");
+    at = lines.length - 1;
+  } else lines[at] = "rows:";
+  const head = lines.slice(0, at + 1);
+  const blocks = [];
+  const tail = [];
+  let indent = null;
+  for (const line of lines.slice(at + 1)) {
+    if (tail.length > 0 || /^\S/.test(line)) {
+      tail.push(line);
+      continue;
+    }
+    const item = /^(\s*)-\s/.exec(line);
+    if (item && (indent === null || item[1].length === indent)) {
+      indent = item[1].length;
+      blocks.push([line]);
+    } else if (blocks.length > 0) blocks.at(-1).push(line);
+    else head.push(line);
+  }
+  const same = (block) => {
+    const [found] = readYaml(`rows:\n${block.join("\n")}`)?.rows ?? [];
+    return String(found?.entity) === String(row.entity) && String(found?.task) === String(row.task);
+  };
+  const rendered = renderStructureRow(row);
+  let replaced = 0;
+  const kept = [];
+  for (const block of blocks) {
+    if (!same(block)) kept.push(block);
+    else if ((replaced += 1) === 1) kept.push(rendered);
+  }
+  if (replaced === 0) kept.push(rendered);
+  return { text: `${[...head, ...kept.flat(), ...tail].join("\n")}\n`, replaced };
 }

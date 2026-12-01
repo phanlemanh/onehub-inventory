@@ -387,3 +387,9 @@ decisions:
     kind: judgment
     source: "leave: design/export/system/README.md, design/export/system/tokens.json, design/export/system/components.md, design/export/system/assets.json; to: The design values and files of the repository it is given, to a private artifact of the person's Claude account."
     note: "confirmed by Manh Phan on 2026-11-26"
+  - id: structure-first
+    layer: templates
+    kind: closed
+    source: "what a branch adds to design/screens.yaml and ontology/, against where it left the main branch, and design/structure.yaml"
+    check: "tool:tools/design-assembly/check.mjs"
+    note: "reads a screen new to the ledger, an action new to a screen's row and an action of the model new to its entity and task; what the main branch already has is not held to it, a branch that brings the ledger of screens itself is not compared, and that the words of a row are the owner's is not checked"

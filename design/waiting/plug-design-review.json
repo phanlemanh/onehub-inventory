@@ -1,0 +1,23 @@
+{
+  "id": "plug-design-review",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the design review socket in this repository?",
+  "recommendation": "review: The plugin's own plug, as today.",
+  "basis": "design-critique (decision d0073) did not beat the plugin's plug at holding the decision or at what the user must guess; an outside plug is recommended only when its measure wins, so the plugin's plug comes first",
+  "hard_to_undo": false,
+  "where": "the design-review socket; references/plugs/design-critique.json of the plugin",
+  "if_refused": "the design-review socket keeps the plugin's plug review",
+  "item": "decision:plug-design-review",
+  "asked_on": "2026-12-01",
+  "candidates": [
+    {
+      "name": "review",
+      "about": "The plugin's own plug, as today."
+    },
+    {
+      "name": "design-critique",
+      "about": "A skill that reviews a drawn screen and says what to change."
+    }
+  ]
+}
