@@ -64,8 +64,8 @@ Source input: phiên của chủ kho ngày 2026-12-01 — «/design-assembly:aud
 - AC-8: Given HEAD, When chạy bài `tests/ci-ban-sao-nong.test.ts`, và chạy cổng design-assembly trong một bản sao sâu 1 của
   HEAD có remote `origin` (đã khẳng định `git rev-parse --is-shallow-repository` in `true`), Then bài xanh với
   `tools/design-assembly/structure-first.mjs` trong `FALLS_BACK`; cổng trong bản sao nông thoát 0 với dòng 27/42; và trong
-  chính bản sao nông ấy, một commit thêm một màn vào sổ màn mà không có dòng trong `design/structure.yaml` làm cổng đỏ gọi
-  tên `structure-first` — tức phép kiểm tìm được gốc nhánh trên bản sao nông chứ không coi là không có gì để xét. Khi bản
+  chính bản sao nông ấy, một commit thêm một hành động vào bảng hành động `ontology/actions.yaml` mà không có dòng trong
+  `design/structure.yaml` làm cổng đỏ gọi tên `structure-first` — tức phép kiểm tìm được gốc nhánh trên bản sao nông chứ không coi là không có gì để xét. Khi bản
   chép bỏ dòng `FALLS_BACK` ấy thì bài đỏ với `goi lich su git: tools/design-assembly/structure-first.mjs:207`.
 - AC-9: Given commit `f5ddd56d` và `4ebe5b1e`, When kê tệp mỗi commit đổi so với cha, Then đúng 41 và 2 tệp của ma trận; và
   từ `aebe4210` tới HEAD, nhánh không đổi tệp nào ngoài các tệp ấy, thư mục
@@ -119,3 +119,6 @@ Ma trận tệp viết trước, đủ tên. Commit `f5ddd56d`: 41 tệp = 26 + 
 - Mã đã có trên nhánh trước khi có hồ sơ. Kế hoạch của vòng là kế hoạch đo: viết bộ phép đo và ghim số, không viết thêm mã
   sản phẩm.
 - Đợt `dieu-phoi-nen` đang chạy: đường nền và lượt chấm cần khoá của đợt; giám sát đợt xếp chỗ.
+- Giới hạn tìm ra ở S3: `structure-first` chỉ thấy hành động mới của bảng hành động. Màn mới hay hành động thêm vào một
+  màn thì không: sổ màn của kho đặt tên khoá `vao`/`nut`, còn phép kiểm đọc `entry`/`actions` vì mục của nó trong
+  `design/theme.json` không khai `keys`. Đây là ứng viên Known limits ở Cổng Bằng chứng; sửa là việc riêng.

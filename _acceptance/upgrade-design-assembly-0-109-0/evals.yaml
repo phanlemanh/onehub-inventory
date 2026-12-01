@@ -98,7 +98,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["design/decisions.yaml", "design/theme.json", "tools/design-assembly/**", "_acceptance/upgrade-design-assembly-0-109-0/rang/**"]
-    expected: "exit 0; dòng 'structure: the ledger row structure-first is closed, layer templates, held by tool:tools/design-assembly/check.mjs; design/theme.json has one structure-first check on design/screens.yaml and ontology; without it the gate holds 26 by 41'. Chiều đỏ: E11"
+    expected: "exit 0; dòng 'structure: the ledger row structure-first is closed, layer templates, held by tool:tools/design-assembly/check.mjs; design/theme.json has one structure-first check on design/screens.yaml and ontology; without it the gate is red: structure-first: the ledger points at this tool, which holds no check for it'. Chiều đỏ: E11"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E11
     criterion: AC-6
@@ -134,7 +134,7 @@ evals:
     long_running: 15
     layer: backend-effect
     paths: ["tests/ci-ban-sao-nong.test.ts", "tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-109-0/rang/**"]
-    expected: "exit 0; dòng 'shallow: tests/ci-ban-sao-nong.test.ts passes with structure-first in FALLS_BACK; a depth-1 clone of HEAD is shallow, its design gate exits 0 and says 27 by 42, and a commit there that adds a screen with no row of design/structure.yaml turns the gate red on structure-first'. Đối chứng dương của đường lui: ca màn mới trong chính bản sao nông. Chiều đỏ: E15"
+    expected: "exit 0; dòng 'shallow: tests/ci-ban-sao-nong.test.ts passes with structure-first in FALLS_BACK; a depth-1 clone of HEAD is shallow, its design gate exits 0 and says 27 by 42, and a commit there that adds an action to ontology/actions.yaml with no row of design/structure.yaml turns the gate red on structure-first'. Đối chứng dương của đường lui: ca hành động mới trong chính bản sao nông. Chiều đỏ: E15"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E15
     criterion: AC-8
@@ -143,7 +143,7 @@ evals:
     long_running: 10
     layer: backend-effect
     paths: ["_acceptance/upgrade-design-assembly-0-109-0/rang/**", "tests/ci-ban-sao-nong.test.ts"]
-    expected: "exit 0; bài 'shallow' xanh như nó là; đỏ khi bản chép bỏ dòng FALLS_BACK của structure-first, với 'goi lich su git: tools/design-assembly/structure-first.mjs:207'; đỏ khi bản sao không nông (sâu đủ), với 'shallow: the clone is not shallow'; đỏ khi màn mới trong bản sao nông không làm cổng đỏ (phép đo đọc nhầm đầu ra), với 'shallow: the gate did not name structure-first for the new screen'"
+    expected: "exit 0; bài 'shallow' xanh như nó là; đỏ khi bản chép bỏ dòng FALLS_BACK của structure-first, với 'goi lich su git: tools/design-assembly/structure-first.mjs:207'; đỏ khi bản sao không nông (sâu đủ), với 'shallow: the clone is not shallow'; đỏ khi hành động mới trong bản sao nông không làm cổng đỏ (phép đo đọc nhầm đầu ra), với 'shallow: the gate did not name structure-first for the new action'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E16
     criterion: AC-9
