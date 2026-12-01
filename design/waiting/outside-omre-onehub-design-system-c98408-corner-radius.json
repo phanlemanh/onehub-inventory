@@ -1,0 +1,12 @@
+{
+  "id": "outside-omre-onehub-design-system-c98408-corner-radius",
+  "kind": "question",
+  "group": "outside sources",
+  "question": "The outside direction 🦄 OMRE - OneHub Design System has the corner radius 8px; the repository holds 0.625rem. Keep 0.625rem?",
+  "recommendation": "Keep 0.625rem: the ledger wins over an outside source.",
+  "basis": "the ledger wins (specification 0014): 0.625rem is the repository's own value, adopted as it was found, and the row radius-value of design/decisions.yaml holds it; 8px comes from 🦄 OMRE - OneHub Design System.fig, outside the repository",
+  "hard_to_undo": false,
+  "where": "design/theme.json, radius-value",
+  "if_refused": "nothing changes by itself: adopted values are the repository's own and the guide does not write over them; to take 8px, the owner changes the stylesheet, and the gate then says what it holds",
+  "asked_on": "2026-12-02"
+}

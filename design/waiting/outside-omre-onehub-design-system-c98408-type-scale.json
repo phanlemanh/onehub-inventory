@@ -1,0 +1,12 @@
+{
+  "id": "outside-omre-onehub-design-system-c98408-type-scale",
+  "kind": "question",
+  "group": "outside sources",
+  "question": "The outside direction 🦄 OMRE - OneHub Design System has the type scale modular major-second; the repository holds standard. Keep standard?",
+  "recommendation": "Keep standard: the ledger wins over an outside source.",
+  "basis": "the ledger wins (specification 0014): standard is the repository's own value, adopted as it was found, and the row type-scale-values of design/decisions.yaml holds it; modular major-second comes from 🦄 OMRE - OneHub Design System.fig, outside the repository",
+  "hard_to_undo": false,
+  "where": "design/theme.json, type-scale-values",
+  "if_refused": "nothing changes by itself: adopted values are the repository's own and the guide does not write over them; to take modular major-second, the owner changes the stylesheet, and the gate then says what it holds",
+  "asked_on": "2026-12-02"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "figma-neutral-roles",
+  "question": "Lấy họ xám lạnh của Figma cho chữ, viền, ô nhập, nền phụ, thẻ, lớp nổi và thanh bên (chữ #0d0f13, viền #d9dbdf, chữ mờ #656970; nền tối #0d0f13, thẻ tối #292b30, lớp nổi tối #3a3d43), và màu phụ xanh nhạt của Figma (nền #e2ecff chữ #0246ff; tối nền #05216d chữ #a7c4fd), thay họ xám trung tính đang dùng?",
+  "recommendation": "lấy theo Figma",
+  "basis": "chủ kho chốt 02/12 Figma là chuẩn màu thương hiệu; đo trên giá trị Figma: chữ mờ 5.51:1 trên trắng và 8.10:1 trên thẻ tối, chữ phụ 5.32:1 (sáng) và 8.28:1 (tối), đều đạt 4.5:1; máy so không tới các vai này nên đây là so tay",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02"
+}
