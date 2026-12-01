@@ -22,7 +22,7 @@ Trong một skill, lệnh thường nằm trong mã nội dòng giữa câu văn
 Mỗi dòng được đọc hai lượt bằng cùng 13 mẫu:
 
 1. cả dòng, đúng như bài kiểm của nền;
-2. nội dung từng đoạn mã nội dòng (`` `…` `` hoặc `` ``…`` ``), như một dòng lệnh riêng: đoạn mã kết thúc ở backtick
+2. nội dung từng đoạn mã nội dòng (bao bởi một hay hai dấu backtick), như một dòng lệnh riêng: đoạn mã kết thúc ở backtick
    đóng, nên `$` của `LAST_GOV` khớp ở đó.
 
 Dòng bị báo nếu một lượt khớp; tên dạng là dạng của lượt khớp đầu tiên (cả dòng trước, rồi các đoạn mã theo thứ tự).
