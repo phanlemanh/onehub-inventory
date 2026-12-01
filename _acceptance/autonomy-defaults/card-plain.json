@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Từ nay chỉ thay đổi chạm luật chơi (tệp luật tự chủ, quyền của Claude, quy trình CI) mới chờ anh duyệt PR; mọi thứ khác gộp khi bước kiểm gate xanh — hồ sơ này chỉ đo đúng điều đó, không đổi luật.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho thấy từng loại tệp giờ cần ai: 5 đường còn chờ anh duyệt PR, 23 đường gộp khi xanh — và trong 23 đường ấy, 10 vẫn cần chữ ký Cổng 2 của anh, 9 máy tự thông được, 4 không ai xem (bảng 28 đường trong hợp đồng)."},
+    {"id": "AC-2", "p": "Sẽ chứng bộ xếp bậc chấp nhận luật mới nguyên vẹn: bậc mặc định là «gộp khi xanh», không lặng lẽ rơi về «chờ người»."},
+    {"id": "AC-3", "p": "Sẽ chứng danh sách chủ mã chỉ còn ba dòng của anh — luật tự chủ, quyền của Claude, quy trình CI — và khớp từng chữ với bản máy sinh."},
+    {"id": "AC-4", "p": "Sẽ chứng PR chỉ đổi đúng hai chỗ anh nói trong tệp luật; mọi dòng khác giữ nguyên như nhánh chính, và PR vẫn tới tay anh gộp."},
+    {"id": "AC-5", "p": "Sẽ nói ra ở mỗi lượt chấm: GitHub không bắt ai duyệt, nên tầng «chờ anh» chỉ được giữ bằng một câu dặn tác tử trong AGENTS.md — mà chính AGENTS.md nay gộp được không người."},
+    {"id": "AC-6", "p": "Sẽ chứng mỗi phép đo biết báo đỏ: 24 bài, mỗi bài phá đúng một chỗ và phép đo đỏ đúng lời."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Sẽ KHÔNG sửa tệp luật tự chủ, thư mục CI hay cấu hình nghiệm thu — ontology vẫn cần chữ ký như cũ."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG bật «chủ mã phải duyệt» trên GitHub: kho một chủ thì anh không tự duyệt PR của mình được."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG kéo AGENTS.md, CLAUDE.md hay cấu hình nghiệm thu lên lại tầng chờ anh — nếu anh muốn, đó là một việc riêng."}
+  ],
+  "scope_plain": "Ba việc dưới đây cố ý để ngoài PR này:",
+  "coverage_plain": [
+    {"i": 3, "p": "Ba mẫu luật chơi vẫn chờ anh, phần còn lại gộp khi xanh — AC-1 (bậc từng đường) đo trên 28 đường mẫu."},
+    {"i": 4, "p": "Ai còn giữ cửa khi một đường gộp khi xanh, kể cả chính tệp quyết ai phải ký — AC-1 nói ra từng đường."},
+    {"i": 5, "p": "Luật nâng vẫn chạy: xoá hay tắt bài kiểm, nới quyền tác tử, nâng phụ thuộc — AC-1 thử trên bản sao."},
+    {"i": 6, "p": "Luật mới được chấp nhận, không rơi về «chờ người» — AC-2 (luật hợp lệ)."},
+    {"i": 7, "p": "Danh sách chủ mã đúng ba dòng và khớp bản máy sinh — AC-3 (chủ mã)."},
+    {"i": 8, "p": "Ngoài hai chỗ anh đổi, tệp luật y như nhánh chính — AC-4 (tập thay đổi)."},
+    {"i": 9, "p": "Giới hạn đã biết được nói ra mỗi lượt, không chốt bằng máy — AC-5 (giới hạn đã biết)."},
+    {"i": 10, "p": "Mỗi phép đo đã từng đỏ đúng lời trên bản phá — AC-6 (hai chiều)."},
+    {"i": 11, "p": "Cả cây vẫn xanh: lượt chấm chạy bộ kiểm, bản dựng và bài trình duyệt của kho."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Thiếu: câu duy nhất giữ tầng «chờ anh» nằm trong AGENTS.md, mà AGENTS.md nay gộp không người. Đã sửa: phép đo giới hạn nói thẳng điều này mỗi lượt, hợp đồng ghi rõ, có bài ghim lời."},
+    {"i": 1, "p": "Thiếu: hợp đồng hứa ontology, migration vẫn cần chữ ký mà không nói tệp quyết điều đó nay máy tự thông được. Đã sửa: lời hứa thành có điều kiện, phép đo bậc nói ra tệp ấy gộp không chữ ký."},
+    {"i": 2, "p": "Thiếu: hợp đồng chỉ ghi số đếm, không ghi từng đường; chưa nói mã sản phẩm và PR tay đổi phụ thuộc gộp không người. Đã sửa: thêm bảng 28 đường và dòng ghi chú."},
+    {"i": 3, "p": "Thiếu: phép đo giới hạn chỉ đọc một trong hai luật nhánh, bài thử dùng dữ liệu viết tay. Đã sửa: đọc mọi luật đang có hiệu lực, bài thử lấy bản đọc thật của GitHub rồi đổi một khoá."},
+    {"i": 4, "p": "Thiếu: bộ bài hai chiều có thể bị bỏ qua khi tệp nó thử đổi. Đã sửa: khai đủ các tệp nó thật sự đụng."}
+  ]
+}
