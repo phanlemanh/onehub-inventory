@@ -9,7 +9,7 @@
 # Patterns are repo-relative globs ("**/" matches any folder depth).
 # Changing this file is itself "high" and must be done by a human.
 version: 1
-default: medium
+default: low
 
 # The machine proof that takes the person's place. Name the required status check that proves a
 # change does what it should, for example the evidence re-check of the feature loop you use. It
@@ -21,7 +21,7 @@ default: medium
 #   - the PR pipeline stops running its own reviewer agent: one verdict, paid for once.
 # `default: low` without a proof is refused: a person leaves only when a machine takes the place.
 proof:
-  check: ""
+  check: "gate"
 
 # Status checks of this repository's own that the default branch must require, besides the setup's
 # (`check`, `secret-scan`, and `gate` with agent workflows) and the proof above: for example a
