@@ -2,35 +2,42 @@
    defaults; the primary is a tint of OneHub blue mixed in OKLCH, because the brand blue itself is too dark to read on a
    dark background. `:root.dark` outranks the `:root` block of globals.css, which comes later in the cascade. */
 :root.dark {
-  --background: var(--color-neutral-950);
-  --foreground: var(--color-neutral-50);
-  --card: var(--color-neutral-900);
-  --card-foreground: var(--color-neutral-50);
-  /* Floating surfaces (record panel, menus, dialogs) stand half a step above the grid's card (VP11, owner 2026-11-28,
-     Hỏi-4): a whole step (neutral-800) would equal the menus' hover mark and hide it. */
-  --popover: color-mix(in oklch, var(--color-neutral-900) 50%, var(--color-neutral-800));
-  --popover-foreground: var(--color-neutral-50);
+  --background: var(--onehub-neutral-950);
+  --foreground: var(--color-white);
+  --card: var(--onehub-neutral-900);
+  --card-foreground: var(--color-white);
+  /* Floating surfaces (record panel, menus, dialogs) stand above the grid's card: OneHub DS neutral-800 over the card's
+     neutral-900 (owner 2026-12-02, figma-neutral-roles). The menus' hover mark (accent) stays darker, so it still shows. */
+  --popover: var(--onehub-neutral-800);
+  --popover-foreground: var(--color-white);
   --primary: color-mix(in oklch, var(--onehub-blue) 60%, white);
   --primary-foreground: var(--color-neutral-950);
-  --secondary: var(--color-neutral-800);
-  --secondary-foreground: var(--color-neutral-50);
+  --secondary: var(--onehub-bright-blue-900);
+  --secondary-foreground: var(--onehub-bright-blue-300);
   --muted: var(--color-neutral-800);
-  --muted-foreground: var(--color-neutral-400);
+  --muted-foreground: var(--onehub-neutral-300);
   --accent: var(--color-neutral-800);
-  --accent-foreground: var(--color-neutral-50);
+  --accent-foreground: var(--color-white);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: color-mix(in oklch, var(--onehub-blue) 60%, white);
-  --sidebar: var(--color-neutral-900);
-  --sidebar-foreground: var(--color-neutral-50);
+  --sidebar: var(--onehub-neutral-950);
+  --sidebar-foreground: var(--color-white);
   --sidebar-primary: color-mix(in oklch, var(--onehub-blue) 60%, white);
   --sidebar-primary-foreground: var(--color-neutral-950);
   --sidebar-accent: var(--color-neutral-800);
-  --sidebar-accent-foreground: var(--color-neutral-50);
+  --sidebar-accent-foreground: var(--color-white);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: color-mix(in oklch, var(--onehub-blue) 60%, white);
   /* Status tones read on a dark surface: the 500 and 600 steps fall under 4.5:1 there. */
   --info: var(--color-fuchsia-400);
+  /* Held for contrast (owner 2026-12-02, figma-contrast-holds; design/decisions.yaml figma-hold-destructive-dark): the
+     OneHub DS red reads 4.05:1 on the dark background and 2.99:1 on the dark card. */
   --destructive: var(--color-red-400);
+  --chart-1: var(--onehub-bright-blue-400);
+  --chart-2: var(--onehub-orange-400);
+  --chart-3: var(--onehub-cyan-200);
+  --chart-4: var(--onehub-pink-500);
+  --chart-5: var(--onehub-brown-400);
   color-scheme: dark;
 }

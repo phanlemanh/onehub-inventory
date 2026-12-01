@@ -13,6 +13,10 @@
   --shadow-pinned-edge:
     inset -1px 0 0 0 var(--border),
     6px 0 6px -6px color-mix(in oklab, var(--foreground) 30%, transparent);
+  /* OneHub DS weights (owner 2026-12-02, design/waiting/figma-font-weights.json): regular 450, semibold 550. Inter is
+     loaded as a variable font by next/font, so these weights need no extra file. */
+  --font-weight-normal: 450;
+  --font-weight-semibold: 550;
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -65,48 +69,48 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 8px;
   --background: var(--color-white);
-  --foreground: var(--color-neutral-950);
+  --foreground: var(--onehub-neutral-950);
   --card: var(--color-white);
-  --card-foreground: var(--color-neutral-950);
+  --card-foreground: var(--onehub-neutral-950);
   --popover: var(--color-white);
-  --popover-foreground: var(--color-neutral-950);
+  --popover-foreground: var(--onehub-neutral-950);
   --primary: var(--onehub-blue);
   --primary-foreground: var(--color-white);
-  --secondary: var(--color-neutral-100);
-  --secondary-foreground: var(--color-neutral-900);
-  --muted: var(--color-neutral-100);
-  --muted-foreground: var(--color-neutral-600);
+  --secondary: var(--onehub-bright-blue-100);
+  --secondary-foreground: var(--onehub-blue);
+  --muted: var(--onehub-neutral-50);
+  --muted-foreground: var(--onehub-neutral-600);
   --accent: var(--onehub-blue-tint);
-  --accent-foreground: var(--color-neutral-900);
-  --destructive: var(--color-red-600);
-  --destructive-foreground: var(--color-red-800);
-  --success: var(--color-green-600);
-  --success-foreground: var(--color-green-800);
-  --warning: var(--color-amber-500);
-  --warning-foreground: var(--color-amber-800);
+  --accent-foreground: var(--onehub-neutral-950);
+  --destructive: var(--onehub-red-600);
+  --destructive-foreground: var(--onehub-red-700);
+  --success: var(--onehub-green-500);
+  --success-foreground: var(--onehub-green-700);
+  --warning: var(--onehub-orange-600);
+  --warning-foreground: var(--onehub-orange-800);
   /* «Đang giao dịch» (VP11, owner 2026-11-28, Hỏi-2): fuchsia, so it never reads as the brand blue of «Đã bán». Only the
      status table uses this tone in the app (tests/mau-trang-thai.test.ts). */
   --info: var(--color-fuchsia-600);
   --info-foreground: var(--color-fuchsia-700);
   --invert: var(--color-neutral-900);
   --invert-foreground: var(--color-neutral-50);
-  --border: var(--color-neutral-200);
-  --input: var(--color-neutral-200);
+  --border: var(--onehub-neutral-200);
+  --input: var(--onehub-neutral-200);
   --ring: var(--onehub-blue);
   --chart-1: var(--onehub-blue);
-  --chart-2: var(--onehub-cyan);
-  --chart-3: var(--onehub-apricot);
-  --chart-4: var(--onehub-pink);
-  --chart-5: var(--onehub-celeste);
-  --sidebar: var(--color-neutral-50);
-  --sidebar-foreground: var(--color-neutral-950);
+  --chart-2: var(--onehub-orange-800);
+  --chart-3: var(--onehub-cyan-800);
+  --chart-4: var(--onehub-pink-500);
+  --chart-5: var(--onehub-brown-500);
+  --sidebar: var(--onehub-neutral-25);
+  --sidebar-foreground: var(--onehub-neutral-950);
   --sidebar-primary: var(--onehub-blue);
   --sidebar-primary-foreground: var(--color-white);
   --sidebar-accent: var(--onehub-blue-tint);
-  --sidebar-accent-foreground: var(--color-neutral-900);
-  --sidebar-border: var(--color-neutral-200);
+  --sidebar-accent-foreground: var(--onehub-neutral-950);
+  --sidebar-border: var(--onehub-neutral-200);
   --sidebar-ring: var(--onehub-blue);
 }
 
@@ -115,7 +119,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-normal;
   }
   html {
     @apply font-sans;
@@ -123,13 +127,13 @@
 }
 
 .dark {
-  --destructive-foreground: var(--color-red-600);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-600);
+  --destructive-foreground: var(--onehub-red-300);
+  --success: var(--onehub-green-400);
+  --success-foreground: var(--onehub-green-300);
   --info: var(--color-fuchsia-500);
   --info-foreground: var(--color-fuchsia-600);
-  --warning: var(--color-yellow-500);
-  --warning-foreground: var(--color-yellow-600);
+  --warning: var(--onehub-orange-600);
+  --warning-foreground: var(--onehub-orange-300);
   --invert: var(--color-zinc-700);
   --invert-foreground: var(--color-zinc-50);
 }

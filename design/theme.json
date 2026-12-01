@@ -12,7 +12,7 @@
         "kind": "value",
         "scope": ":root",
         "variable": "--radius",
-        "expected": "0.625rem"
+        "expected": "8px"
       }
     ],
     "type-scale-values": [
@@ -222,6 +222,12 @@
       {
         "kind": "floating-parts",
         "test": "tests/e2e/floating-parts.spec.ts"
+      },
+      {
+        "kind": "logo-pins"
+      },
+      {
+        "kind": "logo-use"
       }
     ],
     "target-size": [
