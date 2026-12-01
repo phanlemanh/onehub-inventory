@@ -5,7 +5,7 @@ slug: autonomy-proof-gate
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-proof-gate-design.md
@@ -138,3 +138,10 @@ một thay đổi luật đã làm, không dựng tính năng (sổ quyết đ�
   kiểm, bản phụ thuộc nhỏ).
 - Luật nhánh «main» (luật cũ, cạnh luật của repo-setup) còn đòi thêm bước `e2e`.
 - Kho bật `feature_loop.gop_theo_loi_ky`. PR này bậc `high`: chủ kho gộp. Máy không gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-01:
+  - Ngoài-1: Bài phá «dòng luật thứ ba» kiểm rằng PR được xếp bậc bằng luật của nền, nhưng chưa có bài nào cho thấy lời báo xếp bậc sai thật sự hiện ra; đổi lời báo thì kiểm này vẫn xanh.
+  - Ngoài-2: Wiki chưa có trang quyết định giải thích vì sao luật gộp đổi; người đọc sau hỏi «vì sao» chỉ thấy trang quyết định cũ.
+  - Ngoài-3: Phép đo chữ ký Cổng 2 tính bậc của mã đăng nhập mà không tự báo đỏ khi bậc ấy sai; phép đo bậc (AC-1) vẫn bắt lỗi này.
+  - Ngoài-4: Việc chứng «hồ sơ T3 vẫn cần chữ ký» chạy bước kiểm thật dưới luật cũ, còn phần nối với luật mới chỉ dựa vào tìm chữ trong mã của kit.
+  - Ngoài-5: Việc chứng «bước gate không đọc luật bậc» chỉ tìm vài từ khoá trong cấu hình CI; một cách đọc gián tiếp có thể lọt qua.
+  - Ngoài-6: Bài phá «gate bị bỏ qua» dùng dữ liệu GitHub viết tay, không lấy từ GitHub.

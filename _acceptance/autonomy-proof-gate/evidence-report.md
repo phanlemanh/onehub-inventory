@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: cfca58f7d60c93b5eb29ca25a4932c832d5f78e7
-human_signoff:
+human_signoff: Manh Phan 2026-12-01
 ---
 
 # Evidence Report: autonomy-proof-gate
