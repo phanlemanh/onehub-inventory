@@ -3,13 +3,15 @@
 
   python3 tools/github_setup.py              # show what would be done (dry run)
   python3 tools/github_setup.py --apply      # do it (needs admin rights on the repository)
+  python3 tools/github_setup.py --check      # would --apply change anything? exit 0, 1 or 2
 
 Always: one merge method, the one governance/autonomy.yaml stores as merge_method (a policy
 from before that key keeps the repository's merge settings, or takes --merge-method);
 environments "staging"
 and "production" (production requires a human reviewer); a ruleset on the default branch (pull
 request + required checks; a code owner decides only where .github/CODEOWNERS names one, and
-nobody else has to approve). Required: `check`, `secret-scan`, the commit-format checks
+nobody else has to approve; where owners.high names one account, no code owner review either: that
+owner's merge is the decision). Required: `check`, `secret-scan`, the commit-format checks
 (`conventional-title`, `conventional-commits`) once the default branch defines them, the checks
 governance/autonomy.yaml names under required_checks, and its proof (proof.check) when it names
 one.
@@ -40,11 +42,12 @@ from autonomy import (
     own_checks,
     proof_check,
     required_checks,
+    sole_decider,
 )
 from repo_ontology import find_repo_root, load_yaml_file
 
 LABELS = [
-    ("risk:low", "0e8a16", "Autonomy gate: merges itself when the checks pass"),
+    ("risk:low", "0e8a16", "Autonomy gate: no approval needed once the checks pass"),
     ("risk:medium", "fbca04", "Autonomy gate: not proven by a machine, a person merges"),
     ("risk:high", "b60205", "Autonomy gate: changes the rules, a code owner decides"),
     ("intent", "5319e7", "A human intent for the agents"),
@@ -70,6 +73,15 @@ MERGE_METHODS = {
 MERGE_SETTINGS = ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge")
 KEEP_MERGE = (
     "merge method left as it is (governance/autonomy.yaml names no merge_method: add one to choose)"
+)
+ONE_DECIDER_HELP = (
+    "governance/autonomy.yaml names one decider for the rules ({who}), and GitHub does not let the "
+    "author of a pull request approve it: the machine opens pull requests as that account. So the "
+    "ruleset asks for no code owner review on any path CODEOWNERS names, the rules and the medium "
+    "paths alike, and {who} merging a pull request is the decision. That the machine never merges "
+    "a medium or high pull request itself is then kept by word (AGENTS.md), also for the agents on "
+    "GitHub, which have write access. Name a second decider under owners.high to ask for a code "
+    "owner review again"
 )
 
 
@@ -210,7 +222,10 @@ def plan(
     extra: tuple[str, ...] | list[str] = (),
     secret_scan: bool = True,
     commit_format: tuple[str, ...] | list[str] = (),
+    one_decider: str = "",
 ) -> list[dict[str, Any]]:
+    """The steps of a run. `one_decider` is the one account that decides the rules (see
+    autonomy.sole_decider): then the ruleset asks for no code owner review."""
     # "" (a policy from before merge_method, and no option): the merge settings are left alone.
     merge_title, merge_allowed = MERGE_METHODS[merge_method] if merge_method else (KEEP_MERGE, "")
     merge_fields = [
@@ -298,9 +313,10 @@ def plan(
                 "type": "pull_request",
                 "parameters": {
                     # Nobody approves as a checker: the required checks are the proof. A
-                    # person decides only where CODEOWNERS names an owner.
+                    # person decides only where CODEOWNERS names an owner, and not by review
+                    # where that person is the one decider: the author cannot approve.
                     "required_approving_review_count": 0,
-                    "require_code_owner_review": True,
+                    "require_code_owner_review": not one_decider,
                     "dismiss_stale_reviews_on_push": True,
                     "require_last_push_approval": False,
                     "required_review_thread_resolution": False,
@@ -317,8 +333,13 @@ def plan(
     }
     steps.append(
         {
-            "what": f"ruleset on {branch}: PR + code owner where CODEOWNERS names one + checks "
-            f"{', '.join(checks)}",
+            "what": f"ruleset on {branch}: PR + "
+            + (
+                f"no code owner review (one decider: {one_decider})"
+                if one_decider
+                else "code owner where CODEOWNERS names one"
+            )
+            + f" + checks {', '.join(checks)}",
             "ruleset": ruleset,
             "args": ["api", "-X", "POST", f"repos/{repo}/rulesets", "--input", "-"],
         }
@@ -384,7 +405,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--apply", action="store_true", help="execute (default: dry run)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="execute (default: dry run)")
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="read only: exit 0 when --apply would change nothing, 1 when it would, "
+        "2 when the state could not be read (tools/github_check.py)",
+    )
     ap.add_argument(
         "--reviewer",
         help="production approver, e.g. @alice or @org/team "
@@ -405,14 +433,25 @@ def main(argv: list[str] | None = None) -> int:
         "governance/autonomy.yaml does not name (default: stop and say which)",
     )
     args = ap.parse_args(argv)
+    if not args.check:
+        return run(args)
+    # --check reads only: a state it could not read is 2, never 1 ("--apply would change it").
+    try:
+        return run(args)
+    except Exception as exc:  # anything unexpected while reading is a state not read
+        print(f"--check could not read the state: {exc}", file=sys.stderr)
+        return 2
 
+
+def run(args: argparse.Namespace) -> int:
+    unread = 2 if args.check else 1
     if not shutil.which("gh"):
         print("gh CLI not found: https://cli.github.com", file=sys.stderr)
-        return 1
+        return unread
     ok, out = gh(["repo", "view", "--json", "nameWithOwner,defaultBranchRef"])
     if not ok:
         print(f"Not a GitHub repository or not logged in (gh auth login): {out}", file=sys.stderr)
-        return 1
+        return unread
     info = json.loads(out)
     repo, branch = info["nameWithOwner"], (info.get("defaultBranchRef") or {}).get("name", "main")
 
@@ -424,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
     stored, bad = merge_method(policy), merge_method_problems(policy)
     if bad:
         print(f"governance/autonomy.yaml: {bad[0]}. Nothing was changed.", file=sys.stderr)
-        return 1
+        return unread
     if stored and args.merge_method and args.merge_method != stored:
         print(
             f"governance/autonomy.yaml says merge_method: {stored}, and --merge-method asks for "
@@ -446,7 +485,12 @@ def main(argv: list[str] | None = None) -> int:
         required_checks(policy, own),
         has_secret_scan(root),
         commit_format,
+        sole_decider(policy),
     )
+    if args.check:
+        import github_check  # the tool beside this one, needed only for --check
+
+        return github_check.check(repo, steps, unread_format)
     print(f"{'Applying' if args.apply else 'Dry run'} for {repo} (default branch {branch})\n")
     # What could not be read is a failure, also when nothing else went wrong.
     failures = len(unread_format)
@@ -517,6 +561,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n  ! {note}")
     for name in behind:
         print(f"\n  ! {name} is a required check that {BEHIND_HELP}.")
+    if sole_decider(policy):
+        print(f"\n  ! {ONE_DECIDER_HELP.format(who=sole_decider(policy))}.")
     names = secret_names(repo)
     print("\nSecrets (values are never read):")
     if names is None:
