@@ -38,7 +38,7 @@ merge_method: merge
 # Deciders by tier (rendered into .github/CODEOWNERS by `make codeowners`).
 # A path with no owner needs no person.
 owners:
-  medium: ["@phanlemanh"]
+  medium: []
   high: ["@phanlemanh"]
 
 low:
@@ -53,38 +53,12 @@ low:
   - "CHANGELOG.md"
 
 high:
-  # meaning of the business
-  - "ontology/**"
-  # the rules of the game: policy, CI, agent config, quality gates
+  # The rules of the game only. Everything else falls to `default` (low): the proof check `gate`
+  # (the acceptance re-check) stands in for a person (owner, 2026-12-01).
   - "governance/**"
-  - ".github/**"
-  - "**/.claude/**"
-  - "**/.mcp.json"
-  - "tools/**"
-  - "mk/**"
-  - "Makefile"
-  - "**/AGENTS.md"
-  - "**/CLAUDE.md"
-  - "**/conftest.py"
-  - "eslint.config.*"
-  - "tsconfig*.json"
-  - "vitest.config.*"
-  - ".coveragerc"
-  - ".pre-commit-config.yaml"
-  - ".gitleaks*"
-  # data, security and infrastructure
-  - "**/migrations/**"
-  - "**/*.sql"
-  - "**/auth/**"
-  - "**/*auth*.*"
-  - "**/security/**"
-  - "**/permissions*"
-  - "infra/**"
-  - "deploy/**"
-  - "Dockerfile"
-  - "**/Dockerfile"
-  - "compose.yaml"
-  - "docker-compose.yml"
+  - ".claude/settings*"
+  # The workflows are wired to the merge path here: ci.yml runs the required checks check and gate.
+  - ".github/workflows/**"
 
 rules:
   # Deleting or rewriting test code is not "low": it can hide a regression.
