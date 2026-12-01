@@ -1,0 +1,56 @@
+schema_version: 1
+feature_slug: autonomy-change-skill
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền: 5884faa1 (merge của PR 153). Skill .claude/skills/autonomy-change/SKILL.md, dòng 90 là git add governance/…
+#   repo-setup: thẻ repo-setup-v0.11.0, commit 9bb5896f, tải theo sha; apply.py --dry-run xếp tệp kho đã xoá vào removed.
+#   Bài kiểm lâu dài: tests/skills-leave-governance.test.ts, đọc tệp *.md git theo dõi dưới .claude/ của gốc kho hoặc GUARD_ROOT.
+#   13 dạng ghi và 9 dòng chỉ đọc viết trước ở rang/matrix.mjs (WRITE_SHAPES, READ_LINES).
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml). Mốc so cố định trong lệnh.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    paths: ["**"]
+    expected: "exit 0; dòng 'Test Files  <n> passed (<n>)', dòng 'Tests  <m> passed | 2 skipped (<m+2>)', không dòng nào có 'failed', có tệp tests/skills-leave-governance.test.ts trong số tệp chạy, và dòng 'make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance'; không thêm bài bỏ qua nào ngoài 2 bài (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/skill-gone.mjs --base 5884faa160c81a611608d46c52cc39b10fc381db
+    long_running: 10
+    paths: [".claude/**", ".repo-setup.json", "README.md", "tools/**", "mk/**", "**/*.md", "**/*.py", "**/*.json", "**/*.yaml"]
+    expected: "exit 0; dòng 'skill-gone: .claude/skills/autonomy-change/ is not in HEAD; .repo-setup.json is the base's byte for byte and still hashes .claude/skills/autonomy-change/SKILL.md; apply.py of the tag files it under removed and would not lay it again; no live file besides .repo-setup.json names autonomy-change'; apply.py không xếp skill vào created, updated, merged, marked hay conflict (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/guard-shapes.mjs
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", "_acceptance/autonomy-change-skill/rang/**"]
+    expected: "exit 0; dòng 'guard-shapes: tests/skills-leave-governance.test.ts reports each of the 13 write shapes at its file:1 by name, leaves the 9 read-only lines and an untracked writing skill under .claude/worktrees/ alone, and passes on the tree without the write shapes'; dòng chỉ đọc và tệp chưa theo dõi không bị báo (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/guard-real.mjs --base 5884faa160c81a611608d46c52cc39b10fc381db
+    long_running: 10
+    paths: ["tests/skills-leave-governance.test.ts", ".claude/**"]
+    expected: "exit 0; dòng 'guard-real: tests/skills-leave-governance.test.ts passes on a clean copy of HEAD and fails on the same copy with .claude/skills/autonomy-change/SKILL.md back from the base, naming .claude/skills/autonomy-change/SKILL.md:90 (git add governance/autonomy.yaml .github/CODEOWNERS)'; bản sao sạch không bị báo (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/autonomy-change-skill/rang/change-set.mjs --base 5884faa160c81a611608d46c52cc39b10fc381db
+    paths: ["**"]
+    expected: "exit 0; dòng 'change-set: from 5884faa1 the pull request deletes .claude/skills/autonomy-change/SKILL.md, adds tests/skills-leave-governance.test.ts, and otherwise changes only this dossier, its design doc and new wiki log entries; nothing of governance/, .github/, the settings, hooks, rules, tools/, mk/, AGENTS.md, CLAUDE.md, the manifest, Makefile, package.json or the acceptance config; it merges into origin/main without a conflict; every commit passes the base's rule'; không tệp ngoài danh sách (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/autonomy-change-skill/rang/two-way.mjs
+    long_running: 15
+    paths: ["_acceptance/autonomy-change-skill/rang/**", "tests/skills-leave-governance.test.ts"]
+    expected: "exit 0; node --test báo 'tests 7', 'pass 7', 'fail 0': bốn phép đo xanh trên cây, và các bài phá đỏ đúng lời (skill quay lại, manifest bỏ băm mà apply.py báo tạo lại, tệp sống còn nhắc tên, bài kiểm bị làm rỗng, bài kiểm bỏ một dạng ghi, tập thay đổi chạm governance/ hay giữ skill hay tiêu đề sai luật)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
