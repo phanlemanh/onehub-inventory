@@ -5,7 +5,7 @@ slug: autonomy-change-skill
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-change-skill-design.md
@@ -125,3 +125,10 @@ Bỏ quét không gian: bài toán một chiều (một skill, một luật). Xe
 - Ngoài-4 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Lý do giữ băm của skill đã gỡ chỉ nằm trong hồ sơ và tài liệu thiết kế, chưa có trang quyết định trong wiki. Người dọn tệp kkê khai sau này có thể vô tình đưa skill trở lại. — `_acceptance/autonomy-change-skill/decisions.jsonl`
 - Ngoài-6 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Bài kiểm chỉ chứng minh bắt được 13 kiểu lệnh ghi đã chọn, chưa phải mọi lệnh ghi. Lệnh như xoá thẳng hay tạo liên kết vào thư mục quyền hạn vẫn lọt. — `tests/skills-leave-governance.test.ts`
 - Ngoài-7 (máy định tuyến 2026-12-01, đề xuất S4 known-limits): Phép đo kiểm tra danh sách tệp đổi chỉ được thử đỏ bằng dữ liệu viết tay, chưa qua kết quả git thật. Nếu đọc kết quả git bị lỗi thì phép đo này có thể không phát hiện. — `_acceptance/autonomy-change-skill/rang/two-way.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-01:
+  - Ngoài-1: Nhật ký wiki nói bài kiểm chặn mọi hướng dẫn ghi vào governance/; thực tế chỉ 13 dạng lệnh, lệnh xoá thường và câu văn vẫn lọt.
+  - Ngoài-2: Thẻ tóm tắt hứa bắt cả lệnh xoá, nhưng chỉ lệnh xoá qua git được bắt.
+  - Ngoài-3: Bài kiểm chỉ đọc tệp *.md dưới .claude/, không đọc móc hay tệp cấu hình tự chạy.
+  - Ngoài-4: Lý do giữ băm của skill đã gỡ trong .repo-setup.json chưa có trang quyết định trong wiki.
+  - Ngoài-6: Ma trận chỉ chứng 13 dạng lệnh ghi đã chọn, chưa phải mọi lệnh ghi (xoá thẳng, tạo liên kết…).
+  - Ngoài-7: Bài phá của phép đo tập thay đổi dùng dữ liệu viết tay, chưa qua kết quả git thật.
