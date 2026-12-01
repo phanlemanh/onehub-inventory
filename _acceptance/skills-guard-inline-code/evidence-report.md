@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 81a1b052d78a83abe63822e5510760281cb0c580
+verified_commit: f6f4e3e5c005759a7f66fad4fadf733791574e6d
 human_signoff:
 ---
 
@@ -135,3 +135,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1-E8 all passed; no failed eval. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-01, do main merged in (PR 157: governance/autonomy.yaml, .github/CODEOWNERS) after the graded commit 81a1b052
+run_id: repin-20261201T134742Z-52257
+sha: f6f4e3e5c005759a7f66fad4fadf733791574e6d · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
