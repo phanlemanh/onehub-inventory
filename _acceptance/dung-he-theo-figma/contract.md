@@ -5,6 +5,7 @@ slug: dung-he-theo-figma
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, config, docs]
+screens: []
 status: draft
 approved_by:
 approved_at:
@@ -39,12 +40,13 @@ Source input: lời giao của phiên Figma ngày 02/12 và bàn giao `pr161-von
 - AC-3: Given các câu `figma-neutral-roles`, `figma-status-tones`, `figma-chart-colors`, `figma-font-weights`, và hai câu
   nguồn ngoài bo góc và thang chữ ở HEAD, When đọc lời trả lời của từng câu và `design/tokens.json`, Then câu nào lời là
   lấy theo Figma thì mọi vai câu ấy kể (danh sách vai theo câu ghim ở ma trận viết trước; vai họ màu chính như
-  `--sidebar-primary`, `--sidebar-ring` không thuộc câu xám) giữ đúng giá trị Figma của ma trận ở cả sáng lẫn tối, trừ chỗ
-  AC-6 giữ và chỗ Figma không có giá trị ở chế độ ấy (viền, ô nhập chế độ tối: giữ giá trị kho); câu nào bị bác hoặc còn chờ thì
+  `--sidebar-primary`, `--sidebar-ring` không thuộc câu xám) giữ đúng giá trị Figma của ma trận ở cả sáng lẫn tối, trừ
+  chỗ AC-6 giữ và chỗ Figma không có giá trị ở chế độ ấy (viền, ô nhập chế độ tối: giữ giá trị kho); câu nào bị bác hoặc còn chờ thì
   các vai ấy giữ đúng giá trị của `main` ở `5f7fc488`; khi một bản chép đổi một vai ra khỏi giá trị câu trả lời đòi thì phép
   đo đỏ và gọi tên vai, chế độ và câu.
 - AC-4: Given HEAD, When chạy cổng design-assembly của kho, Then mọi cặp màu kho khai đạt ngưỡng tương phản ở cả hai chế độ
-  và cổng thoát 0; khi một bản chép đặt màu chính chế độ tối bằng `#0246ff` của Figma thì cổng đỏ và gọi tên cặp ấy.
+  và cổng thoát 0; một cặp dưới ngưỡng thì cổng KHÔNG thoát 0 — khi một bản chép đặt màu chính chế độ tối bằng
+  `#0246ff` của Figma (3.03:1) thì cổng đỏ và gọi tên cặp ấy.
 - AC-5: Given HEAD, When chạy bài màu trạng thái, Then sáu trạng thái của căn vẫn có sáu màu khác nhau ở cả hai chế độ, và
   «Đang giao dịch» không mang xanh thương hiệu (bài `tests/mau-trang-thai.test.ts` và `tests/e2e/chuan-hoa-mau.spec.ts`
   xanh).
@@ -62,6 +64,11 @@ Source input: lời giao của phiên Figma ngày 02/12 và bàn giao `pr161-von
   phép kiểm ghim logo; lời khác hoặc còn chờ thì không có dòng logo; khi một bản chép đổi một byte của tệp logo đã ghim thì
   cổng đỏ và gọi tên tệp.
 - AC-9: Given nhánh ở HEAD, When chạy `make check`, Then lệnh thoát 0.
+
+## Vai × Màn
+
+Hợp đồng không khai màn mới (`screens: []`): vòng này đổi giá trị màu, độ đậm chữ và bo góc dùng chung của mọi màn,
+không dựng màn nào và không đổi ai vào màn nào. Bảng quyền giữ nguyên.
 
 ## Coverage
 
