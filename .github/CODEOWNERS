@@ -14,33 +14,7 @@ README.md
 CHANGELOG.md
 
 # high
-/ontology/**  @phanlemanh
 /governance/**  @phanlemanh
-/.github/**  @phanlemanh
-**/.claude/**  @phanlemanh
-**/.mcp.json  @phanlemanh
-/tools/**  @phanlemanh
-/mk/**  @phanlemanh
-Makefile  @phanlemanh
-**/AGENTS.md  @phanlemanh
-**/CLAUDE.md  @phanlemanh
-**/conftest.py  @phanlemanh
-eslint.config.*  @phanlemanh
-tsconfig*.json  @phanlemanh
-vitest.config.*  @phanlemanh
-.coveragerc  @phanlemanh
-.pre-commit-config.yaml  @phanlemanh
-.gitleaks*  @phanlemanh
-**/migrations/**  @phanlemanh
-**/*.sql  @phanlemanh
-**/auth/**  @phanlemanh
-**/*auth*.*  @phanlemanh
-**/security/**  @phanlemanh
-**/permissions*  @phanlemanh
-/infra/**  @phanlemanh
-/deploy/**  @phanlemanh
-Dockerfile  @phanlemanh
-**/Dockerfile  @phanlemanh
-compose.yaml  @phanlemanh
-docker-compose.yml  @phanlemanh
+/.claude/settings*  @phanlemanh
+/.github/workflows/**  @phanlemanh
 # END generated
