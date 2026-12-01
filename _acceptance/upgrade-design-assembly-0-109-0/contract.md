@@ -5,7 +5,7 @@ slug: upgrade-design-assembly-0-109-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci, docs]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-upgrade-design-assembly-0-109-0-design.md
@@ -122,3 +122,12 @@ Ma trận tệp viết trước, đủ tên. Commit `f5ddd56d`: 41 tệp = 26 + 
 - Giới hạn tìm ra ở S3: `structure-first` chỉ thấy hành động mới của bảng hành động. Màn mới hay hành động thêm vào một
   màn thì không: sổ màn của kho đặt tên khoá `vao`/`nut`, còn phép kiểm đọc `entry`/`actions` vì mục của nó trong
   `design/theme.json` không khai `keys`. Đây là ứng viên Known limits ở Cổng Bằng chứng; sửa là việc riêng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: sổ quyết định và quy tắc cho tác tử nói luật khai cấu trúc giữ cả màn mới lẫn nút mới, nhưng nó chỉ giữ
+    hành động mới của bảng hành động.
+  - Ngoài-2: lý do ghi cho ngoại lệ bản sao nông hứa chứng cứ rộng hơn phép đo đã làm; chưa ai chạy trọn bộ kiểm trên
+    bản sao nông của môi trường thử.
+  - Ngoài-5: thêm màn mới hay nút mới vào màn thì cổng vẫn xanh dù chưa khai cấu trúc, vì mục kiểm không khai tên khoá
+    `vao`/`nut` của sổ màn.
+  - Ngoài-6: phiên bản bộ biểu tượng lucide chưa có phép kiểm giữ; nâng gói mà quên dòng nguồn thì cổng không báo.
+  - Ngoài-7: phép đo «plugin đã cài đúng bản 0.109.0» chỉ xét thư mục mang tên bản ấy, không chứng bản đang dùng thật.
