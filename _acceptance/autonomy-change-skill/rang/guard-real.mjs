@@ -20,7 +20,7 @@ else if (!(skill.split("\n")[SKILL_LINE - 1] ?? "").includes(SKILL_LINE_TEXT)) {
 }
 
 function guardOn(at) {
-  return run("npx", ["vitest", "run", GUARD], { cwd: dir, env: { ...process.env, GUARD_ROOT: at, CI: "1" } });
+  return run("npx", ["vitest", "run", GUARD, "--coverage.enabled=false"], { cwd: dir, env: { ...process.env, GUARD_ROOT: at, CI: "1" } });
 }
 
 if (problems.length === 0) {

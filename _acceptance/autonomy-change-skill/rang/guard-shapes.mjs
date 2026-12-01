@@ -35,7 +35,7 @@ function tree(withShapes) {
 }
 
 function guardOn(at) {
-  const r = run("npx", ["vitest", "run", GUARD], { cwd: dir, env: { ...process.env, GUARD_ROOT: at, CI: "1" } });
+  const r = run("npx", ["vitest", "run", GUARD, "--coverage.enabled=false"], { cwd: dir, env: { ...process.env, GUARD_ROOT: at, CI: "1" } });
   return { code: r.code, text: r.out + r.err };
 }
 
