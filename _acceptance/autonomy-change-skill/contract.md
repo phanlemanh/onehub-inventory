@@ -5,7 +5,9 @@ slug: autonomy-change-skill
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-01
 design_doc: docs/superpowers/specs/2026-12-01-autonomy-change-skill-design.md
 ---
 
