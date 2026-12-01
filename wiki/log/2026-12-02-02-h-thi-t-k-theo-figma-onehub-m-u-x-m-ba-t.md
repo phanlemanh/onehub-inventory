@@ -1,0 +1,1 @@
+Hệ thiết kế theo Figma OneHub: màu xám, ba tông trạng thái, năm màu biểu đồ, độ đậm 450/550 và bo góc 8px theo lời chủ kho trên phiếu 02/12; kho giữ ba chỗ vì tương phản, ghim logo — phanlemanh/onehub-inventory#161
