@@ -1,0 +1,36 @@
+{
+  "feature_plain": "PR thôi chờ bộ bài trình duyệt 43–55 phút trên GitHub; bộ ấy chỉ chạy trên main sau khi gộp, còn mỗi lượt chấm ở máy vẫn chạy trọn bộ.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ chứng trên chính tệp CI: bộ bài trình duyệt bỏ qua ở PR (cả PR nháp) và chạy khi push lên main; tệp của main hiện nay thì đỏ."},
+    {"id": "AC-2", "p": "Sẽ chứng ô kiểm tổng «check» chỉ chờ bước nhanh: xanh khi bước nhanh xanh, đỏ khi bước nhanh đỏ — đọc bằng đúng bộ đọc CI dùng."},
+    {"id": "AC-3", "p": "Sẽ chứng ngoài hai dòng ấy, tệp CI không đổi gì — bộ bài có đăng nhập (e2e-db), bước nhanh, cổng nghiệm thu giữ nguyên."},
+    {"id": "AC-4", "p": "Sẽ đọc (không sửa) luật nhánh main trên GitHub: chỉ bắt «check» và «gate», không luật nào còn bắt bộ bài trình duyệt."},
+    {"id": "AC-5", "p": "Sẽ chứng mỗi lượt chấm ở máy vẫn chạy trọn bộ trình duyệt, không lọc bài theo môi trường — đúng bộ CI từng chạy."},
+    {"id": "AC-6", "p": "Sẽ chạy bài kiểm ghim tệp CI: mọi bài đạt, gồm bài mới «bộ trình duyệt chỉ chạy trên main»."},
+    {"id": "AC-7", "p": "Sẽ đọc lượt CI thật của PR này trên commit được chấm: bước nhanh xanh, bộ trình duyệt bị bỏ qua, «check» xanh."},
+    {"id": "AC-8", "p": "Sẽ chứng mỗi phép đo đỏ đúng lời trên bản phá rút từ vật thật (18 ca), và tự dừng nếu bản phá không phá gì."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG đổi bộ bài có đăng nhập (e2e-db): vẫn chạy trên PR và báo như trước, không chặn gộp."},
+    {"id": "OOS-2", "p": "KHÔNG dọn hai bước «tìm/ghi lượt xanh cùng đầu vào» của job e2e, nay không bao giờ chạy — vô hại, dọn riêng."},
+    {"id": "OOS-3", "p": "KHÔNG sửa cách hai lần gộp sát nhau huỷ lượt CI trên main (Hỏi-2)."},
+    {"id": "OOS-4", "p": "KHÔNG sửa luật nhánh trên GitHub — phiên giám sát đã làm; vòng này chỉ đọc."}
+  ],
+  "scope_plain": "Bỏ ngoài vòng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Quét theo bảng nhiều trục, năm trục dưới."},
+    {"i": 2, "p": "Ba sự kiện CI (PR sẵn sàng, PR nháp, push lên main) đều được đo — AC-1, AC-2, AC-7."},
+    {"i": 3, "p": "Mọi thứ PR đổi và mọi thứ không được đổi đều có phép đo — AC-1, AC-2, AC-3, AC-6."},
+    {"i": 4, "p": "Chỗ bắt buộc ngoài kho (luật nhánh) đọc trọn, cả kiểu cũ — AC-4."},
+    {"i": 5, "p": "Lưới bù: lượt chấm ở máy chạy cùng bộ với CI (AC-5); lượt main sau gộp CHƯA có phép đo — ai thấy khi nó đỏ là việc người."},
+    {"i": 6, "p": "Mỗi phép đo có cả chiều xanh lẫn chiều đỏ — AC-8."},
+    {"i": 7, "p": "Lượt trình duyệt thật trên main chỉ có sau khi gộp; vòng này đo bằng mô phỏng luật GitHub cộng lượt CI thật của PR."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phép đo «máy chạy cùng bộ với CI» chỉ đọc cấu hình — đã sửa: nay đọc cả tệp cấu hình Playwright và đỏ khi có bộ lọc theo môi trường."},
+    {"i": 1, "p": "Không phép đo nào chứng có người thấy khi bộ trình duyệt đỏ trên main — đã ghi rõ là chưa có phép đo, đưa lên thẻ cho anh."},
+    {"i": 2, "p": "Đề nghị gắn nhãn «xuyên lớp» cho hai phép đọc GitHub — không làm: nhãn ấy dành cho giao diện tới máy chủ; hai phép này đã báo rõ khi GitHub chưa xong."},
+    {"i": 3, "p": "Luật nhánh đã đổi trước cổng mà sổ không ghi — đã ghi: PR không gộp thì phiên giám sát đặt lại."},
+    {"i": 4, "p": "Máy đã tự quyết «chấm sau khi làm» với lý do yếu — đã chuyển thành câu hỏi Hỏi-3 cho anh."}
+  ]
+}
