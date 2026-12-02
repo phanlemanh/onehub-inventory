@@ -10,4 +10,34 @@
   --onehub-pink: #f56883;
   --onehub-celeste: #38f1d1;
   --onehub-blue-tint: color-mix(in oklch, var(--onehub-blue) 8%, white);
+  /* OneHub DS primitives (Figma «OMRE – OneHub Design System», collection Primitives), named as there. The owner took
+     the neutral, status and chart roles from Figma on 2026-12-02 (design/waiting/figma-*.json). */
+  --onehub-neutral-25: #f9fafb;
+  --onehub-neutral-50: #f4f5f7;
+  --onehub-neutral-200: #d9dbdf;
+  --onehub-neutral-300: #c1c4c9;
+  --onehub-neutral-600: #656970;
+  --onehub-neutral-800: #3a3d43;
+  --onehub-neutral-900: #292b30;
+  --onehub-neutral-950: #0d0f13;
+  --onehub-bright-blue-100: #e2ecff;
+  --onehub-bright-blue-300: #a7c4fd;
+  --onehub-bright-blue-400: #75a2fe;
+  --onehub-bright-blue-900: #05216d;
+  --onehub-red-300: #ffb7ad;
+  --onehub-red-600: #df2622;
+  --onehub-red-700: #a61e1a;
+  --onehub-green-300: #6fdca5;
+  --onehub-green-400: #3dc085;
+  --onehub-green-500: #10a46c;
+  --onehub-green-700: #03633f;
+  --onehub-orange-300: #ffcfb4;
+  --onehub-orange-400: #ffb992;
+  --onehub-orange-600: #ff7a00;
+  --onehub-orange-800: #823b00;
+  --onehub-cyan-200: #ade7f1;
+  --onehub-cyan-800: #004356;
+  --onehub-pink-500: #e54abb;
+  --onehub-brown-400: #bc9c89;
+  --onehub-brown-500: #a5795f;
 }

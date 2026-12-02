@@ -1,1 +1,1 @@
-design-assembly 0.112: chủ kho trả lời 5 câu ở bảng quyết định (kho khai báo design-assembly và bộ design; giữ công cụ soát, dựng màn của plugin; màn tham khảo để trống; đặt mặc định Claude Design) và nâng công cụ từ 0.109 lên 0.112
+Kho khai báo thêm bộ plugin design (accessibility-review, design-critique, ux-copy) bên cạnh design-assembly: chủ kho trả lời lại câu repo-declares tối 02/12, thay câu giữ lời khuyên sáng cùng ngày — PR #168
