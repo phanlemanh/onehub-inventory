@@ -93,7 +93,8 @@
     "diagram-design@acceptance-gate-kit": false,
     "dieu-phoi@acceptance-gate-kit": false,
     "road-map@acceptance-gate-kit": false,
-    "tri-thuc@acceptance-gate-kit": false
+    "tri-thuc@acceptance-gate-kit": false,
+    "design-assembly@design-assembly": true
   },
   "extraKnownMarketplaces": {
     "delivery-loop": {
@@ -101,6 +102,12 @@
         "source": "github",
         "repo": "phanlemanh/delivery-loop",
         "ref": "v3.4.0"
+      }
+    },
+    "design-assembly": {
+      "source": {
+        "source": "github",
+        "repo": "phanlemanh/design-assembly"
       }
     }
   }
