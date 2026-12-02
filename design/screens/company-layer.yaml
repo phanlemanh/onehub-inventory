@@ -22,3 +22,10 @@ hien:
   - FeeItem
   - Listing
   - Unit
+# The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
+# no-results is the region's «no-match» (a filter that leaves no row).
+states:
+  - loading
+  - empty
+  - error
+  - no-results
