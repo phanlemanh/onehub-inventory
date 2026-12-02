@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: ebc6d145d22b9182a2682e3abc749dcfc866c7ec
-human_signoff:
+human_signoff: Manh Phan 2026-12-02
 ---
 
 # Evidence Report: declare-design-assembly-plugin

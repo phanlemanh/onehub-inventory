@@ -5,7 +5,7 @@ slug: declare-design-assembly-plugin
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-declare-design-assembly-plugin-design.md
@@ -80,3 +80,6 @@ coverage-scan» (câu hỏi cho chủ kho ở Cổng Phạm vi).
 - PR chạm `.claude/settings.json`: chủ kho gộp.
 - Kho nguồn `phanlemanh/design-assembly` công khai (đọc qua API GitHub ngày 2026-12-02), nên người trong đội cài được không
   cần quyền riêng. Không có eval: đọc độ hiển thị cần mạng, bộ chấm chạy không mạng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: Mục khai nguồn plugin không ghim bản, nên ai mở kho cũng nhận bản mới nhất của design-assembly lúc ấy, không qua duyệt.
+  - Ngoài-2: Dòng nhật ký wiki của việc này trỏ tên nhánh thay vì số PR.
