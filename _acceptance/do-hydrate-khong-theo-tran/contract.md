@@ -41,6 +41,11 @@ Giám sát G giao việc, 02/12.
   e2e chạy trên Mac lúc chấm vòng 3 của #161 xanh mà CI Linux đỏ sau gộp, và tầng đáng ra phải chặn; khi một bản chép
   bỏ dòng ấy thì phép đo đỏ.
 
+## Vai × Màn
+
+Hợp đồng không khai màn mới (`screens: []`): vòng chỉ sửa phép dò của bài trình duyệt và sổ lỗi lọt, không dựng màn nào
+và không đổi ai vào màn nào. Bảng quyền giữ nguyên.
+
 ## Coverage
 
 Bỏ quét không gian tiêu chí — xem dòng sổ «bỏ coverage-scan»: lỗi là một phép dò, sáu tiêu chí phủ dựng lại, sửa, hai
