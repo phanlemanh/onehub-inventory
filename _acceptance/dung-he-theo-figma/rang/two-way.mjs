@@ -78,7 +78,12 @@ const CASES = {
   "contrast-holds-2-value": {
     run: measure("contrast-holds.mjs"),
     break: (d) => edit(d, "design/decisions.yaml", "#292b30", "#2a2b30"),
-    want: "contrast-holds: the ledger row of dark card does not name #292b30 and a ratio",
+    want: "contrast-holds: the ledger row of dark card does not name #292b30",
+  },
+  "contrast-holds-2-ratio": {
+    run: measure("contrast-holds.mjs"),
+    break: (d) => edit(d, "design/decisions.yaml", "reads 6.03:1", "reads 4.21:1"),
+    want: "contrast-holds: the ledger row of dark secondary-foreground does not name 6.03:1",
   },
   "logo-row": {
     run: gate,

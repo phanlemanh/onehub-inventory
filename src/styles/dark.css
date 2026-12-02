@@ -16,7 +16,8 @@
   --primary: color-mix(in oklch, var(--onehub-blue) 60%, white);
   --primary-foreground: var(--color-neutral-950);
   --secondary: var(--onehub-bright-blue-900);
-  /* Held (figma-contrast-holds-2): ReUI paints the grid's column headers in this role. */
+  /* Held with its light pair (figma-contrast-holds-2, design/decisions.yaml figma-hold-secondary-foreground-dark): ReUI
+     paints the grid's column headers in this role; OneHub DS #a7c4fd reads 6.03:1 but would turn them blue. */
   --secondary-foreground: var(--color-neutral-50);
   --muted: var(--color-neutral-800);
   --muted-foreground: var(--onehub-neutral-300);

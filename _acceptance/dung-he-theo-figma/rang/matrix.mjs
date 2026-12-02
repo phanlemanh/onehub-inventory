@@ -79,16 +79,25 @@ const FOLLOWS = {
   "sidebar-ring:light": "ring:light",
 };
 
-// Spots the screens' own check (axe, S4 round 1) found under threshold, on pairs the table above does not declare:
-// a tone label on its tint over the card, the remove item on the popover, the grid's column headers drawn in the
-// secondary text at 80%. Asked on design/waiting/figma-contrast-holds-2.json; the repository's value holds unless the
-// owner refuses.
+// Spots the screens' own check (axe, S4 round 1) found under threshold, on pairs the table above does not declare,
+// asked on design/waiting/figma-contrast-holds-2.json; the repository's value holds unless the owner refuses. Each spot
+// names its ledger row and the ratio that row must state. The tone labels on their tint and the remove item are
+// ReUI arrangements the matrix cannot redraw: their ratios are the ones axe measured in round 1 (run-log.jsonl, r1). The
+// column headers are the secondary text at 80% on the muted ground: their ratio is worked out here.
 export const HOLDS2 = {
-  "card:dark": "figma-hold-card-dark",
-  "popover:dark": "figma-hold-popover-dark",
-  "secondary-foreground:light": "figma-hold-secondary-foreground",
-  "secondary-foreground:dark": "figma-hold-secondary-foreground",
+  "card:dark": { row: "figma-hold-card-dark", ratios: ["4.31:1", "3.96:1", "4.11:1", "4.30:1"] },
+  "popover:dark": { row: "figma-hold-popover-dark", ratios: ["3.77:1"] },
+  "secondary-foreground:light": { row: "figma-hold-secondary-foreground", over: "muted", alpha: 0.8 },
+  "secondary-foreground:dark": { row: "figma-hold-secondary-foreground-dark", over: "muted", alpha: 0.8 },
 };
+
+// A colour at an alpha over a ground, as the browser paints it (sRGB).
+export function blend(fg, alpha, ground) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const f = p(fg);
+  const g = p(ground);
+  return `#${f.map((c, i) => Math.round(c * alpha + g[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
 
 // Pairs the repository uses as text (4.5:1) or as a focus mark (3:1), foreground on ground.
 export const TEXT_PAIRS = [
