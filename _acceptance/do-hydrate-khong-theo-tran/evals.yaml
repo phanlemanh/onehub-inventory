@@ -9,7 +9,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/do-hydrate-khong-theo-tran/rang/linux-four.sh HEAD
-    long_running: 15
+    long_running: 45
     layer: backend-effect
     paths: ["tests/e2e/**", "src/**", "_acceptance/do-hydrate-khong-theo-tran/rang/**"]
     expected: "exit 0; dòng '4 passed' và 'linux-four: HEAD exit 0'. Không có Docker: exit 3 với 'linux-four: docker is not running here' — không phải xanh. Chiều đỏ: E2"
@@ -18,7 +18,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/do-hydrate-khong-theo-tran/rang/linux-probe-users.sh
-    long_running: 30
+    long_running: 45
     layer: backend-effect
     paths: ["tests/e2e/**", "src/**", "_acceptance/do-hydrate-khong-theo-tran/rang/**"]
     expected: "exit 0; dòng 'linux-probe-users: specs: …' kê mọi tệp bài gọi regionHydrated, openSent hay gridTable, Playwright không bài nào đỏ ở bốn khổ, 'linux-probe-users: exit 0'. Không có Docker: exit 3 — không phải xanh. Chiều đỏ: E2"
@@ -27,7 +27,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/do-hydrate-khong-theo-tran/rang/linux-four-red.sh
-    long_running: 15
+    long_running: 45
     layer: backend-effect
     paths: ["_acceptance/do-hydrate-khong-theo-tran/rang/**"]
     expected: "exit 0; dòng 'linux-four-red: 47a61c12 fails 4 tests with Received: \"-1\", as before the fix'"

@@ -24,8 +24,9 @@ Giám sát G giao việc, 02/12.
 
 ## Criteria
 
-- AC-1: Given HEAD trong Docker `node:24-bookworm` cài như CI, When chạy `tests/e2e/ghim-ngan.spec.ts:135`, `:355`,
-  `tests/e2e/screens/sent.spec.ts:68`, `:89` ở `--project=1440`, Then cả bốn đạt, và mọi tệp bài trong `tests/e2e` gọi
+- AC-1: Given HEAD trong Docker `node:24-bookworm` cài như CI, When chạy theo tên bốn bài đã đỏ trên main —
+  `ghim-ngan.spec.ts` «on /sent» và «on five ways through the records», `screens/sent.spec.ts` «the recipient opens the
+  link's record…» và «break: a record of another link is caught» — ở `--project=1440`, Then đúng bốn bài ấy chạy và đạt, và mọi tệp bài trong `tests/e2e` gọi
   `regionHydrated`, `openSent` hay `gridTable` đạt ở cả bốn khổ; khi chạy bốn bài trên `47a61c12` thì cả bốn đỏ với
   `Received: "-1"`.
 - AC-2: Given HEAD, When `regionHydrated` (khổ máy tính) và `openSent` dò trang đã hydrate, Then chúng đọc `tabindex="0"`
