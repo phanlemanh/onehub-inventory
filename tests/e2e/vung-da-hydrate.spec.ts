@@ -1,3 +1,4 @@
+// decision:hydrated-probe-reads-the-grid
 // The «region hydrated» probe of the browser tests (tests/e2e/phone-list.ts regionHydrated, and openSent in
 // tests/e2e/screens/sent.spec.ts) reads the grid's table, not its scroll area. Base UI gives the scroll area tabindex 0
 // only while its content overflows: after the OneHub DS type change the Sent grid fits its area at 1440 on Linux, the

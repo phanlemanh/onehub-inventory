@@ -99,11 +99,6 @@ decisions:
     kind: standard
     source: "Base UI render prop"
     check: "eslint:onehub-ui/no-aschild"
-  - id: icons
-    layer: core
-    kind: standard
-    source: "Lucide defaults"
-    check: "eslint:onehub-ui/no-emoji-icons"
   - id: lint-exceptions
     layer: governance
     kind: closed
@@ -319,6 +314,18 @@ decisions:
     kind: closed
     source: "design/behaviors.md"
     check: "test:tests/grid.test.tsx"
+  - id: ready-region-keeps-its-cells
+    layer: patterns
+    kind: closed
+    source: "design/escapes.md, line of 2026-11-28 (G-2811-25): once a region says it is ready, it does not draw its cells again"
+    check: "e2e:tests/e2e/vung-yen.spec.ts"
+    note: "confirmed by Manh Phan on 2026-12-02"
+  - id: hydrated-probe-reads-the-grid
+    layer: patterns
+    kind: closed
+    source: "design/escapes.md, line of 2026-12-02: the browser tests' «region hydrated» probe reads the grid's table, not whether its scroll area overflows"
+    check: "e2e:tests/e2e/vung-da-hydrate.spec.ts"
+    note: "confirmed by Manh Phan on 2026-12-02"
   - id: action-buttons
     layer: patterns
     kind: closed
@@ -448,3 +455,8 @@ decisions:
     kind: judgment
     source: "plug:review"
     note: "confirmed by Manh Phan on 2026-12-02"
+  - id: icons
+    layer: components
+    kind: standard
+    source: "design/sources/lucide-react.json"
+    check: "tool:tools/design-assembly/check.mjs"
