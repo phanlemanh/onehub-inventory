@@ -3,7 +3,7 @@ schema_version: 1
 feature: Nâng tem công cụ design-assembly từ 0.109.0 lên 0.112.0 bằng lệnh upgrade — một tệp công cụ đổi (bring-in thôi hỏi lại giá trị chủ kho đã giữ), thêm phép soát icon-set-pin giữ bản lucide-react; không quyết định nào đổi trạng thái
 slug: upgrade-design-assembly-0-112-0
 owner: phanlemanh@gmail.com
-risk_tier: T2
+risk_tier: T3
 surfaces: [config, docs]
 status: implemented
 approved_by: Manh Phan
