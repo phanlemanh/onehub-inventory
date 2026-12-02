@@ -5,7 +5,7 @@ slug: nang-kit-3-4-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-nang-kit-3-4-0-design.md
@@ -123,3 +123,13 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   máy đẩy nhánh (PR nháp) trước S4. (6) Ba khoá tên cũ giữ nguyên (Hỏi-1): lệnh kiểm `so-khoa --kiem` in ba cờ vàng tới khi
   kho đổi tên trong một vòng riêng.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: Nếu một lần chạy kiểm tra bị ngắt giữa chừng, các lần kiểm tra sau sẽ báo lỗi khó hiểu cho đến khi ai đó xoá thư mục tạm bằng tay. Kết quả kiểm tra lúc chạy bình thường không bị ảnh hưởng.
+  - Ngoài-2: Sau một lần kiểm tra bị ngắt giữa chừng, nhiều phép đo của đợt nâng cấp sẽ báo lỗi cho đến khi xoá thư mục tạm bằng tay. Lần chạy sạch vẫn cho kết quả đúng.
+  - Ngoài-3: Phép kiểm tra chỉ soi một trong ba chỗ dùng lại bản kéo kit. Nếu hai chỗ còn lại bị đổi về cách cũ thì phép kiểm tra vẫn báo xanh, nên có thể lọt một bản kéo giả mà không ai thấy.
+  - Ngoài-4: Nhật ký ghi lại việc chủ kho duyệt có vài mốc giờ sai lệch khoảng nửa tiếng so với lúc thực tế ghi. Ai đọc lại lịch sử để đối chiếu sẽ thấy giờ không khớp.
+  - Ngoài-7: Việc nâng kit chưa được ghi vào nhật ký thay đổi của kho, nên người sau tra lịch sử sẽ không thấy mục này. Chức năng không bị ảnh hưởng.
+  - Ngoài-8: Phép kiểm việc kéo kit của CI có thể bỏ sót một lỗi hiếm khi kéo đúng bản kit nhưng chạy nhầm thư mục khác. Hiện CI vẫn chạy đúng.
+  - Ngoài-9: Một nhánh kiểm về cách cổng đọc cấu hình chưa có ca thử cố ý làm hỏng, nên nếu nhánh đó hỏng thật thì phép kiểm có thể không báo. Hiện nó đang đọc đúng.
+  - Ngoài-10: Ca thử xác nhận phép so sánh hai bản kit lại so kết quả với chính nó nên luôn xanh, chưa chứng minh phép so sánh đúng trên dữ liệu hai bản thật. Phép đo chính vẫn chạy trên hai bản thật.
+  - Ngoài-11: Một phép so sánh cổng giữa hai bản kit có thể coi là đạt khi cổng không chạy luật nào. Phép đo chính về số luật đã chạy vẫn đòi lớn hơn không.
