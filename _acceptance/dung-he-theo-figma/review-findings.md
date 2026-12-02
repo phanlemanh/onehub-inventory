@@ -1,4 +1,4 @@
-# Review findings: dung-he-theo-figma (round 5)
+# Review findings: dung-he-theo-figma (round 6)
 
 ## Trong hợp đồng
 
@@ -8,28 +8,70 @@ Không có finding nào map được vào AC.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **CI and agent privileges (check 8): AGENTS.md, CLAUDE.md, .mcp.json and .claude/skills/** no longer need a person to merge**
+- **Hồ sơ (check 11): quyết định 0011 bị đảo mà không có trang quyết định mới**
+  Người dùng thấy gì: Trang quyết định cũ về quản trị tác tử vẫn ghi mức cao cho các bộ kiểm quan trọng, dù luật nay đã khác. Người đọc sau này có thể tin vào một luật không còn đúng.
+  Căn cứ: Chỉ gây hiểu nhầm cho người đọc tài liệu, không ảnh hưởng người dùng cuối, không mất dữ liệu, và viết lại trang sau rất rẻ.
+  file: `wiki/decisions/0011-agent-governance.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Luật sản phẩm SP-1 / phân quyền (check 6, 8): route đăng nhập và đổi sàn của phiên nay gộp được không người**
+  Người dùng thấy gì: Một thay đổi sau này ở chỗ đăng nhập và chọn sàn có thể được thông qua mà không ai duyệt. Hôm nay mã vẫn chỉ gọi tiếp sang phần danh tính nên người dùng chưa gặp gì.
+  Căn cứ: Chưa có hậu quả nào hôm nay, nhưng nếu xảy ra thì có thể lộ dữ liệu giữa các sàn, nên cần một việc riêng về luật duyệt thay vì sửa lẫn vào đợt này.
+  file: `src/app/api/v1/auth/session/company/route.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Quyền tác tử và bí mật (check 8): outside.py apply tự tạo khoá, ngược luật thường trực «không tạo khoá»**
+  Người dùng thấy gì: Một tác tử có thể tự sinh khoá bí mật qua công cụ cấu hình ngoài, trái với luật chỉ chủ kho mới tạo khoá. Hôm nay chưa có dòng nào như vậy nên chưa có khoá nào bị tạo.
+  Căn cứ: Chưa xảy ra và cần có người cố ý thêm dòng mới, nhưng liên quan đến bí mật nên nên xử lý trong một việc quản trị riêng.
+  file: `tools/outside.py`
+  severity: low
+  Đề xuất: new-contract
+
+- **Thiết kế CI (check 9): bước cache-restore của job e2e thành mã chết sau khi e2e chỉ chạy trên push**
+  Người dùng thấy gì: Một bước trong quy trình kiểm tra tự động không bao giờ chạy nữa, có thể làm người đọc hiểu nhầm cách bỏ chạy lại. Người dùng không thấy gì.
+  Căn cứ: Không ảnh hưởng người dùng, không mất dữ liệu, không lỗ an ninh; chi phí sửa qua PR của code owner vượt xa lợi ích.
+  file: `.github/workflows/ci.yml`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Tiêu chí và bằng chứng (check 2): HEAD đang mang kết quả vòng 5 là REJECT, chữ ký Cổng 2 có trước bản sửa**
+  Người dùng thấy gì: Bản mới nhất chưa được chấm lại sau lần bị bác, nên chưa có bằng chứng mới rằng mọi thứ đạt. Chữ ký của chủ kho có trước bản sửa.
+  Căn cứ: Không có lỗi nhìn thấy được với người dùng, chỉ là thiếu một vòng chấm; chạy lại một vòng chấm là rẻ và không mất gì.
+  file: `_acceptance/dung-he-theo-figma/evidence-report.md`
+  severity: low
+  Đề xuất: known-limits
+
+- **The fix only moves E10's Playwright output; E14 (make e2e) still writes test-results/ at the repository root and races E7 and E17**
+  Người dùng thấy gì: Lượt chấm tự động có thể báo đỏ nhầm vì hai bước cùng đụng một thư mục, dù màn hình không hỏng. Người dùng không thấy gì, nhưng người duyệt có thể bị chặn oan.
+  Căn cứ: Chỉ gây đỏ giả và thử lại là qua, không mất dữ liệu; nên xử lý trong một việc riêng về độ ổn định của giàn chấm.
+  file: `_acceptance/dung-he-theo-figma/rang/chay.sh`
+  severity: medium
+  Đề xuất: new-contract
+
+- **CI and agent privileges (check 8): AGENTS.md, CLAUDE.md, .mcp.json and .claude/skills/** no longer need a person to merge (r5)**
   Người dùng thấy gì: Tác tử có thể tự sửa các tệp hướng dẫn và danh sách quyền của chính mình rồi tự gộp mà không cần chủ kho ký. Chủ kho có thể không biết quyền của tác tử đã được nới.
   Căn cứ: Hậu quả nặng vì liên quan đến quyền hạn của tác tử, người dùng khó tự phát hiện, và đây là việc quản trị riêng cần một hợp đồng riêng chứ không thuộc đợt đổi màu này.
   file: `governance/autonomy.yaml`
   severity: medium
   Đề xuất: new-contract
 
-- **Tier (check 10): test deletions rise to medium, but nothing enforces medium**
+- **Tier (check 10): test deletions rise to medium, but nothing enforces medium (r5)**
   Người dùng thấy gì: Khi một thay đổi xoá hoặc viết lại bài kiểm, luật bắt người gộp chỉ được giữ bằng lời, không có gì chặn. Người dùng cuối không thấy ảnh hưởng trực tiếp.
   Căn cứ: Nhẹ với người dùng cuối, lần này không có vi phạm thật, và chỉ cần ghi rõ giới hạn là đủ.
   file: `governance/autonomy.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **chay.sh only re-runs the same commands, so E7, E9 and E10 now name a verifier that checks none of their expected results**
+- **chay.sh only re-runs the same commands, so E7, E9 and E10 now name a verifier that checks none of their expected results (r5 · tệp đã đổi)**
   Người dùng thấy gì: Một số kết quả mong đợi của hồ sơ chấm không được máy so sánh thật, nên nếu số ca kiểm bị bớt đi thì vẫn báo đạt. Người dùng không thấy khác biệt trên màn hình.
   Căn cứ: Nhẹ với người dùng, không mất dữ liệu, các bài kiểm chính vẫn chạy; chỉ làm lưới an toàn lỏng hơn và có thể bổ sung sau.
   file: `_acceptance/dung-he-theo-figma/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Three Known limits in the contract describe ledger damage that is no longer in the branch**
+- **Three Known limits in the contract describe ledger damage that is no longer in the branch (r5)**
   Người dùng thấy gì: Hợp đồng còn ghi ba hạn chế về sổ quyết định đã được sửa xong, nên người đọc sau này có thể tưởng sổ vẫn hỏng. Người dùng cuối không bị ảnh hưởng.
   Căn cứ: Rất nhẹ, chỉ là ghi chú lỗi thời, người đọc tự đối chiếu được, và sửa lại hợp đồng đã ký không đáng công.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -106,7 +148,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Records: the PR's 'Chờ chủ kho' section is no longer true (r3 · tệp đã đổi)**
+- **Records: the PR's 'Chờ chủ kho' section is no longer true (r3)**
   Người dùng thấy gì: The pull request text still says one question is waiting for the owner when it has been answered, so a reader may think more decisions are open than there are.
   Căn cứ: No user sees this and it is fixed by editing the description in a minute, so the cost of leaving it is low.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -134,7 +176,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Records: PR #161 description is stale and leaves out an open owner decision (r2 · tệp đã đổi)**
+- **Records: PR #161 description is stale and leaves out an open owner decision (r2)**
   Người dùng thấy gì: Phần tóm tắt của thay đổi nói chưa đổi giá trị nào trong khi thực tế đã đổi màu, độ đậm chữ và bo góc, và thiếu một câu hỏi còn chờ chủ kho. Người ký có thể quyết định dựa trên bản tóm tắt sai.
   Căn cứ: Người dùng cuối không thấy gì; sửa lại phần tóm tắt rất rẻ và làm bất cứ lúc nào trước khi gộp.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -204,7 +246,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: new-contract
 
-- **Check 11 (Records): mô tả PR #161 không khớp HEAD (r1 · tệp đã đổi)**
+- **Check 11 (Records): mô tả PR #161 không khớp HEAD (r1)**
   Người dùng thấy gì: Mô tả PR nói chưa đổi giá trị nào và còn 13 câu chờ, trong khi thực tế màu và bo góc đã đổi và chủ kho đã trả lời. Người duyệt có thể hiểu sai phạm vi thay đổi.
   Căn cứ: Chỉ gây hiểu nhầm cho người đọc, không ảnh hưởng người dùng cuối, và viết lại mô tả là việc nhanh, rẻ.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -232,7 +274,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-- **Evidence: CI của PR #161 chưa xanh (r1 · tệp đã đổi)**
+- **Evidence: CI của PR #161 chưa xanh (r1)**
   Người dùng thấy gì: Phép kiểm tự động của PR còn đỏ vì lượt chấm chưa viết báo cáo bằng chứng. Chưa thể coi PR là đã đạt.
   Căn cứ: Đây là trạng thái tạm thời, tự hết khi báo cáo được viết và chạy lại.
   file: `_acceptance/dung-he-theo-figma/contract.md`
