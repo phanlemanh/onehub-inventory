@@ -11,7 +11,7 @@ Mốc 3.4.0 của `phanlemanh/delivery-loop` (PR 76, commit gộp `a31a44a7`, 03
 kéo kit ở thẻ `v3.4.0`. Lời chủ kho 02/12: «Hiện nay delivery-loop (Kit) đã có version mới nhất, tôi muốn cập nhật để chuẩn bị
 cho đợt chạy tới.», rồi chọn «Đóng đợt rồi nâng».
 
-**Thẻ `v3.4.0` chưa có lúc soạn** (thẻ mới nhất trên GitHub `v3.3.0`). Vòng đi hai nấc như lần trước: S0–S1, bài đo và Cổng
+**Cập nhật 02/12: thẻ `v3.4.0` đã gắn lúc 04:20Z** (thẻ có chú thích `f002497f`), bóc tới `a31a44a7` — đúng commit các số đo dưới đây đã dùng; `tag.mjs` và `kiem-ban-cai.mjs` chạy trên bản kéo thẻ thật đều xanh (8/8). Đợt «nen» đóng 10:45. Lúc soạn, **thẻ `v3.4.0` chưa có** (thẻ mới nhất trên GitHub `v3.3.0`). Vòng đi hai nấc như lần trước: S0–S1, bài đo và Cổng
 Phạm vi làm ngay; bước đổi ghim chỉ chạy khi đủ hai điều — thẻ có và trỏ `a31a44a7`, và phiên điều phối báo đợt «nen» đã
 đóng (ghi chú phát hành: «Nâng khi kho không có đợt Điều phối nào đang chạy» — đợt mở bằng gói cũ mà đổi pha bằng gói mới
 thì mất quyền tự gộp). Mọi số đo «bản mới» dưới đây chạy bằng mã ở `a31a44a7` mang thẻ cục bộ (cờ `NK340_PRETAG=1` của

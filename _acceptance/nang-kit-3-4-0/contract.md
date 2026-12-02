@@ -19,9 +19,7 @@ tiêu thụ; ghi chú phát hành nêu Inventory là một trong hai kho nhận.
 nhánh chính kéo kit ở thẻ `v3.4.0`. `.claude/settings.json` thuộc `t3_paths` nên vòng là T3. `ci.yml` máy không được sửa:
 máy chỉ áp bản vá một dòng giữ trong hồ sơ khi chủ kho cho (Hỏi-3). Kho không chép lớp CI (việc `gate` kéo kit theo thẻ),
 nên bước «chép lại năm tệp» của ghi chú phát hành đạt bằng chính việc đổi `KIT_TAG` (AC-5). Kho viết ba khoá tên cũ
-(`ngoai_n_tu_dinh_tuyen`, `gop_theo_loi_ky`, `do_san_tren_nen`); 3.4.0 đọc tên cũ kèm cờ vàng (AC-11). Thẻ `v3.4.0` chưa
-có lúc soạn (thẻ mới nhất `v3.3.0`); mọi bước đổi ghim chạy sau Cổng Phạm vi, theo thẻ, và sau khi đợt «nen» đóng —
-ghi chú phát hành dặn «nâng khi kho không có đợt Điều phối nào đang chạy».
+(`ngoai_n_tu_dinh_tuyen`, `gop_theo_loi_ky`, `do_san_tren_nen`); 3.4.0 đọc tên cũ kèm cờ vàng (AC-11). Thẻ `v3.4.0` chưa có lúc soạn; gắn 02/12 04:20Z, bóc tới `a31a44a7` (đã kiểm). Đợt «nen» đóng 02/12 10:45, trước khi đổi ghim — ghi chú phát hành dặn «nâng khi kho không có đợt Điều phối nào đang chạy». Mọi bước đổi ghim chạy sau Cổng Phạm vi, theo thẻ.
 
 Source input: lời chủ kho 02/12 «Hiện nay delivery-loop (Kit) đã có version mới nhất, tôi muốn cập nhật để chuẩn bị cho đợt
 chạy tới.» và lựa chọn «Đóng đợt rồi nâng», chuyển qua phiên điều phối; ghi chú phát hành mục 3.4.0 của `CHANGELOG.md` trên
@@ -42,8 +40,8 @@ chạy tới.» và lựa chọn «Đóng đợt rồi nâng», chuyển qua phi
   limits (anh tự đổi sau gộp), E3 khai `status: not-run`, AC-8 và E11 chạy kit theo `KIT_TAG: v3.3.0`; máy sửa hợp đồng và
   trình lại.
 - AC-4: Given một bản kéo kit có thẻ `v3.4.0`, When chạy `kiem-ban-cai.mjs --ref v3.4.0 --root <bản kéo>` lấy từ chính thẻ,
-  Then lệnh thoát 0 và dòng cuối là `TỔNG KẾT: ĐẠT 8/8 — v3.4.0 (a31a44a7) cài đúng tag` (đo 02/12 trên bản kéo ở `a31a44a7`
-  mang thẻ cục bộ; thẻ thật trỏ commit khác thì đo lại).
+  Then lệnh thoát 0 và dòng cuối là `TỔNG KẾT: ĐẠT 8/8 — v3.4.0 (a31a44a7) cài đúng tag` (đo 02/12 trên bản kéo thẻ thật, thẻ có
+  chú thích `f002497f` bóc tới `a31a44a7`).
 - AC-5: Given kit ở hai thẻ `v3.3.0`, `v3.4.0`, cây ở HEAD và `_acceptance/config.yaml`, When liệt tệp đổi dưới `plugins/`
   giữa hai thẻ, đọc khối `INIT-CI-COPY-LIST` của `acceptance-gate/commands/acceptance-init.md` ở `v3.4.0`, đọc việc `gate`
   của `ci.yml` ở HEAD và các lệnh executor của kho ghép vào gốc kit, Then tệp đổi đúng 40 tệp của ma trận; năm tệp ghi chú
