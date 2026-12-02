@@ -73,7 +73,7 @@ decisions:
     layer: foundations
     kind: closed
     source: "design/waiting/figma-contrast-holds-2.json, recommendation followed while it waits on the owner"
-    note: "--secondary-foreground stays neutral-900 (light) and neutral-50 (dark): ReUI paints the grid's column headers in this role at 80%, and OneHub DS #0246ff there reads 4.2:1 on the muted ground"
+    note: "--secondary-foreground stays neutral-900 (light) and neutral-50 (dark): ReUI paints the grid's column headers in this role at 80%, and OneHub DS #0246ff (light) there reads 4.2:1 on the muted ground; OneHub DS #a7c4fd (dark) would turn every dark column header blue, kept with its light pair"
   - id: raw-controls
     layer: core
     kind: standard

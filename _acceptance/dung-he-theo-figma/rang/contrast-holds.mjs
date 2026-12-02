@@ -36,7 +36,11 @@ if (sheet["figma-contrast-holds-2"]?.answer !== "refuse") {
     if (head[role][mode] !== m.main[role][mode]) bad.push(`contrast-holds: ${label} is ${head[role][mode]}, not ${m.main[role][mode]} of 5f7fc488`);
     const rows = ledger.split(/\n(?= {2}- id: )/).filter((b) => b.startsWith(`  - id: ${id}\n`));
     if (rows.length !== 1) bad.push(`contrast-holds: ${label} has ${rows.length === 0 ? "no" : rows.length} ledger row${rows.length === 0 ? "" : "s"}`);
-    else if (!/\d\.\d+:1/.test(rows[0])) bad.push(`contrast-holds: the ledger row of ${label} names no ratio`);
+    else {
+      const figma = m.rows.find((r) => r.role === role && r.mode === mode)?.figma;
+      if (!figma || !rows[0].includes(figma) || !/\d\.\d+:1/.test(rows[0]))
+        bad.push(`contrast-holds: the ledger row of ${label} does not name ${figma} and a ratio`);
+    }
   }
 }
 if (bad.length) fail(bad);

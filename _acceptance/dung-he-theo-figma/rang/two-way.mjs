@@ -65,6 +65,21 @@ const CASES = {
     },
     want: "contrast-holds: light ring has no ledger row",
   },
+  "contrast-holds-2": {
+    run: measure("contrast-holds.mjs"),
+    break: (d) => {
+      const file = path.join(d, "design/decisions.yaml");
+      const text = readFileSync(file, "utf8");
+      const kept = text.split(/\n(?= {2}- id: )/).filter((b) => !b.startsWith("  - id: figma-hold-popover-dark\n"));
+      writeFileSync(file, kept.join("\n"));
+    },
+    want: "contrast-holds: dark popover has no ledger row",
+  },
+  "contrast-holds-2-value": {
+    run: measure("contrast-holds.mjs"),
+    break: (d) => edit(d, "design/decisions.yaml", "#292b30", "#2a2b30"),
+    want: "contrast-holds: the ledger row of dark card does not name #292b30 and a ratio",
+  },
   "logo-row": {
     run: gate,
     break: (d) => {
