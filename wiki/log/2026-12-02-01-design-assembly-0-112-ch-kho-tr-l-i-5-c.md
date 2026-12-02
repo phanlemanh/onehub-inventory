@@ -1,0 +1,1 @@
+design-assembly 0.112: chủ kho trả lời 5 câu ở bảng quyết định (kho khai báo design-assembly và bộ design; giữ công cụ soát, dựng màn của plugin; màn tham khảo để trống; đặt mặc định Claude Design) và nâng công cụ từ 0.109 lên 0.112
