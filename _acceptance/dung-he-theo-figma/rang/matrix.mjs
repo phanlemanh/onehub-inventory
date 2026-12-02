@@ -79,6 +79,17 @@ const FOLLOWS = {
   "sidebar-ring:light": "ring:light",
 };
 
+// Spots the screens' own check (axe, S4 round 1) found under threshold, on pairs the table above does not declare:
+// a tone label on its tint over the card, the remove item on the popover, the grid's column headers drawn in the
+// secondary text at 80%. Asked on design/waiting/figma-contrast-holds-2.json; the repository's value holds unless the
+// owner refuses.
+export const HOLDS2 = {
+  "card:dark": "figma-hold-card-dark",
+  "popover:dark": "figma-hold-popover-dark",
+  "secondary-foreground:light": "figma-hold-secondary-foreground",
+  "secondary-foreground:dark": "figma-hold-secondary-foreground",
+};
+
 // Pairs the repository uses as text (4.5:1) or as a focus mark (3:1), foreground on ground.
 export const TEXT_PAIRS = [
   ["foreground", "background", 4.5],
@@ -139,7 +150,10 @@ export async function build(root) {
         const m = main[role]?.[mode] ?? null;
         let target = m;
         let why = "main";
-        if (answer === "keep") {
+        const held2 = HOLDS2[key] && status("figma-contrast-holds-2") !== "refuse";
+        if (answer === "keep" && held2) {
+          why = `held for contrast (figma-contrast-holds-2 ${status("figma-contrast-holds-2") ?? "waiting"})`;
+        } else if (answer === "keep") {
           if (question === "figma-contrast-holds") {
             const held = holds.get(key) ?? (FOLLOWS[key] && holds.get(FOLLOWS[key]));
             if (held) why = holds.has(key) ? "held for contrast" : `follows ${FOLLOWS[key]}`;

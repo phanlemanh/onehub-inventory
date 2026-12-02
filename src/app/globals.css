@@ -79,7 +79,9 @@
   --primary: var(--onehub-blue);
   --primary-foreground: var(--color-white);
   --secondary: var(--onehub-bright-blue-100);
-  --secondary-foreground: var(--onehub-blue);
+  /* Held for contrast (figma-contrast-holds-2, design/decisions.yaml figma-hold-secondary-foreground): ReUI paints the
+     grid's column headers in this role at 80%; OneHub DS #0246ff there reads 4.2:1 on the muted ground. */
+  --secondary-foreground: var(--color-neutral-900);
   --muted: var(--onehub-neutral-50);
   --muted-foreground: var(--onehub-neutral-600);
   --accent: var(--onehub-blue-tint);

@@ -1,0 +1,8 @@
+{
+  "id": "figma-contrast-holds-2",
+  "question": "Lượt chấm tìm thêm bốn chỗ màu Figma làm chữ dưới ngưỡng trên màn thật, chưa có trên phiếu: thẻ tối Figma #292b30 làm nhãn trạng thái Tạm ngừng, Ngừng hẳn, Đã bán, Đang giao dịch còn 3.96–4.31:1; lớp nổi tối Figma #3a3d43 làm mục xoá màu đỏ còn 3.77:1 và vệt di chuột của menu tối hơn menu (luật VP11 28/11); chữ phụ Figma #0246ff (sáng) và #a7c4fd (tối) là màu chữ đầu cột lưới của ReUI ở độ mờ 80%, mọi đầu cột thành xanh và còn 4.2:1 trên nền mờ sáng. Kho giữ giá trị của mình ở thẻ tối, lớp nổi tối và chữ phụ hai chế độ, mỗi chỗ một dòng design/decisions.yaml?",
+  "recommendation": "giữ giá trị của kho ở thẻ tối, lớp nổi tối và chữ phụ",
+  "basis": "chủ kho chốt 02/12 kho là chuẩn tương phản và đã giữ ba chỗ cùng loại ở câu figma-contrast-holds; giá trị kho (thẻ tối neutral-900, lớp nổi tối nửa bậc 900–800, chữ phụ neutral-900 sáng và neutral-50 tối) đã qua mọi bài axe và bài VP11 trên main; các vai Figma khác của câu xám vẫn lấy. Lối khác: giữ thẻ và lớp nổi Figma rồi làm sáng chữ của bốn tông trên nền nhạt — mỗi tông một màu không có trong Figma lẫn kho",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02"
+}

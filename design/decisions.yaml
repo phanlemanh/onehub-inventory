@@ -59,6 +59,21 @@ decisions:
     kind: closed
     source: "owner 2026-12-02, design/waiting/figma-contrast-holds.json and figma-status-tones.json: keep the repository's dark error colour"
     note: "dark --destructive stays red-400, 6.85:1 on the dark background and 6.21:1 on the dark card; OneHub DS #df2622 reads 4.05:1 and 2.99:1 there, under 4.5:1 for error text"
+  - id: figma-hold-card-dark
+    layer: foundations
+    kind: closed
+    source: "design/waiting/figma-contrast-holds-2.json, recommendation followed while it waits on the owner: keep the repository's value where OneHub DS falls under the contrast threshold on the running screens"
+    note: "dark --card stays neutral-900; on OneHub DS #292b30 the status labels Hold, Withdrawn, Closed and Pending read 4.31:1, 3.96:1, 4.11:1 and 4.30:1, under 4.5:1 (axe, S4 round 1)"
+  - id: figma-hold-popover-dark
+    layer: foundations
+    kind: closed
+    source: "design/waiting/figma-contrast-holds-2.json, recommendation followed while it waits on the owner"
+    note: "dark --popover stays half a step between neutral-900 and neutral-800 (VP11); on OneHub DS #3a3d43 the remove item reads 3.77:1 and the menu's hover mark is darker than the menu"
+  - id: figma-hold-secondary-foreground
+    layer: foundations
+    kind: closed
+    source: "design/waiting/figma-contrast-holds-2.json, recommendation followed while it waits on the owner"
+    note: "--secondary-foreground stays neutral-900 (light) and neutral-50 (dark): ReUI paints the grid's column headers in this role at 80%, and OneHub DS #0246ff there reads 4.2:1 on the muted ground"
   - id: raw-controls
     layer: core
     kind: standard

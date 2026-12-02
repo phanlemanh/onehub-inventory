@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: "onehub-inventory"
-description: "The design system of onehub-inventory, written from the design ledgers at 3155e00095f4. Do not change it here: change a ledger, then write it again with make design-exports."
+description: "The design system of onehub-inventory, written from the design ledgers at 1997dd6cf4d1. Do not change it here: change a ledger, then write it again with make design-exports."
 colors:
   accent: "#ebf2ff"
   accent-foreground: "#0d0f13"
@@ -30,7 +30,7 @@ colors:
   primary-foreground: "#ffffff"
   ring: "#0246ff"
   secondary: "#e2ecff"
-  secondary-foreground: "#0246ff"
+  secondary-foreground: "#171717"
   sidebar: "#f9fafb"
   sidebar-accent: "#ebf2ff"
   sidebar-accent-foreground: "#0d0f13"
@@ -48,7 +48,7 @@ colors:
     accent-foreground: "#ffffff"
     background: "#0d0f13"
     border: "#ffffff1a"
-    card: "#292b30"
+    card: "#171717"
     card-foreground: "#ffffff"
     chart-1: "#75a2fe"
     chart-2: "#ffb992"
@@ -65,13 +65,13 @@ colors:
     invert-foreground: "#fafafa"
     muted: "#262626"
     muted-foreground: "#c1c4c9"
-    popover: "#3a3d43"
+    popover: "#1e1e1e"
     popover-foreground: "#ffffff"
     primary: "#6a9cff"
     primary-foreground: "#0a0a0a"
     ring: "#6a9cff"
     secondary: "#05216d"
-    secondary-foreground: "#a7c4fd"
+    secondary-foreground: "#fafafa"
     sidebar: "#0d0f13"
     sidebar-accent: "#262626"
     sidebar-accent-foreground: "#ffffff"
@@ -127,7 +127,7 @@ spacing:
 
 ## Overview
 
-The design system of onehub-inventory, as its design ledgers hold it at 3155e00095f4. Product type: not decided; conformance level: not decided.
+The design system of onehub-inventory, as its design ledgers hold it at 1997dd6cf4d1. Product type: not decided; conformance level: not decided.
 
 ## Colors
 

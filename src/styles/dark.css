@@ -4,16 +4,20 @@
 :root.dark {
   --background: var(--onehub-neutral-950);
   --foreground: var(--color-white);
-  --card: var(--onehub-neutral-900);
+  /* Held for contrast (figma-contrast-holds-2, design/decisions.yaml figma-hold-card-dark): status labels read under
+     4.5:1 on the OneHub DS card #292b30. */
+  --card: var(--color-neutral-900);
   --card-foreground: var(--color-white);
-  /* Floating surfaces (record panel, menus, dialogs) stand above the grid's card: OneHub DS neutral-800 over the card's
-     neutral-900 (owner 2026-12-02, figma-neutral-roles). The menus' hover mark (accent) stays darker, so it still shows. */
-  --popover: var(--onehub-neutral-800);
+  /* Floating surfaces (record panel, menus, dialogs) stand half a step above the grid's card (VP11, owner 2026-11-28,
+     Hỏi-4): a whole step (neutral-800) would equal the menus' hover mark and hide it. Held for contrast against OneHub DS
+     #3a3d43 (figma-contrast-holds-2, design/decisions.yaml figma-hold-popover-dark). */
+  --popover: color-mix(in oklch, var(--color-neutral-900) 50%, var(--color-neutral-800));
   --popover-foreground: var(--color-white);
   --primary: color-mix(in oklch, var(--onehub-blue) 60%, white);
   --primary-foreground: var(--color-neutral-950);
   --secondary: var(--onehub-bright-blue-900);
-  --secondary-foreground: var(--onehub-bright-blue-300);
+  /* Held (figma-contrast-holds-2): ReUI paints the grid's column headers in this role. */
+  --secondary-foreground: var(--color-neutral-50);
   --muted: var(--color-neutral-800);
   --muted-foreground: var(--onehub-neutral-300);
   --accent: var(--color-neutral-800);
