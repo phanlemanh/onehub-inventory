@@ -5,7 +5,7 @@ slug: declare-design-assembly-plugin
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-declare-design-assembly-plugin-design.md
