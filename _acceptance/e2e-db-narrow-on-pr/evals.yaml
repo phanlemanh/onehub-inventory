@@ -1,0 +1,75 @@
+schema_version: 1
+feature_slug: e2e-db-narrow-on-pr
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Bài ghim của kho: tests/ci-yml-patch.test.ts, mỗi AC một describe mang tên «(AC-n)», chọn bằng -t.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts -t "AC-1" --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; các bài của describe «(AC-1)» đạt: bước khoá của e2e-db đọc E2E_DB_NOT_INPUTS, bước khoá của e2e và HEAVY_NOT_INPUTS giữ chữ của nền; bài phá trên bản sao bỏ cờ --not-inputs bắt được với 'AC-1 HONG: e2e-db key does not read E2E_DB_NOT_INPUTS'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts -t "AC-2" --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "tools/ci_inputs.py", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; ma trận viết trước, một bài mỗi dòng (số assert = số dòng), trên kho git tạm và tools/ci_inputs.py thật với danh sách đọc từ ci.yml: tệp ngoài đầu vào giữ khoá, tệp đầu vào đổi khoá — gồm docs/van-hanh/khoi-phuc.md và nhat-ky-khoi-phuc.md (đổi) với docs/START-HERE.md (giữ) làm đối chứng; bài phá với danh sách thêm tests/** đỏ với 'AC-2 HONG: tests/e2e/a.spec.ts expected key change, got same'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/doc-that.py
+    paths: [".github/workflows/ci.yml", "mk/**", "tools/design-assembly/**", "tools/coverage_matrix/**", "design/**", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
+    expected: "exit 0; dòng 'doc-that: make -n ci-db = the two traced preparation commands, then db/scripts/ci-db.sh', dòng 'doc-that: <n> files opened by the preparation of make ci-db, 0 match E2E_DB_NOT_INPUTS' với n > 0 (khớp bằng ci_inputs.is_not_input), và dòng 'AC-3 ok'; chạy lại với danh sách bản sao thêm design/screens/** (cờ --pha) thì đỏ, in 'AC-3 HONG:' kèm design/screens/<tệp>; make -n ci-db in thêm một lệnh thì đỏ với 'AC-3 HONG: make ci-db runs commands this tool does not trace'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3b
+    criterion: AC-3
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts -t "AC-3" --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "tests/**", "src/**", "tools/e2e_templates/**", "tools/coverage_matrix/**", "tools/deploy/**", "db/scripts/**", "playwright.db.config.ts", "playwright.config.ts", "vitest.db.config.ts", "next.config.ts", "postcss.config.mjs"]
+    expected: "exit 0; mọi chuỗi đường dẫn design/, ontology/, docs/, tools/, governance/, .claude/, .github/ trong mã make ci-db chạy, src/ và cấu hình dựng là đầu vào, khớp bằng ci_inputs.is_not_input (quét > 50 tệp); không tên thư mục đứng riêng nào ngoài danh sách viết trước (tools/deploy/so-tay-khop.test.ts → docs/van-hanh, là đầu vào); bài phá với danh sách thêm design/states.md đỏ với 'AC-3 HONG: design/states.md'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts -t "AC-4" --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; điều kiện việc e2e-db giữ 'github.event_name != pull_request || !draft', bước tìm lượt xanh chỉ khi pull_request; bài phá bỏ điều kiện bước ấy đỏ với 'AC-4 HONG: e2e-db looks for a green run on push'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts -t "AC-5" --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "_acceptance/ci-co-postgres/ci-yml.patch", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; trần e2e-db của ci.yml là 90 và bản vá ci-co-postgres vẫn 60; bài phá trần 60 đỏ với 'AC-5 HONG: e2e-db ceiling 60, want 90'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/same.py
+    paths: [".github/workflows/ci.yml", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
+    expected: "exit 0; dòng 'same: base <8 hex>; code lines removed 2, added 10', 'same: only the e2e-db list, the e2e-db key step and the ceiling changed' và 'AC-6 ok' — so với danh sách dòng viết trước, không dùng rang/patched.py; bản sao HEAD đổi needs của check (cờ --pha) đỏ với 'same: unexpected +     needs: [quick, e2e-db]' và 'AC-6 HONG: ci.yml changes a line outside the three agreed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/e7.py
+    paths: [".github/workflows/ci.yml", "tools/ci_inputs.py", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
+    expected: "exit 0; bốn dòng PR 162 runs (design/theme.json, tools/design-assembly/waiting.mjs), 163 reuses, 164 reuses, 165 runs (ba tệp tests/e2e/), và 'AC-7 ok'; cùng phép đo dưới HEAVY_NOT_INPUTS đỏ với 'AC-7 HONG: PR 163 runs' (cờ --pha); đọc GitHub, chỉ đọc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: npx vitest run tests/ci-yml-patch.test.ts --coverage.enabled=false --reporter=verbose
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "_acceptance/ci-co-postgres/ci-yml.patch", "db/scripts/ci-thu.sh"]
+    expected: "exit 0; mọi bài của tệp đạt, gồm bài cũ của ci-co-postgres (AC-9) và e2e-main-only"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8b
+    criterion: AC-8
+    executor: script
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/bai-cu.py
+    paths: ["tests/ci-yml-patch.test.ts", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
+    expected: "exit 0; dòng 'bai-cu: base <8 hex>; lines removed from the test file 1' và 'AC-8 ok' — dòng bớt duy nhất là assert trần buộc theo bản vá ci-co-postgres; bản sao bỏ thêm 'expect(block).not.toMatch(/fetch-depth/);' (cờ --pha) đỏ với 'AC-8 HONG: removed from the old tests: expect(block).not.toMatch(/fetch-depth/);'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

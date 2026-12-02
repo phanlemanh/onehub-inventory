@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Pull request chỉ đổi những tệp mà bộ kiểm có cơ sở dữ liệu không đọc (cài đặt của máy, tệp CI, sổ thiết kế bài không đọc, công cụ không gọi) thôi chờ 45 phút cho bộ kiểm ấy; main vẫn chạy trọn sau mỗi lần gộp, và trần một lượt nâng từ 60 lên 90 phút.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho bộ kiểm có cơ sở dữ liệu một danh sách «không phải đầu vào» riêng; bộ kiểm trình duyệt giữ danh sách cũ."},
+    {"id": "AC-2", "p": "Sẽ chứng bằng một bảng viết trước, mỗi loại tệp một dòng: đổi tệp ngoài đầu vào thì dùng lại lượt xanh, đổi tệp đầu vào thì chạy lại."},
+    {"id": "AC-3", "p": "Sẽ chứng mọi tệp bộ kiểm thật sự mở hay nhắc tên — kể cả sổ màn mà nó vẽ trước khi chạy — đều vẫn là đầu vào."},
+    {"id": "AC-4", "p": "Sẽ giữ main luôn chạy trọn sau mỗi lần gộp; pull request nháp vẫn bỏ qua như hôm nay."},
+    {"id": "AC-5", "p": "Sẽ nâng trần một lượt từ 60 lên 90 phút, để lượt 45–47 phút không còn bị cắt ngang."},
+    {"id": "AC-6", "p": "Sẽ chỉ đổi đúng ba chỗ của tệp CI; không bước bắt buộc nào trước khi gộp đổi."},
+    {"id": "AC-7", "p": "Sẽ đo trên bốn pull request hôm nay: 163 và 164 thôi chạy; 162 và 165 vẫn chạy, kèm tên tệp vì sao."},
+    {"id": "AC-8", "p": "Sẽ giữ mọi bài kiểm cũ của tệp CI, chỉ bỏ đúng một dòng buộc trần cũ 60 phút."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Sẽ KHÔNG đổi bộ kiểm trình duyệt, các bước bắt buộc trước gộp, hay cách các lượt trên main huỷ nhau."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG tách thư mục công cụ thiết kế theo từng tệp — cả thư mục vẫn tính là đầu vào."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG biến bộ kiểm có cơ sở dữ liệu thành bước bắt buộc trước gộp."},
+    {"id": "OOS-4", "p": "Sẽ KHÔNG sửa công cụ tính khoá đầu vào (tệp do bộ dựng kho quản)."}
+  ],
+  "scope_plain": "Bốn việc cố ý để ngoài vòng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Không chạy bộ quét tự động; không gian chỉ có hai trục nên kê thẳng thành bảng dưới."},
+    {"i": 2, "p": "Loại tệp dùng lại lượt xanh: cài đặt máy, tệp CI, quy tắc quản trị, sổ thiết kế bài không đọc, công cụ không gọi, tài liệu trừ sổ vận hành — AC-2 (bảng từng loại tệp), AC-3 (tệp bộ kiểm thật đọc), AC-7 (bốn PR hôm nay)."},
+    {"i": 3, "p": "Loại tệp vẫn chạy: mã, cơ sở dữ liệu, bài kiểm, cấu hình, thư viện, mô hình nghiệp vụ, sổ màn và bảng màu, công cụ thiết kế, sổ vận hành — cùng ba tiêu chí ấy."},
+    {"i": 4, "p": "Ba sự kiện: pull request sẵn sàng, pull request nháp, gộp vào main — AC-4 (main luôn chạy)."},
+    {"i": 5, "p": "Những gì đổi trong tệp CI và bài ghim — AC-1, AC-5, AC-6, AC-8."},
+    {"i": 6, "p": "Giả định chưa chứng: kho đệm của GitHub trả lượt xanh của main cho pull request; lượt CI thật đầu tiên sau gộp là phép kiểm."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phép ghi vết chỉ phủ bước chuẩn bị, chưa nhìn mã ứng dụng và cấu hình dựng — đã sửa: ghim chuỗi lệnh của bộ kiểm, quét thêm mã ứng dụng, cấu hình và tên thư mục ghép về sau."},
+    {"i": 1, "p": "Phép so tệp CI với bản do chính công cụ vá dựng là so vòng tròn — đã sửa: so với danh sách dòng viết trước, không dùng công cụ vá."},
+    {"i": 2, "p": "Chưa chứng sổ vận hành vẫn là đầu vào sau khi tách mục tài liệu — đã sửa: bảng có đúng hai tệp sổ vận hành bài đọc, cộng một tệp tài liệu làm đối chứng."},
+    {"i": 3, "p": "Mốc cảnh báo của công cụ dựng lại máy chạy trên dãy vẫn ở 40 phút — không sửa: công cụ ấy không chạy trên CI và không chặn gộp; ghi vào ghi chú hợp đồng."},
+    {"i": 4, "p": "Chưa có phép đo cấm làm yếu bài kiểm cũ — đã sửa: thêm phép đo chỉ cho bỏ đúng một dòng buộc trần."}
+  ]
+}
