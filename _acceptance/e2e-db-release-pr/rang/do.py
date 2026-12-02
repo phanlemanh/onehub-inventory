@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Would e2e-db reuse a green run on the automatic release pull request? Measured on real CI runs.
 
-    python3 _acceptance/e2e-db-release-pr/rang/do.py [--since 2026-11-28] [--json FILE]
+    python3 _acceptance/e2e-db-release-pr/rang/do.py [--since 2026-11-28] [--json FILE] [--pha] [--chi-danh-sach]
 
 For every CI run of the release branch since the date: the release commit, its parent on main, the files it changes,
 the e2e-db key of both trees under E2E_DB_NOT_INPUTS read from the repository's ci.yml (tools/ci_inputs.py) and under
-the list of main (git show origin/main:.github/workflows/ci.yml), how long the run's e2e-db job took, and whether the
+the list of main (the merge-base with origin/main, so the count holds after main moves), how long the run's e2e-db job took, and whether the
 main run of the parent had a green e2e-db that finished before the pull request run looked for it (the cache entry
-exists only after that). Reuse = same key AND main green before the lookup.
+exists only after that). Reuse = same key AND main green before the lookup. The step `Same inputs as main` skips a run
+when the key under the new list is the same as its parent's (the release branch is rebuilt on main each time, so the
+release commit's parent stands for the merge commit's first parent).
 
-Exit 0 when measured, 2 when git or gh cannot be read.
+AC-8 holds (`PH-8 ok`) when there are at least 22 runs, the key is the same under the new list in every run and under
+main's in none, no run could reuse a green run, and the main step skips every run. --chi-danh-sach (the owner keeps
+part 1 only) counts the main step as skipping none and pins that at 0. --pha measures under main's list in place of
+the new one: it must go red with «PH-8 HONG: release PR runs under main's list».
+
+Exit 0 when AC-8 holds, 1 when it does not, 2 when git or gh cannot be read.
 """
 
 from __future__ import annotations
@@ -33,7 +40,8 @@ BRANCH = "release-please--branches--main--components--onehub-inventory"
 def run(*cmd: str) -> str:
     done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
     if done.returncode != 0:
-        raise SystemExit(f"do.py: {' '.join(cmd[:4])} failed: {done.stderr.strip()[-300:]}")
+        print(f"do.py: {' '.join(cmd[:4])} failed: {done.stderr.strip()[-300:]}", file=sys.stderr)
+        raise SystemExit(2)
     return done.stdout.strip()
 
 
@@ -69,8 +77,10 @@ def minutes(job: dict | None) -> float | None:
 
 def main(argv: list[str]) -> int:
     since = argv[argv.index("--since") + 1] if "--since" in argv else "2026-11-28"
-    new = not_inputs((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    old = not_inputs(run("git", "show", "origin/main:.github/workflows/ci.yml"))
+    base = run("git", "merge-base", "origin/main", "HEAD")
+    old = not_inputs(run("git", "show", f"{base}:.github/workflows/ci.yml"))
+    new = old if "--pha" in argv else not_inputs((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    only_list = "--chi-danh-sach" in argv
     runs = json.loads(run("gh", "run", "list", "--workflow", "ci.yml", "--branch", BRANCH, "--limit", "100",
                           "--json", "databaseId,headSha,createdAt,status,conclusion"))
     rows = []
@@ -115,6 +125,27 @@ def main(argv: list[str]) -> int:
           f"{sum(x['main_green_before_lookup'] for x in real)}; reuse = both: "
           f"{sum(x['same_key_new'] and x['main_green_before_lookup'] for x in real)}; "
           f"e2e-db minutes: {round(sum(x['e2e_db_min'] or 0 for x in real))}")
+    n = len(real)
+    same_new = sum(x["same_key_new"] for x in real)
+    same_old = sum(x["same_key_old"] for x in real)
+    reuse = sum(x["same_key_new"] and x["main_green_before_lookup"] for x in real)
+    skip = 0 if only_list else same_new
+    skip_min = round(sum(x["e2e_db_min"] or 0 for x in real if x["same_key_new"])) if skip else 0
+    print(f"do: main step would skip: {skip} of {n} runs, {skip_min} e2e-db minutes")
+    if same_new != n:
+        print("PH-8 HONG: release PR runs under main's list")
+        return 1
+    want_skip = 0 if only_list else n
+    problems = [p for p, bad in [
+        (f"{n} runs, want at least 22", n < 22),
+        (f"same key under main's list in {same_old} runs, want 0", same_old != 0),
+        (f"reuse in {reuse} runs, want 0", reuse != 0),
+        (f"main step skips {skip}, want {want_skip}", skip != want_skip),
+    ] if bad]
+    if problems:
+        print("PH-8 HONG: " + "; ".join(problems))
+        return 1
+    print("PH-8 ok")
     return 0
 
 

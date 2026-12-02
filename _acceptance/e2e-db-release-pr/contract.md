@@ -5,7 +5,7 @@ slug: e2e-db-release-pr
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-02T14:38:29Z
 design_doc: docs/superpowers/specs/2026-12-02-e2e-db-release-pr-design.md
