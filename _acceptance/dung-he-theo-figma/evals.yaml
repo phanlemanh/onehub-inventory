@@ -66,7 +66,7 @@ evals:
   - id: E7
     criterion: AC-4
     executor: script
-    cmd: bash -c 'make design-assembly'
+    cmd: bash _acceptance/dung-he-theo-figma/rang/chay.sh E7
     long_running: 5
     layer: backend-effect
     paths: ["design/**", "src/app/globals.css", "src/styles/**", "tools/design-assembly/**"]
@@ -84,7 +84,7 @@ evals:
   - id: E9
     criterion: AC-5
     executor: test
-    cmd: npx vitest run tests/mau-trang-thai.test.ts --coverage.enabled=false --reporter=verbose
+    cmd: bash _acceptance/dung-he-theo-figma/rang/chay.sh E9
     layer: backend-effect
     paths: ["src/app/globals.css", "src/styles/**", "tests/mau-trang-thai.test.ts"]
     expected: "exit 0; mọi ca của tests/mau-trang-thai.test.ts đạt, số ca bằng số ca ở 5f7fc488"
@@ -92,7 +92,7 @@ evals:
   - id: E10
     criterion: AC-5
     executor: test
-    cmd: npx playwright test tests/e2e/chuan-hoa-mau.spec.ts
+    cmd: bash _acceptance/dung-he-theo-figma/rang/chay.sh E10
     long_running: 10
     layer: ui-observed
     paths: ["src/app/globals.css", "src/styles/**", "tests/e2e/chuan-hoa-mau.spec.ts"]

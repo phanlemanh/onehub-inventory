@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, config, docs]
 screens: []
-status: verified
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-dung-he-theo-figma-design.md
@@ -93,3 +93,27 @@ Figma khác kho là một câu, AC-2 đo điều đó), và các tiêu chí còn
 ## Notes
 
 - Chấm (S4) chạy từ bản chép ngoài kho `~/dev/onehub-inventory-cham-161`, theo lệ G-0212-2 của đợt «nen», nếu chủ kho cho.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: Màn hình đã dùng bo góc 8px đúng lời chủ kho, nhưng tài liệu hệ thiết kế xuất ra vẫn ghi 10px. Ai đọc tài liệu đó sẽ hiểu sai bo góc.
+  - Ngoài-2: Mô tả trên PR còn nói sai số chỗ giữ và nói một mục còn mở trong khi đã sửa xong. Người duyệt có thể hiểu nhầm phần mình cần quyết.
+  - Ngoài-3: Nếu sau này có người đổi màu thẻ tối hoặc chữ phụ, lỗi khó đọc chỉ bị phát hiện sau khi đã gộp vào bản chính. Người dùng có thể thấy chữ mờ trong một thời gian ngắn.
+  - Ngoài-4: Sổ ghi tỉ lệ độ rõ chữ hơi khác số thực trên nền đang dùng, nhưng cả hai đều đủ rõ. Người dùng không thấy khác biệt.
+  - Ngoài-8: Thẻ Cổng 2 gửi chủ kho thiếu các quyết định phạm vi đã duyệt ở Cổng 1 và chỉ báo có 12 dòng hỏng. Chủ kho có thể ký mà không thấy những điều mình đã duyệt, nên cần sửa hồ sơ trước khi ký.
+  - Ngoài-9: Phép kiểm chỉ so chuỗi chữ nên nếu màu thẻ tối đổi sau này, nó không báo đỏ. Người dùng có thể gặp chữ khó đọc hơn mà không ai hay.
+  - Ngoài-10: The record of the owner's approval to keep the second set of colours and amend two criteria may be skipped silently by tools that read the ledger. The decision itself is still stated in the chat and the waiting sheet.
+  - Ngoài-11: The pull request text still says one question is waiting for the owner when it has been answered, so a reader may think more decisions are open than there are.
+  - Ngoài-13: The line recording the owner's ruling on keeping the second set of colours is malformed, so tools that read the ledger may drop it without any warning and the approval looks missing.
+  - Ngoài-14: Bản mới nhất chưa được chấm lại sau lần bị bác, nên chưa có bằng chứng rằng màu mới đọc được rõ ở cả hai chế độ sáng và tối.
+  - Ngoài-15: Phần tóm tắt của thay đổi nói chưa đổi giá trị nào trong khi thực tế đã đổi màu, độ đậm chữ và bo góc, và thiếu một câu hỏi còn chờ chủ kho. Người ký có thể quyết định dựa trên bản tóm tắt sai.
+  - Ngoài-16: Nhật ký ghi ba chỗ giữ màu vì tương phản trong khi thực tế là sáu chỗ. Người đọc sau này hiểu sai phạm vi thay đổi.
+  - Ngoài-19: Tài liệu khởi đầu vẫn nói bản đồ sản phẩm và lộ trình nằm trong kho, trong khi giờ chúng được vẽ cục bộ. Người mới có thể tìm sai chỗ.
+  - Ngoài-20: Phép kiểm cho ba chỗ giữ màu mới chỉ cần có một tỉ lệ nào đó trong sổ, nên một ghi chú sai số vẫn qua. Màu hiển thị cho người dùng không bị ảnh hưởng.
+  - Ngoài-21: Một ghi chú tương phản có số sai vẫn qua phép kiểm của nhóm giữ màu mới. Người dùng không thấy khác biệt trên màn hình.
+  - Ngoài-22: Danh sách chỗ giữ màu mới được gõ tay, nên nếu có thêm một chỗ thiếu tương phản thì phép đo vẫn xanh. Có thể có chữ khó đọc lọt qua mà không ai báo.
+  - Ngoài-25: Mô tả PR nói chưa đổi giá trị nào và còn 13 câu chờ, trong khi thực tế màu và bo góc đã đổi và chủ kho đã trả lời. Người duyệt có thể hiểu sai phạm vi thay đổi.
+  - Ngoài-26: Trang quyết định cũ về quản trị tác tử còn ghi mức cao cho các bộ kiểm quan trọng, nay đã sai. Người đọc sau này có thể tin vào luật không còn đúng.
+  - Ngoài-27: Tài liệu hướng dẫn tác tử vẫn nói PR bậc thấp tự gộp, nhưng thực tế không có gì tự gộp. Tác tử có thể chờ một việc không bao giờ xảy ra.
+  - Ngoài-29: Phép kiểm tự động của PR còn đỏ vì lượt chấm chưa viết báo cáo bằng chứng. Chưa thể coi PR là đã đạt.
+  - Ngoài-31: Phép đo chỉ kiểm có tệp câu hỏi, không kiểm câu hỏi có thật sự nhắc đến vai màu. Một vai có thể lọt mà không ai hỏi chủ kho.
+  - Ngoài-32: Hai màu nghịch đảo của hệ không nằm trong bảng so với Figma, nên nếu chúng lệch cũng không ai biết.
+  - Ngoài-33: Phép đo màu trên màn chỉ đọc giá trị khai báo, không đọc màu thật mà nền và chữ hiển thị. Một chỗ dùng sai màu vẫn có thể qua.
