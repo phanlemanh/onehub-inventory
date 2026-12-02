@@ -71,5 +71,5 @@ evals:
     executor: script
     cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/bai-cu.py
     paths: ["tests/ci-yml-patch.test.ts", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
-    expected: "exit 0; dòng 'bai-cu: base <8 hex>; lines removed from the test file 1' và 'AC-8 ok' — dòng bớt duy nhất là assert trần buộc theo bản vá ci-co-postgres; bản sao bỏ thêm 'expect(block).not.toMatch(/fetch-depth/);' (cờ --pha) đỏ với 'AC-8 HONG: removed from the old tests: expect(block).not.toMatch(/fetch-depth/);'"
+    expected: "exit 0; dòng 'bai-cu: base <8 hex>; lines removed from the test file 2' và 'AC-8 ok' — hai dòng bớt là assert trần buộc theo bản vá ci-co-postgres và dòng nhập fs được thay bằng dòng nhập rộng hơn; bản sao bỏ thêm 'expect(block).not.toMatch(/fetch-depth/);' (cờ --pha) đỏ với 'AC-8 HONG: removed from the old tests: expect(block).not.toMatch(/fetch-depth/);'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

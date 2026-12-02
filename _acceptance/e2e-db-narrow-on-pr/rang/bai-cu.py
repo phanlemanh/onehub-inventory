@@ -4,7 +4,7 @@
     python3 _acceptance/e2e-db-narrow-on-pr/rang/bai-cu.py [--base REF] [--pha]
 
 The base is `git merge-base origin/main HEAD`. Every line the diff removes from the test file must be in REMOVABLE,
-written before the change: the assertion that tied the workflow's ceiling to the signed patch of ci-co-postgres (60).
+written before the change: the fs import line (widened) and the assertion that tied the workflow's ceiling to the signed patch of ci-co-postgres (60).
 --pha checks a copy of HEAD's file without the line `expect(block).not.toMatch(/fetch-depth/);`: it must go red with
 «AC-8 HONG: removed from the old tests:» and that line.
 """
@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[3]
 TEST = "tests/ci-yml-patch.test.ts"
 REMOVABLE = {
     '    expect(block).toMatch(new RegExp(`^ {4}timeout-minutes: ${ceiling}$`, "m"));',
+    # The fs import line, replaced by one that imports more (the new tests need mkdirSync, readdirSync, statSync).
+    'import { readFileSync, rmSync, writeFileSync } from "node:fs";',
 }
 
 
