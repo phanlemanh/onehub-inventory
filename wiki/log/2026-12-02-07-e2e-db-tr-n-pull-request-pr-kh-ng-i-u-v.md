@@ -1,0 +1,1 @@
+e2e-db trên pull request: PR không đổi đầu vào nào so với main mà nó gộp vào (cha thứ nhất của commit gộp thử) không chạy bước nặng; tệp phát hành và .repo-setup.json ra khỏi đầu vào — _acceptance/e2e-db-release-pr
