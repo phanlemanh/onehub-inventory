@@ -96,7 +96,7 @@ không khai `review_skill`).
 
 ## Đợt và PR đang mở
 
-- **Đợt «nen»**: đang đóng; bước đổi ghim chờ phiên điều phối báo đã đóng. Gói đợt `docs/plan/dot-nen` không khai mã dãy;
+- **Đợt «nen»**: đã đóng 02/12 lúc 10:45 (theo chữ duyệt của chủ kho, phiên điều phối báo), trước khi đổi ghim — điều kiện «kho không có đợt đang chạy» đã có; bộ xếp lượt dừng, nên lượt chấm chạy tại thư mục của phiên. Gói đợt `docs/plan/dot-nen` không khai mã dãy;
   `dieu-phoi.mjs mo` của 3.4.0 từ chối dãy mã `G` (trùng mã giám sát) — đợt kế đặt mã dãy khác `G`.
 - **#139** (`ve-sinh-bai-do-va-luat-cham`, implemented) và **#163**, **#141** (cùng sửa `.claude/settings.json`; #163 chèn
   khối chợ `design-assembly` ngay sau dòng `ref`). **Hỏi-5** — máy khuyên không chờ; PR gộp sau giải chỗ chạm dòng `ref`.
@@ -140,7 +140,7 @@ kèm cờ vàng (đỏ 0), Inventory bật `do_san_tren_nen`, thẻ ký có khun
    `node <gốc gói acceptance-gate>/scripts/kiem-ban-cai.mjs --may --ref v3.4.0 --root <bản clone kit đã git fetch --tags>` —
    chờ `TỔNG KẾT: ĐẠT …`.
 2. Mở phiên MỚI cho mọi việc sau (phiên cũ giữ bản đã nạp).
-3. Mở đợt kế bằng gói mới; mã dãy khác `G`.
+3. Mở đợt kế từ một phiên MỚI, sau khi sáu gói đã cài theo thẻ; mã dãy khác `G`.
 4. Nếu chủ kho muốn: một PR đổi ba khoá sang tên tiếng Anh; một vòng khai `review_skill` / `known_limits.*`.
 
 ## Rủi ro
