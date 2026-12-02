@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9f54f9aa305fdda31728b4581f5bf36e2be8ba73
+verified_commit: 41cd1f7404e4694d95e0d74187b9e497c6f185b2
 human_signoff: Manh Phan 2026-12-02
 ---
 
@@ -195,3 +195,7 @@ Round 2: all 13 evals and both suite commands pass on 8df7fc16; verdict PASS.
 ### Re-pin lần 1 — 2026-12-02, do gộp main #162 (design-assembly 0.112.0) sau lượt chấm 2
 run_id: repin-20261202T055151Z-94131
 sha: 9f54f9aa305fdda31728b4581f5bf36e2be8ba73 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-02, do gộp main #163 (khai plugin design-assembly) sau chữ ký; lần trước đỏ vì CI chưa xong
+run_id: repin-20261202T081940Z-90816
+sha: 41cd1f7404e4694d95e0d74187b9e497c6f185b2 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
