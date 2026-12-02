@@ -16,12 +16,20 @@ const diff = arg("--diff")
 const bad = [];
 let file = null;
 let removedProbe = 0;
-for (const line of diff.split("\n")) {
+const lines = diff.split("\n");
+for (let i = 0; i < lines.length; i++) {
+  const line = lines[i];
   if (line.startsWith("diff --git")) file = line.split(" b/")[1];
   if (line.startsWith("deleted file mode")) bad.push(`diff-guard: ${file} is deleted`);
   if (!line.startsWith("-") || line.startsWith("---")) continue;
   const text = line.slice(1);
-  // The old probe spans two lines: the locator on the scroll area, then the tabindex assertion.
+  // The old probe is one block of removed lines: `await expect(`, the locator on the scroll area, then
+  // `).toHaveAttribute("tabindex", "0");`. Only that block may go.
+  const next = (lines[i + 1] ?? "").slice(1);
+  if (/^\s*await expect\($/.test(text) && /scroll-area-viewport/.test(next)) {
+    removedProbe++;
+    continue;
+  }
   if (/scroll-area-viewport/.test(text) || /^\s*\)\.toHaveAttribute\("tabindex", "0"\);\s*$/.test(text)) {
     removedProbe++;
     continue;
