@@ -1,0 +1,123 @@
+schema_version: 1
+feature_slug: upgrade-design-assembly-0-111-0
+# Ma trận viết trước (dữ liệu ở rang/lib.mjs, mọi phép đo đọc nó).
+#   Nhánh rời main ở 47a61c12. Commit upgrade fc6edda3: design/tool-stamp.json, design/theme.json, một dòng nhật ký wiki.
+#   Bản đích 0.111.0: cây 1bd3ffb1ab3b4fcd0f69c7ef3a3422ed23b82456, 64 tệp (bằng cây của 0.109.0).
+#   Cổng: 27 quyết định giữ bởi 45 phép soát (trước 44); độ tất định 65/84 (77%). make check: 2996 đạt, 2 bỏ qua.
+#   Phép soát mới icon-set-pin; lucide-react ghim 1.70.0; bản phá ghim 1.69.0.
+#   Cặp hai chiều: rang/two-way.mjs. Mỗi ca phá ghim một thông điệp, kê ở `expected` của từng eval.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["tools/**", "design/**", "tests/**", "mk/**", "src/**", "package-lock.json"]
+    expected: "exit 0; đầu ra có dòng 'design-assembly: 27 decisions held by 45 checks, each seen failing on a changed copy' và dòng 'Tests  2996 passed | 2 skipped (2998)'. Chiều đỏ của dòng cổng: E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs gate
+    long_running: 5
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-111-0/rang/**"]
+    expected: "exit 0; dòng 'gate: the gate holds 27 decisions by 45 checks; determinism rate: 65/84 (77%)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only gate
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-111-0/rang/**", "design/theme.json"]
+    expected: "exit 0; 'held: gate as it is (green)' và 'held: gate with theme without icon-set-pin' với 'gate: the gate did not say: design-assembly: 27 decisions held by 45 checks, each seen failing on a changed copy'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs tool
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/tool-stamp.json", "mk/design-assembly.mk", "_acceptance/upgrade-design-assembly-0-111-0/rang/**"]
+    expected: "exit 0; dòng 'tool: tools/design-assembly is the plugin's version 0.111.0, 64 files, tree 1bd3ffb1ab3b; the stamp says the same; mk/design-assembly.mk is the template's; the installed plugin is 0.111.0 and names that tree in its release ledger'. Chiều đỏ: E5"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only tool
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-111-0/rang/**", "tools/design-assembly/**", "design/tool-stamp.json", "mk/design-assembly.mk"]
+    expected: "exit 0; 'held: tool as it is (green)' và ba ca đỏ được giữ: tem ghi 0.109.0 → 'tool: the stamp says version 0.109.0, not 0.111.0'; một tệp công cụ đổi → 'tool: tools/design-assembly differs from the plugin's version 0.111.0'; không có thư mục plugin → 'tool: cannot read the installed plugin'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs pin
+    layer: backend-effect
+    paths: ["design/theme.json", "design/sources/lucide-react.json", "package-lock.json", "_acceptance/upgrade-design-assembly-0-111-0/rang/**"]
+    expected: "exit 0; dòng 'pin: design/theme.json lays icon-set-pin once; design/sources/lucide-react.json and package-lock.json both pin lucide-react 1.70.0'. Chiều đỏ: E7"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only pin
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-111-0/rang/**", "design/theme.json", "design/sources/lucide-react.json", "package-lock.json", "tools/design-assembly/**"]
+    expected: "exit 0; 'held: pin as it is (green)'; ca đỏ được giữ: theme không có icon-set-pin → 'pin: design/theme.json holds 0 icon-set-pin checks, not 1'; lockfile ghim 1.69.0 → 'pin: the row pins 1.70.0 and the lockfile 1.69.0, not both 1.70.0'; và chính cổng đỏ trên lockfile ghim 1.69.0 với 'ledger-shapes: design/sources/lucide-react.json pins lucide-react at 1.70.0, and package-lock.json pins 1.69.0'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs states
+    long_running: 5
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-111-0/rang/**"]
+    expected: "exit 0; dòng 'states: each of the 84 decisions has the same state at 47a61c12 (0.109.0) and at HEAD (0.111.0)'. Chiều đỏ: E9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only states
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-111-0/rang/**", "design/theme.json", "design/decisions.yaml", "tools/design-assembly/**"]
+    expected: "exit 0; 'held: states as it is (green)' và 'held: states with HEAD loses the checks of raw-table' với 'states: raw-table is held at BASE and'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs changes
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng bắt đầu 'changes: from where it leaves main the branch changes' và kết 'all in the matrix; the tool folder and the gate step are unchanged'. Chiều đỏ: E11"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only changes
+    long_running: 5
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; 'held: changes as it is (green)'; 'held: changes with main merged into the branch (green: changes: from where it leaves main the branch changes'; và 'held: changes with branch changes a file outside the matrix' với 'changes: the branch changes README.md, outside the matrix'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/do.mjs audit
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/**", "tools/design-assembly/**", "_acceptance/upgrade-design-assembly-0-111-0/rang/**"]
+    expected: "exit 0; dòng 'audit: the installed plugin's audit says coverage: 53 of 71 core decisions answered (19 held and re-run here, 27 claimed and not re-run, 7 recorded) at 47a61c12 and at HEAD'. Chiều đỏ: E13"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-111-0/rang/two-way.mjs --only audit
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-111-0/rang/**", "design/decisions.yaml"]
+    expected: "exit 0; 'held: audit as it is (green)' và 'held: audit with the ledger without error-copy' với 'audit: HEAD says coverage: 52 of 71'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
