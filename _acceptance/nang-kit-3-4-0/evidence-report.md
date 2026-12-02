@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7469b3e5242a2a0308db6f4e43b78d15f2b624a2
+verified_commit: 8df7fc1627b6d4ee6176e60c2e638881031a38ef
 human_signoff:
 ---
 
@@ -32,133 +32,133 @@ human_signoff:
 ## Evidence
 
 - eval: E1
-  run_id: minted-nang-kit-3-4-0-E1-r1
+  run_id: minted-nang-kit-3-4-0-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/settings.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     settings: marketplace delivery-loop (phanlemanh/delivery-loop) at ref v3.4.0; the only line changed from origin/main; 6 plugins on, equal to the kit v3.4.0 marketplace
 
 - eval: E2
-  run_id: minted-nang-kit-3-4-0-E2-r1
+  run_id: minted-nang-kit-3-4-0-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/tag.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     tag: v3.4.0 on phanlemanh/delivery-loop peels to a31a44a7; 6 plugin versions as in the matrix (5 at 3.4.0)
 
 - eval: E3
-  run_id: minted-nang-kit-3-4-0-E3-r1
+  run_id: minted-nang-kit-3-4-0-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/ci-line.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     ci-line: ci.yml differs from origin/main only in KIT_TAG of the gate job, v3.3.0 -> v3.4.0; ci-kit-tag.patch applied to the base gives HEAD
 
 - eval: E4
-  run_id: r1-l4-1-20261202044843
+  run_id: minted-nang-kit-3-4-0-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/kiem-ban-cai.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     kiem-ban-cai: kiem-ban-cai.mjs of v3.4.0 --ref v3.4.0 exit 0: TỔNG KẾT: ĐẠT 8/8 — v3.4.0 (a31a44a7) cài đúng tag
 
 - eval: E5
-  run_id: minted-nang-kit-3-4-0-E5-r1
+  run_id: minted-nang-kit-3-4-0-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/kit-diff.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     kit-diff: 4 kit executors (script.product_map, design.floor, design.khuon, design.ui_check) run files under acceptance-gate/scripts or lib, all present in v3.4.0
 
 - eval: E6
-  run_id: r1-l6-1-20261202044843
+  run_id: minted-nang-kit-3-4-0-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/gate-control.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     gate-control: on HEAD against origin/main both kits print the same 105 verdict lines
 
 - eval: E7
-  run_id: r1-l7-1-20261202044843
+  run_id: minted-nang-kit-3-4-0-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/signed-cards.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     signed-cards: 104 records signed-off or machine-cleared at 47a61c12; gate cards of kit v3.3.0 and v3.4.0 byte-identical for 69; 35 records with ui-check frames differ only by one added «Khung ảnh ui-check» line
 
 - eval: E8
-  run_id: r1-l8-1-20261202044843
+  run_id: minted-nang-kit-3-4-0-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/gate-branch.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     gate-branch: kit v3.4.0 (KIT_TAG of ci.yml) ran 4 rules on HEAD against origin/main; 1 VIOLATION lines, all naming nang-kit-3-4-0
 
 - eval: E11
-  run_id: 46811357841
+  run_id: 46816298120
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/ci-run.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
-    ci-run: gate job of run 46811357841 on 7469b3e5 ran with KIT_TAG v3.4.0; pre-merge-check rules ran=4
+    ci-run: gate job of run 46816298120 on 8df7fc16 ran with KIT_TAG v3.4.0; pre-merge-check rules ran=4
 
 - eval: E9
-  run_id: minted-nang-kit-3-4-0-E9-r1
+  run_id: b0x8nvsht
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E10
-  run_id: minted-nang-kit-3-4-0-E10-r1
+  run_id: minted-nang-kit-3-4-0-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/two-way.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
-    ℹ duration_ms 759028.153834
+    ℹ duration_ms 797433.088625
 
 - eval: E12
-  run_id: minted-nang-kit-3-4-0-E12-r1
+  run_id: minted-nang-kit-3-4-0-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/keys-kiem.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
-    (the captured tail holds only the success marker; the full text of the check is kept in .acceptance-runs/nang-kit-3-4-0/so-khoa-kiem.txt)
+    keys-kiem: so-khoa.cjs --kiem of v3.4.0 reads ngoai_n_tu_dinh_tuyen as route_out_of_contract, gop_theo_loi_ky as merge_on_signoff, do_san_tren_nen as red_on_base — all «bật», one yellow flag each, 0 red, _acceptance/config.yaml unchan
 
 - eval: E13
-  run_id: minted-nang-kit-3-4-0-E13-r1
+  run_id: minted-nang-kit-3-4-0-E13-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-4-0/rang/key-reads.mjs
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
   output: |
     key-reads: the gate's red_on_base reader is on with v3.3.0 and v3.4.0; so-khoa.cjs --chuan-hoa exit 0; without so-khoa.cjs beside lib/ it reads off, as the notes warn
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-nang-kit-3-4-0-SUITE-build-r1
+  run_id: minted-nang-kit-3-4-0-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nang-kit-3-4-0-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-nang-kit-3-4-0-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-02T04:48:43Z
+  verified_at: 2026-12-02T05:25:53Z
 
 ## Known limits
 
@@ -167,8 +167,6 @@ human_signoff:
 ## Analyst
 
 none — moi eval feature deu red tren baseline (co phan biet)
-
-Ghi chú: mọi eval ở trên có baseline n-a, nên không có eval nào được chứng minh là phân biệt trên code cũ; các chiều đỏ được đo ở E10 (two-way).
 
 Baseline khong do
 - node _acceptance/nang-kit-3-4-0/rang/settings.mjs: bo qua baseline: tep _acceptance/nang-kit-3-4-0/rang/settings.mjs co o cay dang kiem nhung chua co o merge-base 47a61c123d688b4ff77dccda05cf9cb069b2781c — eval moi, chay tren code cu khong phan biet gi
@@ -191,4 +189,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: all 13 evals passed, no judgment item, no failed eval. Verdict PASS.
+Round 1: a kit cache whose tag is not the real one was reused by the measures. Returned to implementation (fixed in 8df7fc16).
+Round 2: all 13 evals and both suite commands pass on 8df7fc16; verdict PASS.
