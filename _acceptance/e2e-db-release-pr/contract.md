@@ -5,7 +5,7 @@ slug: e2e-db-release-pr
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-02T14:38:29Z
 design_doc: docs/superpowers/specs/2026-12-02-e2e-db-release-pr-design.md
@@ -108,3 +108,7 @@ Bỏ quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳng,
 - Nhánh «chỉ phần 1» (chủ kho không nhận Hỏi-1), viết trước cổng: AC-3, AC-4, AC-5, AC-6 và E3, E4, E5, E6, E6b ra
   Out of scope; AC-7 chỉ cho đổi dòng đầu của `E2E_DB_NOT_INPUTS` (`same.py --chi-danh-sach`); AC-8 ghim «bước main
   bỏ được» = 0 (`do.py --chi-danh-sach` không tính đường so với main). Các AC còn lại giữ nguyên.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: Chú thích đầu việc e2e-db trong tệp CI chưa nêu đường bỏ qua mới, nên người đọc có thể tưởng ô xanh luôn là một lượt chạy thật.
+  - Ngoài-2: Bài ghim tự ghép tiền tố khoá; ai đổi tiền tố ở bước tính khoá thì bài vẫn xanh mà PR phát hành lại chạy trọn.
+  - Ngoài-3: Con số «22/22 lượt bỏ được» suy từ khoá trùng, chưa phải số lần bước thật đã bỏ qua.
