@@ -16,7 +16,7 @@ import * as kiemBanCai from "./kiem-ban-cai.mjs";
 import * as keyReads from "./key-reads.mjs";
 import * as keysKiem from "./keys-kiem.mjs";
 import * as kitDiff from "./kit-diff.mjs";
-import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
+import { cacheHasRealTag, commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
 import { CARD_FRAMES, CI_LAYER_NEW, CI_PATCH, KIEM_BAN_CAI, KIT_CHANGED, NEW_KIT, OLD_KIT, SLUG } from "./matrix.mjs";
 import * as settings from "./settings.mjs";
 import * as signedCards from "./signed-cards.mjs";
@@ -139,6 +139,15 @@ const withLast = (r, last) => ({ status: r.status, out: `${r.out.trimEnd().split
 test("E4 kiem-ban-cai (a): red when the install source is the tree of v3.3.0", async () => {
   await greenOnce("kiem-ban-cai", () => kiemBanCai.measure());
   const kitDir = kiemBanCai.fetchKitWithTag(NEW_KIT);
+  // The cache rule the measures share: a fetch holding the tag GitHub serves is reused; a copy whose tag was made
+  // locally (the NK340_PRETAG path, before the tag existed) at the same commit is not, so it is fetched again.
+  assert.equal(cacheHasRealTag(kitDir, NEW_KIT), true, "cache rule: the fetch of the real tag is not reused");
+  const forged = mkdtempSync(join(tmpdir(), "nk340-forged-"));
+  git(forged, "init", "-q");
+  git(forged, "fetch", "-q", "--depth", "1", NEW_KIT.url, NEW_KIT.sha);
+  git(forged, "tag", NEW_KIT.tag, NEW_KIT.sha);
+  assert.equal(git(forged, "rev-parse", `${NEW_KIT.tag}^{commit}`), NEW_KIT.sha, "fixture: the forged tag does not peel to the pinned commit");
+  assert.equal(cacheHasRealTag(forged, NEW_KIT), false, "cache rule: a locally made tag at the pinned commit is reused as if it were the real tag");
   redWith(
     kiemBanCai.judge(kiemBanCai.run(kitDir, ["--nguon-cai", fetchKit(OLD_KIT)])),
     "kiem-ban-cai: kiem-ban-cai.mjs of v3.4.0 --ref v3.4.0 exit 1",

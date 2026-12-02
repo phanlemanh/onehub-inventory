@@ -6,14 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cli, fetchTag, git, short } from "./kit.mjs";
+import { cacheUsable, cli, fetchTag, git, short } from "./kit.mjs";
 import { KIEM_BAN_CAI, NEW_KIT } from "./matrix.mjs";
 
 // The kit at its tag with the tag ref itself (kiem-ban-cai resolves --ref through git), in os.tmpdir().
 export function fetchKitWithTag(kit) {
   const dir = join(tmpdir(), `nk340-kitref-${kit.tag}`);
   try {
-    if (git(dir, "rev-parse", `${kit.tag}^{commit}`) === kit.sha && git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
+    if (cacheUsable(dir, kit) && git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
   } catch {
     // not fetched yet
   }

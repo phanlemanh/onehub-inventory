@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cli, fetchTag, git, repoRoot, short } from "./kit.mjs";
+import { cacheUsable, cli, fetchTag, git, repoRoot, short } from "./kit.mjs";
 import {
   CI_LAYER_NEW,
   CI_LAYER_RECOPY,
@@ -28,7 +28,7 @@ export function kitPair() {
   const dir = join(tmpdir(), `nk340-pair-${KITS.map((k) => k.tag).join("-")}`);
   const ok = () => {
     try {
-      return KITS.every((k) => git(dir, "rev-parse", `${k.tag}^{commit}`) === k.sha);
+      return KITS.every((k) => cacheUsable(dir, k));
     } catch {
       return false;
     }

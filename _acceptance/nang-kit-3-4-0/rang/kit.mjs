@@ -24,7 +24,7 @@ export function short(sha) {
 // run never sets NK340_PRETAG, so every measure then fetches the real tag.
 export function fetchTag(dir, kit) {
   try {
-    git(dir, "fetch", "-q", "--depth", "1", kit.url, `refs/tags/${kit.tag}:refs/tags/${kit.tag}`);
+    git(dir, "fetch", "-q", "--force", "--depth", "1", kit.url, `refs/tags/${kit.tag}:refs/tags/${kit.tag}`);
   } catch (e) {
     if (process.env.NK340_PRETAG !== "1") throw e;
     git(dir, "fetch", "-q", "--depth", "1", kit.url, kit.sha);
@@ -32,14 +32,44 @@ export function fetchTag(dir, kit) {
   }
 }
 
-// The kit at its tag, in os.tmpdir(); reused when its HEAD is the pinned commit.
+// The tag object GitHub serves for `kit.tag` (an annotated tag's own sha, or the commit for a lightweight one), read
+// once per process with git ls-remote.
+const remoteTags = new Map();
+export function remoteTagObject(kit) {
+  if (!remoteTags.has(kit.tag)) {
+    const out = execFileSync("git", ["ls-remote", kit.url, `refs/tags/${kit.tag}`], { encoding: "utf8" });
+    remoteTags.set(kit.tag, out.split(/\s+/)[0] || null);
+  }
+  return remoteTags.get(kit.tag);
+}
+
+// true when the cached fetch in `dir` holds the tag GitHub serves: the local refs/tags/<tag> is the same object as the
+// remote one, and it peels to the pinned commit. A lightweight tag the NK340_PRETAG path made is a different object,
+// so a cache built before the tag existed is refetched instead of being measured as if it were the real tag.
+export function cacheHasRealTag(dir, kit, remote = remoteTagObject(kit)) {
+  try {
+    return Boolean(remote) && git(dir, "rev-parse", `refs/tags/${kit.tag}`) === remote && git(dir, "rev-parse", `${kit.tag}^{commit}`) === kit.sha;
+  } catch {
+    return false;
+  }
+}
+
+// Reuse a cached fetch only when it holds the real tag; NK340_PRETAG=1 (before the tag exists) keeps the old rule.
+export function cacheUsable(dir, kit) {
+  if (process.env.NK340_PRETAG === "1") {
+    try {
+      return git(dir, "rev-parse", `${kit.tag}^{commit}`) === kit.sha;
+    } catch {
+      return false;
+    }
+  }
+  return cacheHasRealTag(dir, kit);
+}
+
+// The kit at its tag, in os.tmpdir(); reused only when the cache holds the real tag at the pinned commit.
 export function fetchKit(kit) {
   const dir = join(tmpdir(), `nk340-kit-${kit.tag}`);
-  try {
-    if (git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
-  } catch {
-    // not fetched yet
-  }
+  if (cacheUsable(dir, kit) && git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   try {
