@@ -489,6 +489,58 @@
       ]
     },
     {
+      "ma": "1y",
+      "cau_giao": "Nhân viên sàn làm việc trong App Shell và đầu trang xếp theo mẫu Verve của ReUI: dải gập nằm trên mép cột thứ hai, ô tìm mã căn đứng giữa thanh trên, menu tài khoản có chọn giao diện ở đáy dải biểu tượng, đầu trang một hàng mảnh",
+      "vai": "Nhân viên sàn",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho ngày 2026-11-17 so bản dev với trang Settings của mẫu Verve CRM (ReUI), khoanh sáu chỗ trên ảnh chụp và bảo «dựng lại cho tôi xem trước hoàn chỉnh»; xem bản dựng rồi «Cho nới» luật kiểm mã cho bề rộng menu (quyết định 0050). Mã dựng trước khi mở hồ sơ; hồ sơ ghi lại điều chủ kho đã bảo, trên App Shell của hàng 1o. Phát sinh trong đợt nen, dãy R; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T3",
+      "dung_tren": [
+        "1o"
+      ],
+      "slug": "app-shell-khuon-dau-trang",
+      "bat_khi": "Ở 1024 và 1440 dải gập nằm trên mép cột thứ hai, bấm thì cột gập và tải lại vẫn gập; ô tìm mã căn đứng giữa thanh trên và hiện trọn câu gợi ý; menu tài khoản ở đáy dải biểu tượng có ba lựa chọn Sáng, Tối, Theo thiết bị, giữ qua tải lại; mỗi màn nội bộ có đầu trang một hàng, từ đáy thanh trên tới khung đầu tiên không quá 64 px; ở 360 và 414 trang không cuộn ngang; bộ bài kiểm chung xanh ở bốn khổ, sáng và tối",
+      "nhom": "nen",
+      "dot": "nen",
+      "phu": [
+        "P1"
+      ],
+      "vung": [
+        "src/components/templates/**",
+        "src/app/(app)/account-menu.tsx",
+        "src/modules/listings/ui/unit-jump.tsx"
+      ]
+    },
+    {
+      "ma": "VP10-1",
+      "cau_giao": "Đầu chủ và Đầu khách dùng mọi màn họ Lưới với ngăn chi tiết nổi từ dưới thanh trên tới đáy, lưới khít màn, đầu ngăn một dòng, nút đúng chỗ và đủ cỡ ngón tay",
+      "vai": "Đầu chủ",
+      "tieu_chi": 12,
+      "vi_sao": "Chủ kho xem Bảng hàng thật ngày 2026-11-27 ở phiên «BH · Điều chỉnh UX Bảng hàng» và quyết trên ảnh và bản bấm được: khung ngăn chi tiết và lưới («Chốt cả bốn»), đầu ngăn một dòng («Chốt một dòng»), chuẩn nút dùng chung («Duyệt cả ba câu»), luật nút «…» («Duyệt luật đã sửa») và sáu điểm nút của Bảng hàng («Duyệt cả sáu điểm») — quyết định 0051. Lát 1 của VP10 (sổ đợt mục «VP10 — PHẠM VI GỘP»); lát 2 là VP10-2, lát 3 là VP10-3. Khung dùng chung cho Bảng hàng và Đã gửi nên gộp trước phần thi công của hàng 3h. Phát sinh trong đợt nen, dãy H; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T2",
+      "dung_tren": [
+        "3",
+        "2b",
+        "2e"
+      ],
+      "slug": "khung-luoi-va-ngan-chi-tiet",
+      "bat_khi": "Ở 1024 và 1440 ngăn chi tiết đứng từ đáy thanh trên tới đáy vùng làm việc, sát mép phải, cuộn trang vẫn giữ chỗ; Bảng hàng không cuộn dọc thêm khi cột thứ hai mở; đầu ngăn một dòng, tên căn bên trái và mọi nút bên phải ở bốn khổ, sáng và tối; ở 360 và 414 mỗi nút cao từ 44 px; mọi ô lọc dưới tiêu đề cùng một chiều cao; bộ bài kiểm chung và bộ có đăng nhập xanh",
+      "nhom": "nen",
+      "dot": "nen",
+      "phu": [
+        "P2"
+      ],
+      "ghi_chu": "Cỡ ghi theo hợp đồng đã ký (12 tiêu chí, trên mục tiêu 8–10); hàng đã giao, không cắt lại",
+      "vung": [
+        "src/components/candidate/**",
+        "src/components/templates/data-region.tsx",
+        "src/components/templates/region-header.tsx",
+        "src/components/templates/app-shell/second-column.tsx",
+        "src/modules/listings/ui/**",
+        "design/behaviors.md"
+      ]
+    },
+    {
       "ma": "VP10-2",
       "cau_giao": "Đầu chủ mở hồ sơ căn và thấy các phần theo một thứ tự cố định, nút đúng chỗ và đúng kiểu, dù nhiều hàng thêm phần vào hồ sơ vào những lúc khác nhau",
       "vai": "Đầu chủ",
@@ -580,6 +632,37 @@
       ],
       "bat_khi": "Khuôn hồ sơ căn và khung ngăn có trạng thái «bản nháp»: đầu ngăn ghi «Căn mới» kèm nhãn «Bản nháp» và chỉ còn nút Đóng, đáy ngăn một nút, đóng một bản nháp đã gõ thì hỏi «Bỏ bản nháp này?», bản nháp chưa gõ gì thì đóng ngay; phần «Các lần chào» có thêm một chỗ trống cho «Lấy lại thông tin lần chào trước», chủ của chỗ ấy là hàng 12; `design/behaviors.md` có mục «Trường» với mười luật (nhãn theo khung: trong ngăn nhãn bên trái thẳng cột với hồ sơ ở dạng đọc, trong hộp nhãn ở trên; bề rộng; chiều cao; trường chỉ đọc; ô có gợi ý; thứ tự; trường không bắt buộc; lỗi; khổ 360; số viết theo vi-VN), mỗi luật có phép đo trên màn đã vẽ, lệch thì đỏ; kho nhập một khối ô có gợi ý, Cổng Phạm vi của lát chọn ReUI Autocomplete hay Combobox; hồ sơ căn ở dạng đọc và dạng sửa đang có vẫn qua mọi bài cũ",
       "ghi_chu": "Lát chuẩn hoá thứ tư của họ VP10, dãy K (sổ đợt G-2911-112). Mã VP10-4 theo lệ mã lát của họ VP10 (VP10-2, VP10-3); VP10-3 đã có và đứng sau VP12, lát này chỉ đứng sau VP10-2. Đứng trước phần màn của hàng 12 và 12b. Nguồn chi tiết: tệp `TV-tao-moi-ra-soat-khuon-va-truong-2026-11-29.md` trong thư mục ghi chú chung của đợt, và các ảnh `_acceptance/them-can/figures/tao-moi-a-so-*.png` trên nhánh `claude/them-can-6d1e12` (chưa đẩy lúc ghi hàng này). Liên hệ (hàng 13a) và các lối tạo mới khác dùng lại khuôn này về sau, theo lời chủ kho. Tiêu chí là số máy ước, Cổng Phạm vi chốt"
+    },
+    {
+      "ma": "VP11-1",
+      "cau_giao": "Đầu chủ, Đầu khách và Trưởng nhóm đọc trạng thái căn bằng sáu màu không trùng nhau ở cả nền sáng lẫn tối, và sửa nhanh trên ô: Enter là sửa, phím cách mở hồ sơ, bấm ra ngoài là lưu",
+      "vai": "Đầu chủ",
+      "tieu_chi": 11,
+      "vi_sao": "Chủ kho xem Bảng hàng thật ngày 2026-11-27 ở phiên «BH · Điều chỉnh UX Bảng hàng» và duyệt trên ảnh dựng ba phần chuẩn hoá — màu trạng thái, bấm ô và dòng, lọc — nguyên văn «Duyệt cả ba lối A» (sổ đợt mục VP11). Lát 1 làm đúng phần hàng 3h cần để khỏi dựng hai lần: bảng màu trạng thái kèm bài «không hai trạng thái trùng màu», bỏ ổ khoá ở ô khoá, cách sửa trên ô. Lát 2 là VP11-2, lát 3 là VP11-3. Phát sinh trong đợt nen, dãy N; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T2",
+      "dung_tren": [
+        "1b",
+        "4"
+      ],
+      "slug": "chuan-hoa-he-design",
+      "bat_khi": "Ở 1440, sáng và tối, mọi cặp hai trong sáu trạng thái cách nhau ΔE2000 từ 12 trở lên; cùng một trạng thái cùng màu ở lưới, thẻ điện thoại, đầu ngăn chi tiết và lịch sử lần chào; ô khoá không vẽ ổ khoá, rê chuột thấy lý do khoá; Enter trên ô sửa được thì mở khung sửa trên ô, trên ô không sửa được thì mở chi tiết của dòng",
+      "nhom": "nen",
+      "dot": "nen",
+      "phu": [
+        "P3"
+      ],
+      "ghi_chu": "Cỡ ghi theo hợp đồng đã ký (11 tiêu chí, trên mục tiêu 8–10); hàng đã giao, không cắt lại",
+      "vung": [
+        "src/app/globals.css",
+        "src/styles/dark.css",
+        "src/lib/format/index.ts",
+        "src/components/candidate/cell-editor.tsx",
+        "src/components/candidate/data-region.tsx",
+        "src/components/candidate/typed-cell.tsx",
+        "src/modules/listings/ui/**",
+        "design/patterns/luoi.md",
+        "design/behaviors.md"
+      ]
     },
     {
       "ma": "VP11-2",
@@ -1850,6 +1933,75 @@
       "ghi_chu": "Dãy D (giám sát đợt, G-2911-96). Không có màn: chỉ lệnh đưa bản, sổ tay vận hành và bài kiểm. Mã 22a theo lệ hậu tố chữ, sau hàng 22 «Môi trường thử và bản thật», nơi lệnh đưa bản sinh ra. Ngoài-4 (con số bài trong trang sự cố) và Ngoài-5 (một câu giải thích trong sổ tay) chủ kho để ở hạn chế đã biết; thẻ #143 nói sửa được cùng lần này, Cổng Phạm vi quyết có kéo vào không. Tiêu chí là số máy ước"
     },
     {
+      "ma": "22b",
+      "cau_giao": "Chuỗi migration của kho chạy hết trên Supabase, nơi vai chủ cơ sở dữ liệu không phải siêu vai, và cho ra đúng chủ, đúng quyền như khi siêu vai chạy",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Lần đầu đưa bản thử lên ngày 2026-11-28 dừng ở migration 002 vì trên Supabase vai chủ không phải siêu vai. PR #135 thêm hai migration mới, không sửa tệp cũ (quyết định 0052); thư mục cơ sở dữ liệu là hạng cao nên cần hồ sơ đã ký. Theo lời chủ kho ở phiên kiểm nhanh bản thật: «Nếu không phải lỗi của tôi bạn tự hoàn thành hết». Phát sinh trong đợt nen, dãy C; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T3",
+      "dung_tren": [
+        "22"
+      ],
+      "slug": "migration-vai-chu-khong-sieu-cap",
+      "bat_khi": "Trên Postgres 17 với vai chủ không phải siêu vai, áp đủ chuỗi lên cơ sở mới và chạy lại trên cơ sở mới có migration đầu đều thoát 0; chủ và quyền của mọi bảng, hàm, schema bằng bản do siêu vai áp, từng dòng; cơ sở cũ do siêu vai áp chỉ nhận đúng hai migration mới",
+      "nhom": "ra-mat",
+      "dot": "nen",
+      "phu": [
+        "P4"
+      ],
+      "vung": [
+        "db/migrations/001_vai_chu_khong_sieu_cap.sql",
+        "db/migrations/004_thu_quyen_tao_cua_vai_danh_tinh.sql",
+        "tests/db/chu-khong-sieu-cap.db.test.ts"
+      ]
+    },
+    {
+      "ma": "22c",
+      "cau_giao": "Người vận hành chạy lệnh đặt khoá và thấy từng câu hỏi khoá trên một dòng riêng trước khi dán, không còn màn trống",
+      "vai": "nen",
+      "tieu_chi": 7,
+      "vi_sao": "Ngày 2026-11-28 chủ kho chạy lệnh đặt khoá cho lần đưa bản đầu tiên và thấy màn trống: lệnh chờ dán mà không câu hỏi nào hiện, vì câu hỏi viết trước khi bộ đọc dòng bắt đầu và bị xoá. PR #134 viết câu hỏi trên dòng riêng; thư mục công cụ là hạng cao nên cần hồ sơ đã ký. Phát sinh trong đợt nen, dãy C; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T3",
+      "dung_tren": [
+        "22"
+      ],
+      "slug": "dat-khoa-cau-hoi-hien",
+      "bat_khi": "Trên terminal thật mỗi câu hỏi khoá hiện trên dòng riêng trước lúc chờ dán, lệnh thoát 0 và ghi đúng giá trị đã dán; chạy qua ống dẫn vẫn nhận đủ năm câu trả lời; với thứ tự viết cũ bài kiểm đỏ",
+      "nhom": "ra-mat",
+      "dot": "nen",
+      "phu": [
+        "P5"
+      ],
+      "vung": [
+        "tools/deploy/dat-khoa.mjs",
+        "tools/deploy/dat-khoa-ask.test.ts"
+      ]
+    },
+    {
+      "ma": "22d",
+      "cau_giao": "Bước đưa bản lên không đặt lại mật khẩu vai đăng nhập khi vai đã đăng nhập được bằng mật khẩu ấy, và đọc lại sức khoẻ bản mới vài lần khi chỉ vai chưa nối, để bản thật không từ chối lần nối đầu của bản mới",
+      "vai": "nen",
+      "tieu_chi": 7,
+      "vi_sao": "Ngày 2026-11-28 lần đưa bản của hàng 11 lên bản thật dừng hai lần liền ở bước kiểm nhanh: mỗi lần đưa bản đặt lại mật khẩu vai đăng nhập, dạng băm mang muối mới, và bộ gom kết nối từ chối lần nối đầu của bản mới (trang sự cố 2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau). Ngày 2026-11-29 bản thử dừng ở bước kiểm cách ly vì cùng lỗi. Chủ kho giao tại phiên D: «Sửa ở đây». Ba mục ngoài hợp đồng thành hàng 22a. Phát sinh trong đợt nen, dãy D; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T3",
+      "dung_tren": [
+        "22"
+      ],
+      "slug": "vai-dang-nhap-khong-dat-lai",
+      "bat_khi": "Vai đã đăng nhập được bằng mật khẩu khai thì đưa bản ở bản thử và bản thật không đặt lại mật khẩu; vai chưa đăng nhập được thì đặt một lần; sức khoẻ bản mới báo vai chưa nối hai lần đầu rồi đạt thì lệnh đọc lại và đi tiếp, luôn không đạt thì dừng sau số lần khai; sổ tay đưa bản nói đúng việc phải làm ở bước kiểm nhanh",
+      "nhom": "ra-mat",
+      "dot": "nen",
+      "phu": [
+        "P6"
+      ],
+      "vung": [
+        "tools/deploy/len-ban.mjs",
+        "tools/deploy/kiem-nhanh.mjs",
+        "tools/deploy/deploy.test.ts",
+        "docs/van-hanh/**"
+      ]
+    },
+    {
       "ma": "1w",
       "cau_giao": "Bộ thử có đăng nhập trên CI chạy xong dưới trần thời gian với dư địa rõ, cả khi máy GitHub chậm và khi các hàng 3c, 15, 19b thêm bài",
       "vai": "nen",
@@ -1891,6 +2043,57 @@
       ],
       "bat_khi": "Khối vòng đời của một thực thể khai được ô thêm là «thêm do hệ thống trong lần lưu của» một thực thể khác, trỏ tới thực thể ấy; công cụ vòng đời đọc dạng này, và đỏ khi thực thể được trỏ tới không có cửa lưu trên màn nào; một ca phá ghim dòng công cụ in ra; `FeeScheduleVersion` khai lại khối vòng đời bằng dạng mới và bài xanh; các khối vòng đời đang có không đổi",
       "ghi_chu": "Dãy H, sau hàng 1w (sổ đợt G-2911-112). Không có màn. Mã 1x là mã kế của họ hàng nền về bộ kiểm (1s … 1w). Đứng trên 19b vì `FeeScheduleVersion` chỉ có trên main khi 19b vào. Tiêu chí là số máy ước"
+    },
+    {
+      "ma": "V-1",
+      "cau_giao": "Làn ghim lại hồ sơ đã ký đọc kết quả bộ có đăng nhập trên GitHub của đúng bản thay vì chạy lại tại máy, và hồ sơ đã ký khai vùng tệp nên chỉ cũ khi tệp của chính nó đổi",
+      "vai": "nen",
+      "tieu_chi": 10,
+      "vi_sao": "Gói đề xuất sửa ngày 2026-11-28 được chủ kho «Duyệt gói» (sổ đợt G-2811-109): ba phép nặng chạy lại ở mọi làn ghim, khoảng 45 phút mỗi làn, và hồ sơ đã ký khai vùng rộng nên hoá cũ ở gần mọi thay đổi. Hợp đồng bốn phần có 18 tiêu chí, quá trần 12 của kit, nên tách hai lát (G-2911-7); lát này làm phần ba phép nặng và khai vùng tệp. Chủ kho duyệt Cổng Phạm vi ngày 2026-11-29. Lúc đóng đợt PR #139 còn mở. Phát sinh trong đợt nen, dãy H; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T2",
+      "dung_tren": [
+        "1r",
+        "VP10-1"
+      ],
+      "slug": "ve-sinh-bai-do-va-luat-cham",
+      "bat_khi": "Phép nặng của hàng 1r và VP10-1 đọc việc e2e-db trên đúng commit được ghim và đỏ khi việc ấy không xanh, chưa xong, thiếu hay sai commit; mỗi làn ghim của hai hồ sơ ấy bớt khoảng 35 phút máy; mỗi hồ sơ trong tập khai vùng được bộ lọc của kit áp và không bị nêu là cũ; hồ sơ chưa áp có một dòng lý do trong danh sách nợ; phép chặn đỏ khi hồ sơ mất vùng hay tệp đích đổi tên",
+      "nhom": "nen",
+      "dot": "nen",
+      "phu": [
+        "P7"
+      ],
+      "vung": [
+        "docs/plan/dot-nen/giu-quyen.txt"
+      ]
+    },
+    {
+      "ma": "V-2",
+      "cau_giao": "Luật chấm rút từ đợt nen thành một trang quyết định có dòng trỏ trong hướng dẫn kho, và các bài đo của hồ sơ đã ký thôi xanh âm thầm khi kho đổi cấu trúc",
+      "vai": "nen",
+      "tieu_chi": 9,
+      "vi_sao": "Cùng gói đề xuất sửa ngày 2026-11-28 chủ kho «Duyệt gói» (G-2811-109): ba luật chấm rút từ hàng 11 — hàng «xem trước rồi ghi» phải có tiêu chí so giá trị, lỗi ngoài hợp đồng làm mất dữ liệu hay hở quyền thì chặn vòng, dáng lỗi lặp lần hai thì quét cả lớp — mới là luật của đợt, chưa là luật của kho; và có bài đo hỏng âm thầm khi kho đổi cấu trúc, chỉ lộ khi một làn ghim chạm. Lát 2 của hàng tách đôi (G-2911-7); chủ kho duyệt Cổng Phạm vi ngày 2026-11-29. Đợt xếp lát này sau 12, 19b, 3c, VP10-4 vì chạm cùng tệp. Lúc đóng đợt chưa có trên main. PR chạm hướng dẫn kho nên chủ kho gộp. Phát sinh trong đợt nen, dãy H; chủ kho giữ ở thẻ đóng đợt ngày 2026-12-02: «giữ: cả 14»",
+      "hang": "T2",
+      "dung_tren": [
+        "22b",
+        "VP11-1"
+      ],
+      "slug": "luat-cham-va-bai-do-hong",
+      "bat_khi": "Trang quyết định có luật L1–L3, thêm L4 nếu chủ kho chọn, mỗi luật có gốc và cách áp, và hướng dẫn kho thêm đúng một dòng trỏ tới nó; lệnh quét ba lớp bài đo hỏng gọi tên mọi phép cấy trên bản chép; mỗi chỗ sửa có lượt đỏ đi đúng đường của lỗi thật; chạy bài cơ sở dữ liệu thiếu tên dãy thì dừng với câu nói tên biến thiếu; không phép đã ký nào bị bỏ hay hạ kỳ vọng",
+      "nhom": "nen",
+      "dot": "nen",
+      "phu": [
+        "P8"
+      ],
+      "vung": [
+        "wiki/decisions/**",
+        "AGENTS.md",
+        "tests/db/helpers.ts",
+        "tests/db-helpers-lane.test.ts",
+        "tests/e2e/chuan-hoa-mau.spec.ts",
+        "tests/e2e/chuan-hoa-sua-o.spec.ts",
+        "tests/db/chu-khong-sieu-cap.db.test.ts",
+        "docs/plan/dot-nen/giu-quyen.txt"
+      ]
     }
   ],
   "chan_troi": [
