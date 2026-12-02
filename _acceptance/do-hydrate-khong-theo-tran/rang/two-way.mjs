@@ -18,7 +18,7 @@ const pair = (name, script, whole, broken, want) => {
 };
 
 // diff-guard: the real diff, then the same diff with one more removed assertion.
-const real = execFileSync("git", ["diff", "--unified=0", "origin/main...HEAD", "--", "tests/"], { encoding: "utf8" });
+const real = execFileSync("git", ["diff", "--unified=0", "47a61c12...HEAD", "--", "tests/"], { encoding: "utf8" });
 writeFileSync(path.join(dir, "real.diff"), real);
 writeFileSync(
   path.join(dir, "loose.diff"),

@@ -22,8 +22,8 @@ test.describe("region hydrated, whether or not the grid overflows", () => {
     await page.goto("/sent");
     await page.locator('[data-slot="data-region"] tbody tr').first().waitFor();
     await regionHydrated(page);
-    // The precondition holds: the scroll area does not take focus here, so the old probe would have failed.
-    await expect(viewport(page)).not.toHaveAttribute("tabindex", "0");
+    // The precondition holds: Base UI measured no overflow and gave the scroll area -1, the value the old probe failed on.
+    await expect(viewport(page)).toHaveAttribute("tabindex", "-1");
     await expect(gridTable(page)).toHaveAttribute("tabindex", "0");
   });
 
@@ -37,6 +37,9 @@ test.describe("region hydrated, whether or not the grid overflows", () => {
     try {
       // Without its script the region never draws its rows nor gives the table focus.
       await page.goto("/sent");
+      // Positive control: the server draws the table; only the script that gives it keyboard focus is missing.
+      await expect(gridTable(page)).toHaveCount(1);
+      await expect(gridTable(page)).not.toHaveAttribute("tabindex", "0");
       await expect(regionHydrated(page)).rejects.toThrow(/data-grid-table/);
     } finally {
       await context.close();

@@ -15,13 +15,13 @@ bài, 1485 đạt — đều ở bề rộng 1440, màn Đã gửi: `tests/e2e/g
 
 Trong Docker `node:24-bookworm`, như CI: `npm ci`, `npx playwright install --with-deps chromium`, bốn bài ở `--project=1440`.
 
-| Mốc                                      | Kết quả | Vùng cuộn: nội dung / khung (cao)     | tabindex vùng cuộn | tabindex bảng |
-| ---------------------------------------- | ------- | ------------------------------------- | ------------------ | ------------- |
-| `5f7fc488` (lần e2e xanh cuối trên main) | xanh    | —                                     | —                  | —             |
-| `6d641be3` (sau PR #160)                 | xanh    | 737 / 618 (14 dòng × 48px + đầu 65px) | 0                  | 0             |
-| `47a61c12` (sau PR #161)                 | đỏ 4/4  | 618 / 618                             | -1                 | 0             |
+| Mốc                                      | Kết quả | Vùng cuộn: nội dung / khung (cao)               | tabindex vùng cuộn | tabindex bảng |
+| ---------------------------------------- | ------- | ----------------------------------------------- | ------------------ | ------------- |
+| `5f7fc488` (lần e2e xanh cuối trên main) | xanh    | —                                               | —                  | —             |
+| `6d641be3` (sau PR #160)                 | xanh    | 737 / 618 (14 dòng × 48px + đầu 65px)           | 0                  | 0             |
+| `47a61c12` (sau PR #161)                 | đỏ 4/4  | 618 / 618 (bảng 542: 14 dòng × 34px + đầu 65px) | -1                 | 0             |
 
-PR #161 gây ra, không phải #160. Sau #161 lưới Đã gửi ở 1440 trên Linux vừa khít khung nên không tràn.
+PR #161 gây ra, không phải #160. Sau #161 mỗi dòng của lưới Đã gửi ở 1440 trên Linux thấp đi từ 48px xuống 34px (vẫn 14 dòng), bảng còn 542px trong khung 618px nên không tràn. Vì sao dòng thấp đi thì chưa chứng: phép sửa không dựa vào điều đó, vì nó đọc một dấu không theo việc tràn.
 
 ## Nguyên nhân
 

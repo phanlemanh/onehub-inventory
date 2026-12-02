@@ -25,15 +25,16 @@ Giám sát G giao việc, 02/12.
 ## Criteria
 
 - AC-1: Given HEAD trong Docker `node:24-bookworm` cài như CI, When chạy `tests/e2e/ghim-ngan.spec.ts:135`, `:355`,
-  `tests/e2e/screens/sent.spec.ts:68`, `:89` ở `--project=1440`, Then cả bốn đạt; khi chạy cùng lệnh trên `47a61c12` thì
-  bốn bài đỏ với `Received: "-1"`.
+  `tests/e2e/screens/sent.spec.ts:68`, `:89` ở `--project=1440`, Then cả bốn đạt, và mọi tệp bài trong `tests/e2e` gọi
+  `regionHydrated`, `openSent` hay `gridTable` đạt ở cả bốn khổ; khi chạy bốn bài trên `47a61c12` thì cả bốn đỏ với
+  `Received: "-1"`.
 - AC-2: Given HEAD, When `regionHydrated` (khổ máy tính) và `openSent` dò trang đã hydrate, Then chúng đọc `tabindex="0"`
   của `table[data-slot="data-grid-table"]` trong vùng lưới, không đọc vùng cuộn; khi lưới vừa khít khung (vùng cuộn
-  không có `tabindex="0"`) thì phép dò vẫn qua.
-- AC-3: Given một trang Đã gửi không chạy script (`javaScriptEnabled: false`), When gọi `regionHydrated`, Then nó đỏ và
-  thông điệp gọi tên `data-grid-table`.
-- AC-4: Given diff từ `main` tới HEAD trong `tests/`, When đọc các dòng bị bỏ, Then không dòng `expect(` nào bị bỏ ngoài
-  hai phép dò vùng cuộn cũ, và không tệp bài nào bị xoá; khi một bản chép bỏ một dòng `expect(` khác thì phép đo đỏ và
+  mang `tabindex="-1"`, đúng giá trị phép dò cũ trượt) thì phép dò vẫn qua.
+- AC-3: Given một trang Đã gửi không chạy script (`javaScriptEnabled: false`) mà bảng lưới vẫn được vẽ (không có
+  `tabindex="0"`), When gọi `regionHydrated`, Then nó đỏ và thông điệp gọi tên `data-grid-table`.
+- AC-4: Given diff từ `47a61c12` tới HEAD trong `tests/`, When đọc các dòng bị bỏ, Then chỉ đúng sáu dòng của hai phép dò
+  vùng cuộn cũ bị bỏ, không dòng `expect(` nào khác bị bỏ, và không tệp bài nào bị xoá; khi một bản chép bỏ một dòng `expect(` khác thì phép đo đỏ và
   gọi tên tệp.
 - AC-5: Given HEAD, When chạy `make check` và `make e2e`, Then cả hai thoát 0.
 - AC-6: Given `design/escapes.md` ở HEAD, When đọc sổ lỗi lọt, Then có đúng một dòng ngày 2026-12-02 cho lỗi này, nói bài
