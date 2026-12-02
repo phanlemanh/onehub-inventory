@@ -46,7 +46,7 @@ evals:
     executor: script
     cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-3
     paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
-    expected: "exit 0; bước 'Same inputs as main' (id main) đúng một, sau bước tìm lượt xanh và trước setup-node, điều kiện pull_request và cache trượt, đọc cha thứ nhất từ commit đã lấy về, khoá bằng ci_inputs.py key --rev với E2E_DB_NOT_INPUTS; bài phá dùng base.sha đỏ với 'PH-3 HONG: the main step reads base.sha'"
+    expected: "exit 0; bước 'Same inputs as main' (id main) đúng một, sau bước tìm lượt xanh và trước setup-node, điều kiện pull_request và cache trượt, đọc cha thứ nhất từ commit đã lấy về, khoá bằng ci_inputs.py key --rev với E2E_DB_NOT_INPUTS, không báo trùng khi PR đổi .github/workflows/ci.yml; bài phá dùng base.sha đỏ với 'PH-3 HONG: the main step reads base.sha'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4
@@ -60,7 +60,7 @@ evals:
     executor: script
     cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-5
     paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tools/ci_inputs.py", "tests/ci-yml-patch.test.ts"]
-    expected: "exit 0; đoạn lệnh rút từ ci.yml chạy trong bản lấy nông một tầng (git clone --depth 1 qua file://) của commit gộp thử trên kho git tạm có remote: năm ca viết trước, một bài mỗi ca — (a), (b), (d) báo same=true và in dòng tóm tắt; (c) không báo, thoát 0; (e) không báo, thoát 0, in 'e2e-db runs: cannot read main'; bài phá so với base.sha làm (d) đỏ với 'PH-5 HONG: (d) expected same, got run'; bài phá đọc cha bằng git rev-parse HEAD^1 làm (a) đỏ trên bản nông với 'PH-5 HONG: (a) expected same, got run'"
+    expected: "exit 0; đoạn lệnh rút từ ci.yml chạy trong bản lấy nông một tầng (git clone --depth 1 qua file://) của commit gộp thử trên kho git tạm có remote: sáu ca viết trước, một bài mỗi ca — (a), (b), (d) báo same=true và in dòng tóm tắt; (c) không báo, thoát 0; (e) không báo, thoát 0, in 'e2e-db runs: cannot read main'; (f) PR thêm src/** vào danh sách của ci.yml và đổi src/a.ts: không báo, thoát 0; bài phá so với base.sha làm (d) đỏ với 'PH-5 HONG: (d) expected same, got run'; bài phá đọc cha bằng git rev-parse HEAD^1 làm (a) đỏ trên bản nông với 'PH-5 HONG: (a) expected same, got run'; bài phá bỏ chốt PR đổi ci.yml làm (f) đỏ với 'PH-5 HONG: (f) expected run, got same'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-6

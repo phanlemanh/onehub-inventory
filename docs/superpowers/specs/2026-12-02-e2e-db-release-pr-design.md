@@ -19,9 +19,9 @@ trọn.
 | Thêm như trên, và so khoá với chính commit main mà PR gộp vào | 22/22                                                    |
 
 Vì sao dòng hai vẫn là 0: «dùng lại lượt xanh» cần lượt `e2e-db` của main trên cùng commit đã xong và đã lưu khoá.
-release-please cập nhật PR khoảng 30 giây sau mỗi lần gộp; `e2e-db` của PR tìm lượt xanh sau ~7 phút (chờ `quick`);
-lượt main mất 45–66 phút. PR luôn tìm trước khi main xong. Phiên phân tích đo thêm 9 lượt (378 phút) ở các PR khác cũng
-trượt vì cùng lý do.
+Đo trên 22 lượt (`rang/thoi-diem.py`): release-please cập nhật PR 14–38 phút sau mỗi lần gộp; `e2e-db` của PR tìm lượt
+xanh 4–9 phút sau đó (chờ `quick`); lượt `e2e-db` của main (39–60 phút) còn cần thêm 12–35 phút nữa mới xong. PR luôn
+tìm trước khi main xong. Phiên phân tích đo thêm 9 lượt (378 phút) ở các PR khác cũng trượt vì cùng lý do.
 
 ## Hai phần
 
@@ -54,6 +54,10 @@ Việc `e2e-db` trên PR thêm một bước, sau bước tìm lượt xanh và 
    tắt nói đúng sự thật: «e2e-db not run: no input changed from main <sha>; see the e2e-db run of main for that commit.»
    Không ghi và không lưu «lượt xanh» (`.heavy-ok`): chưa lượt nào xanh, lưu là tạo bằng chứng giả cho PR sau.
 4. Không đọc được commit ấy, hay khoá khác → chạy trọn như hôm nay. Ngờ thì chạy.
+5. PR đổi `.github/workflows/ci.yml` → bước này không bỏ qua. Danh sách `E2E_DB_NOT_INPUTS` nằm trong chính tệp ấy: nếu
+   PR nới danh sách (thêm `src/**`) và đổi `src/a.ts`, so hai cây bằng danh sách của PR sẽ thấy trùng và bỏ qua nhầm. Đo
+   ngày 02/12 trên kho tạm: đường dùng lại lượt xanh hôm nay vẫn chạy ở ca này (khoá của main tính bằng danh sách cũ),
+   bước so với main không có chốt này thì bỏ qua. PR đổi tệp CI vẫn được dùng lại lượt xanh như hôm nay.
 
 Không đổi: main luôn chạy trọn sau mỗi lần gộp (bước mới chỉ có ở `pull_request`); PR nháp vẫn bỏ qua; đường dùng lại
 lượt xanh sẵn có giữ nguyên; `quick`, `gate`, `check`, `e2e`, `concurrency`, trần 90 phút.
@@ -64,19 +68,21 @@ hoặc bị lần gộp kế huỷ. Đây là đổi luật CI, nên là câu h�
 
 - Khuyên: làm. Bớt ~950 phút máy mỗi 5 ngày ở PR phát hành, cộng một phần của 378 phút ở PR khác. Ô `e2e-db` trên PR vốn
   không chặn gộp (`check` chỉ chờ `quick`), và mọi đầu vào vẫn được kiểm trên main.
-- Lối khác: chỉ làm phần 1 — giá: PR phát hành tiếp tục chạy trọn mỗi lần main đổi (~190 phút máy mỗi ngày đo được).
+- Lối khác (a): chờ lượt main xong rồi dùng lại lượt xanh — giữ nghĩa cũ của ô và PR vẫn chạy khi main đỏ; giá: máy CI
+  đứng chờ 12–35 phút mỗi lượt (bớt khoảng một nửa thay vì gần hết), cần thêm một bước hỏi GitHub về lượt main.
+- Lối khác (b): chỉ làm phần 1 — giá: PR phát hành tiếp tục chạy trọn mỗi lần main đổi (~190 phút máy mỗi ngày đo được).
 
 ## Đo thế nào
 
 - Bài ghim `tests/ci-yml-patch.test.ts` thêm các khối «(PH-n)»: ma trận tệp × khoá có thêm sáu dòng; hình của bước mới;
   điều kiện của các bước nặng; và chạy thật đoạn lệnh của bước mới, rút từ chính `ci.yml`, trên kho git tạm có commit gộp
-  (năm ca viết trước, gồm ca main đã tiến xa hơn `base.sha` và ca không đọc được main).
+  (sáu ca viết trước, gồm ca main đã tiến xa hơn `base.sha`, ca không đọc được main và ca PR nới danh sách).
 - `rang/gitignore.mjs` (Tailwind đọc `.gitignore`), `rang/repo-setup.py` (chỗ duy nhất nhắc `.repo-setup.json`),
-  `rang/do.py` (22 lượt thật), `rang/same.py` (ci.yml chỉ đổi đúng các dòng viết trước), và lệnh ghi vết của hồ sơ
+  `rang/do.py` (22 lượt thật), `rang/thoi-diem.py` (giờ của từng lượt), `rang/same.py` (ci.yml chỉ đổi đúng các dòng viết trước), và lệnh ghi vết của hồ sơ
   `e2e-db-narrow-on-pr` chạy với danh sách mới.
 
 ## Ngoài phạm vi
 
-- Cho bước mới chờ lượt main xong rồi dùng lại lượt xanh — giữ nghĩa cũ của ô nhưng máy CI đứng chờ ~50 phút, tốn bằng chạy.
+- Cho bước mới chờ lượt main xong rồi dùng lại lượt xanh — là lối khác (a) của Hỏi-1; chỉ làm khi chủ kho chọn nó.
 - Bỏ CI trên PR phát hành bằng điều kiện theo tên nhánh — buộc vào một nhánh, không phủ 9 lượt PR khác.
 - Sửa `tools/ci_inputs.py` (tệp repo-setup quản), đổi `HEAVY_NOT_INPUTS` hay việc `e2e`.
