@@ -1,37 +1,3 @@
 {
-  "feature_plain": "Ai trong đội mở kho Inventory sẽ được Claude Code mời cài plugin design-assembly, nên có sẵn các lệnh mà cổng thiết kế dùng.",
-  "will_do": [
-    {"id": "AC-1", "p": "Sẽ giữ toàn bộ kiểm tra của kho xanh: 2996 bài đạt, cổng thiết kế 27 quyết định, 44 phép soát."},
-    {"id": "AC-2", "p": "Sẽ thêm vào cấu hình chung của kho đúng hai mục: nguồn plugin design-assembly và lệnh bật nó; quyền, móc và máy chủ ngoài giữ nguyên."},
-    {"id": "AC-3", "p": "Sẽ ghi bốn lời «giữ» chủ kho đã trả lời vào sổ quyết định, và gỡ bốn câu ấy khỏi hàng chờ."},
-    {"id": "AC-5", "p": "Sẽ chỉ đổi các tệp mà lệnh khai ghi, cộng nhật ký và hồ sơ."}
-  ],
-  "scope_plain": "Những việc dưới đây cố ý không làm trong PR này:",
-  "wont_do": [
-    {"id": "AC-4", "p": "Sẽ KHÔNG để lần chạy lại lệnh khai đổi gì thêm: cùng lời chủ kho thì không ghi byte nào."},
-    {"id": "OOS-1", "p": "Không ghim phiên bản của nguồn plugin: lệnh khai không ghi, và PR giữ đúng như lệnh ghi (Hỏi-1)."},
-    {"id": "OOS-2", "p": "Không khai thêm plugin hay máy chủ ngoài nào: lời chủ kho là chỉ design-assembly."},
-    {"id": "OOS-3", "p": "Không nâng tem công cụ: việc ấy ở PR #162."},
-    {"id": "OOS-4", "p": "Không sửa kho công cụ design-assembly."}
-  ],
-  "coverage_plain": [
-    {"i": 0, "p": "Phủ theo hai trục: mỗi tệp lệnh khai ghi × mỗi chỗ đọc tệp ấy."},
-    {"i": 1, "p": "Không quét toàn bộ không gian tiêu chí — đây là Hỏi-2 trên thẻ."},
-    {"i": 2, "p": "Bảng dưới: chỗ bị đổi hoặc chỗ đọc, và tiêu chí đo nó."},
-    {"i": 3, "p": "Cấu hình chung, như Claude Code đọc khi mở kho: AC-2 (chỉ thêm hai mục, tên khớp plugin đã cài), AC-4 (chạy lại không đổi)."},
-    {"i": 4, "p": "Cấu hình chung, như bài kiểm quyền của kho đọc: AC-1, AC-2."},
-    {"i": 5, "p": "Cấu hình máy chủ ngoài (không đổi): AC-2."},
-    {"i": 6, "p": "Sổ quyết định, như cổng thiết kế và báo cáo plugin đọc: AC-1, AC-3."},
-    {"i": 7, "p": "Hàng chờ câu hỏi của plugin: AC-3, AC-4."},
-    {"i": 8, "p": "Lần chạy lại lệnh khai sau này: AC-4."},
-    {"i": 9, "p": "Dòng nhật ký wiki: AC-5."},
-    {"i": 10, "p": "CI của PR: không đo trên máy chấm; thẻ ký chỉ trình khi CI đã xanh trên đúng bản đã chấm."}
-  ],
-  "gap_probe_plain": [
-    {"i": 0, "p": "Chưa có phép đo nào nhìn từ phía Claude Code: tên plugin có khớp nguồn thật không. Đã thêm phép đối chiếu tên với bản plugin đã cài, có ca đỏ; kho nguồn công khai (đã đọc một lần, ghi ở ghi chú)."},
-    {"i": 1, "p": "Chưa có ca thử cho việc đổi móc hay làm mất ghim phiên bản của nguồn plugin cũ. Đã thêm hai ca đỏ."},
-    {"i": 2, "p": "Ca thử chạy lại lệnh khai chỉ ghim một tệp. Đã ghim đủ ba nơi và thêm ca chỉ khôi phục sổ; ca ấy cho thấy lệnh khai mở lại câu hỏi trên hàng chờ."},
-    {"i": 3, "p": "CI chưa có tiêu chí riêng. Không thêm: thẻ ký chỉ trình khi CI đã xanh trên đúng bản đã chấm, và người gộp chỉ gộp khi CI xanh."},
-    {"i": 4, "p": "Chưa có ca thử sửa một dòng cũ của sổ quyết định. Đã thêm ca đỏ."}
-  ]
+  "feature_plain": "Ai trong đội mở kho Inventory sẽ được Claude Code mời cài plugin design-assembly, nên có sẵn các lệnh mà cổng thiết kế dùng; quyền, móc và máy chủ ngoài của kho giữ nguyên."
 }
