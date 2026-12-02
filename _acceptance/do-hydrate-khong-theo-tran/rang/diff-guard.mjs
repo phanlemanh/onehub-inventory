@@ -1,0 +1,35 @@
+// AC-4: no test is deleted or loosened. In the diff from main to HEAD under tests/, every removed line holding expect(
+// must be one of the two old scroll-area probes, and no test file is deleted.
+// Usage: node diff-guard.mjs [--base <ref>] [--diff <file>]   (--diff reads a unified diff instead of git, for the red case)
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const arg = (name) => {
+  const at = process.argv.indexOf(name);
+  return at > -1 ? process.argv[at + 1] : null;
+};
+const base = arg("--base") ?? "origin/main";
+const diff = arg("--diff")
+  ? readFileSync(arg("--diff"), "utf8")
+  : execFileSync("git", ["diff", "--unified=0", `${base}...HEAD`, "--", "tests/"], { encoding: "utf8" });
+
+const bad = [];
+let file = null;
+let removedProbe = 0;
+for (const line of diff.split("\n")) {
+  if (line.startsWith("diff --git")) file = line.split(" b/")[1];
+  if (line.startsWith("deleted file mode")) bad.push(`diff-guard: ${file} is deleted`);
+  if (!line.startsWith("-") || line.startsWith("---")) continue;
+  const text = line.slice(1);
+  // The old probe spans two lines: the locator on the scroll area, then the tabindex assertion.
+  if (/scroll-area-viewport/.test(text) || /^\s*\)\.toHaveAttribute\("tabindex", "0"\);\s*$/.test(text)) {
+    removedProbe++;
+    continue;
+  }
+  if (/expect\(/.test(text)) bad.push(`diff-guard: ${file} removes an assertion: ${text.trim()}`);
+}
+if (bad.length) {
+  for (const b of bad) console.log(b);
+  process.exit(1);
+}
+console.log(`diff-guard: no assertion removed under tests/ besides the old scroll-area probe (${removedProbe} lines)`);
