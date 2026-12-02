@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 23981e9ef29a4be14e3fc1b84d9fa912a09b321f
-human_signoff:
+human_signoff: Manh Phan 2026-12-02
 ---
 
 # Evidence Report: e2e-db-narrow-on-pr
