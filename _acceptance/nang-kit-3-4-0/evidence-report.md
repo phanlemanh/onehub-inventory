@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8df7fc1627b6d4ee6176e60c2e638881031a38ef
+verified_commit: 9f54f9aa305fdda31728b4581f5bf36e2be8ba73
 human_signoff:
 ---
 
@@ -191,3 +191,7 @@ none — every multi-run eval is uniform
 
 Round 1: a kit cache whose tag is not the real one was reused by the measures. Returned to implementation (fixed in 8df7fc16).
 Round 2: all 13 evals and both suite commands pass on 8df7fc16; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-02, do gộp main #162 (design-assembly 0.112.0) sau lượt chấm 2
+run_id: repin-20261202T055151Z-94131
+sha: 9f54f9aa305fdda31728b4581f5bf36e2be8ba73 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
