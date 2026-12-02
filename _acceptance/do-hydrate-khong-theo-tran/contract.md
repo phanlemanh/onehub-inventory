@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tooling, docs]
 screens: []
-status: implemented
+status: machine-cleared
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-do-hydrate-khong-theo-tran-design.md
@@ -62,3 +62,9 @@ chiều của phép dò mới, không nới bài, kiểm tra kho và sổ lỗi 
 ## Notes
 
 - Mã đã sửa trước khi viết hồ sơ, sau khi dựng lại lỗi trên Linux theo lời G; ghi ở sổ quyết định.
+- Ngoài-1 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Công cụ chấm trên Docker có thể cho hai lượt chạy chồng nhau, hoặc treo chờ mãi nếu lượt trước bị giết. Người dùng sản phẩm không bị ảnh hưởng, chỉ việc chấm có thể chậm hoặc cho kết quả nhiễu. — `_acceptance/do-hydrate-khong-theo-tran/rang/linux-four.sh`
+- Ngoài-2 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Chữ ký của chủ kho đang đứng trên một câu tiêu chí đã được viết lại sau khi ký, và bản thiết kế còn ghi cách chọn bài cũ. Sản phẩm không đổi, nhưng người ký cần biết để xác nhận lại. — `_acceptance/do-hydrate-khong-theo-tran/contract.md`
+- Ngoài-3 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Một lượt chấm đang chờ mà bị dừng có thể mở khoá của lượt khác, làm hai lượt chạy chồng nhau và kết quả đo có thể nhiễu. Người dùng sản phẩm không thấy gì. — `_acceptance/do-hydrate-khong-theo-tran/rang/linux-four.sh`
+- Ngoài-5 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Tệp màu chung còn vài màu thương hiệu đã khai nhưng chưa màn nào dùng. Người dùng không thấy gì khác, chỉ có người đọc tệp sau này dễ tưởng đó là các màu đang dùng. — `src/styles/onehub.css`
+- Ngoài-6 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Phép kiểm màu của bản thiết kế khác chỉ xác nhận màu đã khai, chưa chứng minh màn hình vẽ đúng màu đó. Nếu một khối vẽ sai màu thì phép kiểm vẫn báo qua. — `_acceptance/dung-he-theo-figma/rang/man-mau.pw.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-02, đề xuất S4 known-limits): Phép kiểm xem mọi khác biệt với bản Figma đã có câu hỏi chưa, nhưng mới chỉ quét các mục đã liệt kê sẵn, bỏ sót vài màu và cỡ chữ. Có thể còn khác biệt chưa ai được hỏi. — `_acceptance/dung-he-theo-figma/rang/every-difference-asked.mjs`
