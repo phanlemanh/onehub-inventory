@@ -1,0 +1,398 @@
+[
+ {
+  "run": 46088173973,
+  "created": "2026-11-28T00:29:49Z",
+  "head": "4f4f9bbbf9",
+  "parent": "c55415fe3c",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 35.0,
+  "e2e_db_conclusion": "failure",
+  "main_e2e_db": "failure",
+  "main_e2e_db_done": "2026-11-28T00:57:08Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": false
+ },
+ {
+  "run": 46115169017,
+  "created": "2026-11-28T06:07:41Z",
+  "head": "c13577d5f1",
+  "parent": "b9fcdd1110",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 41.9,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-28T06:43:04Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46147819484,
+  "created": "2026-11-28T13:05:00Z",
+  "head": "4d24f3d75b",
+  "parent": "81bc090ced",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 45.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-28T13:33:19Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46205438265,
+  "created": "2026-11-29T00:14:38Z",
+  "head": "c1601056f3",
+  "parent": "b590fea9fc",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 56.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "failure",
+  "main_e2e_db_done": "2026-11-29T00:38:46Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": false
+ },
+ {
+  "run": 46243638975,
+  "created": "2026-11-29T08:39:28Z",
+  "head": "e3aafdd215",
+  "parent": "f74843abc1",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 48.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-29T09:18:45Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46255692164,
+  "created": "2026-11-29T11:07:46Z",
+  "head": "680a48422b",
+  "parent": "bf6d704244",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 0.4,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-29T11:43:29Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46270792981,
+  "created": "2026-11-29T14:04:18Z",
+  "head": "965ca6b636",
+  "parent": "7e620f0bd5",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 58.2,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-29T14:40:30Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46279887700,
+  "created": "2026-11-29T15:42:10Z",
+  "head": "cd781f7024",
+  "parent": "af8632daab",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 0.5,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "cancelled",
+  "main_e2e_db_done": "2026-11-29T16:24:14Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": false
+ },
+ {
+  "run": 46342000990,
+  "created": "2026-11-30T02:37:11Z",
+  "head": "5dc18b9163",
+  "parent": "8f71564f54",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 51.6,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-30T03:07:16Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46354415481,
+  "created": "2026-11-30T04:37:19Z",
+  "head": "8d9d91fbc1",
+  "parent": "6038c5d405",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 43.4,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-30T05:02:16Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46386671903,
+  "created": "2026-11-30T09:01:12Z",
+  "head": "b5567297e3",
+  "parent": "d6f095ec77",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 52.1,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-11-30T09:42:04Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46598351138,
+  "created": "2026-12-01T07:26:23Z",
+  "head": "5750c9983c",
+  "parent": "5884faa160",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 53.3,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-01T07:59:40Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46622082017,
+  "created": "2026-12-01T09:59:41Z",
+  "head": "0182a14332",
+  "parent": "3a25c30cb7",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 44.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-01T10:25:21Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46652429734,
+  "created": "2026-12-01T13:03:49Z",
+  "head": "54204871f7",
+  "parent": "4b58ac6402",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 53.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-01T13:29:30Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46690929529,
+  "created": "2026-12-01T16:25:13Z",
+  "head": "209520fdd5",
+  "parent": "aebe4210ab",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 55.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-01T16:44:29Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46713544261,
+  "created": "2026-12-01T18:20:20Z",
+  "head": "ddc5bcec25",
+  "parent": "5f7fc488cc",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 51.7,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-01T18:48:46Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46728752352,
+  "created": "2026-12-01T19:39:16Z",
+  "head": "6b51c5e41d",
+  "parent": "6d641be3da",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 54.1,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "cancelled",
+  "main_e2e_db_done": "2026-12-01T20:17:43Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": false
+ },
+ {
+  "run": 46804001264,
+  "created": "2026-12-02T03:38:05Z",
+  "head": "2eef778a0b",
+  "parent": "47a61c123d",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 60.3,
+  "e2e_db_conclusion": "cancelled",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-02T04:09:03Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46821312632,
+  "created": "2026-12-02T06:00:36Z",
+  "head": "2539c59a6e",
+  "parent": "ae25124c89",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 44.5,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-02T06:30:14Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46836862515,
+  "created": "2026-12-02T07:56:42Z",
+  "head": "c0dc446bcb",
+  "parent": "494b55d5e9",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 51.6,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-02T08:28:44Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46851790039,
+  "created": "2026-12-02T09:31:05Z",
+  "head": "f8f55624de",
+  "parent": "e965056710",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": 52.1,
+  "e2e_db_conclusion": "success",
+  "main_e2e_db": "success",
+  "main_e2e_db_done": "2026-12-02T10:05:54Z",
+  "main_green_before_lookup": false,
+  "main_green_ever": true
+ },
+ {
+  "run": 46897324643,
+  "created": "2026-12-02T13:58:36Z",
+  "head": "209bedc33f",
+  "parent": "abd7e67e5e",
+  "files": [
+   ".release-please-manifest.json",
+   "CHANGELOG.md"
+  ],
+  "same_key_new": true,
+  "same_key_old": false,
+  "e2e_db_min": null,
+  "e2e_db_conclusion": null,
+  "main_e2e_db": null,
+  "main_e2e_db_done": null,
+  "main_green_before_lookup": false,
+  "main_green_ever": false
+ }
+]
