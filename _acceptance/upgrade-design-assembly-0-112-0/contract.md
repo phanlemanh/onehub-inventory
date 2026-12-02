@@ -5,7 +5,7 @@ slug: upgrade-design-assembly-0-112-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-02
 design_doc: docs/superpowers/specs/2026-12-02-upgrade-design-assembly-0-112-0-design.md
@@ -87,3 +87,12 @@ coverage-scan» (câu hỏi cho chủ kho ở Cổng Phạm vi).
   khi chấm trên máy khác.
 - Mọi phép đo ở `rang/` suy gốc kho từ vị trí tệp đo, chạy trên bản sao chung đối tượng, in mã HEAD đã đo.
 - Lượt chấm chạy ở bản chép ngoài kho `~/dev/onehub-inventory-cham-da` (phiên ngoài đợt).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-02:
+  - Ngoài-1: Anh gõ duyệt Cổng Phạm vi cho tên cũ 0-111-0; chữ ký Cổng Bằng chứng này cho đúng tên 0-112-0 là lời xác nhận phạm vi 0.112.0.
+  - Ngoài-2: Đoạn Context của hợp đồng ghi commit fc6edda3 là bước 0.112.0; thật ra nó là bước 0.109.0 lên 0.111.0.
+  - Ngoài-3: Bản thiết kế có một câu nói công cụ không đổi giữa 0.109.0 và 0.112.0; thật ra 0.112.0 đổi một tệp (waiting.mjs).
+  - Ngoài-4: Thẻ Cổng Phạm vi đánh số Hỏi-1, Hỏi-2 ngược nhau giữa các khối.
+  - Ngoài-5: Sổ quyết định ghi lời chờ người cho quyết định khuôn đo cũ; quyết định thay nó không có dòng chờ người riêng.
+  - Ngoài-7: Bản thiết kế (bản tiếng Anh của lỗi Ngoài-3) nói công cụ không đổi.
+  - Ngoài-8: Context của hợp đồng (bản tiếng Anh của lỗi Ngoài-2) ghi sai bản cho commit fc6edda3.
+  - Ngoài-10: Ca đỏ của phép đo cổng chỉ khớp câu báo lỗi chung «did not say» thay vì gọi tên phép soát bị mất.
