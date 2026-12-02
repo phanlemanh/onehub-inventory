@@ -9,12 +9,12 @@ import { fileURLToPath } from "node:url";
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 // The repository this record lives in, worked out from where this file is.
 export const ROOT = path.resolve(HERE, "../../..");
-export const SLUG = "upgrade-design-assembly-0-111-0";
+export const SLUG = "upgrade-design-assembly-0-112-0";
 
 // ---- The matrix, written before any measure ran ----
 // Where the branch left main: the merge of PR 161.
 export const BASE = "47a61c123d688b4ff77dccda05cf9cb069b2781c";
-export const RELEASE = { version: "0.111.0", tool: "1bd3ffb1ab3b4fcd0f69c7ef3a3422ed23b82456", files: 64 };
+export const RELEASE = { version: "0.112.0", tool: "6baeb3b8182f53ae6f558f0d6803cd6e69f46a43", files: 64 };
 export const OLD_VERSION = "0.109.0";
 export const PLUGIN_DIR = () =>
   process.env.DA_PLUGIN ?? `${process.env.HOME}/.claude/plugins/cache/design-assembly/design-assembly/${RELEASE.version}`;
@@ -32,11 +32,12 @@ export const pinRed = `ledger-shapes: ${PIN.row} pins ${PIN.pkg} at ${PIN.versio
 export const BREAK_DECISION = "raw-table";
 export const CORE = "coverage: 53 of 71 core decisions answered (19 held and re-run here, 27 claimed and not re-run, 7 recorded)";
 export const BREAK_CORE_ROW = "error-copy";
-// Every file the branch may change against BASE: the two files upgrade wrote, the wiki log line, the record.
-export const UPGRADE_FILES = [THEME, STAMP];
+// Every file the branch may change against where it leaves main: the files the two upgrades wrote, the wiki log line, the record.
+export const TOOL_CHANGED = ["tools/design-assembly/waiting.mjs"];
+export const UPGRADE_FILES = [THEME, STAMP, ...TOOL_CHANGED];
 export const BRANCH_MAY_CHANGE = [
   ...UPGRADE_FILES,
-  "wiki/log/2026-12-02-04-n-ng-tem-design-assembly-0-109-0-0-111-0.md",
+  "wiki/log/2026-12-02-04-n-ng-tem-design-assembly-0-109-0-0-112-0.md",
   `_acceptance/${SLUG}/`,
   `docs/superpowers/specs/2026-12-02-${SLUG}-design.md`,
   `docs/superpowers/plans/2026-12-02-${SLUG}.md`,

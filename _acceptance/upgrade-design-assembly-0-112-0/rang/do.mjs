@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import {
   BASE, BRANCH_MAY_CHANGE, GATE, GATE_STEP, OLD_VERSION, PIN, PLUGIN_DIR, RATE, RELEASE, ROOT, STAMP, THEME,
-  TOOL_FOLDER, UPGRADE_FILES, CORE, blobId, gateLine, git, head, option, readJson, run, states, treeId, workClone,
+  TOOL_FOLDER, TOOL_CHANGED, UPGRADE_FILES, CORE, blobId, gateLine, git, head, option, readJson, run, states, treeId, workClone,
 } from "./lib.mjs";
 
 const root = path.resolve(option("--root", ROOT));
@@ -29,7 +29,7 @@ const measures = {
     return `gate: the gate holds ${GATE.decisions} decisions by ${GATE.checks} checks; ${RATE}`;
   },
 
-  // AC-3: the tool folder is the installed plugin's 0.111.0, the stamp says so, the gate step is the template's.
+  // AC-3: the tool folder is the installed plugin's 0.112.0, the stamp says so, the gate step is the template's.
   tool() {
     const plugin = PLUGIN_DIR();
     if (!existsSync(path.join(plugin, ".claude-plugin/plugin.json"))) fail(`tool: cannot read the installed plugin at ${plugin}`);
@@ -66,7 +66,7 @@ const measures = {
     return `pin: ${THEME} lays ${PIN.kind} once; ${PIN.row} and package-lock.json both pin ${PIN.pkg} ${PIN.version}`;
   },
 
-  // AC-5: every decision has the same state at BASE (stamp 0.109.0) and at HEAD (stamp 0.111.0).
+  // AC-5: every decision has the same state at BASE (stamp 0.109.0) and at HEAD (stamp 0.112.0).
   states() {
     const before = workClone(root, BASE);
     const after = workClone(root);
@@ -106,7 +106,7 @@ const measures = {
     return `audit: the installed plugin's audit says ${CORE} at ${BASE.slice(0, 8)} and at HEAD`;
   },
 
-  // AC-6: the branch changes only the files of the matrix; the upgrade commit changes exactly the two files upgrade wrote.
+  // AC-6: the branch changes only the files of the matrix; the tool changes only the one file 0.112.0 changes.
   changes() {
     const from = git(root, "merge-base", "HEAD", "origin/main").trim();
     const changed = git(root, "diff", "--name-only", "--no-renames", from, "HEAD").split("\n").filter(Boolean);
@@ -115,9 +115,10 @@ const measures = {
       if (!allowed) fail(`changes: the branch changes ${file}, outside the matrix`);
     }
     for (const file of UPGRADE_FILES) if (!changed.includes(file)) fail(`changes: the branch does not change ${file}`);
-    const tool = git(root, "diff", "--name-only", from, "HEAD", "--", TOOL_FOLDER, GATE_STEP).trim();
-    if (tool) fail(`changes: the branch changes the tool or the gate step: ${tool.split("\n").join(", ")}`);
-    return `changes: from where it leaves main the branch changes ${changed.length} files, all in the matrix; the tool folder and the gate step are unchanged`;
+    const tool = git(root, "diff", "--name-only", from, "HEAD", "--", TOOL_FOLDER, GATE_STEP).split("\n").filter(Boolean);
+    if (tool.join(",") !== TOOL_CHANGED.join(","))
+      fail(`changes: the branch changes ${tool.join(", ") || "no file"} of the tool or the gate step, not ${TOOL_CHANGED.join(", ")}`);
+    return `changes: from where it leaves main the branch changes ${changed.length} files, all in the matrix; of the tool only ${TOOL_CHANGED.join(", ")} changes and the gate step is unchanged`;
   },
 };
 

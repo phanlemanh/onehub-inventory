@@ -1,12 +1,12 @@
 {
-  "feature_plain": "Kho dùng đúng bản design-assembly đang cài trên máy (0.111.0), và cổng thiết kế từ nay đỏ khi ai nâng bộ biểu tượng mà quên cập nhật dòng ghi nguồn của nó.",
+  "feature_plain": "Kho dùng đúng bản design-assembly đang cài trên máy (0.112.0), và cổng thiết kế từ nay đỏ khi ai nâng bộ biểu tượng mà quên cập nhật dòng ghi nguồn của nó.",
   "will_do": [
     {"id": "AC-1", "p": "Sẽ giữ toàn bộ kiểm tra của kho xanh: 2996 bài đạt, cổng thiết kế giữ 27 quyết định bằng 45 phép soát."},
     {"id": "AC-2", "p": "Sẽ cho cổng thiết kế đếm thêm đúng một phép soát (44 lên 45), và phép đo đỏ nếu phép soát ấy biến mất."},
-    {"id": "AC-3", "p": "Sẽ giữ công cụ của kho trùng từng byte với bản plugin 0.111.0, tem phiên bản ghi đúng 0.111.0."},
+    {"id": "AC-3", "p": "Sẽ giữ công cụ của kho trùng từng byte với bản plugin 0.112.0 (bản này thêm một điều: kho đã giữ giá trị nào thì không bị hỏi lại), tem phiên bản ghi đúng 0.112.0."},
     {"id": "AC-4", "p": "Sẽ làm cổng đỏ, gọi tên bản lệch, khi bộ biểu tượng lucide được nâng mà dòng ghi nguồn vẫn giữ bản cũ."},
     {"id": "AC-5", "p": "Sẽ để nguyên trạng thái của cả 84 quyết định thiết kế, trước và sau khi nâng."},
-    {"id": "AC-6", "p": "Sẽ chỉ đổi hai tệp mà lệnh nâng ghi, cộng nhật ký và hồ sơ; công cụ và bước cổng không đổi."},
+    {"id": "AC-6", "p": "Sẽ chỉ đổi các tệp mà lệnh nâng ghi, cộng nhật ký và hồ sơ; của công cụ chỉ một tệp đổi, bước cổng không đổi."},
     {"id": "AC-7", "p": "Sẽ để báo cáo kiểm tra của plugin nói y như trước: 53 trên 71 quyết định cốt lõi đã có lời."}
   ],
   "scope_plain": "Những việc dưới đây cố ý không làm trong lần nâng này:",
@@ -23,7 +23,7 @@
     {"i": 2, "p": "Bảng dưới: chỗ bị đổi hoặc chỗ đọc, và tiêu chí đo nó."},
     {"i": 3, "p": "Tem phiên bản: AC-3 (công cụ đúng bản), AC-6 (chỉ đổi tệp được phép)."},
     {"i": 4, "p": "Phép soát mới trong cấu hình cổng: AC-4 (đỏ khi bộ biểu tượng lệch), AC-2 (số phép soát), AC-5 (không quyết định nào đổi)."},
-    {"i": 5, "p": "Công cụ của kho (không đổi): AC-3, AC-6."},
+    {"i": 5, "p": "Công cụ của kho (chỉ một tệp đổi): AC-3, AC-6."},
     {"i": 6, "p": "Bước cổng trong Makefile (không đổi): AC-3, AC-6."},
     {"i": 7, "p": "Cổng thiết kế và lệnh tính độ tất định: AC-1, AC-2, AC-5."},
     {"i": 8, "p": "Báo cáo kiểm tra của plugin: AC-7."},

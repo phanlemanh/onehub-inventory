@@ -1,10 +1,10 @@
-# Nâng tem design-assembly từ 0.109.0 lên 0.111.0
+# Nâng tem design-assembly từ 0.109.0 lên 0.112.0
 
-Ngày: 2026-12-02 · Hồ sơ: `_acceptance/upgrade-design-assembly-0-111-0/` · PR #162 · nhánh `claude/da-inv-upgrade-tool`
+Ngày: 2026-12-02 · Hồ sơ: `_acceptance/upgrade-design-assembly-0-112-0/` · PR #162 · nhánh `claude/da-inv-upgrade-tool`
 
 ## Bối cảnh
 
-Plugin design-assembly cài trên máy chủ kho là 0.111.0, còn tem công cụ của kho (`design/tool-stamp.json`) ghi 0.109.0.
+Plugin design-assembly cài trên máy chủ kho là 0.112.0, còn tem công cụ của kho (`design/tool-stamp.json`) ghi 0.109.0.
 Chủ kho muốn Inventory nhận trọn design-assembly; phần đầu là đưa kho về đúng bản plugin đang cài, bằng lệnh của
 plugin, không chép tay.
 
@@ -14,14 +14,21 @@ plugin, không chép tay.
 
 Bản xem trước nói:
 
-- Thư mục công cụ `tools/design-assembly/` đã là công cụ của 0.111.0: cây công cụ của 0.109.0 và 0.111.0 cùng mã
-  `1bd3ffb1`, nên không tệp công cụ nào đổi.
+- Thư mục công cụ `tools/design-assembly/` đã là công cụ của 0.112.0: cây công cụ của 0.109.0 và 0.112.0 cùng mã
+  `6baeb3b8`, nên không tệp công cụ nào đổi.
 - Không mục nào của sổ máy ghi thêm hay bớt, không quyết định nào đổi trạng thái, cổng sau khi nâng xanh.
 - Phép soát `icon-set-pin` được thêm dưới `ledger-shapes`: cổng đỏ khi lockfile thôi ghim `lucide-react` đúng bản mà
   dòng nguồn của bộ biểu tượng ghim.
 
-Lệnh ghi đúng hai tệp: `design/tool-stamp.json` (0.109.0 → 0.111.0) và `design/theme.json` (thêm một mục
+Lần nâng đầu (đích 0.111.0) ghi đúng hai tệp: `design/tool-stamp.json` và `design/theme.json` (thêm một mục
 `icon-set-pin`). Cộng một dòng nhật ký wiki.
+
+## Đổi đích sang 0.112.0
+
+Trong lúc vòng còn ở Cổng Phạm vi, bản cài trên máy lên 0.112.0 (phanlemanh/design-assembly#249). Việc giao đòi tem khớp
+bản đang cài, nên nhánh nâng tiếp: bản xem trước nói một tệp công cụ đổi (`tools/design-assembly/waiting.mjs`, thêm loại
+mục câu hỏi «hold» để bring-in thôi hỏi lại giá trị chủ kho đã giữ), không mục sổ hay quyết định nào đổi, cổng xanh.
+Lệnh ghi `waiting.mjs` và tem.
 
 ## Vì sao không làm gì thêm
 
@@ -31,7 +38,7 @@ Lệnh ghi đúng hai tệp: `design/tool-stamp.json` (0.109.0 → 0.111.0) và 
 
 ## Cách đo
 
-Theo khuôn bộ phép đo của các lần nâng trước, gọn lại cho thay đổi hai tệp: cổng xanh với số ghim, cây công cụ bằng bản
+Theo khuôn bộ phép đo của các lần nâng trước, gọn lại cho thay đổi nhỏ: cổng xanh với số ghim, cây công cụ bằng bản
 phát hành, phép soát mới có mặt và đỏ đúng chỗ, mọi quyết định giữ trạng thái, nhánh chỉ đổi tệp của ma trận. Mỗi phép
 đo có cặp hai chiều trên cùng bản chép (`rang/two-way.mjs`).
 
