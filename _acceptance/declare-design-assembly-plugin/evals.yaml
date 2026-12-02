@@ -1,0 +1,86 @@
+schema_version: 1
+feature_slug: declare-design-assembly-plugin
+# Ma trận viết trước (dữ liệu ở rang/do.mjs, mọi phép đo đọc nó).
+#   Nhánh rời main ở 47a61c12. Commit init 9dd85958: .claude/settings.json, design/decisions.yaml, bốn câu design/waiting/, một dòng nhật ký wiki.
+#   Lời chủ kho trên hàng chờ ở 47a61c12: repo-declares, plug-reference, plug-screen-build, plug-design-review đều keep, Manh Phan, 2026-12-02.
+#   Cổng: 27 quyết định giữ bởi 44 phép soát. make check: 2996 đạt, 2 bỏ qua.
+#   Cặp hai chiều: rang/two-way.mjs. Mỗi ca phá ghim một thông điệp, kê ở `expected` của từng eval.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: [".claude/**", "design/**", "tests/**", "tools/**", "mk/**", "src/**"]
+    expected: "exit 0; đầu ra có dòng 'design-assembly: 27 decisions held by 44 checks, each seen failing on a changed copy' và dòng 'Tests  2996 passed | 2 skipped (2998)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/do.mjs settings
+    layer: backend-effect
+    paths: [".claude/settings.json", ".mcp.json", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; dòng 'settings: .claude/settings.json gains design-assembly@design-assembly and the marketplace phanlemanh/design-assembly, nothing else; permissions, hooks and .mcp.json are as at 47a61c12; the installed manifests name design-assembly@design-assembly'. Chiều đỏ: E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/two-way.mjs --only settings
+    long_running: 5
+    layer: backend-effect
+    paths: [".claude/settings.json", ".mcp.json", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; 'held: settings as it is (green)' và sáu ca đỏ được giữ: đổi một móc → 'settings: hooks changed'; bỏ ref của chợ delivery-loop → 'settings: extraKnownMarketplaces changed beyond the marketplace'; manifest chợ đã cài gọi tên plugin khác → 'settings: design-assembly@design-assembly is not what the installed manifests name'; thêm một quyền → 'settings: permissions changed'; chợ trỏ kho khác → 'settings: the marketplace design-assembly is not'; plugin không bật → 'settings: design-assembly@design-assembly is not enabled'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/do.mjs ledger
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "design/waiting/**", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; dòng 'ledger: design/decisions.yaml gains 4 rows (repo-declares, plug-reference, plug-screen-build, plug-design-review), each the owner's answer keep by Manh Phan on 2026-12-02 as the waiting list held it; those questions left the waiting list'. Chiều đỏ: E5"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/two-way.mjs --only ledger
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "design/waiting/**", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; 'held: ledger as it is (green)' và ba ca đỏ được giữ: sửa ghi chú một dòng cũ (structure-first) → 'ledger: design/decisions.yaml changes a line it had at 47a61c12'; một dòng ghi người khác → 'ledger: the row repo-declares is not what the owner's answer gives'; một câu đã trả lời còn chờ → 'ledger: plug-reference still waits'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/do.mjs again
+    long_running: 5
+    layer: backend-effect
+    paths: [".claude/settings.json", ".mcp.json", "design/**", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; dòng 'again: init run again on HEAD with the same answer writes no byte'. Chiều đỏ: E7"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/two-way.mjs --only again
+    long_running: 5
+    layer: backend-effect
+    paths: [".claude/settings.json", ".mcp.json", "design/**", "_acceptance/declare-design-assembly-plugin/rang/**"]
+    expected: "exit 0; 'held: again as it is (green)' và 'held: again with the declaration taken back to main' với 'again: init run again on HEAD with the same answer writes .claude/settings.json, design/decisions.yaml, design/waiting/'; và 'held: again with only the ledger taken back to main' với 'again: init run again on HEAD with the same answer writes design/waiting/repo-declares.json' (sổ mất bốn dòng thì init mở lại câu repo-declares)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/do.mjs changes
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng bắt đầu 'changes: from where it leaves main the branch changes' và kết 'all in the matrix'. Chiều đỏ: E9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/declare-design-assembly-plugin/rang/two-way.mjs --only changes
+    long_running: 5
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; 'held: changes as it is (green)'; 'held: changes with main merged into the branch (green: changes: from where it leaves main the branch changes'; và 'held: changes with a file outside the matrix' với 'changes: the branch changes README.md, outside the matrix'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
