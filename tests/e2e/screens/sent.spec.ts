@@ -4,6 +4,8 @@
 // Measured at 1440 and 360; the break case opens another link and must be caught with its pinned message.
 import { expect, test, type Page } from "@playwright/test";
 
+import { gridTable } from "../phone-list";
+
 const LINK_5 = "4d415500-0010-4000-8000-000000000005";
 const LINK_2 = "4d415500-0010-4000-8000-000000000002";
 const SIZES = new Set(["1440", "360"]);
@@ -14,9 +16,8 @@ async function openSent(page: Page): Promise<void> {
   await page.goto("/sent");
   await page.locator('[data-slot="data-region"] tbody tr').first().waitFor();
   await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
-  await expect(
-    page.locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]').first(),
-  ).toHaveAttribute("tabindex", "0");
+  // Hydrated: the grid's table takes keyboard focus. Not the scroll area, whose tabindex follows overflow.
+  await expect(gridTable(page)).toHaveAttribute("tabindex", "0");
 }
 
 /** The text of every cell of one link's row, by header, as the grid shows it. */

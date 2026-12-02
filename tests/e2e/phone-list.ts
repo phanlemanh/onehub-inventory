@@ -46,17 +46,24 @@ export async function rowsShown(page: Page): Promise<void> {
   else await page.locator('[data-slot="data-region"] tbody tr').first().waitFor();
 }
 
-/** Hydrated: the grid's scroll area takes focus from 768 px; below it the filter button answers. */
+/**
+ * Hydrated: from 768 px the grid's table takes keyboard focus (the cell selection gives it tabindex 0 once it runs in
+ * the browser); below it the filter button answers. Not the scroll area: Base UI gives it tabindex 0 only while its
+ * content overflows, so a list that fits its area reads -1 although the page is live (CI on Linux after the OneHub DS
+ * type change, _acceptance/do-hydrate-khong-theo-tran).
+ */
 export async function regionHydrated(page: Page): Promise<void> {
   if (isPhone(page)) {
     await expect(page.locator('[data-slot="phone-filter-button"]')).toBeEnabled();
     await page.waitForLoadState("networkidle");
     return;
   }
-  await expect(
-    page.locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]').first(),
-  ).toHaveAttribute("tabindex", "0");
+  await expect(gridTable(page)).toHaveAttribute("tabindex", "0");
 }
+
+/** The grid's table, the element that holds keyboard focus in the region. */
+export const gridTable = (page: Page) =>
+  page.locator('[data-slot="data-region-body"] table[data-slot="data-grid-table"]').first();
 
 /**
  * The measured stand-in, on a phone, for a check that only a table has: no table in the region, the card list there
