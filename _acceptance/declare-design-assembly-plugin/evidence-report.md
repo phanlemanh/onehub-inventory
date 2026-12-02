@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ebc6d145d22b9182a2682e3abc749dcfc866c7ec
+verified_commit: 2030f6a0ab45326dee7d4adc8155350a153f1ad8
 human_signoff: Manh Phan 2026-12-02
 ---
 
@@ -147,3 +147,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1-E9 đều đạt, không eval nào hỏng; lệnh suite npm run build và DATABASE_URL= make e2e xanh. Chuyển sang Cổng 2.
+
+### Re-pin lần 1 — 2026-12-02, do lấy main sau khi #162 gộp
+run_id: repin-20261202T055214Z-96696
+sha: 2030f6a0ab45326dee7d4adc8155350a153f1ad8 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
