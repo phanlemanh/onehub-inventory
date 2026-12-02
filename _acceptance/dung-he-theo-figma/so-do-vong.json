@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "slug": "dung-he-theo-figma",
+  "ghi_luc": "2026-12-02T01:49:12Z",
+  "vong_cham": 4,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [
+    "r1"
+  ],
+  "thuoc_vat": {
+    "vat": [
+      63,
+      24
+    ],
+    "thuoc": [
+      184,
+      3
+    ],
+    "nhat": 2
+  },
+  "gio_may": null
+}

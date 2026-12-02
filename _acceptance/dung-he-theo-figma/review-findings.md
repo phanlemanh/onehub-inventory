@@ -1,36 +1,98 @@
+# Review findings: dung-he-theo-figma (round 4)
+
 ## Trong hợp đồng
 
-- **Criteria and tests (AC-6): the check for the second set is looser than the amended AC-6** — `_acceptance/dung-he-theo-figma/rang/contrast-holds.mjs:41` · medium · AC: AC-6
-  The amended AC-6 (commit 11b5e83b) says that for figma-contrast-holds-2 each held spot gets its own ledger row that names the Figma colour it replaced and the contrast ratio. The check does not test that for the second set. In HOLDS2 (rang/matrix.mjs:86-91), 'secondary-foreground:light' and 'secondary-foreground:dark' both point to the same row, figma-hold-secondary-foreground (design/decisions.yaml:72), so two spots share one row. The check also accepts any text shaped like N.N:1 (/\d\.\d+:1/), unlike the first set, which must name the exact ratio pair.ratio.toFixed(2). The dark secondary-foreground hold has no ratio of its own. The row only says '#a7c4fd (dark) would turn every dark column header blue, kept with its light pair', and the 4.2:1 that makes it pass belongs to the light mode. That is a look reason, not a contrast reason, yet src/styles/dark.css and AC-6 count it as a hold kept for contrast. Impact: E-checks for AC-6 can pass while the AC-6 text is not met for one of the four spots, and a later edit that removes the dark reason would not turn the check red. Fix: either give the dark secondary-foreground spot its own ledger row with its ratio (or state plainly in the row and in AC-6 that this spot is held to keep the pair together, not for contrast), and make the second-set check require the specific ratio for each spot, as the first set does.
-- **Shape 3 (a string is present, but the promise is a link between values): the second set of held colours still accepts any ratio in the row, and the dark secondary text borrows the light one** — `_acceptance/dung-he-theo-figma/rang/contrast-holds.mjs:41` · medium · AC: AC-6
-  Round 2 flagged this. Commit 47823968 fixed only the colour half. Line 41 now pins the Figma value with `rows[0].includes(figma)`, but the ratio half is still `!/\d\.\d+:1/.test(rows[0])`. That test passes on any ratio-looking string anywhere in the row. AC-6 promises that each held spot has a ledger row naming the Figma colour it replaced and that colour's ratio. That is a link between the role, the mode, the Figma value and its ratio. The first set does check this link, at line 26, with `rows[0].includes(`${pair.ratio.toFixed(2)}:1`)`. The second set does not. Concrete case: HOLDS2 sends both `secondary-foreground:light` and `secondary-foreground:dark` to the one row `figma-hold-secondary-foreground` (design/decisions.yaml line 76). For the dark key, that row names `#a7c4fd` ("would turn every dark column header blue") but gives no ratio for it. The regex still passes because the row carries the light mode's `4.2:1` for `#0246ff`. So the dark secondary text passes the "names its ratio" check with a number that belongs to another mode and another colour. Line 47 still prints "each with a ledger row naming its ratio", which is more than was measured. The new red case `contrast-holds-2-value` in two-way.mjs (lines 78-82) breaks only the colour (`#292b30` to `#2a2b30`). No red case breaks or swaps the ratio, so this gap has no red direction either.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Records: the owner's decision line is invalid JSON and has an impossible time**
+- **Design (9): bản xuất hệ thiết kế vẫn ghi bo góc gốc 10px trong khi kho đã đổi sang 8px**
+  Người dùng thấy gì: Màn hình đã dùng bo góc 8px đúng lời chủ kho, nhưng tài liệu hệ thiết kế xuất ra vẫn ghi 10px. Ai đọc tài liệu đó sẽ hiểu sai bo góc.
+  Căn cứ: Người dùng cuối không thấy gì sai; chỉ tài liệu tham khảo lệch, tạo lại tài liệu sau này là sửa được và rẻ.
+  file: `DESIGN.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Records (11): mô tả PR #161 cũ so với bản sửa AC-6 của vòng này**
+  Người dùng thấy gì: Mô tả trên PR còn nói sai số chỗ giữ và nói một mục còn mở trong khi đã sửa xong. Người duyệt có thể hiểu nhầm phần mình cần quyết.
+  Căn cứ: Không ảnh hưởng sản phẩm, chỉ gây hiểu nhầm cho người đọc PR; viết lại mô tả là xong ngay.
+  file: `PR phanlemanh/onehub-inventory#161 (description)`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Criteria and tests (2): bộ giữ thứ hai không có phép kiểm nào chạy trước khi gộp**
+  Người dùng thấy gì: Nếu sau này có người đổi màu thẻ tối hoặc chữ phụ, lỗi khó đọc chỉ bị phát hiện sau khi đã gộp vào bản chính. Người dùng có thể thấy chữ mờ trong một thời gian ngắn.
+  Căn cứ: Lỗi chỉ hiện khi có thay đổi sau này và vẫn bị bắt ở bản chính, người dùng tự khỏi khi bản sửa ra; thêm phép kiểm trước khi gộp là việc riêng.
+  file: `design/decisions.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Records (11): tỉ lệ tương phản trong sổ và trên phiếu tính trên nền tối của main, không phải nền đang chạy**
+  Người dùng thấy gì: Sổ ghi tỉ lệ độ rõ chữ hơi khác số thực trên nền đang dùng, nhưng cả hai đều đủ rõ. Người dùng không thấy khác biệt.
+  Căn cứ: Chữ vẫn đọc tốt, chỉ con số trong sổ lệch nhẹ; sửa ghi chú rất rẻ.
+  file: `design/decisions.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Records (11): câu figma-contrast-holds-2 coi cả bốn chỗ là «dưới ngưỡng», kể cả chữ phụ chế độ tối**
+  Người dùng thấy gì: Câu hỏi chủ kho đã trả lời nói chữ phụ chế độ tối dưới ngưỡng, thật ra vẫn đạt. Chủ kho có thể đã quyết dựa trên thông tin hơi sai ở chỗ này.
+  Căn cứ: Không ảnh hưởng người dùng; phiếu đã trả lời không sửa lại, chỉ cần ghi đính chính khi trình ký.
+  file: `design/waiting/figma-contrast-holds-2.json`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Records (11): dòng sổ color-palette còn ghi nguồn là bảng màu Tailwind**
+  Người dùng thấy gì: Sổ vẫn ghi bảng màu lấy từ Tailwind dù phần lớn đã lấy từ hệ thiết kế OneHub. Chỉ gây nhầm cho người đọc sổ.
+  Căn cứ: Không ảnh hưởng gì tới màn hình, và sửa một dòng chữ bất cứ lúc nào cũng được.
+  file: `design/decisions.yaml`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Design (9): màu gốc khai trong onehub.css mà không vai nào dùng**
+  Người dùng thấy gì: Có vài màu được khai mà không màn nào dùng. Người dùng không thấy gì, chỉ làm bảng màu rối hơn.
+  Căn cứ: Không có hậu quả với người dùng; dọn dẹp có thể làm sau.
+  file: `src/styles/onehub.css`
+  severity: low
+  Đề xuất: wont-fix
+
+- **The 'repair' of the decisions ledger broke the first 12 lines (S1 decisions), so the Gate 2 card quietly leaves them out**
+  Người dùng thấy gì: Thẻ Cổng 2 gửi chủ kho thiếu các quyết định phạm vi đã duyệt ở Cổng 1 và chỉ báo có 12 dòng hỏng. Chủ kho có thể ký mà không thấy những điều mình đã duyệt, nên cần sửa hồ sơ trước khi ký.
+  Căn cứ: Không mất dữ liệu của người dùng nhưng làm thẻ ký thiếu thông tin; thêm lại một ký tự đóng vào mỗi dòng là sửa rẻ.
+  file: `_acceptance/dung-he-theo-figma/decisions.jsonl`
+  severity: high
+  Đề xuất: known-limits
+
+- **Hình dạng 2 + 3: tỉ lệ của thẻ tối và lớp nổi tối là hằng số viết tay, phép đo chỉ dò xem sổ có chép đúng chuỗi đó không**
+  Người dùng thấy gì: Phép kiểm chỉ so chuỗi chữ nên nếu màu thẻ tối đổi sau này, nó không báo đỏ. Người dùng có thể gặp chữ khó đọc hơn mà không ai hay.
+  Căn cứ: Hiện chữ vẫn đủ rõ; rủi ro chỉ xảy ra khi có đổi màu sau này và bài kiểm trên màn vẫn bắt được.
+  file: `_acceptance/dung-he-theo-figma/rang/matrix.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Records: the owner's decision line is invalid JSON and has an impossible time (r3 · tệp đã đổi)**
   Người dùng thấy gì: The record of the owner's approval to keep the second set of colours and amend two criteria may be skipped silently by tools that read the ledger. The decision itself is still stated in the chat and the waiting sheet.
   Căn cứ: The product itself is unaffected and the record can be repaired later by hand, but a skipped approval line could confuse a later audit.
   file: `_acceptance/dung-he-theo-figma/decisions.jsonl`
   severity: medium
   Đề xuất: known-limits
 
-- **Records: the PR's 'Chờ chủ kho' section is no longer true**
+- **Records: the PR's 'Chờ chủ kho' section is no longer true (r3)**
   Người dùng thấy gì: The pull request text still says one question is waiting for the owner when it has been answered, so a reader may think more decisions are open than there are.
   Căn cứ: No user sees this and it is fixed by editing the description in a minute, so the cost of leaving it is low.
   file: `_acceptance/dung-he-theo-figma/contract.md`
   severity: low
   Đề xuất: known-limits
 
-- **CI and agent privileges: unreachable step left in the e2e job**
+- **CI and agent privileges: unreachable step left in the e2e job (r3)**
   Người dùng thấy gì: A leftover step in the automatic browser-test job never runs. It does not weaken any check, but it may suggest that browser tests can be skipped.
   Căn cứ: Nothing changes for users, all checks still run in full on main, and editing the workflow file needs a code owner anyway.
   file: `.github/workflows/ci.yml`
   severity: low
   Đề xuất: wont-fix
 
-- **The owner's gate-1 decision line in decisions.jsonl is invalid JSON (extra closing brace)**
+- **The owner's gate-1 decision line in decisions.jsonl is invalid JSON (extra closing brace) (r3 · tệp đã đổi)**
   Người dùng thấy gì: The line recording the owner's ruling on keeping the second set of colours is malformed, so tools that read the ledger may drop it without any warning and the approval looks missing.
   Căn cứ: Users see no difference in the product, and the fix is deleting one character, but the approval could vanish from cards and reports until it is fixed.
   file: `_acceptance/dung-he-theo-figma/decisions.jsonl`
@@ -44,7 +106,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Records: PR #161 description is stale and leaves out an open owner decision (r2 · tệp đã đổi)**
+- **Records: PR #161 description is stale and leaves out an open owner decision (r2)**
   Người dùng thấy gì: Phần tóm tắt của thay đổi nói chưa đổi giá trị nào trong khi thực tế đã đổi màu, độ đậm chữ và bo góc, và thiếu một câu hỏi còn chờ chủ kho. Người ký có thể quyết định dựa trên bản tóm tắt sai.
   Căn cứ: Người dùng cuối không thấy gì; sửa lại phần tóm tắt rất rẻ và làm bất cứ lúc nào trước khi gộp.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -93,7 +155,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 2: hand-typed HOLDS2 list instead of one derived from the axe run, and the header now says the list is not typed (r2)**
+- **Shape 2: hand-typed HOLDS2 list instead of one derived from the axe run, and the header now says the list is not typed (r2 · tệp đã đổi)**
   Người dùng thấy gì: Danh sách chỗ giữ màu mới được gõ tay, nên nếu có thêm một chỗ thiếu tương phản thì phép đo vẫn xanh. Có thể có chữ khó đọc lọt qua mà không ai báo.
   Căn cứ: Rủi ro vừa phải vì bài kiểm tra trình duyệt vẫn quét tương phản thật; sửa sau không đắt.
   file: `_acceptance/dung-he-theo-figma/rang/matrix.mjs`
@@ -114,7 +176,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: new-contract
 
-- **Check 11 (Records): mô tả PR #161 không khớp HEAD (r1 · tệp đã đổi)**
+- **Check 11 (Records): mô tả PR #161 không khớp HEAD (r1)**
   Người dùng thấy gì: Mô tả PR nói chưa đổi giá trị nào và còn 13 câu chờ, trong khi thực tế màu và bo góc đã đổi và chủ kho đã trả lời. Người duyệt có thể hiểu sai phạm vi thay đổi.
   Căn cứ: Chỉ gây hiểu nhầm cho người đọc, không ảnh hưởng người dùng cuối, và viết lại mô tả là việc nhanh, rẻ.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -142,7 +204,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-- **Evidence: CI của PR #161 chưa xanh (r1 · tệp đã đổi)**
+- **Evidence: CI của PR #161 chưa xanh (r1)**
   Người dùng thấy gì: Phép kiểm tự động của PR còn đỏ vì lượt chấm chưa viết báo cáo bằng chứng. Chưa thể coi PR là đã đạt.
   Căn cứ: Đây là trạng thái tạm thời, tự hết khi báo cáo được viết và chạy lại.
   file: `_acceptance/dung-he-theo-figma/contract.md`
@@ -163,7 +225,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (claims to cover a whole class but checks a hand-picked list): the colour-role matrix leaves out 2 of the 40 roles in design/tokens.json and nothing checks that it is complete (r1)**
+- **Shape 5 (claims to cover a whole class but checks a hand-picked list): the colour-role matrix leaves out 2 of the 40 roles in design/tokens.json and nothing checks that it is complete (r1 · tệp đã đổi)**
   Người dùng thấy gì: Hai màu nghịch đảo của hệ không nằm trong bảng so với Figma, nên nếu chúng lệch cũng không ai biết.
   Căn cứ: Chỉ hai màu trong bốn mươi, ít dùng, nếu lệch thì nhìn ra và sửa dễ.
   file: `_acceptance/dung-he-theo-figma/rang/matrix.mjs`
