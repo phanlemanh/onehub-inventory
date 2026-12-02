@@ -38,7 +38,7 @@ export const BRANCH_MAY_CHANGE = [
   `docs/superpowers/plans/2026-12-02-${SLUG}.md`,
 ];
 const PLUGIN_DIR = () =>
-  process.env.DA_PLUGIN ?? `${process.env.HOME}/.claude/plugins/cache/design-assembly/design-assembly/0.111.0`;
+  process.env.DA_PLUGIN ?? `${process.env.HOME}/.claude/plugins/cache/design-assembly/design-assembly/0.112.0`;
 
 // ---- Helpers ----
 const option = (name, fallback = null) => {

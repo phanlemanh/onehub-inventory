@@ -14,7 +14,7 @@ design_doc: docs/superpowers/specs/2026-12-02-declare-design-assembly-plugin-des
 ## Context
 
 PR #163, nhánh `claude/da-inv-declare-plugin`, cắt từ `main` ở `47a61c12`. Commit `9dd85958` là kết quả lệnh `init` của
-plugin design-assembly 0.111.0 chạy lại sau lời chủ kho cho câu `repo-declares` («keep», Manh Phan, 2026-12-02), cộng
+plugin design-assembly 0.111.0 chạy lại sau lời chủ kho (bản 0.112.0 cài sau đó chạy lại cũng không ghi gì thêm) cho câu `repo-declares` («keep», Manh Phan, 2026-12-02), cộng
 một dòng nhật ký wiki. Nhánh chạm `.claude/settings.json` nên thuộc hạng T3 và chủ kho gộp.
 
 Source input: việc do phiên điều phối giao ngày 2026-12-02 (phần 3: «Khai plugin cho cả đội»), lời chủ kho ở Repo
@@ -71,7 +71,7 @@ coverage-scan» (câu hỏi cho chủ kho ở Cổng Phạm vi).
 ## Notes
 
 - Số đọc từ cây ở `9dd85958`. Gộp `main` vào nhánh thì số bài có thể đổi: một dòng sổ `fix`, tiêu chí giữ nguyên nghĩa.
-- Plugin đã cài đọc ở `~/.claude/plugins/cache/design-assembly/design-assembly/0.111.0`; biến `DA_PLUGIN` trỏ chỗ khác
+- Plugin đã cài đọc ở `~/.claude/plugins/cache/design-assembly/design-assembly/0.112.0`; biến `DA_PLUGIN` trỏ chỗ khác
   khi chấm trên máy khác.
 - Mọi phép đo ở `rang/` suy gốc kho từ vị trí tệp đo, chạy `init` chỉ trên bản sao chung đối tượng.
 - Lượt chấm chạy ở bản chép ngoài kho `~/dev/onehub-inventory-cham-da` (phiên ngoài đợt).
