@@ -4,5 +4,8 @@
   "recommendation": "giữ giá trị của kho ở thẻ tối, lớp nổi tối và chữ phụ",
   "basis": "chủ kho chốt 02/12 kho là chuẩn tương phản và đã giữ ba chỗ cùng loại ở câu figma-contrast-holds; giá trị kho (thẻ tối neutral-900, lớp nổi tối nửa bậc 900–800, chữ phụ neutral-900 sáng và neutral-50 tối) đã qua mọi bài axe và bài VP11 trên main; các vai Figma khác của câu xám vẫn lấy. Lối khác: giữ thẻ và lớp nổi Figma rồi làm sáng chữ của bốn tông trên nền nhạt — mỗi tông một màu không có trong Figma lẫn kho",
   "hard_to_undo": false,
-  "asked_on": "2026-12-02"
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
 }

@@ -41,7 +41,7 @@ Source input: lời giao của phiên Figma ngày 02/12 và bàn giao `pr161-von
   nguồn ngoài bo góc và thang chữ ở HEAD, When đọc lời trả lời của từng câu và `design/tokens.json`, Then câu nào lời là
   lấy theo Figma thì mọi vai câu ấy kể (danh sách vai theo câu ghim ở ma trận viết trước; vai họ màu chính như
   `--sidebar-primary`, `--sidebar-ring` không thuộc câu xám) giữ đúng giá trị Figma của ma trận ở cả sáng lẫn tối, trừ
-  chỗ AC-6 giữ và chỗ Figma không có giá trị ở chế độ ấy (viền, ô nhập chế độ tối: giữ giá trị kho); câu nào bị bác hoặc còn chờ thì
+  chỗ AC-6 giữ (cả bộ thứ hai của câu `figma-contrast-holds-2`) và chỗ Figma không có giá trị ở chế độ ấy (viền, ô nhập chế độ tối: giữ giá trị kho); câu nào bị bác hoặc còn chờ thì
   các vai ấy giữ đúng giá trị của `main` ở `5f7fc488`; khi một bản chép đổi một vai ra khỏi giá trị câu trả lời đòi thì phép
   đo đỏ và gọi tên vai, chế độ và câu.
 - AC-4: Given HEAD, When chạy cổng design-assembly của kho, Then mọi cặp màu kho khai đạt ngưỡng tương phản ở cả hai chế độ
@@ -55,7 +55,9 @@ Source input: lời giao của phiên Figma ngày 02/12 và bàn giao `pr161-von
   chính tối pha 60% với trắng, vòng tiêu điểm sáng `#0246ff`), và — khi câu `figma-status-tones` được lấy theo Figma — màu lỗi chế độ tối cũng bằng giá trị ở
   `5f7fc488`; sổ có đúng một dòng cho mỗi chỗ giữ, nói giá trị Figma và tỉ lệ tương phản vì sao kho giữ; khi một bản chép
   bỏ một dòng sổ ấy thì phép đo đỏ và gọi tên chỗ giữ. Chủ kho trả lời khác thì mỗi chỗ giữ đúng màu chủ kho nêu, và
-  phép đo tương phản của AC-4 vẫn phải xanh.
+  phép đo tương phản của AC-4 vẫn phải xanh. Bộ thứ hai (câu `figma-contrast-holds-2`, do axe tìm ở vòng chấm 1): khi chủ
+  kho giữ câu ấy thì thẻ tối, lớp nổi tối và chữ phụ ở cả hai chế độ bằng giá trị ở `5f7fc488`, mỗi chỗ một dòng sổ nêu
+  màu Figma bị thay và tỉ lệ; khi chủ kho bác thì các vai ấy lấy Figma và bài axe của `make e2e` vẫn phải xanh.
 - AC-7: Given bản chạy được của HEAD với dữ liệu mẫu, When mở màn Bảng hàng ở bề rộng 360 và 1440, chế độ sáng và tối,
   Then chữ, viền, nền của lưới, thanh bên và nhãn trạng thái đọc được, màu trên màn khớp lời trả lời đã ghi (ui-observed);
   và bài axe của `make e2e` không báo lỗi tương phản ở cả hai chế độ.
