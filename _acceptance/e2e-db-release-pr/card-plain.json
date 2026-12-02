@@ -1,5 +1,5 @@
 {
- "feature_plain": "PR phát hành tự động, và mọi PR không đổi thứ gì mà bộ kiểm cơ sở dữ liệu đọc, thôi chạy lại bộ kiểm dài 45–66 phút; main vẫn chạy trọn sau mỗi lần gộp.",
+ "feature_plain": "PR phát hành tự động và mọi PR không đổi gì mà bài kiểm có cơ sở dữ liệu đọc, so với chính main nó gộp vào, không phải chờ chạy lại bài kiểm ấy (~50 phút mỗi lượt); main vẫn chạy trọn sau mỗi lần gộp.",
  "will_do": [
   {
    "id": "AC-1",
