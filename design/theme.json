@@ -228,6 +228,9 @@
       },
       {
         "kind": "logo-use"
+      },
+      {
+        "kind": "icon-set-pin"
       }
     ],
     "target-size": [
