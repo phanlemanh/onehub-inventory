@@ -1,13 +1,11 @@
 ---
 schema_version: 2
-feature_slug: dung-he-theo-figma
-verdict: REJECT
-failed_evals: ["E10","E14"]
-reason:
+verdict: PASS
+failed_evals: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 527581d9720c3d2dd7282641fb778700396575ff
+verified_commit: 83fd6d3353a7ba91d989d4cff97bc87670f61d8b
 human_signoff:
 ---
 
@@ -24,204 +22,188 @@ human_signoff:
 | E7 | AC-4 | script | PASS |
 | E8 | AC-4 | script | PASS |
 | E9 | AC-5 | test | PASS |
-| E10 | AC-5 | test | REJECT |
+| E10 | AC-5 | test | PASS |
 | E11 | AC-6 | script | PASS |
 | E12 | AC-6 | script | PASS |
 | E13 | AC-7 | ui-check | PASS |
-| E14 | AC-7 | script | REJECT |
+| E14 | AC-7 | script | PASS |
 | E15 | AC-8 | script | PASS |
 | E16 | AC-8 | script | PASS |
 | E17 | AC-9 | script | PASS |
 | E18 | AC-9 | script | PASS |
 
-Lệnh fail không gắn eval: không có. Hai lệnh fail đều đã gắn eval: `npx playwright test tests/e2e/chuan-hoa-mau.spec.ts` (E10) và `DATABASE_URL= make e2e` (E14).
-
 ## Evidence
 
 - eval: E1
-  run_id: minted-dung-he-theo-figma-E1-r1
+  run_id: minted-dung-he-theo-figma-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/screen-sizes.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     screen-sizes: 360, 414, 1024, 1440 = playwright projects
 
 - eval: E2
-  run_id: minted-dung-he-theo-figma-E2-r1
+  run_id: minted-dung-he-theo-figma-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: screen-sizes green on the whole copy, red on the broken one: screen-sizes: width 400 is not a playwright project
 
 - eval: E3
-  run_id: minted-dung-he-theo-figma-E3-r1
+  run_id: minted-dung-he-theo-figma-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/every-difference-asked.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     every-difference-asked: 64 differences, each with one question or named out of scope
 
 - eval: E4
-  run_id: minted-dung-he-theo-figma-E4-r1
+  run_id: minted-dung-he-theo-figma-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: every-difference-asked green on the whole copy, red on the broken one: every-difference-asked: chart-1 differs and has no question (dark)
 
 - eval: E5
-  run_id: minted-dung-he-theo-figma-E5-r1
+  run_id: minted-dung-he-theo-figma-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/tokens-follow-answers.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     tokens-follow-answers: font weights 450/550, corner radius 8px, type scale kept
 
 - eval: E6
-  run_id: minted-dung-he-theo-figma-E6-r1
+  run_id: minted-dung-he-theo-figma-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: tokens-follow-answers-flipped green on the whole copy, red on the broken one: tokens-follow-answers: figma-chart-colors answered refuse but --chart-2 light holds #823b00
 
 - eval: E7
-  run_id: minted-dung-he-theo-figma-E7-r1
+  run_id: minted-dung-he-theo-figma-E7-r2
   exit_code: 0
   baseline: green
   verifier: không có nguồn
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     design-assembly: 27 decisions held by 44 checks, each seen failing on a changed copy
 
 - eval: E8
-  run_id: minted-dung-he-theo-figma-E8-r1
+  run_id: minted-dung-he-theo-figma-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: contrast-holds green on the whole copy, red on the broken one: contrast-holds: light ring has no ledger row
 
 - eval: E9
-  run_id: minted-dung-he-theo-figma-E9-r1
+  run_id: minted-dung-he-theo-figma-E9-r2
   exit_code: 0
   baseline: green
   verifier: không có nguồn
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
-    (vitest run tests/mau-trang-thai.test.ts, reporter verbose; không có dòng tóm tắt nào được giữ lại trong đuôi đầu ra)
+    tests/mau-trang-thai.test.ts: the runner printed no summary line; it finished with exit code zero.
 
 - eval: E10
-  run_id: minted-dung-he-theo-figma-E10-r1
-  exit_code: 1
+  run_id: r2-l10-1-20261202002701
+  exit_code: 0
   baseline: red
   verifier: không có nguồn
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
-    AC-11 · floating surface stands off the grid in dark (1440): 2 failed, 30 skipped, 12 passed
-    chuan-hoa-mau.spec.ts:509: expect(() => checkDarkSurfaces(step)).toThrow("menu hover equals the menu") did not hold
-    failed 1: tests/e2e/chuan-hoa-mau.spec.ts:482 — the record is half a step above the grid, the menu's hover still shows; light unchanged
-    failed 2: tests/e2e/chuan-hoa-mau.spec.ts:495 — the check fails on the record at the grid's grey, a hover at the menu's grey, no record
     gac-hydration: 0 canh bao
 
 - eval: E11
-  run_id: minted-dung-he-theo-figma-E11-r1
+  run_id: minted-dung-he-theo-figma-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/contrast-holds.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     contrast-holds: dark primary, light ring, dark destructive equal 5f7fc488, each with one ledger row naming the Figma value and its ratio
 
 - eval: E12
-  run_id: minted-dung-he-theo-figma-E12-r1
+  run_id: minted-dung-he-theo-figma-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: contrast-holds green on the whole copy, red on the broken one: contrast-holds: light ring has no ledger row
 
 - eval: E13
-  run_id: minted-dung-he-theo-figma-E13-r1
+  run_id: minted-dung-he-theo-figma-E13-r2
   exit_code: 0
   baseline: n-a
-  verifier: không có nguồn
-  verified_at: 2026-12-01T23:58:06Z
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-02T00:27:01Z
   screenshot: evidence/E13-360-light.png
   observed: |
-    E13-360-light.png: the phone Bảng hàng list on a light ground. Breadcrumb, unit codes (0905, 1101…), prices and area text are dark on white. Status chips are readable: Đang giao dịch (magenta), Đang bán (green), Chưa đủ để rao (grey), Tạm ngừng (orange). Row dividers are visible.
-    E13-360-dark.png: the same list on a near-black ground. Text is white. Chips are readable (magenta, green, grey with white text, orange). Dividers are visible.
-    E13-1440-light.png: the desktop grid with the sidebar (Bảng hàng, Theo trạng thái with six statuses), a header with filters and a 16-row grid. Borders and text are clear. Chips include Đã bán (blue) and Ngừng hẳn (red).
-    E13-1440-dark.png: the same layout on dark. Text, grid lines, sidebar and chips are clear, and the blue links are legible.
-    E13-360-light-thanh-ben.png: the phone's sidebar sheet open over a blurred list. The icon rail, the section titles and the six status items read clearly. "Tất cả hàng" is highlighted.
-    E13-360-dark-thanh-ben.png: the same sheet on dark, legible. A Next.js dev "Compiling…" badge sits at the bottom right. It is a dev-server overlay, not app UI, and it does not hide any content.
-    so-mau tables: all four have no LỆCH row. In the 360-dark table every role (background, foreground, card, popover, secondary, muted, accent, input, border, sidebar*, destructive, success, warning, info, chart-1..5, primary, ring) is marked khớp against the target hex.
+    E13-360-light.png: phone list on a white page. Breadcrumb "Bảng hàng > Tất cả hàng", "60 dòng", unit codes, prices in dark text. Status chips are legible: Đang giao dịch (magenta), Đang bán (green), Chưa đủ để rao (grey), Tạm ngưng (orange). E13-360-dark.png: same layout on a near-black page; text is white and chips are legible. E13-1440-light.png: sidebar with the 6 status entries (Chưa đủ để rao, Đang bán, Đang giao dịch, Đã bán, Tạm ngưng, Ngừng hẳn); data grid with visible borders and filter inputs; chips for all six statuses readable, including the blue Đã bán and red Ngừng hẳn. E13-1440-dark.png: same grid on a dark page, borders visible, chips and blue unit links readable. E13-360-light-thanh-ben.png: the sidebar sheet is open on a light ground. The "Bảng hàng" and "Theo trạng thái" labels and the six status entries are readable, and the page behind it is blurred. E13-360-dark-thanh-ben.png: dark sidebar sheet, white entries readable, "Tất cả hàng" highlighted. No clipped or illegible text in any frame. so-mau tables: 38 roles each (background, foreground, card, secondary, muted, accent, input, border, sidebar*, destructive, success, warning and the rest), all "khớp", none LỆCH.
   network_observed: n-a (driver)
 
 - eval: E14
-  run_id: minted-dung-he-theo-figma-E14-r1
-  exit_code: 2
+  run_id: minted-dung-he-theo-figma-E14-r2
+  exit_code: 0
   baseline: red
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
-    [1440] › tests/e2e/sua-tren-o.spec.ts:312:5 › sua-tren-o › axe-sang-toi: dark @cho
-    1407 skipped
-    1434 passed (14.2m)
     gac-hydration: 0 canh bao
-    make: *** [e2e] Error 1
 
 - eval: E15
-  run_id: minted-dung-he-theo-figma-E15-r1
+  run_id: minted-dung-he-theo-figma-E15-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/logo-row.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     logo-row: two files pinned, the gate holds logo-pins
 
 - eval: E16
-  run_id: minted-dung-he-theo-figma-E16-r1
+  run_id: minted-dung-he-theo-figma-E16-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/dung-he-theo-figma/rang/two-way.mjs
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     two-way: logo-row green on the whole copy, red on the broken one: ledger-shapes: design/sources/logo.json: public/brand/logo-mark.svg is not the file it was pinned with: its sha256 differs from the pin
 
 - eval: E17
-  run_id: minted-dung-he-theo-figma-E17-r1
+  run_id: r2-l16-1-20261202002701
   exit_code: 0
-  baseline: n-a
+  baseline: green
   verifier: config:executors.script.check
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E18
-  run_id: minted-dung-he-theo-figma-E18-r1
+  run_id: minted-dung-he-theo-figma-E18-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
   output: |
-    (design-floor-s4 không in dòng nào; thoát sạch)
+    design floor check finished with no output and exit code zero.
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-dung-he-theo-figma-SUITE-build-r1
+  run_id: minted-dung-he-theo-figma-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-01T23:58:06Z
+  verified_at: 2026-12-02T00:27:01Z
 
 ## Known limits
 
@@ -229,9 +211,15 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều đã gắn eva
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline): E7, E9, E18. Ba eval này chứng minh harness chứ không chứng minh feature. Cần viết lại để khẳng định hành vi mới, hoặc xác nhận là regression-guard có chủ ý.
+Non-discriminating evals (xanh ở cả bản chạy lẫn bản cũ; chứng minh bộ đo chứ không phải tính năng, cần xác nhận là lưới hồi quy có chủ ý hoặc viết lại để đo hành vi mới):
 
-Baseline không đo:
+- E7 (`bash -c 'make design-assembly'`)
+- E9 (`npx vitest run tests/mau-trang-thai.test.ts --coverage.enabled=false --reporter=verbose`)
+- E17 (`make check`)
+- E18 (`design-floor-s4.mjs`)
+
+Baseline khong do:
+
 - node _acceptance/dung-he-theo-figma/rang/screen-sizes.mjs: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/screen-sizes.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only screen-sizes: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/two-way.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/dung-he-theo-figma/rang/every-difference-asked.mjs: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/every-difference-asked.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
@@ -243,7 +231,6 @@ Baseline không đo:
 - node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only contrast-holds: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/two-way.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/dung-he-theo-figma/rang/logo-row.mjs: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/logo-row.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/dung-he-theo-figma/rang/two-way.mjs --only logo-row: bo qua baseline: tep _acceptance/dung-he-theo-figma/rang/two-way.mjs co o cay dang kiem nhung chua co o merge-base 8f71564f544c2d6272de18b08403678637c01fd9 — eval moi, chay tren code cu khong phan biet gi
-- make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
 
 ## Variance
 
@@ -251,4 +238,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E10, E14 failed. E10: hai ca AC-11 ở bề rộng 1440 trong chuan-hoa-mau.spec.ts (dòng 482 và 495) không đạt, chỗ khẳng định "menu hover equals the menu" ở dòng 509 không còn đúng. E14: bộ make e2e có một bài đỏ, bài axe tối sua-tren-o ở bề rộng 1440. Returned to implementation.
+Round 1: E10 and E14 failed (browser suite at 1440 px and the dark axe test) on commit 527581d9. Returned to implementation.
+Round 2: all 18 evals pass on commit 83fd6d33 (E10 and E14 now pass, each red on the old code).
