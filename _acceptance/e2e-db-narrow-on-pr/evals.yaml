@@ -48,7 +48,7 @@ evals:
   - id: E6
     criterion: AC-6
     executor: script
-    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/same.py
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/same.py --base f68446de4924e45668d21848561a4e9373d9edb2
     paths: [".github/workflows/ci.yml", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
     expected: "exit 0; dòng 'same: base <8 hex>; code lines removed 2, added 10', 'same: only the e2e-db list, the e2e-db key step and the ceiling changed' và 'AC-6 ok' — so với danh sách dòng viết trước, không dùng rang/patched.py; bản sao HEAD đổi needs của check (cờ --pha) đỏ với 'same: unexpected +     needs: [quick, e2e-db]' và 'AC-6 HONG: ci.yml changes a line outside the three agreed'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -69,7 +69,7 @@ evals:
   - id: E8b
     criterion: AC-8
     executor: script
-    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/bai-cu.py
+    cmd: python3 _acceptance/e2e-db-narrow-on-pr/rang/bai-cu.py --base f68446de4924e45668d21848561a4e9373d9edb2
     paths: ["tests/ci-yml-patch.test.ts", "_acceptance/e2e-db-narrow-on-pr/rang/**"]
     expected: "exit 0; dòng 'bai-cu: base <8 hex>; lines removed from the test file 2' và 'AC-8 ok' — hai dòng bớt là assert trần buộc theo bản vá ci-co-postgres và dòng nhập fs được thay bằng dòng nhập rộng hơn; bản sao bỏ thêm 'expect(block).not.toMatch(/fetch-depth/);' (cờ --pha) đỏ với 'AC-8 HONG: removed from the old tests: expect(block).not.toMatch(/fetch-depth/);'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
