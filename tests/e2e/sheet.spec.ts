@@ -1,3 +1,4 @@
+// decision:focus-not-obscured
 // Inventory used by hand like a sheet (roadmap row 2a, _acceptance/bang-hang-dung-tay-nhu-sheet), in a real browser
 // at the four widths: keys, copy, frozen columns, status shortcuts, accessibility and full screen.
 // E1, E2, E9, E11, E14, E18 of the contract.
