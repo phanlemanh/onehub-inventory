@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8db2ea5adea8687ac26f94fafc5dba814df7f3bd
+verified_commit: 5b92f7ac104b730a254dfba87a78ae2fa03f7440
 human_signoff: Manh Phan 2026-12-03
 ---
 
@@ -276,3 +276,7 @@ Round 1: mọi eval máy đều xanh; verdict PENDING-JUDGMENT vì E6 (judgment)
 ### Re-pin lần 1 — 2026-12-03, do gộp nhánh chính (PR #170 đổi tests/ci-yml-patch.test.ts và cách CI chạy bộ kiểm có cơ sở dữ liệu) sau chữ ký
 run_id: repin-20261203T071941Z-56483
 sha: 8db2ea5adea8687ac26f94fafc5dba814df7f3bd · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-03, do sửa CI e2e-db: hộp thoại bị từ chối đóng không hỏi bỏ thay đổi
+run_id: repin-20261203T090018Z-58919
+sha: 5b92f7ac104b730a254dfba87a78ae2fa03f7440 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

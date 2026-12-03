@@ -122,7 +122,8 @@ export function FormDialog({
   focusSubmit?: boolean;
   /**
    * Closing with input that differs from when the dialog opened asks whether to discard the changes first (ledger row
-   * leave-unsaved-asks). False where nothing is typed (a paste preview: its fields are tick boxes of one paste).
+   * leave-unsaved-asks). False where nothing is typed (a paste preview: its fields are tick boxes of one paste). After a
+   * refusal it does not ask: what was typed can no longer be sent, so there is nothing to keep (row 9e).
    */
   askBeforeDiscard?: boolean;
   children: ReactNode;
@@ -163,7 +164,7 @@ export function FormDialog({
     (target ?? submitRef.current)?.focus();
   }
   function changeOpen(next: boolean) {
-    if (!next && askBeforeDiscard && !busy && changed()) {
+    if (!next && askBeforeDiscard && !busy && !refused && changed()) {
       const active = document.activeElement;
       lastField.current =
         active instanceof HTMLElement && formRef.current?.contains(active) ? active : null;
