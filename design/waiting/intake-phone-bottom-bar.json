@@ -1,0 +1,24 @@
+{
+  "id": "intake-phone-bottom-bar",
+  "group": "blocks to take in",
+  "question": "Which block answers the need phone-bottom-bar?",
+  "recommendation": "make it by hand",
+  "basis": "Gate 1 Hỏi-1 của hồ sơ ap-quyet-dinh-thiet-ke-0312 chọn thanh dưới cho điện thoại; kho nguồn không có khối nào cho nhu cầu này, nên ghép Link của Next với biểu tượng lucide và đọc mục bằng luật của thanh bên.",
+  "hard_to_undo": false,
+  "where": "design/intake/",
+  "if_refused": "no block is taken in for phone-bottom-bar; ask again with other words, or make it by hand with --by-hand --why",
+  "item": "need:phone-bottom-bar",
+  "asked_on": "2026-12-03",
+  "candidates": [
+    {
+      "name": "by-hand",
+      "store": "by-hand",
+      "why": "Gate 1 Hỏi-1 của hồ sơ ap-quyet-dinh-thiet-ke-0312 chọn thanh dưới cho điện thoại; kho nguồn không có khối nào cho nhu cầu này, nên ghép Link của Next với biểu tượng lucide và đọc mục bằng luật của thanh bên.",
+      "searched": "bottom navigation bar mobile tab bar",
+      "nearest": "none"
+    }
+  ],
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-03"
+}

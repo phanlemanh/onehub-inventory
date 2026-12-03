@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 986a74514e19. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 5fa735c1702a. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -147,13 +147,16 @@ Written from the design ledgers at 986a74514e19. Do not change it here: change a
 - **StepperPanel** (atom), `src/components/reui/stepper.tsx`
 - **StepperContent** (atom), `src/components/reui/stepper.tsx`: value, forceMount
 - **StepperNav** (atom), `src/components/reui/stepper.tsx`
-- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, search, columnOpen
+- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, barAccount, search, columnOpen
+- **BottomBar** (template), `src/components/templates/app-shell/bottom-bar.tsx`: items, roles, account
+- **BottomBarRoom** (template), `src/components/templates/app-shell/bottom-bar.tsx`
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
 - **ShellNavProvider** (template), `src/components/templates/app-shell/place-crumb.tsx`: items, roles
 - **PlaceCrumb** (template), `src/components/templates/app-shell/place-crumb.tsx`: title
 - **RailProvider** (template), `src/components/templates/app-shell/rail-provider.tsx`
 - **SecondColumnNav** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles
 - **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen
+- **NavSheetClose** (template), `src/components/templates/app-shell/sheet-close.tsx`
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action

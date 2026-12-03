@@ -106,3 +106,20 @@ export function currentEntry(
 ): NavItem | undefined {
   return visibleNav(items, roles, permitted).find((item) => isCurrent(pathname, item.href));
 }
+
+/** The screens of the phone's bottom bar, in its order (Gate 1 Hỏi-1 of ap-quyet-dinh-thiet-ke-0312). */
+export const BOTTOM_BAR_HREFS = ["/", "/inventory", "/sent"] as const;
+
+/**
+ * The entries of the phone's bottom bar: of the screens the person's roles open (the rail's own rule, `visibleNav`),
+ * only today's screen, the inventory and the sent list, in that order. The account comes after them; the company's admin screens stay in
+ * the sheet.
+ */
+export function bottomBarItems(
+  items: readonly NavItem[],
+  roles: readonly Role[] = [],
+  permitted: ActionPermission = DENY_ALL,
+): NavItem[] {
+  const open = visibleNav(items, roles, permitted);
+  return BOTTOM_BAR_HREFS.flatMap((href) => open.filter((item) => item.href === href));
+}

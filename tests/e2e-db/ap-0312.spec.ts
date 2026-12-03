@@ -5,6 +5,9 @@
 //                       loses typed words; «Ở lại» keeps them; «Bỏ thay đổi» writes nothing.
 //   tieu diem sau go  — E17 (AC-6, ledger row focus-after-action): after a label is retired and the list reads again,
 //                       focus is in the next row, same column; the last row gives the one before; none gives the heading.
+//   thanh duoi theo vai — E9 (AC-7, ledger row navigation-in-frame), at 360: each of the four roles reads its bottom
+//                       bar on the inventory; the bar steps aside while a record fills the screen and never covers the
+//                       last card.
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
@@ -15,9 +18,13 @@ import {
   PART_TITLE,
   type ShownPart,
 } from "../../src/modules/company-config/ui/copy";
+import type { Role } from "../../src/generated/ontology";
+import { LOGIN_COPY } from "../../src/app/login/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
+import { seedSampleInventory } from "../db/can-mau";
+import { regionReady } from "../e2e/phone-list";
 
-import { signInWithCode } from "./dang-nhap-vai";
+import { ROLES, signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -41,6 +48,35 @@ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
   } finally {
     await db.end();
   }
+}
+
+/** A person of the bottom bar's company, by role. */
+const barPerson = (role: Role) => ({
+  name: `[Tên] Thanh dưới ${ROLES.indexOf(role) + 1}`,
+  email: `ap-0312-bar-${role.toLowerCase()}-${RUN}@example.test`,
+});
+
+/** The bottom bar's company: one person per role, and the sample inventory. */
+async function makeBarCompany(): Promise<void> {
+  const name = "[Sàn thử áp 03/12 thanh dưới]";
+  if ((await owner("select id from companies where name = $1", [name])).length > 0) return;
+  const id = (
+    await owner<{ id: string }>("insert into companies (name) values ($1) returning id", [name])
+  )[0]!.id;
+  for (const role of ROLES) {
+    const p = barPerson(role);
+    const user = (
+      await owner<{ id: string }>(
+        "insert into identity.users (email, name) values ($1, $2) returning id",
+        [p.email, p.name],
+      )
+    )[0]!.id;
+    await owner(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+      [id, user, p.name, [role]],
+    );
+  }
+  await seedSampleInventory({ query: (text, values) => owner(text, values ?? []) }, id);
 }
 
 /** This file's company with one administrator, made once per run (and per tag). */
@@ -199,4 +235,68 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
     ran += 1;
   }
   expect(ran).toBe(3);
+});
+
+/**
+ * Hand-written from Gate 1 Hỏi-1 and the permission table (ontology/actions.yaml): every role opens Hôm nay, Bảng hàng
+ * and Đã gửi, then the account. The company's admin screens and the import screen stay in the sheet.
+ */
+const BAR_OF: Record<Role, string[]> = {
+  ListAgent: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
+  BuyerAgent: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
+  TeamLead: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
+  CompanyAdmin: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
+};
+
+test("thanh duoi theo vai: each role's bottom bar, out of the record's way, never over the last card", async ({
+  browser,
+}) => {
+  test.skip(test.info().project.name !== "360", "the phone width of the record");
+  await makeBarCompany();
+  for (const role of ROLES) {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const page = await context.newPage();
+    await signInWithCode(page, barPerson(role).email);
+    await page.goto("/inventory");
+    await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
+    await regionReady(page);
+    await page.locator('[data-slot="phone-card"]').first().waitFor();
+    const bar = page.getByRole("navigation", { name: FRAME_COPY.bottomBar });
+    await expect(bar).toBeVisible();
+    const names = await bar
+      .locator("a, button")
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").trim()));
+    expect(names, role).toEqual(BAR_OF[role]);
+    await expect(bar.getByRole("link", { name: label("Inventory") })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    if (role === "ListAgent") {
+      // A record fills the screen: the bar steps aside, and comes back when it closes.
+      await page.locator("[data-record-open]").first().click();
+      await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
+      await expect(bar, "bottom bar shows over the full-screen record").toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+      await expect(bar).toBeVisible();
+
+      // Scrolled to the end, the last card ends above the bar.
+      const last = page.locator('[data-slot="phone-card"]').last();
+      await last.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.mouse.move(180, 400);
+      await page.mouse.wheel(0, 10_000);
+      await expect
+        .poll(async () => {
+          const card = (await last.boundingBox())!;
+          const top = (await bar.boundingBox())!.y;
+          return card.y + card.height <= top + 0.5
+            ? "ok"
+            : `last card hidden under the bottom bar: it ends at ${card.y + card.height}, the bar starts at ${top}`;
+        })
+        .toBe("ok");
+    }
+    await context.close();
+  }
 });
