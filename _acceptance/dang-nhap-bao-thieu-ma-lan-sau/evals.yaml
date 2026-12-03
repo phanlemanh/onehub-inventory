@@ -1,0 +1,32 @@
+schema_version: 1
+feature_slug: dang-nhap-bao-thieu-ma-lan-sau
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E1
+    paths: [src/app/login/login-form.tsx, src/app/login/copy.ts, tests/dang-nhap-bao-thieu-ma.test.tsx, tests/ap-0312/nut-gui.test.tsx]
+    expected: "exit 0; tests/dang-nhap-bao-thieu-ma.test.tsx dựng LoginForm thật (jsdom, fetch giả), 6 ca viết sẵn: AC-1 bấm thiếu → «Gửi mã mới» thành công → không role=alert, #login-code-hint đọc LOGIN_COPY.codeHint, aria-describedby = login-code-hint, không aria-invalid, ô trống; AC-2 bấm thiếu → «Dùng email khác» → gửi lại → như AC-1; AC-3 đối chứng: bước mới bấm với 2 số → câu codeShort(6) hiện lại, 0 lần gọi /session; «Gửi mã mới» trả 500, và trả 429 rate-limited → ô giữ «123», câu codeShort(6) vẫn hiện; AC-4 bấm thiếu → gõ đủ → /session trả 403 no-company → «Dùng email khác» → gửi lại → như AC-1. Bài cũ tests/ap-0312/nut-gui.test.tsx (14 ca) vẫn xanh. Chiều đỏ trên cùng tệp: login-form.tsx trước khi sửa (commit ecb95919) cho đúng 3 ca đỏ với thông điệp 'resend: short line still shown on a fresh code step', 'back to email: short line still shown on a fresh code step' và 'no-company, then other email: short line still shown on a fresh code step', 3 ca đối chứng xanh — nhật ký evidence/do-truoc-khi-sua.log."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2
+    paths: [src/app/login/login-form.tsx, tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
+    expected: "exit 0; tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt: một Môi giới bên bán thử (email @example.test) xin mã thật qua /code, gõ 3 số, bấm «Đăng nhập» → câu codeShort(6); rồi «Gửi mã mới» (ca gui-lai) hoặc «Dùng email khác» + gửi lại (ca doi-email) → đợi thư mã mới trong hộp thư thử của lượt (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã không role=alert, gợi ý hiện, ô trống không aria-invalid; gõ mã mới → về / và App Shell sẵn sàng (đường của signInWithCode). Mỗi lối chụp hai ảnh vào evidence/: <lối>-truoc-<khổ>.png (câu đỏ đang hiện) và <lối>-<khổ>.png (bước mới). Chiều đỏ: trước khi sửa cả 2 ca đỏ ở 'toHaveCount' của alert — nhật ký evidence/e2e-do-truoc-khi-sua.log."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/app/login/login-form.tsx]
+    inputs: [_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png]
+    question: "Hai cặp ảnh cùng một lượt chạy: ảnh «truoc» là bước nhập mã vừa bấm với mã thiếu, ảnh còn lại là bước nhập mã ngay sau khi có mã mới (360 px sau «Gửi mã mới», 1440 px sau «Dùng email khác»). Ảnh «truoc» có câu đỏ «Mã gồm 6 chữ số…» dưới ô? Ảnh sau: dưới ô mã có đúng gợi ý «Gõ hoặc dán 6 chữ số trong thư.», không có chữ đỏ nào, ô mã trống và viền không đỏ?"
+    expected: "Ảnh trước có câu đỏ; cả hai ảnh sau: gợi ý xám dưới ô, không chữ đỏ, ô trống viền thường."
+    evidence_required: [screenshot, observed]
