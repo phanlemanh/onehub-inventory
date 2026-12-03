@@ -209,7 +209,7 @@ decisions:
     layer: conformance
     kind: standard
     source: "Core Web Vitals: LCP at most 2.5 s, INP at most 200 ms, CLS at most 0.1, at the 75th percentile of real use, measured on staging"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet); not yet measured"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet), then «Đồng ý lấy ngưỡng tốt của google»; not yet measured: staging is measured after PR #168 merges"
   - id: error-copy
     layer: content
     kind: judgment
