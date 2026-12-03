@@ -279,6 +279,14 @@ const MATRIX: [string, "same" | "change"][] = [
   ["tools/ci_inputs.py", "change"],
   ["docs/van-hanh/khoi-phuc.md", "change"],
   ["docs/van-hanh/nhat-ky-khoi-phuc.md", "change"],
+  // Row e2e-db-release-pr (PH-1): the release files are not inputs; .gitignore (Tailwind reads it) and tools/deploy
+  // (tests/db imports len-ban.mjs) are.
+  [".release-please-manifest.json", "same"],
+  [".repo-setup.json", "same"],
+  ["CHANGELOG.md", "same"],
+  [".gitignore", "change"],
+  ["tools/deploy/len-ban.mjs", "change"],
+  ["tools/deploy/dat-khoa.mjs", "change"],
 ];
 
 const CI_INPUTS = join(ROOT, "tools/ci_inputs.py");
@@ -498,5 +506,334 @@ describe("tran cua e2e-db 90 phut (AC-5)", () => {
     const copy = workflow.replace("    timeout-minutes: 90\n", "    timeout-minutes: 60\n");
     expect(copy).not.toBe(workflow);
     expect(ceilingProblem(copy)).toBe("AC-5 HONG: e2e-db ceiling 60, want 90");
+  });
+});
+
+// Row e2e-db-release-pr (owner, 2026-12-02, Hỏi-1 «làm»): the release manifest and .repo-setup.json are not inputs, and a
+// pull request whose merge commit has the same e2e-db inputs as the main it merges into (the merge commit's first parent)
+// does not run the heavy steps. Blocks «(PH-n)» map to _acceptance/e2e-db-release-pr/contract.md AC-n.
+
+describe("tools/deploy van la dau vao cua e2e-db (AC-2, PH-1)", () => {
+  const list = envValue(readFileSync(join(ROOT, WORKFLOW), "utf8"), "E2E_DB_NOT_INPUTS");
+
+  it("pha: danh sach them tools/deploy/** thi len-ban.mjs bat duoc", { timeout: 120_000 }, () => {
+    const red = matrixProblems(`${list} tools/deploy/**`).filter(Boolean);
+    expect(red).toContain("AC-2 HONG: tools/deploy/len-ban.mjs expected key change, got same");
+  });
+});
+
+describe("quet chuoi voi danh sach moi (AC-3, PH-2)", () => {
+  const list = envValue(readFileSync(join(ROOT, WORKFLOW), "utf8"), "E2E_DB_NOT_INPUTS");
+
+  it("pha: danh sach them tools/deploy/** thi quet chuoi bat duoc", () => {
+    expect(readButNotInput(`${list} tools/deploy/**`)).toContain(
+      "AC-3 HONG: tools/deploy/len-ban.mjs",
+    );
+  });
+});
+
+/** The steps of the e2e-db job, comment lines set aside, each from its `      - ` line to the next. */
+function stepTexts(text: string): string[] {
+  const out: string[] = [];
+  for (const line of job(text, "e2e-db").split("\n")) {
+    if (/^\s*#/.test(line)) continue;
+    if (/^ {6}- /.test(line)) out.push(line);
+    else if (out.length > 0) out[out.length - 1] += `\n${line}`;
+  }
+  return out;
+}
+
+const MAIN_NAME = /^ {6}- name: Same inputs as main$/m;
+const MAIN_IF =
+  /^ {8}if: github\.event_name == 'pull_request' && steps\.earlier\.outputs\.cache-hit != 'true'$/m;
+const MAIN_KEY = 'python3 tools/ci_inputs.py key --rev "$parent" --not-inputs "$E2E_DB_NOT_INPUTS"';
+const MAIN_GUARD = 'git diff --quiet "$parent" HEAD -- .github/workflows/ci.yml';
+const SUMMARY =
+  "e2e-db not run: no input changed from main $parent; see the e2e-db run of main for that commit.";
+
+/** Why the main step is not as agreed, or "". */
+function mainStepProblem(text: string): string {
+  const all = stepTexts(text);
+  const mains = all.filter((s) => MAIN_NAME.test(s) || /^ {8}id: main$/m.test(s));
+  if (mains.some((s) => /base[._]sha/.test(s))) return "PH-3 HONG: the main step reads base.sha";
+  if (mains.length !== 1) return `PH-3 HONG: ${mains.length} main steps`;
+  const step = mains[0]!;
+  const at = all.indexOf(step);
+  const earlier = all.findIndex((s) => /^ {8}id: earlier$/m.test(s));
+  const node = all.findIndex((s) => s.includes("uses: actions/setup-node@"));
+  if (!(earlier >= 0 && earlier < at && at < node))
+    return "PH-3 HONG: the main step is out of place";
+  if (!MAIN_NAME.test(step) || !/^ {8}id: main$/m.test(step)) return "PH-3 HONG: name or id";
+  if (!MAIN_IF.test(step)) return "PH-3 HONG: the main step condition";
+  if (!step.includes("git cat-file -p HEAD"))
+    return "PH-3 HONG: the main step does not read the merge commit";
+  if (!step.includes(MAIN_KEY))
+    return "PH-3 HONG: the main step does not key with E2E_DB_NOT_INPUTS";
+  if (!step.includes(MAIN_GUARD))
+    return "PH-3 HONG: the main step does not refuse a change to ci.yml";
+  return "";
+}
+
+/** The step that holds `id: main` in a workflow text, with its comment lines set aside. */
+function mainStepCopy(text: string, edit: (step: string) => string): string {
+  const step = stepTexts(text).find((s) => /^ {8}id: main$/m.test(s));
+  if (!step) throw new Error("no main step");
+  const copy = text.replace(step, edit(step));
+  if (copy === text) throw new Error("the break copy changed nothing");
+  return copy;
+}
+
+// Split so tests/ci-ban-sao-nong.test.ts does not read the text as a history call: it runs only in the temporary clone.
+const PARENT_LINE = ["parent=$(git", "cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)"].join(
+  " ",
+);
+
+describe("buoc so voi main: hinh (PH-3)", () => {
+  it("dung mot buoc, sau buoc tim luot xanh, truoc setup-node, doc cha thu nhat va chan doi ci.yml", () => {
+    expect(mainStepProblem(workflow)).toBe("");
+  });
+
+  it("pha: ban sao doc base.sha thi bat duoc", () => {
+    const copy = mainStepCopy(workflow, (s) =>
+      s.replace(PARENT_LINE, 'parent="${{ github.event.pull_request.base.sha }}"'),
+    );
+    expect(mainStepProblem(copy)).toBe("PH-3 HONG: the main step reads base.sha");
+  });
+});
+
+/** Why a step after the main step would run after it reported same, or "". */
+function skipProblem(text: string): string {
+  const all = stepTexts(text);
+  const at = all.findIndex((s) => /^ {8}id: main$/m.test(s));
+  if (at < 0) return "PH-4 HONG: no main step";
+  if (!all[at]!.includes(SUMMARY)) return "PH-4 HONG: the summary line";
+  if (!all[at]!.includes('echo "same=true" >> "$GITHUB_OUTPUT"'))
+    return "PH-4 HONG: no same output";
+  const after = all.slice(at + 1);
+  if (after.length !== 6) return `PH-4 HONG: ${after.length} steps after the main step, want 6`;
+  for (const s of after) {
+    const cond = /^ {6}- if: (.+)$/m.exec(s)?.[1] ?? /^ {8}if: (.+)$/m.exec(s)?.[1] ?? "";
+    if (!cond.includes("steps.main.outputs.same != 'true'")) {
+      return /Record the green run|actions\/cache\/save/.test(s)
+        ? "PH-4 HONG: Record or save runs after a skip"
+        : "PH-4 HONG: a heavy step runs after a skip";
+    }
+  }
+  return "";
+}
+
+describe("buoc nang khong chay, khong ghi luot xanh sau khi trung main (PH-4)", () => {
+  it("sau buoc main: setup-node, npm ci, playwright, make ci-db, ghi, luu deu mang dieu kien", () => {
+    expect(skipProblem(workflow)).toBe("");
+  });
+
+  it("pha: bo dieu kien o buoc luu cache thi bat duoc", () => {
+    const save = stepTexts(workflow).find((s) => s.includes("actions/cache/save@"))!;
+    const copy = workflow.replace(save, save.replace(" && steps.main.outputs.same != 'true'", ""));
+    expect(copy).not.toBe(workflow);
+    expect(skipProblem(copy)).toBe("PH-4 HONG: Record or save runs after a skip");
+  });
+});
+
+/** The `run: |` body of the main step, as GitHub runs it. */
+function mainScript(text: string): string {
+  const step = stepTexts(text).find((s) => /^ {8}id: main$/m.test(s));
+  if (!step) throw new Error("no main step");
+  const lines = step.split("\n");
+  const at = lines.indexOf("        run: |");
+  if (at < 0) throw new Error("the main step has no run block");
+  return `${lines
+    .slice(at + 1)
+    .map((l) => l.slice(10))
+    .join("\n")
+    .trimEnd()}\n`;
+}
+
+type Case = "a" | "b" | "c" | "d" | "e" | "f";
+type Outcome = { got: "same" | "run"; status: number; out: string; summary: string; main: string };
+
+function git(cwd: string, ...args: string[]): string {
+  return sh(cwd, "git", [
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "core.hooksPath=/dev/null",
+    ...args,
+  ]);
+}
+
+/**
+ * One case on a temporary repository with a remote: main, a pull request branch, the merge commit CI checks out, a
+ * shallow clone of it over file:// (as actions/checkout), then the main step's script run in that clone. Real
+ * tools/ci_inputs.py, the workflow of the case's merge commit.
+ */
+function runMainStep(c: Case, script: string): Outcome {
+  const src = tempDir(`e2e-db-main-${c}-`);
+  const put = (file: string, body: string) => {
+    mkdirSync(dirname(join(src, file)), { recursive: true });
+    writeFileSync(join(src, file), body);
+  };
+  git(src, "init", "-q", "-b", "main");
+  put("tools/ci_inputs.py", readFileSync(CI_INPUTS, "utf8"));
+  put(WORKFLOW, readFileSync(join(ROOT, WORKFLOW), "utf8"));
+  put("src/a.ts", "v1\n");
+  put("tests/e2e/a.spec.ts", "v1\n");
+  put("CHANGELOG.md", "v1\n");
+  put(".release-please-manifest.json", '{".": "0.1.0"}\n');
+  put(".repo-setup.json", "{}\n");
+  git(src, "add", "-A");
+  git(src, "commit", "-q", "-m", "base");
+  const base = git(src, "rev-parse", "HEAD");
+  git(src, "checkout", "-q", "-b", "pr");
+  if (c === "a" || c === "d" || c === "e") {
+    put(".release-please-manifest.json", '{".": "0.2.0"}\n');
+    put("CHANGELOG.md", "v2\n");
+  }
+  if (c === "b") put(".repo-setup.json", '{"v": 2}\n');
+  if (c === "c") put("tests/e2e/a.spec.ts", "v2\n");
+  if (c === "f") {
+    const ci = readFileSync(join(src, WORKFLOW), "utf8");
+    const wider = ci.replace(
+      "    wiki/** *.md _acceptance/** LO-TRINH.html",
+      "    wiki/** *.md _acceptance/** LO-TRINH.html src/**",
+    );
+    if (wider === ci) throw new Error("case f changed nothing");
+    put(WORKFLOW, wider);
+    put("src/a.ts", "v2\n");
+  }
+  git(src, "add", "-A");
+  git(src, "commit", "-q", "-m", "pr");
+  git(src, "checkout", "-q", "main");
+  if (c === "d") {
+    put("src/a.ts", "v2\n");
+    git(src, "add", "-A");
+    git(src, "commit", "-q", "-m", "main moves after base.sha");
+  }
+  const main = git(src, "rev-parse", "HEAD");
+  git(src, "checkout", "-q", "-b", "merge");
+  git(src, "merge", "-q", "--no-ff", "-m", "merge", "pr");
+  const clone = tempDir(`e2e-db-main-${c}-clone-`);
+  rmSync(clone, { recursive: true, force: true });
+  git(ROOT, "clone", "-q", "--depth", "1", "--branch", "merge", `file://${src}`, clone);
+  if (c === "e") git(clone, "remote", "set-url", "origin", `file://${src}-gone`);
+  const list = envValue(readFileSync(join(clone, WORKFLOW), "utf8"), "E2E_DB_NOT_INPUTS");
+  const key = `heavy-ok-e2e-db-${sh(clone, "python3", ["tools/ci_inputs.py", "key", "--not-inputs", list])}`;
+  const body = script.replaceAll("${{ github.event.pull_request.base.sha }}", base);
+  if (body.includes("${{")) throw new Error("the script still holds an expression");
+  const out = join(src, ".git", "github-output");
+  const summary = join(src, ".git", "github-step-summary");
+  writeFileSync(out, "");
+  writeFileSync(summary, "");
+  const r = spawnSync("bash", ["-e", "-c", body], {
+    cwd: clone,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GITHUB_OUTPUT: out,
+      GITHUB_STEP_SUMMARY: summary,
+      E2E_DB_NOT_INPUTS: list,
+      KEY: key,
+    },
+  });
+  const same = r.status === 0 && readFileSync(out, "utf8").split("\n").includes("same=true");
+  return {
+    got: same ? "same" : "run",
+    status: r.status ?? -1,
+    out: `${r.stdout}${r.stderr}`,
+    summary: readFileSync(summary, "utf8"),
+    main,
+  };
+}
+
+const CASES: [Case, "same" | "run"][] = [
+  ["a", "same"],
+  ["b", "same"],
+  ["c", "run"],
+  ["d", "same"],
+  ["e", "run"],
+  ["f", "run"],
+];
+
+/** The pinned messages of one case, "" when it behaves as written. */
+function caseProblems(c: Case, want: "same" | "run", o: Outcome): string[] {
+  const out: string[] = [];
+  if (o.got !== want) out.push(`PH-5 HONG: (${c}) expected ${want}, got ${o.got}`);
+  if (want === "run" && o.status !== 0) out.push(`PH-5 HONG: (${c}) exit ${o.status}`);
+  if (want === "same" && o.got === "same") {
+    const line = SUMMARY.replace("$parent", o.main);
+    if (!o.summary.includes(line)) out.push(`PH-5 HONG: (${c}) summary line missing`);
+  }
+  if (c === "e" && !o.out.includes("e2e-db runs: cannot read main"))
+    out.push("PH-5 HONG: (e) no 'cannot read main' line");
+  return out;
+}
+
+describe("buoc so voi main chay that tren ban nong (PH-5)", () => {
+  const text = readFileSync(join(ROOT, WORKFLOW), "utf8");
+  const outcomes = new Map<Case, Outcome>();
+  beforeAll(() => {
+    const script = mainScript(text);
+    for (const [c] of CASES) outcomes.set(c, runMainStep(c, script));
+  }, 120_000);
+
+  it.each(CASES)("(%s): %s", (c, want) => {
+    expect(caseProblems(c, want, outcomes.get(c)!)).toEqual([]);
+  });
+
+  it("pha: so voi base.sha thi (d) bat duoc", { timeout: 60_000 }, () => {
+    const copy = mainStepCopy(text, (s) =>
+      s.replace(PARENT_LINE, 'parent="${{ github.event.pull_request.base.sha }}"'),
+    );
+    expect(caseProblems("d", "same", runMainStep("d", mainScript(copy)))).toContain(
+      "PH-5 HONG: (d) expected same, got run",
+    );
+  });
+
+  it(
+    "pha: doc cha bang git rev-parse HEAD^1 thi (a) bat duoc tren ban nong",
+    { timeout: 60_000 },
+    () => {
+      const copy = mainStepCopy(text, (s) =>
+        s.replace(PARENT_LINE, "parent=$(git rev-parse HEAD^1)"),
+      );
+      expect(caseProblems("a", "same", runMainStep("a", mainScript(copy)))).toContain(
+        "PH-5 HONG: (a) expected same, got run",
+      );
+    },
+  );
+
+  it("pha: bo chot PR doi ci.yml thi (f) bat duoc", { timeout: 60_000 }, () => {
+    const copy = mainStepCopy(text, (s) =>
+      s.replace(/^ {10}if ! git diff --quiet[^\n]*\n(?: {12}[^\n]*\n)+ {10}fi\n/m, ""),
+    );
+    expect(caseProblems("f", "run", runMainStep("f", mainScript(copy)))).toContain(
+      "PH-5 HONG: (f) expected run, got same",
+    );
+  });
+});
+
+/** Why the main step would run on a push to main, or "". */
+function pushRunsMain(text: string): string {
+  const step = stepTexts(text).find((s) => /^ {8}id: main$/m.test(s));
+  if (!step) return "PH-6 HONG: no main step";
+  return /^ {8}if: github\.event_name == 'pull_request' && /m.test(step)
+    ? ""
+    : "PH-6 HONG: the main step runs on push";
+}
+
+describe("main luon chay tron: buoc so voi main chi o pull_request (PH-6)", () => {
+  it("dieu kien cua buoc main bat dau bang pull_request", () => {
+    expect(pushRunsMain(workflow)).toBe("");
+  });
+
+  it("pha: bo dieu kien pull_request thi bat duoc", () => {
+    const copy = mainStepCopy(workflow, (s) =>
+      s.replace("if: github.event_name == 'pull_request' && ", "if: "),
+    );
+    expect(pushRunsMain(copy)).toBe("PH-6 HONG: the main step runs on push");
   });
 });
