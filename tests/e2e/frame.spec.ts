@@ -66,11 +66,21 @@ async function seriousViolations(page: Page): Promise<string[]> {
 // ---- checks shared by a real case and its control -------------------------------------------------------------
 
 async function assertCurrentScreen(page: Page, href: string, title: string): Promise<void> {
+  // The sidebar marks the open screen once; the phone's bottom bar (record ap-quyet-dinh-thiet-ke-0312, AC-7) marks it
+  // too, at most once, when the screen is one of its entries.
   const marked = await page
-    .locator('[aria-current="page"]')
+    .locator('[aria-current="page"]:not([data-slot="app-shell-bottom-bar"] *)')
     .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
   if (marked.length !== 1 || marked[0] !== href) {
     throw new Error(`current screen mark: expected ${href}, found ${JSON.stringify(marked)}`);
+  }
+  const inBar = await page
+    .locator('[data-slot="app-shell-bottom-bar"] [aria-current="page"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  if (inBar.length > 1 || (inBar.length === 1 && inBar[0] !== href)) {
+    throw new Error(
+      `current screen mark in the bottom bar: expected ${href}, found ${JSON.stringify(inBar)}`,
+    );
   }
   if ((await page.locator("main").count()) !== 1) throw new Error("current screen: not one main");
   const h1 = page.locator("h1");
@@ -186,7 +196,10 @@ test.describe("frame", () => {
       test.skip(!PHONE.has(info.project.name), "desktop");
       await page.goto("/");
       await pageShown(page);
-      await expect(page.getByRole("link", { name: "Bảng hàng" })).toBeHidden();
+      // Closed, the sheet shows none of its entries; the bottom bar holds its own (ap-quyet-dinh-thiet-ke-0312, AC-7).
+      await expect(
+        page.locator('a[href="/inventory"]:not([data-slot="app-shell-bottom-bar"] *)'),
+      ).toBeHidden();
       await openSheet(page);
       const sheet = page.locator('[data-mobile="true"]');
       await sheet.getByRole("link", { name: "Bảng hàng" }).click();
