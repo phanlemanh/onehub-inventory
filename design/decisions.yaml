@@ -507,8 +507,8 @@ decisions:
   - id: button-verbs-by-task
     layer: content
     kind: judgment
-    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that opens never shares its first word with the button that commits («Lưu góc nhìn» → «Lưu», «Thêm nhãn riêng» → «Thêm» change); the words are settled through ux-copy"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied"
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that opens never shares its first word with the button that commits («Lưu góc nhìn» → «Lưu», «Thêm nhãn riêng» → «Thêm» change); the words are settled through ux-copy; on the create frame the opener keeps «Thêm căn» and the draft commits with «Lưu căn» (question 20g, option A)"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20g answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied"
   - id: one-save-per-entity
     layer: patterns
     kind: judgment
@@ -522,8 +522,8 @@ decisions:
   - id: form-field-layout
     layer: templates
     kind: judgment
-    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: one column, each label above its field, help under the label's field, errors below"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: one column, each label above its field, help under the label's field, errors below; the agent picker of Nạp tệp's preview step moves out of the footer into the step's body, its label above (question 20h, option A)"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20h answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied to Nạp tệp"
   - id: commit-place-by-container
     layer: templates
     kind: judgment
@@ -544,11 +544,16 @@ decisions:
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: filters under each column header apply as one types, no paging, one continuous scroll; finding a unit is the ⌘K box (design/behaviors.md)"
     note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: page-layouts
+    layer: templates
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), questions 20a to 20f, option A each: five families of page, Lưới (grid), Danh sách trong khung (framed list), Luồng nhiều bước (multi-step flow; a phone variant of one scroll with the main button stuck to the bottom, for the send flow of row 16), Đăng nhập (sign-in) and Hồ sơ (one floating record panel for every entity, listing, contact, sent link and member, full screen on a phone); creating something new is the record's «bản nháp» state, not a family of its own (the owner's choice of 2026-11-29); Nạp tệp stays a page of the multi-step flow and shares the create rules (one solid foot button, the field rules, words of the task, created listings open as records); places are held for Hôm nay (row 14) and Trang khách (row 17), each chosen at its scope gate among 2 to 3 directions (decision 0019)"
+    note: "answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied: the record is not yet a family key in design/screens/_shared.yaml, the multi-step flow has no phone variant, and the draft state is the VP10-4 slice"
   - id: navigation-in-frame
     layer: templates
     kind: judgment
-    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the App Shell's rail and second column on wide screens, and on a phone a bar at the bottom as well as the menu in the top bar"
-    note: "answered by Manh Phan on 2026-12-03: «18 thêm thanh dưới đáy điện thoại»; not yet applied"
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the App Shell's rail and second column on wide screens, and on a phone a bar at the bottom as well as the menu in the top bar; the bottom bar hides while a record or a flow is open full screen and shows again when it closes (question 20e, option A)"
+    note: "answered by Manh Phan on 2026-12-03: «18 thêm thanh dưới đáy điện thoại»; 20e answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied"
   - id: way-back
     layer: templates
     kind: judgment
