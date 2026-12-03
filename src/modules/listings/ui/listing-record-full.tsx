@@ -171,7 +171,7 @@ function Section({
               data-slot="section-locked-reason"
               className="flex items-center gap-1 text-xs text-muted-foreground"
             >
-              <LockIcon aria-hidden="true" className="size-3" />
+              <LockIcon aria-hidden="true" className="size-3.5" />
               {locked}
             </p>
           ) : null}

@@ -12,6 +12,13 @@ pwdb() {
   DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" \
     npx playwright test -c playwright.db.config.ts "$@" --project=1440 --project=1024 --reporter=list
 }
+# One width of the lane's database: db1 <width> <spec> [args].
+db1() {
+  local width="$1"
+  shift
+  DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" \
+    npx playwright test -c playwright.db.config.ts "$@" --project="$width" --reporter=list
+}
 
 case "${1:-}" in
   E1) vt tests/ap-0312/mau-trang-thai.test.ts && make -s design-assembly ;;
@@ -21,12 +28,12 @@ case "${1:-}" in
   E5) vt tests/ap-0312/dong-tu-nut.test.tsx ;;
   E7) pwdb tests/e2e-db/nhap-excel.spec.ts -g "nguoi giu trong than|chan buoc" ;;
   E8) vt tests/ap-0312/tieu-diem-sau-go.test.tsx ;;
-  E9) vt tests/ap-0312/thanh-duoi-vai.test.ts && pw tests/e2e/thanh-duoi.spec.ts -g "thanh duoi" && DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" npx playwright test -c playwright.db.config.ts tests/e2e-db/ap-0312.spec.ts -g "thanh duoi theo vai" --project=360 --reporter=list ;;
+  E9) vt tests/ap-0312/thanh-duoi-vai.test.ts && pw tests/e2e/thanh-duoi.spec.ts -g "thanh duoi" && db1 360 tests/e2e-db/ap-0312.spec.ts -g "thanh duoi theo vai" ;;
   E10) pw tests/e2e/thanh-duoi.spec.ts -g "x tren tam" ;;
   E17) pwdb tests/e2e-db/ap-0312.spec.ts -g "tieu diem sau go" ;;
   E18) DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" npx playwright test -c playwright.db.config.ts tests/e2e-db/ap-0312.spec.ts -g "bo thay doi" --project=1024 --reporter=list ;;
-  E19) pw tests/e2e/co-bieu-tuong.spec.ts --project=1440 ;;
-  E20) pw tests/e2e/hang-cong-cu-dien-thoai.spec.ts --project=360 ;;
+  E19) vt tests/ap-0312/co-bieu-tuong.test.ts && db1 1440 tests/e2e-db/ap-0312.spec.ts -g "co bieu tuong" ;;
+  E20) db1 360 tests/e2e-db/ap-0312.spec.ts -g "hang cong cu dien thoai" ;;
   E12)
     ids="color-roles-status submit-not-disabled leave-unsaved-asks button-verbs-by-task form-field-layout focus-after-action navigation-in-frame way-back"
     for id in $ids; do

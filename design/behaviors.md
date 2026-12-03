@@ -16,7 +16,7 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Đăng nhập:** Dán được mã, cho trình quản lý mật khẩu điền
 - **Kênh thông báo:** Lỗi của một ô hay trường báo tại chỗ; kết quả thao tác báo bằng toast, đảo được thì có hoàn tác; sự cố của cả màn báo bằng băng trên màn
 - **Giao diện:** Có sáng và tối, mặc định theo thiết bị, người dùng đổi được; cả hai phải đạt kiểm tương phản
-- **Điều hướng điện thoại:** Thanh bên thu gọn; chưa có thanh dưới; Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
+- **Điều hướng điện thoại:** Dưới 768 px thanh bên vào ngăn mở từ nút trình đơn ở thanh trên, ngăn có nút × «Đóng»; thanh dưới khít đáy màn giữ Hôm nay, Bảng hàng, Đã gửi khi vai mở chúng, rồi Tài khoản, mỗi mục cao 44 px, ẩn khi hồ sơ hay luồng phủ cả màn và hiện lại khi đóng (decision:navigation-in-frame, decision:way-back); Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
 - **Ô không sửa được:** Không có quyền thì hiện như chữ thường; tạm khoá thì nói lý do khi rê và cho trình đọc màn hình, không vẽ ổ khoá vì mọi khoá trên lưới do trạng thái của dòng, mà dòng đã hiện trạng thái (chủ kho 2026-11-27 «Duyệt cả ba lối A»)
 - **Hành động nguy hiểm:** Câu xác nhận nói rõ việc sẽ xảy ra, nút mang đúng động từ đó
 - **Phím trong lưới:** Bấm ô là chọn ô; mũi tên, Tab, Home, End, Ctrl+Home/End, PageUp/Down đi ô, Shift mở rộng vùng, Esc bỏ vùng; Enter trên ô sửa được mở sửa, trên ô khác mở hồ sơ của dòng, màn không có hồ sơ thì đi xuống; phím cách mở hồ sơ của dòng ở mọi ô, đang sửa thì gõ dấu cách (như Airtable; chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1, thay luật của hàng 2a và 4); F2 hay gõ mở sửa ô sửa được, đóng khung thì tiêu điểm về ô vừa sửa (hàng 4)

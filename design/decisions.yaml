@@ -464,6 +464,11 @@ decisions:
     kind: standard
     source: "design/sources/lucide-react.json"
     check: "tool:tools/design-assembly/check.mjs"
+  - id: icon-sizes
+    layer: components
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03, question Hỏi-2 of record ap-quyet-dinh-thiet-ke-0312: icons are drawn at 14 px and 16 px only; the one named exception is the 13 px sort arrow of the ReUI grid's column header (ArrowUp, ArrowDown, ChevronsUpDown in the header row of [data-slot=data-grid-table]), kept as ReUI installs it"
+    note: "answered by Manh Phan on 2026-12-03: «duyệt» at the scope gate of record ap-quyet-dinh-thiet-ke-0312, the recommendation of Hỏi-2 (ledger line d-20261203T030508Z-32); held by tests/e2e-db/ap-0312.spec.ts («co bieu tuong»)"
   - id: color-roles-sidebar
     layer: foundations
     kind: judgment
@@ -478,7 +483,7 @@ decisions:
     layer: foundations
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: success becomes #028858 and warning #be5a02 in light mode so each reaches 4.5:1 on the background; dark mode unchanged"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied to the stylesheet"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312, held by tests/ap-0312/mau-trang-thai.test.ts"
   - id: color-roles-chart
     layer: foundations
     kind: judgment
@@ -498,17 +503,17 @@ decisions:
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that sends a form can always be pressed and says what is missing; it is disabled only while saving"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied: login code, import «Tiếp» and «Áp», paste preview and fee «Lưu» still disable"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to the login code, import «Tiếp» and «Áp», paste preview and fee «Lưu», held by tests/ap-0312/nut-gui.test.tsx and tests/e2e-db/nhap-excel.spec.ts"
   - id: leave-unsaved-asks
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: closing a dialog with typed, unsaved input asks «Bỏ thay đổi?» first; the grid's cell editor keeps saving on click outside and cancelling on Esc"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to every form dialog, held by tests/ap-0312/bo-thay-doi.test.tsx and tests/e2e-db/ap-0312.spec.ts"
   - id: button-verbs-by-task
     layer: content
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that opens never shares its first word with the button that commits («Lưu góc nhìn» → «Lưu», «Thêm nhãn riêng» → «Thêm» change); the words are settled through ux-copy; on the create frame the opener keeps «Thêm căn» and the draft commits with «Lưu căn» (question 20g, option A)"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20g answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20g answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the words of the four add dialogs are the owner's answer to Hỏi-3 at the scope gate of record ap-quyet-dinh-thiet-ke-0312, held by tests/ap-0312/dong-tu-nut.test.tsx; «Thêm căn»/«Lưu căn» wait for the draft state of the record (VP10-4), which has no screen yet"
   - id: one-save-per-entity
     layer: patterns
     kind: judgment
@@ -523,7 +528,7 @@ decisions:
     layer: templates
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: one column, each label above its field, help under the label's field, errors below; the agent picker of Nạp tệp's preview step moves out of the footer into the step's body, its label above (question 20h, option A)"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20h answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied to Nạp tệp"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20h answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the agent picker of Nạp tệp moved into the step body in record ap-quyet-dinh-thiet-ke-0312, held by tests/e2e-db/nhap-excel.spec.ts («nguoi giu trong than»)"
   - id: commit-place-by-container
     layer: templates
     kind: judgment
@@ -538,7 +543,7 @@ decisions:
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: after a row is removed, focus goes to the next row in the same column, or the row before when it was the last"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to the grid, the lists of the company layer and the fee lines, held by tests/ap-0312/tieu-diem-sau-go.test.tsx and tests/e2e-db/ap-0312.spec.ts"
   - id: search-filter-pagination
     layer: patterns
     kind: judgment
@@ -553,9 +558,9 @@ decisions:
     layer: templates
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the App Shell's rail and second column on wide screens, and on a phone a bar at the bottom as well as the menu in the top bar; the bottom bar hides while a record or a flow is open full screen and shows again when it closes (question 20e, option A)"
-    note: "answered by Manh Phan on 2026-12-03: «18 thêm thanh dưới đáy điện thoại»; 20e answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied"
+    note: "answered by Manh Phan on 2026-12-03: «18 thêm thanh dưới đáy điện thoại»; 20e answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the bottom bar holds today's screen, the inventory and the sent list when the role opens them, then the account (Hỏi-1 of record ap-quyet-dinh-thiet-ke-0312), held by tests/ap-0312/thanh-duoi-vai.test.ts, tests/e2e/thanh-duoi.spec.ts and tests/e2e-db/ap-0312.spec.ts"
   - id: way-back
     layer: templates
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: every dialog, panel and sheet shows a visible close; the phone's navigation sheet gains its ×"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the phone's navigation sheet gained its × in record ap-quyet-dinh-thiet-ke-0312, held by tests/e2e/thanh-duoi.spec.ts («x tren tam»)"

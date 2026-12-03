@@ -8,6 +8,12 @@
 //   thanh duoi theo vai — E9 (AC-7, ledger row navigation-in-frame), at 360: each of the four roles reads its bottom
 //                       bar on the inventory; the bar steps aside while a record fills the screen and never covers the
 //                       last card.
+//   co bieu tuong     — E19 (AC-10, ledger row icon-sizes), at 1440: on the inventory with a record open and the
+//                       pointer on an asking price, every icon seen is 14 or 16 px, but the sort arrows of the grid's
+//                       column headers (Gate 1 Hỏi-2).
+//   hang cong cu dien thoai — E20 (AC-11), at 360 light and dark: the phone toolbar's buttons are one family — 44 px, one
+//                       type size, no outline on a secondary button, the main one in the primary colour, nothing
+//                       touching the row's bottom line — with a view unchanged (3 buttons) and changed (4).
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
@@ -23,6 +29,7 @@ import { LOGIN_COPY } from "../../src/app/login/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 import { seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
+import { suaTrang } from "../e2e/sua-trang";
 
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 
@@ -51,20 +58,20 @@ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
 }
 
 /** A person of the bottom bar's company, by role. */
-const barPerson = (role: Role) => ({
+const samplePerson = (role: Role) => ({
   name: `[Tên] Thanh dưới ${ROLES.indexOf(role) + 1}`,
   email: `ap-0312-bar-${role.toLowerCase()}-${RUN}@example.test`,
 });
 
-/** The bottom bar's company: one person per role, and the sample inventory. */
-async function makeBarCompany(): Promise<void> {
+/** The company of the sample inventory (bottom bar, icon sizes, phone toolbar): one person per role. */
+async function makeSampleCompany(): Promise<void> {
   const name = "[Sàn thử áp 03/12 thanh dưới]";
   if ((await owner("select id from companies where name = $1", [name])).length > 0) return;
   const id = (
     await owner<{ id: string }>("insert into companies (name) values ($1) returning id", [name])
   )[0]!.id;
   for (const role of ROLES) {
-    const p = barPerson(role);
+    const p = samplePerson(role);
     const user = (
       await owner<{ id: string }>(
         "insert into identity.users (email, name) values ($1, $2) returning id",
@@ -252,11 +259,11 @@ test("thanh duoi theo vai: each role's bottom bar, out of the record's way, neve
   browser,
 }) => {
   test.skip(test.info().project.name !== "360", "the phone width of the record");
-  await makeBarCompany();
+  await makeSampleCompany();
   for (const role of ROLES) {
     const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
     const page = await context.newPage();
-    await signInWithCode(page, barPerson(role).email);
+    await signInWithCode(page, samplePerson(role).email);
     await page.goto("/inventory");
     await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
     await regionReady(page);
@@ -299,4 +306,303 @@ test("thanh duoi theo vai: each role's bottom bar, out of the record's way, neve
     }
     await context.close();
   }
+});
+
+// ------------------------------------------------------------------ co bieu tuong (E19)
+
+/** Hand-written from Gate 1 Hỏi-2: the two sizes, and the one exception kept as ReUI installs it. */
+const ICON_SIZES = [14, 16];
+/** Where the exception lives: the header row of the ReUI grid (its column header carries no slot of its own). */
+const ICON_EXCEPTION = '[data-slot="data-grid-table"] thead';
+/** The sort arrows the column header draws at 13 px, as ReUI installs it (data-grid-column-header.tsx). */
+const SORT_ARROWS = new Set(["ArrowUpIcon", "ArrowDownIcon", "ChevronsUpDownIcon"]);
+
+interface SeenIcon {
+  name: string;
+  height: number;
+  excepted: boolean;
+}
+
+/** «lucide lucide-pencil» → PencilIcon. */
+export const iconName = (classes: string) => {
+  const kebab = classes.split(/\s+/).find((c) => c.startsWith("lucide-")) ?? "lucide-icon";
+  return `${kebab
+    .slice("lucide-".length)
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join("")}Icon`;
+};
+
+/** What breaks the icon rule, in words. */
+export function iconProblems(icons: readonly SeenIcon[]): string[] {
+  return icons
+    .filter((i) => !i.excepted && !ICON_SIZES.some((s) => Math.abs(i.height - s) <= 0.5))
+    .map(
+      (i) => `icon at ${Math.round(i.height * 4) / 4} px outside the allowed exception: ${i.name}`,
+    );
+}
+
+async function seenIcons(page: Page): Promise<SeenIcon[]> {
+  const raw = await page.locator("svg.lucide").evaluateAll(
+    (els, exception) =>
+      els
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            s.visibility !== "hidden" &&
+            r.bottom > 0 &&
+            r.top < innerHeight &&
+            r.right > 0 &&
+            r.left < innerWidth
+          );
+        })
+        .map((el) => ({
+          classes: el.getAttribute("class") ?? "",
+          height: el.getBoundingClientRect().height,
+          excepted: el.closest(exception) !== null,
+        })),
+    ICON_EXCEPTION,
+  );
+  return raw.map((r) => {
+    const name = iconName(r.classes);
+    return { name, height: r.height, excepted: r.excepted && SORT_ARROWS.has(name) };
+  });
+}
+
+test("co bieu tuong: every icon seen is 14 or 16 px, but the column headers' sort arrows", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "1440", "the record names 1440");
+  // The ledger row icon-sizes is read by tests/ap-0312/co-bieu-tuong.test.ts (this suite reads no design file).
+  await makeSampleCompany();
+  await signInWithCode(page, samplePerson("ListAgent").email);
+  await page.goto("/inventory");
+  await waitReady(page);
+  const body = page.locator('[data-slot="data-region-body"]');
+  const unit = body
+    .locator("tbody tr[data-row-id]")
+    .filter({ has: page.locator("button[data-record-open]", { hasText: /^0905$/ }) })
+    .first();
+  await unit.locator("button[data-record-open]").click();
+  await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
+  const counted = new Set<string>();
+  let measured = 0;
+  const perState: string[] = [];
+  const problems: string[] = [];
+  for (const where of ["record open", "pointer on the asking price"]) {
+    if (where === "pointer on the asking price") {
+      const price = body
+        .locator('tbody tr[data-row-id] td[data-col-id="Listing.listPrice"]')
+        .nth(1);
+      await price.hover();
+      await expect(price.locator("svg.lucide-pencil")).toBeVisible();
+    }
+    const icons = await seenIcons(page);
+    measured += icons.length;
+    perState.push(`${where} ${icons.length}`);
+    icons.forEach((i) => counted.add(i.name));
+    problems.push(...iconProblems(icons).map((p) => `${where}: ${p}`));
+  }
+  console.log(
+    `co bieu tuong: ${measured} icons measured (${perState.join(", ")}), ${counted.size} kinds`,
+  );
+  expect(measured, "too few icons measured to stand for the screen").toBeGreaterThan(150);
+  expect(problems).toEqual([]);
+
+  // Red direction on the page: a 13 px pencil outside the column headers is named.
+  await suaTrang(page, () => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "lucide lucide-pencil size-3.25");
+    svg.setAttribute("style", "width:13px;height:13px;position:fixed;top:200px;left:200px");
+    svg.setAttribute("data-fake", "");
+    document.body.append(svg);
+  });
+  expect(iconProblems(await seenIcons(page))).toContain(
+    "icon at 13 px outside the allowed exception: PencilIcon",
+  );
+});
+
+// ------------------------------------------------------------------ hang cong cu dien thoai (E20)
+
+interface ToolbarButton {
+  name: string;
+  slot: string;
+  height: number;
+  fontSize: string;
+  border: string;
+  background: string;
+  /** The background as one canvas pixel paints it, r,g,b,a. */
+  paint: string;
+  pressed: boolean;
+  bottom: number;
+}
+
+const clear = (color: string) =>
+  color === "transparent" || /rgba\([^)]*,\s*0\)$/.test(color) || /\/\s*0\)$/.test(color);
+
+/** What keeps the phone toolbar's buttons from being one family, in words. */
+export function toolbarProblems(
+  buttons: readonly ToolbarButton[],
+  rowBottom: number,
+  primary: string,
+): string[] {
+  const out: string[] = [];
+  const main = (b: ToolbarButton) => b.slot === "save-view-changes";
+  const plain = buttons.find((b) => !main(b) && !b.pressed && clear(b.border));
+  for (const b of buttons) {
+    if (Math.abs(b.height - 44) > 0.5) out.push(`${b.name} is ${b.height} px high, not 44`);
+    if (b.fontSize !== buttons[0]!.fontSize)
+      out.push(`${b.name} sets ${b.fontSize}, ${buttons[0]!.name} sets ${buttons[0]!.fontSize}`);
+    if (b.bottom >= rowBottom) out.push(`${b.name} touches the toolbar's bottom line`);
+    if (main(b)) {
+      if (b.paint !== primary)
+        out.push(`${b.name} is not in the primary colour: ${b.paint}, not ${primary}`);
+      continue;
+    }
+    if (!clear(b.border))
+      out.push(
+        plain ? `${b.name} is outlined while ${plain.name} is not` : `${b.name} is outlined`,
+      );
+    if (!b.pressed && !clear(b.background)) out.push(`${b.name} has a fill while not pressed`);
+  }
+  return out;
+}
+
+async function readToolbar(page: Page) {
+  const bar = page.locator('[data-slot="phone-toolbar"]').first();
+  // No hover and no colour still moving: read each button as it rests.
+  await page.mouse.move(0, 0);
+  await bar.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+  );
+  const rowBottom = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
+  // Both colours as one canvas pixel paints them (r,g,b,a), so an oklab mix and an rgb value compare alike.
+  const primary = await suaTrang(page, () => {
+    const probe = document.createElement("div");
+    probe.style.background = "var(--primary)";
+    document.body.append(probe);
+    const c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data).join(",");
+  });
+  const buttons = await bar.locator("button").evaluateAll((els) => {
+    const toPixel = (c: string) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data).join(",");
+    };
+    return els
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => {
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(),
+          slot: el.getAttribute("data-slot") ?? "",
+          height: r.height,
+          fontSize: s.fontSize,
+          border: s.borderTopColor,
+          background: s.backgroundColor,
+          paint: toPixel(s.backgroundColor),
+          pressed: el.getAttribute("aria-pressed") === "true",
+          bottom: r.bottom,
+        };
+      });
+  });
+  return { buttons, rowBottom, primary };
+}
+
+/**
+ * Hand-written: the toolbar of a view as saved, and of an open view with unsaved changes, where the opener of a new view
+ * gives its place to the two saves of row 2c (record ap-quyet-dinh-thiet-ke-0312, ledger line on E20).
+ */
+const TOOLBAR = {
+  unchanged: ["Lọc", "Nhóm theo Toà", "Thêm góc nhìn"],
+  changed: ["Lọc", "Nhóm theo Toà", "Lưu thay đổi", "Lưu thành mới"],
+};
+
+test("hang cong cu dien thoai: the phone toolbar's buttons are one family", async ({ browser }) => {
+  test.skip(test.info().project.name !== "360", "the record names 360");
+  await makeSampleCompany();
+  for (const scheme of ["light", "dark"] as const) {
+    const context = await browser.newContext({
+      viewport: { width: 360, height: 800 },
+      colorScheme: scheme,
+    });
+    const page = await context.newPage();
+    await signInWithCode(page, samplePerson("ListAgent").email);
+    await page.goto("/inventory");
+    await regionReady(page);
+    await page.locator('[data-slot="phone-card"]').first().waitFor();
+
+    // A view as it was saved: «Lọc», the grouping toggle and the opener of a new view.
+    const before = await readToolbar(page);
+    console.log(
+      `hang cong cu (${scheme}, unchanged): ${before.buttons.length} buttons ${JSON.stringify(before.buttons.map((b) => b.name))}`,
+    );
+    expect(
+      before.buttons.map((b) => b.name),
+      scheme,
+    ).toEqual(TOOLBAR.unchanged);
+    expect(toolbarProblems(before.buttons, before.rowBottom, before.primary), scheme).toEqual([]);
+
+    // Save a view, then change it: «Thêm góc nhìn» gives its place to «Lưu thay đổi» and «Lưu thành mới».
+    await page.getByRole("button", { name: label("AddSavedView") }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill(`[Góc] ${scheme}`);
+    await dialog.getByRole("button", { name: label("SaveView"), exact: true }).click();
+    await expect(page).toHaveURL(/view=/);
+    await regionReady(page);
+    await page.locator('[data-slot="group-toggle"]').click();
+    await expect(page.locator('[data-slot="save-view-changes"]')).toBeVisible();
+    const after = await readToolbar(page);
+    console.log(
+      `hang cong cu (${scheme}, changed): ${after.buttons.length} buttons ${JSON.stringify(after.buttons.map((b) => b.name))}`,
+    );
+    expect(
+      after.buttons.map((b) => b.name),
+      scheme,
+    ).toEqual(TOOLBAR.changed);
+    expect(toolbarProblems(after.buttons, after.rowBottom, after.primary), scheme).toEqual([]);
+    await context.close();
+  }
+});
+
+test("hang cong cu dien thoai: red direction, an outlined secondary button is named", () => {
+  const base = {
+    slot: "",
+    height: 44,
+    fontSize: "14px",
+    background: "rgba(0, 0, 0, 0)",
+    paint: "0,0,0,0",
+    pressed: false,
+    bottom: 100,
+  };
+  const outlined = [
+    { ...base, name: "Lọc", border: "rgba(0, 0, 0, 0)" },
+    { ...base, name: "Lưu góc nhìn", border: "rgb(228, 228, 231)" },
+  ];
+  expect(toolbarProblems(outlined, 120, "0,0,255,255")).toContain(
+    "Lưu góc nhìn is outlined while Lọc is not",
+  );
+  const pale = [
+    {
+      ...base,
+      name: "Lưu thay đổi",
+      slot: "save-view-changes",
+      border: "rgba(0, 0, 0, 0)",
+      paint: "0,0,255,204",
+    },
+  ];
+  expect(toolbarProblems(pale, 120, "0,0,255,255")).toContain(
+    "Lưu thay đổi is not in the primary colour: 0,0,255,204, not 0,0,255,255",
+  );
 });
