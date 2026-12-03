@@ -424,7 +424,7 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
   await other.close();
 
   await region(page)
-    .getByRole("button", { name: label("SaveView") })
+    .getByRole("button", { name: label("AddSavedView") })
     .click();
   const dialog = page.locator('[data-slot="view-name-dialog"]');
   await dialog.getByLabel("Tên").fill("Sapphire");

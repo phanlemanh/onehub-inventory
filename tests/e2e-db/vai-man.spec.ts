@@ -48,7 +48,7 @@ const FORBIDDEN = FRAME_COPY.forbidden.title;
  * the permission button's decision, this is what the eye sees (supervisor's condition 3, D-1311-21).
  */
 const BUTTON_NAME: Readonly<Record<string, string>> = {
-  saveView: label("SaveView"),
+  saveView: label("AddSavedView"),
   inviteMember: label("Invite"),
   changeMemberRoles: label("ChangeRoles"),
   // «Tuỳ chỉnh của sàn» opens on «Nhãn riêng», where the add button adds a company label (row 7e).

@@ -40,7 +40,7 @@ function SaveViewDialog({
             variant="outline"
             size="sm"
             data-slot={asNew ? "save-view-as-new" : "save-view"}
-            title={asNew ? undefined : copy.labels.save}
+            title={asNew ? undefined : copy.labels.add}
           />
         ),
         label: asNew ? (
@@ -49,11 +49,13 @@ function SaveViewDialog({
           <>
             <BookmarkIcon aria-hidden="true" />
             {/* Icon only while the record is open beside the grid, floating or pinned (BH session 2026-11-27, Hỏi-7). */}
-            <span className="in-data-record-beside:sr-only">{copy.labels.save}</span>
+            <span className="in-data-record-beside:sr-only">{copy.labels.add}</span>
           </>
         ),
       }}
-      title={asNew ? copy.labels.saveAsNew : copy.labels.save}
+      title={asNew ? copy.labels.saveAsNew : copy.labels.add}
+      // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
+      {...(asNew ? {} : { submitLabel: copy.labels.save })}
       description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
       taken={taken}
       send={(name) =>

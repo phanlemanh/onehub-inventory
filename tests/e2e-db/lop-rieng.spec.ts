@@ -227,7 +227,7 @@ test.describe("lop rieng tren bang hang", () => {
       await field.getByLabel("Tên trường").fill(name);
       await pick(page, field, "Kiểu", kind);
       if (options !== undefined) await field.getByLabel(/^Lựa chọn/).fill(options);
-      await field.getByRole("button", { name: "Thêm", exact: true }).click();
+      await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     };
     await addField("Hướng view", "Chọn một", "Hồ\nPhố\nCông viên\nBiển");
     await expect(field).toBeHidden();
@@ -248,7 +248,7 @@ test.describe("lop rieng tren bang hang", () => {
       .click();
     await pick(page, labelForm, "Khái niệm chuẩn", label("Building"));
     await labelForm.getByLabel("Chữ của sàn").fill("Block");
-    await labelForm.getByRole("button", { name: "Thêm", exact: true }).click();
+    await labelForm.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
     await expect(labelForm).toBeHidden();
 
     await openPart(page, "aliases");
@@ -260,7 +260,7 @@ test.describe("lop rieng tren bang hang", () => {
     await pick(page, alias, "Trường", label("DirectionFaces"));
     await alias.getByLabel("Chữ sàn viết").fill("ĐN");
     await pick(page, alias, "Giá trị chuẩn", "Đông Nam");
-    await alias.getByRole("button", { name: "Thêm", exact: true }).click();
+    await alias.getByRole("button", { name: label("SaveValueAlias"), exact: true }).click();
     await expect(alias).toBeHidden();
     expect((await layerOf(api)).labels.map((l) => [l.concept, l.label])).toEqual([
       ["Building", "Block"],
@@ -315,7 +315,7 @@ test.describe("lop rieng tren bang hang", () => {
         })
       ).status(),
     ).toBe(200);
-    await alias.getByRole("button", { name: "Thêm", exact: true }).click();
+    await alias.getByRole("button", { name: label("SaveValueAlias"), exact: true }).click();
     await expect(errorUnder(alias, "value")).toHaveText(PROBLEM_COPY["value-not-in-set"]!.text);
     await expect(alias.getByLabel("Chữ sàn viết")).toHaveValue("bien");
     await escapeAndDiscard(page);
@@ -333,7 +333,7 @@ test.describe("lop rieng tren bang hang", () => {
       throw new Error("field kind changed on edit");
     await field.getByLabel("Tên trường").fill("Hướng nhìn");
     await field.getByLabel(/^Lựa chọn/).fill("Hồ\nPhố\nCông viên\nNội khu");
-    await field.getByRole("button", { name: "Lưu", exact: true }).click();
+    await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     await expect(field).toBeHidden();
     const edited = (await layerOf(api)).fields.find((f) => f.code === "huong_view")!;
     expect([edited.name, edited.kind, edited.options]).toEqual([
@@ -348,7 +348,7 @@ test.describe("lop rieng tren bang hang", () => {
     ).toBe(400);
     await edit();
     await field.getByLabel("Tên trường").fill("Hướng view");
-    await field.getByRole("button", { name: "Lưu", exact: true }).click();
+    await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     await expect(field).toBeHidden();
 
     // Retire keeps the row: gone from the screen, still in the table with the time it stopped.
@@ -594,7 +594,7 @@ test.describe("lop rieng tren bang hang", () => {
     await page.getByRole("menuitem", { name: label("Edit") }).click();
     const labelForm = dialogOf(page, "label-dialog");
     await labelForm.getByLabel("Chữ của sàn").fill("Lô");
-    await labelForm.getByRole("button", { name: "Lưu", exact: true }).click();
+    await labelForm.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
     await expect(labelForm).toBeHidden();
     await page.reload();
     await expect(page.locator("tbody")).toContainText("Lô");
@@ -646,11 +646,13 @@ test.describe("lop rieng tren bang hang", () => {
       );
     await setRoles(["BuyerAgent"]);
     try {
-      await form.getByRole("button", { name: "Thêm", exact: true }).click();
+      await form.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
       await expect(form.locator('[data-slot="form-error"]')).toContainText(
         "Không đủ quyền làm việc này",
       );
-      await expect(form.getByRole("button", { name: "Thêm", exact: true })).toHaveCount(0);
+      await expect(
+        form.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }),
+      ).toHaveCount(0);
     } finally {
       await setRoles(["TeamLead"]);
     }

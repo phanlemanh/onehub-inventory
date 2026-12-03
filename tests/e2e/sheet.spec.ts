@@ -6,6 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { formatMoney, statusLabel } from "../../src/lib/format";
+import { label } from "../../src/modules/company-config";
 import {
   closePhoneSheet,
   isPhone,
@@ -535,7 +536,7 @@ test.describe("sheet tab stops", () => {
         // gone (owner, BH session 2026-11-27, L1).
         const stops = await phoneTabStops(page);
         expect(stops).not.toContain("Thêm");
-        expect(stops).not.toContain("Lưu góc nhìn");
+        expect(stops).not.toContain(label("AddSavedView"));
         const cards = await page.locator('[data-slot="phone-card"]').count();
         checkPhoneStops(
           stops,
