@@ -584,7 +584,7 @@ export function ImportWizard({
               </div>
             ) : null}
           </FramePanel>
-          <FrameFooter className="flex items-center justify-end gap-2">
+          <FrameFooter className="flex-row flex-wrap items-center justify-end gap-2">
             {step > 1 && step < 5 ? (
               <Button variant="outline" onClick={() => setStep(step - 1)}>
                 {C.back}

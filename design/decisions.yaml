@@ -498,7 +498,7 @@ decisions:
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that sends a form can always be pressed and says what is missing; it is disabled only while saving"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied: login code, import «Tiếp», paste preview and fee «Lưu» still disable"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; not yet applied: login code, import «Tiếp» and «Áp», paste preview and fee «Lưu» still disable"
   - id: leave-unsaved-asks
     layer: patterns
     kind: judgment
@@ -528,7 +528,7 @@ decisions:
     layer: templates
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: at the end of the container, on the right (dialog footer, frame footer); the record keeps its main button pinned at its foot"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the Nạp tệp footer stacked its buttons in the middle until 2026-12-03, which the owner saw on the sheet; tests/e2e-db/nhap-excel.spec.ts («chan buoc») now holds that footer"
   - id: actions-follow-record-state
     layer: patterns
     kind: judgment

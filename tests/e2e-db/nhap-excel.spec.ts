@@ -7,6 +7,8 @@
 //   bang hang trong       — E15: the inventory's Nạp tệp link and button for importers only, imported listings on it.
 //   nhan rieng tren bang hang — E21: the header «Block» an import learns is the inventory's tower header.
 //   ban phim              — E16: Tab, arrows, Space and Enter take gon.xlsx through the five steps to Xong.
+//   chan buoc             — decision:commit-place-by-container: on a wide screen the step buttons sit in one row at the
+//                           right end of the footer, never stacked in its middle.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -350,6 +352,32 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
   // Leave the company as it was for the other widths.
   await page.getByRole("button", { name: C.undo }).click();
   await expect(page.getByText(C.undone)).toBeVisible();
+});
+
+test("chan buoc: Quay lại and Tiếp share one row at the right end of the footer", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  await openScreen(page);
+  await choose(page, "gon.xlsx");
+  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await next(page).click();
+  const back = page.getByRole("button", { name: C.back, exact: true });
+  await expect(back).toBeVisible();
+  const footer = page.locator('[data-slot="frame-panel-footer"]').filter({ has: back });
+  const [b, n, f] = await Promise.all([
+    back.boundingBox(),
+    next(page).boundingBox(),
+    footer.boundingBox(),
+  ]);
+  if (!b || !n || !f) throw new Error("the footer or one of its buttons has no box");
+  expect(Math.abs(b.y + b.height / 2 - (n.y + n.height / 2)), "one row").toBeLessThan(2);
+  expect(b.x + b.width, "Quay lại before Tiếp").toBeLessThanOrEqual(n.x);
+  expect(f.x + f.width - (n.x + n.width), "Tiếp at the right end").toBeLessThan(40);
 });
 
 test("chu dai: a long value keeps the page in its width and is read in full", async ({ page }) => {
