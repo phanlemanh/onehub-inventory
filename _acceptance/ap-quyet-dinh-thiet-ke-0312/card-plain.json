@@ -108,5 +108,13 @@
       "i": 4,
       "p": "Con trỏ sau khi gỡ chỉ đo trên mô phỏng và ranh 768 chưa đo — nay đo trên trình duyệt với cơ sở dữ liệu thật, và đo thêm ở 768."
     }
-  ]
+  ],
+  "decisions": [
+    {
+      "id": "E6",
+      "q": "Bốn hộp thoại thêm có nút mở và nút lưu khác chữ đầu đúng như anh chọn chưa?",
+      "why": "Ba người chấm cùng thấy «Thêm …» mở hộp và «Lưu …» chốt hộp ở cả bốn hộp thoại; chữ nút mở được đọc qua tiêu đề hộp vì ảnh chụp có lớp mờ phía sau."
+    }
+  ],
+  "analyst_plain": ""
 }
