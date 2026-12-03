@@ -112,6 +112,8 @@ export const LABELS = {
   Action: {"pref": "Thao tác"},
   Scope: {"pref": "Phạm vi"},
   Edit: {"pref": "Sửa"},
+  DiscardChanges: {"pref": "Bỏ thay đổi"},
+  StayInDialog: {"pref": "Ở lại"},
   CreateListing: {"pref": "Thêm căn"},
   RemoveListing: {"pref": "Xoá căn"},
   CreateContact: {"pref": "Thêm liên hệ"},

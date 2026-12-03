@@ -26,6 +26,10 @@ export const FEE_COPY = {
   saved: "Đã lưu thuế phí",
   failed: "Chưa lưu được thuế phí. Thử lại sau ít phút.",
   limitReached: "Đã đủ 5 khoản riêng. Bỏ bớt một khoản rồi thêm.",
+  /** «Lưu» of the fee schedule pressed with nothing changed (ledger row submit-not-disabled). */
+  nothingToSave: "Chưa có gì thay đổi để lưu",
+  /** «Lưu» of the fee schedule pressed while an item is marked wrong. */
+  fixBeforeSave: "Còn mục chưa đúng — bạn sửa các ô báo đỏ rồi lưu lại.",
 } as const;
 
 /** Why one item, or the whole schedule, cannot be saved — said at the row or under the list. */

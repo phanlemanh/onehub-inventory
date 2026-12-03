@@ -1,14 +1,15 @@
 # Components
 
-Written from the design ledgers at 3ec029d2873b. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 0e002569a0bd. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
 - **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark
+- **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, canSubmit, focusSubmit
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, askBeforeDiscard
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy

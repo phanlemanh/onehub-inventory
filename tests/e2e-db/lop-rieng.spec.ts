@@ -32,6 +32,7 @@ import { waitReady } from "../../tools/e2e_templates/runner";
 import { openSheet, shown } from "../../tools/e2e_templates/settle";
 
 import { seedSampleInventory } from "../db/can-mau";
+import { escapeAndDiscard } from "./bo-thay-doi";
 import { readHeaders } from "./column-headers";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { chupAnh } from "../e2e/sua-trang";
@@ -276,7 +277,7 @@ test.describe("lop rieng tren bang hang", () => {
     await addField("ghi chu", "Chữ");
     await expect(errorUnder(field, "name")).toHaveText(PROBLEM_COPY["name-taken"]!.text);
     await expect(field.getByLabel("Tên trường")).toHaveValue("ghi chu");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     await addField(
       "Nhiều lựa chọn",
       "Chọn một",
@@ -284,7 +285,7 @@ test.describe("lop rieng tren bang hang", () => {
     );
     await expect(errorUnder(field, "options")).toHaveText(PROBLEM_COPY["options-count"]!.text);
     await expect(field.getByLabel("Tên trường")).toHaveValue("Nhiều lựa chọn");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     const filler: string[] = [];
     for (let i = 1; i <= 20 - fieldsBefore; i += 1)
       filler.push(await post(api, "fields", { name: `Tạm ${i}`, kind: "text" }));
@@ -294,7 +295,7 @@ test.describe("lop rieng tren bang hang", () => {
       PROBLEM_COPY["field-limit"]!.text,
     );
     await expect(field.getByLabel("Tên trường")).toHaveValue("Thứ hai mốt");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     for (const code of filler)
       expect((await api.post(`/api/v1/company-layer/fields/${code}/retire`)).status()).toBe(200);
     expect(await liveFields()).toBe(fieldsBefore);
@@ -317,7 +318,7 @@ test.describe("lop rieng tren bang hang", () => {
     await alias.getByRole("button", { name: "Thêm", exact: true }).click();
     await expect(errorUnder(alias, "value")).toHaveText(PROBLEM_COPY["value-not-in-set"]!.text);
     await expect(alias.getByLabel("Chữ sàn viết")).toHaveValue("bien");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     expect((await layerOf(api)).aliases).toHaveLength(1);
     expect(await liveFields()).toBe(fieldsBefore);
 

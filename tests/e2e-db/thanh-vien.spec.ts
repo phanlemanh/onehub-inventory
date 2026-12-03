@@ -14,6 +14,8 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { suaTrang, themKieu } from "../e2e/sua-trang";
 
+import { escapeAndDiscard } from "./bo-thay-doi";
+
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const INVITE = "Mời người";
 const CHANGE = "Đổi vai";
@@ -464,7 +466,7 @@ test("chin-trang-thai", async ({ page }, info) => {
   await axeClean(page, "ST-invite-failed");
   ran.push("ST-invite-failed");
   await page.unroute("**/api/v1/members");
-  await page.keyboard.press("Escape");
+  await escapeAndDiscard(page);
 
   // ST-roles-last-admin: the only admin cannot drop the role.
   await page

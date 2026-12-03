@@ -607,6 +607,16 @@ concepts:
     own: true
     pref: Sửa
     en: Edit
+  DiscardChanges:
+    kind: action
+    own: true
+    pref: Bỏ thay đổi
+    en: Discard changes
+  StayInDialog:
+    kind: action
+    own: true
+    pref: Ở lại
+    en: Stay
   CreateListing:
     kind: action
     own: true

@@ -114,11 +114,15 @@ async function setSchedule(page: Page, brokerage: string, registrationOn: boolea
   await row(page, "brokerage").getByRole("textbox").fill(brokerage);
   const sw = row(page, "registration").getByRole("switch");
   if ((await sw.getAttribute("aria-checked")) !== String(registrationOn)) await sw.click();
-  // Already at this schedule (another width set it first): nothing to save.
-  const save = page.locator('[data-slot="fee-save"]');
-  if (await save.isDisabled()) return;
-  await save.click();
-  await expect(page.getByText(FEE_COPY.saved).first()).toBeVisible();
+  // Already at this schedule (another width set it first): Lưu stays pressable (ledger row submit-not-disabled) and
+  // says there is nothing to save.
+  await page.locator('[data-slot="fee-save"]').click();
+  await expect(
+    page
+      .getByText(FEE_COPY.saved)
+      .first()
+      .or(page.getByText(FEE_COPY.nothingToSave, { exact: true })),
+  ).toBeVisible();
 }
 
 async function axeClean(page: Page, where: string) {

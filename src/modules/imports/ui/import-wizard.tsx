@@ -24,6 +24,7 @@ import {
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -132,6 +133,9 @@ export function ImportWizard({
   const forOthers = allowedScope(useSessionRoles(), "importListings") === "company";
   const [agents, setAgents] = useState<readonly { userId: string; name: string }[]>([]);
   const [agent, setAgent] = useState<string | null>(null);
+  // A step button pressed while something is missing says what, under the place (ledger row submit-not-disabled).
+  const [nextPressed, setNextPressed] = useState(false);
+  const [applyPressed, setApplyPressed] = useState(false);
   useEffect(() => {
     if (!forOthers) return;
     void answer<{ userId: string; name: string }[]>(fetch("/api/v1/imports/list-agents")).then(
@@ -213,6 +217,9 @@ export function ImportWizard({
   const asks = marked?.questions.length ?? 0;
   const skipped = choices.skipRows ?? [];
   const blocks = marked?.counts.block ?? 0;
+  const agentMissing = forOthers && !agent;
+  const applyBlocked =
+    marked && !marked.canApply ? (blocks > 0 ? C.fixBlocksFirst(blocks) : C.nothingToApply) : null;
   return (
     <>
       <p className="text-muted-foreground md:hidden" data-state="dien-thoai">
@@ -268,7 +275,10 @@ export function ImportWizard({
           ) : null}
           <FramePanel id={STEP_PANEL} role="tabpanel" aria-labelledby={`stepper-tab-${step}`}>
             {step === 1 ? (
-              <div className="flex flex-col gap-3">
+              <div
+                className="flex flex-col gap-3"
+                data-tep={marked && !busy ? "da-doc" : "chua-chon"}
+              >
                 <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center">
                   <span className="text-sm font-medium">{busy ? C.reading : C.drop}</span>
                   <span className="text-muted-foreground text-sm">{C.limits}</span>
@@ -285,6 +295,11 @@ export function ImportWizard({
                     }}
                   />
                 </label>
+                {nextPressed && !marked && !busy ? (
+                  <p role="alert" data-slot="field-missing" className="text-sm text-destructive">
+                    {C.chooseFileFirst}
+                  </p>
+                ) : null}
                 {/* Over a second of reading or of the server's answer: rows laid out like the column table. */}
                 {busy ? (
                   <DataRegion
@@ -473,6 +488,47 @@ export function ImportWizard({
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">
+                {forOthers ? (
+                  <div className="max-w-sm">
+                    <Field data-invalid={applyPressed && agentMissing ? true : undefined}>
+                      <FieldLabel htmlFor="chon-dau-chu">{C.pickAgent}</FieldLabel>
+                      <Select
+                        value={agent}
+                        onValueChange={(v) => setAgent(v ? String(v) : null)}
+                        items={agents.map((a) => ({ value: a.userId, label: a.name }))}
+                      >
+                        <SelectTrigger
+                          id="chon-dau-chu"
+                          data-slot="chon-dau-chu"
+                          aria-invalid={applyPressed && agentMissing ? true : undefined}
+                        >
+                          <SelectValue placeholder={C.pickAgent} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {agents.map((a) => (
+                            <SelectItem key={a.userId} value={a.userId}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {applyPressed && agentMissing ? (
+                        <p
+                          role="alert"
+                          data-slot="field-missing"
+                          className="text-sm text-destructive"
+                        >
+                          {C.chooseAgentFirst}
+                        </p>
+                      ) : null}
+                    </Field>
+                  </div>
+                ) : null}
+                {applyPressed && applyBlocked ? (
+                  <p role="alert" data-slot="form-missing" className="text-sm text-destructive">
+                    {applyBlocked}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-3" data-state="dem-dau">
                   {(Object.keys(MARK_WORDS) as Mark[]).map((m) => (
                     <span key={m} className="flex items-center gap-1.5 text-sm">
@@ -591,7 +647,18 @@ export function ImportWizard({
               </Button>
             ) : null}
             {step < 4 ? (
-              <Button disabled={!marked || busy} onClick={() => setStep(step + 1)}>
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  if (!marked) {
+                    setNextPressed(true);
+                    fileInput.current?.focus();
+                    return;
+                  }
+                  setNextPressed(false);
+                  setStep(step + 1);
+                }}
+              >
                 {C.next}
                 {step === 2 || step === 3 ? ` (${asks})` : ""}
               </Button>
@@ -603,29 +670,14 @@ export function ImportWizard({
                     {C.blocked(blocks)}
                   </Button>
                 ) : null}
-                {forOthers ? (
-                  <div className="min-w-56">
-                    <Select
-                      value={agent}
-                      onValueChange={(v) => setAgent(v ? String(v) : null)}
-                      items={agents.map((a) => ({ value: a.userId, label: a.name }))}
-                    >
-                      <SelectTrigger aria-label={C.pickAgent} data-slot="chon-dau-chu">
-                        <SelectValue placeholder={C.pickAgent} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {agents.map((a) => (
-                          <SelectItem key={a.userId} value={a.userId}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ) : null}
                 <PermittedAction action="continueImport">
                   <ApplyBatches
-                    disabled={!marked.canApply || busy || !table || (forOthers && !agent)}
+                    busy={busy}
+                    blocked={agentMissing || applyBlocked !== null || !table}
+                    onBlocked={() => {
+                      setApplyPressed(true);
+                      if (agentMissing) document.getElementById("chon-dau-chu")?.focus();
+                    }}
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
                     choices={choices}
@@ -665,7 +717,11 @@ export function ImportWizard({
 
 /** Writes the batches of an open import, 200 rows each; a batch that fails stops with the rows written so far kept. */
 function ApplyBatches(props: {
-  disabled: boolean;
+  /** Something is being written: the only thing that disables the button (ledger row submit-not-disabled). */
+  busy: boolean;
+  /** Something is missing: pressing calls `onBlocked` and writes nothing. */
+  blocked: boolean;
+  onBlocked: () => void;
   words: string;
   table: Table;
   choices: Choices;
@@ -765,7 +821,10 @@ function ApplyBatches(props: {
       </div>
     );
   return (
-    <Button disabled={props.disabled || writing} onClick={() => void run()}>
+    <Button
+      disabled={props.busy || writing}
+      onClick={() => (props.blocked ? props.onBlocked() : void run())}
+    >
       {props.words}
     </Button>
   );
