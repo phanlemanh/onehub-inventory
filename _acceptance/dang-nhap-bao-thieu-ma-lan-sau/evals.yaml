@@ -24,9 +24,22 @@ evals:
     criterion: AC-1
     covers: [AC-1, AC-2]
     executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
     layer: ui-observed
     paths: [src/app/login/login-form.tsx]
-    inputs: [_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png]
-    question: "Hai cặp ảnh cùng một lượt chạy: ảnh «truoc» là bước nhập mã vừa bấm với mã thiếu, ảnh còn lại là bước nhập mã ngay sau khi có mã mới (360 px sau «Gửi mã mới», 1440 px sau «Dùng email khác»). Ảnh «truoc» có câu đỏ «Mã gồm 6 chữ số…» dưới ô? Ảnh sau: dưới ô mã có đúng gợi ý «Gõ hoặc dán 6 chữ số trong thư.», không có chữ đỏ nào, ô mã trống và viền không đỏ?"
-    expected: "Ảnh trước có câu đỏ; cả hai ảnh sau: gợi ý xám dưới ô, không chữ đỏ, ô trống viền thường."
-    evidence_required: [screenshot, observed]
+    steps:
+      - "Open _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png then gui-lai-360.png: the code step at 360 px just after a press with three digits, then right after «Gửi mã mới» brought a new code (same run of E2)."
+      - "Open evidence/doi-email-truoc-1440.png then doi-email-1440.png: the same at 1440 px, the second after «Dùng email khác» and sending the code again."
+      - "In each pair, read the line under the code field, the field's value and its border colour."
+    expected: "Ảnh «truoc» (chiều đỏ, đối chứng dương): ô có «123», viền đỏ, dưới ô câu đỏ «Mã gồm 6 chữ số — bạn gõ đủ 6 số rồi bấm lại.». Ảnh sau, cả hai khổ: ô trống, viền thường, dưới ô gợi ý xám «Gõ hoặc dán 6 chữ số trong thư.», không chữ đỏ nào trên màn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-4]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/dang-nhap.md", "src/app/login/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm dang-nhap"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
