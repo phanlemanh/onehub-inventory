@@ -1,0 +1,112 @@
+{
+  "feature_plain": "Các màn đang có làm theo tám quyết định thiết kế anh trả lời ngày 03/12, cộng cỡ biểu tượng (câu 26) và hàng công cụ điện thoại anh vừa chỉ ra; mỗi việc có một bài kiểm giữ nó.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ đổi màu nhãn «thành công» và «cảnh báo» trên nền sáng sang hai màu đậm hơn, đọc rõ trên nền trắng; nền tối giữ nguyên."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ để nút gửi luôn bấm được: thiếu gì thì màn nói ngay dưới chỗ thiếu, không gửi gì; nút chỉ khoá trong lúc đang gửi (đăng nhập, hộp thoại, bảng dán, Nạp tệp, biểu phí)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hỏi «Bỏ thay đổi?» khi người đóng một hộp thoại đã gõ mà chưa lưu; «Ở lại» giữ nguyên chữ đã gõ; ô sửa trên Bảng hàng không đổi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ đổi chữ nút để nút mở và nút chốt không cùng chữ đầu, theo chữ anh chọn ở Hỏi-3."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ đưa ô chọn người giữ căn của Nạp tệp vào thân bước xem trước, nhãn ở trên; chân khung chỉ còn nút bước."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ đặt con trỏ vào dòng kế, cùng cột, sau khi người gỡ một dòng; gỡ dòng cuối thì về dòng trước."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ thêm thanh dưới đáy màn điện thoại với các mục theo Hỏi-1; thanh ẩn khi hồ sơ mở toàn màn, hiện lại khi đóng."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ thêm nút × trên tấm điều hướng điện thoại; bấm × hay Esc đóng tấm và con trỏ về nút trình đơn."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ giữ mọi biểu tượng ở 14 px hoặc 16 px, trừ ngoại lệ anh chọn ở Hỏi-2, và ghi hai cỡ ấy vào sổ thiết kế."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ cho «Lưu góc nhìn» trên điện thoại cùng kiểu với «Lọc» và «Nhóm theo»: không khung, cùng cỡ chữ; «Lưu thay đổi» vẫn là nút xanh."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-9",
+      "p": "Sẽ KHÔNG còn dòng nào trong sổ thiết kế nói «chưa áp» cho tám quyết định này; mỗi dòng nêu bài kiểm giữ nó."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG làm biểu tượng thẻ trình duyệt và logo đơn sắc: cần tệp logo do anh cung cấp."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG làm khung tạo căn mới, luồng gửi trên điện thoại, Hôm nay, Trang khách: đó là các hàng riêng trên lộ trình."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG đo tốc độ trang ở vòng này: đo trên bản thử sau khi gộp PR #168."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG đẩy hệ thiết kế sang Claude Design và không làm việc của bản plugin kế."
+    }
+  ],
+  "scope_plain": "Những việc dưới đây có chỗ riêng, không vào vòng này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mỗi quyết định còn «chưa áp» trong sổ có đúng một tiêu chí (AC-1 tới AC-8), cộng tiêu chí giữ sổ (AC-9) và cỡ biểu tượng (AC-10); hai quyết định còn lại nằm ở phần không làm."
+    },
+    {
+      "i": 1,
+      "p": "Nút gửi không khoá được đo ở đủ sáu chỗ còn khoá hôm nay (AC-2); «Lưu thay đổi» góc nhìn khoá vì bảng chưa nạp, không phải vì thiếu ô, nên không tính."
+    },
+    {
+      "i": 2,
+      "p": "Bốn khổ màn: thanh dưới và nút × đo ở 360, 768, 1024 (AC-7, AC-8); các màn máy tính đo ở 1024 và 1440."
+    },
+    {
+      "i": 3,
+      "p": "Hàng công cụ điện thoại: đo cả năm nút có thể hiện, khi góc nhìn chưa đổi và đã đổi (AC-11)."
+    },
+    {
+      "i": 4,
+      "p": "Hai nền sáng và tối: màu trạng thái đo cả hai, nền tối phải không đổi (AC-1)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Tệp bài chấm và hợp đồng dính chữ thừa nên máy không đọc được bộ bài chấm — đã xoá, bộ bài chấm đọc được đủ 19 bài."
+    },
+    {
+      "i": 1,
+      "p": "Hai việc bị cắt khỏi vòng với lý do không đứng — gộp cỡ biểu tượng nay vào vòng (AC-10, và thành Hỏi-2); việc cắt các lát bố cục nay trích đúng câu sổ ghi."
+    },
+    {
+      "i": 2,
+      "p": "Ba bài chấm lấy đáp án từ khuyến nghị của máy hay từ chính mã bị đo — nay lấy từ câu trả lời của anh và từ danh sách viết tay theo vai, chấm trên ảnh màn thật."
+    },
+    {
+      "i": 3,
+      "p": "«Thiếu» chưa được định nghĩa cho bảng dán và góc nhìn — nay viết rõ từng chỗ, góc nhìn ra khỏi danh sách, thêm mười ca bấm thật đếm số lần gửi."
+    },
+    {
+      "i": 4,
+      "p": "Con trỏ sau khi gỡ chỉ đo trên mô phỏng và ranh 768 chưa đo — nay đo trên trình duyệt với cơ sở dữ liệu thật, và đo thêm ở 768."
+    }
+  ]
+}
