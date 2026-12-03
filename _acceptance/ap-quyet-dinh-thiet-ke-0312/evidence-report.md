@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: ap-quyet-dinh-thiet-ke-0312
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 1a0bac07582ad1949b262aa9685d4d78cd6e4e39
-human_signoff:
+human_signoff: Manh Phan 2026-12-03
 ---
 
 # Evidence Report: ap-quyet-dinh-thiet-ke-0312
@@ -222,7 +222,7 @@ Panel đề xuất cho E6: PASS (3/3 phiếu PASS). Người quyết ở Cổng 
   rationale: Cả ba phiếu cho PASS. Phiếu domain-correctness (PASS) — bốn ảnh cho thấy bốn cặp «Thêm nhãn riêng»/«Lưu nhãn», «Thêm trường riêng»/«Lưu trường», «Thêm cách viết»/«Lưu cách viết», «Thêm góc nhìn»/«Lưu góc nhìn», đúng chữ chủ kho duyệt ở dòng d-20261203T030508Z-33 (stage gate1, Hỏi-3). Phiếu operational-feasibility (PASS) — cùng kết luận, không cặp nào chung chữ đầu. Phiếu spec-alignment (PASS) — khớp mẫu «Thêm căn»/«Lưu căn». Lưu ý của cả ba phiếu — chữ nút mở nằm sau lớp mờ nên được suy từ tiêu đề hộp thoại và độ dài chữ mờ, không đọc trực tiếp.
   required_evidence:
     - Người xác nhận chữ nút mở thật trên màn (chữ đọc từ DOM nằm ở .acceptance-runs/ap-quyet-dinh-thiet-ke-0312/chu-nut-dom.json, do E5 ghi).
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-03 — Đạt
 
 ### Lệnh suite (hồi quy)
 

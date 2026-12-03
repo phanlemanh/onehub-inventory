@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, config]
 screens: []
-status: verified
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-03-ap-quyet-dinh-thiet-ke-0312-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-03
@@ -70,3 +70,7 @@ Tuỳ chỉnh của sàn (`company-layer`) — Đầu chủ, Trưởng nhóm, Qu
 - Ba câu chỉ chủ kho trả lời: Hỏi-3 (chữ nút mở và nút chốt), Hỏi-1 (mục của thanh dưới), Hỏi-2 (mũi tên sắp xếp 13 px của lưới ReUI) — ở cuối design doc.
 - AC-6 đo tiêu điểm sau khi máy chủ trả lời và danh sách đọc lại (ca trình duyệt trên Postgres của dãy); việc gỡ ở cơ sở dữ liệu đã có bài kiểm riêng, vòng này không đổi nó.
 - Luật sản phẩm đã nạp: SP-1, SP-3, SP-4 — vòng này không chạm dấu hiệu nào (không truy vấn mới, không gửi Zalo, không chạm trang khách).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-03:
+  - Ngoài-1: Công cụ thiết kế bên ngoài được nạp cho mọi phiên làm việc ở kho mà không ghim phiên bản, nên có thể đổi hành vi mà kho không hay; người dùng cuối không bị ảnh hưởng.
+  - Ngoài-2: Câu báo thiếu thông tin dưới ô đang được viết riêng ở ba màn thay vì một chỗ dùng chung, nên đổi kiểu hiển thị sau này dễ sót một màn.
+  - Ngoài-4: Bài kiểm chân khung ở bước xem trước khi nạp tệp chỉ kiểm không có gì ngoài nút, chưa kiểm nút có mặt, nên một chân khung trống vẫn có thể qua.
