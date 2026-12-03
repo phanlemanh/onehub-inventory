@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: machine-cleared
 design_doc: docs/superpowers/specs/2026-12-03-dang-nhap-bao-thieu-ma-lan-sau-design.md
 veto_state: mo
 veto_opened_at: 2026-12-03
