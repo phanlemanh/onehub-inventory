@@ -3,6 +3,7 @@
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
 import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
@@ -255,8 +256,15 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
             <DropdownMenuItem
               variant="destructive"
               onClick={() => {
+                // Focus goes to the next item, same column, once this one has left the list (focus-after-action).
+                const memo = rememberFocus(
+                  document.querySelector(
+                    `[data-fee="${CSS.escape(d.code ?? d.key)}"] [data-slot="fee-more"]`,
+                  ),
+                );
                 setSent([]);
                 setDraft((list) => list.filter((x) => x.key !== d.key));
+                if (memo) void restoreFocus(memo);
               }}
             >
               {label("RemoveFeeItem")}

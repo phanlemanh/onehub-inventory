@@ -1,7 +1,7 @@
 "use client";
 
 import { EllipsisIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { useActionPermission, type PermissionAction } from "./action-permission";
+import { rememberFocus, restoreFocus } from "./focus-after-remove";
 import { GRID_COPY } from "./grid-copy";
 import { useChange, type Change } from "./use-change";
 
@@ -55,6 +56,7 @@ export function RowActions({
   run,
   inGrid = false,
   name,
+  focusCell,
 }: {
   actions: readonly RecordAction[];
   mine: boolean;
@@ -68,14 +70,32 @@ export function RowActions({
   run?: (change: Change) => Promise<boolean>;
   /** In the shared grid the table is the one keyboard stop: the «…» opens by a click, or Enter on its cell. */
   inGrid?: boolean;
+  /** The grid's way to select a cell, so focus after a remove lands on the next row's cell the grid way. */
+  focusCell?: (rowId: string, columnId: string) => void;
 }) {
   const own = useChange();
+  const trigger = useRef<HTMLButtonElement>(null);
   const { plain, removing } = useRecordActions(actions, mine);
   if (plain.length === 0 && removing.length === 0) return null;
   const start = run ?? own.run;
   const pick = (a: RecordAction) => {
-    if (a.remove) void start({ ...a.remove, reversible: false });
-    else a.onSelect?.();
+    if (!a.remove) {
+      a.onSelect?.();
+      return;
+    }
+    // Focus after a remove (ledger row focus-after-action): the next row, same column, once the list read again; a
+    // cancelled or refused remove puts focus back on this «…».
+    const memo = rememberFocus(trigger.current);
+    void start({ ...a.remove, reversible: false }).then(
+      (removed) => {
+        if (removed && memo) void restoreFocus(memo, focusCell ? { focusCell } : {});
+        else requestAnimationFrame(() => trigger.current?.focus());
+      },
+      (error: unknown) => {
+        requestAnimationFrame(() => trigger.current?.focus());
+        throw error;
+      },
+    );
   };
   const item = (a: RecordAction, danger: boolean) => (
     <DropdownMenuItem
@@ -93,6 +113,7 @@ export function RowActions({
         <DropdownMenuTrigger
           render={
             <Button
+              ref={trigger}
               variant="ghost"
               size="icon-sm"
               data-slot="row-actions"
