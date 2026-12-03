@@ -125,8 +125,13 @@ test("anh ap-0312", async ({ browser }) => {
       await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
       await shot(page, `${tree}/ho-so-360-${scheme}.png`);
       if (SAU && scheme === "light") {
-        // The red frame: the bar forced to show over the full-screen record.
-        await suaTrang(page, () => document.body.removeAttribute("data-record-full"));
+        // The red frame: the bar forced to show over the full-screen record. The record stacks above the bar (50 over
+        // 30), so the break is the hiding rule gone and the bar lifted above it: then it covers the record's bottom row.
+        await suaTrang(page, () => {
+          document.body.removeAttribute("data-record-full");
+          const bar = document.querySelector<HTMLElement>('[data-slot="app-shell-bottom-bar"]');
+          if (bar) bar.style.zIndex = "60";
+        });
         await shot(page, "pha/thanh-duoi-che-ho-so-360.png");
       }
       await page.keyboard.press("Escape");

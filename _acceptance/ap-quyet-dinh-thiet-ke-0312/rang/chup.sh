@@ -14,7 +14,7 @@ run_in() {
   cp "$REC/rang/anh.pw.ts" "$tree/$SPEC"
   (
     cd "$tree"
-    AP_ANH_OUT="$REC/evidence" AP_ANH_SAU="$sau" DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" \
+    AP_0312_ANH=1 AP_ANH_OUT="$REC/evidence" AP_ANH_SAU="$sau" DB_LANE="${DB_LANE:-sheet}" DB_PORT="${DB_PORT:-5590}" \
       npx playwright test -c playwright.db.config.ts "$SPEC" --project=1440 --reporter=list
   ) || status=$?
   rm -f "$tree/$SPEC"
