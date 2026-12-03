@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1a0bac07582ad1949b262aa9685d4d78cd6e4e39
+verified_commit: 8db2ea5adea8687ac26f94fafc5dba814df7f3bd
 human_signoff: Manh Phan 2026-12-03
 ---
 
@@ -272,3 +272,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval máy đều xanh; verdict PENDING-JUDGMENT vì E6 (judgment) chờ người chốt ở Cổng 2. Ghi chú từ khung ảnh E11: huy hiệu dev của Next đè nhãn Tài khoản của thanh dưới ở 360; ở 360 tấm điều hướng sáng vẫn hiện thanh dưới bên dưới còn bản tối thì không.
+
+### Re-pin lần 1 — 2026-12-03, do gộp nhánh chính (PR #170 đổi tests/ci-yml-patch.test.ts và cách CI chạy bộ kiểm có cơ sở dữ liệu) sau chữ ký
+run_id: repin-20261203T071941Z-56483
+sha: 8db2ea5adea8687ac26f94fafc5dba814df7f3bd · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
