@@ -1,14 +1,15 @@
 # Components
 
-Written from the design ledgers at 1997dd6cf4d1. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 5fa735c1702a. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
 - **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark
+- **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, canSubmit, focusSubmit
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, askBeforeDiscard
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
@@ -25,7 +26,7 @@ Written from the design ledgers at 1997dd6cf4d1. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
@@ -146,13 +147,16 @@ Written from the design ledgers at 1997dd6cf4d1. Do not change it here: change a
 - **StepperPanel** (atom), `src/components/reui/stepper.tsx`
 - **StepperContent** (atom), `src/components/reui/stepper.tsx`: value, forceMount
 - **StepperNav** (atom), `src/components/reui/stepper.tsx`
-- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, search, columnOpen
+- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, barAccount, search, columnOpen
+- **BottomBar** (template), `src/components/templates/app-shell/bottom-bar.tsx`: items, roles, account
+- **BottomBarRoom** (template), `src/components/templates/app-shell/bottom-bar.tsx`
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
 - **ShellNavProvider** (template), `src/components/templates/app-shell/place-crumb.tsx`: items, roles
 - **PlaceCrumb** (template), `src/components/templates/app-shell/place-crumb.tsx`: title
 - **RailProvider** (template), `src/components/templates/app-shell/rail-provider.tsx`
 - **SecondColumnNav** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles
 - **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen
+- **NavSheetClose** (template), `src/components/templates/app-shell/sheet-close.tsx`
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action

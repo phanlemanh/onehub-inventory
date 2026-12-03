@@ -29,7 +29,8 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
-const SAVE = label("SaveView");
+// The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
+const SAVE = label("AddSavedView");
 const SAVE_CHANGES = label("SaveViewChanges");
 const SAVE_AS_NEW = label("SaveAsNewView");
 const RENAME = label("RenameView");

@@ -192,7 +192,16 @@ describe("luu-khoa-khi-sai", () => {
     it(name, async () => {
       await show("CompanyAdmin", DEFAULT_VIEW);
       act();
-      expect(save()!.disabled, `luu-khoa-khi-sai: ${name}`).toBe(true);
+      // Ledger row submit-not-disabled (owner, 03/12): Lưu stays pressable; a press sends nothing and says why.
+      expect(save()!.disabled, `luu-khoa-khi-sai: ${name}`).toBe(false);
+      fireEvent.click(save()!);
+      expect(
+        calls.filter((c) => c.method === "PUT"),
+        `luu-khoa-khi-sai: ${name}`,
+      ).toHaveLength(0);
+      expect(screen.getByRole("alert").textContent, `luu-khoa-khi-sai: ${name}`).toBe(
+        C.fixBeforeSave,
+      );
       const where = at ? rowOf(at) : document.querySelector('[data-slot="fee-frame"]')!;
       expect(where.textContent, `luu-khoa-khi-sai: ${name}`).toContain(P[problem]);
     });

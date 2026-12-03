@@ -220,6 +220,13 @@ export function RecordPanel({
     returnFocusRef.current = returnFocus;
   });
   const isPhone = useIsMobile();
+  // On a phone the record fills the screen: the App Shell's bottom bar steps aside while it is open (navigation-in-frame).
+  const fullScreen = isPhone && openId !== null;
+  useEffect(() => {
+    if (!fullScreen) return;
+    document.body.setAttribute("data-record-full", "");
+    return () => document.body.removeAttribute("data-record-full");
+  }, [fullScreen]);
   const phoneTitle = useRef<HTMLHeadingElement>(null);
   const pin = useRecordPin();
   const index = openId === null ? -1 : ids.indexOf(openId);

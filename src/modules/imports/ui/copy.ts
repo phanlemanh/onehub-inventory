@@ -30,6 +30,14 @@ export const IMPORT_COPY = {
   skipColumn: "Bỏ cột",
   /** A team lead imports for one list agent of the company (Hỏi-7). */
   pickAgent: `Nhập cho ${label("ListAgent")} nào?`,
+  /** «Tiếp» pressed before a file is chosen (ledger row submit-not-disabled). */
+  chooseFileFirst: "Chưa chọn tệp — bạn kéo tệp vào ô trên hoặc bấm để chọn.",
+  /** «Áp» pressed before the team lead picks whose units these are. */
+  chooseAgentFirst: `Chưa chọn ${label("ListAgent").toLocaleLowerCase("vi")} — bạn chọn người giữ các căn này rồi bấm lại.`,
+  /** «Áp» pressed while cells still block. */
+  fixBlocksFirst: (n: number) => `Còn ${n} chỗ chặn — bạn sửa trước khi áp.`,
+  /** «Áp» pressed while no row would become a unit. */
+  nothingToApply: "Không dòng nào thành căn mới — bạn xem lại các dòng đã bỏ.",
   skipRow: "Bỏ dòng",
   keepRow: "Lấy lại dòng",
   pendingDefault: `Giữ nguyên mã, thành ${word("PendingUnit")}`,

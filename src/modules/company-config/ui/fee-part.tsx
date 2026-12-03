@@ -1,8 +1,9 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
 import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
@@ -255,8 +256,15 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
             <DropdownMenuItem
               variant="destructive"
               onClick={() => {
+                // Focus goes to the next item, same column, once this one has left the list (focus-after-action).
+                const memo = rememberFocus(
+                  document.querySelector(
+                    `[data-fee="${CSS.escape(d.code ?? d.key)}"] [data-slot="fee-more"]`,
+                  ),
+                );
                 setSent([]);
                 setDraft((list) => list.filter((x) => x.key !== d.key));
+                if (memo) void restoreFocus(memo);
               }}
             >
               {label("RemoveFeeItem")}
@@ -347,7 +355,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
             <PermittedAction action="setFeeSchedule">
               <SaveFeeButton
                 items={body}
-                disabled={!dirty || problems.length > 0}
+                blocked={!dirty ? C.nothingToSave : problems.length > 0 ? C.fixBeforeSave : null}
                 onProblems={setSent}
                 onSaved={(view) => {
                   setLoad({ kind: "ready", view });
@@ -362,20 +370,34 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
   );
 }
 
-/** Lưu: sends the whole schedule in one PUT; a wrong schedule comes back as the items to name. */
+/**
+ * Lưu: sends the whole schedule in one PUT; a wrong schedule comes back as the items to name. Disabled only while
+ * saving (ledger row submit-not-disabled): pressed while `blocked` says why, it sends nothing, says the sentence under
+ * itself and puts focus on the first item marked wrong.
+ */
 function SaveFeeButton({
   items,
-  disabled,
+  blocked,
   onProblems,
   onSaved,
 }: {
   items: readonly FeeItemDraft[];
-  disabled: boolean;
+  blocked: string | null;
   onProblems: (problems: FeeProblem[]) => void;
   onSaved: (view: FeeScheduleView) => void;
 }) {
   const [saving, setSaving] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
   const save = async () => {
+    if (saving) return;
+    if (blocked) {
+      setPressed(true);
+      const part = ref.current?.closest('[data-part="fee-schedule"]');
+      part?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      return;
+    }
+    setPressed(false);
     setSaving(true);
     try {
       const res = await fetch("/api/v1/company/fee-schedule", {
@@ -399,8 +421,15 @@ function SaveFeeButton({
     }
   };
   return (
-    <Button onClick={save} disabled={disabled || saving} data-slot="fee-save">
-      {saving ? C.saving : C.save}
-    </Button>
+    <span className="flex flex-col items-end gap-1">
+      <Button ref={ref} onClick={() => void save()} disabled={saving} data-slot="fee-save">
+        {saving ? C.saving : C.save}
+      </Button>
+      {pressed && blocked ? (
+        <span role="alert" data-slot="fee-save-blocked" className="text-sm text-destructive">
+          {blocked}
+        </span>
+      ) : null}
+    </span>
   );
 }

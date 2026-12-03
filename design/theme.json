@@ -312,6 +312,38 @@
         "file": "design/screens.yaml",
         "model": "ontology"
       }
+    ],
+    "icons": [
+      {
+        "kind": "icon-set-use",
+        "source": "design/sources/lucide-react.json",
+        "sources": "src",
+        "packages": [
+          "@ant-design/icons",
+          "@carbon/icons-react",
+          "@fortawesome/free-brands-svg-icons",
+          "@fortawesome/free-regular-svg-icons",
+          "@fortawesome/free-solid-svg-icons",
+          "@fortawesome/react-fontawesome",
+          "@heroicons/react",
+          "@hugeicons/react",
+          "@iconify/react",
+          "@mdi/js",
+          "@mdi/react",
+          "@mui/icons-material",
+          "@phosphor-icons/react",
+          "@primer/octicons-react",
+          "@radix-ui/react-icons",
+          "@remixicon/react",
+          "@tabler/icons-react",
+          "iconoir-react",
+          "lucide-react",
+          "phosphor-react",
+          "react-bootstrap-icons",
+          "react-feather",
+          "react-icons"
+        ]
+      }
     ]
   },
   "affected": {

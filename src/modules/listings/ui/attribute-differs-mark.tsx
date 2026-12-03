@@ -46,7 +46,7 @@ export function AttributeDiffersMark({
           data-slot="attribute-locked-reason"
           className="flex items-center gap-1 text-xs text-muted-foreground"
         >
-          <LockIcon aria-hidden="true" className="size-3" />
+          <LockIcon aria-hidden="true" className="size-3.5" />
           {lockedReason}
         </p>
       )

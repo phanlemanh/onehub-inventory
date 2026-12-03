@@ -113,4 +113,7 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "bang hien",
     "bang khong hien",
   ],
+  "tests/e2e/thanh-duoi.spec.ts": [
+    "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
+  ],
 };

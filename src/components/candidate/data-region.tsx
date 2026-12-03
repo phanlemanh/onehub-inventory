@@ -785,6 +785,11 @@ export function DataRegion({
   // Closing the record gives focus back to the row's unit code and makes its cell the grid's selected cell, so the
   // sheet keys run on from there at once (ruling D-1211-19). The code button hands any navigation key to the grid.
   const selectionApi = useRef<DataGridCellSelectionApi | null>(null);
+  // After a row's remove, the grid selects the next row's cell in the same column (ledger row focus-after-action).
+  const focusGridCell = useCallback(
+    (rowId: string, columnId: string) => selectionApi.current?.focusCell(rowId, columnId),
+    [],
+  );
   const selectCellRef = useRef<((id: string) => void) | null>(null);
   const firstField = columns[0]?.field;
   const returnFocusToCell = useCallback((id: string) => {
@@ -996,6 +1001,7 @@ export function DataRegion({
                       title={title}
                       run={removing.run}
                       inGrid
+                      focusCell={focusGridCell}
                     />
                   </span>
                 );
@@ -1013,6 +1019,7 @@ export function DataRegion({
     [
       rowActions,
       removing.run,
+      focusGridCell,
       firstField,
       editRule,
       columns,

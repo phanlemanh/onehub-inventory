@@ -121,6 +121,9 @@ export function ReportUnitError({
       open={open}
       onOpenChange={change}
       onSubmit={send}
+      // Once the report went out (shared or copied), closing loses nothing: no discard question (ledger row
+      // leave-unsaved-asks asks only before typed words are lost).
+      askBeforeDiscard={result !== "chia-se" && result !== "da-chep"}
       slot="report-unit-error"
     >
       <Field>

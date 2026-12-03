@@ -13,9 +13,11 @@ import {
 
 import type { Role } from "@/generated/ontology";
 
+import { BottomBar, BottomBarRoom } from "./app-shell/bottom-bar";
 import { ShellNavProvider } from "./app-shell/place-crumb";
 import { RailProvider } from "./app-shell/rail-provider";
 import { SecondColumn, SecondColumnNav } from "./app-shell/second-column";
+import { NavSheetClose } from "./app-shell/sheet-close";
 import { FRAME_COPY } from "./frame-copy";
 import { NavMenu, type NavItem } from "./nav-menu";
 import { ConnectionWatcher, ScreenBanner } from "./screen-banner";
@@ -38,6 +40,7 @@ export function AppShell({
   roles,
   company,
   account,
+  barAccount,
   search,
   columnOpen,
   children,
@@ -49,6 +52,8 @@ export function AppShell({
   company?: ReactNode;
   /** The foot of the rail: sign-in link or account menu (row 8), which also holds the theme choice. */
   account?: ReactNode;
+  /** The account menu drawn as the last entry of the phone's bottom bar (Gate 1 Hỏi-1). */
+  barAccount?: ReactNode;
   /** The product's one search box, in the top bar (row 3f); absent when the person's roles open no screen to search. */
   search?: ReactNode;
   /** Whether the person left the second column open, read from its cookie on the server; absent means open. */
@@ -92,6 +97,9 @@ export function AppShell({
               </div>
               {/* Phone sheet only: the second column beside the rail, as app-shell-8 does. */}
               <div className="flex min-w-0 flex-1 flex-col overflow-y-auto border-l md:hidden">
+                <div className="flex justify-end">
+                  <NavSheetClose />
+                </div>
                 <SecondColumnNav items={nav} roles={roles} />
               </div>
             </div>
@@ -132,9 +140,15 @@ export function AppShell({
               <ShellNavProvider items={nav} roles={roles}>
                 <ShellContent>{children}</ShellContent>
               </ShellNavProvider>
+              <HiddenInFocus>
+                <BottomBarRoom />
+              </HiddenInFocus>
             </div>
           </div>
         </SidebarInset>
+        <HiddenInFocus>
+          <BottomBar items={nav} roles={roles} account={barAccount} />
+        </HiddenInFocus>
       </RailProvider>
     </ShellFocusProvider>
   );

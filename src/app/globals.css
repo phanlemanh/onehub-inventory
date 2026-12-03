@@ -88,9 +88,9 @@
   --accent-foreground: var(--onehub-neutral-950);
   --destructive: var(--onehub-red-600);
   --destructive-foreground: var(--onehub-red-700);
-  --success: var(--onehub-green-500);
+  --success: var(--onehub-green-600);
   --success-foreground: var(--onehub-green-700);
-  --warning: var(--onehub-orange-600);
+  --warning: var(--onehub-orange-700);
   --warning-foreground: var(--onehub-orange-800);
   /* «Đang giao dịch» (VP11, owner 2026-11-28, Hỏi-2): fuchsia, so it never reads as the brand blue of «Đã bán». Only the
      status table uses this tone in the app (tests/mau-trang-thai.test.ts). */
