@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record dang-nhap-bao-thieu-ma-lan-sau, one per eval, run from the repository root.
-# Usage: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh <E-id>
+# Usage: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh <E-id|anh>
+# E2 takes no pictures, so a grading run never rewrites the images E3 reads; `anh` takes them, once, before grading.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -12,6 +13,7 @@ pwdb() {
 
 case "${1:-}" in
   E1) vt tests/dang-nhap-bao-thieu-ma.test.tsx tests/ap-0312/nut-gui.test.tsx ;;
-  E2) THIEU_MA_ANH=1 pwdb tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts ;;
+  E2) pwdb tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts ;;
+  anh) THIEU_MA_ANH=1 pwdb tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac

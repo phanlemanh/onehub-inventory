@@ -17,7 +17,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2
     paths: [src/app/login/login-form.tsx, tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
-    expected: "exit 0; tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt: một Môi giới bên bán thử (email @example.test) xin mã thật qua /code, gõ 3 số, bấm «Đăng nhập» → câu codeShort(6); rồi «Gửi mã mới» (ca gui-lai) hoặc «Dùng email khác» + gửi lại (ca doi-email) → đợi thư mã mới trong hộp thư thử của lượt (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã không role=alert, gợi ý hiện, ô trống không aria-invalid; gõ mã mới → về / và App Shell sẵn sàng (đường của signInWithCode). Mỗi lối chụp hai ảnh vào evidence/: <lối>-truoc-<khổ>.png (câu đỏ đang hiện) và <lối>-<khổ>.png (bước mới). Chiều đỏ: trước khi sửa cả 2 ca đỏ ở 'toHaveCount' của alert — nhật ký evidence/e2e-do-truoc-khi-sua.log."
+    expected: "exit 0; tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt: một Môi giới bên bán thử (email @example.test) xin mã thật qua /code, gõ 3 số, bấm «Đăng nhập» → câu codeShort(6); rồi «Gửi mã mới» (ca gui-lai) hoặc «Dùng email khác» + gửi lại (ca doi-email) → đợi thư mã mới trong hộp thư thử của lượt (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã không role=alert, gợi ý hiện, ô trống không aria-invalid; gõ mã mới → về / và App Shell sẵn sàng (đường của signInWithCode). E2 không chụp ảnh (ảnh của E3 do `chay.sh anh` chụp), nên lượt chấm không ghi đè ảnh E3 đọc. Chiều đỏ: chính tệp đã commit chạy trên login-form.tsx trước khi sửa (cha của 7e7aaa46) — cả 8 lượt (2 ca × 4 khổ) đỏ ở 'toHaveCount' của alert — nhật ký evidence/e2e-do-truoc-khi-sua.log."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -29,7 +29,7 @@ evals:
     layer: ui-observed
     paths: [src/app/login/login-form.tsx]
     steps:
-      - "Open _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png then gui-lai-360.png: the code step at 360 px just after a press with three digits, then right after «Gửi mã mới» brought a new code (same run of E2)."
+      - "Open _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png then gui-lai-360.png: the code step at 360 px just after a press with three digits, then right after «Gửi mã mới» brought a new code. The images come from one run of `bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh anh` at the graded commit; E2 takes no pictures, so grading does not rewrite them."
       - "Open evidence/doi-email-truoc-1440.png then doi-email-1440.png: the same at 1440 px, the second after «Dùng email khác» and sending the code again."
       - "In each pair, read the line under the code field, the field's value and its border colour."
     expected: "Ảnh «truoc» (chiều đỏ, đối chứng dương): ô có «123», viền đỏ, dưới ô câu đỏ «Mã gồm 6 chữ số — bạn gõ đủ 6 số rồi bấm lại.». Ảnh sau, cả hai khổ: ô trống, viền thường, dưới ô gợi ý xám «Gõ hoặc dán 6 chữ số trong thư.», không chữ đỏ nào trên màn."
@@ -51,5 +51,5 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2
     paths: [src/app/login/login-form.tsx, tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts]
-    expected: "exit 0; cùng lệnh với E2 (chạy một lần trong lượt chấm). Ca «bao thieu ma doi email» ở 4 khổ: sau khi bấm thiếu, «Dùng email khác» rồi gửi lại, /code thật ghi thư mã mới vào hộp thư thử (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã mới không role=alert, gợi ý hiện; mã mới từ hộp thư mở được phiên thật (về /, App Shell sẵn sàng). Chiều đỏ: trước khi sửa, ca này đỏ ở 'toHaveCount' của alert — evidence/e2e-do-truoc-khi-sua.log."
+    expected: "exit 0; cùng lệnh với E2 (chạy một lần trong lượt chấm). Ca «bao thieu ma doi email» ở 4 khổ: sau khi bấm thiếu, «Dùng email khác» rồi gửi lại, /code thật ghi thư mã mới vào hộp thư thử (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã mới không role=alert, gợi ý hiện; mã mới từ hộp thư mở được phiên thật (về /, App Shell sẵn sàng). Chiều đỏ: chính tệp đã commit, trên login-form.tsx trước khi sửa (cha của 7e7aaa46), ca này đỏ ở 'toHaveCount' của alert ở cả 4 khổ — evidence/e2e-do-truoc-khi-sua.log."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
