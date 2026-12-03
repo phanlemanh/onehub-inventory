@@ -2,7 +2,8 @@
 // Record ap-quyet-dinh-thiet-ke-0312, AC-3 (E4), ledger row leave-unsaved-asks: closing a form dialog whose input
 // differs from when it opened asks «Bỏ thay đổi?»; «Ở lại» keeps what was typed and puts focus back in the field;
 // «Bỏ thay đổi» closes both. Nothing typed (or typed and put back) closes at once. Matrix: 3 ways to close × typed or
-// untouched = 6 cells, plus a select changed and an edit dialog opened with values.
+// untouched = 6 cells, plus a select changed, an edit dialog opened with values, and a dialog the server refused
+// (row 9e), which closes at once on each of the 3 ways.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -16,7 +17,15 @@ beforeAll(() => {
   Element.prototype.getAnimations ??= () => [];
 });
 
-function Harness({ start = "", withSelect = false }: { start?: string; withSelect?: boolean }) {
+function Harness({
+  start = "",
+  withSelect = false,
+  refused = false,
+}: {
+  start?: string;
+  withSelect?: boolean;
+  refused?: boolean;
+}) {
   const [open, setOpen] = useState(true);
   const [name, setName] = useState(start);
   const [kind, setKind] = useState("a");
@@ -32,6 +41,7 @@ function Harness({ start = "", withSelect = false }: { start?: string; withSelec
         open={open}
         onOpenChange={setOpen}
         onSubmit={() => setOpen(false)}
+        refused={refused}
       >
         <label htmlFor="ten">Tên</label>
         <input id="ten" value={name} onChange={(e) => setName(e.target.value)} />
@@ -136,6 +146,17 @@ describe("«Bỏ thay đổi?» before a typed dialog closes (AC-3)", () => {
     expect(asks()).toBeNull();
     expect(isOpen()).toBe(false);
   });
+
+  // Row 9e: after the server refused (403) what was typed can no longer be sent, so there is nothing to keep — the
+  // dialog closes at once and the screen behind says the person lacks the right (tu-choi-403-cau-rieng).
+  for (const way of Object.keys(WAYS) as Way[])
+    it(`refused by the server, typed — ${way} closes without asking`, async () => {
+      render(<Harness refused />);
+      fireEvent.change(field(), { target: { value: "[Tên]" } });
+      await closeBy(way);
+      expect(asks(), `${way} asked after a refusal`).toBeNull();
+      expect(isOpen()).toBe(false);
+    });
 
   it("the words come from the labels", () => {
     expect(FRAME_COPY.discard.title).toBe(`${label("DiscardChanges")}?`);

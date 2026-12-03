@@ -508,7 +508,7 @@ decisions:
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: closing a dialog with typed, unsaved input asks «Bỏ thay đổi?» first; the grid's cell editor keeps saving on click outside and cancelling on Esc"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to every form dialog, held by tests/ap-0312/bo-thay-doi.test.tsx and tests/e2e-db/ap-0312.spec.ts"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to every form dialog except one the server refused (row 9e: nothing typed can be sent any more), held by tests/ap-0312/bo-thay-doi.test.tsx and tests/e2e-db/ap-0312.spec.ts"
   - id: button-verbs-by-task
     layer: content
     kind: judgment
