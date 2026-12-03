@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "slug": "dang-nhap-bao-thieu-ma-lan-sau",
+  "ghi_luc": "2026-12-03T08:41:39Z",
+  "vong_cham": 3,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      0,
+      0
+    ],
+    "thuoc": [
+      33,
+      8
+    ],
+    "nhat": 4
+  },
+  "gio_may": {
+    "gio_may": 0.87,
+    "gio_cho": 0.18,
+    "phan_tram_tuan": 0.73
+  }
+}

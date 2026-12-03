@@ -98,6 +98,8 @@ export function LoginForm({
       setRetry(() => (p === "server-error" ? () => void sendCode() : null));
       if (!p) {
         setCode("");
+        // A new code opens a fresh code step: the short line belonged to the press on the old one.
+        setShortPressed(false);
         setStep("code");
       }
     } catch {
@@ -165,6 +167,7 @@ export function LoginForm({
   function backToEmail() {
     setStep("email");
     setCode("");
+    setShortPressed(false);
     setProblem(null);
   }
 

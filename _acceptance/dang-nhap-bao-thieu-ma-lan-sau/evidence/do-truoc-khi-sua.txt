@@ -1,0 +1,101 @@
+
+ RUN  v5.1.0 <repo>
+
+ × tests/dang-nhap-bao-thieu-ma.test.tsx > a new code step opens clean after a short press > AC-1: «Gửi mã mới» that succeeds clears the short line 60ms
+   → resend: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+ × tests/dang-nhap-bao-thieu-ma.test.tsx > a new code step opens clean after a short press > AC-2: «Dùng email khác», then a new code, clears the short line 29ms
+   → back to email: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+ × tests/dang-nhap-bao-thieu-ma.test.tsx > AC-4: the no-company screen's «Dùng email khác» > after a short press, then a full code into «chưa thuộc sàn», a new code step opens clean 20ms
+   → no-company, then other email: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+ ✓ tests/dang-nhap-bao-thieu-ma.test.tsx > AC-3 control: the short-press rule still holds > on the new code step a short press shows the line again and sends nothing 19ms
+ ✓ tests/dang-nhap-bao-thieu-ma.test.tsx > AC-3 control: the short-press rule still holds > a resend that fails on the server keeps the typed digits and the short line 32ms
+ ✓ tests/dang-nhap-bao-thieu-ma.test.tsx > AC-3 control: the short-press rule still holds > a resend that is refused for too many tries keeps the typed digits and the short line 26ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/dang-nhap-bao-thieu-ma.test.tsx > a new code step opens clean after a short press > AC-1: «Gửi mã mới» that succeeds clears the short line
+AssertionError: resend: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="text-sm text-destructive"
+  data-slot="field-missing"
+  id="login-code-error"
+  role="alert"
+>
+  Mã gồm 6 chữ số — bạn gõ đủ 6 số rồi bấm lại.
+</p>
+
+ ❯ expectCleanCodeStep tests/dang-nhap-bao-thieu-ma.test.tsx:76:5
+     74|     screen.queryByRole("alert"),
+     75|     `${way}: short line still shown on a fresh code step`,
+     76|   ).toBeNull();
+       |     ^
+     77|   expect(document.getElementById("login-code-hint")?.textContent, `${w…
+     78|     LOGIN_COPY.codeHint,
+ ❯ tests/dang-nhap-bao-thieu-ma.test.tsx:94:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/dang-nhap-bao-thieu-ma.test.tsx > a new code step opens clean after a short press > AC-2: «Dùng email khác», then a new code, clears the short line
+AssertionError: back to email: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="text-sm text-destructive"
+  data-slot="field-missing"
+  id="login-code-error"
+  role="alert"
+>
+  Mã gồm 6 chữ số — bạn gõ đủ 6 số rồi bấm lại.
+</p>
+
+ ❯ expectCleanCodeStep tests/dang-nhap-bao-thieu-ma.test.tsx:76:5
+     74|     screen.queryByRole("alert"),
+     75|     `${way}: short line still shown on a fresh code step`,
+     76|   ).toBeNull();
+       |     ^
+     77|   expect(document.getElementById("login-code-hint")?.textContent, `${w…
+     78|     LOGIN_COPY.codeHint,
+ ❯ tests/dang-nhap-bao-thieu-ma.test.tsx:105:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/dang-nhap-bao-thieu-ma.test.tsx > AC-4: the no-company screen's «Dùng email khác» > after a short press, then a full code into «chưa thuộc sàn», a new code step opens clean
+AssertionError: no-company, then other email: short line still shown on a fresh code step: expected <p role="alert" …(3)></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="text-sm text-destructive"
+  data-slot="field-missing"
+  id="login-code-error"
+  role="alert"
+>
+  Mã gồm 6 chữ số — bạn gõ đủ 6 số rồi bấm lại.
+</p>
+
+ ❯ expectCleanCodeStep tests/dang-nhap-bao-thieu-ma.test.tsx:76:5
+     74|     screen.queryByRole("alert"),
+     75|     `${way}: short line still shown on a fresh code step`,
+     76|   ).toBeNull();
+       |     ^
+     77|   expect(document.getElementById("login-code-hint")?.textContent, `${w…
+     78|     LOGIN_COPY.codeHint,
+ ❯ tests/dang-nhap-bao-thieu-ma.test.tsx:122:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 3 passed (6)
+   Start at  14:23:07
+   Duration  969ms (environment 41%, import 29%, tests 23%, transform 7%)
