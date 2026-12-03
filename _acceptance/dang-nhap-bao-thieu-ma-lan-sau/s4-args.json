@@ -1,19 +1,19 @@
 {
-  "generated_at": "2026-12-03T07:31:51Z",
-  "generated_sha": "fe51b78e30f1bbc6c63acbe9d94d08f1b043fa76",
+  "generated_at": "2026-12-03T08:13:50Z",
+  "generated_sha": "9d171d482f66f01e1e3dd0d40de5db97ee379a6d",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "dang-nhap-bao-thieu-ma-lan-sau",
-  "round": 1,
+  "round": 3,
   "riskTier": "T2",
   "evals": [
     {
       "id": "E1",
       "criterion": "AC-1",
       "cmd": "bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E1",
-      "expected": "\"exit 0; tests/dang-nhap-bao-thieu-ma.test.tsx dựng LoginForm thật (jsdom, fetch giả), 6 ca viết sẵn: AC-1 bấm thiếu → «Gửi mã mới» thành công → không role=alert, #login-code-hint đọc LOGIN_COPY.codeHint, aria-describedby = login-code-hint, không aria-invalid, ô trống; AC-2 bấm thiếu → «Dùng email khác» → gửi lại → như AC-1; AC-3 đối chứng: bước mới bấm với 2 số → câu codeShort(6) hiện lại, 0 lần gọi /session; «Gửi mã mới» trả 500, và trả 429 rate-limited → ô giữ «123», câu codeShort(6) vẫn hiện; AC-4 bấm thiếu → gõ đủ → /session trả 403 no-company → «Dùng email khác» → gửi lại → như AC-1. Bài cũ tests/ap-0312/nut-gui.test.tsx (14 ca) vẫn xanh. Chiều đỏ trên cùng tệp: login-form.tsx trước khi sửa (commit ecb95919) cho đúng 3 ca đỏ với thông điệp 'resend: short line still shown on a fresh code step', 'back to email: short line still shown on a fresh code step' và 'no-company, then other email: short line still shown on a fresh code step', 3 ca đối chứng xanh — nhật ký evidence/do-truoc-khi-sua.log.\"",
+      "expected": "\"exit 0; tests/dang-nhap-bao-thieu-ma.test.tsx dựng LoginForm thật (jsdom, fetch giả), 6 ca viết sẵn: AC-1 bấm thiếu → «Gửi mã mới» thành công → không role=alert, #login-code-hint đọc LOGIN_COPY.codeHint, aria-describedby = login-code-hint, không aria-invalid, ô trống; AC-2 bấm thiếu → «Dùng email khác» → gửi lại → như AC-1; AC-3 đối chứng: bước mới bấm với 2 số → câu codeShort(6) hiện lại, 0 lần gọi /session; «Gửi mã mới» trả 500, và trả 429 rate-limited → ô giữ «123», câu codeShort(6) vẫn hiện; AC-4 bấm thiếu → gõ đủ → /session trả 403 no-company → «Dùng email khác» → gửi lại → như AC-1. Bài cũ tests/ap-0312/nut-gui.test.tsx (14 ca) vẫn xanh. Chiều đỏ trên cùng tệp: login-form.tsx trước khi sửa (commit ecb95919) cho đúng 3 ca đỏ với thông điệp 'resend: short line still shown on a fresh code step', 'back to email: short line still shown on a fresh code step' và 'no-company, then other email: short line still shown on a fresh code step', 3 ca đối chứng xanh — nhật ký evidence/do-truoc-khi-sua.txt.\"",
       "executor": "test",
       "ref": "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
       "expectedExit": 0,
@@ -35,7 +35,7 @@
       "id": "E2",
       "criterion": "AC-1",
       "cmd": "bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2",
-      "expected": "\"exit 0; tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt: một Môi giới bên bán thử (email @example.test) xin mã thật qua /code, gõ 3 số, bấm «Đăng nhập» → câu codeShort(6); rồi «Gửi mã mới» (ca gui-lai) hoặc «Dùng email khác» + gửi lại (ca doi-email) → đợi thư mã mới trong hộp thư thử của lượt (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã không role=alert, gợi ý hiện, ô trống không aria-invalid; gõ mã mới → về / và App Shell sẵn sàng (đường của signInWithCode). Mỗi lối chụp hai ảnh vào evidence/: <lối>-truoc-<khổ>.png (câu đỏ đang hiện) và <lối>-<khổ>.png (bước mới). Chiều đỏ: trước khi sửa cả 2 ca đỏ ở 'toHaveCount' của alert — nhật ký evidence/e2e-do-truoc-khi-sua.log.\"",
+      "expected": "\"exit 0; tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt: một Môi giới bên bán thử (email @example.test) xin mã thật qua /code, gõ 3 số, bấm «Đăng nhập» → câu codeShort(6); rồi «Gửi mã mới» (ca gui-lai) hoặc «Dùng email khác» + gửi lại (ca doi-email) → đợi thư mã mới trong hộp thư thử của lượt (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã không role=alert, gợi ý hiện, ô trống không aria-invalid; gõ mã mới → về / và App Shell sẵn sàng (đường của signInWithCode). E2 không chụp ảnh (ảnh của E3 do `chay.sh anh` chụp), nên lượt chấm không ghi đè ảnh E3 đọc. Chiều đỏ: chính tệp đã commit chạy trên login-form.tsx trước khi sửa (cha của 7e7aaa46) — cả 8 lượt (2 ca × 4 khổ) đỏ ở 'toHaveCount' của alert — nhật ký evidence/e2e-do-truoc-khi-sua.txt.\"",
       "executor": "script",
       "ref": "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
       "expectedExit": 0,
@@ -61,7 +61,7 @@
       "ref": "config:executors.design.ui_check",
       "expectedExit": 0,
       "steps": [
-        "Open _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png then gui-lai-360.png: the code step at 360 px just after a press with three digits, then right after «Gửi mã mới» brought a new code (same run of E2).",
+        "Open _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png then gui-lai-360.png: the code step at 360 px just after a press with three digits, then right after «Gửi mã mới» brought a new code. The images come from one run of `bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh anh` at the graded commit; E2 takes no pictures, so grading does not rewrite them.",
         "Open evidence/doi-email-truoc-1440.png then doi-email-1440.png: the same at 1440 px, the second after «Dùng email khác» and sending the code again.",
         "In each pair, read the line under the code field, the field's value and its border colour."
       ],
@@ -95,6 +95,26 @@
         "verified_at",
         "output"
       ]
+    },
+    {
+      "id": "E5",
+      "criterion": "AC-2",
+      "cmd": "bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2",
+      "expected": "\"exit 0; cùng lệnh với E2 (chạy một lần trong lượt chấm). Ca «bao thieu ma doi email» ở 4 khổ: sau khi bấm thiếu, «Dùng email khác» rồi gửi lại, /code thật ghi thư mã mới vào hộp thư thử (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã mới không role=alert, gợi ý hiện; mã mới từ hộp thư mở được phiên thật (về /, App Shell sẵn sàng). Chiều đỏ: chính tệp đã commit, trên login-form.tsx trước khi sửa (cha của 7e7aaa46), ca này đỏ ở 'toHaveCount' của alert ở cả 4 khổ — evidence/e2e-do-truoc-khi-sua.txt.\"",
+      "executor": "script",
+      "ref": "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
+      "expectedExit": 0,
+      "paths": [
+        "src/app/login/login-form.tsx",
+        "tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts"
+      ],
+      "evidence_required": [
+        "run_id",
+        "exit_code",
+        "verifier",
+        "verified_at",
+        "output"
+      ]
     }
   ],
   "devServerUrl": "http://127.0.0.1:3470",
@@ -103,22 +123,32 @@
     "npm run build",
     "DATABASE_URL= make e2e"
   ],
-  "diffBase": "ecb9591961870c1c11db61a7886a88b0c411f54d",
+  "diffBase": "8eb4313e94b020efe4d39fa5c4e770df091457fc",
   "repoRoot": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/screen-audit-1924e9",
   "personasPath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.4.0/skills/acceptance/references/judge-personas.md",
   "templatePath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.4.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/screen-audit-1924e9/_acceptance/dang-nhap-bao-thieu-ma-lan-sau/contract.md",
-  "invokedAt": "2026-12-03T07:31:51Z",
-  "invokedSha": "fe51b78e30f1bbc6c63acbe9d94d08f1b043fa76",
+  "invokedAt": "2026-12-03T08:13:50Z",
+  "invokedSha": "9d171d482f66f01e1e3dd0d40de5db97ee379a6d",
   "vungVat": [
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-network.txt",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step1.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step2.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step3.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step4.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/e2e-do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-nap.json",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/luat-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/s4-args.json",
     "src/app/login/login-form.tsx",
     "tests/dang-nhap-bao-thieu-ma.test.tsx",
     "tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts"
@@ -144,7 +174,11 @@
   "ngoaiVatFiles": [
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/contract.md",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/decisions.jsonl",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence-report.md",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/gap-probe.md",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/review-findings.md",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/run-log.jsonl",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/usage-report.md",
     "docs/superpowers/specs/2026-12-03-dang-nhap-bao-thieu-ma-lan-sau-design.md",
     "wiki/log/2026-12-03-06-fix-login-a-new-code-step-no-longer-open.md"
   ],
@@ -152,13 +186,27 @@
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/contract.md",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/decisions.jsonl",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence-report.md",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-network.txt",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step1.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step2.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step3.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step4.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/e2e-do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/gap-probe.md",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-nap.json",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/luat-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/review-findings.md",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/run-log.jsonl",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/s4-args.json",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/usage-report.md",
     "docs/superpowers/specs/2026-12-03-dang-nhap-bao-thieu-ma-lan-sau-design.md",
     "src/app/login/login-form.tsx",
     "tests/dang-nhap-bao-thieu-ma.test.tsx",
@@ -167,12 +215,22 @@
   ],
   "fileDoTrongDiff": [
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-network.txt",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step1.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step2.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step3.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/E3-step4.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/e2e-do-truoc-khi-sua.txt",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/khuon-nap.json",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/luat-cham.json",
     "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/s4-args.json",
     "src/app/login/login-form.tsx",
     "tests/dang-nhap-bao-thieu-ma.test.tsx",
     "tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts"
@@ -183,16 +241,58 @@
     "tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts"
   ],
   "coEvalPaths": true,
-  "evalsHash": "f92c22c167813ddc02b11beb2be8272170157ec095dfc96fea17c31489985e83",
+  "evalsHash": "9922c96d33e6f5700ddc15f2ff6f3fca3a1fdae988a86e4b05c33ddbd15ce60e",
   "runBaseline": true,
+  "carriedFindings": [
+    {
+      "file": "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+      "title": "E3 graded screenshots that the grading run's own E2 then overwrote: the evidence files E3 names no longer hold the images that earned the PASS",
+      "severity": "medium",
+      "plain": "Người đăng nhập không bị ảnh hưởng. Chỉ là ảnh trong hồ sơ nghiệm thu không còn đúng là ảnh đã dùng để cho đạt, nên người soát lại có thể thấy hình hơi khác.",
+      "can_cu": "Không ảnh hưởng người dùng thật, hình khác nhau chỉ vài phần trăm dung lượng, và vòng chấm sau tự chụp lại được nên ghi lại là đủ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": true
+    },
+    {
+      "file": "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+      "title": "The 'failed before the fix' proof cited by E2 and the new E5 came from an older version of the browser test",
+      "severity": "medium",
+      "plain": "Người đăng nhập không bị ảnh hưởng. Hồ sơ nói bài kiểm tra đã đỏ trước khi sửa, nhưng bản ghi là của bản nháp cũ và chỉ chạy một khổ màn hình, nên chưa chứng minh trọn vẹn.",
+      "can_cu": "Lỗi nằm ở độ tin cậy của hồ sơ chứ không làm mất hay lộ dữ liệu; chạy lại bài kiểm tra trước bản sửa là việc rẻ nếu sau này cần, nên ghi lại hạn chế.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": true
+    },
+    {
+      "file": "tests/dang-nhap-bao-thieu-ma.test.tsx",
+      "title": "Hình dạng 4 (assertion âm tính đứng một mình): ô mã 'không aria-invalid' được kiểm mà không có đối chứng dương",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì khác đi: bước nhập mã mới vẫn sạch câu đỏ và ô không bị đánh dấu sai. Chỉ là một phép kiểm tự động chưa chặt, nên nếu sau này cách đánh dấu ô lỗi đổi tên thì phép kiểm đó có thể không còn đo được gì.",
+      "can_cu": "Không có hậu quả nào cho người dùng, lỗi thật vẫn bị phép kiểm câu báo lỗi bắt được, nên chi phí thêm đối chứng lớn hơn rủi ro hiện tại.",
+      "proposal": "wont-fix",
+      "fromRound": 1,
+      "tepDoi": false
+    }
+  ],
+  "deltaFiles": [
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/do-truoc-khi-sua.txt",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-1440.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/doi-email-truoc-1440.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/e2e-do-truoc-khi-sua.txt",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-360.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/gui-lai-truoc-360.png",
+    "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh"
+  ],
   "thuocChup": {
-    "sha": "fe51b78e30f1bbc6c63acbe9d94d08f1b043fa76",
+    "sha": "9d171d482f66f01e1e3dd0d40de5db97ee379a6d",
     "n": 351,
-    "digest": "a590b72943975f6b9fa406cb5b7dea2fc548cd093d4eabfdaa485c6aadfd2745",
+    "digest": "5095299b793d426d62572bf2db82102422e2a13e436d2c5fc9755b41881c195a",
     "tep": {
       "_acceptance/config.yaml": "a49359072590cd4279f9b77538bc4a2db875bde41b2a1bab356d4a2a30a4877a",
-      "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml": "f92c22c167813ddc02b11beb2be8272170157ec095dfc96fea17c31489985e83",
-      "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh": "4ee49a5985ba39419c3bcbbc860debf43ea8e86a9a2dfd15d0fd5acf87f7d47a",
+      "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml": "9922c96d33e6f5700ddc15f2ff6f3fca3a1fdae988a86e4b05c33ddbd15ce60e",
+      "_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh": "7ac4a3a7f264f871990b615265931e369299ace78599b8ef69b63131059dbe3a",
       "src/components/candidate/cell-editor.test.tsx": "dcdc04563dab19b02450c99bda2453521de467c6859c34826bdb108952d9b728",
       "src/components/candidate/data-region-cell-edit.test.tsx": "2d431a0557f7b19c5235350855f8b3e89c651d3bb467f1a5c6384c749e83e463",
       "src/components/candidate/data-region-keys.test.tsx": "3b4cfd3243e31b92be75213ec915bc866eab15b18a3c3518c2beda44821158d8",
@@ -268,7 +368,7 @@
       "tests/chay-lai-ci.test.ts": "c57111fd35a87d30072b166916b74b8fc3f2a3f55f062a51a9e33c1632e56e03",
       "tests/ci-ban-sao-nong.test.ts": "251083eb8405b8bfff2431b87ed2980be2840cf77cf130bcc135724ede6abafa",
       "tests/ci-db.test.ts": "80d7cd75a81780116e9c22880d32d37bb71f0e33e1dbebde3f808e1d90ce5bfd",
-      "tests/ci-yml-patch.test.ts": "988335be75e1e8ac42450a03d441dc1ddee87a066344a66f802415581228e341",
+      "tests/ci-yml-patch.test.ts": "17c154ed54f303518988c9d758bc1ead21636e9f24e7bf54663b4457261b6834",
       "tests/column-headers.test.ts": "ddd9bdf7276b3f334c8bd99f39b76a19dfe77510e5b6dcf822f2f30dcb636d13",
       "tests/commit-msg.test.ts": "8325434df9eeace296c6574be7aa8fe3c83a3149cb933c7401c058886255a835",
       "tests/company-layer-route.test.ts": "6e2c453de98c731197a81a13c67eee117de54cefd8919fc17d6a8256f27b2254",
@@ -544,7 +644,7 @@
     }
   },
   "cayChup": {
-    "sha": "fe51b78e30f1bbc6c63acbe9d94d08f1b043fa76",
+    "sha": "9d171d482f66f01e1e3dd0d40de5db97ee379a6d",
     "ban": {},
     "chuaTheoDoi": []
   }

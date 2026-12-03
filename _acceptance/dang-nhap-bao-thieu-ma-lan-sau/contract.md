@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: machine-cleared
 design_doc: docs/superpowers/specs/2026-12-03-dang-nhap-bao-thieu-ma-lan-sau-design.md
 veto_state: mo
 veto_opened_at: 2026-12-03
@@ -55,3 +55,6 @@ lớp mã (E1) — dòng `descope` «ô lỗi chỉ ở lớp mã» trong sổ.
 ## Notes
 
 - Ba mục Ngoài khác của PR #168 đã ghi Known limits ở hồ sơ ấy, không thuộc vòng này.
+- Ngoài-1 (máy định tuyến 2026-12-03, đề xuất S4 known-limits): Người dùng không gặp gì ở màn đăng nhập. Chỉ là bản ghi chứng minh lỗi từng tồn tại trước khi sửa có kèm một dòng báo lỗi của khâu kiểm, nên người đọc hồ sơ phải tự giải thích. — `_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evidence/e2e-do-truoc-khi-sua.txt`
+- Ngoài-2 (máy định tuyến 2026-12-03, đề xuất S4 known-limits): Người đăng nhập không bị ảnh hưởng. Chỉ là ảnh trong hồ sơ nghiệm thu không còn đúng là ảnh đã dùng để cho đạt, nên người soát lại có thể thấy hình hơi khác. — `_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml` Đã sửa trước lượt 3 (commit 827c0333 và 9d171d48); lượt 3 chấm trên bản đã sửa, mục mang sang theo lệ của bộ chấm.
+- Ngoài-3 (máy định tuyến 2026-12-03, đề xuất S4 known-limits): Người đăng nhập không bị ảnh hưởng. Hồ sơ nói bài kiểm tra đã đỏ trước khi sửa, nhưng bản ghi là của bản nháp cũ và chỉ chạy một khổ màn hình, nên chưa chứng minh trọn vẹn. — `_acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml` Đã sửa trước lượt 3 (commit 827c0333 và 9d171d48); lượt 3 chấm trên bản đã sửa, mục mang sang theo lệ của bộ chấm.
