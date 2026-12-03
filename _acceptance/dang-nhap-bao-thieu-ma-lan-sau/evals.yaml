@@ -43,3 +43,13 @@ evals:
     paths: ["design/patterns/dang-nhap.md", "src/app/login/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm dang-nhap"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh E2
+    paths: [src/app/login/login-form.tsx, tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts]
+    expected: "exit 0; cùng lệnh với E2 (chạy một lần trong lượt chấm). Ca «bao thieu ma doi email» ở 4 khổ: sau khi bấm thiếu, «Dùng email khác» rồi gửi lại, /code thật ghi thư mã mới vào hộp thư thử (số thư tăng đúng một, mã mới khác mã đầu), bước nhập mã mới không role=alert, gợi ý hiện; mã mới từ hộp thư mở được phiên thật (về /, App Shell sẵn sàng). Chiều đỏ: trước khi sửa, ca này đỏ ở 'toHaveCount' của alert — evidence/e2e-do-truoc-khi-sua.log."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
