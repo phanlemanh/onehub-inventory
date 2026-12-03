@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, config]
 screens: []
-status: approved
+status: implemented
 design_doc: docs/superpowers/specs/2026-12-03-ap-quyet-dinh-thiet-ke-0312-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-03
