@@ -1,1 +1,1 @@
-design: bản sao hệ thiết kế không đẩy lên Claude Design nữa; hệ thiết kế sống ở Artifact https://claude.ai/artifact/NigEndtaKh1eFkhUpEnuxF (chủ kho 03/12)
+design: bản sao hệ thiết kế không đẩy lên Claude Design nữa; hệ thiết kế sống ở Artifact https://claude.ai/artifact/NigEndtaKh1eFkhUpEnuxF (chủ kho 03/12, «Dùng Artifact thay»). Dòng send-claude-design của design/decisions.yaml chưa đổi: lần sửa sổ kế tiếp có hồ sơ nghiệm thu thì thu quyền bằng bring-out --send claude-design --revoke
