@@ -1,0 +1,100 @@
+schema_version: 1
+feature_slug: ledger-checks-0412
+# Mỗi tiêu chí: một phép đo xanh trên cây (rang/do.mjs) và một phép đo hai chiều trên bản sao mới (rang/hai-chieu.mjs).
+# Bản kiểm design-assembly đọc từ $DA_PLUGIN (mặc định bản 0.112.0 đã cài ở máy chủ kho).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/do.mjs hang
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "tests/**", "tools/design_check.py", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; dòng 'hang: the seven rows name their check, each file names its decision; design_check green'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs --only hang
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "tests/**", "tools/design_check.py", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — hang-untag: 'nut-gui.test.tsx does not name decision:submit-not-disabled'; hang-repoint: 'way-back: check is'; hang-nocheck: 'focus-after-action: check is \"\"'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/do.mjs dan
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "tests/dan-ma-dang-nhap.test.tsx", "src/app/login/**", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; dòng 'dan: paste-login-code held by tests/dan-ma-dang-nhap.test.tsx: a pasted «123 456» reads 123456; a pasted «123-456» reads 123456; the code field takes a one-time code on a number pad'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs --only dan
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/decisions.yaml", "tests/dan-ma-dang-nhap.test.tsx", "src/app/login/**", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — dan-paste (bỏ cách xử lý dán của màn): 'dan-ma: «123 456» pasted into the code field'; dan-autocomplete: 'dan-ma: autocomplete'; dan-inputmode: 'dan-ma: inputmode'; dan-untag: 'does not name decision:paste-login-code'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/do.mjs ghim
+    layer: backend-effect
+    paths: ["tests/e2e-db/login.spec.ts", "tests/dang-nhap-giu-loi.test.ts", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; dòng 'ghim: the sign-in test and its hash table are as on main, the pin is green'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs --only ghim
+    long_running: 5
+    layer: backend-effect
+    paths: ["tests/e2e-db/login.spec.ts", "tests/dang-nhap-giu-loi.test.ts", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — ghim-spec: 'tests/e2e-db/login.spec.ts changed since main'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/do.mjs audit
+    long_running: 3
+    layer: backend-effect
+    paths: ["design/**", "tests/**", "tools/**", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; dòng 'audit: patterns-and-content: <không phải not reached>; templates lacks web-vitals only; the eight claimed by their checks (submit-not-disabled=claimed, …, paste-login-code=claimed)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs --only audit
+    long_running: 10
+    layer: backend-effect
+    paths: ["design/**", "tests/**", "tools/**", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — audit-paste: 'patterns-and-content not reached'; audit-way-back: 'way-back is recorded by nothing, not claimed by e2e:tests/e2e/thanh-duoi.spec.ts'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/do.mjs nguyen
+    layer: backend-effect
+    paths: ["src/**", "tests/**", "design/decisions.yaml", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; dòng 'nguyen: src untouched, only comment lines in existing tests, the eight rows keep source and answer'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs --only nguyen
+    long_running: 5
+    layer: backend-effect
+    paths: ["src/**", "tests/**", "design/decisions.yaml", "_acceptance/ledger-checks-0412/rang/**"]
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — nguyen-src: 'src changed: src/lib/probe-ledger-checks.ts'; nguyen-assert: 'a changed line is not a comment'; nguyen-answer: 'paste-login-code: the owner's answer in the note changed'; nguyen-source: 'paste-login-code: source changed'; nguyen-other: 'rows other than the eight changed: color-role'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; make check xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
