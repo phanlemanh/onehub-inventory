@@ -78,6 +78,31 @@ Luật của khe:
   (đứng cuối, chữ đỏ, qua hộp xác nhận).
 - Một phần dựng ngoài khe (thêm thẳng một phần vào tệp khung thay vì tệp khe của mình) là lỗi: bước chấm khuôn đỏ.
 
+## Nháp
+
+Trạng thái thứ hai của khuôn (VP10-4, chủ kho chốt lối A ngày 2026-11-29 và 2026-12-04): một căn mới được tạo ngay trong ngăn
+hồ sơ, không phải một hộp hay một màn khác. «Thêm căn» ở đầu Bảng hàng mở ngăn ở trạng thái này, địa chỉ `?them=1`.
+
+- Đầu ngăn: «Căn mới» kèm nhãn «Bản nháp»; chỉ còn Đóng (không Chép đường dẫn, Ghim, Trước, Sau, «…»).
+- Phần 2 giữ dáng hồ sơ đọc: trạng thái «Chưa đủ để rao» bên trái, giá bên phải.
+- Phần 5 «Căn», phần 6 «Lần chào đang mở» và phần 8 «Các lần chào» chỉ hiện dòng do khe nháp trao; khe rỗng thì phần ấy
+  không để dấu. Các phần khác không có ở bản nháp.
+- Đáy: đúng một nút chính, do khe `draft-save` trao.
+- Đóng hay Esc: chưa gõ gì thì đóng ngay, tiêu điểm về «Thêm căn»; đã gõ thì hỏi «Bỏ bản nháp này?» với «Bỏ bản nháp» và
+  «Ở lại».
+- Khi khe `draft-save` còn rỗng, bản nháp không mở và đầu Bảng hàng giữ «Nạp tệp» (Hỏi-2): một «Lưu căn» không lưu được
+  là đường cụt.
+
+| Chỗ                   | Khe nháp                                                | Tệp khe                        | Hàng |
+| --------------------- | ------------------------------------------------------- | ------------------------------ | ---- |
+| Phần 5 «Căn»          | `draft-unit` — ô mã căn có gợi ý, rồi dòng của căn chọn | `record-parts/draft-unit.tsx`  | 12   |
+| Phần 6 «Lần chào»     | `draft-offer` — đầu chủ, giá chào                       | `record-parts/draft-offer.tsx` | 12   |
+| Phần 8 «Các lần chào» | `record-reuse` — «Lấy lại thông tin lần chào trước»     | `record-parts/reuse.tsx`       | 12   |
+| Đáy                   | `draft-save` — đúng một nút chính «Lưu căn»             | `record-parts/draft-save.tsx`  | 12   |
+
+Khung chỉ nhập bốn khe nháp qua `record-parts/order.ts` (`RECORD_DRAFT_PARTS`, `RECORD_DRAFT_SAVE`), như mọi khe khác;
+trang thử `/proto/ho-so-can` điền phần đứng thay vào cả bốn.
+
 ## Màn mẫu
 
 Màn: inventory

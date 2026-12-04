@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
-import { Button } from "@/components/ui/button";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
-import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
-import { pageHeadAction } from "@/modules/listings";
+import { SessionRoles } from "@/modules/identity/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
@@ -21,6 +18,7 @@ import { savedViewLabels } from "../saved-view-labels";
 import {
   ENTRY_COPY,
   InventoryGrid,
+  InventoryHeadAction,
   cellEditLabels,
   SAVED_VIEW_PARAM,
   savedViewCopy,
@@ -45,14 +43,13 @@ export const metadata: Metadata = { title: label("Inventory") };
 /** The import screen (row 11), reached from the page head and from the empty state. */
 const IMPORT_HREF = "/nhap-tep";
 
-/** The add-unit button (CreateListing) opens the record panel as a draft on this same page (VP10-4, design.md §2). */
-const CREATE_HREF = "/inventory?them=1";
-
-/**
- * Whether the draft record's save slot is filled. Row 12 fills it (`record-parts/draft-save.tsx`); until then the real
- * head keeps the import button (Hỏi-2). Task 4 of VP10-4 wires the slot's own flag here.
- */
-const DRAFT_SAVE_FILLED = false;
+/** The words of a new unit record's draft (VP10-4, design.md §1), from the label table. */
+const DRAFT_WORDS = {
+  title: label("NewListing"),
+  badge: label("DraftBadge"),
+  question: label("DiscardDraftQuestion"),
+  discard: label("DiscardDraft"),
+};
 
 /** Words of the record's AskListAgent and ReportUnitError buttons (row 3e), from the label table. */
 const ASK_WORDS = {
@@ -247,28 +244,13 @@ export default async function Page({ searchParams }: Props) {
         title={openView ? openView.name : label("Inventory")}
         action={
           // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is
-          // filled, then add a unit (CreateListing). A session the permission table does not give the action gets nothing in its
-          // place, not a disabled button.
-          pageHeadAction(DRAFT_SAVE_FILLED) === "importListings" ? (
-            // Importing a sheet (row 11): an outline button.
-            <PermittedAction action="importListings">
-              <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                render={<Link href={IMPORT_HREF} />}
-              >
-                {label("ImportScreen")}
-              </Button>
-            </PermittedAction>
-          ) : (
-            // Adding a unit: the primary button opens the record panel as a draft.
-            <PermittedAction action="createListing">
-              <Button size="sm" nativeButton={false} render={<Link href={CREATE_HREF} />}>
-                {label("CreateListing")}
-              </Button>
-            </PermittedAction>
-          )
+          // filled (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit
+          // (CreateListing), which opens the record panel as a draft on this same page.
+          <InventoryHeadAction
+            importHref={IMPORT_HREF}
+            importWord={label("ImportScreen")}
+            createWord={label("CreateListing")}
+          />
         }
       />
       {/* Always present, so the sentence about a view that is gone is read out when it appears. */}
@@ -335,6 +317,7 @@ export default async function Page({ searchParams }: Props) {
           records: data ? recordsOf(data, new Date()) : {},
           labels: RECORD_LABELS,
           keepers: data?.keepers,
+          draft: DRAFT_WORDS,
         }}
       />
     </>

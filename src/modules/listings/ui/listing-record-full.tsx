@@ -122,7 +122,7 @@ export interface RecordLabels {
 const shown = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === "" ? EMPTY : String(value);
 
-function Section({
+export function Section({
   slot,
   title,
   action,

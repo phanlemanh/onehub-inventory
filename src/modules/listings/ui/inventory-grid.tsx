@@ -49,6 +49,7 @@ import {
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
+import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
@@ -191,10 +192,15 @@ export function InventoryGrid({
     setChanged(changed && openHref ? { href: openHref, mark: copy?.changed ?? "" } : null);
   }, [changed, openHref, setChanged, copy]);
   useEffect(() => () => setChanged(null), [setChanged]);
-  const record = useMemo(
-    () => listingRecord(headers, fullRecord, askWords),
-    [headers, fullRecord, askWords],
-  );
+  // A new record opens as a draft in the same panel only once its save slot is filled (VP10-4, Hỏi-2).
+  const draftFilled = useDraftSaveFilled();
+  const record = useMemo(() => {
+    const opened = listingRecord(headers, fullRecord, askWords);
+    const words = fullRecord?.draft;
+    return draftFilled && fullRecord && words
+      ? { ...opened, draft: () => listingDraftView(fullRecord.labels, words) }
+      : opened;
+  }, [headers, fullRecord, askWords, draftFilled]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);
   useEffect(() => {

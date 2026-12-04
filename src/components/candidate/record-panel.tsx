@@ -2,16 +2,32 @@
 
 import { ChevronLeftIcon, ChevronRightIcon, PinIcon, PinOffIcon, XIcon } from "lucide-react";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type MutableRefObject,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
+import { Badge } from "@/components/reui/badge";
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog as KitDialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { usePanelRef } from "react-resizable-panels";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -32,7 +48,7 @@ import {
 } from "./record-pin";
 
 /** The record's footer, measured into RECORD_FOOTER_VAR (./record-footer.ts) while it is shown (row 3g). */
-function RecordFooter({ children }: { children: ReactNode }) {
+export function RecordFooter({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -57,9 +73,173 @@ function RecordFooter({ children }: { children: ReactNode }) {
 /** The address parameter that names the open record (design/behaviors.md: the record panel has its own address). */
 export const RECORD_PARAM = "record";
 
+/**
+ * The address parameter of a new record being drafted (VP10-4, design.md §2): the add button opens the panel as a draft
+ * at `?them=1`, an address of its own like an open record's.
+ */
+export const DRAFT_PARAM = "them";
+
+/** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
+const ADDRESS_EVENT = "record-address";
+
+/** The address of the same page with the draft open: the page's other parameters kept, no record open. */
+export function draftHref(pathname: string, search: string): string {
+  const next = new URLSearchParams(search);
+  next.delete(RECORD_PARAM);
+  next.set(DRAFT_PARAM, "1");
+  return `${pathname}?${next}`;
+}
+
+/** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
+export function openDraftAddress(): void {
+  window.history.pushState(
+    window.history.state,
+    "",
+    `${draftHref(window.location.pathname, window.location.search)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/** The element that opened the draft (the add button at the page head): focus goes back to it when the draft closes. */
+export const DRAFT_OPENER = "[data-record-new]";
+
+/**
+ * What leaving a record in its current state would drop (VP10-4: a draft with something typed, an edit with a changed
+ * field), in the screen's words. The panel asks before Đóng, Esc, Trước, Sau and opening another row while `dirty`.
+ */
+export interface RecordLeave {
+  dirty: boolean;
+  question: string;
+  why: string;
+  /** The words of the button that leaves and drops what was typed. */
+  confirm: string;
+  /** The words of the button that stays, everything typed kept. */
+  stay: string;
+  /** Called once the person chose to drop what was typed, before the panel leaves. */
+  onDrop?: () => void;
+}
+
+/** What a record's body may ask of the panel around it (VP10-4: the draft and the edit state). */
+interface RecordFrame {
+  /** Where a state of the record draws its own foot instead of the record's footer. */
+  foot: HTMLElement | null;
+  takeFoot: (taken: boolean) => void;
+  /** Keeps what leaving the record now would drop, for the panel's next Đóng, Esc, Trước or Sau. */
+  setLeave: (leave: RecordLeave | null) => void;
+  /** Runs `go` at once, or after the person chose to drop what `leave` would lose. */
+  ask: (go: () => void, leave?: RecordLeave | null) => void;
+}
+
+const RecordFrameContext = createContext<RecordFrame | null>(null);
+
+/**
+ * Tells the panel what leaving the record now would drop; null when nothing. The body calls it on every render, so the
+ * panel always asks about the latest state.
+ */
+export function useRecordLeave(leave: RecordLeave | null): void {
+  const frame = useContext(RecordFrameContext);
+  useEffect(() => {
+    frame?.setLeave(leave);
+  });
+  useEffect(() => () => frame?.setLeave(null), [frame]);
+}
+
+/** The fields whose typing a leave keeps: text, and the trigger of a choice or a suggestion input. */
+const FIELD_SELECTOR = "input, textarea, [role=combobox]";
+
+/** The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body). */
+export function useLeaveAsk(nested = false) {
+  const [asking, setAsking] = useState<{ leave: RecordLeave; go: () => void } | null>(null);
+  const lastField = useRef<HTMLElement | null>(null);
+  const ask = useCallback((go: () => void, leave?: RecordLeave | null) => {
+    if (!leave?.dirty) {
+      go();
+      return;
+    }
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.matches(FIELD_SELECTOR)) lastField.current = active;
+    setAsking({ leave, go });
+  }, []);
+  /** Remembers the last field the person was in, so staying gives focus back to it. */
+  const noteField = useCallback((target: EventTarget | null) => {
+    if (target instanceof HTMLElement && target.matches(FIELD_SELECTOR)) lastField.current = target;
+  }, []);
+  const stay = () => {
+    setAsking(null);
+    const back = lastField.current;
+    requestAnimationFrame(() => {
+      if (back?.isConnected) back.focus();
+    });
+  };
+  const drop = () => {
+    const now = asking;
+    setAsking(null);
+    lastField.current = null;
+    now?.leave.onDrop?.();
+    now?.go();
+  };
+  const dialog = (
+    <KitDialog open={asking !== null} onOpenChange={(next) => (next ? undefined : stay())}>
+      {nested ? (
+        <DialogPortal>
+          <DialogOverlay forceRender data-slot="record-leave-backdrop" />
+        </DialogPortal>
+      ) : null}
+      <DialogContent showCloseButton={false} role="alertdialog" data-slot="record-leave">
+        <DialogHeader>
+          <DialogTitle>{asking?.leave.question}</DialogTitle>
+          <DialogDescription>{asking?.leave.why}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="destructive" data-slot="record-leave-drop" onClick={drop}>
+            {asking?.leave.confirm}
+          </Button>
+          <Button type="button" autoFocus data-slot="record-leave-stay" onClick={stay}>
+            {asking?.leave.stay}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </KitDialog>
+  );
+  return { ask, noteField, dialog, asking: asking !== null };
+}
+
+/**
+ * The record's own foot for a state of its body (the edit state's «Thôi» and «Lưu»): drawn at the panel's foot in place
+ * of the record's footer, or right where it stands when the body is shown without the panel.
+ */
+export function RecordFoot({ children }: { children: ReactNode }) {
+  const frame = useContext(RecordFrameContext);
+  const take = frame?.takeFoot;
+  useEffect(() => {
+    if (!take) return;
+    take(true);
+    return () => take(false);
+  }, [take]);
+  if (!frame) return <div data-slot="record-foot-inline">{children}</div>;
+  return frame.foot ? createPortal(<RecordFooter>{children}</RecordFooter>, frame.foot) : null;
+}
+
+/** Asks before a body's own way out (the edit state's «Thôi»): the panel's question, or the body's own outside it. */
+export function useRecordAsk(): {
+  ask: (go: () => void, leave: RecordLeave | null) => void;
+  dialog: ReactNode;
+} {
+  const frame = useContext(RecordFrameContext);
+  const local = useLeaveAsk();
+  return frame ? { ask: frame.ask, dialog: null } : { ask: local.ask, dialog: local.dialog };
+}
+
 /** What a screen says about one record: its name and its content. The frame around it is not the screen's. */
 export interface RecordView {
   title: string;
+  /**
+   * «draft»: a new record not saved yet (VP10-4): the head keeps only «Đóng», no walking, pin or record actions, and a
+   * badge after the title says so.
+   */
+  mode?: "read" | "draft";
+  /** A word after the title (the draft's badge, label DraftBadge). */
+  badge?: string;
   body: ReactNode;
   /** The record's actions, usually a RecordActions (row 9e): at the head, before «Trước», «Sau» and «Đóng». */
   actions?: ReactNode;
@@ -84,29 +264,49 @@ export function recordIdIn(search: string, param: string = RECORD_PARAM): string
  * The open record kept in the page address. The panel holds the open id itself and writes it to the address
  * (`?record=<id>`, a new history entry, so the browser's back closes it and the address can be shared); it reads the
  * address once after mounting and again on back and forward. It does not wait for the router to read the address
- * back, so walking from row to row never closes the panel for a frame.
+ * back, so walking from row to row never closes the panel for a frame. The draft of a new record (`?them=1`, VP10-4)
+ * is kept the same way; opening a record closes the draft.
  */
 export function useRecordAddress(param: string = RECORD_PARAM) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [draftOpen, setDraftOpen] = useState(false);
   useEffect(() => {
-    const read = () => setOpenId(recordIdIn(window.location.search, param));
+    const read = () => {
+      setOpenId(recordIdIn(window.location.search, param));
+      setDraftOpen(new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1");
+    };
     read();
     window.addEventListener("popstate", read);
-    return () => window.removeEventListener("popstate", read);
+    window.addEventListener(ADDRESS_EVENT, read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener(ADDRESS_EVENT, read);
+    };
   }, [param]);
+  const write = useCallback((change: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(window.location.search);
+    change(next);
+    const query = next.toString();
+    const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+    window.history.pushState(window.history.state, "", url);
+  }, []);
   const navigate = useCallback(
     (id: string | null) => {
       setOpenId(id);
-      const next = new URLSearchParams(window.location.search);
-      if (id === null) next.delete(param);
-      else next.set(param, id);
-      const query = next.toString();
-      const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
-      window.history.pushState(window.history.state, "", url);
+      setDraftOpen(false);
+      write((next) => {
+        next.delete(DRAFT_PARAM);
+        if (id === null) next.delete(param);
+        else next.set(param, id);
+      });
     },
-    [param],
+    [param, write],
   );
-  return { openId, navigate };
+  const closeDraft = useCallback(() => {
+    setDraftOpen(false);
+    write((next) => next.delete(DRAFT_PARAM));
+  }, [write]);
+  return { openId, navigate, draftOpen, closeDraft };
 }
 
 /**
@@ -123,8 +323,11 @@ function PanelHeader({
   close,
   actions,
   pin,
+  draft = false,
 }: {
   title: ReactNode;
+  /** A draft (VP10-4): only «Đóng» at the head. */
+  draft?: boolean;
   actions?: ReactNode;
   /** The frame's pin button (row 3a): after the record's actions, before «Trước»; absent on a phone. */
   pin?: ReactNode;
@@ -140,28 +343,32 @@ function PanelHeader({
     >
       {title}
       <div data-slot="record-panel-actions" className="flex shrink-0 items-center gap-1">
-        {actions}
-        {pin}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={GRID_COPY.record.previous}
-          title={GRID_COPY.record.previous}
-          disabled={previous === undefined}
-          onClick={() => previous !== undefined && onNavigate(previous)}
-        >
-          <ChevronLeftIcon aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={GRID_COPY.record.next}
-          title={GRID_COPY.record.next}
-          disabled={next === undefined}
-          onClick={() => next !== undefined && onNavigate(next)}
-        >
-          <ChevronRightIcon aria-hidden="true" />
-        </Button>
+        {draft ? null : (
+          <>
+            {actions}
+            {pin}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={GRID_COPY.record.previous}
+              title={GRID_COPY.record.previous}
+              disabled={previous === undefined}
+              onClick={() => previous !== undefined && onNavigate(previous)}
+            >
+              <ChevronLeftIcon aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={GRID_COPY.record.next}
+              title={GRID_COPY.record.next}
+              disabled={next === undefined}
+              onClick={() => next !== undefined && onNavigate(next)}
+            >
+              <ChevronRightIcon aria-hidden="true" />
+            </Button>
+          </>
+        )}
         {close}
       </div>
     </div>
@@ -198,6 +405,8 @@ export function RecordPanel({
   onNavigate,
   render,
   returnFocus,
+  draft,
+  guardRef,
 }: {
   /** The rows in the order the grid shows them now (after search). */
   ids: readonly string[];
@@ -209,19 +418,31 @@ export function RecordPanel({
    * puts it on the row's cell so its keys work at once. Returns false to fall back to the button.
    */
   returnFocus?: (id: string) => boolean;
+  /** A new record being drafted (VP10-4): shown in the same frame, as a draft, while `open`. */
+  draft?: { open: boolean; render: () => RecordView; onClose: () => void };
+  /**
+   * Filled by the panel: runs a way out from outside it (the grid opening another row) once the person agreed to drop
+   * what the record would lose.
+   */
+  guardRef?: MutableRefObject<((go: () => void) => void) | null>;
 }) {
+  const draftOpen = draft?.open === true;
+  const shownKey = draftOpen ? DRAFT_KEY : openId;
   // The record last shown: closing clears `openId`, and focus then goes to this row.
   const lastShown = useRef<string | null>(openId);
+  // Whether the last thing shown was the draft: closing it gives focus back to the add button.
+  const lastWasDraft = useRef(false);
   useEffect(() => {
-    if (openId !== null) lastShown.current = openId;
-  }, [openId]);
+    if (openId !== null && !draftOpen) lastShown.current = openId;
+    if (shownKey !== null) lastWasDraft.current = draftOpen;
+  }, [openId, draftOpen, shownKey]);
   const returnFocusRef = useRef(returnFocus);
   useEffect(() => {
     returnFocusRef.current = returnFocus;
   });
   const isPhone = useIsMobile();
   // On a phone the record fills the screen: the App Shell's bottom bar steps aside while it is open (navigation-in-frame).
-  const fullScreen = isPhone && openId !== null;
+  const fullScreen = isPhone && shownKey !== null;
   useEffect(() => {
     if (!fullScreen) return;
     document.body.setAttribute("data-record-full", "");
@@ -229,11 +450,46 @@ export function RecordPanel({
   }, [fullScreen]);
   const phoneTitle = useRef<HTMLHeadingElement>(null);
   const pin = useRecordPin();
-  const index = openId === null ? -1 : ids.indexOf(openId);
-  const view = openId === null ? null : render(openId);
+  const index = draftOpen || openId === null ? -1 : ids.indexOf(openId);
+  const view = draftOpen ? draft.render() : openId === null ? null : render(openId);
   const previous = index > 0 ? ids[index - 1] : undefined;
   const next = index >= 0 && index < ids.length - 1 ? ids[index + 1] : undefined;
+  // Leaving with something typed asks first (VP10-4): the body says what would be lost, the panel asks.
+  const leaveRef = useRef<RecordLeave | null>(null);
+  const leaveAsk = useLeaveAsk(isPhone);
+  const { ask } = leaveAsk;
+  const tryLeave = useCallback((go: () => void) => ask(go, leaveRef.current), [ask]);
+  useEffect(() => {
+    if (!guardRef) return;
+    guardRef.current = tryLeave;
+    return () => {
+      guardRef.current = null;
+    };
+  }, [guardRef, tryLeave]);
+  const draftClose = draft?.onClose;
+  const walk = useCallback((id: string) => tryLeave(() => onNavigate(id)), [tryLeave, onNavigate]);
+  const close = useCallback(
+    () => tryLeave(() => (draftOpen ? draftClose?.() : onNavigate(null))),
+    [tryLeave, draftOpen, draftClose, onNavigate],
+  );
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [footTaken, setFootTaken] = useState(false);
+  const frame = useMemo<RecordFrame>(
+    () => ({
+      foot,
+      takeFoot: setFootTaken,
+      setLeave: (leave) => {
+        leaveRef.current = leave;
+      },
+      ask: (go, leave) => ask(go, leave === undefined ? leaveRef.current : leave),
+    }),
+    [foot, ask],
+  );
   const focusRow = useCallback(() => {
+    if (lastWasDraft.current) {
+      document.querySelector<HTMLElement>(DRAFT_OPENER)?.focus();
+      return;
+    }
     const id = lastShown.current;
     if (id === null) return;
     if (returnFocusRef.current?.(id)) return;
@@ -255,28 +511,53 @@ export function RecordPanel({
     };
     attempt();
   }, []);
+  /** The record's foot: its own footer, unless a state of its body drew its own there (VP10-4, the edit state). */
+  const footer = (
+    <div ref={setFoot} data-slot="record-panel-foot" className="contents">
+      {view?.footer && !footTaken ? <RecordFooter>{view.footer}</RecordFooter> : null}
+    </div>
+  );
+  const titleOf = (v: RecordView | null) =>
+    v?.badge ? (
+      <>
+        <span className="truncate">{v.title}</span>
+        <Badge variant="secondary" data-slot="record-draft-badge" className="shrink-0">
+          {v.badge}
+        </Badge>
+      </>
+    ) : (
+      v?.title
+    );
 
   if (!isPhone)
     return (
-      <RecordColumn
-        pin={pin.state}
-        onPin={pin.set}
-        openId={openId}
-        view={view}
-        previous={previous}
-        next={next}
-        onNavigate={onNavigate}
-        focusRow={focusRow}
-      />
+      <RecordFrameContext.Provider value={frame}>
+        <RecordColumn
+          pin={pin.state}
+          onPin={pin.set}
+          openId={shownKey}
+          draft={draftOpen}
+          view={view}
+          title={titleOf(view)}
+          previous={previous}
+          next={next}
+          onWalk={walk}
+          onClose={close}
+          focusRow={focusRow}
+          onField={leaveAsk.noteField}
+          footer={footer}
+          leaveDialog={leaveAsk.dialog}
+        />
+      </RecordFrameContext.Provider>
     );
 
   // On a phone: Base UI's Dialog rather than the kit's Sheet, because the Sheet's width is fixed at three quarters
   // there and takes no classes, while design/behaviors.md asks for the whole screen.
   return (
     <Dialog.Root
-      open={openId !== null}
+      open={shownKey !== null}
       onOpenChange={(open) => {
-        if (!open) onNavigate(null);
+        if (!open) close();
       }}
       onOpenChangeComplete={(open) => {
         if (!open) focusRow();
@@ -286,53 +567,70 @@ export function RecordPanel({
         <Dialog.Popup
           data-slot="record-panel"
           data-record-layout="screen"
-          data-record-id={openId ?? undefined}
+          data-record-mode={draftOpen ? "draft" : undefined}
+          data-record-id={draftOpen ? undefined : (openId ?? undefined)}
           // Focus goes back once the panel has closed (onOpenChangeComplete), to the row last shown.
           finalFocus={false}
           // On opening, focus goes to the record's name, never to the first button (owner, 27/11, question (f):
-          // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
-          initialFocus={phoneTitle}
+          // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»); a draft opens on its first field (VP10-4).
+          initialFocus={
+            draftOpen
+              ? () =>
+                  document.querySelector<HTMLElement>(
+                    `[data-slot="record-panel-body"] :is(${FIELD_SELECTOR})`,
+                  ) ?? phoneTitle.current
+              : phoneTitle
+          }
           className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none ${PHONE_HIT_AREA}`}
         >
-          <PanelHeader
-            title={
-              <Dialog.Title
-                ref={phoneTitle}
-                tabIndex={-1}
-                className={`${TITLE_CLASS} outline-none`}
-              >
-                {view?.title}
-              </Dialog.Title>
-            }
-            previous={previous}
-            next={next}
-            onNavigate={onNavigate}
-            actions={view?.actions}
-            close={
-              <Dialog.Close
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={GRID_COPY.record.close}
-                    title={GRID_COPY.record.close}
-                  />
-                }
-              >
-                <XIcon aria-hidden="true" />
-              </Dialog.Close>
-            }
-          />
-          <div data-slot="record-panel-body" className="min-h-0 flex-1 overflow-y-auto p-4">
-            {/* A dialog opened from here is nested in this one (row 3g): it draws its own backdrop. */}
-            <InDialog value>{view?.body}</InDialog>
-          </div>
-          {view?.footer ? <RecordFooter>{view.footer}</RecordFooter> : null}
+          <RecordFrameContext.Provider value={frame}>
+            <PanelHeader
+              draft={draftOpen}
+              title={
+                <Dialog.Title
+                  ref={phoneTitle}
+                  tabIndex={-1}
+                  className={`${TITLE_CLASS} ${view?.badge ? "flex items-center gap-2" : ""} outline-none`}
+                >
+                  {titleOf(view)}
+                </Dialog.Title>
+              }
+              previous={previous}
+              next={next}
+              onNavigate={(id) => id !== null && walk(id)}
+              actions={view?.actions}
+              close={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={GRID_COPY.record.close}
+                  title={GRID_COPY.record.close}
+                  data-slot="record-panel-close"
+                  onClick={close}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              }
+            />
+            <div
+              data-slot="record-panel-body"
+              className="min-h-0 flex-1 overflow-y-auto p-4"
+              onFocusCapture={(event) => leaveAsk.noteField(event.target)}
+            >
+              {/* A dialog opened from here is nested in this one (row 3g): it draws its own backdrop. */}
+              <InDialog value>{view?.body}</InDialog>
+            </div>
+            {footer}
+            {leaveAsk.dialog}
+          </RecordFrameContext.Provider>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
+
+/** The key the panel shows the draft under: never a row's id. */
+const DRAFT_KEY = "__draft";
 
 /** The record column's inner box: no clipping, so the floating record's shadow shows on the grid. */
 // eslint-disable-next-line shadcn/no-inline-styles -- reason: react-resizable-panels sets overflow:auto inline on the panel's inner box; only its style prop, merged after, overrides it without !important
@@ -444,33 +742,53 @@ function floatWidth(windowWidth: number): number {
  */
 function RecordColumn({
   openId,
+  draft,
   view,
+  title,
   previous,
   next,
-  onNavigate,
+  onWalk,
+  onClose,
   focusRow,
+  onField,
+  footer,
+  leaveDialog,
   pin,
   onPin,
 }: {
   openId: string | null;
+  /** The draft of a new record (VP10-4): only «Đóng» at the head, focus on its first field. */
+  draft: boolean;
   view: RecordView | null;
+  title: ReactNode;
   previous: string | undefined;
   next: string | undefined;
-  onNavigate: (id: string | null) => void;
+  onWalk: (id: string) => void;
+  onClose: () => void;
   focusRow: () => void;
+  /** Told of every field that takes focus in the body, so staying gives it back. */
+  onField: (target: EventTarget | null) => void;
+  footer: ReactNode;
+  leaveDialog: ReactNode;
   pin: PinState;
   onPin: (next: PinState, fallbackWidth: number) => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const panelRef = usePanelRef();
   const bounds = useWorkAreaBounds(openId !== null);
   const wasOpen = useRef(false);
+  const wasDraft = useRef(false);
   useEffect(() => {
     const open = openId !== null;
-    if (open && !wasOpen.current) titleRef.current?.focus();
+    if (open && (!wasOpen.current || wasDraft.current !== draft)) {
+      const field = draft ? bodyRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR) : null;
+      (field ?? titleRef.current)?.focus();
+    }
     if (!open && wasOpen.current) focusRow();
     wasOpen.current = open;
-  }, [openId, focusRow]);
+    wasDraft.current = draft;
+  }, [openId, draft, focusRow]);
   const canPin = pinAvailable(bounds.room);
   const shown = openId !== null && view !== null;
   const pinned = pin.pinned && canPin && shown;
@@ -581,31 +899,35 @@ function RecordColumn({
             className={`flex h-full flex-col ${pinned ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"}`}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return;
+              // A popup opened from the record (a choice's list, the question before leaving) handles its own Esc.
+              if (!event.currentTarget.contains(event.target as Node)) return;
               event.stopPropagation();
-              onNavigate(null);
+              onClose();
             }}
           >
             <Frame
               data-slot="record-panel"
               data-record-layout={pinned ? "pinned" : "float"}
-              data-record-id={openId}
+              data-record-id={draft ? undefined : openId}
+              data-record-mode={draft ? "draft" : undefined}
               className="min-h-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm shadow-none"
             >
               <FramePanel className="flex min-h-0 flex-1 flex-col rounded-none border-0 bg-transparent p-0 shadow-none">
                 <PanelHeader
+                  draft={draft}
                   title={
                     <h2
                       id={titleId}
                       ref={titleRef}
                       tabIndex={-1}
-                      className={`${TITLE_CLASS} outline-none`}
+                      className={`${TITLE_CLASS} ${view.badge ? "flex items-center gap-2" : ""} outline-none`}
                     >
-                      {view.title}
+                      {title}
                     </h2>
                   }
                   previous={previous}
                   next={next}
-                  onNavigate={onNavigate}
+                  onNavigate={(id) => id !== null && onWalk(id)}
                   actions={view.actions}
                   pin={
                     canPin ? (
@@ -621,7 +943,8 @@ function RecordColumn({
                       size="icon-sm"
                       aria-label={GRID_COPY.record.close}
                       title={GRID_COPY.record.close}
-                      onClick={() => onNavigate(null)}
+                      data-slot="record-panel-close"
+                      onClick={onClose}
                     >
                       <XIcon aria-hidden="true" />
                     </Button>
@@ -629,15 +952,18 @@ function RecordColumn({
                 />
                 {/* The body scrolls when the record is taller than its column: keyboard users reach it with Tab. */}
                 <div
+                  ref={bodyRef}
                   data-slot="record-panel-body"
                   role="region"
                   aria-labelledby={titleId}
                   tabIndex={0}
                   className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onFocusCapture={(event) => onField(event.target)}
                 >
                   {view.body}
                 </div>
-                {view.footer ? <RecordFooter>{view.footer}</RecordFooter> : null}
+                {footer}
+                {leaveDialog}
               </FramePanel>
             </Frame>
           </aside>

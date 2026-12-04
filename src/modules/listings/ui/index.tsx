@@ -96,4 +96,11 @@ export {
   type GeoNode,
 } from "./geo-tree";
 export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
-export type { RecordAction as RecordSlotRequest, RecordPartProps } from "./record-parts/types";
+export type {
+  DraftPartProps,
+  RecordAction as RecordSlotRequest,
+  RecordPartProps,
+} from "./record-parts/types";
+// VP10-4: the inventory head's one button, and the draft of a new unit record.
+export { InventoryHeadAction } from "./inventory-head-action";
+export { type DraftWords } from "./listing-record-draft";
