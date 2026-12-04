@@ -5,7 +5,7 @@ slug: clear-lint-warnings
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-clear-lint-warnings-design.md
