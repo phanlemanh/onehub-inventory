@@ -94,6 +94,9 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/components/candidate/grid-copy.ts, src/components/candidate/row-actions.tsx, src/modules/company-config/ui/fee-copy.ts]
+    steps:
+      - "Ở 1440, mở /inventory?role=ListAgent, rê chuột lên nút «…» của dòng đầu, chụp ảnh khi chữ gợi ý hiện."
+      - "Ở 360, mở /inventory?role=ListAgent, bấm nút «…» của dòng đầu, đọc tên đọc của nút qua cây truy cập."
     expected: "Ở 1440 trên /inventory?role=ListAgent: rê chuột lên «…» của dòng đầu hiện chữ gợi ý 'Việc với căn <mã>'; ảnh chụp có chữ gợi ý. Ở 360: mở trình đơn «…» của dòng đầu (bấm), tên đọc của nút (đọc qua cây truy cập) là 'Việc với căn <mã>'."
     evidence_required: [screenshot, observed]
 
