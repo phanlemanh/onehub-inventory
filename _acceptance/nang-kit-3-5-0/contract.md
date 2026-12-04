@@ -5,7 +5,7 @@ slug: nang-kit-3-5-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-nang-kit-3-5-0-design.md
@@ -127,3 +127,9 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   bản kéo theo thẻ; nội dung bộ đệm khớp `git archive v3.5.0` (đo 04/12) nhưng không eval nào ghi lại bản kit đã dựng thẻ
   và đã chấm — hành vi NV2 trên thẻ Cổng Phạm vi và TC7 của lượt chấm không có tiêu chí trong vòng này.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
+  - Ngoài-1: Sổ quyết định không có dòng riêng ghi lời «có» của chủ kho cho bản vá CI (Hỏi-1) và cho thẻ đã ký đổi (Hỏi-4); lời ấy nằm trong câu duyệt Cổng Phạm vi.
+  - Ngoài-2: Phép so cổng trước-gộp có thể báo xanh khi cả hai bản kit không chạy luật nào; kiểm tra khác của vòng vẫn bắt ca ấy.
+  - Ngoài-4: Bài đỏ E5 (b) cấy tệp vào đường dò phụ, nên có thể bỏ sót ca kho chép nhầm một tệp kit vào đúng tên đích.
+  - Ngoài-5: Đối chứng dương của E6 so kit v3.5.0 với chính nó, chưa chứng bài bắt được khác biệt thật giữa hai bản kit.
+  - Ngoài-6: Phép đo cài đặt đọc bản nền từ gốc cố định, có thể so sai thư mục nếu dùng cho bản sao khác.
