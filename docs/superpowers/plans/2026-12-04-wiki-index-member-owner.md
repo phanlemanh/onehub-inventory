@@ -49,10 +49,12 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
 `independent: true` · serves E1, E2, E5, E6 (AC-1, AC-2, AC-5, AC-6)
 
 **Files:**
+
 - Modify: `tools/wiki_lint.py:351-358` (the length check in `check_wiki`)
 - Test: `tests/wiki-lint-index-length.test.ts`
 
 **Interfaces:**
+
 - Consumes: the `drawn_index` flag already computed in `check_wiki` (`tools/wiki_lint.py:262`).
 - Produces: a module constant `ENTRY_PAGE_MAX_LINES = 80` and a helper
   `check_length(root: Path, rep: Report, page: Path) -> None`. The helper warns `rel(root, page)` with
@@ -60,8 +62,8 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
   the ceiling.
 
 - [ ] **Step 1: Write the failing tests** in `tests/wiki-lint-index-length.test.ts`. E2 pins exactly four tests
-  (`4 passed`), so add two tests and fold the boundary cases from Review Focus into them and into the existing
-  hand-index test:
+      (`4 passed`), so add two tests and fold the boundary cases from Review Focus into them and into the existing
+      hand-index test:
   - New: `"break: the hand-written head of a drawn index, 90 lines, is warned"`. Write 90 lines to
     `wiki/index.head.md` in the copy. Expect `lengthWarnings(dir)` to equal
     `["wiki/index.head.md: 90 lines; keep the entry page short (< 80)"]`. Then rewrite the head with exactly 80
@@ -73,16 +75,16 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
     repository would have no head file. The expectation does not change, which pins Review Focus 1 (no crash, no
     extra warning).
 - [ ] **Step 2: Run and see the 90-line case fail**
-  Run: `npx vitest run tests/wiki-lint-index-length.test.ts`
-  Expected: the head test fails with `[]` received. The git-tracked test already passes, because the existing code
-  handles it; it is a guard.
+      Run: `npx vitest run tests/wiki-lint-index-length.test.ts`
+      Expected: the head test fails with `[]` received. The git-tracked test already passes, because the existing code
+      handles it; it is a guard.
 - [ ] **Step 3: Implement.** Add `ENTRY_PAGE_MAX_LINES` and `check_length`. In `check_wiki`, call
-  `check_length(root, rep, wiki / "index.head.md")` always. Call `check_length(root, rep, index)` only when
-  `not drawn_index`. Keep the existing comment, reworded to cover both calls.
+      `check_length(root, rep, wiki / "index.head.md")` always. Call `check_length(root, rep, index)` only when
+      `not drawn_index`. Keep the existing comment, reworded to cover both calls.
 - [ ] **Step 4: Run the tests and the round's probe**
-  Run: `npx vitest run tests/wiki-lint-index-length.test.ts && node --test _acceptance/wiki-index-member-owner/rang/two-way.mjs`
-  Expected: `4 passed` from vitest. From node: `tests 10` and `pass 10` (the `longHead` break now turns red with its
-  pinned message).
+      Run: `npx vitest run tests/wiki-lint-index-length.test.ts && node --test _acceptance/wiki-index-member-owner/rang/two-way.mjs`
+      Expected: `4 passed` from vitest. From node: `tests 10` and `pass 10` (the `longHead` break now turns red with its
+      pinned message).
 - [ ] **Step 5: Commit** — `fix: hold the hand-written head of the wiki index to the 80-line ceiling`
 
 ### Task 2: Decision page — Member belongs to identity
@@ -90,18 +92,20 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
 `independent: true` · serves E1, E4, E5 (AC-1, AC-4, AC-5)
 
 **Files:**
+
 - Create: `wiki/decisions/0062-member-thuoc-identity.md`
 - Modify: `wiki/entities/member.md` (add the new decision to `sources`)
 
 **Interfaces:**
+
 - Consumes: nothing from Task 1.
 - Produces: the page that E4's judge reads by that exact path.
 
 - [ ] **Step 1: Write the page.** Front matter has `type: decision` and
-  `title: Member thuộc module identity`. Under `links`, list `architecture/modules.yaml`,
-  `ontology/entities/Member.yaml` and `src/modules/identity/members.ts`. Under `sources`, list
-  `"user, 2026-12-04 (Cổng Phạm vi wiki-index-member-owner: «duyệt»)"`,
-  `_acceptance/wiki-index-member-owner/contract.md` and `wiki/decisions/0022-moi-nguoi-gan-vai.md`. The sections:
+      `title: Member thuộc module identity`. Under `links`, list `architecture/modules.yaml`,
+      `ontology/entities/Member.yaml` and `src/modules/identity/members.ts`. Under `sources`, list
+      `"user, 2026-12-04 (Cổng Phạm vi wiki-index-member-owner: «duyệt»)"`,
+      `_acceptance/wiki-index-member-owner/contract.md` and `wiki/decisions/0022-moi-nguoi-gan-vai.md`. The sections:
   - **Status:** Accepted, 2026-12-04.
   - **Context:** `boundaries.py` warned that `Member` had no owning module.
   - **Decision:** `identity` owns `Member`. Three reasons: its description in `modules.yaml` already names
@@ -110,8 +114,8 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
   - **Consequences:** another module reaches `Member` only through identity's public doors. The `imports` module
     still reads `company_members` directly, and that is out of scope here (OOS-2).
 - [ ] **Step 2: Verify**
-  Run: `python3 tools/wiki_lint.py --root . --json && node _acceptance/wiki-index-member-owner/rang/owner-of-member.mjs`
-  Expected: wiki-lint prints 0 errors. owner-of-member prints `…each with one owner; Member owned by identity`.
+      Run: `python3 tools/wiki_lint.py --root . --json && node _acceptance/wiki-index-member-owner/rang/owner-of-member.mjs`
+      Expected: wiki-lint prints 0 errors. owner-of-member prints `…each with one owner; Member owned by identity`.
 - [ ] **Step 3: Commit** — `docs: record why Member belongs to identity`
 
 ### Task 3: Round check and hand-off to S4
@@ -119,9 +123,9 @@ adds the decision page that `architecture/modules.yaml` asks for when an owner c
 `independent: false` (needs Tasks 1 and 2) · serves E1, E3, E5, E6
 
 - [ ] **Step 1:** Run `node _acceptance/wiki-index-member-owner/rang/warnings-zero.mjs`. It must report
-  `0 errors, 0 warnings`.
+      `0 errors, 0 warnings`.
 - [ ] **Step 2:** Run `make check`. It must exit 0.
 - [ ] **Step 3:** Run the S3 design floor block from the feature-loop skill (`design-floor-s3.mjs`). This round
-  touches no UI, so nothing should change.
+      touches no UI, so nothing should change.
 - [ ] **Step 4:** Set the contract to `status: implemented` with the Edit tool, commit
-  (`docs(acceptance): wiki-index-member-owner implemented`), then run the S4 Workflow.
+      (`docs(acceptance): wiki-index-member-owner implemented`), then run the S4 Workflow.
