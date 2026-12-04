@@ -1,0 +1,91 @@
+{
+ "feature_plain": "Lệnh kiểm tra trước khi gộp mã thôi báo hai cảnh báo không ai sửa được, nhưng vẫn nhắc khi phần mục lục wiki do người viết dài quá; người dùng sản phẩm không thấy gì khác.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho bước kiểm wiki và bước kiểm ranh giới module báo 0 lỗi, 0 cảnh báo."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ ghi mỗi thực thể nghiệp vụ có đúng một module chủ, và Thành viên thuộc module tài khoản (identity), module đang giữ bảng thành viên."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ giữ cho toàn bộ kiểm tra của kho vẫn qua."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ thử từng phép đo của vòng trên một bản sao cố tình làm hỏng, để chắc nó biết báo đỏ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG đếm dòng của danh sách trang do máy vẽ, nhưng vẫn báo khi phần người viết đầu trang wiki, hay một mục lục viết tay, dài quá 80 dòng."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không đổi ngưỡng 80 dòng, không đổi cách vẽ mục lục."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không sửa chỗ module nhập tệp đọc thẳng bảng thành viên của module tài khoản; việc có từ trước, cần vòng riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không đổi chủ của thực thể nào khác."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 3,
+   "p": "Hai cảnh báo hết: AC-1 (hai bước kiểm báo 0)."
+  },
+  {
+   "i": 4,
+   "p": "Cảnh báo độ dài vẫn sống ở chỗ người sửa được: AC-2 (bốn ca trên bản sao, cả trong và ngoài git)."
+  },
+  {
+   "i": 5,
+   "p": "Mỗi thực thể một chủ, Thành viên về identity: AC-3 (đọc tệp khai module và mã của identity)."
+  },
+  {
+   "i": 6,
+   "p": "Chủ của Thành viên đúng nghĩa và có trang ghi quyết định: AC-4 (người chấm đọc tệp, tự kết luận)."
+  },
+  {
+   "i": 7,
+   "p": "Kho vẫn qua toàn bộ kiểm tra: AC-5."
+  },
+  {
+   "i": 8,
+   "p": "Phép đo biết đỏ: AC-6 (10 ca, mỗi bản phá đỏ với đúng lời ghim)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Máy đã tự bỏ hẳn trần độ dài cho trang vào wiki mà chưa hỏi anh, trong khi còn lối giữ trần cho phần người viết. Đã xử: thành câu hỏi Hỏi-1 trên thẻ này; hợp đồng soạn theo lối máy khuyên."
+  },
+  {
+   "i": 1,
+   "p": "Chiều «mục lục viết tay vẫn bị báo» chỉ được thử khi bản sao không nằm trong git. Đã xử: thêm ca thử trong kho git, ca này qua."
+  },
+  {
+   "i": 2,
+   "p": "Tiêu chí về chủ của Thành viên dựa trên một lý lẽ sai và ghi sẵn đáp án cho người chấm. Đã xử: viết lại câu hỏi trung lập, đưa thêm tệp mô hình và quyết định 0022 cho người chấm."
+  },
+  {
+   "i": 3,
+   "p": "Tệp khai module đòi ghi trang quyết định mỗi lần đổi, mà PR chưa có. Đã xử: thêm trang quyết định vào việc phải làm, người chấm đọc nó."
+  },
+  {
+   "i": 4,
+   "p": "Công cụ kiểm wiki là tệp của bộ khung kho (repo-setup); lần nâng bộ khung sau sẽ ghi đè bản sửa. Đã xử: ghi vào giới hạn đã biết."
+  },
+  {
+   "i": 5,
+   "p": "Phép đo chủ của Thành viên chỉ kiểm tệp có tồn tại. Đã xử: nay đòi tệp đọc đúng bảng thành viên, có ca phá riêng."
+  }
+ ]
+}
