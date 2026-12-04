@@ -443,7 +443,7 @@ test("nut tiep khong khoa: Tiếp before a file and Áp before the list agent sa
   expect(await listingCount(), "no listing written").toBe(before);
 });
 
-// ap-quyet-dinh-thiet-ke-0312 AC-5 (E7), ledger row form-field-layout: the team lead's list agent picker is a field
+// ap-quyet-dinh-thiet-ke-0312 AC-5 (E7), ledger row decision:form-field-layout: the team lead's list agent picker is a field
 // of the preview step body, label above it; the footer holds only the step buttons.
 test("nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons", async ({
   page,

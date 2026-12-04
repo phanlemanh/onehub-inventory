@@ -75,17 +75,6 @@ type Table = {
 };
 type Banner = "offline" | "changed" | "failed" | null;
 
-const targetWord = (t: Target | null) =>
-  !t
-    ? "—"
-    : "skip" in t
-      ? C.skipColumn
-      : "standard" in t
-        ? label(TARGET_CONCEPT[t.standard])
-        : "custom" in t
-          ? t.custom
-          : t.newField.name;
-
 const JSON_HEADERS = { "content-type": "application/json" };
 async function answer<T>(request: Promise<Response>): Promise<{ status: number; body: T | null }> {
   try {

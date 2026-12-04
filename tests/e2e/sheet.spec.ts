@@ -205,7 +205,9 @@ test.describe("sheet copy", () => {
       await page.keyboard.press(copyKey);
       const a = await texts(page, [3, 4, 5], ["Listing.unitNumber", "Listing.buildingName"]);
       checkCopied(await copiedNow(page, a), a);
-      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).not.toThrow;
+      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).toThrow(
+        "copied text differs from the selected cells",
+      );
       expect(() => checkCopied(`Căn\tToà\r\n${a}`, a)).toThrow(
         "copied text differs from the selected cells",
       );

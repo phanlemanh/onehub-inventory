@@ -1,4 +1,4 @@
-// Record ap-quyet-dinh-thiet-ke-0312, AC-7 (E9), ledger row navigation-in-frame: the phone's bottom bar of each role,
+// Record ap-quyet-dinh-thiet-ke-0312, AC-7 (E9), ledger row decision:navigation-in-frame: the phone's bottom bar of each role,
 // computed from the App Shell's real entry list and the permission table's real rule. The wanted names are written by
 // hand from Gate 1 Hỏi-1 (Hôm nay, Bảng hàng, Đã gửi when the role opens them; the company's admin screens and the
 // import screen stay in the sheet), never derived from the same function they check.

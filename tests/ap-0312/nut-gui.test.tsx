@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Record ap-quyet-dinh-thiet-ke-0312, AC-2 (E2), ledger row submit-not-disabled: a submit button is disabled only
+// Record ap-quyet-dinh-thiet-ke-0312, AC-2 (E2), ledger row decision:submit-not-disabled: a submit button is disabled only
 // while sending. Pressed while something is missing it sends nothing, says what is missing under the place, and puts
 // focus on the first missing field (or keeps it on the button when there is no field).
 //   (a) code scan: the six submit buttons, each found by an anchor, and the `disabled` expression of each reads only
