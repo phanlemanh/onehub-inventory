@@ -5,7 +5,7 @@
 // database, a part the server refuses — is measured on Postgres in tests/e2e-db/khuon-tao-moi.spec.ts («một Lưu»).
 // Every check is a verdict on what the page measured; its break case runs the verdict on a broken copy and pins the
 // message.
-//   KHUON_ANH=1 also writes the after pictures sau/ho-so-sua-* at the four widths, light theme.
+//   KHUON_ANH=1 also writes the after pictures sau/ho-so-sua-* at the four widths, light and dark (-toi).
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,7 +63,7 @@ async function openRecord(page: Page, id = OPEN, role: Role = "ListAgent"): Prom
   await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
 }
 
-/** The after picture of the edit state (KHUON_ANH=1), light theme. */
+/** The after picture of the edit state (KHUON_ANH=1), light then dark. */
 async function proof(page: Page, file: string): Promise<void> {
   if (process.env["KHUON_ANH"] !== "1") return;
   const dir = join(ROOT, "_acceptance/khuon-tao-moi-va-luat-truong/evidence/sau");
@@ -71,6 +71,10 @@ async function proof(page: Page, file: string): Promise<void> {
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForTimeout(300);
   await chupAnh(page, { path: join(dir, file) });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(300);
+  await chupAnh(page, { path: join(dir, file.replace(/\.png$/, "-toi.png")) });
+  await page.emulateMedia({ colorScheme: "light" });
 }
 
 async function startEdit(page: Page): Promise<void> {
@@ -478,6 +482,21 @@ test.describe("field rules on the edit state", () => {
     const broken = copyOf(edit);
     firstInput(broken).inputs[0]!.w -= 40;
     expect(t2(broken, read)).toEqual(["T2: input narrower than the value column"]);
+  });
+
+  test("T2 · ô rộng bằng cột giá trị · chiều đỏ: an input past the column's right edge", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "360",
+      "once, where a choice trigger grew with its longest item",
+    );
+    const { read, edit } = await readThenEdit(page);
+    const broken = copyOf(edit);
+    const line = firstInput(broken);
+    line.inputs[0]!.w += 12;
+    line.content.w += 12;
+    expect(t2(broken, read)).toEqual(["T2: input wider than the value column"]);
   });
 
   test("T3 · ô cao bằng nhau", async ({ page }) => {

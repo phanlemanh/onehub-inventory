@@ -5,7 +5,7 @@
 // The draft is drawn on the development showcase /proto/ho-so-can, whose stand-ins fill the four draft slots of row 12;
 // the real /inventory keeps «Nạp tệp» at its head until row 12 fills the save slot (Hỏi-2). Every check is a verdict
 // on what the page measured; its break case runs the same verdict on a broken copy and pins the message.
-//   KHUON_ANH=1 also writes the after pictures (sau/bang-hang-*, sau/ban-nhap-*) at the four widths, light theme.
+//   KHUON_ANH=1 also writes the after pictures (sau/bang-hang-*, sau/dau-trang-thu-*, sau/ban-nhap-*) at the four widths, light and dark (-toi).
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +70,10 @@ async function proof(page: Page, name: string, size: string): Promise<void> {
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForTimeout(300);
   await chupAnh(page, { path: join(dir, `${name}-${size}.png`) });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(300);
+  await chupAnh(page, { path: join(dir, `${name}-${size}-toi.png`) });
+  await page.emulateMedia({ colorScheme: "light" });
 }
 
 // ---- E1 · «Thêm căn» at the head ------------------------------------------------------------------------------------
@@ -190,6 +194,12 @@ test.describe("Thêm căn ở đầu màn", () => {
     test.skip(process.env["KHUON_ANH"] !== "1", "pictures on demand");
     await open(page, PRODUCT, "ListAgent");
     await proof(page, "bang-hang", info.project.name);
+  });
+
+  test("after pictures: the showcase head with «Thêm căn»", async ({ page }, info) => {
+    test.skip(process.env["KHUON_ANH"] !== "1", "pictures on demand");
+    await open(page, SHOWCASE, "ListAgent");
+    await proof(page, "dau-trang-thu", info.project.name);
   });
 });
 

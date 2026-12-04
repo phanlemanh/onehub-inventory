@@ -148,9 +148,16 @@ export function t1(f: Frame, read?: ReadRows): string[] {
 export function t2(f: Frame, read?: ReadRows): string[] {
   const out: string[] = [];
   if (withInputs(f).length === 0) out.push(`T2: no input at ${f.width}`);
+  // The value column's right edge is the one most inputs end at: an input that ends past it (a choice trigger that
+  // grows with its longest item) is wider than the column, though its own field content grows with it.
+  const rights = withInputs(f)
+    .flatMap((l) => l.inputs.map((i) => i.x + i.w))
+    .sort((a, b) => a - b);
+  const columnRight = rights[Math.floor(rights.length / 2)] ?? 0;
   for (const l of withInputs(f))
     for (const i of l.inputs) {
       if (i.w < l.content.w - 1) out.push("T2: input narrower than the value column");
+      if (i.x + i.w > columnRight + 1) out.push("T2: input wider than the value column");
       if (Math.abs(i.x - l.content.x) > 1) out.push("T2: input off the value column's left edge");
     }
   if (read)

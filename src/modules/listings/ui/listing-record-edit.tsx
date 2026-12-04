@@ -502,7 +502,10 @@ export function useRecordEdit({
     <>
       {editing ? (
         <RecordFoot>
-          <div data-slot="record-edit-foot" className="flex flex-col gap-2">
+          <div
+            data-slot="record-edit-foot"
+            className="flex flex-col gap-2 border-t bg-background p-4"
+          >
             {failed ? (
               <p role="alert" data-slot="record-edit-error" className="text-sm text-destructive">
                 {failed}

@@ -29,8 +29,16 @@ const INPUT_HEIGHT = [
 const LABEL_COLUMN =
   "me-2 flex w-24 shrink-0 items-baseline gap-1.5 text-sm leading-5 text-muted-foreground md:w-28";
 
-/** T2: a choice is as wide as the value column, like a text input (the kit's trigger fits its value otherwise). */
-const CONTROL_WIDTH = "[&_[data-slot=select-trigger]]:w-full";
+/**
+ * T2: a choice is as wide as the value column, like a text input (the kit's trigger fits its value otherwise), and a
+ * long item truncates instead of widening the column (seen at 360 px on the direction choice).
+ */
+const CONTROL_WIDTH = [
+  // Its own content never sets its width: a long choice cannot push the value column wider than its neighbours.
+  "contain-inline-size",
+  "[&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:min-w-0",
+  "[&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate",
+].join(" ");
 
 /** In draft and edit, the label and a read-only value sit in the middle of the input's height. */
 const BESIDE_INPUT = "min-h-11 items-center md:min-h-9";

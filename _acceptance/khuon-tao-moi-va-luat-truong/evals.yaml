@@ -88,6 +88,10 @@ evals:
     executor: ui-check
     layer: ui-observed
     target: "/proto/ho-so-can?them=1"
+    steps:
+      - "Open _acceptance/khuon-tao-moi-va-luat-truong/evidence/sau/dau-trang-thu-360.png, dau-trang-thu-360-toi.png, dau-trang-thu-1440.png, dau-trang-thu-1440-toi.png (the showcase /proto/ho-so-can as ListAgent, light and dark): count the buttons in the page head and read their words"
+      - "Open _acceptance/khuon-tao-moi-va-luat-truong/evidence/sau/ban-nhap-360.png, ban-nhap-360-toi.png, ban-nhap-1440.png, ban-nhap-1440-toi.png (the draft, /proto/ho-so-can?them=1) beside _acceptance/khuon-tao-moi-va-luat-truong/evidence/sau/ho-so-sua-360.png and ho-so-sua-1440.png (the read record of unit 1101 turned to edit, same panel) and _acceptance/khuon-tao-moi-va-luat-truong/figures/truoc/ho-so-1440.png (the read record before this row)"
+      - "Compare the label column, the summary at the top and the foot; look for text over text and a button past the panel's edge"
     paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/proto/**]
     expected: "Ảnh 360 và 1440, sáng và tối: bản nháp trông cùng một ngăn với hồ sơ đọc (cùng cột nhãn, cùng tóm tắt); đầu Bảng hàng của trang thử có đúng một nút «Thêm căn», không «Nạp tệp»; không chữ đè, không nút tràn"
     evidence_required: [screenshot, observed, verifier, verified_at]
@@ -97,6 +101,10 @@ evals:
     executor: ui-check
     layer: ui-observed
     target: "/inventory (hồ sơ một căn ở trạng thái sửa)"
+    steps:
+      - "Open _acceptance/khuon-tao-moi-va-luat-truong/evidence/sau/ho-so-sua-360.png, ho-so-sua-360-toi.png, ho-so-sua-1440.png, ho-so-sua-1440-toi.png (unit 1101 on /inventory as ListAgent, edit state after «Sửa») beside _acceptance/khuon-tao-moi-va-luat-truong/figures/truoc/ho-so-1440.png and _acceptance/khuon-tao-moi-va-luat-truong/figures/truoc/ho-so-360.png (the read record before this row)"
+      - "Open _acceptance/khuon-tao-moi-va-luat-truong/evidence/sau/bang-hang-360.png and bang-hang-1440.png (the real /inventory head, same role): count the buttons in the page head and read their words"
+      - "Compare the label column and the inputs' left edge with the read record's value column; read the foot's two buttons; look for text over text and a button past the panel's edge"
     paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/inventory/**]
     expected: "Ảnh 360 và 1440, sáng và tối: trạng thái sửa trông cùng một ngăn với hồ sơ đọc (cùng cột nhãn, ô thẳng cột giá trị), đáy «Thôi» và «Lưu»; đầu Bảng hàng thật có đúng một nút «Nạp tệp» (Hỏi-2 theo khuyên); không chữ đè, không nút tràn"
     evidence_required: [screenshot, observed, verifier, verified_at]
