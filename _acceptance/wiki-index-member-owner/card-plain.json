@@ -1,0 +1,11 @@
+{
+ "feature_plain": "Lệnh kiểm tra trước khi gộp mã thôi báo hai cảnh báo không ai sửa được, nhưng vẫn nhắc khi phần đầu trang wiki do người viết dài quá 80 dòng; người dùng sản phẩm không thấy gì khác.",
+ "decisions": [
+  {
+   "id": "E4",
+   "q": "Module tài khoản (identity) làm chủ dữ liệu Thành viên là đúng?",
+   "why": "Ba người chấm độc lập đều kết luận đúng: module ấy đã mô tả thành viên, giữ mã đọc bảng thành viên, và quyết định 0022 đặt việc mời người, gán vai vào nó."
+  }
+ ],
+ "analyst_plain": ""
+}

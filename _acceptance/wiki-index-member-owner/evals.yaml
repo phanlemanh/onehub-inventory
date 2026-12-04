@@ -1,0 +1,52 @@
+schema_version: 1
+feature_slug: wiki-index-member-owner
+# Mọi phép đo ở rang/ suy gốc cây từ vị trí của chính nó (hoặc --root <thư mục> cho bản sao bị phá) và in dòng
+# '<tên>: root <gốc>'. Bản phá là một thư mục tạm: architecture/ hay wiki/ chép thật rồi phá ở đó, phần còn lại trỏ về cây.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/wiki-index-member-owner/rang/warnings-zero.mjs
+    layer: backend-effect
+    paths: ["tools/wiki_lint.py", "tools/boundaries.py", "architecture/modules.yaml", "wiki/**", "ontology/**", "src/**/modules/**"]
+    expected: "exit 0; dòng 'warnings-zero: wiki_lint.py and boundaries.py report 0 errors, 0 warnings'. Chiều đỏ (two-way): bản sao bỏ Member khỏi owns của identity → exit 1 với 'boundaries.py warning architecture/modules.yaml: entity 'Member' has no owning module'; bản sao có wiki/index.md viết tay 110 dòng → exit 1 với 'wiki_lint.py warning wiki/index.md: 110 lines; keep the entry page short (< 80)'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/wiki-index-member-owner/rang/e2.sh
+    layer: backend-effect
+    paths: ["tools/wiki_lint.py", "tools/ledgers.py", "tests/wiki-lint-index-length.test.ts", "wiki/**"]
+    expected: "exit 0; dòng 'e2: root <gốc>' và 'e2: tests/wiki-lint-index-length.test.ts passed'; vitest báo 4 passed trên bản sao kho: (1) mục lục do máy vẽ dài hơn 80 dòng không bị báo độ dài; (2) wiki/index.head.md 90 dòng bị báo đúng một cảnh báo 'wiki/index.head.md: 90 lines; keep the entry page short (< 80)'; (3) wiki/index.md viết tay 110 dòng, bản sao ngoài git, bị báo 'wiki/index.md: 110 lines; keep the entry page short (< 80)'; (4) như (3) nhưng bản sao là kho git và tệp đã git add, cùng thông điệp."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/wiki-index-member-owner/rang/owner-of-member.mjs
+    layer: backend-effect
+    paths: ["architecture/modules.yaml", "ontology/entities/**", "src/modules/identity/**"]
+    expected: "exit 0; dòng 'owner-of-member: <n> entities, each with one owner; Member owned by identity'. Chiều đỏ (two-way): bản sao bỏ Member khỏi identity → exit 1 với 'owner-of-member: entities with no owner: Member'; bản sao chuyển Member sang company-config → exit 1 với 'owner-of-member: Member owned by company-config, expected identity'; bản sao có members.ts không đọc company_members → exit 1 với 'owner-of-member: src/modules/identity/members.ts does not read company_members'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: judgment
+    inputs: ["architecture/modules.yaml", "ontology/entities/Member.yaml", "wiki/entities/member.md", "wiki/decisions/0022-moi-nguoi-gan-vai.md", "wiki/decisions/0062-member-thuoc-identity.md", "src/modules/identity/members.ts"]
+    question: "Từ các tệp đã cho (mô tả và owns của các module, tệp mô hình và trang thực thể Member, quyết định 0022, mã members.ts), module nào nên sở hữu thực thể Member, và vì sao? Trang wiki/decisions/0062-member-thuoc-identity.md có ghi lý do ấy và trỏ quyết định 0022 không?"
+    expected: "Người chấm tự kết luận module sở hữu Member từ các tệp; kết luận trùng dòng owns ở HEAD; trang 0062 ghi lý do và trỏ 0022."
+    evidence_required: [run_id, verdict, reasoning]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.check
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0 (make check: lint, typecheck, test, ontology, ranh giới module, trang wiki, design)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/wiki-index-member-owner/rang/two-way.mjs
+    layer: backend-effect
+    paths: ["tools/wiki_lint.py", "tools/ledgers.py", "tools/boundaries.py", "architecture/modules.yaml", "wiki/index.head.md", "src/modules/identity/members.ts", "tests/wiki-lint-index-length.test.ts", "_acceptance/wiki-index-member-owner/rang/**"]
+    expected: "exit 0; node --test báo 'tests 13', 'pass 13', 'fail 0': ba ca xanh (E1, E2, E3 trên cây đang chấm, dòng gốc trùng git rev-parse --show-toplevel), chín ca đỏ trên bản sao bị phá với thông điệp ghim — E1: Member bỏ khỏi identity, mục lục viết tay ngoài git, mục lục viết tay trong git, index.head.md 90 dòng; E3: Member bỏ khỏi identity, Member sang company-config, members.ts không đọc company_members; E2 (tools/, tests/, wiki/ chép thật): trần nâng lên 100 → 'FAIL … the hand-written head of a drawn index, 90 lines, is warned', mục lục do máy vẽ bị đếm lại → 'FAIL … a drawn index is not held to the length' — dòng gốc là bản sao ấy, và một ca 'gốc khác bị bắt'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
