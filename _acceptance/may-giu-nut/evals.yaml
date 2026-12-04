@@ -60,6 +60,7 @@ evals:
   - id: E4
     criterion: AC-2
     executor: script
+    status: not-run
     cmd: bash _acceptance/may-giu-nut/rang/chay.sh E4
     paths: [tests/e2e-db/may-giu-nut.spec.ts, tests/e2e/nut-cho-*.ts, tests/e2e/may-giu-nut.lech.json, playwright.db.config.ts, src/**, design/screens/**]
     expected: "exit 0; DB_LANE=vp12 DB_PORT=5583 npx playwright test -c playwright.db.config.ts --project 'vai-*' tests/e2e-db/may-giu-nut.spec.ts: với bốn phiên vai thật, mọi màn nhân viên built mà vai vào được được đi ở bốn khổ — cặp vai × màn lấy từ pairs() của tests/e2e-db/vai-man.ts, hàm sinh từ sổ màn và bảng quyền; một ca tự kiểm đọc sổ màn trực tiếp (loadRegister) và đỏ 'man built chua di: <màn>' khi một màn staff built không thuộc lượt nào của cả hai làn (E3 ∪ E4) mà không có lý do bỏ, cùng các bước mở; báo cáo số nút theo màn × vai × khổ, ô nào 0 thì đỏ; 0 chỗ lệch ngoài ngoại lệ và danh sách lệch; ca phá trên Thành viên của CompanyAdmin ở 1440: đổi chữ nút gửi của hộp mời thành 'Mời bạn' cho 'nut mo trung chu nut gui: Mời'"
@@ -88,18 +89,6 @@ evals:
     paths: [tools/coverage_matrix/buttons.py, tests/bo-nut-vai-man.test.ts, tests/e2e/nut-cho-luat.ts]
     expected: "exit 0; trong thư mục tạm: buttons.py không có tệp chỗ thì mọi dòng nút có cột «Chỗ» = 'chưa đo'; có tệp chỗ (khuôn do chính hàm ghi của nut-cho-luat.ts sinh, round-trip) thì cột ghi tên chỗ, khác theo khổ thì ghi '360/414: <chỗ>; 1024/1440: <chỗ>'; buttons.py --check thoát 0 khi chỉ cột «Chỗ» khác; ca phá: tệp chỗ có thao tác không có trong bảng quyền cho 'cho do: thao tac la <x>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E8
-    criterion: AC-9
-    executor: ui-check
-    layer: ui-observed
-    paths: [src/components/candidate/grid-copy.ts, src/components/candidate/row-actions.tsx, src/modules/company-config/ui/fee-copy.ts]
-    steps:
-      - "Dựng bản chạy từ chính thư mục kho đang chấm, ở cổng riêng (cổng 3470 có thể là bản của phiên khác): PORT=3583 npm run dev, chờ http://127.0.0.1:3583 trả 200."
-      - "Ở 1440, mở http://127.0.0.1:3583/proto/permitted-actions (màn mẫu dựng bằng chính nút «…» dùng chung của lưới; bảng hàng mẫu không có dòng nào mang «…»), rê chuột lên nút «…» của dòng đầu, chụp ảnh khi chữ gợi ý hiện."
-      - "Ở 360, mở cùng trang, đọc tên đọc của nút «…» dòng đầu qua cây truy cập, rồi bấm nó cho trình đơn mở."
-    expected: "Ở 1440: rê chuột lên «…» của dòng đầu hiện chữ gợi ý 'Việc với <mã dòng>' (ví dụ 'Việc với S1.01-1201'); ảnh chụp có chữ gợi ý. Ở 360: tên đọc của nút (đọc qua cây truy cập) là 'Việc với <mã dòng>', bấm thì trình đơn mở."
-    evidence_required: [screenshot, observed]
 
   - id: E9
     criterion: AC-1

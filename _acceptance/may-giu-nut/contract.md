@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, tooling]
 screens: []
-status: implemented
+status: draft
 approved_by: Manh Phan
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-may-giu-nut-design.md
@@ -80,6 +80,19 @@ trạng thái (vừa mở màn, ngăn hồ sơ mở, hộp mở, trình đơn m�
 - Quét mã nguồn tìm nút (chủ kho chọn đo trên màn đã vẽ).
 - Đổi luật nút trong sổ thiết kế.
 - Mở hộp chỉ hiện sau một lần ghi (hộp xác nhận xoá…).
+
+## Known limits
+
+Chủ kho chọn «thu phạm vi» ngày 04/12 sau hai lượt chấm đỏ cùng hai phép đo. Hai tiêu chí giữ nguyên chữ; chỉ hai phép đo
+dưới đây ra khỏi lượt chấm, mỗi phép đo một lý do:
+
+- AC-2, làn có phiên (E4, khai `status: not-run`): lượt chấm chạy bài chụp ảnh song song với làn này, ảnh ghi vào hồ sơ
+  đúng lúc bộ canh hồ sơ của làn có phiên đang canh, nên làn đỏ ở bước dọn dù cả 22 ca xanh (lượt 1 và 2). Lượt chấm chỉ
+  còn chứng AC-2 bằng làn không phiên (E3); làn có phiên chạy tay bằng `bash _acceptance/may-giu-nut/rang/chay.sh E4`,
+  xanh ngày 04/12 (22 ca đạt, 3 bỏ qua).
+- AC-9, chữ gợi ý khi rê chuột trên ảnh chụp (E8, gỡ khỏi `evals.yaml`): chữ gợi ý của «…» là chữ gợi ý của chính trình
+  duyệt (thuộc tính `title`), không bao giờ hiện trong ảnh chụp trang. Tên đọc và chữ gợi ý «Việc với <tên bản ghi>» vẫn
+  được chứng bằng bài kiểm máy (E6), khuôn chỗ đặt bằng E14; không còn bằng chứng bằng hình.
 
 ## Đường đo
 
