@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, tooling]
 screens: [inventory, sent, members, company-layer, nhap-tep, today, sign-in, proto, proto-permitted-actions]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-may-giu-nut-design.md
 ---
 
