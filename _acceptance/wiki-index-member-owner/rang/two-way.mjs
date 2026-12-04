@@ -15,8 +15,24 @@ const TREE = execFileSync("git", ["-C", HERE, "rev-parse", "--show-toplevel"], {
 const MODULES = join("architecture", "modules.yaml");
 
 function run(probe, ...args) {
-  const r = spawnSync(process.execPath, [join(HERE, probe), ...args], { encoding: "utf8", timeout: 600_000 });
+  const runner = probe.endsWith(".sh") ? "bash" : process.execPath;
+  const r = spawnSync(runner, [join(HERE, probe), ...args], { encoding: "utf8", timeout: 600_000 });
   return { code: r.status, out: r.stdout + r.stderr };
+}
+
+/** A copy whose tools/wiki_lint.py has exact texts replaced, each [from, to]. tests/ is a real copy too, because the
+ * vitest file finds wiki_lint.py from its own place; so is wiki/, because that file copies wiki/ and writes into the
+ * copy, and a link would carry those writes back to the tree under grading. */
+function brokenLint(...pairs) {
+  const dir = copyTree(["tools", "tests", "wiki"]);
+  const file = join(dir, "tools", "wiki_lint.py");
+  let text = readFileSync(file, "utf8");
+  for (const [from, to] of pairs) {
+    assert.ok(text.includes(from), `wiki_lint.py no longer holds ${from}`);
+    text = text.replace(from, to);
+  }
+  writeFileSync(file, text);
+  return dir;
 }
 
 function rootOf(name, out) {
@@ -114,10 +130,23 @@ const BROKEN = [
     make: () => brokenModules([IDENTITY, "owns: [Company]"], [CONFIG, "owns: [Member, CompanyLabel"]),
     pinned: "owner-of-member: Member owned by company-config, expected identity",
   },
+  {
+    probe: "e2.sh",
+    name: "e2",
+    make: () => brokenLint(["ENTRY_PAGE_MAX_LINES = 80", "ENTRY_PAGE_MAX_LINES = 100"]),
+    pinned: "FAIL  tests/wiki-lint-index-length.test.ts > wiki_lint · length of the entry page > break: the hand-written head of a drawn index, 90 lines, is warned",
+  },
+  {
+    probe: "e2.sh",
+    name: "e2",
+    make: () =>
+      brokenLint(["    if not drawn_index:\n        check_length(root, rep, index)", "    check_length(root, rep, index)"]),
+    pinned: "FAIL  tests/wiki-lint-index-length.test.ts > wiki_lint · length of the entry page > a drawn index is not held to the length: it lists every page",
+  },
 ];
 
-for (const probe of ["warnings-zero.mjs", "owner-of-member.mjs"]) {
-  const name = probe.replace(".mjs", "");
+for (const probe of ["warnings-zero.mjs", "owner-of-member.mjs", "e2.sh"]) {
+  const name = probe.replace(/\.(mjs|sh)$/, "");
   test(`${probe}: sound is green on this tree`, () => {
     const r = run(probe);
     assert.equal(r.code, 0, r.out);
