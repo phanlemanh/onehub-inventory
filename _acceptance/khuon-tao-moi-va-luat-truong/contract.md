@@ -120,3 +120,8 @@ Ngưỡng của ô cơ hội là điều kiện xong của hàng; mỗi vế đo
 - Ngoài-2 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Hiện không có phép kiểm nào báo đỏ nếu một lần lưu vô tình gửi cả những ô người dùng không đụng tới. Người dùng chưa gặp lỗi gì, nhưng nếu sau này cơ chế ấy hỏng thì có thể không ai biết ngay. — `tests/sua-ca-ho-so.test.tsx`
 - Ngoài-3 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Hai bộ tiện ích mở rộng cho phiên làm việc của AI sẽ tự lấy bản mới nhất, nên hành vi của AI có thể đổi mà kho không đổi gì. Người dùng cuối của sản phẩm không thấy gì. — `.claude/settings.json`
 - Ngoài-4 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Một bài kiểm tra tự động về nút Đóng trên thanh bên ở khổ máy tính bảng có thể vẫn xanh dù màn hình đó hỏng hẳn. Người dùng không gặp lỗi trực tiếp, chỉ là lưới an toàn ở chỗ này yếu hơn vẻ ngoài. — `tests/e2e/thanh-duoi.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
+  - Ngoài-1: Sau khi báo xung đột, phím tắt Ctrl/Cmd+Enter vẫn lưu được và làm «Lưu» hiện lại, nên có thể ghi đè giá trị người khác vừa lưu.
+  - Ngoài-2: Chưa có phép kiểm nào đỏ nếu một lần lưu gửi cả những ô người dùng không đụng tới.
+  - Ngoài-3: Hai bộ tiện ích của phiên AI không ghim phiên bản, nên hành vi phiên có thể đổi mà kho không đổi.
+  - Ngoài-4: Bài kiểm nút Đóng ở khổ máy tính bảng chỉ kiểm thứ phải vắng, nên có thể xanh dù màn hỏng.
