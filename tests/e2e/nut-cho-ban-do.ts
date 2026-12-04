@@ -90,6 +90,18 @@ export const CHO: readonly Cho[] = [
     ],
   },
   {
+    // VP10-4 (lối A, 2026-12-04): the record's one «Sửa» edits the whole record, at the head of its body.
+    id: "dau-than-ho-so",
+    ten: "Đầu thân hồ sơ",
+    chon: '[data-slot="record-edit-bar"]',
+    phone44: true,
+    kieu: ["vien"],
+    nguon: [
+      { tep: HO_SO, trich: "Đầu thân có một nút viền «Sửa» (`record-edit`)" },
+      { tep: BEHAVIORS, trich: PHONE_44 },
+    ],
+  },
+  {
     id: "day-ho-so",
     ten: "Đáy hồ sơ",
     chon: '[data-slot="record-panel-footer"], [data-slot="record-footer"]',

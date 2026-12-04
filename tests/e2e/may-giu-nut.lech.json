@@ -35,23 +35,6 @@
       "lan": "khong-phien"
     },
     {
-      "man": "inventory",
-      "ten": "Sửa",
-      "luat": "khac kieu",
-      "vai": "ListAgent,BuyerAgent,TeamLead",
-      "lan": "khong-phien",
-      "hang": "VP10-4",
-      "ghi_chu": "«Sửa» ở đầu mục không viền; ho-so-can.md: mọi nút đầu phần là nút viền"
-    },
-    {
-      "man": "inventory",
-      "ten": "Báo sai thông tin",
-      "luat": "khac kieu",
-      "lan": "khong-phien",
-      "hang": "VP10-4",
-      "ghi_chu": "«Báo sai thông tin» ở đầu mục không viền; ho-so-can.md: mọi nút đầu phần là nút viền"
-    },
-    {
       "man": "company-layer",
       "ten": "Thêm nhãn riêng",
       "luat": "duoi 44 px",

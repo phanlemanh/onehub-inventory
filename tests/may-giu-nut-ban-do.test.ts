@@ -65,7 +65,7 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
   ["design/patterns/ho-so-can.md", "`record-more` — «…» cho việc của cả bản ghi", "dau-ho-so"],
   ["design/patterns/ho-so-can.md", "`record-ready` — nút theo trạng thái", "dau-muc"],
   ["design/patterns/ho-so-can.md", "| Đầu phần 5 | nút của phần", "dau-muc"],
-  ["design/patterns/ho-so-can.md", "`record-confirm` — nút cạnh «Sửa»", "dau-muc"],
+  ["design/patterns/ho-so-can.md", "`record-confirm` — nút của phần", "dau-muc"],
   ["design/patterns/ho-so-can.md", "`record-footer` — đúng một nút", "day-ho-so"],
   [
     "design/patterns/ho-so-can.md",
@@ -73,6 +73,11 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
     "sua-nhanh",
   ],
   ["design/patterns/ho-so-can.md", "| Đầu phần 9 | nút của phần Chủ nhà", "dau-muc"],
+  [
+    "design/patterns/ho-so-can.md",
+    "Đầu thân có một nút viền «Sửa» (`record-edit`)",
+    "dau-than-ho-so",
+  ],
   // Slots of design/patterns/danh-sach-khung.md.
   ["design/patterns/danh-sach-khung.md", "`headAction` — một nút ở đầu khung", "dau-khung"],
   ["design/patterns/danh-sach-khung.md", "`control` — chỗ chỉnh cuối dòng", "cuoi-dong-khung"],
