@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory, company-layer, nhap-tep]
-status: implemented
+status: machine-cleared
 approved_by: Manh Phan
 approved_at: 2026-12-04T11:07:14Z
 design_doc: _acceptance/khuon-tao-moi-va-luat-truong/design.md
@@ -116,3 +116,7 @@ Ngưỡng của ô cơ hội là điều kiện xong của hàng; mỗi vế đo
 
 - Vùng tệp thêm so với hàng: `src/modules/listings/save-door.ts`, `src/modules/listings/listings-http.ts`,
   `src/components/templates/nav-items.ts`, `src/components/templates/app-shell/second-column.tsx`, `ontology/labels.yaml`.
+- Ngoài-1 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Sau khi báo xung đột, người dùng vẫn có thể bấm phím tắt Ctrl/Cmd+Enter để lưu lần nữa, và nút «Lưu» hiện lại. Lần lưu này ghi các ô họ đã sửa đè lên giá trị người khác vừa lưu. — `src/modules/listings/ui/listing-record-edit.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Hiện không có phép kiểm nào báo đỏ nếu một lần lưu vô tình gửi cả những ô người dùng không đụng tới. Người dùng chưa gặp lỗi gì, nhưng nếu sau này cơ chế ấy hỏng thì có thể không ai biết ngay. — `tests/sua-ca-ho-so.test.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Hai bộ tiện ích mở rộng cho phiên làm việc của AI sẽ tự lấy bản mới nhất, nên hành vi của AI có thể đổi mà kho không đổi gì. Người dùng cuối của sản phẩm không thấy gì. — `.claude/settings.json`
+- Ngoài-4 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Một bài kiểm tra tự động về nút Đóng trên thanh bên ở khổ máy tính bảng có thể vẫn xanh dù màn hình đó hỏng hẳn. Người dùng không gặp lỗi trực tiếp, chỉ là lưới an toàn ở chỗ này yếu hơn vẻ ngoài. — `tests/e2e/thanh-duoi.spec.ts`
