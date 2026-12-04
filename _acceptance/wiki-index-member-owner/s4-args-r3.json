@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-04T05:58:49Z",
-  "generated_sha": "9dc606a38058945e793a19f714d060e861feaaf9",
+  "generated_at": "2026-12-04T05:59:26Z",
+  "generated_sha": "f09b626162649326cc472b949b835986cf99cf7d",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
@@ -36,10 +36,10 @@
     {
       "id": "E2",
       "criterion": "AC-2",
-      "cmd": "npx vitest run tests/wiki-lint-index-length.test.ts --coverage.enabled=false --reporter=verbose",
+      "cmd": "bash _acceptance/wiki-index-member-owner/rang/e2.sh",
       "expected": "\"exit 0; vitest báo 4 passed trên bản sao kho: (1) mục lục do máy vẽ dài hơn 80 dòng không bị báo độ dài; (2) wiki/index.head.md 90 dòng bị báo đúng một cảnh báo 'wiki/index.head.md: 90 lines; keep the entry page short (< 80)'; (3) wiki/index.md viết tay 110 dòng, bản sao ngoài git, bị báo 'wiki/index.md: 110 lines; keep the entry page short (< 80)'; (4) như (3) nhưng bản sao là kho git và tệp đã git add, cùng thông điệp.\"",
       "executor": "test",
-      "ref": "config:executors.test.wiki_index_length",
+      "ref": "_acceptance/wiki-index-member-owner/rang/e2.sh",
       "expectedExit": 0,
       "paths": [
         "tools/wiki_lint.py",
@@ -153,10 +153,9 @@
   "templatePath": "/Users/manh-macmini/.claude/plugins/cache/delivery-loop/acceptance-gate/3.4.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manh-macmini/dev/onehub-inventory/_acceptance/wiki-index-member-owner/contract.md",
-  "invokedAt": "2026-12-04T05:58:49Z",
-  "invokedSha": "9dc606a38058945e793a19f714d060e861feaaf9",
+  "invokedAt": "2026-12-04T05:59:26Z",
+  "invokedSha": "f09b626162649326cc472b949b835986cf99cf7d",
   "vungVat": [
-    "_acceptance/config.yaml",
     "_acceptance/wiki-index-member-owner/card-plain.json",
     "_acceptance/wiki-index-member-owner/card.html",
     "_acceptance/wiki-index-member-owner/contract.md",
@@ -170,6 +169,7 @@
     "_acceptance/wiki-index-member-owner/khuon-cham.json",
     "_acceptance/wiki-index-member-owner/khuon-nap.json",
     "_acceptance/wiki-index-member-owner/luat-cham.json",
+    "_acceptance/wiki-index-member-owner/rang/e2.sh",
     "_acceptance/wiki-index-member-owner/rang/lib.mjs",
     "_acceptance/wiki-index-member-owner/rang/owner-of-member.mjs",
     "_acceptance/wiki-index-member-owner/rang/two-way.mjs",
@@ -177,6 +177,7 @@
     "_acceptance/wiki-index-member-owner/review-findings.md",
     "_acceptance/wiki-index-member-owner/run-log.jsonl",
     "_acceptance/wiki-index-member-owner/s4-args-r2.json",
+    "_acceptance/wiki-index-member-owner/s4-args-r3.json",
     "_acceptance/wiki-index-member-owner/s4-args.json",
     "_acceptance/wiki-index-member-owner/usage-report.md",
     "architecture/modules.yaml",
@@ -208,7 +209,6 @@
   ],
   "ngoaiVatFiles": [],
   "diffFiles": [
-    "_acceptance/config.yaml",
     "_acceptance/wiki-index-member-owner/card-plain.json",
     "_acceptance/wiki-index-member-owner/card.html",
     "_acceptance/wiki-index-member-owner/contract.md",
@@ -222,6 +222,7 @@
     "_acceptance/wiki-index-member-owner/khuon-cham.json",
     "_acceptance/wiki-index-member-owner/khuon-nap.json",
     "_acceptance/wiki-index-member-owner/luat-cham.json",
+    "_acceptance/wiki-index-member-owner/rang/e2.sh",
     "_acceptance/wiki-index-member-owner/rang/lib.mjs",
     "_acceptance/wiki-index-member-owner/rang/owner-of-member.mjs",
     "_acceptance/wiki-index-member-owner/rang/two-way.mjs",
@@ -229,6 +230,7 @@
     "_acceptance/wiki-index-member-owner/review-findings.md",
     "_acceptance/wiki-index-member-owner/run-log.jsonl",
     "_acceptance/wiki-index-member-owner/s4-args-r2.json",
+    "_acceptance/wiki-index-member-owner/s4-args-r3.json",
     "_acceptance/wiki-index-member-owner/s4-args.json",
     "_acceptance/wiki-index-member-owner/usage-report.md",
     "architecture/modules.yaml",
@@ -241,7 +243,6 @@
     "wiki/log/2026-12-04-01-chore-member-is-owned-by-identity-in-arc.md"
   ],
   "fileDoTrongDiff": [
-    "_acceptance/config.yaml",
     "_acceptance/wiki-index-member-owner/card-plain.json",
     "_acceptance/wiki-index-member-owner/card.html",
     "_acceptance/wiki-index-member-owner/contract.md",
@@ -255,6 +256,7 @@
     "_acceptance/wiki-index-member-owner/khuon-cham.json",
     "_acceptance/wiki-index-member-owner/khuon-nap.json",
     "_acceptance/wiki-index-member-owner/luat-cham.json",
+    "_acceptance/wiki-index-member-owner/rang/e2.sh",
     "_acceptance/wiki-index-member-owner/rang/lib.mjs",
     "_acceptance/wiki-index-member-owner/rang/owner-of-member.mjs",
     "_acceptance/wiki-index-member-owner/rang/two-way.mjs",
@@ -262,6 +264,7 @@
     "_acceptance/wiki-index-member-owner/review-findings.md",
     "_acceptance/wiki-index-member-owner/run-log.jsonl",
     "_acceptance/wiki-index-member-owner/s4-args-r2.json",
+    "_acceptance/wiki-index-member-owner/s4-args-r3.json",
     "_acceptance/wiki-index-member-owner/s4-args.json",
     "_acceptance/wiki-index-member-owner/usage-report.md",
     "architecture/modules.yaml",
@@ -274,7 +277,6 @@
     "wiki/log/2026-12-04-01-chore-member-is-owned-by-identity-in-arc.md"
   ],
   "coverageFiles": [
-    "_acceptance/config.yaml",
     "_acceptance/wiki-index-member-owner/card-plain.json",
     "_acceptance/wiki-index-member-owner/card.html",
     "_acceptance/wiki-index-member-owner/contract.md",
@@ -288,6 +290,7 @@
     "_acceptance/wiki-index-member-owner/khuon-cham.json",
     "_acceptance/wiki-index-member-owner/khuon-nap.json",
     "_acceptance/wiki-index-member-owner/luat-cham.json",
+    "_acceptance/wiki-index-member-owner/rang/e2.sh",
     "_acceptance/wiki-index-member-owner/rang/lib.mjs",
     "_acceptance/wiki-index-member-owner/rang/owner-of-member.mjs",
     "_acceptance/wiki-index-member-owner/rang/two-way.mjs",
@@ -295,6 +298,7 @@
     "_acceptance/wiki-index-member-owner/review-findings.md",
     "_acceptance/wiki-index-member-owner/run-log.jsonl",
     "_acceptance/wiki-index-member-owner/s4-args-r2.json",
+    "_acceptance/wiki-index-member-owner/s4-args-r3.json",
     "_acceptance/wiki-index-member-owner/s4-args.json",
     "_acceptance/wiki-index-member-owner/usage-report.md",
     "architecture/modules.yaml",
@@ -307,7 +311,7 @@
     "wiki/log/2026-12-04-01-chore-member-is-owned-by-identity-in-arc.md"
   ],
   "coEvalPaths": true,
-  "evalsHash": "2d64a99a843ea4634038fac87e804f20c1cf69d8c3934b4ffa93637121b41ee3",
+  "evalsHash": "ee62f8c19b9f573d0f94ac6bb97f790ecca1757fc61cd1d8f56d88230986711c",
   "runBaseline": true,
   "carriedEvals": [
     {
@@ -323,13 +327,6 @@
       "fromRound": 1,
       "verifiedAt": "2026-12-04T05:03:00Z",
       "cmd": "node _acceptance/wiki-index-member-owner/rang/owner-of-member.mjs"
-    },
-    {
-      "id": "E6",
-      "runId": "minted-wiki-index-member-owner-E6-r1",
-      "fromRound": 1,
-      "verifiedAt": "2026-12-04T05:03:00Z",
-      "cmd": "node --test _acceptance/wiki-index-member-owner/rang/two-way.mjs"
     }
   ],
   "carriedFindings": [
@@ -385,7 +382,6 @@
     }
   ],
   "deltaFiles": [
-    "_acceptance/config.yaml",
     "_acceptance/wiki-index-member-owner/card-plain.json",
     "_acceptance/wiki-index-member-owner/card.html",
     "_acceptance/wiki-index-member-owner/contract.md",
@@ -395,9 +391,11 @@
     "_acceptance/wiki-index-member-owner/evidence-report.md",
     "_acceptance/wiki-index-member-owner/khuon-cham.json",
     "_acceptance/wiki-index-member-owner/luat-cham.json",
+    "_acceptance/wiki-index-member-owner/rang/e2.sh",
     "_acceptance/wiki-index-member-owner/review-findings.md",
     "_acceptance/wiki-index-member-owner/run-log.jsonl",
     "_acceptance/wiki-index-member-owner/s4-args-r2.json",
+    "_acceptance/wiki-index-member-owner/s4-args-r3.json",
     "_acceptance/wiki-index-member-owner/usage-report.md"
   ],
   "carriedPanels": [
@@ -423,12 +421,13 @@
     }
   ],
   "thuocChup": {
-    "sha": "9dc606a38058945e793a19f714d060e861feaaf9",
-    "n": 355,
-    "digest": "894c21f1bd0d2e5fb2c34688f615c52489fe09a0d41a2d4ec6066cb3b4d240d4",
+    "sha": "f09b626162649326cc472b949b835986cf99cf7d",
+    "n": 356,
+    "digest": "78a908d51413dfbc88e355aba5a4bd37ae3c3c1101e50e735ec425c56c5edcfe",
     "tep": {
-      "_acceptance/config.yaml": "d5c338ceb18e249b159a1a7365eac0e340f56d08ac48a7df76313c85258a4907",
-      "_acceptance/wiki-index-member-owner/evals.yaml": "2d64a99a843ea4634038fac87e804f20c1cf69d8c3934b4ffa93637121b41ee3",
+      "_acceptance/config.yaml": "a49359072590cd4279f9b77538bc4a2db875bde41b2a1bab356d4a2a30a4877a",
+      "_acceptance/wiki-index-member-owner/evals.yaml": "ee62f8c19b9f573d0f94ac6bb97f790ecca1757fc61cd1d8f56d88230986711c",
+      "_acceptance/wiki-index-member-owner/rang/e2.sh": "6dab4d31faa41e0d8a740b33aa95ca374682a399243259f1ee2ede300ddb9ec3",
       "_acceptance/wiki-index-member-owner/rang/lib.mjs": "4385c39b43c06fa47e7d237f488269ca04776d56ceef60218805b09916a9f27b",
       "_acceptance/wiki-index-member-owner/rang/owner-of-member.mjs": "aa80781b2391d9bfdf499e6ded2a5a199703b6ba0bb39460ab60431f5fa1b4a9",
       "_acceptance/wiki-index-member-owner/rang/two-way.mjs": "10c41184a5d3958818bd31c1bc95b8b10719a35437f54894189b7307588b636d",
@@ -785,7 +784,7 @@
     }
   },
   "cayChup": {
-    "sha": "9dc606a38058945e793a19f714d060e861feaaf9",
+    "sha": "f09b626162649326cc472b949b835986cf99cf7d",
     "ban": {},
     "chuaTheoDoi": []
   }
