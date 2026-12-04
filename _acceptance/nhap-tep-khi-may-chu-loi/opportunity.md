@@ -3,10 +3,10 @@ schema_version: 1
 slug: nhap-tep-khi-may-chu-loi
 feature: Trưởng nhóm nhập tệp và được báo rõ khi máy chủ lỗi hay mất mạng lúc tải danh sách đầu chủ, màn nhập tệp không sập và thử lại được
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build   # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-04T10:50:47Z   # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -25,7 +25,7 @@ Vì sao: Chủ kho 2026-11-29 ở Cổng Bằng chứng của hàng 3h «Tin rao
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: [đề xuất] đã đạt «Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm» chưa?
-- Kết quả nào là SỐNG: [đề xuất] Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm
-- Kết quả nào là CHẾT: [đề xuất] chưa đạt «Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm» khi hết timebox
+- Câu hỏi phép đo trả lời: đã đạt «Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm» chưa?
+- Kết quả nào là SỐNG: Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm
+- Kết quả nào là CHẾT: chưa đạt «Tải danh sách đầu chủ trả lỗi máy chủ thì màn nhập tệp báo lỗi ngay tại bước ấy kèm Thử lại, không sập; mất mạng thì báo cần mạng, không hiện danh sách trống; thử lại thành công thì đi tiếp mà không mất các bước đã làm» khi hết timebox
 - Timebox: …
