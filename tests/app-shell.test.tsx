@@ -168,10 +168,13 @@ describe("second column of the App Shell", () => {
       "Lối tắt một",
       "Lối tắt hai",
     ]);
-    // The rail alone marks the open screen ("page"); the second column marks the place inside it ("true").
+    // The rail marks the open screen ("page"), and so does the phone's bottom bar (record ap-quyet-dinh-thiet-ke-0312,
+    // AC-7: shown below 768 px only); the second column marks the place inside it ("true").
     expect(links.filter((a) => a.getAttribute("aria-current") === "true")).toHaveLength(1);
     expect(links[0]?.getAttribute("aria-current")).toBe("true");
-    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    const marked = [...document.querySelectorAll('[aria-current="page"]')];
+    expect(marked.filter((a) => !a.closest('[data-slot="app-shell-bottom-bar"]'))).toHaveLength(1);
+    expect(marked.filter((a) => a.closest('[data-slot="app-shell-bottom-bar"]'))).toHaveLength(1);
     expect(column().textContent).toContain("Lối tắt");
   });
 

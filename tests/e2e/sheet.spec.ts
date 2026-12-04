@@ -1,3 +1,4 @@
+// decision:focus-not-obscured
 // Inventory used by hand like a sheet (roadmap row 2a, _acceptance/bang-hang-dung-tay-nhu-sheet), in a real browser
 // at the four widths: keys, copy, frozen columns, status shortcuts, accessibility and full screen.
 // E1, E2, E9, E11, E14, E18 of the contract.
@@ -5,6 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { formatMoney, statusLabel } from "../../src/lib/format";
+import { label } from "../../src/modules/company-config";
 import {
   closePhoneSheet,
   isPhone,
@@ -203,7 +205,9 @@ test.describe("sheet copy", () => {
       await page.keyboard.press(copyKey);
       const a = await texts(page, [3, 4, 5], ["Listing.unitNumber", "Listing.buildingName"]);
       checkCopied(await copiedNow(page, a), a);
-      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).not.toThrow;
+      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).toThrow(
+        "copied text differs from the selected cells",
+      );
       expect(() => checkCopied(`Căn\tToà\r\n${a}`, a)).toThrow(
         "copied text differs from the selected cells",
       );
@@ -534,7 +538,7 @@ test.describe("sheet tab stops", () => {
         // gone (owner, BH session 2026-11-27, L1).
         const stops = await phoneTabStops(page);
         expect(stops).not.toContain("Thêm");
-        expect(stops).not.toContain("Lưu góc nhìn");
+        expect(stops).not.toContain(label("AddSavedView"));
         const cards = await page.locator('[data-slot="phone-card"]').count();
         checkPhoneStops(
           stops,

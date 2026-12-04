@@ -13,6 +13,8 @@ export const PASTE_COPY = {
       .filter(Boolean)
       .join(" · "),
   nothing: "Không ô nào đổi được",
+  /** «Áp» pressed with no change ticked (ledger row submit-not-disabled). */
+  nothingPicked: "Chưa chọn ô nào để áp — bạn đánh dấu ít nhất một ô.",
   changes: "Sẽ đổi",
   skipped: "Bị bỏ",
   wrong: "Sai kiểu",

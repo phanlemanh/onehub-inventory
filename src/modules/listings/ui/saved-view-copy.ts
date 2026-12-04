@@ -6,7 +6,9 @@ import { SAVED_VIEW_NAME_MAX, type SavedViewNameError } from "../saved-view";
 export interface SavedViewLabels {
   /** SavedView */
   view: string;
-  /** SaveView */
+  /** AddSavedView: opens the dialog that names a new view. */
+  add: string;
+  /** SaveView: commits that dialog. */
   save: string;
   /** SaveViewChanges */
   saveChanges: string;
@@ -27,7 +29,7 @@ export function savedViewCopy(l: SavedViewLabels) {
   return {
     labels: l,
     mine: `${l.view} của tôi`,
-    empty: `Chưa có ${view} nào. Lọc, sắp xếp hay ẩn cột rồi bấm «${l.save}».`,
+    empty: `Chưa có ${view} nào. Lọc, sắp xếp hay ẩn cột rồi bấm «${l.add}».`,
     unreadable: `Chưa đọc được ${view} của bạn. Tải lại trang sau ít phút.`,
     /** The mark of an open view whose arrangement moved since it was opened. */
     changed: "đã đổi",

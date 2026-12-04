@@ -1,0 +1,27 @@
+{
+  "feature_plain": "Sổ hệ thiết kế chỉ đúng bài kiểm đang giữ tám quyết định chủ kho đã chọn ngày 03/12, nên bản soát hệ thiết kế đếm chúng là có bài giữ và kho lên tầng thứ ba.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ ghi cho bảy quyết định (nút gửi không khoá, hỏi trước khi bỏ chữ đã gõ, động từ nút, bố cục ô nhập, chỗ con trỏ sau khi gỡ dòng, thanh dưới đáy điện thoại, nút đóng) tên bài kiểm mà ghi chú của chúng đã nêu, và đánh dấu tên quyết định trong chính bài ấy."},
+    {"id": "AC-2", "p": "Sẽ thêm một bài kiểm mới: dán mã «123 456» hay «123-456» vào ô mã đăng nhập thì ô đọc «123456», ô vẫn mời điện thoại điền mã từ thư; quyết định «dán được mã» trỏ bài này."},
+    {"id": "AC-6", "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh."}
+  ],
+  "wont_do": [
+    {"id": "AC-3", "p": "Sẽ KHÔNG đụng bài trình duyệt đăng nhập đang bị khoá bằng dấu vân tay, cũng không đổi bảng khoá."},
+    {"id": "AC-4", "p": "Sẽ KHÔNG để tầng thứ ba của hệ thiết kế còn «chưa đạt»: cả tám quyết định hiện là «có bài giữ» và tầng thứ tư chỉ còn thiếu ngưỡng tốc độ trang."},
+    {"id": "AC-5", "p": "Sẽ KHÔNG đổi màn nào, không đổi một phép thử nào của bài có sẵn (chỉ chú thích), không đổi lời chủ kho hay dòng khác của sổ."},
+    {"id": "OOS-1", "p": "Không làm ngưỡng tốc độ trang, 28 cặp cấu trúc còn thiếu, 7 quyết định chưa có dòng."},
+    {"id": "OOS-2", "p": "Không xử lý câu hỏi vai màu mà công cụ thiết kế cứ hỏi lại — lỗi của công cụ, sửa ở kho của nó."},
+    {"id": "OOS-3", "p": "Không làm logo một màu và biểu tượng tab."},
+    {"id": "OOS-4", "p": "Không đụng quyết định «chỗ nút chốt theo khung» — không thuộc tám quyết định được giao."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không quét rộng: tám quyết định đã được giao đích danh. Mỗi quyết định được đo ba điều — có trỏ bài, bài có đánh dấu, bản soát đếm được — cộng lưới chứng là màn, phép thử cũ, lời chủ kho và bài bị khoá không đổi. Đã soát: không bên nào khoá hay đọc chú thích của bảy bài có sẵn."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Người phản biện lo một quyết định chỉ được «khai» chứ không «giữ». Đã soát: bản soát này coi mọi bài kiểm là «khai», chỉ luật soát mã mới «giữ» — nên tiêu chí nay đòi cả tám quyết định ở đúng trạng thái ấy, bằng đúng bài đã trỏ."},
+    {"i": 1, "p": "Chọn bài mới thay vì mở khoá bài trình duyệt là việc của chủ kho, máy đã ghi nhầm là tự quyết. Đã chuyển thành câu hỏi Hỏi-1 trên thẻ này."},
+    {"i": 2, "p": "Phép đo «dán mã» chưa chứng được hai thuộc tính của ô và lời báo đỏ quá chung. Đã thêm hai lần phá riêng và lời báo nêu đúng giá trị sai."},
+    {"i": 3, "p": "Lo đổi chú thích làm hồng hồ sơ đã ký khác. Đã soát: không bên nào khoá hay đọc các chú thích ấy."},
+    {"i": 4, "p": "Chưa có lần phá để chứng phép đo bắt được việc đổi nguồn của quyết định. Đã thêm."}
+  ]
+}

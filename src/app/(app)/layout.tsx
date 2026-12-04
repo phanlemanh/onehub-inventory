@@ -85,6 +85,13 @@ export default async function FrameLayout({ children }: { children: React.ReactN
               labels={{ signIn: label("SignIn"), signOut: label("SignOut") }}
             />
           }
+          barAccount={
+            <AccountMenu
+              account={account}
+              labels={{ signIn: label("SignIn"), signOut: label("SignOut") }}
+              place="bar"
+            />
+          }
         >
           {children}
         </AppShell>

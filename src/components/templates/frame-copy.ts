@@ -8,9 +8,20 @@ export const LOGIN_PATH = "/login";
 export const FRAME_COPY = {
   skipToContent: "Bỏ qua tới nội dung chính",
   openSidebar: "Mở hoặc đóng thanh bên",
+  /** The phone's bottom bar (ledger row navigation-in-frame): the screens a role opens most, and the account. */
+  bottomBar: "Màn chính",
+  /** The × at the head of the phone's navigation sheet. */
+  closeSheet: "Đóng",
   brand: "OneHub",
   retry: "Thử lại",
   undo: "Hoàn tác",
+  /** Closing a form dialog with typed input not saved (ledger row leave-unsaved-asks). */
+  discard: {
+    title: `${LABELS.DiscardChanges.pref}?`,
+    why: "Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên.",
+    discard: LABELS.DiscardChanges.pref,
+    stay: LABELS.StayInDialog.pref,
+  },
   confirm: {
     cancel: "Thôi",
     /** The question above the screen's own sentence of what will happen. */

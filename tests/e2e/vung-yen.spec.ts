@@ -1,3 +1,4 @@
+// decision:ready-region-keeps-its-cells
 // VP11 (G-2811-25, _acceptance/chuan-hoa-he-design): once a region says it is ready (`data-hydrated`, read by
 // regionReady in ./phone-list.ts), what it shows stays the same elements. Before this, the grid drew again right after
 // the mark — the density switched from normal to dense, and the screen's edit rule came back as a new object — so every

@@ -33,6 +33,13 @@ families:
   luong-nhieu-buoc: Luồng nhiều bước
 audiences: [staff, public, dev]
 statuses: [built, planned]
+# How the design-assembly tool reads this ledger's own key names (its walking plan of the role × screen browser test,
+# tests/e2e/screen-actions-seen.spec.ts): entry → vao, actions → nut, shows → hien, frame → khung.
+keys:
+  entry: vao
+  actions: nut
+  shows: hien
+  frame: khung
 khung:
   nut: [editView, removeView]
   nut_chung: [Tìm (⌘K), Đổi sàn, Đăng xuất]

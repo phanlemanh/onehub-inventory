@@ -9,6 +9,10 @@ Generates, per entity: a type (TS interface / frozen Python dataclass), enum lit
 and a predicate for every subtype whose rule is a simple comparison such as
 "points >= 100" or "status == 'active' and points > 0".
 Properties with `required: true` or a `default` are non-optional.
+Roles, actions, personal data and the states of a record come from tools/ontology_actions.py.
+A model the check refuses (tools/wiki_lint.py) may still give code, when what is wrong does not
+stop the generator. When it does, the generator prints what the check says, writes nothing and
+exits 1: never a traceback for a model the check refuses.
 Never edit the output by hand: change the ontology and run `make gen`.
 """
 
@@ -93,6 +97,12 @@ def literal(value: str, lang: str) -> str:
     return value
 
 
+def enum_values(spec: dict[str, Any]) -> list[str]:
+    """The values of an enum property; none when it gives no list (tools/wiki_lint.py says so)."""
+    values = spec.get("values")
+    return [str(v) for v in values] if isinstance(values, list) else []
+
+
 def entity_props(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     props = data.get("properties") or {}
     return {k: v for k, v in props.items() if isinstance(v, dict)}
@@ -121,7 +131,7 @@ def gen_ts(entities: dict[str, dict[str, Any]]) -> str:
         props = entity_props(data)
         for pname, spec in props.items():
             if spec.get("type") == "enum":
-                values = " | ".join('"' + str(v) + '"' for v in spec.get("values") or [])
+                values = " | ".join('"' + v + '"' for v in enum_values(spec))
                 out += [f"export type {name}{pname[0].upper()}{pname[1:]} = {values};", ""]
         if data.get("description"):
             out.append(f"/** {data['description']} */")
@@ -146,7 +156,7 @@ def gen_ts(entities: dict[str, dict[str, Any]]) -> str:
             out.append(f"  {pname}{optional}: {ts};")
         out += ["}", ""]
         for sub, sspec in (data.get("subtypes") or {}).items():
-            rule = (sspec or {}).get("rule")
+            rule = sspec.get("rule") if isinstance(sspec, dict) else None  # a word: no rule
             if not rule:
                 continue
             terms = predicate_terms(str(rule), props)
@@ -162,7 +172,7 @@ def gen_ts(entities: dict[str, dict[str, Any]]) -> str:
                 else " && ".join(f"e.{p} {ops.get(o, o)} {literal(lit, 'ts')}" for p, o, lit in t)
                 for t in terms
             )
-            desc = (sspec or {}).get("description") or rule
+            desc = sspec.get("description") or rule
             out += [
                 f"/** {desc} */",
                 f"export function is{sub}(e: {name}): boolean {{",
@@ -207,7 +217,7 @@ def gen_python(
         props = entity_props(data)
         for pname, spec in props.items():
             if spec.get("type") == "enum":
-                values = ", ".join('"' + str(v) + '"' for v in spec.get("values") or [])
+                values = ", ".join('"' + v + '"' for v in enum_values(spec))
                 alias = f"{name}{pname[0].upper()}{pname[1:]} = Literal[{values}]"
                 blocks.append(("stmt", [alias]))
         out: list[str] = ["@dataclass(frozen=True, kw_only=True)", f"class {name}:"]
@@ -232,7 +242,7 @@ def gen_python(
             else:
                 out.append(f"    {field}: {py} | None = None")
         for sub, sspec in (data.get("subtypes") or {}).items():
-            rule = (sspec or {}).get("rule")
+            rule = sspec.get("rule") if isinstance(sspec, dict) else None  # a word: no rule
             if not rule:
                 continue
             terms = predicate_terms(str(rule), props)
@@ -245,7 +255,7 @@ def gen_python(
                 + (")" if len(terms) > 1 and len(t) > 1 else "")
                 for t in terms
             )
-            desc = (sspec or {}).get("description") or rule
+            desc = sspec.get("description") or rule
             blocks.append(
                 (
                     "def",
@@ -275,6 +285,18 @@ def py_literal(value: Any) -> str:
     return '"' + str(value).replace('"', '\\"') + '"'
 
 
+def generate(root: Path, lang: str) -> tuple[dict[str, dict[str, Any]], str]:
+    """The entities and the code for `lang`."""
+    entities = load_entities(root)
+    # Always emitted (even when empty) so code using roles/actions/PII helpers compiles.
+    if lang == "ts":
+        code = gen_ts(entities).replace("export {};\n", "")
+        code += ontology_actions.gen_ts(root, entities)
+    else:
+        code = gen_python(entities, ontology_actions.gen_python(root, entities))
+    return entities, code
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -285,15 +307,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true", help="fail if --out is out of date")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve() if args.root else find_repo_root()
-    entities = load_entities(root)
-    # Always emitted (even when empty) so code using roles/actions/PII helpers compiles.
-    extra = True
-    if args.lang == "ts":
-        code = gen_ts(entities)
-        if extra:
-            code = code.replace("export {};\n", "") + ontology_actions.gen_ts(root, entities)
-    else:
-        code = gen_python(entities, ontology_actions.gen_python(root, entities) if extra else None)
+    try:
+        entities, code = generate(root, args.lang)
+    except Exception:
+        # Stopped on the model. When the check refuses it, its words say what to fix; when it
+        # accepts it, the fault is here, and the traceback is what to read.
+        import wiki_lint  # here, not at the top: a sound model needs no check to give code
+
+        rep = wiki_lint.Report()
+        # a repository's own copy of wiki_lint.py from before check_model checks the glossary too
+        getattr(wiki_lint, "check_model", wiki_lint.check_ontology)(root, rep)
+        if not rep.errors:
+            raise
+        print(
+            "No code was written: ontology/ has errors (tools/wiki_lint.py says the same).",
+            file=sys.stderr,
+        )
+        for e in rep.errors:
+            print(f"  {e['path']}: {e['message']}", file=sys.stderr)
+        print("Fix them, then run: make gen", file=sys.stderr)
+        return 1
     out = root / args.out
     if args.check:
         current = out.read_text(encoding="utf-8") if out.exists() else None

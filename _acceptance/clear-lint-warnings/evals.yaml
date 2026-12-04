@@ -1,0 +1,90 @@
+schema_version: 1
+feature_slug: clear-lint-warnings
+# Ma trận viết trước của AC-2 (scope-matrix.mjs, đo 04/12 ở HEAD của chore/lint-warnings). Mỗi ô: đường · đoạn mã · luật
+# phải báo. Trước khi sửa (890d1c3f), các ô «không báo» của `_` và của script đối chứng đều báo no-unused-vars.
+#   src/app/x.tsx           tên không dùng                → no-unused-vars
+#   src/app/x.tsx           `_unused`                     → (không)
+#   src/app/x.tsx           `{ a, ...rest }` bỏ a          → (không)
+#   src/app/x.tsx           `a > 1 && a;`                  → no-unused-expressions
+#   tests/x.test.ts         tham số không dùng             → no-unused-vars
+#   tests/x.test.ts         tham số `_unused`              → (không)
+#   tools/x.ts              `export default { … }`         → import/no-anonymous-default-export
+#   _acceptance/x/rang/y.mjs  import không dùng            → (không)
+#   _acceptance/x/rang/y.mjs  `a > 1 || console.log(a);`   → (không)
+#   _acceptance/x/rang/y.ts   `export default { … }`       → (không)
+#   _acceptance/x/contract-check.mjs  import không dùng    → no-unused-vars (ngoài rang/)
+#   _acceptance/x/contract-check.mjs  `a > 1 || console.log(a);` → no-unused-expressions (ngoài rang/)
+#   _acceptance/x/tool.ts   `export default { … }`         → import/no-anonymous-default-export (ngoài rang/)
+#   src/app/rang/y.mjs      import không dùng              → no-unused-vars (rang/ ngoài _acceptance/)
+# Mọi phép đo ở rang/, suy gốc cây từ vị trí của chính nó và in dòng '<tên>: root <gốc>'. Mã đoạn được quét trong bộ
+# nhớ (lintText), không ghi tệp nào vào cây.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/clear-lint-warnings/rang/lint-zero.mjs
+    layer: backend-effect
+    paths: ["eslint.config.js", "src/**", "tests/**", "tools/**", "_acceptance/**"]
+    expected: "exit 0; dòng 'lint-zero: 0 errors, 0 warnings in <n> files'. Chiều đỏ (two-way): --plant thêm một đoạn có import không dùng ở src/app/__plant.tsx → exit 1 với thông điệp ghim 'lint-zero: problems: src/app/__plant.tsx:1 @typescript-eslint/no-unused-vars'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/clear-lint-warnings/rang/scope-matrix.mjs
+    layer: backend-effect
+    paths: ["eslint.config.js", "_acceptance/clear-lint-warnings/rang/**"]
+    expected: "exit 0; dòng 'scope-matrix: 14 of 14 cases report the rules of the matrix'. Chiều đỏ (two-way), mỗi bản phá exit 1 với thông điệp ghim: (a) --break=probe → 'scope-matrix: rules differ at _acceptance/x/rang/y.mjs [] got [@typescript-eslint/no-unused-vars]'; (b) --break=app → 'scope-matrix: rules differ at src/app/x.tsx [@typescript-eslint/no-unused-vars] got []'; (c) --break=expr-wide tắt no-unused-expressions cho cả _acceptance/** → 'scope-matrix: rules differ at _acceptance/x/contract-check.mjs [@typescript-eslint/no-unused-expressions] got []'; (d) --break=anon-wide → 'scope-matrix: rules differ at _acceptance/x/tool.ts [import/no-anonymous-default-export] got []'; (e) --break=rang-anywhere tắt no-unused-vars cho **/rang/** → 'scope-matrix: rules differ at src/app/rang/y.mjs [@typescript-eslint/no-unused-vars] got []'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.script.check
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0 (make check: lint, typecheck, test, ontology, ranh giới module, trang wiki, design)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3b
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.script.build
+    layer: backend-effect
+    paths: ["src/**", "package.json", "next.config.*"]
+    expected: "exit 0 (npm run build)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/clear-lint-warnings/rang/probes-untouched.mjs
+    layer: backend-effect
+    paths: ["_acceptance/**"]
+    expected: "exit 0; dòng 'probes-untouched: no file of another record changed since <gốc chung>'. Chiều đỏ (two-way, đi qua git thật): trong một git worktree tạm ở HEAD, sửa _acceptance/do-hydrate-khong-theo-tran/rang/escape-row.mjs (một ca commit, một ca để chưa commit) rồi chạy với --root <worktree> → exit 1 với 'probes-untouched: files of other records changed: _acceptance/do-hydrate-khong-theo-tran/rang/escape-row.mjs' và dòng gốc là worktree ấy."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: judgment
+    inputs: ["tests/e2e/sheet.spec.ts", "_acceptance/bang-hang-dung-tay-nhu-sheet/contract.md", "_acceptance/bang-hang-dung-tay-nhu-sheet/evals.yaml"]
+    question: "Đọc AC-2 của _acceptance/bang-hang-dung-tay-nhu-sheet/contract.md và eval của nó về 'sheet copy': chữ chép có được mang dòng tiêu đề hay cột số dòng không? Rồi đọc tests/e2e/sheet.spec.ts, hàm checkCopied và bài 'copies what the cells show': hai câu expect với bản sao có thêm dòng tiêu đề (một bản có cột '#', một bản không) có cùng đòi phép so ném lỗi với thông điệp 'copied text differs from the selected cells' như hợp đồng ấy đòi không, và trong cả tệp có câu expect nào thiếu lời gọi phép so (ví dụ '.not.toThrow' không có '()') không?"
+    expected: "Cả hai câu đòi ném lỗi với đúng thông điệp ấy; không câu expect nào thiếu lời gọi phép so."
+    evidence_required: [run_id, verdict, reasoning]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/clear-lint-warnings/rang/two-way.mjs
+    layer: backend-effect
+    paths: ["eslint.config.js", "_acceptance/clear-lint-warnings/rang/**"]
+    expected: "exit 0; node --test báo 'tests 16', 'pass 16', 'fail 0': với E1 và năm bản phá của E2, mỗi bản một ca xanh và một ca đỏ với thông điệp ghim (12 ca); E4 một ca xanh và hai ca đỏ qua worktree thật (commit và chưa commit); một ca 'gốc khác bị bắt'. Mọi ca đòi dòng '<tên>: root <gốc>' trùng gốc lấy bằng git rev-parse --show-toplevel từ thư mục rang/. Chiều đỏ của chính E6: đổi thông điệp ghim trong một phép đo → ca tương ứng fail vì không khớp chuỗi."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/**", "src/modules/*/ui/**", "design/**"]
+    expected: "exit 0; sàn thiết kế không báo mã màu thô trên tệp giao diện vòng này chạm."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

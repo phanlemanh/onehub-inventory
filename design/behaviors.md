@@ -16,7 +16,7 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Đăng nhập:** Dán được mã, cho trình quản lý mật khẩu điền
 - **Kênh thông báo:** Lỗi của một ô hay trường báo tại chỗ; kết quả thao tác báo bằng toast, đảo được thì có hoàn tác; sự cố của cả màn báo bằng băng trên màn
 - **Giao diện:** Có sáng và tối, mặc định theo thiết bị, người dùng đổi được; cả hai phải đạt kiểm tương phản
-- **Điều hướng điện thoại:** Thanh bên thu gọn; chưa có thanh dưới; Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
+- **Điều hướng điện thoại:** Dưới 768 px thanh bên vào ngăn mở từ nút trình đơn ở thanh trên, ngăn có nút × «Đóng»; thanh dưới khít đáy màn giữ Hôm nay, Bảng hàng, Đã gửi khi vai mở chúng, rồi Tài khoản, mỗi mục cao 44 px, ẩn khi hồ sơ hay luồng phủ cả màn và hiện lại khi đóng (decision:navigation-in-frame, decision:way-back); Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
 - **Ô không sửa được:** Không có quyền thì hiện như chữ thường; tạm khoá thì nói lý do khi rê và cho trình đọc màn hình, không vẽ ổ khoá vì mọi khoá trên lưới do trạng thái của dòng, mà dòng đã hiện trạng thái (chủ kho 2026-11-27 «Duyệt cả ba lối A»)
 - **Hành động nguy hiểm:** Câu xác nhận nói rõ việc sẽ xảy ra, nút mang đúng động từ đó
 - **Phím trong lưới:** Bấm ô là chọn ô; mũi tên, Tab, Home, End, Ctrl+Home/End, PageUp/Down đi ô, Shift mở rộng vùng, Esc bỏ vùng; Enter trên ô sửa được mở sửa, trên ô khác mở hồ sơ của dòng, màn không có hồ sơ thì đi xuống; phím cách mở hồ sơ của dòng ở mọi ô, đang sửa thì gõ dấu cách (như Airtable; chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1, thay luật của hàng 2a và 4); F2 hay gõ mở sửa ô sửa được, đóng khung thì tiêu điểm về ô vừa sửa (hàng 4)
@@ -106,20 +106,50 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   `PermittedAction` đúng thao tác, khi khai tên thao tác không có trong bảng, hay khi `src/app` viết cứng tên vai.
 - Bảng vai × màn tới cấp nút sinh từ bảng quyền: `design/role-screen-buttons.md`, ngoài git, `make test` sinh lại trước bài kiểm.
 
+## Trường
+
+Mười luật cho mọi ô nhập trong ngăn hồ sơ và trong hộp, để tạo mới, sửa và đọc cùng một khuôn (VP10-4; chủ kho «Nhận» bản
+rà khuôn bản nháp và mười luật ngày 2026-11-29, T5 bản sửa, G-2911-112; mở rộng sang trạng thái sửa ngày 2026-12-04, lối
+A). Trong ngăn, một dòng nhãn–giá trị là `RecordField` (`src/components/candidate/record-field.tsx`), chỗ duy nhất của T1–T3,
+T8, T9. Mỗi luật có một ca đo trên màn đã vẽ — bản nháp ở trang thử, trạng thái sửa ở bản thật — ở 360, 414, 1024 và 1440,
+đỏ khi phá luật trên bản sao; tên ca là tên bài trong `tests/e2e/khuon-tao-moi.spec.ts` hay `tests/e2e/sua-ca-ho-so.spec.ts`.
+
+- **T1 — Nhãn theo khung.** Trong ngăn hồ sơ (đọc, nháp, sửa) nhãn đứng bên trái ô, trong một cột cố định thẳng cột nhãn
+  của hồ sơ đọc: 96 px dưới 768 px, 112 px từ 768 px. Trong hộp thoại nhãn đứng trên ô. Ca đo: «T1 · nhãn trái thẳng cột»
+- **T2 — Bề rộng.** Ô nhập rộng bằng cột giá trị, tức phần còn lại của dòng sau cột nhãn; không ô nào ngắn theo độ dài của
+  giá trị mẫu. Ca đo: «T2 · ô rộng bằng cột giá trị»
+- **T3 — Chiều cao.** Mọi ô của một khung cao bằng nhau: 36 px từ 768 px, 44 px dưới 768 px; ô chữ, ô chọn và ô có gợi ý
+  cùng một chiều cao. Ca đo: «T3 · ô cao bằng nhau»
+- **T4 — Trường chỉ đọc.** Trường người không đổi được (Toà, Dự án, Loại căn khi sửa) hiện như chữ đọc của hồ sơ, không có
+  ô nhập, không ô mờ. Ca đo: «T4 · trường chỉ đọc là chữ»
+- **T5 — Ô có gợi ý.** Ô có gợi ý trông như mọi ô nhập; danh sách gợi ý là lớp nổi bám ngay dưới ô, ngoài thân ngăn, không
+  đẩy dòng dưới xuống; gợi ý theo nhóm có tiêu đề nhóm («Có phải căn này?»). Khối duy nhất: Autocomplete của ReUI
+  (`src/components/reui/autocomplete.tsx`, sổ `design/intake/o-co-goi-y.yaml`). Ca đo: «T5 · gợi ý là lớp nổi bám ô»
+- **T6 — Thứ tự.** Các dòng có ô theo đúng thứ tự dòng của khuôn hồ sơ đọc (`design/patterns/ho-so-can.md`); sửa hay nháp
+  không đổi chỗ một dòng. Ca đo: «T6 · thứ tự như hồ sơ đọc»
+- **T7 — Không bắt buộc.** Trường được để trống ghi «Không bắt buộc» bằng một dòng mô tả dưới ô; không đánh dấu sao cho trường
+  bắt buộc hay không. Ca đo: «T7 · không bắt buộc không sao»
+- **T8 — Lỗi.** Lỗi của một ô đứng ngay dưới ô ấy, thẳng mép trái của cột giá trị; lỗi của cả lần lưu (mất mạng, phiên hết
+  hạn) là một dòng ngay trên nút đáy. Chữ đã gõ giữ nguyên. Ca đo: «T8 · lỗi ngay dưới ô»
+- **T9 — Khổ 360.** Ở 360 px nhãn vẫn bên trái ô trong cột 96 px, không xuống trên ô. Ca đo: «T9 · 360 giữ nhãn trái»
+- **T10 — Số.** Số viết theo vi-VN, phẩy thập phân, ở cả chữ đọc lẫn giá trị trong ô: «110,4 m²», «4,65 tỷ». Ca đo:
+  «T10 · số theo vi-VN»
+
 ## Dựng ở đâu
 
 Mỗi hành vi trên chỉ có một chỗ dựng; màn chỉ khai mình cần gì. Tệp màn (`src/app/**`, `src/modules/*/ui/**`) không nhập thẳng khung hồ sơ, hộp thoại, khung chờ, khối trạng thái, vòng xoay hay toast — `tests/behavior-guard.test.ts` đỏ nếu có.
 
-| Việc                         | Thành phần dùng chung                             | Màn khai                                              |
-| ---------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
-| Mở hồ sơ cạnh bảng           | `DataRegion` với `record` (khung `RecordPanel`)   | cách dựng tên và nội dung của một dòng                |
-| Phản hồi theo độ trễ khi tải | `DataRegion` với `status="loading"`               | `onCancel` khi huỷ được                               |
-| Lỗi, một phần hỏng           | `DataRegion` với `status="error"` hay `"partial"` | `onRetry` khi tải lại được; không có thì không có nút |
-| Nút làm việc của vùng        | `DataRegion` với `action={{ node, allowed }}`     | người xem có quyền làm việc ấy không                  |
-| Sửa dữ liệu                  | `DataRegion` với `editable`, luật `editModeFor`   | vùng có sửa được không                                |
-| Sửa trên ô                   | `DataRegion` với `cellEdit` (khung `CellEditor`)  | thao tác của bảng quyền, các trường, trình sửa của ô  |
-| Ghi qua cổng và hoàn tác     | `runDoorChange` (`use-change`)                    | lần ghi, lần hoàn tác, câu khi hỏng                   |
-| Lưu và hoàn tác              | `useChange`                                       | động từ, việc sẽ xảy ra, đảo được, ra ngoài sàn       |
-| Nút thao tác theo quyền      | `PermittedAction` (cửa `ui` của mô-đun danh tính) | tên thao tác của bảng quyền, bản ghi có phải của mình |
-| Việc trên một dòng           | `DataRegion` với `rowActions` (`RowActions`)      | các việc của dòng, dòng có phải của mình              |
-| Việc trong hồ sơ             | `RecordActions` trong `actions` của hồ sơ         | nút chính và các việc còn lại                         |
+| Việc                            | Thành phần dùng chung                               | Màn khai                                              |
+| ------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Mở hồ sơ cạnh bảng              | `DataRegion` với `record` (khung `RecordPanel`)     | cách dựng tên và nội dung của một dòng                |
+| Phản hồi theo độ trễ khi tải    | `DataRegion` với `status="loading"`                 | `onCancel` khi huỷ được                               |
+| Lỗi, một phần hỏng              | `DataRegion` với `status="error"` hay `"partial"`   | `onRetry` khi tải lại được; không có thì không có nút |
+| Nút làm việc của vùng           | `DataRegion` với `action={{ node, allowed }}`       | người xem có quyền làm việc ấy không                  |
+| Sửa dữ liệu                     | `DataRegion` với `editable`, luật `editModeFor`     | vùng có sửa được không                                |
+| Sửa trên ô                      | `DataRegion` với `cellEdit` (khung `CellEditor`)    | thao tác của bảng quyền, các trường, trình sửa của ô  |
+| Ghi qua cổng và hoàn tác        | `runDoorChange` (`use-change`)                      | lần ghi, lần hoàn tác, câu khi hỏng                   |
+| Lưu và hoàn tác                 | `useChange`                                         | động từ, việc sẽ xảy ra, đảo được, ra ngoài sàn       |
+| Nút thao tác theo quyền         | `PermittedAction` (cửa `ui` của mô-đun danh tính)   | tên thao tác của bảng quyền, bản ghi có phải của mình |
+| Việc trên một dòng              | `DataRegion` với `rowActions` (`RowActions`)        | các việc của dòng, dòng có phải của mình              |
+| Việc trong hồ sơ                | `RecordActions` trong `actions` của hồ sơ           | nút chính và các việc còn lại                         |
+| Một dòng nhãn–giá trị của hồ sơ | `RecordField` (luật T1–T3, T8, T9 của mục «Trường») | nhãn, dạng (đọc, nháp, sửa), ô, lỗi, không bắt buộc   |

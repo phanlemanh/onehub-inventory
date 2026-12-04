@@ -1,0 +1,1 @@
+e2e-db reuses the green run on a pull request that changes only files make ci-db does not read (E2E_DB_NOT_INPUTS); main still runs it after every merge; ceiling 60 → 90 minutes — _acceptance/e2e-db-narrow-on-pr

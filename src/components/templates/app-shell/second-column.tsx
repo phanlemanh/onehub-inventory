@@ -100,6 +100,7 @@ export function SecondColumnNav({
   const place = usePlaceChange();
   const entry = currentEntry(items, roles, pathname, permitted);
   if (!entry) return null;
+  // Only the entries the person sees: an entry naming an action is gated as the rail's are (currentEntry, VP10-4).
   const sections = entry.sections ?? [];
   if (sections.length === 0) {
     return (

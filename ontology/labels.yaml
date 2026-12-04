@@ -183,6 +183,11 @@ concepts:
     own: true
     pref: Trả về mặc định
     en: Reset to default
+  AddSavedView:
+    kind: action
+    own: true
+    pref: Thêm góc nhìn
+    en: Add view
   SaveView:
     kind: action
     own: true
@@ -607,11 +612,56 @@ concepts:
     own: true
     pref: Sửa
     en: Edit
+  DiscardChanges:
+    kind: action
+    own: true
+    pref: Bỏ thay đổi
+    en: Discard changes
+  StayInDialog:
+    kind: action
+    own: true
+    pref: Ở lại
+    en: Stay
   CreateListing:
     kind: action
     own: true
     pref: Thêm căn
     en: Add unit
+  NewListing:
+    kind: surface
+    own: true
+    pref: Căn mới
+    en: New unit
+  DraftBadge:
+    kind: value
+    own: true
+    pref: Bản nháp
+    en: Draft
+  SaveListing:
+    kind: action
+    own: true
+    pref: Lưu căn
+    en: Save unit
+  DiscardDraftQuestion:
+    kind: surface
+    own: true
+    pref: Bỏ bản nháp này?
+    en: Discard this draft?
+  DiscardDraft:
+    kind: action
+    own: true
+    pref: Bỏ bản nháp
+    en: Discard draft
+  OptionalField:
+    kind: value
+    own: true
+    pref: Không bắt buộc
+    en: Optional
+  IsThisTheUnit:
+    kind: surface
+    own: true
+    pref: Có phải căn này?
+    en: Is this the unit?
   RemoveListing:
     kind: action
     own: true
@@ -708,6 +758,21 @@ concepts:
     own: true
     pref: Thêm cách viết
     en: Add spelling
+  SaveCompanyLabel:
+    kind: action
+    own: true
+    pref: Lưu nhãn
+    en: Save label
+  SaveCustomField:
+    kind: action
+    own: true
+    pref: Lưu trường
+    en: Save field
+  SaveValueAlias:
+    kind: action
+    own: true
+    pref: Lưu cách viết
+    en: Save spelling
   MatchPendingUnits:
     kind: action
     own: true

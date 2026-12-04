@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import type { PermissionAction } from "@/components/candidate/action-permission";
 
 import type { ListingView } from "../listing-record";
-import type { ListingRecordData, RecordListing } from "../listing-record-full";
+import type { ListingRecordData, RecordLabels, RecordListing } from "../listing-record-full";
 
 /** What the frame hands every slot: the listing in view, its unit and listings, and where the record stands. */
 export interface RecordPartProps {
@@ -46,4 +46,12 @@ export interface RecordAction {
   busy?: boolean;
   /** A removal: last in a menu, in red, behind a confirmation (the «…» rule). */
   destructive?: boolean;
+}
+
+/**
+ * What the frame hands every draft slot of a new record (VP10-4, the draft state): the record's words. A draft has no unit
+ * and no listing yet; row 12, which fills the draft slots, reads what it needs through its module's public door.
+ */
+export interface DraftPartProps {
+  labels: RecordLabels;
 }

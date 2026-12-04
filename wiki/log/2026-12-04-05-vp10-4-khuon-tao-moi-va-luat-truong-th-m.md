@@ -1,0 +1,1 @@
+VP10-4 khuon-tao-moi-va-luat-truong: «Thêm căn» mở bản nháp trong ngăn hồ sơ (trang thử; Bảng hàng thật giữ «Nạp tệp» tới khi hàng 12 điền khe lưu), một «Sửa» cho cả hồ sơ với một «Lưu», luật trường T1–T10 và dòng nhãn–ô RecordField, «Nạp tệp» chuyển vào Tuỳ chỉnh của sàn ngay trên «Mẫu nhập» — _acceptance/khuon-tao-moi-va-luat-truong

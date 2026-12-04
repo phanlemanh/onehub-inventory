@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/onehub.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* The last column pinned at the start casts this over the columns scrolling under it (owner 2026-11-27, L4). */
+  /* The floating record lies over the grid: a shadow cast to its left, onto the grid, besides the usual drop shadow, so
+     it reads as a layer even where its surface is the page's own white (owner 2026-11-27, Q3). */
+  --shadow-record-float: 0 20px 25px -5px rgb(0 0 0 / 0.1), -12px 0 24px -10px rgb(0 0 0 / 0.22);
+  --shadow-pinned-edge:
+    inset -1px 0 0 0 var(--border),
+    6px 0 6px -6px color-mix(in oklab, var(--foreground) 30%, transparent);
+  /* OneHub DS weights (owner 2026-12-02, design/waiting/figma-font-weights.json): regular 450, semibold 550. Inter is
+     loaded as a variable font by next/font, so these weights need no extra file. */
+  --font-weight-normal: 450;
+  --font-weight-semibold: 550;
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-invert: var(--invert);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+
+:root {
+  --radius: 8px;
+  --background: var(--color-white);
+  --foreground: var(--onehub-neutral-950);
+  --card: var(--color-white);
+  --card-foreground: var(--onehub-neutral-950);
+  --popover: var(--color-white);
+  --popover-foreground: var(--onehub-neutral-950);
+  --primary: var(--onehub-blue);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--onehub-bright-blue-100);
+  /* Held for contrast (figma-contrast-holds-2, design/decisions.yaml figma-hold-secondary-foreground): ReUI paints the
+     grid's column headers in this role at 80%; OneHub DS #0246ff there reads 4.2:1 on the muted ground. */
+  --secondary-foreground: var(--color-neutral-900);
+  --muted: var(--onehub-neutral-50);
+  --muted-foreground: var(--onehub-neutral-600);
+  --accent: var(--onehub-blue-tint);
+  --accent-foreground: var(--onehub-neutral-950);
+  --destructive: var(--onehub-red-600);
+  --destructive-foreground: var(--onehub-red-700);
+  --success: var(--onehub-green-500);
+  --success-foreground: var(--onehub-green-700);
+  --warning: var(--onehub-orange-600);
+  --warning-foreground: var(--onehub-orange-800);
+  /* «Đang giao dịch» (VP11, owner 2026-11-28, Hỏi-2): fuchsia, so it never reads as the brand blue of «Đã bán». Only the
+     status table uses this tone in the app (tests/mau-trang-thai.test.ts). */
+  --info: var(--color-fuchsia-600);
+  --info-foreground: var(--color-fuchsia-700);
+  --invert: var(--color-neutral-900);
+  --invert-foreground: var(--color-neutral-50);
+  --border: var(--onehub-neutral-200);
+  --input: var(--onehub-neutral-200);
+  --ring: var(--onehub-blue);
+  --chart-1: var(--onehub-blue);
+  --chart-2: var(--onehub-orange-800);
+  --chart-3: var(--onehub-cyan-800);
+  --chart-4: var(--onehub-pink-500);
+  --chart-5: var(--onehub-brown-500);
+  --sidebar: var(--onehub-neutral-25);
+  --sidebar-foreground: var(--onehub-neutral-950);
+  --sidebar-primary: var(--onehub-blue);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--onehub-blue-tint);
+  --sidebar-accent-foreground: var(--onehub-neutral-950);
+  --sidebar-border: var(--onehub-neutral-200);
+  --sidebar-ring: var(--onehub-blue);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-normal;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.dark {
+  --destructive-foreground: var(--onehub-red-300);
+  --success: var(--onehub-green-400);
+  --success-foreground: var(--onehub-green-300);
+  --info: var(--color-fuchsia-500);
+  --info-foreground: var(--color-fuchsia-600);
+  --warning: var(--onehub-orange-600);
+  --warning-foreground: var(--onehub-orange-300);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
+}

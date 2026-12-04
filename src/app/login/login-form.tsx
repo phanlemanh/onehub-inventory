@@ -69,6 +69,8 @@ export function LoginForm({
   const [companies, setCompanies] = useState<CompanyRef[]>(initialCompanies ?? []);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
+  // The sign-in button pressed before the code has all its digits (ledger row submit-not-disabled): say so under the field.
+  const [shortPressed, setShortPressed] = useState(false);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   // Set once the form runs in the browser: before that, Enter would submit a plain form and reload the page.
@@ -96,6 +98,8 @@ export function LoginForm({
       setRetry(() => (p === "server-error" ? () => void sendCode() : null));
       if (!p) {
         setCode("");
+        // A new code opens a fresh code step: the short line belonged to the press on the old one.
+        setShortPressed(false);
         setStep("code");
       }
     } catch {
@@ -163,6 +167,7 @@ export function LoginForm({
   function backToEmail() {
     setStep("email");
     setCode("");
+    setShortPressed(false);
     setProblem(null);
   }
 
@@ -233,7 +238,8 @@ export function LoginForm({
   }
 
   if (step === "code") {
-    const invalid = problem === "code-invalid";
+    const short = shortPressed && code.length !== codeLength;
+    const invalid = problem === "code-invalid" || short;
     return (
       <form
         className="flex flex-col gap-4"
@@ -241,6 +247,12 @@ export function LoginForm({
         noValidate
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
+          if (busy) return;
+          if (code.length !== codeLength) {
+            setShortPressed(true);
+            codeRef.current?.focus();
+            return;
+          }
           void signIn();
         }}
       >
@@ -266,7 +278,16 @@ export function LoginForm({
                 setCode(digitsOnly(e.clipboardData.getData("text"), codeLength));
               }}
             />
-            {invalid ? (
+            {short ? (
+              <p
+                role="alert"
+                id="login-code-error"
+                data-slot="field-missing"
+                className="text-sm text-destructive"
+              >
+                {COPY.codeShort(codeLength)}
+              </p>
+            ) : invalid ? (
               <FieldError id="login-code-error">{COPY.codeInvalid}</FieldError>
             ) : (
               <FieldDescription id="login-code-hint">{COPY.codeHint}</FieldDescription>
@@ -279,7 +300,7 @@ export function LoginForm({
           </p>
         ) : null}
         {serverError}
-        <Button type="submit" disabled={busy || code.length !== codeLength}>
+        <Button type="submit" disabled={busy}>
           {busy ? COPY.signingIn : labels.signIn}
         </Button>
         <div className="flex flex-wrap gap-2">

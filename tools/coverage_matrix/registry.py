@@ -118,7 +118,33 @@ def load_registry(root: Path) -> Registry:
     return reg
 
 
+def exception_problems(owner: str, value: Any) -> list[str]:
+    """`nut_ngoai_le` (optional, row VP12): the buttons the button keeper excuses on a screen, or on every staff screen
+    when written under `khung`. A list of {nut, ly_do} with optional `luat`, `vai`, `kho` (comma lists narrowing where
+    it applies) and `lan` (the one lane whose data shows the button); an empty reason is the keeper's own red
+    («ngoai le thieu ly do»), so the shape is checked here and the reason there."""
+    shape = f"{SCREENS_FILE}: {owner}: nut_ngoai_le must be a list of {{nut, ly_do}}"
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        return [shape]
+    for item in value:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("nut"), str)
+            or not item["nut"].strip()
+            or not isinstance(item.get("ly_do"), str)
+            or not set(item) <= {"nut", "ly_do", "luat", "vai", "kho", "lan"}
+            or not all(isinstance(item.get(k, ""), str) for k in ("luat", "vai", "kho", "lan"))
+        ):
+            return [shape]
+    return []
+
+
 def _check_screens(doc: dict[str, Any], concepts: dict[str, Any], reg: Registry) -> None:
+    frame = doc.get("khung")
+    if isinstance(frame, dict):
+        reg.errors.extend(exception_problems("khung", frame.get("nut_ngoai_le")))
     families = doc.get("families") if isinstance(doc.get("families"), dict) else {}
     audiences = doc.get("audiences") or []
     statuses = doc.get("statuses") or []
@@ -136,6 +162,7 @@ def _check_screens(doc: dict[str, Any], concepts: dict[str, Any], reg: Registry)
             reg.errors.append(f"{SCREENS_FILE}: duplicate screen id '{sid}'")
             continue
         reg.screens[sid] = item
+        reg.errors.extend(exception_problems(f"screen '{sid}'", item.get("nut_ngoai_le")))
         route = str(item["route"] or "")
         if route in routes:
             reg.errors.append(f"{SCREENS_FILE}: duplicate route '{route}'")

@@ -14,7 +14,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 
 import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
-import type { CompanyLayer, LayerPart } from "../store";
+import type { CompanyLayer } from "../store";
 
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
 import {

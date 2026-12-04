@@ -1,0 +1,1 @@
+lộ trình: ghi các quyết định chủ kho chốt 04/12 — VP11-2 bấm ô là chọn ô và chuyển động ngăn, VP10-4 một «Sửa» trong ngăn và «Thêm căn», «Nạp tệp» về Tuỳ chỉnh, VP10-3 bỏ (c), 3d thu còn trạng thái, VP12 và VP13 luật 44 px và nút mời; thêm IA-1, IA-2, IA-3

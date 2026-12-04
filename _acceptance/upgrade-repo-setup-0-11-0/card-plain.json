@@ -1,0 +1,21 @@
+{
+  "feature_plain": "Đưa bộ công cụ dựng kho lên bản 0.11.0 (mốc kit 3.3), lấy công cụ mới nhưng giữ nguyên quyền của phiên, luật của anh, thư mục governance và bảng quyền 0016.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh: không bài nào đỏ, đúng 2 bài bỏ qua như trước."},
+    {"id": "AC-2", "p": "Sẽ chứng minh 19 tệp lấy vào đúng từng byte như bản 0.11.0 ghi, và chạy lại lần nâng trên nhánh thì không còn gì để làm ngoài tệp danh mục lệnh dành cho anh."},
+    {"id": "AC-3", "p": "Sẽ giữ đúng bản của kho cho quyền của phiên, AGENTS.md, governance và bộ kiểm mô hình; bộ kiểm mô hình mới có trong cây nhưng không ai gọi."},
+    {"id": "AC-4", "p": "Sẽ giữ cả hai phép kiểm wiki: số quyết định trùng vẫn báo lỗi, liên kết tới tệp chưa vẽ chỉ là cảnh báo."},
+    {"id": "AC-5", "p": "Sẽ chỉ đổi đúng các tệp của lần nâng và hồ sơ này; không chạm CI, governance, quyền của phiên hay luật."},
+    {"id": "AC-6", "p": "Sẽ cho mỗi phép đo xanh trên nhánh và đỏ đúng lời khi cài sẵn một lỗi nó canh (17 bài)."},
+    {"id": "AC-7", "p": "Sẽ chứng minh bộ xếp hạng tự chủ mới đọc luật cũ của anh y như bản cũ: không tệp nào đổi hạng, CI, governance và migration vẫn là hạng cao."}
+  ],
+  "scope_plain": "Những việc dưới đây cố ý không làm trong PR này:",
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG thêm danh mục lệnh việc ngoài kho hay sửa luật hạng trong governance — thư mục của anh (Hỏi-1)."},
+    {"id": "OOS-2", "p": "KHÔNG chuyển bảng quyền 0016 sang mô hình mới, không nối bộ kiểm mô hình mới (Hỏi-2)."},
+    {"id": "OOS-3", "p": "KHÔNG nới quyền của phiên để tự sửa CI và governance."},
+    {"id": "OOS-4", "p": "KHÔNG chạy lệnh nào đổi cài đặt GitHub hay việc ngoài kho."},
+    {"id": "OOS-5", "p": "KHÔNG viết lại lịch sử nhánh."},
+    {"id": "OOS-6", "p": "KHÔNG thêm bài kiểm cho công cụ của repo-setup vào kho này; hồ sơ đo bằng phép đo riêng."}
+  ]
+}

@@ -15,6 +15,8 @@ export const LOGIN_COPY = {
   signingIn: "Đang vào",
   resend: "Gửi mã mới",
   otherEmail: "Dùng email khác",
+  /** The sign-in button pressed before the code is complete. */
+  codeShort: (length: number) => `Mã gồm ${length} chữ số — bạn gõ đủ ${length} số rồi bấm lại.`,
   codeInvalid: "Mã không đúng hoặc đã hết hạn. Gõ lại, hoặc bấm «Gửi mã mới».",
   rateLimited: "Đã xin mã quá nhiều lần. Thử lại sau 15 phút.",
   noCompany: "Tài khoản chưa thuộc sàn nào. Nhờ quản trị sàn mời bạn.",

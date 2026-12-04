@@ -19,6 +19,22 @@ env:
   # green heavy run with the same inputs. A path not listed is an input: when unsure, it runs.
   # Changing this list changes the rules of the game.
   HEAVY_NOT_INPUTS: "docs/** wiki/** *.md _acceptance/** LO-TRINH.html"
+  # Files `make ci-db` does not read, for e2e-db only (owner, 2026-12-02: «đồng ý thu hẹp»), measured in
+  # _acceptance/e2e-db-narrow-on-pr: machine settings, CI and governance files, the design ledgers the run never
+  # opens, and tools it never calls. docs/van-hanh/** stays an input (tests/db/sao-luu.db.test.ts reads the runbook);
+  # so do design/screens/**, design/intake/**, design/patterns/**, design/theme.json and tools/design-assembly/**,
+  # which `make ci-db` reads first to draw the screens ledger. tests/ci-yml-patch.test.ts holds both directions.
+  # The release manifest and the repo-setup record joined on 2026-12-02 (_acceptance/e2e-db-release-pr), so the
+  # automatic release pull request has the inputs of the main it merges into; .gitignore and tools/deploy/** stay
+  # inputs.
+  E2E_DB_NOT_INPUTS: >-
+    wiki/** *.md _acceptance/** LO-TRINH.html .release-please-manifest.json .repo-setup.json
+    docs/*.md docs/plan/** docs/superpowers/** docs/tri-thuc/**
+    .claude/** .mcp.json .devcontainer/** .github/** governance/**
+    design/decisions.yaml design/waiting/** design/tool-stamp.json design/escapes.md design/export/**
+    design/language.md design/behaviors.md design/book-words.json design/reui-catalog.json
+    tools/autonomy.py tools/autonomy_card.py tools/ci_verdict.py tools/commit_msg.py tools/github_check.py
+    tools/github_setup.py tools/sdlc_*.py tools/wiki_lint.py tools/round_metrics/** tools/reui_catalog/**
 
 jobs:
   # The light tier, on every push.
@@ -34,10 +50,12 @@ jobs:
       - run: make check-quick
       - run: make build
 
-  # The heavy tier, part 1: browser tests, once quick is green and the pull request is not a draft.
+  # The heavy tier, part 1: browser tests, on main only, after a merge (owner, 2026-12-01: the
+  # acceptance round already runs this whole suite locally on the graded commit, so a pull request
+  # does not wait for it twice). A red run here is a red main, read by the next row's baseline.
   e2e:
     needs: quick
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -87,12 +105,14 @@ jobs:
           key: ${{ steps.key.outputs.key }}
 
   # The heavy tier, part 2 (row 1s): browser tests with a session, the isolation suite and the database
-  # tests, on a Postgres of this run only (db/scripts/ci-db.sh, connected as quy_hang_login).
+  # tests, on a Postgres of this run only (db/scripts/ci-db.sh, connected as quy_hang_login). On main it runs
+  # after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
+  # inputs. Ceiling 90 minutes (owner, 2026-12-02): a full run takes 44 to 47 minutes and two stopped at 60.
   e2e-db:
     needs: quick
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:16
@@ -111,7 +131,7 @@ jobs:
         id: key
         # The assignment fails the step when the tool fails: an empty key must never match.
         run: |
-          key=$(python3 tools/ci_inputs.py key)
+          key=$(python3 tools/ci_inputs.py key --not-inputs "$E2E_DB_NOT_INPUTS")
           echo "key=heavy-ok-e2e-db-$key" >> "$GITHUB_OUTPUT"
       - name: Look for a green run with the same inputs
         id: earlier
@@ -125,19 +145,49 @@ jobs:
         run: |
           echo "e2e-db not run again: same inputs as run $(sed -n 1p .heavy-ok) at commit $(sed -n 2p .heavy-ok)." \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      # The merge commit CI checks out has, as its first parent, the main the pull request merges into
+      # (base.sha can be older). Same key as that main: the heavy steps do not run and no green run is recorded,
+      # since none ran; the main run of that commit checks these inputs. A change to ci.yml, which holds the
+      # list, or any doubt runs in full (_acceptance/e2e-db-release-pr).
+      - name: Same inputs as main
+        id: main
+        if: github.event_name == 'pull_request' && steps.earlier.outputs.cache-hit != 'true'
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          parent=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)
+          if [ -z "$parent" ] || ! git fetch -q --no-tags --depth=1 origin "$parent"; then
+            echo "e2e-db runs: cannot read main"
+            exit 0
+          fi
+          if ! git diff --quiet "$parent" HEAD -- .github/workflows/ci.yml; then
+            echo "e2e-db runs: this pull request changes .github/workflows/ci.yml, which holds the list"
+            exit 0
+          fi
+          if ! main_key=$(python3 tools/ci_inputs.py key --rev "$parent" --not-inputs "$E2E_DB_NOT_INPUTS"); then
+            echo "e2e-db runs: cannot read main"
+            exit 0
+          fi
+          if [ "heavy-ok-e2e-db-$main_key" = "$KEY" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+            echo "e2e-db not run: no input changed from main $parent; see the e2e-db run of main for that commit." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "e2e-db runs: inputs differ from main $parent"
+          fi
       - uses: actions/setup-node@v7
-        if: steps.earlier.outputs.cache-hit != 'true'
+        if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.earlier.outputs.cache-hit != 'true'
+      - if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         run: npm ci
-      - if: steps.earlier.outputs.cache-hit != 'true'
+      - if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         run: npx playwright install --with-deps chromium
-      - if: steps.earlier.outputs.cache-hit != 'true'
+      - if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         run: make ci-db
       - name: Record the green run
-        if: steps.earlier.outputs.cache-hit != 'true'
+        if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -145,7 +195,7 @@ jobs:
           printf '%s\n%s\n' "$RUN_URL" "$COMMIT" > .heavy-ok
           echo "e2e-db ran: make ci-db is green at commit $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
       # A key that is already saved (a run with the same inputs saved it first) is no failure.
-      - if: steps.earlier.outputs.cache-hit != 'true'
+      - if: steps.earlier.outputs.cache-hit != 'true' && steps.main.outputs.same != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -154,9 +204,10 @@ jobs:
 
   # The one check that stands for the tiers it waits for: green only when each is "success".
   # e2e-db is not one of them (owner, 2026-11-18): it runs and reports, as before, but a slow
-  # run that reaches its 40-minute ceiling does not hold a merge.
+  # run that reaches its ceiling does not hold a merge. Nor is e2e (owner, 2026-12-01):
+  # it runs on main only, after the merge.
   check:
-    needs: [quick, e2e]
+    needs: [quick]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -169,7 +220,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     env:
-      KIT_TAG: v3.3.0
+      KIT_TAG: v3.5.0
     steps:
       - uses: actions/checkout@v7
         with:

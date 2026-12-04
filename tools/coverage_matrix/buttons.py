@@ -14,6 +14,12 @@ not have yet shows as «dự kiến». `--check` also fails when a built staff s
 not declare («<màn>: ma co <x> chua khai») or `nut` names an action the permission table does not have. Files of the
 frame (`layout.tsx`, `nav.ts`) and the folders of other screens are not the screen's; nav.ts holds entry rules, not
 buttons. tests/bo-nut-vai-man.test.ts runs `--check` in `make test`, so drift turns `make check` red.
+
+The «Chỗ» column (row VP12, AC-10) says where each button was measured on the drawn page: the button keeper's browser
+lanes write one place file per lane, width, screen and role into design/role-screen-buttons.cho/ (out of git, written
+by tests/e2e/nut-cho-luat.ts `ghiCho`). No file: the column reads «chưa đo». `--check` compares the table without this
+column, so a new measurement never turns it red; a place file naming an action the permission table does not have does
+(«cho do: thao tac la <x>»).
 """
 
 from __future__ import annotations
@@ -32,6 +38,10 @@ from registry import PAGE_FILE, load_registry  # noqa: E402
 from repo_ontology import load_yaml_file  # noqa: E402
 
 OUT = "design/role-screen-buttons.md"
+PLACE_DIR = "design/role-screen-buttons.cho"
+PLACE_HEADER = "Chỗ"
+NOT_MEASURED = "chưa đo"
+WIDTHS = ("360", "414", "1024", "1440")
 ACTIONS_FILE = "ontology/actions.yaml"
 SCREENS_FILE = "design/screens.yaml"
 FRAME_FILES = {"layout.tsx", "nav.ts"}
@@ -235,7 +245,75 @@ def build(root: Path) -> dict[str, Any]:
                 "cells": cells,
             }
         )
-    return {"roles": reg.role_names, "labels": reg.role_labels, "screens": screens, "errors": errors}
+    places, place_errors = measured_places(root, set(actions))
+    return {
+        "roles": reg.role_names,
+        "labels": reg.role_labels,
+        "screens": screens,
+        "places": places,
+        "errors": errors,
+        # The place files sit out of git, left by earlier browser runs: a problem in them is said, never red (AC-10).
+        "place_warnings": place_errors,
+    }
+
+
+def measured_places(root: Path, known: set[str]) -> tuple[dict[str, Any] | None, list[str]]:
+    """The place files of the button keeper merged: screen → role → action → width → place name. None when there is no
+    file at all («chưa đo» everywhere)."""
+    folder = root / PLACE_DIR
+    files = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    if not files:
+        return None, []
+    errors: list[str] = []
+    out: dict[str, Any] = {}
+    for f in files:
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            errors.append(f"cho do: tep hong {f.name}")
+            continue
+        names_of = doc.get("ten_cho") or {}
+        for screen, roles in (doc.get("man") or {}).items():
+            for role, acts in roles.items():
+                for action, widths in acts.items():
+                    if action not in known:
+                        errors.append(f"cho do: thao tac la {action}")
+                        continue
+                    slot = out.setdefault(screen, {}).setdefault(role, {}).setdefault(action, {})
+                    for width, place in widths.items():
+                        slot.setdefault(str(width), str(names_of.get(place, place)))
+    return out, sorted(set(errors))
+
+
+def place_text(widths: dict[str, str]) -> str:
+    """One action's place: the name alone when every width agrees, else the widths that share a place, by place."""
+    order = [w for w in WIDTHS if w in widths] + sorted(w for w in widths if w not in WIDTHS)
+    if len({widths[w] for w in order}) == 1:
+        return widths[order[0]]
+    groups: list[tuple[list[str], str]] = []
+    for w in order:
+        if groups and groups[-1][1] == widths[w]:
+            groups[-1][0].append(w)
+        else:
+            groups.append(([w], widths[w]))
+    return "; ".join(f"{'/'.join(ws)}: {place}" for ws, place in groups)
+
+
+def without_place(text: str) -> str:
+    """The table text without the «Chỗ» column, so `--check` reads the permission table and not the measurement."""
+    out: list[str] = []
+    drop = False
+    for line in text.split("\n"):
+        if line.startswith("| ") and line.endswith(" |"):
+            cells = line[2:-2].split(" | ")
+            if not drop and cells[-1].strip() == PLACE_HEADER:
+                drop = True
+            if drop:
+                line = "| " + " | ".join(cells[:-1]) + " |"
+        else:
+            drop = False
+        out.append(line)
+    return "\n".join(out)
 
 
 def aligned(rows: list[list[str]]) -> list[str]:
@@ -261,7 +339,8 @@ def render(table: dict[str, Any]) -> str:
     labels = table["labels"]
     for s in table["screens"]:
         lines += [f"## {s['id']} — `{s['route']}`", ""]
-        rows = [["Vai", "Nút theo quyền", "Nút không theo quyền"]]
+        rows = [["Vai", "Nút theo quyền", "Nút không theo quyền", PLACE_HEADER]]
+        measured = table.get("places")
         common = ", ".join(s.get("common") or []) or "—"
         planned = set(s.get("planned") or [])
         for role in roles:
@@ -270,7 +349,15 @@ def render(table: dict[str, Any]) -> str:
                 f"`{i['action']}` ({SCOPE_WORDS.get(i['scope'], i['scope'])}{', dự kiến' if i['action'] in planned else ''})"
                 for i in items
             )
-            rows.append([labels.get(role, role), cell or "chặn", common])
+            if measured is None:
+                place = NOT_MEASURED
+            else:
+                seen = (measured.get(s["id"]) or {}).get(role) or {}
+                place = "; ".join(
+                    f"`{i['action']}`: {place_text(seen[i['action']]) if i['action'] in seen else NOT_MEASURED}"
+                    for i in items
+                ) or "—"
+            rows.append([labels.get(role, role), cell or "chặn", common, place])
         lines += aligned(rows)
         lines.append("")
     return "\n".join(lines)
@@ -290,6 +377,14 @@ def blocks(text: str) -> dict[str, str]:
     return out
 
 
+def warn_places(table: dict[str, Any]) -> None:
+    """Say the problems of the place files, with what to do; the exit code never depends on them (AC-10)."""
+    for w in table["place_warnings"]:
+        print(w)
+    if table["place_warnings"]:
+        print(f"cho do: bỏ qua ô trên — tệp ngoài git ở {PLACE_DIR}/, xoá thư mục hoặc chạy lại làn đo để ghi lại")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
@@ -303,10 +398,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     want = render(table)
     path = root / OUT
+    warn_places(table)
     if args.check:
         for e in table["errors"]:
             print(e)
-        have = path.read_text(encoding="utf-8") if path.is_file() else ""
+        have = without_place(path.read_text(encoding="utf-8")) if path.is_file() else ""
+        want = without_place(want)
         if have == want and not table["errors"]:
             print(f"vai-man-nut: khớp bảng quyền ({len(table['screens'])} màn)")
             return 0
