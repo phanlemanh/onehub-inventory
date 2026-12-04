@@ -336,6 +336,12 @@ decisions:
     kind: closed
     source: "design/behaviors.md, mục «Bộ nút theo quyền» (hàng 9e, chủ kho chọn ở Cổng Phạm vi 2026-11-12; chuẩn nút dùng chung và luật «…» chủ kho duyệt 2026-11-27, quyết định 0051)"
     check: "test:src/components/candidate/row-actions.test.tsx"
+  - id: field-rules
+    layer: patterns
+    kind: closed
+    source: "design/behaviors.md, mục «Trường»: mười luật T1–T10 cho mọi ô nhập trong ngăn hồ sơ và trong hộp (VP10-4; bản rà khuôn bản nháp và mười luật, G-2911-112, T5 bản sửa); một dòng nhãn–giá trị là RecordField"
+    check: "test:tests/khuon-tao-moi-luat-truong.test.ts"
+    note: "the ten rules were accepted by Manh Phan on 2026-11-29 (G-2911-112) and the row's contract on 2026-12-04; the ten browser cases «T<n> · …» come with the row's browser checks"
   - id: grid-reuse-no-styling
     layer: patterns
     kind: closed

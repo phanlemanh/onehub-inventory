@@ -193,5 +193,14 @@ Steps: write the cases evals.yaml names, with the exact test titles it greps («
 chỉnh», «bản nháp», «đóng bản nháp», «ô mã căn có gợi ý», «một Sửa», «một Lưu», «rời khi đang sửa», and the ten «T<n> ·»
 names from Task 3), each with its break case and pinned message; run every `rang/chay.sh E<n>`.
 
+Notes from Task 3 — the ten case names fixed in `design/behaviors.md` «Trường» (test titles, exactly): «T1 · nhãn trái
+thẳng cột», «T2 · ô rộng bằng cột giá trị», «T3 · ô cao bằng nhau», «T4 · trường chỉ đọc là chữ», «T5 · gợi ý là lớp nổi
+bám ô», «T6 · thứ tự như hồ sơ đọc», «T7 · không bắt buộc không sao», «T8 · lỗi ngay dưới ô», «T9 · 360 giữ nhãn trái»,
+«T10 · số theo vi-VN». Add to `tests/khuon-tao-moi-luat-truong.test.ts` the E8 check that each name is a test title in
+`tests/e2e/khuon-tao-moi.spec.ts` or `tests/e2e/sua-ca-ho-so.spec.ts`, with its break pair. The edit footer reuses
+`FRAME_COPY.discard` («Bỏ thay đổi?», «Bỏ thay đổi», «Ở lại») and the existing copy words «Lưu» and «Thôi»
+(`RECORD_COPY.detailsSubmit`, `FRAME_COPY.confirm.cancel`): no new labels for them, because a label «Lưu» or «Thôi» would
+make the 25 copy strings and comments that already say them fail `tests/language.test.ts`.
+
 Verify: `bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E1` … `E10`, then `make check`.
 Commit: `test(e2e): add-unit draft, one edit and field rules at four sizes`
