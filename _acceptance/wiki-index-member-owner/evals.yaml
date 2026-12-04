@@ -14,7 +14,7 @@ evals:
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: npx vitest run tests/wiki-lint-index-length.test.ts
+    cmd: npx vitest run tests/wiki-lint-index-length.test.ts --coverage.enabled=false
     layer: backend-effect
     paths: ["tools/wiki_lint.py", "tools/ledgers.py", "tests/wiki-lint-index-length.test.ts", "wiki/**"]
     expected: "exit 0; vitest báo 4 passed trên bản sao kho: (1) mục lục do máy vẽ dài hơn 80 dòng không bị báo độ dài; (2) wiki/index.head.md 90 dòng bị báo đúng một cảnh báo 'wiki/index.head.md: 90 lines; keep the entry page short (< 80)'; (3) wiki/index.md viết tay 110 dòng, bản sao ngoài git, bị báo 'wiki/index.md: 110 lines; keep the entry page short (< 80)'; (4) như (3) nhưng bản sao là kho git và tệp đã git add, cùng thông điệp."
