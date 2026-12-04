@@ -100,6 +100,13 @@ Later/Never → Out of scope.
 
 Đầu chủ, Trưởng nhóm: thấy «Thêm căn», «Sửa», mục «Nạp tệp». Quản trị sàn: không «Thêm căn», không «Sửa» (bảng quyền
 `updateListing` không có vai này), không mục «Nạp tệp». Đầu khách: «Sửa» theo bảng quyền, không «Thêm căn», không «Nạp tệp».
+Bảng dưới chép đúng đoạn trên theo từng màn (chép lại sau Cổng Phạm vi cho bộ kiểm vai × màn đọc được, không đổi nghĩa).
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — «Thêm căn» (bản thật: «Nạp tệp» tới khi hàng 12 điền khe lưu), «Sửa» | được — «Sửa» theo bảng quyền, không «Thêm căn» | được — «Thêm căn» (bản thật: «Nạp tệp» tới khi hàng 12 điền khe lưu), «Sửa» | được — chỉ xem, không «Thêm căn», không «Sửa» |
+| company-layer | được — có mục «Nạp tệp» trên «Mẫu nhập» | được — không có mục «Nạp tệp» | được — có mục «Nạp tệp» trên «Mẫu nhập» | được — không có mục «Nạp tệp» |
+| nhap-tep | được — vào được | chặn — như nay | được — vào được | chặn — như nay |
 
 ## Đường đo
 
