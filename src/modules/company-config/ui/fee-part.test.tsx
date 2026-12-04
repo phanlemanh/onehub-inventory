@@ -141,7 +141,7 @@ describe("theo-luat-khong-o-sua", () => {
     for (const code of ["pit", "registration"]) {
       expect(rowOf(code).textContent).toContain(C.byLaw);
       expect(rate(code), code).toBeNull();
-      expect(within(rowOf(code)).queryByRole("button", { name: /Việc khác/ }), code).toBeNull();
+      expect(within(rowOf(code)).queryByRole("button", { name: /^Việc với / }), code).toBeNull();
     }
     expect(rowOf("pit").textContent).toContain("2%");
     expect(rowOf("registration").textContent).toContain("0,5%");

@@ -5,7 +5,7 @@ slug: may-giu-nut
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, tooling]
-screens: [inventory, sent, members, company-layer, nhap-tep, today, sign-in, proto, proto-permitted-actions]
+screens: []
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -23,6 +23,13 @@ truy cập của nút, cột «chỗ» của bảng vai × màn do phép đo ghi
 Hạng: lộ trình ghi T2; máy suy T3 vì hàng sửa `tools/coverage_matrix/**` (khớp `risk_tiers.t3_paths` `tools/**`).
 
 Luật sản phẩm: không chạm SP-1, SP-3, SP-4 — bài đo chỉ đọc màn, việc sửa duy nhất là chữ tên đọc của «…».
+
+## Vai × Màn
+
+Hàng không dựng màn và không đổi quyền của vai nào trên màn nào: máy đo đi mọi màn của sổ màn ở bốn khổ, theo từng vai,
+lấy cặp vai × màn từ chính bảng quyền (`pairs()`), không từ bảng này. Việc đổi duy nhất trên màn là tên đọc của nút «…»
+(«Việc với <tên bản ghi>»), giữ nguyên chỗ, cỡ và quyền của nút. Vì thế `screens` để trống (chủ kho đồng ý 04/12); danh
+sách màn đã đo nằm ở `design/role-screen-buttons.md`, cột «Chỗ».
 
 ## Acceptance Criteria
 
