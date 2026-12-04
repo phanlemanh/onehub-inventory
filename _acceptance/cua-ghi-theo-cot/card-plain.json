@@ -1,0 +1,29 @@
+{
+  "feature_plain": "Bảng quyền ghi được cả quyền sửa từng cột riêng lẻ, nên việc đổi căn mà một tin trỏ tới có dòng quyền của nó và được bài kiểm đo theo từng vai.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ nhận một kiểu dòng mới trong bảng quyền: quyền sửa đúng một cột của một bảng; viết sai kiểu thì máy báo đỏ, nêu tên thao tác."},
+    {"id": "AC-2", "p": "Sẽ ghi việc đổi căn của tin, cùng hai cột «đang mở» do hệ thống tự giữ, dưới thao tác sửa tin — ai được sửa tin thì được, như hôm nay."},
+    {"id": "AC-3", "p": "Sẽ làm bài kiểm đỏ ngay khi ai đó mở thêm quyền sửa một cột mà bảng quyền không ghi, hoặc ghi một quyền không có thật."},
+    {"id": "AC-4", "p": "Sẽ thử đổi căn với từng vai: Đầu chủ, Đầu khách, Trưởng nhóm làm được; Quản trị sàn bị chặn, cả qua API lẫn gọi thẳng cơ sở dữ liệu."}
+  ],
+  "wont_do": [
+    {"id": "AC-5", "p": "Chặn người của sàn khác đổi căn của tin sàn này, kể cả khi họ có quyền sửa tin ở sàn của họ."},
+    {"id": "OOS-1", "p": "KHÔNG đưa luật khoá và phiên bản của việc đổi căn xuống cơ sở dữ liệu — anh đã chọn ghi giới hạn đã biết ở hàng 3h."},
+    {"id": "OOS-2", "p": "KHÔNG chặn người có quyền sửa tin tự đặt dấu «đang mở» khi gọi thẳng cơ sở dữ liệu — chỉ ghi và đo quyền ấy (Hỏi-1)."},
+    {"id": "OOS-3", "p": "KHÔNG làm màn «Vai nào làm được gì», không thêm cửa API mới."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Kiểu quyền theo cột của Postgres: kho chỉ dùng quyền sửa; bảng quyền nhận cả đọc, thêm, sửa theo cột (AC-1 khuôn cửa cột)."},
+    {"i": 1, "p": "Cả ba quyền theo cột đang có trong kho đều được ghi và đo (AC-2, AC-3, AC-4)."},
+    {"i": 2, "p": "Người gọi: bốn vai của sàn, người có vai khác ở sàn khác, và người chỉ thuộc sàn khác (AC-4, AC-5)."},
+    {"i": 3, "p": "Ba lớp: kiểm khuôn bảng, cơ sở dữ liệu, API (AC-1 đến AC-5)."},
+    {"i": 4, "p": "Bốn kiểu sai đều có bài đỏ: cột thừa, quyền ghi mà không có, viết sai kiểu, luật hở (AC-1, AC-3, AC-4, AC-5)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Cách viết «một cột mỗi dòng» từng được ghi là lối duy nhất, nhưng gom nhiều cột một dòng cũng làm được — đã đổi thành lựa chọn có khuyến nghị để anh phủ quyết được."},
+    {"i": 1, "p": "Căn cứ xếp ba quyền dưới thao tác sửa tin trích chưa đúng câu — đã thay bằng câu giao của hàng và luật sửa của cả hai bảng."},
+    {"i": 2, "p": "Bài thử sàn khác lẽ ra không bao giờ đỏ vì luật đọc theo sàn vẫn che dòng — đã nới cả luật đọc lẫn luật sửa trong bản phá và in số dòng đổi được."},
+    {"i": 3, "p": "Phần API chỉ đo «không bị chặn» — đã đòi vai có quyền phải đổi được căn thật, và người sàn khác có đối chứng trên tin của sàn mình."},
+    {"i": 4, "p": "Bài kiểm khuôn thiếu ca đọc, thêm theo cột và ca sai kiểu khác — đã bổ sung và ghim thông điệp có tên thao tác."}
+  ]
+}
