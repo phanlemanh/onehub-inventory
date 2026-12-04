@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 156eb411c675. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at fc4acd6b471e. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -16,7 +16,9 @@ Written from the design ledgers at 156eb411c675. Do not change it here: change a
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
-- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus
+- **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus, draft, guardRef
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
 - **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
