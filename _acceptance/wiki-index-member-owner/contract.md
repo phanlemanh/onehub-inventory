@@ -5,7 +5,7 @@ slug: wiki-index-member-owner
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-wiki-index-member-owner-design.md
@@ -66,7 +66,8 @@ Không quét không gian tiêu chí: dòng sổ `descope` «bỏ coverage-scan»
 - Known limits (khai trước): (1) trang `wiki/index.md` do máy vẽ dài theo số trang wiki; trần chỉ canh phần người viết. (2)
   `tools/wiki_lint.py` là tệp của kit repo-setup 0.11.0: bản sửa phải đẩy về kit, nếu không lần nâng kit sau ghi đè nó.
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
-  - Ngoài-1: dòng sổ quyết định của bản sửa E2 trỏ tiền lệ tới một tệp không có; tiền lệ thật ở `_acceptance/config.yaml`.
-  - Ngoài-2: cùng chỗ dẫn chứng sai như Ngoài-1, do một lăng kính khác tìm ra.
-  - Ngoài-3: module nhập tệp còn đọc thẳng bảng thành viên, và trang 0062 có một câu nói chỉ `members.ts` đọc bảng ấy.
-  - Ngoài-4: phép đo chủ của Thành viên vẫn xanh nếu mã đọc bảng bị xoá mà còn dòng ghi chú.
+  - Ngoài-1: một dòng sổ quyết định (dòng 28) ghi giờ muộn hơn giờ thật khoảng mười phút; mã dòng vẫn mang giờ đúng.
+  - Ngoài-2: dòng sổ quyết định của bản sửa E2 trỏ tiền lệ tới một tệp không có; tiền lệ thật ở `_acceptance/config.yaml`.
+  - Ngoài-3: cùng chỗ dẫn chứng sai như Ngoài-2, do một lăng kính khác tìm ra.
+  - Ngoài-4: module nhập tệp còn đọc thẳng bảng thành viên, và trang 0062 có một câu nói chỉ `members.ts` đọc bảng ấy.
+  - Ngoài-5: phép đo chủ của Thành viên vẫn xanh nếu mã đọc bảng bị xoá mà còn dòng ghi chú.

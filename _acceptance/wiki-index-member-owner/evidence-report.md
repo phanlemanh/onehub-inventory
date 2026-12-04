@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: wiki-index-member-owner
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: deb8bee2255ec3b11a1386b6a4f44ef13385c7e1
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-04
 ---
 
 # Evidence Report: wiki-index-member-owner
@@ -59,7 +59,7 @@ human_signoff:
     - domain-correctness: PASS (r2)
     - operational-feasibility: PASS (r2)
     - spec-alignment: PASS (r2)
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-04 — Đạt
 
 - eval: E5
   run_id: minted-wiki-index-member-owner-E5-r4
