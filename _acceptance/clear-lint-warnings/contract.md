@@ -5,7 +5,7 @@ slug: clear-lint-warnings
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-clear-lint-warnings-design.md
@@ -68,3 +68,5 @@ trong design doc.
 - Known limits (khai trước): (1) bài e2e `sheet.spec.ts` không chạy ở máy này và CI chỉ chạy e2e trên `main`; câu kiểm đã
   sửa chạy lần đầu sau khi gộp. AC-5 chấm bằng đọc mã. (2) Hai quy ước nằm trong `eslint.config.js`, tệp repo-setup quản
   và đã lệch bản mẫu từ trước vòng này.
+- Ngoài-3 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): An internal check can wrongly report failure when someone renames a file inside this round's own evidence folder. End users never see it. The worst result is a false alarm for the person running the check. — `_acceptance/clear-lint-warnings/rang/probes-untouched.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): The checks that guard where lint rules go quiet do not cover two of the nine combinations. If someone later widened the quiet zone by mistake, those two cases could slip through unnoticed. Nothing is wrong today. — `_acceptance/clear-lint-warnings/rang/scope-matrix.mjs`
