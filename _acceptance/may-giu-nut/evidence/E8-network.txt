@@ -1,2 +1,4 @@
-
-Note: 45 static requests not shown, run with "static" option to see them.
+ok 200 http://127.0.0.1:3583/proto/permitted-actions
+ok 200 http://127.0.0.1:3583/brand/logo-mark.svg
+ok 200 http://127.0.0.1:3583/proto/permitted-actions
+ok 200 http://127.0.0.1:3583/brand/logo-mark.svg

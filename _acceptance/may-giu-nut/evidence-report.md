@@ -7,191 +7,183 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e1684b6761fcc83c351a7902c9b50a59805e7b10
+verified_commit: 3d5483e0856e5cc255eaa0575c2ffe5f37db9afc
 human_signoff:
 ---
 
 # Evidence Report: may-giu-nut
-
-Round 1. Hai eval máy đỏ (E4, E8) và lệnh suite `make check` đỏ nên kết quả là REJECT. E9 chưa ai chốt.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | test | PASS |
 | E2 | AC-3 | test | PASS |
 | E3 | AC-2 | script | PASS |
-| E4 | AC-2 | script | FAIL |
+| E4 | AC-2 | script | REJECT |
 | E5 | AC-8 | test | PASS |
-| E6 | AC-9 | test | PASS |
+| E6 | AC-9 | test | PASS (mang từ vòng 1) |
 | E7 | AC-10 | test | PASS |
-| E8 | AC-9 | ui-check | FAIL |
-| E9 | AC-1 | judgment | UNCERTAIN |
+| E8 | AC-9 | ui-check | REJECT |
+| E9 | AC-1 | judgment | chờ người chốt (hội đồng đề xuất PASS, có một phiếu UNCERTAIN) |
 | E10 | AC-4 | test | PASS |
 | E11 | AC-5 | test | PASS |
 | E12 | AC-6 | test | PASS |
 | E13 | AC-7 | test | PASS |
-| E14 | AC-9 | script | PASS |
+| E14 | AC-9 | script | PASS (mang từ vòng 1) |
+
+Lệnh fail không gắn eval: `DATABASE_URL= make e2e` (hai bài e2e: chuan-hoa-mau.spec.ts AC-11 và frame.spec.ts "a broken screen keeps the frame and offers retry" ở khổ 1440, 2 failed, 1543 passed). Các lệnh fail gắn eval: E4 và E8 (xem Evidence).
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-may-giu-nut-E1-r1
+  run_id: minted-may-giu-nut-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
   output: |
-     Duration  242ms (tests 48%, import 29%, transform 18%, worker 6%)
+    bash _acceptance/may-giu-nut/rang/chay.sh E1 chạy xong, thoát 0
 
 - eval: E2
-  run_id: minted-may-giu-nut-E2-r1
+  run_id: minted-may-giu-nut-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
   output: |
-     Duration  474ms (tests 79%, transform 16%, import 4%, worker 1%)
+    bash _acceptance/may-giu-nut/rang/chay.sh E2 chạy xong, thoát 0
+
+- eval: E10
+  run_id: minted-may-giu-nut-E10-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/may-giu-nut/rang/chay.sh
+  output: |
+    Duration  980ms (tests 71%, transform 25%, import 4%)
+
+- eval: E11
+  run_id: minted-may-giu-nut-E11-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/may-giu-nut/rang/chay.sh
+  output: |
+    Duration  993ms (tests 93%, transform 4%, import 2%, worker 1%)
+
+- eval: E12
+  run_id: minted-may-giu-nut-E12-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/may-giu-nut/rang/chay.sh
+  output: |
+    Duration  1.14s (tests 89%, transform 6%, import 4%, worker 1%)
+
+- eval: E13
+  run_id: minted-may-giu-nut-E13-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/may-giu-nut/rang/chay.sh
+  output: |
+    Duration  843ms (tests 92%, worker 3%, transform 3%, import 2%)
 
 - eval: E3
-  run_id: minted-may-giu-nut-E3-r1
+  run_id: minted-may-giu-nut-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E4
-  run_id: minted-may-giu-nut-E4-r1
+  run_id: minted-may-giu-nut-E4-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
   output: |
-    22 passed, 3 skipped (7.9m); 1 error was not a part of any test.
-    Lỗi ở teardown (tests/e2e-db/canh-ho-so.ts:75): the signed-in suite wrote into _acceptance/ (3 files):
-    _acceptance/may-giu-nut/evidence/E8-network.txt, E8-step1.png, E8-step2.png
-    — write run artefacts under .accep...
-    Các ca vai-360/414/1024/1440 của bài may-giu-nut.spec.ts đều qua; ca phá "Mời bạn" bỏ qua ở 360, 414, 1024 và qua ở 1440.
+    22 passed, 3 skipped; mọi ca vai x màn ở bốn khổ xanh, ca phá 'Mời bạn' xanh ở 1440.
+    Lỗi nằm ngoài mọi ca, ở bước dọn của bộ chạy (teardown): "the signed-in suite wrote into _acceptance/ (3 files)":
+    _acceptance/may-giu-nut/evidence/E8-network.txt, E8-step2.png, E8-step3.png.
+    Bộ đăng nhập thấy ba tệp bằng chứng của E8 ghi trong _acceptance/ trong lúc nó chạy và báo lỗi.
+    Cây làm việc cũng đang có hai tệp E8 bị sửa và một tệp E8 mới chưa theo dõi.
 
 - eval: E5
-  run_id: minted-may-giu-nut-E5-r1
+  run_id: minted-may-giu-nut-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
   output: |
-     Duration  691ms (tests 74%, import 24%, transform 2%, worker 1%)
+    Duration  1.37s (tests 52%, import 42%, transform 5%, worker 1%)
+
+- eval: E7
+  run_id: minted-may-giu-nut-E7-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/may-giu-nut/rang/chay.sh
+  output: |
+    Duration  2.71s (tests 97%, import 1%, transform 1%)
+
+- eval: E8
+  run_id: minted-may-giu-nut-E8-r2
+  exit_code: 1
+  baseline: n-a
+  verifier: config:executors.ui-check
+  screenshot: evidence/E8-step2.png
+  observed: |
+    E8-step2.png (1440): Màn mẫu "Bảng hàng · Đầu chủ", 8 dòng. Nút «…» dòng đầu (S1.01-1201) có nền nổi lên (trạng thái rê chuột), nhưng KHÔNG có bất kỳ khung chữ gợi ý nào trong ảnh, dù đã chờ 1,5–2,5 giây. E8-step3.png (360): trình đơn đã mở dưới «…» dòng đầu, có hai mục "Sửa" và "Xoá căn". Mâu thuẫn Expected ở bước 2: ảnh không có chữ gợi ý.
+  network_observed: clean
+  output: |
+    Ở 360: tên đọc của nút dòng đầu là "Việc với S1.01-1201", bấm thì trình đơn mở (role=menu; mục "Sửa", "Xoá căn").
+    Ở 1440: rê chuột vào «…» dòng đầu, DOM không có [role=tooltip] hay data-slot=tooltip-content; chữ gợi ý chỉ có ở thuộc tính title của nút (chữ gợi ý gốc của trình trình duyệt, không vẽ trong ảnh chụp trang).
+    Expected nói ảnh chụp có chữ gợi ý, ảnh thì không có nên eval này không đạt.
 
 - eval: E6
   run_id: minted-may-giu-nut-E6-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
   verified_at: 2026-12-04T12:31:05Z
+  carried_from_round: 1
   output: |
-     Duration  1.88s (environment 46%, import 38%, transform 10%, tests 5%)
-
-- eval: E7
-  run_id: minted-may-giu-nut-E7-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-     Duration  938ms (tests 96%, transform 2%, import 2%)
-
-- eval: E8
-  run_id: minted-may-giu-nut-E8-r1
-  exit_code: 1
-  baseline: n-a
-  verifier: không có nguồn
-  verified_at: 2026-12-04T12:31:05Z
-  screenshot: evidence/E8-step1.png
-  observed: |
-    E8-step1.png (1440x900): the Bảng hàng grid. The first row is 0905, S1.01, status "Đang giao dịch". The row shows a pencil icon in the status cell and, at the far right, a dot. There is no «…» button and no tooltip with 'Việc với căn 0905'. This contradicts Expected. E8-step2.png (360x800): a card list (0905, 1101, 1202...) with a price and status badge on each card. The header has "Nạp tệp", "Lọc" and "Thêm góc nhìn". No card has a «…» button, so there is nothing to click. This contradicts Expected.
-  network_observed: clean
-
-- eval: E9
-  judged_by: judge panel (domain-correctness, operational-feasibility, spec-alignment) — đề xuất, chưa người chốt
-  verdict: UNCERTAIN
-  rationale: Phần lớn chỗ khớp sổ. Ba điểm chưa kết luận được: sổ tự chọi nhau về kiểu nút đầu mục, 44 px của hàng công cụ điện thoại và «Cột thứ hai» dựa vào tệp ngoài danh sách đầu vào, và bản đồ có thể thiếu chỗ cho nút gập dòng nhóm và chip bỏ lọc ở ngăn Lọc điện thoại.
-  panel:
-    - domain-correctness: UNCERTAIN — Chỗ «đầu mục» chỉ cho nút viền, nhưng bảng «Bộ nút theo quyền» của behaviors.md ghi «nút phụ không viền» còn ho-so-can.md ghi «mọi nút đầu phần là nút viền»; hàng công cụ điện thoại đặt phone44 chỉ dựa vào một tệp ngoài danh sách đầu vào; «Cột thứ hai» dựa vào _shared.yaml ngoài danh sách; bản đồ không có chỗ cho nút gập dòng nhóm và chip bỏ lọc.
-    - operational-feasibility: UNCERTAIN — Mọi câu trích kiểm được đều có thật; ba chỗ 44 px của hàng VP12 khớp. Còn một chỗ sổ tự mâu thuẫn (đầu mục), hai chỗ dựa vào tệp ngoài danh sách đầu vào (hàng công cụ điện thoại, cột thứ hai), và vài chỗ đặt nút sổ kể mà bản đồ có thể thiếu.
-    - spec-alignment: UNCERTAIN — 44 px của dau-man, nut-trinh-don, nut-tim và dau-ho-so, dau-muc, day-ho-so, thanh-duoi đúng luật; không chốt được kiểu nút đầu mục, 44 px của hàng công cụ điện thoại, và các chỗ nút bản đồ còn thiếu.
-  required_evidence:
-    - Một dòng của chủ kho hoặc sổ quyết định cho biết nút «Báo sai thông tin» ở đầu phần là nút viền hay không viền (design/decisions.yaml hoặc d-20261127T090502Z-29 / d-20261129T072856Z-16). Nếu không viền thì kieu của chỗ dau-muc sai; nếu bắt buộc viền thì phải sửa dòng «Nút phụ không viền» trong behaviors.md.
-    - Câu trong sổ thiết kế nói nút của hàng công cụ điện thoại có vùng bấm 44 px; nếu chỉ có trong docs/superpowers/specs/2026-12-04-may-giu-nut-design.md thì đưa tệp ấy vào đầu vào để chấm lại.
-    - Xác nhận chỗ «Cột thứ hai» (design/screens/_shared.yaml) có là chỗ đặt nút theo sổ hay không; đưa _shared.yaml vào đầu vào.
-    - Câu trả lời cho nút gập của dòng nhóm và chip bỏ lọc ở ngăn Lọc điện thoại: sổ có tính chúng là chỗ đặt nút không; nếu có thì bản đồ thiếu hai chỗ này, nếu không thì ghi rõ trong behaviors.md là ngoài bản đồ.
-  human_override:  # chi nguoi ghi
-
-- eval: E10
-  run_id: minted-may-giu-nut-E10-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-     Duration  404ms (tests 91%, import 4%, transform 4%, worker 1%)
-
-- eval: E11
-  run_id: minted-may-giu-nut-E11-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-     Duration  476ms (tests 76%, transform 19%, import 4%, worker 1%)
-
-- eval: E12
-  run_id: minted-may-giu-nut-E12-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-     Duration  382ms (tests 85%, transform 8%, import 6%, worker 1%)
-
-- eval: E13
-  run_id: minted-may-giu-nut-E13-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-     Duration  445ms (tests 79%, import 12%, transform 7%, worker 1%)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E14
   run_id: minted-may-giu-nut-E14-r1
   exit_code: 0
-  baseline: green
   verifier: config:executors.design.khuon
   verified_at: 2026-12-04T12:31:05Z
+  carried_from_round: 1
   output: |
-    5 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-may-giu-nut-SUITE-make_check-r1
-  exit_code: 2
-  verified_at: 2026-12-04T12:31:05Z
-  output: |
-    tests/temp-dir-guard.test.ts: 1 ca đỏ — "no test, tool or db script makes a temporary folder outside the shared helper"
-    tests/may-giu-nut-ban-do.test.ts: mkdtemp outside tempDir()
-    Test Files  1 failed | 202 passed (203); Tests  1 failed | 3194 passed | 2 skipped (3197)
+  run_id: minted-may-giu-nut-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-04T13:20:04Z
 
 - cmd: npm run build
-  run_id: minted-may-giu-nut-SUITE-build-r1
+  run_id: minted-may-giu-nut-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-04T12:31:05Z
+  verified_at: 2026-12-04T13:20:04Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-may-giu-nut-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 0
-  verified_at: 2026-12-04T12:31:05Z
+  run_id: minted-may-giu-nut-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 2
+  verified_at: 2026-12-04T13:20:04Z
+  output: |
+    2 failed, 1543 passed (16.0m): chuan-hoa-mau.spec.ts AC-11 (floating surface stands off the grid in dark) và frame.spec.ts (a broken screen keeps the frame and offers retry) ở khổ 1440.
+
+### Phán xét
+
+- eval: E9
+  judged_by: judge-subagent (fresh context)
+  proposal: PASS
+  panel:
+  - domain-correctness: PASS — Đối chiếu từng chỗ trong bản đồ với sổ; các câu trích đều có trong tệp nó ghi (kể cả câu 44 px ở hàng VP12 của lo-trinh.json dòng 575 và câu ở spec dòng 13-14). Cỡ điện thoại và máy tính của từng chỗ khớp câu luật; năm chỗ ngoài mô hình ở luật 4 đều có; các khe của ho-so-can.md và danh-sach-khung.md đều rơi vào một chỗ đã khai. Điểm lệch duy nhất là chỗ dau-muc: map đặt kiểu «viền» theo ho-so-can.md (lời chủ kho 27/11, mới hơn), còn behaviors.md dòng 48 vẫn ghi «Nút phụ không viền» cho «Báo sai thông tin»; hai câu của sổ chọi nhau chứ map không đọc sai, bang-chung-e9.md đã nêu và giao chủ sổ gỡ.
+  - operational-feasibility: PASS — Đối chiếu các câu trích bằng Grep và thấy còn nguyên trong sổ; các chỗ có 44 px đều có nguồn, các chỗ không có luật 44 px để phone44=false. Hai điểm lệch nhỏ: dau-muc lấy kiểu viền theo câu mới hơn của ho-so-can.md trong khi dòng cũ của behaviors.md chưa gỡ; 44 px của hàng công cụ điện thoại dựa vào tệp thiết kế VP12 chứ không dựa vào sổ thiết kế, nhưng tệp đó nằm trong danh sách đầu vào và đã duyệt ở Cổng Phạm vi.
+  - spec-alignment: UNCERTAIN — Các câu trích đều có thật và luật 44 px cho nút trình đơn, nút tìm, nút đầu màn đúng với hàng VP12. Nhưng sổ tự chọi nhau về kiểu nút ở đầu mục (behaviors.md «Nút phụ không viền» với ho-so-can.md «mọi nút đầu phần là nút viền») nên không phán được dau-muc đúng hay sai; ngoài ra bản đồ chỉ khai hạng nút (kieu) cho dau-muc, các chỗ còn lại để trống dù sổ có nói rõ hạng ở đầu màn, đầu hồ sơ và đáy hồ sơ.
+  required_evidence:
+    - Một dòng sổ hoặc lời chủ kho chốt «Việc trên một mục của hồ sơ (báo sai thuộc tính)» là nút viền hay không viền, hoặc commit gỡ câu «Nút phụ không viền» khỏi design/behaviors.md (bảng «Bộ nút theo quyền»). Có câu này thì kieu: ["vien"] của dau-muc được xác nhận hoặc bác dứt điểm.
+    - Xác nhận của chủ sổ thiết kế (dòng sổ quyết định) rằng việc bỏ trống `kieu` ở dau-man, dau-ho-so, day-ho-so, thanh-cong-cu-vung là chủ ý; hoặc bản đồ nut-cho-ban-do.ts điền `kieu` theo behaviors.md. Spec 2026-12-04-may-giu-nut-design.md dòng 29-33 hứa bản đồ có hạng nút cho mỗi chỗ.
+    - Câu trong design/behaviors.md hoặc một mẫu trong design/patterns/*.md nói thẳng luật 44 px cho hàng công cụ điện thoại (phone-toolbar). Hiện chỉ có spec VP12 dòng 13-14 nói, mà spec không phải sổ luật.
+    - Câu trong sổ thiết kế khai cot-thu-hai và thanh-ben là chỗ đặt nút. Câu trích «the top bar and the second column» trong design/screens/_shared.yaml chỉ khai App Shell có hai phần, chưa phải luật chỗ đặt nút.
+  human_override:  # chi nguoi ghi
 
 ## Known limits
 
@@ -199,12 +191,11 @@ Round 1. Hai eval máy đỏ (E4, E8) và lệnh suite `make check` đỏ nên k
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline): E14 (lệnh `design-floor-khuon.mjs --kiem`). Chạy đúng cả trước lẫn sau, nên nó chứng minh bộ chấm khuôn chứ không chứng minh tính năng mới; cần viết lại để khẳng định hành vi mới hoặc xác nhận là lớp chặn hồi quy có chủ ý.
+none — moi eval feature deu red tren baseline (co phan biet)
 
-Lệnh đỏ không gắn eval: `make check` (một ca của tests/temp-dir-guard.test.ts đỏ vì tests/may-giu-nut-ban-do.test.ts gọi mkdtemp ngoài tempDir()).
+Ghi chú: không có eval nào đo được baseline ở round này (mọi eval mới đều có baseline n-a), nên dòng trên chỉ nói không có eval nào bị phát hiện là không-phân-biệt.
 
-### Baseline khong do
-
+Baseline khong do
 - bash _acceptance/may-giu-nut/rang/chay.sh E1: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/may-giu-nut/rang/chay.sh E2: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/may-giu-nut/rang/chay.sh E10: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
@@ -214,7 +205,6 @@ Lệnh đỏ không gắn eval: `make check` (một ca của tests/temp-dir-guar
 - bash _acceptance/may-giu-nut/rang/chay.sh E3: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/may-giu-nut/rang/chay.sh E4: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/may-giu-nut/rang/chay.sh E5: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/may-giu-nut/rang/chay.sh E6: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/may-giu-nut/rang/chay.sh E7: bo qua baseline: tep _acceptance/may-giu-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d641be3da2858e386189da4a9679421e4ca9a51 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
@@ -223,4 +213,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E4 and E8 failed. E4: lượt đăng nhập đi hết các ca nhưng teardown báo bộ chạy ghi 3 tệp (E8-network.txt, E8-step1.png, E8-step2.png) vào _acceptance/may-giu-nut/evidence/ thay vì thư mục tạm. E8: ở 1440 và 360 dòng đầu của /inventory không có nút «…» và không có chữ gợi ý 'Việc với căn 0905'; Bảng hàng chưa nối «…» vào dòng. Thêm: `make check` đỏ vì tests/may-giu-nut-ban-do.test.ts dùng mkdtemp ngoài tempDir(). E9 còn UNCERTAIN chờ người chốt. Returned to implementation.
+Round 1: bộ chấm VP12 vòng 1 trả REJECT; sửa trong 450c31f9 (button keeper fixes) rồi trả về cho bước chấm lại.
+Round 2: E4, E8 failed — E4: bước dọn của bộ chạy đăng nhập báo ba tệp bằng chứng E8 nằm trong _acceptance/ (mọi ca của nó đều xanh); E8: ở 1440 rê chuột lên «…» không vẽ khung chữ gợi ý trong ảnh (chỉ có thuộc tính title). Returned to implementation.

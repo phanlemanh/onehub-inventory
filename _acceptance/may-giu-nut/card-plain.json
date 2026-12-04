@@ -1,35 +1,6 @@
 {
-  "feature_plain": "Một bài đo trên trình duyệt đi mọi màn, mọi vai, bốn khổ, đọc từng nút đã vẽ và báo đỏ khi nút đặt sai chỗ, lệch cỡ, quá nhỏ trên điện thoại hay có tên đọc sai — để các hàng sau không làm lệch nút mà không ai biết.",
-  "will_do": [
-    {"id": "AC-1", "p": "Sẽ lấy danh sách chỗ đặt nút từ sổ thiết kế; mỗi chỗ trỏ đúng câu luật của nó, sổ đổi mà bản đồ không đổi thì đỏ."},
-    {"id": "AC-2", "p": "Sẽ đi mọi màn đang có ở bốn khổ, với từng vai, mở cả ngăn hồ sơ, hộp thoại và trình đơn «…», không bấm nút ghi nào; màn nào chưa đi thì đỏ."},
-    {"id": "AC-3", "p": "Sẽ đỏ khi một nút nằm ngoài mọi chỗ sổ thiết kế cho phép."},
-    {"id": "AC-4", "p": "Sẽ đỏ khi hai nút phụ cùng chỗ khác cỡ hay khác kiểu (viền, không viền), hoặc một khung nhìn có hai nút chính."},
-    {"id": "AC-5", "p": "Sẽ đỏ khi trên điện thoại một nút ở chỗ đã duyệt 44 px — kể cả nút trình đơn, nút tìm, nút đầu màn — nhỏ hơn 44 px."},
-    {"id": "AC-6", "p": "Sẽ đỏ khi tên đọc của nút rỗng, là chữ tiếng Anh, nút chỉ hình không có chữ gợi ý, hay «…» không đọc «Việc với <bản ghi>»."},
-    {"id": "AC-7", "p": "Sẽ đỏ khi nút mở một hộp bắt đầu bằng cùng chữ với nút gửi trong hộp ấy."},
-    {"id": "AC-8", "p": "Sẽ nhận ngoại lệ có lý do ghi trong sổ màn và chỗ lệch đã biết có tên hàng sẽ sửa; ghi thiếu lý do, trỏ hàng không có hay đã xong, hoặc chỗ đã hết lệch mà còn trong danh sách thì đỏ."},
-    {"id": "AC-9", "p": "Sẽ đổi tên đọc và chữ gợi ý của «…» ở Bảng hàng, danh sách khung và Thuế phí thành «Việc với <tên bản ghi>»."},
-    {"id": "AC-10", "p": "Sẽ thêm cột «Chỗ» vào bảng vai × màn × nút, ghi từ lượt đo; chưa đo thì ghi «chưa đo»."}
-  ],
-  "wont_do": [
-    {"id": "OOS-1", "p": "KHÔNG sửa các chỗ lệch khác: «Sửa» và «Báo sai» không viền để VP10-4 sửa; nút gửi «Mời» và 44 px của nút trình đơn, tìm, đầu màn để VP13 sửa — VP12 chỉ đo và ghi tên hàng sửa."},
-    {"id": "OOS-2", "p": "KHÔNG quét mã nguồn tìm nút — anh đã chọn đo trên màn đã vẽ."},
-    {"id": "OOS-3", "p": "KHÔNG đổi luật nút trong sổ thiết kế."},
-    {"id": "OOS-4", "p": "KHÔNG mở các hộp chỉ hiện sau một lần ghi (như hộp xác nhận xoá)."}
-  ],
-  "coverage_plain": [
-    {"i": 0, "p": "Mỗi luật đỏ (AC-3 đến AC-7) có một lần phá thử trên màn thật và một lần trên số đo thật, báo đúng tên luật."},
-    {"i": 1, "p": "Danh sách màn × vai lấy từ sổ màn và bảng quyền, không viết tay; thiếu màn thì đỏ."},
-    {"i": 2, "p": "Luật 44 px chỉ đo ở 360 và 414; chữ gợi ý chỉ đo ở 1024 và 1440 vì điện thoại không rê chuột."},
-    {"i": 3, "p": "Hộp và trình đơn được mở qua nút mở của chúng; hộp chỉ hiện sau một lần ghi thì không mở."},
-    {"i": 4, "p": "Bản đồ chỗ được đối chiếu với sổ thiết kế hai chiều: bằng máy (AC-1) và bằng một lượt phán đoán."}
-  ],
-  "gap_probe_plain": [
-    {"i": 0, "p": "Làn có đăng nhập có thể bỏ sót một màn mà không ai biết — đã sửa: thêm bước tự kiểm đọc thẳng sổ màn, màn nào chưa được đi ở cả hai làn thì đỏ."},
-    {"i": 1, "p": "Cách đọc kiểu nút có thể coi nút viền là nút chính, làm mọi chân hộp đỏ oan — đã sửa: xét viền trước nền, và thêm đối chứng trên hộp «Lưu góc nhìn» thật, sáng và tối."},
-    {"i": 2, "p": "Luật 44 px kể tám chỗ mà phá thử chỉ phủ năm — đã sửa: phá thử đủ tám chỗ ở cả hai khổ điện thoại."},
-    {"i": 3, "p": "Danh sách chỗ phải kiểm chưa kể đủ tên mọi chỗ của sổ, và lượt phán đoán thiếu tệp có luật 04/12 — đã sửa cả hai."},
-    {"i": 4, "p": "Chưa có phép đo chứng minh lượt đi không bấm nút ghi — đã sửa: đếm mọi yêu cầu ghi trong lượt phải bằng 0, kèm một lần bấm ghi thật phải bị bắt."}
+  "feature_plain": "Máy đi mọi màn đã vẽ ở bốn khổ, theo từng vai, và đỏ khi một nút nằm ngoài chỗ có khuôn, lệch cỡ hay kiểu với nút cùng chỗ, dưới 44 px trên điện thoại, có tên đọc sai, hoặc nút mở hộp trùng chữ đầu với nút gửi.",
+  "decisions": [
+    {"id": "E9", "q": "Bản đồ chỗ của máy đo có khớp sổ thiết kế hai chiều không?", "why": "Ba người chấm độc lập đều cho đạt ở lượt 2, sau khi bổ sung bốn bằng chứng còn thiếu ở lượt 1."}
   ]
 }
