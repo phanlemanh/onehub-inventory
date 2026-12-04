@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9f4ef07ce3f72f5f080cf416a12fb41879115edb
+verified_commit: 18e82d93ee7880694f0d775ebe85689f9936b929
 human_signoff: Manh Phan 2026-12-04
 ---
 
@@ -231,3 +231,7 @@ sha: 66374ed469d64cde8cef2a298b44af1e7f042ac6 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-04, do lấy main mới (PR #179, hàng 11a) vào nhánh
 run_id: repin-20261204T170022Z-21574
 sha: 9f4ef07ce3f72f5f080cf416a12fb41879115edb · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E11, E12 · chập chờn (đỏ lần đầu, đạt khi chạy lại): khuon-tao-moi-va-luat-truong E7 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-04, do merge main with row VP12 (#180); section-head button passes the button keeper
+run_id: repin-20261204T193351Z-74330
+sha: 18e82d93ee7880694f0d775ebe85689f9936b929 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E11, E12 · diff chạm vật đo ngoài làn máy: E11, E12 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
