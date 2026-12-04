@@ -1,0 +1,106 @@
+schema_version: 1
+feature_slug: may-giu-nut
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E1
+    paths: [tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-ban-do.test.ts, design/behaviors.md, design/patterns/**]
+    expected: "exit 0; tests/may-giu-nut-ban-do.test.ts đọc bản đồ chỗ thật (tests/e2e/nut-cho-ban-do.ts) và tệp sổ thật: mỗi chỗ có tep + trich, trich là chuỗi con của tệp; ma trận viết trước kể đủ: bảy chỗ của bảng chỗ đặt trong behaviors.md (đầu màn, thanh công cụ của vùng, việc trên dòng, đầu hồ sơ, đầu mục, đáy hồ sơ, việc trên một mục) + năm chỗ ngoài mô hình của luật 4 (chân hộp thoại, thông báo có nút, trạng thái trống và lỗi, tiêu đề cột, thanh trên) + thanh công cụ điện thoại, thanh dưới, góc đóng của hộp và ngăn + khe của ho-so-can.md (đầu hồ sơ đi lại, record-more, record-ready, nút của phần, record-confirm, record-footer, record-quick-edit) + khe của danh-sach-khung.md (headAction, control của dòng, footer.action) + chỗ riêng khai trong luoi.md, dang-nhap.md, luong-nhieu-buoc.md (mỗi tệp: mọi chỗ nó kể, hoặc một dòng 'không kể chỗ nút' được kiểm) + bốn nút 44 px của lời 04/12 trong hàng VP12 (nút trình đơn, nút tìm thanh trên, nút đầu màn); mỗi tên có đúng một chỗ trong bản đồ (assert = số phần tử ma trận); ca phá trên bản sao behaviors.md đã bỏ câu luật của chỗ «đầu mục» cho 'ban do cho trich mat: dau-muc'; bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E2
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-luat.test.ts, tests/e2e/may-giu-nut.mau.json]
+    expected: "exit 0; lõi luật chạy trên số đo thật ghi lại từ một lượt trình duyệt (tests/e2e/may-giu-nut.mau.json, sinh bởi bài trình duyệt, không viết tay — bài khẳng định tệp mang khoá sinh_boi = tests/e2e/may-giu-nut.spec.ts và bằng đúng từng byte kết quả của hàm ghi số đo trong nut-cho-luat.ts chạy lại trên chính dữ liệu đọc ra): bản lành ra 0 chỗ lệch «ngoài chỗ» ngoài danh sách; ca phá trên bản sao số đo: một nút dời ra ngoài mọi vùng chứa cho 'ngoai cho'; bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E10
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-luat.test.ts, tests/e2e/may-giu-nut.mau.json]
+    expected: "exit 0; lõi luật chạy trên số đo thật ghi lại từ một lượt trình duyệt (tests/e2e/may-giu-nut.mau.json, sinh bởi bài trình duyệt, không viết tay): bản lành ra 0 chỗ lệch «khác cỡ», «khác kiểu», «hai nút chính» ngoài danh sách; ca phá trên bản sao: hai nút phụ cùng chỗ cao 28 và 32 cho 'khac co', một nút viền giữa hai nút không viền cùng chỗ cho 'khac kieu', hai nút nền đặc cùng khung nhìn cho 'hai nut chinh'; đối chứng: chân hộp có «Huỷ» viền và «Lưu» đặc thì không đỏ (kiểu tô: có viền → viền, trước khi xét nền); bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E11
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-luat.test.ts, tests/e2e/may-giu-nut.mau.json]
+    expected: "exit 0; lõi luật chạy trên số đo thật ghi lại từ một lượt trình duyệt (tests/e2e/may-giu-nut.mau.json, sinh bởi bài trình duyệt, không viết tay): bản lành ra 0 chỗ lệch «dưới 44 px» ngoài danh sách; ca phá trên bản sao: nút đầu mục cao 40 px ở khổ 360 cho 'duoi 44 px', nút trình đơn rộng 36 px ở 414 cho 'duoi 44 px', nút tìm thanh trên 40 px ở 360 cho 'duoi 44 px', nút đầu màn 32 px ở 360 cho 'duoi 44 px', nút đáy hồ sơ 40 px ở 360, nút thanh công cụ điện thoại 36 px ở 414, mục thanh dưới 40 px ở 360 — mỗi ca cho 'duoi 44 px' kèm tên chỗ; ma trận viết trước tám chỗ × hai khổ điện thoại (assert = 16); đối chứng: cùng nút 28 px ở 1440 không đỏ; bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E12
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-luat.test.ts, tests/e2e/may-giu-nut.mau.json]
+    expected: "exit 0; lõi luật chạy trên số đo thật ghi lại từ một lượt trình duyệt (tests/e2e/may-giu-nut.mau.json, sinh bởi bài trình duyệt, không viết tay): bản lành ra 0 chỗ lệch về tên ngoài danh sách; ca phá trên bản sao: tên rỗng cho 'ten rong', tên 'Close' cho 'chu tieng Anh: Close', nút chỉ hình không chữ gợi ý ở 1440 cho 'thieu chu goi y', «…» tên 'Việc khác — X' cho 'ten «…» sai'; đối chứng: 'Ghim', 'Sau', 'Lọc (2)' không đỏ chữ tiếng Anh; bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E13
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/nut-cho-ban-do.ts, tests/may-giu-nut-luat.test.ts, tests/e2e/may-giu-nut.mau.json]
+    expected: "exit 0; lõi luật chạy trên số đo thật ghi lại từ một lượt trình duyệt (tests/e2e/may-giu-nut.mau.json, sinh bởi bài trình duyệt, không viết tay): bản lành ra 0 chỗ lệch «nút mở trùng chữ nút gửi» ngoài danh sách; ca phá trên bản sao: nút mở 'Mời người' với nút gửi 'Mời' cho 'nut mo trung chu nut gui: Mời'; đối chứng: 'Thêm căn' với 'Lưu căn' không đỏ; bộ chạy đỏ khi 0 ca chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E3
+    paths: [tests/e2e/may-giu-nut.spec.ts, tests/e2e/nut-cho-*.ts, tests/e2e/may-giu-nut.lech.json, src/**, design/screens/**]
+    expected: "exit 0; npx playwright test tests/e2e/may-giu-nut.spec.ts ở bốn dự án 360, 414, 1024, 1440: mỗi màn built mở được không đăng nhập và Bảng hàng mẫu với bốn vai (?role=) được đi, ngăn hồ sơ dòng đầu và mọi nút aria-haspopup đã mở; báo cáo ghi số nút đã đo theo màn × vai × khổ, mỗi ô > 0; 0 chỗ lệch ngoài ngoại lệ và danh sách lệch; ca phá trên trang thật Bảng hàng 1440 (dời nút «Lọc» ra body cho 'ngoai cho', đổi aria-label một nút thành 'Close' cho 'chu tieng Anh', thêm một nút nền đặc thứ hai vào đầu màn cho 'hai nut chinh') và ở 360 (ép cao nút «Đóng» của hồ sơ 30 px cho 'duoi 44 px'); một ca tự kiểm đọc lại số màn đã đi so với số màn built của sổ màn trừ màn có lý do bỏ; đối chứng sống: hộp «Lưu góc nhìn» của Bảng hàng ở 1440 sáng và tối — nút huỷ đọc là viền, nút lưu là đặc, không đỏ 'hai nut chinh'; suốt lượt đi, số yêu cầu không phải GET tới /api/v1 bằng 0, ca đối chứng bấm thật một nút ghi trong lượt cho 'luot di bam nut ghi: POST /api/v1/…'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E4
+    paths: [tests/e2e-db/may-giu-nut.spec.ts, tests/e2e/nut-cho-*.ts, tests/e2e/may-giu-nut.lech.json, playwright.db.config.ts, src/**, design/screens/**]
+    expected: "exit 0; DB_LANE=vp12 DB_PORT=5583 npx playwright test -c playwright.db.config.ts --project 'vai-*' tests/e2e-db/may-giu-nut.spec.ts: với bốn phiên vai thật, mọi màn nhân viên built mà vai vào được được đi ở bốn khổ — cặp vai × màn lấy từ pairs() của tests/e2e-db/vai-man.ts, hàm sinh từ sổ màn và bảng quyền; một ca tự kiểm đọc sổ màn trực tiếp (loadRegister) và đỏ 'man built chua di: <màn>' khi một màn staff built không thuộc lượt nào của cả hai làn (E3 ∪ E4) mà không có lý do bỏ, cùng các bước mở; báo cáo số nút theo màn × vai × khổ, ô nào 0 thì đỏ; 0 chỗ lệch ngoài ngoại lệ và danh sách lệch; ca phá trên Thành viên của CompanyAdmin ở 1440: đổi chữ nút gửi của hộp mời thành 'Mời bạn' cho 'nut mo trung chu nut gui: Mời'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E5
+    paths: [tests/e2e/nut-cho-luat.ts, tests/e2e/may-giu-nut.lech.json, tests/may-giu-nut-so.test.ts, design/screens/**, docs/plan/lo-trinh.json, tools/coverage_matrix/registry.py]
+    expected: "exit 0; trên số đo thật tests/e2e/may-giu-nut.mau.json và danh sách lệch thật: chỗ lệch khớp ngoại lệ hay dòng lệch thì không đỏ và báo cáo mang lý do hay mã hàng; ca phá trên bản sao: ngoại lệ ly_do rỗng cho 'ngoai le thieu ly do', dòng lệch trỏ mã 'ZZ9' cho 'lech tro ma khong co: ZZ9', dòng lệch trỏ một hàng có trang_thai xong cho 'lech tro hang da xong', dòng lệch không khớp chỗ lệch nào cho 'go khoi danh sach', ngoại lệ không khớp nút nào cho 'go khoi danh sach'; registry.py báo lỗi khi nut_ngoai_le không phải danh sách {nut, ly_do}"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E6
+    paths: [src/components/candidate/grid-copy.ts, src/components/candidate/row-actions.tsx, src/modules/company-config/ui/fee-copy.ts, tests/may-giu-nut-ten-ba-cham.test.tsx]
+    expected: "exit 0; dựng RowActions không truyền name với tiêu đề 'căn 0905' thì nút có aria-label và title 'Việc với căn 0905'; dựng phần Thuế phí với một khoản tên 'Phí môi giới' thì nút «…» đọc 'Việc với Phí môi giới'; quét chuỗi của src/** không còn 'Việc khác'; ca đối chứng trên bản sao grid-copy trả 'Việc khác — X' cho 'ten «…» sai: Việc khác — X'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E7
+    paths: [tools/coverage_matrix/buttons.py, tests/bo-nut-vai-man.test.ts, tests/e2e/nut-cho-luat.ts]
+    expected: "exit 0; trong thư mục tạm: buttons.py không có tệp chỗ thì mọi dòng nút có cột «Chỗ» = 'chưa đo'; có tệp chỗ (khuôn do chính hàm ghi của nut-cho-luat.ts sinh, round-trip) thì cột ghi tên chỗ, khác theo khổ thì ghi '360/414: <chỗ>; 1024/1440: <chỗ>'; buttons.py --check thoát 0 khi chỉ cột «Chỗ» khác; ca phá: tệp chỗ có thao tác không có trong bảng quyền cho 'cho do: thao tac la <x>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-9
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/components/candidate/grid-copy.ts, src/components/candidate/row-actions.tsx, src/modules/company-config/ui/fee-copy.ts]
+    expected: "Ở 1440 trên /inventory?role=ListAgent: rê chuột lên «…» của dòng đầu hiện chữ gợi ý 'Việc với căn <mã>'; ảnh chụp có chữ gợi ý. Ở 360: mở trình đơn «…» của dòng đầu (bấm), tên đọc của nút (đọc qua cây truy cập) là 'Việc với căn <mã>'."
+    evidence_required: [screenshot, observed]
+
+  - id: E9
+    criterion: AC-1
+    executor: judgment
+    inputs: [design/behaviors.md, design/patterns/ho-so-can.md, design/patterns/danh-sach-khung.md, design/patterns/luoi.md, design/patterns/dang-nhap.md, design/patterns/luong-nhieu-buoc.md, docs/plan/lo-trinh.json, tests/e2e/nut-cho-ban-do.ts]
+    question: "Bản đồ chỗ trong nut-cho-ban-do.ts có đúng với luật nút của sổ thiết kế không: mỗi chỗ trong bản đồ có hạng nút, cỡ điện thoại và máy tính đúng với câu luật nó trích; có chỗ đặt nào sổ kể mà bản đồ thiếu, hay chỗ nào bản đồ thêm mà sổ không kể? Luật 44 px của nút trình đơn, nút tìm, nút đầu màn và luật nút mở không trùng chữ nút gửi nằm ở hàng VP12 của lo-trinh.json (lời chủ kho 04/12). Trả lời theo từng chỗ."
+    expected: "Mọi chỗ khớp; không chỗ thiếu, không chỗ thừa."
+    evidence_required: [verdict, rationale]
