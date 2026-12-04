@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f09b626162649326cc472b949b835986cf99cf7d
+verified_commit: deb8bee2255ec3b11a1386b6a4f44ef13385c7e1
 human_signoff:
 ---
 
@@ -18,7 +18,7 @@ human_signoff:
 | E1 | AC-1 | script | PASS (mang từ vòng 1) |
 | E2 | AC-2 | test | PASS |
 | E3 | AC-3 | script | PASS (mang từ vòng 1) |
-| E4 | AC-4 | judgment | UNCERTAIN |
+| E4 | AC-4 | judgment | PASS đề xuất — chờ người chốt ở Cổng 2 |
 | E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
 
@@ -28,70 +28,68 @@ human_signoff:
   run_id: minted-wiki-index-member-owner-E1-r1
   exit_code: 0
   carried_from_round: 1
-  baseline: n-a
   verifier: _acceptance/wiki-index-member-owner/rang/warnings-zero.mjs
   verified_at: 2026-12-04T05:03:00Z
   output: |
     carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2
-  run_id: minted-wiki-index-member-owner-E2-r3
+  run_id: minted-wiki-index-member-owner-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/wiki-index-member-owner/rang/e2.sh
-  verified_at: 2026-12-04T05:59:26Z
+  verified_at: 2026-12-04T06:30:20Z
   output: |
-    chay 1 lan, 1 lan qua, khong phuong sai; may khong ghi them dong stdout nao ngoai dau ket thuc
+    e2: tests/wiki-lint-index-length.test.ts passed
 
 - eval: E3
   run_id: minted-wiki-index-member-owner-E3-r1
   exit_code: 0
   carried_from_round: 1
-  baseline: n-a
   verifier: _acceptance/wiki-index-member-owner/rang/owner-of-member.mjs
   verified_at: 2026-12-04T05:03:00Z
   output: |
     carry-forward tu round 1 — delta khong cham paths cua eval
 
+- eval: E4
+  judged_by: panel de xuat, giu nguyen tu round 2 — inputs khong doi, khong cham lai; rationale xem round do
+  verdict: PASS
+  rationale: Đề xuất của panel là PASS (carried, vòng 2). Người chấm tự kết luận module sở hữu Member từ các tệp, đối chiếu dòng owns ở HEAD và trang 0062; để người chốt ở Cổng 2.
+  panel:
+    - domain-correctness: PASS (r2)
+    - operational-feasibility: PASS (r2)
+    - spec-alignment: PASS (r2)
+  human_override:  # chi nguoi ghi
+
 - eval: E5
-  run_id: minted-wiki-index-member-owner-E5-r3
+  run_id: minted-wiki-index-member-owner-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-04T05:59:26Z
+  verified_at: 2026-12-04T06:30:20Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E6
-  run_id: minted-wiki-index-member-owner-E6-r3
+  run_id: minted-wiki-index-member-owner-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/wiki-index-member-owner/rang/two-way.mjs
-  verified_at: 2026-12-04T05:59:26Z
+  verified_at: 2026-12-04T06:30:20Z
   output: |
-    ℹ duration_ms 2317.830375
-
-### Phán xét
-
-- eval: E4
-  judged_by: hoi dong 3 judge (de xuat), panel giu nguyen tu round 2 — inputs khong doi, khong cham lai; rationale xem round do
-  verdict: UNCERTAIN
-  rationale: Hoi dong de xuat PASS (domain-correctness: PASS (r2); operational-feasibility: PASS (r2); spec-alignment: PASS (r2)). Day la judgment item nen nguoi quyet o Cong 2.
-  required_evidence:
-    - (judge không nêu bằng-chứng-thiếu)
-  human_override:  # chi nguoi ghi
+    node --test two-way.mjs hoàn tất, duration_ms 30561.957375
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-wiki-index-member-owner-SUITE-build-r3
+  run_id: minted-wiki-index-member-owner-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-04T05:59:26Z
+  verified_at: 2026-12-04T06:30:20Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-wiki-index-member-owner-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-wiki-index-member-owner-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-04T05:59:26Z
+  verified_at: 2026-12-04T06:30:20Z
 
 ## Known limits
 
@@ -99,7 +97,7 @@ human_signoff:
 
 ## Analyst
 
-none — moi eval feature deu red tren baseline (co phan biet)
+none — mọi eval feature đều red trên baseline (có phân biệt)
 
 ### Baseline khong do
 
@@ -109,10 +107,9 @@ none — moi eval feature deu red tren baseline (co phan biet)
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval nhiều lần chạy đều đồng nhất
 
 ## Iterations
 
-Round 1: E2 failed — vitest chay trong cong coverage toan kho. Returned to implementation.
-Round 2: E2 va E5 chay lai xanh; E1, E3, E6 mang sang; E4 cho nguoi quyet. PENDING-JUDGMENT.
-Round 3: E2 chay bang script rieng (rang/e2.sh), E5 va E6 chay lai xanh; E1, E3 mang sang tu round 1; E4 panel giu nguyen tu round 2, cho nguoi quyet. PENDING-JUDGMENT.
+Round 1-3: chi tiết trong run-log.jsonl và decisions.jsonl của hồ sơ.
+Round 4: E2, E5, E6 và hai lệnh suite chạy lại và xanh; E1, E3 mang từ round 1; E4 giữ panel từ round 2, chờ người chốt. Verdict PENDING-JUDGMENT.

@@ -110,3 +110,36 @@ wall: 1022s
 - **claude-sonnet-5-5**: 5 agent · 12 calls · out 9,973 · in 24 · cache_read 240,475 · cache_create 216,390
 - **claude-haiku-5-5**: 5 agent · 13 calls · out 5,735 · in 26 · cache_read 233,714 · cache_create 198,662
 
+### S4 round 4 — wf_bf8285c8-13f (12 agent, 39,649 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:measurement | claude-opus-5-5 | 7 | 7,847 | 14 | 267,750 | 99 |
+| review:bugs | claude-opus-5-5 | 13 | 7,452 | 26 | 680,347 | 154 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 10 | 6,342 | 20 | 321,919 | 1330 |
+| synthesize:report | claude-sonnet-5-5 | 4 | 4,360 | 8 | 137,513 | 35 |
+| review:conventions | claude-opus-5-5 | 7 | 3,875 | 16 | 267,644 | 83 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 3,729 | 6 | 73,589 | 217 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,602 | 4 | 0 | 384 |
+| machine:node --test _acceptance/wiki-index-membe | claude-haiku-5-5 | 2 | 1,346 | 4 | 30,707 | 42 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,054 | 4 | 30,668 | 12 |
+| machine:bash _acceptance/wiki-index-member-owner | claude-haiku-5-5 | 2 | 914 | 4 | 30,705 | 16 |
+| triage | claude-sonnet-5-5 | 2 | 754 | 4 | 28,208 | 9 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 374 | 4 | 25,938 | 10 |
+
+
+wall: 1782s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 3,729 | 73,589 | 217 | 06:30:30 | 06:34:07 |
+| review | 3 | 19,174 | 1,215,741 | 156 | 06:30:30 | 06:33:06 |
+| machine | 5 | 11,258 | 413,999 | 1727 | 06:30:30 | 06:59:17 |
+| triage | 1 | 754 | 28,208 | 9 | 06:59:17 | 06:59:26 |
+| capture | 1 | 374 | 25,938 | 11 | 06:59:26 | 06:59:37 |
+| synthesize | 1 | 4,360 | 137,513 | 35 | 06:59:37 | 07:00:12 |
+
+- **claude-opus-5-5**: 3 agent · 27 calls · out 19,174 · in 56 · cache_read 1,215,741 · cache_create 186,309
+- **claude-haiku-5-5**: 5 agent · 18 calls · out 11,258 · in 36 · cache_read 413,999 · cache_create 230,016
+- **claude-sonnet-5-5**: 4 agent · 11 calls · out 9,217 · in 22 · cache_read 265,248 · cache_create 167,656
+
