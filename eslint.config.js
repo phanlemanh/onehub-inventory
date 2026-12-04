@@ -51,6 +51,16 @@ export default defineConfig([
       ],
     },
   },
+  // The probes of an acceptance round are its evidence. The gate re-checks a round whose folder a change touches, so
+  // a probe is not edited after its round to please the lint (owner, 2026-12-04): these warnings are not reported there.
+  {
+    files: ["_acceptance/*/rang/**"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/no-unused-expressions": "off",
+      "import/no-anonymous-default-export": "off",
+    },
+  },
   { files: ["src/hooks/use-mobile.ts"], rules: { "react-hooks/set-state-in-effect": "off" } },
   // The design-assembly tool is plain Node code the plugin writes; it has no React, so a function
   // whose name starts with "use" (contract.mjs `useClashes`) is not a hook.
