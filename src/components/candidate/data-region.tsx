@@ -20,6 +20,7 @@ import {
   type ClipboardEvent,
   type CSSProperties,
   type KeyboardEvent,
+  type MutableRefObject,
   type ReactNode,
 } from "react";
 
@@ -252,6 +253,10 @@ export interface RegionAction {
 /** How the region opens a row in the record panel: the screen says what one record shows, nothing else. */
 export interface RegionRecord {
   render: (row: GridRow) => RecordView;
+  /**
+   * A new record, drafted in the same panel at the address's `?them=1` (VP10-4); absent, the address opens no draft.
+   */
+  draft?: () => RecordView;
   /** Controlled address, for tests and for screens that keep it elsewhere; the page address otherwise. */
   address?: { openId: string | null; navigate: (id: string | null) => void };
 }
@@ -275,8 +280,18 @@ function AddressedPanel({
   onReady: (navigate: (id: string | null) => void) => void;
   returnFocus?: (id: string) => boolean;
 }) {
-  const { openId, navigate } = useRecordAddress();
-  useEffect(() => onReady(navigate), [onReady, navigate]);
+  const { openId, navigate, draftOpen, closeDraft } = useRecordAddress();
+  // The grid's open buttons go through the panel's question: a record being edited or drafted asks before it goes.
+  const guard = useRef<((go: () => void) => void) | null>(null);
+  const guarded = useCallback(
+    (id: string | null) => {
+      const ask = guard.current;
+      if (ask) ask(() => navigate(id));
+      else navigate(id);
+    },
+    [navigate],
+  );
+  useEffect(() => onReady(guarded), [onReady, guarded]);
   return (
     <PanelFor
       rows={rows}
@@ -285,6 +300,8 @@ function AddressedPanel({
       openId={openId}
       navigate={navigate}
       returnFocus={returnFocus}
+      draft={record.draft ? { open: draftOpen, onClose: closeDraft } : undefined}
+      guardRef={guard}
     />
   );
 }
@@ -296,6 +313,8 @@ function PanelFor({
   openId,
   navigate,
   returnFocus,
+  draft,
+  guardRef,
 }: {
   rows: readonly GridRow[];
   ids: readonly string[];
@@ -303,9 +322,12 @@ function PanelFor({
   openId: string | null;
   navigate: (id: string | null) => void;
   returnFocus?: (id: string) => boolean;
+  draft?: { open: boolean; onClose: () => void };
+  guardRef?: MutableRefObject<((go: () => void) => void) | null>;
 }) {
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
   const known = openId !== null && byId.has(openId) ? openId : null;
+  const drafting = record.draft;
   return (
     <RecordPanel
       ids={ids}
@@ -313,6 +335,8 @@ function PanelFor({
       onNavigate={navigate}
       render={(id) => record.render(byId.get(id) as GridRow)}
       returnFocus={returnFocus}
+      draft={draft && drafting ? { ...draft, render: drafting } : undefined}
+      guardRef={guardRef}
     />
   );
 }
@@ -1601,3 +1625,14 @@ export function DataRegion({
 }
 
 export { GRID_COPY };
+// VP10-4: what a record's body and the screen's head use of the panel around it — the draft's address, the question
+// before leaving a record with something typed, and a state's own foot. Screens reach the panel through this door only.
+export {
+  RecordFoot,
+  draftHref,
+  openDraftAddress,
+  useRecordAsk,
+  useRecordLeave,
+  type RecordLeave,
+  type RecordView,
+} from "./record-panel";

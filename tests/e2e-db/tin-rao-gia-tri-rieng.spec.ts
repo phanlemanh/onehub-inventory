@@ -17,7 +17,7 @@ import { sampleId } from "../../src/modules/listings";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { moSuaO, oCua } from "../e2e/support/mo-sua-o";
-import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
+import { chupAnh, pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
 
 // Pictures go into the signed record only when a grading round asks for them (TIN_RAO_ANH=1); every other run writes them
@@ -109,12 +109,18 @@ async function openRecord(page: Page, id: string) {
   await regionReady(page);
   await pageReady(page);
   await expect(page.locator(`[data-slot="listing-record"][data-listing-id="${id}"]`)).toBeVisible();
+  // «Lưu» stands at the bottom right of the record, where the dev server's own indicator sits (next.config.ts);
+  // a production build has none.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
 }
 
 const record = (page: Page) => page.locator('[data-slot="listing-record"]').first();
 const unitSection = (page: Page) => record(page).locator('[data-slot="listing-unit"]');
-const editOpen = (page: Page) =>
-  unitSection(page).locator('[data-slot="unit-attributes-edit-open"]');
+// VP10-4: the record's one «Sửa» at the head of its body; the attributes are edited in place, saved by «Lưu» at the foot.
+const editOpen = (page: Page) => record(page).locator('[data-slot="record-edit"]');
+const editField = (page: Page, f: string) => record(page).locator(`[data-edit-field="${f}"]`);
+const editSave = (page: Page) => page.locator('[data-slot="record-edit-save"]');
+const editFoot = (page: Page) => page.locator('[data-slot="record-edit-foot"]');
 const marksIn = (page: Page) => unitSection(page).locator('[data-slot="attribute-differs"]');
 const own = async (id: string) =>
   (
@@ -149,33 +155,32 @@ test("sua-nam-truong: one save sends the five values once; a floor «07» is ref
   await signIn(page, w.email, w.mau);
   await openRecord(page, id);
   await editOpen(page).click();
-  // The record is itself a dialog (a whole screen on a phone, floating from 768 px): the edit dialog is the one with fields.
-  const dialog = page
-    .getByRole("dialog")
-    .filter({ has: page.locator('input[data-attribute="floor"]') });
-  const field = (f: string) => dialog.locator(`input[data-attribute="${f}"]`);
+  // VP10-4: the five are inputs in the record itself, no dialog; one «Lưu» sends them in one record change.
+  const field = (f: string) => editField(page, f);
   await field("livingArea").fill("72,5");
   await field("floor").fill("07");
   await field("bedroomsTotal").fill("3");
-  const save = dialog.getByRole("button", { name: "Lưu" });
+  const save = editSave(page);
   expect(await patchesDuring(page, () => save.click()), "sua-nam-truong: tầng 07").toEqual([]);
-  await expect(dialog).toBeVisible();
+  await expect(editFoot(page)).toBeVisible();
   await field("floor").fill("15A");
-  await dialog.locator('[data-attribute="directionFaces"]').click();
+  await field("directionFaces").click();
   await page.getByRole("option", { name: "Tây Bắc" }).click();
-  await dialog.locator('[data-attribute="propertySubType"]').click();
+  await field("propertySubType").click();
   await page.getByRole("option", { name: label("SubTypeTownhouse") }).click();
   const sent = await patchesDuring(page, () => save.click());
   expect(sent, "sua-nam-truong: một lần gửi").toHaveLength(1);
   expect((sent[0] as { change: Record<string, unknown> }).change).toMatchObject({
-    field: "unitAttributes",
-    livingArea: 72.5,
-    floor: "15A",
-    bedroomsTotal: 3,
-    directionFaces: "Tây Bắc",
-    propertySubType: "Townhouse",
+    field: "record",
+    unitAttributes: {
+      livingArea: 72.5,
+      floor: "15A",
+      bedroomsTotal: 3,
+      directionFaces: "Tây Bắc",
+      propertySubType: "Townhouse",
+    },
   });
-  await expect(dialog).toBeHidden();
+  await expect(editFoot(page)).toBeHidden();
   await expect.poll(() => own(id).then((r) => r["floor"]), { timeout: 10_000 }).toBe("15A");
   await expect(unitSection(page).locator('[data-field="Unit.floor"] dd')).toContainText("15A");
   await chupAnh(page, {
@@ -347,12 +352,9 @@ test("lay-lai: the mark's command takes the catalog value back — value and sou
   expect((await own(file))["living_area_source"], "the sample's file value").toBe("File");
   await openRecord(page, file);
   await editOpen(page).click();
-  const dialog = page
-    .getByRole("dialog")
-    .filter({ has: page.locator('input[data-attribute="floor"]') });
-  await dialog.locator('input[data-attribute="livingArea"]').fill("60");
-  await dialog.getByRole("button", { name: "Lưu" }).click();
-  await expect(dialog).toBeHidden();
+  await editField(page, "livingArea").fill("60");
+  await editSave(page).click();
+  await expect(editFoot(page)).toBeHidden();
   await expect.poll(() => own(file).then((r) => r["living_area_source"])).toBe("Typed");
   await marksIn(page).first().click();
   await (await revertCommand(page, label("RevertToCatalog"))).click();
@@ -374,8 +376,8 @@ test("khoa-ba-trang-thai: sold and withdrawn keep «Sửa» and «Hỏi đầu c
     await page.emulateMedia({ colorScheme: theme });
     for (const locked of [SOLD, WITHDRAWN]) {
       await openRecord(page, w.idOf(locked));
-      // The lock line stands in the unit section itself, so «no Sửa» is counted on a section that is there.
-      await expect(unitSection(page).locator('[data-slot="section-locked-reason"]')).toBeVisible();
+      // VP10-4: the lock line stands where the record's one «Sửa» would, at the head of the body.
+      await expect(record(page).locator('[data-slot="record-edit-locked"]')).toBeVisible();
       await expect(editOpen(page)).toHaveCount(0);
       const foot = page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true });
       await expect(foot).toHaveCount(1);
@@ -563,22 +565,16 @@ test("than-ho-so: status and price on one line, a fixed label column, two even l
         path: `${ANH}/E15b-${width}-${theme}.png`,
       });
     }
-    // (B) a missing part pressed opens «Sửa» of its section on that field, and its line comes into view.
+    // (B) a missing part pressed turns the record to its edit state (VP10-4), that part's input in view with the focus.
     await page.emulateMedia({ colorScheme: "light" });
     await openRecord(page, id);
     await record(page)
       .locator('[data-slot="missing-part"]', { hasText: label("OccupantType") })
       .click();
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ has: page.locator('[data-detail="occupantType"]') });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator('[data-detail="occupantType"]')).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(
-      record(page).locator('[data-slot="listing-offer"] [data-field="Listing.occupantType"]'),
-    ).toBeInViewport();
+    await expect(editField(page, "occupantType")).toBeFocused();
+    await expect(editField(page, "occupantType")).toBeInViewport();
+    await page.locator('[data-slot="record-edit-cancel"]').click();
+    await expect(editFoot(page)).toBeHidden();
   }
 });
 

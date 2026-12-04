@@ -48,10 +48,23 @@ describe("cot-hai", () => {
   it("cot-hai: the sidebar entry is /company-layer, gated by readCompanyLayer", () => {
     expect(entry?.action).toBe("readCompanyLayer");
   });
-  it("cot-hai: six items, in order, each at its address and titled by the label table", () => {
-    expect(items).toHaveLength(6);
-    expect(items.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
-    expect(items.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
+  // VP10-4 (AC-2): the import screen left the rail for this column, right above the import templates, gated by its own
+  // action; the six parts keep their order around it.
+  it("cot-hai: six parts, in order, each at its address and titled by the label table, and the import screen above templates", () => {
+    const parts = items.filter((i) => i.href !== "/nhap-tep");
+    expect(parts).toHaveLength(6);
+    expect(parts.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
+    expect(parts.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
+    expect(items.map((i) => i.href)).toEqual([
+      "/company-layer",
+      "/company-layer?part=fields",
+      "/company-layer?part=aliases",
+      "/company-layer?part=pending-units",
+      "/nhap-tep",
+      "/company-layer?part=templates",
+      "/company-layer?part=fee-schedule",
+    ]);
+    expect(items[4]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
   });
   it("cot-hai: the address helper agrees with the written list", () => {
     for (const [href, part] of WRITTEN) expect(layerPartHref(part)).toBe(href);

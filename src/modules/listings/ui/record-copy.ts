@@ -63,6 +63,22 @@ export const RECORD_COPY = {
           : why === "refused"
             ? "Không đủ quyền làm việc này."
             : "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
+  /**
+   * VP10-4: why one «Lưu» of the record in edit did not go through, on one line right above the foot's buttons; every
+   * field keeps what was typed and the record stays in edit.
+   */
+  editFailed: (why: "offline" | "conflict" | "expired" | "fault") =>
+    why === "offline"
+      ? "Chưa lưu được — mất kết nối mạng. Chữ đã gõ còn nguyên; có mạng lại thì bấm «Lưu» lần nữa."
+      : why === "conflict"
+        ? "Chưa lưu: căn này vừa đổi từ chỗ khác. Bấm «Thôi» để thấy bản mới, rồi sửa lại."
+        : why === "expired"
+          ? "Chưa lưu được — phiên đăng nhập đã hết; đăng nhập lại rồi bấm «Lưu» lần nữa."
+          : "Chưa lưu được — máy chủ báo lỗi. Chữ đã gõ còn nguyên; thử lại sau ít phút.",
+  /** VP10-4: the server would not take one part of a «Lưu», said right under that part's input (T8). */
+  editPartRefused: "Máy chủ không nhận giá trị này — sửa lại rồi bấm «Lưu».",
+  /** VP10-4: an asking price is changed, never cleared (save-door.ts, undoRecord). */
+  priceNeeded: (price: string) => `${price} không để trống được — gõ như 4,65 tỷ hoặc 950 triệu.`,
   detailsUndoFailed: (
     what: string,
     why: "offline" | "conflict" | "expired" | "fault" | "refused",

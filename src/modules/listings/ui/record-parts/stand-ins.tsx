@@ -5,11 +5,15 @@
 // the production build answers «not found».
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
-import type { RecordAction, RecordPartProps } from "./types";
+import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
 
 /** Stand-ins by slot; a slot left out keeps its own file. */
 export interface RecordStandIns {
   parts?: Partial<Record<string, ComponentType<RecordPartProps>>>;
+  /** The draft slots of a new record (VP10-4): draft-unit, draft-offer, record-reuse. */
+  draftParts?: Partial<Record<string, ComponentType<DraftPartProps>>>;
+  /** The draft's save button (draft-save); with it the showcase's head offers the add button. */
+  draftSave?: (props: DraftPartProps) => RecordAction | null;
   ready?: (props: RecordPartProps) => RecordAction | null;
   confirm?: (props: RecordPartProps) => RecordAction | null;
   more?: (props: RecordPartProps) => readonly RecordAction[];

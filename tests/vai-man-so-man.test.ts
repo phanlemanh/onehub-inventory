@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { NAV } from "../src/app/(app)/nav";
+import { NAV, navEntries } from "../src/app/(app)/nav";
 import { buttonTable, pairs } from "./e2e-db/vai-man";
 import { tempDir } from "./support/temp-dir";
 
@@ -171,9 +171,15 @@ export function navProblems(
 }
 
 describe("thanh-ben-khop-so-man", () => {
+  // The rail entries and the places of their second columns (VP10-4: /nhap-tep is a place of the company layer's column
+  // since it left the rail), each once, with the action that opens it.
+  const ENTRIES = navEntries(NAV);
+
   it("every sidebar entry gates its screen with the register's action", () => {
     const t = buttonTable(ROOT);
-    const linked = NAV.filter((i) => t.screens.some((s) => s.route === i.href)).map((i) => i.href);
+    const linked = ENTRIES.filter((i) => t.screens.some((s) => s.route === i.href)).map(
+      (i) => i.href,
+    );
     expect(linked.sort()).toEqual([
       "/",
       "/company-layer",
@@ -182,13 +188,20 @@ describe("thanh-ben-khop-so-man", () => {
       "/nhap-tep",
       "/sent",
     ]);
-    expect(navProblems(NAV, t.screens)).toEqual([]);
+    expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });
 
   it("pha: the register gating members with another action is red", () => {
     const dir = registerCopy(inScreen("members", "vao", "inviteMember"));
-    expect(navProblems(NAV, buttonTable(dir).screens)).toEqual([
+    expect(navProblems(ENTRIES, buttonTable(dir).screens)).toEqual([
       "members: thanh ben khai listMembers, so man khai inviteMember",
+    ]);
+  });
+
+  it("pha: the register gating the import screen, a second-column place, with another action is red", () => {
+    const dir = registerCopy(inScreen("nhap-tep", "vao", "readCompanyLayer"));
+    expect(navProblems(ENTRIES, buttonTable(dir).screens)).toEqual([
+      "nhap-tep: thanh ben khai importListings, so man khai readCompanyLayer",
     ]);
   });
 });

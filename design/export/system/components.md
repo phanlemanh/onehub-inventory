@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 5fa735c1702a. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at fc4acd6b471e. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -15,7 +15,10 @@ Written from the design ledgers at 5fa735c1702a. Do not change it here: change a
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
-- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus
+- **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
+- **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus, draft, guardRef
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
 - **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
@@ -31,6 +34,25 @@ Written from the design ledgers at 5fa735c1702a. Do not change it here: change a
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
+- **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteValue** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteTrigger** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteInput** (molecule), `src/components/reui/autocomplete.tsx`: showClear, showTrigger
+- **AutocompleteStatus** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePortal** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteBackdrop** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePositioner** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteContent** (molecule), `src/components/reui/autocomplete.tsx`: showBackdrop, align, sideOffset, alignOffset, side, anchor
+- **AutocompleteList** (molecule), `src/components/reui/autocomplete.tsx`: scrollAreaClassName
+- **AutocompleteCollection** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteRow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteItem** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroup** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroupLabel** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteEmpty** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteClear** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteArrow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteSeparator** (molecule), `src/components/reui/autocomplete.tsx`
 - **Badge** (atom), `src/components/reui/badge.tsx`: render
 - **CascaderColumnPanel** (organism), `src/components/reui/cascader/cascader-columns.tsx`: column, virtualized
 - **CascaderColumns** (organism), `src/components/reui/cascader/cascader-columns.tsx`: columnWidth, maxHeight

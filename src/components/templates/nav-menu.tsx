@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { Role } from "@/generated/ontology";
 
-import { isCurrent, visibleNav, type NavItem } from "./nav-items";
+import { currentEntry, visibleNav, type NavItem } from "./nav-items";
 
 export {
   currentEntry,
@@ -34,10 +34,12 @@ export function NavMenu({ items, roles }: { items: readonly NavItem[]; roles?: r
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
   const permitted = useActionPermission();
+  const open = currentEntry(items, roles, pathname, permitted);
   return (
     <SidebarMenu>
       {visibleNav(items, roles, permitted).map((item) => {
-        const current = isCurrent(pathname, item.href);
+        // The entry of the open screen, or the one whose second column holds it (VP10-4: the import screen lights the company layer).
+        const current = item.href === open?.href;
         return (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
