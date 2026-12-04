@@ -43,7 +43,7 @@ type Seen = "company" | "own" | null;
 // by viewListings, three tables added to by createListing, the import table added to and the list agents of
 // importListings, the import table read by viewImports and written by continueImport, and the import table and the
 // listings of undoImport (10 doors) × 4 roles — 40.
-const DB_CELLS = 232;
+const DB_CELLS = 244; // row 9f: + 3 column doors of updateListing × 4 roles
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -171,6 +171,17 @@ function importFixture(w: World): Promise<ImportRows> {
     importsOf.set(w, p);
   }
   return p;
+}
+
+/** One write through a column door: one row changed is company, none (or a refused check) is null. */
+async function columnWrite(c: DbClient, sql: string, values: unknown[]): Promise<Seen> {
+  try {
+    const r = await c.query(sql, values);
+    return (r.rowCount === 1 ? "company" : r.rowCount === 0 ? null : `?${r.rowCount}`) as Seen;
+  } catch (err) {
+    if (code(err) === "42501") return null;
+    throw err;
+  }
 }
 
 /** A write tried for oneself and for someone else of A: own when only one's own goes through, company when both do. */
@@ -502,6 +513,27 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (r.rowCount === 1 ? "company" : r.rowCount === 0 ? null : "?") as Seen;
       });
     }
+    // Row 9f: the column doors of the unit links, under updateListing. upi moves A's listing to another unit of the
+    // catalog («Gắn sang căn khác»); the two open columns are set to themselves (the trigger keeps them in step).
+    case "table listing_units update (upi)": {
+      const id = await listingFixture(w);
+      const to = sampleCatalog().units[3]!.upi;
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(c, "update listing_units set upi = $2 where listing_id = $1", [id, to]),
+      );
+    }
+    case "table listing_units update (open)": {
+      const id = await listingFixture(w);
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(c, "update listing_units set open = open where listing_id = $1", [id]),
+      );
+    }
+    case "table listing_pending_units update (open)": {
+      await importFixture(w);
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(c, "update listing_pending_units set open = open where company_id = $1", [A]),
+      );
+    }
     // Row 11: listings added (by an import or by hand) and linked to their unit; imports opened, read, written on and
     // undone; the listings of an undone import removed; the list agents a company-wide importer picks from.
     case "table listings insert":
@@ -650,6 +682,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
 async function checkDbCells(
   w: World,
   table: readonly ActionSpec[],
+  only?: (door: string) => boolean,
 ): Promise<{ matched: number; total: number; failures: string[] }> {
   const failures: string[] = [];
   let matched = 0;
@@ -662,6 +695,7 @@ async function checkDbCells(
   };
   for (const a of liveRows(table)) {
     for (const door of a.doors.db) {
+      if (only && !only(door)) continue;
       for (const who of FOUR) {
         total += 1;
         const want = doorScope(table, door, ROLE_OF[who], "db");
@@ -702,6 +736,17 @@ describe("csdl-theo-bang", () => {
     expect(r.failures.map((f) => f.split(" (")[0])).toEqual([
       "csdl-theo-bang: inviteMember × TeamLead",
     ]);
+  });
+
+  it("break pha-thu-cot-luat-ho: without the updateListing rule of listing_units the company admin moves a unit", async () => {
+    const w = await make("csdl_cot_ho");
+    await w.db.owner.query("drop policy listing_units_update_by_permission on listing_units");
+    const r = await checkDbCells(w, ACTIONS, (d) => d.startsWith("table listing_units update ("));
+    expect(r.failures.map((f) => f.split(" (")[0])).toEqual([
+      "csdl-theo-bang: updateListing × CompanyAdmin",
+      "csdl-theo-bang: updateListing × CompanyAdmin",
+    ]);
+    expect(r.failures[0]).toContain("(cửa table listing_units update (upi)");
   });
 
   it("break pha-thu-allowed-moi-san: roles of every company leak into A", async () => {
@@ -762,7 +807,19 @@ async function apiRolePrivileges(w: World): Promise<string[]> {
     cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) q
     where n.nspname in ('public', 'app', 'identity') and c.relkind in ('r', 'p', 'v', 'm', 'f')
       and c.relname <> 'schema_migrations' and has_table_privilege('quy_hang_app', c.oid, q)`);
-  return [...fns.rows, ...tables.rows].map((r) => r.door).sort();
+  // Row 9f: a privilege granted on some columns only. A table-wide privilege already covers every column, so only the
+  // columns of a table the role lacks that privilege on are column doors.
+  const columns = await w.db.owner.query<{ door: string }>(`
+    select format('table %s %s (%s)', case when n.nspname = 'public' then c.relname::text else n.nspname || '.' || c.relname end,
+                  lower(q), a.attname) as door
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+    cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) q
+    where n.nspname in ('public', 'app', 'identity') and c.relkind in ('r', 'p', 'v', 'm', 'f')
+      and c.relname <> 'schema_migrations'
+      and has_column_privilege('quy_hang_app', c.oid, a.attnum, q)
+      and not has_table_privilege('quy_hang_app', c.oid, q)`);
+  return [...fns.rows, ...tables.rows, ...columns.rows].map((r) => r.door).sort();
 }
 
 function checkPrivileges(
@@ -823,6 +880,37 @@ describe("quyen-csdl-ngoai-bang", () => {
     expect(checkPrivileges(await apiRolePrivileges(w), ACTIONS, PERMISSION_EXEMPT)).toContain(
       "quyen-csdl-ngoai-bang: function app.thu_ghi()",
     );
+  });
+
+  it("the column privileges of the API role are exactly the three column doors of updateListing", async () => {
+    const w = await make("quyen_cot");
+    expect(
+      (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
+    ).toEqual([
+      "table listing_pending_units update (open)",
+      "table listing_units update (open)",
+      "table listing_units update (upi)",
+    ]);
+  });
+
+  it("break pha-thu-cot-them: a column granted to the API role without a door is named", async () => {
+    const w = await make("quyen_cot_them");
+    await w.db.owner.query("grant update (company_id) on listing_units to quy_hang_app");
+    expect(checkPrivileges(await apiRolePrivileges(w), ACTIONS, PERMISSION_EXEMPT)).toEqual([
+      "quyen-csdl-ngoai-bang: table listing_units update (company_id)",
+    ]);
+  });
+
+  it("break pha-thu-cot-khai-khong-co: a column door with no column grant is named", async () => {
+    const w = await make("quyen_cot_khai");
+    const table = ACTIONS.map((a) =>
+      a.name === "updateListing"
+        ? { ...a, doors: { ...a.doors, db: [...a.doors.db, "table listings update (list_price)"] } }
+        : a,
+    );
+    expect(checkPrivileges(await apiRolePrivileges(w), table, PERMISSION_EXEMPT)).toEqual([
+      "quyen-csdl-ngoai-bang: khai mà không có: table listings update (list_price)",
+    ]);
   });
 
   it("break pha-thu-cap-insert: a new table privilege is named", async () => {
@@ -1067,5 +1155,78 @@ describe("bang-quyen-dung-chung", () => {
     expect(await checkCatalog(w, before)).toEqual([
       "bang-quyen-dung-chung: quy_hang_app ghi được bảng quyền",
     ]);
+  });
+});
+
+// ---- cot-san-khac (row 9f, SP-1): a person of another company cannot move the unit of A's listing
+
+/** Y, who also holds ListAgent in B for this case, moves the unit of a listing of `company` from a session in B. */
+async function yMoves(w: World, company: string): Promise<number> {
+  await listingFixture(w);
+  const { rows } = await w.db.owner.query<{ listing_id: string }>(
+    "select listing_id from listing_units where company_id = $1 limit 1",
+    [company],
+  );
+  const to = sampleCatalog().units[4]!.upi;
+  return asPerson(w, "Y", w.B, async (c) => {
+    try {
+      const r = await c.query("update listing_units set upi = $2 where listing_id = $1", [
+        rows[0]!.listing_id,
+        to,
+      ]);
+      return r.rowCount ?? 0;
+    } catch (err) {
+      if (code(err) === "42501") return 0;
+      throw err;
+    }
+  });
+}
+
+async function checkOtherCompany(
+  w: World,
+): Promise<{ own: number; other: number; failures: string[] }> {
+  await listingFixture(w);
+  await w.db.owner.query(
+    "update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2",
+    [w.B, w.id.Y],
+  );
+  const before = await w.db.owner.query(
+    "select listing_id, upi from listing_units where company_id = $1 order by 1",
+    [w.A],
+  );
+  const own = await yMoves(w, w.B);
+  const other = await yMoves(w, w.A);
+  const after = await w.db.owner.query(
+    "select listing_id, upi from listing_units where company_id = $1 order by 1",
+    [w.A],
+  );
+  const failures: string[] = [];
+  if (own !== 1) failures.push(`cot-san-khac: Y không đổi được căn của tin sàn B (${own} dòng)`);
+  if (other !== 0) failures.push("cot-san-khac: Y đổi được căn của tin sàn A");
+  if (JSON.stringify(before.rows) !== JSON.stringify(after.rows))
+    failures.push("cot-san-khac: căn của tin sàn A đã đổi");
+  return { own, other, failures };
+}
+
+describe("cot-san-khac", () => {
+  it("Y, with updateListing in B, moves a unit of B but not of A", async () => {
+    const r = await checkOtherCompany(await make("cot_san_khac"));
+    console.log(`cot-san-khac: Y đổi ${r.own} dòng ở B, ${r.other} dòng ở A`);
+    expect(r.failures).toEqual([]);
+  });
+
+  it("break pha-thu-cot-san-khac: without the company rules of listing_units Y moves A's unit", async () => {
+    const w = await make("cot_san_khac_ho");
+    for (const sql of [
+      "drop policy listing_units_read on listing_units",
+      "create policy listing_units_read on listing_units for select using (true)",
+      "drop policy listing_units_update on listing_units",
+      "create policy listing_units_update on listing_units for update using (true) with check (true)",
+    ])
+      await w.db.owner.query(sql);
+    const r = await checkOtherCompany(w);
+    console.log(`cot-san-khac (bản phá): Y đổi ${r.other} dòng ở A`);
+    expect(r.other).toBe(1);
+    expect(r.failures).toContain("cot-san-khac: Y đổi được căn của tin sàn A");
   });
 });

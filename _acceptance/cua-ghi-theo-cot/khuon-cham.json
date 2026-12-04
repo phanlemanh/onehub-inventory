@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "den": "a43f8c8b1d4e592bc5ad57d7638a172e07238f02",
+  "base": "e85bda8941bb9f774191bd0dc9b43182da3846ef",
+  "ghim": null,
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 0,
+  "nhom": [
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc"
+  ]
+}

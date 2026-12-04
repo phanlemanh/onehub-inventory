@@ -1,0 +1,76 @@
+schema_version: 1
+feature_slug: cua-ghi-theo-cot
+# Ma trận viết trước. Ba cửa cột, cả ba dưới updateListing (ĐC company · ĐK company · TN company · QT —):
+#   table listing_units update (upi)          — «Gắn sang căn khác» (migration 020)
+#   table listing_units update (open)         — trigger listing_open_sync (013)
+#   table listing_pending_units update (open) — trigger listing_open_sync (015)
+# Ô cơ sở dữ liệu: 232 trước vòng + 3 cửa × 4 vai = 244 (hằng ghim trong bài, cộng số đếm từ bảng sinh).
+# Người gọi: bốn người một vai ở sàn A; X — CompanyAdmin ở B, ListAgent ở A, phiên ở A (ô của X = ô ListAgent);
+# Y — chỉ thuộc sàn B, phiên ở B; ca sàn khác thêm vai ListAgent ở B cho Y để Y có updateListing ở sàn của phiên — không
+# thì luật vai đã chặn Y trước luật sàn và bản phá luật sàn không đỏ.
+# Cặp phá thử (mỗi bản phá trên bản sao bảng hay cơ sở nháp riêng; ca tương ứng đỏ với thông điệp ghim):
+#   pha-thu-cot-khuon-delete (cửa 'table listing_units delete (upi)' trong bản sao actions.yaml)
+#     → «db door 'table listing_units delete (upi)' must be»
+#   pha-thu-cot-khuon-hai-cot (cửa 'table listing_units update (upi, open)')
+#     → «db door 'table listing_units update (upi, open)' must be»
+#   pha-thu-cot-khuon-references (cửa 'table listing_units references (upi)')
+#     → «db door 'table listing_units references (upi)' must be»
+#   (dương của khuôn: bản sao thêm 'table listing_units select (upi)' và 'table listing_units insert (upi)' dưới
+#    updateListing qua kiểm khuôn — mọi thông điệp đỏ của khuôn mở đầu bằng «action 'updateListing'»)
+#   pha-thu-sinh-thieu-cot (mã sinh thiếu cửa upi) → «bang-sinh-du-dong: updateListing lệch db»
+#   pha-thu-bo-cua-upi (bản sao bảng bỏ cửa upi) → «cua-cot-sua-tin: thiếu table listing_units update (upi)»
+#   pha-thu-cot-them (cấp update (company_id) on listing_units cho quy_hang_app trong cơ sở nháp)
+#     → «quyen-csdl-ngoai-bang: table listing_units update (company_id)»
+#   pha-thu-cot-khai-khong-co (bản sao bảng khai thêm 'table listings update (list_price)' dưới updateListing — vai API có
+#     quyền cả bảng nên cột ấy không phải một cửa cột)
+#     → «quyen-csdl-ngoai-bang: khai mà không có: table listings update (list_price)»
+#   pha-thu-cot-luat-ho (bỏ luật listing_units_update_by_permission trong cơ sở nháp)
+#     → «csdl-theo-bang: updateListing × CompanyAdmin (cửa table listing_units update (upi)»
+#   pha-thu-cot-san-khac (trong cơ sở nháp, hai luật theo sàn của listing_units — listing_units_read và
+#     listing_units_update — đổi sang using (true) [with check (true)], vì UPDATE có WHERE cũng qua luật đọc; bài in số
+#     dòng Y đổi được trên bản phá, phải là 1, trước khi khẳng định đỏ)
+#     → «cot-san-khac: Y đổi được căn của tin sàn A»
+#   pha-thu-doi-can-api (bản sao bảng: updateListing × CompanyAdmin = company)
+#     → «api-doi-can: updateListing × CompanyAdmin»
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/cua-ghi-theo-cot/rang/chay.sh unit
+    paths: [ontology/actions.yaml, tools/ontology_actions.py, src/generated/ontology.ts, src/modules/identity/**]
+    expected: "exit 0; ca 'kiem-khuon-bang': bảng thật qua kiểm khuôn (đối chứng dương), và bản sao thêm 'table listing_units select (upi)' cùng 'table listing_units insert (upi)' dưới updateListing cũng qua; ba bản sao đỏ, mỗi thông điệp có «action 'updateListing'» và đúng cửa — «db door 'table listing_units delete (upi)' must be», «db door 'table listing_units update (upi, open)' must be», «db door 'table listing_units references (upi)' must be»; ca 'bang-sinh-du-dong': doors.db của mã sinh khớp từng chuỗi YAML, kể cả ba cửa cột. Chiều đỏ: mã sinh thiếu một cửa cột thì ca in «bang-sinh-du-dong: updateListing lệch db»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/cua-ghi-theo-cot/rang/chay.sh unit
+    paths: [ontology/actions.yaml, src/generated/ontology.ts, src/modules/identity/permission-table.test.ts]
+    expected: "exit 0; ca 'cua-cot-sua-tin': dòng updateListing của mã sinh có đúng ba cửa cột 'table listing_units update (upi)', 'table listing_units update (open)', 'table listing_pending_units update (open)' và cửa 'table listings update'; scope giữ { ListAgent: company, BuyerAgent: company, TeamLead: company }; 29 dòng sống, 8 dòng nháp như trước. Chiều đỏ: bản sao bảng bỏ cửa upi thì ca in «cua-cot-sua-tin: thiếu table listing_units update (upi)»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/cua-ghi-theo-cot/rang/chay.sh db
+    paths: [ontology/actions.yaml, db/migrations/**, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-world.ts]
+    expected: "exit 0; ca 'quyen-csdl-ngoai-bang': danh sách quyền của vai API có đúng ba cửa cột (đọc từ column privileges của Postgres, trừ bảng có quyền cả bảng) và không lỗi nào; ca phá 'pha-thu-cot-them' đỏ với «quyen-csdl-ngoai-bang: table listing_units update (company_id)»; ca phá 'pha-thu-cot-khai-khong-co' đỏ với «quyen-csdl-ngoai-bang: khai mà không có: table listings update (list_price)»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/cua-ghi-theo-cot/rang/chay.sh db
+    paths: [ontology/actions.yaml, db/migrations/**, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, src/modules/listings/listings-http.ts]
+    expected: "exit 0; ca 'csdl-theo-bang' in «csdl-theo-bang: 244/244 ô khớp», mỗi cửa cột đo bằng một lần ghi thật (upi đổi sang căn khác của danh mục, open đặt lại bằng chính nó): ĐC, ĐK, TN đổi đúng một dòng (company), QT đổi 0 dòng (null), X như ĐC; ca phá 'pha-thu-cot-luat-ho' đỏ với «csdl-theo-bang: updateListing × CompanyAdmin (cửa table listing_units update (upi)»; ca 'api-doi-can': PATCH /api/v1/listings/[id] với thay đổi «unit» trên một tin thật của sàn A — QT nhận 403 thân {\"error\":\"forbidden\"} và upi của tin không đổi (đọc bằng vai chủ); ĐC, ĐK, TN mỗi người nhận 2xx và upi của tin đổi sang đúng căn đích của lượt ấy (đọc bằng vai chủ); ca phá 'pha-thu-doi-can-api' đỏ với «api-doi-can: updateListing × CompanyAdmin»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/cua-ghi-theo-cot/rang/chay.sh db
+    paths: [db/migrations/**, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, src/modules/listings/listings-http.ts]
+    expected: "exit 0; ca 'cot-san-khac': Y (chỉ sàn B, CompanyAdmin + ListAgent ở B, phiên B — đối chứng dương: Y đổi được upi của một tin sàn B) chạy update listing_units set upi trên tin sàn A dưới vai API → 0 dòng, upi của tin trong cơ sở dữ liệu giữ nguyên (đọc bằng vai chủ); Y gọi PATCH «unit» qua API: trên một tin sàn B → 2xx và upi đổi (đối chứng dương cùng phiên), trên tin sàn A → 404 thân không phải 2xx, ghim mã 404, và upi của tin sàn A giữ nguyên; ca phá 'pha-thu-cot-san-khac' đỏ với «cot-san-khac: Y đổi được căn của tin sàn A»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
