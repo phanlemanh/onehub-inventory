@@ -107,3 +107,11 @@ evals:
     question: "Bản đồ chỗ trong nut-cho-ban-do.ts có đúng với luật nút của sổ thiết kế không: mỗi chỗ trong bản đồ có hạng nút, cỡ điện thoại và máy tính đúng với câu luật nó trích; có chỗ đặt nào sổ kể mà bản đồ thiếu, hay chỗ nào bản đồ thêm mà sổ không kể? Luật 44 px của nút trình đơn, nút tìm, nút đầu màn và luật nút mở không trùng chữ nút gửi nằm ở hàng VP12 của lo-trinh.json (lời chủ kho 04/12). Trả lời theo từng chỗ."
     expected: "Mọi chỗ khớp; không chỗ thiếu, không chỗ thừa."
     evidence_required: [verdict, rationale]
+
+  - id: E14
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/", "design/patterns/dang-nhap.md", "src/app/login/**/*.tsx", "design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can, dang-nhap, luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
