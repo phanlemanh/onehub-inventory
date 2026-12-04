@@ -1,0 +1,7 @@
+ten: Autocomplete
+tep: src/components/reui/autocomplete.tsx
+nguon: autocomplete
+nhu_cau: o-co-goi-y
+mo_ta: Ô nhập có gợi ý — gõ vài chữ, danh sách gợi ý là lớp nổi bám ngay dưới ô, có tiêu đề nhóm; chọn một gợi ý là điền chữ vào ô (luật trường T5)
+ho_so: khuon-tao-moi-va-luat-truong
+duyet: 2026-12-04
