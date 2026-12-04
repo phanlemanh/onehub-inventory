@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory, company-layer, members]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-05
 design_doc: _acceptance/chuan-hoa-he-design-2/design.md
 ---
 
@@ -103,4 +105,6 @@ bảng này khi ấy.
 
 ## Notes
 
-- Hỏi-1 (địa chỉ khi đi theo dòng) và Hỏi-2 (chữ của nút mở) chờ chủ kho ở Cổng Phạm vi; AC-3, AC-4 theo câu trả lời.
+- Chủ kho trả «duyệt» ở Cổng Phạm vi ngày 05/12, nhận khuyến nghị của cả hai câu. Hỏi-1: khi ngăn đi theo dòng, địa chỉ
+  thay tại chỗ, không thêm bước lịch sử, nên «Lùi» đóng hồ sơ; «Sau», «Trước» giữ mỗi lần một bước. Hỏi-2: nút mở ở ô số
+  thứ tự là hình mở ngăn, tên đọc và chữ gợi ý «Mở hồ sơ (phím cách)». AC-3 và AC-4 đọc theo hai câu này.

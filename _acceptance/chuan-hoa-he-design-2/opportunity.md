@@ -3,10 +3,10 @@ schema_version: 1
 slug: chuan-hoa-he-design-2
 feature: Đầu chủ bấm một lần lên ô là chọn ô; mở hồ sơ bằng mã căn như một liên kết thật hay nút ở ô số thứ tự; ngăn hồ sơ đi theo dòng được bấm, dòng đang mở được tô, ô chọn đi theo, ngăn mở và đổi căn có chuyển động ngắn; sửa Tuỳ chỉnh ngay trong ô, và vai Thành viên hiện màu trung tính
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build         # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-04T23:39:43Z     # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
