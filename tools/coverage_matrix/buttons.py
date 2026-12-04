@@ -251,7 +251,9 @@ def build(root: Path) -> dict[str, Any]:
         "labels": reg.role_labels,
         "screens": screens,
         "places": places,
-        "errors": errors + place_errors,
+        "errors": errors,
+        # The place files sit out of git, left by earlier browser runs: a problem in them is said, never red (AC-10).
+        "place_warnings": place_errors,
     }
 
 
@@ -375,6 +377,14 @@ def blocks(text: str) -> dict[str, str]:
     return out
 
 
+def warn_places(table: dict[str, Any]) -> None:
+    """Say the problems of the place files, with what to do; the exit code never depends on them (AC-10)."""
+    for w in table["place_warnings"]:
+        print(w)
+    if table["place_warnings"]:
+        print(f"cho do: bỏ qua ô trên — tệp ngoài git ở {PLACE_DIR}/, xoá thư mục hoặc chạy lại làn đo để ghi lại")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
@@ -388,6 +398,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     want = render(table)
     path = root / OUT
+    warn_places(table)
     if args.check:
         for e in table["errors"]:
             print(e)

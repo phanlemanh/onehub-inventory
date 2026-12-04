@@ -4,6 +4,9 @@
 // that sends the browser to sign-in is handed to the signed-in lane (tests/e2e-db/may-giu-nut.spec.ts) by name. The
 // break cases change the real page and expect the pinned message; the live control reads the «Thêm góc nhìn» dialog in
 // light and dark. `VP12_GHI_MAU=1` rewrites the sample file the unit tests of the rule core run on.
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { loadRegister, skipReason } from "../../tools/e2e_templates/register";
@@ -16,11 +19,20 @@ import {
   ghiMau,
   ghiProblem,
   khacCoKieu,
+  manChuaDi,
   phanXu,
   xetLuat,
   type NutDo,
 } from "./nut-cho-luat";
-import { docLech, docNgoaiLe, ghiTep, TEP_MAU, THU_MUC_CHO, trangThaiHang } from "./nut-cho-so";
+import {
+  docLech,
+  docNgoaiLe,
+  ghiTep,
+  ROOT,
+  TEP_MAU,
+  THU_MUC_CHO,
+  trangThaiHang,
+} from "./nut-cho-so";
 import { pageReady, suaTrang } from "./sua-trang";
 
 const LAN = "khong-phien";
@@ -32,6 +44,8 @@ const ROLE_SCREENS = new Set(["inventory"]);
 const NGOAI_LE = docNgoaiLe();
 const LECH = docLech();
 const TRANG_THAI = trangThaiHang();
+/** What this run walked, one marker per screen × role, by width: the self-check reads it back (AC-2). */
+const DI = (kho: string) => `${SO_DO}/di/${process.env["E2E_RUN"] ?? "lan"}/${kho}`;
 
 interface Luot {
   man: string;
@@ -57,20 +71,12 @@ async function moTrang(page: Page, url: string): Promise<"sign-in" | "page"> {
 }
 
 test.describe("may giu nut: lan khong phien", () => {
-  test("tu kiem: moi man built co luot hoac ly do bo", () => {
-    const walked = new Set(LUOT.map((l) => l.man));
-    const missing = REGISTER.screens
-      .filter((s) => s.status === "built" && !walked.has(s.id) && skipReason(s, LAN) === null)
-      .map((s) => `man built chua di: ${s.id}`);
-    expect(missing).toEqual([]);
-    expect(LUOT.length).toBeGreaterThan(0);
-  });
-
   for (const luot of LUOT) {
     test(`${luot.man} × ${luot.vai}`, async ({ page }, info) => {
       const kho = info.project.name;
       const writes = gacGhi(page);
       if ((await moTrang(page, luot.url)) === "sign-in") {
+        ghiTep(`${DI(kho)}/${luot.man}.${luot.vai}`, "giao");
         info.annotations.push({
           type: "giao",
           description: `${luot.man}: can dang nhap — do o lan co phien`,
@@ -82,6 +88,7 @@ test.describe("may giu nut: lan khong phien", () => {
       const count = demNut(nuts);
       info.annotations.push({ type: "so nut", description: JSON.stringify(count) });
       expect(nuts.length, `so nut ${luot.man}|${luot.vai}|${kho}`).toBeGreaterThan(0);
+      ghiTep(`${DI(kho)}/${luot.man}.${luot.vai}`, String(nuts.length));
       ghiTep(`${THU_MUC_CHO}/${LAN}-${kho}-${luot.man}-${luot.vai}.json`, ghiCho(nuts));
       // The whole reading, out of git, for the report and for writing the list of known drifts by hand.
       ghiTep(`${SO_DO}/${LAN}-${kho}-${luot.man}-${luot.vai}.json`, ghiMau(nuts));
@@ -102,6 +109,25 @@ test.describe("may giu nut: lan khong phien", () => {
       expect(ghiProblem(writes)).toBeNull();
     });
   }
+
+  // After the walks (one worker runs a file's tests in order): the screens this run recorded, against the register.
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from an object pattern
+  test("tu kiem: moi man built duoc di, giao lan co phien, hoac co ly do bo", ({}, info) => {
+    const dir = join(ROOT, DI(info.project.name));
+    const walked = new Set(
+      existsSync(dir) ? readdirSync(dir).map((f) => f.slice(0, f.indexOf("."))) : [],
+    );
+    const built = REGISTER.screens.filter((s) => s.status === "built");
+    const reasons = new Map(built.map((s) => [s.id, skipReason(s, LAN)]));
+    expect(
+      manChuaDi(
+        built.map((s) => s.id),
+        walked,
+        (id) => reasons.get(id) !== null,
+      ),
+    ).toEqual([]);
+    expect(walked.size).toBeGreaterThan(0);
+  });
 
   test.describe("ca pha tren trang that", () => {
     const INVENTORY = `/inventory?role=${ROLES[0]}`;

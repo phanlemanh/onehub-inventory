@@ -2,13 +2,13 @@
 // One way: every place quotes a line that is still in its file. Other way: a matrix written before the map — every place
 // the ledger names (the placement table, the five places outside the model, the phone toolbar and bottom bar, the corner
 // close, the slots of the pattern files, the 04/12 additions) — has exactly one place in the map.
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { CHO, chuanHoa, type Cho } from "./e2e/nut-cho-ban-do";
+import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -82,6 +82,8 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
   ["design/patterns/luoi.md", "hàng ô lọc luôn hiện", "o-loc"],
   ["design/patterns/luoi.md", "Lọc bằng ô dưới tiêu đề cột như Sheet", "trong-o-loc"],
   ["design/patterns/luoi.md", "ô ⌘K của thanh trên", "nut-tim"],
+  ["design/patterns/luoi.md", "lọc đang chạy là chip", "chip-loc"],
+  ["design/behaviors.md", "dòng nhóm có nút gập, tên, số dòng", "dong-nhom"],
   ["design/patterns/dang-nhap.md", "- Ô nhập và nút", "dang-nhap"],
   ["design/patterns/luong-nhieu-buoc.md", "- Nút chân bước", "chan-khung"],
   ["design/patterns/luong-nhieu-buoc.md", "- Khung và thanh bước", "thanh-buoc"],
@@ -157,7 +159,7 @@ describe("AC-1 ban do cho", () => {
   });
 
   it("break: a copy of the ledger without the section-head line is red by the place's id", () => {
-    const root = mkdtempSync(join(tmpdir(), "vp12-ban-do-"));
+    const root = tempDir("vp12-ban-do-");
     for (const tep of new Set(CHO.flatMap((c) => c.nguon.map((n) => n.tep)))) {
       mkdirSync(dirname(join(root, tep)), { recursive: true });
       let text = readFileSync(join(ROOT, tep), "utf8");

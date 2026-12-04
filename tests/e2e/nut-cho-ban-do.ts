@@ -271,6 +271,20 @@ export const CHO: readonly Cho[] = [
     ],
   },
   {
+    id: "dong-nhom",
+    ten: "Dòng nhóm",
+    chon: '[data-slot="group-label"]',
+    phone44: false,
+    nguon: [{ tep: BEHAVIORS, trich: "dòng nhóm có nút gập, tên, số dòng" }],
+  },
+  {
+    id: "chip-loc",
+    ten: "Chip lọc đang chạy",
+    chon: '[data-slot="phone-filter-chips"]',
+    phone44: false,
+    nguon: [{ tep: "design/patterns/luoi.md", trich: "lọc đang chạy là chip" }],
+  },
+  {
     id: "thanh-buoc",
     ten: "Thanh bước",
     chon: '[data-slot="stepper"]',

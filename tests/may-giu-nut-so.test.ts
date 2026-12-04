@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { docMau, phanXu, xetLuat, type Lech, type NgoaiLe } from "./e2e/nut-cho-luat";
+import { docMau, manChuaDi, phanXu, xetLuat, type Lech, type NgoaiLe } from "./e2e/nut-cho-luat";
 import { docLech, docNgoaiLe, ROOT, TEP_MAU, trangThaiHang } from "./e2e/nut-cho-so";
 
 const NUTS = docMau(readFileSync(join(ROOT, TEP_MAU), "utf8")).nut;
@@ -92,5 +92,16 @@ describe("AC-8 ngoai le va danh sach lech", () => {
     expect(problems([{ nut: "A", ly_do: "B", luat: "ngoai cho", kho: "360" }])).toEqual([]);
     expect(problems([{ nut: "A", ly_do: "B", lan: "khong-phien" }])).toEqual([]);
     expect(problems([{ nut: "A", ly_do: "B", lan: 1 }])).toEqual([shape]);
+  });
+});
+
+describe("AC-2 tu kiem man da di", () => {
+  const built = ["inventory", "today", "proto"];
+  const reason = (id: string) => id === "proto";
+  it("break: a built screen the run did not record is red by name", () => {
+    expect(manChuaDi(built, new Set(["inventory"]), reason)).toEqual(["man built chua di: today"]);
+  });
+  it("control: every built screen recorded, or left out with a reason, is not red", () => {
+    expect(manChuaDi(built, new Set(["inventory", "today"]), reason)).toEqual([]);
   });
 });

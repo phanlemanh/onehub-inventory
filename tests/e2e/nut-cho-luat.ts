@@ -388,6 +388,20 @@ export function phanXu(
   return out;
 }
 
+/**
+ * AC-2: the built screens of the register a run did not walk (or hand to the other lane), with no reason of the register
+ * reader to be left out — each one red by name. `walked` comes from what the run recorded, never from the register.
+ */
+export function manChuaDi(
+  built: readonly string[],
+  walked: ReadonlySet<string>,
+  coLyDo: (id: string) => boolean,
+): string[] {
+  return built
+    .filter((id) => !walked.has(id) && !coLyDo(id))
+    .map((id) => `man built chua di: ${id}`);
+}
+
 // --- writers ---
 
 /** The key that marks the sample file as written by the browser suite, never by hand. */

@@ -187,12 +187,25 @@ describe("Chỗ", () => {
     expect(check.status).toBe(0);
   });
 
-  it("break: a place file naming an action the permission table does not have", () => {
+  it("break: a place file naming an action the permission table does not have is said, and never turns the check red", () => {
     const dir = copy();
     mkdirSync(join(dir, PLACES), { recursive: true });
     writeFileSync(join(dir, PLACES, "thu.json"), ghiCho([reading("360", "dau-muc", "khongCo")]));
+    expect(run(dir).status).toBe(0);
     const check = run(dir, "--check");
     expect(check.out).toContain("cho do: thao tac la khongCo");
-    expect(check.status).toBe(1);
+    expect(check.out).toContain("xoá thư mục hoặc chạy lại làn đo");
+    // The files are out of git, left by earlier runs: AC-10 keeps the permission check green because of them.
+    expect(check.out).toContain("khớp bảng quyền");
+    expect(check.status).toBe(0);
+  });
+  it("break: an unreadable place file is said, and never turns the check red", () => {
+    const dir = copy();
+    mkdirSync(join(dir, PLACES), { recursive: true });
+    writeFileSync(join(dir, PLACES, "hong.json"), "{");
+    expect(run(dir).status).toBe(0);
+    const check = run(dir, "--check");
+    expect(check.out).toContain("cho do: tep hong hong.json");
+    expect(check.status).toBe(0);
   });
 });
