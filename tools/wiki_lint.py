@@ -351,7 +351,8 @@ def check_wiki(root: Path, rep: Report, entities: dict[str, dict[str, Any]]) -> 
 
     check_decision_numbers(root, rep, page_types)
 
-    if index.exists():
+    # A drawn index lists every page, one line each: only an index kept by hand can be made shorter.
+    if index.exists() and not drawn_index:
         n = len(index.read_text(encoding="utf-8").splitlines())
         if n > 80:
             rep.warn("wiki/index.md", f"{n} lines; keep the entry page short (< 80)")
