@@ -614,9 +614,12 @@ test.describe("axe", () => {
     await signIn(page, me.email);
     await arrange(page);
     await saveAs(page, NAME);
-    await suaTrang(secondColumn(page).locator('[data-slot="row-actions"]').first(), (el) =>
-      el.removeAttribute("aria-label"),
-    );
+    // Both sources of a name go: since row VP12 the «…» also carries its name as a hover hint (`title`), and a title
+    // alone still names a button, so taking only the label off would leave a named button.
+    await suaTrang(secondColumn(page).locator('[data-slot="row-actions"]').first(), (el) => {
+      el.removeAttribute("aria-label");
+      el.removeAttribute("title");
+    });
     expect(await seriousViolations(page)).toContain("button-name");
   });
 });

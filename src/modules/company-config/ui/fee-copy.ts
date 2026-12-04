@@ -13,7 +13,8 @@ export const FEE_COPY = {
   rateField: (name: string) => `Tỉ lệ ${name} (%)`,
   nameField: "Tên khoản",
   newName: "Khoản mới",
-  more: (name: string) => `Việc khác với ${name}`,
+  /** The item's «…»: its name and hover hint, by the «…» rule of design/behaviors.md (row VP12). */
+  more: (name: string) => `Việc với ${name}`,
   sourceDefault: "Mặc định",
   sourceChanged: (by: string, at: string) => `Đã đổi · ${by} · ${at}`,
   sourceAdded: (by: string, at: string) => `${label("Company")} thêm · ${by} · ${at}`,

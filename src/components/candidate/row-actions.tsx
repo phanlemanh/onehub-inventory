@@ -120,7 +120,7 @@ export function RowActions({
               data-cell-interactive={inGrid ? "" : undefined}
               tabIndex={inGrid ? -1 : undefined}
               aria-label={name ?? GRID_COPY.rowActions.more(title)}
-              title={name}
+              title={name ?? GRID_COPY.rowActions.more(title)}
             />
           }
         >
