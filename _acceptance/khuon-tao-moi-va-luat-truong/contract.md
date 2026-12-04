@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory, company-layer, nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-04T11:07:14Z
 design_doc: _acceptance/khuon-tao-moi-va-luat-truong/design.md
 ---
 
