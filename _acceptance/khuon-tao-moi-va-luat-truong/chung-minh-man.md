@@ -25,12 +25,12 @@ Mục «Ma trận trạng thái», «Khối», «Vùng» và ảnh cạnh màn m
 
 | Cho | Ứng viên | Ảnh | Chọn |
 | --- | --- | --- | --- |
-| màn | autocomplete | figures/tao-moi-a-goi-y-autocomplete-1440.png | x |
-| màn | c-combobox-1 | figures/tao-moi-a-goi-y-combobox-1440.png | |
-| autocomplete | autocomplete | figures/tao-moi-a-goi-y-autocomplete-1440.png | x |
-| autocomplete | c-combobox-1 | figures/tao-moi-a-goi-y-combobox-1440.png | |
-| RecordField | sheet-9 | figures/reui-sheet-9.png | |
-| RecordField | settings-3 | figures/reui-settings-3.png | |
+| màn | autocomplete | evidence/tao-moi-a-goi-y-autocomplete-1440.png | x |
+| màn | c-combobox-1 | evidence/tao-moi-a-goi-y-combobox-1440.png | |
+| autocomplete | autocomplete | evidence/tao-moi-a-goi-y-autocomplete-1440.png | x |
+| autocomplete | c-combobox-1 | evidence/tao-moi-a-goi-y-combobox-1440.png | |
+| RecordField | sheet-9 | evidence/reui-sheet-9.png | |
+| RecordField | settings-3 | evidence/reui-settings-3.png | |
 
 ### Ma trận trạng thái
 
@@ -63,7 +63,9 @@ sơ). Trạng thái của vùng dữ liệu giữ bài của các hàng trước
 | DataRegion | trong-kho | | | | |
 | Button | trong-kho | | | | |
 | Input | trong-kho | | | | |
-| AlertDialog | trong-kho | | | | |
+| Dialog | trong-kho | | | | |
+| Field | trong-kho | | | | |
+| Badge | trong-kho | | | | |
 
 ### Vùng
 
