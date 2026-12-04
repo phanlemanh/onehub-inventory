@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: machine-cleared
 design_doc: docs/superpowers/specs/2026-12-04-nhap-tep-khi-may-chu-loi-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -69,3 +69,10 @@ chỉ nói «dùng trên máy tính» dưới 768 px. Ca «200 thân không ph�
 - Ngoài-5 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Nếu người dùng bấm Áp lúc danh sách đang lỗi rồi bấm Thử lại thành công, ô chọn Đầu chủ hiện ra màu đỏ kèm câu «Chưa chọn Đầu chủ» dù họ chưa kịp chọn gì. Họ vẫn chọn được bình thường và nhập được. — `src/modules/imports/ui/import-wizard.tsx`
 - Ngoài-6 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Người dùng không gặp gì. Hồ sơ nghiệm thu trỏ tới một bản ghi không có trong kho, nên người soát không tìm thấy bằng chứng cho ca kiểm trên trình duyệt trước khi sửa. — `_acceptance/nhap-tep-khi-may-chu-loi/evals.yaml`
 - Ngoài-1 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Người dùng màn Nạp tệp không gặp gì. Chỉ là sổ ghi số đo của vòng nghiệm thu thứ 4 ghi thiếu việc bài kiểm đã được thêm, nên người soát hồ sơ thấy số thấp hơn thực tế. — `_acceptance/nhap-tep-khi-may-chu-loi/so-do-vong.json`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
+  - Ngoài-1: Sổ số đo của lượt chấm 4 ghi thiếu việc tệp tiêu chí đã đổi; bản ghi sau lượt 5 đã mang số đúng (commit 43c50e67).
+  - Ngoài-2: Bấm «Áp» lúc danh sách Đầu chủ hỏng mà còn ô chặn, rồi «Thử lại» thành công, thì dòng giải thích việc còn thiếu biến mất tới lần bấm «Áp» kế.
+  - Ngoài-3: Cùng ca ấy, câu «còn ô chặn» biến mất dù «Áp» vẫn bị chặn; bấm «Áp» lần nữa là câu hiện lại. Bản sửa có sẵn ở nhánh `claude/nhap-tep-11a-ngoai-2`.
+  - Ngoài-5: Hồ sơ nhắc một nhật ký «đỏ trước khi sửa» của ca trình duyệt mà nhật ký ấy không có trong kho.
+  - Ngoài-6: Ô chọn Đầu chủ hiện đỏ sau «Thử lại» — đã sửa từ lượt chấm 1 (commit d84d5bed); ảnh bằng chứng thu-lai-xong không còn đỏ.
+  - Ngoài-7: Như Ngoài-5: lời trỏ tới nhật ký «đỏ trước khi sửa» của ca trình duyệt không có tệp đi kèm.
