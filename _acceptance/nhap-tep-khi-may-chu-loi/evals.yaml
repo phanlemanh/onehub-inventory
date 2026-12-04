@@ -20,6 +20,16 @@ evals:
     expected: "exit 0; ca «danh sach dau chu loi» của tests/e2e-db/nhap-excel.spec.ts trên Postgres của dãy (DB_LANE nt), chạy ở 1024 và 1440 (360, 414 bỏ qua có lý do: màn dùng trên máy tính): Trưởng nhóm thật đăng nhập, lời gọi list-agents bị chặn trả 500 → nạp gon.xlsx, tới Xem trước: role=alert đọc IMPORT_COPY.agentsFailed(false), «Thử lại» có, không combobox; sáng và tối, axe không lỗi nặng; bấm «Áp» → số căn của sàn không đổi, con trỏ ở «Thử lại»; chặn đổi sang ngắt mạng, «Thử lại» → câu agentsFailed(true); bỏ chặn, «Thử lại» → combobox hiện, chọn Đầu chủ thật, «Áp» → Xong, và tập email Đầu chủ của các căn của sàn trong cơ sở dữ liệu đúng bằng [email Đầu chủ ấy] (tập không rỗng — sàn được dọn trước ca). Chiều đỏ: chính ca ấy trên import-wizard.tsx trước khi sửa đỏ ở alert của bước Xem trước ở cả 1024 và 1440 — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E2
+    paths: [src/modules/imports/ui/import-wizard.tsx, tests/e2e-db/nhap-excel.spec.ts]
+    expected: "exit 0; cùng ca «danh sach dau chu loi» của E2, chấm riêng phần lớp dữ liệu của AC-5: Trưởng nhóm thật trên Postgres của dãy, danh sách Đầu chủ trả 500, bấm «Áp» ở bước Xem trước → số căn của sàn trong cơ sở dữ liệu đúng bằng số trước khi bấm (dòng «no listing written»), con trỏ ở «Thử lại»; ở cả 1024 và 1440. Đây là cặp lớp dữ liệu của AC-5 (gắn nhãn chạm hai lớp): E1 chỉ đếm lời gọi trên fetch giả."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
   - id: E3
     criterion: AC-1
     covers: [AC-1, AC-2]
