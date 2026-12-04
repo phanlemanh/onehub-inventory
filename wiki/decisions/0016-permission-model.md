@@ -70,3 +70,13 @@ Không chọn:
   liên hệ theo thông lệ CRM (mọi người đọc, người tạo và Trưởng nhóm sửa, xoá; chỉ Trưởng nhóm gộp và xoá dữ liệu cá nhân).
   Quản trị sàn không có ô ở các dòng căn, chủ và liên hệ.
 - Nút đọc bảng quyền qua một cửa: [0025](0025-bo-nut-theo-quyen.md). Hồ sơ: `_acceptance/bo-nut-theo-quyen/`.
+
+## Amendment 2026-12-04 — row 9f
+
+- Cửa cơ sở dữ liệu nhận thêm dạng theo cột: `table <bảng> <select|insert|update> (<cột>)`, một cột mỗi cửa, cho quyền
+  Postgres chỉ cấp trên vài cột của một bảng. Bài quét quyền của vai API (`tests/db/bang-quyen.db.test.ts`) đọc cả quyền
+  theo cột của bảng mà vai không có quyền ấy trên cả bảng, nên cấp thêm một cột không khai là đỏ, nêu đúng cột.
+- Ba quyền theo cột đang có — đổi căn của tin (`listing_units.upi`) và hai dấu «đang mở» do trigger giữ
+  (`listing_units.open`, `listing_pending_units.open`) — khai dưới `updateListing`, đo với từng vai và với người sàn khác.
+- Giới hạn đã biết: người có `updateListing` gọi thẳng dưới vai API vẫn đặt được dấu «đang mở» khác trạng thái tin; luật
+  khoá và phiên bản của việc đổi căn vẫn chỉ ở mã ứng dụng. Hồ sơ: `_acceptance/cua-ghi-theo-cot/`.
