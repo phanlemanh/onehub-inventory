@@ -2,7 +2,7 @@
 // Both ways of every measure in do.mjs: on a fresh clone of HEAD the measure is green, and with one thing broken in
 // the clone's working tree it is red with its pinned words.
 //
-//   node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs [--only <measure or case>]
+//   node _acceptance/ledger-checks-0412/rang/hai-chieu.mjs [--only <measure or case>] [--base <sha>]
 //
 // Each case clones this tree into a temporary folder (git clone --shared, the packages linked), copies the drawn
 // component manifest in (git-ignored), runs the measure once untouched (must be green), breaks one thing and runs it
@@ -18,7 +18,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..", "..");
 const SLUG = "ledger-checks-0412";
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
-const BASE = git("merge-base", "origin/main", "HEAD");
+const atBase = process.argv.indexOf("--base");
+// The commit the branch left main at; pass it after a merge, when merge-base would be HEAD itself.
+const BASE = atBase > 0 ? process.argv[atBase + 1] : git("merge-base", "origin/main", "HEAD");
 const HEAD = git("rev-parse", "HEAD");
 
 const edit = (file, from, to) => (dir) => {
