@@ -1,26 +1,38 @@
 ---
 schema_version: 2
 feature_slug: nhap-tep-khi-may-chu-loi
-verdict: PASS
+verdict: REJECT
 failed_evals: []
-reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 66dfea565113bb7d2d021ed9b3de97a19c1a7365
+verified_commit: 05c99b11f95937ade574c960b77a3ef5760c219b
 human_signoff:
 ---
 
 # Evidence Report: nhap-tep-khi-may-chu-loi
 
+Round 4. Bản này thay toàn bộ round cũ; lịch sử nằm ở mục Iterations. Không eval nào của tính năng đỏ, nhưng lệnh suite `make check` không gắn eval nào đã đỏ (xem mục Lệnh suite), nên kết luận là REJECT.
+
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | test | PASS (mang từ vòng 2) |
-| E2 | AC-3 | script | PASS |
+| E2 | AC-3 | script | PASS (mang từ vòng 3) |
 | E3 | AC-1 | ui-check | PASS (mang từ vòng 2) |
 | E4 | AC-1 | script | PASS (mang từ vòng 2) |
+| E5 | AC-5 | script | PASS |
 
 ## Evidence
+
+- eval: E5
+  run_id: minted-nhap-tep-khi-may-chu-loi-E5-r4
+  exit_code: 0
+  baseline: n-a
+  runs: 1
+  verifier: _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh
+  verified_at: 2026-12-04T12:39:21Z
+  output: |
+    2 passed (35.8s)
 
 - eval: E1
   run_id: minted-nhap-tep-khi-may-chu-loi-E1-r2
@@ -38,9 +50,9 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh
   verified_at: 2026-12-04T12:08:04Z
+  carried_from_round: 3
   output: |
-    bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E2
-    2 passed (14.6s)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-nhap-tep-khi-may-chu-loi-E3-r2
@@ -68,19 +80,20 @@ human_signoff:
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-make_check-r3
-  exit_code: 0
-  verified_at: 2026-12-04T12:08:04Z
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-make_check-r4
+  exit_code: 2
+  verified_at: 2026-12-04T12:39:21Z
+  note: lệnh không gắn eval nào; đỏ. Bộ bài đơn vị báo 2 ca đỏ trong tools/round_metrics/round-metrics.test.ts (nhóm «kiem»: «kho thật» và «thêm vòng giao diện verified thì đỏ»), 199 tệp xanh, 1 tệp đỏ. Cả hai ca đòi lệnh «kiem» thoát 0 trên kho thật.
 
 - cmd: npm run build
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-build-r3
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-04T12:08:04Z
+  verified_at: 2026-12-04T12:39:21Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-04T12:08:04Z
+  verified_at: 2026-12-04T12:39:21Z
 
 ## Known limits
 
@@ -88,12 +101,14 @@ human_signoff:
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay.
+none — moi eval feature deu red tren baseline (co phan biet)
 
-Eval khong-phan-biet (pass ca tren HEAD lan baseline; chung minh harness, can viet lai de assert hanh vi moi hoac xac nhan la regression-guard co chu y):
-- E4 (lenh design-floor-khuon.mjs --kiem --root .)
+Lưu ý: không có eval nào đo được baseline, nên câu trên chỉ là «không có eval nào bị phát hiện xanh cả hai phía», không phải bằng chứng đã đo đỏ trên mã cũ.
 
-Baseline khong do: E1, E2, E3, E4 — round nay khong do lai (evals.yaml khong doi tu lan baseline cuoi).
+Lệnh fail không gắn eval: `make check` (không eval nào bao phủ) đỏ ở bộ bài round-metrics nêu trên.
+
+Baseline khong do
+- bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E2: bo qua baseline: tep _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e85bda8941bb9f774191bd0dc9b43182da3846ef — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -101,6 +116,7 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: baseline do lan dau; chi tiet xem run-log.jsonl.
-Round 2: E1, E3, E4 chay va ghi vao run-log (run_id hau to r2).
-Round 3: E2 va ba lenh suite chay lai va xanh; E1, E3, E4 carry-forward tu round 2 vi delta khong cham paths cua eval.
+Round 1: lượt đầu chạy tại 2ec56a3b; suite xanh, các eval ghi vào run-log.
+Round 2: E1, E3, E4 chấm tại d84d5bed; suite xanh.
+Round 3: E2 chấm tại 66dfea56; suite xanh.
+Round 4: E5 xanh; E1, E2, E3, E4 mang sang. `make check` đỏ ở bộ bài round-metrics (không gắn eval) sau commit 05c99b11 ghi số đo vòng. Trả về cho khâu thực hiện.
