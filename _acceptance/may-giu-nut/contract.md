@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, tooling]
 screens: []
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-may-giu-nut-design.md
