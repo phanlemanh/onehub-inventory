@@ -67,7 +67,8 @@ const SUITE = /screens\.spec\.ts$/;
 const SIGN_IN_ONCE = /phien\.setup\.ts$/;
 // The role × screen suite (row 9b): the shared role door signs each role in once (`vai`), then one project per width.
 const ROLE_DOOR = /vai\.setup\.ts$/;
-const ROLE_SUITE = /vai-man\.spec\.ts$/;
+// Row VP12: the button keeper's signed-in lane walks the same role sessions.
+const ROLE_SUITE = /(vai-man|may-giu-nut)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e-db",

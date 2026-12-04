@@ -1,0 +1,124 @@
+// Row VP12 (may-giu-nut), signed-in lane (AC-2 to AC-8): each role, signed in through the shared role door, walks every
+// screen it may open — the pairs of `pairs()`, never a hand-written list — at the project's width, as opened, with each
+// dialog and menu its openers open and the record panel of the first row, and every button is judged by the rule core.
+// A self-check reads the register: every built screen is walked here, by the signed-out lane (screens for people not
+// signed in), or has the register reader's reason to be left out. The break case changes the real invite dialog.
+import { expect, test, type Page } from "@playwright/test";
+
+import { loadRegister, SIGNED_OUT_SCREENS, skipReason } from "../../tools/e2e_templates/register";
+import { diMan, doNut, gacGhi } from "../e2e/nut-cho-do";
+import {
+  demNut,
+  ghiCho,
+  ghiMau,
+  ghiProblem,
+  moTrungGui,
+  phanXu,
+  xetLuat,
+} from "../e2e/nut-cho-luat";
+import { docLech, docNgoaiLe, ghiTep, THU_MUC_CHO, trangThaiHang } from "../e2e/nut-cho-so";
+import { pageReady, suaTrang } from "../e2e/sua-trang";
+
+import { roleSession, ROLES } from "./dang-nhap-vai";
+import { pairs, type Pair } from "./vai-man";
+
+const LAN = "co-phien";
+const SO_DO = "node_modules/.cache/onehub-vp12";
+const ALL = pairs().pairs;
+const NGOAI_LE = docNgoaiLe();
+const LECH = docLech();
+const TRANG_THAI = trangThaiHang();
+
+async function moTrang(page: Page, route: string): Promise<void> {
+  await page.goto(route);
+  await pageReady(page).catch(() => undefined);
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForTimeout(300);
+}
+
+test("tu kiem: moi man built duoc di o mot lan hoac co ly do bo", () => {
+  const walked = new Set(ALL.filter((p) => p.expect === "duoc-vao").map((p) => p.screen));
+  const missing = loadRegister()
+    .screens.filter((s) => s.status === "built")
+    .filter((s) => !walked.has(s.id) && !SIGNED_OUT_SCREENS[s.id] && skipReason(s, LAN) === null)
+    .map((s) => `man built chua di: ${s.id}`);
+  expect(missing).toEqual([]);
+});
+
+for (const role of ROLES) {
+  test.describe(role, () => {
+    test.use({ storageState: roleSession(role) });
+
+    test(`nut ${role}`, async ({ page }, info) => {
+      test.setTimeout(600_000);
+      const kho = info.project.name.replace(/^vai-/, "");
+      const mine: Pair[] = ALL.filter((p) => p.role === role && p.expect === "duoc-vao");
+      test.skip(mine.length === 0, `${role}: khong vao duoc man nao`);
+      const writes = gacGhi(page);
+      const red: string[] = [];
+      for (const p of mine) {
+        await test.step(`${p.screen} × ${role} @${kho}: nut`, async () => {
+          await moTrang(page, p.route);
+          const nuts = await diMan(page, { man: p.screen, vai: role, kho });
+          info.annotations.push({ type: "so nut", description: JSON.stringify(demNut(nuts)) });
+          expect(nuts.length, `so nut ${p.screen}|${role}|${kho}`).toBeGreaterThan(0);
+          ghiTep(`${THU_MUC_CHO}/${LAN}-${kho}-${p.screen}-${role}.json`, ghiCho(nuts));
+          ghiTep(`${SO_DO}/${LAN}-${kho}-${p.screen}-${role}.json`, ghiMau(nuts));
+          const result = phanXu(xetLuat(nuts), NGOAI_LE, LECH, TRANG_THAI, {
+            lan: LAN,
+            di: new Set([`${p.screen}|${role}|${kho}`]),
+          });
+          if (result.bo_qua.length > 0)
+            info.annotations.push({
+              type: "da biet",
+              description: result.bo_qua
+                .map((l) => `${l.thong_diep} [${l.trang_thai}] — ${l.vi}`)
+                .join("\n"),
+            });
+          red.push(...result.do.map((l) => `${l.thong_diep} [${l.trang_thai}]`), ...result.so);
+        });
+      }
+      expect(red).toEqual([]);
+      expect(ghiProblem(writes)).toBeNull();
+    });
+  });
+}
+
+test.describe("CompanyAdmin", () => {
+  test.use({ storageState: roleSession("CompanyAdmin") });
+
+  test("pha: nut gui cua hop moi doi thanh 'Mời bạn'", async ({ page }, info) => {
+    test.skip(info.project.name !== "vai-1440", "ca pha o 1440");
+    const members = ALL.find((p) => p.screen === "members" && p.role === "CompanyAdmin");
+    test.skip(
+      !members || members.expect !== "duoc-vao",
+      "man Thanh vien khong mo cho Quan tri san",
+    );
+    await moTrang(page, members!.route);
+    const opened = await diMan(page, { man: "members", vai: "CompanyAdmin", kho: "1440" });
+    const opener = opened.find((n) => n.mo_hop !== null && n.cho === "dau-man");
+    expect(opener, "nut mo hop o dau man Thanh vien").toBeDefined();
+    await page.getByRole("button", { name: opener!.ten, exact: true }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await suaTrang(dialog.locator('[data-slot="dialog-footer"] button').last(), (b) => {
+      const label = [...b.childNodes].find(
+        (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+      );
+      if (label) label.textContent = "Mời bạn";
+      else b.textContent = "Mời bạn";
+    });
+    const inside = await doNut(
+      page,
+      { man: "members", vai: "CompanyAdmin", kho: "1440" },
+      "pha",
+      '[role="dialog"]',
+    );
+    const gui = inside.find((n) => n.cho === "chan-hop-thoai" && n.to === "dac");
+    expect(gui?.chu).toBe("Mời bạn");
+    const messages = moTrungGui([{ ...opener!, mo_hop: { gui: gui!.chu } }]).map(
+      (l) => l.thong_diep,
+    );
+    expect(messages).toContainEqual(expect.stringMatching(/^nut mo trung chu nut gui: Mời/));
+  });
+});

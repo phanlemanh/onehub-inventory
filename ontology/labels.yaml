@@ -627,6 +627,41 @@ concepts:
     own: true
     pref: Thêm căn
     en: Add unit
+  NewListing:
+    kind: surface
+    own: true
+    pref: Căn mới
+    en: New unit
+  DraftBadge:
+    kind: value
+    own: true
+    pref: Bản nháp
+    en: Draft
+  SaveListing:
+    kind: action
+    own: true
+    pref: Lưu căn
+    en: Save unit
+  DiscardDraftQuestion:
+    kind: surface
+    own: true
+    pref: Bỏ bản nháp này?
+    en: Discard this draft?
+  DiscardDraft:
+    kind: action
+    own: true
+    pref: Bỏ bản nháp
+    en: Discard draft
+  OptionalField:
+    kind: value
+    own: true
+    pref: Không bắt buộc
+    en: Optional
+  IsThisTheUnit:
+    kind: surface
+    own: true
+    pref: Có phải căn này?
+    en: Is this the unit?
   RemoveListing:
     kind: action
     own: true

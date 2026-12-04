@@ -5,13 +5,14 @@
 //   doi-o-doi-bang — on a copy of the table giving TeamLead listMembers, members × TeamLead changes.
 //   tep-sinh-lech-do — a hand-edited generated file makes `--check` fail with «lệch bảng quyền: <màn>».
 import { spawnSync } from "node:child_process";
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
 import type { Role } from "../src/generated/ontology";
 import { allowedScope, type ActionName } from "../src/modules/identity/permissions";
+import { ghiCho, type NutDo } from "./e2e/nut-cho-luat";
 import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -115,5 +116,96 @@ describe("tep-sinh-lech-do", () => {
     const r = run(dir, "--check");
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("lệch bảng quyền: members");
+  });
+});
+
+// Row VP12 (may-giu-nut), AC-10: the «Chỗ» column, written from the button keeper's place files
+// (design/role-screen-buttons.cho/, out of git), «chưa đo» without them; `--check` reads the table without it.
+describe("Chỗ", () => {
+  const PLACES = "design/role-screen-buttons.cho";
+  /** The «Chỗ» cell of a role's row in a screen's section of the generated file. */
+  const placeCell = (root: string, screen: string, role: string) => {
+    const text = readFileSync(join(root, "design/role-screen-buttons.md"), "utf8");
+    const section = text.split(`## ${screen} `)[1]?.split("\n## ")[0] ?? "";
+    const row = section.split("\n").find((l) => l.startsWith(`| ${role} `)) ?? "";
+    return (
+      row
+        .split(" | ")
+        .at(-1)
+        ?.replace(/\s*\|\s*$/, "")
+        .trim() ?? ""
+    );
+  };
+  const reading = (kho: string, cho: string, thao_tac: string): NutDo => ({
+    man: "inventory",
+    vai: "ListAgent",
+    kho,
+    trang_thai: "ho-so",
+    khung: "ho-so",
+    ten: "Sửa",
+    chu: "Sửa",
+    goi_y: null,
+    cho,
+    rong: 44,
+    cao: 44,
+    rong_cham: 44,
+    cao_cham: 44,
+    to: "vien",
+    ba_cham: null,
+    mo_hop: null,
+    thao_tac,
+  });
+
+  it("without a place file every row reads «chưa đo»", () => {
+    const dir = copy();
+    rmSync(join(dir, PLACES), { recursive: true, force: true });
+    expect(run(dir).status).toBe(0);
+    expect(placeCell(dir, "inventory", "Đầu chủ")).toBe("chưa đo");
+    expect(placeCell(dir, "members", "Quản trị sàn")).toBe("chưa đo");
+  });
+
+  it("a place file written by the keeper's writer gives the place, by width when the widths differ", () => {
+    const dir = copy();
+    const nuts = [
+      reading("360", "dau-muc", "updateListing"),
+      reading("414", "dau-muc", "updateListing"),
+      reading("1024", "dau-ho-so", "updateListing"),
+      reading("1440", "dau-ho-so", "updateListing"),
+      ...["360", "414", "1024", "1440"].map((k) => reading(k, "dau-muc", "readCatalog")),
+    ];
+    mkdirSync(join(dir, PLACES), { recursive: true });
+    writeFileSync(join(dir, PLACES, "thu.json"), ghiCho(nuts));
+    expect(run(dir).status).toBe(0);
+    const cell = placeCell(dir, "inventory", "Đầu chủ");
+    expect(cell).toContain("`updateListing`: 360/414: Đầu mục; 1024/1440: Đầu hồ sơ");
+    expect(cell).toContain("`readCatalog`: Đầu mục");
+    expect(cell).toContain("`importListings`: chưa đo");
+    // Only the «Chỗ» column differs from a table written without the file: the check stays green.
+    rmSync(join(dir, PLACES), { recursive: true, force: true });
+    const check = run(dir, "--check");
+    expect(check.out).toContain("khớp bảng quyền");
+    expect(check.status).toBe(0);
+  });
+
+  it("break: a place file naming an action the permission table does not have is said, and never turns the check red", () => {
+    const dir = copy();
+    mkdirSync(join(dir, PLACES), { recursive: true });
+    writeFileSync(join(dir, PLACES, "thu.json"), ghiCho([reading("360", "dau-muc", "khongCo")]));
+    expect(run(dir).status).toBe(0);
+    const check = run(dir, "--check");
+    expect(check.out).toContain("cho do: thao tac la khongCo");
+    expect(check.out).toContain("xoá thư mục hoặc chạy lại làn đo");
+    // The files are out of git, left by earlier runs: AC-10 keeps the permission check green because of them.
+    expect(check.out).toContain("khớp bảng quyền");
+    expect(check.status).toBe(0);
+  });
+  it("break: an unreadable place file is said, and never turns the check red", () => {
+    const dir = copy();
+    mkdirSync(join(dir, PLACES), { recursive: true });
+    writeFileSync(join(dir, PLACES, "hong.json"), "{");
+    expect(run(dir).status).toBe(0);
+    const check = run(dir, "--check");
+    expect(check.out).toContain("cho do: tep hong hong.json");
+    expect(check.status).toBe(0);
   });
 });

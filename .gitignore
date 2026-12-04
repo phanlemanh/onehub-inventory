@@ -49,6 +49,8 @@ design/component-registry.json
 design/screens.yaml
 design/role-screen-buttons.md
 design/intake.yaml
+# The button keeper's place files, one per lane, width, screen and role, read by the table above (row VP12)
+design/role-screen-buttons.cho/
 
 # Drawn by the acceptance kit where they are read (_acceptance/config.yaml ban_do.ngoai_git)
 PRODUCT-MAP.md

@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2d814a8e2c6485c90d50ada24b850f92755ba800
+verified_commit: 2771acfdfca061a6c79d6f43f25ac11f9e462d92
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -317,3 +317,11 @@ Round 12: all evals PASS on a672ea0f after fix 01dc882d (the last batch waits fo
 ### Re-pin lần 1 — 2026-11-28, do hàng 11 nhap-excel trước Cổng Bằng chứng, sau vòng chấm 12: 22 hồ sơ cổng nêu (gồm 11 hồ sơ có dòng sửa-sau-ký của PR #130) và nhap-excel (G-2811-62)
 run_id: repin-20261128T091000Z-36001
 sha: 2d814a8e2c6485c90d50ada24b850f92755ba800 · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E18, E19
+
+### Re-pin lần 2 — 2026-12-04, do sửa CI e2e-db của PR #180 sau chữ ký: ca phá axe gỡ cả title; tên bước nhập tệp một dòng
+run_id: repin-20261204T161457Z-21742
+sha: a1b60f8be7ab1f7ad0e3ce85997893f666496eee · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E18, E19 · diff chạm vật đo ngoài làn máy: E18, E19 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-04, do gộp nhánh chính (PR #179, hàng 11a sửa màn nhập tệp) vào nhánh của PR #180 sau chữ ký
+run_id: repin-20261204T171505Z-43937
+sha: 2771acfdfca061a6c79d6f43f25ac11f9e462d92 · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E18, E19 · diff chạm vật đo ngoài làn máy: E18 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

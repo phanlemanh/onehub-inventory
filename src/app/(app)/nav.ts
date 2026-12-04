@@ -2,14 +2,13 @@ import {
   CalendarCheckIcon,
   LayoutGridIcon,
   SendIcon,
-  FileUpIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from "lucide-react";
 import { createElement } from "react";
 
-import type { NavItem, NavSection } from "@/components/templates/app-shell";
-import { visibleNav } from "@/components/templates/nav-items";
+import type { NavItem, NavLink, NavSection } from "@/components/templates/app-shell";
+import { flattenLinks, visibleNav } from "@/components/templates/nav-items";
 import { STATUS_ORDER } from "@/components/candidate/grid-view";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
@@ -66,13 +65,40 @@ export function entryRefused(
 
 /** The action that opens the screen at `href`, or undefined when every role may enter it. */
 export function entryAction(nav: readonly NavItem[], href: string): NavItem["action"] {
-  return nav.find((item) => item.href === href)?.action;
+  return navEntries(nav).find((entry) => entry.href === href)?.action;
+}
+
+/**
+ * Every address the App Shell leads to, once, with the action that opens it: the rail entries first, then the places of
+ * their second columns, nested ones too (VP10-4: the import screen is a place of the company layer). A place without an
+ * action of its own is opened by its rail entry's action.
+ */
+export function navEntries(nav: readonly NavItem[]): { href: string; action: NavItem["action"] }[] {
+  const all = [
+    ...nav.map((item) => ({ href: item.href, action: item.action })),
+    ...nav.flatMap((item) =>
+      (item.sections ?? []).flatMap((section) =>
+        flattenLinks(section.items).map((link) => ({
+          href: link.href,
+          action: link.action ?? item.action,
+        })),
+      ),
+    ),
+  ];
+  return all.filter((entry, i) => all.findIndex((e) => e.href === entry.href) === i);
 }
 
 /** The top-bar search (row 3f) leads to the inventory, so it shows by the same rule as the inventory's entry. */
 export function searchShownFor(nav: readonly NavItem[], roles: readonly Role[]): boolean {
   return visibleNav(nav, roles).some((item) => item.href === "/inventory");
 }
+
+/** The import screen (row 11): a place of the company layer's second column since VP10-4, no longer a rail entry. */
+const IMPORT_LINK: NavLink = {
+  href: "/nhap-tep",
+  title: label("ImportScreen"),
+  action: "importListings",
+};
 
 export const NAV: NavItem[] = [
   { href: "/", title: label("Today"), icon: icon(CalendarCheckIcon) },
@@ -115,18 +141,13 @@ export const NAV: NavItem[] = [
     action: "readCompanyLayer",
     sections: [
       {
-        items: LAYER_PARTS_SHOWN.map((p) => ({
-          href: layerPartHref(p),
-          title: label(PART_TITLE[p]),
-        })),
+        items: LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
+          // Importing a sheet file (row 11) sits right above the import templates it uses (VP10-4, AC-2), shown when
+          // the permission table gives the session importListings.
+          ...(p === "templates" ? [IMPORT_LINK] : []),
+          { href: layerPartHref(p), title: label(PART_TITLE[p]) },
+        ]),
       },
     ],
-  },
-  // Importing a sheet file (row 11): shows when the permission table gives the session importListings.
-  {
-    href: "/nhap-tep",
-    title: label("ImportScreen"),
-    icon: icon(FileUpIcon),
-    action: "importListings",
   },
 ];
