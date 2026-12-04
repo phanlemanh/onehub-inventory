@@ -201,6 +201,16 @@ def check_model(root: Path, rep: Report) -> dict[str, dict[str, Any]]:
 
 
 NUMBERED = re.compile(r"^(\d{4})-")
+ENTRY_PAGE_MAX_LINES = 80
+
+
+def check_length(root: Path, rep: Report, page: Path) -> None:
+    """Warn when a page an agent reads first is longer than the ceiling; a missing page is not this check's concern."""
+    if not page.exists():
+        return
+    n = len(page.read_text(encoding="utf-8").splitlines())
+    if n > ENTRY_PAGE_MAX_LINES:
+        rep.warn(rel(root, page), f"{n} lines; keep the entry page short (< {ENTRY_PAGE_MAX_LINES})")
 
 
 def check_decision_numbers(root: Path, rep: Report, page_types: dict[str, Any]) -> None:
@@ -351,11 +361,11 @@ def check_wiki(root: Path, rep: Report, entities: dict[str, dict[str, Any]]) -> 
 
     check_decision_numbers(root, rep, page_types)
 
-    # A drawn index lists every page, one line each: only an index kept by hand can be made shorter.
-    if index.exists() and not drawn_index:
-        n = len(index.read_text(encoding="utf-8").splitlines())
-        if n > 80:
-            rep.warn("wiki/index.md", f"{n} lines; keep the entry page short (< 80)")
+    # The entry page stays short where a person can shorten it: the hand-written head of a drawn index, or an
+    # index kept by hand. A drawn index lists every page, one line each, so its own length is not held to it.
+    check_length(root, rep, wiki / "index.head.md")
+    if not drawn_index:
+        check_length(root, rep, index)
     for page in pages:
         if page.name in ("index.md", "log.md") or drawn_index:
             continue
