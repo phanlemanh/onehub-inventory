@@ -53,6 +53,7 @@ const CASES = [
   ["nguyen-assert", "nguyen", edit("tests/ap-0312/thanh-duoi-vai.test.ts", "import { describe, expect, it } from \"vitest\";", "import { describe, expect, it, vi } from \"vitest\";"), "a changed line is not a comment"],
   ["nguyen-answer", "nguyen", edit("design/decisions.yaml", "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet, option A)", "answered by Manh Phan on 2026-12-03: «đồng ý» (picture decision sheet, option A)"), "paste-login-code: the owner's answer in the note changed"],
   ["nguyen-source", "nguyen", edit("design/decisions.yaml", 'source: "WCAG 3.3.8"', 'source: "WCAG 3.3.8, edited"'), "paste-login-code: source changed"],
+  ["nguyen-kind", "nguyen", edit("design/decisions.yaml", "  - id: way-back\n    layer: templates\n    kind: closed", "  - id: way-back\n    layer: templates\n    kind: standard"), "way-back: kind judgment -> standard, not the change the owner chose"],
   ["nguyen-other", "nguyen", edit("design/decisions.yaml", 'source: "shadcn variables"', 'source: "shadcn variables, edited"'), "rows other than the eight changed: color-role"],
 ];
 

@@ -30,7 +30,7 @@ Source input: prompt — phiên giám sát giao việc ngày 04/12/2026.
 - AC-2: Given màn đăng nhập ở bước nhập mã, When người dán «123 456» hoặc «123-456» vào ô mã, Then ô đọc «123456», ô khai `one-time-code` và bàn phím số; bài đơn vị mới giữ điều đó mang dấu `decision:paste-login-code`, dòng `paste-login-code` trỏ bài ấy, và bài đỏ khi màn bỏ cách xử lý dán.
 - AC-3: Given bài trình duyệt đăng nhập bị ghim băm, When so với `main`, Then tệp ấy và bảng ghim không đổi một byte, và bài ghim vẫn xanh.
 - AC-4: Given bản kiểm design-assembly 0.112.0 chạy trên đầu nhánh, When đọc các tầng, Then tầng «patterns-and-content» không còn «not reached», mỗi dòng trong tám dòng ở trạng thái «claimed» bằng đúng bài kiểm ô `check:` của nó nêu (bản kiểm này đếm mọi bài `test:`/`e2e:` là «claimed»; chỉ luật lint nó chạy lại mới thành «held»), và tầng «templates» chỉ còn thiếu `web-vitals`.
-- AC-5: Given nhánh so với `main`, When đọc thay đổi, Then mã sản phẩm (`src/`) không đổi; ở các tệp bài kiểm có sẵn chỉ dòng chú thích đổi; ô `source:` của tám dòng và lời chủ kho trong ô ghi chú (đoạn «answered by …») giữ nguyên; không dòng nào khác của sổ đổi.
+- AC-5: Given nhánh so với `main`, When đọc thay đổi, Then mã sản phẩm (`src/`) không đổi; ở các tệp bài kiểm có sẵn chỉ dòng chú thích đổi; ô `source:` của tám dòng và lời chủ kho trong ô ghi chú (đoạn «answered by …») giữ nguyên; loại của bảy dòng (trừ `paste-login-code`) đổi từ `judgment` sang `closed` và không đổi gì khác (chủ kho chọn giữa S3, 04/12 — dòng `revisit` trong sổ); không dòng nào khác của sổ đổi.
 - AC-6: Given đầu nhánh, When chạy bộ kiểm của kho, Then `make check` xanh.
 
 ## Vai × Màn

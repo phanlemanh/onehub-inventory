@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Record ap-quyet-dinh-thiet-ke-0312, AC-3 (E4), ledger row leave-unsaved-asks: closing a form dialog whose input
+// Record ap-quyet-dinh-thiet-ke-0312, AC-3 (E4), ledger row decision:leave-unsaved-asks: closing a form dialog whose input
 // differs from when it opened asks «Bỏ thay đổi?»; «Ở lại» keeps what was typed and puts focus back in the field;
 // «Bỏ thay đổi» closes both. Nothing typed (or typed and put back) closes at once. Matrix: 3 ways to close × typed or
 // untouched = 6 cells, plus a select changed, an edit dialog opened with values, and a dialog the server refused

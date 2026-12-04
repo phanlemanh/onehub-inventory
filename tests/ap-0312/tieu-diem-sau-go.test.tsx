@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Record ap-quyet-dinh-thiet-ke-0312, AC-6 (E8), ledger row focus-after-action: after a row is removed and the list
+// Record ap-quyet-dinh-thiet-ke-0312, AC-6 (E8), ledger row decision:focus-after-action: after a row is removed and the list
 // has read again, the keyboard stands in the next row, in the same column; after the last row, in the row before;
 // when no row is left, on the list's heading. Matrix written before the code: 3 lists (the grid's «…» of DataRegion,
 // the company's own fee items, the saved views of the second column) × 3 places (middle, last, only) = 9 cells.

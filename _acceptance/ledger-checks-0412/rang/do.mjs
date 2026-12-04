@@ -85,7 +85,7 @@ function dan() {
   const file = check.split(":")[1];
   if (!existsSync(join(ROOT, file))) red(`${file} does not exist`);
   if (!tagged(file, "paste-login-code")) red(`${file} does not name decision:paste-login-code`);
-  const test = run("npx", ["vitest", "run", file, "--reporter=verbose"]);
+  const test = run("npx", ["vitest", "run", file, "--reporter=verbose", "--coverage.enabled=false"]);
   const out = test.stdout + test.stderr;
   if (test.status !== 0) {
     const why = out.split("\n").find((l) => l.includes("dan-ma:")) ?? out.trim().split("\n").slice(-3).join(" | ");
@@ -99,7 +99,7 @@ function dan() {
 function ghim() {
   const changed = git("diff", "--name-only", base(), "--", ...PINNED).trim();
   if (changed) red(`${changed.split("\n").join(", ")} changed since main`);
-  const test = run("npx", ["vitest", "run", "tests/dang-nhap-giu-loi.test.ts"]);
+  const test = run("npx", ["vitest", "run", "tests/dang-nhap-giu-loi.test.ts", "--coverage.enabled=false"]);
   if (test.status !== 0) red("tests/dang-nhap-giu-loi.test.ts fails");
   console.log(`ghim: the sign-in test and its hash table are as on main, the pin is green @${head()}`);
 }
@@ -168,13 +168,16 @@ function nguyen() {
       if (JSON.stringify(was) !== JSON.stringify(now)) red(`rows other than the eight changed: ${id}`);
       continue;
     }
-    for (const key of ["layer", "kind", "source"]) if (was[key] !== now[key]) red(`${id}: ${key} changed`);
+    for (const key of ["layer", "source"]) if (was[key] !== now[key]) red(`${id}: ${key} changed`);
+    // The owner chose on 2026-12-04 (ledger revisit line): the seven go from judgment to closed, nothing else.
+    const kindOk = id in SEVEN ? was.kind === "judgment" && now.kind === "closed" : was.kind === now.kind;
+    if (!kindOk) red(`${id}: kind ${was.kind} -> ${now.kind}, not the change the owner chose`);
     if (id in SEVEN && was.note !== now.note) red(`${id}: note changed`);
     if (answer(was.note) !== answer(now.note) || !answer(now.note).startsWith("answered by Manh Phan")) {
       red(`${id}: the owner's answer in the note changed`);
     }
   }
-  console.log(`nguyen: src untouched, only comment lines in existing tests, the eight rows keep source and answer @${head()}`);
+  console.log(`nguyen: src untouched, only comment lines in existing tests, the eight rows keep source and answer, the seven judgment -> closed @${head()}`);
 }
 
 const MEASURES = { hang, dan, ghim, audit, nguyen };

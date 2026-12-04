@@ -1,8 +1,8 @@
 // Record ap-quyet-dinh-thiet-ke-0312 in the browser, on the sample data:
-//   thanh duoi — E9 (AC-7, ledger row navigation-in-frame): below 768 px a bottom bar holds Hôm nay, Bảng hàng and
+//   thanh duoi — E9 (AC-7, ledger row decision:navigation-in-frame): below 768 px a bottom bar holds Hôm nay, Bảng hàng and
 //                Đã gửi when the role opens them, then Tài khoản (Gate 1 Hỏi-1); it sits flush on the bottom edge, every
 //                entry is a 44 px target, the open screen is marked; from 768 px there is none.
-//   x tren tam — E10 (AC-8, ledger row way-back): the phone's navigation sheet has a × read «Đóng»; it and Esc close
+//   x tren tam — E10 (AC-8, ledger row decision:way-back): the phone's navigation sheet has a × read «Đóng»; it and Esc close
 //                the sheet and focus goes back to the menu button.
 // Without a database the page has no session and no card, so the DOM shows the bar of a person with no role. The
 // entries of each role are checked on the real entry list in tests/ap-0312/thanh-duoi-vai.test.ts; the four real roles,

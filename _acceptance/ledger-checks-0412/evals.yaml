@@ -78,7 +78,7 @@ evals:
     cmd: node _acceptance/ledger-checks-0412/rang/do.mjs nguyen
     layer: backend-effect
     paths: ["src/**", "tests/**", "design/decisions.yaml", "_acceptance/ledger-checks-0412/rang/**"]
-    expected: "exit 0; dòng 'nguyen: src untouched, only comment lines in existing tests, the eight rows keep source and answer'"
+    expected: "exit 0; dòng 'nguyen: src untouched, only comment lines in existing tests, the eight rows keep source and answer, the seven judgment -> closed'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-5
@@ -87,7 +87,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["src/**", "tests/**", "design/decisions.yaml", "_acceptance/ledger-checks-0412/rang/**"]
-    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — nguyen-src: 'src changed: src/lib/probe-ledger-checks.ts'; nguyen-assert: 'a changed line is not a comment'; nguyen-answer: 'paste-login-code: the owner's answer in the note changed'; nguyen-source: 'paste-login-code: source changed'; nguyen-other: 'rows other than the eight changed: color-role'"
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — nguyen-src: 'src changed: src/lib/probe-ledger-checks.ts'; nguyen-assert: 'a changed line is not a comment'; nguyen-answer: 'paste-login-code: the owner's answer in the note changed'; nguyen-source: 'paste-login-code: source changed'; nguyen-kind: 'way-back: kind judgment -> standard, not the change the owner chose'; nguyen-other: 'rows other than the eight changed: color-role'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E11
     criterion: AC-6
