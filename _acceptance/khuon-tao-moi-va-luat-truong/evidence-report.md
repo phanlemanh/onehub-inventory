@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 83023128c4302d82ad188b51e68723be71d70d05
+verified_commit: 66374ed469d64cde8cef2a298b44af1e7f042ac6
 human_signoff: Manh Phan 2026-12-04
 ---
 
@@ -223,3 +223,7 @@ none — every multi-run eval is uniform
 
 Round 1: verify day du, cac eval E2, E9, E13, E14, E15 xanh; phan con lai tra ve trien khai.
 Round 2: chay lai E1, E3-E8, E10-E12, E16 va ba lenh suite tren commit 83023128; E2, E9, E13, E14, E15 carry-forward tu round 1.
+
+### Re-pin lần 1 — 2026-12-04, do bài kiểm thanh bên theo vai chỉ đếm mục của dải, sau khi Nạp tệp rời dải
+run_id: repin-20261204T162242Z-81480
+sha: 66374ed469d64cde8cef2a298b44af1e7f042ac6 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E11, E12 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
