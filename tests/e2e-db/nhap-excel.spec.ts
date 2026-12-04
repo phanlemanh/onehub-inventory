@@ -657,6 +657,105 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
   await emptyInventory();
 });
 
+// ---- Row 11a (nhap-tep-khi-may-chu-loi) · the list of list agents fails, says so and is tried again -----------------
+
+test("danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  test.setTimeout(180_000);
+  // Pictures go into the record only on a capture run (rang/chay.sh anh), never on a grading run.
+  const shot = async (name: string) => {
+    if (process.env["DAU_CHU_LOI_ANH"] !== "1") return;
+    await chupAnh(page, {
+      path: join("_acceptance", "nhap-tep-khi-may-chu-loi", "evidence", `${name}.png`),
+      fullPage: true,
+    });
+  };
+  await makeWorld();
+  await emptyInventory();
+  await page.context().clearCookies();
+  let answer: "server" | "offline" | "real" = "server";
+  await page.route("**/api/v1/imports/list-agents", (r) =>
+    answer === "server"
+      ? r.fulfill({ status: 500, json: { error: "server-error" } })
+      : answer === "offline"
+        ? r.abort("internetdisconnected")
+        : r.continue(),
+  );
+  await openScreen(page, "TeamLead");
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await toPreview(page);
+  const failed = page.locator('[data-state="dau-chu-loi"]');
+  const retry = page.getByRole("button", { name: C.retry });
+  await expect(failed).toHaveText(
+    new RegExp(C.agentsFailed(false).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  );
+  await expect(failed).toHaveAttribute("role", "alert");
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("combobox", { name: C.pickAgent })).toHaveCount(0);
+  await lightAndDark(page, "ST-nhap-tep-dau-chu-loi", failed);
+  if (width === "1024") await shot("may-chu-loi-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("may-chu-loi-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại.
+  const before = await listingCount();
+  await page.getByRole("button", { name: /^Áp/ }).click();
+  await expect(retry).toBeFocused();
+  expect(await listingCount(), "no listing written").toBe(before);
+
+  // AC-2: the connection drops on the retry.
+  answer = "offline";
+  await retry.click();
+  await expect(failed).toContainText(C.agentsFailed(true));
+  await lightAndDark(page, "ST-nhap-tep-dau-chu-mat-mang", failed);
+  if (width === "1024") await shot("mat-mang-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("mat-mang-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-3: the retry reaches the real server; the picker comes back on the same step and the import writes for the agent.
+  answer = "real";
+  await retry.click();
+  const picker = page.getByRole("combobox", { name: C.pickAgent });
+  await expect(picker).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
+  // The Áp pressed while the list failed does not mark the picker missing once it is back.
+  await expect(page.locator('[data-slot="field-missing"]')).toHaveCount(0);
+  await expect(picker).not.toHaveAttribute("aria-invalid", "true");
+  if (width === "1440") await shot("thu-lai-xong-1440-sang");
+  await picker.click();
+  await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+  await page.getByRole("button", { name: /^Áp/ }).click();
+  await expect(page.locator('[data-state="xong"]')).toBeVisible();
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    const { rows } = await db.query<{ email: string }>(
+      `select distinct u.email from listings l join identity.users u on u.id = l.list_agent_user_id
+        where l.company_id = (select id from companies where name = $1)`,
+      [COMPANY],
+    );
+    expect(rows.map((r) => r.email)).toEqual([personOf("ListAgent").email]);
+  } finally {
+    await db.end();
+  }
+  await page.unroute("**/api/v1/imports/list-agents");
+  await emptyInventory();
+});
+
 // ---- E15 · the inventory's way in, and the imported listings on it (AC-11) -------------------------------------------
 
 /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */

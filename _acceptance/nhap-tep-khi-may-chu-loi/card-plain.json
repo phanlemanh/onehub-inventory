@@ -1,0 +1,4 @@
+{
+  "feature_plain": "Trưởng nhóm nạp tệp cho một Đầu chủ: khi danh sách Đầu chủ không tải được vì máy chủ lỗi hay mất mạng, màn Nạp tệp không sập nữa mà nói rõ lý do ngay chỗ ô chọn, kèm nút «Thử lại»; thử lại được thì đi tiếp mà không mất bước nào đã làm.",
+  "scope_plain": "Năm việc để ngoài lần này, mỗi việc đã có chỗ riêng hoặc không đổi:"
+}
