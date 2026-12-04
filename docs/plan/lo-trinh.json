@@ -1728,7 +1728,7 @@
       "cau_giao": "Đầu chủ mở Hôm nay, thấy một danh sách việc và ghi kết quả cuộc gọi",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "Giữ hàng luôn tươi",
+      "vi_sao": "Giữ hàng luôn tươi. Chủ kho 2026-12-04 («Mở hàng mới», trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): hàng này nhận từ Quỹ hàng lý do «giá giữ N ngày» của nhóm «Nên gọi điều chỉnh giá» (PR #70, 386f4fb6; mặc định 10 ngày, sàn chỉnh 7–14), bốn kết quả cuộc gọi Hạ giá · Giữ giá · Đã cọc / bán · Không nghe máy (PR #92, dd8e4545) và «Gọi» một chạm trên điện thoại mở sẵn ngăn kết quả (PR #134, f14cde1c); màn lúc gọi trên máy tính ở hàng 14a",
       "hang": "T3",
       "dung_tren": [
         "13",
@@ -1747,6 +1747,54 @@
       ],
       "ghi_chu": "Bề mặt hồ sơ căn (chủ kho 2026-11-29 «Chuẩn hoá đi trước», sổ đợt G-2911-42): phần màn của hàng điền khe của nhóm khuôn hồ sơ căn mà hàng VP10-2 để lại, không tự chọn chỗ, cỡ hay kiểu nút. Lộ trình không tách được phần màn khỏi phần dữ liệu của một hàng, nên cả hàng đứng sau VP10-2; phần không màn (bảng, luật, cửa máy chủ) mở sớm được bằng một dòng ngoại lệ của giám sát đợt, phụ thuộc giữ nguyên. Khe của hàng này: nút «Ghi cuộc gọi» ở đáy hồ sơ cho người giữ căn",
       "bat_khi": "Màn mới: hàng dựng màn này để lại nhóm khuôn của màn trong design/patterns/ (nhận diện trỏ tệp của màn, khe bắt buộc, màn mẫu đang chạy) trước khi hàng khác thêm vào nó (chủ kho 2026-11-29 «Chuẩn hoá đi trước»). Màn Hôm nay hôm nay chưa thuộc nhóm khuôn nào (sổ màn ghi họ trống)"
+    },
+    {
+      "ma": "14a",
+      "cau_giao": "Đầu chủ bấm «Ghi cuộc gọi» ở đáy hồ sơ căn và, trong lúc gọi chủ nhà, tính giá chủ báo ra về tay theo thuế phí của sàn, ghi kết quả cuộc gọi, các phần còn thiếu và ghi chú bằng phím, rồi lưu một lần vào lịch sử của căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lấy từ Quỹ hàng: màn gọi điều chỉnh giá hàng 29 (PR #92, dd8e4545, ký 03/11) và tính giá, danh sách hỏi của hàng 28 (PR #84, d1b596ce, ký 02/11); thêm ghi chú cuộc gọi mà Quỹ hàng đã cắt (Hỏi-6 hàng 29). Đổi khi mang sang: chế độ của hồ sơ thay trang riêng; một lần lưu thay ghi từng lựa chọn trên máy (chưa có ngoại tuyến); phí đọc từ thuế phí của sàn thay ba tỉ lệ cố định; chữ theo bảng nhãn. Cuộc gọi với chủ nhà, kết quả và ghi chú là khái niệm mới của mô hình nghiệp vụ (RESO không có), nêu ở PR",
+      "hang": "T3",
+      "dung_tren": [
+        "14",
+        "19b",
+        "3c",
+        "VP10-4"
+      ],
+      "slug": "ghi-cuoc-goi",
+      "bat_khi": "Ở 1024 và 1440, sáng và tối: người giữ căn bấm «Ghi cuộc gọi» thì ngăn hồ sơ mở rộng hết màn, đầu màn có giá chào kèm điều kiện phí, số ngày lên bảng, đổi giá, xác nhận và mức đủ; tính giá chủ báo ⇄ về tay hai chiều theo thuế phí của sàn, đổi điều kiện phí bằng phím, sửa môi giới cho lần tính mà không lưu; bốn kết quả của hàng 14 chọn bằng phím, giá gõ theo cách nói của nghề kèm «Hiểu là…», hỏi lại khi lệch quá 20% như sửa trên ô; các phần còn thiếu của mức đủ chọn bằng Tab và số; ghi chú cuộc gọi; «Lưu cuộc gọi» ghi mọi thay đổi và một dòng cuộc gọi (kết quả, ghi chú, người gọi, lúc gọi) vào lịch sử một lần, có khoá sàn, sàn khác không đọc được; mất mạng thì giữ trên màn, báo cần mạng, không lưu trên máy; ghi chú không ra trang khách (SP-4); vai không giữ căn không thấy nút; dưới 1024 hai cột xếp một cột; khái niệm cuộc gọi được khai trong mô hình nghiệp vụ và có lần chuyển lược đồ",
+      "nhom": "giu-tuoi",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/listings/**",
+        "ontology/**",
+        "db/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Bề mặt hồ sơ căn: hàng điền chế độ mở từ khe «Ghi cuộc gọi» ở đáy hồ sơ mà hàng 14 dựng; về tay dùng khe của hàng 19b, lịch sử dùng phần của hàng 3c. Bố cục hai cột là phác thảo ở trang khảo sát; Cổng Phạm vi trình bằng ảnh trên màn thật. Bản điện thoại chỉ là ngăn ghi kết quả sau cuộc gọi của hàng 14. Căn cứ trả giá (so trong toà, giá đáy) tách sang 14b theo luật cỡ và luật không chạm hai lớp khó đảo"
+    },
+    {
+      "ma": "14b",
+      "cau_giao": "Đầu chủ đang ở «Ghi cuộc gọi» thấy dải giá căn cùng loại trong toà quy về tay và giá đáy chủ từng nói, và ghi được giá đáy mới kèm ngày",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
+      "hang": "T3",
+      "dung_tren": [
+        "14a",
+        "13"
+      ],
+      "slug": "can-cu-tra-gia",
+      "bat_khi": "Trong «Ghi cuộc gọi»: dải thấp – giữa – cao của căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, chỉ căn của chính sàn, quy về tay, kèm vị trí căn đang gọi; toà chưa có căn so được thì nói rõ; không gợi ý mức hạ; giá đáy chủ từng nói và ngày nói chỉ hiện cho vai thấy thông tin chủ nhà, vai khác không thấy khối và máy chủ không trả giá trị; ghi giá đáy mới kèm ngày; giá đáy không lưu trên máy, không ra trang khách (SP-4) và có khoá sàn (SP-1); khái niệm giá đáy được khai trong mô hình nghiệp vụ",
+      "nhom": "giu-tuoi",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/listings/**",
+        "src/modules/contacts/**",
+        "ontology/**",
+        "db/**",
+        "tests/db/**"
+      ]
     },
     {
       "ma": "15",
@@ -2277,8 +2325,8 @@
     {
       "ma": "H8",
       "dot": "mvp-dot-1",
-      "cau_giao": "Đầu chủ gọi điều chỉnh giá theo màn riêng",
-      "ly_do": "Cắt khỏi MVP, Hôm nay chỉ một danh sách",
+      "cau_giao": "Đầu chủ, Đầu khách và Trưởng nhóm có màn Hôm nay riêng theo vai",
+      "ly_do": "Cắt khỏi MVP, Hôm nay chỉ một danh sách. Phần gọi điều chỉnh giá đã vào lộ trình ở hàng 14a và 14b (chủ kho 2026-12-04 «Mở hàng mới»), không bằng màn riêng mà bằng chế độ «Ghi cuộc gọi» của hồ sơ căn",
       "phu": [
         "L8"
       ],
