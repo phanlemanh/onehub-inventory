@@ -1,0 +1,29 @@
+{
+  "feature_plain": "Trưởng nhóm nạp tệp cho một Đầu chủ mà máy chủ lỗi hay mất mạng lúc tải danh sách Đầu chủ thì màn không sập: nó nói rõ chuyện gì, có nút Thử lại, và tệp cùng các bước đã làm vẫn giữ.",
+  "will_do": [
+    {"id": "AC-2", "p": "Sẽ nói «mất kết nối mạng» kèm Thử lại thay vì để ô chọn Đầu chủ trống không lời."},
+    {"id": "AC-3", "p": "Sẽ hiện lại ô chọn ngay tại chỗ khi Thử lại tải được, giữ bước Xem trước, số dấu và dòng đã bỏ; Áp ghi căn cho đúng Đầu chủ đã chọn."},
+    {"id": "AC-4", "p": "Sẽ nói đúng lý do của lần hỏng mới khi Thử lại vẫn hỏng; lúc đang tải lại, nút tạm tắt và không hiện ô chọn rỗng."}
+  ],
+  "wont_do": [
+    {"id": "AC-1", "p": "Sẽ KHÔNG sập khi máy chủ lỗi (kể cả trả một thứ không phải danh sách): thay vào đó báo «lỗi máy chủ» kèm Thử lại."},
+    {"id": "AC-5", "p": "Chặn ghi khi danh sách còn hỏng: bấm Áp không ghi gì, con trỏ tới Thử lại."},
+    {"id": "AC-6", "p": "Sẽ KHÔNG đổi gì với Đầu chủ tự nạp cho mình: không tải danh sách, không ô chọn."},
+    {"id": "OOS-1", "p": "Không làm câu riêng cho sàn chưa có Đầu chủ nào — ô chọn vẫn trống như hôm nay."},
+    {"id": "OOS-2", "p": "Không đụng tệp quá nhiều dòng — đó là hàng 11b, làm sau khi hàng này gộp."},
+    {"id": "OOS-3", "p": "Không đổi chữ «Choose File» của trình duyệt — hàng VP13."},
+    {"id": "OOS-4", "p": "Không đổi chỗ đặt màn, đường dẫn, bố cục bước hay bản điện thoại — phiên VP10-4 đang làm."},
+    {"id": "OOS-5", "p": "Không đổi máy chủ: chỉ màn đọc trả lời cho đúng."}
+  ],
+  "scope_plain": "Chỉ sửa luồng lỗi của danh sách Đầu chủ bên trong bộ nạp tệp.",
+  "coverage_plain": [
+    {"i": 0, "p": "Đủ khi đã thử: Trưởng nhóm và Đầu chủ (AC-6) × ba kiểu hỏng (mã lỗi, trả sai dạng, mất mạng — AC-1, AC-2) × Thử lại được hay hỏng tiếp (AC-3, AC-4) × bấm Áp khi còn hỏng (AC-5); ở trình duyệt thật tại 1024 và 1440, sáng và tối. Trả sai dạng và hỏng tiếp chỉ thử ở lớp mã."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Chữ hai câu lỗi lẽ ra là của chủ kho chứ không phải máy tự chọn — đã chuyển thành Hỏi-2."},
+    {"i": 1, "p": "Chỗ đặt câu lỗi có hai lối sống (tại ô chọn, hay băng trên đầu bước) — đã chuyển thành Hỏi-1 kèm hai ảnh."},
+    {"i": 2, "p": "Bài kiểm chưa chứng việc giữ các bước đã làm — đã thêm: bỏ một dòng trước khi lỗi, sau Thử lại dòng ấy vẫn bỏ và không bị ghi."},
+    {"i": 3, "p": "Bài kiểm chọn Đầu chủ khi chỉ có một người — đã thêm người thứ hai và chọn người ấy; ở trình duyệt vẫn một người (ghi để sau)."},
+    {"i": 4, "p": "Chưa nói màn hiện gì lúc đang tải lại — đã thêm trạng thái ấy và bài kiểm cho nó."}
+  ]
+}

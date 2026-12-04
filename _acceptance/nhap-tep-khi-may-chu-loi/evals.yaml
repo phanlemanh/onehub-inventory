@@ -1,0 +1,46 @@
+schema_version: 1
+feature_slug: nhap-tep-khi-may-chu-loi
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E1
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts, tests/nhap-tep-khi-may-chu-loi.test.tsx, tests/nhap-excel-man.test.tsx]
+    expected: "exit 0; tests/nhap-tep-khi-may-chu-loi.test.tsx dựng ImportWizard thật (jsdom, fetch giả, vai TeamLead trừ ca AC-6), đi tới bước Xem trước bằng một tệp CSV, 8 ca viết sẵn: AC-1 list-agents trả 500 {error} → không ném lỗi, role=alert đọc đúng IMPORT_COPY.agentsFailed(false), nút «Thử lại» có, không combobox pickAgent; AC-1 trả 200 {error:'x'} (thân không phải danh sách) → như trên; AC-2 fetch ném TypeError → câu agentsFailed(true), không combobox; AC-3 500 → bỏ dòng 1 (nút đọc «Lấy lại dòng») → Thử lại trả hai Đầu chủ u1 '[Tên] A', u2 '[Tên] B' → combobox hiện, vẫn ở bước 4, [data-mark=keep] vẫn 7, dòng 1 vẫn «Lấy lại dòng», chọn '[Tên] B' (không phải người đứng đầu) rồi Áp → thân POST /api/v1/imports có listAgentUserId 'u2' và thân gói ghi có choices.skipRows [0]; AC-4 500 rồi Thử lại ném TypeError → câu agentsFailed(true), lời gọi list-agents đúng 2 lần, nút Thử lại bấm được; lần Thử lại thứ ba treo: trong lúc treo không combobox, nút Thử lại disabled, bấm hai lần liền chỉ thêm 1 lời gọi; AC-5 500 rồi bấm Áp → 0 lời gọi POST, document.activeElement là nút Thử lại, không [data-slot=field-missing]; AC-6 vai ListAgent → 0 lời gọi list-agents, không role=alert nào của danh sách. Đối chứng dương trong cùng tệp: list-agents trả danh sách ngay → combobox hiện, không alert. Bài cũ tests/nhap-excel-man.test.tsx vẫn xanh. Chiều đỏ trên cùng tệp: import-wizard.tsx trước khi sửa cho các ca AC-1, AC-2, AC-3, AC-4, AC-5 đỏ (AC-1 ném 'agents.map is not a function' hoặc thiếu alert; thông điệp ghim 'list agents failed: no alert'), ca AC-6 và đối chứng xanh — nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3
+    covers: [AC-1, AC-2, AC-3, AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E2
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts, tests/e2e-db/nhap-excel.spec.ts]
+    expected: "exit 0; ca «danh sach dau chu loi» của tests/e2e-db/nhap-excel.spec.ts trên Postgres của dãy (DB_LANE nt), chạy ở 1024 và 1440 (360, 414 bỏ qua có lý do: màn dùng trên máy tính): Trưởng nhóm thật đăng nhập, lời gọi list-agents bị chặn trả 500 → nạp gon.xlsx, tới Xem trước: role=alert đọc IMPORT_COPY.agentsFailed(false), «Thử lại» có, không combobox; sáng và tối, axe không lỗi nặng; bấm «Áp» → số căn của sàn không đổi, con trỏ ở «Thử lại»; chặn đổi sang ngắt mạng, «Thử lại» → câu agentsFailed(true); bỏ chặn, «Thử lại» → combobox hiện, chọn Đầu chủ thật, «Áp» → Xong, và tập email Đầu chủ của các căn của sàn trong cơ sở dữ liệu đúng bằng [email Đầu chủ ấy] (tập không rỗng — sàn được dọn trước ca). Chiều đỏ: chính ca ấy trên import-wizard.tsx trước khi sửa đỏ ở alert của bước Xem trước ở cả 1024 và 1440 — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts]
+    steps:
+      - "Open _acceptance/nhap-tep-khi-may-chu-loi/evidence/may-chu-loi-1024-sang.png and may-chu-loi-1440-toi.png: the preview step of the import screen for a team lead, after the list agent request answered a server error. The images come from one run of `bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh anh` at the graded commit; E2 takes no pictures."
+      - "Open evidence/mat-mang-1024-sang.png and mat-mang-1440-toi.png: the same step after the request could not reach the server."
+      - "Open evidence/thu-lai-xong-1440-sang.png: the same step after «Thử lại» loaded the list."
+      - "In each image read the field's title, the line under it, the button beside it, and whether the step bar, the counts of marks and the footer buttons are still there."
+    expected: "Bốn ảnh lỗi: thanh năm bước, bước Xem trước đang chọn, số dấu và nút chân bước còn nguyên; dưới tên trường «Nhập cho Đầu chủ nào?» là câu «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; tệp và các bước đã làm vẫn giữ.» (ảnh may-chu-loi) hay «… — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; …» (ảnh mat-mang) đọc rõ trên nền sáng và tối, cạnh đó nút viền «Thử lại»; không ô chọn trống. Ảnh thu-lai-xong: ô chọn Đầu chủ ở đúng chỗ câu lỗi, không câu lỗi nào."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

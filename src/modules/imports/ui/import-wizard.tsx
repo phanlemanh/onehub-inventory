@@ -121,16 +121,31 @@ export function ImportWizard({
   // A team lead imports for one list agent of the company, chosen here (Hỏi-7); a list agent imports for itself.
   const forOthers = allowedScope(useSessionRoles(), "importListings") === "company";
   const [agents, setAgents] = useState<readonly { userId: string; name: string }[]>([]);
+  // Row 11a: whether the list could be read. Only a 200 whose body is a list fills the picker; any other answer is a
+  // server error and a request that never reached the server is a dropped connection — said where the picker stands.
+  const [agentsFailed, setAgentsFailed] = useState<"offline" | "server" | null>(null);
+  // True from mount and from each «Thử lại» until the answer comes; set by the press, not in the effect.
+  const [agentsLoading, setAgentsLoading] = useState(true);
+  const [agentsTry, setAgentsTry] = useState(0);
   const [agent, setAgent] = useState<string | null>(null);
   // A step button pressed while something is missing says what, under the place (ledger row submit-not-disabled).
   const [nextPressed, setNextPressed] = useState(false);
   const [applyPressed, setApplyPressed] = useState(false);
   useEffect(() => {
     if (!forOthers) return;
-    void answer<{ userId: string; name: string }[]>(fetch("/api/v1/imports/list-agents")).then(
-      (r) => setAgents(r.body ?? []),
-    );
-  }, [forOthers]);
+    let live = true;
+    void answer<unknown>(fetch("/api/v1/imports/list-agents")).then((r) => {
+      if (!live) return;
+      setAgentsLoading(false);
+      if (r.status === 200 && Array.isArray(r.body)) {
+        setAgents(r.body as { userId: string; name: string }[]);
+        setAgentsFailed(null);
+      } else setAgentsFailed(r.status === 0 ? "offline" : "server");
+    });
+    return () => {
+      live = false;
+    };
+  }, [forOthers, agentsTry]);
 
   // `keep` is the banner that stays once the preview is read again: after a conflict the person must still see why
   // the counts moved.
@@ -477,7 +492,34 @@ export function ImportWizard({
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">
-                {forOthers ? (
+                {forOthers && agentsFailed ? (
+                  <div className="max-w-sm">
+                    <Field>
+                      <p className="text-sm font-medium" data-slot="field-label">
+                        {C.pickAgent}
+                      </p>
+                      <div
+                        role="alert"
+                        data-state="dau-chu-loi"
+                        className="flex items-center gap-3 text-sm"
+                      >
+                        <p>{C.agentsFailed(agentsFailed === "offline")}</p>
+                        <Button
+                          id="chon-dau-chu-thu-lai"
+                          variant="outline"
+                          size="sm"
+                          disabled={agentsLoading}
+                          onClick={() => {
+                            setAgentsLoading(true);
+                            setAgentsTry((n) => n + 1);
+                          }}
+                        >
+                          {C.retry}
+                        </Button>
+                      </div>
+                    </Field>
+                  </div>
+                ) : forOthers ? (
                   <div className="max-w-sm">
                     <Field data-invalid={applyPressed && agentMissing ? true : undefined}>
                       <FieldLabel htmlFor="chon-dau-chu">{C.pickAgent}</FieldLabel>
@@ -665,7 +707,8 @@ export function ImportWizard({
                     blocked={agentMissing || applyBlocked !== null || !table}
                     onBlocked={() => {
                       setApplyPressed(true);
-                      if (agentMissing) document.getElementById("chon-dau-chu")?.focus();
+                      if (agentsFailed) document.getElementById("chon-dau-chu-thu-lai")?.focus();
+                      else if (agentMissing) document.getElementById("chon-dau-chu")?.focus();
                     }}
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
