@@ -4,9 +4,10 @@
 // follow solution-crm-4 (Hỏi-4 at the scope gate), assembled from what the repo has. Touching an earlier listing turns
 // the whole record to it, the address stays (Hỏi-3). Row 3h's four groups A–D (owner «Duyệt cả bốn nhóm», 27/11): each
 // thing said once (the unit code in the record's head only, the unit attributes in the unit section only), a complete
-// listing on one line and a missing part that opens its section's edit dialog, a stale confirmation in the warning colour,
-// a fixed label column and the unit's listings as links.
-import { CheckIcon, ChevronRightIcon, LockIcon } from "lucide-react";
+// listing on one line and a missing part that takes the person to its input, a stale confirmation in the warning colour,
+// a fixed label column and the unit's listings as links. VP10-4: one edit button at the head of the body turns the whole record
+// into its edit state (listing-record-edit.tsx), in place of the two section dialogs.
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import {
   Fragment,
   useLayoutEffect,
@@ -16,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { RecordField } from "@/components/candidate/record-field";
 import { RECORD_SECTION_HEADER } from "@/components/candidate/record-section";
 import { TypedCell } from "@/components/candidate/typed-cell";
 import { Button } from "@/components/ui/button";
@@ -38,13 +40,9 @@ import {
   type UnitAttributeValues,
 } from "../unit-attributes";
 
-import {
-  ListingDetailsEdit,
-  useListingDetails,
-  type DetailKey,
-  type DetailsEditHandle,
-} from "./listing-details-edit";
+import { useListingDetails, useListingPrice } from "./listing-details-edit";
 import type { ListingView } from "./listing-record";
+import { useRecordEdit, type EditKey } from "./listing-record-edit";
 import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./record-copy";
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
@@ -52,13 +50,7 @@ import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-p
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
-import {
-  RecordEditOne,
-  UnitAttributesEdit,
-  useAttributeRevert,
-  useEditOne,
-  useOwnAttributes,
-} from "./unit-attributes-edit";
+import { useAttributeRevert, useOwnAttributes } from "./unit-attributes-edit";
 
 /** One listing of the unit as the record reads it; `confirmedDays` is counted on the server for the request. */
 export interface RecordListing {
@@ -110,7 +102,7 @@ export interface RecordLabels {
   viewedListing: string;
   listingsOfUnit: string;
   parts: Readonly<Record<CompletenessPart, string>>;
-  /** The edit button's word (row 3g): with it, the open listing's details are edited in the record by roles that may. */
+  /** The edit button's word (row 3g): with it and `attributes`, the record is edited in place by roles that may (VP10-4). */
   edit?: string;
   furnishedValues: Readonly<Record<ListingFurnished, string>>;
   occupantValues: Readonly<Record<ListingOccupantType, string>>;
@@ -126,18 +118,12 @@ export function Section({
   slot,
   title,
   action,
-  locked,
   children,
 }: {
   slot: string;
   title: string;
   /** A control on the section's head row, after the title (row 3e: ReportUnitError on the unit section). */
   action?: ReactNode;
-  /**
-   * Why the section cannot be edited now (row 3h: a sold or withdrawn listing), in row 3g's words: in the edit button's
-   * place on the head row, the grid's lock and one quiet line.
-   */
-  locked?: string | undefined;
   children: ReactNode;
 }) {
   // Under 768 px a head with two buttons or more puts them on a row of their own under the title; one button stays
@@ -165,16 +151,6 @@ export function Section({
           {title}
         </h3>
         <div ref={actions} className="flex items-center gap-3">
-          {/* A blocked edit keeps its place: a quiet line with the lock and the reason, never a dimmed button. */}
-          {locked ? (
-            <p
-              data-slot="section-locked-reason"
-              className="flex items-center gap-1 text-xs text-muted-foreground"
-            >
-              <LockIcon aria-hidden="true" className="size-3.5" />
-              {locked}
-            </p>
-          ) : null}
           {action}
         </div>
       </div>
@@ -299,13 +275,6 @@ export function ListingRecordFull({
   const [pickedId, setPickedId] = useState(newestId);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
-  const offer = useRef<DetailsEditHandle>(null);
-  // Turning to another listing changes the card at the head: bring the head back into view so it reads top down.
-  const pick = (id: string) => {
-    setPickedId(id);
-    const body = top.current?.closest<HTMLElement>('[data-slot="record-panel-body"]');
-    if (body) body.scrollTop = 0;
-  };
   const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
   // The details as the grid last saved them (row 3g), else as the page read them.
   const details = useListingDetails(read?.id ?? "", {
@@ -314,19 +283,54 @@ export function ListingRecordFull({
     financing: read?.financing,
     occupantType: read?.occupantType,
   });
+  // The asking price as the record's one «Lưu» last saved it (VP10-4), else as the page read it.
+  const listPrice = useListingPrice(read?.id ?? "", read?.listPrice);
   // The unit attributes as the grid last saved them (row 3h), over the catalog's.
   const own = useOwnAttributes(read?.id ?? "", read?.own);
   const words = labels.attributes;
   const revert = useAttributeRevert(read?.id ?? "", data.unit.unitNumber, own, words!);
-  const editOne = useEditOne();
+  const isNewest = (read?.id ?? newestId) === newestId;
+  const status = read?.standardStatus ?? "Active";
+  // Only the open, newest listing is edited (row 3g's lock); a sold or withdrawn one says why in the button's place.
+  const editable = isNewest && !detailsLocked(status);
+  const lockedWhy =
+    isNewest && detailsLocked(status)
+      ? RECORD_COPY.blocked(
+          labels.unit,
+          statusLabel(status, read?.transaction),
+          labels.edit ?? words?.edit ?? "",
+        )
+      : undefined;
+  const edit = useRecordEdit({
+    target: {
+      id: read?.id ?? "",
+      unitNumber: data.unit.unitNumber,
+      listPrice,
+      own,
+      catalog: data.unit,
+      details,
+    },
+    labels,
+    editable,
+    lockedWhy,
+    root: top,
+  });
+  // Turning to another listing changes the card at the head: bring the head back into view so it reads top down. While
+  // editing, a changed field is asked about first.
+  const pick = (id: string) =>
+    edit.leave(() => {
+      setPickedId(id);
+      const body = top.current?.closest<HTMLElement>('[data-slot="record-panel-body"]');
+      if (body) body.scrollTop = 0;
+    });
   if (!read) return null;
   const { confirmedDays, ...parts } = details;
   const picked: RecordListing = {
     ...read,
     ...parts,
+    listPrice,
     ...(confirmedDays === undefined ? {} : { confirmedDays }),
   };
-  const isNewest = picked.id === newestId;
   const catalogUnit = data.unit;
   const attrs = effectiveAttributes(own, catalogUnit);
   // What the record shows of the unit: its effective attributes (row 3h), the rest from the catalog.
@@ -338,16 +342,8 @@ export function ListingRecordFull({
     directionFaces: attrs.directionFaces.value,
     propertySubType: attrs.propertySubType.value,
   };
-  // Only the open, newest listing has its attributes edited, like its details (row 3g's lock).
-  const editable = isNewest && !detailsLocked(picked.standardStatus);
-  // A sold or withdrawn listing keeps its attributes, said in row 3g's words to a person who may edit (row 3h).
-  const statusName = statusLabel(picked.standardStatus, picked.transaction);
-  const lockedWhy =
-    words && revert && detailsLocked(picked.standardStatus)
-      ? RECORD_COPY.blocked(labels.unit, statusName, words.edit)
-      : undefined;
-  // Variant (b) of the scope gate (`?edit=one`): one edit button on top for both sections, none on the sections.
-  const oneEdit = editOne && Boolean(words) && Boolean(labels.edit) && editable;
+  // The mark's «Lấy lại» says the lock in row 3g's words to a person who may edit (row 3h).
+  const markLock = words && revert ? lockedWhy : undefined;
   /** The source and the mark after an attribute's value. */
   const after = <K extends UnitAttributeField>(
     field: K,
@@ -364,7 +360,7 @@ export function ListingRecordFull({
             catalogShown={catalogShown}
             sourceWord={words.sources[e.source]}
             onRevert={editable && revert ? () => revert(field, catalogShown) : undefined}
-            lockedReason={lockedWhy}
+            lockedReason={markLock}
           />
         ) : null}
         <span data-slot="attribute-source" className="text-xs text-muted-foreground">
@@ -382,9 +378,14 @@ export function ListingRecordFull({
   ]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
-  // (B) A missing part pressed in «Còn thiếu»: its line comes into view and takes the focus, and the listing section's
-  // edit dialog opens on that field when the person may edit it. The price has no section: it is edited on the grid.
+  // (B) A missing part pressed in «Còn thiếu»: the record turns to its edit state with the focus on that part's input
+  // when the person may edit it (VP10-4); otherwise its line comes into view and takes the focus.
   const jump = (part: CompletenessPart) => {
+    if (edit.editing) {
+      document.getElementById(`record-edit-${part}`)?.focus();
+      return;
+    }
+    if (edit.start(part as EditKey)) return;
     if (part === "listPrice") {
       price.current?.scrollIntoView({ block: "nearest" });
       price.current?.focus();
@@ -395,7 +396,6 @@ export function ListingRecordFull({
     );
     line?.scrollIntoView({ block: "nearest" });
     line?.focus();
-    offer.current?.openOn(part as DetailKey);
   };
   const days = picked.confirmedDays;
   // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
@@ -407,20 +407,24 @@ export function ListingRecordFull({
         <span data-slot="record-status">
           <TypedCell kind="status" value={picked.standardStatus} transaction={picked.transaction} />
         </span>
-        <span
-          ref={price}
-          tabIndex={-1}
-          data-slot="record-price"
-          aria-label={labels.listPrice}
-          className="shrink-0 text-lg font-semibold tabular-nums outline-none"
-        >
-          <TypedCell
-            kind="money"
-            value={picked.listPrice ?? null}
-            transaction={picked.transaction}
-          />
-        </span>
+        {edit.editing ? null : (
+          <span
+            ref={price}
+            tabIndex={-1}
+            data-slot="record-price"
+            aria-label={labels.listPrice}
+            className="shrink-0 text-lg font-semibold tabular-nums outline-none"
+          >
+            <TypedCell
+              kind="money"
+              value={picked.listPrice ?? null}
+              transaction={picked.transaction}
+            />
+          </span>
+        )}
       </div>
+      {/* In edit the asking price is the first input of the record (T6), under the status. */}
+      {edit.editing ? edit.field("listPrice") : null}
       {place ? (
         <p data-slot="record-place" className="text-sm text-muted-foreground">
           {place}
@@ -515,82 +519,91 @@ export function ListingRecordFull({
       )}
     </>
   );
+  /** A line the edit state keeps as read text (T4): the building, the project, the kind of unit. */
+  const readText = (key: string, label: string, value: string) => (
+    <RecordField key={key} label={label} mode="edit" field={key} readOnly>
+      {value}
+    </RecordField>
+  );
   frame["listing-unit"] = (
-    <Section
-      slot="listing-unit"
-      title={labels.unit}
-      locked={lockedWhy}
-      action={
-        words && editable && !oneEdit ? (
-          <span className="flex items-center gap-1">
-            <UnitAttributesEdit
-              key={`attributes:${picked.id}`}
-              id={picked.id}
-              unitNumber={unit.unitNumber}
-              own={own}
-              catalog={catalogUnit}
-              words={words}
-            />
-            {report}
-          </span>
-        ) : (
-          report
-        )
-      }
-    >
-      <Rows
-        rows={[
-          {
-            key: "Unit.unitKind",
-            label: labels.unitKind,
-            value: shown(unitKind(unit.bedroomsTotal)),
-          },
-          ...(words
-            ? [
-                {
-                  key: "Unit.bedroomsTotal",
-                  label: labels.bedrooms,
-                  value: shown(unit.bedroomsTotal),
-                  after: after("bedroomsTotal", attrs.bedroomsTotal),
-                },
-              ]
-            : []),
-          {
-            key: "Unit.livingArea",
-            label: labels.livingArea,
-            value: unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
-            after: after("livingArea", attrs.livingArea),
-          },
-          {
-            key: "Unit.floor",
-            label: labels.floor,
-            value: shown(unit.floor),
-            after: after("floor", attrs.floor),
-          },
-          {
-            key: "Unit.directionFaces",
-            label: labels.direction,
-            value: shown(unit.directionFaces),
-            after: after("directionFaces", attrs.directionFaces),
-          },
-          {
-            key: "Listing.buildingName",
-            label: labels.building,
-            value: shown(unit.buildingName),
-          },
-          {
-            key: "Listing.subdivisionName",
-            label: labels.subdivision,
-            value: shown(unit.subdivisionName),
-          },
-          {
-            key: "Unit.propertySubType",
-            label: labels.propertyType,
-            value: shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
-            after: after("propertySubType", attrs.propertySubType),
-          },
-        ]}
-      />
+    <Section slot="listing-unit" title={labels.unit} action={report}>
+      {edit.editing ? (
+        <div data-slot="record-edit-unit" className="flex flex-col gap-2">
+          {readText("Unit.unitKind", labels.unitKind, shown(unitKind(unit.bedroomsTotal)))}
+          {edit.field("bedroomsTotal")}
+          {edit.field("livingArea") ??
+            readText(
+              "Unit.livingArea",
+              labels.livingArea,
+              unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
+            )}
+          {edit.field("floor") ?? readText("Unit.floor", labels.floor, shown(unit.floor))}
+          {edit.field("directionFaces") ??
+            readText("Unit.directionFaces", labels.direction, shown(unit.directionFaces))}
+          {readText("Listing.buildingName", labels.building, shown(unit.buildingName))}
+          {readText("Listing.subdivisionName", labels.subdivision, shown(unit.subdivisionName))}
+          {edit.field("propertySubType") ??
+            readText(
+              "Unit.propertySubType",
+              labels.propertyType,
+              shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
+            )}
+        </div>
+      ) : (
+        <Rows
+          rows={[
+            {
+              key: "Unit.unitKind",
+              label: labels.unitKind,
+              value: shown(unitKind(unit.bedroomsTotal)),
+            },
+            ...(words
+              ? [
+                  {
+                    key: "Unit.bedroomsTotal",
+                    label: labels.bedrooms,
+                    value: shown(unit.bedroomsTotal),
+                    after: after("bedroomsTotal", attrs.bedroomsTotal),
+                  },
+                ]
+              : []),
+            {
+              key: "Unit.livingArea",
+              label: labels.livingArea,
+              value: unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
+              after: after("livingArea", attrs.livingArea),
+            },
+            {
+              key: "Unit.floor",
+              label: labels.floor,
+              value: shown(unit.floor),
+              after: after("floor", attrs.floor),
+            },
+            {
+              key: "Unit.directionFaces",
+              label: labels.direction,
+              value: shown(unit.directionFaces),
+              after: after("directionFaces", attrs.directionFaces),
+            },
+            {
+              key: "Listing.buildingName",
+              label: labels.building,
+              value: shown(unit.buildingName),
+            },
+            {
+              key: "Listing.subdivisionName",
+              label: labels.subdivision,
+              value: shown(unit.subdivisionName),
+            },
+            {
+              key: "Unit.propertySubType",
+              label: labels.propertyType,
+              value: shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
+              after: after("propertySubType", attrs.propertySubType),
+            },
+          ]}
+        />
+      )}
     </Section>
   );
   frame["listing-offer"] = (
@@ -598,59 +611,47 @@ export function ListingRecordFull({
       slot="listing-offer"
       title={open ? labels.currentListing : labels.viewedListing}
       action={
-        <>
-          <RecordSlotAction
-            slot={RECORD_BUTTON_SLOTS.confirm.slot}
-            use={RECORD_BUTTON_SLOTS.confirm.use}
-            standIn="confirm"
-            props={partProps}
-          />
-          {open && isNewest && labels.edit && !oneEdit ? (
-            <ListingDetailsEdit
-              key={picked.id}
-              ref={offer}
-              id={picked.id}
-              unitNumber={unit.unitNumber}
-              details={details}
-              words={{
-                edit: labels.edit,
-                unit: labels.unit,
-                legalStatus: labels.parts.legalStatus,
-                furnished: labels.parts.furnished,
-                financing: labels.parts.financing,
-                occupantType: labels.parts.occupantType,
-                furnishedValues: labels.furnishedValues,
-                occupantValues: labels.occupantValues,
-              }}
-            />
-          ) : null}
-        </>
+        <RecordSlotAction
+          slot={RECORD_BUTTON_SLOTS.confirm.slot}
+          use={RECORD_BUTTON_SLOTS.confirm.use}
+          standIn="confirm"
+          props={partProps}
+        />
       }
     >
-      <Rows
-        rows={[
-          {
-            key: "Listing.legalStatus",
-            label: labels.parts.legalStatus,
-            value: picked.legalStatus?.trim() || null,
-          },
-          {
-            key: "Listing.furnished",
-            label: labels.parts.furnished,
-            value: picked.furnished ? labels.furnishedValues[picked.furnished] : null,
-          },
-          {
-            key: "Listing.financing",
-            label: labels.parts.financing,
-            value: picked.financing?.trim() || null,
-          },
-          {
-            key: "Listing.occupantType",
-            label: labels.parts.occupantType,
-            value: picked.occupantType ? labels.occupantValues[picked.occupantType] : null,
-          },
-        ]}
-      />
+      {edit.editing ? (
+        <div data-slot="record-edit-offer" className="flex flex-col gap-2">
+          {edit.field("legalStatus")}
+          {edit.field("furnished")}
+          {edit.field("financing")}
+          {edit.field("occupantType")}
+        </div>
+      ) : (
+        <Rows
+          rows={[
+            {
+              key: "Listing.legalStatus",
+              label: labels.parts.legalStatus,
+              value: picked.legalStatus?.trim() || null,
+            },
+            {
+              key: "Listing.furnished",
+              label: labels.parts.furnished,
+              value: picked.furnished ? labels.furnishedValues[picked.furnished] : null,
+            },
+            {
+              key: "Listing.financing",
+              label: labels.parts.financing,
+              value: picked.financing?.trim() || null,
+            },
+            {
+              key: "Listing.occupantType",
+              label: labels.parts.occupantType,
+              value: picked.occupantType ? labels.occupantValues[picked.occupantType] : null,
+            },
+          ]}
+        />
+      )}
     </Section>
   );
   frame["listings-of-unit"] = (
@@ -690,7 +691,7 @@ export function ListingRecordFull({
               <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
             </span>
             <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5">
-              {formatMoney(l.listPrice)} · {l.createdOn}
+              {formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · {l.createdOn}
             </span>
           </li>
         ))}
@@ -698,35 +699,20 @@ export function ListingRecordFull({
     </Section>
   );
   return (
+    // Ctrl or Cmd+Enter in any field saves the edit state (design.md §4); the record's own keys stay the panel's.
     <div
       ref={top}
       data-slot="listing-record"
       data-listing-id={view.id}
       data-listing-in-view={picked.id}
+      data-record-mode={edit.editing ? "edit" : undefined}
       className="flex flex-col gap-4"
+      onKeyDown={edit.onKeyDown}
     >
-      {oneEdit && words && labels.edit ? (
-        <div data-slot="record-edit-one" className="flex justify-end">
-          <RecordEditOne
-            key={`one:${picked.id}`}
-            id={picked.id}
-            unitNumber={unit.unitNumber}
-            own={own}
-            catalog={catalogUnit}
-            attributeWords={words}
-            details={details}
-            detailsWords={{
-              edit: labels.edit,
-              unit: labels.unit,
-              legalStatus: labels.parts.legalStatus,
-              furnished: labels.parts.furnished,
-              financing: labels.parts.financing,
-              occupantType: labels.parts.occupantType,
-              furnishedValues: labels.furnishedValues,
-              occupantValues: labels.occupantValues,
-            }}
-            titles={{ unit: labels.unit, offer: labels.currentListing }}
-          />
+      {/* The record's one edit button (VP10-4), or the reason it is not there: at the head of the body. */}
+      {edit.head ? (
+        <div data-slot="record-edit-bar" className="flex justify-end">
+          {edit.head}
         </div>
       ) : null}
       {RECORD_PARTS.map((part) =>
@@ -738,6 +724,7 @@ export function ListingRecordFull({
           <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
         ),
       )}
+      {edit.foot}
     </div>
   );
 }

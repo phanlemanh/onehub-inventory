@@ -12,7 +12,7 @@ import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { shellReady } from "./dang-nhap-vai";
-import { chupAnh, pageReady } from "../e2e/sua-trang";
+import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -122,7 +122,8 @@ async function openInventory(page: Page, path: string) {
   await pageReady(page);
 }
 
-const editOpen = (page: Page) => page.locator('[data-slot="listing-details-edit-open"]');
+// VP10-4: the record's one «Sửa» at the head of its body; the details are edited in place, saved by «Lưu» at the foot.
+const editOpen = (page: Page) => page.locator('[data-slot="record-edit"]');
 const offerValue = (page: Page, key: string) =>
   page.locator(`[data-slot="listing-offer"] [data-field="${key}"] dd`).first();
 
@@ -132,14 +133,16 @@ test("tai-lai-con: four details saved in the record are there after a reload, an
   const w = await world(info, "luu", ["ListAgent"]);
   await signIn(page, w.email, w.mau);
   await openInventory(page, `/inventory?record=${w.listing}`);
+  // «Lưu» stands at the bottom right of the record, where the dev server's own indicator sits (next.config.ts);
+  // a production build has none.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
   await editOpen(page).first().scrollIntoViewIfNeeded();
   await editOpen(page).first().click();
-  const dialog = page.locator('[data-slot="listing-details-edit"]');
   const value = `Vay 60% [MAU ${info.project.name}]`;
-  await dialog.locator('input[data-detail="financing"]').fill(value);
-  await dialog.locator('input[data-detail="legalStatus"]').fill("Sổ hồng [MAU]");
-  await dialog.getByRole("button", { name: "Lưu" }).click();
-  await expect(dialog).toBeHidden();
+  await page.locator('input[data-edit-field="financing"]').fill(value);
+  await page.locator('input[data-edit-field="legalStatus"]').fill("Sổ hồng [MAU]");
+  await page.locator('[data-slot="record-edit-save"]').click();
+  await expect(page.locator('[data-slot="record-edit-foot"]')).toBeHidden();
   await openInventory(page, `/inventory?record=${w.listing}`);
   await expect(offerValue(page, "Listing.financing"), "tai-lai-con: hồ sơ").toHaveText(value);
   const row = (

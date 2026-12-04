@@ -115,8 +115,11 @@ export interface RecordLeave {
   confirm: string;
   /** The words of the button that stays, everything typed kept. */
   stay: string;
-  /** Called once the person chose to drop what was typed, before the panel leaves. */
-  onDrop?: () => void;
+  /**
+   * Called once the record is left, before the panel moves on: at once when nothing was typed, else after the person
+   * chose to drop it. The body ends its state there (the edit state goes back to reading).
+   */
+  onLeave?: () => void;
 }
 
 /** What a record's body may ask of the panel around it (VP10-4: the draft and the edit state). */
@@ -153,6 +156,7 @@ export function useLeaveAsk(nested = false) {
   const lastField = useRef<HTMLElement | null>(null);
   const ask = useCallback((go: () => void, leave?: RecordLeave | null) => {
     if (!leave?.dirty) {
+      leave?.onLeave?.();
       go();
       return;
     }
@@ -175,7 +179,7 @@ export function useLeaveAsk(nested = false) {
     const now = asking;
     setAsking(null);
     lastField.current = null;
-    now?.leave.onDrop?.();
+    now?.leave.onLeave?.();
     now?.go();
   };
   const dialog = (
@@ -386,6 +390,8 @@ const PHONE_HIT_AREA = [
   "[&_[data-slot=record-panel-header]]:py-2",
   "[&_[data-slot=record-panel-header]_button]:size-11",
   "[&_[data-slot=record-section-header]_button]:min-h-11",
+  // VP10-4: the head of the body, where the record's one edit button stands.
+  "[&_[data-slot=record-edit-bar]_button]:min-h-11",
   "[&_[data-slot=record-panel-footer]_button]:min-h-11",
 ].join(" ");
 

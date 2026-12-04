@@ -13,7 +13,7 @@ mau_dang_chay:
 khe_bat_buoc: [title, body]
 cam_ngoai_khuon: [Sheet, Dialog, DataGrid]
 ngoai_le: []
-nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa, xác nhận và xem lịch sử
+nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa cả hồ sơ một lần, xác nhận và xem lịch sử
 ---
 
 Phần màn Hồ sơ căn trong màn Bảng hàng (`inventory`). Khung là `RecordPanel` (VP10 lát 1), ruột theo `solution-crm-4`
@@ -23,8 +23,9 @@ nào thêm vào hồ sơ căn thì điền đúng khe của mình ở đây, kh�
 ## Triết lý
 
 Một căn một hồ sơ, đọc từ trên xuống: thấy căn (ảnh), biết giá và tình trạng, làm việc thường ngày với lần chào, rồi tới
-thứ ít dùng; lịch sử luôn cuối. Việc của cả hồ sơ ở đầu hồ sơ (đi lại, «…»); việc của một phần ở đầu chính phần ấy, bên
-phải tên phần; bước kế với một người ở đáy. Không phần nào tự nổi lên đầu, không nút thứ hai cho cùng một việc.
+thứ ít dùng; lịch sử luôn cuối. Việc của cả hồ sơ ở đầu hồ sơ (đi lại, «…») và đầu thân (một «Sửa»); việc của một phần ở
+đầu chính phần ấy, bên phải tên phần; bước kế với một người ở đáy. Không phần nào tự nổi lên đầu, không nút thứ hai cho cùng
+một việc.
 
 ## Thứ tự phần
 
@@ -50,9 +51,10 @@ nơi.
 | ---------- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
 | Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng      | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
 | Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi         | 12      | «Gắn sang căn khác»                                      |
+| Đầu thân   | `record-edit` — một «Sửa» cho cả hồ sơ              | VP10-4  | «Sửa»; căn khoá thì dòng lý do `record-edit-locked`      |
 | Đầu phần 4 | `record-ready` — nút theo trạng thái                | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
-| Đầu phần 5 | nút của phần                                        | 3h, 3e  | «Sửa», «Báo sai thông tin»                               |
-| Đầu phần 6 | `record-confirm` — nút cạnh «Sửa»                   | 3c      | «Đã xác nhận với chủ nhà»                                |
+| Đầu phần 5 | nút của phần                                        | 3e      | «Báo sai thông tin»                                      |
+| Đầu phần 6 | `record-confirm` — nút của phần                     | 3c      | «Đã xác nhận với chủ nhà»                                |
 | Đáy hồ sơ  | `record-footer` — đúng một nút                      | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
 | Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
 | Đầu phần 9 | nút của phần Chủ nhà                                | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
@@ -68,8 +70,8 @@ Luật của khe:
 - «…» đầu hồ sơ: chỉ khi vai đang xem có ít nhất một việc; đứng trước «Chép đường dẫn», tên đọc «Việc với <mã căn>».
 - Mở hồ sơ thì tiêu điểm vào tên căn (chủ kho 27/11: «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»).
 - Điện thoại (dưới 768 px), luật đếm số nút — không xét chữ có vừa hay không: đầu phần có từ hai nút thì mọi nút xuống
-  một hàng ngay dưới tên phần, mỗi nút 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Áp cả cho phần
-  «Căn» («Sửa», «Báo sai thông tin»). (Lối X, chủ kho duyệt ngày 2026-11-29 ở Hỏi-2, «duyệt», nhận khuyến nghị; sổ `d-20261129T072856Z-16`.)
+  một hàng ngay dưới tên phần, mỗi nút 44 px, tên phần giữ một dòng; một nút thì giữ cạnh tên như máy tính. Từ VP10-4 phần
+  «Căn» còn một nút («Báo sai thông tin») nên giữ cạnh tên. (Lối X, chủ kho duyệt ngày 2026-11-29 ở Hỏi-2, «duyệt», nhận khuyến nghị; sổ `d-20261129T072856Z-16`.)
 - Ảnh đầu hồ sơ: điện thoại tràn hết bề ngang hồ sơ; máy tính nằm trong lề của thân.
 - Sửa nhanh ở phần tóm tắt (hàng 3d `sua-nhanh-tren-dien-thoai`): đổi giá chào và đổi trạng thái ngay trên hai giá trị ấy của
   phần 2, theo cùng luật với sửa trên ô (hàng 4); không thêm nút chính, không thêm phần, không đổi thứ tự. Khe chỉ được
@@ -77,6 +79,22 @@ Luật của khe:
 - Chủ nhà (hàng 13 `so-chu-nha`): ghi và mở số chủ nhà trong phần 9; «Gỡ chủ nhà ghi nhầm» là việc xoá nên theo luật «…»
   (đứng cuối, chữ đỏ, qua hộp xác nhận).
 - Một phần dựng ngoài khe (thêm thẳng một phần vào tệp khung thay vì tệp khe của mình) là lỗi: bước chấm khuôn đỏ.
+
+## Sửa
+
+Trạng thái thứ ba của khuôn (VP10-4, chủ kho chốt lối A ngày 2026-12-04): cả hồ sơ sửa tại chỗ, không hộp «Sửa» theo phần.
+
+- Đầu thân có một nút viền «Sửa» (`record-edit`), qua quyền `updateListing`; căn Đã bán hay Ngừng hẳn thì một dòng lý do
+  (`record-edit-locked`) đứng chỗ nút. Đầu phần 5 và 6 không có «Sửa».
+- Bấm «Sửa»: giá chào (phần 2), năm thuộc tính của căn (phần 5) và bốn chi tiết lần chào (phần 6) thành ô tại chỗ theo luật
+  trường T1–T10 (`RecordField`), cùng thứ tự với hồ sơ đọc; Toà, Dự án, Loại căn vẫn là chữ đọc. Tiêu điểm vào ô giá chào;
+  «Còn thiếu: <dòng>» vào trạng thái này với tiêu điểm ở ô của dòng ấy.
+- Đáy: «Thôi» (nút viền) và «Lưu» (nút chính), thay chỗ nút đáy của hồ sơ đọc. «Lưu» gửi một thay đổi `record` gồm các phần
+  đã đổi, một lần ghi; Ctrl/Cmd+Enter cũng là «Lưu». Lỗi một ô ngay dưới ô; lỗi cả lần lưu một dòng ngay trên hai nút; chữ
+  đã gõ giữ nguyên.
+- Rời khi còn ô đã đổi (Đóng, Esc, Trước, Sau, mở căn khác, «Thôi»): hỏi «Bỏ thay đổi?» với «Bỏ thay đổi» và «Ở lại».
+
+Tệp: `listing-record-edit.tsx` (trạng thái sửa), khung `listing-record-full.tsx` gọi nó; không phải khe của hàng nào.
 
 ## Nháp
 
@@ -127,8 +145,8 @@ Hồ sơ một bản ghi mở từ một dòng của Bảng hàng: căn và các
 
 ## Không dùng
 
-Danh sách nhiều dòng (dùng họ Lưới, `design/patterns/luoi.md`); hộp sửa nhiều trường mở từ hồ sơ là hộp của phần, không
-phải một hồ sơ thứ hai.
+Danh sách nhiều dòng (dùng họ Lưới, `design/patterns/luoi.md`). Sửa nhiều trường của hồ sơ là trạng thái sửa của chính
+khuôn này (mục «Sửa»), không mở hộp sửa theo phần.
 
 ## Ví dụ sai
 

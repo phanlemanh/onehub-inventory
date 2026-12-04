@@ -30,7 +30,6 @@ import {
   attributeOfColumn,
 } from "./attribute-cells";
 import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribute-differs-mark";
-import { EditOneProvider } from "./unit-attributes-edit";
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
@@ -165,8 +164,6 @@ export function InventoryGrid({
     catalog: Readonly<Record<string, CatalogAttributes>>;
     look?: MarkLook;
     more?: boolean;
-    /** Variant (b) of the record's edit button (`?edit=one`): one edit button for the unit and the listing together. */
-    editOne?: boolean;
   };
 }) {
   const router = useRouter();
@@ -316,7 +313,7 @@ export function InventoryGrid({
     attributes: attributeEdit,
   });
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, revertAttribute } = edit;
+  const { writeListing, savedListing, refusalOf, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -394,78 +391,77 @@ export function InventoryGrid({
         ? {
             write: writeListing,
             saved: savedListing,
+            refusal: refusalOf,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, detailsTick],
+    [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
     current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
   return (
     <MarkLookProvider value={look}>
-      <EditOneProvider value={unitAttributes?.editOne === true}>
-        <DetailsEditProvider api={detailsApi}>
-          {edit.dialogs}
-          <DataRegion
-            // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
-            title={title}
-            columns={columns}
-            rows={shown}
-            status={status}
-            onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
-            record={record}
-            emptyWhy={emptyWhy}
-            initialFilters={filters}
-            initialView={geo.view ?? saved}
-            hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-            onViewChange={setView}
-            action={
-              savedViews && copy
-                ? {
-                    allowed: true,
-                    node: (
-                      <SaveViewButtons
-                        current={view}
-                        open={openView ?? null}
-                        changed={changed}
-                        taken={savedViews.map((v) => v.name)}
-                        copy={copy}
-                      />
-                    ),
-                  }
-                : undefined
-            }
-            groupBy={INVENTORY_GROUP_BY}
-            emptyAction={
-              // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
-              emptyLink && permitted("importListings") ? (
-                <PermittedAction action="importListings">
-                  <p data-slot="empty-link" className="text-sm text-muted-foreground">
-                    {emptyLink.lead}{" "}
-                    <Link
-                      href={emptyLink.href}
-                      className="font-medium text-foreground underline underline-offset-4"
-                    >
-                      {emptyLink.word}
-                    </Link>
-                    .
-                  </p>
-                </PermittedAction>
-              ) : (
-                <Button variant="outline" onClick={() => router.refresh()}>
-                  {reloadLabel}
-                </Button>
-              )
-            }
-            cellEdit={edit.cellEdit}
-            phoneList={phoneList}
-            cellMark={unitAttributes ? cellMark : undefined}
-          />
-        </DetailsEditProvider>
-      </EditOneProvider>
+      <DetailsEditProvider api={detailsApi}>
+        {edit.dialogs}
+        <DataRegion
+          // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
+          key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+          title={title}
+          columns={columns}
+          rows={shown}
+          status={status}
+          onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
+          record={record}
+          emptyWhy={emptyWhy}
+          initialFilters={filters}
+          initialView={geo.view ?? saved}
+          hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
+          onViewChange={setView}
+          action={
+            savedViews && copy
+              ? {
+                  allowed: true,
+                  node: (
+                    <SaveViewButtons
+                      current={view}
+                      open={openView ?? null}
+                      changed={changed}
+                      taken={savedViews.map((v) => v.name)}
+                      copy={copy}
+                    />
+                  ),
+                }
+              : undefined
+          }
+          groupBy={INVENTORY_GROUP_BY}
+          emptyAction={
+            // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
+            emptyLink && permitted("importListings") ? (
+              <PermittedAction action="importListings">
+                <p data-slot="empty-link" className="text-sm text-muted-foreground">
+                  {emptyLink.lead}{" "}
+                  <Link
+                    href={emptyLink.href}
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    {emptyLink.word}
+                  </Link>
+                  .
+                </p>
+              </PermittedAction>
+            ) : (
+              <Button variant="outline" onClick={() => router.refresh()}>
+                {reloadLabel}
+              </Button>
+            )
+          }
+          cellEdit={edit.cellEdit}
+          phoneList={phoneList}
+          cellMark={unitAttributes ? cellMark : undefined}
+        />
+      </DetailsEditProvider>
     </MarkLookProvider>
   );
 }

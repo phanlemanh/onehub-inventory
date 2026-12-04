@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Row 3g (_acceptance/sua-thong-tin-can), screen side: «Sửa» of the record's listing section under the permission table,
-// the dialog of the four details through a write that answers like the save door, the cell editors of the company's own
+// Row 3g (_acceptance/sua-thong-tin-can), screen side: «Sửa» of the record under the permission table, the four details
+// edited in place (VP10-4: the record's edit state, one «Lưu») through a write that answers like the save door, the cell editors of the company's own
 // fields by kind, and a paste onto own columns. Case names are the record's pinned messages (evals.yaml).
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -169,7 +169,10 @@ function Record({
   );
 }
 
-const editButton = () => document.querySelector('[data-slot="listing-details-edit-open"]');
+// VP10-4 (_acceptance/khuon-tao-moi-va-luat-truong): the record has one «Sửa» at the head of its body, and the four
+// details are edited in place with the rest of the record, saved by one «Lưu» in one record change. The cases below keep
+// their names from row 3g; each was rewritten from the section dialog to the edit state (decisions.jsonl, fix lines).
+const editButton = () => document.querySelector('[data-slot="record-edit"]');
 const OPEN = ["Incomplete", "Active", "Pending", "Hold"];
 
 /** A record whose newest listing is open and has an earlier one, and a record whose newest is closed. */
@@ -196,18 +199,22 @@ const offerRows = () =>
   );
 const missingLine = () =>
   document.querySelector('[data-slot="listing-completeness-missing"]')?.textContent ?? "";
+/** The input of one detail in the edit state. */
+const input = (detail: string) =>
+  document.querySelector<HTMLInputElement>(`input[data-edit-field="${detail}"]`)!;
+/** What stands right under one field's input. */
+const errorUnder = (field: string) =>
+  document.querySelector(`[data-field="${field}"] [data-slot="record-field-error"]`)?.textContent;
 
-async function openDialog() {
+async function openEdit() {
   await act(async () => fireEvent.click(editButton()!));
-  return screen.findByRole("dialog");
 }
-async function typeIn(dialog: HTMLElement, detail: string, text: string) {
-  const input = dialog.querySelector(`input[data-detail="${detail}"]`) as HTMLInputElement;
-  await act(async () => fireEvent.change(input, { target: { value: text } }));
+async function typeIn(detail: string, text: string) {
+  await act(async () => fireEvent.change(input(detail), { target: { value: text } }));
 }
-async function pressSave(dialog: HTMLElement) {
+async function pressSave() {
   await act(async () => {
-    fireEvent.click(within(dialog).getByRole("button", { name: RECORD_COPY.detailsSubmit }));
+    fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!);
   });
 }
 
@@ -261,11 +268,11 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     });
     const view = render(<Record rowId={id} data={data} api={api} />);
     expect(missingLine()).toContain(LABELS.parts.financing);
-    const dialog = await openDialog();
-    await typeIn(dialog, "financing", "Hỗ trợ vay 70%");
-    await pressSave(dialog);
+    await openEdit();
+    await typeIn("financing", "Hỗ trợ vay 70%");
+    await pressSave();
     expect(writes, "hop-luu-dem-lai: một lần ghi").toEqual([
-      { field: "details", financing: "Hỗ trợ vay 70%" },
+      { field: "record", details: { financing: "Hỗ trợ vay 70%" } },
     ]);
     view.rerender(<Record rowId={id} data={data} api={{ ...api, tick: 1 }} />);
     expect(offerRows()["Listing.financing"], "hop-luu-dem-lai: mục").toBe("Hỗ trợ vay 70%");
@@ -276,22 +283,25 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     const [id, data] = oneListing({ legalStatus: "Sổ hồng" });
     const { api, writes } = fakeApi({});
     render(<Record rowId={id} data={data} api={api} />);
-    await pressSave(await openDialog());
+    await openEdit();
+    await pressSave();
     expect(writes, "hop-khong-doi-khong-gui").toEqual([]);
+    // The record is read again, with «Sửa» back.
+    expect(editButton()).not.toBeNull();
   });
 
   it("hop-qua-dai: words over 200 say so at the field and send nothing", async () => {
     const [id, data] = oneListing({});
     const { api, writes } = fakeApi({});
     render(<Record rowId={id} data={data} api={api} />);
-    const dialog = await openDialog();
-    await typeIn(dialog, "legalStatus", "x".repeat(201));
-    await pressSave(dialog);
+    await openEdit();
+    await typeIn("legalStatus", "x".repeat(201));
+    await pressSave();
     expect(writes, "hop-qua-dai: đã gửi").toEqual([]);
-    expect(dialog.textContent).toContain(RECORD_COPY.detailsTooLong(200));
+    expect(errorUnder("Listing.legalStatus")).toBe(RECORD_COPY.detailsTooLong(200));
     // Positive control: 200 go through.
-    await typeIn(dialog, "legalStatus", "x".repeat(200));
-    await pressSave(dialog);
+    await typeIn("legalStatus", "x".repeat(200));
+    await pressSave();
     expect(writes.length).toBe(1);
   });
 
@@ -300,10 +310,12 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     const [id, data] = oneListing({ legalStatus: long });
     const { api, writes } = fakeApi({ [id]: { legalStatus: long } });
     render(<Record rowId={id} data={data} api={api} />);
-    const dialog = await openDialog();
-    await typeIn(dialog, "financing", "Vay 50% [MAU]");
-    await pressSave(dialog);
-    expect(writes, "hop-truong-cu-dai").toEqual([{ field: "details", financing: "Vay 50% [MAU]" }]);
+    await openEdit();
+    await typeIn("financing", "Vay 50% [MAU]");
+    await pressSave();
+    expect(writes, "hop-truong-cu-dai").toEqual([
+      { field: "record", details: { financing: "Vay 50% [MAU]" } },
+    ]);
   });
 
   it("hop-de-trong-la-xoa: an emptied part is cleared and counted missing again", async () => {
@@ -311,11 +323,11 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     const { api, writes } = fakeApi({ [id]: { financing: "Vay 70%" } });
     const view = render(<Record rowId={id} data={data} api={api} />);
     expect(missingLine()).not.toContain(LABELS.parts.financing);
-    const dialog = await openDialog();
-    await typeIn(dialog, "financing", "  ");
-    await pressSave(dialog);
+    await openEdit();
+    await typeIn("financing", "  ");
+    await pressSave();
     expect(writes, "hop-de-trong-la-xoa: thay đổi").toEqual([
-      { field: "details", financing: null },
+      { field: "record", details: { financing: null } },
     ]);
     view.rerender(<Record rowId={id} data={data} api={{ ...api, tick: 1 }} />);
     expect(missingLine(), "hop-de-trong-la-xoa: còn thiếu").toContain(LABELS.parts.financing);
@@ -334,15 +346,18 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
       const [id, data] = oneListing({});
       const { api } = fakeApi({}, [why]);
       render(<Record rowId={id} data={data} api={api} />);
-      const dialog = await openDialog();
-      await typeIn(dialog, "legalStatus", "Sổ đỏ [MAU]");
-      await pressSave(dialog);
-      const want = why === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.detailsFailed(why);
-      expect(dialog.textContent, `hop-nam-ket-cuc: ${why}`).toContain(want);
+      await openEdit();
+      await typeIn("legalStatus", "Sổ đỏ [MAU]");
+      await pressSave();
+      const want = why === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.editFailed(why);
+      const line = document.querySelector('[data-slot="record-edit-error"]');
+      expect(line?.textContent, `hop-nam-ket-cuc: ${why}`).toBe(want);
+      // The line stands right above the foot's buttons, and the record stays in edit with the words typed.
       expect(
-        (dialog.querySelector('input[data-detail="legalStatus"]') as HTMLInputElement).value,
-      ).toBe("Sổ đỏ [MAU]");
-      const submit = within(dialog).queryByRole("button", { name: /Lưu|Thử lại/ });
+        line?.nextElementSibling?.querySelector('[data-slot="record-edit-cancel"]'),
+      ).not.toBeNull();
+      expect(input("legalStatus").value).toBe("Sổ đỏ [MAU]");
+      const submit = document.querySelector('[data-slot="record-edit-save"]');
       expect(Boolean(submit), `hop-nam-ket-cuc: ${why} nút gửi`).toBe(why !== "refused");
       seen += 1;
       cleanup();
@@ -361,11 +376,12 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     const view = render(<Record rowId={id} data={data} api={api} />);
     expect(missingLine()).toContain(LABELS.parts.legalStatus);
     expect(missingLine()).toContain(LABELS.parts.occupantType);
-    // Occupant type is a choice: the write the dialog sends for it, then legal status typed.
+    // Occupant type is a choice: the write the record sends for it, then legal status typed.
     await api.write(id, { field: "details", occupantType: "Vacant" }, NOW.toISOString());
-    const dialog = await openDialog();
-    await typeIn(dialog, "legalStatus", "Sổ hồng");
-    await pressSave(dialog);
+    view.rerender(<Record rowId={id} data={data} api={{ ...api, tick: 1 }} />);
+    await openEdit();
+    await typeIn("legalStatus", "Sổ hồng");
+    await pressSave();
     view.rerender(<Record rowId={id} data={data} api={{ ...api, tick: 2 }} />);
     const line = missingLine();
     expect(line, "du-thong-tin-cho-hang-15: pháp lý").not.toContain(LABELS.parts.legalStatus);
