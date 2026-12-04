@@ -108,3 +108,35 @@ evals:
     paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/inventory/**]
     expected: "Ảnh 360 và 1440, sáng và tối: trạng thái sửa trông cùng một ngăn với hồ sơ đọc (cùng cột nhãn, ô thẳng cột giá trị), đáy «Thôi» và «Lưu»; đầu Bảng hàng thật có đúng một nút «Nạp tệp» (Hỏi-2 theo khuyên); không chữ đè, không nút tràn"
     evidence_required: [screenshot, observed, verifier, verified_at]
+
+  - id: E13
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/dang-nhap.md", "src/app/login/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm dang-nhap"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
