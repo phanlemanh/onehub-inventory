@@ -668,9 +668,9 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
     "the screen is used on a computer; a phone is told so",
   );
   test.setTimeout(180_000);
-  const pictures = process.env["DAU_CHU_LOI_ANH"] === "1";
+  // Pictures go into the record only on a capture run (rang/chay.sh anh), never on a grading run.
   const shot = async (name: string) => {
-    if (!pictures) return;
+    if (process.env["DAU_CHU_LOI_ANH"] !== "1") return;
     await chupAnh(page, {
       path: join("_acceptance", "nhap-tep-khi-may-chu-loi", "evidence", `${name}.png`),
       fullPage: true,
