@@ -4,9 +4,6 @@
 // that sends the browser to sign-in is handed to the signed-in lane (tests/e2e-db/may-giu-nut.spec.ts) by name. The
 // break cases change the real page and expect the pinned message; the live control reads the «Thêm góc nhìn» dialog in
 // light and dark. `VP12_GHI_MAU=1` rewrites the sample file the unit tests of the rule core run on.
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import { loadRegister, skipReason } from "../../tools/e2e_templates/register";
@@ -25,10 +22,12 @@ import {
   type NutDo,
 } from "./nut-cho-luat";
 import {
+  batDauLan,
   docLech,
   docNgoaiLe,
   ghiTep,
-  ROOT,
+  lanNay,
+  manDaDi,
   TEP_MAU,
   THU_MUC_CHO,
   trangThaiHang,
@@ -71,6 +70,12 @@ async function moTrang(page: Page, url: string): Promise<"sign-in" | "page"> {
 }
 
 test.describe("may giu nut: lan khong phien", () => {
+  // One worker runs a file's tests in order, per width: the first one empties markers an earlier run left behind.
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from an object pattern
+  test.beforeAll(({}, info) => {
+    batDauLan(DI(info.project.name), lanNay());
+  });
+
   for (const luot of LUOT) {
     test(`${luot.man} × ${luot.vai}`, async ({ page }, info) => {
       const kho = info.project.name;
@@ -113,10 +118,7 @@ test.describe("may giu nut: lan khong phien", () => {
   // After the walks (one worker runs a file's tests in order): the screens this run recorded, against the register.
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from an object pattern
   test("tu kiem: moi man built duoc di, giao lan co phien, hoac co ly do bo", ({}, info) => {
-    const dir = join(ROOT, DI(info.project.name));
-    const walked = new Set(
-      existsSync(dir) ? readdirSync(dir).map((f) => f.slice(0, f.indexOf("."))) : [],
-    );
+    const walked = manDaDi(DI(info.project.name));
     const built = REGISTER.screens.filter((s) => s.status === "built");
     const reasons = new Map(built.map((s) => [s.id, skipReason(s, LAN)]));
     expect(

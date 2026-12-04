@@ -9,7 +9,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { docMau, manChuaDi, phanXu, xetLuat, type Lech, type NgoaiLe } from "./e2e/nut-cho-luat";
-import { docLech, docNgoaiLe, ROOT, TEP_MAU, trangThaiHang } from "./e2e/nut-cho-so";
+import {
+  batDauLan,
+  docLech,
+  docNgoaiLe,
+  ghiTep,
+  manDaDi,
+  ROOT,
+  TEP_MAU,
+  trangThaiHang,
+} from "./e2e/nut-cho-so";
+import { tempDir } from "./support/temp-dir";
 
 const NUTS = docMau(readFileSync(join(ROOT, TEP_MAU), "utf8")).nut;
 const FOUND = xetLuat(NUTS);
@@ -103,5 +113,22 @@ describe("AC-2 tu kiem man da di", () => {
   });
   it("control: every built screen recorded, or left out with a reason, is not red", () => {
     expect(manChuaDi(built, new Set(["inventory", "today"]), reason)).toEqual([]);
+  });
+  it("break: markers an earlier run left are gone when a new run starts, so the screen it did not walk is red", () => {
+    const root = tempDir("vp12-di-");
+    batDauLan("di/1440", "111 cu", root);
+    ghiTep("di/1440/today.khach", "12", root);
+    expect(batDauLan("di/1440", "222 moi", root)).toBe(true);
+    ghiTep("di/1440/inventory.CompanyAdmin", "30", root);
+    expect(manChuaDi(built, manDaDi("di/1440", root), reason)).toEqual([
+      "man built chua di: today",
+    ]);
+  });
+  it("control: the same run keeps its own markers when a later test of the file starts it again", () => {
+    const root = tempDir("vp12-di-");
+    batDauLan("di/1440", "222 moi", root);
+    ghiTep("di/1440/today.khach", "12", root);
+    expect(batDauLan("di/1440", "222 moi", root)).toBe(false);
+    expect([...manDaDi("di/1440", root)]).toEqual(["today"]);
   });
 });

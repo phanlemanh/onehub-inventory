@@ -4,7 +4,7 @@
 // reader) — and the place
 // file folder the role × screen × button table reads (AC-10).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { Lech, NgoaiLe, TrangThaiHang } from "./nut-cho-luat";
@@ -52,4 +52,40 @@ export function trangThaiHang(root = ROOT): TrangThaiHang {
 export function ghiTep(rel: string, text: string, root = ROOT): void {
   mkdirSync(dirname(join(root, rel)), { recursive: true });
   writeFileSync(join(root, rel), text);
+}
+
+/**
+ * This browser run: the main process that started the workers, by its pid and its start time (a pid comes back, and
+ * E2E_RUN may be set by hand to a run id used before).
+ */
+export function lanNay(): string {
+  const ppid = String(process.ppid);
+  const start = execFileSync("ps", ["-o", "lstart=", "-p", ppid], { encoding: "utf8" }).trim();
+  return `${ppid} ${start}`;
+}
+
+const DAU_LAN = ".lan";
+
+/**
+ * Make `rel` the walk-marker folder of the run `lan`: a folder another run left is emptied first, so a self-check reads
+ * only what this run walked (AC-2). Returns whether it emptied the folder.
+ */
+export function batDauLan(rel: string, lan: string, root = ROOT): boolean {
+  const dau = join(root, rel, DAU_LAN);
+  if (existsSync(dau) && readFileSync(dau, "utf8") === lan) return false;
+  const cu = existsSync(join(root, rel));
+  rmSync(join(root, rel), { recursive: true, force: true });
+  ghiTep(`${rel}/${DAU_LAN}`, lan, root);
+  return cu;
+}
+
+/** The screens this run marked as walked in `rel` (marker files `<screen>.<role>`). */
+export function manDaDi(rel: string, root = ROOT): Set<string> {
+  const dir = join(root, rel);
+  if (!existsSync(dir)) return new Set();
+  return new Set(
+    readdirSync(dir)
+      .filter((f) => !f.startsWith("."))
+      .map((f) => f.slice(0, f.indexOf("."))),
+  );
 }
