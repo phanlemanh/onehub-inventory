@@ -1,0 +1,40 @@
+version: 1
+rows:
+  - entity: Listing
+    task: create
+    actions:
+      - createListing
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Đã thống nhất về lối A từ đầu nên không cần so lại (29/11/2026, lối A: tạo trong ngăn hồ sơ ở dạng bản nháp)», 2026-12-04"
+  - entity: Listing
+    task: edit
+    actions:
+      - updateListing
+    surface: panel
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    decided: "«Chọn lối A (04/12/2026, trang Sửa trong Hồ sơ căn: một Sửa cho cả hồ sơ, sửa ngay trong ngăn, một Lưu ở đáy)», 2026-12-04"
+  - entity: ImportRun
+    task: create
+    actions:
+      - importListings
+    surface: steps
+    mode: edit
+    screen: nhap-tep
+    pattern: luong-nhieu-buoc
+    then: next-step
+    save: whole
+    entry:
+      - frame
+      - screen
+    decided: "«Duyệt cả theo khuyên (04/12/2026: Nạp tệp vào Tuỳ chỉnh của sàn ngay trên Mẫu nhập, giữ lời mời khi Bảng hàng trống)», 2026-12-04"

@@ -1,0 +1,102 @@
+schema_version: 1
+feature_slug: khuon-tao-moi-va-luat-truong
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E1
+    paths: [src/app/(app)/inventory/**, src/modules/listings/ui/**, tests/e2e/khuon-tao-moi.spec.ts]
+    expected: "exit 0; tests/e2e/khuon-tao-moi.spec.ts «Thêm căn ở đầu màn» ở 360, 414, 1024, 1440, sáng và tối trên /proto/ho-so-can: với Đầu chủ và Trưởng nhóm đúng một nút xanh đặc trong đầu màn, chữ «Thêm căn», mép phải nút cách mép phải đầu màn bằng nhau ở bốn khổ (±1 px theo khổ), ở 360 chiều cao đầu màn bằng chiều cao một hàng nút; với Quản trị sàn, Đầu khách không có nút; không có chữ «Nạp tệp» trong đầu màn; trên /inventory (khe lưu rỗng, Hỏi-2 theo khuyên) đầu màn có đúng một nút «Nạp tệp» với Đầu chủ và Trưởng nhóm và không có «Thêm căn»; tests/khuon-tao-moi-nav.test.ts «đổi nút đầu màn»: cùng một hàm chọn nút trả «Nạp tệp» khi khe lưu rỗng và «Thêm căn» khi khe lưu có phần, không bao giờ cả hai, không bao giờ rỗng với ListAgent và TeamLead. Chiều đỏ cùng bài: thêm lại nút «Nạp tệp» vào đầu màn trang thử cho 'page head holds 2 buttons, wants 1'; bỏ PermittedAction cho 'CompanyAdmin sees «Thêm căn»'; trả rỗng khi khe lưu rỗng cho 'real page head is empty for ListAgent'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E2
+    paths: [src/app/(app)/nav.ts, src/components/templates/nav-items.ts, src/components/templates/app-shell/second-column.tsx, src/modules/company-config/ui/**, src/app/(app)/inventory/**, tests/khuon-tao-moi-nav.test.ts, tests/e2e/khuon-tao-moi.spec.ts, tests/vai-man-so-man.test.ts]
+    expected: "exit 0; tests/khuon-tao-moi-nav.test.ts đọc NAV qua visibleNav và bộ lọc mục cột hai với bảng quyền thật cho bốn vai: không mục dải biểu tượng nào trỏ /nhap-tep; mục cột hai của Tuỳ chỉnh của sàn có «Nạp tệp» đứng ngay trước «Mẫu nhập» với ListAgent và TeamLead, vắng với CompanyAdmin và BuyerAgent; entryRefused('/nhap-tep') đúng theo importListings cho cả bốn vai; tests/vai-man-so-man.test.ts còn xanh; e2e «Nạp tệp ở Tuỳ chỉnh» ở 360 và 1440: mở /nhap-tep thì mục dải Tuỳ chỉnh của sàn và mục cột hai «Nạp tệp» mang aria-current, Bảng hàng trống có liên kết «Nạp tệp». Chiều đỏ: bỏ action của mục cột hai cho 'CompanyAdmin sees Nạp tệp in the company layer'; đặt «Nạp tệp» sau «Mẫu nhập» cho 'Nạp tệp not right above Mẫu nhập'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E3
+    layer: backend-effect
+    paths: [design/patterns/ho-so-can.md, src/components/candidate/record-panel.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/record-parts/**, src/app/(app)/proto/**, tests/e2e/khuon-tao-moi.spec.ts]
+    expected: "exit 0; src/modules/listings/ui/record-parts/khuon.test.tsx «khe nháp»: tệp họ khai trạng thái bản nháp và bốn khe draft-unit, draft-offer, record-reuse, draft-save, mỗi khe đúng một tệp dưới record-parts/ ghi «hàng 12», khung chỉ nhập chúng qua order.ts; e2e «bản nháp» ở 360, 414, 1024, 1440 trên /proto/ho-so-can: đầu ngăn có «Căn mới» và nhãn «Bản nháp», nút ở đầu ngăn chỉ có Đóng; data-slot hiện theo đúng thứ tự tệp họ, không phần rỗng nào để lại tiêu đề; đáy đúng một nút xanh đặc; dưới 768 px ngăn phủ toàn màn và thanh dưới không thấy. Chiều đỏ: nhập draft-offer thẳng vào listing-record-full.tsx cho 'frame imports a slot outside order.ts: draft-offer'; hiện Ghim ở đầu bản nháp cho 'draft head shows Ghim'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E4
+    paths: [src/components/candidate/record-panel.tsx, src/modules/listings/ui/**, tests/e2e/khuon-tao-moi.spec.ts]
+    expected: "exit 0; e2e «đóng bản nháp» ở 360 và 1440: chưa gõ, Đóng và Esc đều đóng ngay, không hộp, tiêu điểm ở «Thêm căn»; gõ vào ô mã căn rồi Đóng thì hộp có câu «Bỏ bản nháp này?», hai nút «Bỏ bản nháp» và «Ở lại»; «Ở lại» giữ chữ đã gõ, tiêu điểm ở ô mã căn; «Bỏ bản nháp» đóng ngăn. Chiều đỏ: bỏ hỏi khi đã gõ cho 'typed draft closed without asking'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E5
+    paths: [src/modules/listings/ui/**, src/components/candidate/**, tests/e2e/sua-ca-ho-so.spec.ts]
+    expected: "exit 0; tests/e2e/sua-ca-ho-so.spec.ts «một Sửa» ở 360, 414, 1024, 1440 trên /inventory: hồ sơ có đúng một nút tên «Sửa», nút viền, ở đầu thân; bấm thì có đúng mười ô (giá chào, năm thuộc tính, bốn chi tiết), mép trái cột ô bằng mép trái cột giá trị ở dạng đọc (±1 px), Toà, Dự án, Loại căn không là ô; đáy có «Thôi» và «Lưu»; không có [role=dialog] nào mở; đầu phần Căn và Lần chào không có nút «Sửa»; căn Đã bán: không «Sửa», có dòng lý do; vai Quản trị sàn: không «Sửa»; bấm «Còn thiếu: <dòng>» thì ô của dòng ấy giữ tiêu điểm. Chiều đỏ: để lại nút Sửa của phần Căn cho 'record holds 2 «Sửa» buttons, wants 1'; dựng Toà thành ô cho 'Toà is an input'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E6
+    layer: backend-effect
+    paths: [src/modules/listings/save-door.ts, src/modules/listings/listings-http.ts, src/modules/listings/ui/**, src/app/api/v1/listings/**, tests/db/sua-ca-ho-so.db.test.ts, tests/e2e/sua-ca-ho-so.spec.ts]
+    expected: "exit 0; src/modules/listings/save-door.test.ts «record change»: một thay đổi record gồm giá, thuộc tính, chi tiết áp ra đủ ba phần; một phần sai thì trả invalid của phần ấy và không phần nào áp; undo của nó là một record change trả đủ ba giá trị cũ; tests/db/sua-ca-ho-so.db.test.ts trên Postgres của dãy: PATCH một lần với record change ghi ba phần và tăng version đúng một; phần thuộc tính sai thì version và cả ba cột giữ nguyên; e2e «một Lưu» ở 1440 và 360: một lần bấm «Lưu» gửi đúng một yêu cầu PATCH /api/v1/listings/<id>; hồ sơ và dòng lưới hiện giá trị mới; «Hoàn tác» gửi đúng một yêu cầu và trả cả ba; tải lại trang thì hồ sơ vẫn hiện ba giá trị mới và mức đủ thông tin của dòng đổi đúng theo giá trị mới; cho máy chủ trả invalid cho phần thuộc tính thì lỗi nằm ngay dưới ô thuộc tính ấy, mọi ô giữ chữ đã gõ, ngăn còn ở trạng thái sửa; cắt yêu cầu (mất mạng) thì một dòng lỗi ngay trên nút đáy, mọi ô giữ chữ đã gõ. Bài cơ sở dữ liệu thêm: thay đổi record mang version cũ bị từ chối vì xung đột, cả ba cột giữ nguyên; cùng id căn gọi từ sàn khác thì không tìm thấy, không cột nào đổi. Chiều đỏ: tách thành ba PATCH cho 'save sent 3 requests, wants 1'; bỏ giao dịch cho 'partial write: listPrice changed while attributes invalid'; bỏ so version cho 'stale record change was written'; lỗi máy chủ hiện trên nút đáy cho 'attribute error not under its input'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E7
+    paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx, tests/e2e/sua-ca-ho-so.spec.ts]
+    expected: "exit 0; e2e «rời khi đang sửa» ở 1440 với sáu lối rời (Đóng, Esc, Trước, Sau, mở căn khác bằng mã căn, «Thôi»): đổi giá rồi rời thì hộp «Bỏ thay đổi?» với «Bỏ thay đổi», «Ở lại»; «Ở lại» giữ chữ đã gõ; không đổi gì rồi rời thì không hộp nào; ở 360 với Đóng và «Thôi». Chiều đỏ: bỏ hỏi ở Trước/Sau cho 'left with changes by «Sau» without asking'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E8
+    paths: [design/behaviors.md, src/components/candidate/record-field.tsx, src/modules/listings/ui/**, tests/khuon-tao-moi-luat-truong.test.ts, tests/e2e/khuon-tao-moi.spec.ts, tests/e2e/sua-ca-ho-so.spec.ts]
+    expected: "exit 0; tests/khuon-tao-moi-luat-truong.test.ts đọc mục «Trường» của design/behaviors.md: đúng mười luật T1–T10, mỗi luật trỏ một tên ca đo, và tên ca ấy có trong tests/e2e/khuon-tao-moi.spec.ts hay tests/e2e/sua-ca-ho-so.spec.ts; rồi các ca «T1»…«T10» chạy ở 360, 414, 1024, 1440 trên bản nháp và trạng thái sửa: T1 cột nhãn 96/112 px và nhãn bên trái ô, T2 ô rộng bằng cột giá trị ±1 px, T3 mọi ô cao bằng nhau (44 px dưới 768), T4 trường chỉ đọc không có input, T5 danh sách gợi ý là lớp nổi ngoài thân ngăn, T6 thứ tự dòng bằng thứ tự hồ sơ đọc, T7 không có dấu sao và có «Không bắt buộc», T8 lỗi ngay dưới ô cùng mép trái, T9 ở 360 nhãn vẫn bên trái, T10 «110,4 m²». T4 có đối chứng dương: dòng Toà có chữ giá trị khác rỗng và không có input. Chiều đỏ trên bản sao, mỗi luật một lần phá, mỗi lần đúng một thông điệp: 'T1: label above the input at 1440'; 'T2: input narrower than the value column'; 'T3: inputs of unequal height'; 'T4: Toà is an input'; 'T5: suggestion list inside the panel body'; 'T6: row order differs from the read record'; 'T7: required star shown'; 'T8: error not under its input'; 'T9: label above the input at 360'; 'T10: 110.4 is not vi-VN'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E9
+    paths: [src/components/reui/**, design/intake/**, components.json, tests/e2e/khuon-tao-moi.spec.ts]
+    expected: "exit 0; đúng một khối ô có gợi ý mới dưới src/components/reui/ (autocomplete.tsx khi Hỏi-1 chọn Autocomplete) và không có khối kia; design/intake/ có dòng nhập khối ấy; make check (kiểm sổ thành phần) xanh; e2e «ô mã căn có gợi ý» ở 1440 và 360: gõ «S1.05-1260» thì lớp gợi ý mở ngoài thân ngăn, có tiêu đề nhóm «Có phải căn này?». Chiều đỏ: thêm khối kia cho 'two suggestion inputs in the repo'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/khuon-tao-moi-va-luat-truong/rang/chay.sh E10
+    paths: [src/modules/listings/ui/**, src/components/candidate/**, tests/e2e/ho-so-can.spec.ts, tests/e2e/ho-so-can-khuon.spec.ts, tests/e2e/sua-thong-tin-can.spec.ts]
+    expected: "exit 0; npx playwright test tests/e2e/ho-so-can.spec.ts tests/e2e/ho-so-can-khuon.spec.ts tests/e2e/sua-thong-tin-can.spec.ts ở bốn khổ xanh, đếm ca > 0; mọi ca bị đổi hay bỏ so với main là ca về hộp «Sửa» theo phần, có tên trong decisions.jsonl (dòng fix S3)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-3
+    executor: ui-check
+    layer: ui-observed
+    target: "/proto/ho-so-can?them=1"
+    paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/proto/**]
+    expected: "Ảnh 360 và 1440, sáng và tối: bản nháp trông cùng một ngăn với hồ sơ đọc (cùng cột nhãn, cùng tóm tắt); đầu Bảng hàng của trang thử có đúng một nút «Thêm căn», không «Nạp tệp»; không chữ đè, không nút tràn"
+    evidence_required: [screenshot, observed, verifier, verified_at]
+
+  - id: E12
+    criterion: AC-5
+    executor: ui-check
+    layer: ui-observed
+    target: "/inventory (hồ sơ một căn ở trạng thái sửa)"
+    paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/inventory/**]
+    expected: "Ảnh 360 và 1440, sáng và tối: trạng thái sửa trông cùng một ngăn với hồ sơ đọc (cùng cột nhãn, ô thẳng cột giá trị), đáy «Thôi» và «Lưu»; đầu Bảng hàng thật có đúng một nút «Nạp tệp» (Hỏi-2 theo khuyên); không chữ đè, không nút tràn"
+    evidence_required: [screenshot, observed, verifier, verified_at]
