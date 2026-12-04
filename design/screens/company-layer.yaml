@@ -23,9 +23,12 @@ hien:
   - Listing
   - Unit
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
-# no-results is the region's «no-match» (a filter that leaves no row).
+# no-results is the region's «no-match» (a filter that leaves no row). The in-cell edit states: row VP11-2, the state
+# table of _acceptance/chuan-hoa-he-design-2/design.md.
 states:
   - loading
   - empty
   - error
   - no-results
+  - dang-sua-o
+  - sua-o-loi
