@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 41ab5a65576e97e3609652c074a4ecb4b582c169
+verified_commit: a1b60f8be7ab1f7ad0e3ce85997893f666496eee
 human_signoff: Manh Phan 2026-12-04
 ---
 
@@ -179,3 +179,7 @@ none — moi eval multi-run deu uniform
 Round 1: E6, E14 chay va dat; cac eval con lai tiep tuc o round sau.
 Round 2: REJECT — cac eval E1, E2, E10, E11, E12, E13, E7 da chay; ket qua tong bi tu choi o round nay.
 Round 3: E3, E5 chay lai dat; cac eval con lai carry-forward; E9 con UNCERTAIN cho nguoi quyet o Cong 2 (PENDING-JUDGMENT).
+
+### Re-pin lần 1 — 2026-12-04, do sửa CI e2e-db của PR #180 sau chữ ký: ca phá axe gỡ cả title; tên bước nhập tệp một dòng
+run_id: repin-20261204T161457Z-21742
+sha: a1b60f8be7ab1f7ad0e3ce85997893f666496eee · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · không chạy theo hồ sơ: E4 · ngoài làn máy: E9 (E9 không khai paths) · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
