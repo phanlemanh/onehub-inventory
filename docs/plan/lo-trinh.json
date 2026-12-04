@@ -709,6 +709,32 @@
       ]
     },
     {
+      "ma": "VP13",
+      "cau_giao": "Quản trị sàn và Đầu chủ gặp danh sách trống, chân khung, ô chọn tệp và câu lỗi nói đúng lời sản phẩm: trống thì biết vì sao và thêm ở đâu, nút lưu ở cuối khung bên phải ở mọi khổ, không chữ nào của trình duyệt lọt lên màn",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 6,
+      "vi_sao": "Audit sổ thiết kế so với màn thật ngày 2026-12-04 (trang «Lệch hệ design 04/12», https://claude.ai/artifact/Tr3GrQQvpCHu4Una9hdEXz): 6 trong 11 điểm lệch không hàng chuẩn hoá nào gánh, nằm ở Lớp của sàn, Nạp tệp và Thành viên, ngoài vùng tệp của VP12, VP10-3, VP10-4, VP11-2, VP11-3. Chủ kho 2026-12-04: «Mở hàng mới». Lệch theo sổ: trống mời «Tải lại» (empty-state-actions), «Lưu» của Thuế phí sang trái ở 360 px (commit-place-by-container), «Choose File · No file chosen» trên Nạp tệp (labels), ô Email trống báo «chưa đúng khuôn» (error-copy). Hai việc sổ chưa có quyết định, chọn ở Cổng Phạm vi: cột thứ hai khi màn không có mục con, trang «Không tìm thấy trang» trong App Shell. Xếp sau VP12",
+      "hang": "T2",
+      "dung_tren": [
+        "VP12"
+      ],
+      "slug": "trong-chan-khung-chu-trinh-duyet",
+      "bat_khi": "Ở 360, 414, 1024, 1440, sáng và tối: danh sách trống của Lớp của sàn nói vì sao trống và cách thêm, không nút «Tải lại» khi không có lỗi; nút lưu của chân khung (Thuế phí) ở cuối bên phải mọi khổ; ô chọn tệp của Nạp tệp không hiện chữ nào của trình duyệt, chữ lấy từ từ điển nhãn; ô bắt buộc để trống báo «chưa gõ», khác câu sai khuôn; cột thứ hai và trang «Không tìm thấy trang» theo lối chủ kho chọn ở Cổng Phạm vi; mỗi điều có một bài đo trên màn đỏ khi phá, và dòng sổ thiết kế của nó trỏ tới bài đo ấy",
+      "nhom": "nen",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/company-config/ui/**",
+        "src/modules/imports/ui/**",
+        "src/modules/identity/ui/**",
+        "src/components/candidate/**",
+        "src/components/templates/**",
+        "src/app/(app)/not-found.tsx",
+        "src/app/not-found.tsx",
+        "design/decisions.yaml",
+        "tests/e2e/**"
+      ]
+    },
+    {
       "ma": "2",
       "cau_giao": "Đầu chủ mở Bảng hàng và thấy các căn của sàn trên Lưới, đủ trạng thái màn, ở bốn khổ màn hình",
       "vai": "Đầu chủ",
