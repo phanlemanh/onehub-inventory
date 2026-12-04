@@ -70,7 +70,7 @@ evals:
     long_running: 10
     layer: backend-effect
     paths: ["design/**", "tests/**", "tools/**", "_acceptance/ledger-checks-0412/rang/**"]
-    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — audit-paste: 'patterns-and-content not reached'; audit-way-back: 'way-back is recorded by nothing, not claimed by e2e:tests/e2e/thanh-duoi.spec.ts'"
+    expected: "exit 0; xanh trên bản sao không đổi; đỏ khi phá — audit-paste: 'patterns-and-content not reached'; audit-way-back: 'way-back is not-held by nothing, not claimed by e2e:tests/e2e/thanh-duoi.spec.ts'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E9
     criterion: AC-5

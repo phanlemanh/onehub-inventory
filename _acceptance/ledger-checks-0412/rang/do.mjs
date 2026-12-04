@@ -144,7 +144,11 @@ function audit() {
 
 function nguyen() {
   const b = base();
-  const names = git("diff", "--name-status", b).trim().split("\n").filter(Boolean);
+  const names = [
+    ...git("diff", "--name-status", b).trim().split("\n"),
+    // Files not yet tracked are changes too: `git diff` does not list them.
+    ...git("ls-files", "--others", "--exclude-standard").trim().split("\n").map((f) => f && `A\t${f}`),
+  ].filter(Boolean);
   for (const line of names) {
     const [status, file] = line.split("\t");
     if (file.startsWith("src/")) red(`src changed: ${file}`);
