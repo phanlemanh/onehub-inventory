@@ -95,15 +95,16 @@ evals:
     layer: ui-observed
     paths: [src/components/candidate/grid-copy.ts, src/components/candidate/row-actions.tsx, src/modules/company-config/ui/fee-copy.ts]
     steps:
-      - "Ở 1440, mở /inventory?role=ListAgent, rê chuột lên nút «…» của dòng đầu, chụp ảnh khi chữ gợi ý hiện."
-      - "Ở 360, mở /inventory?role=ListAgent, bấm nút «…» của dòng đầu, đọc tên đọc của nút qua cây truy cập."
-    expected: "Ở 1440 trên /inventory?role=ListAgent: rê chuột lên «…» của dòng đầu hiện chữ gợi ý 'Việc với căn <mã>'; ảnh chụp có chữ gợi ý. Ở 360: mở trình đơn «…» của dòng đầu (bấm), tên đọc của nút (đọc qua cây truy cập) là 'Việc với căn <mã>'."
+      - "Dựng bản chạy từ chính thư mục kho đang chấm, ở cổng riêng (cổng 3470 có thể là bản của phiên khác): PORT=3583 npm run dev, chờ http://127.0.0.1:3583 trả 200."
+      - "Ở 1440, mở http://127.0.0.1:3583/proto/permitted-actions (màn mẫu dựng bằng chính nút «…» dùng chung của lưới; bảng hàng mẫu không có dòng nào mang «…»), rê chuột lên nút «…» của dòng đầu, chụp ảnh khi chữ gợi ý hiện."
+      - "Ở 360, mở cùng trang, đọc tên đọc của nút «…» dòng đầu qua cây truy cập, rồi bấm nó cho trình đơn mở."
+    expected: "Ở 1440: rê chuột lên «…» của dòng đầu hiện chữ gợi ý 'Việc với <mã dòng>' (ví dụ 'Việc với S1.01-1201'); ảnh chụp có chữ gợi ý. Ở 360: tên đọc của nút (đọc qua cây truy cập) là 'Việc với <mã dòng>', bấm thì trình đơn mở."
     evidence_required: [screenshot, observed]
 
   - id: E9
     criterion: AC-1
     executor: judgment
-    inputs: [design/behaviors.md, design/patterns/ho-so-can.md, design/patterns/danh-sach-khung.md, design/patterns/luoi.md, design/patterns/dang-nhap.md, design/patterns/luong-nhieu-buoc.md, docs/plan/lo-trinh.json, tests/e2e/nut-cho-ban-do.ts]
+    inputs: [design/behaviors.md, design/patterns/ho-so-can.md, design/patterns/danh-sach-khung.md, design/patterns/luoi.md, design/patterns/dang-nhap.md, design/patterns/luong-nhieu-buoc.md, design/screens/_shared.yaml, docs/plan/lo-trinh.json, docs/superpowers/specs/2026-12-04-may-giu-nut-design.md, tests/e2e/nut-cho-ban-do.ts, _acceptance/may-giu-nut/bang-chung-e9.md]
     question: "Bản đồ chỗ trong nut-cho-ban-do.ts có đúng với luật nút của sổ thiết kế không: mỗi chỗ trong bản đồ có hạng nút, cỡ điện thoại và máy tính đúng với câu luật nó trích; có chỗ đặt nào sổ kể mà bản đồ thiếu, hay chỗ nào bản đồ thêm mà sổ không kể? Luật 44 px của nút trình đơn, nút tìm, nút đầu màn và luật nút mở không trùng chữ nút gửi nằm ở hàng VP12 của lo-trinh.json (lời chủ kho 04/12). Trả lời theo từng chỗ."
     expected: "Mọi chỗ khớp; không chỗ thiếu, không chỗ thừa."
     evidence_required: [verdict, rationale]
