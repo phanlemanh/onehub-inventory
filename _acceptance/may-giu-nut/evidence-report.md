@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: may-giu-nut
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 41ab5a65576e97e3609652c074a4ecb4b582c169
-human_signoff:
+human_signoff: Manh Phan 2026-12-04
 ---
 
 # Evidence Report: may-giu-nut
@@ -139,7 +139,7 @@ Panel giu nguyen tu round 2 — inputs khong doi, khong cham lai; rationale xem 
     - Xác nhận của chủ sổ thiết kế (dòng sổ quyết định) rằng việc bỏ trống `kieu` ở dau-man, dau-ho-so, day-ho-so, thanh-cong-cu-vung là chủ ý. Hoặc bản đồ nut-cho-ban-do.ts điền `kieu` theo behaviors.md: đầu màn là nút chính, đầu hồ sơ chỉ hình, đáy hồ sơ là nút chính, thanh công cụ vùng là nút phụ. Spec 2026-12-04-may-giu-nut-design.md dòng 29-33 hứa bản đồ có hạng nút cho mỗi chỗ.
     - Câu trong design/behaviors.md hoặc một mẫu trong design/patterns/*.md nói thẳng luật 44 px cho hàng công cụ điện thoại (phone-toolbar). Hiện chỉ có spec VP12 dòng 13-14 nói, mà spec không phải sổ luật. Chỗ hang-cong-cu-dien-thoai đang dựa vào spec ấy.
     - Câu trong sổ thiết kế khai cot-thu-hai và thanh-ben là chỗ đặt nút. Câu trích «the top bar and the second column» trong design/screens/_shared.yaml chỉ khai App Shell có hai phần, chưa phải luật chỗ đặt nút.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-04 — E9: đạt
 
 ### Lệnh suite (hồi quy)
 

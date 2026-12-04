@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, tooling]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-04
 design_doc: docs/superpowers/specs/2026-12-04-may-giu-nut-design.md
@@ -103,3 +103,13 @@ dưới đây ra khỏi lượt chấm, mỗi phép đo một lý do:
 
 - Từ tiếng Anh nhận theo danh mục có tên; từ ngoài danh mục lọt.
 - Chữ gợi ý không đo ở 360, 414.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
+  - Ngoài-1: Bài kiểm nhỏ của dấu «đã đi» tự gõ tên tệp dấu thay vì đi qua hàm ghi thật; đổi cách đặt tên dấu thì bài nhỏ vẫn xanh.
+  - Ngoài-2: Tệp chỗ hỏng hay ghi thao tác lạ thì cột «Chỗ» lặng lẽ ghi «chưa đo» hoặc bỏ nút ấy, không ai được báo.
+  - Ngoài-3: Ghi chú cách dùng của công cụ bảng vai × màn vẫn nói tệp chỗ hỏng làm kiểm đỏ, nay không còn đúng.
+  - Ngoài-4: Tệp chỗ đúng JSON mà sai khuôn làm bộ sinh bảng dừng bằng lỗi khó đọc trên máy người làm.
+  - Ngoài-5: Màn nhập tệp báo «chưa chọn tệp» khi tệp đã chọn nhưng xem trước lỗi — lời khuyên sai cạnh thông báo lỗi.
+  - Ngoài-6: Số đo mẫu dùng cho bài kiểm luật có thể bị sửa tay mà không bài nào phát hiện.
+  - Ngoài-7: Bài «mọi luật đã chạy» không kiểm tập luật, vẫn xanh nếu một luật bị bỏ; từng luật vẫn có bài riêng.
+  - Ngoài-8: Bài tự kiểm của làn đăng nhập chưa có ca phá cho thông điệp «màn chưa đi».
+  - Ngoài-9: Ca phá «Mời bạn» tự ghép nút mở với nút gửi thay vì đọc từ lượt đi trang thật.
