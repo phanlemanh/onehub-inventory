@@ -1,0 +1,111 @@
+schema_version: 1
+feature_slug: trong-chan-khung-chu-trinh-duyet
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E1
+    paths: [src/modules/company-config/ui/**, src/components/candidate/data-region.tsx, src/components/candidate/region-state.tsx, tests/vp13-trong.test.tsx, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; tests/vp13-trong.test.tsx «trống» vẽ CompanyLayerScreen của năm phần với danh sách rỗng và lần tải xong, hai lần: với quyền addCompanyLayer và không quyền (BuyerAgent). Câu dưới tiêu đề so NGUYÊN VĂN với mười ô của bảng «Câu trống của năm phần» trong design.md (tên nút đọc từ label AddCompanyLabel, AddCustomField, AddValueAlias); không câu nào chứa «Nạp tệp»; vùng [data-kind=empty] không có button nào, không có chữ «Tải lại» (lối A của Hỏi-4); lần tải lỗi thì có nút «Thử lại» (đối chứng dương). tests/e2e-db/vp13.spec.ts «trống» ở 360, 414, 1024, 1440, sáng và tối trên /company-layer?part=labels với sàn mẫu: câu đúng ô «vai thêm được» của Nhãn riêng, không button trong vùng. Chiều đỏ cùng bài: trả lại emptyAction «Tải lại» cho 'empty region of labels holds a button: Tải lại'; đổi một chữ của câu Căn chờ khớp cho 'empty why of pending-units differs from the design table'; đưa câu «vai thêm được» cho vai không quyền cho 'empty why for a role without addCompanyLayer names Thêm nhãn riêng'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E2
+    paths: [src/components/candidate/framed-list.tsx, src/modules/company-config/ui/fee-part.tsx, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; tests/e2e-db/vp13.spec.ts «chân khung» trên /company-layer?part=fee-schedule ở 360, 414, 1024, 1440: khoảng từ mép phải nút «Lưu» tới mép phải khung bằng nhau ở bốn khổ (±1 px), nút ở nửa phải khung; ở 360 và 414 đỉnh nút thấp hơn đáy lời ghi chú. Chiều đỏ: bỏ ms-auto của khối nút chân khung cho 'footer action not at the frame end at 360'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E3
+    paths: [src/modules/company-config/ui/fee-part.tsx, src/components/candidate/framed-list.tsx, src/modules/company-config/ui/fee-part.test.tsx, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; src/modules/company-config/ui/fee-part.test.tsx «lỗi sau khi gửi»: bấm «Thêm khoản» thì không phần tử nào mang aria-invalid và không có chữ «Đặt tên cho khoản.»; bấm «Lưu» thì câu ấy hiện, ô tên mang aria-invalid=true, aria-describedby của ô trỏ đúng id của phần tử chứa câu, document.activeElement là ô tên; gõ tên thì câu mất và aria-invalid mất. Đối chứng dương: khoản có sẵn hợp lệ không bao giờ đỏ. tests/e2e-db/vp13.spec.ts «thêm khoản» ở 1024 và 360: sau «Thêm khoản» không có [aria-invalid=true] trên màn. Chiều đỏ: dùng lại shown = problems cho 'new fee row shows an error before Lưu'; bỏ aria-describedby cho 'name input not described by its error'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E4
+    paths: [src/modules/imports/ui/**, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; tests/e2e-db/vp13.spec.ts «ô tệp» trên /nhap-tep ở 1024 và 1440, sáng và tối: input[type=file] có bề rộng hiển thị ≤ 1 px (ẩn khỏi mắt) và vẫn có tên đọc; innerText của màn không chứa «Choose File», «No file chosen», «Chọn tệp» đứng một mình hay «Không có tệp nào được chọn»; Tab tới vùng kéo thả, Enter mở hộp chọn tệp (sự kiện filechooser của Playwright); setInputFiles một tệp .csv mẫu thì bước «Ghép cột» hiện như nay. Chiều đỏ: bỏ sr-only của ô tệp cho 'file input shows the browser button'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E5
+    paths: [src/app/(app)/members/**, src/components/candidate/form-dialog.tsx, src/components/ui/field.tsx, ontology/labels.yaml, tests/vp13-moi-nguoi.test.tsx, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; tests/vp13-moi-nguoi.test.tsx: label('SendInvite') là «Gửi lời mời», label('Invite') là «Mời người»; nút gửi của hộp mời có tên «Gửi lời mời» và không bắt đầu bằng «Mời»; gửi khi Email trống thì câu dưới ô bắt đầu «Chưa gõ email»; gửi với «abc» thì câu là câu sai khuôn; hai câu khác nhau; ô Email có aria-describedby trỏ id của câu. tests/e2e-db/vp13.spec.ts «hộp mời» ở 1024 và 360 trên màn thật: nút mở «Mời người», nút gửi «Gửi lời mời»; bấm gửi khi ô trống thì câu «Chưa gõ email…» hiện và validationMessage của ô Email rỗng (form noValidate, không bong bóng trình duyệt); gõ «abc» rồi gửi thì câu sai khuôn hiện. Chiều đỏ: dùng emailInvalid cho ô trống cho 'empty email reads as malformed'; đặt lại «Mời» cho 'submit starts with Mời'; thêm required vào ô Email và bỏ noValidate cho 'browser validation bubble replaces Chưa gõ email'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E6
+    paths: [src/app/layout.tsx, src/components/ui/sonner.tsx, ontology/labels.yaml, tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0; tests/e2e-db/vp13.spec.ts «vùng thông báo» ở 1440: section chứa danh sách thông báo của Sonner có aria-label đúng «Thông báo»; toàn trang không phần tử nào có aria-label chứa «Notifications» hay «alt+T»; nhấn Alt+T sau một thông báo thì tiêu điểm vào trong vùng. Chiều đỏ: bỏ customAriaLabel cho 'notification region reads Notifications alt+T'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E7
+    paths: [src/components/templates/app-shell.tsx, src/components/templates/page-header.tsx, src/app/(app)/layout.tsx, tests/e2e/may-giu-nut.lech.json, tests/e2e/nut-cho-luat.ts, tests/e2e-db/may-giu-nut.spec.ts, tests/e2e/may-giu-nut.spec.ts]
+    expected: "exit 0; tests/e2e/may-giu-nut.lech.json không còn dòng nào có hang VP13 (đọc bằng node, đếm 0); design/screens.yaml không thêm dòng nut_ngoai_le nào so với main; máy giữ nút ở hai lane (tests/e2e/may-giu-nut.spec.ts và tests/e2e-db/may-giu-nut.spec.ts) xanh ở 360 và 414 với luật 'duoi 44 px' cho các chỗ nut-trinh-don, nut-tim, dau-man; đếm số nút đo được ở 360 > 0 (đối chứng dương). Chiều đỏ: bỏ TouchTarget quanh nút trình đơn cho 'duoi 44 px' với tên «Mở hoặc đóng thanh bên»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E8
+    paths: [src/components/templates/app-shell/second-column.tsx, src/components/templates/app-shell.tsx, src/app/(app)/nav.ts, tests/e2e-db/vp13.spec.ts, tests/app-shell.test.tsx]
+    expected: "exit 0 với lối chủ kho chọn ở Hỏi-1 (theo khuyên, lối A); tests/e2e-db/vp13.spec.ts «cột thứ hai» ở 1024 và 1440: trên / và /members không có [data-slot=app-shell-second-column] và không có nút gập cột; trên /inventory và /company-layer có cột và có liên kết trong cột (đối chứng dương); ở 360 mở trình đơn điện thoại trên /members thì không có chữ «Màn này chưa có mục con.». Chiều đỏ: trả lại câu «Màn này chưa có mục con.» cho 'one-page screen /members shows a second column'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E9
+    paths: [src/app/not-found.tsx, "src/app/(app)/not-found.tsx", "src/app/(app)/[...missing]/page.tsx", tests/e2e-db/vp13.spec.ts]
+    expected: "exit 0 với lối chủ kho chọn ở Hỏi-2 (theo khuyên, lối A); tests/e2e-db/vp13.spec.ts «không tìm thấy» ở 360 và 1440 với phiên đã đăng nhập: /khong-co-trang-vp13 hiện tiêu đề «Không tìm thấy trang» bên trong [data-slot=app-shell-content], có [data-slot=app-shell-top-bar]; bấm «Về trang đầu» thì tới /. Đối chứng dương: /members vẫn mở màn Thành viên. Chiều đỏ: xoá trang bắt mọi địa chỉ cho 'not-found page outside the App Shell'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E10
+    paths: [design/decisions.yaml, tests/vp13-so-thiet-ke.test.ts, tests/vp13-trong.test.tsx, tests/vp13-moi-nguoi.test.tsx, tests/e2e-db/vp13.spec.ts, src/modules/company-config/ui/fee-part.test.tsx]
+    expected: "exit 0; tests/vp13-so-thiet-ke.test.ts đọc design/decisions.yaml: năm dòng empty-state-actions, commit-place-by-container, errors-after-input, labels, error-copy mỗi dòng có đường dẫn một tệp bài đo của hàng này trong check hoặc note; tệp ấy tồn tại và chứa chuỗi decision:<id>; có hai dòng mới cho cột thứ hai và trang không tìm thấy, note ghi «Manh Phan» và ngày; rồi make check xanh. Chiều đỏ: xoá decision:errors-after-input khỏi tệp bài đo cho 'errors-after-input points to a test without decision:errors-after-input'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    target: "/company-layer?part=labels, /company-layer?part=fee-schedule, /members, /khong-co-trang-vp13"
+    steps:
+      - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/nhan-rieng-trong-360.png, nhan-rieng-trong-360-toi.png, nhan-rieng-trong-1440.png, nhan-rieng-trong-1440-toi.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/nhan-rieng-trong-1440.png: read the empty region's words and count its buttons"
+      - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/thue-phi-360.png and thue-phi-them-khoan-1024.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/thue-phi-360.png: where «Lưu» sits in the frame foot; whether the new row is red before «Lưu»"
+      - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/hop-moi-1024.png, thanh-vien-1440.png, thanh-vien-360.png, khong-tim-thay-1440.png, khong-tim-thay-360.png: read the invite dialog's buttons, the second column, the not-found page's frame, and the top bar buttons at 360"
+    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/app/layout.tsx, "src/app/(app)/[...missing]/page.tsx"]
+    expected: "Ảnh ở các khổ nêu, sáng và tối: vùng trống của Nhãn riêng nói vì sao trống và bảo bấm «Thêm nhãn riêng» ở đầu màn, không nút trong vùng; Thuế phí ở 360 có «Lưu» ở cuối bên phải chân khung; dòng mới sau «Thêm khoản» không đỏ; hộp mời có «Mời người» mở và «Gửi lời mời» gửi; Thành viên ở 1440 theo lối Hỏi-1; địa chỉ lạ theo lối Hỏi-2; ở 360 nút trình đơn, nút tìm và nút đầu màn có vùng chạm đủ ngón tay; không chữ đè, không nút tràn"
+    evidence_required: [screenshot, observed, verifier, verified_at]
+
+  - id: E12
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: [src/components/candidate/framed-list.tsx, src/app/(app)/members/**, design/patterns/danh-sach-khung.md]
+    expected: "exit 0; bản đồ khuôn nhóm danh-sach-khung: các tệp nhận diện vẫn theo khuôn FramedList, không lệch mới. Chiều đỏ: nhập DataGrid vào members-list.tsx cho lệch khuôn nhóm danh-sach-khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/modules/imports/ui/**]
+    expected: "exit 0; sàn thiết kế bậc M2: không mã màu hex thô trên tệp giao diện hàng này chạm. Chiều đỏ: thêm text-[#ff0000] vào fee-part.tsx cho hex thô"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
