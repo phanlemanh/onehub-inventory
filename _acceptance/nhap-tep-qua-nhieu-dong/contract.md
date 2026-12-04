@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-04-nhap-tep-qua-nhieu-dong-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -69,3 +69,6 @@ tính» dưới 768 px. Ca 5.000.000 dòng .csv, ranh 5.000/5.001 và dòng ch�
 - Bước đếm sớm ở .xlsx không thấy chữ của ô, nên chỉ từ chối khi vượt 50.000 dòng mang giá trị; dưới mốc ấy bộ đọc đầy đủ
   đếm chính xác (sổ quyết định, dòng thay d-…-9).
 - Câu báo khi bộ đọc gặp lỗi không lường trước: dùng lại câu «Không đọc được tệp này…» — Hỏi-1 duyệt theo khuyến nghị ở Cổng Phạm vi 2026-12-04.
+- Ngoài-1 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Một tệp Excel hiếm gặp, có trang đầu chứa hơn 50.000 dòng toàn dấu cách và dữ liệu thật ở trang sau, sẽ bị báo nhầm là quá nhiều dòng. Người dùng thấy lỗi dù tệp hợp lệ. — `src/modules/imports/read-file.ts`
+- Ngoài-3 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Phép thử về dòng chỉ có định dạng chưa chạm tới bước đếm sớm, nên nếu bước đó đếm nhầm các dòng này thì phép thử vẫn không báo đỏ. Tệp hợp lệ có nhiều dòng định dạng trống có thể bị từ chối nhầm mà không ai hay. — `tests/nhap-tep-qua-nhieu-dong.test.ts`
+- Ngoài-4 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Phép thử trên trình duyệt cho tệp Excel quá lớn có thể vẫn xanh dù tệp Excel không được xử lý, vì màn hình đã sẵn ở trạng thái báo lỗi từ lần chọn tệp CSV trước. — `tests/e2e-db/nhap-excel.spec.ts`
