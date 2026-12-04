@@ -732,6 +732,9 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
   await expect(picker).toBeVisible();
   await expect(failed).toHaveCount(0);
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
+  // The Áp pressed while the list failed does not mark the picker missing once it is back.
+  await expect(page.locator('[data-slot="field-missing"]')).toHaveCount(0);
+  await expect(picker).not.toHaveAttribute("aria-invalid", "true");
   if (width === "1440") await shot("thu-lai-xong-1440-sang");
   await picker.click();
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();

@@ -236,8 +236,11 @@ describe("nhap-tep-khi-may-chu-loi", () => {
     await waitFor(() => expect(picker()).toBeTruthy());
   });
 
-  it("AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại", async () => {
-    const { sent } = server([Response.json({ error: "server-error" }, { status: 500 })]);
+  it("AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại; a retry that works then opens a clean picker", async () => {
+    const { sent } = server([
+      Response.json({ error: "server-error" }, { status: 500 }),
+      Response.json(AGENTS),
+    ]);
     mount();
     await toPreview(sent);
     expect(listAlert(), "list agents failed: no alert").toBeTruthy();
@@ -245,6 +248,14 @@ describe("nhap-tep-khi-may-chu-loi", () => {
     expect(posts(sent), "nothing written").toEqual([]);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: C.retry }));
     expect(document.querySelector('[data-slot="field-missing"]'), "no second line").toBeNull();
+    // The press made while the list failed is not a press on the picker: after the retry the field is not marked missing.
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.retry })));
+    await waitFor(() => expect(picker(), "picker back after retry").toBeTruthy());
+    expect(
+      document.querySelector('[data-slot="field-missing"]'),
+      "picker after retry: no missing-agent line",
+    ).toBeNull();
+    expect(picker()?.getAttribute("aria-invalid"), "picker after retry: not invalid").toBeNull();
   });
 
   it("AC-6: a list agent importing for itself never loads the list and sees no list error", async () => {

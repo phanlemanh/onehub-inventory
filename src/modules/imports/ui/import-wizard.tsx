@@ -140,6 +140,8 @@ export function ImportWizard({
       if (r.status === 200 && Array.isArray(r.body)) {
         setAgents(r.body as { userId: string; name: string }[]);
         setAgentsFailed(null);
+        // An «Áp» pressed while the list was missing was not a press on the picker: it opens unmarked.
+        setApplyPressed(false);
       } else setAgentsFailed(r.status === 0 ? "offline" : "server");
     });
     return () => {
