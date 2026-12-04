@@ -74,7 +74,7 @@ hai khoá có lợi đo được về sau:
 đỏ hay đang đo (đổi hành vi (4) của ghi chú). Đo trên `890d1c3f` bằng `gate-card.js` của hai thẻ: **112 hồ sơ đã ký; 110 thẻ
 giống từng byte; 2 thẻ chỉ thêm khối «Nền hạ tầng»** — `do-hydrate-khong-theo-tran` và `roadmap-merge-driver`, cả hai
 `machine-cleared` với `duong-nen.md` `nen: do`. Không dòng cũ nào đổi hay mất. Hai mươi hồ sơ `signed-off` có tệp nền đỏ
-không đổi thẻ (luật chỉ áp `verified`/`machine-cleared`). **Hỏi-2** — nhận? Máy khuyên **nhận** (tiền lệ Hỏi-4 của
+không đổi thẻ (luật chỉ áp `verified`/`machine-cleared`). Máy đi theo khuyến nghị **nhận** (mặc-ký, phủ quyết trước khi gộp) (tiền lệ Hỏi-4 của
 `nang-kit-3-4-0`, Hỏi-9 của `nang-kit-3-3-0`): khối là thông tin, phán quyết không đổi.
 
 ## Cổng trước-gộp
@@ -86,7 +86,7 @@ không đổi thẻ (luật chỉ áp `verified`/`machine-cleared`). **Hỏi-2**
 
 - Không đợt Điều phối nào đang chạy (`trong-dot.mjs` không in gì). Ghi chú 3.5.0 không đặt điều kiện đợt.
 - PR mở chạm cùng tệp: **#141** (`.claude/settings.json`, `_acceptance/config.yaml`), **#139** và **#112** (`ci.yml`).
-  **Hỏi-4** — máy khuyên không chờ; PR gộp sau giải chỗ chạm.
+  **Hỏi-2** — máy khuyên không chờ; PR gộp sau giải chỗ chạm.
 
 ## Phép đo
 
@@ -109,7 +109,7 @@ Dựng từ `_acceptance/nang-kit-3-4-0/rang/` (đã qua hai lượt chấm), đ
    worktree của vòng này, nên `tools/kit-root.mjs` ở đây trỏ bản 3.3.0 (Known limit 1).
 3. «Lớp chép CI: chép lại một tệp» không áp vào kho này — đạt bằng đổi `KIT_TAG`.
 
-## Kế hoạch (trình cùng Cổng Phạm vi — đề xuất gộp Gate 1.5 — Hỏi-3)
+## Kế hoạch (trình cùng Cổng Phạm vi — Gate 1.5 gộp vào, máy tự quyết theo tiền lệ)
 
 Đủ ở `docs/superpowers/plans/2026-12-04-nang-kit-3-5-0.md`: (1) đổi dòng `ref`; (2) `git apply` bản vá `KIT_TAG` (nếu Hỏi-1
 có); (3) đẩy PR nháp để CI chạy việc `gate`; (4) bài hai chiều đủ 45; (5) `make check`; (6) S4.

@@ -57,7 +57,7 @@ phần «Kho tiêu thụ làm gì khi nhận»; tiền lệ `_acceptance/nang-ki
   `--base origin/main` bằng cả hai kit, Then trên merge-base cả hai lượt chạy luật, 0 dòng `VIOLATION`, và thông cùng một
   tập hồ sơ có số phần tử đúng bằng số hồ sơ có `contract.md` ở merge-base (đếm bằng git); trên HEAD hai kit in cùng một
   tập dòng `OK`/`VIOLATION`.
-- AC-7 (theo Hỏi-2): Given mọi hồ sơ `signed-off` hay `machine-cleared` ở cây cố định `890d1c3f` (`origin/main` lúc soạn),
+- AC-7 (theo dòng mặc-ký nhận thẻ đã ký): Given mọi hồ sơ `signed-off` hay `machine-cleared` ở cây cố định `890d1c3f` (`origin/main` lúc soạn),
   When dựng thẻ Cổng Bằng chứng của từng hồ sơ bằng `gate-card.js` của kit `v3.4.0` rồi của kit `v3.5.0` trên cùng cây, Then
   số hồ sơ đã dựng bằng số hồ sơ ở trạng thái ấy đếm bằng git (lúc soạn: 112); hai bản thẻ giống nhau từng byte ở mọi hồ sơ
   trừ đúng các hồ sơ kê trong ma trận (lúc soạn: 2 — `do-hydrate-khong-theo-tran`, `roadmap-merge-driver`), và tập ấy bằng
