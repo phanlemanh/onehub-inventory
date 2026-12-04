@@ -5,7 +5,7 @@ slug: cua-ghi-theo-cot
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, config]
-status: verified
+status: signed-off
 design_doc: _acceptance/cua-ghi-theo-cot/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -79,3 +79,6 @@ Ngưỡng của ô cơ hội là câu giao của hàng: bài in số ô khớp `
   thêm ba cửa cột. Không thêm thao tác, ô hay thực thể.
 - Ngoài-23 của 3h (cửa đổi căn chưa khai trong `ontology/actions.yaml`) đóng ở AC-2.
 - Tệp ngoài vùng của hàng: `tools/ontology_actions.py` (khuôn) và `tests/db/bang-quyen-world.ts` nếu cần thêm ca thử.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-04:
+  - Ngoài-1: Nếu sau này vai API được cấp quyền tham chiếu theo cột, bài quét sẽ đỏ mà bảng quyền không có cách khai hợp lệ.
+  - Ngoài-2: Phép so căn của tin sàn A trước và sau ở cơ sở dữ liệu không bắt được gì; việc chặn sàn khác do phép đếm dòng đổi và ca qua API giữ.
