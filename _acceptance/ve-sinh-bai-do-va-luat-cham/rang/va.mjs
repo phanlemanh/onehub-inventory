@@ -10,6 +10,9 @@ const CHI=A.includes('--chi')?new Set(A[A.indexOf('--chi')+1].split(',')):null;
 const K=(process.env.KIT_LIB || require('child_process').execFileSync('node',[require('path').join(__dirname,'../../../tools/kit-root.mjs')]).toString().trim()+'/lib');
 const L=require(K+'/evidence-core.cjs'), Y=require(K+'/eval-yaml.cjs');
 const cay=L.dungCayPaths(cp.execSync('git ls-files -z',{cwd:root}).toString().split('\0').filter(Boolean));
+// Rename table (kiem-vung.mjs reads it as JSON: no comments inside). Added 2026-12-05 after main 0f4f62c3:
+// PRODUCT-MAP.md and LO-TRINH.html left git on 2026-11-30 (774edd5e) and are drawn on read from the records and the
+// roadmap; ap-quyet-dinh-thiet-ke-0312 named two specs that were never written, its chay.sh runs the mapped files.
 const MAP={
  'design/screens.yaml':['design/screens/**'],
  'design/component-registry.json':['src/components/**'],
@@ -25,6 +28,10 @@ const MAP={
  'src/components/templates/nav-menu.test.ts':['tests/nav-roles.test.tsx'],
  'src/components/shell/**':[],
  'ontology/glossary.md':['ontology/glossary/**'],
+ 'PRODUCT-MAP.md':['_acceptance/**','docs/plan/lo-trinh.json'],
+ 'LO-TRINH.html':['docs/plan/lo-trinh.json','_acceptance/**'],
+ 'tests/e2e/co-bieu-tuong.spec.ts':['tests/ap-0312/co-bieu-tuong.test.ts','tests/e2e-db/ap-0312.spec.ts'],
+ 'tests/e2e/hang-cong-cu-dien-thoai.spec.ts':['tests/e2e-db/ap-0312.spec.ts'],
 };
 const SUITE=/config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
 const ok=m=>L.phanLoaiMucPaths(m,cay).nhan;

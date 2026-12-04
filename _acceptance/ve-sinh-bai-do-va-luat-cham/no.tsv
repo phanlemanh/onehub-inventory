@@ -3,8 +3,11 @@
 # Luật đợt: làn ghim nào chạm một hồ sơ trong danh sách thì khai vùng trong cùng PR và bỏ dòng ở đây.
 ho_so	ly_do
 adopt-design-assembly	vùng đã trôi từ ngày ký
+ap-quyet-dinh-thiet-ke-0312	vùng đã trôi từ ngày ký
 app-shell-chon-tu-reui	vùng đã trôi từ ngày ký
 app-shell-khuon-dau-trang	vùng đã trôi từ ngày ký
+autonomy-defaults	vùng đã trôi từ ngày ký
+autonomy-proof-gate	vùng đã trôi từ ngày ký
 bang-hang-ban-doc	vùng đã trôi từ ngày ký
 bang-hang-du-lieu-that	vùng đã trôi từ ngày ký
 bang-hang-the-dien-thoai	vùng đã trôi từ ngày ký
@@ -14,11 +17,13 @@ bien-vercel-tu-choi	vùng đã trôi từ ngày ký
 bo-nut-theo-quyen	vùng đã trôi từ ngày ký
 bo-o-tim-cua-vung	vùng đã trôi từ ngày ký
 cach-ly-truoc-du-lieu-that	vùng đã trôi từ ngày ký
+clear-lint-warnings	vùng đã trôi từ ngày ký
 cong-bat-khoi-khong-ke	vùng đã trôi từ ngày ký
 cong-chung-minh-man-mau	vùng đã trôi từ ngày ký
 da-gui-tren-luoi	vùng đã trôi từ ngày ký
 dang-nhap-chon-tu-reui	vùng đã trôi từ ngày ký
 danh-muc-reui	vùng đã trôi từ ngày ký
+dat-khoa-cau-hoi-hien	vùng đã trôi từ ngày ký	chuyển sang lát 2 (G-3011-41)
 dat-khoa-mot-lenh	vùng đã trôi từ ngày ký
 don-no-bo-kiem	vùng đã trôi từ ngày ký
 dua-deploy-yml-len-main	vùng đã trôi từ ngày ký
@@ -31,16 +36,21 @@ khai-vai-va-man	vùng đã trôi từ ngày ký
 khung-luoi-va-ngan-chi-tiet	vùng đã trôi từ ngày ký
 kiem-vai-theo-man	vùng đã trôi từ ngày ký
 kiem-vong-doi-thao-tac	vùng đã trôi từ ngày ký
+ledger-checks-0412	vùng đã trôi từ ngày ký
 loi-vao-ho-so	vùng đã trôi từ ngày ký
 lop-rieng-cua-san	vùng đã trôi từ ngày ký
 lui-ban-luc-xoay-mat-khau	vùng đã trôi từ ngày ký
 luu-goc-nhin-cot-hai	vùng đã trôi từ ngày ký
+may-giu-nut	vùng đã trôi từ ngày ký
 migration-vai-chu-khong-sieu-cap	vùng đã trôi từ ngày ký
 moi-nguoi-gan-vai	vùng đã trôi từ ngày ký
 moi-truong-thu-va-ban-that	vùng đã trôi từ ngày ký
+nang-kit-3-0	vùng đã trôi từ ngày ký
+nang-kit-3-1	vùng đã trôi từ ngày ký
 ngan-chi-tiet-ghim-thanh-cot	vùng đã trôi từ ngày ký
 nhap-excel	vùng đã trôi từ ngày ký
 refresh-design-assembly-tool	vùng đã trôi từ ngày ký
+roadmap-merge-driver	vùng đã trôi từ ngày ký
 so-do-moi-vong	vùng đã trôi từ ngày ký
 sua-ba-luat-lint-giao-dien	vùng đã trôi từ ngày ký
 sua-thong-tin-can	vùng đã trôi từ ngày ký
@@ -51,4 +61,4 @@ thue-phi	vùng đã trôi từ ngày ký
 upgrade-design-assembly-0-76-0	vùng đã trôi từ ngày ký
 upgrade-design-assembly-tool	không ghim lại được
 upgrade-repo-setup-0-9-0	vùng đã trôi từ ngày ký
-dat-khoa-cau-hoi-hien	vùng đã trôi từ ngày ký	chuyển sang lát 2 (G-3011-41)
+wiki-index-member-owner	vùng đã trôi từ ngày ký

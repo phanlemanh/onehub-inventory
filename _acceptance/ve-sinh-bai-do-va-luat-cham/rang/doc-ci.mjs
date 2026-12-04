@@ -9,6 +9,10 @@
 //   ở đúng commit nó nói, xanh, chạy thật, và có CÙNG KHOÁ ĐẦU VÀO với commit đang đo — khoá do chính công cụ của CI
 //   tính (`python3 tools/ci_inputs.py key --rev <commit> --not-inputs <HEAVY_NOT_INPUTS của ci.yml>`), để «cùng đầu
 //   vào» ở đây và ở CI là một định nghĩa.
+//   Từ 02/12 việc ấy còn lối thứ ba trên PR: không đầu vào nào khác main mà PR nhập vào («not run: no input changed
+//   from main <sha>»), không chạy và không ghi gì. Khi ấy lượt được dùng là lượt CI của chính commit main ấy: phải có,
+//   xong, xanh, chạy thật, và cùng khoá đầu vào như trên. Khoá là của việc e2e-db (E2E_DB_NOT_INPUTS của ci.yml; commit
+//   cũ chưa có danh sách ấy thì HEAVY_NOT_INPUTS).
 //   Nhật ký của lượt chạy thật phải có «ci-db: co-phien đạt» và không có ca chập chờn.
 //   --dem-tep a,b --goc-dem <rev>: với mỗi tệp, số bài `--list` in ở commit đang đo bằng số ở <rev>, và đúng chừng ấy
 //   bài đạt (✓) trong bước co-phien của lượt chạy thật — phép đếm đã ký của E14 (bài bị xoá hay bỏ qua thì đỏ).
@@ -23,6 +27,9 @@ import { mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Run as a command, not imported (tests/doc-ci.test.ts imports the pure readers below).
+const MAIN = process.argv[1] === fileURLToPath(import.meta.url);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const argv = process.argv.slice(2);
@@ -61,6 +68,12 @@ export const parseReuse = (log) => {
   const m = REUSE.exec(log);
   return m ? { run: m[1], commit: m[2] } : null;
 };
+// e2e-db on a pull request whose inputs equal those of the main it merges into (ci.yml, step «Same inputs as main»).
+export const SAME_MAIN = /e2e-db not run: no input changed from main ([0-9a-f]{7,40})/;
+export const parseSameMain = (log) => {
+  const m = SAME_MAIN.exec(log);
+  return m ? { commit: m[1] } : null;
+};
 export const CO_PHIEN = /ci-db: co-phien đạt \(mã 0/;
 // Playwright's summary line «  <n> flaky» in the co-phien step: a test that passed only on retry is not a clean run.
 // gh prints every log line behind «<job>\t<step>\t<timestamp>», so the count is matched after whitespace, not at ^.
@@ -78,13 +91,30 @@ const esc = (f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const datTheoTep = (log, files) =>
   Object.fromEntries(files.map((f) => [f, (coPhien(log).match(new RegExp(`✓\\s+\\d+\\s+\\[[^\\]]+\\] › tests/e2e-db/${esc(f)}:`, "g")) || []).length]));
 
-const sha = sh("git", ["rev-parse", opt("--commit") ?? "HEAD"]).trim();
+const sha = MAIN ? sh("git", ["rev-parse", opt("--commit") ?? "HEAD"]).trim() : "";
 const s8 = (x) => String(x).slice(0, 8);
-// What is not an input of the heavy tier: the very list CI passes to ci_inputs.py (the HEAVY_NOT_INPUTS env of ci.yml at the
-// measured commit), read, not copied, so «same inputs» here and on CI is one definition.
+/**
+ * What is not an input of the e2e-db job: the very list CI passes to ci_inputs.py for that job, read, not copied, so «same
+ * inputs» here and on CI is one definition. E2E_DB_NOT_INPUTS (a folded block, 2026-12-02 on) or, at an older commit,
+ * the quoted HEAVY_NOT_INPUTS.
+ */
+export function notInputsOf(ciYml) {
+  const lines = ciYml.split("\n");
+  const i = lines.findIndex((l) => /^\s*E2E_DB_NOT_INPUTS:\s*>-?\s*$/.test(l));
+  if (i >= 0) {
+    const ind = lines[i].search(/\S/);
+    const body = [];
+    for (const l of lines.slice(i + 1)) {
+      if (l.trim() && l.search(/\S/) <= ind) break;
+      if (l.trim()) body.push(l.trim());
+    }
+    return body.join(" ");
+  }
+  const m = /^\s*HEAVY_NOT_INPUTS:\s*"([^"]*)"/m.exec(ciYml);
+  return m ? m[1] : null;
+}
 function notInputs() {
-  const m = /^\s*HEAVY_NOT_INPUTS:\s*"([^"]*)"/m.exec(sh("git", ["show", `${sha}:.github/workflows/ci.yml`]));
-  return m ? m[1] : khongChay(`không thấy HEAVY_NOT_INPUTS trong .github/workflows/ci.yml ở ${s8(sha)}`);
+  return notInputsOf(sh("git", ["show", `${sha}:.github/workflows/ci.yml`])) ?? khongChay(`không thấy E2E_DB_NOT_INPUTS hay HEAVY_NOT_INPUTS trong .github/workflows/ci.yml ở ${s8(sha)}`);
 }
 function khoa(rev) {
   try {
@@ -131,7 +161,18 @@ function gather() {
   d.job = db ? { conclusion: db.conclusion, id: db.databaseId } : null;
   d.log = db ? logOf(d.run.databaseId, db.databaseId) : "";
   const m = parseReuse(d.log);
-  if (m) {
+  const cm = parseSameMain(d.log);
+  if (cm && !m) {
+    if (sh("git", ["cat-file", "-t", cm.commit]).trim() !== "commit") sh("git", ["fetch", "-q", "--no-tags", "origin", cm.commit]);
+    const full = sh("git", ["rev-parse", cm.commit]).trim();
+    const mr = latestRun(full);
+    if (mr.missing) d.reuse = { via: "main", commit: full, missing: mr.missing };
+    else {
+      const rv = viewOf(mr.databaseId);
+      const rj = rv.jobs.find((j) => j.name === "e2e-db");
+      d.reuse = { via: "main", run: String(mr.databaseId), commit: full, runSha: rv.headSha, conclusion: rj?.conclusion ?? null, log: rj ? logOf(mr.databaseId, rj.databaseId) : "", sameKey: khoa(full) === khoa(sha) };
+    }
+  } else if (m) {
     const full = sh("git", ["rev-parse", m.commit]).trim();
     const rv = viewOf(m.run);
     const rj = rv.jobs.find((j) => j.name === "e2e-db");
@@ -150,12 +191,13 @@ export function verdict(d) {
   if (d.job.conclusion !== "success") errs.push(`doc-ci: e2e-db trên ${s8(d.sha)} không xanh (${d.job.conclusion})`);
   let real = d.log;
   let where = `chạy thật, run ${d.run.databaseId}`;
+  if (d.reuse?.missing) return { errs: errs.concat(`doc-ci: lượt CI của main ở ${s8(d.reuse.commit)} ${d.reuse.missing}`) };
   if (d.reuse) {
-    where = `dùng lại run ${d.reuse.run} ở ${s8(d.reuse.commit)}, cùng khoá đầu vào`;
+    where = d.reuse.via === "main" ? `cùng đầu vào với main ${s8(d.reuse.commit)}, run ${d.reuse.run} của main, cùng khoá đầu vào` : `dùng lại run ${d.reuse.run} ở ${s8(d.reuse.commit)}, cùng khoá đầu vào`;
     if (d.reuse.runSha !== d.reuse.commit) errs.push(`doc-ci: lượt dùng lại (run ${d.reuse.run}) không chạy ở ${s8(d.reuse.commit)}`);
     if (d.reuse.conclusion !== "success") errs.push(`doc-ci: lượt dùng lại (run ${d.reuse.run}) không xanh (${d.reuse.conclusion})`);
     if (!d.reuse.sameKey) errs.push(`doc-ci: lượt dùng lại ở ${s8(d.reuse.commit)} có khoá đầu vào khác commit đang đo`);
-    if (parseReuse(d.reuse.log)) errs.push(`doc-ci: lượt dùng lại (run ${d.reuse.run}) cũng không chạy thật`);
+    if (parseReuse(d.reuse.log) || parseSameMain(d.reuse.log)) errs.push(`doc-ci: lượt dùng lại (run ${d.reuse.run}) cũng không chạy thật`);
     real = d.reuse.log;
   }
   if (!CO_PHIEN.test(real)) errs.push("doc-ci: nhật ký e2e-db chạy thật không có «ci-db: co-phien đạt»");
@@ -173,72 +215,78 @@ export function verdict(d) {
   return { errs, line: `doc-ci ok: ${s8(d.sha)} run ${d.run.databaseId} · e2e-db xanh · co-phien đạt, 0 chập chờn${dem} · ${where}` };
 }
 
-const d = gather();
-if (!tuKiem) {
-  const { errs, line } = verdict(d);
-  for (const e of errs) console.log(e);
-  if (!errs.length) console.log(line);
-  process.exit(errs.length ? 1 : 0);
-}
+function main() {
+  const d = gather();
+  if (!tuKiem) {
+    const { errs, line } = verdict(d);
+    for (const e of errs) console.log(e);
+    if (!errs.length) console.log(line);
+    process.exit(errs.length ? 1 : 0);
+  }
 
-// --tu-kiem: the fixture is the real data just read (round trip), each break changes one thing. Every red line of
-// verdict() has a break; a break that cannot be built counts as a failure, never as a silent skip.
-if (d.run.missing) {
-  console.log(verdict(d).errs[0]);
-  console.log("tu-kiem: không chạy được — lượt CI trên commit chưa có để làm dữ liệu");
-  process.exit(2);
-}
-const clone = () => JSON.parse(JSON.stringify(d));
-const realOf = (c) => (c.reuse ? c.reuse : c);
-// The reuse branch on a head that ran for real: the same real log, presented as a reuse of the head itself.
-const reuseOf = (c) => c.reuse || (c.reuse = { run: String(c.run.databaseId), commit: sha, runSha: sha, conclusion: "success", log: c.log, sameKey: true });
-const cases = [];
-let khongDung = 0;
-const add = (name, edit, pinned) => {
-  const c = clone();
-  edit(c);
-  cases.push([name, c, typeof pinned === "function" ? pinned(c) : pinned]);
-};
-const lanh = verdict(clone());
-const s = s8(sha);
-add("pha-e2e-db-do", (c) => (c.job.conclusion = "failure"), `doc-ci: e2e-db trên ${s} không xanh (failure)`);
-add("pha-chua-xong", (c) => (c.run = { missing: "chưa xong (in_progress)" }), `doc-ci: lượt CI trên ${s} chưa xong (in_progress)`);
-add("pha-thieu-viec", (c) => (c.job = null), `doc-ci: lượt CI trên ${s} không có việc e2e-db`);
-add("pha-sai-commit", (c) => (c.runSha = "0".repeat(40)), `doc-ci: lượt CI của 00000000, không phải ${s}`);
-add("pha-thieu-co-phien", (c) => (realOf(c).log = realOf(c).log.replace(/ci-db: co-phien đạt/g, "ci-db: co-phien HỎNG")), "doc-ci: nhật ký e2e-db chạy thật không có «ci-db: co-phien đạt»");
-const mau = SUMMARY.exec(coPhien(realOf(d).log))?.[0];
-if (mau) add("pha-chap-chon", (c) => (realOf(c).log = realOf(c).log.replace(mau, `${mau}\n${mau.replace(/\d+ (?:skipped|passed|failed)\s*$/, "1 flaky")}`)), "doc-ci: bộ có đăng nhập có 1 ca chập chờn");
-else {
-  console.log("DO tu-kiem: nhật ký thật không có dòng tổng kết nào trong bước co-phien để dựng bản phá chập chờn");
-  khongDung++;
-}
-add("pha-dung-lai-khoa-khac", (c) => (reuseOf(c).sameKey = false), (c) => `doc-ci: lượt dùng lại ở ${s8(c.reuse.commit)} có khoá đầu vào khác commit đang đo`);
-add("pha-dung-lai-do", (c) => (reuseOf(c).conclusion = "failure"), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) không xanh (failure)`);
-add("pha-dung-lai-sai-commit", (c) => (reuseOf(c).runSha = "0".repeat(40)), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) không chạy ở ${s8(c.reuse.commit)}`);
-const dongDungLai = (d.log.split("\n").find((l) => REUSE.test(l)) ?? `e2e-db not run again: same inputs as run 1 at commit ${sha}.`).trim();
-add("pha-dung-lai-cung-dung-lai", (c) => (reuseOf(c).log += `\n${dongDungLai}`), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) cũng không chạy thật`);
-if (d.dem) {
-  const f = demTep[0];
-  add("pha-xoa-bai", (c) => (c.dem.liDo[f] -= 1), `doc-ci: ${f} có ${d.dem.liDo[f] - 1} bài ở ${s}, ${d.dem.liGoc[f]} bài ở ${s8(d.dem.goc)}`);
-  const re = new RegExp(`^.*✓\\s+\\d+\\s+\\[[^\\]]+\\] › tests/e2e-db/${esc(f)}:.*$`, "m");
-  const dong = re.exec(coPhien(realOf(d).log))?.[0];
-  if (dong) add("pha-bo-qua-bai", (c) => (realOf(c).log = realOf(c).log.replace(dong, dong.replace("✓", "-"))), `doc-ci: ${f} đạt ${d.dem.liDo[f] - 1}/${d.dem.liDo[f]} bài trên CI`);
+  // --tu-kiem: the fixture is the real data just read (round trip), each break changes one thing. Every red line of
+  // verdict() has a break; a break that cannot be built counts as a failure, never as a silent skip.
+  if (d.run.missing) {
+    console.log(verdict(d).errs[0]);
+    console.log("tu-kiem: không chạy được — lượt CI trên commit chưa có để làm dữ liệu");
+    process.exit(2);
+  }
+  const clone = () => JSON.parse(JSON.stringify(d));
+  const realOf = (c) => (c.reuse ? c.reuse : c);
+  // The reuse branch on a head that ran for real: the same real log, presented as a reuse of the head itself.
+  const reuseOf = (c) => c.reuse || (c.reuse = { run: String(c.run.databaseId), commit: sha, runSha: sha, conclusion: "success", log: c.log, sameKey: true });
+  const cases = [];
+  let khongDung = 0;
+  const add = (name, edit, pinned) => {
+    const c = clone();
+    edit(c);
+    cases.push([name, c, typeof pinned === "function" ? pinned(c) : pinned]);
+  };
+  const lanh = verdict(clone());
+  const s = s8(sha);
+  add("pha-e2e-db-do", (c) => (c.job.conclusion = "failure"), `doc-ci: e2e-db trên ${s} không xanh (failure)`);
+  add("pha-chua-xong", (c) => (c.run = { missing: "chưa xong (in_progress)" }), `doc-ci: lượt CI trên ${s} chưa xong (in_progress)`);
+  add("pha-thieu-viec", (c) => (c.job = null), `doc-ci: lượt CI trên ${s} không có việc e2e-db`);
+  add("pha-sai-commit", (c) => (c.runSha = "0".repeat(40)), `doc-ci: lượt CI của 00000000, không phải ${s}`);
+  add("pha-thieu-co-phien", (c) => (realOf(c).log = realOf(c).log.replace(/ci-db: co-phien đạt/g, "ci-db: co-phien HỎNG")), "doc-ci: nhật ký e2e-db chạy thật không có «ci-db: co-phien đạt»");
+  const mau = SUMMARY.exec(coPhien(realOf(d).log))?.[0];
+  if (mau) add("pha-chap-chon", (c) => (realOf(c).log = realOf(c).log.replace(mau, `${mau}\n${mau.replace(/\d+ (?:skipped|passed|failed)\s*$/, "1 flaky")}`)), "doc-ci: bộ có đăng nhập có 1 ca chập chờn");
   else {
-    console.log(`DO tu-kiem: nhật ký thật không có dòng ✓ nào của ${f} để dựng bản phá bỏ qua bài`);
+    console.log("DO tu-kiem: nhật ký thật không có dòng tổng kết nào trong bước co-phien để dựng bản phá chập chờn");
     khongDung++;
   }
+  add("pha-dung-lai-khoa-khac", (c) => (reuseOf(c).sameKey = false), (c) => `doc-ci: lượt dùng lại ở ${s8(c.reuse.commit)} có khoá đầu vào khác commit đang đo`);
+  add("pha-dung-lai-do", (c) => (reuseOf(c).conclusion = "failure"), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) không xanh (failure)`);
+  add("pha-dung-lai-sai-commit", (c) => (reuseOf(c).runSha = "0".repeat(40)), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) không chạy ở ${s8(c.reuse.commit)}`);
+  const dongDungLai = (d.log.split("\n").find((l) => REUSE.test(l)) ?? `e2e-db not run again: same inputs as run 1 at commit ${sha}.`).trim();
+  add("pha-dung-lai-cung-dung-lai", (c) => (reuseOf(c).log += `\n${dongDungLai}`), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) cũng không chạy thật`);
+  const dongCungMain = `e2e-db not run: no input changed from main ${sha}; see the e2e-db run of main for that commit.`;
+  add("pha-dung-lai-cung-main", (c) => (reuseOf(c).log += `\n${dongCungMain}`), (c) => `doc-ci: lượt dùng lại (run ${c.reuse.run}) cũng không chạy thật`);
+  add("pha-main-chua-xong", (c) => (c.reuse = { via: "main", commit: sha, missing: "chưa xong (in_progress)" }), `doc-ci: lượt CI của main ở ${s} chưa xong (in_progress)`);
+  if (d.dem) {
+    const f = demTep[0];
+    add("pha-xoa-bai", (c) => (c.dem.liDo[f] -= 1), `doc-ci: ${f} có ${d.dem.liDo[f] - 1} bài ở ${s}, ${d.dem.liGoc[f]} bài ở ${s8(d.dem.goc)}`);
+    const re = new RegExp(`^.*✓\\s+\\d+\\s+\\[[^\\]]+\\] › tests/e2e-db/${esc(f)}:.*$`, "m");
+    const dong = re.exec(coPhien(realOf(d).log))?.[0];
+    if (dong) add("pha-bo-qua-bai", (c) => (realOf(c).log = realOf(c).log.replace(dong, dong.replace("✓", "-"))), `doc-ci: ${f} đạt ${d.dem.liDo[f] - 1}/${d.dem.liDo[f]} bài trên CI`);
+    else {
+      console.log(`DO tu-kiem: nhật ký thật không có dòng ✓ nào của ${f} để dựng bản phá bỏ qua bài`);
+      khongDung++;
+    }
+  }
+  if (!d.reuse) console.log("tu-kiem: commit chạy e2e-db thật — nhánh dùng lại thử trên chính dữ liệu ấy");
+  let good = 0;
+  const lanhOk = lanh.errs.length === 0;
+  console.log(`${lanhOk ? "ok" : "DO"} vat-lanh — ${lanh.errs[0] ?? lanh.line}`);
+  for (const [name, data, pinned] of cases) {
+    const { errs } = verdict(data);
+    const ok = errs.includes(pinned);
+    console.log(`${ok ? "ok" : "DO"} ${name} — ${errs[0] ?? "xanh"}`);
+    if (ok) good++;
+    else console.log(`DO tu-kiem: bản phá ${name} không đỏ đúng`);
+  }
+  const tong = cases.length + khongDung;
+  console.log(`tu-kiem: dữ liệu thật ${lanhOk ? "xanh" : "ĐỎ"} · ${good}/${tong} bản phá đỏ đúng thông điệp`);
+  process.exit(lanhOk && good === tong ? 0 : 1);
 }
-if (!d.reuse) console.log("tu-kiem: commit chạy e2e-db thật — nhánh dùng lại thử trên chính dữ liệu ấy");
-let good = 0;
-const lanhOk = lanh.errs.length === 0;
-console.log(`${lanhOk ? "ok" : "DO"} vat-lanh — ${lanh.errs[0] ?? lanh.line}`);
-for (const [name, data, pinned] of cases) {
-  const { errs } = verdict(data);
-  const ok = errs.includes(pinned);
-  console.log(`${ok ? "ok" : "DO"} ${name} — ${errs[0] ?? "xanh"}`);
-  if (ok) good++;
-  else console.log(`DO tu-kiem: bản phá ${name} không đỏ đúng`);
-}
-const tong = cases.length + khongDung;
-console.log(`tu-kiem: dữ liệu thật ${lanhOk ? "xanh" : "ĐỎ"} · ${good}/${tong} bản phá đỏ đúng thông điệp`);
-process.exit(lanhOk && good === tong ? 0 : 1);
+if (MAIN) main();
