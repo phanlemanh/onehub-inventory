@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-04-nhap-tep-khi-may-chu-loi-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -68,3 +68,4 @@ chỉ nói «dùng trên máy tính» dưới 768 px. Ca «200 thân không ph�
 - Ngoài-4 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Người dùng không gặp gì. Chỉ là hồ sơ nghiệm thu nhắc tới một bản ghi cho thấy ca kiểm trên trình duyệt từng đỏ trước khi sửa, mà bản ghi ấy không có trong kho nên người soát không tự kiểm lại được. — `_acceptance/nhap-tep-khi-may-chu-loi/evals.yaml`
 - Ngoài-5 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Nếu người dùng bấm Áp lúc danh sách đang lỗi rồi bấm Thử lại thành công, ô chọn Đầu chủ hiện ra màu đỏ kèm câu «Chưa chọn Đầu chủ» dù họ chưa kịp chọn gì. Họ vẫn chọn được bình thường và nhập được. — `src/modules/imports/ui/import-wizard.tsx`
 - Ngoài-6 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Người dùng không gặp gì. Hồ sơ nghiệm thu trỏ tới một bản ghi không có trong kho, nên người soát không tìm thấy bằng chứng cho ca kiểm trên trình duyệt trước khi sửa. — `_acceptance/nhap-tep-khi-may-chu-loi/evals.yaml`
+- Ngoài-1 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Người dùng màn Nạp tệp không gặp gì. Chỉ là sổ ghi số đo của vòng nghiệm thu thứ 4 ghi thiếu việc bài kiểm đã được thêm, nên người soát hồ sơ thấy số thấp hơn thực tế. — `_acceptance/nhap-tep-khi-may-chu-loi/so-do-vong.json`
