@@ -46,7 +46,13 @@ function Harness({
         <label htmlFor="ten">Tên</label>
         <input id="ten" value={name} onChange={(e) => setName(e.target.value)} />
         {withSelect ? (
-          <button type="button" role="combobox" aria-expanded="false" onClick={() => setKind("b")}>
+          <button
+            type="button"
+            role="combobox"
+            aria-controls="loai"
+            aria-expanded="false"
+            onClick={() => setKind("b")}
+          >
             {kind}
           </button>
         ) : null}
