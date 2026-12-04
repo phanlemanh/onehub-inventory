@@ -923,7 +923,8 @@ test.describe("BH 2026-11-27 · the record's buttons are 44 px to press on a pho
   test("every head, section head and foot button fits the size of its screen", async ({
     page,
   }, info) => {
-    // A listing agent's record: its sections carry «Báo sai thông tin» and «Sửa», so their heads have buttons to measure.
+    // A listing agent's record: its unit section carries «Báo sai thông tin», so a section head has a button to measure
+    // (VP10-4: «Sửa» stands at the head of the body).
     await openInventory(page, "?role=ListAgent");
     await openAsked(page);
     const sizes = await recordButtonSizes(page);

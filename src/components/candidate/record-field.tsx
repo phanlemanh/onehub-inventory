@@ -29,6 +29,9 @@ const INPUT_HEIGHT = [
 const LABEL_COLUMN =
   "me-2 flex w-24 shrink-0 items-baseline gap-1.5 text-sm leading-5 text-muted-foreground md:w-28";
 
+/** T2: a choice is as wide as the value column, like a text input (the kit's trigger fits its value otherwise). */
+const CONTROL_WIDTH = "[&_[data-slot=select-trigger]]:w-full";
+
 /** In draft and edit, the label and a read-only value sit in the middle of the input's height. */
 const BESIDE_INPUT = "min-h-11 items-center md:min-h-9";
 
@@ -120,7 +123,7 @@ export function RecordField({
             {children}
           </div>
         ) : (
-          <div data-slot="record-field-control" className={INPUT_HEIGHT}>
+          <div data-slot="record-field-control" className={cn(INPUT_HEIGHT, CONTROL_WIDTH)}>
             {children}
           </div>
         )}

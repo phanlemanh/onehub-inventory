@@ -1,0 +1,549 @@
+"use client";
+
+// The unit record's edit state (VP10-4, design.md §3; state table rows ST-inventory-ho-so-dang-sua, -sua-loi,
+// -bo-thay-doi): one outline edit button (label Edit) at the head of the record body under PermittedAction updateListing; pressed, the asking
+// price, the five unit attributes and the four listing details become inputs in place (RecordField, T1–T10), and the
+// panel's foot holds «Thôi» and «Lưu». One «Lưu» is one `record` change of the parts the person changed, one request;
+// «Hoàn tác» sends its undoRecord, one request. A part the server refuses says so under its input; a save that does not
+// go through says why on one line above the foot's buttons; every field keeps what was typed. Leaving with a change
+// asks the discard question (the panel's question, FRAME_COPY.discard).
+import { LockIcon, PencilIcon } from "lucide-react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+
+import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
+import { RecordField } from "@/components/candidate/record-field";
+import { runDoorChange } from "@/components/candidate/use-change";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Button } from "@/components/ui/button";
+import { FieldDescription } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Listing } from "@/generated/ontology";
+import { formatMoneyPrecise } from "@/lib/format";
+import { PermittedAction, usePermitted } from "@/modules/identity/ui";
+
+import { DIRECTION_VALUES } from "../../catalog";
+import {
+  DETAILS_TEXT_LIMIT,
+  FURNISHED_VALUES,
+  OCCUPANT_VALUES,
+  detailUndoable,
+  readPrice,
+} from "../edit-rules";
+import {
+  RECORD_PARTS as CHANGE_PARTS,
+  undoRecord,
+  type RecordChange,
+  type RecordPart,
+} from "../save-door";
+import {
+  PROPERTY_SUB_TYPES,
+  UNIT_ATTRIBUTE_FIELDS,
+  effectiveAttributes,
+  sameAttribute,
+  type CatalogAttributes,
+  type OwnAttributes,
+  type UnitAttributeField,
+} from "../unit-attributes";
+
+import { CELL_EDIT_COPY } from "./cell-edit-copy";
+import {
+  DETAILS_NONE,
+  DetailsEditContext,
+  detailTooLong,
+  detailsChangeOf,
+  detailsDraftOf,
+  type DetailKey,
+  type ListingDetails,
+} from "./listing-details-edit";
+import type { RecordLabels } from "./listing-record-full";
+import { RECORD_COPY } from "./record-copy";
+import {
+  ATTRIBUTE_NONE,
+  attributesChangeOf,
+  attributesDraftOf,
+  readAttributeDraft,
+} from "./unit-attributes-edit";
+import { UNIT_ATTRIBUTE_COPY as COPY, attributeText } from "./unit-attribute-copy";
+
+/** Every value the edit state turns into an input, in the record's order (T6). */
+export type EditKey = "listPrice" | UnitAttributeField | DetailKey;
+
+type EditDraft = Record<EditKey, string>;
+
+/** The read record's field key of each input (`data-field`, the same in read and edit). */
+const FIELD_OF: Record<EditKey, string> = {
+  listPrice: "Listing.listPrice",
+  bedroomsTotal: "Unit.bedroomsTotal",
+  livingArea: "Unit.livingArea",
+  floor: "Unit.floor",
+  directionFaces: "Unit.directionFaces",
+  propertySubType: "Unit.propertySubType",
+  legalStatus: "Listing.legalStatus",
+  furnished: "Listing.furnished",
+  financing: "Listing.financing",
+  occupantType: "Listing.occupantType",
+};
+
+/** The inputs of each part a record change names, in the record's order (the server names the part it refused). */
+const KEYS_OF: Record<RecordPart, readonly EditKey[]> = {
+  listPrice: ["listPrice"],
+  unitAttributes: ["bedroomsTotal", "livingArea", "floor", "directionFaces", "propertySubType"],
+  details: ["legalStatus", "furnished", "financing", "occupantType"],
+};
+const ORDER: readonly EditKey[] = [
+  ...KEYS_OF.listPrice,
+  ...KEYS_OF.unitAttributes,
+  ...KEYS_OF.details,
+];
+
+/** The id of an input, for its label and for the focus. */
+export const editInputId = (key: EditKey) => `record-edit-${key}`;
+
+/** What the record is when the edit button is pressed: the newest listing, its own attributes and its details as last saved. */
+export interface RecordEditTarget {
+  id: string;
+  unitNumber: string;
+  listPrice: number | undefined;
+  own: OwnAttributes;
+  catalog: CatalogAttributes | null;
+  details: ListingDetails;
+}
+
+const priceText = (price: number | undefined) =>
+  price === undefined ? "" : formatMoneyPrecise(price);
+
+function draftOf(target: RecordEditTarget): EditDraft {
+  return {
+    listPrice: priceText(target.listPrice),
+    ...attributesDraftOf(target.own),
+    ...detailsDraftOf(target.details),
+  };
+}
+
+/** A part of a change without its kind: the shape a record change holds. */
+function partOf<T extends { field: string }>(change: T): Omit<T, "field"> {
+  const rest: Record<string, unknown> = { ...change };
+  delete rest.field;
+  return rest as Omit<T, "field">;
+}
+
+export interface RecordEdit {
+  /** The edit state is on: the record draws inputs for every key. */
+  editing: boolean;
+  /** One field of the edit state, as a RecordField line with its input; null for a unit attribute without row 3h's words. */
+  field: (key: EditKey) => ReactNode;
+  /** Enters the edit state; focus goes to `key`, the asking price by default. Nothing when the record cannot be edited. */
+  start: (key?: EditKey) => boolean;
+  /** Runs `go` at once, or after asking the discard question when a field changed; the edit state ends either way. */
+  leave: (go: () => void) => void;
+  /** The head of the body: the edit button, the reason it is not there, or nothing. */
+  head: ReactNode;
+  /** The edit state's foot and the question it may ask: drawn by the record wherever it likes. */
+  foot: ReactNode;
+  /** Ctrl or Cmd+Enter saves (design.md §4: Enter alone does not, many fields share one «Lưu»). */
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+}
+
+/**
+ * The edit state of one record. `editable`: the listing in view is the newest and open to edit (row 3g's lock); a
+ * locked one shows `lockedWhy` in the button's place to a person who may edit. `root` is the record body, where the
+ * focus is put back.
+ */
+export function useRecordEdit({
+  target,
+  labels,
+  editable,
+  lockedWhy,
+  root,
+}: {
+  target: RecordEditTarget;
+  labels: RecordLabels;
+  editable: boolean;
+  lockedWhy: string | undefined;
+  root: RefObject<HTMLElement | null>;
+}): RecordEdit {
+  const api = useContext(DetailsEditContext);
+  const permitted = usePermitted();
+  const words = labels.attributes;
+  const may = Boolean(api && labels.edit && permitted("updateListing"));
+  const [editFor, setEditFor] = useState<string | null>(null);
+  const editing = may && editable && editFor === target.id;
+  const [start, setStart] = useState<EditDraft>(() => draftOf(target));
+  const [draft, setDraft] = useState<EditDraft>(start);
+  const [tried, setTried] = useState(false);
+  const [refused, setRefused] = useState<{ key: EditKey; text: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const focusNext = useRef<EditKey | "edit" | null>(null);
+  const { ask, dialog } = useRecordAsk();
+
+  // Focus moves after the state is drawn: into the asked input on entering, back to the edit button on leaving.
+  useEffect(() => {
+    const want = focusNext.current;
+    if (!want) return;
+    focusNext.current = null;
+    const el =
+      want === "edit"
+        ? root.current?.querySelector<HTMLElement>('[data-slot="record-edit"]')
+        : document.getElementById(editInputId(want));
+    el?.focus();
+    if (want !== "edit") el?.scrollIntoView?.({ block: "nearest" });
+  });
+
+  const dirty = editing && ORDER.some((k) => draft[k] !== start[k]);
+  const stop = () => {
+    setEditFor(null);
+    setTried(false);
+    setRefused(null);
+    setFailed(null);
+  };
+  const leaveWords = {
+    dirty,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    onLeave: stop,
+  };
+  useRecordLeave(editing ? leaveWords : null);
+
+  const effective = effectiveAttributes(target.own, target.catalog);
+  /** What is wrong with each input now, by the rules of its own kind; only what the person changed is checked. */
+  const problems: Partial<Record<EditKey, string>> = {};
+  if (editing) {
+    // A price is changed, never cleared; a listing without one may stay without.
+    const empty = draft.listPrice.trim() === "";
+    if (draft.listPrice !== start.listPrice && !readPrice(draft.listPrice).ok) {
+      if (!empty) problems.listPrice = CELL_EDIT_COPY.notUnderstood(draft.listPrice);
+      else if (target.listPrice !== undefined)
+        problems.listPrice = RECORD_COPY.priceNeeded(labels.listPrice);
+    }
+    for (const f of UNIT_ATTRIBUTE_FIELDS) {
+      const read = readAttributeDraft(f, draft);
+      if (!read.ok) problems[f] = COPY.problem(f, read.problem, draft[f]);
+    }
+    for (const key of ["legalStatus", "financing"] as const)
+      if (detailTooLong(target.details, key, draft[key]))
+        problems[key] = RECORD_COPY.detailsTooLong(DETAILS_TEXT_LIMIT);
+  }
+  const errorOf = (key: EditKey): string | undefined =>
+    (tried ? problems[key] : undefined) ?? (refused?.key === key ? refused.text : undefined);
+
+  /** The one change of the parts that differ from what the record showed; null when nothing differs. */
+  const changeOf = (): RecordChange | null => {
+    const change: RecordChange = { field: "record" };
+    const price = readPrice(draft.listPrice);
+    if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
+      change.listPrice = price.value;
+    const attributes = attributesChangeOf(target.own, draft);
+    if (attributes) change.unitAttributes = partOf(attributes);
+    const details = detailsChangeOf(target.details, draft);
+    if (details) change.details = partOf(details);
+    return CHANGE_PARTS.some((p) => change[p] !== undefined) ? change : null;
+  };
+
+  const begin = (key: EditKey = "listPrice"): boolean => {
+    if (!may || !editable) return false;
+    const fresh = draftOf(target);
+    setStart(fresh);
+    setDraft(fresh);
+    setTried(false);
+    setRefused(null);
+    setFailed(null);
+    setEditFor(target.id);
+    focusNext.current = key;
+    return true;
+  };
+  const end = () => {
+    stop();
+    focusNext.current = "edit";
+  };
+  const leave = (go: () => void) => (editing ? ask(go, leaveWords) : go());
+
+  const save = async () => {
+    if (!api || busy) return;
+    setTried(true);
+    setRefused(null);
+    setFailed(null);
+    const wrong = ORDER.find((k) => problems[k] !== undefined);
+    if (wrong) {
+      document.getElementById(editInputId(wrong))?.focus();
+      return;
+    }
+    const change = changeOf();
+    if (!change) {
+      end();
+      return;
+    }
+    // What the listing held before, for «Hoàn tác»: the record's values, which are the grid's last save when there is one.
+    const before = {
+      ...target.own,
+      listPrice: target.listPrice,
+      legalStatus: target.details.legalStatus,
+      furnished: target.details.furnished,
+      financing: target.details.financing,
+      occupantType: target.details.occupantType,
+    } as Listing;
+    setBusy(true);
+    const outcome = await api.write(target.id, change, new Date().toISOString());
+    setBusy(false);
+    api.changed();
+    if (outcome === "saved") {
+      end();
+      const back = undoRecord(before, change);
+      const undoable =
+        CHANGE_PARTS.some((p) => back[p] !== undefined) &&
+        detailUndoable(back.details?.legalStatus) &&
+        detailUndoable(back.details?.financing);
+      const what = RECORD_COPY.detailsWhat(labels.unit, target.unitNumber);
+      await runDoorChange({
+        done: RECORD_COPY.detailsDone(what),
+        undone: RECORD_COPY.detailsUndone(what),
+        write: () => Promise.resolve("saved"),
+        undo: undoable
+          ? async () => {
+              const result = await api.write(target.id, back, new Date().toISOString());
+              if (result === "saved") api.changed();
+              return result;
+            }
+          : undefined,
+        failed: (why) => RECORD_COPY.detailsFailed(why),
+        undoFailed: (why) => RECORD_COPY.detailsUndoFailed(what, why),
+      });
+      return;
+    }
+    const why = api.refusal?.(target.id) ?? null;
+    if (why?.rule === "record") {
+      // The server names the part: the error stands under its first changed input (T8).
+      const key = KEYS_OF[why.part].find((k) => draft[k] !== start[k]) ?? KEYS_OF[why.part][0]!;
+      setRefused({ key, text: RECORD_COPY.editPartRefused });
+      focusNext.current = key;
+      return;
+    }
+    setFailed(outcome === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.editFailed(outcome));
+  };
+
+  const set = (key: EditKey, value: string) => {
+    setDraft((now) => ({ ...now, [key]: value }));
+    if (refused?.key === key) setRefused(null);
+  };
+
+  const labelOf = (key: EditKey): string =>
+    key === "listPrice"
+      ? labels.listPrice
+      : key === "bedroomsTotal"
+        ? labels.bedrooms
+        : key === "livingArea"
+          ? labels.livingArea
+          : key === "floor"
+            ? labels.floor
+            : key === "directionFaces"
+              ? labels.direction
+              : key === "propertySubType"
+                ? labels.propertyType
+                : labels.parts[key];
+
+  /** Under an attribute's input: the catalog's value while the typed one would differ from it (row 3h's mark). */
+  const catalogLine = (f: UnitAttributeField): ReactNode => {
+    if (!words) return null;
+    const c = effective[f].catalogValue;
+    const read = readAttributeDraft(f, draft);
+    if (c === null || !read.ok || read.value === null || sameAttribute(read.value, c)) return null;
+    return (
+      <FieldDescription data-slot="attribute-catalog-line">
+        {COPY.catalogLine(words, attributeText(words, f, c))}
+      </FieldDescription>
+    );
+  };
+
+  const typed = (key: EditKey): ReactNode => {
+    const error = errorOf(key);
+    const attribute = (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(key)
+      ? (key as UnitAttributeField)
+      : null;
+    const c = attribute ? effective[attribute].catalogValue : null;
+    return (
+      <RecordField
+        key={key}
+        label={labelOf(key)}
+        mode="edit"
+        field={FIELD_OF[key]}
+        htmlFor={editInputId(key)}
+        optional={key !== "listPrice"}
+        error={error}
+      >
+        <Input
+          id={editInputId(key)}
+          data-edit-field={key}
+          value={draft[key]}
+          inputMode={
+            key === "livingArea" ? "decimal" : key === "bedroomsTotal" ? "numeric" : undefined
+          }
+          placeholder={
+            key === "listPrice"
+              ? CELL_EDIT_COPY.hint
+              : attribute && c !== null && words
+                ? attributeText(words, attribute, c as never)
+                : undefined
+          }
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => set(key, event.target.value)}
+        />
+        {attribute ? catalogLine(attribute) : null}
+      </RecordField>
+    );
+  };
+
+  const choice = (key: EditKey, items: readonly { value: string; label: string }[]): ReactNode => {
+    const attribute = key === "directionFaces" || key === "propertySubType" ? key : null;
+    return (
+      <RecordField
+        key={key}
+        label={labelOf(key)}
+        mode="edit"
+        field={FIELD_OF[key]}
+        htmlFor={editInputId(key)}
+        optional
+        error={errorOf(key)}
+      >
+        <Select
+          value={draft[key]}
+          onValueChange={(value) => set(key, String(value))}
+          items={[...items]}
+        >
+          <SelectTrigger id={editInputId(key)} data-edit-field={key}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {attribute ? catalogLine(attribute) : null}
+      </RecordField>
+    );
+  };
+
+  const field = (key: EditKey): ReactNode => {
+    // Without row 3h's words the unit attributes are not the record's to edit: the record reads them as text.
+    if ((UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(key) && !words) return null;
+    if (key === "directionFaces" || key === "propertySubType") {
+      if (!words) return null;
+      const c = effective[key].catalogValue;
+      const values: readonly string[] =
+        key === "directionFaces" ? DIRECTION_VALUES : PROPERTY_SUB_TYPES;
+      return choice(key, [
+        ...values.map((v) => ({ value: v, label: attributeText(words, key, v as never) })),
+        {
+          value: ATTRIBUTE_NONE,
+          label:
+            c === null
+              ? COPY.followCatalog(words)
+              : `${COPY.followCatalog(words)} · ${attributeText(words, key, c as never)}`,
+        },
+      ]);
+    }
+    if (key === "furnished")
+      return choice(key, [
+        ...FURNISHED_VALUES.map((v) => ({ value: v as string, label: labels.furnishedValues[v] })),
+        { value: DETAILS_NONE, label: RECORD_COPY.detailsNone },
+      ]);
+    if (key === "occupantType")
+      return choice(key, [
+        ...OCCUPANT_VALUES.map((v) => ({ value: v as string, label: labels.occupantValues[v] })),
+        { value: DETAILS_NONE, label: RECORD_COPY.detailsNone },
+      ]);
+    return typed(key);
+  };
+
+  const head: ReactNode = editing ? null : may && editable ? (
+    <PermittedAction action="updateListing">
+      <Button
+        variant="outline"
+        size="sm"
+        data-action="updateListing"
+        data-slot="record-edit"
+        onClick={() => begin()}
+      >
+        <PencilIcon aria-hidden="true" />
+        {labels.edit}
+      </Button>
+    </PermittedAction>
+  ) : may && lockedWhy ? (
+    // A blocked edit keeps its place: a quiet line with the lock and the reason, never a dimmed button.
+    <p
+      data-slot="record-edit-locked"
+      className="flex items-center gap-1 text-xs text-muted-foreground"
+    >
+      <LockIcon aria-hidden="true" className="size-3.5" />
+      {lockedWhy}
+    </p>
+  ) : null;
+
+  const foot: ReactNode = (
+    <>
+      {editing ? (
+        <RecordFoot>
+          <div data-slot="record-edit-foot" className="flex flex-col gap-2">
+            {failed ? (
+              <p role="alert" data-slot="record-edit-error" className="text-sm text-destructive">
+                {failed}
+              </p>
+            ) : null}
+            <div className="flex items-center gap-2 md:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                data-slot="record-edit-cancel"
+                onClick={() => ask(end, leaveWords)}
+              >
+                {FRAME_COPY.confirm.cancel}
+              </Button>
+              {failed === FRAME_COPY.refusedAction ? null : (
+                // Below 768 px «Lưu» takes the rest of the row, «Thôi» beside it (design.md §4).
+                <div className="max-md:flex-1">
+                  <Button
+                    type="button"
+                    data-slot="record-edit-save"
+                    disabled={busy}
+                    className="w-full"
+                    onClick={() => void save()}
+                  >
+                    {busy ? RECORD_COPY.detailsBusy : RECORD_COPY.detailsSubmit}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </RecordFoot>
+      ) : null}
+      {dialog}
+    </>
+  );
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!editing || event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    void save();
+  };
+
+  return { editing, field, start: begin, leave, head, foot, onKeyDown };
+}
