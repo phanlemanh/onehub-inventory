@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: deb8bee2255ec3b11a1386b6a4f44ef13385c7e1
+verified_commit: 2b7479cf5c7c732993c093d659e27db334935abf
 human_signoff: Phan Le Manh 2026-12-04
 ---
 
@@ -113,3 +113,7 @@ none — mọi eval nhiều lần chạy đều đồng nhất
 
 Round 1-3: chi tiết trong run-log.jsonl và decisions.jsonl của hồ sơ.
 Round 4: E2, E5, E6 và hai lệnh suite chạy lại và xanh; E1, E3 mang từ round 1; E4 giữ panel từ round 2, chờ người chốt. Verdict PENDING-JUDGMENT.
+
+### Re-pin lần 1 — 2026-12-04, do gộp main mới nhất vào nhánh sau chữ ký
+run_id: repin-20261204T080447Z-24985
+sha: 2b7479cf5c7c732993c093d659e27db334935abf · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 (E4 không khai paths) · AC không có chốt máy: AC-4 · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
