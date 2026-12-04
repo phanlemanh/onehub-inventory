@@ -257,7 +257,10 @@ export function ImportWizard({
                   <StepperItem key={w} step={i + 1} className="relative flex-1">
                     <StepperTrigger aria-controls={STEP_PANEL}>
                       <StepperIndicator>{i + 1}</StepperIndicator>
-                      <StepperTitle>{w}</StepperTitle>
+                      {/* One line each: the panel scrolls sideways when the bar is too narrow, so a step name
+                          never breaks onto a second line and makes its step taller than the others (row VP12,
+                          «Giá trị và mã» at 1024 on Linux Chromium). */}
+                      <StepperTitle className="whitespace-nowrap">{w}</StepperTitle>
                     </StepperTrigger>
                     {i < STEP_WORDS.length - 1 ? <StepperSeparator /> : null}
                   </StepperItem>

@@ -1,0 +1,84 @@
+{
+  "lech": [
+    {
+      "man": "inventory,sent,today,members,company-layer,nhap-tep",
+      "ten": "Gõ mã căn…",
+      "luat": "duoi 44 px",
+      "kho": "360,414",
+      "hang": "VP13",
+      "ghi_chu": "nút tìm ở thanh trên 36 × 28 px trên điện thoại; lời chủ kho 04/12: chỗ sửa ở VP13"
+    },
+    {
+      "man": "inventory,sent,today,members,company-layer,nhap-tep",
+      "ten": "Mở hoặc đóng thanh bên",
+      "luat": "duoi 44 px",
+      "kho": "360,414",
+      "hang": "VP13",
+      "ghi_chu": "nút trình đơn ở thanh trên 28 × 28 px trên điện thoại; lời chủ kho 04/12: chỗ sửa ở VP13"
+    },
+    {
+      "man": "inventory",
+      "ten": "Nạp tệp",
+      "luat": "duoi 44 px",
+      "kho": "360,414",
+      "vai": "ListAgent,TeamLead",
+      "hang": "VP13",
+      "ghi_chu": "nút đầu màn 70 × 28 px trên điện thoại; lời chủ kho 04/12: chỗ sửa ở VP13"
+    },
+    {
+      "man": "inventory,sent,today,members,company-layer,nhap-tep",
+      "ten": "Tài khoản",
+      "luat": "thieu chu goi y",
+      "kho": "1024,1440",
+      "hang": "IA-2",
+      "ghi_chu": "nút Tài khoản chỉ hình ở thanh bên, rê không hiện chữ gợi ý; IA-2 làm lại chỗ hồ sơ và các sàn của tôi",
+      "lan": "khong-phien"
+    },
+    {
+      "man": "inventory",
+      "ten": "Sửa",
+      "luat": "khac kieu",
+      "vai": "ListAgent,BuyerAgent,TeamLead",
+      "lan": "khong-phien",
+      "hang": "VP10-4",
+      "ghi_chu": "«Sửa» ở đầu mục không viền; ho-so-can.md: mọi nút đầu phần là nút viền"
+    },
+    {
+      "man": "inventory",
+      "ten": "Báo sai thông tin",
+      "luat": "khac kieu",
+      "lan": "khong-phien",
+      "hang": "VP10-4",
+      "ghi_chu": "«Báo sai thông tin» ở đầu mục không viền; ho-so-can.md: mọi nút đầu phần là nút viền"
+    },
+    {
+      "man": "company-layer",
+      "ten": "Thêm nhãn riêng",
+      "luat": "duoi 44 px",
+      "kho": "360,414",
+      "hang": "VP13",
+      "lan": "co-phien",
+      "ghi_chu": "nút đầu màn 126 × 28 px trên điện thoại; lời chủ kho 04/12: chỗ sửa ở VP13",
+      "vai": "ListAgent,TeamLead,CompanyAdmin"
+    },
+    {
+      "man": "members",
+      "ten": "Mời người",
+      "luat": "duoi 44 px",
+      "kho": "360,414",
+      "vai": "CompanyAdmin",
+      "hang": "VP13",
+      "lan": "co-phien",
+      "ghi_chu": "nút đầu màn 88 × 32 px trên điện thoại; lời chủ kho 04/12: chỗ sửa ở VP13"
+    },
+    {
+      "man": "members",
+      "ten": "Mời người",
+      "luat": "nut mo trung chu nut gui",
+      "vai": "CompanyAdmin",
+      "hang": "VP13",
+      "lan": "co-phien",
+      "ghi_chu": "nút gửi của hộp mời đọc «Mời»; lời chủ kho 04/12: nút mở giữ «Mời người», nút gửi đổi chữ đầu ở VP13"
+    }
+  ]
+}

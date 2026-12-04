@@ -147,14 +147,15 @@ describe("giu-moi-man", () => {
 });
 
 describe("bang-du-muc", () => {
-  it("the generated file: 11 sections, 3 columns, 4 role rows each", () => {
+  // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
+  it("the generated file: 11 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
     expect(heads).toHaveLength(11);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
-        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\|$/,
+        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\| Chỗ +\|$/,
       );
       expect(rows.length - 2, block.split("\n")[0]).toBe(4);
     }

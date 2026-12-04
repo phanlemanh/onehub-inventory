@@ -230,7 +230,13 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon" aria-label={C.more(name)} data-slot="fee-more" />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={C.more(name)}
+                title={C.more(name)}
+                data-slot="fee-more"
+              />
             }
           >
             <MoreHorizontal aria-hidden />
