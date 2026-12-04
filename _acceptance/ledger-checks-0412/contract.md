@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config, tests]
 screens: []
-status: implemented
+status: machine-cleared
 design_doc: docs/superpowers/specs/2026-12-04-ledger-checks-0412-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -57,3 +57,5 @@ bị ghim}. Bên đọc bảy tệp bài có sẵn: không bảng băm nào ghim
 
 - Bài trình duyệt `tests/e2e-db/login.spec.ts` vẫn chứng hành vi dán trên trình duyệt thật; bài đơn vị mới thêm một phép
   đo gọi tên được, không thay bài cũ.
+- Ngoài-1 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Phép đo tự động có thể báo xanh sai nếu sau này ai đó xoá hoặc đổi tên một bài kiểm có sẵn. Ở nhánh này không có chuyện đó xảy ra, nên người dùng chưa gặp gì. — `_acceptance/ledger-checks-0412/rang/do.mjs`
+- Ngoài-2 (máy định tuyến 2026-12-04, đề xuất S4 known-limits): Nếu một bài kiểm có sẵn bị xoá hoặc đổi tên rồi sửa, phép đo vẫn báo xanh. Với nhánh này điều đó không xảy ra nên sản phẩm không bị ảnh hưởng. — `_acceptance/ledger-checks-0412/rang/do.mjs`
