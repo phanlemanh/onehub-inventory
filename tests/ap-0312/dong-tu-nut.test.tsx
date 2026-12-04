@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Record ap-quyet-dinh-thiet-ke-0312, AC-4 (E5), ledger row button-verbs-by-task: the button that opens an add dialog
+// Record ap-quyet-dinh-thiet-ke-0312, AC-4 (E5), ledger row decision:button-verbs-by-task: the button that opens an add dialog
 // and the button that commits it do not share a first word, and their words are the ones the owner chose for Hỏi-3 at
 // Gate 1. The words are read from the record's ledger — the gate1 line with `decided_by` that answers Hỏi-3 — never
 // from the S1 recommendation and never copied by hand; the words on screen are read from the DOM.
