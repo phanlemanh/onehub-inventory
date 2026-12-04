@@ -33,7 +33,7 @@ evals:
       - "Open evidence/mat-mang-1024-sang.png and mat-mang-1440-toi.png: the same step after the request could not reach the server."
       - "Open evidence/thu-lai-xong-1440-sang.png: the same step after «Thử lại» loaded the list."
       - "In each image read the field's title, the line under it, the button beside it, and whether the step bar, the counts of marks and the footer buttons are still there."
-    expected: "Bốn ảnh lỗi: thanh năm bước, bước Xem trước đang chọn, số dấu và nút chân bước còn nguyên; dưới tên trường «Nhập cho Đầu chủ nào?» là câu «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; tệp và các bước đã làm vẫn giữ.» (ảnh may-chu-loi) hay «… — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; …» (ảnh mat-mang) đọc rõ trên nền sáng và tối, cạnh đó nút viền «Thử lại»; không ô chọn trống. Ảnh thu-lai-xong: ô chọn Đầu chủ ở đúng chỗ câu lỗi, không câu lỗi nào."
+    expected: "Bốn ảnh lỗi: thanh năm bước, bước Xem trước đang chọn, số dấu và nút chân bước còn nguyên; dưới tên trường «Nhập cho Đầu chủ nào?» là câu «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.» (ảnh may-chu-loi) hay «… — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; …» (ảnh mat-mang) đọc rõ trên nền sáng và tối, cạnh đó nút viền «Thử lại»; không ô chọn trống. Ảnh thu-lai-xong: ô chọn Đầu chủ ở đúng chỗ câu lỗi, không câu lỗi nào."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E4

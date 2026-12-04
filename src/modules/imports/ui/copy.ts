@@ -35,8 +35,8 @@ export const IMPORT_COPY = {
   /** Row 11a: the list of list agents could not be loaded; said where the picker stands, with «Thử lại». */
   agentsFailed: (offline: boolean) =>
     offline
-      ? `Chưa tải được danh sách ${word("ListAgent")} — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; tệp và các bước đã làm vẫn giữ.`
-      : `Chưa tải được danh sách ${word("ListAgent")} — lỗi máy chủ. Bấm Thử lại; tệp và các bước đã làm vẫn giữ.`,
+      ? `Chưa tải được danh sách ${word("ListAgent")} — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; các bước đã làm không mất.`
+      : `Chưa tải được danh sách ${word("ListAgent")} — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.`,
   /** «Áp» pressed before the team lead picks whose units these are. */
   chooseAgentFirst: `Chưa chọn ${label("ListAgent").toLocaleLowerCase("vi")} — bạn chọn người giữ các căn này rồi bấm lại.`,
   /** «Áp» pressed while cells still block. */

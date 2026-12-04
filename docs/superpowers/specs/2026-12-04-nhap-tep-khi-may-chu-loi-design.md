@@ -21,7 +21,7 @@ khi mở. Hôm nay màn lấy thẳng thân trả lời làm danh sách (`setAge
 1. Màn giữ trạng thái của danh sách: đang tải · đã có · mất mạng · máy chủ lỗi. Chỉ trả lời 200 có thân là một danh
    sách mới là «đã có»; mã khác, hay 200 mà thân không phải danh sách, là «máy chủ lỗi»; lời gọi không tới được máy chủ
    là «mất mạng». Không bao giờ đưa thân lỗi vào ô chọn.
-2. (Hỏi chủ kho — chỗ đặt, khuyên lối A.) Ở bước Xem trước, khi danh sách hỏng, chỗ của ô chọn Đầu chủ hiện câu lỗi ba phần (chuyện gì · vì sao · làm gì tiếp,
+2. (Chủ kho chọn lối A ở Cổng Phạm vi, 04/12/2026.) Ở bước Xem trước, khi danh sách hỏng, chỗ của ô chọn Đầu chủ hiện câu lỗi ba phần (chuyện gì · vì sao · làm gì tiếp,
    `design/language.md`) kèm nút «Thử lại», theo đúng cách màn này đã báo «Lần nhập gần đây» và «Hoàn tác» hỏng. Tên
    trường vẫn hiện phía trên, như ô chọn.
 3. «Thử lại» chỉ tải lại danh sách. Tệp đã đọc, ghép cột, giá trị, dòng đã bỏ và bước đang đứng giữ nguyên; tải được
@@ -30,14 +30,14 @@ khi mở. Hôm nay màn lấy thẳng thân trả lời làm danh sách (`setAge
 4. Bấm «Áp» khi danh sách còn hỏng: không ghi gì, đưa con trỏ tới «Thử lại»; câu lỗi đã nói việc kế, nên không thêm câu
    «Chưa chọn Đầu chủ».
 
-Lối B (không khuyên): băng lỗi trên đầu bước như băng «mất kết nối» màn đang dùng khi xem trước hay ghi hỏng; trường chỉ
+Lối B (không chọn): băng lỗi trên đầu bước như băng «mất kết nối» màn đang dùng khi xem trước hay ghi hỏng; trường chỉ
 còn tên. Hai ảnh lối A và lối B ở 1024 px trình cạnh nhau tại Cổng Phạm vi (`_acceptance/nhap-tep-khi-may-chu-loi/figures/`).
 
-Chữ (Hỏi chủ kho — khuyên giữ bản nháp): hai câu mới trong `src/modules/imports/ui/copy.ts`, khái niệm «Đầu chủ» lấy từ `label("ListAgent")`:
+Chữ (chủ kho chọn lối A ở Cổng Phạm vi, 04/12/2026): hai câu mới trong `src/modules/imports/ui/copy.ts`, khái niệm «Đầu chủ» lấy từ `label("ListAgent")`:
 
-- máy chủ lỗi: «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; tệp và các bước đã làm vẫn giữ.»
-- mất mạng: «Chưa tải được danh sách đầu chủ — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; tệp và các bước đã làm vẫn
-  giữ.»
+- máy chủ lỗi: «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.»
+- mất mạng: «Chưa tải được danh sách đầu chủ — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; các bước đã làm không
+  mất.»
 
 Không đổi chỗ đặt màn, đường dẫn, bố cục bước hay chữ của các nút (phiên VP10-4 đang dời màn vào Tuỳ chỉnh của sàn).
 
