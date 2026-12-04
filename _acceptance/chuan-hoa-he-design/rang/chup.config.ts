@@ -10,7 +10,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..", "..");
 const server = Array.isArray(base.webServer) ? base.webServer[0]! : base.webServer!;
 
-export default {
+const config = {
   ...base,
   testDir: HERE,
   testMatch: "chup.pw.ts",
@@ -19,3 +19,5 @@ export default {
   projects: [{ name: "chup" }],
   webServer: { ...server, cwd: ROOT },
 };
+
+export default config;
