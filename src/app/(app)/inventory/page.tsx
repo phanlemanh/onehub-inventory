@@ -10,6 +10,7 @@ import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
+import { pageHeadAction } from "@/modules/listings";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
@@ -43,6 +44,15 @@ export const metadata: Metadata = { title: label("Inventory") };
 
 /** The import screen (row 11), reached from the page head and from the empty state. */
 const IMPORT_HREF = "/nhap-tep";
+
+/** The add-unit button (CreateListing) opens the record panel as a draft on this same page (VP10-4, design.md §2). */
+const CREATE_HREF = "/inventory?them=1";
+
+/**
+ * Whether the draft record's save slot is filled. Row 12 fills it (`record-parts/draft-save.tsx`); until then the real
+ * head keeps the import button (Hỏi-2). Task 4 of VP10-4 wires the slot's own flag here.
+ */
+const DRAFT_SAVE_FILLED = false;
 
 /** Words of the record's AskListAgent and ReportUnitError buttons (row 3e), from the label table. */
 const ASK_WORDS = {
@@ -236,18 +246,29 @@ export default async function Page({ searchParams }: Props) {
       <PageHeader
         title={openView ? openView.name : label("Inventory")}
         action={
-          // Importing a sheet (row 11): an outline button for a session the permission table gives importListings;
-          // others get nothing in its place, not a disabled button.
-          <PermittedAction action="importListings">
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={IMPORT_HREF} />}
-            >
-              {label("ImportScreen")}
-            </Button>
-          </PermittedAction>
+          // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is
+          // filled, then add a unit (CreateListing). A session the permission table does not give the action gets nothing in its
+          // place, not a disabled button.
+          pageHeadAction(DRAFT_SAVE_FILLED) === "importListings" ? (
+            // Importing a sheet (row 11): an outline button.
+            <PermittedAction action="importListings">
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href={IMPORT_HREF} />}
+              >
+                {label("ImportScreen")}
+              </Button>
+            </PermittedAction>
+          ) : (
+            // Adding a unit: the primary button opens the record panel as a draft.
+            <PermittedAction action="createListing">
+              <Button size="sm" nativeButton={false} render={<Link href={CREATE_HREF} />}>
+                {label("CreateListing")}
+              </Button>
+            </PermittedAction>
+          )
         }
       />
       {/* Always present, so the sentence about a view that is gone is read out when it appears. */}
