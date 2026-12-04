@@ -1,27 +1,35 @@
+# Review findings: may-giu-nut (round 3)
+
 ## Trong hợp đồng
 
-- **Self-check of the no-session lane can pass on stale walk markers from an earlier run** — `tests/e2e/may-giu-nut.spec.ts:48` · medium · AC: AC-2
-  The self-check now builds `walked` from marker files under node_modules/.cache/onehub-vp12/di/<E2E_RUN>/<project>/ (DI(kho)). Nothing ever clears that folder: no beforeAll wipes it, and the run-folder cleanup in tests/e2e-db/don-dung-tam.ts only handles node_modules/.cache/onehub-e2e. Each walk writes its marker as `${man}.${vai}` only after the walk succeeds. So if a later run reuses the same run id, its self-check ("tu kiem: moi man built duoc di...") still finds the old markers and stays green for a built screen this run did not walk. The run id gets reused in two ways: E2E_RUN set explicitly, which playwright.config.ts and don-dung-tam.ts both support, or a recycled main-process pid, since these folders pile up forever. That reopens the AC-2 gap this round was meant to close: the check was supposed to read what *this* run recorded. Fix: delete DI(kho) at the start of the file, for example in a beforeAll per project, or key the markers by something unique to the run and clean them up.
+Findings: không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Place-file warnings never reach anyone on the normal make path**
+- **Shape 2: the walk-marker file names in the new AC-2 tests are hand-written in the reader's format, with no round trip through a writer**
+  Người dùng thấy gì: Nếu sau này đổi cách đặt tên tệp đánh dấu màn đã đi, bài kiểm nhỏ vẫn xanh trong khi phép tự kiểm trên trình duyệt có thể hiểu sai màn nào đã được đi. Hiện tại máy đo vẫn chạy đúng, chỉ là lưới an toàn quanh chỗ này mỏng hơn vẻ ngoài.
+  Căn cứ: Hậu quả nhẹ và chưa xảy ra: không mất dữ liệu, không ảnh hưởng người dùng cuối, chỉ có nguy cơ khi có người đổi cách đặt tên sau này và lúc đó lượt đo trên trình duyệt vẫn còn là lớp bắt thứ hai.
+  file: `tests/may-giu-nut-so.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Place-file warnings never reach anyone on the normal make path (r2)**
   Người dùng thấy gì: If a measurement file for a screen is broken or names an unknown action, the Chỗ column quietly shows «chưa đo» or drops that button, and nobody is told why.
   Căn cứ: No user data is lost or exposed; it only makes the design table less complete, the table can be regenerated after fixing the file, and the problem shows up as a visible «chưa đo» gap rather than a wrong value.
   file: `tools/coverage_matrix/buttons.py`
   severity: medium
   Đề xuất: known-limits
 
-- **Module docstring still says a bad place file turns --check red**
+- **Module docstring still says a bad place file turns --check red (r2)**
   Người dùng thấy gì: The tool's own usage note says a bad place file makes the check fail, but it no longer does. Only people maintaining the tool can be misled; end users see no effect.
   Căn cứ: There is no effect on users and no data risk; the wrong note could only confuse a maintainer for a moment, and it is a one-line fix whenever someone next touches the tool.
   file: `tools/coverage_matrix/buttons.py`
   severity: low
   Đề xuất: known-limits
 
-- **Place files that parse as JSON but have the wrong shape crash the generator with a traceback (r1 · tệp đã đổi)**
+- **Place files that parse as JSON but have the wrong shape crash the generator with a traceback (r1)**
   Người dùng thấy gì: If a measurement file left over from an earlier run has a wrong layout, the permission-table check stops with a confusing error instead of a clear message. It only affects people working locally.
   Căn cứ: The harm is mild: it only shows on a developer's machine after a damaged file, loses no data, and deleting the file fixes it.
   file: `tools/coverage_matrix/buttons.py`
