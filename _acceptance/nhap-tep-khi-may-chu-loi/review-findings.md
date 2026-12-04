@@ -1,26 +1,30 @@
-# Review findings: nhap-tep-khi-may-chu-loi (round 2)
+# Review findings: nhap-tep-khi-may-chu-loi (round 3)
 
 ## Trong hợp đồng
+
+Không có finding mới ở round này.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **A successful retry also hides the whole-form line about what is missing, not just the mark on the picker**
+Không có muc moi ở round này (cac muc carried tu round truoc do may chen).
+
+- **A successful retry also hides the whole-form line about what is missing, not just the mark on the picker (r2)**
   Người dùng thấy gì: Khi danh sách đầu chủ hỏng và vẫn còn ô chặn việc áp, người dùng bấm Áp sẽ thấy lời giải thích. Bấm Thử lại thành công thì lời giải thích ấy biến mất dù Áp vẫn bị chặn vì lý do đó; họ phải bấm Áp lần nữa để thấy lại.
   Căn cứ: Hậu quả nhẹ: không mất dữ liệu, chỉ mất tạm một dòng giải thích và bấm Áp lần nữa là hiện lại.
   file: `src/modules/imports/ui/import-wizard.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **A successful retry also clears the 'cells still block' alert that the same Áp press raised**
+- **A successful retry also clears the 'cells still block' alert that the same Áp press raised (r2)**
   Người dùng thấy gì: Người dùng bấm Áp khi còn ô chặn và danh sách đầu chủ đang hỏng sẽ thấy cảnh báo ô chặn. Sau khi bấm Thử lại thành công, cảnh báo biến mất mà Áp vẫn không chạy, nên họ không còn thấy vì sao Áp không làm gì cho đến khi bấm lại.
   Căn cứ: Hậu quả vừa phải nhưng tự gỡ được ngay: không mất dữ liệu, bấm Áp lần nữa là cảnh báo hiện lại, và ca này cần cả hai lỗi cùng lúc nên hiếm gặp.
   file: `src/modules/imports/ui/import-wizard.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Hinh dang 4 (assertion am-tinh-mot-minh): ky vong "o chon khong bi danh dau sai" sau Thu lai khong co doi chung duong o bat ky dau**
+- **Hinh dang 4 (assertion am-tinh-mot-minh): ky vong "o chon khong bi danh dau sai" sau Thu lai khong co doi chung duong o bat ky dau (r2)**
   Người dùng thấy gì: Người dùng không gặp lỗi nào ở đây. Rủi ro duy nhất là sau này ai đó đổi cách đánh dấu ô chọn thì bài kiểm vẫn xanh dù ô chọn có thể bị đánh dấu sai khi mở ra sau Thử lại.
   Căn cứ: Không ảnh hưởng người dùng hiện tại, chỉ làm lưới an toàn của một chi tiết nhỏ lỏng hơn; phần chính của lời hứa đã có bài kiểm đối chứng ở chỗ khác.
   file: `tests/e2e-db/nhap-excel.spec.ts`
@@ -34,7 +38,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **After a retry that works, the picker opens in red with the 'Chưa chọn đầu chủ' line left over from the Áp press made during the failure (r1 · tệp đã đổi)**
+- **After a retry that works, the picker opens in red with the 'Chưa chọn đầu chủ' line left over from the Áp press made during the failure (r1)**
   Người dùng thấy gì: Nếu người dùng bấm Áp lúc danh sách đang lỗi rồi bấm Thử lại thành công, ô chọn Đầu chủ hiện ra màu đỏ kèm câu «Chưa chọn Đầu chủ» dù họ chưa kịp chọn gì. Họ vẫn chọn được bình thường và nhập được.
   Căn cứ: Hậu quả nhẹ: chỉ là một câu nhắc đỏ dư, không mất hay ghi nhầm dữ liệu, người dùng chọn một Đầu chủ là hết, và việc sửa nhỏ nên có thể làm ở một việc riêng.
   file: `src/modules/imports/ui/import-wizard.tsx`
@@ -47,5 +51,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `_acceptance/nhap-tep-khi-may-chu-loi/evals.yaml`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
