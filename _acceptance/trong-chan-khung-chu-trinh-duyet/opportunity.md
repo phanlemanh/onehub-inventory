@@ -3,10 +3,10 @@ schema_version: 1
 slug: trong-chan-khung-chu-trinh-duyet
 feature: "Quản trị sàn và Đầu chủ gặp danh sách trống, chân khung, ô chọn tệp và câu lỗi nói đúng lời sản phẩm: trống thì biết vì sao và thêm ở đâu, nút lưu ở cuối khung bên phải ở mọi khổ, không chữ nào của trình duyệt lọt lên màn"
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build   # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-04T23:14:33Z   # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
