@@ -398,6 +398,33 @@ describe("E6 · một Lưu", () => {
     expect(field("listPrice").value).toBe("5 tỷ");
   });
 
+  it("only what the person changed is sent: a price-only «Lưu» leaves an own area of 1.200 m² alone", async () => {
+    // S4 round 1: the area input showed «1.200» (vi-VN grouping), read back as 1,2 and rewritten on every save.
+    const { api, writes } = fakeApi();
+    await api.write(PLAIN, { field: "unitAttributes", livingArea: 1200 }, NOW.toISOString());
+    render(<Record id={PLAIN} api={api} />);
+    await startEdit();
+    expect(field("livingArea").value).toBe("1200");
+    await type("listPrice", "5 tỷ");
+    await pressSave();
+    expect(writes.at(-1)).toEqual({ field: "record", listPrice: 5_000_000_000 });
+  });
+
+  it("after a conflict «Lưu» is gone: only «Thôi», which shows the new version", async () => {
+    // S4 round 1: a second «Lưu» after a conflict sent the other person's changed fields back with the old values.
+    const { api, writes } = fakeApi(["conflict"]);
+    render(<Record id={PLAIN} api={api} />);
+    await startEdit();
+    await type("listPrice", "5 tỷ");
+    await pressSave();
+    expect(document.querySelector('[data-slot="record-edit-error"]')?.textContent).toBe(
+      RECORD_COPY.editFailed("conflict"),
+    );
+    expect(document.querySelector('[data-slot="record-edit-save"]')).toBeNull();
+    expect(document.querySelector('[data-slot="record-edit-cancel"]')).not.toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
   it("break: a save split into three writes, or the refused part's reason moved above the buttons, is named", async () => {
     const split: ListingChange[] = [
       { field: "listPrice", listPrice: 4_650_000_000 },

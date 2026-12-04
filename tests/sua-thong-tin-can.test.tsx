@@ -358,7 +358,11 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
       ).not.toBeNull();
       expect(input("legalStatus").value).toBe("Sổ đỏ [MAU]");
       const submit = document.querySelector('[data-slot="record-edit-save"]');
-      expect(Boolean(submit), `hop-nam-ket-cuc: ${why} nút gửi`).toBe(why !== "refused");
+      // Refused or changed elsewhere: «Thôi» only (VP10-4 S4 round 1 — a second «Lưu» after a conflict wrote the old
+      // values over the new version).
+      expect(Boolean(submit), `hop-nam-ket-cuc: ${why} nút gửi`).toBe(
+        why !== "refused" && why !== "conflict",
+      );
       seen += 1;
       cleanup();
     }

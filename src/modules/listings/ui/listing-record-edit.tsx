@@ -135,6 +135,19 @@ function draftOf(target: RecordEditTarget): EditDraft {
   };
 }
 
+/** A part's change keeping only the inputs the person changed; null when none is left. */
+function touchedOnly<T extends { field: string }>(
+  change: T | null,
+  draft: EditDraft,
+  start: EditDraft,
+): T | null {
+  if (!change) return null;
+  const kept: Record<string, unknown> = { field: change.field };
+  for (const [key, value] of Object.entries(change))
+    if (key !== "field" && draft[key as EditKey] !== start[key as EditKey]) kept[key] = value;
+  return Object.keys(kept).length > 1 ? (kept as T) : null;
+}
+
 /** A part of a change without its kind: the shape a record change holds. */
 function partOf<T extends { field: string }>(change: T): Omit<T, "field"> {
   const rest: Record<string, unknown> = { ...change };
@@ -234,6 +247,7 @@ export function useRecordEdit({
         problems.listPrice = RECORD_COPY.priceNeeded(labels.listPrice);
     }
     for (const f of UNIT_ATTRIBUTE_FIELDS) {
+      if (draft[f] === start[f]) continue;
       const read = readAttributeDraft(f, draft);
       if (!read.ok) problems[f] = COPY.problem(f, read.problem, draft[f]);
     }
@@ -244,15 +258,18 @@ export function useRecordEdit({
   const errorOf = (key: EditKey): string | undefined =>
     (tried ? problems[key] : undefined) ?? (refused?.key === key ? refused.text : undefined);
 
-  /** The one change of the parts that differ from what the record showed; null when nothing differs. */
+  /**
+   * The one change of the inputs the person changed since the edit state opened; null when none differs. An input
+   * left as it was shown is never sent, so a value someone else saved meanwhile is not written back (S4 round 1).
+   */
   const changeOf = (): RecordChange | null => {
     const change: RecordChange = { field: "record" };
     const price = readPrice(draft.listPrice);
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
       change.listPrice = price.value;
-    const attributes = attributesChangeOf(target.own, draft);
+    const attributes = touchedOnly(attributesChangeOf(target.own, draft), draft, start);
     if (attributes) change.unitAttributes = partOf(attributes);
-    const details = detailsChangeOf(target.details, draft);
+    const details = touchedOnly(detailsChangeOf(target.details, draft), draft, start);
     if (details) change.details = partOf(details);
     return CHANGE_PARTS.some((p) => change[p] !== undefined) ? change : null;
   };
@@ -520,7 +537,10 @@ export function useRecordEdit({
               >
                 {FRAME_COPY.confirm.cancel}
               </Button>
-              {failed === FRAME_COPY.refusedAction ? null : (
+              {/* Refused, or changed elsewhere meanwhile: «Thôi» only — a second «Lưu» would write over the new
+                  version with what this draft started from. */}
+              {failed === FRAME_COPY.refusedAction ||
+              failed === RECORD_COPY.editFailed("conflict") ? null : (
                 // Below 768 px «Lưu» takes the rest of the row, «Thôi» beside it (design.md §4).
                 <div className="max-md:flex-1">
                   <Button
