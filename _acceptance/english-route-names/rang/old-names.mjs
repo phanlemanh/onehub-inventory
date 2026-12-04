@@ -5,7 +5,7 @@
 //   node old-names.mjs --root <repo>              scan: «quet: 10 mau x 4 vung · cham: N · giu: K», then «luu-tru: …»
 //   node old-names.mjs --root <repo> --self-test  each pattern planted in a copy must turn it red with its own name
 //   node old-names.mjs --root <repo> --wiki       the wiki's entity pages and log follow the new addresses
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
