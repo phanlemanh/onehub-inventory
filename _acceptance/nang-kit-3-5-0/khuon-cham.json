@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "den": "838e2306f05e4772c2ea9b50ac7e6895d4aeee6a",
+  "base": "890d1c3feabf374f9040544dcfcef0232928b92a",
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "d3d10f140edca3aba1ab65c27c6867df374d3d8e",
+    "luoi": "6b8c84c46ff2e9199b817ee1eb7dc640af232340",
+    "luong-nhieu-buoc": "8f3bb7cbf62780db17f98d5260f44690cf7ead2b"
+  },
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 0,
+  "nhom": [
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc"
+  ]
+}
