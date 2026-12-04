@@ -3,6 +3,8 @@
 // the round use as a test title. The rules' measures in pixels are those browser cases; this file holds the ledger.
 //   Healthy: the real behaviors.md → no problem.
 //   Break: a copy without T7 → «rule T7 missing from «Trường»».
+// Each case is also a test title of tests/e2e/khuon-tao-moi.spec.ts or tests/e2e/sua-ca-ho-so.spec.ts (Task 6).
+//   Break: a copy of the specs with T3's test renamed → «case «T3 · ô cao bằng nhau» is no test title in …».
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -54,6 +56,25 @@ function fieldRuleProblems(text: string): string[] {
 
 const behaviors = readFileSync(resolve(ROOT, "design/behaviors.md"), "utf8");
 
+/** The browser specs of the round, where each rule's case is a test (Task 6). */
+const SPEC_FILES = ["tests/e2e/khuon-tao-moi.spec.ts", "tests/e2e/sua-ca-ho-so.spec.ts"];
+const specs = SPEC_FILES.map((file) => readFileSync(resolve(ROOT, file), "utf8"));
+
+/** The titles of the `test(…)` calls of a spec, written as one string literal. */
+function testTitles(spec: string): string[] {
+  return [...spec.matchAll(/\btest\(\s*(["'`])((?:(?!\1).)*)\1/g)].map((m) => m[2]!);
+}
+
+/** The cases of «Trường» that no spec of the round has as a test title. */
+function casesWithoutTest(text: string, specTexts: readonly string[]): string[] {
+  const titles = new Set(specTexts.flatMap(testTitles));
+  return (fieldRules(text) ?? []).flatMap(({ kase }) =>
+    kase !== null && !titles.has(kase)
+      ? [`case «${kase}» is no test title in ${SPEC_FILES.join(" or ")}`]
+      : [],
+  );
+}
+
 describe("E8 · the ten field rules of «Trường»", () => {
   it("has exactly T1–T10 in order, each naming its own case", () => {
     expect(fieldRuleProblems(behaviors)).toEqual([]);
@@ -66,6 +87,18 @@ describe("E8 · the ten field rules of «Trường»", () => {
     const copy = behaviors.replace(/^- \*\*T7\b[^\n]*\n(?: {2}[^\n]*\n)*/m, "");
     expect(copy).not.toBe(behaviors);
     expect(fieldRuleProblems(copy)).toEqual(["rule T7 missing from «Trường»"]);
+  });
+
+  it("every rule's case is a test title of the round's browser specs", () => {
+    expect(casesWithoutTest(behaviors, specs)).toEqual([]);
+  });
+
+  it("the check fails on a copy of the specs where T3's test is renamed", () => {
+    const copy = specs.map((s) => s.replaceAll('"T3 · ô cao bằng nhau"', '"T3 · ô cao"'));
+    expect(copy).not.toEqual(specs);
+    expect(casesWithoutTest(behaviors, copy)).toEqual([
+      "case «T3 · ô cao bằng nhau» is no test title in tests/e2e/khuon-tao-moi.spec.ts or tests/e2e/sua-ca-ho-so.spec.ts",
+    ]);
   });
 
   it("the check fails on a copy whose rule names another rule's case", () => {
