@@ -94,6 +94,7 @@ evals:
   - id: E11
     criterion: AC-10
     executor: judgment
+    paths: [_acceptance/ho-so-can/evidence/ho-so-1440-sang.png, _acceptance/ho-so-can/evidence/ho-so-1440-toi.png, _acceptance/ho-so-can/evidence/ho-so-1024-sang.png, _acceptance/ho-so-can/evidence/ho-so-360-sang.png, _acceptance/ho-so-can/evidence/ho-so-360-toi.png, _acceptance/ho-so-can/design.md]
     inputs: [_acceptance/ho-so-can/evidence/ho-so-1440-sang.png, _acceptance/ho-so-can/evidence/ho-so-1440-toi.png, _acceptance/ho-so-can/evidence/ho-so-1024-sang.png, _acceptance/ho-so-can/evidence/ho-so-360-sang.png, _acceptance/ho-so-can/evidence/ho-so-360-toi.png, _acceptance/ho-so-can/design.md]
     question: "Năm ảnh Bảng hàng có hồ sơ một căn đang mở có khớp mục «Đặc tả UX» và «Sống chung với hàng 2a» của design.md không: ở 1440 và 1024 hồ sơ nổi bên phải từ dưới thanh trên tới đáy màn hình, ô tìm và thanh trên không bị che, cột Căn và Toà còn thấy; ở 360 hồ sơ toàn màn, đầu là thẻ căn có mã căn, giá, nơi, trạng thái và ba thông số; chữ không chồng chữ và ảnh tối đọc được?"
     evidence_required: [verdict, rationale]

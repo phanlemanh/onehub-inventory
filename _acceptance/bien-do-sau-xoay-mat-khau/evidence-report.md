@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d79d189195ebe384af1ab742afac4fea26604d16
+verified_commit: 1eef1dbf228781c75915799fc215dc04bbc0d31d
 human_signoff: Manh Phan 2026-11-22
 ---
 
@@ -126,3 +126,7 @@ none — mọi eval nhiều lần chạy đều đồng nhất (mọi eval chỉ
 Round 1: E1, E2, E3 xanh lần đầu (thứ tự khai, đường đỏ, ma trận bước đỏ); các round sau mang tiếp, không chạy lại.
 Round 2: bằng chứng ghi nhận finding cùng loại với round 1 (dừng vá chắp vá); quay lại thực thi.
 Round 3: mở lại phạm vi để vùng sự cố thành một luật, phủ cả các dòng lùi bản; E4, E6, E7 chạy lại và xanh, E5 có đề xuất PASS của hội đồng chờ người chốt.
+
+### Re-pin lần 1 — 2026-12-05, do V-1 (#139): merge of main bd722168; paths declared in this PR; two heavy evals read CI
+run_id: repin-20261205T033855Z-58212
+sha: 1eef1dbf228781c75915799fc215dc04bbc0d31d · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E5 · diff chạm vật đo ngoài làn máy: E5 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · chập chờn (đỏ lần đầu, đạt khi chạy lại): bang-hang-dung-tay-nhu-sheet E1 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -119,7 +119,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet/rang/chay.sh E15
     paths: [src/**, tests/e2e-db/**]
-    expected: "exit 0; mọi bài trình duyệt có đăng nhập trên Postgres dãy H (playwright.db.config.ts, bốn khổ) xanh — gồm Bảng hàng thật, sửa trên ô, sửa thông tin căn, góc nhìn, vai × màn, bộ nút theo quyền"
+    expected: "exit 0; bảng vai của thiết kế dựng lại được (make -s design-role-table) và dòng «doc-ci ok: … · e2e-db xanh · co-phien đạt, 0 chập chờn · …»: mọi bài trình duyệt có đăng nhập (playwright.db.config.ts, bốn khổ — gồm Bảng hàng thật, sửa trên ô, sửa thông tin căn, góc nhìn, vai × màn, bộ nút theo quyền) xanh trên CI ở đúng commit được ghim hay một lượt cùng mã (đổi theo ve-sinh-bai-do-va-luat-cham, lời chủ kho Hỏi-1 = K, 29/11; trước đó chạy tại máy trên Postgres dãy H)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E16
