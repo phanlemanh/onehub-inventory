@@ -131,7 +131,7 @@ describe("doc-ci: a split e2e-db run (1w)", () => {
 
   it("one red part makes the run red, by its name", () => {
     const parts = greenParts();
-    parts[2].conclusion = "failure";
+    parts[2]!.conclusion = "failure";
     expect(verdict(run(parts)).errs).toEqual(["doc-ci: phần co-phien-414-1 không xanh (failure)"]);
   });
 
@@ -143,13 +143,13 @@ describe("doc-ci: a split e2e-db run (1w)", () => {
 
   it("a part with a flaky test is red", () => {
     const parts = greenParts();
-    parts[5].log = partLog(parts[5].name, `${parts[5].name}\trun\t  1 flaky`);
+    parts[5]!.log = partLog(parts[5]!.name, `${parts[5]!.name}\trun\t  1 flaky`);
     expect(verdict(run(parts)).errs).toEqual(["doc-ci: bộ có đăng nhập có 1 ca chập chờn"]);
   });
 
   it("a part whose log lacks the green line of the signed-in step is red", () => {
     const parts = greenParts();
-    parts[0].log = parts[0].log!.replace("co-phien đạt", "co-phien HỎNG");
+    parts[0]!.log = parts[0]!.log!.replace("co-phien đạt", "co-phien HỎNG");
     expect(verdict(run(parts)).errs).toEqual([
       "doc-ci: nhật ký phần co-phien-360-1 không có «ci-db: co-phien đạt»",
     ]);
