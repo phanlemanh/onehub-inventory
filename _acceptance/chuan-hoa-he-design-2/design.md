@@ -21,7 +21,7 @@ Thành viên. Hạng T3: chạm `src/modules/identity/ui`.
 | Dòng đang mở được tô, ô chọn đi theo | không tô; «Sau» đổi ngăn, ô chọn ở căn cũ | dòng có ngăn mở mang nền chính 10 % và vạch 2 px màu chính ở mép trái (như khung ảnh lối A); «Sau», «Trước» đưa ô chọn sang dòng mới, cùng cột (không còn cột ấy thì cột mã căn), lưới cuộn tới khi dòng ở ngoài vùng nhìn; đóng ngăn thì hết tô | `data-region.tsx`, `record-panel.tsx` |
 | Chuyển động khi mở, đóng, đổi căn | 0 ms: ngăn hiện trong một khung hình, đóng là biến mất | mở: mờ dần + trượt 8 px từ phải, 200 ms, `cubic-bezier(0.22,1,0.36,1)`; đóng: mờ đi 150 ms; đổi căn: khung ngăn đứng yên, thân ngăn hiện dần 150 ms dịch 8 px theo hướng đi (xuống: từ dưới lên; lên: từ trên xuống); người tắt chuyển động: chỉ mờ (mở, đóng) hoặc đổi ngay (đổi căn); điện thoại: hồ sơ toàn màn chỉ mờ, không trượt; ghim: cột hiện ngay (bề rộng không được chuyển động), nội dung mờ + trượt như ngăn nổi | `record-panel.tsx`, lớp `animate-in` có sẵn của kho (không thư viện mới) |
 | Tuỳ chỉnh sửa ngay trong ô | mọi sửa qua hộp từ «…» | bốn ô sửa trên ô bằng luật sửa trên ô (Enter, F2, gõ, bấm đúp; Enter ghi, bấm ra ngoài ghi, Esc huỷ; lỗi máy chủ báo ngay dưới ô): chữ của Nhãn riêng, tên Trường riêng, giá trị của Cách viết khác (chọn trong danh sách), tên Mẫu nhập; cùng cửa ghi `PATCH /api/v1/company-layer/…` như hộp; danh sách lựa chọn của Trường riêng vẫn sửa qua «…» → «Sửa» (kiểu danh sách không thuộc kiểu sửa trên ô); «…» giữ «Sửa» vì điện thoại không sửa trên ô | `src/modules/company-config/ui/layer-screen.tsx`, tệp mới `layer-cell-edit.tsx` |
-| Vai Thành viên trung tính | mọi vai `primary-light` (màu thương hiệu) | nhãn `secondary` (xám của bộ kit), như mọi nhãn không phải trạng thái | `src/modules/identity/ui/members-list.tsx` |
+| Vai Thành viên trung tính | mọi vai `primary-light` (màu thương hiệu) | nhãn `outline` (viền trung tính của bộ kit; `secondary` của bộ màu này là xanh — S3: sổ quyết định, dòng «approach» về nhãn vai) | `src/modules/identity/ui/members-list.tsx` |
 | Chữ gợi ý cạnh bút chì | `title` trên bút chì `pointer-events-none`: không bao giờ hiện | rê lên ô sửa được thì chữ gợi ý «Bấm Enter để đổi ô này» hiện cạnh bút chì sau độ trễ gợi ý của kho; ô khoá, ô không quyền không bút chì, không chữ | `typed-cell.tsx` |
 
 Các tệp `src/components/ui`, `src/components/reui` không đổi. Không đổi luật phím (Enter sửa, phím cách mở) của lát 1.
@@ -38,7 +38,7 @@ Các tệp `src/components/ui`, `src/components/reui` không đổi. Không đ�
 ## Máy đã quyết (căn cứ ở `decisions.jsonl`)
 
 Liên kết giữ những gì đã ở địa chỉ trang (lối tắt trạng thái, góc nhìn, nơi chốn, từ tìm — lọc cột thuộc VP11-3); ngăn theo mọi cách chọn ô, ở cả nổi và ghim; tô dòng và ô theo; số đo chuyển động; ghim không chuyển
-động bề rộng (ReUI chỉ cho chuyển động vị trí và độ mờ); bốn ô Tuỳ chỉnh và «Sửa» giữ cho điện thoại; vai `secondary`;
+động bề rộng (ReUI chỉ cho chuyển động vị trí và độ mờ); bốn ô Tuỳ chỉnh và «Sửa» giữ cho điện thoại; vai `outline`;
 chữ gợi ý theo bút chì. Bỏ nghi thức bản mẫu trước cổng: chủ kho đã chọn trên ảnh màn thật 04/12; Cổng Bằng chứng có
 ảnh và chuỗi 2–3 khung trên bản dựng.
 
@@ -118,7 +118,7 @@ gộp): `chuan-hoa-he-design` (bài bút chì đọc `title`), có thể `lop-ri
 | `DataRegion` + `RecordPanel` (candidate) | mở rộng | nút mở, tô dòng, đi theo dòng, chuyển động là luật của mọi lưới có hồ sơ |
 | `CellEditor` + `RegionCellEdit` (candidate) | dùng | Tuỳ chỉnh dùng đúng khuôn sửa trên ô của Bảng hàng |
 | `Tooltip` (ui) | dùng | chữ gợi ý của bút chì và nút mở |
-| `Badge` (reui) `secondary` | dùng | vai trung tính |
+| `Badge` (reui) `outline` | dùng | vai trung tính |
 | `animate-in` (tw-animate-css, đã cài) | dùng | không thêm thư viện chuyển động |
 
 ### 6. Khuôn IA đã chọn + căn cứ
