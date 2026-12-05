@@ -324,14 +324,14 @@ test("hop-moi-dialog-2", async ({ page }, info) => {
   expect(await dialog.getByRole("checkbox").count()).toBe(4);
   expect(boxes).toEqual([...ROLE_LABELS]);
   await expect(dialog.getByRole("button", { name: "Thôi" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Mời", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Gửi lời mời", exact: true })).toBeVisible();
 
   const email = `moi-moi-${Date.now()}@example.test`;
   await dialog.getByLabel("Email").fill(email);
   await dialog.getByLabel("Tên trong sàn").fill("[Tên] Mới mời");
   await dialog.getByRole("checkbox", { name: "Đầu chủ", exact: true }).check();
   await dialog.getByRole("checkbox", { name: "Trưởng nhóm", exact: true }).check();
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Đã mời [Tên] Mới mời")).toBeVisible();
   await expect(page.locator(`[data-member="${email}"]`)).toContainText("[Tên] Mới mời");
@@ -438,9 +438,9 @@ test("chin-trang-thai", async ({ page }, info) => {
   // The three invite errors.
   await page.getByRole("button", { name: INVITE }).click();
   const dialog = page.locator('[data-slot="invite-dialog"]');
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await checkState("ST-invite-invalid", dialog, [
-    "Email chưa đúng khuôn, ví dụ ten@congty.vn.",
+    "Chưa gõ email. Gõ email người này dùng để đăng nhập.",
     "Gõ tên người này như sàn vẫn gọi.",
     "Chọn ít nhất một vai.",
   ]);
@@ -449,7 +449,7 @@ test("chin-trang-thai", async ({ page }, info) => {
   await dialog.getByLabel("Email").fill(c.people["dc"]!.email);
   await dialog.getByLabel("Tên trong sàn").fill("[Tên] Trùng");
   await dialog.getByRole("checkbox", { name: "Đầu chủ", exact: true }).check();
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog.getByText("Email này đã ở trong sàn.")).toBeVisible();
   await checkState("ST-invite-already", dialog, ["Email này đã ở trong sàn."]);
   await axeClean(page, "ST-invite-already");
@@ -460,7 +460,7 @@ test("chin-trang-thai", async ({ page }, info) => {
       : route.fallback(),
   );
   await dialog.getByLabel("Email").fill("khac-tt@example.test");
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog.locator('[data-slot="form-error"]')).toBeVisible();
   await checkState("ST-invite-failed", dialog, ["Chưa lưu được.", { button: "Thử lại" }]);
   await axeClean(page, "ST-invite-failed");

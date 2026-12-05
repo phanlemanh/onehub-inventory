@@ -24,6 +24,7 @@ export default async function Page() {
         title: label("Member"),
         company: session.company.name,
         invite: label("Invite"),
+        sendInvite: label("SendInvite"),
         changeRoles: label("ChangeRoles"),
         companyAdmin: admin,
         roles: Object.fromEntries(ROLES.map((r) => [r, label(r)])) as Record<

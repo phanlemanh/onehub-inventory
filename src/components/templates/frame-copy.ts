@@ -49,7 +49,7 @@ export const FRAME_COPY = {
     next: "Bạn bấm «Thử lại»; nếu vẫn lỗi, chọn màn khác trên thanh bên rồi quay lại sau.",
   },
   notFound: {
-    title: "Không tìm thấy trang",
+    title: LABELS.PageNotFound.pref,
     why: "Địa chỉ này không có trong ứng dụng, có thể đã gõ nhầm hoặc trang đã đổi chỗ.",
     next: "Bạn về trang đầu rồi đi tiếp từ đó.",
   },
@@ -77,7 +77,6 @@ export const FRAME_COPY = {
     all: "Tất cả",
     allLinks: "Tất cả link",
     byStatus: "Theo trạng thái",
-    noSubItems: "Màn này chưa có mục con.",
     collapse: "Gập cột thứ hai",
     expand: "Mở cột thứ hai",
   },
