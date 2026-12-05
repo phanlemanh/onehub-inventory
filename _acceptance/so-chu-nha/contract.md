@@ -5,6 +5,7 @@ slug: so-chu-nha
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
+screens: [inventory]
 status: approved
 design_doc: _acceptance/so-chu-nha/design.md
 approved_by: Manh Phan
@@ -96,6 +97,14 @@ Quét bằng morphological-scan (preset entity-feature, rồi test-matrix cho qu
 Ngưỡng của ô cơ hội là câu `bat_khi`: «số ghi vào liên hệ, không vào căn» → AC-1 (không cột `listings` nào mang số);
 «một người nhiều căn một liên hệ» → AC-2 (đếm liên hệ không tăng); «ghi chủ nhà và mở số ở hàng này» → AC-1, AC-4; «gỡ chủ
 nhà khỏi căn ở hàng này» → AC-6; «sửa tên và số ở 13a» → Out of scope.
+
+## Vai × Màn
+
+Chép bảng vai của Hỏi-1 (chủ kho duyệt ở Cổng Phạm vi, 05/12); không đổi tiêu chí nào.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — phần «Chủ nhà» của căn mình giữ: ghi, «Hiện số», «Gỡ khỏi căn»; căn người khác giữ: không có phần (AC-5) | chặn — không có phần «Chủ nhà» (AC-5) | được — phần «Chủ nhà» của mọi căn: ghi, «Hiện số», «Gỡ khỏi căn» (AC-5) | chặn — không có phần «Chủ nhà»; không xem số chủ (AC-5) |
 
 ## Out of scope
 
