@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7787b3b5a5a80d26fb7d8a06068ab98cd877196c
+verified_commit: ea41488b70b25f411a0535401c50206d9b6f332d
 human_signoff: Manh Phan 2026-12-05
 ---
 
@@ -192,3 +192,7 @@ none — every multi-run eval is uniform
 Round 1: REJECT — lane e2e-db khong xanh, bang chung ghi o commit chore(acceptance) round 1. Returned to implementation.
 Round 2: REJECT — lane e2e-db van chua xanh sau khi sua trang khong tim thay, bang chung ghi o commit chore(acceptance) round 2. Returned to implementation.
 Round 3: PASS — E1-E10 chay lai xanh, make check, npm run build va DATABASE_URL= make e2e xanh; E11-E13 carry-forward tu round 1.
+
+### Re-pin lần 1 — 2026-12-05, do bài kiểm ô tệp chờ trang nhận xong trước khi làm vỡ (CI e2e-db eea1220f: 2 cảnh báo hydration)
+run_id: repin-20261205T141423Z-37032
+sha: ea41488b70b25f411a0535401c50206d9b6f332d · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
