@@ -5,7 +5,7 @@ slug: bo-thu-dang-nhap-duoi-tran
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md
