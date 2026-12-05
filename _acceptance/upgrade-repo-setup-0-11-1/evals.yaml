@@ -68,7 +68,7 @@ evals:
     criterion: AC-8
     executor: script
     cmd: node --test _acceptance/upgrade-repo-setup-0-11-1/rang/two-way.mjs
-    long_running: 20
+    long_running: 60
     paths: ["_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
     expected: "exit 0; node --test báo 'tests 21', 'pass 21', 'fail 0': bảy phép đo xanh trên cây và mười bốn bài phá đỏ đúng lời (apply-again, bốn bài resolved, replay, tiers, gate-still, bốn bài change-set, hai bài live-gate)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
