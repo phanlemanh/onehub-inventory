@@ -234,6 +234,8 @@ jobs:
           git -C "$RUNNER_TEMP/kit" fetch -q --depth 1 https://github.com/phanlemanh/delivery-loop "refs/tags/$KIT_TAG"
           git -C "$RUNNER_TEMP/kit" checkout -q FETCH_HEAD
           echo "CLAUDE_PLUGIN_ROOT=$RUNNER_TEMP/kit/plugins/acceptance-gate" >> "$GITHUB_ENV"
+      - name: Every signed record declares paths that point at real files (ve-sinh-bai-do-va-luat-cham)
+        run: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
       - name: pre-merge-check
         run: |
           if [ -n "${GITHUB_BASE_REF:-}" ]; then

@@ -1,0 +1,88 @@
+{
+ "feature_plain": "Đầu chủ chọn một tệp quá nhiều dòng thì màn Nạp tệp báo ngay «Tệp có hơn 5.000 dòng…» thay vì đứng mãi ở «Đang đọc tệp…»; tệp rất lớn được đếm trước khi đọc hết, tệp dưới giới hạn đọc như hôm nay.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ báo «Tệp có hơn 5.000 dòng. Tách tệp rồi nạp từng phần.» ngay ở bước Chọn tệp khi tệp .csv có rất nhiều dòng ngắn (200 nghìn, 5 triệu), màn thôi bận và không gửi gì lên máy chủ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ đếm trước khi đọc hết: tệp .csv dừng tách khi qua 5.000 dòng; tệp .xlsx vượt 50.000 dòng bị từ chối mà không đọc trọn trang tính."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ giữ đúng ranh: đúng 5.000 dòng đọc được, 5.001 dòng thì báo; dòng trống, dòng chỉ có định dạng, dòng chỉ còn dấu cách và trang phụ lớn không làm tệp bị báo nhầm."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ thôi bận và hiện câu báo kèm «Chọn tệp khác» khi bộ đọc gặp lỗi không lường trước (chữ câu báo theo Hỏi-1)."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho chọn lại tệp đúng ngay sau câu báo: câu báo biến mất và người đi tiếp các bước như thường."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ đọc tệp dưới giới hạn ra đúng bảng như hôm nay."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG để tệp .xlsx quá nhiều dòng (200 nghìn dòng, tệp gần 10 MB) làm màn kẹt bận: màn báo như tệp .csv."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG chuyển việc đọc tệp sang luồng nền — tệp lớn dưới giới hạn vẫn làm trang đứng một nhịp như hôm nay."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG đổi việc chọn tệp mới khi tệp trước đang đọc."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Trang tính phụ rất lớn trong tệp .xlsx vẫn được đọc như hôm nay, chậm một nhịp, không báo."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Tệp .xlsx từ 5.001 tới 50.000 dòng được đọc trọn rồi mới báo — dưới một giây theo đo."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG đổi giới hạn 5.000 dòng, 10 MB hay câu báo quá nhiều dòng."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG đụng ô «Choose File» (hàng VP13) hay chỗ đặt, đường dẫn, bố cục màn (phiên VP10-4)."
+  }
+ ],
+ "scope_plain": "Sáu việc để ngoài lần này, mỗi việc đã có chỗ riêng hoặc cố ý giữ như hôm nay:",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Phủ hai loại tệp (.csv, .xlsx) × số dòng (dưới giới hạn, đúng 5.000, 5.001, 200 nghìn, gần 10 MB) × dòng không tính (trống, chỉ định dạng, chỉ dấu cách, trang phụ lớn) × lỗi lạ của bộ đọc × chọn lại tệp đúng; trên trình duyệt ở 1024 và 1440, sáng và tối. Ca 5 triệu dòng, ranh 5.000/5.001 và các dòng không tính chỉ đo ở lớp mã."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Lối từ chối sớm ở .xlsx từng có thể báo nhầm tệp có dòng chỉ còn dấu cách — đã đổi: chỉ từ chối sớm khi vượt 50.000 dòng, dưới đó đếm chính xác như hôm nay."
+  },
+  {
+   "i": 1,
+   "p": "Phép đo «đếm trước khi đọc hết» chưa đi qua đường thật — đã thêm: đếm số dòng .csv tách ra và số byte .xlsx giải nén ra khi đọc tệp thật, có đối chứng ở tệp 5.000 dòng."
+  },
+  {
+   "i": 2,
+   "p": "Câu báo cho lỗi lạ là chữ người dùng đọc, phải do chủ kho chốt — đưa thành Hỏi-1."
+  },
+  {
+   "i": 3,
+   "p": "Tệp .xlsx mẫu tự viết có thể khớp đúng khuôn bộ đếm — đã thêm ca dòng có ô định dạng không giá trị, thứ tự trang khác tên tệp, tiền tố namespace, trang phụ lớn, và so bộ đếm với bộ đọc đầy đủ trên các tệp Excel và Google Sheet có sẵn."
+  },
+  {
+   "i": 4,
+   "p": "Bài trình duyệt đếm 0 lời gọi xem trước mà không đối chứng — đã thêm: sau tệp đúng, đếm đúng 1 lời gọi."
+  }
+ ]
+}

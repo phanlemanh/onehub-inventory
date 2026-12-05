@@ -77,10 +77,20 @@ describe("so-man-du-cua-vao", () => {
 
 describe("tap-cap-bang-tich", () => {
   // Written before the code: the built staff screens and the four roles.
-  const SCREENS = ["today", "inventory", "sent", "sign-in", "members", "company-layer", "nhap-tep"];
+  // Row VP13 adds the not-found page inside the App Shell: every role opens it.
+  const SCREENS = [
+    "today",
+    "inventory",
+    "sent",
+    "sign-in",
+    "members",
+    "company-layer",
+    "nhap-tep",
+    "not-found",
+  ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("28 pairs, and every other screen of the register with its reason", () => {
+  it("32 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -116,10 +126,10 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(32);
+    expect(all).toHaveLength(36);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 24.
-    expect(pairs(ROOT).pairs).toHaveLength(28);
+    // Đối chứng: the same reader on the real register gives 32.
+    expect(pairs(ROOT).pairs).toHaveLength(32);
   });
 });
 

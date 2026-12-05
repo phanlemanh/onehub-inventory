@@ -16,6 +16,7 @@ SCREENS_FILE = "design/screens.yaml"
 LABELS_FILE = "ontology/labels.yaml"
 SCREEN_KEYS = ("id", "route", "title", "family", "audience", "status")
 PAGE_FILE = re.compile(r"^page\.(tsx|ts|jsx|js|mdx)$")
+NOT_FOUND_ROUTE = "/_not-found"
 
 
 @dataclass
@@ -75,6 +76,10 @@ def find_pages(root: Path) -> dict[str, str]:
             route = route_of(page, app_dir)
             if route is not None:
                 pages[route] = page.relative_to(root).as_posix()
+    # The root not-found file answers every address no page answers; Next names that route /_not-found (row VP13).
+    not_found = app_dir / "not-found.tsx"
+    if not_found.is_file():
+        pages[NOT_FOUND_ROUTE] = not_found.relative_to(root).as_posix()
     return pages
 
 

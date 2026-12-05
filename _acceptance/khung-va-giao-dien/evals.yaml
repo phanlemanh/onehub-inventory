@@ -132,6 +132,7 @@ evals:
   - id: E16
     criterion: AC-6
     executor: judgment
+    paths: [src/components/templates/frame-copy.ts, design/language.md, ontology/labels.yaml]
     question: "Trả lời bốn câu có/không, mỗi câu dựa trên các hằng chữ trong frame-copy.ts: (a) câu của trang lỗi có đủ ba phần chuyện gì xảy ra, vì sao, làm gì tiếp; (b) câu của trang không tìm thấy có đủ ba phần; (c) câu của trang hết phiên có đủ ba phần; (d) câu của băng mất mạng và băng lưu hỏng có đủ ba phần. Với cả bốn: người dùng được gọi là «bạn» theo design/language.md, không có dấu chấm than, và không chuỗi nào trùng một nhãn pref, lease hay alt trong ontology/labels.yaml."
     inputs: [src/components/templates/frame-copy.ts, design/language.md, ontology/labels.yaml]
     evidence_required: [judged_by, verdict, rationale]

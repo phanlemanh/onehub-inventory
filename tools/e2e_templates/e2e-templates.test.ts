@@ -31,7 +31,7 @@ import {
 } from "./recipes";
 import * as registerModule from "./register";
 import { REPO_ROOT, SIGNED_OUT_SCREENS, signedOutProblems } from "./register";
-import { withQuery } from "./runner";
+import { ownNotFound, withQuery } from "./runner";
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
@@ -332,6 +332,15 @@ function copyRegister(): string {
 }
 
 function stubPage(root: string, route: string): void {
+  // The not-found screen's page is the root not-found file, which Next routes as /_not-found (row VP13).
+  if (route === "/_not-found") {
+    mkdirSync(join(root, "src/app"), { recursive: true });
+    writeFileSync(
+      join(root, "src/app/not-found.tsx"),
+      "export default function NotFound() { return null; }\n",
+    );
+    return;
+  }
   const dir = join(root, "src/app", route);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "page.tsx"), "export default function Page() { return null; }\n");
@@ -372,7 +381,8 @@ describe("sổ giả thêm màn thì có bộ", () => {
       /**
        * Written before the code: the built staff and public screens on main after row 9. Row 1r: members is listed
        * too — it needs a session, so the signed-out run hands it over by name at run time (64 became 80). Row 7e adds
-       * the company layer screen (80 became 96). Row 11 adds the import screen (96 became 112).
+       * the company layer screen (80 became 96). Row 11 adds the import screen (96 became 112). Row VP13 adds the not-found
+       * page inside the App Shell (112 became 128).
        */
       const SCREENS = [
         "today",
@@ -382,17 +392,18 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "members",
         "company-layer",
         "nhap-tep",
+        "not-found",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(112);
+      expect(expected).toHaveLength(128);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(112);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(128);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -411,11 +422,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(128);
+      expect(frameCases(added.lines, "khung")).toHaveLength(144);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(112);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(128);
     },
     SLOW * 3,
   );
@@ -615,12 +626,16 @@ function casesOf(root: string, id: string): { name: string; vao: string | null }
 }
 
 const ENTRY = "    vao_vung: /company-layer?part=pending-units\n";
+const NO_STEP =
+  / {4}# Row VP13, Hỏi-4 lối A, AC-1:[^\n]*\n {4}trong_khong_buoc:\n {6}- vung: [^\n]*\n {8}so: [^\n]*\n/;
 
 describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
   it(
     "a screen without vao_vung keeps the same region cases, opened at its route (control)",
     () => {
       const root = copyRegister();
+      // The empty region declared without a next step names the entry's address: it goes with the entry.
+      edit(root, "design/screens.yaml", (t) => t.replace(NO_STEP, ""));
       const declared = casesOf(root, "company-layer");
       edit(root, "design/screens.yaml", (t) => t.replace(ENTRY, ""));
       const plain = casesOf(root, "company-layer");
@@ -681,6 +696,19 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
     );
   });
 
+  it("only the address's own 404 is not a browser error; a 404 of what the page loads still is (row VP13)", () => {
+    const notice = "Failed to load resource: the server responded with a status of 404 (Not Found)";
+    const page = "http://127.0.0.1:4048/no-such-page";
+    expect(ownNotFound(notice, page, page)).toBe(true);
+    expect(ownNotFound(notice, page, `${page}#top`)).toBe(true);
+    expect(ownNotFound(notice, "http://127.0.0.1:4048/_next/static/chunks/a.js", page)).toBe(false);
+    expect(ownNotFound(notice, "", page)).toBe(false);
+    expect(
+      ownNotFound("Failed to load resource: the server responded with a status of 500", page, page),
+    ).toBe(false);
+    expect(ownNotFound("Uncaught Error: pha thu", page, page)).toBe(false);
+  });
+
   for (const [name, change, message] of [
     [
       "a vao_vung outside the screen's route",
@@ -692,6 +720,24 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       (t: string) =>
         t.replace("    route: /members\n", "    route: /members\n    vao_vung: /members\n"),
       "members: vao_vung chi cho ho grid",
+    ],
+    [
+      "a region declared without a next step that the region suite does not open",
+      (t: string) =>
+        t.replace(
+          "      - vung: /company-layer?part=pending-units\n",
+          "      - vung: /company-layer?part=labels\n",
+        ),
+      "company-layer: trong_khong_buoc cho vung khong do: /company-layer?part=labels",
+    ],
+    [
+      "a region declared without a next step on a screen outside family grid",
+      (t: string) =>
+        t.replace(
+          "    route: /members\n",
+          "    route: /members\n    trong_khong_buoc:\n      - vung: /members\n        so: empty-state-actions\n",
+        ),
+      "members: trong_khong_buoc chi cho ho grid",
     ],
   ] as const) {
     it(
@@ -708,6 +754,31 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       SLOW * 2,
     );
   }
+});
+
+describe("vùng trống khai không bước tiếp (trong_khong_buoc, hàng VP13)", () => {
+  it(
+    "a declared region gets the two opposite breaks and not «go buoc tiep»; an undeclared one keeps «go buoc tiep» only; without the declaration the screen is back to the plain rule (control)",
+    () => {
+      const root = copyRegister();
+      const empty = (id: string) =>
+        [
+          ...new Set(
+            casesOf(root, id)
+              .map((c) => c.name.replace(/^\S+ /, ""))
+              .filter((n) => n.startsWith("vung › pha vung trong: ")),
+          ),
+        ].sort();
+      expect(empty("company-layer")).toEqual([
+        "vung › pha vung trong: chen nut",
+        "vung › pha vung trong: xoa cau chu",
+      ]);
+      expect(empty("inventory")).toEqual(["vung › pha vung trong: go buoc tiep"]);
+      edit(root, "design/screens.yaml", (t) => t.replace(NO_STEP, ""));
+      expect(empty("company-layer")).toEqual(["vung › pha vung trong: go buoc tiep"]);
+    },
+    SLOW * 3,
+  );
 });
 
 describe("bảng vai theo bản khai", () => {

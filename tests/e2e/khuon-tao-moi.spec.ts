@@ -83,6 +83,8 @@ interface Head {
   width: number;
   head: Box;
   title: Box;
+  /** The 44 px touch box around the head's button on a phone (row VP13); null where there is none. */
+  target: Box | null;
   buttons: { text: string; solid: boolean; box: Box }[];
 }
 
@@ -96,6 +98,10 @@ const readHead = (page: Page): Promise<Head> =>
       width: window.innerWidth,
       head: box(h),
       title: box(h.querySelector("h1")!),
+      target: (() => {
+        const t = h.querySelector('[data-slot="touch-target"]');
+        return t ? box(t) : null;
+      })(),
       buttons: [...h.querySelectorAll('button, a[role="button"], a[data-slot="button"]')]
         .filter((b) => b.getClientRects().length > 0)
         .map((b) => ({
@@ -124,7 +130,8 @@ function headProblems(h: Head, role: Role, where: "showcase" | "real"): string[]
     if (!b!.solid) out.push(`«${ADD}» is not the solid button`);
     const gap = h.head.x + h.head.w - (b!.box.x + b!.box.w);
     if (Math.abs(gap) > 1) out.push(`«${ADD}» ${Math.round(gap)} px from the head's right edge`);
-    if (h.width < 768 && h.head.h > Math.max(b!.box.h, h.title.h, 32) + 1)
+    // One row is as tall as its tallest part: the button, the title, or the button's 44 px touch box on a phone.
+    if (h.width < 768 && h.head.h > Math.max(b!.box.h, h.title.h, h.target?.h ?? 0, 32) + 1)
       out.push(`page head takes ${Math.round(h.head.h)} px at ${h.width}, more than one row`);
   }
   return out;
