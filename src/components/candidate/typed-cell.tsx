@@ -1,10 +1,14 @@
+"use client";
+
 import { PencilIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { DisplayKind } from "@/generated/display";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import { cn } from "@/lib/utils";
+
 import { EMPTY, STATUS_TONE, formatByKind, statusLabel, statusTone } from "@/lib/format";
 
 import { alignFor, type EditMode } from "./column-kind";
@@ -91,26 +95,52 @@ export function TypedCell({
         </span>
       ) : null}
       <CellValue kind={kind} value={value} transaction={transaction} />
-      {pencil === "shown" ? (
-        <span
-          data-slot="cell-pencil"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 end-0 flex items-center text-muted-foreground opacity-0 transition-opacity in-[td:hover]:opacity-100 pointer-coarse:in-data-cell-focused:opacity-100"
-        >
-          <PencilIcon className="size-3.5" />
-        </span>
-      ) : null}
     </>
   );
   if (pencil !== "shown") return <span {...props}>{content}</span>;
-  // The pencil takes no pointer, so a `title` on it never showed (VP11-2, AC-10): the value area is the hint's trigger
-  // instead — a span, not a new focus stop, since the grid owns the keys — and the hint sits above, by the pencil.
+  return <PencilHint {...props}>{content}</PencilHint>;
+}
+
+/** How long the mouse rests on a cell before the pencil's hint opens: the kit's tooltip delay. */
+const HINT_DELAY_MS = 600;
+
+const PENCIL_CLASS =
+  "pointer-events-none absolute inset-y-0 end-0 flex items-center text-muted-foreground opacity-0 transition-opacity in-[td:hover]:opacity-100 pointer-coarse:in-data-cell-focused:opacity-100";
+
+/**
+ * The value of a cell the session may edit now, with the pencil and its hint (VP11-2, AC-10). The pencil takes no
+ * pointer, so a `title` on it never showed; the hint is the kit's tooltip, anchored on the pencil and opened by the
+ * mouse resting on the value. Nothing here takes a press: a touch goes to the cell, which it selects (VP11, AC-6 on a
+ * tablet) — a tooltip trigger around the value swallowed the tablet's tap.
+ */
+function PencilHint({ children, ...props }: ComponentProps<"span">) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <Tooltip>
-      <TooltipTrigger render={<span {...props} />}>{content}</TooltipTrigger>
-      <TooltipContent side="top" align="end">
-        {GRID_COPY.editHint}
-      </TooltipContent>
-    </Tooltip>
+    <span
+      {...props}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setOpen(true), HINT_DELAY_MS);
+      }}
+      onPointerLeave={() => {
+        clearTimeout(timer.current);
+        setOpen(false);
+      }}
+    >
+      {children}
+      <Tooltip open={open} onOpenChange={(next) => !next && setOpen(false)}>
+        <TooltipTrigger
+          render={<span data-slot="cell-pencil" aria-hidden="true" className={PENCIL_CLASS} />}
+        >
+          <PencilIcon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent side="top" align="end">
+          {GRID_COPY.editHint}
+        </TooltipContent>
+      </Tooltip>
+    </span>
   );
 }
