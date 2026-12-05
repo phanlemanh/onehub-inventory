@@ -5,9 +5,9 @@ slug: bo-thu-dang-nhap-duoi-tran
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
-approved_by: Manh Phan
-approved_at: 2026-12-05
+status: draft
+approved_by:
+approved_at:
 design_doc: docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md
 ---
 
@@ -53,11 +53,10 @@ bài: `tests/ci-yml-patch.test.ts`, `tests/ci-db.test.ts`, `tests/dem-giao-nhan.
   `giao · nhan · roi · do nham` và cùng số bài đạt theo tệp. Bỏ hai tệp của khổ 414 làm bộ đếm đỏ với `roi: 414` kèm bài;
   hai tệp cùng tên phần đỏ với `bao cao trung phan:`.
 - AC-6: Given PR của hàng này, When đọc lượt CI xanh cuối trên đúng commit được chấm bằng `gh` (chỉ đọc), Then: (a) từ lúc
-  `e2e-db-khoa` bắt đầu tới lúc `e2e-db` xong ≤ 30 phút; (b) từ lúc lượt bắt đầu (bước nhẹ bắt đầu) tới lúc phần xong muộn
-  nhất ≤ 20 phút — mốc bài đỏ bất kỳ hiện ra; (c) tám phần có đăng nhập cộng lại có số bài đạt + bỏ qua bằng số bài `--list`
+  `e2e-db-khoa` bắt đầu tới lúc `e2e-db` xong ≤ 30 phút; (b) lệnh in số phút từ lúc lượt bắt đầu (bước nhẹ bắt đầu) tới lúc
+  phần xong muộn nhất — mốc bài đỏ bất kỳ hiện ra — kèm tên phần ấy, không chấm theo ngưỡng (Known limits); (c) tám phần có đăng nhập cộng lại có số bài đạt + bỏ qua bằng số bài `--list`
   của cấu hình ở commit ấy (hai bài dựng phiên đếm theo phần), 0 chập chờn; (d) nhật ký việc tổng có `ci-db: dem đạt`. Lệnh
-  in bảng phút theo việc cạnh số nền 65′. Dưới ngưỡng không xảy ra: cờ `--nen 47522724112` đọc lượt nền (65′) và đỏ với `1W-6 HONG: heavy work` kèm số phút;
-  một phần xong sau mốc 20 phút đỏ với `1W-6 HONG: red shows after` kèm tên phần.
+  in bảng phút theo việc cạnh số nền 65′. Dưới ngưỡng không xảy ra: cờ `--nen 47522724112` đọc lượt nền (65′) và đỏ với `1W-6 HONG: heavy work` kèm số phút.
 - AC-7: Given một lượt CI có đúng một phần có đăng nhập đỏ ở lần chạy đầu (commit tạm làm đỏ một bài ở một khổ chỉ khi
   `GITHUB_RUN_ATTEMPT` là 1), When bấm chạy lại việc đỏ rồi đọc các việc của lần chạy 2 bằng API, Then lần 2 chỉ chạy phần
   đỏ và việc tổng, việc tổng xanh và bộ đếm đọc đủ tám phần (tạo phẩm của phần xanh lấy từ lần 1), và lần 2 từ việc đầu
@@ -67,12 +66,13 @@ bài: `tests/ci-yml-patch.test.ts`, `tests/ci-db.test.ts`, `tests/dem-giao-nhan.
   với một playwright giả phát một cảnh báo hydration qua đúng máy gác của kho, và lần nữa không cảnh báo, Then lần một in
   `ci-db: co-phien HỎNG` và thoát 1, lần hai in `ci-db: co-phien đạt`; lệnh playwright của phần mang `--reporter` có
   `./tests/e2e/gac-hydration.ts`. Bản sao bỏ máy gác khỏi lệnh của phần đỏ với `1W-8 HONG: part runs without the guard`.
-- AC-9: Given lượt CI của AC-7 (đỏ ở lần 1), When chạy `make bai-do RUN=<số lượt> IN=1` (tải tạo phẩm thật bằng `gh`),
-  Then nó in đúng một lệnh `playwright test -c playwright.db.config.ts --project <dự án của bài> <tệp>:<dòng>` của bài bị làm
-  đỏ; trên báo cáo tải từ lượt ấy cộng hai báo cáo vitest và không đăng nhập có bài đỏ (sinh bằng chính lệnh của kho trên
-  bài phá tạm), nó in đúng ba lệnh theo ba loại; báo cáo không đỏ in `bai-do: khong co bai do` và không chạy gì; lượt không
-  có tạo phẩm thoát 2 với `bai-do: luot khong co bao cao tai duoc`. Một lượt thật ở máy dãy (không `IN=1`) chạy lại đúng bài
-  đỏ ấy trên Postgres của dãy và in kết quả của nó.
+- AC-9: Given một lượt CI có bài đỏ mà chưa ai bấm chạy lại (lượt thử đỏ 47549447565: commit tạm làm đỏ bài
+  `dang-nhap-bao-thieu-ma.spec.ts:125` ở khổ 414 rồi được hoàn lại), When chạy `make bai-do RUN=<số lượt> IN=1` (tải tạo phẩm
+  thật bằng `gh`), Then nó in đúng một lệnh `npx playwright test -c playwright.db.config.ts --project=414
+  tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125` — đúng khổ và đúng tệp:dòng của bài bị làm đỏ; trên báo cáo tải từ lượt
+  ấy cộng hai báo cáo vitest và không đăng nhập có bài đỏ (sinh bằng chính lệnh của kho trên bài phá tạm), nó in đúng ba
+  lệnh theo ba loại; báo cáo không đỏ in `bai-do: khong co bai do` và không chạy gì; lượt không có tạo phẩm thoát 2 với
+  `bai-do: luot khong co bao cao tai duoc`. Lệnh đổi khổ đỏ với `1W-9b HONG: the command is not the trial's red test`.
 - AC-10: Given cây ở HEAD và ở nền, When so, Then không nới điều gì: `workers: 1`, `retries` của
   `playwright.db.config.ts`, mọi `timeout-minutes` của việc nặng giữ 90, không thêm `test.skip`, `--grep-invert` hay
   `--last-failed` vào đường trọn; không câu `it` nào của `tests/ci-yml-patch.test.ts` bị bớt, mỗi câu đổi việc nằm đúng
@@ -83,9 +83,9 @@ bài: `tests/ci-yml-patch.test.ts`, `tests/ci-db.test.ts`, `tests/dem-giao-nhan.
 ## Đường đo
 
 - Việc nặng trên main ≤ 30 phút · số từ dấu giờ các việc của lượt CI qua `gh` (`rang/do-luot.mjs`), PR trước gộp và main sau gộp đọc cùng lệnh · AC-6 (a)
-- Bài đỏ hiện ra ≤ 20 phút sau khi đẩy · số từ dấu giờ lượt bắt đầu tới phần xong muộn nhất · AC-6 (b)
+- Bài đỏ hiện ra sau bao nhiêu phút · số từ dấu giờ lượt bắt đầu tới phần xong muộn nhất, chỉ in, không chấm ngưỡng (Known limits) · AC-6 (b)
 - Chạy lại chỉ phần đỏ, ≤ 20 phút · số từ tập việc và dấu giờ của lần chạy 2 qua API · AC-7
-- Một lệnh ở máy chạy lại bài đỏ của một lượt CI · lệnh chạy trên lượt thật có bài đỏ · AC-9
+- Một lệnh ở máy in đúng lệnh chạy lại bài đỏ của một lượt CI · lệnh chạy trên lượt thật có bài đỏ chưa chạy lại · AC-9
 - Không bớt bài nào, cùng bộ đếm, cùng máy gác · số bài `--list` so tổng các phần, bộ đếm trên báo cáo gộp, máy gác ở từng phần · AC-2, AC-5, AC-6 (c), AC-8, AC-10
 
 ## Coverage
@@ -101,6 +101,18 @@ Bỏ quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳng,
 
 Người đọc «bộ đọc CI của hồ sơ đã ký» được giữ bằng phép đo của chính hồ sơ ấy (tests/doc-ci.test.ts và ghim lại), xem
 Notes; máy gác hydration giữ bằng chính lệnh của từng phần (AC-1) và luật việc tổng (AC-3).
+
+## Known limits
+
+Thu phạm vi ngày 06/12 tại Cổng Bằng chứng (chủ kho chọn lối 1 sau hai lượt chấm trả lại cùng lớp lỗi thước):
+
+- Mốc «bài đỏ hiện ra ≤ 20 phút sau khi đẩy» không chấm. Ba lượt đo: 18,9 · 20,3 · 21,4 phút. Mọi phần chờ bước kiểm nhanh
+  (5,4–7,8 phút) rồi mới bắt đầu; hai phần chậm nhất là cách ly + bài cơ sở dữ liệu (10,7–13,3 phút, riêng bài cơ sở dữ liệu
+  411–735 giây) và khổ 1440 nửa đầu (12,3–13,3 phút). Hai cách làm cho đạt thật, chưa làm: các phần nặng bắt đầu cùng
+  bước kiểm nhanh (bớt 6–8 phút; build hỏng vẫn chạy mười phần) hoặc tách cả hai phần chậm (ước còn 16–17 phút).
+- Lệnh ở máy chưa được chứng chạy lại thật trên Postgres của dãy; chỉ chứng lệnh in ra đúng bài, đúng khổ.
+- Một lượt CI đã bấm chạy lại phần đỏ: báo cáo xanh của lần 2 ghi đè báo cáo đỏ, nên lệnh ở máy không còn lấy được bài đỏ
+  của lượt ấy. Lệnh chỉ dùng được trên lượt đỏ chưa ai bấm chạy lại.
 
 ## Out of scope
 

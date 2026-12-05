@@ -45,7 +45,7 @@ evals:
     executor: script
     cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh E6
     paths: [".github/workflows/ci.yml", "db/scripts/ci-db.sh", "playwright.db.config.ts", "tests/e2e-db/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
-    expected: "exit 0; lượt lành (rang/do-luot.mjs, gh chỉ đọc, lượt ci.yml xanh cuối trên HEAD) in bảng phút theo việc cạnh số nền 65 phút và '1W-6 ok:' khi (a) e2e-db-khoa bắt đầu → e2e-db xong ≤ 30 phút, (b) lượt bắt đầu → phần xong muộn nhất ≤ 20 phút, (c) tám phần có đăng nhập cộng đạt + bỏ qua = số bài --list ở commit ấy với 0 chập chờn, (d) nhật ký việc tổng có 'ci-db: dem đạt'; dưới ngưỡng không xảy ra: lượt --nen 47522724112 (65 phút) thoát 1 với '1W-6 HONG: heavy work' kèm số phút > 30, và một phần xong sau mốc 20 phút thoát 1 với '1W-6 HONG: red shows after' kèm tên phần"
+    expected: "exit 0; lượt lành (rang/do-luot.mjs, gh chỉ đọc, lượt ci.yml xanh cuối trên HEAD) in bảng phút theo việc cạnh số nền 65 phút và '1W-6 ok:' khi (a) e2e-db-khoa bắt đầu → e2e-db xong ≤ 30 phút, (b) in số phút từ lượt bắt đầu tới phần xong muộn nhất kèm tên phần (không chấm ngưỡng), (c) tám phần có đăng nhập cộng đạt + bỏ qua = số bài --list ở commit ấy với 0 chập chờn, (d) nhật ký việc tổng có 'ci-db: dem đạt'; dưới ngưỡng không xảy ra: lượt --nen 47522724112 (65 phút) thoát 1 với '1W-6 HONG: heavy work' kèm số phút > 30; lượt chọn mặc định là lượt mới nhất của nhánh có các phần chạy tới cuối (không bỏ qua, không bị huỷ) và khác HEAD chỉ trong _acceptance/"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
@@ -73,7 +73,7 @@ evals:
     executor: script
     cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/bai-do-that.sh
     paths: ["db/scripts/bai-do.sh", "db/scripts/ci-db.sh", "mk/db.mk", "tools/rerun_red/**", "playwright.db.config.ts", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
-    expected: "exit 0; (1) make bai-do RUN=<số lượt AC-7> IN=1 tải tạo phẩm thật bằng gh và in đúng một lệnh --project <dự án> <tệp>:<dòng> của bài bị làm đỏ ở lần 1; (2) trên Postgres riêng của lượt chấm, make bai-do (không IN) chạy lại đúng một bài ở đúng một dự án (dòng '1 passed' của Playwright cộng hai bài dựng phiên) và không chạy bài nào khác"
+    expected: "exit 0; make bai-do RUN=<run của rang/luot-do.txt — lượt đỏ chưa chạy lại> IN=1 tải tạo phẩm thật bằng gh và in đúng một lệnh, đúng bằng 'npx playwright test -c playwright.db.config.ts --project=<du_an> tests/e2e-db/<bai>' của luot-do.txt (khổ 414, dang-nhap-bao-thieu-ma.spec.ts:125); lệnh khác khổ hay khác tệp:dòng thoát 1 với '1W-9b HONG: the command is not the trial's red test'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-10

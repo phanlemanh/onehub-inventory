@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // E6 / AC-6 of row 1w: the minutes of one real CI run of the split e2e-db job, read with gh (read only).
 //
-//   node _acceptance/bo-thu-dang-nhap-duoi-tran/rang/do-luot.mjs [--run <id>] [--nen <id>] [--nguong-phan <min>] [--pha-khac]
+//   node _acceptance/bo-thu-dang-nhap-duoi-tran/rang/do-luot.mjs [--run <id>] [--nen <id>] [--pha-khac]
 //
-// Without --run: the newest finished run of ci.yml on this branch that measured the code at HEAD — its parts ran (a
-// pull request whose e2e-db inputs equal a green run's skips them and reuses that run), and its commit differs from
+// Without --run: the newest finished run of ci.yml on this branch that measured the code at HEAD — its parts ran to an
+// end (a pull request whose e2e-db inputs equal a green run's skips them and reuses that run; a newer push cancels them), and its commit differs from
 // HEAD only by files of `_acceptance/`, which no CI job takes as input of e2e-db (the record's own status and evidence
 // are committed after the run they measure). Its own verdict may be red for a job outside e2e-db, such as the
 // acceptance gate of a record not yet signed; every e2e-db job must be green, which is checked below. No such run among
@@ -14,8 +14,8 @@
 // job (start and length, minutes from the start of the run) beside the baseline of 65 minutes (run 47522724112,
 // e2e-db in one job), then checks:
 //   (a) heavy work, the start of e2e-db-khoa to the end of e2e-db, ≤ 30 minutes   → else `1W-6 HONG: heavy work …`
-//   (b) the start of the run to the end of the last part, ≤ 20 minutes (--nguong-phan)
-//                                                                              → else `1W-6 HONG: red shows after …`
+//   (b) the start of the run to the end of the last part — printed, not graded: the 20-minute mark left the contract
+//       at the scope cut of 06/12 (contract «Known limits»: 18.9, 20.3 and 21.4 minutes measured)
 //   (c) each of the eight signed-in parts ran every test its selection lists at that commit (passed + skipped), and
 //       none was flaky                                                          → else `1W-6 HONG: part …`
 //   (d) the log of the total e2e-db job has `ci-db: dem đạt`                    → else `1W-6 HONG: no hand-over count`
@@ -30,7 +30,6 @@ const argv = process.argv.slice(2);
 const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
 const NEN_PHUT = 65;
 const TRAN_NANG = 30;
-const tranPhan = Number(opt("--nguong-phan") ?? 20);
 
 function run(cmd, args) {
   try {
@@ -87,7 +86,8 @@ function outsideRecord(sha) {
   if (argv.includes("--pha-khac")) khac.push("db/scripts/ci-db.sh");
   return { khac, ngoai: khac.filter((f) => !f.startsWith("_acceptance/")) };
 }
-const ranParts = (jobs) => jobs.some((j) => /^e2e-db-phan \(/.test(j.name) && j.conclusion !== "skipped");
+// A part ran when it finished: a skipped part (inputs equal a green run's) or a cancelled one (a newer push) measured nothing.
+const ranParts = (jobs) => jobs.some((j) => /^e2e-db-phan \(/.test(j.name) && (j.conclusion === "success" || j.conclusion === "failure"));
 
 let id = opt("--run");
 if (!id) {
@@ -122,13 +122,11 @@ if (nang > TRAN_NANG) problems.push(`1W-6 HONG: heavy work took ${f1(nang)} min 
 for (const j of v.jobs.filter((j) => /^e2e-db/.test(j.name)))
   if (j.conclusion !== "success") problems.push(`1W-6 HONG: ${j.name} is ${j.conclusion}`);
 
-// (b) when the last part is done
+// (b) when the last part is done: printed only (contract «Known limits»)
 const parts = v.jobs.filter((j) => /^e2e-db-phan \(/.test(j.name));
 const muon = parts.reduce((a, j) => (!a || Date.parse(j.completedAt) > Date.parse(a.completedAt) ? j : a), null);
 const muonPhut = muon ? min(t0, muon.completedAt) : Infinity;
 if (parts.length !== 10) problems.push(`1W-6 HONG: ${parts.length} parts, not 10`);
-if (muonPhut > tranPhan)
-  problems.push(`1W-6 HONG: red shows after ${f1(muonPhut)} min (> ${tranPhan}): ${muon?.name ?? "no part"}`);
 
 // (c) every listed test of each signed-in part ran, none flaky
 function listed(size, half) {
@@ -181,5 +179,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `1W-6 ok: heavy work ${f1(nang)} min (≤ ${TRAN_NANG}, baseline ${NEN_PHUT}) · last part done at ${f1(muonPhut)} min (≤ ${tranPhan}) · signed-in parts ran ${ranSum}/${listSum} listed, 0 flaky · dem đạt`,
+  `1W-6 ok: heavy work ${f1(nang)} min (≤ ${TRAN_NANG}, baseline ${NEN_PHUT}) · last part done at ${f1(muonPhut)} min (${muon?.name ?? "no part"}; not graded, see Known limits) · signed-in parts ran ${ranSum}/${listSum} listed, 0 flaky · dem đạt`,
 );
