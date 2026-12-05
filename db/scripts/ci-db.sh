@@ -107,7 +107,8 @@ if [ -n "${CI_DB_CONTAINER:-}" ]; then
   PSQL_CMD="docker exec -i -e PGPASSWORD=local-only $CI_DB_CONTAINER psql -h 127.0.0.1 -p 5432"
 else
   PSQL_CMD="psql -h 127.0.0.1 -p $DB_PORT"
-  if ! command -v psql >/dev/null 2>&1; then
+  # The count alone (`dem`, the total job of row 1w) reads reports only: it needs no psql.
+  if [ "${buoc[*]}" != "dem" ] && ! command -v psql >/dev/null 2>&1; then
     echo "ci-db: không có psql trên máy — cài psql, hoặc đặt CI_DB_CONTAINER=<container Postgres>" >&2
     exit 2
   fi
