@@ -51,3 +51,4 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
 - Trang Cổng Bằng chứng: một dòng riêng «một quyền quản ảnh nay là ba: thêm, đổi, xoá; ai được làm gì không đổi», kèm
   bốn ô vòng đời mới.
 - Cổng gộp mới của #139 (05/12): sau khi lấy main, chạy `node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`. Soát trước (05/12): cả 12 phép của hàng 15 đã khai `paths`, mỗi mẫu trỏ ít nhất một tệp có thật trong cây.
+- Luật giám sát (05/12): «sẵn gộp» gồm cả e2e-db xanh trên CI ở đúng commit. Hàng 15 thêm bảng ảnh và đổi hồ sơ căn, nên ở vòng cuối chạy trọn bộ e2e-db tại máy trước khi đẩy (theo lượt máy: soát Playwright của thư mục khác trước).
