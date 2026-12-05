@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-05
 design_doc: _acceptance/trong-chan-khung-chu-trinh-duyet/design.md
@@ -126,3 +126,9 @@ Ngưỡng của ô cơ hội là điều kiện xong của hàng, không có s�
 - Ngoài-3 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Ảnh dùng để chấm trang «Không tìm thấy trang» chụp trước lần sửa cuối, nên người chấm có thể đang xem bản cũ. Người dùng thật không bị ảnh hưởng. — `_acceptance/trong-chan-khung-chu-trinh-duyet/evidence/E11-network.txt`
 - Ngoài-4 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Phép kiểm vị trí nút Lưu có thể bỏ sót trường hợp nút cách xa mép phải đều ở mọi khổ màn hình. Hiện nút vẫn nằm đúng chỗ. — `tests/e2e-db/vp13.spec.ts`
 - Ngoài-5 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Người đã đăng nhập mở địa chỉ không có vẫn thấy đúng màn «Không tìm thấy trang», nhưng máy dò hay công cụ theo dõi sẽ tưởng đó là trang thật. Một chương trình gọi nhầm đường dẫn của hệ thống sẽ nhận trang web hoặc bị chuyển sang đăng nhập, thay vì báo không có. — `src/app/(app)/[...missing]/page.tsx`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-05:
+  - Ngoài-1: Phép kiểm lỗi trình duyệt không bắt được một màn thật bất ngờ trả «không tìm thấy»; các phép kiểm khác phải phát hiện.
+  - Ngoài-2: Hai bài đo của trang «Không tìm thấy trang» còn trỏ chỗ cũ, nên sửa trang ấy về sau không tự được chấm lại.
+  - Ngoài-3: Ảnh chấm trang «Không tìm thấy trang» chụp trước lần đổi chỗ trang cuối cùng.
+  - Ngoài-4: Phép kiểm vị trí nút «Lưu» có thể bỏ sót khi nút lệch đều ở mọi khổ màn.
+  - Ngoài-5: Trang báo địa chỉ lạ từng trả mã «có trang» cho máy dò và chương trình gọi sai đường.

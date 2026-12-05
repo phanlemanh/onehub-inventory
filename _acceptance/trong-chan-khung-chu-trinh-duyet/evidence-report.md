@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 7787b3b5a5a80d26fb7d8a06068ab98cd877196c
-human_signoff:
+human_signoff: Manh Phan 2026-12-05
 ---
 
 # Evidence Report: trong-chan-khung-chu-trinh-duyet
