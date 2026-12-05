@@ -50,3 +50,4 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
   (ghi «chủ kho thấy ở Cổng Bằng chứng hàng 15»). Không sửa máy kiểm vòng đời. Tám bài vòng đời đỏ đã biết tới lúc ấy.
 - Trang Cổng Bằng chứng: một dòng riêng «một quyền quản ảnh nay là ba: thêm, đổi, xoá; ai được làm gì không đổi», kèm
   bốn ô vòng đời mới.
+- Cổng gộp mới của #139 (05/12): sau khi lấy main, chạy `node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`. Soát trước (05/12): cả 12 phép của hàng 15 đã khai `paths`, mỗi mẫu trỏ ít nhất một tệp có thật trong cây.
