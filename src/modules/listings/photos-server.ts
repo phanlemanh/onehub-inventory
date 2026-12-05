@@ -389,3 +389,82 @@ export async function purgeRemovedPhotos(
   ]);
   return due.length;
 }
+
+/** Runs `fn` in one transaction through the door, withCompany on the app's login role, as `userId` in `companyId`. */
+export type RunInCompany = <T>(
+  companyId: string,
+  userId: string,
+  fn: (client: DbClient) => Promise<T>,
+) => Promise<T>;
+
+/** What a purge over every company did. */
+export type PurgeAllSummary = {
+  /** Photos whose bytes were erased. */
+  purged: number;
+  /** Companies purged through one of their people. */
+  companies: number;
+  /** Companies with photos due but nobody whose role manages photos for the whole company: left as they are. */
+  skipped: { companyId: string; due: number }[];
+};
+
+/** Anything that runs a statement: the database owner's connection, for the listing step only. */
+type Lister = { query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }> };
+
+/**
+ * Purges, for every company, the bytes of photos removed more than 30 days before `now` (`make don-anh`, decision
+ * 0064). `list` is the database owner's connection and only lists, in a read-only transaction, which companies have
+ * photos due and one person of each whose role manages photos for the whole company (the permission table, so it
+ * follows ontology/actions.yaml). Every purge then runs through the door as that person, in that company: row level
+ * security keeps each run inside its own company (SP-1). A company is purged `limit` photos per transaction until
+ * nothing is due; a company with nobody to act for it is skipped and named in the summary.
+ */
+export async function purgeAllDue(
+  list: Lister,
+  runAs: RunInCompany,
+  storeFor: (client: DbClient) => PhotoStore,
+  now: Date,
+  limit = 50,
+): Promise<PurgeAllSummary> {
+  const before = new Date(now.getTime() - PHOTO_KEEP_REMOVED_DAYS * DAY_MS);
+  await list.query("begin transaction read only");
+  let due: { company_id: string; due: number; person: string | null }[];
+  try {
+    const { rows } = await list.query(
+      `select p.company_id::text, count(*)::int as due,
+              (select m.user_id::text from company_members m
+                where m.company_id = p.company_id
+                  and exists (select from app.permissions a
+                               where a.action = 'manageListingPhotos' and a.scope = 'company'
+                                 and a.role = any (m.roles))
+                order by m.user_id limit 1) as person
+         from listing_photos p
+        where p.removed_at is not null and p.purged_at is null and p.removed_at <= $1
+        group by p.company_id
+        order by p.company_id`,
+      [before],
+    );
+    due = rows as typeof due;
+    await list.query("commit");
+  } catch (err) {
+    await list.query("rollback").catch(() => {});
+    throw err;
+  }
+  const out: PurgeAllSummary = { purged: 0, companies: 0, skipped: [] };
+  for (const company of due) {
+    const person = company.person;
+    if (!person) {
+      out.skipped.push({ companyId: company.company_id, due: company.due });
+      continue;
+    }
+    const actor: PhotoActor = { userId: person, scope: "company" };
+    for (;;) {
+      const n = await runAs(company.company_id, person, (c) =>
+        purgeRemovedPhotos(c, storeFor(c), actor, now, limit),
+      );
+      out.purged += n;
+      if (n === 0) break;
+    }
+    out.companies += 1;
+  }
+  return out;
+}

@@ -5,12 +5,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
-import { postgresPhotoStore, type PhotoStore } from "@/modules/listings/photo-store";
+import { postgresPhotoStore, type PhotoKey, type PhotoStore } from "@/modules/listings/photo-store";
 import {
   addPhoto,
   listPhotos,
   movePhoto,
   PhotoError,
+  purgeAllDue,
   purgeRemovedPhotos,
   readPhotoBytes,
   removePhoto,
@@ -483,5 +484,155 @@ describe("photo server (Task 4)", () => {
       { order: 0, width: 64, height: 48, href: `/api/v1/listing-photos/${p3}/full` },
       { order: 1, width: 64, height: 48, href: `/api/v1/listing-photos/${p1}/full` },
     ]);
+  });
+});
+
+// ---------- make don-anh: the cross-company purge (decision 0064) ----------
+
+/** One removed photo with its two byte copies, written as the table owner; removed `days` days before now. */
+async function removedPhoto(w: World, company: string, listing: string, by: string, days: number) {
+  const id = crypto.randomUUID();
+  await w.db.owner.query(
+    `insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
+                                 thumb_height, full_bytes, thumb_bytes, added_by, removed_by, removed_at)
+     values ($1, $2, $3, 'Public', false, 'image/webp', 2560, 1920, 480, 360, 3, 3, $4, $4,
+             now() - make_interval(days => $5))`,
+    [id, company, listing, by, days],
+  );
+  for (const variant of ["full", "thumb"])
+    await w.db.owner.query(
+      "insert into photo_bytes (company_id, photo_id, variant, bytes) values ($1, $2, $3, $4)",
+      [company, id, variant, Buffer.from([1, 2, 3])],
+    );
+  return id;
+}
+
+describe("purgeAllDue (make don-anh)", () => {
+  it("purges every company's photos removed over 30 days ago, each through its own team lead; 29 days stays", async () => {
+    const w = await world("anh_can_don_moi_san");
+    worlds.push(w);
+    const listingA = crypto.randomUUID();
+    const listingB = crypto.randomUUID();
+    await w.db.owner.query(
+      `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+       values ($1, $2, 'Incomplete', $3, '[Tên]'), ($4, $5, 'Incomplete', $6, '[Tên]')`,
+      [listingA, w.A, w.id.LA, listingB, w.B, w.id.Y],
+    );
+    // An own-scope agent who sorts before everyone else: the purge never acts as them, it would miss the units they do
+    // not keep.
+    const first = "00000000-0000-4000-8000-000000000001";
+    await w.db.owner.query(
+      "insert into identity.users (id, email, name) values ($1, 'la2@example.test', '[Tên] LA2')",
+      [first],
+    );
+    await w.db.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{ListAgent}')",
+      [w.A, first],
+    );
+    const a31 = await removedPhoto(w, w.A, listingA, w.id.LA, 31);
+    const a32 = await removedPhoto(w, w.A, listingA, w.id.LA, 32);
+    const a29 = await removedPhoto(w, w.A, listingA, w.id.LA, 29);
+    const b31 = await removedPhoto(w, w.B, listingB, w.id.Y, 31);
+    const b29 = await removedPhoto(w, w.B, listingB, w.id.Y, 29);
+
+    // Every run through the door is recorded with the company and person it ran as, and every byte key it removed.
+    const runs: { companyId: string; userId: string; removed: PhotoKey[] }[] = [];
+    const purge = () =>
+      purgeAllDue(
+        w.db.owner,
+        (companyId, userId, fn) => {
+          const run = { companyId, userId, removed: [] as PhotoKey[] };
+          runs.push(run);
+          return withCompany(w.pool, { companyId, userId }, (c) => fn(c));
+        },
+        (c) => {
+          const store = postgresPhotoStore(c);
+          return {
+            ...store,
+            remove: async (keys) => {
+              runs.at(-1)!.removed.push(...keys);
+              await store.remove(keys);
+            },
+          };
+        },
+        new Date(),
+        1,
+      );
+    const state = async () =>
+      Object.fromEntries(
+        (
+          await w.db.owner.query<{ id: string; purged: boolean; bytes: number }>(
+            `select p.id, p.purged_at is not null as purged,
+                    (select count(*)::int from photo_bytes b where b.photo_id = p.id) as bytes
+               from listing_photos p`,
+          )
+        ).rows.map((r) => [r.id, [r.purged, r.bytes]]),
+      );
+
+    // B has nobody whose role manages photos for the whole company (X and Y are CompanyAdmin there): B is skipped with
+    // its count, A is purged by its team lead, one photo per run (limit 1) until nothing is due.
+    expect(await purge()).toEqual({
+      purged: 2,
+      companies: 1,
+      skipped: [{ companyId: w.B, due: 1 }],
+    });
+    expect(runs.map((r) => [r.companyId, r.userId])).toEqual([
+      [w.A, w.id.TL],
+      [w.A, w.id.TL],
+      [w.A, w.id.TL],
+    ]);
+    expect(runs.flatMap((r) => r.removed).every((k) => k.companyId === w.A)).toBe(true);
+    expect(await state()).toEqual({
+      [a31]: [true, 0],
+      [a32]: [true, 0],
+      [a29]: [false, 2],
+      [b31]: [false, 2],
+      [b29]: [false, 2],
+    });
+
+    // Once Y is also TeamLead in B, B's photo is purged through Y, inside B; A's run is not repeated.
+    await w.db.owner.query(
+      "update company_members set roles = '{CompanyAdmin,TeamLead}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
+    runs.length = 0;
+    expect(await purge()).toEqual({ purged: 1, companies: 1, skipped: [] });
+    expect(runs.map((r) => [r.companyId, r.userId])).toEqual([
+      [w.B, w.id.Y],
+      [w.B, w.id.Y],
+    ]);
+    expect(runs.flatMap((r) => r.removed).map((k) => [k.companyId, k.photoId, k.variant])).toEqual([
+      [w.B, b31, "full"],
+      [w.B, b31, "thumb"],
+    ]);
+    expect(await state()).toEqual({
+      [a31]: [true, 0],
+      [a32]: [true, 0],
+      [a29]: [false, 2],
+      [b31]: [true, 0],
+      [b29]: [false, 2],
+    });
+
+    // Nothing left due: no company is run.
+    runs.length = 0;
+    expect(await purge()).toEqual({ purged: 0, companies: 0, skipped: [] });
+    expect(runs).toEqual([]);
+  });
+
+  it("the database owner only lists, inside a read-only transaction", async () => {
+    const w = await world("anh_can_don_chi_doc");
+    worlds.push(w);
+    const seen: string[] = [];
+    const lister = {
+      query: (text: string, params?: unknown[]) => {
+        seen.push(text.replace(/\s+/g, " ").trim().toLowerCase());
+        return w.db.owner.query(text, params);
+      },
+    };
+    const none = () => Promise.reject(new Error("no company is due"));
+    await purgeAllDue(lister, none, postgresPhotoStore, new Date());
+    expect(seen[0]).toBe("begin transaction read only");
+    expect(seen.slice(1, -1).every((t) => t.startsWith("select "))).toBe(true);
+    expect(seen.at(-1)).toBe("commit");
   });
 });

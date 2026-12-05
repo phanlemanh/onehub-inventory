@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { tempDir } from "../../tests/support/temp-dir";
+import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import { confirmedKeys, refusedItems, STEPS as STEPS_CODE } from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
@@ -1292,19 +1293,29 @@ describe("kho ảnh · khoá kho ảnh thiếu hay sai thì đỏ, giá trị kh
   }
 });
 
-// Row 15 (decision 0064): make don-anh ENV=… purges photo bytes removed more than 30 days ago. Until the script is
-// wired to the listings module's purgeRemovedPhotos, it checks its input and refuses without touching anything.
+// Row 15 (decision 0064): make don-anh ENV=… purges photo bytes removed more than 30 days ago, company by company, with
+// purgeAllDue of the listings module (its database test: tests/db/anh-can.db.test.ts). Here: the input checks, what the
+// script prints for each outcome of the purge, and the wiring under make, against a database that is not there.
 describe("make don-anh", () => {
+  /** The app's login connection of the fake target; its password is a marker. */
+  const LOGIN_URL =
+    "postgresql://quy_hang_login.abcdefghijklmnopqrst:moc-bi-mat-DATABASE_URL@pooler.example.test:5432/postgres";
+  const ready = async (appEnv: Env) => {
+    const ctx = await fresh(appEnv);
+    ctx.env["DATABASE_URL"] = LOGIN_URL;
+    return ctx;
+  };
+
   // make exits 2 whenever a recipe fails, so the script's own exit codes are read by calling it directly.
   it("ENV lạ → thoát 2, một dòng", async () => {
-    const ctx = await fresh("staging");
+    const ctx = await ready("staging");
     const r = await run(ctx, "node", [DON_ANH, "lab"]);
     expect(r.code).toBe(2);
     expect(r.lines).toEqual(["don-anh: ENV phải là staging hay production"]);
     const viaMake = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "don-anh", "ENV=lab"]);
     expect(viaMake.code).not.toBe(0);
     expect(viaMake.lines).toEqual(["don-anh: ENV phải là staging hay production"]);
-  });
+  }, 60_000);
 
   it("thiếu biến → đỏ gọi tên biến", async () => {
     const ctx = await fresh("production");
@@ -1312,11 +1323,13 @@ describe("make don-anh", () => {
     delete ctx.env["SUPABASE_URL"];
     const r = await run(ctx, "node", [DON_ANH, "production"]);
     expect(r.code).toBe(1);
-    expect(r.lines).toEqual(["don-anh production: ĐỎ — thiếu biến SUPABASE_URL, PHOTO_STORE_KEY"]);
+    expect(r.lines).toEqual([
+      "don-anh production: ĐỎ — thiếu biến DATABASE_URL, SUPABASE_URL, PHOTO_STORE_KEY",
+    ]);
   });
 
   it("khoá sai tiền tố → đỏ, không in giá trị", async () => {
-    const ctx = await fresh("staging");
+    const ctx = await ready("staging");
     ctx.env["PHOTO_STORE_KEY"] = "moc-bi-mat-PHOTO_STORE_KEY";
     const r = await run(ctx, "node", [DON_ANH, "staging"]);
     expect(r.code).toBe(1);
@@ -1326,17 +1339,73 @@ describe("make don-anh", () => {
     expectNoMarker(ctx, r);
   });
 
-  it("đủ biến mà chưa nối với module ảnh → từ chối, không gọi gì", async () => {
-    const ctx = await fresh("staging");
-    const r = await run(ctx, "node", [DON_ANH, "staging"]);
+  /** The script in this process, with a purge that answers `answer` and records what it was given. */
+  const inProcess = async (answer: () => Promise<unknown>) => {
+    const ctx = await ready("production");
+    const lines: string[] = [];
+    const given: { env: Record<string, string | undefined>; now: Date }[] = [];
+    const now = new Date("2026-12-05T03:00:00Z");
+    const code = await donAnh("production", {
+      env: ctx.env,
+      out: (l: string) => lines.push(l),
+      now,
+      purge: (env: Record<string, string | undefined>, at: Date) => {
+        given.push({ env, now: at });
+        return answer();
+      },
+    });
+    return { ctx, code, lines, given, now };
+  };
+
+  it("đủ biến → xoá ở mọi sàn, một dòng XONG, thoát 0", async () => {
+    const r = await inProcess(async () => ({ purged: 7, companies: 2, skipped: [] }));
+    expect(r.code).toBe(0);
+    expect(r.lines).toEqual([
+      "don-anh production: XONG — đã xoá byte của 7 ảnh đã xoá quá 30 ngày, ở 2 sàn",
+    ]);
+    expect(r.given).toEqual([{ env: r.ctx.env, now: r.now }]);
+  });
+
+  it("sàn có ảnh đến hạn mà không ai được quản lý ảnh toàn sàn → một dòng gọi tên sàn, thoát 1", async () => {
+    const company = "00000000-0000-4000-8000-00000000000b";
+    const r = await inProcess(async () => ({
+      purged: 3,
+      companies: 1,
+      skipped: [{ companyId: company, due: 4 }],
+    }));
     expect(r.code).toBe(1);
     expect(r.lines).toEqual([
-      "don-anh staging: CHƯA NỐI — lệnh chưa gọi được purgeRemovedPhotos của module listings; chưa xoá gì",
+      `don-anh production: BỎ QUA sàn ${company}: 4 ảnh đến hạn, sàn không có ai được quản lý ảnh toàn sàn`,
+      "don-anh production: ĐỎ — đã xoá byte của 3 ảnh đã xoá quá 30 ngày, ở 1 sàn; 1 sàn bỏ qua",
     ]);
-    expect(r.calls).toEqual([]);
-    expect(ctx.api).toEqual([]);
-    expectNoMarker(ctx, r);
   });
+
+  it("việc xoá lỗi → đỏ một dòng, không lộ chuỗi nối, máy chủ hay mật khẩu", async () => {
+    const r = await inProcess(async () => {
+      throw new Error(
+        `getaddrinfo ENOTFOUND pooler.example.test (${MIGRATE_URL}) cửa từ chối vai nối postgres.abcdefghijklmnopqrst`,
+      );
+    });
+    expect(r.code).toBe(1);
+    expect(r.lines).toEqual([
+      "don-anh production: ĐỎ — getaddrinfo ENOTFOUND *** (***) cửa từ chối vai nối ***",
+    ]);
+  });
+
+  it("qua make, dưới tsx: nối module listings thật, cơ sở dữ liệu không tới được → đỏ, không lộ gì", async () => {
+    const ctx = await ready("staging");
+    // Nothing listens on port 1: the connection is refused at once, after the module loaded.
+    ctx.env["MIGRATE_DATABASE_URL"] = MIGRATE_URL.replace(
+      "pooler.example.test:5432",
+      "127.0.0.1:1",
+    );
+    ctx.env["DATABASE_URL"] = LOGIN_URL.replace("pooler.example.test:5432", "127.0.0.1:1");
+    const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "don-anh", "ENV=staging"]);
+    expect(r.code, r.stdout + r.stderr).not.toBe(0);
+    expect(r.lines).toEqual(["don-anh staging: ĐỎ — connect ECONNREFUSED ***"]);
+    expect(runText(r)).not.toContain("127.0.0.1");
+    expectNoMarker(ctx, r);
+  }, 60_000);
 });
 
 // The real db/scripts/migrate.sh against a real Postgres: set DEPLOY_KIEM_PG_CONTAINER to a lane's container
