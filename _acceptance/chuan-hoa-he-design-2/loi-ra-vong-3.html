@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VP11-2 — chọn lối ra sau vòng chấm thứ ba</title>
+<body style="margin:0;padding:24px;font:15px/1.55 system-ui,sans-serif;max-width:860px;color:#111">
+<h1 style="font-size:20px;margin:0 0 4px">VP11-2 · Bảng hàng: bấm ô là chọn ô — chọn lối ra sau vòng chấm thứ ba</h1>
+<p style="color:#555;margin:0 0 20px">Kit cho tối đa ba vòng chấm; vòng thứ ba bị trả lại, nên chưa ký được. Anh chọn một trong ba lối dưới đây.</p>
+
+<h2 style="font-size:16px">Chuyện gì đã xảy ra</h2>
+<ul>
+  <li><b>Vòng 2 và vòng 3 đỏ cùng một lý do, không phải lỗi sản phẩm.</b> Hai phép E2 (mã căn là liên kết thật) và E10 (sửa Tuỳ chỉnh trong ô) đạt hết mọi ca hành vi (5 và 6 ca). Chúng chỉ đỏ ở bước dọn cuối của bộ kiểm có cơ sở dữ liệu: bước ấy cấm mọi thứ ghi vào hồ sơ nghiệm thu trong lúc nó chạy, và đúng lúc đó chính lượt chấm lại chép một khung ảnh vào hồ sơ (phần soi ảnh của E14 chạy song song). Ở vòng 2, thứ bị bắt là khung ảnh chưa commit nằm sẵn trong cây.</li>
+  <li><b>Chạy trọn bộ kiểm có cơ sở dữ liệu tại máy sau vòng 3: 926 bài đạt, 2 bài đỏ.</b>
+    <ul>
+      <li>Một lỗi thật của hàng này, lượt chấm không bắt được: biểu tượng của nút mở hồ sơ ở ô số thứ tự vẽ 12 px, trái luật «biểu tượng chỉ 14 hoặc 16 px» anh duyệt 03/12. <b>Đã sửa</b> lên 14 px (nút vẫn cao 24 px), bài ấy chạy riêng đã xanh, kiểm tra toàn bộ xanh.</li>
+      <li>Một bài của VP13 («ô tệp» ở khổ 1024) chập chờn ngay trên main: 1 đạt trên 3 lần, y như trên nhánh này. Không thuộc hàng này; đã báo giám sát.</li>
+    </ul>
+  </li>
+  <li>Vì đã có bản sửa mã, một vòng thêm phải chấm lại 11 phép (trong đó có 2 phép soi ảnh), không chỉ E2 và E10. Hai khung ảnh có nút mở hồ sơ được chụp lại trước vòng để ảnh khớp mã.</li>
+</ul>
+
+<h2 style="font-size:16px">Ba lối (thẻ của kit in nguyên văn)</h2>
+<ol>
+  <li><b>thu phạm vi: đưa AC-2 ra Known limits có tên, ký lại Cổng Phạm vi</b> — một chạm ký lại; tiêu chí ấy ship không có bằng chứng máy; chấm lại phần còn lại.</li>
+  <li><b>sửa rồi chấm thêm một lượt (vượt trần 3 lượt)</b> — khoảng 22 phút máy (lượt 3 đo được); E2 đã 2 lượt chưa đạt.</li>
+  <li><b>dừng vòng, giữ nhánh và hồ sơ</b> — không ship; quay lại được.</li>
+</ol>
+<p><b>Máy khuyên lối 1:</b> cùng một thước chưa đạt ở 2 lượt — khuôn sai, không phải chi tiết sai.</p>
+
+<h2 style="font-size:16px">Đọc thêm trước khi chọn (phiên VP11-2)</h2>
+<ul>
+  <li>Lý do của khuyến nghị không khớp chuyện thật: E2 không đỏ vì thước sai, mà vì lượt chấm tự va vào chính nó (đã ghi vào sổ như một lỗ của kit, giám sát đưa vào danh sách chờ của kit). Lối 1 cũng chỉ nói AC-2, trong khi E10 (AC-8) đỏ cùng cách; và lối 1 vẫn phải chấm lại phần còn lại.</li>
+  <li>Ý của giám sát (không phải chữ ký): chấm thêm một lượt, không nới phép nào, mọi phép không đổi mang từ vòng 3.</li>
+  <li>Khuyến nghị của phiên này: <b>lối 2</b>, vì đã có bản sửa thật cần được chấm, và cách chặn va dưới đây làm được ngay.</li>
+</ul>
+
+<h2 style="font-size:16px">Nếu chọn lối 2: vì sao lần này không va lại</h2>
+<p>Chạy lại thôi thì không đủ: vòng 2 và vòng 3 đều chạy lại và đều va. Kit chạy phần soi ảnh song song với lệnh máy, và không có công tắc nào bắt nó chờ. Vòng thêm sẽ làm đúng ba việc sau:</p>
+<ol>
+  <li><b>Đổi thứ tự, chỉ thứ tự:</b> trong bản chép bộ chấm của phiên này, phần soi ảnh (E9, E14) chỉ bắt đầu khi mọi lệnh máy, gồm cả bộ kiểm có cơ sở dữ liệu, đã xong. Cùng các bước, cùng phép kiểm, cùng tiêu chí; không phép nào bị nới hay bỏ. Chỗ đổi nằm trong tệp chạy của vòng và được ghi vào sổ quyết định.</li>
+  <li><b>Cây sạch trước khi chạy:</b> mọi tệp hồ sơ, kể cả hai khung ảnh chụp lại, được commit trước; phiên kiểm hồ sơ không có tệp nào đổi hay chưa commit.</li>
+  <li><b>Không tiến trình nào khác ghi vào hồ sơ:</b> chạy khi giám sát báo máy rảnh. Các phiên khác làm ở thư mục riêng, không chạm hồ sơ này.</li>
+</ol>
+<p>Việc đổi thứ tự là chỉnh bộ chấm, nên cần anh đồng ý. Chọn lối 2 nghĩa là đồng ý cả ba việc trên.</p>
+
+<h2 style="font-size:16px">Trả lời</h2>
+<p>Gõ một dòng, ví dụ:</p>
+<pre style="background:#f4f4f5;padding:10px 12px;border-radius:6px">Lối ___</pre>
+<p style="color:#555">Chọn lối 2 thì phiên chụp lại hai khung ảnh, commit, chấm vòng thêm theo ba việc trên, rồi trình Cổng Bằng chứng khi đạt. Chọn lối 1 thì phiên sửa hợp đồng để anh ký lại Cổng Phạm vi. Chọn lối 3 thì phiên dừng và giữ nhánh.</p>
+</body>
