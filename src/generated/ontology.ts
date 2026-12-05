@@ -1240,7 +1240,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: [],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_photos select", "table photo_bytes select"],
     },
   },
   {
@@ -1337,11 +1337,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       ListAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["table listing_photos insert", "table listing_photos update", "table photo_bytes insert", "table photo_bytes delete"],
     },
   },
   {
@@ -1362,11 +1362,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       ListAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["table listing_photos select", "table photo_bytes select"],
     },
   },
   {
