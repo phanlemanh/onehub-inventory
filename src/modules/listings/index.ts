@@ -39,3 +39,5 @@ export * from "./custom-rules";
 export { pageHeadAction, type PageHeadAction } from "./page-head";
 // A listing's own values of five unit attributes (row 3h): which value wins over the catalog, and the readers.
 export * from "./unit-attributes";
+// Photos of a listing (row 15): the limits, what a file is by its first bytes, which files of one pick go in.
+export { checkPick, PHOTO_LIMITS, type PhotoRejectReason, sniffImage } from "./photos";
