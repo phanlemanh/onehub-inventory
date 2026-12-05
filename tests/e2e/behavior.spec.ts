@@ -91,6 +91,8 @@ test.describe("behavior", () => {
     await openProto(page);
     await openRow(page, 1);
     await expect(page).toHaveURL(/record=can-2/);
+    // Measured once the record has finished sliding in (VP11-2 added the motion).
+    await settled(page);
     const box = await recordPanel(page).boundingBox();
     const width = page.viewportSize()!.width;
     expect(box).not.toBeNull();
@@ -155,9 +157,12 @@ test.describe("behavior", () => {
   test("next and previous keep the frame", async ({ page }) => {
     await openProto(page);
     await openRow(page, 0);
+    // Frames are measured once the record has finished sliding in (VP11-2 added the motion).
+    await settled(page);
     const first = await recordPanel(page).boundingBox();
     await page.getByRole("button", { name: "Sau" }).click();
     await expect(recordPanel(page)).toHaveAttribute("data-record-id", "can-2");
+    await settled(page);
     expect(await recordPanel(page).boundingBox()).toEqual(first);
     await page.keyboard.press("Escape");
     await expect(recordPanel(page)).toHaveCount(0);
@@ -165,6 +170,7 @@ test.describe("behavior", () => {
     await expect(region(page).locator("h2")).toHaveText("Người mẫu");
     await openRow(page, 0);
     await expect(recordPanel(page)).toHaveAttribute("data-record-id", "nguoi-1");
+    await settled(page);
     expect(await recordPanel(page).boundingBox()).toEqual(first);
   });
 

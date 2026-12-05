@@ -21,6 +21,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -976,7 +977,9 @@ export function DataRegion({
   const openRow = controlledOpen !== undefined ? controlledOpen : panelOpen;
   const openRowRef = useRef<string | null>(null);
   const followingRef = useRef<string | null>(null);
-  useEffect(() => {
+  // A layout effect, so the row is current before any effect of the same render reads a selection: moving the record
+  // («Sau») moves the selection, and that selection must not read the row before and send the record back (VP11-2).
+  useLayoutEffect(() => {
     openRowRef.current = openRow;
     followingRef.current = null;
   }, [openRow]);

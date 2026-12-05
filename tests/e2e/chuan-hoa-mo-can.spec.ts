@@ -53,6 +53,8 @@ function checkCount(measured: number, want: number): void {
 }
 
 test.describe("AC-1 · one click selects", () => {
+  // Two sizes × closed and open, each a fresh page: 14 s alone, past the 30 s default when the grading runs in parallel.
+  test.setTimeout(90_000);
   test("a click on a plain or locked cell selects it, at 1024 and 1440, panel closed or open on that row", async ({
     page,
   }) => {
