@@ -18,11 +18,21 @@ export function csvSeparator(text: string): "," | ";" {
   return semicolons > commas ? ";" : ",";
 }
 
-/** Every row of a CSV text as strings, byte order mark dropped; a final empty line is not a row. */
-export function readCsv(text: string): string[][] {
+/**
+ * Every row of a CSV text as strings, byte order mark dropped; a final empty line is not a row. With a `limit`, the split
+ * stops once that many rows that are not blank are read (row 11b): a file of millions of short rows is not split whole
+ * just to be refused for its row count.
+ */
+export function readCsv(text: string, limit = Number.POSITIVE_INFINITY): string[][] {
   const body = text.startsWith(BOM) ? text.slice(1) : text;
   const sep = csvSeparator(body);
   const rows: string[][] = [];
+  let kept = 0;
+  const end = (r: string[]) => {
+    rows.push(r);
+    if (r.some((c) => c.trim() !== "")) kept += 1;
+    return kept >= limit;
+  };
   let row: string[] = [];
   let cell = "";
   let quoted = false;
@@ -41,14 +51,14 @@ export function readCsv(text: string): string[][] {
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && body[i + 1] === "\n") i += 1;
       row.push(cell);
-      rows.push(row);
+      if (end(row)) return rows;
       row = [];
       cell = "";
     } else cell += ch;
   }
   if (cell !== "" || row.length > 0) {
     row.push(cell);
-    rows.push(row);
+    end(row);
   }
   return rows;
 }
