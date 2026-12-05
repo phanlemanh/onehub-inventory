@@ -178,11 +178,11 @@ describe("second column of the App Shell", () => {
     expect(column().textContent).toContain("Lối tắt");
   });
 
-  it("says the screen has no sub-places when it declares none", () => {
+  it("has no second column and no fold when the screen declares no places (IA-3, VP13 Hỏi-1)", () => {
     nav.pathname = "/";
     render(<AppShell nav={ITEMS} />);
-    expect(column().querySelectorAll("a")).toHaveLength(0);
-    expect(column().textContent).toContain(FRAME_COPY.secondColumn.noSubItems);
+    expect(document.querySelector('[data-slot="app-shell-second-column"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: FRAME_COPY.secondColumn.collapse })).toBeNull();
   });
 
   it("folds with the handle and stays folded after a reload", () => {
@@ -277,7 +277,8 @@ describe("the App Shell laid out as the Verve template", () => {
   it("shows the sheet button on a phone only", () => {
     render(<AppShell nav={ITEMS} />);
     const trigger = screen.getByRole("button", { name: FRAME_COPY.openSidebar });
-    expect(trigger.parentElement?.className).toContain("md:hidden");
+    // Row VP13 wraps the trigger in a 44 px touch target, so the phone-only box is the nearest hidden ancestor.
+    expect(trigger.closest(".md\\:hidden"), "sheet button shows on the desktop").not.toBeNull();
   });
 
   it("keeps the desktop rail as icons when asked to unfold it", () => {

@@ -109,6 +109,7 @@ describe("man-khai-hien", () => {
         "khung",
         "members",
         "nhap-tep",
+        "not-found",
         "sent",
         "sign-in",
         "today",
@@ -158,9 +159,11 @@ describe("may-thay-man-hien", () => {
       "sign-in": [],
       members: ["Member"],
       "nhap-tep": ["ImportRun"],
+      // Row VP13: the not-found page shows no record.
+      "not-found": [],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(9);
+    expect(Object.keys(screens).length).toBe(10);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });

@@ -123,6 +123,7 @@ export function AccountMenu({
                 variant="ghost"
                 size="icon-sm"
                 aria-label={COPY.account}
+                title={COPY.account}
                 data-slot="account-sign-in"
                 data-ready={ready || undefined}
               />
@@ -170,6 +171,7 @@ export function AccountMenu({
               variant="ghost"
               size="icon-sm"
               aria-label={COPY.account}
+              title={COPY.account}
               data-slot="account-menu"
               data-ready={ready || undefined}
             />
