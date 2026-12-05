@@ -179,8 +179,15 @@ export function ImportWizard({
   async function onFile(file: File) {
     setProblem(null);
     setBusy(true);
-    const t = await readTable(file, file.name);
-    setBusy(false);
+    // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
+    let t: Awaited<ReturnType<typeof readTable>>;
+    try {
+      t = await readTable(file, file.name);
+    } catch {
+      t = { ok: false, problem: "broken" };
+    } finally {
+      setBusy(false);
+    }
     if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
     const tab = {
       headers: t.headers,
