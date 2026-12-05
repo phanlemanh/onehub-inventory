@@ -48,13 +48,59 @@ def entry_problems(screens: dict[str, dict[str, Any]]) -> list[str]:
     return problems
 
 
+DECISIONS_FILE = "design/decisions.yaml"
+
+
+def decision_ids(root: Path) -> set[str]:
+    """Ids of the design decisions ledger; empty when it is missing or unreadable."""
+    try:
+        doc = load_yaml_file(root / DECISIONS_FILE) or {}
+    except YamlError:
+        return set()
+    rows = doc.get("decisions") if isinstance(doc, dict) else None
+    return {str(r["id"]) for r in rows or [] if isinstance(r, dict) and r.get("id")}
+
+
+def empty_no_step_problems(root: Path, screens: dict[str, dict[str, Any]]) -> list[str]:
+    """`trong_khong_buoc` (optional, grid only): regions whose empty state offers no next step, each by the address the
+    region suite opens and the id of the design decision that says so (row VP13). The browser suite then asks the
+    opposite of such a region: no button and no link inside it, and words that say why."""
+    problems: list[str] = []
+    ids: set[str] | None = None
+    for sid, item in screens.items():
+        if "trong_khong_buoc" not in item:
+            continue
+        value = item["trong_khong_buoc"]
+        if item["family"] != "grid":
+            problems.append(f"{sid}: trong_khong_buoc chi cho ho grid")
+            continue
+        if not isinstance(value, list) or not all(
+            isinstance(d, dict)
+            and set(d) == {"vung", "so"}
+            and isinstance(d["vung"], str)
+            and isinstance(d["so"], str)
+            for d in value
+        ):
+            problems.append(f"{sid}: trong_khong_buoc phai la danh sach {{vung, so}}")
+            continue
+        measured = str(item.get("vao_vung") or item["route"] or "")
+        for d in value:
+            if d["vung"] != measured:
+                problems.append(f"{sid}: trong_khong_buoc cho vung khong do: {d['vung']}")
+            if ids is None:
+                ids = decision_ids(root)
+            if d["so"] not in ids:
+                problems.append(f"{sid}: trong_khong_buoc dan dong so khong co: {d['so']}")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(HERE.parent.parent))
     root = Path(parser.parse_args().root).resolve()
     reg = load_registry(root)
     out = {
-        "errors": reg.errors + entry_problems(reg.screens),
+        "errors": reg.errors + entry_problems(reg.screens) + empty_no_step_problems(root, reg.screens),
         "roles": [{"name": n, "label": reg.role_labels.get(n)} for n in reg.role_names],
         "screens": [
             {
@@ -66,6 +112,7 @@ def main() -> int:
                 "audience": item["audience"],
                 "status": item["status"],
                 **({"vao_vung": item["vao_vung"]} if "vao_vung" in item else {}),
+                **({"trong_khong_buoc": item["trong_khong_buoc"]} if "trong_khong_buoc" in item else {}),
             }
             for sid, item in reg.screens.items()
         ],

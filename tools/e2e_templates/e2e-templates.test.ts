@@ -323,7 +323,12 @@ function bridge(root: string): Bridge {
 /** A root with the three declaration files and an empty page file for every route the register declares built. */
 function copyRegister(): string {
   const root = mkdtempSync(join(tmpdir(), "so-man-"));
-  for (const rel of ["ontology/labels.yaml", "ontology/roles.yaml", "design/screens.yaml"]) {
+  for (const rel of [
+    "ontology/labels.yaml",
+    "ontology/roles.yaml",
+    "design/screens.yaml",
+    "design/decisions.yaml",
+  ]) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     cpSync(join(REPO_ROOT, rel), join(root, rel));
   }
@@ -626,12 +631,16 @@ function casesOf(root: string, id: string): { name: string; vao: string | null }
 }
 
 const ENTRY = "    vao_vung: /company-layer?part=pending-units\n";
+const NO_STEP =
+  / {4}# Row VP13, Hỏi-4 lối A, AC-1:[^\n]*\n {4}trong_khong_buoc:\n {6}- vung: [^\n]*\n {8}so: [^\n]*\n/;
 
 describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
   it(
     "a screen without vao_vung keeps the same region cases, opened at its route (control)",
     () => {
       const root = copyRegister();
+      // The empty region declared without a next step names the entry's address: it goes with the entry.
+      edit(root, "design/screens.yaml", (t) => t.replace(NO_STEP, ""));
       const declared = casesOf(root, "company-layer");
       edit(root, "design/screens.yaml", (t) => t.replace(ENTRY, ""));
       const plain = casesOf(root, "company-layer");
@@ -717,6 +726,30 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
         t.replace("    route: /members\n", "    route: /members\n    vao_vung: /members\n"),
       "members: vao_vung chi cho ho grid",
     ],
+    [
+      "a region declared without a next step by a decision the ledger does not hold",
+      (t: string) =>
+        t.replace("        so: empty-state-actions\n", "        so: khong-co-dong-nay\n"),
+      "company-layer: trong_khong_buoc dan dong so khong co: khong-co-dong-nay",
+    ],
+    [
+      "a region declared without a next step that the region suite does not open",
+      (t: string) =>
+        t.replace(
+          "      - vung: /company-layer?part=pending-units\n",
+          "      - vung: /company-layer?part=labels\n",
+        ),
+      "company-layer: trong_khong_buoc cho vung khong do: /company-layer?part=labels",
+    ],
+    [
+      "a region declared without a next step on a screen outside family grid",
+      (t: string) =>
+        t.replace(
+          "    route: /members\n",
+          "    route: /members\n    trong_khong_buoc:\n      - vung: /members\n        so: empty-state-actions\n",
+        ),
+      "members: trong_khong_buoc chi cho ho grid",
+    ],
   ] as const) {
     it(
       `break: ${name} fails the listing with its pinned message`,
@@ -732,6 +765,31 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       SLOW * 2,
     );
   }
+});
+
+describe("vùng trống khai không bước tiếp (trong_khong_buoc, hàng VP13)", () => {
+  it(
+    "a declared region gets the two opposite breaks and not «go buoc tiep»; an undeclared one keeps «go buoc tiep» only; without the declaration the screen is back to the plain rule (control)",
+    () => {
+      const root = copyRegister();
+      const empty = (id: string) =>
+        [
+          ...new Set(
+            casesOf(root, id)
+              .map((c) => c.name.replace(/^\S+ /, ""))
+              .filter((n) => n.startsWith("vung › pha vung trong: ")),
+          ),
+        ].sort();
+      expect(empty("company-layer")).toEqual([
+        "vung › pha vung trong: chen nut",
+        "vung › pha vung trong: xoa cau chu",
+      ]);
+      expect(empty("inventory")).toEqual(["vung › pha vung trong: go buoc tiep"]);
+      edit(root, "design/screens.yaml", (t) => t.replace(NO_STEP, ""));
+      expect(empty("company-layer")).toEqual(["vung › pha vung trong: go buoc tiep"]);
+    },
+    SLOW * 3,
+  );
 });
 
 describe("bảng vai theo bản khai", () => {

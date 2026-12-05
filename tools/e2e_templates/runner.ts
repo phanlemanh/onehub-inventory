@@ -153,7 +153,14 @@ export async function open(
   brk?: Break,
 ): Promise<Ctx> {
   await throttle(page, base.cpu);
-  const ctx: Ctx = { screen: base.screen, title: base.title, cpu: base.cpu, page, errors: [] };
+  const ctx: Ctx = {
+    screen: base.screen,
+    title: base.title,
+    cpu: base.cpu,
+    emptyNoStep: base.emptyNoStep,
+    page,
+    errors: [],
+  };
   page.on("pageerror", (err) => ctx.errors.push(err.message));
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
