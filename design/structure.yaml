@@ -38,3 +38,34 @@ rows:
       - frame
       - screen
     decided: "«Duyệt cả theo khuyên (04/12/2026: Nạp tệp vào Tuỳ chỉnh của sàn ngay trên Mẫu nhập, giữ lời mời khi Bảng hàng trống)», 2026-12-04"
+  - entity: ListingOwner
+    task: view
+    actions:
+      - viewOwnerPhone
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: create
+    actions:
+      - addListingOwner
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - screen
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: remove
+    actions:
+      - removeListingOwner
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"

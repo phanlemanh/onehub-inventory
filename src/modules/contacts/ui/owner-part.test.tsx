@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+// Row 13 (so-chu-nha), the owner part without a server: the door is a fake, so these cases pin what the part owns —
+// who draws nothing and asks nothing, the read error and its retry, what «Lưu» sends or refuses to send, and that
+// «Hoàn tác» removes the owner just recorded. The same part on the sample page is tests/e2e/so-chu-nha.spec.ts, on a real
+// database tests/e2e-db/so-chu-nha.spec.ts.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Role } from "@/generated/ontology";
+import { LABELS, type ConceptCode } from "@/generated/labels";
+import { SessionRoles } from "@/modules/identity/ui";
+
+import type { OwnerRow, OwnersRead } from "../owners";
+
+import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
+import { OwnerDoorProvider, type OwnerDoor } from "./owner-door";
+import { useOwnerPart } from "./owner-part";
+
+const notified = vi.hoisted(() => [] as { message: string; undo?: () => void }[]);
+vi.mock("@/components/templates/notify", () => ({
+  notifyResult: (n: { message: string; undo?: () => void }) => notified.push(n),
+}));
+
+// The label table itself (ontology/labels.yaml, drawn by make gen); the page reads the same words through label().
+const label = (code: ConceptCode) => LABELS[code].pref;
+const WORDS: OwnerWords = {
+  title: label("OwnersOfListing"),
+  add: label("AddListingOwner"),
+  reveal: label("RevealOwnerPhone"),
+  remove: label("RemoveListingOwner"),
+  name: label("OwnerName"),
+  phone: label("OwnerPhone"),
+  seller: label("Seller"),
+  landlord: label("Landlord"),
+  unit: label("Unit"),
+};
+const OWNER: OwnerRow = {
+  id: "owner-1",
+  contactId: "contact-1",
+  fullName: "[Tên] Chủ 01",
+  contactType: "Seller",
+  phoneTail: "012",
+};
+
+function fakeDoor(first: OwnersRead | "forbidden" | null): OwnerDoor & {
+  calls: { list: number; add: unknown[]; remove: string[] };
+} {
+  const calls = { list: 0, add: [] as unknown[], remove: [] as string[] };
+  let read = first;
+  return {
+    calls,
+    list: vi.fn(async () => {
+      calls.list += 1;
+      const now = read;
+      if (now === null) read = { owners: [], mine: true };
+      return now;
+    }),
+    add: vi.fn(async (_listing, input) => {
+      calls.add.push(input);
+      const owner = { ...OWNER, id: "owner-new", fullName: input.fullName };
+      read = { owners: [owner], mine: true };
+      return { kind: "saved" as const, owner, linkedExisting: false };
+    }),
+    reveal: vi.fn(async () => ({ kind: "shown" as const, phones: ["0900000012"] })),
+    remove: vi.fn(async (_listing, ownerId) => {
+      calls.remove.push(ownerId);
+      read = { owners: [], mine: true };
+      return { kind: "removed" as const };
+    }),
+  };
+}
+
+function Part() {
+  const part = useOwnerPart({ listingId: "listing-1" });
+  if (!part) return null;
+  return (
+    <section data-testid="part">
+      <h3>{part.title}</h3>
+      <div>{part.head}</div>
+      <div>{part.body}</div>
+    </section>
+  );
+}
+
+function show(roles: Role[], door: OwnerDoor) {
+  return render(
+    <SessionRoles roles={roles}>
+      <OwnerDoorProvider live={false} door={door} words={WORDS}>
+        <Part />
+      </OwnerDoorProvider>
+    </SessionRoles>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  notified.length = 0;
+});
+
+describe("owner part (row 13)", () => {
+  it("a role with no owner cell draws nothing and never asks the door", async () => {
+    for (const roles of [["BuyerAgent"], ["CompanyAdmin"]] as Role[][]) {
+      const door = fakeDoor({ owners: [OWNER], mine: false });
+      const { container } = show(roles, door);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(container.innerHTML, roles[0]).toBe("");
+      expect(door.calls.list, roles[0]).toBe(0);
+      cleanup();
+    }
+  });
+
+  it("a listing the agent does not keep draws nothing: the door answers forbidden", async () => {
+    const door = fakeDoor("forbidden");
+    const { container } = show(["ListAgent"], door);
+    await waitFor(() => expect(door.calls.list).toBe(1));
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("a failed read says so with «Thử lại», which reads again", async () => {
+    const door = fakeDoor(null);
+    show(["TeamLead"], door);
+    await screen.findByText(C.loadFailed);
+    fireEvent.click(screen.getByRole("button", { name: C.retry }));
+    await screen.findByText(C.none);
+    expect(door.calls.list).toBe(2);
+  });
+
+  it("the owner's number is masked to its last three digits", async () => {
+    show(["ListAgent"], fakeDoor({ owners: [OWNER], mine: true }));
+    await screen.findByText(OWNER.fullName);
+    expect(screen.getByTestId("part").textContent).toContain("012");
+    expect(screen.getByTestId("part").textContent).not.toContain("0900");
+  });
+
+  it("số sai: «Lưu» keeps the typed words, shows the error under the number and sends nothing", async () => {
+    const door = fakeDoor({ owners: [], mine: true });
+    show(["ListAgent"], door);
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.add }));
+    fireEvent.change(screen.getByLabelText(WORDS.name), { target: { value: "[Tên] Chủ 01" } });
+    fireEvent.change(screen.getByLabelText(WORDS.phone), { target: { value: "0900 000" } });
+    fireEvent.click(screen.getByRole("button", { name: C.save }));
+    await screen.findByText(C.phoneInvalid(WORDS.phone));
+    expect(door.calls.add).toEqual([]);
+    expect((screen.getByLabelText(WORDS.name) as HTMLInputElement).value).toBe("[Tên] Chủ 01");
+  });
+
+  it("chờ tải: a role that sees every listing's owners draws the part with its waiting frame, aria-busy", async () => {
+    const door = fakeDoor({ owners: [], mine: false });
+    door.list = vi.fn(() => new Promise<never>(() => {}));
+    show(["TeamLead"], door);
+    const waiting = await screen.findByText(
+      (_, el) => el?.getAttribute("data-slot") === "owner-loading",
+    );
+    expect(waiting.getAttribute("aria-busy")).toBe("true");
+    expect(waiting.querySelector('[data-slot="section-skeleton"]')).not.toBeNull();
+  });
+
+  for (const why of ["expired", "offline", "already-owner", "fault"] as const)
+    it(`a save the door refuses (${why}) says why in one line and keeps every typed field`, async () => {
+      const door = fakeDoor({ owners: [], mine: true });
+      door.add = vi.fn(async () => ({ kind: "refused" as const, why }));
+      show(["ListAgent"], door);
+      fireEvent.click(await screen.findByRole("button", { name: WORDS.add }));
+      fireEvent.change(screen.getByLabelText(WORDS.name), { target: { value: "[Tên] Chủ 02" } });
+      fireEvent.change(screen.getByLabelText(WORDS.phone), { target: { value: "0900 000 022" } });
+      fireEvent.click(screen.getByRole("button", { name: C.save }));
+      await screen.findByText(C.refused(why, WORDS.unit));
+      expect((screen.getByLabelText(WORDS.name) as HTMLInputElement).value).toBe("[Tên] Chủ 02");
+      expect((screen.getByLabelText(WORDS.phone) as HTMLInputElement).value).toBe("0900 000 022");
+      expect(notified).toEqual([]);
+    });
+
+  it("ghi chủ nhà: «Lưu» sends the three fields, and «Hoàn tác» removes the owner just recorded", async () => {
+    const door = fakeDoor({ owners: [], mine: true });
+    show(["ListAgent"], door);
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.add }));
+    fireEvent.change(screen.getByLabelText(WORDS.name), { target: { value: "[Tên] Chủ 01" } });
+    fireEvent.change(screen.getByLabelText(WORDS.phone), {
+      target: { value: "+84 900 000 012" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: C.save }));
+    await screen.findByText("[Tên] Chủ 01");
+    expect(door.calls.add).toEqual([
+      { fullName: "[Tên] Chủ 01", phone: "+84 900 000 012", contactType: "Seller" },
+    ]);
+    expect(notified.map((n) => n.message)).toEqual([C.added("[Tên] Chủ 01")]);
+    notified[0]!.undo!();
+    await waitFor(() => expect(door.calls.remove).toEqual(["owner-new"]));
+    await screen.findByText(C.none);
+  });
+});

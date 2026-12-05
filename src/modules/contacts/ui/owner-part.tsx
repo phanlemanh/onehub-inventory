@@ -1,0 +1,372 @@
+"use client";
+// The owner part of the unit record (row 13 `so-chu-nha`, design §5): who owns the unit, their number masked to its
+// last three digits, and the work on each owner behind its «…» by the «…» rule (design/behaviors.md): RevealOwnerPhone,
+// then RemoveListingOwner last, in red, confirmed. AddListingOwner at the part's head opens three fields in place. The record frame
+// draws the part's section and its head (listings' slot file); this file gives the head's buttons and the body.
+// A full number lives only in this part's state: closing the record, or turning to another listing, masks it again.
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+import { useActionPermission } from "@/components/candidate/action-permission";
+import { RecordField } from "@/components/candidate/record-field";
+import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
+import { notifyResult } from "@/components/templates/notify";
+import { SectionSkeleton } from "@/components/templates/page-skeleton";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import {
+  NAME_MAX,
+  OWNER_CONTACT_TYPES,
+  ownerInputProblems,
+  type OwnerInput,
+  type OwnerRow,
+  type OwnersRead,
+} from "../owners";
+import { callHref, maskedPhone, showPhone } from "../phone";
+
+import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
+import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
+
+type Read = "loading" | "failed" | OwnersRead;
+type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
+const EMPTY_DRAFT: Draft = { fullName: "", phone: "", contactType: "Seller" };
+
+/** What the record's slot draws: the part's title, the buttons of its head, and its body. */
+export interface OwnerPart {
+  title: string;
+  head: ReactNode;
+  body: ReactNode;
+}
+
+const roleWord = (w: OwnerWords, type: string) => (type === "Landlord" ? w.landlord : w.seller);
+
+function OwnerLine({
+  owner,
+  words: w,
+  mine,
+  shown,
+  onReveal,
+  onRemove,
+}: {
+  owner: OwnerRow;
+  words: OwnerWords;
+  mine: boolean;
+  shown: readonly string[] | undefined;
+  onReveal: () => void;
+  onRemove: () => Promise<void>;
+}) {
+  const actions: RecordAction[] = [];
+  if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
+  actions.push({
+    action: "removeListingOwner",
+    label: w.remove,
+    remove: {
+      verb: w.remove,
+      what: C.removeWhat(owner.fullName, w.unit),
+      done: C.removed(owner.fullName),
+      apply: onRemove,
+    },
+  });
+  return (
+    <li
+      data-slot="owner-line"
+      data-owner={owner.id}
+      className="flex min-h-11 items-center gap-2 md:min-h-9"
+    >
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="truncate font-medium">{owner.fullName}</span>
+        <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
+        {shown ? (
+          <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">
+            {shown.map((digits) => (
+              <a
+                key={digits}
+                href={callHref(digits)}
+                className="tabular-nums underline-offset-4 hover:underline"
+              >
+                {showPhone(digits)}
+              </a>
+            ))}
+          </span>
+        ) : (
+          <span data-slot="owner-phone" className="text-muted-foreground tabular-nums">
+            <span className="sr-only">{w.phone}: </span>
+            {maskedPhone(owner.phoneTail)}
+          </span>
+        )}
+      </div>
+      <RowActions
+        actions={actions}
+        mine={mine}
+        title={owner.fullName}
+        name={C.moreOn(owner.fullName)}
+      />
+    </li>
+  );
+}
+
+function OwnerForm({
+  words: w,
+  draft,
+  setDraft,
+  errors,
+  ids,
+}: {
+  words: OwnerWords;
+  draft: Draft;
+  setDraft: (d: Draft) => void;
+  errors: { fullName?: string; phone?: string };
+  ids: { name: string; phone: string; role: string };
+}) {
+  const roles = OWNER_CONTACT_TYPES.map((t) => ({ value: t, label: roleWord(w, t) }));
+  return (
+    <div data-slot="owner-form" className="flex flex-col gap-2">
+      <RecordField
+        label={w.name}
+        mode="draft"
+        field="fullName"
+        htmlFor={ids.name}
+        error={errors.fullName}
+      >
+        <Input
+          id={ids.name}
+          value={draft.fullName}
+          maxLength={NAME_MAX + 20}
+          autoComplete="off"
+          aria-invalid={errors.fullName ? true : undefined}
+          onChange={(e) => setDraft({ ...draft, fullName: e.target.value })}
+        />
+      </RecordField>
+      <RecordField
+        label={w.phone}
+        mode="draft"
+        field="phone"
+        htmlFor={ids.phone}
+        error={errors.phone}
+      >
+        <Input
+          id={ids.phone}
+          value={draft.phone}
+          inputMode="tel"
+          autoComplete="off"
+          aria-invalid={errors.phone ? true : undefined}
+          onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+        />
+      </RecordField>
+      <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
+        <Select
+          value={draft.contactType}
+          onValueChange={(v) => setDraft({ ...draft, contactType: v as Draft["contactType"] })}
+          items={roles}
+        >
+          <SelectTrigger id={ids.role}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.map((r) => (
+              <SelectItem key={r.value} value={r.value}>
+                {r.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </RecordField>
+    </div>
+  );
+}
+
+const fieldErrors = (draft: Draft, w: OwnerWords) => {
+  const out: { fullName?: string; phone?: string } = {};
+  for (const p of ownerInputProblems(draft)) {
+    if (p.field === "phone") out.phone = C.phoneInvalid(w.phone);
+    else out.fullName = p.why === "missing" ? C.nameMissing : C.nameTooLong(NAME_MAX);
+  }
+  return out;
+};
+
+/**
+ * The owner part of one listing, or null when there is nothing for this person to see: no door on the page, a role
+ * that may not see owners at all, or a listing the person does not keep (the server answers 403 and nothing is drawn).
+ */
+export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | null {
+  const door = useOwnerDoor();
+  const words = useOwnerWords();
+  const permitted = useActionPermission();
+  // A role with no scope at all never asks; a role with own scope asks, and the server says whether it keeps the unit.
+  const mayAsk = permitted("viewOwnerPhone", true);
+  const [read, setRead] = useState<Read | "forbidden">("loading");
+  const [shown, setShown] = useState<Record<string, readonly string[]>>({});
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const base = useId();
+  const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
+
+  const load = useCallback(
+    async (d: OwnerDoor) => {
+      setRead("loading");
+      const got = await d.list(listingId);
+      setRead(got === null ? "failed" : got);
+    },
+    [listingId],
+  );
+
+  useEffect(() => {
+    // The record's slot keys this part by listing: turning to another listing starts it afresh, every number masked.
+    if (!door || !mayAsk) return;
+    let gone = false;
+    void door.list(listingId).then((got) => {
+      if (!gone) setRead(got === null ? "failed" : got);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [door, mayAsk, listingId]);
+
+  if (!door || !words || !mayAsk || read === "forbidden") return null;
+  const mine = typeof read === "object" ? read.mine : false;
+  // Until the read answers, only a role that sees every listing's owners draws the part's frame.
+  if (read === "loading" && !permitted("viewOwnerPhone", false)) return null;
+  if (typeof read === "object" && !permitted("viewOwnerPhone", mine)) return null;
+  // On the listing in view, newest or earlier: an owner written by mistake on an earlier listing can still be removed.
+  const canAdd = permitted("addListingOwner", mine);
+
+  const reveal = async (owner: OwnerRow) => {
+    const got = await door.reveal(listingId, owner.id);
+    if (got.kind === "shown") setShown((s) => ({ ...s, [owner.id]: got.phones }));
+    else notifyResult({ message: C.refused(got.why, words.unit) });
+  };
+
+  const remove = (owner: OwnerRow) => async () => {
+    const got = await door.remove(listingId, owner.id);
+    if (got.kind !== "removed") throw new Error(C.refused(got.why, words.unit));
+    await load(door);
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    const found = fieldErrors(draft, words);
+    setErrors(found);
+    setProblem(null);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
+    const got = await door.add(listingId, draft);
+    setBusy(false);
+    if (got.kind !== "saved") {
+      setProblem(C.refused(got.why, words.unit));
+      return;
+    }
+    setDraft(null);
+    setErrors({});
+    await load(door);
+    const name = got.owner.fullName;
+    notifyResult({
+      message: got.linkedExisting
+        ? `${C.added(name)} ${C.linkedExisting(name, words.unit)}`
+        : C.added(name),
+      undo: () => void door.remove(listingId, got.owner.id).then(() => load(door)),
+    });
+    requestAnimationFrame(() => addButton.current?.focus());
+  };
+
+  const head = !canAdd ? null : draft ? (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        data-action="cancelListingOwner"
+        disabled={busy}
+        onClick={() => {
+          setDraft(null);
+          setErrors({});
+          setProblem(null);
+          requestAnimationFrame(() => addButton.current?.focus());
+        }}
+      >
+        {C.cancel}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        data-action="addListingOwner"
+        disabled={busy}
+        onClick={() => void save()}
+      >
+        {busy ? C.saving : C.save}
+      </Button>
+    </>
+  ) : (
+    <Button
+      ref={addButton}
+      variant="outline"
+      size="sm"
+      data-action="addListingOwner"
+      onClick={() => {
+        setDraft(EMPTY_DRAFT);
+        requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
+      }}
+    >
+      {words.add}
+    </Button>
+  );
+
+  let body: ReactNode;
+  if (read === "loading")
+    body = (
+      <div data-slot="owner-loading" aria-busy="true">
+        <SectionSkeleton />
+      </div>
+    );
+  else if (read === "failed")
+    body = (
+      <div data-slot="owner-failed" className="flex items-center gap-2 text-sm">
+        <span className="text-muted-foreground">{C.loadFailed}</span>
+        <Button variant="link" size="sm" onClick={() => void load(door)}>
+          {C.retry}
+        </Button>
+      </div>
+    );
+  else
+    body = (
+      <>
+        {read.owners.length === 0 && !draft ? (
+          <p data-slot="owner-none" className="text-sm text-muted-foreground">
+            {C.none}
+          </p>
+        ) : (
+          <ul data-slot="owner-lines" className="flex flex-col">
+            {read.owners.map((o) => (
+              <OwnerLine
+                key={o.id}
+                owner={o}
+                words={words}
+                mine={mine}
+                shown={shown[o.id]}
+                onReveal={() => void reveal(o)}
+                onRemove={remove(o)}
+              />
+            ))}
+          </ul>
+        )}
+        {draft ? (
+          <OwnerForm words={words} draft={draft} setDraft={setDraft} errors={errors} ids={ids} />
+        ) : null}
+        {problem ? (
+          <p data-slot="owner-problem" role="alert" className="text-sm text-destructive">
+            {problem}
+          </p>
+        ) : null}
+      </>
+    );
+
+  return { title: words.title, head, body };
+}
