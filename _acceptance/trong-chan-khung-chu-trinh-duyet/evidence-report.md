@@ -125,7 +125,7 @@ human_signoff:
   run_id: minted-trong-chan-khung-chu-trinh-duyet-E11-r1
   exit_code: 0
   baseline: n-a
-  verifier: ui-check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-05T03:55:25Z
   carried_from_round: 1
   # carry-forward tu round 1 — delta khong cham paths cua eval
