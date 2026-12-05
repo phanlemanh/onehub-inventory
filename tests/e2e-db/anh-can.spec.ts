@@ -8,6 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { exifApp1, jpegHiddenSegments } from "../fixtures/anh/sinh-anh";
 
 import {
   addPhoto,
@@ -40,6 +41,12 @@ const BOTH = ["360", "1440"];
 const fileInput = (page: Page) => part(page).locator('[data-slot="photo-file-input"]');
 const head = (page: Page) => panel(page).locator('[data-slot="record-photos"]');
 
+/** Opens the record without waiting for the photo list: the list may be held or failing. */
+async function openWhileReading(page: Page, listingId: string): Promise<void> {
+  await page.goto(`/inventory?record=${listingId}`);
+  await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
+}
+
 /** The first shareable photo of a listing is its cover: says what is wrong, or nothing. */
 function coverWrong(rows: readonly { permission: string; is_cover: boolean }[]): string | null {
   const shareable = rows.filter((r) => r.permission === "Public");
@@ -63,6 +70,111 @@ function failedTileWrong(red: number, retry: number, dismiss: number): string | 
     ? null
     : "failed upload vanished without a red tile";
 }
+
+// ---- E3 · không vị trí: a photo added on the screen keeps no location -------------------------------------------------
+
+test("E3 không vị trí: a JPEG carrying GPS added on the screen is stored and read back without it", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "1440", "1440");
+  const w = await photoWorld(owner, info, "e3");
+  const listing = w.idOf(UNIT_1604);
+  await signIn(page, w, "keeper");
+  await openRecord(page, listing);
+  // The camera's file: a canvas JPEG with an APP1 Exif block pointing at GPS right after its start marker.
+  const plain = await jpegOf(page, "#7d97b4");
+  const withGps = Buffer.concat([plain.subarray(0, 2), Buffer.from(exifApp1()), plain.subarray(2)]);
+  // Positive control: the fixture's reader sees the GPS block in the file sent.
+  expect(jpegHiddenSegments(withGps).some((s) => s.gps)).toBe(true);
+  await fileInput(page).setInputFiles({
+    name: "IMG_3001.JPG",
+    mimeType: "image/jpeg",
+    buffer: withGps,
+  });
+  await expect(tiles(page)).toHaveCount(1);
+  const [row] = await photoRows(owner, listing);
+  const variants = (
+    await owner.query<{ variant: string }>(
+      "select variant from photo_bytes where photo_id = $1 order by variant",
+      [row!.id],
+    )
+  ).rows.map((r) => r.variant);
+  expect(variants, "no original kept").toEqual(["full", "thumb"]);
+  for (const variant of variants) {
+    const res = await page.request.get(`/api/v1/listing-photos/${row!.id}/${variant}`);
+    expect(res.status()).toBe(200);
+    const bytes = await res.body();
+    const text = bytes.toString("latin1");
+    expect(
+      text.includes("Exif") || text.includes("GPS"),
+      `${variant}: location in stored bytes`,
+    ).toBe(false);
+    expect(jpegHiddenSegments(bytes).filter((s) => s.marker === 0xe1)).toEqual([]);
+  }
+});
+
+// ---- States of the part (design/states.md): waiting, could not read, a long file name ----------------------------------
+
+test("states: three waiting squares while the list is read, «Thử lại» when it fails, a long file name cut on one line", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "1440", "1440");
+  const w = await photoWorld(owner, info, "trang-thai");
+  const listing = w.idOf(UNIT_1604);
+  await signIn(page, w, "keeper");
+  // Waiting: the list answers after 1.5 s.
+  let slow: () => void = () => {};
+  const late = new Promise<void>((r) => (slow = r));
+  await page.route(`**/api/v1/listings/${listing}/photos`, async (route) => {
+    if (route.request().method() === "GET") await late;
+    await route.continue();
+  });
+  await openWhileReading(page, listing);
+  await expect(part(page).locator('[data-slot="photo-loading"] > div')).toHaveCount(3);
+  slow();
+  await expect(part(page).locator('[data-slot="photo-loading"]')).toHaveCount(0);
+  await page.unroute(`**/api/v1/listings/${listing}/photos`);
+  // Could not read: a 500, then «Thử lại» with the server back reads the list.
+  let fail = true;
+  await page.route(`**/api/v1/listings/${listing}/photos`, async (route) => {
+    if (route.request().method() === "GET" && fail)
+      return route.fulfill({ status: 500, body: "{}", contentType: "application/json" });
+    await route.continue();
+  });
+  await openWhileReading(page, listing);
+  const error = part(page).locator('[data-slot="region-state"][data-kind="error"]');
+  await expect(error).toContainText("Chưa tải được ảnh");
+  fail = false;
+  await error.getByRole("button", { name: "Thử lại" }).click();
+  await expect(error).toHaveCount(0);
+  await expect(part(page).locator('[data-slot="region-state"][data-kind="empty"]')).toBeVisible();
+  await page.unroute(`**/api/v1/listings/${listing}/photos`);
+  // A long file name: the pending tile keeps it on one line inside the tile.
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(`**/api/v1/listings/${listing}/photos`, async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  const name = `${"anh-chup-can-ho-mat-tien-huong-dong-nam-".repeat(4)}1.jpg`;
+  await fileInput(page).setInputFiles({
+    name,
+    mimeType: "image/jpeg",
+    buffer: await jpegOf(page, "#7d97b4"),
+  });
+  const pending = part(page).locator('[data-slot="photo-pending"]');
+  await expect(pending).toHaveCount(1);
+  const fits = await pending.evaluate((tile) => {
+    const box = tile.getBoundingClientRect();
+    return [...tile.querySelectorAll("span")].every((s) => {
+      const b = s.getBoundingClientRect();
+      return b.right <= box.right + 1 && b.height <= 24;
+    });
+  });
+  expect(fits, "long file name runs out of its tile").toBe(true);
+  release();
+  await expect(tiles(page)).toHaveCount(1);
+});
 
 // ---- E1 · three photos ---------------------------------------------------------------------------------------------
 

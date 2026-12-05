@@ -22,7 +22,8 @@ case "${1:-}" in
         && vtdb tests/db/anh-can.db.test.ts \
         && pw tests/e2e/anh-can.spec.ts -g "E2 " \
         && pwdb tests/e2e-db/anh-can.spec.ts -g "E2 " ;;
-  E3) vt tests/anh-can-thong-tin-an.test.ts && vtdb tests/db/anh-can.db.test.ts -t "GPS|Exif|hidden block" ;;
+  E3) vt tests/anh-can-thong-tin-an.test.ts && vtdb tests/db/anh-can.db.test.ts -t "GPS|Exif|hidden block" \
+        && pwdb tests/e2e-db/anh-can.spec.ts -g "E3 " ;;
   E4) pw tests/e2e/anh-can.spec.ts -g "E4 " ;;
   E5) vtdb tests/db/anh-can.db.test.ts && pwdb tests/e2e-db/anh-can.spec.ts -g "E5 " ;;
   E6) vtdb tests/db/anh-can.db.test.ts && pwdb tests/e2e-db/anh-can.spec.ts -g "E6 " ;;
