@@ -1,13 +1,3 @@
 {
-  "lech": [
-    {
-      "man": "inventory,sent,today,members,company-layer,nhap-tep",
-      "ten": "Tài khoản",
-      "luat": "thieu chu goi y",
-      "kho": "1024,1440",
-      "hang": "IA-2",
-      "ghi_chu": "nút Tài khoản chỉ hình ở thanh bên, rê không hiện chữ gợi ý; IA-2 làm lại chỗ hồ sơ và các sàn của tôi",
-      "lan": "khong-phien"
-    }
-  ]
+  "lech": []
 }
