@@ -15,9 +15,11 @@ owner's merge is the decision). Required: `check`, `secret-scan`, the commit-for
 (`conventional-title`, `conventional-commits`) once the default branch defines them, the checks
 governance/autonomy.yaml names under required_checks, and its proof (proof.check) when it names
 one.
-With agent workflows (--with github-agents at apply time): labels used by agents and the
-autonomy gate, auto-merge, the "gate" required check, and GitHub Actions kept from approving
-pull requests.
+With the autonomy gate (.github/workflows/autonomy-gate.yml, every team repository from 0.11.1):
+the risk labels it sets, auto-merge, and the "autonomy" required check ("gate" in an agent
+pipeline from before 0.11.1 that still has that job). With agent workflows
+(--with github-agents at apply time): the labels agents use, and GitHub Actions kept from
+approving pull requests.
 A ruleset this script made earlier is updated in place. It stops instead of dropping a required
 check the policy does not name; --prune drops it.
 It never prints or sets secret values: it only tells you which secrets are missing.
@@ -36,12 +38,16 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from autonomy import (
+    AGENT_CHECK,
     AGENT_WORKFLOW,
+    GATE_CHECK,
+    auto_merge,
     merge_method,
     merge_method_problems,
     own_checks,
     proof_check,
     required_checks,
+    review_check,
     sole_decider,
 )
 from repo_ontology import find_repo_root, load_yaml_file
@@ -78,10 +84,10 @@ ONE_DECIDER_HELP = (
     "governance/autonomy.yaml names one decider for the rules ({who}), and GitHub does not let the "
     "author of a pull request approve it: the machine opens pull requests as that account. So the "
     "ruleset asks for no code owner review on any path CODEOWNERS names, the rules and the medium "
-    "paths alike, and {who} merging a pull request is the decision. That the machine never merges "
-    "a medium or high pull request itself is then kept by word (AGENTS.md), also for the agents on "
-    "GitHub, which have write access. Name a second decider under owners.high to ask for a code "
-    "owner review again"
+    "paths alike, and {who} merging a pull request is the decision. That the machine merges a "
+    "medium or high pull request only on {who}'s word, and that the agents on GitHub, which have "
+    "write access, never merge one, is then kept by word (AGENTS.md). Name a second decider under "
+    "owners.high to ask for a code owner review again"
 )
 
 
@@ -187,6 +193,12 @@ def has_agents(root: Path) -> bool:
     return (root / AGENT_WORKFLOW).exists()
 
 
+def gate_checks(root: Path) -> tuple[str, ...]:
+    """The checks of the setup that hold the tier: `autonomy`, and `gate` of an older agent
+    pipeline that still has that job."""
+    return tuple(name for name in (GATE_CHECK, AGENT_CHECK) if name in own_checks(root))
+
+
 def gh(args: list[str], input_text: str | None = None) -> tuple[bool, str]:
     try:
         proc = subprocess.run(  # noqa: S603
@@ -223,9 +235,15 @@ def plan(
     secret_scan: bool = True,
     commit_format: tuple[str, ...] | list[str] = (),
     one_decider: str = "",
+    gates: tuple[str, ...] | None = None,
+    auto_merge: bool = True,
+    review: str = "",
 ) -> list[dict[str, Any]]:
     """The steps of a run. `one_decider` is the one account that decides the rules (see
-    autonomy.sole_decider): then the ruleset asks for no code owner review."""
+    autonomy.sole_decider): then the ruleset asks for no code owner review. `gates` are the
+    checks that hold the tier (see gate_checks); left out, `gate` where `agents` is."""
+    gates = ((AGENT_CHECK,) if agents else ()) if gates is None else tuple(gates)
+    gate = bool(gates)
     # "" (a policy from before merge_method, and no option): the merge settings are left alone.
     merge_title, merge_allowed = MERGE_METHODS[merge_method] if merge_method else (KEEP_MERGE, "")
     merge_fields = [
@@ -235,13 +253,15 @@ def plan(
     ]
     steps: list[dict[str, Any]] = []
     # The setup's own checks, then the ones the repository names, then the proof.
-    checks = ["check", "gate"] if agents else ["check"]
+    # The reviewer agent's verdict (review: agent) right after the checks that hold the tier.
+    checks = ["check", *gates, *([review] if review else [])]
     checks += ["secret-scan"] if secret_scan else []
     checks += [name for name in commit_format if name not in checks]
     checks += [name for name in extra if name not in checks and name != proof]
     if proof and proof not in checks:
         checks.append(proof)
-    for name, color, desc in LABELS if agents else []:
+    labels = [x for x in LABELS if agents or x[0].startswith("risk:")] if gate or agents else []
+    for name, color, desc in labels:
         steps.append(
             {
                 "what": f"label {name}",
@@ -259,13 +279,14 @@ def plan(
         )
     steps.append(
         {
-            "what": f"{merge_title}, delete merged branches" + (", auto-merge" if agents else ""),
+            "what": f"{merge_title}, delete merged branches"
+            + ((", auto-merge" if auto_merge else ", no auto-merge") if gate else ""),
             "args": [
                 "api",
                 "-X",
                 "PATCH",
                 f"repos/{repo}",
-                *(["-F", "allow_auto_merge=true"] if agents else []),
+                *(["-F", f"allow_auto_merge={'true' if auto_merge else 'false'}"] if gate else []),
                 "-F",
                 "delete_branch_on_merge=true",
                 *merge_fields,
@@ -486,6 +507,9 @@ def run(args: argparse.Namespace) -> int:
         has_secret_scan(root),
         commit_format,
         sole_decider(policy),
+        gates=gate_checks(root),
+        auto_merge=auto_merge(policy),
+        review=review_check(policy, root),
     )
     if args.check:
         import github_check  # the tool beside this one, needed only for --check

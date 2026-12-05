@@ -1,33 +1,45 @@
 # Autonomy policy: what AI agents may change, and who must approve.
 # Source of truth for tools/autonomy.py (CI gate + CODEOWNERS) and for agents.
 #
-#   low     agent may merge on its own once CI is green and the agent reviewer approved
-#   medium  a human approves the pull request
-#   high    a code owner approves (domain / platform); agents propose, never merge
+#   low     needs no approval: auto-merge merges it once the required checks are green (the
+#           session that opens a pull request turns auto-merge on; the gate turns it off above low)
+#   medium  a guard was loosened, or the owner wants a person here: it merges on a person's word
+#   high    changes the rules of the game: a code owner decides
 #
 # The highest tier of any changed file decides the tier of the pull request.
 # Patterns are repo-relative globs ("**/" matches any folder depth).
 # Changing this file is itself "high" and must be done by a human.
 version: 1
+# No person checks by default: product code merges once the required checks pass. To have a person
+# merge it, set `default: medium` (and name who under owners.medium).
 default: low
 
-# The machine proof that takes the person's place. Name the required status check that proves a
-# change does what it should, for example the evidence re-check of the feature loop you use. It
-# must run and report on every pull request: one that never reports blocks the pull request, and
-# on GitHub a skipped job counts as passed. Then:
+# A stronger proof than the setup's own checks, when you have one. Name the required status check
+# that proves a change does what it should, for example the evidence re-check of the feature loop
+# you use. It must run and report on every pull request: one that never reports blocks the pull
+# request, and on GitHub a skipped job counts as passed. Then:
 #   - `python3 tools/github_setup.py --apply` requires that check on the default branch;
-#   - `default` above may become `low`, and only the rules of the game keep an owner
-#     (`make codeowners`);
-#   - the PR pipeline stops running its own reviewer agent: one verdict, paid for once.
-# `default: low` without a proof is refused: a person leaves only when a machine takes the place.
+#   - with agent workflows, the PR pipeline stops running its own reviewer agent: one verdict,
+#     paid for once.
+# One of the setup's own checks (`check`, `autonomy`, `secret-scan`) is not a proof, and is refused.
 proof:
   check: "gate"
 
 # Status checks of this repository's own that the default branch must require, besides the setup's
-# (`check`, `secret-scan`, and `gate` with agent workflows) and the proof above: for example a
+# (`check`, `autonomy`, `secret-scan`) and the proof above: for example a
 # browser suite. `python3 tools/github_setup.py --apply` requires them. A required check must run
 # and report on every pull request; on GitHub a skipped job counts as passed.
 required_checks: []
+
+# Whether a pull request merges by itself once its required checks pass. `true`: the session that
+# opens it turns auto-merge on, and the gate turns it off above low. `false`: nothing turns it on,
+# the gate keeps it off, and a merge waits for a person's word, for a low change too.
+auto_merge: true
+
+# With agent workflows (github-agents and its key), a reviewer agent on every pull request:
+# `agent` makes its verdict the required check `agent-review`, red until it approves. `none`: no
+# agent reviews; the checks decide. Not next to proof.check: one verdict, paid for once.
+review: none
 
 # How pull requests merge: the one method `python3 tools/github_setup.py --apply` sets. `squash`
 # puts one commit per pull request on the default branch; `merge` keeps the branch's commits and
@@ -52,19 +64,56 @@ low:
   - "README.md"
   - "CHANGELOG.md"
 
+# Only the rules of the game: the policy, the machine's permissions and instructions, the files that
+# hold the tier or set the GitHub rules, and the files that are only gates. Do not add product
+# paths here because their name sounds risky (auth, migrations, infra): that puts a person in as a
+# checker. What is hard to undo is decided where the work is planned, and at the `production`
+# environment. CI, tools/, mk/ and the Makefile follow the default; a change that takes something
+# away from what the checks run is raised by rules.ci_guard_removals_raise_to below.
+# Under .claude/ only the settings are named: skills, rules, commands and agents follow the
+# default. To have a person there, add "**/.claude/**".
 high:
   # The rules of the game only. Everything else falls to `default` (low): the proof check `gate`
   # (the acceptance re-check) stands in for a person (owner, 2026-12-01).
   - "governance/**"
-  - ".claude/settings*"
-  # The workflows are wired to the merge path here: ci.yml runs the required checks check and gate.
-  - ".github/workflows/**"
+  - "**/.claude/settings*"
+  - "**/.mcp.json"
+  - "**/AGENTS.md"
+  - "**/CLAUDE.md"
+  - ".github/CODEOWNERS"
+  - ".github/workflows/autonomy-gate.yml"
+  - ".github/workflows/pr-pipeline.yml" # with agent workflows
+  - "tools/autonomy.py"
+  - "tools/repo_ontology.py"
+  - "tools/ci_verdict.py"
+  - "tools/ci_inputs.py"
+  - "tools/github_setup.py"
+  - "tools/github_check.py"
+  - "tools/outside.py"
+  - ".coveragerc"
+  - ".pre-commit-config.yaml"
+  - ".gitleaks*"
 
 rules:
-  # Deleting or rewriting test code is not "low": it can hide a regression.
-  test_deletions_raise_to: medium
+  # A change that removes or rewrites test code merges like any other. To have a person merge it,
+  # set this to medium. The rule then counts test cases, not lines: a rewritten line calls no one,
+  # and neither does a skip that has a condition. It reads the test cases of Python and
+  # JavaScript or TypeScript files; of any other file it sees only that the file is gone. It
+  # raises a change that removes a test file and moves it nowhere, or takes a test case
+  # out of a test file, or adds a skip.
+  test_deletions_raise_to: low
+  # An action in ontology/ that is less guarded than before (`agent: forbidden` or `confirm`
+  # loosened or removed) widens what agents may do. Each action is compared with itself.
+  agent_guard_removals_raise_to: high
+  # A change to CI or to `make check` that takes something away from what the checks run: a
+  # workflow, a job, a command, a need, a trigger, a line of a workflow's settings, a target of
+  # check, check-quick, check-heavy, CHECK_TARGETS or HEAVY_TARGETS; or that adds `if:` or
+  # `continue-on-error` to a job. Adding a job, a step or a target, a new action version or
+  # pinned version (v1.2.3), or a longer or removed `timeout-minutes`, is
+  # not. The rule reads text: a recipe emptied in place is not seen.
+  ci_guard_removals_raise_to: high
   # Dependabot updates by semver level.
   dependency_updates:
     patch: low
-    minor: medium
-    major: high
+    minor: low
+    major: medium
