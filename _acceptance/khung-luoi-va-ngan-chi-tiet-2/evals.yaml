@@ -69,7 +69,6 @@ evals:
   - id: E9
     criterion: AC-9
     executor: judgment
-    paths: [_acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md, design/behaviors.md, design/patterns/ho-so-can.md, _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl]
     inputs: [_acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md, design/behaviors.md, design/patterns/ho-so-can.md, _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl]
     question: "Trong các tệp này, mỗi lời chủ kho — mười câu nút ngày 27/11 (dòng sổ d-20261127T090502Z-29, chép ở design.md) và Hỏi-1, Hỏi-2 của Cổng Phạm vi lát này — có một dòng luật với nguyên văn và ngày không; điều nào dựng ở lát 3 có ghi rõ «dựng ở lát 3» không; có câu nào bị đổi nghĩa, hỏi lại, hay việc nào được thêm mà chủ kho không bảo không?"
     expected: "Mỗi lời một dòng luật có nguyên văn và ngày; phần lát 3 ghi rõ; không đổi nghĩa, không hỏi lại, không thêm việc."
@@ -78,7 +77,6 @@ evals:
   - id: E10
     criterion: AC-10
     executor: script
-    paths: [design/patterns/ho-so-can.md, design/screens/inventory.yaml, src/modules/listings/ui/record-parts/khuon.test.tsx, src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/ho-so-can-khuon.spec.ts, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.moc.json, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/more.tsx, src/components/candidate/record-section.ts, src/modules/listings/ui/record-parts/photos.tsx, _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md, design/behaviors.md, _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh, src/modules/listings/ui/**, tests/e2e-db/**, "src/app/(app)/proto/[slug]/**"]
     cmd: config:executors.script.check
     ref: config:executors.script.check
     expected: "exit 0; make check xanh"
@@ -87,7 +85,6 @@ evals:
   - id: E11
     criterion: AC-10
     executor: script
-    paths: [design/patterns/ho-so-can.md, design/screens/inventory.yaml, src/modules/listings/ui/record-parts/khuon.test.tsx, src/modules/listings/ui/record-parts/**, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/ho-so-can-khuon.spec.ts, src/components/candidate/record-panel.tsx, tests/e2e/ho-so-can-khuon.moc.json, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/more.tsx, src/components/candidate/record-section.ts, src/modules/listings/ui/record-parts/photos.tsx, _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md, design/behaviors.md, _acceptance/khung-luoi-va-ngan-chi-tiet-2/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl, _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh, src/modules/listings/ui/**, tests/e2e-db/**, "src/app/(app)/proto/[slug]/**"]
     cmd: config:executors.script.e2e
     ref: config:executors.script.e2e
     expected: "exit 0; bộ bài trình duyệt chung ở bốn khổ sáng và tối, axe không lỗi serious hay critical"
@@ -96,7 +93,6 @@ evals:
   - id: E12
     criterion: AC-10
     executor: script
-    paths: [_acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh]
     cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-2/rang/chay.sh E12
     expected: "exit 0; không tệp nào dưới src/components/ui hay src/components/reui đổi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -138,6 +134,6 @@ evals:
     executor: script
     cmd: config:executors.design.khuon
     ref: config:executors.design.khuon
-    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**"]
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
