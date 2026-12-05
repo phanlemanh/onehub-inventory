@@ -1,0 +1,18 @@
+---
+slug: anh-va-san-sang-ban
+at: 2026-12-04T23:45:57Z
+verdict: findings
+p0: 1
+p1: 3
+p2: 1
+---
+
+## Findings
+
+| Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
+|---|---|---|---|---|---|
+| P0 | design | Hai lựa chọn làm mất dữ liệu không đảo được chưa tới tay người: (1) «Gỡ: byte xoá hẳn» không có dòng sổ, không thành câu Hỏi, trong khi lối gỡ mềm có «Hoàn tác» hay giữ byte N ngày vẫn sống; (2) d-4 khoá «không giữ bản gốc» là một lối, nhưng tải bản gốc thành nhiều phần dưới 4,5 MB qua /api/v1 vẫn giữ đúng đường ghi duy nhất — và d-12 (Hỏi-6) lại hỏi người đúng câu ấy. | Đầu chủ bấm nhầm «Gỡ ảnh» ở ảnh duy nhất chụp lúc nhận nhà: byte đã xoá, không ai cứu, mà chủ kho chưa từng chọn xoá ngay. Chủ kho chọn «giữ bản gốc» ở Hỏi-6 thì d-4 vẫn nói lối ấy trái luật — hai dòng sổ chọi nhau. | Một câu Hỏi khó đảo cho gỡ (xoá ngay hay giữ N ngày kèm «Hoàn tác»); dòng mới thay d-4 thành câu của người, gộp vào Hỏi-6, khó đảo, ghi đủ lối tải nhiều phần và giá. | sửa-vật: thêm Hỏi-8 (khó đảo, khuyên gỡ ngay + «Hoàn tác», byte giữ 30 ngày theo luật «Lưu» của kho) — AC-6, E6, design viết theo khuyên; dòng revisit thay d-4, Hỏi-6 viết lại thay d-12 với kho_dao true và lối «tải nhiều phần qua /api/v1» kèm giá; cả hai lên thẻ cho chủ kho. |
+| P1 | evals | AC-3 đòi máy chủ tự gỡ thông tin ẩn khi gửi thẳng không qua vẽ lại, nhưng E3 không gửi thẳng lần nào; bài trình duyệt đi qua canvas (đã làm rơi EXIF), không có đối chứng dương. | Cửa ghi quên gọi bộ gỡ: bài đơn vị xanh vì hàm đúng, bài trình duyệt xanh vì canvas đã gỡ; một lần gọi thẳng lưu vị trí chụp vào kho. | E3 thêm ca POST thẳng JPEG có GPS, đối chứng dương đọc thấy APP1/GPS trước khi gửi, đọc lại byte hai bản không còn khối; ca phá bỏ lời gọi bộ gỡ ở cửa. | sửa-vật: AC-3 thành cross-layer, nêu đối chứng dương; E3 thêm ca gọi thẳng cửa ghi và chiều đỏ 'server stored GPS from a direct POST'. |
+| P1 | contract | Coverage gán «mạng/máy chủ» cho AC-2/5/6 nhưng không tiêu chí nào nói lỗi khi đang tải (ô đỏ «Không gửi được — thử lại», «Thử lại», bản nhỏ mồ côi); không eval đo. | Máy chủ trả 500 hay 413 ở một ảnh: ô chờ quay mãi hoặc biến mất, hay byte bản nhỏ mồ côi nằm lại; E1, E2 vẫn xanh. | AC-2 thêm vế lỗi khi tải; E2 thêm ca API giả 500 / cắt mạng, «Thử lại» thành đúng một dòng; ca phá nuốt lỗi. | sửa-vật: AC-2 thêm vế lỗi khi tải (ô đỏ, «Thử lại», «Bỏ», không dòng không byte của lần hỏng); E2 thêm ca và chiều đỏ 'failed upload vanished without a red tile'; design nêu hai bản ghi cùng một lần. |
+| P1 | contract | AC-8 tự mâu thuẫn: ảnh Gửi được trả `private` cho phép ghi vào bộ nhớ đệm trên đĩa, trái lời hứa không bản sao trên máy; E8 không kiểm bộ nhớ đệm, sessionStorage, chỉ kiểm tên khoá. | Xem căn trên máy dùng chung: ảnh Gửi được nằm lại trên đĩa sau khi đăng xuất; E8 vẫn xanh. | Cả hai ngăn `private, no-store` hoặc thành câu hỏi; E8 kiểm header thật cả hai ngăn, quét giá trị localStorage và sessionStorage, đối chứng dương. | sửa-vật: máy quyết một lối theo AGENTS.md — cả hai ngăn `private, no-store` (dòng sổ mot-loi); AC-8 và E8 viết lại: header thật cả hai ngăn, quét giá trị hai kho khoá, đối chứng dương, chiều đỏ 'shareable photo bytes may be cached on disk'. |
+| P2 | evals | Phần «Hình ảnh» và nút «Sẵn sàng bán» không có eval ui-check; các hứa 44 px, lưới ba cột ở 360, câu trạng thái trống, tiêu điểm sau gỡ, nút đầu phần 28/44 px chưa ai đo. | Ở 360 «…» 32 px chồng «Bìa» và khó bấm; trạng thái trống sai chữ; mọi bài script vẫn xanh. | Thêm eval ui-check cho phần 7 và nút phần 4 ở bốn khổ, đo vùng bấm và tiêu điểm; ca phá «…» 32 px ở 360. | sửa-vật: thêm E11 (ui-check, bốn khổ, năm trạng thái, đo vùng bấm, «Bìa» và «…» không giao, tiêu điểm sau gỡ); AC-4 nêu phần «Hình ảnh». |

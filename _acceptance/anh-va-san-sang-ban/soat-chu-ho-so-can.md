@@ -1,0 +1,24 @@
+# Soát chữ hồ sơ căn — việc ngoài hàng 15 (chủ kho «Chuyển giám sát», 05/12)
+
+Nguồn: phiên hàng 15 (elated-mcnulty-34b825) chạy /design:ux-copy trên hồ sơ căn ở năm vai, theo design/language.md
+và design/behaviors.md. Phần ảnh của hàng 15 đã sửa trong hồ sơ hàng 15. Dưới đây là chữ thuộc khung, dãy khác giữ —
+chưa ai sửa, chủ kho giao giám sát xếp việc.
+
+| Chỗ | Chữ nay | Đề xuất | Căn cứ |
+|---|---|---|---|
+| Chế độ sửa hồ sơ (VP10-4): dòng gợi ý dưới mỗi trường | «Không bắt buộc» ở mọi trường, kể cả Pháp lý, Hiện trạng, Giá chào | Bỏ ở trường không bắt buộc; ba trường quyết định Sẵn sàng bán (giá chào, pháp lý, hiện trạng) ghi «Cần để sẵn sàng bán» | Chữ nói ngược điều kiện Sẵn sàng bán (Hỏi-2 hàng 15) |
+| «…» của cả căn (mục xoá, khi có removeListing) | (bản thử của hàng 15 ghi «Gỡ lần chào») | «Xoá căn» — nhãn RemoveListing sẵn có trong labels.yaml | H1, quyết định 0016 |
+| Tên các phần của hồ sơ (đầu phần dùng chung) | «CĂN», «LẦN CHÀO ĐANG MỞ», «HÌNH ẢNH» — viết hoa toàn bộ bằng kiểu chữ | Chỉ viết hoa chữ đầu | design/language.md §5 «Viết hoa: chỉ chữ đầu câu»; là kiểu của khung chung, cần chủ kho xác nhận trước khi đổi |
+
+Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 15 (để giám sát biết, chưa phải việc):
+- Gom mọi việc của cả hồ sơ (Sửa, Gắn sang căn khác, Chép đường dẫn, Ghim, Xoá căn) vào «…»; đầu hồ sơ chỉ «…», Trước, Sau, Đóng.
+- «Sẵn sàng bán» thành nhãn trạng thái, nút đổi thành «Đưa lên Đang bán» (trong vùng hàng 15).
+Ảnh: _acceptance/anh-va-san-sang-ban/figures/5,6,7-*.png ở nhánh claude/elated-mcnulty-34b825 (chưa commit).
+
+## Trả lời giám sát (05/12)
+
+- Mục 2: bản thử và hình 6 đã đổi sang «Xoá căn» (chụp lại 05/12).
+- Mục 1: luật Sẵn sàng bán của hàng 15 sẽ sống một chỗ trong mô-đun listings, xuất qua cửa công khai `index.ts`
+  (luật thuần, dùng được ở trình duyệt). Tên hàm và kiểu ghi vào đây khi kế hoạch (Gate 1.5) chốt.
+- Mục 3: phần «Hình ảnh» theo đầu phần chung hiện có, không đổi riêng.
+- Hai đề xuất của chủ kho (gom «…», «Sẵn sàng bán» thành nhãn): chưa trả lời; có kết quả thì ghi ở đây.
