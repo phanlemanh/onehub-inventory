@@ -30,20 +30,26 @@
 <ul>
   <li>Lý do của khuyến nghị không khớp chuyện thật: E2 không đỏ vì thước sai, mà vì lượt chấm tự va vào chính nó (đã ghi vào sổ như một lỗ của kit, giám sát đưa vào danh sách chờ của kit). Lối 1 cũng chỉ nói AC-2, trong khi E10 (AC-8) đỏ cùng cách; và lối 1 vẫn phải chấm lại phần còn lại.</li>
   <li>Ý của giám sát (không phải chữ ký): chấm thêm một lượt, không nới phép nào, mọi phép không đổi mang từ vòng 3.</li>
-  <li>Khuyến nghị của phiên này: <b>lối 2</b>, vì đã có bản sửa thật cần được chấm, và cách chặn va dưới đây làm được ngay.</li>
+  <li>Khuyến nghị của phiên này: <b>lối 2, cách 2a</b>, vì đã có bản sửa thật cần được chấm, và cách 2a chặn được va mà không đụng bộ chấm.</li>
 </ul>
 
 <h2 style="font-size:16px">Nếu chọn lối 2: vì sao lần này không va lại</h2>
-<p>Chạy lại thôi thì không đủ: vòng 2 và vòng 3 đều chạy lại và đều va. Kit chạy phần soi ảnh song song với lệnh máy, và không có công tắc nào bắt nó chờ. Vòng thêm sẽ làm đúng ba việc sau:</p>
-<ol>
-  <li><b>Đổi thứ tự, chỉ thứ tự:</b> trong bản chép bộ chấm của phiên này, phần soi ảnh (E9, E14) chỉ bắt đầu khi mọi lệnh máy, gồm cả bộ kiểm có cơ sở dữ liệu, đã xong. Cùng các bước, cùng phép kiểm, cùng tiêu chí; không phép nào bị nới hay bỏ. Chỗ đổi nằm trong tệp chạy của vòng và được ghi vào sổ quyết định.</li>
-  <li><b>Cây sạch trước khi chạy:</b> mọi tệp hồ sơ, kể cả hai khung ảnh chụp lại, được commit trước; phiên kiểm hồ sơ không có tệp nào đổi hay chưa commit.</li>
-  <li><b>Không tiến trình nào khác ghi vào hồ sơ:</b> chạy khi giám sát báo máy rảnh. Các phiên khác làm ở thư mục riêng, không chạm hồ sơ này.</li>
-</ol>
-<p>Việc đổi thứ tự là chỉnh bộ chấm, nên cần anh đồng ý. Chọn lối 2 nghĩa là đồng ý cả ba việc trên.</p>
+<p>Chạy lại thôi thì không đủ: vòng 2 và vòng 3 đều chạy lại và đều va. Kit chạy phần soi ảnh cùng lúc với lệnh máy và không có công tắc nào bắt nó chờ.</p>
+<p><b>Tách thành hai lượt «lệnh máy trước, soi ảnh sau» thì kit không cho.</b> Bộ chấm nguyên bản không nhận lệnh chọn phép nào chạy; nó tự chọn theo luật: chạy lại phép đã đỏ, và phép nào có tệp bị đổi chạm tới. Bản sửa biểu tượng đổi tệp của bảng, mà hai phép soi ảnh E9, E14 soi đúng tệp ấy, nên chúng buộc chạy cùng lượt với E2, E10. Muốn bỏ chúng ra khỏi lượt đầu thì phải sửa tay đầu vào của lượt chấm, tức cũng là đụng thước đo.</p>
+<p>Còn hai cách, anh chọn một:</p>
+<ul>
+  <li><b>2a — không đụng bộ chấm (phiên khuyên):</b> chấm tối đa hai lượt nối tiếp bằng bộ chấm nguyên bản.
+    <ol>
+      <li><b>Lượt đầu</b> chấm trọn 11 phép, trên cây sạch (mọi tệp hồ sơ đã commit, kể cả hai khung ảnh chụp lại) và khi giám sát báo máy rảnh. Không va thì xong.</li>
+      <li><b>Lượt sau, chỉ khi lượt đầu lại va:</b> luật của kit chỉ chạy lại phép đã đỏ. E9 và E14 đã đạt ở lượt đầu nên được mang sang, không chạy lại. Lượt này <b>không có phép soi ảnh nào</b>, tức không còn thứ gì ghi vào hồ sơ trong lúc bộ kiểm có cơ sở dữ liệu chạy, nên không thể va. Không sửa mã giữa hai lượt.</li>
+    </ol>
+    Giá: thêm một hoặc hai lượt quá trần, khoảng 22 phút máy mỗi lượt (lượt sau ngắn hơn).</li>
+  <li><b>2b — đổi thứ tự trong bản chép bộ chấm của phiên:</b> phần soi ảnh chỉ chạy khi mọi lệnh máy đã xong. Một lượt là đủ. Cùng bước, cùng phép, cùng tiêu chí, nhưng đây là chỉnh bộ chấm, tức chính thước đo; giám sát không ưa lối này.</li>
+</ul>
 
 <h2 style="font-size:16px">Trả lời</h2>
 <p>Gõ một dòng, ví dụ:</p>
 <pre style="background:#f4f4f5;padding:10px 12px;border-radius:6px">Lối ___</pre>
-<p style="color:#555">Chọn lối 2 thì phiên chụp lại hai khung ảnh, commit, chấm vòng thêm theo ba việc trên, rồi trình Cổng Bằng chứng khi đạt. Chọn lối 1 thì phiên sửa hợp đồng để anh ký lại Cổng Phạm vi. Chọn lối 3 thì phiên dừng và giữ nhánh.</p>
+<p style="color:#555">Lối 2 thì ghi kèm cách: <code>2a</code> hoặc <code>2b</code>.</p>
+<p style="color:#555">Chọn lối 2 thì phiên chụp lại hai khung ảnh, commit, chấm theo cách anh chọn, rồi trình Cổng Bằng chứng khi đạt. Chọn lối 1 thì phiên sửa hợp đồng để anh ký lại Cổng Phạm vi. Chọn lối 3 thì phiên dừng và giữ nhánh.</p>
 </body>
