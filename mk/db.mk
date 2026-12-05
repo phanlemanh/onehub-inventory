@@ -2,7 +2,7 @@
 DB_LANE ?= main
 DB_PORT ?= 5560
 DB_NAME := onehub-inventory-db-$(DB_LANE)
-.PHONY: db-up db-down db-login db-sample ci-db tin-rao-doc-lai
+.PHONY: db-up db-down db-login db-sample ci-db bai-do tin-rao-doc-lai
 
 db-up: ## Start this lane's Postgres (DB_LANE, DB_PORT)
 	docker run -d --rm --name $(DB_NAME) -e POSTGRES_PASSWORD=local-only -p 127.0.0.1:$(DB_PORT):5432 postgres:16
@@ -26,3 +26,6 @@ db-down: ## Stop and remove this lane's Postgres
 
 ci-db: ## Everything CI runs on a database, in one command (row 1s): DB_PORT (default 5432), BUOC, CI_DB_CONTAINER
 	bash db/scripts/ci-db.sh $(BUOC)
+
+bai-do: ## Run again on this lane only the red tests of one e2e-db run (row 1w): RUN=<run id|folder>, IN=1 prints them; DB_PORT, CI_DB_CONTAINER
+	bash db/scripts/bai-do.sh "$(RUN)" $(if $(IN),--in)

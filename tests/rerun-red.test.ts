@@ -95,8 +95,21 @@ describe("red_list (1W-9)", () => {
     const r = run("red_list.mjs", [d], d);
     expect(r.status).toBe(0);
     expect(r.stdout.trim().split("\n").sort()).toEqual(
-      ["playwright\tp1\ta.spec.ts:7\tS › t", "vitest\t\tx.test.ts:12\tS bad"].sort(),
+      [
+        "playwright\tp1\ta.spec.ts:7\tS › t\ta.spec.ts",
+        "vitest\t\tx.test.ts:12\tS > bad\tx.test.ts",
+      ].sort(),
     );
+  });
+
+  it("names the test file that runs a test declared in a shared module", () => {
+    const d = tempDir("rerun-red-");
+    const shared = structuredClone(playwright);
+    shared.suites[0]!.suites![0]!.specs[0]!.file = "../../shared/suite.ts";
+    shared.suites[0]!.suites![0]!.specs[0]!.line = 116;
+    writeFileSync(join(d, "pw.json"), JSON.stringify(shared));
+    const r = run("red_list.mjs", [d], d);
+    expect(r.stdout.trim()).toBe("playwright\tp1\t../../shared/suite.ts:116\tS › t\ta.spec.ts");
   });
 
   it("a green report prints nothing and exits 0", () => {
