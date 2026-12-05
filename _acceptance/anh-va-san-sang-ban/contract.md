@@ -85,6 +85,17 @@ Quét không gian bằng `morphological-scan` (preset entity-feature):
 - Thước CE: mỗi ô (thao tác × vai) có ít nhất một tiêu chí; ô (đổi thứ tự × mọi vai) dời Out of scope theo Hỏi-4.
   [CE chưa kiểm chứng] ô (vai Quản trị sàn × đưa lên Đang bán) suy từ bảng quyền hiện có, chưa có bài riêng.
 
+## Vai × Màn
+
+Đầu chủ giữ căn và Trưởng nhóm: thấy «Thêm ảnh», «…» của mỗi ảnh và ngăn Nội bộ; thấy nhãn «Sẵn sàng bán» hay «Chưa sẵn
+sàng bán» và, khi đủ điều kiện, nút «Đưa lên Đang bán». Đầu chủ không giữ căn, Đầu khách và Quản trị sàn: xem ảnh Gửi được,
+thẻ Nội bộ khoá, thấy nhãn, không nút nào của ảnh, không «Đưa lên Đang bán» (đầu chủ được bấm ở căn chưa ai giữ). Bảng dưới
+chép đúng AC-7 và AC-10 theo màn (chép lại sau Cổng Phạm vi cho bộ kiểm vai × màn đọc được, không đổi nghĩa).
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — căn mình giữ: «Thêm ảnh», «…», ngăn Nội bộ, nhãn, «Đưa lên Đang bán» khi đủ; căn người khác giữ: xem ảnh Gửi được và nhãn | được — xem ảnh Gửi được và nhãn, Nội bộ khoá, không nút nào của ảnh | được — mọi căn: «Thêm ảnh», «…», ngăn Nội bộ, nhãn, «Đưa lên Đang bán» khi đủ | được — xem ảnh Gửi được và nhãn, Nội bộ khoá, không nút nào của ảnh |
+
 ## Đường đo
 
 - Ngưỡng của ô cơ hội «ảnh có đủ vòng đời: tải lên, xem, đổi ảnh bìa, gỡ» — số từ bài trình duyệt của AC-1, AC-4, AC-5, AC-6
