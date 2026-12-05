@@ -112,5 +112,5 @@ Notes; máy gác hydration giữ bằng chính lệnh của từng phần (AC-1)
 
 ## Notes
 
-- `_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs` học hình mới (bốn phần) và giữ cách đọc lượt một việc;
+- `_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs` học hình mới (tám phần có đăng nhập, nửa-khổ như AC-1) và giữ cách đọc lượt một việc;
   `tests/doc-ci.test.ts` thêm ca hai chiều cho hình mới. Hồ sơ đã ký có vùng bị chạm được ghim lại trong cùng PR.

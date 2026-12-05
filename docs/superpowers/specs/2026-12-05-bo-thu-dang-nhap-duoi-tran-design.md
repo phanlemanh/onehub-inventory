@@ -69,7 +69,7 @@ chia, không có tạo phẩm) → nói «lượt không có báo cáo tải đ�
   in bài đỏ (báo cáo · dự án · tệp:dòng · tên); `fetch_run.mjs` — tải tạo phẩm khớp một mẫu tên của một lượt bằng `gh`.
   Mỗi tệp có ca hai chiều trong `tests/rerun-red.test.ts`.
 - Riêng của Inventory: `db/scripts/ci-db.sh` (khổ, Postgres, máy gác hydration, tên báo cáo theo phần), `db/scripts/bai-do.sh`
-  (ánh xạ báo cáo → lệnh chạy lại), `.github/workflows/ci.yml`, `tests/e2e-db/dem-giao-nhan.ts` (gộp bốn báo cáo).
+  (ánh xạ báo cáo → lệnh chạy lại), `.github/workflows/ci.yml`, `tests/e2e-db/dem-giao-nhan.ts` (gộp tám báo cáo nửa-khổ).
 - `ci.yml` và `tools/ci_inputs.py` là tệp khuôn `repo-setup` theo dõi: `ci_inputs.py` không đổi; `ci.yml` đổi đúng việc
   e2e-db, PR nói rõ.
 
@@ -77,8 +77,8 @@ chia, không có tạo phẩm) → nói «lượt không có báo cáo tải đ�
 
 `_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs` (E14 của `bo-kiem-chung-khi-dang-nhap`, E15 của
 `khung-luoi-va-ngan-chi-tiet`) đọc nhật ký việc `e2e-db`: cần «ci-db: co-phien đạt», 0 chập chờn, đếm ✓ theo tệp. Nó học
-thêm hình mới: lượt có các việc `e2e-db-phan (co-phien-<khổ>)` thì cả bốn phải xanh, mỗi nhật ký có «ci-db: co-phien đạt»,
-tổng chập chờn 0, đếm ✓ cộng trên bốn; lượt không có phần thì đọc như cũ. Hồ sơ đã ký có vùng bị chạm được ghim lại bằng
+thêm hình mới: lượt có các việc `e2e-db-phan (co-phien-<khổ>-<nửa>)` thì cả tám phải xanh, mỗi nhật ký có «ci-db: co-phien đạt»,
+tổng chập chờn 0, đếm ✓ cộng trên tám; lượt không có phần thì đọc như cũ. Hồ sơ đã ký có vùng bị chạm được ghim lại bằng
 làn máy trong cùng PR, sau khi CI của PR xanh.
 
 ## Phần chủ kho quyết (Hỏi-3): CI chỉ chạy lại bài đỏ

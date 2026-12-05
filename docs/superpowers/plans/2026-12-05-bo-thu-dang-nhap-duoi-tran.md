@@ -211,7 +211,7 @@ không bước dịch), Playwright (`--shard`, `--list`, reporter JSON), Vitest,
 ### Task 5: Bộ đọc CI của hồ sơ đã ký học hình mới
 
 `independent: true` · giữ E14 của `bo-kiem-chung-khi-dang-nhap`, E15 của `khung-luoi-va-ngan-chi-tiet` (Notes của hợp
-đồng; hợp đồng viết «bốn phần» từ trước khi chia nửa — hình thật là tám phần có đăng nhập, ghi một dòng `fix` vào sổ)
+đồng: tám phần có đăng nhập, nửa-khổ như AC-1 — chữ «bốn phần» sót từ trước khi chia nửa đã sửa, sổ có dòng `fix`)
 
 **Files:**
 
@@ -289,7 +289,12 @@ origin/main` với HEAD, kiểm băm `doi-cho.txt`), `bai-do-that.sh` (E9b).
       in bảng phút cạnh 65′ (AC-6).
 - [ ] **Step 4:** Lượt máy dãy (xin lượt giám sát, `DB_LANE`/`DB_PORT` riêng): `bash rang/bai-do-that.sh` chạy lại đúng
       bài đỏ của lần 1 trên Postgres của dãy.
-- [ ] **Step 5:** Commit `luot-chay-lai.txt` và số đo; ghi `make log m="…"` vào wiki.
+- [ ] **Step 5: Sức chứa máy CI** (yêu cầu của giám sát 05/12, ngoài tiêu chí): tra giới hạn việc chạy đồng thời của
+      tài khoản sở hữu kho (gói của tài khoản qua `gh api`, giới hạn của gói theo tài liệu GitHub Actions — tự tra, không
+      lấy số người khác đưa) và số việc chờ thật ở lượt của Step 3 (`gh api …/runs/<id>/jobs`: `created_at` →
+      `started_at` từng việc). Tính: hai và ba PR cùng đẩy, mỗi lượt 1 khoá + 10 phần + 1 tổng cộng các việc nhẹ cùng
+      lượt → có xếp hàng không, và 16 phút thành bao nhiêu. Một dòng số này lên Cổng Bằng chứng.
+- [ ] **Step 6:** Commit `luot-chay-lai.txt` và số đo; ghi `make log m="…"` vào wiki.
 
 ### Task 9: Đóng S3
 
