@@ -1,151 +1,151 @@
 {
-  "feature_plain": "Lát 1 của hàng Vệ sinh bài đo: bớt máy cho mọi làn ghim sau — hai phép nặng thôi chạy lại thứ CI đã chạy, và hồ sơ đã ký có vùng tệp để một PR ngoài vùng không làm nó cũ.",
-  "will_do": [
-    {
-      "id": "AC-1",
-      "p": "Sẽ xử lý ba phép nặng nhất của làn ghim theo lời anh. Khuyên: hai phép đang chạy lại cả bộ trình duyệt có CSDL (17,6 và 17,7 phút) đọc kết quả của chính bộ ấy mà CI đã chạy trên đúng commit; phép lặp 20 lần săn ca chập chờn giữ nguyên. Hệ quả: làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 hôm qua phải chờ GitHub rồi mới chấm); đổi lại mỗi làn bớt khoảng 35 phút máy. Hai điều đi kèm: kết quả đọc từ GitHub là kết quả trên máy của GitHub, không còn là trên máy này; và bộ ấy trên GitHub hôm nay có đỏ cũng không chặn gộp, nhưng từ nay sẽ chặn việc ghim hai hồ sơ này. Hai hồ sơ ấy phải ghim lại một lần sau khi đổi: ước khoảng 40 phút máy (27 phút phép đo và 14 phút ba bộ chung, theo số của làn 28/11)."
-    },
-    {
-      "id": "AC-2",
-      "p": "Sẽ thử phép đọc CI trên dữ liệu thật và trên năm bản phá (CI đỏ, chưa xong, thiếu việc, sai commit, dùng lại lượt khác mã), mỗi bản phải đỏ đúng câu."
-    },
-    {
-      "id": "AC-3",
-      "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại — 11 hồ sơ trên main hôm nay, hoặc 9 nếu anh chọn «để nguyên» ở câu phép chạy cả bộ — không tốn phút máy nào."
-    },
-    {
-      "id": "AC-4",
-      "p": "Sẽ khai đúng thứ mỗi phép thật sự đọc: tệp nó được đưa đọc, tệp đã dời chỗ thì trỏ chỗ mới, không phép nào nhận «cả kho»."
-    },
-    {
-      "id": "AC-5",
-      "p": "Sẽ chỉ đổi dòng vùng tệp, giữ nguyên từng chữ còn lại của phép đã ký, kể cả dòng vốn đúng; mỗi hồ sơ có một dòng sổ nói đã khai gì."
-    },
-    {
-      "id": "AC-6",
-      "p": "Sẽ xử lý phép «chạy cả bộ kiểm» theo lời anh (khuyên: chỉ bảo chứng phần hàng ấy đổi). Về lâu dài đó là 18 phép ở 10 hồ sơ cũ. Ngay trong lát này chỉ 4 phép ở 2 hồ sơ được đổi; 8 hồ sơ kia vào danh sách nợ, và theo cùng lời ấy khi có PR chạm tới."
-    },
-    {
-      "id": "AC-7",
-      "p": "Sẽ ghi một danh sách nợ: hồ sơ nào chưa khai và vì sao, mỗi lý do được thử thật."
-    },
-    {
-      "id": "AC-8",
-      "p": "Sẽ thêm một phép kiểm báo đỏ khi một hồ sơ ngoài danh sách nợ thiếu vùng hay trỏ vào tệp không còn — đã thử phá bốn cách."
-    },
-    {
-      "id": "AC-10",
-      "p": "Sẽ để chính các bài của lát này đo trên một khoảng commit cố định, để chúng không hỏng khi kho đi tiếp."
-    }
-  ],
-  "wont_do": [
-    {
-      "id": "AC-9",
-      "p": "Phép kiểm vùng tệp (chạy khoảng nửa giây) chạy ở chỗ anh chọn — máy không sửa tệp CI. Khuyên: anh thêm một bước vào CI, máy soạn sẵn đoạn ấy trong mô tả PR. «make check» không hợp: trên GitHub, bước kiểm nhanh (make check-quick) không có bộ công cụ chấm nên phép chỉ bỏ qua, và đổi Makefile làm lát lên hạng cao nhất. Lối cuối: chỉ chạy khi chấm hồ sơ này."
-    },
-    {
-      "id": "OOS-1",
-      "p": "KHÔNG làm luật chấm và bài đo hỏng âm thầm — đó là lát 2, trình cùng lần này."
-    },
-    {
-      "id": "OOS-2",
-      "p": "KHÔNG thu hẹp vùng «cả kho» có sẵn của 45 hồ sơ — đó mới là đòn bẩy lớn nhất, nhưng đổi nghĩa từng phép, để hàng riêng."
-    },
-    {
-      "id": "OOS-3",
-      "p": "KHÔNG ghim lại hồ sơ nào chỉ để khai vùng (49 hồ sơ, vài giờ máy) — chúng vào danh sách nợ, khai khi có PR chạm tới."
-    },
-    {
-      "id": "OOS-4",
-      "p": "KHÔNG đụng hai dòng của tệp CI bỏ bộ nặng khi PR nháp — việc của anh."
-    },
-    {
-      "id": "OOS-5",
-      "p": "KHÔNG sửa bộ kit — các ghi chú cho kit đã gửi kho kit."
-    },
-    {
-      "id": "OOS-6",
-      "p": "KHÔNG sửa luật đợt; giám sát ghi luật «làn ghim nào chạm hồ sơ nợ thì khai luôn»."
-    }
-  ],
-  "scope_plain": "Nói thẳng, với số đo thật: sáng nay #134 chỉ đổi hai tệp công cụ mà làm 8 hồ sơ của VP11 phải ghim lại (70 phút máy). Nếu đã có vùng tệp, 5 trong 8 hồ sơ ấy đã thoát. Ba hồ sơ kia vẫn bị bắt vì có sẵn vùng «cả kho» — ba hồ sơ kia nằm ngoài hàng này.",
-  "coverage_plain": [
-    {
-      "i": 0,
-      "p": "Phép đã ký bị đổi (hai phép nặng, vùng tệp, phép chạy cả bộ) đều có bài đo — AC-1, AC-5, AC-6."
-    },
-    {
-      "i": 1,
-      "p": "Tệp CI và tệp của chính lát đều có bài đo — AC-7, AC-8, AC-9, AC-10."
-    },
-    {
-      "i": 2,
-      "p": "Mỗi phép có chiều đỏ trên bản phá, có kiểm không đổi gì ngoài điều đã quyết, và xanh trên main — AC-2 đến AC-5."
-    },
-    {
-      "i": 3,
-      "p": "Bài của chính lát không hỏng khi kho đi tiếp — AC-10."
-    }
-  ],
-  "decisions_plain": [
-    {
-      "id": "d-20261129T012955Z-1",
-      "p": "Đã đọc ba luật sản phẩm — lát này không chạm luật nào."
-    },
-    {
-      "id": "d-20261129T012955Z-4",
-      "p": "Ba phép nặng: hai phép đọc kết quả CI, phép săn ca chập chờn giữ nguyên — chờ anh."
-    },
-    {
-      "id": "d-20261129T012955Z-9",
-      "p": "KHÔNG chạy bộ kiểm nền trước khi giám sát soi thẻ — máy dành cho hàng lộ trình."
-    },
-    {
-      "id": "d-20261129T013021Z-11",
-      "p": "Lấy nguyên việc khai vùng tệp đã soạn 28/11, nhưng KHÔNG mang theo chỗ máy tự đi theo khuyến nghị ở câu phép chạy cả bộ."
-    },
-    {
-      "id": "d-20261129T023137Z-14",
-      "p": "Phép chạy cả bộ của hồ sơ cũ chỉ bảo chứng phần hàng ấy đổi — đổi nghĩa 18 phép anh đã ký, nên chờ anh."
-    },
-    {
-      "id": "d-20261129T024019Z-17",
-      "p": "Đã tra sổ bối cảnh và sổ các hồ sơ trước: VP11 đã sửa sẵn ba phép của hồ sơ thiết kế."
-    },
-    {
-      "id": "d-20261129T024405Z-18",
-      "p": "Hàng tách hai lát vì kit không nhận một hợp đồng 18 tiêu chí; hai thẻ trình cùng một lần ngồi, lát này đi trước vì bớt máy."
-    },
-    {
-      "id": "d-20261129T024405Z-19",
-      "p": "Phần quét bài hỏng dời sang lát 2."
-    },
-    {
-      "id": "d-20261129T024405Z-20",
-      "p": "Phần luật chấm dời sang lát 2."
-    },
-    {
-      "id": "d-20261129T024405Z-21",
-      "p": "Câu «luật thứ tư» dời sang lát 2."
-    },
-    {
-      "id": "d-20261129T025316Z-22",
-      "p": "Phép kiểm vùng tệp: anh thêm một bước vào CI, máy chỉ soạn sẵn đoạn ấy — máy không sửa tệp CI. Chờ anh."
-    },
-    {
-      "id": "d-20261205T063500Z-37",
-      "p": "Đã nhập bản chính mới nhất và ghim lại 12 trên 13 hồ sơ; một hồ sơ để nguyên như bản chính vì hai phép của nó đã đỏ sẵn ở đó — đổi lại hồ sơ ấy vào danh sách nợ cho tới khi hàng của nó sửa hai phép."
-    }
-  ],
-  "gap_probe_plain": [
-    {
-      "i": 0,
-      "p": "Bài của chính hàng từng mắc kiểu hỏng nó đi dọn (so với nhánh đang chạy); nay đo trên khoảng commit cố định, có ca thử sau khi kho đi tiếp."
-    },
-    {
-      "i": 1,
-      "p": "Đã chốt: hai hồ sơ đổi phép thì có dòng sổ và ghim lại; hồ sơ chỉ khai vùng có dòng sổ mà không phải ghim (dòng sổ không làm hồ sơ cũ — đã kiểm trong mã của kit)."
-    }
-  ],
-  "analyst_plain": ""
+ "feature_plain": "Lát 1 của hàng Vệ sinh bài đo: bớt máy cho mọi làn ghim sau — hai phép nặng thôi chạy lại thứ CI đã chạy, và hồ sơ đã ký có vùng tệp để một PR ngoài vùng không làm nó cũ.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ xử lý ba phép nặng nhất của làn ghim theo lời anh. Khuyên: hai phép đang chạy lại cả bộ trình duyệt có CSDL (17,6 và 17,7 phút) đọc kết quả của chính bộ ấy mà CI đã chạy trên đúng commit; phép lặp 20 lần săn ca chập chờn giữ nguyên. Hệ quả: làn ghim của hai hồ sơ ấy từ nay phải chạy SAU khi GitHub chạy xong trên đúng bản (như #134 hôm qua phải chờ GitHub rồi mới chấm); đổi lại mỗi làn bớt khoảng 35 phút máy. Hai điều đi kèm: kết quả đọc từ GitHub là kết quả trên máy của GitHub, không còn là trên máy này; và bộ ấy trên GitHub hôm nay có đỏ cũng không chặn gộp, nhưng từ nay sẽ chặn việc ghim hai hồ sơ này. Hai hồ sơ ấy phải ghim lại một lần sau khi đổi: ước khoảng 40 phút máy (27 phút phép đo và 14 phút ba bộ chung, theo số của làn 28/11)."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ thử phép đọc CI trên dữ liệu thật và trên năm bản phá (CI đỏ, chưa xong, thiếu việc, sai commit, dùng lại lượt khác mã), mỗi bản phải đỏ đúng câu."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại, không tốn phút máy nào. Giới hạn đã biết (anh chọn lối 1 ngày 05/12): lượt chấm chỉ chứng chiều xanh — mọi hồ sơ ấy đã khai và máy không coi hồ sơ nào là cũ; phép thử «bỏ khai một hồ sơ thì phép đo phải đỏ» thôi chạy, vì nó chọn nhầm hồ sơ để phá sau lần ghim lại hôm nay."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ khai đúng thứ mỗi phép thật sự đọc: tệp nó được đưa đọc, tệp đã dời chỗ thì trỏ chỗ mới, không phép nào nhận «cả kho»."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ chỉ đổi dòng vùng tệp, giữ nguyên từng chữ còn lại của phép đã ký, kể cả dòng vốn đúng; mỗi hồ sơ có một dòng sổ nói đã khai gì."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ xử lý phép «chạy cả bộ kiểm» theo lời anh (khuyên: chỉ bảo chứng phần hàng ấy đổi). Về lâu dài đó là 18 phép ở 10 hồ sơ cũ. Ngay trong lát này chỉ 4 phép ở 2 hồ sơ được đổi; 8 hồ sơ kia vào danh sách nợ, và theo cùng lời ấy khi có PR chạm tới."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ ghi một danh sách nợ: hồ sơ nào chưa khai và vì sao, mỗi lý do được thử thật. Thêm một lý do thứ tư «phần (b) giữ nguyên vùng», chỉ dành cho hai hồ sơ ba phép nặng — tiêu chí AC-1 cấm hàng này đổi vùng của chúng; hồ sơ khung lưới chuyển sang lý do ấy vì vừa ghim lại hôm nay nên lý do cũ hết đúng."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ thêm một phép kiểm báo đỏ khi một hồ sơ ngoài danh sách nợ thiếu vùng hay trỏ vào tệp không còn — đã thử phá bốn cách."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ để chính các bài của lát này đo trên một khoảng commit cố định, để chúng không hỏng khi kho đi tiếp."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-9",
+   "p": "Phép kiểm vùng tệp (chạy khoảng nửa giây) chạy ở chỗ anh chọn — máy không sửa tệp CI. Khuyên: anh thêm một bước vào CI, máy soạn sẵn đoạn ấy trong mô tả PR. «make check» không hợp: trên GitHub, bước kiểm nhanh (make check-quick) không có bộ công cụ chấm nên phép chỉ bỏ qua, và đổi Makefile làm lát lên hạng cao nhất. Lối cuối: chỉ chạy khi chấm hồ sơ này."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm luật chấm và bài đo hỏng âm thầm — đó là lát 2, trình cùng lần này."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG thu hẹp vùng «cả kho» có sẵn của 45 hồ sơ — đó mới là đòn bẩy lớn nhất, nhưng đổi nghĩa từng phép, để hàng riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG ghim lại hồ sơ nào chỉ để khai vùng (49 hồ sơ, vài giờ máy) — chúng vào danh sách nợ, khai khi có PR chạm tới."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG đụng hai dòng của tệp CI bỏ bộ nặng khi PR nháp — việc của anh."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG sửa bộ kit — các ghi chú cho kit đã gửi kho kit."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG sửa luật đợt; giám sát ghi luật «làn ghim nào chạm hồ sơ nợ thì khai luôn»."
+  }
+ ],
+ "scope_plain": "Nói thẳng, với số đo thật: sáng nay #134 chỉ đổi hai tệp công cụ mà làm 8 hồ sơ của VP11 phải ghim lại (70 phút máy). Nếu đã có vùng tệp, 5 trong 8 hồ sơ ấy đã thoát. Ba hồ sơ kia vẫn bị bắt vì có sẵn vùng «cả kho» — ba hồ sơ kia nằm ngoài hàng này.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Phép đã ký bị đổi (hai phép nặng, vùng tệp, phép chạy cả bộ) đều có bài đo — AC-1, AC-5, AC-6."
+  },
+  {
+   "i": 1,
+   "p": "Tệp CI và tệp của chính lát đều có bài đo — AC-7, AC-8, AC-9, AC-10."
+  },
+  {
+   "i": 2,
+   "p": "Mỗi phép có chiều đỏ trên bản phá, có kiểm không đổi gì ngoài điều đã quyết, và xanh trên main — AC-2 đến AC-5."
+  },
+  {
+   "i": 3,
+   "p": "Bài của chính lát không hỏng khi kho đi tiếp — AC-10."
+  }
+ ],
+ "decisions_plain": [
+  {
+   "id": "d-20261129T012955Z-1",
+   "p": "Đã đọc ba luật sản phẩm — lát này không chạm luật nào."
+  },
+  {
+   "id": "d-20261129T012955Z-4",
+   "p": "Ba phép nặng: hai phép đọc kết quả CI, phép săn ca chập chờn giữ nguyên — chờ anh."
+  },
+  {
+   "id": "d-20261129T012955Z-9",
+   "p": "KHÔNG chạy bộ kiểm nền trước khi giám sát soi thẻ — máy dành cho hàng lộ trình."
+  },
+  {
+   "id": "d-20261129T013021Z-11",
+   "p": "Lấy nguyên việc khai vùng tệp đã soạn 28/11, nhưng KHÔNG mang theo chỗ máy tự đi theo khuyến nghị ở câu phép chạy cả bộ."
+  },
+  {
+   "id": "d-20261129T023137Z-14",
+   "p": "Phép chạy cả bộ của hồ sơ cũ chỉ bảo chứng phần hàng ấy đổi — đổi nghĩa 18 phép anh đã ký, nên chờ anh."
+  },
+  {
+   "id": "d-20261129T024019Z-17",
+   "p": "Đã tra sổ bối cảnh và sổ các hồ sơ trước: VP11 đã sửa sẵn ba phép của hồ sơ thiết kế."
+  },
+  {
+   "id": "d-20261129T024405Z-18",
+   "p": "Hàng tách hai lát vì kit không nhận một hợp đồng 18 tiêu chí; hai thẻ trình cùng một lần ngồi, lát này đi trước vì bớt máy."
+  },
+  {
+   "id": "d-20261129T024405Z-19",
+   "p": "Phần quét bài hỏng dời sang lát 2."
+  },
+  {
+   "id": "d-20261129T024405Z-20",
+   "p": "Phần luật chấm dời sang lát 2."
+  },
+  {
+   "id": "d-20261129T024405Z-21",
+   "p": "Câu «luật thứ tư» dời sang lát 2."
+  },
+  {
+   "id": "d-20261129T025316Z-22",
+   "p": "Phép kiểm vùng tệp: anh thêm một bước vào CI, máy chỉ soạn sẵn đoạn ấy — máy không sửa tệp CI. Chờ anh."
+  },
+  {
+   "id": "d-20261205T063500Z-37",
+   "p": "Đã nhập bản chính mới nhất và ghim lại 12 trên 13 hồ sơ; một hồ sơ để nguyên như bản chính vì hai phép của nó đã đỏ sẵn ở đó — đổi lại hồ sơ ấy vào danh sách nợ cho tới khi hàng của nó sửa hai phép."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bài của chính hàng từng mắc kiểu hỏng nó đi dọn (so với nhánh đang chạy); nay đo trên khoảng commit cố định, có ca thử sau khi kho đi tiếp."
+  },
+  {
+   "i": 1,
+   "p": "Đã chốt: hai hồ sơ đổi phép thì có dòng sổ và ghim lại; hồ sơ chỉ khai vùng có dòng sổ mà không phải ghim (dòng sổ không làm hồ sơ cũ — đã kiểm trong mã của kit)."
+  }
+ ],
+ "analyst_plain": ""
 }
