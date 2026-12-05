@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page } from "@playwright/test";
 
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";
 import { pageReady, suaTrang } from "./sua-trang";
@@ -246,19 +247,22 @@ test.describe("frame", () => {
   });
 
   // Owner's choice at the scope gate of row VP13 (Hỏi-2, lối A): an unknown address shows the not-found page inside the
-  // App Shell for a person signed in (tests/e2e-db/vp13.spec.ts, «không tìm thấy»). Anyone else goes to sign-in like on
-  // every internal screen, so a visitor who is not staff — a customer with a mistyped link — never meets the internal
-  // frame (product invariant 3). This lane has no session.
-  test("an unknown address sends a visitor who is not signed in to sign-in, without the internal frame", async ({
+  // App Shell. This lane runs without a database, where every internal screen shows its sample frame to anyone; with a
+  // database a visitor who is not signed in goes to sign-in instead (tests/e2e-db/vp13.spec.ts, «không tìm thấy»).
+  test("an unknown address answers 404 with the not-found page inside the App Shell", async ({
     page,
   }) => {
-    await page.goto("/no-such-page");
-    await expect(page).toHaveURL(`/login?next=${encodeURIComponent("/no-such-page")}`);
-    expect(
-      await page.locator("[data-sidebar]").count(),
-      "internal frame on the way to sign-in",
-    ).toBe(0);
-    await expect(page.locator('[data-slot="app-shell-top-bar"]')).toHaveCount(0);
+    const response = await page.goto("/no-such-page");
+    expect(response?.status(), "an unknown address does not answer 404").toBe(404);
+    expect(new URL(page.url()).pathname).toBe("/no-such-page");
+    const content = page.locator('[data-slot="app-shell-content"]');
+    await expect(content.locator("h1")).toHaveText(FRAME_COPY.notFound.title);
+    await expect(content.getByRole("link", { name: FRAME_COPY.goHome })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
+    expect(await page.title()).toMatch(new RegExp(`^${FRAME_COPY.notFound.title}`));
   });
 
   test("not-found check fails on a screen in the internal frame", async ({ page }) => {

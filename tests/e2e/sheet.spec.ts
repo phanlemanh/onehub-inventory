@@ -803,17 +803,22 @@ test.describe("no match keeps filters", () => {
 test.describe("leaving full screen restores the shell", () => {
   test.skip(() => width() !== "1440", "measured at 1440");
 
-  async function checkShell(page: Page): Promise<void> {
-    const parts = await page.evaluate(() =>
+  /** Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). */
+  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": true, "/inventory": true };
+
+  async function checkShell(page: Page, withColumn: boolean): Promise<void> {
+    const parts = await page.evaluate(
+      (sels) =>
+        sels.map((sel) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          return !!el && el.getClientRects().length > 0;
+        }),
       [
         '[data-sidebar="sidebar"]',
         '[data-slot="app-shell-top-bar"]',
-        '[data-slot="app-shell-second-column"]',
         '[data-slot="page-header"]',
-      ].map((sel) => {
-        const el = document.querySelector<HTMLElement>(sel);
-        return !!el && el.getClientRects().length > 0;
-      }),
+        ...(withColumn ? ['[data-slot="app-shell-second-column"]'] : []),
+      ],
     );
     if (parts.some((p) => !p)) throw new Error("shell still hidden after leaving full screen");
   }
@@ -849,13 +854,13 @@ test.describe("leaving full screen restores the shell", () => {
       await page.getByRole("button", { name: "Toàn màn hình" }).click();
       await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
       await expect(page.locator('[data-slot="app-shell-top-bar"]')).toHaveCount(0);
-      await expect(checkShell(page)).rejects.toThrow(
+      await expect(checkShell(page, true)).rejects.toThrow(
         "shell still hidden after leaving full screen",
       );
       await leave(page);
       await page.waitForURL((u) => u.pathname !== "/inventory");
       await expect(page.locator('[data-slot="page-header"]')).toBeVisible();
-      await checkShell(page);
+      await checkShell(page, HAS_COLUMN[new URL(page.url()).pathname] ?? true);
       expect(loads).toBe(loadsBefore);
       await page.goto("/inventory");
       await expect(table(page)).toHaveAttribute("tabindex", "0");

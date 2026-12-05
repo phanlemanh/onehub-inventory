@@ -107,6 +107,45 @@ async function openFees(page: Page) {
   await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
 }
 
+const WIDTHS = [
+  { name: "360", width: 360, height: 800 },
+  { name: "414", width: 414, height: 896 },
+  { name: "1024", width: 1024, height: 768 },
+  { name: "1440", width: 1440, height: 900 },
+];
+
+/** What is wrong with the fee frame's save button at the four widths: it must end the frame on the right, the gap to
+ * the frame's right edge the same at every width within 1 px, and on a phone it sits below the note. */
+async function footerEndProblems(page: Page): Promise<string[]> {
+  const frame = page.locator('[data-slot="fee-frame"]');
+  const save = page.locator('[data-slot="fee-save"]');
+  const note = page.locator('[data-slot="fee-example"]');
+  const seen: { name: string; gap: number }[] = [];
+  const out: string[] = [];
+  for (const size of WIDTHS) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await expect(save).toBeVisible();
+    const [f, b, n] = [
+      await frame.boundingBox(),
+      await save.boundingBox(),
+      await note.boundingBox(),
+    ];
+    seen.push({ name: size.name, gap: f!.x + f!.width - (b!.x + b!.width) });
+    if (b!.x + b!.width / 2 <= f!.x + f!.width / 2)
+      out.push(`save button sits in the left half of the frame at ${size.name}`);
+    if (PHONE.has(size.name) && b!.y < n!.y + n!.height - 1)
+      out.push(`on a phone the save button is not under the note at ${size.name}`);
+  }
+  const widest = seen.find((s) => s.name === "1440")!;
+  for (const s of seen) {
+    if (Math.abs(s.gap - widest.gap) > 1)
+      out.push(
+        `footer action not at the frame end at ${s.name} (${Math.round(s.gap)} px, ${Math.round(widest.gap)} px at 1440)`,
+      );
+  }
+  return out;
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("vp13", () => {
@@ -173,28 +212,18 @@ test.describe("vp13", () => {
   test("chân khung: the save button ends the frame on the right at every width", async ({
     browser,
   }, info) => {
+    // One page walks the four widths, so the four gaps are compared with each other (E2: equal within 1 px).
+    test.skip(info.project.name !== "1440", "walks the four widths from 1440");
     const page = await as(browser, info);
     await openFees(page);
-    const frame = page.locator('[data-slot="fee-frame"]');
-    const save = page.locator('[data-slot="fee-save"]');
-    const note = page.locator('[data-slot="fee-example"]');
-    const [f, b, n] = [
-      await frame.boundingBox(),
-      await save.boundingBox(),
-      await note.boundingBox(),
-    ];
-    const gap = f!.x + f!.width - (b!.x + b!.width);
-    // The frame's footer pads its end by the same amount at every width: the button touches that padding.
-    expect(gap, "save button is not at the right end of the frame footer").toBeLessThanOrEqual(25);
-    expect(b!.x + b!.width / 2, "save button sits in the left half of the frame").toBeGreaterThan(
-      f!.x + f!.width / 2,
+    expect(await footerEndProblems(page)).toEqual([]);
+    // Break: the action loses its push to the end, as before row VP13; the phone widths leave the end of the frame.
+    await themKieu(page, {
+      content: '[data-slot="framed-list-action"] { margin-inline-start: 0 !important; }',
+    });
+    expect(await footerEndProblems(page)).toContainEqual(
+      expect.stringMatching(/^footer action not at the frame end at 360 /),
     );
-    if (PHONE.has(info.project.name)) {
-      expect(b!.y, "on a phone the save button is not under the note").toBeGreaterThanOrEqual(
-        n!.y + n!.height - 1,
-      );
-    }
-    await proof(page, info, "chan-khung-thue-phi");
   });
 
   test("thêm khoản: no error before Lưu; after it the name field points at its error", async ({
