@@ -16,6 +16,8 @@ export interface Ctx {
   cpu?: number;
   /** Browser errors seen since the page was opened. */
   errors: string[];
+  /** Region cases: the design decision by which this region's empty state offers no next step (`trong_khong_buoc`). */
+  emptyNoStep?: string | undefined;
 }
 
 export interface Break {
@@ -28,6 +30,11 @@ export interface Break {
   apply?: (ctx: Ctx) => Promise<void>;
   /** The check must throw within this many ms of the page opening (no hang). */
   withinMs?: number;
+  /**
+   * Region breaks only: the kind of empty region it applies to — `thuong` one with a next step, `khai-khong-buoc` one
+   * the register declares without (row VP13). Absent: every region.
+   */
+  region?: "thuong" | "khai-khong-buoc";
 }
 
 export interface Recipe {
@@ -62,6 +69,29 @@ export function pinned(brk: Break, screen: string): RegExp {
 /** What an empty state offers as its next step: its buttons and its links. */
 function nextStep(box: Locator): Locator {
   return box.getByRole("button").or(box.getByRole("link"));
+}
+
+/**
+ * Whether the empty region's sentence names, in «», a button shown at the head of the screen. The head's button stands
+ * behind the permission door, so it may arrive after the sentence: wait for the head a moment, then read the sentence.
+ */
+async function namedHeadStep(page: Page, box: Locator): Promise<boolean> {
+  const head = page.locator('[data-slot="page-header-action"]');
+  if (
+    !(await head
+      .first()
+      .waitFor({ state: "visible", timeout: 5000 })
+      .then(() => true)
+      .catch(() => false))
+  ) {
+    return false;
+  }
+  const text = (await box.textContent()) ?? "";
+  for (const [, name] of text.matchAll(/«([^»]+)»/g)) {
+    if (await head.getByRole("button", { name: name!.trim(), exact: true }).first().isVisible())
+      return true;
+  }
+  return false;
 }
 
 function fail(message: string): never {
@@ -683,21 +713,61 @@ export const REGION: Recipe[] = [
     id: "trong",
     state: "Trống",
     query: "?state=empty",
-    async check({ page }) {
+    async check({ page, emptyNoStep }) {
       const box = stateOf(page, "empty");
       if ((await box.count()) !== 1) fail("trong: khong co trang thai trong");
       if (!(await box.textContent())?.trim()) fail("trong: khong noi vi sao");
+      // A region the screen register declares without a next step (`trong_khong_buoc`, citing a design decision; row
+      // VP13, Hỏi-4 lối A) is held to the opposite: nothing to press inside it.
+      if (emptyNoStep) {
+        if ((await nextStep(box).count()) > 0)
+          fail("trong: vung khai khong buoc tiep ma co nut hay lien ket");
+        return;
+      }
       // The next step is a button, or the one link inside the sentence when the list is filled elsewhere (the
-      // design-assembly empty-state rule: a button only where this screen fills the list; row 11, AC-11).
-      if ((await nextStep(box).count()) === 0) fail("trong: khong co buoc tiep");
+      // design-assembly empty-state rule: a button only where this screen fills the list; row 11, AC-11), or the
+      // button at the head of the screen that the sentence names in «» (row VP13, ledger empty-state-actions: no
+      // button inside the region).
+      if ((await nextStep(box).count()) > 0) return;
+      if (!(await namedHeadStep(page, box))) fail("trong: khong co buoc tiep");
     },
     breaks: [
       {
         name: "go buoc tiep",
+        region: "thuong",
         message: /trong: khong co buoc tiep/,
         apply: async ({ page }) => {
           await suaCacPhanTu(nextStep(stateOf(page, "empty")), (els) =>
             els.forEach((el) => el.remove()),
+          );
+          await suaCacPhanTu(page.locator('[data-slot="page-header-action"]'), (els) =>
+            els.forEach((el) => el.remove()),
+          );
+        },
+      },
+      {
+        name: "chen nut",
+        region: "khai-khong-buoc",
+        message: /trong: vung khai khong buoc tiep ma co nut hay lien ket/,
+        apply: async ({ page }) => {
+          await suaCacPhanTu(stateOf(page, "empty"), (els) =>
+            els.forEach((el) => {
+              const button = document.createElement("button");
+              button.textContent = "Thêm";
+              el.appendChild(button);
+            }),
+          );
+        },
+      },
+      {
+        name: "xoa cau chu",
+        region: "khai-khong-buoc",
+        message: /trong: khong noi vi sao/,
+        apply: async ({ page }) => {
+          await suaCacPhanTu(stateOf(page, "empty"), (els) =>
+            els.forEach((el) => {
+              el.textContent = "";
+            }),
           );
         },
       },

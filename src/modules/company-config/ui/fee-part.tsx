@@ -2,6 +2,7 @@
 
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
 import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
@@ -106,6 +107,8 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState<DraftItem[]>([]);
   const [sent, setSent] = useState<FeeProblem[]>([]);
+  // Errors show once «Lưu» was pressed, never as a new row first shows (ledger row errors-after-input, row VP13).
+  const [tried, setTried] = useState(false);
   const [added, setAdded] = useState(0);
   const permitted = usePermitted();
   const can = permitted("setFeeSchedule");
@@ -123,6 +126,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
           setLoad({ kind: "ready", view });
           setDraft(fromView(view.items));
           setSent([]);
+          setTried(false);
         },
         () => alive && setLoad({ kind: "error" }),
       );
@@ -139,7 +143,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
     const names = new Map(draft.map((d) => [d.code ?? d.key, d.name]));
     return checkFeeDraft(body, known, (code) => names.get(code) ?? "");
   }, [body, draft]);
-  const shown = sent.length > 0 ? sent : problems;
+  const shown = sent.length > 0 ? sent : tried ? problems : [];
   const atIndex = (i: number) => shown.find((p) => p.index === i);
   const general = shown.filter((p) => p.index === undefined);
   const dirty =
@@ -217,6 +221,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
 
   const rows: FramedListRow[] = draft.map((d, i) => {
     const problem = atIndex(i);
+    const noteId = `fee-note-${d.key}`;
     const name = d.name || C.newName;
     const resettable =
       d.defaults !== null &&
@@ -287,6 +292,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
               value={d.rate}
               aria-label={C.rateField(name)}
               aria-invalid={problem?.problem.startsWith("rate") ? true : undefined}
+              aria-describedby={problem?.problem.startsWith("rate") ? noteId : undefined}
               onChange={(e) => change(d.key, { rate: e.target.value })}
               data-slot="fee-rate"
             />
@@ -308,6 +314,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
               value={d.name}
               aria-label={C.nameField}
               aria-invalid={problem?.problem.startsWith("name") ? true : undefined}
+              aria-describedby={problem?.problem.startsWith("name") ? noteId : undefined}
               onChange={(e) => change(d.key, { name: e.target.value })}
               data-slot="fee-name"
             />
@@ -330,7 +337,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
           <span className="flex size-8 items-center justify-center">{menu}</span>
         </>
       ),
-      ...(problem ? { note: P[problem.problem] } : {}),
+      ...(problem ? { note: P[problem.problem], noteId } : {}),
     };
   });
 
@@ -362,8 +369,10 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
               <SaveFeeButton
                 items={body}
                 blocked={!dirty ? C.nothingToSave : problems.length > 0 ? C.fixBeforeSave : null}
+                onTry={() => setTried(true)}
                 onProblems={setSent}
                 onSaved={(view) => {
+                  setTried(false);
                   setLoad({ kind: "ready", view });
                   setDraft(fromView(view.items));
                 }}
@@ -384,11 +393,14 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
 function SaveFeeButton({
   items,
   blocked,
+  onTry,
   onProblems,
   onSaved,
 }: {
   items: readonly FeeItemDraft[];
   blocked: string | null;
+  /** Each press: from now on the schedule's errors show. */
+  onTry: () => void;
   onProblems: (problems: FeeProblem[]) => void;
   onSaved: (view: FeeScheduleView) => void;
 }) {
@@ -397,6 +409,8 @@ function SaveFeeButton({
   const ref = useRef<HTMLButtonElement>(null);
   const save = async () => {
     if (saving) return;
+    // The errors render before focus moves to the first field marked wrong.
+    flushSync(onTry);
     if (blocked) {
       setPressed(true);
       const part = ref.current?.closest('[data-part="fee-schedule"]');

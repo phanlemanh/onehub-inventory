@@ -35,6 +35,8 @@ export interface FramedListRow {
   data?: Readonly<Record<`data-${string}`, string>>;
   /** A line under the row, e.g. why its value cannot be saved (row 19); read out when it appears. */
   note?: ReactNode;
+  /** The note's id, for the field it speaks of to point at with `aria-describedby` (row VP13). */
+  noteId?: string;
 }
 
 const COL = {
@@ -148,7 +150,12 @@ export function FramedList({
                   ) : null}
                 </div>
                 {r.note !== undefined ? (
-                  <div data-part="note" role="status" className="w-full text-sm text-destructive">
+                  <div
+                    id={r.noteId}
+                    data-part="note"
+                    role="status"
+                    className="w-full text-sm text-destructive"
+                  >
                     {r.note}
                   </div>
                 ) : null}
@@ -159,8 +166,16 @@ export function FramedList({
       </FramePanel>
       {footer ? (
         <FrameFooter className="flex-row flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 text-sm text-muted-foreground">{footer.note}</div>
-          {footer.action ? <div className="flex items-center gap-3">{footer.action}</div> : null}
+          <div className="min-w-0 text-sm text-muted-foreground max-md:basis-full">
+            {footer.note}
+          </div>
+          {/* At the end of the frame, on the right, at every width: when the note leaves no room the action wraps to its
+              own line and still sits at the right (ledger row commit-place-by-container, row VP13). */}
+          {footer.action ? (
+            <div data-slot="framed-list-action" className="ms-auto flex items-center gap-3">
+              {footer.action}
+            </div>
+          ) : null}
         </FrameFooter>
       ) : null}
     </Frame>

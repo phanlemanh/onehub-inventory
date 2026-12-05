@@ -198,7 +198,7 @@ test("the whole-line check fails on a cut email and on a wrapped one", async () 
   ).not.toThrow();
 });
 
-test("members and company layer: one thin head with the primary action at its end, a full-height column edge", async ({
+test("members and company layer: one thin head with the primary action at its end; the company layer's column edge runs full height", async ({
   page,
 }, info) => {
   test.skip(phone(page), "computer sizes only");
@@ -223,6 +223,8 @@ test("members and company layer: one thin head with the primary action at its en
       actionRight: a.x + a.width,
       actionTop: a.y,
     });
+    // A one-page screen has no second column (row VP13, Hỏi-1 lối A); tests/e2e-db/vp13.spec.ts holds that side.
+    if (href === "/members") continue;
     const edge = (await page.locator('[data-slot="app-shell-second-column-edge"]').boundingBox())!;
     expect(edge.height).toBeGreaterThan(height - 80);
   }

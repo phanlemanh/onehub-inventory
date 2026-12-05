@@ -295,21 +295,42 @@ export function ImportWizard({
                 className="flex flex-col gap-3"
                 data-tep={marked && !busy ? "da-doc" : "chua-chon"}
               >
-                <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center">
+                {/* Row VP13 (AC-4): the browser's own file control never shows («Choose File», «No file chosen»): the
+                    input is kept for the keyboard and screen readers only, and the zone around it carries the product's
+                    words, its focus ring, and the dropped file. */}
+                <label
+                  data-slot="file-drop"
+                  className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const f = e.dataTransfer.files[0];
+                    if (f) void onFile(f);
+                  }}
+                >
                   <span className="text-sm font-medium">{busy ? C.reading : C.drop}</span>
                   <span className="text-muted-foreground text-sm">{C.limits}</span>
-                  <Input
-                    ref={fileInput}
-                    type="file"
-                    accept=".xlsx,.csv"
-                    aria-label={C.drop}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
-                      e.target.value = "";
-                      if (f) void onFile(f);
-                    }}
-                  />
+                  <span className="sr-only">
+                    <Input
+                      ref={fileInput}
+                      type="file"
+                      accept=".xlsx,.csv"
+                      aria-label={C.drop}
+                      onKeyDown={(e) => {
+                        // Enter opens the file chooser too, as Space does on a file control.
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.currentTarget.click();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
+                        e.target.value = "";
+                        if (f) void onFile(f);
+                      }}
+                    />
+                  </span>
                 </label>
                 {nextPressed && !marked && !busy ? (
                   <p role="alert" data-slot="field-missing" className="text-sm text-destructive">
