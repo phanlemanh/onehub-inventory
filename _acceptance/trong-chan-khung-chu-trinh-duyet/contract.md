@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-05
 design_doc: _acceptance/trong-chan-khung-chu-trinh-duyet/design.md
@@ -121,3 +121,8 @@ Ngưỡng của ô cơ hội là điều kiện xong của hàng, không có s�
   `src/app/layout.tsx` (Toaster), `src/app/(app)/[...missing]/page.tsx` (lối A của Hỏi-2), `ontology/labels.yaml` (hai
   nhãn mới `SendInvite`, `Notifications`: đổi nghĩa nghiệp vụ, nêu ở PR), `tests/e2e/may-giu-nut.lech.json`.
 - Thứ tự gộp: sau #180 và #181 (đã gộp). AC-4 viết sau khi 11b (#184) gộp.
+- Ngoài-1 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Người dùng không gặp gì khác đi. Chỉ là phép kiểm tự động bỏ sót một kiểu hỏng: nếu một màn thật như Thành viên bất ngờ trả «không tìm thấy», phép kiểm báo lỗi trình duyệt sẽ không bắt, phải nhờ các phép kiểm khác phát hiện. — `tools/e2e_templates/runner.ts`
+- Ngoài-2 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Trang báo địa chỉ lạ vẫn hiện đúng cho người dùng. Chỉ có việc: nếu sau này ai sửa trang đó thì hai bài đo liên quan có thể không tự được chấm lại. — `_acceptance/trong-chan-khung-chu-trinh-duyet/evals.yaml`
+- Ngoài-3 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Ảnh dùng để chấm trang «Không tìm thấy trang» chụp trước lần sửa cuối, nên người chấm có thể đang xem bản cũ. Người dùng thật không bị ảnh hưởng. — `_acceptance/trong-chan-khung-chu-trinh-duyet/evidence/E11-network.txt`
+- Ngoài-4 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Phép kiểm vị trí nút Lưu có thể bỏ sót trường hợp nút cách xa mép phải đều ở mọi khổ màn hình. Hiện nút vẫn nằm đúng chỗ. — `tests/e2e-db/vp13.spec.ts`
+- Ngoài-5 (máy định tuyến 2026-12-05, đề xuất S4 known-limits): Người đã đăng nhập mở địa chỉ không có vẫn thấy đúng màn «Không tìm thấy trang», nhưng máy dò hay công cụ theo dõi sẽ tưởng đó là trang thật. Một chương trình gọi nhầm đường dẫn của hệ thống sẽ nhận trang web hoặc bị chuyển sang đăng nhập, thay vì báo không có. — `src/app/(app)/[...missing]/page.tsx`
