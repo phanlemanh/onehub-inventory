@@ -87,8 +87,12 @@ const PHA = {
         const t = doc(d, f).split("\n");
         for (let i = 0; i < t.length; i++) {
           const m = /["\s[,]([^"\s[\],]+\/)\*\*(?=["\],])/.exec(t[i]);
-          if (!m || !/^\s*paths:/.test(t[i]) || !cu.some((l) => /^\s*paths:/.test(l) && [`${m[1]}"`, `${m[1]}]`, `${m[1]},`].some((x) => l.includes(x)))) continue;
+          if (!m || !/^\s*paths:/.test(t[i])) continue;
           const id = t.slice(0, i).reverse().find((l) => /^\s*- id:/.test(l)).split("id:")[1].trim();
+          // the bare folder must be on the paths line of the SAME eval at the range base, not of any eval of the record
+          const ci = cu.findIndex((l) => new RegExp(`^\\s*- id:\\s*${id}\\s*$`).test(l));
+          const cuPaths = ci < 0 ? undefined : cu.slice(ci + 1).find((l, k, a) => /^\s*paths:/.test(l) && !a.slice(0, k).some((x) => /^\s*- id:/.test(x)));
+          if (!cuPaths || ![`${m[1]}"`, `${m[1]}]`, `${m[1]},`].some((x) => cuPaths.includes(x))) continue;
           t[i] = t[i].replace(`${m[1]}**`, `${m[1]}*.tsx`);
           writeFileSync(join(d, f), t.join("\n"));
           commit(d, "pha luat-khai thu-muc");

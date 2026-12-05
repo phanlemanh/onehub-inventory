@@ -54,7 +54,9 @@ const gitOut = (args, cwd) => {
 export const PHAN_B = ["bo-kiem-chung-khi-dang-nhap", "khung-luoi-va-ngan-chi-tiet"];
 // Records whose own evals pin an old tool build and «go red if anyone pins again» (design.md of 28/11, do-khai-vung-28-11.md).
 export const KHONG_GHIM_LAI = ["upgrade-design-assembly-0-7-0", "upgrade-design-assembly-0-7-1", "upgrade-design-assembly-tool", "upgrade-design-assembly-0-33-0"];
-export const LY_DO = ["vùng đã trôi từ ngày ký", "không ghim lại được", "theo câu phép chạy cả bộ"];
+// The fourth reason (05/12, scope gate re-signed after round 3): a record of part (b) whose paths AC-1 freezes in this row,
+// tried by name — only the two records of PHAN_B may carry it.
+export const LY_DO = ["vùng đã trôi từ ngày ký", "không ghim lại được", "theo câu phép chạy cả bộ", "phần (b) giữ nguyên vùng"];
 const SUITE = /config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
 
 function khoang() {
@@ -367,6 +369,7 @@ function no() {
   for (const [s, ly] of n) if (ly[0] === LY_DO[1] && !KHONG_GHIM_LAI.includes(s)) DO("no", `lý do sai: ${s} (không có tên trong danh sách ghim bản cũ)`);
   const w = loiChuKho("phép chạy cả bộ", dinh);
   for (const [s, ly] of n) if (ly[0] === LY_DO[2] && w.lua === "hop") DO("no", `lý do sai: ${s} (lời đã chốt là hợp vùng)`);
+  for (const [s, ly] of n) if (ly[0] === LY_DO[3] && !PHAN_B.includes(s)) DO("no", `lý do sai: ${s} (không thuộc phần (b))`);
   if (!red) console.log(`no: ${chua.length} hồ sơ bộ lọc chưa áp = ${n.size} dòng nợ · mọi lý do đúng (khai thử ${troi.length} hồ sơ trên ${dinh.slice(0, 8)}, gốc ${goc.slice(0, 8)})`);
 }
 

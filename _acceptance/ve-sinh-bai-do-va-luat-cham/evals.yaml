@@ -100,7 +100,8 @@ evals:
     expected: >-
       exit 0, in «no: <p> hồ sơ bộ lọc chưa áp = <p> dòng nợ · mọi lý do đúng». Lý do được thử: «vùng đã trôi từ ngày ký» → khai
       thử trên bản chép thì cổng nêu cũ; «không ghim lại được» → chỉ hồ sơ có tên trong danh sách ghim bản cũ của design.md
-      28/11; «theo câu phep-chay-ca-bo» → chỉ khi lời đã chốt là để nguyên. Chiều đỏ: «DO no: thiếu dòng nợ: <hồ sơ>», «DO no:
+      28/11; «theo câu phep-chay-ca-bo» → chỉ khi lời đã chốt là để nguyên; «phần (b) giữ nguyên vùng» → chỉ hai hồ sơ của
+      AC-1. Chiều đỏ: «DO no: thiếu dòng nợ: <hồ sơ>», «DO no:
       lý do lạ: <hồ sơ>», «DO no: lý do sai: <hồ sơ>», «DO no: dòng thừa: <hồ sơ>».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
@@ -175,6 +176,7 @@ evals:
   - id: E3t
     criterion: AC-3
     executor: script
+    status: not-run
     cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha mien-phi
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]

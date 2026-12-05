@@ -5,7 +5,7 @@ slug: ve-sinh-bai-do-va-luat-cham
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: draft
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: _acceptance/ve-sinh-bai-do-va-luat-cham/design.md
@@ -68,9 +68,9 @@ nêu là cũ. Tập tính bằng `rang/va.mjs` và cổng của kit, trên cây 
   - (lối khác) để nguyên, và hồ sơ vào danh sách nợ.
 
   Sổ của hàng có dòng gate1 ghi lời chủ kho cho câu này. Không dòng «máy đi theo khuyến nghị» nào thay cho lời ấy.
-- AC-7: Given cây của PR, When đọc `no.tsv`, Then mỗi hồ sơ mà bộ lọc còn chưa áp có đúng một dòng với lý do thuộc ba loại:
-  «vùng đã trôi từ ngày ký», «không ghim lại được», «theo câu phép chạy cả bộ». Lý do được thử chứ không chỉ đọc, và không hồ
-  sơ nào đã áp có dòng.
+- AC-7: Given cây của PR, When đọc `no.tsv`, Then mỗi hồ sơ mà bộ lọc còn chưa áp có đúng một dòng với lý do thuộc bốn loại:
+  «vùng đã trôi từ ngày ký», «không ghim lại được», «theo câu phép chạy cả bộ», «phần (b) giữ nguyên vùng» (chỉ hai hồ sơ
+  của AC-1, vì AC-1 cấm đổi vùng của chúng). Lý do được thử chứ không chỉ đọc, và không hồ sơ nào đã áp có dòng.
 - AC-8: Given cây của PR, When chạy `rang/kiem-vung.mjs`, Then lệnh thoát 0, in số hồ sơ đọc được, số đã áp, số trong danh
   sách nợ. Chiều đỏ trên bản chép:
   - hồ sơ ngoài danh sách mất vùng → đỏ, gọi tên hồ sơ và phép;
@@ -110,6 +110,19 @@ tệp của chính lát) × chiều (xanh trên main · đỏ trên bản phá �
 - `ci.yml` dòng 39, 92 (bộ nặng bỏ qua PR nháp): việc của chủ kho.
 - Sửa kit: dấu «đang ghim», ghim theo phép, các ghi chú K1–K5. Chủ kho mở riêng ở kho kit.
 - Sửa `LUAT.md` của đợt: G ghi luật «làn ghim nào chạm hồ sơ trong danh sách nợ thì khai vùng cùng PR».
+
+## Known limits
+
+Chủ kho chọn «thu phạm vi» ngày 05/12 (lối 1 của thẻ sau lượt chấm thứ ba). Tiêu chí AC-3 giữ nguyên chữ; chỉ phép đo
+chiều đỏ của nó ra khỏi lượt chấm:
+
+- AC-3, bản phá của phép tập miễn phí (E3t, khai `status: not-run`): bản phá chọn hồ sơ để phá từ các hồ sơ được khai vùng
+  trong khoảng, không từ tập miễn phí mà phép đo tự tính lại trên main. Sau làn ghim lại ngày 05/12 tập ấy chỉ còn 2 hồ sơ,
+  hồ sơ bị phá không còn trong tập, nên phép đo vẫn xanh và bản phá đỏ sai chỗ (lượt 2 và 3). Chiều xanh của AC-3 vẫn được
+  chấm bằng E3; chiều đỏ không còn bằng chứng máy trong lượt chấm này.
+
+Cùng lần ký lại, AC-7 thêm lý do nợ thứ tư «phần (b) giữ nguyên vùng»: hồ sơ `khung-luoi-va-ngan-chi-tiet` được ghim lại
+ngày 05/12 nên lý do «vùng đã trôi» không còn đúng, mà AC-1 cấm hàng này đổi vùng của nó.
 
 ## Notes
 

@@ -1,5 +1,6 @@
 # Danh sách nợ vùng tệp (ve-sinh-bai-do-va-luat-cham, AC-7): hồ sơ đã ký mà bộ lọc stale_scope: paths chưa áp.
-# Lý do: «vùng đã trôi từ ngày ký» (khai thử thì cổng nêu cũ) · «không ghim lại được» (phép ghim bản cũ, design.md 28/11).
+# Lý do: «vùng đã trôi từ ngày ký» (khai thử thì cổng nêu cũ) · «không ghim lại được» (phép ghim bản cũ, design.md 28/11)
+# · «phần (b) giữ nguyên vùng» (hồ sơ của AC-1, vùng không đổi trong hàng này).
 # Luật đợt: làn ghim nào chạm một hồ sơ trong danh sách thì khai vùng trong cùng PR và bỏ dòng ở đây.
 ho_so	ly_do
 adopt-design-assembly	vùng đã trôi từ ngày ký
@@ -33,7 +34,7 @@ ho-so-du-thong-tin	vùng đã trôi từ ngày ký
 hoi-dau-chu-bao-sai	vùng đã trôi từ ngày ký
 khai-lien-ket-chao-can	vùng đã trôi từ ngày ký
 khai-vai-va-man	vùng đã trôi từ ngày ký
-khung-luoi-va-ngan-chi-tiet	vùng đã trôi từ ngày ký
+khung-luoi-va-ngan-chi-tiet	phần (b) giữ nguyên vùng
 khung-luoi-va-ngan-chi-tiet-2	vùng đã trôi từ ngày ký
 kiem-vai-theo-man	vùng đã trôi từ ngày ký
 kiem-vong-doi-thao-tac	vùng đã trôi từ ngày ký
