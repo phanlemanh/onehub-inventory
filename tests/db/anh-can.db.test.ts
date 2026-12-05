@@ -18,6 +18,7 @@ import {
   setCover,
   type PhotoActor,
 } from "@/modules/listings/photos-server";
+import { publicPhotos } from "@/modules/listings/public-photos";
 
 import { concat, exifApp1, heic, jpeg, pdf, xmpApp1 } from "../fixtures/anh/sinh-anh";
 
@@ -442,5 +443,21 @@ describe("photo server (Task 4)", () => {
     const s = await stored(w, listing);
     expect(s.bytes.filter((b) => b.photo_id === p1)).toEqual([]);
     expect(s.photos.find((p) => p.id === p1)!.purged_at).not.toBeNull();
+  });
+
+  it("publicPhotos on the database: only Public photos in use, the cover first, Private never", async () => {
+    const { w, listing } = await photoWorld("cong_khai");
+    await addMany(w, "LA", listing, "Public", 3);
+    await addMany(w, "LA", listing, "Private", 2);
+    const [p1, p2, p3] = (await stored(w, listing)).photos
+      .filter((p) => p.permission === "Public")
+      .map((p) => p.id) as [string, string, string];
+    await server(w, "LA", (c, s, a) => setCover(c, s, a, p3));
+    await server(w, "LA", (c, s, a) => removePhoto(c, s, a, p2));
+    const out = await as(w, "TL", (c) => publicPhotos(c, listing));
+    expect(out).toEqual([
+      { order: 0, width: 64, height: 48, src: `/api/v1/listing-photos/${p3}/full` },
+      { order: 1, width: 64, height: 48, src: `/api/v1/listing-photos/${p1}/full` },
+    ]);
   });
 });

@@ -60,6 +60,9 @@ export {
   type PhotoVariant,
 } from "./photos-server";
 
+// Row 15 AC-9: public photo data, the input of the customer page (row 17).
+export { publicPhotos, type PublicPhoto } from "./public-photos";
+
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
 
