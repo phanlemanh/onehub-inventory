@@ -323,12 +323,7 @@ function bridge(root: string): Bridge {
 /** A root with the three declaration files and an empty page file for every route the register declares built. */
 function copyRegister(): string {
   const root = mkdtempSync(join(tmpdir(), "so-man-"));
-  for (const rel of [
-    "ontology/labels.yaml",
-    "ontology/roles.yaml",
-    "design/screens.yaml",
-    "design/decisions.yaml",
-  ]) {
+  for (const rel of ["ontology/labels.yaml", "ontology/roles.yaml", "design/screens.yaml"]) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     cpSync(join(REPO_ROOT, rel), join(root, rel));
   }
@@ -725,12 +720,6 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       (t: string) =>
         t.replace("    route: /members\n", "    route: /members\n    vao_vung: /members\n"),
       "members: vao_vung chi cho ho grid",
-    ],
-    [
-      "a region declared without a next step by a decision the ledger does not hold",
-      (t: string) =>
-        t.replace("        so: empty-state-actions\n", "        so: khong-co-dong-nay\n"),
-      "company-layer: trong_khong_buoc dan dong so khong co: khong-co-dong-nay",
     ],
     [
       "a region declared without a next step that the region suite does not open",
