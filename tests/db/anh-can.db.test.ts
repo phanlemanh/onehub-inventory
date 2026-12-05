@@ -4,6 +4,10 @@
 // people of the permission-table world (LA, BA, TL, CA, X).
 import { afterEach, describe, expect, it } from "vitest";
 
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import { captureSender } from "@/modules/identity/sender";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { postgresPhotoStore, type PhotoKey, type PhotoStore } from "@/modules/listings/photo-store";
 import {
@@ -19,9 +23,18 @@ import {
   setCover,
   type PhotoActor,
 } from "@/modules/listings/photos-server";
+import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { publicPhotos } from "@/modules/listings/public-photos";
 
-import { concat, exifApp1, heic, jpeg, pdf, xmpApp1 } from "../fixtures/anh/sinh-anh";
+import {
+  concat,
+  exifApp1,
+  heic,
+  jpeg,
+  jpegHiddenSegments,
+  pdf,
+  xmpApp1,
+} from "../fixtures/anh/sinh-anh";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -634,5 +647,135 @@ describe("purgeAllDue (make don-anh)", () => {
     expect(seen[0]).toBe("begin transaction read only");
     expect(seen.slice(1, -1).every((t) => t.startsWith("select "))).toBe(true);
     expect(seen.at(-1)).toBe("commit");
+  });
+});
+
+// ---------- the /api/v1 doors (Task 5): real sign-in, real door, the Postgres store ----------
+
+const ORIGIN = "http://127.0.0.1:3487";
+
+async function doorWorld(suffix: string) {
+  const { w, listing } = await photoWorld(suffix);
+  const code = captureSender();
+  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-anh-can", sender: code.sender };
+  const auth = createAuthHandlers(() => deps);
+  const h = createPhotoHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+  });
+  const json = (path: string, method: string, body: unknown, cookie?: string) =>
+    new Request(`${ORIGIN}${path}`, {
+      method,
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  const cookies = new Map<string, string>();
+  const cookie = async (who: Person, company = w.A): Promise<string> => {
+    const have = cookies.get(who + company);
+    if (have) return have;
+    const email = w.email[who];
+    await auth.requestCode(json("/api/v1/auth/code", "POST", { email }));
+    const otp = [...code.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(json("/api/v1/auth/session", "POST", { email, code: otp }));
+    if (!res.ok) throw new Error(`đăng nhập ${who} trả ${res.status}`);
+    const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const body = (await res.json()) as { company: { id: string } | null };
+    if (body.company?.id !== company) {
+      const chosen = await auth.chooseCompany(
+        json("/api/v1/auth/session/company", "PUT", { companyId: company }, c),
+      );
+      if (!chosen.ok) throw new Error(`chọn sàn của ${who} trả ${chosen.status}`);
+    }
+    cookies.set(who + company, c);
+    return c;
+  };
+  const upload = async (who: Person, tab: string, full: Uint8Array, thumb: Uint8Array) => {
+    const f = new FormData();
+    f.set("full", new Blob([full as BlobPart], { type: "image/jpeg" }), "a.jpg");
+    f.set("thumb", new Blob([thumb as BlobPart], { type: "image/jpeg" }), "a.jpg");
+    f.set("tab", tab);
+    return h.add(
+      new Request(`${ORIGIN}/api/v1/listings/${listing}/photos`, {
+        method: "POST",
+        headers: { cookie: await cookie(who) },
+        body: f,
+      }),
+      listing,
+    );
+  };
+  const bytes = async (who: Person, id: string, variant: string, company = w.A) =>
+    h.bytes(
+      new Request(`${ORIGIN}/api/v1/listing-photos/${id}/${variant}`, {
+        headers: { cookie: await cookie(who, company) },
+      }),
+      id,
+      variant,
+    );
+  return { w, listing, upload, bytes };
+}
+
+describe("photo doors (Task 5)", () => {
+  it("a direct POST of a JPEG carrying GPS: photo_bytes keeps both renditions without a hidden block (AC-3, E3)", async () => {
+    const { w, listing, upload } = await doorWorld("cua_gps");
+    const full = jpeg(64, 48, [exifApp1()]);
+    const thumb = jpeg(32, 24, [exifApp1()]);
+    // Positive control: the fixture's reader sees an APP1 Exif block pointing at GPS in both files sent.
+    for (const b of [full, thumb])
+      expect(jpegHiddenSegments(b)).toEqual([{ marker: 0xe1, gps: true }]);
+    const res = await upload("LA", "Public", full, thumb);
+    expect(res.status).toBe(201);
+    const { photo } = (await res.json()) as { photo: { id: string; isCover: boolean } };
+    expect(photo.isCover).toBe(true);
+    const kept = await w.db.owner.query<{ variant: string; bytes: Buffer }>(
+      "select variant, bytes from photo_bytes where photo_id = $1 order by variant",
+      [photo.id],
+    );
+    // Exactly the two renditions; no original kept.
+    expect(kept.rows.map((r) => r.variant)).toEqual(["full", "thumb"]);
+    for (const r of kept.rows)
+      expect(
+        jpegHiddenSegments(new Uint8Array(r.bytes)),
+        "server stored GPS from a direct POST",
+      ).toEqual([]);
+    expect((await stored(w, listing)).photos).toHaveLength(1);
+  });
+
+  it("bytes: BuyerAgent and another company get 404 for a Private photo, both tabs are never cached", async () => {
+    const { w, listing, upload, bytes } = await doorWorld("cua_doc");
+    const pub = (await (await upload("LA", "Public", FULL, THUMB)).json()) as {
+      photo: { id: string };
+    };
+    const priv = (await (await upload("TL", "Private", FULL, THUMB)).json()) as {
+      photo: { id: string };
+    };
+    const missing = await bytes("BA", crypto.randomUUID(), "full");
+    expect(missing.status).toBe(404);
+    const missingBody = await missing.text();
+    // BuyerAgent: Private is not found, exactly as a photo that does not exist; Public is read.
+    const hidden = await bytes("BA", priv.photo.id, "full");
+    expect([hidden.status, await hidden.text()]).toEqual([404, missingBody]);
+    const shown = await bytes("BA", pub.photo.id, "thumb");
+    expect(shown.status).toBe(200);
+    expect(shown.headers.get("cache-control")).toBe("private, no-store");
+    expect(shown.headers.get("content-type")).toBe("image/jpeg");
+    // The team lead reads the Private one, with the same header.
+    const lead = await bytes("TL", priv.photo.id, "full");
+    expect(lead.status).toBe(200);
+    expect(lead.headers.get("cache-control")).toBe("private, no-store");
+    // Company B (Y signs in to B) asks for A's photo by its id: not found.
+    const other = await bytes("Y", pub.photo.id, "full", w.B);
+    expect([other.status, await other.text()]).toEqual([404, missingBody]);
+    expect((await stored(w, listing)).photos).toHaveLength(2);
+  });
+
+  it("writes: BuyerAgent POST is 403 and writes nothing", async () => {
+    const { w, listing, upload } = await doorWorld("cua_ghi");
+    const res = await upload("BA", "Public", FULL, THUMB);
+    expect([res.status, await res.text()]).toEqual([403, '{"error":"forbidden"}']);
+    expect(await stored(w, listing)).toEqual({ photos: [], bytes: [] });
   });
 });

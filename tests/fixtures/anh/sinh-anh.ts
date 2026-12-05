@@ -262,6 +262,39 @@ export const heic = (): Uint8Array =>
 /** The head of a GIF. */
 export const gif = (): Uint8Array => concat(ascii("GIF89a"), [3, 0, 2, 0, 0, 0, 0], [0x3b]);
 
+// ---------- a reader of JPEG hidden blocks, for the door tests (Task 5) ----------
+
+/**
+ * The JPEG segments before the scan that may hide data — APP1…APP15 and COM (APP0 is the JFIF header) — each with
+ * whether it is an APP1 Exif block whose IFD0 points at a GPS IFD.
+ */
+export function jpegHiddenSegments(bytes: Uint8Array): { marker: number; gps: boolean }[] {
+  const out: { marker: number; gps: boolean }[] = [];
+  let at = 2;
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1]!;
+    if (marker === 0xda || marker === 0xd9) break;
+    const length = (bytes[at + 2]! << 8) | bytes[at + 3]!;
+    const payload = bytes.subarray(at + 4, at + 2 + length);
+    at += 2 + length;
+    if (!((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe)) continue;
+    let gps = false;
+    if (
+      marker === 0xe1 &&
+      new TextDecoder("latin1").decode(payload.subarray(0, 6)) === "Exif\0\0"
+    ) {
+      const tiff = payload.subarray(6);
+      const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+      const little = tiff[0] === 0x49;
+      const ifd0 = view.getUint32(4, little);
+      for (let i = 0; i < view.getUint16(ifd0, little); i++)
+        if (view.getUint16(ifd0 + 2 + i * 12, little) === 0x8825) gps = true;
+    }
+    out.push({ marker, gps });
+  }
+  return out;
+}
+
 // ---------- the set the tests walk ----------
 
 export type HiddenBlock = "gps" | "exif" | "xmp" | "app13" | "com" | "png-text" | "png-time";

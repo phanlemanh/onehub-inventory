@@ -2,7 +2,7 @@
 // 17). Built from what may go out, never by hiding fields later (SP-4): the rows are read whole, and only Public photos
 // in use pass, each carrying its place, size and its own byte path and nothing else — no tab, no person, no date, no
 // company or listing id. The filter lives here, not only in SQL, so the rule holds whatever the query returned.
-import type { DbClient } from "@/modules/identity/with-company";
+import type { DbClient } from "@/modules/identity/server";
 
 export type PublicPhoto = { order: number; width: number; height: number; href: string };
 

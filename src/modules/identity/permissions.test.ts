@@ -146,6 +146,11 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 15: the photos of a listing.
+  "GET /api/v1/listings/[id]/photos",
+  "POST /api/v1/listings/[id]/photos",
+  "PATCH /api/v1/listing-photos/[photoId]",
+  "GET /api/v1/listing-photos/[photoId]/[variant]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",

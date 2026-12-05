@@ -6,7 +6,7 @@
 // Every write first locks the listing row, so two writes on one listing run one after the other: the count and the
 // cover choice of the second see what the first wrote (plan Review Focus 1 and 3). Bytes are written before the row;
 // when the row fails, the bytes just written are removed again. Every write also purges bytes removed over 30 days ago.
-import type { DbClient } from "@/modules/identity/with-company";
+import type { DbClient } from "@/modules/identity/server";
 
 import { stripMetadata } from "./photo-metadata";
 import type { PhotoKey, PhotoStore } from "./photo-store";

@@ -1239,7 +1239,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
       db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_photos select", "table photo_bytes select"],
     },
   },
@@ -1340,7 +1340,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/listings/[id]/photos", "PATCH /api/v1/listing-photos/[photoId]"],
       db: ["table listing_photos insert", "table listing_photos update", "table photo_bytes insert", "table photo_bytes delete"],
     },
   },
@@ -1365,7 +1365,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
       db: ["table listing_photos select", "table photo_bytes select"],
     },
   },

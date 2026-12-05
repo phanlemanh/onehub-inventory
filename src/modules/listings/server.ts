@@ -13,6 +13,8 @@ import {
 import type { InventoryData } from "./inventory-data";
 import { readInventory } from "./inventory-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
+import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
+import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
@@ -63,6 +65,15 @@ export {
   type RunInCompany,
 } from "./photos-server";
 
+// Row 15 Task 5: the /api/v1 doors of listing photos.
+export {
+  createPhotoHandlers,
+  PHOTO_BODY_LIMIT,
+  type PhotoDeps,
+  type PhotoHandlers,
+  type PhotosErrorCode,
+} from "./photos-http";
+
 // Row 15 AC-9: public photo data, the input of the customer page (row 17).
 export { publicPhotos, type PublicPhoto } from "./public-photos";
 
@@ -73,6 +84,26 @@ let listingHandlers: ListingsHandlers | undefined;
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let photoHandlersCache: PhotoHandlers | undefined;
+let liveStore: "postgres" | PhotoStore | undefined;
+
+/**
+ * The handlers behind /api/v1/listings/[id]/photos and /api/v1/listing-photos (row 15). The byte store is chosen from
+ * the environment on first use (decision 0064): the bucket when its key is set, else photo_bytes on the transaction's
+ * client. A key without its URL throws inside the handler's guard, which answers 500.
+ */
+export function photoHandlers(): PhotoHandlers {
+  photoHandlersCache ??= createPhotoHandlers({
+    door: actionDoor,
+    withCompany,
+    store: (client) => {
+      liveStore ??= photoStoreFromEnv();
+      return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
+    },
+  });
+  return photoHandlersCache;
 }
 
 /** What the inventory read gives a screen: the company's inventory, or why there is none to show. */
