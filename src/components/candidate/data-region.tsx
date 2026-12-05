@@ -415,7 +415,8 @@ function RowOpenButton({ id, onOpen }: { id: string; onOpen: (id: string) => voi
             />
           }
         >
-          <PanelRightOpenIcon aria-hidden="true" />
+          {/* 14 px, as the ledger row icon-sizes holds (the kit's icon-xs draws 12 px); the button stays 24 px. */}
+          <PanelRightOpenIcon aria-hidden="true" className="size-3.5" />
         </TooltipTrigger>
         <TooltipContent>{GRID_COPY.openRecord}</TooltipContent>
       </Tooltip>
