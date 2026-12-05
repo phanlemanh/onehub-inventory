@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# E9b / AC-9 of row 1w: `make bai-do` on the real run of the rerun trial (rang/luot-chay-lai.txt).
+# E9b / AC-9 of row 1w: `make bai-do` on a real red run of the trial that was NOT run again (rang/luot-do.txt). The run
+# of the rerun trial (rang/luot-chay-lai.txt, AC-7) cannot serve: its second attempt ran the red part again and the
+# upload, which overwrites, replaced the red report with a green one, so that run has no red test left to name.
 #   (1) make bai-do RUN=<run> IN=1 downloads the real reports with gh and prints exactly one command, of the form
 #       `npx playwright test -c playwright.db.config.ts --project=<project> tests/e2e-db/<file>:<line>` — the test the
-#       trial made red in attempt 1 (`bai:` of luot-chay-lai.txt, when recorded);
+#       trial made red (`bai:` of luot-do.txt, when recorded);
 #   (2) on a Postgres of this grading run (a container of its own, removed at the end), make bai-do RUN=<run> runs that
 #       command: its summary is `<n> passed` with n the number of tests the command lists (the one test and the sign-in
 #       setup it depends on), and nothing failed or was skipped.
@@ -10,7 +12,7 @@
 # Prints `1W-9b ok: …` (exit 0) or `1W-9b HONG: …` (exit 1); 2 when the trial is not recorded or docker is missing.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 2
-ghi=_acceptance/bo-thu-dang-nhap-duoi-tran/rang/luot-chay-lai.txt
+ghi=_acceptance/bo-thu-dang-nhap-duoi-tran/rang/luot-do.txt
 [ -f "$ghi" ] || { echo "1W-9b: không chạy được — $ghi is not written yet"; exit 2; }
 run_id="$(sed -n 's/^run:[[:space:]]*//p' "$ghi" | head -n 1)"
 bai="$(sed -n 's/^bai:[[:space:]]*//p' "$ghi" | head -n 1)"

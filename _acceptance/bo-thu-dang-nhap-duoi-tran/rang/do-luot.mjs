@@ -3,13 +3,16 @@
 //
 //   node _acceptance/bo-thu-dang-nhap-duoi-tran/rang/do-luot.mjs [--run <id>] [--nen <id>] [--nguong-phan <min>] [--pha-khac]
 //
-// Without --run: the last finished run of ci.yml on this branch (its own verdict may be red for a job outside e2e-db,
-// such as the acceptance gate of a record not yet signed; every e2e-db job must be green, which is checked below). Its
-// commit may be older than HEAD only by files of `_acceptance/`, which no CI job takes as input of e2e-db (the record's
-// own status and evidence are committed after the run they measure); any other file between the two
-// → `1W-6 HONG: HEAD differs from the run's commit outside the record`. --pha-khac adds db/scripts/ci-db.sh to that
-// difference as it is read, and must be red with that line. Prints one line per job (start and length, minutes from the
-// start of the run) beside the baseline of 65 minutes (run 47522724112, e2e-db in one job), then checks:
+// Without --run: the newest finished run of ci.yml on this branch that measured the code at HEAD — its parts ran (a
+// pull request whose e2e-db inputs equal a green run's skips them and reuses that run), and its commit differs from
+// HEAD only by files of `_acceptance/`, which no CI job takes as input of e2e-db (the record's own status and evidence
+// are committed after the run they measure). Its own verdict may be red for a job outside e2e-db, such as the
+// acceptance gate of a record not yet signed; every e2e-db job must be green, which is checked below. No such run among
+// the last 30 → `1W-6 HONG: no finished run of this branch measured the code at HEAD`. With --run, a commit that
+// differs outside the record → `1W-6 HONG: HEAD differs from the run's commit outside the record`. --pha-khac adds
+// db/scripts/ci-db.sh to every such difference as it is read, and must be red with the first line. Prints one line per
+// job (start and length, minutes from the start of the run) beside the baseline of 65 minutes (run 47522724112,
+// e2e-db in one job), then checks:
 //   (a) heavy work, the start of e2e-db-khoa to the end of e2e-db, ≤ 30 minutes   → else `1W-6 HONG: heavy work …`
 //   (b) the start of the run to the end of the last part, ≤ 20 minutes (--nguong-phan)
 //                                                                              → else `1W-6 HONG: red shows after …`
@@ -77,17 +80,32 @@ if (opt("--nen")) {
   process.exit(0);
 }
 
+// Files of the difference between a run's commit and HEAD that are outside the record.
+const HEAD_SHA = run("git", ["rev-parse", "HEAD"]).trim();
+function outsideRecord(sha) {
+  const khac = run("git", ["diff", "--name-only", sha, HEAD_SHA]).split("\n").filter(Boolean);
+  if (argv.includes("--pha-khac")) khac.push("db/scripts/ci-db.sh");
+  return { khac, ngoai: khac.filter((f) => !f.startsWith("_acceptance/")) };
+}
+const ranParts = (jobs) => jobs.some((j) => /^e2e-db-phan \(/.test(j.name) && j.conclusion !== "skipped");
+
 let id = opt("--run");
 if (!id) {
   const branch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
   const runs = JSON.parse(
-    gh("run", "list", "--workflow", "ci.yml", "--branch", branch, "--status", "completed", "--limit", "1", "--json", "databaseId"),
+    gh("run", "list", "--workflow", "ci.yml", "--branch", branch, "--status", "completed", "--limit", "30", "--json", "databaseId,headSha"),
   );
-  if (runs.length === 0) {
-    console.log(`1W-6: không chạy được — no finished ci.yml run on ${branch}`);
-    process.exit(2);
+  for (const r of runs) {
+    if (outsideRecord(r.headSha).ngoai.length > 0) continue;
+    if (ranParts(view(r.databaseId).jobs)) {
+      id = String(r.databaseId);
+      break;
+    }
   }
-  id = String(runs[0].databaseId);
+  if (!id) {
+    console.log(`1W-6 HONG: no finished run of this branch measured the code at HEAD (${runs.length} runs read)`);
+    process.exit(1);
+  }
 }
 const v = view(id);
 table(v);
@@ -125,10 +143,8 @@ function listed(size, half) {
   for (const s of report.suites ?? []) walk(s);
   return n;
 }
-const head = run("git", ["rev-parse", "HEAD"]).trim();
-const khac = run("git", ["diff", "--name-only", v.headSha, head]).split("\n").filter(Boolean);
-if (argv.includes("--pha-khac")) khac.push("db/scripts/ci-db.sh");
-const ngoai = khac.filter((f) => !f.startsWith("_acceptance/"));
+const head = HEAD_SHA;
+const { khac, ngoai } = outsideRecord(v.headSha);
 if (ngoai.length > 0)
   problems.push(
     `1W-6 HONG: HEAD differs from the run's commit outside the record: run ${id} is of ${v.headSha.slice(0, 8)}, HEAD ${head.slice(0, 8)} also changes ${ngoai.join(", ")}`,
