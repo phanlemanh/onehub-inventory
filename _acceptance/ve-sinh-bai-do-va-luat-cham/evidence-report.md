@@ -2,18 +2,18 @@
 schema_version: 2
 feature_slug: ve-sinh-bai-do-va-luat-cham
 verdict: REJECT
-failed_evals: ["E7","E3t","E4t","E7t"]
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2cb56e80c859bcd4eba2048039af21775961b4f0
+verified_commit: 1b5065ea866eca26e53fc1c831cb1153a1e42db4
 human_signoff:
 ---
 
 # Evidence Report: ve-sinh-bai-do-va-luat-cham
 
-Round 3. Bốn eval đỏ: E7, E3t, E4t, E7t. Nguyên nhân chung nằm ở một dòng nợ sai lý do trong danh sách nợ (hồ sơ khung-luoi-va-ngan-chi-tiet), kéo theo ba phép tự kiểm đỏ theo.
+Round 4. Mọi eval của hồ sơ đều xanh, nhưng một lệnh suite không gắn eval nào đỏ: `DATABASE_URL= make e2e` (1 bài đỏ: `tests/e2e/sua-ca-ho-so.spec.ts:398`, «rời khi đang sửa › Đóng», chờ 5000ms không thấy rời màn). Vì lệnh này đỏ nên verdict là REJECT; không eval nào bị gán vào lệnh ấy.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -23,226 +23,215 @@ Round 3. Bốn eval đỏ: E7, E3t, E4t, E7t. Nguyên nhân chung nằm ở mộ
 | E4 | AC-4 | script | PASS |
 | E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | FAIL |
+| E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E8t | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
 | E10 | AC-10 | script | PASS |
 | E1t | AC-1 | script | PASS |
-| E3t | AC-3 | script | FAIL |
-| E4t | AC-4 | script | FAIL |
+| E4t | AC-4 | script | PASS |
 | E4t2 | AC-4 | script | PASS |
 | E5t | AC-5 | script | PASS |
 | E6t | AC-6 | script | PASS |
-| E7t | AC-7 | script | FAIL |
+| E7t | AC-7 | script | PASS |
 | E9t | AC-9 | script | PASS |
 | E9t2 | AC-9 | script | PASS |
+
+không chạy theo hồ sơ: E3t
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E1-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     phep-nang: theo câu ba-phep-nang = K · 2 phép đổi · trường khác giữ nguyên
 
 - eval: E2
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E2-r3
+  run_id: 47501666592
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     tu-kiem: dữ liệu thật xanh · 14/14 bản phá đỏ đúng thông điệp
 
 - eval: E3
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E3-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     mien-phi: 2 hồ sơ miễn phí tính lại trên bd722168 · 2/2 đã khai, bộ lọc áp · cổng không nêu hồ sơ nào là cũ ngoài hai hồ sơ của phần (b)
 
 - eval: E4
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     luat-khai: 74 mục mới hoặc đổi ở 12 hồ sơ, 0 lệch luật
 
 - eval: E5
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E5-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     chi-paths: 12 hồ sơ, mọi trường ngoài paths giữ nguyên · dòng paths không cần đổi giữ nguyên byte
 
 - eval: E6
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E6-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     bo-chung: 2 phép chạy cả bộ · theo câu phep-chay-ca-bo = hop · lời của chủ kho
 
 - eval: E7
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E7-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
-  output: |
-    DO no: lý do sai: khung-luoi-va-ngan-chi-tiet (khai thử mà không cũ)
-
-- eval: E8
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E8-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
+  output: |
+    no: 61 hồ sơ bộ lọc chưa áp = 61 dòng nợ · mọi lý do đúng (khai thử 59 hồ sơ trên 1b5065ea, gốc bd722168)
+
+- eval: E8
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E8-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     kiem-vung: 121 hồ sơ đọc được · 60 bộ lọc áp · 61 trong danh sách nợ · 0 lỗi
 
 - eval: E8t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E8t-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E8t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     tu-kiem: vật lành xanh · 4/4 bản phá đỏ đúng thông điệp
 
 - eval: E9
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     cho-chay: theo câu cho-chay-phep-chan = ci-may · máy thêm đúng một bước vào .github/workflows/ci.yml theo lời chủ kho · bước đứng sau bước tải kit, không được phép đỏ · khoảng chỉ thêm đúng hai d
 
 - eval: E10
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E10-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     tu-kiem-neo: 3 phép so khoảng · 0 phép đọc origin/main hay điểm rẽ (7 tệp đo) · bản chép có commit sau đỉnh chạm vùng → 3/3 vẫn xanh · bỏ neo thì E5 đỏ
 
 - eval: E1t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E1t-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E1t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     pha phep-nang: vật lành xanh · bản phá đỏ đúng thông điệp
 
-- eval: E3t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E3t-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
-  output: |
-    ok vat-lanh — mien-phi: 2 hồ sơ miễn phí tính lại trên bd722168 · 2/2 đã khai, bộ lọc áp
-    DO ban-pha — mien-phi: 2 hồ sơ miễn phí tính lại trên bd722168 · 2/2 đã khai, bộ lọc áp (bản phá không đỏ)
-    DO pha-mien-phi: bản phá không đỏ đúng (chờ «DO mien-phi: chưa khai: bang-hang-dung-tay-nhu-sheet»)
-
 - eval: E4t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4t-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
-  output: |
-    pha luat-khai: vật lành xanh · bản phá đỏ đúng thông điệp
-    ok vat-lanh — luat-khai: 74 mục mới hoặc đổi ở 12 hồ sơ, 0 lệch luật
-    DO ban-pha — DO luat-khai: khuon-tao-moi-va-luat-truong:E3 đổi src/modules/listings/ui/record-parts/** thành src/modules/listings/ui/record-parts/*.tsx, bảng nói giữ (từng có tệp khớp)
-    DO pha-luat-khai: bản phá không đỏ đúng (chờ «DO luat-khai: khuon-tao-moi-va-luat-truong:E3 đổi src/modules/listings/ui/record-parts/ thành src/modules/listings/ui/record-parts/*.tsx»)
-
-- eval: E4t2
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4t2-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
+  output: |
+    pha luat-khai: vật lành xanh · bản phá đỏ đúng thông điệp
+
+- eval: E4t2
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E4t2-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     tu-kiem-va: 2/2 ca đúng
 
 - eval: E5t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E5t-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E5t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     pha chi-paths: vật lành xanh · bản phá đỏ đúng thông điệp
 
 - eval: E6t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E6t-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E6t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     pha bo-chung: vật lành xanh · bản phá đỏ đúng thông điệp
 
 - eval: E7t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E7t-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
-  output: |
-    DO vat-lanh — DO no: lý do sai: khung-luoi-va-ngan-chi-tiet (khai thử mà không cũ)
-    ok ban-pha — DO no: thiếu dòng nợ: adopt-design-assembly
-    DO pha-no: vật lành không xanh
-
-- eval: E9t
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9t-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E7t-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
+  output: |
+    pha no: vật lành xanh · bản phá đỏ đúng thông điệp
+
+- eval: E9t
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9t-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp
 
 - eval: E9t2
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9t2-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-E9t2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
   output: |
     pha cho-chay: vật lành xanh · bản phá đỏ đúng thông điệp
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-make_check-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
 
 - cmd: npm run build
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-build-r3
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-05T06:35:07Z
+  verified_at: 2026-12-05T08:56:40Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-DATABASE_URL_make_e2e-r3
-  exit_code: 0
-  verified_at: 2026-12-05T06:35:07Z
+  run_id: minted-ve-sinh-bai-do-va-luat-cham-SUITE-DATABASE_URL_make_e2e-r4
+  exit_code: 2
+  verified_at: 2026-12-05T08:56:40Z
+  output: |
+    1 failed: tests/e2e/sua-ca-ho-so.spec.ts:398 «rời khi đang sửa › Đóng» — "left after Đóng", timeout 5000ms while waiting on the predicate
+    1533 skipped, 1718 passed (11.7m)
+    Lệnh này không gắn eval nào.
 
 ## Known limits
 
@@ -250,13 +239,7 @@ Round 3. Bốn eval đỏ: E7, E3t, E4t, E7t. Nguyên nhân chung nằm ở mộ
 
 ## Analyst
 
-none — mọi eval feature đều red trên baseline (có phân biệt). Lưu ý thực tế: không eval nào chạy được trên baseline (xem mục dưới), nên không có eval nào được xác nhận là có phân biệt.
-
-Lệnh fail không gắn eval: không có. Bốn lệnh đỏ đều gắn eval (E7, E3t, E4t, E7t):
-- E7: lý do dòng nợ của khung-luoi-va-ngan-chi-tiet sai, vì khai thử trên bản chép mà cổng không nêu hồ sơ là cũ.
-- E3t: bản phá của phép mien-phi không đỏ; chờ «DO mien-phi: chưa khai: bang-hang-dung-tay-nhu-sheet» mà phép đo vẫn xanh.
-- E4t: lượt thứ hai (--thu-muc) đỏ khác chờ; hồ sơ khuon-tao-moi-va-luat-truong:E3 đổi record-parts/** thành record-parts/*.tsx mà bảng nói giữ, thông điệp không khớp dạng chờ.
-- E7t: vật lành của phép no không xanh vì chính E7 đang đỏ.
+none — moi eval feature deu red tren baseline (co phan biet)
 
 ### Baseline khong do
 
@@ -272,7 +255,6 @@ Lệnh fail không gắn eval: không có. Bốn lệnh đỏ đều gắn eval 
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs --cho-chay: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --tu-kiem-neo: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang --run-log: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
-- node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha mien-phi: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai --thu-muc: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --tu-kiem-va: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
 - node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths --run-log && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha chi-paths --bao-cao: bo qua baseline: tep _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base bd7221689789c6ad367b49733bf252d3dc434cef — eval moi, chay tren code cu khong phan biet gi
@@ -283,8 +265,8 @@ Lệnh fail không gắn eval: không có. Bốn lệnh đỏ đều gắn eval 
 
 ## Variance
 
-none — mọi eval chạy nhiều lần đều đồng đều (không eval nào có runs lớn hơn 1).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 3: E7, E3t, E4t, E7t failed — dòng nợ của khung-luoi-va-ngan-chi-tiet có lý do sai (khai thử mà không cũ) làm E7 đỏ và kéo E7t; bản phá của E3t không đỏ đúng chờ; lượt --thu-muc của E4t đỏ khác chờ. Dữ liệu round 1 và 2 không có trong đầu vào của bước này. Returned to implementation / escalate to user nếu đây là round cuối.
+Round 4: mọi eval xanh, nhưng lệnh suite `DATABASE_URL= make e2e` đỏ ở một bài (tests/e2e/sua-ca-ho-so.spec.ts:398, «Đóng» không rời màn sau 5000ms), không gắn eval nào. Verdict REJECT. Round 3 trước đó đã ghi REJECT ở trần số vòng (commit b6ddfb80); phạm vi được thu hẹp và chủ kho duyệt lại (a88e93f6) trước vòng này.

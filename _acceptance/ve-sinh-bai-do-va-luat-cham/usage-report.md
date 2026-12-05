@@ -51,3 +51,52 @@ wall: 1158s
 - **claude-opus-5-5**: 3 agent · 72 calls · out 58,722 · in 148 · cache_read 5,242,374 · cache_create 336,510
 - **claude-sonnet-5-5**: 6 agent · 17 calls · out 37,283 · in 34 · cache_read 300,109 · cache_create 210,494
 - **claude-haiku-5-5**: 23 agent · 50 calls · out 26,220 · in 100 · cache_read 524,961 · cache_create 456,739
+### S4 round 4 (wf_980e04c0-047) — wf_980e04c0-047 (29 agent, 106,650 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 27 | 24,994 | 54 | 2,145,260 | 260 |
+| review:measurement | claude-opus-5-5 | 19 | 15,635 | 38 | 1,342,719 | 158 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 14,942 | 6 | 80,507 | 81 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 13,269 | 4 | 47,502 | 76 |
+| review:conventions | claude-opus-5-5 | 14 | 10,196 | 28 | 701,362 | 106 |
+| triage | claude-sonnet-5-5 | 2 | 5,076 | 4 | 23,113 | 35 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 5 | 2,772 | 10 | 76,257 | 717 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 2,417 | 4 | 20,883 | 108 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 1,571 | 4 | 6,988 | 514 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 1,143 | 4 | 20,623 | 142 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,076 | 4 | 20,460 | 11 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 970 | 4 | 20,526 | 202 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 941 | 4 | 20,523 | 246 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 920 | 4 | 20,526 | 18 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 913 | 4 | 20,523 | 27 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 872 | 4 | 20,526 | 19 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 848 | 4 | 20,571 | 112 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 829 | 4 | 20,573 | 119 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 792 | 4 | 20,522 | 7 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 767 | 4 | 20,517 | 243 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 762 | 4 | 20,524 | 24 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 736 | 4 | 20,526 | 19 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 734 | 4 | 20,522 | 15 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 702 | 4 | 20,521 | 64 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 685 | 4 | 20,523 | 17 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 676 | 4 | 20,522 | 144 |
+| machine:node _acceptance/ve-sinh-bai-do-va-luat- | claude-haiku-5-5 | 2 | 576 | 4 | 20,516 | 6 |
+| machine:make check | claude-haiku-5-5 | 2 | 497 | 4 | 16,962 | 200 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 339 | 4 | 15,753 | 4 |
+
+
+wall: 1044s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 14,942 | 80,507 | 81 | 08:57:28 | 08:58:49 |
+| machine | 22 | 22,199 | 490,634 | 928 | 08:57:28 | 09:12:56 |
+| review | 3 | 50,825 | 4,189,341 | 279 | 08:58:54 | 09:03:32 |
+| triage | 1 | 5,076 | 23,113 | 35 | 09:12:56 | 09:13:31 |
+| capture | 1 | 339 | 15,753 | 4 | 09:13:31 | 09:13:35 |
+| synthesize | 1 | 13,269 | 47,502 | 76 | 09:13:35 | 09:14:52 |
+
+- **claude-opus-5-5**: 3 agent · 60 calls · out 50,825 · in 120 · cache_read 4,189,341 · cache_create 311,876
+- **claude-sonnet-5-5**: 4 agent · 9 calls · out 33,626 · in 18 · cache_read 166,875 · cache_create 162,903
+- **claude-haiku-5-5**: 22 agent · 47 calls · out 22,199 · in 94 · cache_read 490,634 · cache_create 440,751
