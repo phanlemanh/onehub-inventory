@@ -26,7 +26,7 @@ import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { FEE_COPY, FEE_PROBLEM_COPY } from "../../src/modules/company-config/ui/fee-copy";
 import { IMPORT_COPY, STEP_WORDS } from "../../src/modules/imports/ui/copy";
 
-import { chupAnh, themKieu } from "../e2e/sua-trang";
+import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -324,7 +324,8 @@ test.describe("vp13", () => {
     // Break: the control back in sight is red with the pinned message.
     await page.goto("/nhap-tep");
     await expect(zone).toBeVisible();
-    await page.getByLabel(IMPORT_COPY.drop).evaluate((el) => {
+    // Through the shared door: cleared before hydration, the class makes React report a mismatch (CI, eea1220f).
+    await suaTrang(page.getByLabel(IMPORT_COPY.drop), (el) => {
       el.parentElement!.className = "";
     });
     expect(await browserFileControl(page)).toMatch(/^file input shows the browser button: /);

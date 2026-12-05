@@ -74,6 +74,12 @@ describe("sua-trang · breaks", () => {
       [`sua-trang: ${f}:1 evaluate doi trang khong qua cua chung`],
     ],
     [
+      // Row VP13: the import zone's break cleared its parent's class this way before hydration, and the guard went red on CI.
+      "a class name assigned by a raw evaluate",
+      'await el.evaluate((n) => { n.parentElement!.className = ""; });',
+      [`sua-trang: ${f}:1 evaluate doi trang khong qua cua chung`],
+    ],
+    [
       "a style set on rows by a raw evaluateAll, on a later line",
       'const a = 1;\nawait rows.evaluateAll((rs) => rs.forEach((r) => (r.style.color = "red")));',
       [`sua-trang: ${f}:2 evaluateAll doi trang khong qua cua chung`],
@@ -111,6 +117,7 @@ describe("sua-trang · breaks", () => {
       "const w = await el.evaluate((n) => n.getBoundingClientRect().width);",
     ],
     ["a comparison, not an assignment", "await el.evaluate((n) => n.textContent === 'x');"],
+    ["a class name compared, not assigned", "await el.evaluate((n) => n.className === 'x');"],
     ["the door", 'await suaTrang(el, (n) => n.classList.remove("invisible"));'],
     [
       "a detached copy changed to read its text (delta round 8)",
