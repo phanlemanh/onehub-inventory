@@ -42,3 +42,11 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
   chưa vào main). Không tự định nghĩa lại hàm ấy. Bộ kiểm cách ly ghim nguyên văn luật theo dòng
   (`db/tests/cach-ly.sql`, các dòng `listing_photos` và `photo_bytes`): sửa chữ ghim cùng lúc.
 - Sinh lại tệp sinh tự động và `may-giu-nut.mau.json` sau khi lấy main.
+- Tách quyền quản ảnh (giám sát quyết 05/12, chủ kho thấy ở Cổng Bằng chứng): `manageListingPhotos` thành
+  `addListingPhoto` (create), `updateListingPhoto` (update: đổi bìa, chuyển ngăn), `removeListingPhoto` (delete: xoá và
+  hoàn tác); phạm vi y như Hỏi-7, có bài giữ cho cả ba. Sửa cùng lúc: `ontology/actions.yaml`, `design/structure.yaml`,
+  `design/screens/inventory.yaml`, migration (quyền và luật theo dòng), `db/tests/cach-ly.sql`, cửa `photos-http.ts`, giao
+  diện, bảng quyền trong bài kiểm, chữ eval E7; thêm khối `vong_doi` của `ListingPhoto` và bốn ô vào bảng ô đã duyệt
+  (ghi «chủ kho thấy ở Cổng Bằng chứng hàng 15»). Không sửa máy kiểm vòng đời. Tám bài vòng đời đỏ đã biết tới lúc ấy.
+- Trang Cổng Bằng chứng: một dòng riêng «một quyền quản ảnh nay là ba: thêm, đổi, xoá; ai được làm gì không đổi», kèm
+  bốn ô vòng đời mới.
