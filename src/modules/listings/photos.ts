@@ -1,5 +1,5 @@
 // Photo rules of a listing (row 15, _acceptance/anh-va-san-sang-ban AC-2): the limits, what a file is by its first
-// bytes, and which files of one pick go in. Pure and browser-safe: the «Hình ảnh» section checks a pick with these
+// bytes, and which files of one pick go in. Pure and browser-safe: the photos section of the record checks a pick with these
 // before it uploads, and the server door sniffs the bytes again with the same function, whatever the browser did.
 // Reasons are codes; the words a person sees come from ontology/labels.yaml.
 
@@ -15,9 +15,9 @@ export const PHOTO_LIMITS = {
   thumbEdge: 480,
   /** Encoder quality of both renditions. */
   quality: 0.85,
-  /** Photos of the Public tab (Gửi được) per listing. */
+  /** Photos of the Public tab per listing. */
   maxPublic: 30,
-  /** Photos of the Private tab (Nội bộ) per listing. */
+  /** Photos of the Private tab per listing. */
   maxPrivate: 20,
   /** Files taken from one pick. */
   maxPerPick: 20,

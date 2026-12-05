@@ -35,6 +35,31 @@ export {
   type Queryable,
 } from "./create";
 
+// Row 15 (anh-va-san-sang-ban): the photo server and its swappable byte store (decision 0064).
+export {
+  postgresPhotoStore,
+  photoStoreFromEnv,
+  type PhotoKey,
+  type PhotoStore,
+} from "./photo-store";
+export { supabasePhotoStore } from "./photo-store-supabase";
+export {
+  addPhoto,
+  listPhotos,
+  movePhoto,
+  PhotoError,
+  purgeRemovedPhotos,
+  readPhotoBytes,
+  removePhoto,
+  restorePhoto,
+  setCover,
+  type ListingPhotoView,
+  type PhotoActor,
+  type PhotoErrorCode,
+  type PhotoTab,
+  type PhotoVariant,
+} from "./photos-server";
+
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
 
