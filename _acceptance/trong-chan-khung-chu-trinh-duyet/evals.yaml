@@ -69,7 +69,7 @@ evals:
     criterion: AC-9
     executor: script
     cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E9
-    paths: [src/app/not-found.tsx, "src/app/(app)/not-found.tsx", "src/app/(app)/[...missing]/page.tsx", tests/e2e-db/vp13.spec.ts]
+    paths: [src/app/not-found.tsx, "src/app/(app)/not-found.tsx", tests/e2e-db/vp13.spec.ts]
     expected: "exit 0 với lối chủ kho chọn ở Hỏi-2 (theo khuyên, lối A); tests/e2e-db/vp13.spec.ts «không tìm thấy» ở 360 và 1440 với phiên đã đăng nhập: /khong-co-trang-vp13 hiện tiêu đề «Không tìm thấy trang» bên trong [data-slot=app-shell-content], có [data-slot=app-shell-top-bar]; bấm «Về trang đầu» thì tới /. Đối chứng dương: /members vẫn mở màn Thành viên. Chiều đỏ: xoá trang bắt mọi địa chỉ cho 'not-found page outside the App Shell'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -90,7 +90,7 @@ evals:
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/nhan-rieng-trong-360.png, nhan-rieng-trong-360-toi.png, nhan-rieng-trong-1440.png, nhan-rieng-trong-1440-toi.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/nhan-rieng-trong-1440.png: read the empty region's words and count its buttons"
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/thue-phi-360.png and thue-phi-them-khoan-1024.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/thue-phi-360.png: where «Lưu» sits in the frame foot; whether the new row is red before «Lưu»"
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/hop-moi-1024.png, thanh-vien-1440.png, thanh-vien-360.png, khong-tim-thay-1440.png, khong-tim-thay-360.png: read the invite dialog's buttons, the second column, the not-found page's frame, and the top bar buttons at 360"
-    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/app/layout.tsx, "src/app/(app)/[...missing]/page.tsx"]
+    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/app/layout.tsx, src/app/not-found.tsx]
     expected: "Ảnh ở các khổ nêu, sáng và tối: vùng trống của Nhãn riêng nói vì sao trống và bảo bấm «Thêm nhãn riêng» ở đầu màn, không nút trong vùng; Thuế phí ở 360 có «Lưu» ở cuối bên phải chân khung; dòng mới sau «Thêm khoản» không đỏ; hộp mời có «Mời người» mở và «Gửi lời mời» gửi; Thành viên ở 1440 theo lối Hỏi-1; địa chỉ lạ theo lối Hỏi-2; ở 360 nút trình đơn, nút tìm và nút đầu màn có vùng chạm đủ ngón tay; không chữ đè, không nút tràn"
     evidence_required: [screenshot, observed, verifier, verified_at]
 
