@@ -71,6 +71,16 @@ export function RecordFooter({ children }: { children: ReactNode }) {
   );
 }
 
+/** How long a closing record fades (VP11-2, AC-7). */
+const LEAVE_MS = 150;
+
+/** The record as it was when it closed: what its fade draws. */
+interface Leaving {
+  key: string;
+  view: RecordView;
+  draft: boolean;
+}
+
 /** The address parameter that names the open record (design/behaviors.md: the record panel has its own address). */
 export const RECORD_PARAM = "record";
 
@@ -536,10 +546,33 @@ export function RecordPanel({
   }, [guardRef, tryLeave]);
   const draftClose = draft?.onClose;
   const walk = useCallback((id: string) => tryLeave(() => onNavigate(id)), [tryLeave, onNavigate]);
+  // The record as it was when it closed, drawn 150 ms more for its fade (VP11-2, AC-7).
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const leavingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leavingTimer.current), []);
   const close = useCallback(
-    () => tryLeave(() => (draftOpen ? draftClose?.() : onNavigate(null))),
-    [tryLeave, draftOpen, draftClose, onNavigate],
+    () =>
+      tryLeave(() => {
+        if (shownKey !== null && view !== null) {
+          clearTimeout(leavingTimer.current);
+          setLeaving({ key: shownKey, view, draft: draftOpen });
+          leavingTimer.current = setTimeout(() => setLeaving(null), LEAVE_MS);
+        }
+        if (draftOpen) draftClose?.();
+        else onNavigate(null);
+      }),
+    [tryLeave, draftOpen, draftClose, onNavigate, shownKey, view],
   );
+  // The way the last switch went: the index of the new record against the one before it.
+  const [walkSeen, setWalkSeen] = useState<{ id: string | null; walked: "down" | "up" }>({
+    id: openId,
+    walked: "down",
+  });
+  if (walkSeen.id !== openId) {
+    const from = walkSeen.id === null ? -1 : ids.indexOf(walkSeen.id);
+    const to = openId === null ? -1 : ids.indexOf(openId);
+    setWalkSeen({ id: openId, walked: to >= 0 && from >= 0 && to < from ? "up" : "down" });
+  }
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const [footTaken, setFootTaken] = useState(false);
   const frame = useMemo<RecordFrame>(
@@ -597,16 +630,20 @@ export function RecordPanel({
       v?.title
     );
 
+  const closing = shownKey === null && leaving !== null;
+  const drawn = closing ? leaving.view : view;
   if (!isPhone)
     return (
       <RecordFrameContext.Provider value={frame}>
         <RecordColumn
           pin={pin.state}
           onPin={pin.set}
-          openId={shownKey}
-          draft={draftOpen}
-          view={view}
-          title={titleOf(view)}
+          openId={closing ? leaving.key : shownKey}
+          closing={closing}
+          walked={walkSeen.walked}
+          draft={closing ? leaving.draft : draftOpen}
+          view={drawn}
+          title={titleOf(drawn)}
           previous={previous}
           next={next}
           onWalk={walk}
@@ -649,7 +686,8 @@ export function RecordPanel({
                   ) ?? phoneTitle.current
               : phoneTitle
           }
-          className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none ${PHONE_HIT_AREA}`}
+          // On a phone the record is the whole screen: it only fades, 200 ms in and 150 ms out (VP11-2, AC-7).
+          className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-open:duration-200 data-open:ease-reui data-closed:animate-out data-closed:fade-out-0 data-closed:duration-150 ${PHONE_HIT_AREA}`}
         >
           <RecordFrameContext.Provider value={frame}>
             <PanelHeader
@@ -823,8 +861,17 @@ function RecordColumn({
   leaveDialog,
   pin,
   onPin,
+  closing,
+  walked,
 }: {
   openId: string | null;
+  /**
+   * The record just closed, still drawn for its 150 ms fade (VP11-2, AC-7): nothing in it takes a click, and the rest
+   * of the page already acts as closed (focus back on the row, the grid at its full width).
+   */
+  closing: boolean;
+  /** Which way the last switch went, so the new body comes in from that side (VP11-2, AC-7). */
+  walked: "down" | "up";
   /** The draft of a new record (VP10-4): only «Đóng» at the head, focus on its first field. */
   draft: boolean;
   view: RecordView | null;
@@ -844,11 +891,11 @@ function RecordColumn({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const panelRef = usePanelRef();
-  const bounds = useWorkAreaBounds(openId !== null);
+  const bounds = useWorkAreaBounds(openId !== null && !closing);
   const wasOpen = useRef(false);
   const wasDraft = useRef(false);
   useEffect(() => {
-    const open = openId !== null;
+    const open = openId !== null && !closing;
     if (open && (!wasOpen.current || wasDraft.current !== draft)) {
       const field = draft ? bodyRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR) : null;
       (field ?? titleRef.current)?.focus();
@@ -856,9 +903,9 @@ function RecordColumn({
     if (!open && wasOpen.current) focusRow();
     wasOpen.current = open;
     wasDraft.current = draft;
-  }, [openId, draft, focusRow]);
+  }, [openId, draft, focusRow, closing]);
   const canPin = pinAvailable(bounds.room);
-  const shown = openId !== null && view !== null;
+  const shown = openId !== null && view !== null && !closing;
   const pinned = pin.pinned && canPin && shown;
   const area = bounds.width;
   // Unpinned before, the column keeps the floating record's width, so pinning does not reflow the record.
@@ -910,7 +957,7 @@ function RecordColumn({
       root.style.removeProperty("--record-float-clear");
     };
   }, [floating, width, bounds.right, bounds.window]);
-  if (!shown || view === null || openId === null) return null;
+  if (view === null || openId === null) return null;
   const titleId = `record-panel-title-${openId}`;
   return (
     <div
@@ -961,10 +1008,16 @@ function RecordColumn({
         >
           {/* A non-modal dialog: it has its own name and «Đóng», and the grid beside it stays usable. */}
           <aside
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby={titleId}
-            className={`flex h-full flex-col ${pinned ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"}`}
+            // A record fading out is gone for everyone but the eye: no dialog, out of reach, not the record panel.
+            role={closing ? undefined : "dialog"}
+            aria-modal={closing ? undefined : "false"}
+            aria-labelledby={closing ? undefined : titleId}
+            aria-hidden={closing || undefined}
+            inert={closing || undefined}
+            data-closing={closing || undefined}
+            // Opening fades in and slides 8 px from the right in 200 ms on the ReUI curve; closing fades out in 150 ms;
+            // with reduced motion only the fade is left (VP11-2, AC-7, the owner's motion A of 2026-12-04).
+            className={`flex h-full flex-col ${pinned || (closing && pin.pinned) ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"} ${closing ? "pointer-events-none animate-out fill-mode-forwards fade-out-0 duration-150" : "animate-in fade-in-0 slide-in-from-right-2 duration-200 ease-reui motion-reduce:slide-in-from-right-0"}`}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return;
               // A popup opened from the record (a choice's list, the question before leaving) handles its own Esc.
@@ -974,10 +1027,10 @@ function RecordColumn({
             }}
           >
             <Frame
-              data-slot="record-panel"
+              data-slot={closing ? "record-panel-leaving" : "record-panel"}
               data-record-layout={pinned ? "pinned" : "float"}
-              data-record-id={draft ? undefined : openId}
-              data-record-mode={draft ? "draft" : undefined}
+              data-record-id={draft || closing ? undefined : openId}
+              data-record-mode={draft && !closing ? "draft" : undefined}
               className="min-h-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm shadow-none"
             >
               <FramePanel className="flex min-h-0 flex-1 flex-col rounded-none border-0 bg-transparent p-0 shadow-none">
@@ -1029,7 +1082,13 @@ function RecordColumn({
                   onFocusCapture={(event) => onField(event.target)}
                 >
                   {/* One body per record (VP11-2): walking fast never shows a row already passed. */}
-                  <div key={draft ? DRAFT_PARAM : openId} data-slot="record-panel-content">
+                  <div
+                    key={draft ? DRAFT_PARAM : openId}
+                    data-slot="record-panel-content"
+                    // A switch keeps the frame still and brings the new body in, 150 ms, 8 px from the way walked; with
+                    // reduced motion the body changes at once (VP11-2, AC-7).
+                    className={`animate-in fade-in-0 duration-150 ease-reui motion-reduce:animate-none ${walked === "down" ? "slide-in-from-bottom-2" : "slide-in-from-top-2"}`}
+                  >
                     {view.body}
                   </div>
                 </div>

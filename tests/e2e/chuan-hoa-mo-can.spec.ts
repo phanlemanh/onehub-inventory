@@ -693,3 +693,199 @@ test.describe("AC-6 · open row is tinted and the selection follows", () => {
     );
   });
 });
+
+// ---- AC-7 · motion ------------------------------------------------------------------------------------------------------
+
+/** One running animation of an element, sampled at its start and its end. */
+type Motion = {
+  duration: number;
+  easing: string;
+  from: { opacity: number; x: number; y: number };
+  to: { opacity: number; x: number; y: number };
+};
+
+/**
+ * Watches `selectors` from inside the page, does `act`, and gives back each selector's first animation run within 600 ms,
+ * sampled at its start and its end the moment it begins: a click returns too late to catch a 150 ms body switch.
+ */
+async function motionAfter(
+  page: Page,
+  selectors: string[],
+  act: () => Promise<void>,
+): Promise<Record<string, Motion[]>> {
+  await page.evaluate((sels) => {
+    const seen: Record<string, unknown[]> = {};
+    (window as unknown as { __motion: Record<string, unknown[]> }).__motion = seen;
+    const begun = performance.now();
+    const sample = (el: HTMLElement) =>
+      el.getAnimations().map((a) => {
+        const at = () => {
+          const s = getComputedStyle(el);
+          const m = new DOMMatrixReadOnly(s.transform === "none" ? undefined : s.transform);
+          // tw-animate-css moves with the `translate` property; a transform may carry it too.
+          const t =
+            s.translate === "none" ? [0, 0] : s.translate.split(" ").map((v) => parseFloat(v) || 0);
+          return { opacity: Number(s.opacity), x: m.m41 + (t[0] ?? 0), y: m.m42 + (t[1] ?? 0) };
+        };
+        const timing = a.effect?.getTiming();
+        // A CSS animation keeps its curve on the keyframes; the effect's own easing stays linear.
+        const frames = a.effect instanceof KeyframeEffect ? a.effect.getKeyframes() : [];
+        const easing = String(frames[0]?.easing ?? timing?.easing ?? "");
+        const now = a.currentTime;
+        a.pause();
+        a.currentTime = 0;
+        const from = at();
+        a.currentTime = Number(timing?.duration ?? 0) - 0.01;
+        const to = at();
+        a.currentTime = now;
+        a.play();
+        return { duration: Number(timing?.duration ?? 0), easing, from, to };
+      });
+    // Elements that already run an animation before the act are not the act's.
+    const before = new Map(
+      sels.map((sel) => [sel, document.querySelector<HTMLElement>(sel)?.getAnimations() ?? []]),
+    );
+    const tick = () => {
+      for (const sel of sels) {
+        if (seen[sel]) continue;
+        const el = document.querySelector<HTMLElement>(sel);
+        const fresh = el?.getAnimations().filter((a) => !before.get(sel)?.includes(a)) ?? [];
+        if (el && fresh.length) seen[sel] = sample(el);
+      }
+      // Watches past the act itself, which may take a few seconds on a loaded machine.
+      if (performance.now() - begun < 6000 && sels.some((sel) => !seen[sel]))
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, selectors);
+  await act();
+  await page.waitForTimeout(600);
+  return page.evaluate((sels) => {
+    const seen = (window as unknown as { __motion: Record<string, unknown[]> }).__motion;
+    return Object.fromEntries(sels.map((sel) => [sel, seen[sel] ?? []]));
+  }, selectors) as Promise<Record<string, Motion[]>>;
+}
+
+const CURVE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+function checkMotion(
+  seen: Motion[],
+  want: { ms: number; opacity?: "in" | "out"; x?: number; y?: number } | "none",
+  where: string,
+): void {
+  if (want === "none") {
+    if (seen.some((m) => Math.abs(m.from.x - m.to.x) > 0.5 || Math.abs(m.from.y - m.to.y) > 0.5))
+      throw new Error(`reduced motion still slides: ${where}`);
+    return;
+  }
+  const m = seen[0];
+  if (!m) throw new Error(`no animation on ${where}`);
+  if (Math.round(m.duration) !== want.ms)
+    throw new Error(`${where} lasted ${Math.round(m.duration)} ms, want ${want.ms}`);
+  if (m.easing.replace(/\s/g, "") !== CURVE.replace(/\s/g, "") && want.ms === 200)
+    throw new Error(`${where} eases ${m.easing}, want ${CURVE}`);
+  if (want.opacity === "in" && !(m.from.opacity < 0.05 && m.to.opacity > 0.95))
+    throw new Error(`${where} does not fade in`);
+  if (want.opacity === "out" && !(m.from.opacity > 0.95 && m.to.opacity < 0.05))
+    throw new Error(`${where} does not fade out`);
+  if (want.x !== undefined && Math.round(m.from.x - m.to.x) !== want.x)
+    throw new Error(`${where} slides ${m.from.x - m.to.x} px across, want ${want.x}`);
+  if (want.y !== undefined && Math.round(m.from.y - m.to.y) !== want.y)
+    throw new Error(`${where} slides ${m.from.y - m.to.y} px down, want ${want.y}`);
+}
+
+const ASIDE = '[data-slot="record-panel-layer"] aside';
+const CONTENT = '[data-slot="record-panel-content"]';
+
+test.describe("AC-7 · motion", () => {
+  test("open fades and slides 8 px in 200 ms; close fades in 150 ms; Sau and Trước move the body 8 px in 150 ms", async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "1440");
+    let measured = 0;
+    await openAt(page);
+    const code = await codeOf(page, "1101");
+    const open = await motionAfter(page, [ASIDE], () => code.click());
+    checkMotion(open[ASIDE] ?? [], { ms: 200, opacity: "in", x: 8 }, "open");
+    measured += 1;
+    const record = page.locator('[data-slot="record-panel"]');
+    const next = await motionAfter(page, [ASIDE, CONTENT], () =>
+      record.locator('[aria-label="Sau"]').first().click(),
+    );
+    if (next[ASIDE]?.length) throw new Error("the frame moved on Sau");
+    checkMotion(next[CONTENT] ?? [], { ms: 150, opacity: "in", y: 8 }, "Sau");
+    measured += 1;
+    const back = await motionAfter(page, [CONTENT], () =>
+      record.locator('[aria-label="Trước"]').first().click(),
+    );
+    checkMotion(back[CONTENT] ?? [], { ms: 150, opacity: "in", y: -8 }, "Trước");
+    measured += 1;
+    const close = await motionAfter(page, [ASIDE], () =>
+      page.locator('[data-slot="record-panel-close"]').click(),
+    );
+    checkMotion(close[ASIDE] ?? [], { ms: 150, opacity: "out" }, "close");
+    await expect(panel(page)).toHaveCount(0);
+    measured += 1;
+    checkCount(measured, 4);
+  });
+
+  test("with reduced motion nothing slides; on a phone the record only fades", async ({
+    browser,
+  }) => {
+    test.skip(test.info().project.name !== "1440");
+    let measured = 0;
+    const calm = await browser.newContext({
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await calm.newPage();
+    await openAt(page);
+    const code = await codeOf(page, "1101");
+    const open = await motionAfter(page, [ASIDE], () => code.click());
+    checkMotion(open[ASIDE] ?? [], "none", "reduced, open");
+    const next = await motionAfter(page, [CONTENT], () =>
+      page.locator('[data-slot="record-panel"] [aria-label="Sau"]').first().click(),
+    );
+    checkMotion(next[CONTENT] ?? [], "none", "reduced, Sau");
+    measured += 1;
+    await calm.close();
+
+    const phone = await browser.newContext({
+      viewport: { width: 360, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const small = await phone.newPage();
+    await small.goto("/inventory?role=ListAgent");
+    await regionReady(small);
+    const RECORD = '[data-slot="record-panel"]';
+    const got = await motionAfter(small, [RECORD], () =>
+      small.locator('[data-slot="phone-card"]').first().click(),
+    );
+    const seen = got[RECORD] ?? [];
+    if (!seen.length) throw new Error("no animation on the phone record");
+    if (seen.some((m) => Math.abs(m.from.x - m.to.x) > 0.5 || Math.abs(m.from.y - m.to.y) > 0.5))
+      throw new Error("the phone record slides");
+    if (!seen.some((m) => m.from.opacity < 0.05))
+      throw new Error("the phone record does not fade in");
+    measured += 1;
+    await phone.close();
+    checkCount(measured, 2);
+  });
+
+  test("the check goes red on the broken rules", () => {
+    const m = (duration: number, dx: number): Motion => ({
+      duration,
+      easing: CURVE,
+      from: { opacity: 0, x: dx, y: 0 },
+      to: { opacity: 1, x: 0, y: 0 },
+    });
+    expect(() => checkMotion([], { ms: 200, opacity: "in", x: 8 }, "open")).toThrow(
+      "no animation on open",
+    );
+    expect(() => checkMotion([m(300, 8)], { ms: 200, opacity: "in", x: 8 }, "open")).toThrow(
+      "open lasted 300 ms, want 200",
+    );
+    expect(() => checkMotion([m(200, 8)], "none", "open")).toThrow("reduced motion still slides");
+  });
+});
