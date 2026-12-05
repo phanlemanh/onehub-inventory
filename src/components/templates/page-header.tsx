@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { TouchTarget } from "@/components/candidate/touch-target";
+
 import { PlaceCrumb } from "./app-shell/place-crumb";
 import { HiddenInFocus } from "./shell-focus";
 
@@ -22,7 +24,14 @@ export function PageHeader({ title, action }: { title: string; action?: ReactNod
           </h1>
           <PlaceCrumb title={title} />
         </div>
-        {action ? <div data-slot="page-header-action">{action}</div> : null}
+        {action ? (
+          <div data-slot="page-header-action">
+            {/* 44 px to touch on a phone (VP12 keeper, row VP13); the button keeps its look. */}
+            <TouchTarget phoneOnly>
+              <span className="inline-flex items-center gap-2">{action}</span>
+            </TouchTarget>
+          </div>
+        ) : null}
       </header>
     </HiddenInFocus>
   );

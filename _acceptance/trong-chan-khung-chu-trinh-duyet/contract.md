@@ -5,7 +5,7 @@ slug: trong-chan-khung-chu-trinh-duyet
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
-screens: [company-layer, members, nhap-tep, today]
+screens: []
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-05
@@ -87,15 +87,19 @@ Later/Never → Out of scope.
 
 ## Vai × Màn
 
-Quản trị sàn thêm được ở Tuỳ chỉnh của sàn (`addCompanyLayer`), mời được ở Thành viên (`inviteMember`), sửa được Thuế phí
+Hàng sửa chỗ lệch trên bốn màn đã có (Tuỳ chỉnh của sàn, Thành viên, Nạp tệp, Hôm nay), không dựng màn nào, nên `screens`
+để trống như hàng VP12. Chủ kho đồng ý ngày 05/12 («Đồng ý, bỏ khai màn» ở phiên giám sát, «VP13: bỏ khai màn» ở phiên
+dãy), với điều kiện Cổng Bằng chứng vẫn trình ảnh trước/sau của từng màn ấy ở bốn khổ. Danh sách dưới vẫn nói vai nào gặp chỗ
+sửa nào (danh sách cuối mục). Quản trị sàn thêm được ở Tuỳ chỉnh của sàn (`addCompanyLayer`), mời được ở Thành viên (`inviteMember`), sửa được Thuế phí
 (`setFeeSchedule`). Đầu chủ và Trưởng nhóm nạp tệp được. Các vai khác đọc câu trống, không thấy nút đầu màn.
 
-| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
-|---|---|---|---|---|
-| company-layer | được — đọc câu trống theo bảng quyền | được — đọc câu trống theo bảng quyền | được — đọc câu trống theo bảng quyền | được — câu trống gọi tên nút thêm; sửa Thuế phí |
-| members | được — như nay | được — như nay | được — như nay | được — mời bằng «Gửi lời mời» |
-| nhap-tep | được — ô chọn tệp chữ sản phẩm | chặn — như nay | được — ô chọn tệp chữ sản phẩm | chặn — như nay |
-| today | được — theo Hỏi-1 | được — theo Hỏi-1 | được — theo Hỏi-1 | được — theo Hỏi-1 |
+Từng màn, theo vai (Đầu chủ · Đầu khách · Trưởng nhóm · Quản trị sàn):
+
+- Tuỳ chỉnh của sàn: ba vai đầu được vào và đọc câu trống theo bảng quyền; Quản trị sàn đọc câu trống gọi tên nút thêm, sửa
+  Thuế phí.
+- Thành viên: ba vai đầu được vào như nay; Quản trị sàn mời bằng «Gửi lời mời».
+- Nạp tệp: Đầu chủ và Trưởng nhóm được vào, ô chọn tệp chữ sản phẩm; Đầu khách và Quản trị sàn bị chặn như nay.
+- Hôm nay: cả bốn vai được vào, cột thứ hai theo Hỏi-1.
 
 ## Đường đo
 

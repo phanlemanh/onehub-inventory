@@ -43,6 +43,16 @@ const SHELL_WAIT_OLD = `  await expect(page.locator('[data-slot="account-menu"][
 const SHELL_WAIT_NEW = "  await shellReady(page);";
 const SHELL_WAIT_IMPORT = 'import { shellReady } from "./dang-nhap-vai";';
 
+/**
+ * Row VP13 (AC-5, owner's scope gate 05/12, «Cổng Phạm vi VP13: duyệt»): the invite dialog's submit reads «Gửi lời mời»
+ * instead of «Mời», and an empty email says «Chưa gõ email…» instead of the malformed-email sentence. These two line
+ * swaps, word for word, are the only other changes allowed.
+ */
+const VP13_SUBMIT_OLD = '{ name: "Mời", exact: true }';
+const VP13_SUBMIT_NEW = '{ name: "Gửi lời mời", exact: true }';
+const VP13_EMPTY_OLD = `  await expect(dialog.getByText("Email chưa đúng khuôn, ví dụ ten@congty.vn.")).toBeVisible();`;
+const VP13_EMPTY_NEW = "  await expect(dialog.getByText(/^Chưa gõ email\\./)).toBeVisible();";
+
 /** Lines of a unified diff that change something beyond the row locator. */
 export function beyondLocator(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
@@ -57,7 +67,9 @@ export function beyondLocator(diff: string): string[] {
     const allowed =
       a !== undefined &&
       (r.replaceAll("li[data-member", "[data-member") === a ||
-        (r === SHELL_WAIT_OLD && a === SHELL_WAIT_NEW));
+        (r === SHELL_WAIT_OLD && a === SHELL_WAIT_NEW) ||
+        (r.includes(VP13_SUBMIT_OLD) && r.replace(VP13_SUBMIT_OLD, VP13_SUBMIT_NEW) === a) ||
+        (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW));
     if (!allowed) bad.push(r);
   });
   added.slice(removed.length).forEach((a) => bad.push(a));
@@ -114,6 +126,38 @@ describe("row 9 tests keep their words (row 9c)", () => {
       ...shellWait,
       '-  await expect(page.getByText("Đã mời")).toBeVisible();',
       '+  await expect(page.getByText("Đã thêm")).toBeVisible();',
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
+  });
+
+  it("the two word swaps of row VP13 are allowed, word for word", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `-  await dialog.getByRole("button", ${VP13_SUBMIT_OLD}).click();`,
+      `-${VP13_EMPTY_OLD}`,
+      `+  await dialog.getByRole("button", ${VP13_SUBMIT_NEW}).click();`,
+      `+${VP13_EMPTY_NEW}`,
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).not.toThrow();
+  });
+
+  it("pha thu: the submit renamed to another word is caught", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `-  await dialog.getByRole("button", ${VP13_SUBMIT_OLD}).click();`,
+      '+  await dialog.getByRole("button", { name: "Gửi", exact: true }).click();',
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
+  });
+
+  it("pha thu: the empty-email sentence swapped for a looser check is caught", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `-${VP13_EMPTY_OLD}`,
+      "+  await expect(dialog.getByText(/email/)).toBeVisible();",
     ].join("\n");
     expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
   });

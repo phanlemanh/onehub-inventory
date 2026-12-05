@@ -10,7 +10,7 @@ import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
-import { PermittedAction } from "@/modules/identity/ui";
+import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
@@ -198,6 +198,7 @@ export function CompanyLayerScreen({
   const layer = load.kind === "ready" ? load.layer : null;
 
   const head = headButton(part, layer, concepts, done);
+  const permitted = usePermitted();
   const loaded: RegionStatus =
     load.kind === "loading" ? "loading" : load.kind === "error" ? "error" : "ready";
   const status: RegionStatus =
@@ -259,18 +260,7 @@ export function CompanyLayerScreen({
           setLoad({ kind: "loading" });
           reload();
         }}
-        emptyAction={
-          <Button
-            variant="outline"
-            onClick={() => {
-              setForced(undefined);
-              reload();
-            }}
-          >
-            {C.reload}
-          </Button>
-        }
-        emptyWhy={C.empty[part]}
+        emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
       />
@@ -297,6 +287,20 @@ function rowName(part: GridPart, row: GridRow): string {
   }[part] as keyof GridRow;
   return String(row[key] ?? "");
 }
+
+/** The name of the add button at the head of a part, for the sentence of its empty region; none where no one adds by hand. */
+function addName(part: GridPart): string | null {
+  const concept = ADD_BUTTON[part];
+  return concept ? label(concept) : null;
+}
+
+const ADD_BUTTON: Record<GridPart, ConceptCode | null> = {
+  labels: "AddCompanyLabel",
+  fields: "AddCustomField",
+  aliases: "AddValueAlias",
+  "pending-units": null,
+  templates: null,
+};
 
 /** The button at the head of a part, from the button table of the row: add, or match on pending units; none on templates. */
 function headButton(

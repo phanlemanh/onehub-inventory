@@ -245,13 +245,20 @@ test.describe("frame", () => {
     await expect(assertErrorState(page)).rejects.toThrow("error state not shown");
   });
 
-  test("an unknown address says not found without the internal frame", async ({ page }) => {
-    const response = await page.goto("/no-such-page");
-    expect(response?.status()).toBe(404);
-    await expect(page.locator("h1")).toHaveText("Không tìm thấy trang");
-    await expect(page.getByRole("link", { name: "Về trang đầu" })).toHaveAttribute("href", "/");
-    expect(await page.title()).toMatch(/^Không tìm thấy trang/);
-    await assertNoInternalFrame(page, dictionaryTerms());
+  // Owner's choice at the scope gate of row VP13 (Hỏi-2, lối A): an unknown address shows the not-found page inside the
+  // App Shell for a person signed in (tests/e2e-db/vp13.spec.ts, «không tìm thấy»). Anyone else goes to sign-in like on
+  // every internal screen, so a visitor who is not staff — a customer with a mistyped link — never meets the internal
+  // frame (product invariant 3). This lane has no session.
+  test("an unknown address sends a visitor who is not signed in to sign-in, without the internal frame", async ({
+    page,
+  }) => {
+    await page.goto("/no-such-page");
+    await expect(page).toHaveURL(`/login?next=${encodeURIComponent("/no-such-page")}`);
+    expect(
+      await page.locator("[data-sidebar]").count(),
+      "internal frame on the way to sign-in",
+    ).toBe(0);
+    await expect(page.locator('[data-slot="app-shell-top-bar"]')).toHaveCount(0);
   });
 
   test("not-found check fails on a screen in the internal frame", async ({ page }) => {

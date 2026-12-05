@@ -187,6 +187,8 @@ describe("screens", () => {
         "/company-layer",
         // Row 11 (nhap-excel): the import screen.
         "/nhap-tep",
+        // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell.
+        "/[...missing]",
       ]),
     );
   });

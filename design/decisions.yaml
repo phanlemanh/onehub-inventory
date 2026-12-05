@@ -129,6 +129,7 @@ decisions:
     kind: closed
     source: "ontology/labels.yaml"
     check: "test:tests/language.test.ts"
+    note: "row VP13 added SendInvite and Notifications, held by tests/vp13-moi-nguoi.test.tsx and tests/e2e-db/vp13.spec.ts; the new words answered by Manh Phan on 2026-12-05 at the scope gate of VP13 (Hỏi-3)"
   - id: label-lookup
     layer: content
     kind: formula
@@ -215,7 +216,7 @@ decisions:
     layer: content
     kind: judgment
     source: "design/language.md: what happened, why, what to do next"
-    note: "a person reviews it, by design: no check can tell whether a sentence gives the reason; confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6 câu"
+    note: "a person reviews it, by design: no check can tell whether a sentence gives the reason; confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6 câu; row VP13: an empty email says «Chưa gõ email…», apart from the malformed sentence (tests/vp13-moi-nguoi.test.tsx)"
   - id: terms
     layer: content
     kind: closed
@@ -372,7 +373,7 @@ decisions:
     kind: closed
     source: "an empty state offers a button only where the person can fill the list there"
     check: "tool:tools/design-assembly/check.mjs"
-    note: "that no empty state dresses a link as a button; whether it says why it is empty and how items arrive is a person's review"
+    note: "that no empty state dresses a link as a button; whether it says why it is empty and how items arrive is a person's review; row VP13 holds the company layer: its five grid parts offer no button when empty and say why, word for word with the row's design table, per role (tests/vp13-trong.test.tsx, tests/e2e-db/vp13.spec.ts); no button inside the region, answered by Manh Phan on 2026-12-05 at the scope gate of VP13 (Hỏi-4): «Cổng Phạm vi VP13: duyệt»"
   - id: checks-in-gate
     layer: governance
     kind: standard
@@ -505,7 +506,7 @@ decisions:
     layer: patterns
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: a field shows its error once the form is sent, never as a screen first shows; the grid's cell editor reads back while typing (design/behaviors.md)"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; row VP13 holds Thuế phí: no error before the first «Lưu», the note tied to its field (src/modules/company-config/ui/fee-part.test.tsx, tests/e2e-db/vp13.spec.ts)"
   - id: submit-not-disabled
     layer: patterns
     kind: closed
@@ -544,7 +545,17 @@ decisions:
     layer: templates
     kind: judgment
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: at the end of the container, on the right (dialog footer, frame footer); the record keeps its main button pinned at its foot"
-    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the Nạp tệp footer stacked its buttons in the middle until 2026-12-03, which the owner saw on the sheet; tests/e2e-db/nhap-excel.spec.ts («chan buoc») now holds that footer"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the Nạp tệp footer stacked its buttons in the middle until 2026-12-03, which the owner saw on the sheet; tests/e2e-db/nhap-excel.spec.ts («chan buoc») now holds that footer; row VP13 moved the framed list's footer action to the end on the right at every width, held by tests/e2e-db/vp13.spec.ts («chân khung»)"
+  - id: second-column-only-places
+    layer: templates
+    kind: judgment
+    source: "IA-3: the second column lists places only; a screen of one page has no second column and no fold, its content takes the width"
+    note: "held by tests/app-shell.test.tsx and tests/e2e-db/vp13.spec.ts («cột thứ hai»); asked at the scope gate of VP13 as Hỏi-1 with the picture figures/hoi-1-cot-thu-hai.png; answered by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»"
+  - id: not-found-in-shell
+    layer: templates
+    kind: judgment
+    source: "an address no internal screen answers shows «Không thấy trang» inside the App Shell (the title is the label PageNotFound, 17 characters at most); the customer pages (/s) will need their own"
+    note: "held by tests/e2e/frame.spec.ts and tests/e2e-db/vp13.spec.ts («không tìm thấy»); cost accepted there: the page answers 200, not 404; asked at the scope gate of VP13 as Hỏi-2 with the picture figures/hoi-2-khong-tim-thay.png; answered by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»"
   - id: actions-follow-record-state
     layer: patterns
     kind: judgment

@@ -129,6 +129,16 @@ concepts:
     own: true
     pref: Lần nạp tệp
     en: Import
+  PageNotFound:
+    kind: surface
+    own: true
+    pref: Không thấy trang
+    en: Page not found
+  Notifications:
+    kind: surface
+    own: true
+    pref: Thông báo
+    en: Notifications
   ImportScreen:
     kind: surface
     own: true
@@ -591,6 +601,12 @@ concepts:
     own: true
     pref: Mời người
     en: Invite
+  SendInvite:
+    kind: action
+    own: true
+    pref: Gửi lời mời
+    en: Send invitation
+    avoid: [Mời]
   ChangeRoles:
     kind: action
     own: true

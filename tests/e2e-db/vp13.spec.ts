@@ -1,0 +1,274 @@
+// Row VP13 (trong-chan-khung-chu-trinh-duyet) in the browser, on this lane's Postgres:
+//   DB_LANE=vp13 DB_PORT=5598 npx playwright test -c playwright.db.config.ts tests/e2e-db/vp13.spec.ts
+// One company with a CompanyAdmin, signed in through the shared sign-in function of row 9b. Each case says its eval:
+//   trống           — E1: the empty labels part says the sentence of the design table and holds no button.
+//   chân khung      — E2: Thuế phí's save button ends the frame on the right at every width, under the note on phones.
+//   thêm khoản      — E3: a new fee row shows no error before «Lưu»; after it the name field points at its error.
+//   hộp mời         — E5: «Mời người» opens, «Gửi lời mời» sends; empty and malformed email get different sentences
+//                     and no browser bubble.
+//   vùng thông báo  — E6: the notification region is named «Thông báo»; Alt+T moves focus into it.
+//   cột thứ hai     — E8: a screen with no places has no second column; one with places keeps it.
+//   không tìm thấy  — E9: an unknown address shows «Không thấy trang» inside the App Shell; signed out, sign-in.
+// decision:empty-state-actions decision:commit-place-by-container decision:errors-after-input decision:labels
+// decision:second-column-only-places decision:not-found-in-shell
+// With VP13_ANH=1 the after-images go to _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/.
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import pg from "pg";
+
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { label } from "../../src/modules/company-config";
+import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
+import { FEE_COPY, FEE_PROBLEM_COPY } from "../../src/modules/company-config/ui/fee-copy";
+
+import { chupAnh, themKieu } from "../e2e/sua-trang";
+import { signInWithCode } from "./dang-nhap-vai";
+
+const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+const DB_PORT = process.env["DB_PORT"] ?? "5563";
+const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// One company and one admin per width: each width's project runs beforeAll on its own.
+const adminOf = (size: string) => ({
+  name: `[Tên] VP13 ${size}`,
+  email: `vp13-admin-${size}-${RUN}@example.test`,
+});
+const stateOf = (size: string) => join(tmpdir(), `onehub-e2e-db-vp13-${size}-${RUN}.json`);
+const PHONE = new Set(["360", "414"]);
+
+async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    return (await db.query(text, values)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
+async function as(browser: Browser, info: TestInfo): Promise<Page> {
+  const viewport = info.project.use.viewport ?? { width: 1440, height: 900 };
+  const ctx = await browser.newContext({ storageState: stateOf(info.project.name), viewport });
+  return ctx.newPage();
+}
+
+async function proof(page: Page, info: TestInfo, name: string) {
+  if (process.env["VP13_ANH"] !== "1") return;
+  const dir = join(process.cwd(), "_acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau");
+  mkdirSync(dir, { recursive: true });
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(250);
+    const suffix = scheme === "light" ? "" : "-toi";
+    await chupAnh(page, { path: join(dir, `${name}-${info.project.name}${suffix}.png`) });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+async function openFees(page: Page) {
+  await page.goto("/company-layer?part=fee-schedule");
+  await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("vp13", () => {
+  test.beforeAll(async ({ browser }, info) => {
+    const size = info.project.name;
+    const admin = adminOf(size);
+    const company = (
+      await owner<{ id: string }>("insert into companies (name) values ($1) returning id", [
+        `[Sàn thử VP13 ${size}]`,
+      ])
+    )[0]!.id;
+    const user = (
+      await owner<{ id: string }>(
+        "insert into identity.users (email, name) values ($1, $2) returning id",
+        [admin.email, admin.name],
+      )
+    )[0]!.id;
+    await owner(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+      [company, user, admin.name, ["CompanyAdmin"]],
+    );
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await signInWithCode(page, admin.email);
+    await context.storageState({ path: stateOf(size) });
+    await context.close();
+  });
+
+  test("trống: the empty labels part says why and names the head button, with no button in the region", async ({
+    browser,
+  }, info) => {
+    const page = await as(browser, info);
+    await page.goto("/company-layer?part=labels");
+    const region = page.locator('[data-slot="region-state"][data-kind="empty"]');
+    await expect(region).toBeVisible();
+    const want = LAYER_COPY.empty.labels(label("AddCompanyLabel"));
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await expect(region.locator('[data-slot="empty-description"]')).toHaveText(want);
+      expect(await region.locator("button").count(), "empty region of labels holds a button").toBe(
+        0,
+      );
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await proof(page, info, "trong-nhan-rieng");
+  });
+
+  test("chân khung: the save button ends the frame on the right at every width", async ({
+    browser,
+  }, info) => {
+    const page = await as(browser, info);
+    await openFees(page);
+    const frame = page.locator('[data-slot="fee-frame"]');
+    const save = page.locator('[data-slot="fee-save"]');
+    const note = page.locator('[data-slot="fee-example"]');
+    const [f, b, n] = [
+      await frame.boundingBox(),
+      await save.boundingBox(),
+      await note.boundingBox(),
+    ];
+    const gap = f!.x + f!.width - (b!.x + b!.width);
+    // The frame's footer pads its end by the same amount at every width: the button touches that padding.
+    expect(gap, "save button is not at the right end of the frame footer").toBeLessThanOrEqual(25);
+    expect(b!.x + b!.width / 2, "save button sits in the left half of the frame").toBeGreaterThan(
+      f!.x + f!.width / 2,
+    );
+    if (PHONE.has(info.project.name)) {
+      expect(b!.y, "on a phone the save button is not under the note").toBeGreaterThanOrEqual(
+        n!.y + n!.height - 1,
+      );
+    }
+    await proof(page, info, "chan-khung-thue-phi");
+  });
+
+  test("thêm khoản: no error before Lưu; after it the name field points at its error", async ({
+    browser,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "runs at 360 and 1440");
+    const page = await as(browser, info);
+    await openFees(page);
+    await page.locator('[data-slot="fee-add"]').click();
+    const part = page.locator('[data-part="fee-schedule"]');
+    await expect(part.locator('[data-part="note"]')).toHaveCount(0);
+    await expect(part.locator('[aria-invalid="true"]')).toHaveCount(0);
+    await proof(page, info, "them-khoan-truoc-luu");
+    await page.locator('[data-slot="fee-save"]').click();
+    const name = page.getByRole("textbox", { name: FEE_COPY.nameField });
+    const note = part.locator('[data-part="note"]').last();
+    await expect(note).toHaveText(FEE_PROBLEM_COPY["name-empty"]);
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    const id = await note.getAttribute("id");
+    expect(id, "the fee note has no id").toBeTruthy();
+    await expect(name).toHaveAttribute("aria-describedby", id!);
+    await expect(name).toBeFocused();
+    await proof(page, info, "them-khoan-sau-luu");
+    await name.fill("[Tên] khoản");
+    await expect(part.locator('[data-part="note"]')).toHaveCount(0);
+  });
+
+  test("hộp mời: opener «Mời người», submit «Gửi lời mời», two email sentences, no browser bubble", async ({
+    browser,
+  }, info) => {
+    test.skip(!["360", "1024"].includes(info.project.name), "runs at 360 and 1024");
+    const page = await as(browser, info);
+    await page.goto("/members");
+    await page.getByRole("button", { name: label("Invite"), exact: true }).click();
+    const dialog = page.locator('[data-slot="invite-dialog"]');
+    const submit = dialog.getByRole("button", { name: label("SendInvite"), exact: true });
+    await expect(submit).toBeVisible();
+    expect(await submit.innerText(), "submit starts with Mời").not.toMatch(/^Mời/);
+    expect(
+      await dialog.locator("form").evaluate((f: HTMLFormElement) => f.noValidate),
+      "browser validation bubble replaces Chưa gõ email",
+    ).toBe(true);
+    const email = dialog.getByLabel("Email");
+    await submit.click();
+    await expect(
+      dialog.getByText("Chưa gõ email. Gõ email người này dùng để đăng nhập."),
+    ).toBeVisible();
+    expect(await email.evaluate((i: HTMLInputElement) => i.validationMessage)).toBe("");
+    await proof(page, info, "hop-moi-trong");
+    await email.fill("abc");
+    await submit.click();
+    await expect(dialog.getByText("Email chưa đúng khuôn, ví dụ ten@congty.vn.")).toBeVisible();
+    await expect(dialog.getByText("Chưa gõ email", { exact: false })).toHaveCount(0);
+  });
+
+  test("vùng thông báo: the region is «Thông báo» and Alt+T moves focus into it", async ({
+    browser,
+  }, info) => {
+    test.skip(info.project.name !== "1440", "runs at 1440");
+    const page = await as(browser, info);
+    await openFees(page);
+    const region = page.locator(`section[aria-label="${label("Notifications")}"]`);
+    await expect(region).toHaveCount(1);
+    await expect(page.locator('[aria-label*="Notifications"], [aria-label*="alt+T"]')).toHaveCount(
+      0,
+    );
+    // A notice to land on: save a changed rate.
+    const rate = page.locator('[data-fee="brokerage"]').getByRole("textbox");
+    await rate.fill((await rate.inputValue()) === "1" ? "1,5" : "1");
+    await page.locator('[data-slot="fee-save"]').click();
+    await expect(region.locator("li")).toHaveCount(1);
+    await page.keyboard.press("Alt+KeyT");
+    await expect
+      .poll(() => page.evaluate(() => !!document.activeElement?.closest("section[aria-label]")))
+      .toBe(true);
+  });
+
+  test("cột thứ hai: no second column on a screen without places, kept on one with places", async ({
+    browser,
+  }, info) => {
+    test.skip(!["1024", "1440"].includes(info.project.name), "runs at 1024 and 1440");
+    const page = await as(browser, info);
+    const column = page.locator('[data-slot="app-shell-second-column"]');
+    for (const path of ["/", "/members"]) {
+      await page.goto(path);
+      await expect(page.locator('[data-slot="page-header"]')).toBeVisible();
+      await expect(column, `second column on ${path}`).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: FRAME_COPY.secondColumn.collapse }),
+      ).toHaveCount(0);
+    }
+    await proof(page, info, "cot-thu-hai-thanh-vien");
+    for (const path of ["/inventory", "/company-layer?part=labels"]) {
+      await page.goto(path);
+      await expect(column, `no second column on ${path}`).toHaveCount(1);
+    }
+  });
+
+  test("không tìm thấy: an unknown address shows the page inside the App Shell", async ({
+    browser,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "runs at 360 and 1440");
+    const page = await as(browser, info);
+    await page.goto("/khong-co-trang-vp13");
+    const content = page.locator('[data-slot="app-shell-content"]');
+    await expect(content.locator("h1"), "not-found page outside the App Shell").toHaveText(
+      FRAME_COPY.notFound.title,
+    );
+    await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
+    expect(await page.title(), "tab title of the not-found page").toMatch(
+      new RegExp(`^${label("PageNotFound")}`),
+    );
+    await proof(page, info, "khong-tim-thay");
+    await content.getByRole("link", { name: FRAME_COPY.goHome }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/members");
+    await expect(page.locator("h1").first()).toHaveText(label("Member"));
+    // Not signed in: sign-in, never the internal frame (product invariant 3).
+    const outside = await browser.newPage();
+    await outside.goto("/khong-co-trang-vp13");
+    await expect(outside, "a visitor not signed in meets the internal frame").toHaveURL(
+      `/login?next=${encodeURIComponent("/khong-co-trang-vp13")}`,
+    );
+    await expect(outside.locator("[data-sidebar]")).toHaveCount(0);
+    await outside.close();
+  });
+});
