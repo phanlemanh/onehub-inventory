@@ -9,7 +9,7 @@
 //                     and no browser bubble.
 //   vùng thông báo  — E6: the notification region is named «Thông báo»; Alt+T moves focus into it.
 //   cột thứ hai     — E8: a screen with no places has no second column; one with places keeps it.
-//   không tìm thấy  — E9: an unknown address shows «Không thấy trang» inside the App Shell; signed out, sign-in.
+//   không tìm thấy  — E9: an unknown address shows «Không thấy trang» inside the App Shell; signed out, without it.
 // decision:empty-state-actions decision:commit-place-by-container decision:errors-after-input decision:labels
 // decision:second-column-only-places decision:not-found-in-shell
 // With VP13_ANH=1 the after-images go to _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/.
@@ -114,33 +114,64 @@ const WIDTHS = [
   { name: "1440", width: 1440, height: 900 },
 ];
 
-/** What is wrong with the fee frame's save button at the four widths: it must end the frame on the right, the gap to
- * the frame's right edge the same at every width within 1 px, and on a phone it sits below the note. */
+/** Once the layout stops moving after a resize: the App Shell animates its columns when the width crosses a
+ * breakpoint, and a box read mid-move belongs to no width. */
+async function settled(page: Page) {
+  await page.evaluate(async () => {
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await frames();
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    await frames();
+  });
+}
+
+/** What is wrong with the fee frame's save button at the four widths: it must end the frame on the right, that is
+ * its right edge on the end of the footer's content box, the gap to the frame's right edge the same at every width
+ * within 1 px, and on a phone it sits below the note. */
 async function footerEndProblems(page: Page): Promise<string[]> {
-  const frame = page.locator('[data-slot="fee-frame"]');
   const save = page.locator('[data-slot="fee-save"]');
-  const note = page.locator('[data-slot="fee-example"]');
   const seen: { name: string; gap: number }[] = [];
   const out: string[] = [];
   for (const size of WIDTHS) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await expect(save).toBeVisible();
-    const [f, b, n] = [
-      await frame.boundingBox(),
-      await save.boundingBox(),
-      await note.boundingBox(),
-    ];
-    seen.push({ name: size.name, gap: f!.x + f!.width - (b!.x + b!.width) });
-    if (b!.x + b!.width / 2 <= f!.x + f!.width / 2)
+    await settled(page);
+    const m = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const footer = document.querySelector(
+        '[data-slot="fee-frame"] [data-slot="frame-panel-footer"]',
+      )!;
+      const [f, b, n, r] = [
+        box('[data-slot="fee-frame"]'),
+        box('[data-slot="fee-save"]'),
+        box('[data-slot="fee-example"]'),
+        footer.getBoundingClientRect(),
+      ];
+      return {
+        frameRight: f.right,
+        frameMid: f.left + f.width / 2,
+        contentEnd: r.right - parseFloat(getComputedStyle(footer).paddingRight),
+        saveRight: b.right,
+        saveMid: b.left + b.width / 2,
+        saveTop: b.top,
+        noteBottom: n.bottom,
+      };
+    });
+    seen.push({ name: size.name, gap: m.frameRight - m.saveRight });
+    if (m.saveMid <= m.frameMid)
       out.push(`save button sits in the left half of the frame at ${size.name}`);
-    if (PHONE.has(size.name) && b!.y < n!.y + n!.height - 1)
+    if (Math.abs(m.saveRight - m.contentEnd) > 1)
+      out.push(
+        `footer action not at the frame end at ${size.name} (${Math.round(m.contentEnd - m.saveRight)} px short)`,
+      );
+    if (PHONE.has(size.name) && m.saveTop < m.noteBottom - 1)
       out.push(`on a phone the save button is not under the note at ${size.name}`);
   }
   const widest = seen.find((s) => s.name === "1440")!;
   for (const s of seen) {
     if (Math.abs(s.gap - widest.gap) > 1)
       out.push(
-        `footer action not at the frame end at ${s.name} (${Math.round(s.gap)} px, ${Math.round(widest.gap)} px at 1440)`,
+        `footer gap differs at ${s.name} (${Math.round(s.gap)} px, ${Math.round(widest.gap)} px at 1440)`,
       );
   }
   return out;
@@ -389,13 +420,16 @@ test.describe("vp13", () => {
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/members");
     await expect(page.locator("h1").first()).toHaveText(label("Member"));
-    // Not signed in: sign-in, never the internal frame (product invariant 3).
+    // Not signed in: the same 404 and the same words, never the internal frame (product invariant 3).
     const outside = await browser.newPage();
-    await outside.goto("/khong-co-trang-vp13");
-    await expect(outside, "a visitor not signed in meets the internal frame").toHaveURL(
-      `/login?next=${encodeURIComponent("/khong-co-trang-vp13")}`,
-    );
-    await expect(outside.locator("[data-sidebar]")).toHaveCount(0);
+    const answer = await outside.goto("/khong-co-trang-vp13");
+    expect(answer?.status(), "a visitor's unknown address does not answer 404").toBe(404);
+    await expect(outside.locator("h1")).toHaveText(FRAME_COPY.notFound.title);
+    await expect(
+      outside.locator("[data-sidebar]"),
+      "a visitor meets the internal frame",
+    ).toHaveCount(0);
+    await expect(outside.locator('[data-slot="app-shell-top-bar"]')).toHaveCount(0);
     await outside.close();
   });
 });

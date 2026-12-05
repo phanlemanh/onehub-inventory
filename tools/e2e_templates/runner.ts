@@ -131,6 +131,19 @@ export async function waitReady(page: Page): Promise<void> {
   await pageReady(page, { el, timeout: 30_000 });
 }
 
+const FAILED_404 = "Failed to load resource: the server responded with a status of 404";
+
+/**
+ * Whether a console error is only the browser noting that the address itself answered 404: the not-found screen's own
+ * answer, not a fault of the page (row VP13). A 404 of anything the page loads still counts.
+ */
+export function ownNotFound(text: string, resourceUrl: string, documentUrl: string): boolean {
+  const bare = (u: string) => u.split("#")[0];
+  return (
+    text.startsWith(FAILED_404) && resourceUrl !== "" && bare(resourceUrl) === bare(documentUrl)
+  );
+}
+
 /** Open `url` for `recipe`, applying a break's setup first when given, and return the context. */
 export async function open(
   page: Page,
@@ -143,7 +156,9 @@ export async function open(
   const ctx: Ctx = { screen: base.screen, title: base.title, cpu: base.cpu, page, errors: [] };
   page.on("pageerror", (err) => ctx.errors.push(err.message));
   page.on("console", (msg) => {
-    if (msg.type() === "error") ctx.errors.push(msg.text());
+    if (msg.type() !== "error") return;
+    if (ownNotFound(msg.text(), msg.location().url, page.mainFrame().url())) return;
+    ctx.errors.push(msg.text());
   });
   if (recipe.clock) await page.clock.install();
   if (brk?.before) await brk.before(ctx);

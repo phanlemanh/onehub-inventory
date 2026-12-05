@@ -1,6 +1,6 @@
 # Row VP13, Hỏi-2 lối A: an address that matches no screen shows «Không thấy trang» inside the App Shell.
 id: not-found
-route: /[...missing]
+route: /_not-found
 title: PageNotFound
 family: null
 audience: staff

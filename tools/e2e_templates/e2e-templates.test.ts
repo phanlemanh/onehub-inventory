@@ -31,7 +31,7 @@ import {
 } from "./recipes";
 import * as registerModule from "./register";
 import { REPO_ROOT, SIGNED_OUT_SCREENS, signedOutProblems } from "./register";
-import { withQuery } from "./runner";
+import { ownNotFound, withQuery } from "./runner";
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
@@ -332,6 +332,15 @@ function copyRegister(): string {
 }
 
 function stubPage(root: string, route: string): void {
+  // The not-found screen's page is the root not-found file, which Next routes as /_not-found (row VP13).
+  if (route === "/_not-found") {
+    mkdirSync(join(root, "src/app"), { recursive: true });
+    writeFileSync(
+      join(root, "src/app/not-found.tsx"),
+      "export default function NotFound() { return null; }\n",
+    );
+    return;
+  }
   const dir = join(root, "src/app", route);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "page.tsx"), "export default function Page() { return null; }\n");
@@ -681,6 +690,19 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
     expect(withQuery("/company-layer?part=pending-units", undefined)).toBe(
       "/company-layer?part=pending-units",
     );
+  });
+
+  it("only the address's own 404 is not a browser error; a 404 of what the page loads still is (row VP13)", () => {
+    const notice = "Failed to load resource: the server responded with a status of 404 (Not Found)";
+    const page = "http://127.0.0.1:4048/no-such-page";
+    expect(ownNotFound(notice, page, page)).toBe(true);
+    expect(ownNotFound(notice, page, `${page}#top`)).toBe(true);
+    expect(ownNotFound(notice, "http://127.0.0.1:4048/_next/static/chunks/a.js", page)).toBe(false);
+    expect(ownNotFound(notice, "", page)).toBe(false);
+    expect(
+      ownNotFound("Failed to load resource: the server responded with a status of 500", page, page),
+    ).toBe(false);
+    expect(ownNotFound("Uncaught Error: pha thu", page, page)).toBe(false);
   });
 
   for (const [name, change, message] of [

@@ -19,9 +19,15 @@ const SLOW = { timeout: 120_000 };
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
+/** The page files under `dir`, and the root not-found file, which answers every unknown address (row VP13). */
 function pagesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile() && /^page\.(tsx|ts|jsx|js|mdx)$/.test(e.name))
+    .filter(
+      (e) =>
+        e.isFile() &&
+        (/^page\.(tsx|ts|jsx|js|mdx)$/.test(e.name) ||
+          (e.name === "not-found.tsx" && e.parentPath === dir)),
+    )
     .map((e) => relative(REPO, join(e.parentPath, e.name)));
 }
 
@@ -165,6 +171,7 @@ describe("screens", () => {
     expect(r.out).toContain("coverage-matrix: ok");
     expect(r.status).toBe(0);
     const routes = pagesUnder(join(REPO, "src/app")).map((p) => {
+      if (p === "src/app/not-found.tsx") return "/_not-found";
       const parts = dirname(relative("src/app", p))
         .split("/")
         .filter((s) => s !== "." && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
@@ -187,8 +194,8 @@ describe("screens", () => {
         "/company-layer",
         // Row 11 (nhap-excel): the import screen.
         "/nhap-tep",
-        // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell.
-        "/[...missing]",
+        // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell, from the root not-found file.
+        "/_not-found",
       ]),
     );
   });

@@ -248,7 +248,7 @@ test.describe("frame", () => {
 
   // Owner's choice at the scope gate of row VP13 (Hỏi-2, lối A): an unknown address shows the not-found page inside the
   // App Shell. This lane runs without a database, where every internal screen shows its sample frame to anyone; with a
-  // database a visitor who is not signed in goes to sign-in instead (tests/e2e-db/vp13.spec.ts, «không tìm thấy»).
+  // database a visitor who is not signed in gets the page without the frame (tests/e2e-db/vp13.spec.ts, «không tìm thấy»).
   test("an unknown address answers 404 with the not-found page inside the App Shell", async ({
     page,
   }) => {
