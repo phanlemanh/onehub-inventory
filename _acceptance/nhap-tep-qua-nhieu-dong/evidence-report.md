@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4ee8244b4521bbb2312e1253ff422c8f1cd6c4ed
+verified_commit: a086af3736b4422cf9dbc54de2659afb0b673d64
 human_signoff: Manh Phan 2026-12-05
 ---
 
@@ -111,3 +111,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1, E2, E3, E4, E5 đều đạt; các lệnh suite xanh. Không có mục chờ người chốt.
+
+### Re-pin lần 1 — 2026-12-05, do gộp main sau #182, #183; tệp thử Excel lớn nén ở tiến trình con
+run_id: repin-20261205T015738Z-38440
+sha: a086af3736b4422cf9dbc54de2659afb0b673d64 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · ngoài làn máy: E4 · diff chạm vật đo ngoài làn máy: E4 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
