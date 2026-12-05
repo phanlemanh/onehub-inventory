@@ -1,6 +1,7 @@
 import { PencilIcon } from "lucide-react";
 
 import { Badge } from "@/components/reui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { DisplayKind } from "@/generated/display";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import { cn } from "@/lib/utils";
@@ -67,22 +68,23 @@ export function TypedCell({
   pencil?: "room" | "shown";
 }) {
   const align = alignFor(kind);
-  return (
-    <span
-      data-slot="typed-cell"
-      data-kind={kind}
-      data-align={align}
-      data-edit={editMode}
-      data-pencil={pencil}
-      className={cn(
-        align === "right"
-          ? "flex min-w-0 items-center justify-end gap-1 text-right tabular-nums"
-          : "flex min-w-0 items-center justify-start gap-1 text-left",
-        pencil && "relative pe-5",
-      )}
-      title={lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined}
-      aria-description={lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined}
-    >
+  const props = {
+    "data-slot": "typed-cell",
+    "data-kind": kind,
+    "data-align": align,
+    "data-edit": editMode,
+    "data-pencil": pencil,
+    className: cn(
+      align === "right"
+        ? "flex min-w-0 items-center justify-end gap-1 text-right tabular-nums"
+        : "flex min-w-0 items-center justify-start gap-1 text-left",
+      pencil && "relative pe-5",
+    ),
+    title: lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined,
+    "aria-description": lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined,
+  };
+  const content = (
+    <>
       {lockedReason ? (
         <span data-slot="cell-lock-reason" className="sr-only">
           {`${GRID_COPY.lockedPrefix}: ${lockedReason}`}
@@ -92,13 +94,23 @@ export function TypedCell({
       {pencil === "shown" ? (
         <span
           data-slot="cell-pencil"
-          title={GRID_COPY.editHint}
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 end-0 flex items-center text-muted-foreground opacity-0 transition-opacity in-[td:hover]:opacity-100 pointer-coarse:in-data-cell-focused:opacity-100"
         >
           <PencilIcon className="size-3.5" />
         </span>
       ) : null}
-    </span>
+    </>
+  );
+  if (pencil !== "shown") return <span {...props}>{content}</span>;
+  // The pencil takes no pointer, so a `title` on it never showed (VP11-2, AC-10): the value area is the hint's trigger
+  // instead — a span, not a new focus stop, since the grid owns the keys — and the hint sits above, by the pencil.
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span {...props} />}>{content}</TooltipTrigger>
+      <TooltipContent side="top" align="end">
+        {GRID_COPY.editHint}
+      </TooltipContent>
+    </Tooltip>
   );
 }

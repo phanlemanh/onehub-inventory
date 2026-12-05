@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionReady } from "./phone-list";
+import { hintOf } from "./support/goi-y-but-chi";
 import { oCua } from "./support/mo-sua-o";
 
 const WIDE = new Set(["1024", "1440"]);
@@ -204,16 +205,20 @@ type Pencil = { shown: boolean; title: string; rightHalf: boolean };
 
 async function pencilOf(page: Page, dong: string, cot: string): Promise<Pencil> {
   const cell = await oCua(page, { dong, cot });
-  return cell.evaluate((td) => {
+  const seen = await cell.evaluate((td) => {
     const p = td.querySelector<HTMLElement>('[data-slot="cell-pencil"]');
-    if (!p) return { shown: false, title: "", rightHalf: false };
+    if (!p) return { drawn: false, shown: false, rightHalf: false };
     const [a, b] = [p.getBoundingClientRect(), td.getBoundingClientRect()];
     return {
+      drawn: true,
       shown: Number(getComputedStyle(p).opacity) > 0.9 && a.width > 0,
-      title: p.getAttribute("title") ?? "",
       rightHalf: a.left >= b.left + b.width / 2,
     };
   });
+  // The hint is the tooltip shown when the mouse rests on the cell (VP11-2, AC-10): a `title` on the pencil, which
+  // takes no pointer, never showed. Read after the pencil is measured, so the hover does not decide `shown`.
+  const title = seen.drawn ? ((await hintOf(page, cell)).tooltip ?? "") : "";
+  return { shown: seen.shown, title, rightHalf: seen.rightHalf };
 }
 
 function checkPencil(editable: boolean, p: Pencil, where: string, hover = true): void {
