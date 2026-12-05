@@ -20,7 +20,8 @@ sources:
 
 ## Status
 
-Proposed, 2026-12-05, ở vòng `anh-va-san-sang-ban` (hàng 15). Chờ chủ kho duyệt ở Gate 1.5 cùng kế hoạch thi công.
+Accepted, 2026-12-05, ở vòng `anh-va-san-sang-ban` (hàng 15). Chủ kho duyệt ở Gate 1.5 cùng kế hoạch thi công,
+nguyên văn «Duyệt kế hoạch».
 
 ## Context
 
