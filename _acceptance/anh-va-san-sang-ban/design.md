@@ -88,7 +88,7 @@ dấu (luật khe rỗng), phần 7 mời thêm ảnh.
 - Hai hành động mới trong `ontology/actions.yaml`: `manageListingPhotos` (thêm, đổi bìa, chuyển ngăn, gỡ — ListAgent own,
   TeamLead company) và `viewInternalPhotos` (ListAgent own, TeamLead company). Xem ngăn Gửi được theo `viewListings` (Hỏi-7).
 - Nơi giữ byte: quyết ở Gate 1.5 kèm giá, trang quyết định riêng. Hướng đang nghĩ: kho tệp riêng tư của Supabase sau một
-  giao diện `PhotoStore`, đường đối tượng `<company_id>/<photo_id>/<full|thumb>`, link đọc ký 60 giây; máy dev, CI và lượt
+  giao diện `PhotoStore`, đường đối tượng `<company_id>/<photo_id>/<full|thumb>`, máy chủ trả byte qua một đường `/api/v1` kèm `no-store`, không link ký (sổ S2, trang 0064); máy dev, CI và lượt
   chấm dùng bản Postgres của cùng giao diện (bảng byte có cùng luật theo dòng) — chạy được không cần khoá.
 - Dữ liệu ảnh công khai (hàng 17 dùng): hàm `publicPhotos` chỉ trả ảnh Gửi được còn hiệu lực, bìa trước, mỗi ảnh chỉ thứ tự,
   rộng, cao — không mã người thêm, không ngày, không ngăn, không mã nội bộ nào (SP-4).

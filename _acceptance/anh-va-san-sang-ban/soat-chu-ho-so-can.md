@@ -22,3 +22,9 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
   (luật thuần, dùng được ở trình duyệt). Tên hàm và kiểu ghi vào đây khi kế hoạch (Gate 1.5) chốt.
 - Mục 3: phần «Hình ảnh» theo đầu phần chung hiện có, không đổi riêng.
 - Hai đề xuất của chủ kho (gom «…», «Sẵn sàng bán» thành nhãn): chưa trả lời; có kết quả thì ghi ở đây.
+
+## Kết quả chủ kho (05/12, Cổng Phạm vi hàng 15 duyệt)
+
+- «Sẵn sàng bán» thành nhãn trạng thái («Sẵn sàng bán» / «Chưa sẵn sàng bán» kèm điều thiếu, mọi vai thấy); nút là
+  «Đưa lên Đang bán», chỉ khi đủ điều kiện và người có quyền (Hỏi-9 lối B, trong vùng hàng 15).
+- Gom việc của cả hồ sơ vào «…»: chưa trả lời — không nằm trên thẻ hàng 15 (đầu hồ sơ thuộc khung chung).
