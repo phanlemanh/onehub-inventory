@@ -162,12 +162,14 @@ evals:
   - id: E1t
     criterion: AC-1
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha phep-nang --run-log
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
     expected: >-
       exit 0, dòng cuối «pha phep-nang: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --phep-nang xanh; trên
-      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO phep-nang: bo-kiem-chung-khi-dang-nhap:E9.expected đổi». Chiều đỏ: «DO pha-phep-nang: vật lành không
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO phep-nang: bo-kiem-chung-khi-dang-nhap:E9.expected đổi». Lượt thứ hai (--run-log, cặp của
+      phần làn ghim được chừa, 05/12): một dòng sửa tay vào run-log của hồ sơ ấy cho «DO phep-nang: bo-kiem-chung-khi-dang-nhap đổi thêm
+      _acceptance/bo-kiem-chung-khi-dang-nhap/run-log.jsonl». Chiều đỏ: «DO pha-phep-nang: vật lành không
       xanh», «DO pha-phep-nang: bản phá không đỏ đúng (chờ «…»)».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3t
@@ -184,12 +186,14 @@ evals:
   - id: E4t
     criterion: AC-4
     executor: script
-    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai && node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs --pha luat-khai --thu-muc
     layer: backend-effect
     paths: ["_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem.mjs", "_acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs"]
     expected: >-
       exit 0, dòng cuối «pha luat-khai: vật lành xanh · bản phá đỏ đúng thông điệp». Trên một bản chép của HEAD chế độ --luat-khai xanh; trên
-      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO luat-khai: <hồ sơ>:<phép> nhận **». Chiều đỏ: «DO pha-luat-khai: vật lành không
+      bản chép thứ hai, phá đúng một chỗ rồi commit, chế độ ấy thoát 1 với dòng «DO luat-khai: <hồ sơ>:<phép> nhận **». Lượt thứ hai (--thu-muc, cặp của luật thư mục trần
+      thành «<thư mục>/**», 05/12): một thư mục trần mà khoảng đã khai thành «<thư mục>/**» được đổi thành «<thư mục>/*.tsx» cho «DO
+      luat-khai: <hồ sơ>:<phép> đổi <thư mục>/ thành <thư mục>/*.tsx». Chiều đỏ: «DO pha-luat-khai: vật lành không
       xanh», «DO pha-luat-khai: bản phá không đỏ đúng (chờ «…»)».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4t2

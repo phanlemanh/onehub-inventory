@@ -55,6 +55,13 @@ function hoSoMienPhi(d) {
 // ── --pha: one break per mode, each pinned line built from the data of the copy ────────────────────────────────────
 const PHA = {
   "phep-nang": (d) => {
+    // --run-log: the pair of the pinning-lane allowance — a hand edit of the run log of a part (b) record stays red
+    if (argv.includes("--run-log")) {
+      const rl = "_acceptance/bo-kiem-chung-khi-dang-nhap/run-log.jsonl";
+      appendFileSync(join(d, rl), `${JSON.stringify({ ts: "2026-12-05T00:00:00Z", kind: "verify", note: "sửa tay" })}\n`);
+      commit(d, "pha phep-nang run-log");
+      return ["--phep-nang", "--khoang", `DO phep-nang: bo-kiem-chung-khi-dang-nhap đổi thêm ${rl}`];
+    }
     const f = "_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml";
     const t = doc(d, f).split("\n");
     const i0 = t.findIndex((l) => /^\s*- id:\s*E9\s*$/.test(l));
@@ -71,6 +78,25 @@ const PHA = {
     return ["--mien-phi", "--khoang", `DO mien-phi: chưa khai: ${s}`];
   },
   "luat-khai": (d) => {
+    // --thu-muc: a bare folder the range turned into «<folder>/**» is turned into something else instead — still red
+    if (argv.includes("--thu-muc")) {
+      const doi = git(["diff", "--name-only", goc(), "HEAD", "--", "_acceptance/*/evals.yaml"], d).stdout.split("\n").filter(Boolean);
+      for (const f of doi) {
+        if (["bo-kiem-chung-khi-dang-nhap", "khung-luoi-va-ngan-chi-tiet", SLUG].includes(f.split("/")[1])) continue;
+        const cu = git(["show", `${goc()}:${f}`], d).stdout.split("\n");
+        const t = doc(d, f).split("\n");
+        for (let i = 0; i < t.length; i++) {
+          const m = /["\s[,]([^"\s[\],]+\/)\*\*(?=["\],])/.exec(t[i]);
+          if (!m || !/^\s*paths:/.test(t[i]) || !cu.some((l) => /^\s*paths:/.test(l) && [`${m[1]}"`, `${m[1]}]`, `${m[1]},`].some((x) => l.includes(x)))) continue;
+          const id = t.slice(0, i).reverse().find((l) => /^\s*- id:/.test(l)).split("id:")[1].trim();
+          t[i] = t[i].replace(`${m[1]}**`, `${m[1]}*.tsx`);
+          writeFileSync(join(d, f), t.join("\n"));
+          commit(d, "pha luat-khai thu-muc");
+          return ["--luat-khai", "--khoang", `DO luat-khai: ${f.split("/")[1]}:${id} đổi ${m[1]} thành ${m[1]}*.tsx`];
+        }
+      }
+      return khongChay("không có thư mục trần nào được khai thành «<thư mục>/**» trong khoảng để phá");
+    }
     const { s, f, diff } = hoSoMienPhi(d);
     const dong = diff.split("\n").find((l) => /^\+\s*paths:\s*\[/.test(l)).slice(1);
     writeFileSync(join(d, f), doc(d, f).replace(dong, dong.replace(/paths:\s*\[/, 'paths: ["**", ')));

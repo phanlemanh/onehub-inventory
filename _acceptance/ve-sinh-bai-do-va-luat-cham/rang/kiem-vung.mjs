@@ -223,10 +223,12 @@ function luatKhai() {
           for (const p of them) if (!rang.includes(p)) DO("luat-khai", `${x.s}:${e.id} nhận ${p} không phải tệp rang/ mà lệnh gọi`);
         }
       } else {
-        // an existing line: an entry leaves only for its MAP replacement, or because it never matched a file
+        // an existing line: an entry leaves only for its MAP replacement, as a bare folder for «<folder>/**» (the rule of
+        // va.mjs, d-20261130T023418Z-35: the kit takes no bare folder), or because it never matched a file
         for (const p of bo) {
           const tungCo = git(["log", "--all", "-1", "--format=%H", "--", `:(glob)${p}`]).stdout.trim() !== "";
-          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || (!tungCo && !L.phanLoaiMucPaths(p, g.cay).nhan);
+          const thuMuc = p.endsWith("/") && moi.includes(`${p}**`) && L.phanLoaiMucPaths(`${p}**`, h.cay).nhan;
+          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || thuMuc || (!tungCo && !L.phanLoaiMucPaths(p, g.cay).nhan);
           if (!ok) DO("luat-khai", `${x.s}:${e.id} đổi ${p} thành ${them.join(",") || "∅"}, bảng nói ${p in MAP ? MAP[p].join(",") || "bỏ" : tungCo ? "giữ (từng có tệp khớp)" : "giữ"}`);
         }
       }
@@ -455,7 +457,9 @@ function phepNang() {
       continue;
     }
     const cho = new Set([`_acceptance/${s}/evals.yaml`, `_acceptance/${s}/decisions.jsonl`, ...(s === "khung-luoi-va-ngan-chi-tiet" ? [`_acceptance/${s}/rang/chay.sh`] : [])]);
-    for (const f of tep) if (!cho.has(f)) DO("phep-nang", `${s} đổi thêm ${f}`);
+    // what the kit's pinning lane writes (run-log lines of kind repin or repin-do, the report's verified_commit and «Re-pin
+    // lần» sections) is not this row's change: the same allowance as --chi-paths (G-2911-102)
+    for (const f of tep) if (!cho.has(f) && !cuaLanGhim(f, goc, dinh)) DO("phep-nang", `${s} đổi thêm ${f}`);
     if (o.evs.map((e) => e.id).join() !== x.evs.map((e) => e.id).join()) DO("phep-nang", `${s} đổi danh sách phép`);
     for (const e of x.evs) {
       const c = o.evs.find((y) => y.id === e.id);
