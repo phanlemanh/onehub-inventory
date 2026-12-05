@@ -47,8 +47,9 @@ if (!id || !/^\d+$/.test(id) || !dau) {
   process.exit(2);
 }
 
+const repo = run("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"]).trim();
 const jobs = (n) =>
-  JSON.parse(run("gh", ["api", "--paginate", `repos/{owner}/{repo}/actions/runs/${id}/attempts/${n}/jobs`, "--jq", ".jobs"]).replace(/\]\s*\[/g, ","));
+  JSON.parse(run("gh", ["api", "--paginate", `repos/${repo}/actions/runs/${id}/attempts/${n}/jobs`, "--jq", ".jobs"]).replace(/\]\s*\[/g, ","));
 const isPart = (j) => /^e2e-db-phan \(/.test(j.name);
 const ofE2eDb = (j) => /^e2e-db(-|$| )/.test(j.name);
 

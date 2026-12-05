@@ -20,10 +20,15 @@ import { tempDir } from "./support/temp-dir";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PW_TEST = join(ROOT, "node_modules/@playwright/test/index.js");
 
+// An ANSI colour code, built at run time (a control character in a literal pattern is a lint error).
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
 type Ran = { code: number | null; out: string; err: string };
 const sh = (cmd: string, args: string[], env: Record<string, string> = {}, cwd = ROOT): Ran => {
   const r = spawnSync(cmd, args, { cwd, encoding: "utf8", env: { ...process.env, ...env } });
-  return { code: r.status, out: r.stdout, err: r.stderr };
+  // CI forces colour: the summary lines carry ANSI codes there.
+  const plain = (t: string) => t.replace(ANSI, "");
+  return { code: r.status, out: plain(r.stdout), err: plain(r.stderr) };
 };
 
 /** Temporary Playwright tests: a red one in a describe, a green one, and a red one declared in a shared module. */
