@@ -163,6 +163,8 @@ needs a code owner.
 - Never delete or weaken a test to get green.
 - Never loosen an `agent:` setting in `ontology/` on your own.
 
+## Infrastructure standing permission
+
 The owner approved this standing permission at the scope gate of `dat-khoa-mot-lenh` (Hỏi-2, 2026-11-22) and widened it
 on 2026-11-28 («Sửa lại luật kho để đảm bảo Claude có thể tự động hoá cao nhất»). It covers Inventory's own
 infrastructure only: the two Vercel projects `onehub-inventory-thu` (staging) and `onehub-inventory` (production), the
