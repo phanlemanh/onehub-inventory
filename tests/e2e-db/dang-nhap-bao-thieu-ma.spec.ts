@@ -125,8 +125,6 @@ async function signInWith(page: Page, code: string): Promise<void> {
 test("bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in", async ({
   page,
 }, info) => {
-  // 1W-7 luot thu: do o lan chay 1, chi o kho 414 (temporary, reverted after the rerun trial of row 1w).
-  expect(process.env["GITHUB_RUN_ATTEMPT"] === "1" && info.project.name === "414").toBe(false);
   const p = personOf("gui-lai", info.project.name);
   await makePerson(p);
   await page.goto("/login?next=%2F");
