@@ -54,12 +54,17 @@ const isPart = (j) => /^e2e-db-phan \(/.test(j.name);
 const ofE2eDb = (j) => /^e2e-db(-|$| )/.test(j.name);
 
 const lan1 = jobs(1);
-const lan2 = jobs(2);
+// The jobs API of attempt 2 also lists the jobs kept from attempt 1, with their old times: a job ran in attempt 2 when
+// it started after that attempt did, and was not skipped.
+const t2 = Date.parse(
+  run("gh", ["api", `repos/${repo}/actions/runs/${id}/attempts/2`, "--jq", ".run_started_at"]).trim(),
+);
+const lan2 = jobs(2).filter((j) => Date.parse(j.started_at) >= t2 && j.conclusion !== "skipped");
 const red1 = lan1.filter((j) => isPart(j) && j.conclusion === "failure");
 if (pha) {
   // A part that was green in attempt 1, as if it had run again.
   const other = lan1.find((j) => isPart(j) && j.conclusion === "success");
-  lan2.push({ ...other, id: 0 });
+  lan2.push({ ...other, id: 0, started_at: new Date(t2).toISOString() });
 }
 
 const problems = [];
