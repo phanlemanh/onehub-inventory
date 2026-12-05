@@ -52,6 +52,16 @@ relations:
     to: ListingUnit
     cardinality: one-to-many
     description: A company holds the unit links of its own listings.
+  - from: Company
+    name: holds_photos
+    to: ListingPhoto
+    cardinality: one-to-many
+    description: A company holds the photos of its own listings (row 15).
+  - from: Listing
+    name: pictured_by
+    to: ListingPhoto
+    cardinality: one-to-many
+    description: A listing has zero or more photos, in two tabs; a photo belongs to exactly one listing (RESO Media).
   - from: Listing
     name: placed_on
     to: ListingUnit

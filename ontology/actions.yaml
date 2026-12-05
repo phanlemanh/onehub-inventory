@@ -325,6 +325,26 @@ actions:
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
 
+  # Row 15 (anh-va-san-sang-ban), cells chosen by the owner at its scope gate on 2026-12-05 (Hỏi-7): the agent keeping
+  # the unit and the team lead manage the photos and see the Private tab; the Public tab is read with viewListings.
+  # Planned until Task 5 of the row's plan opens the doors: POST /api/v1/listings/[id]/photos,
+  # PATCH /api/v1/listing-photos/[photoId] and GET /api/v1/listing-photos/[photoId]/[variant].
+  - name: manageListingPhotos
+    description: >-
+      Add photos to a listing, set its cover photo, move a photo to the other tab, remove a photo and undo the removal
+      (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: command
+    status: planned
+    scope: { ListAgent: own, TeamLead: company }
+
+  - name: viewInternalPhotos
+    description: See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: query
+    status: planned
+    scope: { ListAgent: own, TeamLead: company }
+
   - name: importListings
     description: >-
       Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for
