@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory, company-layer, members]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-05
 design_doc: _acceptance/chuan-hoa-he-design-2/design.md

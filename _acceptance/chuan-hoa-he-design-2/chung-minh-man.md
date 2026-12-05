@@ -34,7 +34,7 @@ Khối của màn không đổi: data-grid-editing-6 đã chọn ở hồ sơ `s
 | --- | --- | --- |
 | Chờ tải | đạt | tests/e2e/screens/screens.spec.ts (công thức cho-tai); chưa có dòng thì không có mã căn để mở |
 | Trống | đạt | tests/e2e/screens/screens.spec.ts (công thức trong) |
-| Tìm không ra | đạt | tests/e2e/screens/screens.spec.ts (công thức tim-khong-ra) |
+| Không có dòng nào khớp | đạt | tests/e2e/screens/screens.spec.ts (công thức tim-khong-ra) |
 | Lỗi | đạt | tests/e2e/screens/screens.spec.ts (công thức loi) |
 | Một phần hỏng | đạt | tests/e2e/screens/screens.spec.ts (công thức mot-phan-hong) |
 | Chữ dài | đạt | tests/e2e/chuan-hoa-mo-can.spec.ts (mã căn là liên kết cắt gọn trong ô như chữ khác); tests/grid-open-truncate.test.tsx |
@@ -96,7 +96,7 @@ Không chọn khối nào, như hồ sơ `lop-rieng-cua-san`: vùng dựng bằn
 | Bảng | giống | ảnh 1440: cột số dòng, kẻ dọc giữa cột, cột «…» cuối dòng |
 | Mở chi tiết cạnh bảng | khác — có lý do | `src/modules/company-config/ui/layer-screen.tsx`: mỗi dòng chỉ hai, ba ô nên không mở ngăn chi tiết; ô chữ sửa ngay trong ô |
 | Trạng thái tải, trống, lỗi | giống | ảnh 1440: cùng khung vùng của Bảng hàng; câu trống và lỗi riêng từng phần ở `src/modules/company-config/ui/copy.ts`, không đổi ở hàng này |
-| Ghi và báo đã lưu | khác — có lý do | `src/modules/company-config/ui/layer-cell-edit.tsx`: ô chữ nay sửa trong ô, Enter ghi, Esc huỷ, như Bảng hàng (ảnh evidence/sau/tuy-chinh-sua-o-1440.png); danh sách lựa chọn vẫn sửa qua hộp vì cần kiểm trùng cả bộ |
+| Ghi và báo đã lưu | khác — có lý do | `src/modules/company-config/ui/layer-cell-edit.tsx`: ô chữ nay sửa trong ô, Enter ghi, Esc huỷ, như Bảng hàng (ảnh _acceptance/chuan-hoa-he-design-2/evidence/sau/tuy-chinh-sua-o-1440.png); danh sách lựa chọn vẫn sửa qua hộp vì cần kiểm trùng cả bộ |
 | Phím tắt | giống | ảnh 1440: cùng lưới nên cùng phím của `design/behaviors.md`; Enter mở ô sửa như Bảng hàng |
 | Điện thoại | giống | ảnh 360: các phần trong ngăn trượt của App Shell, lưới cuộn ngang trong vùng, trang không cuộn ngang; Bảng hàng ở 360 là thẻ vì đã khai thẻ, màn này chưa khai nên giữ bảng (`design/patterns/luoi.md`) |
 | Tốc độ mở màn | giống | ảnh 1024: một lần đọc cho cả các phần, vài dòng mỗi phần |
