@@ -85,7 +85,8 @@ if (tong && tong.id) {
 const dau2 = lan2.filter(ofE2eDb).reduce((a, j) => Math.min(a, Date.parse(j.started_at)), Infinity);
 const phut = tong ? (Date.parse(tong.completed_at) - dau2) / 60_000 : Infinity;
 if (phut > nguong) problems.push(`1W-7 HONG: rerun took ${f1(phut)} min (> ${nguong})`);
-const conLai = run("git", ["grep", "-n", "-F", dau, "HEAD", "--", "."]).trim();
+// The record of the trial names the text itself: its folder is not searched.
+const conLai = run("git", ["grep", "-n", "-F", dau, "HEAD", "--", ".", ":(exclude)_acceptance/bo-thu-dang-nhap-duoi-tran"]).trim();
 if (conLai) problems.push(`1W-7 HONG: the temporary red commit is still in the tree: ${conLai.split("\n")[0]}`);
 
 const ngoai = lan2.filter((j) => !ofE2eDb(j)).map((j) => `${j.name} ${j.conclusion}`);
