@@ -3,10 +3,10 @@ schema_version: 1
 slug: bo-thu-dang-nhap-duoi-tran
 feature: Bộ thử có đăng nhập trên CI chạy xong dưới trần thời gian với dư địa rõ, cả khi máy GitHub chậm và khi các hàng 3c, 15, 19b thêm bài
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided                # discovery | decided | archived
+decision: build   # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-05T14:23:29Z   # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -37,6 +37,6 @@ Bước có đăng nhập: 1.230 bài (920 đạt, 310 bỏ qua theo khổ), m�
 ## Ngưỡng chết / ngưỡng UAT
 
 - Câu hỏi phép đo trả lời: sau hàng này, một lần đẩy chờ bao lâu thì biết xanh hay đỏ, và sửa một bài đỏ thì chạy lại bao nhiêu?
-- Kết quả nào là SỐNG: [đề xuất] việc nặng trên main xong trong ≤ 30 phút (hôm nay 52–73), có dư địa ≥ 2 lần so với trần 90; bài đỏ hiện ra trong ≤ 20 phút sau khi đẩy; chạy lại phần đỏ trên CI chỉ chạy phần đó (≤ 20 phút); ở máy một lệnh chạy lại đúng các bài đỏ của một lượt CI; số bài chạy trên đường trọn không giảm (1.230 bài có đăng nhập, cùng bộ đếm giao nhận, cùng máy gác hydration).
-- Kết quả nào là CHẾT: [đề xuất] việc nặng trên main vẫn > 40 phút, hoặc có bài bị bỏ, nới hay chuyển sang chạy lại để kịp giờ.
-- Timebox: [đề xuất] 1 ngày máy (05–06/12).
+- Kết quả nào là SỐNG: việc nặng trên main xong trong ≤ 30 phút (hôm nay 52–73), có dư địa ≥ 2 lần so với trần 90; bài đỏ hiện ra trong ≤ 20 phút sau khi đẩy; chạy lại phần đỏ trên CI chỉ chạy phần đó (≤ 20 phút); ở máy một lệnh chạy lại đúng các bài đỏ của một lượt CI; số bài chạy trên đường trọn không giảm (1.230 bài có đăng nhập, cùng bộ đếm giao nhận, cùng máy gác hydration).
+- Kết quả nào là CHẾT: việc nặng trên main vẫn > 40 phút, hoặc có bài bị bỏ, nới hay chuyển sang chạy lại để kịp giờ.
+- Timebox: 1 ngày máy (05–06/12).
