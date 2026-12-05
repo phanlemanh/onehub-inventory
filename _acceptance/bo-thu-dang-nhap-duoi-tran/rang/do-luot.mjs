@@ -3,7 +3,8 @@
 //
 //   node _acceptance/bo-thu-dang-nhap-duoi-tran/rang/do-luot.mjs [--run <id>] [--nen <id>] [--nguong-phan <min>]
 //
-// Without --run: the last green run of ci.yml on HEAD. Prints one line per job (start and length, minutes from the
+// Without --run: the last finished run of ci.yml on HEAD (its own verdict may be red for a job outside e2e-db, such as
+// the acceptance gate of a record not yet signed; every e2e-db job must be green, which is checked below). Prints one line per job (start and length, minutes from the
 // start of the run) beside the baseline of 65 minutes (run 47522724112, e2e-db in one job), then checks:
 //   (a) heavy work, the start of e2e-db-khoa to the end of e2e-db, ≤ 30 minutes   → else `1W-6 HONG: heavy work …`
 //   (b) the start of the run to the end of the last part, ≤ 20 minutes (--nguong-phan)
@@ -76,10 +77,10 @@ let id = opt("--run");
 if (!id) {
   const head = run("git", ["rev-parse", "HEAD"]).trim();
   const runs = JSON.parse(
-    gh("run", "list", "--workflow", "ci.yml", "--commit", head, "--status", "success", "--limit", "1", "--json", "databaseId"),
+    gh("run", "list", "--workflow", "ci.yml", "--commit", head, "--status", "completed", "--limit", "1", "--json", "databaseId"),
   );
   if (runs.length === 0) {
-    console.log(`1W-6: không chạy được — no green ci.yml run on ${head.slice(0, 8)}`);
+    console.log(`1W-6: không chạy được — no finished ci.yml run on ${head.slice(0, 8)}`);
     process.exit(2);
   }
   id = String(runs[0].databaseId);
@@ -96,6 +97,8 @@ const tong = byName("e2e-db");
 if (!khoa || !tong) problems.push(`1W-6 HONG: run ${id} is not split (no e2e-db-khoa or e2e-db)`);
 const nang = khoa && tong ? min(khoa.startedAt, tong.completedAt) : Infinity;
 if (nang > TRAN_NANG) problems.push(`1W-6 HONG: heavy work took ${f1(nang)} min (> ${TRAN_NANG})`);
+for (const j of v.jobs.filter((j) => /^e2e-db/.test(j.name)))
+  if (j.conclusion !== "success") problems.push(`1W-6 HONG: ${j.name} is ${j.conclusion}`);
 
 // (b) when the last part is done
 const parts = v.jobs.filter((j) => /^e2e-db-phan \(/.test(j.name));
