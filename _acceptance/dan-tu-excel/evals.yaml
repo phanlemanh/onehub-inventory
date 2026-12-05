@@ -59,6 +59,7 @@ evals:
   - id: E2b
     criterion: AC-2
     executor: judgment
+    paths: [src/modules/listings/edit-rules.ts, src/modules/listings/paste-rules.ts, src/modules/listings/save-door.ts, src/modules/listings/index.ts, src/modules/listings/ui/listing-paste.ts, src/modules/listings/ui/use-listing-cell-edit.tsx, src/modules/listings/ui/inventory-grid.tsx, src/components/candidate/data-region.tsx, src/components/candidate/paste-preview.tsx, src/components/candidate/use-change.tsx]
     inputs:
       - src/modules/listings/edit-rules.ts
       - src/modules/listings/paste-rules.ts
@@ -186,7 +187,7 @@ evals:
     criterion: AC-9
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

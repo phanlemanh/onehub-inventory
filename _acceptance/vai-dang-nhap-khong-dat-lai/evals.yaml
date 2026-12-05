@@ -120,6 +120,7 @@ evals:
   - id: E7
     criterion: AC-7
     executor: script
+    paths: [tools/deploy/len-ban.mjs, tools/deploy/deploy.test.ts, tools/deploy/kiem-nhanh.mjs, tests/db/vai-dang-nhap-thu.db.test.ts, _acceptance/vai-dang-nhap-khong-dat-lai/rang/e5.sh, docs/van-hanh/dua-ban-len.md, wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md, _acceptance/vai-dang-nhap-khong-dat-lai/rang/so-tay.mjs]
     cmd: config:executors.script.check
     layer: backend-effect
     expected: "make check thoát 0."

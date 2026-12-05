@@ -108,9 +108,9 @@ evals:
   - id: E14
     criterion: AC-9
     executor: script
-    cmd: config:executors.script.kiem_chung_db_tron
+    cmd: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs --cho 60 --dem-tep login.spec.ts,va-dang-nhap.spec.ts,members.spec.ts,app-shell-doi-san.spec.ts --goc-dem a97c71d
     paths: [tools/e2e_templates/**, tests/e2e-db/**, playwright.db.config.ts]
-    expected: "exit 0; toàn bộ playwright.db.config.ts trên Postgres dãy H: 0 failed, 0 flaky; mỗi tệp login.spec.ts, va-dang-nhap.spec.ts, members.spec.ts, app-shell-doi-san.spec.ts có số bài bằng số mà 'npx playwright test -c playwright.db.config.ts --list' in cho tệp ấy trên bản checkout a97c71d (rút bằng máy lúc chấm, không chép tay), cộng bài mới của phien.setup.ts và screens.spec.ts"
+    expected: "exit 0; dòng «doc-ci ok: <commit> run <id> · e2e-db xanh · co-phien đạt, 0 chập chờn · login.spec.ts <n>, va-dang-nhap.spec.ts <n>, members.spec.ts <n>, app-shell-doi-san.spec.ts <n> bài, bằng a97c71d4, đạt đủ · <chạy thật | dùng lại run <id> ở <sha>, cùng khoá đầu vào>»: toàn bộ playwright.db.config.ts (bước co-phien của make ci-db, bốn khổ) xanh và 0 flaky trên CI, ở đúng commit được ghim hay một lượt cùng khoá đầu vào; mỗi tệp login.spec.ts, va-dang-nhap.spec.ts, members.spec.ts, app-shell-doi-san.spec.ts có số bài bằng số mà 'npx playwright test -c playwright.db.config.ts --list' in cho tệp ấy trên bản checkout a97c71d (rút bằng máy lúc chạy, không chép tay), và đúng chừng ấy bài đạt trên CI (đổi theo ve-sinh-bai-do-va-luat-cham, lời chủ kho Hỏi-1 = K, 29/11; trước đó chạy tại máy trên Postgres dãy H)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E15
