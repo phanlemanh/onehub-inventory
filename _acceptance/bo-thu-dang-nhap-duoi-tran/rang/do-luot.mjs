@@ -31,17 +31,21 @@ const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
 const NEN_PHUT = 65;
 const TRAN_NANG = 30;
 
+// A gh read is tried a second time after 5 seconds: one network blip of the GitHub API (seen while checking the record
+// before round 3) must not read as a fault of the split. Only reads; the answer read is the same either way.
 function run(cmd, args) {
-  try {
-    return execFileSync(cmd, args, {
-      cwd: ROOT,
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch (e) {
-    console.log(`1W-6: không chạy được — ${cmd} ${args.slice(0, 3).join(" ")}: ${e.message.split("\n")[0]}`);
-    process.exit(2);
+  const opts = { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
+  for (let lan = 1; ; lan++) {
+    try {
+      return execFileSync(cmd, args, opts);
+    } catch (e) {
+      if (cmd === "gh" && lan === 1) {
+        execFileSync("sleep", ["5"]);
+        continue;
+      }
+      console.log(`1W-6: không chạy được — ${cmd} ${args.slice(0, 3).join(" ")}: ${e.message.split("\n")[0]}`);
+      process.exit(2);
+    }
   }
 }
 const gh = (...a) => run("gh", a);
