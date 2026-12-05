@@ -32,3 +32,13 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
 - «Sẵn sàng bán» thành nhãn trạng thái («Sẵn sàng bán» / «Chưa sẵn sàng bán» kèm điều thiếu, mọi vai thấy); nút là
   «Đưa lên Đang bán», chỉ khi đủ điều kiện và người có quyền (Hỏi-9 lối B, trong vùng hàng 15).
 - Gom việc của cả hồ sơ vào «…»: chưa trả lời — không nằm trên thẻ hàng 15 (đầu hồ sơ thuộc khung chung).
+
+## Việc vòng cuối của hàng 15 (ghi 05/12, theo lời giám sát)
+
+- Lấy main (đã có hàng 13), dời `022_anh_can.sql` và `023_anh_can_cho_trong_ngan.sql` sang hai số kế tiếp; sửa mọi chỗ
+  dẫn «migration 022/023» (`ontology/actions.yaml`, hồ sơ, wiki, chú thích mã).
+- Thay điều kiện viết thẳng `list_agent_user_id = app.user_id` trong luật theo dòng của `listing_photos` và
+  `photo_bytes` bằng `app.listing_kept_by_me(uuid)` của hàng 13 (trong migration của hàng 15, vì migration là tệp mới
+  chưa vào main). Không tự định nghĩa lại hàm ấy. Bộ kiểm cách ly ghim nguyên văn luật theo dòng
+  (`db/tests/cach-ly.sql`, các dòng `listing_photos` và `photo_bytes`): sửa chữ ghim cùng lúc.
+- Sinh lại tệp sinh tự động và `may-giu-nut.mau.json` sau khi lấy main.
