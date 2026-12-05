@@ -93,10 +93,8 @@ function PhotoMore({
     </span>
   );
   return (
-    <span
-      data-slot="photo-more"
-      className="absolute top-1 right-1 flex rounded-md bg-background/90"
-    >
+    // The light ground sits on the button only: on a phone the 44 px touch box around it stays clear of the photo.
+    <span data-slot="photo-more" className="absolute top-1 right-1 flex">
       {phone ? <TouchTarget>{button}</TouchTarget> : button}
     </span>
   );

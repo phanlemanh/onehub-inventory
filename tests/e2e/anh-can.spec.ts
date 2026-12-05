@@ -53,7 +53,8 @@ async function shot(target: Page | Locator, name: string) {
   const path = evidence(name);
   if (path === null) return;
   mkdirSync(dirname(path), { recursive: true });
-  await chupAnh(target, { path } as never);
+  // The dev server's badge is not part of the screen.
+  await chupAnh(target, { path, style: "nextjs-portal { display: none !important; }" } as never);
 }
 
 const box = async (l: Locator): Promise<Box> => (await l.boundingBox())!;
