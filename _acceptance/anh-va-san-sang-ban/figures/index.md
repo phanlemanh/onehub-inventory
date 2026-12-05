@@ -11,4 +11,4 @@ bằng máy, không phải ảnh thật.
 | `4-san-sang-ban.png` | Hỏi-2 — nút «Sẵn sàng bán» khi căn còn thiếu |
 | `5-nut-sua-ba-loi.png` | Câu của chủ kho 05/12 — chỗ của «Sửa» theo vai: như nay, lên đầu ngăn, vào trong «…» |
 | `6-gom-vao-ba-cham.png` | Ý chủ kho 05/12 — đầu hồ sơ chỉ «…», Trước, Sau, Đóng; nút đáy là bước kế với một người |
-| `7-san-sang-ban-nhan-hay-nut.png` | Câu của chủ kho 05/12 — «Sẵn sàng bán» là nhãn hay nút: như nay, và nhãn trạng thái kèm nút «Đưa lên Đang bán» |
+| `7-san-sang-ban-nhan-hay-nut.png` | Hỏi-9 (câu của chủ kho 05/12) — «Sẵn sàng bán» là nhãn hay nút: như nay, và nhãn trạng thái kèm nút «Đưa lên Đang bán» |

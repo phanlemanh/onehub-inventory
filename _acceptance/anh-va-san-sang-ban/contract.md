@@ -21,7 +21,7 @@ Hàng 15 của lộ trình (G4 ảnh của căn, G5 Sẵn sàng bán). Hàng đi
 
 Source input: hàng 15 của `docs/plan/lo-trinh.json`, ô cơ hội `opportunity.md` (Cổng Đáng 15/11), khuôn
 `design/patterns/ho-so-can.md`, Quỹ hàng ADR-0014, `va-anh-ban-that`, luật 17 (commit `1729b11f`). Hợp đồng viết theo khuyến
-nghị của tám câu Hỏi ở `design.md`; người đổi câu nào thì tiêu chí ấy đổi theo trước khi duyệt.
+nghị của chín câu Hỏi ở `design.md` và sổ quyết định; người đổi câu nào thì tiêu chí ấy đổi theo trước khi duyệt.
 
 ## Criteria
 
@@ -62,11 +62,13 @@ nghị của tám câu Hỏi ở `design.md`; người đổi câu nào thì ti�
 - AC-9: Given một lần chào có ảnh Gửi được, ảnh Nội bộ và ảnh đã gỡ, When gọi hàm dữ liệu ảnh công khai (đầu vào của trang khách
   hàng 17), Then chỉ ra ảnh Gửi được còn hiệu lực, bìa trước rồi theo lúc thêm, mỗi ảnh chỉ thứ tự, rộng, cao và đường đọc
   của chính nó — không ngăn, không người thêm, không ngày, không mã lần chào hay mã sàn; ảnh Nội bộ không bao giờ ra.
-- AC-10 (cross-layer): Given lần chào Chưa đủ để rao hay Tạm ngừng và người có quyền đưa lên Đang bán, When bấm nút viền «Sẵn
-  sàng bán» ở đầu phần 4, Then thiếu điều kiện (Hỏi-2, khuyên: mã căn, giá chào, pháp lý, hiện trạng; ảnh không chặn)
-  → thông báo nổi «Chưa lên Đang bán được» kèm «Còn thiếu: …» đúng điều thiếu theo thứ tự, trạng thái không đổi; đủ → trạng
-  thái thành Đang bán và nút rời đầu phần; máy chủ kiểm lại cùng một luật ở cửa ghi của nút và từ chối khi thiếu; người không
-  có quyền, hay lần chào ở trạng thái khác, không thấy nút.
+- AC-10 (cross-layer): Given lần chào Chưa đủ để rao hay Tạm ngừng, When bất kỳ vai nào mở hồ sơ, Then phần 4 có nhãn trạng
+  thái (Hỏi-9, khuyên B): «Sẵn sàng bán» khi đủ điều kiện (Hỏi-2, khuyên: mã căn, giá chào, pháp lý, hiện trạng; ảnh không
+  chặn), hoặc «Chưa sẵn sàng bán» kèm đúng điều thiếu theo thứ tự; người có quyền đưa lên Đang bán thấy nút «Đưa lên Đang
+  bán» chỉ khi đủ điều kiện. When bấm nút ấy, Then trạng thái thành Đang bán, nhãn và nút rời phần 4; máy chủ kiểm lại cùng
+  một luật ở cửa ghi của nút và từ chối khi thiếu (mã lỗi có tên, danh sách thiếu, thông báo nổi «Chưa lên Đang bán được»
+  · «Còn thiếu: …», trạng thái không đổi); người không có quyền không thấy nút; lần chào ở trạng thái khác không có nhãn
+  hay nút.
 
 ## Coverage
 

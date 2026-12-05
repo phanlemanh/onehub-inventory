@@ -52,10 +52,17 @@ dấu (luật khe rỗng), phần 7 mời thêm ảnh.
 
 ### «Sẵn sàng bán» (đầu phần 4)
 
-- Nút viền «Sẵn sàng bán» (nhãn `ReadyToList`, cho thuê «Sẵn sàng cho thuê») khi lần chào Chưa đủ để rao hay Tạm ngừng, với
-  người có `activateListing` (căn mình giữ hay chưa ai giữ; trưởng nhóm mọi căn).
-- Bấm: máy kiểm điều kiện (Hỏi-2). Thiếu → thông báo nổi «Chưa lên Đang bán được» kèm «Còn thiếu: Pháp lý, Tình trạng sử
-  dụng», không đổi gì; «Còn thiếu» của phần 4 (hàng 3b) vẫn chỉ chỗ điền. Đủ → lần chào thành Đang bán, nút rời đầu phần.
+- Hỏi-9 (khuyên B, hình 7): «Sẵn sàng bán» là nhãn trạng thái, không phải nút — chữ ấy gọi tên một trạng thái nên trái luật
+  H1 «nút = động từ + danh từ». Khi lần chào Chưa đủ để rao hay Tạm ngừng, mọi vai thấy ở cuối phần 4 một nhãn: «Sẵn sàng
+  bán» (xanh, dấu tích) khi đủ điều kiện (Hỏi-2), hoặc «Chưa sẵn sàng bán» kèm «thiếu pháp lý, hiện trạng» đúng điều thiếu
+  theo thứ tự. Cho thuê: «Sẵn sàng cho thuê».
+- Nút viền «Đưa lên Đang bán» (cho thuê theo nhãn Đang bán của bên cho thuê) cạnh nhãn, chỉ khi đủ điều kiện và người có
+  `activateListing` (căn mình giữ hay chưa ai giữ; trưởng nhóm mọi căn). Chưa đủ thì không có nút — nhãn đã nói thiếu gì,
+  «Còn thiếu» của phần 4 (hàng 3b) vẫn chỉ chỗ điền.
+- Bấm: máy chủ kiểm lại điều kiện. Đủ → lần chào thành Đang bán, nhãn và nút rời phần 4. Dữ liệu vừa đổi ở chỗ khác mà nay
+  thiếu → thông báo nổi «Chưa lên Đang bán được» kèm «Còn thiếu: …», không đổi gì, nhãn vẽ lại.
+- Nhãn: `ReadyToList` nay là kiểu hành động; hàng này đổi thành nhãn trạng thái (đủ / chưa đủ) và thêm nhãn hành động «Đưa
+  lên Đang bán» qua `/ontology-add` ở S3. Lối A (giữ nút «Sẵn sàng bán») thì không đổi nhãn.
 - Một luật một chỗ: hàm thuần `readyToList` trong mô-đun listings; nút và máy chủ (cửa ghi của nút) dùng nó; hàng 16 dùng nó
   khi chọn căn gửi khách (Hỏi-3).
 
@@ -104,13 +111,13 @@ dấu (luật khe rỗng), phần 7 mời thêm ảnh.
 
 ### 1. Luồng
 
-- Suôn sẻ: Bảng hàng → bấm căn → hồ sơ căn → «Thêm ảnh» → chọn ảnh → ô chờ → ảnh vào ngăn, ảnh đầu thành bìa → «Sẵn sàng
-  bán» → Đang bán (điểm ra: hồ sơ căn, trạng thái «Đang bán»).
+- Suôn sẻ: Bảng hàng → bấm căn → hồ sơ căn → «Thêm ảnh» → chọn ảnh → ô chờ → ảnh vào ngăn, ảnh đầu thành bìa → nhãn «Sẵn sàng
+  bán» → «Đưa lên Đang bán» → Đang bán (điểm ra: hồ sơ căn, trạng thái «Đang bán»).
 - Biên: căn chưa có ảnh (phần 1 không dấu, phần 7 mời); người không được thêm (không «Thêm ảnh», không «…»); ngăn Nội bộ bị
   khoá; đủ 30 ảnh (thêm bị từ chối với câu nói trần).
 - Lỗi & quay lại: tệp sai loại hay quá cỡ → ô đỏ nói lý do, «Bỏ»; mất mạng hay máy chủ lỗi khi tải → ô đỏ «Chưa tải lên được —
-  thử lại»; đổi bìa, chuyển ngăn, xoá lỗi → thông báo nổi, ảnh về trạng thái máy chủ; «Sẵn sàng bán» thiếu điều kiện →
-  thông báo nổi liệt điều thiếu, «Còn thiếu» chỉ chỗ điền.
+  thử lại»; đổi bìa, chuyển ngăn, xoá lỗi → thông báo nổi, ảnh về trạng thái máy chủ; chưa đủ điều kiện →
+  nhãn «Chưa sẵn sàng bán» liệt điều thiếu, không có nút, «Còn thiếu» chỉ chỗ điền; máy chủ từ chối lúc bấm → thông báo nổi.
 
 ### 2. Kiểm kê màn
 
@@ -133,8 +140,9 @@ dấu (luật khe rỗng), phần 7 mời thêm ảnh.
 | ST-inventory-ho-so-anh-khong-quyen | inventory | Lưới chỉ xem, không «Thêm ảnh», không «…» | Xem |
 | ST-inventory-ho-so-anh-noi-bo-khoa | inventory | Thẻ «Nội bộ» có khoá, không số; «Chỉ người giữ căn và trưởng nhóm xem» | Xem Gửi được |
 | ST-inventory-ho-so-anh-go | inventory | Ảnh rời lưới; thông báo nổi «Đã xoá ảnh» · «Hoàn tác» | Hoàn tác hoặc để vậy |
-| ST-inventory-ho-so-san-sang-thieu | inventory | Thông báo nổi «Chưa lên Đang bán được» · «Còn thiếu: …» | Điền qua «Còn thiếu» |
-| ST-inventory-ho-so-san-sang-xong | inventory | Trạng thái «Đang bán», nút rời đầu phần 4 | Gửi khách (hàng 16) |
+| ST-inventory-ho-so-san-sang-thieu | inventory | Nhãn «Chưa sẵn sàng bán» · «thiếu …», không có nút; máy chủ từ chối lúc bấm → thông báo nổi «Chưa lên Đang bán được» · «Còn thiếu: …» | Điền qua «Còn thiếu» |
+| ST-inventory-ho-so-san-sang-du | inventory | Nhãn «Sẵn sàng bán»; người có quyền thấy nút «Đưa lên Đang bán» | «Đưa lên Đang bán» |
+| ST-inventory-ho-so-san-sang-xong | inventory | Trạng thái «Đang bán», nhãn và nút rời phần 4 | Gửi khách (hàng 16) |
 <!-- UX-STATE-TABLE>>> -->
 
 ### 4. Hành vi
