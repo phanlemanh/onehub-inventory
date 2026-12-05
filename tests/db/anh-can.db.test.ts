@@ -339,6 +339,30 @@ describe("photo server (Task 4)", () => {
     expect(await activeCovers(w, listing)).toEqual([p2]);
   });
 
+  it("a photo moved back to Public takes the last place of the tab and keeps the day it was added (E5)", async () => {
+    const { w, listing } = await photoWorld("may_chu_ve_cuoi_ngan");
+    await addMany(w, "LA", listing, "Public", 3);
+    const [p1, p2, p3] = (await stored(w, listing)).photos.map((p) => p.id) as [
+      string,
+      string,
+      string,
+    ];
+    const order = async () =>
+      (await server(w, "LA", (c, s, a) => listPhotos(c, s, a, listing))).map((p) => p.id);
+    const addedAt = async () =>
+      (await server(w, "LA", (c, s, a) => listPhotos(c, s, a, listing))).find((p) => p.id === p2)
+        ?.addedAt;
+    expect(await order()).toEqual([p1, p2, p3]);
+    const before = await addedAt();
+    await server(w, "LA", (c, s, a) => movePhoto(c, s, a, p2, "Private"));
+    await server(w, "LA", (c, s, a) => movePhoto(c, s, a, p2, "Public"));
+    expect(await order()).toEqual([p1, p3, p2]);
+    expect(await addedAt()).toBe(before);
+    expect((await as(w, "TL", (c) => publicPhotos(c, listing))).map((p) => p.href)).toEqual(
+      [p1, p3, p2].map((id) => `/api/v1/listing-photos/${id}/full`),
+    );
+  });
+
   it("removing the cover gives the cover to the oldest Public photo left; its bytes read as photo-not-found", async () => {
     const { w, listing } = await photoWorld("may_chu_xoa_bia");
     await addMany(w, "LA", listing, "Public", 3);
@@ -456,8 +480,8 @@ describe("photo server (Task 4)", () => {
     await server(w, "LA", (c, s, a) => removePhoto(c, s, a, p2));
     const out = await as(w, "TL", (c) => publicPhotos(c, listing));
     expect(out).toEqual([
-      { order: 0, width: 64, height: 48, src: `/api/v1/listing-photos/${p3}/full` },
-      { order: 1, width: 64, height: 48, src: `/api/v1/listing-photos/${p1}/full` },
+      { order: 0, width: 64, height: 48, href: `/api/v1/listing-photos/${p3}/full` },
+      { order: 1, width: 64, height: 48, href: `/api/v1/listing-photos/${p1}/full` },
     ]);
   });
 });

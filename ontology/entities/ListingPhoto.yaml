@@ -16,6 +16,7 @@ properties:
   # The cover photo of the listing. Only a Public photo can be the cover; one cover in use per listing.
   preferredPhotoYN:
     { type: boolean, required: true, default: false, display: boolean, reso: PreferredPhotoYN }
+  # Place in the tab: the cover first, then by when the photo entered its tab (a photo moved back to Public goes last).
   order: { type: integer, min: 0, required: true, display: none, reso: Order }
   mimeType: { type: string, required: true, display: none, reso: MimeType }
   imageWidth: { type: integer, min: 1, required: true, display: none, reso: ImageWidth }

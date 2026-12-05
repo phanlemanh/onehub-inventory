@@ -216,7 +216,7 @@ update` trước khi đếm và đổi bìa; ghi byte trước, ghi dòng sau; l
 **Interfaces:**
 
 - Produces: `publicPhotos(client: DbClient, listingId: string): Promise<{ order: number; width: number; height: number;
-src: string }[]>` — chỉ `Public` còn hiệu lực, bìa trước rồi theo `added_at`; `src` là đường đọc byte của chính ảnh.
+href: string }[]>` — chỉ `Public` còn hiệu lực, bìa trước rồi theo chỗ trong ngăn (`placed_at`, migration 023: ảnh chuyển về Gửi được đứng cuối, E5); `href` là đường đọc byte của chính ảnh (tên khoá theo E9).
 
 - [ ] **Step 1:** Bài đỏ trước: một lần chào có ảnh Gửi được, Nội bộ, đã xoá → chỉ ảnh Gửi được còn hiệu lực ra, đúng
       thứ tự, mỗi phần tử đúng bốn khoá (so tập khoá, không chỉ có mặt); ảnh Nội bộ không bao giờ ra.

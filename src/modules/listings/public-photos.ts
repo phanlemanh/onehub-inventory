@@ -4,7 +4,7 @@
 // company or listing id. The filter lives here, not only in SQL, so the rule holds whatever the query returned.
 import type { DbClient } from "@/modules/identity/with-company";
 
-export type PublicPhoto = { order: number; width: number; height: number; src: string };
+export type PublicPhoto = { order: number; width: number; height: number; href: string };
 
 type Row = {
   id: string;
@@ -12,18 +12,18 @@ type Row = {
   is_cover: boolean;
   width: number;
   height: number;
-  added_at: Date | string;
+  placed_at: Date | string;
   removed_at: Date | string | null;
 };
 
 /** The byte path of the full rendition of one photo. */
-const fullSrc = (photoId: string) => `/api/v1/listing-photos/${photoId}/full`;
+const fullHref = (photoId: string) => `/api/v1/listing-photos/${photoId}/full`;
 
 const time = (v: Date | string) => new Date(v).getTime();
 
 export async function publicPhotos(client: DbClient, listingId: string): Promise<PublicPhoto[]> {
   const { rows } = await client.query(
-    `select id, permission, is_cover, width, height, added_at, removed_at
+    `select id, permission, is_cover, width, height, placed_at, removed_at
        from listing_photos where listing_id = $1`,
     [listingId],
   );
@@ -32,8 +32,8 @@ export async function publicPhotos(client: DbClient, listingId: string): Promise
     .sort(
       (a, b) =>
         Number(b.is_cover) - Number(a.is_cover) ||
-        time(a.added_at) - time(b.added_at) ||
+        time(a.placed_at) - time(b.placed_at) ||
         a.id.localeCompare(b.id),
     )
-    .map((r, order) => ({ order, width: r.width, height: r.height, src: fullSrc(r.id) }));
+    .map((r, order) => ({ order, width: r.width, height: r.height, href: fullHref(r.id) }));
 }

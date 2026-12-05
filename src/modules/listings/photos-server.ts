@@ -141,14 +141,14 @@ async function hasActiveCover(client: DbClient, listingId: string): Promise<bool
   return rows.length > 0;
 }
 
-/** Makes the oldest Public photo in use the cover, when the listing has none. */
+/** Makes the first Public photo in use (by its place in the tab) the cover, when the listing has none. */
 async function promoteOldestPublic(client: DbClient, listingId: string): Promise<void> {
   if (await hasActiveCover(client, listingId)) return;
   await client.query(
     `update listing_photos set is_cover = true
       where id = (select id from listing_photos
                    where listing_id = $1 and permission = 'Public' and removed_at is null
-                   order by added_at, id limit 1)`,
+                   order by placed_at, id limit 1)`,
     [listingId],
   );
 }
@@ -158,7 +158,7 @@ const keysOf = (companyId: string, photoId: string): PhotoKey[] => [
   { companyId, photoId, variant: "thumb" },
 ];
 
-/** The photos in use of a listing the actor may see, the cover first, then in the order they were added. */
+/** The photos in use of a listing the actor may see, the cover first, then by their place in the tab. */
 export async function listPhotos(
   client: DbClient,
   _store: PhotoStore,
@@ -169,7 +169,7 @@ export async function listPhotos(
   const { rows } = await client.query(
     `select ${PHOTO_COLUMNS} from listing_photos
       where listing_id = $1 and removed_at is null
-      order by (is_cover and permission = 'Public') desc, added_at, id`,
+      order by (is_cover and permission = 'Public') desc, placed_at, id`,
     [listingId],
   );
   return (rows as PhotoRow[]).map(view);
@@ -288,7 +288,8 @@ export async function movePhoto(
     if ((await countInTab(client, photo.listing_id, tab)) >= TAB_MAX[tab])
       throw new PhotoError("photo-too-many");
     await client.query(
-      "update listing_photos set permission = $2, is_cover = false where id = $1",
+      // It takes the last place of its new tab (E5); the day it was added stays.
+      "update listing_photos set permission = $2, is_cover = false, placed_at = clock_timestamp() where id = $1",
       [photo.id, tab],
     );
     await promoteOldestPublic(client, photo.listing_id);

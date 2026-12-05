@@ -19,7 +19,11 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
 
 - Mục 2: bản thử và hình 6 đã đổi sang «Xoá căn» (chụp lại 05/12).
 - Mục 1: luật Sẵn sàng bán của hàng 15 sẽ sống một chỗ trong mô-đun listings, xuất qua cửa công khai `index.ts`
-  (luật thuần, dùng được ở trình duyệt). Tên hàm và kiểu ghi vào đây khi kế hoạch (Gate 1.5) chốt.
+  (luật thuần, dùng được ở trình duyệt). Đã chốt (05/12, commit `a9f80566` trên nhánh hàng 15):
+  `readyToList(listing)` → `{ ready: true } | { ready: false; missing: ReadyCondition[] }`, cùng
+  `READY_CONDITIONS = ["unitNumber", "listPrice", "legalStatus", "occupantType"]` và kiểu `ReadyCondition`, ở
+  `src/modules/listings/ready.ts`, xuất qua `src/modules/listings/index.ts`. Chữ trống hay chỉ có dấu cách tính là
+  thiếu (dùng chung `hasValue` của `record.ts`). Máy chủ kiểm lại cùng luật khi nút gửi `via: "record-ready"`.
 - Mục 3: phần «Hình ảnh» theo đầu phần chung hiện có, không đổi riêng.
 - Hai đề xuất của chủ kho (gom «…», «Sẵn sàng bán» thành nhãn): chưa trả lời; có kết quả thì ghi ở đây.
 

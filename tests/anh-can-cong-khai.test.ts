@@ -28,6 +28,7 @@ type Row = {
   thumb_height: number;
   added_by: string;
   added_at: Date;
+  placed_at: Date;
   removed_by: string | null;
   removed_at: Date | null;
   purged_at: Date | null;
@@ -50,6 +51,7 @@ const row = (
   thumb_height: 300 + n,
   added_by: TRACE.addedBy,
   added_at: at(n),
+  placed_at: at(n),
   removed_by: opts.removed ? TRACE.removedBy : null,
   removed_at: opts.removed ? at(20) : null,
   purged_at: null,
@@ -82,19 +84,19 @@ describe("publicPhotos (AC-9)", () => {
     const { client, asked } = fakeClient(MIXED);
     const out = await publicPhotos(client, LISTING);
     expect(out).toEqual([
-      { order: 0, width: 2003, height: 1503, src: `/api/v1/listing-photos/${MIXED[2]!.id}/full` },
-      { order: 1, width: 2001, height: 1501, src: `/api/v1/listing-photos/${MIXED[0]!.id}/full` },
-      { order: 2, width: 2006, height: 1506, src: `/api/v1/listing-photos/${MIXED[5]!.id}/full` },
+      { order: 0, width: 2003, height: 1503, href: `/api/v1/listing-photos/${MIXED[2]!.id}/full` },
+      { order: 1, width: 2001, height: 1501, href: `/api/v1/listing-photos/${MIXED[0]!.id}/full` },
+      { order: 2, width: 2006, height: 1506, href: `/api/v1/listing-photos/${MIXED[5]!.id}/full` },
     ]);
     expect(asked).toHaveLength(1);
     expect(asked[0]!.params).toEqual([LISTING]);
   });
 
-  it("public photo keys: each photo has exactly order, width, height and src", async () => {
+  it("public photo keys: each photo has exactly order, width, height and href", async () => {
     const out = await publicPhotos(fakeClient(MIXED).client, LISTING);
     expect(out.length).toBeGreaterThan(0);
     for (const photo of out)
-      expect(Object.keys(photo).sort()).toEqual(["height", "order", "src", "width"]);
+      expect(Object.keys(photo).sort()).toEqual(["height", "href", "order", "width"]);
   });
 
   it("no internal value reaches the output: tab, who added, when, company, listing, type", async () => {
@@ -115,7 +117,7 @@ describe("publicPhotos (AC-9)", () => {
   it("internal photo reached public data: never, and a listing with only Private photos gives an empty list", async () => {
     const out = await publicPhotos(fakeClient(MIXED).client, LISTING);
     const privateIds = MIXED.filter((r) => r.permission === "Private").map((r) => r.id);
-    for (const id of privateIds) expect(out.some((p) => p.src.includes(id))).toBe(false);
+    for (const id of privateIds) expect(out.some((p) => p.href.includes(id))).toBe(false);
     const onlyPrivate = [row(1, "Private"), row(2, "Private")];
     expect(await publicPhotos(fakeClient(onlyPrivate).client, LISTING)).toEqual([]);
   });
@@ -126,6 +128,6 @@ describe("publicPhotos (AC-9)", () => {
       row(2, "Public", { cover: true }),
     ];
     const out = await publicPhotos(fakeClient(rows).client, LISTING);
-    expect(out.map((p) => p.src)).toEqual([`/api/v1/listing-photos/${rows[1]!.id}/full`]);
+    expect(out.map((p) => p.href)).toEqual([`/api/v1/listing-photos/${rows[1]!.id}/full`]);
   });
 });
