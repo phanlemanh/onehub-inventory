@@ -1,14 +1,54 @@
-# Review findings: chuan-hoa-he-design-2 (round 2)
+# Review findings: chuan-hoa-he-design-2 (round 3)
 
 ## Trong hợp đồng
 
-Không có mục nào.
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-(Round này không có mục mới. Sáu mục ngoài hợp đồng của round trước được mang sang, máy tự chèn nhãn r1.)
+- **The check that a visitor's not-found page leaks no internal labels was dropped, not moved**
+  Người dùng thấy gì: Trang báo không tìm thấy mà khách ngoài nhìn thấy không còn được kiểm xem có lộ chữ nội bộ của sàn hay không. Nếu về sau có chữ nội bộ lọt ra đó thì không bài kiểm nào báo đỏ.
+  Căn cứ: Hậu quả có thể nặng vì chạm luật dữ liệu nội bộ không được tới trang khách, nhưng hiện chưa có chữ nào lộ và việc thêm lại phép kiểm là rẻ, nên đáng làm trong hàng riêng của khung ngoài.
+  file: `tests/e2e/frame.spec.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Import step 1 says «Chưa chọn tệp» when the file was read but the server preview failed**
+  Người dùng thấy gì: Khi người dùng đã chọn tệp nhưng kết nối hay máy chủ lỗi, màn có thể vẫn báo «Chưa chọn tệp», khiến họ tưởng mình chọn sai trong khi lỗi nằm ở mạng.
+  Căn cứ: Chỉ là câu báo gây hiểu nhầm, không mất hay lộ dữ liệu, và người dùng thử lại hoặc tải lại được; mức nhẹ nên ghi lại là đủ.
+  file: `src/modules/imports/ui/import-wizard.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 3 (asserts a string is present when the promise is about which file caused it): the .xlsx step re-reads the alert left by the .csv step**
+  Người dùng thấy gì: Bài kiểm tệp quá nhiều dòng có thể báo xanh nhờ lời báo còn sót từ tệp trước, nên chưa chắc chứng minh tệp thứ hai bị báo đúng.
+  Căn cứ: Chỉ làm bài kiểm yếu đi chứ người dùng không gặp lỗi nào, và chưa có dấu hiệu tính năng sai; có thể ghi lại rồi siết khi đụng tới màn nhập.
+  file: `tests/e2e-db/nhap-excel.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 4 (no pinned failure message): the eval names red-side messages that no test contains, and E9's red side names a deleted file**
+  Người dùng thấy gì: Người chấm chạy lại bài đo của hàng khung ngoài sẽ không khớp được vài câu báo lỗi ghi trong tài liệu với kết quả thật. Người dùng sản phẩm không bị ảnh hưởng.
+  Căn cứ: Chỉ là tài liệu nghiệm thu của hàng đã gộp lệch với bài kiểm, người dùng không thấy gì; sửa tốn công mà lợi ít.
+  file: `_acceptance/trong-chan-khung-chu-trinh-duyet/evals.yaml`
+  severity: medium
+  Đề xuất: wont-fix
+
+- **Shape 3 (relation reduced to a presence check): Alt+T is checked to move focus into any labelled section, not into the «Thông báo» region**
+  Người dùng thấy gì: Bài kiểm phím Alt+T chỉ xác nhận con trỏ nhảy vào một vùng có tên nào đó, chưa chắc là vùng Thông báo, nên nếu nhảy nhầm vùng thì vẫn xanh.
+  Căn cứ: Chỉ làm bài kiểm lỏng hơn lời hứa, tính năng hiện đang chạy; nếu hỏng thì người dùng chỉ phải bấm tay sang vùng đúng, nên ghi lại là đủ.
+  file: `tests/e2e-db/vp13.spec.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 4 (negative check left alone): the leak check for an unknown address now runs only as its own break test; the visitor case checks just two absent selectors**
+  Người dùng thấy gì: Trang báo không tìm thấy của khách chỉ được kiểm là không có thanh bên và thanh trên, chứ không kiểm chữ nội bộ, nên chữ nội bộ lộ ra vẫn có thể lọt qua.
+  Căn cứ: Cùng gốc với việc phép kiểm chữ nội bộ bị bỏ ở trang khách: hậu quả tiềm tàng nặng nhưng chưa xảy ra, nên gom sửa chung trong một việc riêng.
+  file: `tests/e2e/frame.spec.ts`
+  severity: low
+  Đề xuất: new-contract
 
 - **Two new plugin marketplaces are not pinned to a version, unlike the existing one (r1)**
   Người dùng thấy gì: Hai tiện ích thiết kế của người dựng có thể tự đổi phiên bản giữa các lần làm việc, nên kết quả dựng có lúc khác nhau. Người dùng sàn không thấy gì.
@@ -17,7 +57,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Có ?them=1 trên địa chỉ khi màn chưa bật bản nháp thì bảng hàng tự mở hồ sơ ngay khi bấm một ô (r1 · tệp đã đổi)**
+- **Có ?them=1 trên địa chỉ khi màn chưa bật bản nháp thì bảng hàng tự mở hồ sơ ngay khi bấm một ô (r1)**
   Người dùng thấy gì: Nếu ai đó mở Bảng hàng bằng một đường dẫn có cờ thêm căn cũ, thì bấm một ô sẽ bật hồ sơ căn lên dù chỉ định chọn ô. Cờ đó không tự bỏ đi được.
   Căn cứ: Chỉ gặp với đường dẫn cũ hoặc đã lưu dấu, không mất dữ liệu, và người dùng gỡ được bằng cách mở lại Bảng hàng không kèm cờ.
   file: `src/components/candidate/data-region.tsx`
@@ -31,7 +71,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (chỉ có khẳng định âm, không đối chứng dương): «no listing written» so số căn trước và sau, nhưng hàm đếm chưa từng được thấy đổi khi có ghi thật (r1)**
+- **Hình dạng 4 (chỉ có khẳng định âm, không đối chứng dương): «no listing written» so số căn trước và sau, nhưng hàm đếm chưa từng được thấy đổi khi có ghi thật (r1 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra việc nhập tệp có thể báo xanh dù hệ thống lỡ ghi căn khi không được phép. Nếu có lỗi thì người dùng có thể thấy căn lạ xuất hiện.
   Căn cứ: Chỉ là độ tin cậy của bài kiểm tra ở tính năng khác, bài đo lại được, và thêm ca đối chứng sau cũng rẻ.
   file: `tests/e2e-db/nhap-excel.spec.ts`
@@ -52,6 +92,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-## Chưa adversarial-verify (refuter chết)
-
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 5/6 lỗi rơi vào file không bộ đo nào phủ (tests/e2e/frame.spec.ts, tests/e2e-db/nhap-excel.spec.ts, _acceptance/trong-chan-khung-chu-trinh-duyet/evals.yaml, tests/e2e-db/vp13.spec.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
