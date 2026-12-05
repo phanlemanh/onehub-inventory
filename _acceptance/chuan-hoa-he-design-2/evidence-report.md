@@ -1,131 +1,160 @@
 ---
 schema_version: 2
 feature_slug: chuan-hoa-he-design-2
-verdict: BLOCKED
-failed_evals: ["E1","E14"]
-reason: "ui-check:E9 không chạy được. Các tệp bằng chứng mà các bước nêu tên không tồn tại: evidence/chuyen-dong/ không có mo-0/1/2.png, sau-0/1/2.png, mo-360-0/1.png (chỉ có chín tệp chuyen-dong-{mo,doi,dong}-N-Xms.png, không tệp nào là khung điện thoại 360); evidence/pha/ không tồn tại nên thiếu mo-khong-chuyen-dong-1.png và không làm được phép kiểm chiều đỏ. Máy chủ dev tại http://127.0.0.1:3470 từ chối kết nối và người chấm không tự khởi động. Các khung tên khác không được chấm vì đó không phải phép kiểm E9 đòi."
+verdict: REJECT
+failed_evals: [E2, E13]
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a781e260d2572e62bae18b386f844854c314e56e
+verified_commit: 90f236cc15f84e731fe67aab813cbc4b44380114
 human_signoff:
 ---
 
 # Evidence Report: chuan-hoa-he-design-2
 
-Vòng 1. Verdict tổng: BLOCKED (E9 không chạy được). Ngoài ra E1 và E14 không đạt.
+Round 2. Hai eval E2 và E13 không đạt: các bài e2e của chúng xanh nhưng bước dọn cuối của bộ chạy đăng nhập báo bộ này đã ghi 8 tệp vào `_acceptance/` (các khung E14 và E9 đang nằm chưa commit trong cây), nên lệnh kết thúc với mã lỗi. Lệnh suite `DATABASE_URL= make e2e` cũng không đạt (hai ca của máy giữ nút ở 1024 quá thời gian khi bấm Esc), lệnh này không gắn eval nào.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | FAIL |
-| E2 | AC-2 | script | PASS |
+| E1 | AC-1 | script | PASS |
+| E2 | AC-2 | script | FAIL |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-3 | script | PASS |
 | E5 | AC-4 | script | PASS |
 | E6 | AC-5 | script | PASS |
 | E7 | AC-6 | script | PASS |
 | E8 | AC-7 | script | PASS |
-| E9 | AC-7 | ui-check | BLOCKED |
-| E10 | AC-8 | script | PASS |
-| E11 | AC-8 | test | PASS |
-| E12 | AC-9 | script | PASS |
-| E13 | AC-10 | script | PASS |
-| E14 | AC-1 | ui-check | FAIL |
-| E15 | AC-1 | script | PASS |
-| E16 | AC-4 | script | PASS |
-| E17 | AC-9 | script | PASS |
-| E18 | AC-10 | script | PASS |
-| E19 | AC-10 | script | PASS |
+| E9 | AC-7 | ui-check | PASS |
+| E10 | AC-8 | script | PASS (mang từ vòng 1) |
+| E11 | AC-8 | test | PASS (mang từ vòng 1) |
+| E12 | AC-9 | script | PASS (mang từ vòng 1) |
+| E13 | AC-10 | script | FAIL |
+| E14 | AC-1 | ui-check | PASS |
+| E15 | AC-1 | script | PASS (mang từ vòng 1) |
+| E16 | AC-4 | script | PASS (mang từ vòng 1) |
+| E17 | AC-9 | script | PASS (mang từ vòng 1) |
+| E18 | AC-10 | script | PASS (mang từ vòng 1) |
+| E19 | AC-10 | script | PASS (mang từ vòng 1) |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-chuan-hoa-he-design-2-E1-r1
+  run_id: minted-chuan-hoa-he-design-2-E1-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+  verified_at: 2026-12-05T03:47:43Z
+  output: |
+    5 passed (1.3m)
+
+- eval: E2
+  run_id: minted-chuan-hoa-he-design-2-E2-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    Chạy 8 bài, 4 worker. Chiều đỏ «the check goes red on the broken rules» xanh ở cả 4 khổ.
-    Bài chính «a click on a plain or locked cell selects it» ở 1440 hết giờ 30 s:
-    locator.evaluateAll: Target page, context or browser has been closed (phone-list.ts:23, qua regionReady, oCua, rowIdOf).
-    3 bài ở 360, 414, 1024 bị bỏ qua (khổ ngoài phạm vi AC-1). 1 hỏng, 3 bỏ qua, 4 xanh.
-
-- eval: E2
-  run_id: minted-chuan-hoa-he-design-2-E2-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
-  output: |
-    1 passed (32.1s)
+    e2e: 5 passed, 3 skipped (đúng khổ 1440 chạy, 360/414/1024 bỏ qua theo ma trận); e2e-db: 1 passed, 3 skipped.
+    Lỗi nằm ngoài bài: bước dọn cuối canh-ho-so.ts:75 báo "the signed-in suite wrote into _acceptance/ (8 files)":
+    E14-network.txt, E14-step2.png, E14-step3.png và các khung E14/E9 chưa commit.
+    1 error was not a part of any test.
 
 - eval: E3
-  run_id: minted-chuan-hoa-he-design-2-E3-r1
+  run_id: minted-chuan-hoa-he-design-2-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    8 passed (32.3s)
+    8 passed (1.0m)
 
 - eval: E4
-  run_id: minted-chuan-hoa-he-design-2-E4-r1
+  run_id: minted-chuan-hoa-he-design-2-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/may-giu-nut/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E5
-  run_id: minted-chuan-hoa-he-design-2-E5-r1
+  run_id: minted-chuan-hoa-he-design-2-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    6 passed (52.9s)
+    6 passed (1.4m)
 
 - eval: E6
-  run_id: minted-chuan-hoa-he-design-2-E6-r1
+  run_id: minted-chuan-hoa-he-design-2-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    4 passed (40.7s)
+    4 passed (1.2m)
 
 - eval: E7
-  run_id: minted-chuan-hoa-he-design-2-E7-r1
+  run_id: minted-chuan-hoa-he-design-2-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    6 passed (28.5s)
+    6 passed (56.3s)
 
 - eval: E8
-  run_id: minted-chuan-hoa-he-design-2-E8-r1
+  run_id: minted-chuan-hoa-he-design-2-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    6 passed (34.5s)
+    6 passed (1.1m)
 
 - eval: E9
-  run_id: minted-chuan-hoa-he-design-2-E9-r1
-  exit_code: 1
+  run_id: minted-chuan-hoa-he-design-2-E9-r2
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
+  screenshot: evidence/E9-step1.png
+  observed: |
+    mo-0: table only, no panel, row 1101 selected. mo-1: panel is semi-transparent, the table rows show through its text, and its left edge sits a few px right of the final position; this is clearly an in-between frame. mo-2: panel fully opaque and settled. sau-0: panel frame already shows 1202 · S1.01 with an empty body, row 1202 highlighted. sau-1: same frame position, body content partly faded, row 1202 highlighted. sau-2: body fully opaque with 4,32 tỷ. mo-360-0: phone list with no panel. mo-360-1: full-width panel with the list faintly visible through it, no horizontal offset. pha/mo-khong-chuyen-dong-1: fully opaque settled panel for 1101, identical to mo-2, no partial fade, so it is graded as NO mid-panel and the red direction holds. All of this matches Expected.
   network_observed: n-a (driver)
+
+- eval: E13
+  run_id: minted-chuan-hoa-he-design-2-E13-r2
+  exit_code: 1
+  baseline: n-a
+  verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+  verified_at: 2026-12-05T03:47:43Z
   output: |
-    ls chuyen-dong/: không có tên tệp được đòi. Có chuyen-dong-doi-1-30ms, doi-2-75ms, doi-3-150ms, dong-1-0ms, dong-2-75ms, dong-3-140ms, mo-1-40ms, mo-2-100ms, mo-3-200ms (đều .png).
-    ls evidence/pha/: không có thư mục. evidence/ chỉ có chuyen-dong, mau, reui, sau, truoc.
-    curl http://127.0.0.1:3470/: HTTP 000, máy chủ không chạy.
-    Không lưu khung nào, không ghi E9-network.txt.
+    e2e-db: 2 passed, 6 skipped; ca "the check fails on a hint nobody sees" xanh ở 1440.
+    Lỗi nằm ngoài bài: bước dọn cuối canh-ho-so.ts:75 báo "the signed-in suite wrote into _acceptance/ (8 files)".
+    1 error was not a part of any test.
+
+- eval: E14
+  run_id: minted-chuan-hoa-he-design-2-E14-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-05T03:47:43Z
+  screenshot: evidence/E14-step1.png
+  observed: |
+    sau/bang-hang-ro-dong-1440: the # cell of the hovered row 1202 shows a panel-open icon instead of the number. truoc: the same row shows the number 3.
+    sau/bang-hang-ngan-theo-dong-1440: the panel title is 1101 · S1.01 and only row 2 (1101) is highlighted. truoc: after the same click the panel shows 0905 (row 1), so panel and row disagree.
+    sau/bang-hang-ghim-1440: the pinned panel shows 1101 with only row 2 highlighted. truoc: pinned panel shows 0905.
+    sau/bang-hang-toi-1024: dark theme, panel shows 1101, open icon in the # cell of row 2. truoc: the number 2, and the dark panel looks the same.
+    sau/tuy-chinh-sua-o-1440: an editor box with a blue ring sits over the "Hướng ban công" cell in row 1. truoc: no editor, only row 2 selected.
+    sau/thanh-vien-1440-sang: role badges (Đầu chủ, Đầu khách, Quản trị sàn, Trưởng nhóm) are grey with dark text. truoc: the same badges are brand blue.
+    sau/thanh-vien-1440-toi: the dark badges are grey-white on dark. truoc: the same badges are blue-tinted.
+    sau/goi-y-but-chi-1440: tooltip "Bấm Enter để đổi ô này" is shown beside the pencil icon in the row 1101 price cell. truoc: the pencil icon only, no text.
+  network_observed: n-a (driver)
+
+### Carry-forward từ round 1
 
 - eval: E10
   run_id: minted-chuan-hoa-he-design-2-E10-r1
@@ -133,8 +162,9 @@ Vòng 1. Verdict tổng: BLOCKED (E9 không chạy được). Ngoài ra E1 và E
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    6 passed (1.1m)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E11
   run_id: minted-chuan-hoa-he-design-2-E11-r1
@@ -142,9 +172,9 @@ Vòng 1. Verdict tổng: BLOCKED (E9 không chạy được). Ngoài ra E1 và E
   baseline: n-a
   verifier: config:executors.test.lop_rieng_unit
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    npx vitest run src/modules/company-config/ui/layer-cell-edit.test.tsx --coverage.enabled=false --reporter=verbose
-    kết thúc sạch, không bài hỏng.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E12
   run_id: minted-chuan-hoa-he-design-2-E12-r1
@@ -152,98 +182,77 @@ Vòng 1. Verdict tổng: BLOCKED (E9 không chạy được). Ngoài ra E1 và E
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    2 passed (35.7s)
-
-- eval: E13
-  run_id: minted-chuan-hoa-he-design-2-E13-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
-  verified_at: 2026-12-05T03:01:08Z
-  output: |
-    2 passed (19.6s)
-
-- eval: E14
-  run_id: minted-chuan-hoa-he-design-2-E14-r1
-  exit_code: 1
-  baseline: n-a
-  verifier: config:executors.ui-check
-  verified_at: 2026-12-05T03:01:08Z
-  screenshot: evidence/E14-step1.png
-  observed: |
-    sau/bang-hang-ro-dong-1440: dòng 3 (1202) đang rê, ô # hiện biểu tượng mở hồ sơ; trước: cùng dòng chỉ có số 3. sau/ngan-theo-dong và ghim: ngăn ở 1101 · S1.01, đúng một dòng tô (dòng 2); trước: ngăn còn 0905 trong khi dòng 2 giữ tiêu điểm. sau/toi-1024: biểu tượng mở ở dòng 2, ngăn 1101. sau/tuy-chinh-sua-o: khung sửa nằm trên ô Tên trường dòng 1; trước chỉ có viền chọn. sau/thanh-vien sáng và tối: nhãn vai xám trung tính; trước xanh thương hiệu.
-    sau/goi-y-but-chi: bút chì cạnh 2,71 tỷ ở dòng 2 đang rê và biểu tượng mở ở #, nhưng KHÔNG có chữ gợi ý cạnh bút chì. Khẳng định «chữ gợi ý hiện cạnh bút chì» chưa được chứng minh, 7 trên 8 khẳng định đạt.
-  network_observed: n-a (driver)
-  output: |
-    Mở 8 khung sau và 8 khung trước tương ứng bằng Read. Khung lưu: E14-step1.png (sau ro-dong), E14-step2.png (trước ro-dong), E14-step3.png (sau goi-y-but-chi); ghi chú mạng ở E14-network.txt.
-    7 trên 8 khẳng định đạt; khẳng định chữ gợi ý ở 1440 không thấy trong khung nên eval không đạt.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E15
   run_id: minted-chuan-hoa-he-design-2-E15-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    10 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E16
   run_id: minted-chuan-hoa-he-design-2-E16-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    10 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E17
   run_id: minted-chuan-hoa-he-design-2-E17-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    10 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E18
   run_id: minted-chuan-hoa-he-design-2-E18-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    10 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E19
   run_id: minted-chuan-hoa-he-design-2-E19-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-05T03:01:08Z
+  carried_from_round: 1
   output: |
-    10 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-chuan-hoa-he-design-2-SUITE-make_check-r1
+  run_id: minted-chuan-hoa-he-design-2-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
 
 - cmd: npm run build
-  run_id: minted-chuan-hoa-he-design-2-SUITE-build-r1
+  run_id: minted-chuan-hoa-he-design-2-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-05T03:01:08Z
+  verified_at: 2026-12-05T03:47:43Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-chuan-hoa-he-design-2-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-chuan-hoa-he-design-2-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 2
-  verified_at: 2026-12-05T03:01:08Z
-
-Ghi chú lệnh suite e2e (không gắn eval nào): 1760 bài xanh, 1572 bỏ qua, 4 hỏng, đều ở tests/e2e/behavior.spec.ts ở khổ 1024 và 1440: «record panel opens beside the grid and closes with Escape» và «next and previous keep the frame». Ca sau lệch hộp ngăn ở 1440 (rộng 511 so với 511,00006; x 921 so với 924,2155). Chưa gán được vào AC nào.
-
-Lệnh không gắn eval mà hỏng, theo thứ tự: `bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E1` (gắn E1), `DATABASE_URL= make e2e` (không gắn eval), `ui-check:E14` (gắn E14).
+  verified_at: 2026-12-05T03:47:43Z
+  note: lệnh này không gắn eval nào và không đạt. 1762 ca xanh, 2 ca đỏ của máy giữ nút ở 1024 (may-giu-nut.spec.ts:80, vai BuyerAgent và TeamLead) quá thời gian 30 giây ở lệnh bấm Esc trong nut-cho-do.ts:271.
 
 ## Known limits
 
@@ -251,29 +260,17 @@ Lệnh không gắn eval mà hỏng, theo thứ tự: `bash _acceptance/chuan-ho
 
 ## Analyst
 
-Eval không phân biệt (xanh ở cả HEAD lẫn baseline), chứng minh harness chứ không chứng minh feature:
-- E15, E16, E17, E18, E19: cùng một lệnh `design-floor-khuon.mjs --kiem --root .`, baseline green. Đây là bộ chặn hồi quy chủ ý (khuôn không lệch), cần xác nhận là chủ ý hay viết lại để khẳng định hành vi mới.
+carried tu round 1 — baseline khong do lai round nay
 
-Baseline không đo:
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E1: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E2: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E3: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/may-giu-nut/rang/chay.sh E3: bỏ qua baseline: tệp _acceptance/may-giu-nut/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E5: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E6: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E7: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E8: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E10: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- npx vitest run src/modules/company-config/ui/layer-cell-edit.test.tsx --coverage.enabled=false --reporter=verbose: bỏ qua baseline: tệp src/modules/company-config/ui/layer-cell-edit.test.tsx có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E12: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
-- bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E13: bỏ qua baseline: tệp _acceptance/chuan-hoa-he-design-2/rang/chay.sh có ở cây đang kiểm nhưng chưa có ở merge-base 6d641be3da2858e386189da4a9679421e4ca9a51, eval mới, chạy trên code cũ không phân biệt gì
+Eval không phân biệt (xanh cả trên bản mới lẫn bản cũ): lệnh chấm khuôn `R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .` phủ E15, E16, E17, E18, E19. Chúng chứng minh bộ chạy, không chứng minh tính năng; cần viết lại để đòi hành vi mới, hoặc xác nhận là lưới hồi quy có chủ ý.
 
-Không có judgment item nào được khai trong hợp đồng này (mọi eval là script, test hoặc ui-check), nên không có hội đồng chấm và không có human_override cần điền.
+Không có panel giám khảo: không eval nào thuộc loại judgment, không mục nào chờ người chốt.
 
 ## Variance
 
-none — mọi eval nhiều lượt đều đồng nhất (mọi eval chạy một lượt, tất định).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E1 và E14 không đạt, E9 bị chặn. E1: bài chính của AC-1 ở 1440 hết giờ 30 s vì trang đóng trong lúc chờ vùng dữ liệu. E14: không thấy chữ gợi ý cạnh bút chì ở khung 1440. E9: thiếu tệp khung đã đặt tên, thiếu thư mục pha/ và máy chủ dev không chạy. Trả về triển khai.
+Round 1: bộ chạy ghi BLOCKED; E1 và E14 không đạt ở lượt ấy, các eval còn lại xanh hoặc đã chuyển sang carry-forward.
+Round 2: E2, E13 không đạt — bài e2e xanh nhưng bước dọn cuối của bộ chạy đăng nhập chặn vì cây có tệp khung chưa commit trong _acceptance/ (E14, E9); lệnh suite DATABASE_URL= make e2e cũng không đạt ở hai ca máy giữ nút 1024. Trả về phần thực hiện.
