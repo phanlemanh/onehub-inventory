@@ -93,6 +93,16 @@ Ngưỡng sống của `opportunity.md` nối sang tiêu chí và bài đo — m
 Bỏ có tên: phần UAT của ngưỡng không đo ở vòng này — UAT một lần khi hết lộ trình MVP (lời chủ kho); Cổng Giá trị đọc
 bảng này khi ấy.
 
+## Vai × Màn
+
+Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đổi trên mỗi màn mà hợp đồng chạm.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — bấm ô là chọn ô, mã căn là liên kết, nút mở ở ô số thứ tự, ngăn đi theo dòng, chuyển động (AC-1…7, AC-10) | được — cùng một lưới và cùng cách mở hồ sơ; ô vai không sửa được thì không bút chì (AC-1…7, AC-10) | được — cùng một lưới và cùng cách mở hồ sơ (AC-1…7, AC-10) | được — cùng một lưới và cùng cách mở hồ sơ (AC-1…7, AC-10) |
+| company-layer | chặn — không có quyền sửa Tuỳ chỉnh: không bút chì, ô không mở sửa (AC-8) | chặn — không có quyền sửa Tuỳ chỉnh: không bút chì, ô không mở sửa (AC-8) | chặn — không có quyền sửa Tuỳ chỉnh: không bút chì, ô không mở sửa (AC-8) | được — sửa Nhãn riêng, Trường riêng, Cách viết khác, Mẫu nhập ngay trong ô (AC-8, AC-10) |
+| members | không liên quan — hàng này chỉ đổi màu nhãn vai; ai vào màn Thành viên không đổi | không liên quan — hàng này chỉ đổi màu nhãn vai; ai vào màn Thành viên không đổi | không liên quan — hàng này chỉ đổi màu nhãn vai; ai vào màn Thành viên không đổi | được — mọi nhãn vai một kiểu trung tính, sáng và tối (AC-9) |
+
 ## Out of scope
 
 - **OOS-1** — Đổi luật phím của lát 1 (Enter sửa, phím cách mở) hay thêm phím tắt cho «Sau», «Trước» (chủ kho 27/11:

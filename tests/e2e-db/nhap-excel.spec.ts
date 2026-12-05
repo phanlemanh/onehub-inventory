@@ -849,7 +849,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   const rows = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]');
   await expect(rows).toHaveCount(3);
   const pending = rows.filter({
-    has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${PENDING_CODE}$`) }),
+    has: page.locator("[data-record-open]", { hasText: new RegExp(`^${PENDING_CODE}$`) }),
   });
   await expect(pending).toHaveCount(1);
   await expect(pending.locator('td[data-col-id="Listing.buildingName"]')).toHaveText(PENDING_TOWER);

@@ -176,6 +176,6 @@ test("sua-tren-o-chi-tiet: from 768 px a detail cell edits one part, the open re
   await page.keyboard.press("F2");
   await list.getByRole("option", { name: pick }).click();
   await expect(cell).toContainText(pick);
-  await page.locator(`tbody tr[data-row-id="${ID}"] button[data-record-open]`).first().click();
+  await page.locator(`tbody tr[data-row-id="${ID}"] [data-record-open]`).first().click();
   await expect(field(page, "Listing.furnished"), "sua-tren-o-chi-tiet: hồ sơ").toHaveText(pick);
 });

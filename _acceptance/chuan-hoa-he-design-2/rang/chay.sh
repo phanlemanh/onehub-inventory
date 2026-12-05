@@ -28,7 +28,7 @@ vt() { must_run npx vitest run "$@" --coverage.enabled=false --reporter=verbose;
 
 case "${1:-}" in
   E1) pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-1 · " ;;
-  E2) vt tests/chuan-hoa-mo-can.test.tsx -t "recordHref" && pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-2 · " ;;
+  E2) vt tests/chuan-hoa-mo-can.test.tsx -t "recordHref" && pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-2 · " && pwdb tests/e2e-db/chuan-hoa-mo-can.spec.ts -g "AC-2 · " ;;
   E3) pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-3 · " ;;
   E5) vt tests/chuan-hoa-mo-can.test.tsx -t "follow" && pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-4 · " ;;
   E6) pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-5 · " ;;
@@ -36,6 +36,6 @@ case "${1:-}" in
   E8) pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-7 · " ;;
   E10) pwdb tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts -g "AC-8 · " ;;
   E12) pwdb tests/e2e-db/chuan-hoa-vai.spec.ts -g "AC-9 · " ;;
-  E13) pw tests/e2e/chuan-hoa-mo-can.spec.ts -g "AC-10 · " && pwdb tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts -g "AC-10 · " ;;
+  E13) pw tests/e2e/chuan-hoa-goi-y-but-chi.spec.ts -g "AC-10 · " && pwdb tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts -g "AC-10 · " ;;
   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
 esac

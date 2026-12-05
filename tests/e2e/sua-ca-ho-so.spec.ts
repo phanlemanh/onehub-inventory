@@ -381,7 +381,7 @@ async function exitBy(page: Page, by: Exit): Promise<void> {
   else if (by === "Trước" || by === "Sau")
     await head.getByRole("button", { name: by, exact: true }).click();
   else if (by === "mã căn")
-    await page.locator(`tbody tr[data-row-id="${OTHER}"] button[data-record-open]`).first().click();
+    await page.locator(`tbody tr[data-row-id="${OTHER}"] [data-record-open]`).first().click();
   else await page.locator('[data-slot="record-edit-cancel"]').click();
 }
 

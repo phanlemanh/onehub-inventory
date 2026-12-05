@@ -106,8 +106,8 @@ gộp): `chuan-hoa-he-design` (bài bút chì đọc `title`), có thể `lop-ri
 ### 4. Hành vi
 
 - Bấm ô: chọn ô. Bấm chữ mã căn hay nút ở ô số thứ tự: mở ngăn. ⌘/Ctrl/Shift-bấm, bấm giữa chữ mã căn: thẻ mới.
-- Ngăn mở: đổi dòng chọn (bấm, mũi tên, Tab, Home/End, PageUp/Down) → ngăn đi theo; Shift mở rộng vùng thì ngăn theo ô
-  đang chọn (đầu di động của vùng).
+- Ngăn mở: đổi dòng chọn (bấm, mũi tên, Home/End, PageUp/Down) → ngăn đi theo; Tab đi dọc dòng nên không đổi dòng;
+  Shift mở rộng vùng thì ô gốc của vùng đứng yên và ngăn ở với ô gốc (S3: sổ quyết định, dòng «fix» về vùng Shift).
 - Chuyển động chỉ dùng 150 và 200 ms, đường cong ReUI, chỉ vị trí và độ mờ; `prefers-reduced-motion` bỏ phần trượt.
 - Sửa trên ô từ 768 px; dưới 768 «…» → «Sửa».
 

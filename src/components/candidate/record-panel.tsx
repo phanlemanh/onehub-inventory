@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type MutableRefObject,
   type ReactNode,
@@ -90,6 +91,48 @@ export function draftHref(pathname: string, search: string): string {
   return `${pathname}?${next}`;
 }
 
+/**
+ * The address of the same page with one record open (VP11-2, AC-2): what the unit code links to, so a modified click
+ * opens a new tab on the same page — status shortcut, saved view, place, search kept; the draft dropped. A link sent to
+ * someone else stays «Chép đường dẫn» (the record only).
+ */
+export function recordHref(pathname: string, search: string, id: string): string {
+  const next = new URLSearchParams(search);
+  next.delete(DRAFT_PARAM);
+  next.set(RECORD_PARAM, id);
+  return `${pathname}?${next}`;
+}
+
+/** `recordHref` on the page's current address, read through the router so the server draws the same link. */
+export function useRecordHref(): (id: string) => string {
+  // The address as the page reads it, like the panel does (window, not the router): a render after any navigation
+  // reads it again; the server and the first client render give a link that keeps the page and adds the record.
+  const address = useSyncExternalStore(subscribeAddress, readAddress, () => "");
+  return useCallback(
+    (id: string) => {
+      const at = address.indexOf("?");
+      return at < 0
+        ? recordHref("", "", id)
+        : recordHref(address.slice(0, at), address.slice(at), id);
+    },
+    [address],
+  );
+}
+
+/** The page's path and query, one string so the store compares it by value. */
+function readAddress(): string {
+  return `${window.location.pathname}?${window.location.search.replace(/^\?/, "")}`;
+}
+
+function subscribeAddress(change: () => void): () => void {
+  window.addEventListener("popstate", change);
+  window.addEventListener(ADDRESS_EVENT, change);
+  return () => {
+    window.removeEventListener("popstate", change);
+    window.removeEventListener(ADDRESS_EVENT, change);
+  };
+}
+
 /** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
 export function openDraftAddress(): void {
   window.history.pushState(
@@ -122,6 +165,9 @@ export interface RecordLeave {
   onLeave?: () => void;
 }
 
+/** Leaves the open record through `go`, asking first when something is typed; `onStay` runs when the person stays. */
+export type RecordGuard = (go: () => void, onStay?: () => void) => void;
+
 /** What a record's body may ask of the panel around it (VP10-4: the draft and the edit state). */
 interface RecordFrame {
   /** Where a state of the record draws its own foot instead of the record's footer. */
@@ -152,9 +198,14 @@ const FIELD_SELECTOR = "input, textarea, [role=combobox]";
 
 /** The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body). */
 export function useLeaveAsk(nested = false) {
-  const [asking, setAsking] = useState<{ leave: RecordLeave; go: () => void } | null>(null);
+  const [asking, setAsking] = useState<{
+    leave: RecordLeave;
+    go: () => void;
+    onStay?: () => void;
+  } | null>(null);
   const lastField = useRef<HTMLElement | null>(null);
-  const ask = useCallback((go: () => void, leave?: RecordLeave | null) => {
+  /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
+  const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
     if (!leave?.dirty) {
       leave?.onLeave?.();
       go();
@@ -162,13 +213,14 @@ export function useLeaveAsk(nested = false) {
     }
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.matches(FIELD_SELECTOR)) lastField.current = active;
-    setAsking({ leave, go });
+    setAsking({ leave, go, onStay });
   }, []);
   /** Remembers the last field the person was in, so staying gives focus back to it. */
   const noteField = useCallback((target: EventTarget | null) => {
     if (target instanceof HTMLElement && target.matches(FIELD_SELECTOR)) lastField.current = target;
   }, []);
   const stay = () => {
+    asking?.onStay?.();
     setAsking(null);
     const back = lastField.current;
     requestAnimationFrame(() => {
@@ -287,22 +339,29 @@ export function useRecordAddress(param: string = RECORD_PARAM) {
       window.removeEventListener(ADDRESS_EVENT, read);
     };
   }, [param]);
-  const write = useCallback((change: (next: URLSearchParams) => void) => {
+  const write = useCallback((change: (next: URLSearchParams) => void, replace = false) => {
     const next = new URLSearchParams(window.location.search);
     change(next);
     const query = next.toString();
+    if (query === new URLSearchParams(window.location.search).toString()) return;
     const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
-    window.history.pushState(window.history.state, "", url);
+    if (replace) window.history.replaceState(window.history.state, "", url);
+    else window.history.pushState(window.history.state, "", url);
   }, []);
+  /**
+   * Opens `id` (null closes). A new history entry, so the browser's back goes to where the person was; with `replace`
+   * the address changes in place — the record following the selected row (VP11-2, Hỏi-1): back then closes the record.
+   * An address that already says this writes nothing, so two doors opening the same row make one entry.
+   */
   const navigate = useCallback(
-    (id: string | null) => {
+    (id: string | null, how?: { replace?: boolean }) => {
       setOpenId(id);
       setDraftOpen(false);
       write((next) => {
         next.delete(DRAFT_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
-      });
+      }, how?.replace);
     },
     [param, write],
   );
@@ -430,7 +489,7 @@ export function RecordPanel({
    * Filled by the panel: runs a way out from outside it (the grid opening another row) once the person agreed to drop
    * what the record would lose.
    */
-  guardRef?: MutableRefObject<((go: () => void) => void) | null>;
+  guardRef?: MutableRefObject<RecordGuard | null>;
 }) {
   const draftOpen = draft?.open === true;
   const shownKey = draftOpen ? DRAFT_KEY : openId;
@@ -464,7 +523,10 @@ export function RecordPanel({
   const leaveRef = useRef<RecordLeave | null>(null);
   const leaveAsk = useLeaveAsk(isPhone);
   const { ask } = leaveAsk;
-  const tryLeave = useCallback((go: () => void) => ask(go, leaveRef.current), [ask]);
+  const tryLeave = useCallback<RecordGuard>(
+    (go, onStay) => ask(go, leaveRef.current, onStay),
+    [ask],
+  );
   useEffect(() => {
     if (!guardRef) return;
     guardRef.current = tryLeave;
@@ -966,7 +1028,10 @@ function RecordColumn({
                   className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onFocusCapture={(event) => onField(event.target)}
                 >
-                  {view.body}
+                  {/* One body per record (VP11-2): walking fast never shows a row already passed. */}
+                  <div key={draft ? DRAFT_PARAM : openId} data-slot="record-panel-content">
+                    {view.body}
+                  </div>
                 </div>
                 {footer}
                 {leaveDialog}
