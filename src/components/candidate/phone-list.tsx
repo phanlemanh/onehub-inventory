@@ -23,7 +23,7 @@ import type { TypedColumn } from "./column-kind";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
 import { CornerClose } from "./corner-close";
 import { GRID_COPY, GRID_I18N } from "./grid-copy";
-import { RECORD_PARAM } from "./record-panel";
+import { useRecordHref } from "./record-panel";
 import { TouchTarget } from "./touch-target";
 
 /**
@@ -186,6 +186,8 @@ export function PhoneList<Row extends PhoneRow>({
   noMatch: ReactNode;
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
+  // The card carries the same address as the grid's unit code (VP11-2, AC-2): the page with the record open.
+  const recordHref = useRecordHref();
   const active = columns.filter((c) => activeFields.includes(c.field));
   const filterName =
     active.length > 0 ? GRID_COPY.sheet.filterOn(active.length) : GRID_COPY.sheet.filter;
@@ -198,7 +200,7 @@ export function PhoneList<Row extends PhoneRow>({
   const item = (row: Row) => (
     <li key={row.id} className="flex items-center">
       <a
-        href={`?${RECORD_PARAM}=${encodeURIComponent(row.id)}`}
+        href={recordHref(row.id)}
         data-slot="phone-card"
         data-row-id={row.id}
         data-record-open={row.id}

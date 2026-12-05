@@ -1,0 +1,177 @@
+schema_version: 1
+feature_slug: chuan-hoa-he-design-2
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E1
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts]
+    expected: "exit 0; tests/e2e/chuan-hoa-mo-can.spec.ts «AC-1 · one click selects» ở 1024 và 1440, ma trận viết sẵn 2 khổ × 3 ô (Toà, Giá chào, Giá chào của căn đã bán) × 2 trạng thái ngăn (đóng; mở ở chính dòng ấy) = 12 ca, bài đếm đúng 12: sau một cú bấm ô ấy mang data-cell-focused, địa chỉ không đổi, ngăn đóng vẫn đóng, ngăn mở vẫn ở đúng căn. Chiều đỏ trên cùng hàm: cho mọi ô mở hồ sơ khi bấm cho 'a click on a plain cell opened the record'; bài đếm khác 12 cho 'measured 11 of 12 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E2
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/phone-list.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts, tests/e2e/support/mo-can.ts, tests/e2e-db/chuan-hoa-mo-can.spec.ts, tests/chuan-hoa-mo-can.test.tsx]
+    expected: "exit 0; đơn vị tests/chuan-hoa-mo-can.test.tsx «recordHref»: tham số của trang giữ nguyên, record đặt hay thay, them bị bỏ, mã có ký tự đặc biệt được mã hoá; thẻ điện thoại dùng cùng hàm. e2e «AC-2 · unit code is a real link» ở 1440, ma trận viết sẵn 2 ca vào trang bằng chính đường của sản phẩm (không chuỗi viết tay): (a) bấm lối tắt trạng thái «Đang bán» rồi chọn một nơi chốn ở cột thứ hai; (b) tìm một toà ở thanh trên — mỗi ca đọc page.url() ngay trước khi bấm, rồi chữ mã căn là thẻ a có href bằng địa chỉ ấy cộng record=<căn>, mọi tham số khác giữ nguyên; lọc gõ trong ô lọc của cột không có trong địa chỉ hôm nay và không được đòi (VP11-3); bài đếm đúng 2 ca; bấm thường mở ngăn tại chỗ, số trang không đổi; Ctrl-bấm (Meta trên macOS) và bấm giữa mở đúng một trang mới có địa chỉ mang lọc và record, trang cũ không ngăn, không đổi địa chỉ; Tab không dừng trên chữ; mũi tên phải trên chữ chuyển ô chọn sang cột kế. Chiều đỏ: href chỉ mang record cho 'link drops the page address: status'; preventDefault cả khi có phím bổ trợ cho 'modified click did not open a new page'; trả về button cho 'unit code is not a link'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E3
+    paths: [src/components/candidate/data-region.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts]
+    expected: "exit 0; e2e «AC-3 · open button in the row number» ở 1024 và 1440: trước khi rê, ô số thứ tự của dòng 1202 hiện số và nút mở không thấy (opacity 0 hay không có); rê lên ô Toà dòng 1202 thì nút trong ô số thứ tự của 1202 thấy được, cao ≥ 24 px, có aria-label và chữ gợi ý đúng câu trả lời Hỏi-2, các dòng khác không có nút thấy được; bấm nút → ngăn mở đúng 1202; giả lập máy không rê (pointer coarse) thì nút thấy được ở dòng đang chọn. Chiều đỏ: bỏ nút cho 'no open button in the row number of 1202'; nút thấy trên mọi dòng cho 'open button shown on a row not hovered'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/may-giu-nut/rang/chay.sh
+    cmd: bash _acceptance/may-giu-nut/rang/chay.sh E3
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/typed-cell.tsx]
+    expected: "exit 0; máy giữ nút của VP12 (tests/e2e/may-giu-nut.spec.ts) xanh trên bản dựng: nút mở ở ô số thứ tự nằm trong một chỗ có khuôn, đúng cỡ của chỗ ấy và có tên đọc tiếng Việt. Chiều đỏ của máy giữ nút là của hồ sơ may-giu-nut (đã ký); hồ sơ này chỉ chứng nó xanh với nút mới."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E5
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts, tests/chuan-hoa-mo-can.test.tsx]
+    expected: "exit 0; e2e «AC-4 · panel follows the selected row», ma trận viết sẵn: ngăn nổi ở 1024 và 1440, ngăn ghim ở 1440 (3 cách bày) × 3 cách chọn (bấm ô Toà dòng khác, mũi tên xuống, Tab qua hết dòng sang dòng kế) = 9 ca đổi căn, mỗi ca: data-record-id của ngăn là căn mới, địa chỉ mang record=<căn mới> và độ dài lịch sử theo câu trả lời Hỏi-1; cộng 3 ca không đổi (ô khác cùng dòng, dòng nhóm khi Nhóm theo bật, ô của dòng đang mở sau khi «Sau»); cộng ca chọn nhanh (ba lần mũi tên xuống liên tiếp không chờ tải: thân ngăn hiện mã căn của dòng cuối và trong 1 s sau đó không lần nào hiện mã khác, đọc bằng một MutationObserver trên tiêu đề ngăn); cộng ca Lùi (mở X bằng chữ mã căn, đi theo qua Y rồi Z, page.goBack(): theo câu trả lời Hỏi-1 — nếu thay tại chỗ thì ngăn đóng, địa chỉ không còn record và các tham số khác còn nguyên) — bài đếm đúng 14. Đơn vị tests/chuan-hoa-mo-can.test.tsx: hàm quyết «đi theo» trả căn mới cho dòng thường khác, null cho cùng dòng, dòng nhóm, ngăn đóng. Chiều đỏ: tắt đi theo cho 'panel stayed on 0905 after selecting 1202 (float, click)'; đi theo cả dòng nhóm cho 'panel followed a group row'; bỏ chặn lần tải cũ cho 'panel showed 1101 after settling on 1303'; đi theo bằng pushState cho 'back reopened 1101 instead of closing'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E6
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts]
+    expected: "exit 0; e2e «AC-5 · unsaved typing asks before following» ở 1440, ma trận viết sẵn 2 trạng thái (sửa hồ sơ: mở 0905, «Sửa» một mục, gõ chữ; bản nháp: «Thêm căn», gõ mã căn) × 2 đường (bấm ô Toà dòng 1202; bấm ô Toà của dòng đang chọn rồi mũi tên xuống) = 4 ca, bài đếm đúng 4. Mỗi ca: hộp «Bỏ thay đổi?» với «Bỏ thay đổi» và «Ở lại»; «Ở lại» → ngăn còn ở chỗ cũ, chữ vừa gõ còn trong ô nhập; làm lại đường ấy, «Bỏ thay đổi» → ngăn ở căn của dòng mới, không chữ gõ nào được ghi. Chiều đỏ: đi theo bấm chuột không qua cửa rời cho 'followed without asking, typing lost (edit, click)'; đường phím không qua cửa rời cho 'followed without asking, typing lost (draft, arrow)'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E7
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/record-panel.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts]
+    expected: "exit 0; e2e «AC-6 · open row is tinted and the selection follows» ở 1024 và 1440: mở 0905 → đúng một tr mang data-record-open-row và nền khác nền dòng thường (màu tính ra khác) cùng vạch trái; chọn ô Giá chào 0905 rồi «Sau» → dòng tô là căn kế, ô Giá chào của căn kế mang data-cell-focused; ở lưới đã cuộn sao cho dòng kế ở ngoài vùng nhìn, «Sau» → hộp của dòng kế nằm trong khung cuộn; «Trước» làm ngược lại; Esc → không tr nào mang dấu tô. Chiều đỏ: bỏ tô cho 'no tinted row while the record is open'; ô chọn không theo cho 'selected cell stayed on 0905 after Sau'; không cuộn cho 'next row outside the viewport'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E8
+    paths: [src/components/candidate/record-panel.tsx, tests/e2e/chuan-hoa-mo-can.spec.ts]
+    expected: "exit 0; e2e «AC-7 · motion» đọc element.getAnimations() và kiểu tính của ngăn ngay sau mỗi thao tác, ma trận viết sẵn 6 ca: (1) mở ở 1440: một chuyển động 200 ms, đường cong cubic-bezier(0.22, 1, 0.36, 1), độ mờ từ 0 và dịch ngang 8 px từ phải; (2) đóng: 150 ms, độ mờ về 0, ngăn rời DOM sau đó; (3) «Sau»: khung ngăn không chuyển động, thân 150 ms dịch dọc 8 px từ dưới; (4) «Trước»: thân dịch từ trên; (5) reduced motion (emulateMedia) mở và đổi căn: không chuyển động nào có dịch (chỉ độ mờ hoặc không có); (6) 360: hồ sơ toàn màn có độ mờ, không dịch. Bài đếm đúng 6. Chiều đỏ: bỏ lớp chuyển động cho 'no animation on open'; đổi 200 thành 300 cho 'open lasted 300 ms, want 200'; bỏ nhánh reduced motion cho 'reduced motion still slides'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-7
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/components/candidate/record-panel.tsx, src/components/candidate/data-region.tsx]
+    steps:
+      - "Open _acceptance/chuan-hoa-he-design-2/evidence/chuyen-dong/ : mo-0.png, mo-1.png, mo-2.png (open at 0, ~40 and 200 ms, 1440 light), sau-0.png, sau-1.png, sau-2.png («Sau» at 0, ~25 and 150 ms), and mo-360-0.png, mo-360-1.png (phone)."
+      - "Open evidence/pha/mo-khong-chuyen-dong-1.png (the same open frame taken with the motion classes removed)."
+    expected: "Mở: khung giữa thấy ngăn mờ một phần và lệch phải một chút so với khung cuối; đổi căn: khung giữa thấy khung ngăn đứng yên, thân mờ một phần, dòng tô đã sang căn mới; 360: khung giữa mờ, không lệch. Chiều đỏ: pha/mo-khong-chuyen-dong-1.png phải bị chấm là KHÔNG có ngăn mờ giữa chừng — chấm nó là có thì phép nhìn không phân biệt được."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E10
+    criterion: AC-8
+    executor: script
+    layer: backend-effect
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E10
+    paths: [src/modules/company-config/ui/**, src/app/api/v1/company-layer/**, tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts]
+    expected: "exit 0; tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts «AC-8 · company layer edits in the cell» trên Postgres của dãy, vai Quản trị sàn ở 1440, ma trận 4 ô (Nhãn riêng, tên Trường riêng, giá trị Cách viết khác, tên Mẫu nhập): chọn ô, Enter, đổi, Enter → thông báo đã lưu; tải lại trang → ô hiện giá trị mới (đọc lại từ máy chủ); một ô với Esc → giá trị cũ sau tải lại; một ô với bấm ra ngoài → ghi như Enter; tên Trường riêng trùng tên khác → khung ở lại, câu lỗi của máy chủ dưới ô, không ghi; vai Đầu khách (xem được, không sửa) không bút chì, Enter không mở khung; «…» → «Sửa» của Trường riêng vẫn mở hộp có danh sách lựa chọn. Chiều đỏ: cửa sửa không gọi máy chủ cho 'value gone after reload: CustomField.name'; bỏ kiểm quyền cho 'viewer opened an editor'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    executor: test
+    ref: config:executors.test.lop_rieng_unit
+    cmd: npx vitest run src/modules/company-config/ui/layer-cell-edit.test.tsx --coverage.enabled=false --reporter=verbose
+    paths: [src/modules/company-config/ui/**]
+    expected: "exit 0; layer-cell-edit.test.tsx: mỗi phần (labels, fields, aliases, templates) khai đúng một trường sửa trên ô, pending-units không trường nào; lưu gửi đúng đường và thân (labels/<id> {label}, fields/<code> {name} giữ options cho kiểu chọn một, aliases/<id> {value}, templates/<id> {name}) bằng PATCH; câu lỗi máy chủ trả về hiện trong khung; chữ rỗng không gửi. Chiều đỏ trong cùng tệp: gửi thiếu options của trường chọn một cho 'single select field lost its options'; pending-units có trường sửa cho 'pending units are editable'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E12
+    paths: [src/modules/identity/ui/members-list.tsx, tests/e2e-db/chuan-hoa-vai.spec.ts]
+    expected: "exit 0; tests/e2e-db/chuan-hoa-vai.spec.ts «AC-9 · neutral roles» ở 1440 sáng và tối trên màn Thành viên có đủ bốn vai: mọi nhãn vai cùng màu chữ và nền (ΔE2000 ≤ 2 giữa các vai), độ bão hoà của chữ và của nền ≤ 8, và cách màu chính (--primary) cùng màu chữ của các nhãn trạng thái căn có màu (độ bão hoà chữ > 8) ít nhất ΔE2000 12 — nhãn trạng thái xám dùng màu chữ của trang nên không đem so; bài đòi đúng 4 vai × 2 nền. Chiều đỏ: trả về primary-light cho 'role badge carries the primary colour'; nhãn secondary (nền xanh của bộ màu) cho 'role badge has a coloured fill'; không nhãn vai nào cho 'no role badge found'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-2/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-2/rang/chay.sh E13
+    paths: [src/components/candidate/typed-cell.tsx, src/components/candidate/data-region.tsx, src/modules/company-config/ui/**, tests/e2e/chuan-hoa-goi-y-but-chi.spec.ts, tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts]
+    expected: "exit 0; phía Bảng hàng, e2e «AC-10 · pencil hint shows» ở 1024 và 1440: vai Đầu chủ (?role=ListAgent), rê lên ô Giá chào của 1202 (đang bán) và đứng yên quá độ trễ gợi ý → lớp gợi ý của bộ kit (data-slot tooltip-content; Tooltip của Base UI không mang role=tooltip) thấy được, chữ đúng «Bấm Enter để đổi ô này», hộp của nó sát bút chì (khoảng cách giữa hai hộp ≤ 16 px); ca phủ định 1: ô Giá chào của 0606, ô khoá có lý do «Đã bán — giữ nguyên như lúc bán» → không bút chì thấy được, không tooltip; ca phủ định 2: vai mặc định của bảng mẫu (không ?role=, không có quyền sửa tin) rê lên ô Giá chào 1202 → không bút chì, không tooltip; bài đếm đúng 2 khổ × 3 ca = 6. Phía Tuỳ chỉnh, tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts «AC-10 · pencil hint in the company layer» ở 1440: Quản trị sàn rê lên ô tên Trường riêng → tooltip cùng chữ, sát bút chì ≤ 16 px; Đầu khách (xem được, không sửa) rê lên cùng ô → không bút chì, không tooltip; bài đếm đúng 2. Chiều đỏ: trả về title trên bút chì pointer-events-none cho 'no visible hint after hover (inventory)' và 'no visible hint after hover (company layer)'; gợi ý cả trên ô khoá cho 'hint shown on a locked cell'; gợi ý cho vai không quyền cho 'hint shown to a role that cannot edit'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/components/candidate/**, src/modules/company-config/ui/**, src/modules/identity/ui/**]
+    steps:
+      - "Open _acceptance/chuan-hoa-he-design-2/evidence/sau/ : bang-hang-ro-dong-1440.png (hover on 1202), bang-hang-ngan-theo-dong-1440.png (record open, then a click on 1101), bang-hang-ghim-1440.png, bang-hang-toi-1024.png, tuy-chinh-sua-o-1440.png, thanh-vien-1440-sang.png, thanh-vien-1440-toi.png, goi-y-but-chi-1440.png."
+      - "Open the matching frames in evidence/truoc/ (same screens on main before this round)."
+    expected: "Sau: nút mở thấy ở ô số thứ tự của dòng đang rê; ngăn ở căn của dòng vừa bấm, đúng một dòng tô; ở Tuỳ chỉnh khung sửa nằm trên ô; nhãn vai xám ở sáng và tối, không xanh thương hiệu; chữ gợi ý hiện cạnh bút chì. Trước: không có các điều ấy."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E15
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/danh-sach-khung.md", "src/modules/identity/ui/members-list.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm danh-sach-khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc (ô theo kiểu dùng chung đổi ở hàng này cũng vẽ ở màn nạp tệp)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/dang-nhap.md", "src/app/login/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm dang-nhap (vùng chạm qua khối dùng chung, không đổi màn đăng nhập)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -100,6 +100,10 @@ test.describe("sua-thong-tin-can", () => {
     await openRecord(page);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
+      // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== "running"),
+      );
       const read = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(
         read.violations.map((v) => `${colorScheme} hồ sơ ${v.id}`),
@@ -176,6 +180,6 @@ test("sua-tren-o-chi-tiet: from 768 px a detail cell edits one part, the open re
   await page.keyboard.press("F2");
   await list.getByRole("option", { name: pick }).click();
   await expect(cell).toContainText(pick);
-  await page.locator(`tbody tr[data-row-id="${ID}"] button[data-record-open]`).first().click();
+  await page.locator(`tbody tr[data-row-id="${ID}"] [data-record-open]`).first().click();
   await expect(field(page, "Listing.furnished"), "sua-tren-o-chi-tiet: hồ sơ").toHaveText(pick);
 });

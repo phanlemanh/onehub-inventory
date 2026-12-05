@@ -148,7 +148,7 @@ async function shownCodes(page: Page): Promise<string[]> {
   }
   await page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]').first().waitFor();
   return page
-    .locator('[data-slot="data-region-body"] button[data-record-open]')
+    .locator('[data-slot="data-region-body"] [data-record-open]')
     .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
 }
 
@@ -182,7 +182,7 @@ async function openOn(page: Page, unit: string) {
 const cellOf = (page: Page, unit: string, field: string) =>
   page
     .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({ has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
+    .filter({ has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
     .locator(`td[data-col-id="${field}"]`)
     .first();
 const editor = (page: Page) => page.locator('[data-slot="cell-editor"]');

@@ -163,14 +163,14 @@ async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }
   await page.keyboard.press("Escape");
   const row = pick.unit
     ? page.locator(`${BODY} tbody tr[data-row-id]`).filter({
-        has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${pick.unit}$`) }),
+        has: page.locator("[data-record-open]", { hasText: new RegExp(`^${pick.unit}$`) }),
       })
     : page.locator(`${BODY} tbody tr[data-row-id]`).filter({
         has: page.locator(
           `td[data-col-id="Listing.standardStatus"] [data-status="${pick.status}"]`,
         ),
       });
-  await row.first().locator("button[data-record-open]").click();
+  await row.first().locator("[data-record-open]").click();
   await page.locator('[data-slot="record-panel"]').waitFor();
 }
 
@@ -344,7 +344,7 @@ for (const width of ["1024", "1440"]) {
     const cell = page
       .locator(`${BODY} tbody tr[data-row-id]`)
       .filter({
-        has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${first.unit}$`) }),
+        has: page.locator("[data-record-open]", { hasText: new RegExp(`^${first.unit}$`) }),
       })
       .locator(`td[data-col-id="${first.col}"]`)
       .first();

@@ -9,10 +9,19 @@ import {
   type SortingState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import { Columns3Icon, ListTreeIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
+  Columns3Icon,
+  ListTreeIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PanelRightOpenIcon,
+} from "lucide-react";
+import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -44,7 +53,8 @@ import { DataGridTableRowExpand } from "@/components/reui/data-grid/data-grid-ta
 import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-table-virtual";
 import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import {
@@ -80,7 +90,14 @@ import {
 import { emptyMissingCells } from "./paste-block";
 import { PhoneList, type RegionPhoneList } from "./phone-list";
 import { usePhoneLayout } from "./use-phone-layout";
-import { RecordPanel, useRecordAddress, type RecordView } from "./record-panel";
+import { DRAFT_OPEN, followTarget } from "./record-follow";
+import {
+  RecordPanel,
+  useRecordAddress,
+  useRecordHref,
+  type RecordGuard,
+  type RecordView,
+} from "./record-panel";
 import { RegionTitle, RegionToolbar } from "./region-header";
 import { RowActions, type RecordAction } from "./row-actions";
 import {
@@ -267,31 +284,42 @@ export function headerShowsRows(status: RegionStatus): boolean {
 }
 
 /** The panel when the page address holds the open record; it hands its `navigate` to the grid's open buttons. */
+/**
+ * Opens a record (null closes); `replace` changes the address in place instead of adding a history entry; `onStay` runs
+ * when the person chooses to stay with what they typed.
+ */
+type RecordNavigate = (id: string | null, how?: { replace?: boolean; onStay?: () => void }) => void;
+
 function AddressedPanel({
   rows,
   ids,
   record,
   onReady,
+  onOpen,
   returnFocus,
 }: {
   rows: readonly GridRow[];
   ids: readonly string[];
   record: RegionRecord;
-  onReady: (navigate: (id: string | null) => void) => void;
+  onReady: (navigate: RecordNavigate) => void;
+  onOpen: (open: string | null) => void;
   returnFocus?: (id: string) => boolean;
 }) {
   const { openId, navigate, draftOpen, closeDraft } = useRecordAddress();
   // The grid's open buttons go through the panel's question: a record being edited or drafted asks before it goes.
-  const guard = useRef<((go: () => void) => void) | null>(null);
-  const guarded = useCallback(
-    (id: string | null) => {
+  const guard = useRef<RecordGuard | null>(null);
+  const guarded = useCallback<RecordNavigate>(
+    (id, how) => {
       const ask = guard.current;
-      if (ask) ask(() => navigate(id));
-      else navigate(id);
+      const go = () => navigate(id, { replace: how?.replace });
+      if (ask) ask(go, how?.onStay);
+      else go();
     },
     [navigate],
   );
   useEffect(() => onReady(guarded), [onReady, guarded]);
+  // The region follows what is open (VP11-2): the row to tint, and the record the selection may move.
+  useEffect(() => onOpen(draftOpen ? DRAFT_OPEN : openId), [onOpen, draftOpen, openId]);
   return (
     <PanelFor
       rows={rows}
@@ -323,7 +351,7 @@ function PanelFor({
   navigate: (id: string | null) => void;
   returnFocus?: (id: string) => boolean;
   draft?: { open: boolean; onClose: () => void };
-  guardRef?: MutableRefObject<((go: () => void) => void) | null>;
+  guardRef?: MutableRefObject<RecordGuard | null>;
 }) {
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
   const known = openId !== null && byId.has(openId) ? openId : null;
@@ -339,6 +367,148 @@ function PanelFor({
       guardRef={guardRef}
     />
   );
+}
+
+/** The record the panel shows (VP11-2): its row is tinted. A row id, DRAFT_OPEN, or null. */
+const OpenRowContext = createContext<string | null>(null);
+
+/**
+ * The mark of the open record's row, in its row-number cell (VP11-2, AC-6): the region tints the row that holds it.
+ * The grid draws its rows itself and takes no attribute per row, so the row is found by what it holds.
+ */
+function OpenRowMark({ id }: { id: string }) {
+  return useContext(OpenRowContext) === id ? (
+    <span
+      data-record-open-row=""
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-primary"
+    />
+  ) : null;
+}
+
+/**
+ * The open row's tint (VP11-2, AC-6): the accent token, which is solid, so frozen cells still cover what scrolls under
+ * them. The row's left edge is the open-row mark itself, drawn in the row-number cell.
+ */
+const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-accent";
+
+/**
+ * The open button of a row (VP11-2, AC-3, Hỏi-2): in the row-number cell, shown on the row under the pointer, or on a
+ * device that cannot hover on the selected row. Never a Tab stop: the space key already opens the selected row.
+ */
+function RowOpenButton({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+  return (
+    // The kit's button keeps its own look; where it sits and when it shows belong to this wrapper.
+    <span className="absolute inset-y-0 right-0 flex items-center opacity-0 in-[tr:hover]:opacity-100 pointer-coarse:in-[tr:has([data-cell-focused])]:opacity-100 has-focus-visible:opacity-100">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={GRID_COPY.openRecord}
+              data-slot="row-open"
+              data-row-open={id}
+              data-cell-interactive=""
+              tabIndex={-1}
+              onClick={() => onOpen(id)}
+            />
+          }
+        >
+          <PanelRightOpenIcon aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent>{GRID_COPY.openRecord}</TooltipContent>
+      </Tooltip>
+    </span>
+  );
+}
+
+/** A plain left click: no other button, no modifier key. Anything else is the browser's (a new tab, a new window). */
+export function isPlainClick(event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+/**
+ * The unit code, the row's open door (VP11-2, AC-2): a real link to the same page with the record open, so ⌘/Ctrl-click
+ * and a middle click open a new tab there; a plain click opens the record in place. One click opens it (the grid's
+ * two-step press for controls in a cell does not apply); the rest of the cell selects like a sheet. It is never a Tab
+ * stop: keys belong to the grid, and any navigation key is handed over to it.
+ */
+function RecordCodeLink({
+  id,
+  onOpen,
+  onKeyDown,
+  children,
+}: {
+  id: string;
+  onOpen: (id: string) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  children: ReactNode;
+}) {
+  const href = useRecordHref();
+  return (
+    // A link, read as one: the kit's link look on a real anchor (a Base UI button on an anchor reads as a button).
+    <a
+      href={href(id)}
+      className={cn(buttonVariants({ variant: "link", size: "sm" }), "w-full")}
+      data-slot="record-code"
+      data-record-open={id}
+      data-cell-interactive=""
+      tabIndex={-1}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        onOpen(id);
+      }}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * Brings a row into the grid's view: its cell when the row is drawn, else the scroll box moves to where the row sits
+ * (the body draws only the rows in view) and the cell is brought in once drawn.
+ */
+function scrollRowIntoView(
+  box: HTMLElement | null,
+  rowId: string,
+  columnId: string,
+  indexOf: () => number,
+): void {
+  if (!box) return;
+  const cellOf = () =>
+    box.querySelector<HTMLElement>(
+      `tr[data-row-id="${CSS.escape(rowId)}"] td[data-col-id="${CSS.escape(columnId)}"]`,
+    );
+  const now = cellOf();
+  if (now) {
+    // A test document without layout has no scrolling to do.
+    now.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    return;
+  }
+  const scroller = [
+    box.querySelector<HTMLElement>('[data-slot="data-grid-table-viewport"]'),
+    box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]'),
+  ].find((el) => el !== null && el.scrollHeight > el.clientHeight);
+  const drawn = box.querySelector<HTMLElement>("tbody tr[data-row-id]");
+  const index = indexOf();
+  if (!scroller || !drawn || index < 0) return;
+  scroller.scrollTop = Math.max(0, index * drawn.offsetHeight - scroller.clientHeight / 2);
+  let tries = 10;
+  const settle = () => {
+    const cell = cellOf();
+    if (cell) cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+    else if (tries-- > 0) requestAnimationFrame(settle);
+  };
+  requestAnimationFrame(settle);
 }
 
 /** A row of the table: a data row, or a group row holding the data rows under one value. */
@@ -795,10 +965,25 @@ export function DataRegion({
   );
 
   const recordAddress = record?.address;
-  const addressNavigate = useRef<((id: string | null) => void) | null>(null);
-  const onAddressReady = useCallback((navigate: (id: string | null) => void) => {
+  const addressNavigate = useRef<RecordNavigate | null>(null);
+  const onAddressReady = useCallback((navigate: RecordNavigate) => {
     addressNavigate.current = navigate;
   }, []);
+  // What the panel shows (VP11-2): a row id, DRAFT_OPEN while a new record is drafted, or null when it is closed. The
+  // open row is tinted, the selection follows the record and the record follows the selection.
+  const [panelOpen, setPanelOpen] = useState<string | null>(null);
+  // A page that keeps the record in its own address says which one is open; otherwise the panel reports it.
+  const controlledOpen = recordAddress?.openId;
+  const openRow = controlledOpen !== undefined ? controlledOpen : panelOpen;
+  const openRowRef = useRef<string | null>(null);
+  const followingRef = useRef<string | null>(null);
+  // A layout effect, so the row is current before any effect of the same render reads a selection: moving the record
+  // («Sau») moves the selection, and that selection must not read the row before and send the record back (VP11-2).
+  useLayoutEffect(() => {
+    openRowRef.current = openRow;
+    followingRef.current = null;
+  }, [openRow]);
+  const onOpen = useCallback((open: string | null) => setPanelOpen(open), []);
   const openRecord = record
     ? (id: string) => {
         if (recordAddress) recordAddress.navigate(id);
@@ -821,7 +1006,7 @@ export function DataRegion({
     return false;
   }, []);
   const handOverKey = useCallback(
-    (id: string, event: KeyboardEvent<HTMLButtonElement>) => {
+    (id: string, event: KeyboardEvent<HTMLElement>) => {
       const api = selectionApi.current;
       if (!api || !firstField) return;
       // Copy: focus moves to the grid before the browser fires its copy, so the grid copies its selected cells.
@@ -876,20 +1061,38 @@ export function DataRegion({
         cell: (info) => {
           if (isGroup(info.row.original)) return null;
           const n = info.row.original.rowNumber;
-          return (
+          const number = (
             <span
               data-slot="row-number"
               data-row-number={n}
-              className="text-muted-foreground tabular-nums"
+              className={cn(
+                "text-muted-foreground tabular-nums",
+                // The open button takes the number's place on the row under the pointer (VP11-2, AC-3).
+                opensRecord &&
+                  "in-[tr:hover]:invisible pointer-coarse:in-[tr:has([data-cell-focused])]:invisible",
+              )}
             >
               {n}
             </span>
+          );
+          if (!opensRecord) return number;
+          const id = info.row.original.id;
+          return (
+            <>
+              {/* Placed against the cell, not the number, so it draws the row's left edge. */}
+              <OpenRowMark id={id} />
+              <span className="relative inline-flex items-center justify-end">
+                {number}
+                <RowOpenButton id={id} onOpen={(open) => openRef.current?.(open)} />
+              </span>
+            </>
           );
         },
         meta: {
           headerTitle: GRID_COPY.rowNumberLabel,
           headerClassName: "text-right",
-          cellClassName: "text-right",
+          // A frozen cell is sticky already; a plain one is placed so the open-row mark sits against it.
+          cellClassName: "relative text-right",
         },
       }),
       ...columns.map((column, index) =>
@@ -961,20 +1164,13 @@ export function DataRegion({
               // The negative margin keeps the row at the grid's density height: the button is taller than the text.
               // It may not grow past its cell: a long value is cut like every other text cell (row 6, sent).
               <span className="-my-1 inline-flex max-w-full min-w-0">
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="w-full"
-                  data-record-open={id}
-                  // The unit code is the row's open door: one click opens it (the grid's two-step press for controls
-                  // in a cell does not apply); the rest of the cell selects like a sheet. Keys belong to the grid.
-                  data-cell-interactive=""
-                  tabIndex={-1}
-                  onClick={() => openRef.current?.(id)}
+                <RecordCodeLink
+                  id={id}
+                  onOpen={(open) => openRef.current?.(open)}
                   onKeyDown={(event) => handOverKeyRef.current(id, event)}
                 >
                   {cell}
-                </Button>
+                </RecordCodeLink>
               </span>
             );
           },
@@ -1107,6 +1303,23 @@ export function DataRegion({
     };
   });
 
+  // The selection follows the record (VP11-2, AC-6): when the record moves to a row the selection is not on («Sau»,
+  // «Trước», the open button), that row's cell in the same column becomes the selected cell and the row comes into the
+  // grid's view. Document focus stays where it is (on «Sau»), so the walking buttons keep working.
+  useEffect(() => {
+    if (openRow === null || openRow === DRAFT_OPEN || !table.setFocusedCell) return;
+    const focused = table.getFocusedCell?.();
+    if (focused?.row.id === openRow) return;
+    const column =
+      focused && focused.column.getIsVisible() ? focused.column.id : (firstField ?? null);
+    if (column === null) return;
+    table.setFocusedCell(openRow, column);
+    scrollRowIntoView(boxRef.current, openRow, column, () =>
+      table.getRowsInDisplayOrder().findIndex((row) => row.id === openRow),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a move of the record moves the selection; a new selection moves the record instead
+  }, [openRow]);
+
   // The grid scrolls inside its own viewport; keyboard users must be able to reach and scroll it (WCAG 2.1.1). With cell
   // selection the grid table itself is the one keyboard stop, from the server HTML on (ReUI renders it focusable): focus
   // on the table is what moves the selected cell. ReUI's scroll area takes no props for its viewport, so the region
@@ -1177,9 +1390,39 @@ export function DataRegion({
     });
   }, []);
 
+  // The open record follows the selected row (VP11-2, AC-4, AC-5): a cell of another row, chosen by a click, an arrow or
+  // Tab, moves the record there, in place in the address (Hỏi-1), through the panel's question when something is typed.
+  // A range grown with Shift keeps its anchor, so the record stays with the anchor.
+  const followRef = useRef<(rowId: string | null) => void>(() => {});
+  useEffect(() => {
+    followRef.current = (rowId) => {
+      const to = followTarget(
+        openRowRef.current,
+        rowId,
+        rowId?.startsWith(GROUP_ID_PREFIX) ?? false,
+        readingIds,
+      );
+      // One question per row: the snapshots of the same selection while the record is on its way are one move.
+      if (to === null) followingRef.current = null;
+      if (to === null || to === followingRef.current) return;
+      followingRef.current = to;
+      // Staying with what was typed puts the selection back on the open row, so choosing the other row asks again.
+      const onStay = () => {
+        followingRef.current = null;
+        const open = openRowRef.current;
+        const column = table.getFocusedCell?.()?.column.id ?? firstField;
+        if (open && open !== DRAFT_OPEN && column) table.setFocusedCell?.(open, column);
+        // A draft has no row: the selection goes away instead.
+        else if (open === DRAFT_OPEN) selectionApi.current?.clearSelection();
+      };
+      if (recordAddress) recordAddress.navigate(to);
+      else addressNavigate.current?.(to, { replace: true, onStay });
+    };
+  });
   const onSelection = useCallback((snapshot: DataGridCellSelectionSnapshot) => {
     setSelectedCells(snapshot.visibleCellCount);
     selectionRef.current = snapshot;
+    followRef.current(snapshot.focused?.rowId ?? null);
   }, []);
 
   // Pasting (row 5): the grid maps a pasted block onto the selected region with sheet rules (a 1×1 block fills the
@@ -1547,6 +1790,7 @@ export function DataRegion({
             ids={readingIds}
             record={record}
             onReady={onAddressReady}
+            onOpen={onOpen}
             returnFocus={returnFocusToCell}
           />
         )
@@ -1612,9 +1856,9 @@ export function DataRegion({
                 ref={boxRef}
                 data-slot="data-region-body"
                 data-density={density}
-                className="w-0 min-w-full"
+                className={cn("w-0 min-w-full", OPEN_ROW_TINT)}
               >
-                {body}
+                <OpenRowContext.Provider value={openRow}>{body}</OpenRowContext.Provider>
               </div>
             </FramePanel>
           </Frame>
