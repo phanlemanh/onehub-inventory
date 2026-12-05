@@ -77,6 +77,32 @@ Khối của màn không đổi: data-grid-editing-6 đã chọn ở hồ sơ `s
 
 Không chọn khối nào, như hồ sơ `lop-rieng-cua-san`: vùng dựng bằng khối `DataRegion` trong kho.
 
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/mau/tuy-chinh-360.png | evidence/mau/inventory-360.png | sàn thử «[Sàn thử chuẩn hoá lát 2]» của tests/e2e-db/chuan-hoa-san.ts, vai Quản trị sàn: ba trường riêng, 60 lần chào mẫu |
+| 414 | evidence/mau/tuy-chinh-414.png | evidence/mau/inventory-414.png | sàn thử «[Sàn thử chuẩn hoá lát 2]» của tests/e2e-db/chuan-hoa-san.ts, vai Quản trị sàn: ba trường riêng, 60 lần chào mẫu |
+| 1024 | evidence/mau/tuy-chinh-1024.png | evidence/mau/inventory-1024.png | sàn thử «[Sàn thử chuẩn hoá lát 2]» của tests/e2e-db/chuan-hoa-san.ts, vai Quản trị sàn: ba trường riêng, 60 lần chào mẫu |
+| 1440 | evidence/mau/tuy-chinh-1440.png | evidence/mau/inventory-1440.png | sàn thử «[Sàn thử chuẩn hoá lát 2]» của tests/e2e-db/chuan-hoa-san.ts, vai Quản trị sàn: ba trường riêng, 60 lần chào mẫu |
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1440: App Shell, cột thứ hai liệt các phần, đầu màn có nút ở bên phải, khung vùng có tên, thanh công cụ, lưới, chân bảng ở cùng chỗ như Bảng hàng |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/company-config/ui/layer-screen.tsx`: mỗi phần một lưới riêng chọn ở cột thứ hai, không có góc nhìn đã lưu vì mỗi phần chỉ vài chục dòng (hồ sơ `lop-rieng-cua-san`) |
+| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: số dòng, Cột, Toàn màn hình; ô lọc dưới tiêu đề và mũi tên sắp xếp ở mọi đầu cột như Bảng hàng |
+| Bảng | giống | ảnh 1440: cột số dòng, kẻ dọc giữa cột, cột «…» cuối dòng |
+| Mở chi tiết cạnh bảng | khác — có lý do | `src/modules/company-config/ui/layer-screen.tsx`: mỗi dòng chỉ hai, ba ô nên không mở ngăn chi tiết; ô chữ sửa ngay trong ô |
+| Trạng thái tải, trống, lỗi | giống | ảnh 1440: cùng khung vùng của Bảng hàng; câu trống và lỗi riêng từng phần ở `src/modules/company-config/ui/copy.ts`, không đổi ở hàng này |
+| Ghi và báo đã lưu | khác — có lý do | `src/modules/company-config/ui/layer-cell-edit.tsx`: ô chữ nay sửa trong ô, Enter ghi, Esc huỷ, như Bảng hàng (ảnh evidence/sau/tuy-chinh-sua-o-1440.png); danh sách lựa chọn vẫn sửa qua hộp vì cần kiểm trùng cả bộ |
+| Phím tắt | giống | ảnh 1440: cùng lưới nên cùng phím của `design/behaviors.md`; Enter mở ô sửa như Bảng hàng |
+| Điện thoại | giống | ảnh 360: các phần trong ngăn trượt của App Shell, lưới cuộn ngang trong vùng, trang không cuộn ngang; Bảng hàng ở 360 là thẻ vì đã khai thẻ, màn này chưa khai nên giữ bảng (`design/patterns/luoi.md`) |
+| Tốc độ mở màn | giống | ảnh 1024: một lần đọc cho cả các phần, vài dòng mỗi phần |
+| Chữ và nhãn | giống | ảnh 1440: tên màn, tên phần, nút đầu vùng lấy từ `ontology/labels.yaml`; chữ gợi ý bút chì là `GRID_COPY.editHint` chung với Bảng hàng |
+| Quyền theo vai | giống | ảnh 1440: nút «Thêm trường riêng» và «…» của Quản trị sàn; `tests/e2e-db/chuan-hoa-tuy-chinh.spec.ts`: vai khác không có ô sửa, không bút chì |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
