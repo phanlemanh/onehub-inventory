@@ -30,6 +30,7 @@ import { label } from "../../src/modules/company-config";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
+import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -754,6 +755,77 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
   }
   await page.unroute("**/api/v1/imports/list-agents");
   await emptyInventory();
+});
+
+// ---- Row 11b (nhap-tep-qua-nhieu-dong) · a file of too many rows is reported at once, never left busy --------------
+
+test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  test.setTimeout(180_000);
+  // Pictures go into the record only on a capture run (rang/chay.sh anh), never on a grading run.
+  const shot = async (name: string) => {
+    if (process.env["QUA_NHIEU_DONG_ANH"] !== "1") return;
+    await chupAnh(page, {
+      path: join("_acceptance", "nhap-tep-qua-nhieu-dong", "evidence", `${name}.png`),
+      fullPage: true,
+    });
+  };
+  const csv = `Mã căn\n${Array.from({ length: 200_000 }, (_, i) => `X-${i}`).join("\n")}\n`;
+  const xlsx = Buffer.from(xlsxOf([{ name: "Bảng hàng", rows: manyNumbers(1_600_000) }]));
+  expect(xlsx.length, "the .xlsx stays under the file limit").toBeLessThan(10 * 1024 * 1024);
+  const previews: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/imports/preview")) previews.push(r.url());
+  });
+  await openScreen(page, "ListAgent");
+  const problem = page.locator('[data-state="tep-loi"]');
+  const tooMany = PROBLEM_WORDS["too-many-rows"];
+  /** The step says too many rows within five seconds and is no longer busy. */
+  const saysTooMany = async () => {
+    await expect(problem).toContainText(tooMany, { timeout: 5_000 });
+    await expect(problem).toHaveAttribute("role", "alert");
+    await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
+    await expect(page.getByText(C.reading)).toHaveCount(0);
+    await expect(page.getByText(C.drop, { exact: true })).toBeVisible();
+    await expect(page.locator('[data-slot="data-region"]')).toHaveCount(0);
+    await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[0]);
+  };
+
+  // AC-1: a .csv of 200,000 short rows.
+  await choose(page, "nhieu.csv", csv);
+  await saysTooMany();
+  await lightAndDark(page, "ST-nhap-tep-qua-nhieu-dong", problem);
+  if (width === "1024") await shot("qua-nhieu-dong-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("qua-nhieu-dong-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-2: a .xlsx of 1,600,000 rows, near the file limit.
+  await page.getByLabel(C.drop).setInputFiles({
+    name: "rat-nhieu.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: xlsx,
+  });
+  await saysTooMany();
+  await lightAndDark(page, "ST-nhap-tep-qua-nhieu-dong xlsx", problem);
+  if (width === "1440") await shot("qua-nhieu-dong-xlsx-1440-sang");
+  expect(previews, "no preview call for a file past the limit").toEqual([]);
+
+  // AC-6: a good file then reads and goes on; the counter sees its one preview call.
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await expect(problem).toHaveCount(0);
+  expect(previews.length, "preview call counter").toBe(1);
+  await next(page).click();
+  await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[1]);
 });
 
 // ---- E15 · the inventory's way in, and the imported listings on it (AC-11) -------------------------------------------

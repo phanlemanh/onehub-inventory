@@ -1,0 +1,92 @@
+# E3 trên mã trước khi sửa — read-file.ts, csv.ts, import-wizard.tsx đúng bản HEAD b70accf86deb23462934ade534d95b0b9f0031ad; ca «qua nhieu dong» là bản đã viết xong; 2026-12-04T15:25:13Z
+
+Running 4 tests using 1 worker
+
+  -  1 [360] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+  -  2 [414] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+[WebServer] [browser] ⨯ unhandledRejection: RangeError: Maximum call stack size exceeded
+[WebServer]     at tableOf (src/modules/imports/read-file.ts:52:22)
+[WebServer]     at readTable (src/modules/imports/read-file.ts:92:19)
+[WebServer]     at async onFile (src/modules/imports/ui/import-wizard.tsx:182:15)
+[WebServer]   50 |   const rows = raw.map((r) => r.map((c) => c ?? "")).filter((r) => !blank(r));
+[WebServer]   51 |   const header = rows.shift() ?? [];
+[WebServer] > 52 |   const width = Math.max(header.length, ...rows.map((r) => r.length));
+[WebServer]      |                      ^
+[WebServer]   53 |   const keep: number[] = [];
+[WebServer]   54 |   for (let i = 0; i < width; i += 1) {
+[WebServer]   55 |     const named = (header[i] ?? "").trim() !== "";
+  ✘  3 [1024] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads (11.2s)
+[WebServer] [browser] ⨯ unhandledRejection: RangeError: Maximum call stack size exceeded
+[WebServer]     at tableOf (src/modules/imports/read-file.ts:52:22)
+[WebServer]     at readTable (src/modules/imports/read-file.ts:92:19)
+[WebServer]     at async onFile (src/modules/imports/ui/import-wizard.tsx:182:15)
+[WebServer]   50 |   const rows = raw.map((r) => r.map((c) => c ?? "")).filter((r) => !blank(r));
+[WebServer]   51 |   const header = rows.shift() ?? [];
+[WebServer] > 52 |   const width = Math.max(header.length, ...rows.map((r) => r.length));
+[WebServer]      |                      ^
+[WebServer]   53 |   const keep: number[] = [];
+[WebServer]   54 |   for (let i = 0; i < width; i += 1) {
+[WebServer]   55 |     const named = (header[i] ?? "").trim() !== "";
+  ✘  4 [1440] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads (10.2s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+
+  1) [1024] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-state="tep-loi"]')
+    Expected substring: "Tệp có hơn 5.000 dòng. Tách tệp rồi nạp từng phần."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('[data-state="tep-loi"]') with timeout 5000ms
+      - waiting for locator('[data-state="tep-loi"]')
+
+
+      789 |   /** The step says too many rows within five seconds and is no longer busy. */
+      790 |   const saysTooMany = async () => {
+    > 791 |     await expect(problem).toContainText(tooMany, { timeout: 5_000 });
+          |                           ^
+      792 |     await expect(problem).toHaveAttribute("role", "alert");
+      793 |     await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
+      794 |     await expect(page.getByText(C.reading)).toHaveCount(0);
+        at saysTooMany (/Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d/tests/e2e-db/nhap-excel.spec.ts:791:27)
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d/tests/e2e-db/nhap-excel.spec.ts:802:9
+
+    Error Context: test-results/nhap-excel-qua-nhieu-dong--0e3dc-at-once-gon-xlsx-then-reads-1024/error-context.md
+
+  2) [1440] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-state="tep-loi"]')
+    Expected substring: "Tệp có hơn 5.000 dòng. Tách tệp rồi nạp từng phần."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('[data-state="tep-loi"]') with timeout 5000ms
+      - waiting for locator('[data-state="tep-loi"]')
+
+
+      789 |   /** The step says too many rows within five seconds and is no longer busy. */
+      790 |   const saysTooMany = async () => {
+    > 791 |     await expect(problem).toContainText(tooMany, { timeout: 5_000 });
+          |                           ^
+      792 |     await expect(problem).toHaveAttribute("role", "alert");
+      793 |     await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
+      794 |     await expect(page.getByText(C.reading)).toHaveCount(0);
+        at saysTooMany (/Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d/tests/e2e-db/nhap-excel.spec.ts:791:27)
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d/tests/e2e-db/nhap-excel.spec.ts:802:9
+
+    Error Context: test-results/nhap-excel-qua-nhieu-dong--0e3dc-at-once-gon-xlsx-then-reads-1440/error-context.md
+
+  2 failed
+    [1024] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+    [1440] › tests/e2e-db/nhap-excel.spec.ts:762:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+  2 skipped
+exit 1
