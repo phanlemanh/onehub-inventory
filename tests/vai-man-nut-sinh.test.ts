@@ -62,14 +62,21 @@ describe("doc-giao-dien-mo-dun", () => {
     const inv = section(ROOT, "inventory");
     // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
     // code has the button and it is no longer «dự kiến».
-    expect(inv.actions.slice(0, 5).sort()).toEqual([
+    // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
+    // in the code and viewOwnerPhone is no longer «dự kiến».
+    expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
+      "addListingOwner",
       "createListing",
       "editView",
       "importListings",
+      "readCatalog",
+      "removeListingOwner",
       "saveView",
       "updateListing",
+      "viewListings",
+      "viewOwnerPhone",
     ]);
-    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewOwnerPhone"]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing"]);
   });
 });
 

@@ -1,0 +1,26 @@
+name: OwnerPhoneReveal
+description: >-
+  A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It
+  never holds the number or the name: usage is logged, content is not (row 13). Our own.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true }
+  listingId: { type: ref, target: Listing, required: true }
+  contactId: { type: ref, target: Contact, required: true }
+  userId: { type: uuid, required: true, display: none }
+  revealedAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: no-number
+    description: No column of a reveal holds a phone number or a name.
+    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+  - id: same-transaction
+    description: A number is given out only in the transaction that writes its reveal; a reveal that fails gives no number.
+    implemented_in: src/modules/contacts/owners-http.ts
+
+code:
+  model: src/modules/contacts/
+  tests: tests/
+wiki: wiki/entities/owner-phone-reveal.md

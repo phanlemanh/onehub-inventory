@@ -45,6 +45,11 @@ concepts:
     own: true
     pref: Chủ của hàng
     en: Listing owner
+  OwnerPhoneReveal:
+    kind: entity
+    own: true
+    pref: Dấu mở số
+    en: Phone reveal mark
   ListingUnit:
     kind: entity
     own: true
@@ -677,6 +682,36 @@ concepts:
     own: true
     pref: Xoá liên hệ
     en: Remove contact
+  OwnersOfListing:
+    kind: surface
+    own: true
+    pref: Chủ nhà của căn
+    en: Owners of the unit
+  AddListingOwner:
+    kind: action
+    own: true
+    pref: Ghi chủ nhà
+    en: Record owner
+  RevealOwnerPhone:
+    kind: action
+    own: true
+    pref: Hiện số
+    en: Show number
+  RemoveListingOwner:
+    kind: action
+    own: true
+    pref: Gỡ khỏi căn
+    en: Remove from unit
+  OwnerPhone:
+    kind: field
+    own: true
+    pref: Số chủ nhà
+    en: Owner's number
+  OwnerName:
+    kind: field
+    own: true
+    pref: Tên chủ nhà
+    en: Owner name
   MergeContacts:
     kind: action
     own: true

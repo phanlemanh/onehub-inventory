@@ -114,8 +114,8 @@ describe("bang-sinh-du-dong", () => {
 
   it("the generated table carries every row and field of ontology/actions.yaml", () => {
     expect(compareTable(yaml.actions, ACTIONS)).toEqual([]);
-    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(29); // row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(8); // row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(32); // row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows, row 13 viewOwnerPhone and the two owner rows
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(7); // row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live
     expect(PERMISSION_EXEMPT.map((e) => [e.door, e.reason, [...e.reads]])).toEqual(
       yaml.exempt.map((e) => [String(e["door"]), String(e["reason"]), list(e["reads"])]),
     );
@@ -245,8 +245,8 @@ function checkListingColumnDoors(table: readonly ActionSpec[]): string[] {
 describe("cua-cot-sua-tin", () => {
   it("updateListing carries the three column doors of the unit links, with its cells unchanged", () => {
     expect(checkListingColumnDoors(ACTIONS)).toEqual([]);
-    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(29);
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(8);
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(32);
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(7);
   });
 
   it("break pha-thu-bo-cua-upi: a table without the upi door names it", () => {

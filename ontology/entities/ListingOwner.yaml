@@ -8,6 +8,10 @@ properties:
   contactId: { type: ref, target: Contact, required: true }
   listingId: { type: ref, target: Listing, required: true }
   contactType: { type: enum, values: [Seller, Landlord], required: true }
+  createdBy: { type: uuid, display: none }
+  createdAt: { type: datetime, display: datetime }
+  removedAt: { type: datetime, display: datetime }
+  removedBy: { type: uuid, display: none }
 
 rules:
   - id: same-company
@@ -15,6 +19,15 @@ rules:
     implemented_in: src/modules/contacts/sample.ts
   - id: owner-role
     description: The role on the link is Seller or Landlord; buyers and tenants are not owners of a listing.
+  - id: one-link-per-listing
+    description: A contact is linked at most once to one listing while the link is not removed (row 13).
+    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+  - id: removed-not-deleted
+    description: Removing an owner sets removedAt and removedBy; the link row and its contact stay (decision 0016, row 13).
+    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+
+not_set:
+  system: [id, companyId, createdBy, createdAt, removedAt, removedBy]
 
 code:
   model: src/modules/contacts/
@@ -26,11 +39,9 @@ wiki: wiki/entities/listing-owner.md
 # khong = deliberately absent, with the owner's gate line in duyet. Cells as approved at the 1t scope gate.
 vong_doi:
   them:
-    hang: "13"
-    ly_do: "Row 13 records the owner and the owner's number on the unit profile."
+    co: addListingOwner
   xem:
     co: viewOwnerPhone
-    hang: "13"
     chan:
       BuyerAgent:
         khong: "Only the agent keeping the unit and the team lead see the owner's number."
@@ -39,4 +50,4 @@ vong_doi:
         khong: "Only the agent keeping the unit and the team lead see the owner's number."
         duyet: "kiem-vong-doi-thao-tac#d-20261115T042837Z-14"
   sua: { hang: "18b", ly_do: "The owner's details are edited through the contact." }
-  go: { hang: "13", ly_do: "Removing an owner from a unit." }
+  go: { co: removeListingOwner }

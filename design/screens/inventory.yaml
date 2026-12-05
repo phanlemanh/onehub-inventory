@@ -13,6 +13,8 @@ nut:
   - activateListing
   - removeListing
   - viewOwnerPhone
+  - addListingOwner
+  - removeListingOwner
   - readCatalog
   - viewListings
   - importListings
