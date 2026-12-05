@@ -4,6 +4,7 @@
 //   trống           — E1: the empty labels part says the sentence of the design table and holds no button.
 //   chân khung      — E2: Thuế phí's save button ends the frame on the right at every width, under the note on phones.
 //   thêm khoản      — E3: a new fee row shows no error before «Lưu»; after it the name field points at its error.
+//   ô tệp           — E4: the import screen shows no word of the browser's file control; Tab and Enter open the chooser.
 //   hộp mời         — E5: «Mời người» opens, «Gửi lời mời» sends; empty and malformed email get different sentences
 //                     and no browser bubble.
 //   vùng thông báo  — E6: the notification region is named «Thông báo»; Alt+T moves focus into it.
@@ -23,6 +24,7 @@ import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { FEE_COPY, FEE_PROBLEM_COPY } from "../../src/modules/company-config/ui/fee-copy";
+import { IMPORT_COPY, STEP_WORDS } from "../../src/modules/imports/ui/copy";
 
 import { chupAnh, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -36,6 +38,16 @@ const adminOf = (size: string) => ({
   email: `vp13-admin-${size}-${RUN}@example.test`,
 });
 const stateOf = (size: string) => join(tmpdir(), `onehub-e2e-db-vp13-${size}-${RUN}.json`);
+// A list agent of the same company for the import screen, which the company admin does not open (E4).
+const agentOf = (size: string) => ({
+  name: `[Tên] VP13 đầu chủ ${size}`,
+  email: `vp13-agent-${size}-${RUN}@example.test`,
+});
+const agentStateOf = (size: string) =>
+  join(tmpdir(), `onehub-e2e-db-vp13-agent-${size}-${RUN}.json`);
+/** The browser's own words of a file control, in English and Vietnamese. «Chọn tệp» alone is not here: it is the
+ * import screen's own first step (STEP_WORDS), and the 1 px rule below is what keeps the browser's «Chọn tệp» away. */
+const BROWSER_FILE_WORDS = ["Choose File", "No file chosen", "Không có tệp nào được chọn"];
 const PHONE = new Set(["360", "414"]);
 
 async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
@@ -48,10 +60,32 @@ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
   }
 }
 
-async function as(browser: Browser, info: TestInfo): Promise<Page> {
+async function as(browser: Browser, info: TestInfo, state = stateOf): Promise<Page> {
   const viewport = info.project.use.viewport ?? { width: 1440, height: 900 };
-  const ctx = await browser.newContext({ storageState: stateOf(info.project.name), viewport });
+  const ctx = await browser.newContext({ storageState: state(info.project.name), viewport });
   return ctx.newPage();
+}
+
+/** Why the import screen's file control shows the browser's own button, or null when it is out of sight. */
+async function browserFileControl(page: Page): Promise<string | null> {
+  // What the eye sees of the control: its box cut by every ancestor that clips what overflows it.
+  const box = await page.getByLabel(IMPORT_COPY.drop).evaluate((el) => {
+    let r = el.getBoundingClientRect();
+    let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflow === "visible" && cs.clip === "auto" && cs.clipPath === "none") continue;
+      r = p.getBoundingClientRect();
+      [left, top] = [Math.max(left, r.left), Math.max(top, r.top)];
+      [right, bottom] = [Math.min(right, r.right), Math.min(bottom, r.bottom)];
+    }
+    return { width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  });
+  if (box.width > 1 || box.height > 1)
+    return `file input shows the browser button: ${Math.round(box.width)}x${Math.round(box.height)}`;
+  const text = await page.locator("body").innerText();
+  const said = BROWSER_FILE_WORDS.filter((w) => text.includes(w));
+  return said.length ? `file input shows the browser button: ${said.join(", ")}` : null;
 }
 
 async function proof(page: Page, info: TestInfo, name: string) {
@@ -94,11 +128,27 @@ test.describe("vp13", () => {
       "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
       [company, user, admin.name, ["CompanyAdmin"]],
     );
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    await signInWithCode(page, admin.email);
-    await context.storageState({ path: stateOf(size) });
-    await context.close();
+    const agent = agentOf(size);
+    const agentId = (
+      await owner<{ id: string }>(
+        "insert into identity.users (email, name) values ($1, $2) returning id",
+        [agent.email, agent.name],
+      )
+    )[0]!.id;
+    await owner(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+      [company, agentId, agent.name, ["ListAgent"]],
+    );
+    for (const [email, path] of [
+      [admin.email, stateOf(size)],
+      [agent.email, agentStateOf(size)],
+    ] as const) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await signInWithCode(page, email);
+      await context.storageState({ path });
+      await context.close();
+    }
   });
 
   test("trống: the empty labels part says why and names the head button, with no button in the region", async ({
@@ -170,6 +220,54 @@ test.describe("vp13", () => {
     await proof(page, info, "them-khoan-sau-luu");
     await name.fill("[Tên] khoản");
     await expect(part.locator('[data-part="note"]')).toHaveCount(0);
+  });
+
+  test("ô tệp: the import screen shows no word of the browser's file control; Tab and Enter open the chooser", async ({
+    browser,
+  }, info) => {
+    test.skip(!["1024", "1440"].includes(info.project.name), "runs at 1024 and 1440");
+    const page = await as(browser, info, agentStateOf);
+    await page.goto("/nhap-tep");
+    const zone = page.locator('[data-slot="file-drop"]');
+    await expect(zone).toBeVisible();
+    await expect(zone).toContainText(IMPORT_COPY.drop);
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      expect(await browserFileControl(page), scheme).toBeNull();
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await proof(page, info, "o-tep");
+
+    // Tab to the zone, then Enter opens the file chooser; the chosen file goes on to «Ghép cột» as before.
+    const input = page.getByLabel(IMPORT_COPY.drop);
+    await page.locator("h1").first().click();
+    for (
+      let i = 0;
+      i < 40 && !(await input.evaluate((el) => el === document.activeElement));
+      i += 1
+    )
+      await page.keyboard.press("Tab");
+    await expect(input, "Tab never reaches the file zone").toBeFocused();
+    expect(
+      await zone.evaluate((el) => getComputedStyle(el).boxShadow),
+      "the zone shows no focus ring",
+    ).not.toBe("none");
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser", { timeout: 5_000 }),
+      page.keyboard.press("Enter"),
+    ]);
+    await chooser.setFiles(join(process.cwd(), "tests/fixtures/nhap-excel/sheet.csv"));
+    await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: new RegExp(`^${IMPORT_COPY.next}`) }).click();
+    await expect(page.locator('[data-slot="frame-panel-title"]').first()).toHaveText(STEP_WORDS[1]);
+
+    // Break: the control back in sight is red with the pinned message.
+    await page.goto("/nhap-tep");
+    await expect(zone).toBeVisible();
+    await page.getByLabel(IMPORT_COPY.drop).evaluate((el) => {
+      el.parentElement!.className = "";
+    });
+    expect(await browserFileControl(page)).toMatch(/^file input shows the browser button: /);
   });
 
   test("hộp mời: opener «Mời người», submit «Gửi lời mời», two email sentences, no browser bubble", async ({
