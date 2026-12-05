@@ -43,6 +43,7 @@ case "${1:-}" in
     lanh "1W-6 ok:" node "$R/do-luot.mjs"
     pha "1W-6 HONG: heavy work" node "$R/do-luot.mjs" --nen 47522724112
     pha "1W-6 HONG: red shows after" node "$R/do-luot.mjs" --nguong-phan 1
+    pha "1W-6 HONG: HEAD differs from the run's commit outside the record" node "$R/do-luot.mjs" --pha-khac
     ;;
   E7)
     lanh "1W-7 ok:" node "$R/chay-lai.mjs"
