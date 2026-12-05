@@ -16,6 +16,10 @@ smoke: ## Read-only check of ENV's public address (APP_URL)
 rollback: ## List ENV's deployments; with BAN=<id>, point the domain at that deployment and confirm it
 	node $(DEPLOY_TOOLS)/lui-ban.mjs $(ENV)
 
+.PHONY: don-anh
+don-anh: ## Purge ENV's photo bytes removed more than 30 days ago (MIGRATE_DATABASE_URL, SUPABASE_URL, PHOTO_STORE_KEY)
+	node $(DEPLOY_TOOLS)/don-anh.mjs $(ENV)
+
 .PHONY: cach-ly-dich sao-luu khoi-phuc-thu
 cach-ly-dich: ## Read-only isolation suite on a target (MIGRATE_DATABASE_URL and LOGIN_DB_PASSWORD, or LOGIN_DATABASE_URL; PSQL_DICH optional)
 	@LOGIN_DATABASE_URL="$${LOGIN_DATABASE_URL:-$$(node $(DEPLOY_TOOLS)/len-ban.mjs --login-url)}" bash db/scripts/cach-ly-dich.sh

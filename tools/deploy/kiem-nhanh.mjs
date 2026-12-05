@@ -25,7 +25,41 @@ export const SECRET_NAMES = [
   "LOGIN_DB_PASSWORD",
   "AUTH_SECRET",
   "RESEND_API_KEY",
+  // Row 15 (decision 0064): the Supabase «Secret key» of the photo store.
+  "PHOTO_STORE_KEY",
 ];
+
+/** Supabase prints its secret API keys with this prefix; a publishable key starts with sb_publishable_. */
+export const PHOTO_STORE_KEY_PREFIX = "sb_secret_";
+
+/**
+ * Row 15 (decision 0064): staging and production keep photo bytes in the Supabase project's private store, reached
+ * with a «Secret key». The reason a value of PHOTO_STORE_KEY is missing or wrong, or null; the reason never quotes the
+ * value. The one rule for that key: make dat-khoa checks it before setting the key, the cau-hinh step of make deploy
+ * before anything moves, make don-anh before it purges.
+ */
+export function photoStoreKeyProblem(value) {
+  const v = String(value ?? "").trim();
+  if (!v) return "thiếu biến PHOTO_STORE_KEY — bản thử và bản thật giữ ảnh ở kho tệp Supabase";
+  if (v.startsWith(PHOTO_STORE_KEY_PREFIX)) return null;
+  if (v.startsWith("sb_publishable_")) {
+    return `PHOTO_STORE_KEY là khoá Publishable, cần một «Secret key» (bắt đầu bằng ${PHOTO_STORE_KEY_PREFIX})`;
+  }
+  return `PHOTO_STORE_KEY không bắt đầu bằng ${PHOTO_STORE_KEY_PREFIX} — cần một «Secret key» ở trang API Keys của dự án Supabase`;
+}
+
+/** The reason SUPABASE_URL is not the project's https address, or null. The address is not a secret. */
+export function supabaseUrlProblem(value) {
+  let u;
+  try {
+    u = new URL(String(value ?? "").trim());
+  } catch {
+    u = null;
+  }
+  return u && u.protocol === "https:" && u.hostname
+    ? null
+    : "SUPABASE_URL phải là địa chỉ https://<mã dự án>.supabase.co";
+}
 
 /** Replaces every secret value found in `text` with ***. */
 export function redact(text, env = process.env) {
