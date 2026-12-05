@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a43f8c8b1d4e592bc5ad57d7638a172e07238f02
+verified_commit: 0f4f62c3b5015fac2bcc4e2bf939d342281d7cf4
 human_signoff: Manh Phan 2026-12-04
 ---
 
@@ -109,3 +109,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1-E5 và ba lệnh suite đều đạt; không có eval nào hỏng.
+
+### Re-pin lần 1 — 2026-12-05, do main gom #180, #181 (VP10-4 doi listings-http.ts) sau chu ky
+run_id: repin-20261205T014629Z-44576
+sha: 0f4f62c3b5015fac2bcc4e2bf939d342281d7cf4 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 1/3 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
