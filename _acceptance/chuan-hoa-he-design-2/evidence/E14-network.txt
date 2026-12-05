@@ -1,1 +1,1 @@
-frames-only review; no network driver
+driver: image review only, no browser network; n-a
