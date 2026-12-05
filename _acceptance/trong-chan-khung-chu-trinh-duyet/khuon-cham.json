@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "den": "ad33e459bdd7f5d79ddde1a042ca3b5d2c998c8d",
+  "den": "f996abc26b14ee53dce276bbfac541d4af483e21",
   "base": "bd7221689789c6ad367b49733bf252d3dc434cef",
   "ghim": {
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -15,7 +15,7 @@
   "khong_do": [
     "src/modules/imports/ui/import-wizard.tsx — nhập động"
   ],
-  "ngoai_ban_do": 16,
+  "ngoai_ban_do": 18,
   "nhom": [
     "dang-nhap",
     "danh-sach-khung",

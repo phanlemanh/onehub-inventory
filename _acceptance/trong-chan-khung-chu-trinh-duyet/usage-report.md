@@ -48,3 +48,41 @@ wall: 1948s
 - **claude-opus-5-5**: 3 agent · 51 calls · out 23,228 · in 108 · cache_read 3,796,534 · cache_create 303,829
 - **claude-sonnet-5-5**: 6 agent · 20 calls · out 25,199 · in 40 · cache_read 750,257 · cache_create 254,401
 - **claude-haiku-5-5**: 15 agent · 40 calls · out 23,389 · in 80 · cache_read 490,375 · cache_create 339,484
+### S4 round 2 — wf_83aeab34-dd4 (19 agent, 41,455 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| synthesize:report | claude-sonnet-5-5 | 4 | 7,575 | 8 | 129,786 | 50 |
+| review:bugs | claude-opus-5-5 | 12 | 6,572 | 24 | 694,691 | 73 |
+| review:conventions | claude-opus-5-5 | 12 | 3,374 | 26 | 622,661 | 45 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 5 | 3,168 | 10 | 70,666 | 871 |
+| review:measurement | claude-opus-5-5 | 5 | 2,703 | 10 | 207,272 | 31 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,696 | 4 | 20,370 | 21 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,662 | 4 | 20,370 | 164 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,610 | 4 | 20,370 | 248 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,565 | 4 | 16,820 | 249 |
+| triage | claude-sonnet-5-5 | 2 | 1,549 | 4 | 18,749 | 12 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,515 | 4 | 20,370 | 52 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,362 | 4 | 20,370 | 54 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,311 | 4 | 20,370 | 56 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,230 | 4 | 20,370 | 55 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,125 | 4 | 20,370 | 52 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,098 | 4 | 20,318 | 16 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 1,097 | 4 | 20,370 | 54 |
+| machine:bash _acceptance/trong-chan-khung-chu-tr | claude-haiku-5-5 | 2 | 889 | 4 | 20,370 | 51 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 354 | 4 | 15,610 | 5 |
+
+
+wall: 1204s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 12,649 | 1,524,624 | 96 | 04:46:56 | 04:48:32 |
+| machine | 13 | 19,328 | 311,504 | 1136 | 04:46:56 | 05:05:52 |
+| triage | 1 | 1,549 | 18,749 | 12 | 05:05:52 | 05:06:04 |
+| capture | 1 | 354 | 15,610 | 5 | 05:06:04 | 05:06:09 |
+| synthesize | 1 | 7,575 | 129,786 | 50 | 05:06:09 | 05:06:59 |
+
+- **claude-sonnet-5-5**: 3 agent · 8 calls · out 9,478 · in 16 · cache_read 164,145 · cache_create 99,885
+- **claude-opus-5-5**: 3 agent · 29 calls · out 12,649 · in 60 · cache_read 1,524,624 · cache_create 187,936
+- **claude-haiku-5-5**: 13 agent · 29 calls · out 19,328 · in 58 · cache_read 311,504 · cache_create 265,492
