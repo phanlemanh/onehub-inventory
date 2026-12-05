@@ -34,6 +34,7 @@ if [ -d "$nguon" ]; then
   thu_muc="$nguon"
 elif printf '%s' "$nguon" | grep -Eq '^[0-9]+$'; then
   thu_muc="$(mktemp -d "${TMPDIR:-/tmp}/bai-do.XXXXXX")"
+  trap 'rm -rf "$thu_muc"' EXIT
   if ! node tools/rerun_red/fetch_run.mjs "$nguon" 'e2e-db-*' "$thu_muc" >&2; then
     echo "bai-do: luot khong co bao cao tai duoc"
     exit 2
