@@ -568,6 +568,10 @@ test.describe("E7 · one cookie, two numbers", () => {
 // ---- E8 · AC-7: accessibility and Esc ----------------------------------------------------------------------------------
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .options({ rules: { "aria-dialog-name": { enabled: true } } })
