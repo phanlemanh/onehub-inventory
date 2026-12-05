@@ -15,6 +15,21 @@ CHANGELOG.md
 
 # high
 /governance/**  @phanlemanh
-/.claude/settings*  @phanlemanh
-/.github/workflows/**  @phanlemanh
+**/.claude/settings*  @phanlemanh
+**/.mcp.json  @phanlemanh
+**/AGENTS.md  @phanlemanh
+**/CLAUDE.md  @phanlemanh
+/.github/CODEOWNERS  @phanlemanh
+/.github/workflows/autonomy-gate.yml  @phanlemanh
+/.github/workflows/pr-pipeline.yml  @phanlemanh
+/tools/autonomy.py  @phanlemanh
+/tools/repo_ontology.py  @phanlemanh
+/tools/ci_verdict.py  @phanlemanh
+/tools/ci_inputs.py  @phanlemanh
+/tools/github_setup.py  @phanlemanh
+/tools/github_check.py  @phanlemanh
+/tools/outside.py  @phanlemanh
+.coveragerc  @phanlemanh
+.pre-commit-config.yaml  @phanlemanh
+.gitleaks*  @phanlemanh
 # END generated
