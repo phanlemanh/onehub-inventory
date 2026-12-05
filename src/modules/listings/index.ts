@@ -41,3 +41,5 @@ export { pageHeadAction, type PageHeadAction } from "./page-head";
 export * from "./unit-attributes";
 // Photos of a listing (row 15): the limits, what a file is by its first bytes, which files of one pick go in.
 export { checkPick, PHOTO_LIMITS, type PhotoRejectReason, sniffImage } from "./photos";
+// Ready to list (row 15, AC-10): the one rule of the record's move-to-Active button, checked again by the server.
+export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
