@@ -42,8 +42,10 @@ type Seen = "company" | "own" | null;
 // viewListings and listings changed by updateListing (3 doors) × 4 roles — 12; plus row 11: the pending-unit links read
 // by viewListings, three tables added to by createListing, the import table added to and the list agents of
 // importListings, the import table read by viewImports and written by continueImport, and the import table and the
-// listings of undoImport (10 doors) × 4 roles — 40.
-const DB_CELLS = 244; // row 9f: + 3 column doors of updateListing × 4 roles
+// listings of undoImport (10 doors) × 4 roles — 40; plus row 13's owners of a listing: listing_owners and contacts read
+// and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
+// addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
+const DB_CELLS = 272; // row 9f: + 3 column doors of updateListing × 4 roles
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -54,6 +56,8 @@ const EXEMPT_DB = [
   "function app.session_companies(text)",
   "function app.session_set_company(text, uuid)",
   "function app.session_end(text)",
+  // Row 13: the «own» rule of the owner tables, run by their row rules as the caller (reads listings).
+  "function app.listing_kept_by_me(uuid)",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -171,6 +175,99 @@ function importFixture(w: World): Promise<ImportRows> {
     importsOf.set(w, p);
   }
   return p;
+}
+
+// Row 13: for each person of A a listing they keep, each with one owner (its own contact, 0900 000 05x), and one
+// contact of A linked to no listing — loaded once per world by the owner.
+interface OwnerRows {
+  listing: Record<string, string>;
+  owner: Record<string, string>;
+  contact: Record<string, string>;
+  loose: string;
+}
+const ownersOf = new WeakMap<World, Promise<OwnerRows>>();
+function ownerFixture(w: World): Promise<OwnerRows> {
+  let p = ownersOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const q = (sql: string, v: unknown[]) => w.db.owner.query(sql, v);
+      const rows: OwnerRows = { listing: {}, owner: {}, contact: {}, loose: crypto.randomUUID() };
+      const contact = async (id: string, phone: string) =>
+        q(
+          `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by)
+           values ($1, $2, '[Tên] Chủ', '{Seller}', $3, $3, $4)`,
+          [id, w.A, phone, w.id.LA],
+        );
+      let i = 0;
+      for (const who of ["LA", "BA", "TL", "CA", "X"] as const) {
+        i += 1;
+        const listing = crypto.randomUUID();
+        await q(
+          `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+           values ($1, $2, 'Incomplete', 3000000000, $3, '[Tên]')`,
+          [listing, w.A, w.id[who]],
+        );
+        const c = crypto.randomUUID();
+        await contact(c, `090000005${i}`);
+        const o = crypto.randomUUID();
+        await q(
+          `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by)
+           values ($1, $2, $3, $4, 'Seller', $5)`,
+          [o, w.A, c, listing, w.id[who]],
+        );
+        rows.listing[who] = listing;
+        rows.owner[who] = o;
+        rows.contact[who] = c;
+      }
+      await contact(rows.loose, "0900000059");
+      return rows;
+    })();
+    ownersOf.set(w, p);
+  }
+  return p;
+}
+
+/** Reads one owner table as `who`: own when only the rows of one's own listing show, company when everyone's do. */
+async function ownerRead(
+  w: World,
+  who: Person,
+  table: "listing_owners" | "contacts",
+): Promise<Seen> {
+  const f = await ownerFixture(w);
+  const key = table === "contacts" ? f.contact : f.owner;
+  return asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query(`select id from ${table}`);
+    const ids = new Set((rows as { id: string }[]).map((r) => r.id));
+    const all = Object.values(key);
+    if (ids.size === 0) return null;
+    if (all.every((id) => ids.has(id)) && ids.size === all.length) return "company" as Seen;
+    if (ids.size === 1 && ids.has(key[who]!)) return "own" as Seen;
+    return `?${ids.size}` as Seen;
+  });
+}
+
+/**
+ * A door that names no listing (a contact added, a number looked up): the same for own and company scope by design
+ * (Hỏi-3 of row 13), so measured as allowed or refused; allowed reads as the cell the role holds, and an allowed role
+ * without a cell shows as «?allowed».
+ */
+async function ownerFree(
+  w: World,
+  who: Person,
+  door: string,
+  run: (c: DbClient) => Promise<unknown>,
+): Promise<Seen> {
+  await ownerFixture(w);
+  const role: Role = who === "X" ? "ListAgent" : ROLE_OF[who as keyof typeof ROLE_OF];
+  return asPerson(w, who, w.A, async (c) => {
+    try {
+      await run(c);
+      return (doorScope(ACTIONS, door, role, "db") ?? "?allowed") as Seen;
+    } catch (err) {
+      if (code(err) === "42501") return null;
+      throw err;
+    }
+  });
 }
 
 /** One write through a column door: one row changed is company, none (or a refused check) is null. */
@@ -633,6 +730,68 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         if (ids.length === 1 && ids[0] === w.id[who]) return "own" as Seen;
         return (ids.length > 1 ? "company" : `?${ids.length}`) as Seen;
       });
+    // Row 13: the owners of a listing, their contacts and the reveal marks.
+    case "table listing_owners select":
+      return ownerRead(w, who, "listing_owners");
+    case "table contacts select":
+      return ownerRead(w, who, "contacts");
+    case "table listing_owners insert": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+               values ($1, $2, $3, 'Landlord', $4)`,
+              [A, f.loose, f.listing[target], w.id[who]],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table listing_owners update": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              "update listing_owners set removed_at = now(), removed_by = $2 where id = $1",
+              [f.owner[target], w.id[who]],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table owner_phone_reveals insert": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              "insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values ($1, $2, $3, $4)",
+              [A, f.listing[target], f.contact[target], w.id[who]],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table contacts insert":
+      return ownerFree(w, who, door, (c) =>
+        c.query(
+          `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by)
+           values ($1, '[Tên] Chủ', '{Seller}', '0900000060', '0900000060', $2)`,
+          [A, w.id[who]],
+        ),
+      );
+    case "function app.contact_for_phone(text)":
+      return ownerFree(w, who, door, async (c) => {
+        const { rows } = await c.query("select app.contact_for_phone('0900000059') as id");
+        if ((rows[0] as { id: string | null }).id === null)
+          throw new Error("contact_for_phone: không tìm ra liên hệ đã có");
+      });
     // Row 2c: the saved view table; each person keeps to their own views.
     case "table saved_view select": {
       await viewFixture(w);
@@ -957,8 +1116,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     const r = await checkPeopleFunctions(w);
     console.log(`quan-tri-nguoi-qua-bang: đã quét ${r.scanned} hàm`);
     expect(r.failures).toEqual([]);
-    // Twelve, plus row 11's app.import_list_agents (migration 016, REVIEWED_DEFINERS above): thirteen.
-    expect(r.scanned).toBe(13);
+    // Twelve, plus row 11's app.import_list_agents (migration 016, REVIEWED_DEFINERS above): thirteen; plus row 13's
+    // app.contact_for_phone (privileged, REVIEWED_DEFINERS) and app.listing_kept_by_me (the caller's rights): fifteen.
+    expect(r.scanned).toBe(15);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1090,9 +1250,11 @@ describe("thoa-thuan-chi-quan-tri", () => {
 /**
  * Privileged functions added after migration 005 that a person reviewed, each with its decision. Row 11 (migration
  * 016): the list agents a company-wide importer picks from — ids and names only (owner's choice «Cho thấy (lối A)»,
- * _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63; isolation case 19 names it).
+ * _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63; isolation case 19 names it). Row 13 (migration 022): the
+ * id of the company's contact for one number — Hỏi-3, approved at the scope gate (_acceptance/so-chu-nha/decisions.jsonl
+ * d-20261204T233728Z-10); isolation case 19 names it.
  */
-const REVIEWED_DEFINERS = ["app.import_list_agents"];
+const REVIEWED_DEFINERS = ["app.import_list_agents", "app.contact_for_phone"];
 
 async function secDefiners(w: World): Promise<string[]> {
   const { rows } = await w.db.owner.query<{ f: string }>(`

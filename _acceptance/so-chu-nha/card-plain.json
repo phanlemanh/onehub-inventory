@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Đầu chủ ghi chủ nhà ngay trên hồ sơ căn, thấy số che ba số cuối, bấm «Hiện số» để gọi (mỗi lần mở để lại dấu, không lưu số), và gỡ được chủ nhà ghi nhầm khỏi căn.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ ghi số vào liên hệ của sàn, không vào căn; căn chỉ trỏ tới liên hệ ấy."},
+    {"id": "AC-2", "p": "Sẽ gắn về đúng một liên hệ khi số đã có ở sàn, kể cả số do đầu chủ khác ghi; ghi trùng trên cùng căn thì báo «Người này đã là chủ nhà của căn này»."},
+    {"id": "AC-4", "p": "Sẽ che số tới khi bấm «Hiện số»; số hiện thành đường gọi, đóng hồ sơ là che lại; mỗi lần mở ghi một dấu không chứa số."},
+    {"id": "AC-5", "p": "Sẽ cho đúng người thấy phần «Chủ nhà»: đầu chủ giữ căn và Trưởng nhóm; người khác không thấy dấu vết nào của phần."},
+    {"id": "AC-6", "p": "Sẽ gỡ chủ nhà ghi nhầm sau một câu xác nhận; liên hệ còn nguyên, ghi lại thì gắn về cùng liên hệ; lần chào cũ cũng gỡ được."},
+    {"id": "AC-9", "p": "Sẽ đúng khuôn hồ sơ căn ở bốn khổ màn, sáng và tối, mọi trạng thái của phần, nút qua máy giữ nút."},
+    {"id": "AC-10", "p": "Sẽ khai ba việc mới vào bảng quyền và mô hình, cùng một trang quyết định cho phụ thuộc giữa hai mô-đun."}
+  ],
+  "wont_do": [
+    {"id": "AC-3", "p": "Chặn số sai khuôn và tên trống ngay dưới ô, không gửi gì; gọi thẳng lệnh cũng bị từ chối."},
+    {"id": "AC-7", "p": "Chặn mọi người của sàn khác đọc hay đổi chủ nhà của sàn này."},
+    {"id": "AC-8", "p": "Sẽ KHÔNG có đường nào đưa số chủ nhà ra trang khách."},
+    {"id": "OOS-1", "p": "KHÔNG sửa tên, số, thêm số thứ hai, màn Liên hệ, gộp liên hệ — để hàng 13a."},
+    {"id": "OOS-2", "p": "KHÔNG xoá dữ liệu cá nhân theo yêu cầu (hàng 18b), KHÔNG đưa số chủ nhà từ tệp (hàng 11b)."},
+    {"id": "OOS-3", "p": "KHÔNG làm luật «một chủ nhà một đầu chủ» — để sau."},
+    {"id": "OOS-4", "p": "KHÔNG làm màn đọc nhật ký mở số, KHÔNG giới hạn số lần mở."},
+    {"id": "OOS-5", "p": "KHÔNG làm trang khách — hàng này chỉ chứng số không có đường ra đó."}
+  ],
+  "scope_plain": "Năm phần cố ý để hàng khác hay để sau:",
+  "coverage_plain": [
+    {"i": 0, "p": "Đủ vòng đời của chủ nhà trên căn: ghi (AC-1), xem (AC-5), mở số (AC-4), gỡ (AC-6); sửa và xoá dữ liệu để hàng sau."},
+    {"i": 1, "p": "Mọi trường hợp của số khi ghi: số mới, số đã có ở căn mình hay căn người khác, đã gắn căn này, sàn khác, sai khuôn (AC-1, AC-2, AC-3)."},
+    {"i": 2, "p": "Năm người × bốn việc × ba lớp (màn, lệnh, dữ liệu), viết sẵn từng ô kỳ vọng (AC-5)."},
+    {"i": 3, "p": "Mỗi lớp có bài đo riêng: màn, lệnh, dữ liệu, mô hình."},
+    {"i": 4, "p": "Mọi đường số có thể lọt ra: trang, địa chỉ, bộ nhớ máy, nhật ký máy chủ, trang khách, vai công khai (AC-4, AC-8)."},
+    {"i": 5, "p": "Bốn khổ màn × mọi trạng thái của phần × sáng, tối (AC-9)."},
+    {"i": 6, "p": "Cùng sàn và sàn khác (AC-5, AC-7)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phụ thuộc mới giữa hồ sơ căn và liên hệ được ghi là «chỉ một lối», mà còn lối mượn qua trang. Đã sửa: căn cứ đổi sang luật kho «truyền mã, gọi hàm công khai của mô-đun kia»."},
+    {"i": 1, "p": "Ai đọc dấu mở số chưa ai quyết. Đã sửa: hàng này không ai đọc được dấu qua ứng dụng (màn nhật ký để sau, quyền tối thiểu); bài đo ghi ô ấy."},
+    {"i": 2, "p": "Hạn chế «chỉ ghi, gỡ trên lần chào mới nhất» không có căn cứ và không có bài đo. Đã sửa: bỏ hạn chế, chủ nhà ghi nhầm ở lần chào cũ vẫn gỡ được, có bài đo."},
+    {"i": 3, "p": "Bài tìm số lọt chỉ tìm một dạng viết. Đã sửa: tìm trên chữ số trần, có đối chứng từng dạng (có cách, +84)."},
+    {"i": 4, "p": "«Hoàn tác» sau khi ghi chưa nói làm gì với dữ liệu. Đã sửa: là một lần gỡ, liên hệ còn nguyên, có bài đo."}
+  ]
+}

@@ -1,4 +1,4 @@
--- Company isolation suite (SP-1): 24 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 1 of row 11), run by db/scripts/cach-ly.sh on a scratch database that has the
+-- Company isolation suite (SP-1): 31 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 3 of row 13), run by db/scripts/cach-ly.sh on a scratch database that has the
 -- migrations applied. Each case builds companies A and B as the table owner inside one transaction, switches to the
 -- API role with the door's own statements (src/modules/identity/with-company.ts), checks reads and writes, and
 -- rolls back. A passing case prints `ok <case>`; a failing one raises `HỎNG <case>: <table or reason>`.
@@ -157,7 +157,31 @@ insert into luat_thu_hep values
   ('import_runs', 'import_runs_insert_by_permission',
    '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''importListings''::text) = ''company''::text) OR ((app.allowed(''importListings''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
   ('import_runs', 'import_runs_update_by_permission',
-   '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))');
+   '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))'),
+  -- 022_chu_nha_cua_can.sql (hàng 13, so-chu-nha): owners of a listing are read with viewOwnerPhone, added with
+  -- addListingOwner (by the person of the session, not removed) and removed with removeListingOwner (a row not yet
+  -- removed, and the change is a removal by the person of the session) — company-wide, or own: the listing the person
+  -- keeps (app.listing_kept_by_me). A contact is read while it is linked to a listing whose owners the reader may read,
+  -- and added by a person allowed to record an owner. A reveal mark is added by the person who reveals, for an owner
+  -- not removed that this person may read; nobody reads the marks (no SELECT grant).
+  ('listing_owners', 'listing_owners_read_by_permission',
+   '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+  ('listing_owners', 'listing_owners_insert_by_permission',
+   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND (removed_at IS NULL) AND ((app.allowed(''addListingOwner''::text) = ''company''::text) OR ((app.allowed(''addListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+  ('listing_owners', 'listing_owners_update_by_permission',
+   '((removed_at IS NULL) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+  ('listing_owners', 'listing_owners_update_by_permission',
+   '((removed_at IS NOT NULL) AND ((removed_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+  ('contacts', 'contacts_read_by_permission',
+   '((app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   FROM listing_owners o
+  WHERE ((o.contact_id = contacts.id) AND (o.removed_at IS NULL)))))'),
+  ('contacts', 'contacts_insert_by_permission',
+   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''addListingOwner''::text) IS NOT NULL))'),
+  ('owner_phone_reveals', 'owner_phone_reveals_insert_by_permission',
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   FROM listing_owners o
+  WHERE ((o.listing_id = owner_phone_reveals.listing_id) AND (o.contact_id = owner_phone_reveals.contact_id) AND (o.removed_at IS NULL)))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -613,8 +637,9 @@ end $$;
 --     the API role can call — directly or through PUBLIC, which every new function gets by default — or that a trigger
 --     on a table the role can write calls, must be listed here with its owner and a pinned search_path. The list is the
 --     identity exception the owner approved: row 8 (dang-nhap-ma-email#d-20261111T052230Z-14), row 9
---     (moi-nguoi-gan-vai#d-20261111T084753Z-14) and row 11 (nhap-excel#d-20261117T064233Z-63). A 12th function needs the
---     owner's word first.
+--     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63) and row 13
+--     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20). A 13th function
+--     needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -628,7 +653,10 @@ insert into ham_cho_phep values
   ('app.member_invite', 'quy_hang_identity', 'moi-nguoi-gan-vai#d-20261111T084753Z-14'),
   ('app.member_set_roles', 'quy_hang_identity', 'moi-nguoi-gan-vai#d-20261111T084753Z-14'),
   -- 016_nhap_excel_dau_chu.sql (hàng 11): the owner's word «Cho thấy (lối A)», 2026-11-17.
-  ('app.import_list_agents', 'quy_hang_identity', 'nhap-excel#d-20261117T064233Z-63');
+  ('app.import_list_agents', 'quy_hang_identity', 'nhap-excel#d-20261117T064233Z-63'),
+  -- 022_chu_nha_cua_can.sql (hàng 13): the id of the company's contact for one number, nothing else; refused unless the
+  -- caller may record an owner (Hỏi-3, the owner's word at the scope gate, 2026-12-05).
+  ('app.contact_for_phone', 'quy_hang_identity', 'so-chu-nha#d-20261204T233728Z-10');
 do $$
 declare r record; k int := 0;
 begin
@@ -1282,7 +1310,223 @@ begin
 end $$;
 rollback;
 
--- 29. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
+-- Row 13 (hồ sơ so-chu-nha, migration 022): the owner of a unit lives on a company contact, linked to a listing; a reveal
+-- of the number leaves a mark. Cases 29–31 share one setup: in A, listing agent P keeps listing X (its owner: contact
+-- [Tên] Chủ 01, 0900 000 012), listing agent Q keeps listing Y, a buyer agent; in B, a team lead (company scope there)
+-- keeps listing Z whose owner is B's own contact with the same number. Written as the table owner, then each case runs
+-- under the API role with the door's statements.
+create function pg_temp.dung_chu_nha() returns void language sql as $f$
+  insert into identity.users (id, email, name) values
+    ('00000000-0000-4000-8000-0000000000a2', 'chu-nha-p@example.test', '[Tên] P'),
+    ('00000000-0000-4000-8000-0000000000a3', 'chu-nha-q@example.test', '[Tên] Q'),
+    ('00000000-0000-4000-8000-0000000000a6', 'chu-nha-dk@example.test', '[Tên] ĐK'),
+    ('00000000-0000-4000-8000-0000000000b2', 'chu-nha-b@example.test', '[Tên] B');
+  insert into company_members (company_id, user_id, name, roles) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên] P', '{ListAgent}'),
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a3', '[Tên] Q', '{ListAgent}'),
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên] ĐK', '{BuyerAgent}'),
+    ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên] B', '{TeamLead}');
+  insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+    ('00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-00000000000a', 'Incomplete',
+     '00000000-0000-4000-8000-0000000000a2', '[Tên] P'),
+    ('00000000-0000-4000-8000-0000000d0102', '00000000-0000-4000-8000-00000000000a', 'Incomplete',
+     '00000000-0000-4000-8000-0000000000a3', '[Tên] Q'),
+    ('00000000-0000-4000-8000-0000000d0201', '00000000-0000-4000-8000-00000000000b', 'Incomplete',
+     '00000000-0000-4000-8000-0000000000b2', '[Tên] B');
+  insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+    ('00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 01', '{Seller}',
+     '0900000012', '0900000012', '00000000-0000-4000-8000-0000000000a2'),
+    ('00000000-0000-4000-8000-0000000d0303', '00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 03', '{Seller}',
+     '0900000013', '0900000013', '00000000-0000-4000-8000-0000000000a2'),
+    ('00000000-0000-4000-8000-0000000d0302', '00000000-0000-4000-8000-00000000000b', '[Tên] Chủ 02', '{Seller}',
+     '0900000012', '0900000012', '00000000-0000-4000-8000-0000000000b2');
+  insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by) values
+    ('00000000-0000-4000-8000-0000000d0401', '00000000-0000-4000-8000-00000000000a',
+     '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000d0101', 'Seller',
+     '00000000-0000-4000-8000-0000000000a2'),
+    ('00000000-0000-4000-8000-0000000d0402', '00000000-0000-4000-8000-00000000000b',
+     '00000000-0000-4000-8000-0000000d0302', '00000000-0000-4000-8000-0000000d0201', 'Seller',
+     '00000000-0000-4000-8000-0000000000b2');
+$f$;
+
+-- 29. Owners of a listing (listing_owners): P reads and removes the owner of X (positive control); Q, in the same
+--     company, neither reads it nor adds to X nor removes it; B's team lead reads none of A's owners, changes none, adds
+--     none in A's name, and cannot point a B owner at A's listing. Break file:
+--     db/tests/pha-thu/chu-nha-khong-cua-minh.sql (the read rule without «own»).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  select count(*) into n from listing_owners where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  if n <> 1 then raise exception 'HỎNG chu-nha-theo-san: đối chứng — P đọc % chủ nhà căn mình giữ, cần 1', n; end if;
+  -- Q, same company, does not keep X.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from listing_owners where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  if n <> 0 then raise exception 'HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ (% dòng)', n; end if;
+  perform pg_temp.phai_loi('chu-nha-theo-san',
+    'insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0303'', '
+    '''00000000-0000-4000-8000-0000000d0101'', ''Seller'', ''00000000-0000-4000-8000-0000000000a3'')',
+    'row-level security');
+  update listing_owners set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a3'
+   where id = '00000000-0000-4000-8000-0000000d0401';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG chu-nha-theo-san: Q gỡ được % chủ nhà căn P giữ', n; end if;
+  -- B's team lead (company scope in B), by id.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  select count(*) into n from listing_owners where company_id = '00000000-0000-4000-8000-00000000000a';
+  if n <> 0 then raise exception 'HỎNG chu-nha-theo-san: sàn B thấy % chủ nhà của A', n; end if;
+  select count(*) into n from listing_owners;
+  if n <> 1 then raise exception 'HỎNG chu-nha-theo-san: đối chứng — trưởng nhóm B đọc % chủ nhà của B, cần 1', n; end if;
+  update listing_owners set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000b2'
+   where id = '00000000-0000-4000-8000-0000000d0401';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG chu-nha-theo-san: sàn B gỡ được % chủ nhà của A', n; end if;
+  perform pg_temp.phai_loi('chu-nha-theo-san',
+    'insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0303'', '
+    '''00000000-0000-4000-8000-0000000d0101'', ''Seller'', ''00000000-0000-4000-8000-0000000000b2'')',
+    'row-level security');
+  perform pg_temp.phai_loi('chu-nha-theo-san',
+    'insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000d0302'', '
+    '''00000000-0000-4000-8000-0000000d0101'', ''Seller'', ''00000000-0000-4000-8000-0000000000b2'')',
+    'listing_owners_listing');
+  -- Positive control: P removes the owner of X; the removal is final (a second one touches nothing).
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  update listing_owners set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a2'
+   where id = '00000000-0000-4000-8000-0000000d0401';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG chu-nha-theo-san: đối chứng — P gỡ được % chủ nhà căn mình giữ, cần 1', n; end if;
+  update listing_owners set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a2'
+   where id = '00000000-0000-4000-8000-0000000d0401';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG chu-nha-theo-san: gỡ lại dòng đã gỡ được % dòng', n; end if;
+  raise notice 'ok chu-nha-theo-san — của mình, cùng sàn khác người giữ, sàn khác, gỡ một lần';
+end $$;
+rollback;
+
+-- 30. Contacts of the company (contacts): P reads the contact linked to X; Q reads none but the narrow privileged
+--     function names that contact's id for its number (one person one contact, Hỏi-3), and refuses a buyer agent; B's
+--     team lead reads none of A's contacts, gets B's own contact for the same number, adds none in A's name, and no role
+--     changes a contact. Break file: db/tests/pha-thu/lien-he-khong-dieu-kien-san.sql (the read rule without the company).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int; v uuid;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  select count(*) into n from contacts;
+  if n <> 1 then raise exception 'HỎNG lien-he-theo-san: đối chứng — P đọc % liên hệ, cần 1 (liên hệ gắn căn mình giữ)', n; end if;
+  -- Positive control: P adds a contact of A.
+  insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values
+    ('00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 04', '{Seller}', '0900000014', '0900000014',
+     '00000000-0000-4000-8000-0000000000a2');
+  perform pg_temp.phai_loi('lien-he-theo-san',
+    'insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''[Tên] Chủ 05'', ''{Seller}'', ''0900000012'', ''0900000012'', '
+    '''00000000-0000-4000-8000-0000000000a2'')', 'contacts_one_number_one_contact');
+  perform pg_temp.phai_loi('lien-he-theo-san',
+    'update contacts set full_name = ''[Tên] Đổi'' where id = ''00000000-0000-4000-8000-0000000d0301''',
+    'permission denied for table contacts');
+  perform pg_temp.phai_loi('lien-he-theo-san',
+    'delete from contacts where id = ''00000000-0000-4000-8000-0000000d0301''', 'permission denied for table contacts');
+  -- Q: reads nothing, yet the number names the same contact.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from contacts;
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: Q đọc được % liên hệ gắn căn P giữ', n; end if;
+  v := app.contact_for_phone('0900000012');
+  if v is distinct from '00000000-0000-4000-8000-0000000d0301' then
+    raise exception 'HỎNG lien-he-theo-san: đối chứng — số đã có trả %, cần liên hệ của A', v;
+  end if;
+  -- A buyer agent may not record an owner: the function refuses.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  perform pg_temp.phai_loi('lien-he-theo-san', 'select app.contact_for_phone(''0900000012'')',
+    'addListingOwner does not allow');
+  -- B's team lead.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  select count(*) into n from contacts where company_id = '00000000-0000-4000-8000-00000000000a';
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: sàn B thấy % liên hệ của A', n; end if;
+  v := app.contact_for_phone('0900000012');
+  if v is distinct from '00000000-0000-4000-8000-0000000d0302' then
+    raise exception 'HỎNG lien-he-theo-san: sàn B tra số ra %, cần liên hệ của chính B', v;
+  end if;
+  if app.contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-theo-san: sàn B tra được mã liên hệ của A';
+  end if;
+  perform pg_temp.phai_loi('lien-he-theo-san',
+    'insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''[Tên] Chủ 06'', ''{Seller}'', ''0900000016'', ''0900000016'', '
+    '''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  raise notice 'ok lien-he-theo-san — đọc qua chủ nhà, một số một liên hệ, hàm hẹp, sàn khác, không sửa không xoá';
+end $$;
+rollback;
+
+-- 31. Reveal marks (owner_phone_reveals): P adds a mark for the owner of X (positive control); nobody reads the marks;
+--     a mark names the person of the session, an owner that person may read, and an owner not removed; B adds none for
+--     A's owner.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0101',
+     '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a2');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG dau-mo-so-theo-san: đối chứng — P thêm được % dấu mở số', n; end if;
+  perform pg_temp.phai_loi('dau-mo-so-theo-san', 'select count(*) from owner_phone_reveals',
+    'permission denied for table owner_phone_reveals');
+  perform pg_temp.phai_loi('dau-mo-so-theo-san',
+    'insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0101'', '
+    '''00000000-0000-4000-8000-0000000d0301'', ''00000000-0000-4000-8000-0000000000a3'')', 'row-level security');
+  -- Q may not read the owner of X, so Q leaves no mark for it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  perform pg_temp.phai_loi('dau-mo-so-theo-san',
+    'insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0101'', '
+    '''00000000-0000-4000-8000-0000000d0301'', ''00000000-0000-4000-8000-0000000000a3'')', 'row-level security');
+  -- B's team lead, in A's name and in B's own name, for A's owner.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform pg_temp.phai_loi('dau-mo-so-theo-san',
+    'insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0101'', '
+    '''00000000-0000-4000-8000-0000000d0301'', ''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  perform pg_temp.phai_loi('dau-mo-so-theo-san',
+    'insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000d0101'', '
+    '''00000000-0000-4000-8000-0000000d0301'', ''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  -- An owner removed: no mark.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  update listing_owners set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a2'
+   where id = '00000000-0000-4000-8000-0000000d0401';
+  perform pg_temp.phai_loi('dau-mo-so-theo-san',
+    'insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0101'', '
+    '''00000000-0000-4000-8000-0000000d0301'', ''00000000-0000-4000-8000-0000000000a2'')', 'row-level security');
+  raise notice 'ok dau-mo-so-theo-san — chỉ thêm, chính người mở, chủ nhà đọc được và chưa gỡ, sàn khác';
+end $$;
+rollback;
+
+-- 32. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
 --     to nobody else; B's admin cannot add a version in A's name; the API role cannot change or delete a version; B
 --     cannot read the price-set time of A's listing. Positive control: A's admin reads A's versions and adds one.
 begin;

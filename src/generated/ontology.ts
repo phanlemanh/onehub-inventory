@@ -297,6 +297,12 @@ export interface ListingOwner {
   /** id of Listing */
   listingId: string;
   contactType: ListingOwnerContactType;
+  createdBy?: string;
+  /** ISO datetime */
+  createdAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
 }
 
 /** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both. */
@@ -330,6 +336,20 @@ export interface Member {
   invitedBy?: string;
   /** ISO datetime */
   invitedAt?: string;
+}
+
+/** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
+export interface OwnerPhoneReveal {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** id of Contact */
+  contactId: string;
+  userId: string;
+  /** ISO datetime */
+  revealedAt: string;
 }
 
 /** A unit a company has that the shared catalog does not have yet, kept with the code the company typed; usable at once and matched to the catalog's unit when the catalog has it. Belongs to that company only; the catalog never changes. */
@@ -530,6 +550,12 @@ export interface UndoImportInput {
 export interface ViewOwnerPhoneInput {
 }
 
+export interface AddListingOwnerInput {
+}
+
+export interface RemoveListingOwnerInput {
+}
+
 export interface RemoveListingInput {
 }
 
@@ -611,8 +637,12 @@ export interface ActionHandlers {
   continueImport(input: ContinueImportInput, ctx: ActionContext): Promise<void>;
   /** Undo a whole import: remove its listings nobody changed since and retire what it taught (own scope is an import one made). */
   undoImport(input: UndoImportInput, ctx: ActionContext): Promise<void>;
-  /** See the phone number of a listing's owner (own scope is the unit one keeps). */
+  /** See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps). */
   viewOwnerPhone(input: ViewOwnerPhoneInput, ctx: ActionContext): Promise<void>;
+  /** Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps). */
+  addListingOwner(input: AddListingOwnerInput, ctx: ActionContext): Promise<void>;
+  /** Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps). */
+  removeListingOwner(input: RemoveListingOwnerInput, ctx: ActionContext): Promise<void>;
   /** Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps). */
   removeListing(input: RemoveListingInput, ctx: ActionContext): Promise<void>;
   /** See the contacts of the company. */
@@ -1402,7 +1432,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "viewOwnerPhone",
-    description: "See the phone number of a listing's owner (own scope is the unit one keeps).",
+    description: "See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps).",
     entity: "ListingOwner",
     kind: "query",
     roles: ["ListAgent", "TeamLead"],
@@ -1418,11 +1448,61 @@ export const ACTIONS: readonly ActionSpec[] = [
       ListAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
+      db: ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"],
+    },
+  },
+  {
+    name: "addListingOwner",
+    description: "Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).",
+    entity: "ListingOwner",
+    kind: "create",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/owners"],
+      db: ["table listing_owners insert", "table contacts insert", "function app.contact_for_phone(text)"],
+    },
+  },
+  {
+    name: "removeListingOwner",
+    description: "Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps).",
+    entity: "ListingOwner",
+    kind: "delete",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"],
+      db: ["table listing_owners update"],
     },
   },
   {
@@ -1674,6 +1754,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     door: "function app.session_end(text)",
     reason: "Signs out (row 8).",
     reads: [],
+  },
+  {
+    door: "function app.listing_kept_by_me(uuid)",
+    reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
+    reads: ["table listings select"],
   },
 ];
 
