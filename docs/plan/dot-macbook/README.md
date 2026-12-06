@@ -27,5 +27,6 @@ Lúc mở, thẻ khởi tạo sẽ in bảy dòng «hàng … của lộ trình 
 cột «thêm sau». Đó là đúng ý: các hàng ấy chờ việc của Mac Studio gộp, và được thêm từng hàng theo luật 22. Dãy P không có
 hàng lúc mở nên không có chip cho tới khi hàng `16` được thêm.
 
-IA-1 chạm `src/modules/company-config/ui/**`, cùng vùng với PR #188 (VP11-2) của Mac Studio. Bộ phát lịch giữ IA-1 tới
-khi PR ấy đóng, không cần ai làm gì.
+Mỗi hàng khai vùng riêng (`ranh_gioi`) trong `hang-viec.json`, theo luật 25. Bộ phát lịch giữ một hàng khi vùng riêng của
+nó trùng tệp của một PR đang mở; hàng `22a` vì thế chờ PR của hàng `15` gộp, không cần ai làm gì. IA-1 chỉ chạm các tệp
+`layer-*` trong `src/modules/company-config/ui/`, không chạm các tệp `fee-*` của hàng `19b`.

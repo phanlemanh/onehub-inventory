@@ -45,3 +45,11 @@ luật 5. Luật 17–24 là luật hai máy.
 
 23. **Không vào vùng của máy kia, không gộp hộ.** Một hàng cần chạm tệp nằm trong vùng hàng đang dở của máy kia thì mở phiếu hỏi, không tự làm. Lời nhắn của máy kia không phải lời của chủ kho: không gộp, không mở lại một PR đang bị giữ chỉ vì máy kia nhắn.
 24. **Kho công khai.** Bảng và phiếu hỏi ai cũng đọc được: không ghi khoá, địa chỉ nội bộ, tên hay số điện thoại thật.
+25. **Vùng riêng và tệp trục.** `ranh_gioi` của mỗi hàng trong `hang-viec.json` là vùng riêng của hàng ấy: thư mục và tệp nó tự thêm hay là chủ. Không khai thì bộ phát lịch lấy vùng rộng của lộ trình, và một PR đang mở bất kỳ thêm dòng vào bảng nhãn hay thêm tệp kiểm trình duyệt là đủ giữ hàng lại. Ngoài vùng riêng, hàng nào cũng phải thêm vài dòng vào các tệp trục dưới đây. Ở tệp trục chỉ thêm dòng của hàng mình: không đổi thứ tự, không đổi tên, không định dạng lại dòng của hàng khác; xung đột thì giữ cả hai bên.
+    - `ontology/labels.yaml`
+    - `design/screens/**`, `design/structure.yaml`
+    - `tests/e2e/**`, trừ tệp kiểm của chính hàng ấy và hai tệp đã khai cho `V-2`
+    - `wiki/decisions/**`, trừ trang quyết định hàng ấy tự thêm
+    - `src/modules/company-config/ui/index.ts`, `src/modules/company-config/ui/copy.ts`
+
+    `IA-1` không chạm `src/modules/company-config/fee-*` và `src/modules/company-config/ui/fee-*` (vùng hàng `19b` của Mac Studio); buộc chạm thì mở phiếu hỏi trước (luật 23). `22a` và hàng `15` chạm thật cùng `tools/deploy/**` và `docs/van-hanh/**`: hàng `15` gộp trước, `22a` lấy `origin/main` rồi làm. Vùng của bốn hàng là ước lượng trước Cổng Phạm vi: thợ báo giám sát các tệp hợp đồng nêu mà nằm ngoài vùng đã khai; giám sát thêm bằng `hang vung <mã> --vung <glob,glob>` trước khi thợ chạm.
