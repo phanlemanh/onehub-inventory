@@ -1,0 +1,78 @@
+### S4 round 1 (BLOCKED) — wf_fe750435-b73 (18 agent, 103,993 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 17 | 19,200 | 36 | 1,349,094 | 227 |
+| machine:node --test _acceptance/upgrade-repo-set | claude-haiku-5-5 | 14 | 13,675 | 28 | 550,489 | 1214 |
+| review:measurement | claude-opus-5-5 | 10 | 11,575 | 20 | 596,606 | 135 |
+| review:conventions | claude-opus-5-5 | 13 | 10,493 | 26 | 792,809 | 130 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 7,771 | 4 | 43,795 | 51 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 7,641 | 6 | 84,715 | 231 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 8 | 5,862 | 16 | 228,219 | 1058 |
+| machine:make check | claude-haiku-5-5 | 5 | 5,258 | 10 | 145,306 | 251 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 5 | 4,428 | 10 | 148,820 | 274 |
+| triage | claude-sonnet-5-5 | 2 | 4,014 | 4 | 32,692 | 31 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 4 | 3,255 | 8 | 109,393 | 214 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,183 | 6 | 71,000 | 18 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,169 | 6 | 70,923 | 36 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,160 | 6 | 70,882 | 19 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,060 | 6 | 70,845 | 20 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,077 | 4 | 31,499 | 13 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 2 | 812 | 4 | 31,546 | 9 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 360 | 4 | 26,796 | 6 |
+
+
+wall: 1411s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 41,268 | 2,738,509 | 228 | 23:20:04 | 23:23:53 |
+| baseline | 1 | 7,641 | 84,715 | 231 | 23:20:05 | 23:23:55 |
+| machine | 11 | 42,939 | 1,528,922 | 1323 | 23:20:05 | 23:42:08 |
+| triage | 1 | 4,014 | 32,692 | 31 | 23:42:08 | 23:42:39 |
+| capture | 1 | 360 | 26,796 | 6 | 23:42:39 | 23:42:45 |
+| synthesize | 1 | 7,771 | 43,795 | 51 | 23:42:45 | 23:43:36 |
+
+- **claude-opus-5-5**: 3 agent · 40 calls · out 41,268 · in 82 · cache_read 2,738,509 · cache_create 291,717
+- **claude-haiku-5-5**: 11 agent · 52 calls · out 42,939 · in 104 · cache_read 1,528,922 · cache_create 431,497
+- **claude-sonnet-5-5**: 4 agent · 9 calls · out 19,786 · in 18 · cache_read 187,998 · cache_create 189,615
+
+### S4 round 1 retry (PASS) — wf_57ed60c9-cf7 (18 agent, 108,686 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 26 | 24,034 | 52 | 2,389,020 | 271 |
+| review:measurement | claude-opus-5-5 | 10 | 14,245 | 20 | 625,684 | 157 |
+| review:conventions | claude-opus-5-5 | 21 | 14,126 | 44 | 1,606,150 | 179 |
+| machine:node --test _acceptance/upgrade-repo-set | claude-haiku-5-5 | 12 | 11,764 | 24 | 454,986 | 1080 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 7,728 | 6 | 84,860 | 229 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 6,998 | 4 | 42,596 | 43 |
+| machine:make check | claude-haiku-5-5 | 5 | 5,180 | 10 | 145,644 | 242 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 5 | 4,083 | 10 | 148,830 | 272 |
+| triage | claude-sonnet-5-5 | 2 | 3,514 | 4 | 32,298 | 27 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 4 | 3,243 | 8 | 109,494 | 212 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 6 | 2,477 | 12 | 165,012 | 867 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,273 | 6 | 71,028 | 30 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,245 | 6 | 70,969 | 20 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,174 | 6 | 70,924 | 15 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,174 | 6 | 70,932 | 22 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 2 | 1,050 | 4 | 31,588 | 10 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,011 | 4 | 31,541 | 12 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 367 | 4 | 26,838 | 6 |
+
+
+wall: 1197s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 52,405 | 4,620,854 | 273 | 00:01:33 | 00:06:06 |
+| machine | 11 | 37,674 | 1,370,948 | 1121 | 00:01:33 | 00:20:14 |
+| baseline | 1 | 7,728 | 84,860 | 229 | 00:01:33 | 00:05:22 |
+| triage | 1 | 3,514 | 32,298 | 27 | 00:20:14 | 00:20:41 |
+| capture | 1 | 367 | 26,838 | 6 | 00:20:41 | 00:20:47 |
+| synthesize | 1 | 6,998 | 42,596 | 43 | 00:20:47 | 00:21:30 |
+
+- **claude-opus-5-5**: 3 agent · 57 calls · out 52,405 · in 116 · cache_read 4,620,854 · cache_create 329,198
+- **claude-haiku-5-5**: 11 agent · 48 calls · out 37,674 · in 96 · cache_read 1,370,948 · cache_create 435,233
+- **claude-sonnet-5-5**: 4 agent · 9 calls · out 18,607 · in 18 · cache_read 186,592 · cache_create 188,194
+

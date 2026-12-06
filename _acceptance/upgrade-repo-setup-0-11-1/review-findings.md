@@ -1,65 +1,60 @@
-# Review findings: upgrade-repo-setup-0-11-1
+# Review findings: upgrade-repo-setup-0-11-1 (round 1)
 
 ## Trong hợp đồng
+
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Đổi workflow CI/deploy giờ là bậc low và tự gộp, trái với quyền thường trực trong AGENTS.md vẫn đòi chủ mã gộp**
-  Người dùng thấy gì: Sau nâng cấp, một thay đổi chỉ thêm bước vào quy trình triển khai có thể tự gộp mà không ai duyệt, trong khi chỉ dẫn vẫn nói chủ kho phải gộp. Chỉ dẫn cho tác tử tự mâu thuẫn nên có thể dẫn tới việc gộp ngoài ý chủ kho.
-  Căn cứ: Hậu quả có thể nặng vì quy trình triển khai chạm khoá của môi trường thử, nhưng chủ kho đã chọn hướng này một cách có chủ đích và có thể chốt lại bằng một thay đổi riêng, nên nên đăng việc riêng để chủ kho quyết.
-  file: `governance/autonomy.yaml`
+- **Late-red metric now times itself from `autonomy`, a job that passes within seconds and waits for no CI job**
+  Người dùng thấy gì: Báo cáo quy trình có thể báo tỉ lệ 'đỏ muộn' cao hơn thực tế, làm người xem tưởng công việc kém trong khi chỉ là cách tính. Không ảnh hưởng việc gộp hay dữ liệu.
+  Căn cứ: Chỉ làm lệch một con số báo cáo, không làm mất dữ liệu hay chặn ai, và người đọc báo cáo có thể bỏ qua hoặc sửa sau với chi phí thấp.
+  file: `tools/sdlc_jobs.py`
+  severity: medium
+  Đề xuất: known-limits
+
+- **AGENTS.md tells the agent to turn auto-merge on for every PR, but `.github/workflows/` changes other than the gate files are now low, against the standing permission**
+  Người dùng thấy gì: Hướng dẫn cho tác tử tự mâu thuẫn về việc ai được gộp thay đổi quy trình CI, nên tác tử có thể bật tự gộp cho thay đổi mà chủ kho muốn tự duyệt.
+  Căn cứ: Chủ kho đã biết và chọn để nguyên trong lần này; hậu quả là một thay đổi CI nhỏ có thể tự gộp không qua người, nhưng sửa được bằng một commit riêng khi cần.
+  file: `AGENTS.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **A new mk/*.mk file can empty `make check` and still be low tier, because added CI and make files are never read**
+  Người dùng thấy gì: Một thay đổi thêm tệp cấu hình make có thể làm rỗng bước kiểm tra bắt buộc mà vẫn được xếp mức thấp và tự gộp, khiến kiểm tra xanh giả mà không ai hay.
+  Căn cứ: Hậu quả nặng vì cổng kiểm tra bị vô hiệu lặng lẽ, nhưng lỗi nằm ở công cụ thượng nguồn nên cần một việc riêng để sửa đúng chỗ, không nên vá vội trong lần nâng này.
+  file: `tools/autonomy.py`
   severity: high
   Đề xuất: new-contract
 
-- **AGENTS.md nói đổi chỉ dẫn cho máy là `high`, nhưng policy để skills, rules, commands, agents dưới .claude/ ở `low`**
-  Người dùng thấy gì: Chỉ dẫn nói đổi hướng dẫn cho máy là việc nặng, nhưng cổng thực tế coi sửa kỹ năng là việc nhẹ. Tác tử có thể tách riêng và chờ người không cần thiết, hoặc ngược lại.
-  Căn cứ: Hậu quả nhẹ, chỉ gây lúng túng về quy trình chứ không mất hay lộ dữ liệu, và sửa lời văn sau này rẻ.
-  file: `AGENTS.md`
-  severity: medium
-  Đề xuất: known-limits
-
-- **The autonomy gate does not re-run when auto-merge is turned on later, so a high or medium PR can merge with nobody deciding**
-  Người dùng thấy gì: Nếu tác tử bật tự gộp sau khi cổng đã chạy xong, một thay đổi nặng có thể được gộp mà không ai quyết. Rủi ro này đã được báo cho chủ kho và chỉ còn khi quy trình bị làm lệch thứ tự.
-  Căn cứ: Hậu quả có thể nặng nhưng cần đúng chuỗi thao tác hiếm, hợp đồng đã ghi nhận và hướng dẫn chủ kho cách tránh, còn sửa nằm ở bộ công cụ gốc nên không thuộc vòng này.
-  file: `.github/workflows/autonomy-gate.yml`
+- **loosens_workflow misses changes that only add lines but still disable every check (workflow `defaults.run.shell`, a step that overwrites the verdict script)**
+  Người dùng thấy gì: Một thay đổi chỉ thêm vài dòng vào quy trình CI có thể làm mọi kiểm tra tự báo xanh mà vẫn được xếp mức thấp và tự gộp.
+  Căn cứ: Rủi ro nặng vì mất cổng bảo vệ mà không ai được gọi, nhưng cần ý đồ xấu hoặc sai sót hiếm gặp, và cách sửa thuộc về công cụ thượng nguồn nên đáng mở việc riêng.
+  file: `tools/autonomy.py`
   severity: high
-  Đề xuất: known-limits
+  Đề xuất: new-contract
 
-- **The CI-loosening rule misses a CI skip list grown by adding a line: ci.yml's E2E_DB_NOT_INPUTS can be widened at tier low**
-  Người dùng thấy gì: Một thay đổi lén thu hẹp phần kiểm tra tự động có thể bị coi là việc nhẹ và tự gộp. Khi đó một số kiểm tra có thể bị bỏ qua mà không ai để ý.
-  Căn cứ: Hậu quả vừa phải vì chỉ làm kiểm tra yếu đi chứ không làm mất dữ liệu, cần một thay đổi cố ý, và lỗi nằm trong bộ công cụ gốc nên nên ghi lại và báo lên nơi đó.
+- **Pinned-version stripping treats a downgrade of KIT_TAG, or a re-pointed `uses:` ref, as 'a new version' and lets the gate's proof be weakened at low**
+  Người dùng thấy gì: Hạ phiên bản bộ luật cổng nghiệm thu về bản cũ, ít luật hơn, vẫn được coi là thay đổi mức thấp và có thể tự gộp mà không ai quyết định.
+  Căn cứ: Làm yếu cổng kiểm tra mà không người nào duyệt, nhưng ít khi xảy ra vô tình và dễ thấy trong lịch sử; sửa thuộc công cụ thượng nguồn nên cần việc riêng.
   file: `tools/autonomy.py`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: new-contract
 
-- **AGENTS.md now has the agent turn auto-merge on for ci.yml/deploy.yml PRs, while the standing permission still says a code owner merges workflow changes and the machine never merges them**
-  Người dùng thấy gì: Chỉ dẫn cho tác tử vừa cấm gộp thay đổi quy trình vừa bảo bật tự gộp cho mọi thay đổi. Một thay đổi chỉ thêm bước có thể tự gộp mà không chủ mã nào xem.
-  Căn cứ: Cùng gốc với việc đưa CI ra khỏi mức cần người duyệt mà chủ kho đã chọn, hậu quả chủ yếu là chỉ dẫn mâu thuẫn và chủ kho có thể chỉnh lại bằng một thay đổi riêng.
-  file: `AGENTS.md`
+- **Hình dạng 6 (đo checkout thay vì cây đang kiểm): change-set chạy autonomy.py của nền nhưng đọc chính sách của HEAD từ cây làm việc**
+  Người dùng thấy gì: Phép kiểm 'PR này cần người duyệt' chạy với bộ luật khác một chút so với thật trên GitHub, nên kết quả xanh chưa chứng minh trọn vẹn điều CI sẽ làm.
+  Căn cứ: Kết quả thật trên GitHub đã được đo riêng và ra mức cao đúng như mong đợi, nên chỉ là độ chắc chắn của phép đo chứ không làm sai việc nào, và chỉnh phép đo sau rất rẻ.
+  file: `_acceptance/upgrade-repo-setup-0-11-1/rang/change-set.mjs`
   severity: medium
   Đề xuất: known-limits
 
-- **autonomy_card crashes into 'policy cannot be read' when ci_guard_removals_raise_to is low**
-  Người dùng thấy gì: Nếu chủ kho hạ mức bảo vệ CI xuống thấp, bảng tóm tắt chính sách sẽ báo không đọc được thay vì hiện đúng. Hiện tại không ai gặp vì giá trị đang đặt chưa kích hoạt lỗi.
-  Căn cứ: Lỗi chỉ nằm im, không ảnh hưởng người dùng hay dữ liệu và chỉ hiện khi đổi một thiết lập hiếm, nên chấp nhận và ghi vết.
-  file: `tools/autonomy_card.py`
+- **Hình dạng 4 (assertion âm tính một mình): nhánh NOT_GATED của gate-still chỉ kiểm thông điệp T3 vắng mặt, không ghim kết quả, và không bài phá nào chứng minh nhánh ấy đỏ được**
+  Người dùng thấy gì: Phép kiểm 'sửa tài liệu vận hành không bị chặn' có thể báo xanh dù cổng kiểm tra chạy hỏng giữa chừng, nên lời xác nhận mạnh hơn điều nó thật sự kiểm.
+  Căn cứ: Chỉ làm phép đo lỏng hơn một nhánh phụ, không ảnh hưởng người dùng hay dữ liệu, và nhánh chính của cổng đã có bài phá canh giữ nên không đáng mở thêm việc.
+  file: `_acceptance/upgrade-repo-setup-0-11-1/rang/gate-still.mjs`
   severity: low
   Đề xuất: wont-fix
-
-- **Shape 4 (a negative assertion standing alone): live-gate's 'auto-merge is off' has no positive control and no pinned red message**
-  Người dùng thấy gì: Phép kiểm xác nhận tự gộp đang tắt chưa từng được chứng minh là sẽ báo đỏ khi nó bật. Nếu đọc sai trường dữ liệu, nó vẫn xanh dù tự gộp đã bật.
-  Căn cứ: Chỉ làm bằng chứng yếu hơn trong một lượt chấm, không ảnh hưởng người dùng, và kết quả thực của #189 có thể kiểm lại bằng tay.
-  file: `_acceptance/upgrade-repo-setup-0-11-1/rang/live-gate.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **Shape 4 (a negative assertion standing alone): 'CODEOWNERS is what the policy renders' in tiers.mjs rests only on exit 0 of --check-codeowners, with no red counterpart**
-  Người dùng thấy gì: Phép kiểm xác nhận danh sách chủ mã khớp chính sách chưa từng được thử xem có báo đỏ khi hai bên lệch hay không. Nếu nó hỏng âm thầm, một lệch thật có thể lọt.
-  Căn cứ: Chỉ làm yếu bằng chứng của bộ nghiệm thu, không chạm người dùng, và danh sách chủ mã hiện đã khớp nên rủi ro thực rất thấp.
-  file: `_acceptance/upgrade-repo-setup-0-11-1/rang/tiers.mjs`
-  severity: low
-  Đề xuất: known-limits
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
