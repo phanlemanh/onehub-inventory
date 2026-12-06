@@ -1,0 +1,211 @@
+{
+  "dot": "studio",
+  "muc_tieu": "Chạy trên Mac Studio song song với MacBook Pro các việc chạm module Bảng hàng và cơ sở dữ liệu: gộp trước ba việc MacBook Pro đang chờ (sổ chủ nhà, ảnh và sẵn sàng bán, lịch sử mức thuế phí), nối lại các nhánh dở, rồi chuẩn Bảng hàng và nhóm giữ hàng tươi",
+  "day": [
+    {
+      "id": "C",
+      "worktree": "/CHUA-CO-WORKTREE/C",
+      "link": ""
+    },
+    {
+      "id": "A",
+      "worktree": "/CHUA-CO-WORKTREE/A",
+      "link": ""
+    },
+    {
+      "id": "L",
+      "worktree": "/CHUA-CO-WORKTREE/L",
+      "link": ""
+    },
+    {
+      "id": "U",
+      "worktree": "/CHUA-CO-WORKTREE/U",
+      "link": ""
+    }
+  ],
+  "hang": [
+    {
+      "ma": "13",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "so-chu-nha",
+      "day": "C",
+      "uu_tien": 0,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/so-chu-nha/**",
+        "src/modules/contacts/**",
+        "src/app/api/v1/listings/[id]/owners/**",
+        "src/modules/listings/ui/record-parts/owner.tsx",
+        "ontology/entities/ListingOwner.yaml",
+        "ontology/entities/OwnerPhoneReveal.yaml",
+        "ontology/entities/Contact.yaml"
+      ]
+    },
+    {
+      "ma": "14",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "hom-nay",
+      "day": "C",
+      "uu_tien": 1,
+      "s4": "local",
+      "ranh_gioi": ["_acceptance/hom-nay/**", "src/modules/workspace/**", "src/app/(app)/today/**"]
+    },
+    {
+      "ma": "15",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "anh-va-san-sang-ban",
+      "day": "A",
+      "uu_tien": 0,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/anh-va-san-sang-ban/**",
+        "src/modules/listings/photos/**",
+        "src/modules/listings/ready.ts",
+        "src/app/api/v1/listings/[id]/photos/**",
+        "src/modules/listings/ui/photo*",
+        "src/modules/listings/ui/use-unit-photos.ts",
+        "src/modules/listings/ui/record-parts/photo*",
+        "src/modules/listings/ui/record-parts/ready.tsx",
+        "src/components/candidate/photo-viewer.tsx",
+        "ontology/entities/UnitPhoto.yaml"
+      ]
+    },
+    {
+      "ma": "12",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "them-can",
+      "day": "A",
+      "uu_tien": 1,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/them-can/**",
+        "src/modules/listings/add-listing*",
+        "src/modules/listings/reuse*",
+        "src/modules/listings/unit-search*",
+        "src/modules/catalog/**",
+        "src/app/api/v1/catalog/**",
+        "src/modules/listings/ui/record-parts/more*",
+        "ontology/entities/PendingUnit.yaml",
+        "ontology/entities/ListingPendingUnit.yaml",
+        "ontology/entities/Unit.yaml"
+      ]
+    },
+    {
+      "ma": "12b",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "them-can-tren-luoi",
+      "day": "A",
+      "uu_tien": 2,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/them-can-tren-luoi/**",
+        "src/modules/listings/ui/listing-paste*",
+        "src/components/candidate/paste-*",
+        "src/components/candidate/data-region*"
+      ]
+    },
+    {
+      "ma": "19b",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "lich-su-muc-thue-phi",
+      "day": "L",
+      "uu_tien": 0,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/lich-su-muc-thue-phi/**",
+        "src/modules/company-config/fee-*",
+        "src/modules/company-config/ui/fee-*",
+        "src/modules/listings/ui/record-parts/net.tsx",
+        "src/modules/listings/ui/net-to-seller-line*",
+        "src/app/(app)/inventory-fees.ts",
+        "ontology/entities/FeeScheduleVersion.yaml",
+        "ontology/entities/FeeItem.yaml"
+      ]
+    },
+    {
+      "ma": "3c",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "lich-su-cua-can",
+      "day": "L",
+      "uu_tien": 1,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/lich-su-cua-can/**",
+        "src/modules/listings/events*",
+        "src/modules/listings/record-events.ts",
+        "src/app/api/v1/listings/[id]/events/**",
+        "src/modules/listings/ui/history-copy.ts",
+        "src/modules/listings/ui/sample-record*",
+        "src/modules/listings/ui/record-parts/history*",
+        "src/modules/listings/ui/record-parts/confirm.tsx",
+        "src/components/candidate/history-timeline.tsx",
+        "ontology/entities/ListingEvent.yaml"
+      ]
+    },
+    {
+      "ma": "VP11-3",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "chuan-hoa-he-design-3",
+      "day": "U",
+      "uu_tien": 0,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/chuan-hoa-he-design-3/**",
+        "src/components/candidate/column-filter-cell.tsx",
+        "src/components/candidate/grid-view.ts",
+        "src/components/candidate/region-state.tsx",
+        "src/modules/listings/ui/query-words.ts"
+      ]
+    },
+    {
+      "ma": "VP10-3",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "khung-luoi-va-ngan-chi-tiet-3",
+      "day": "U",
+      "uu_tien": 1,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/khung-luoi-va-ngan-chi-tiet-3/**",
+        "src/components/candidate/framed-list.tsx",
+        "src/components/candidate/region-header.tsx",
+        "src/components/candidate/phone-list.tsx",
+        "src/components/candidate/record-footer.ts",
+        "src/components/candidate/record-panel.tsx",
+        "src/components/candidate/data-region*",
+        "design/behaviors.md"
+      ]
+    },
+    {
+      "ma": "3d",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "sua-nhanh-tren-dien-thoai",
+      "day": "U",
+      "uu_tien": 2,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/sua-nhanh-tren-dien-thoai/**",
+        "src/modules/listings/ui/record-parts/quick-edit.tsx",
+        "src/modules/listings/ui/listing-record-edit.tsx",
+        "src/modules/listings/ui/record-slot-action.tsx"
+      ]
+    },
+    {
+      "ma": "IA-3",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "cot-thu-hai-chi-noi-chon",
+      "day": "U",
+      "uu_tien": 3,
+      "s4": "local",
+      "ranh_gioi": [
+        "_acceptance/cot-thu-hai-chi-noi-chon/**",
+        "src/components/templates/app-shell/**",
+        "src/app/(app)/nav.ts",
+        "src/modules/listings/ui/saved-view*",
+        "src/modules/listings/ui/save-view-buttons.tsx",
+        "src/modules/listings/ui/view-name-dialog.tsx",
+        "src/modules/listings/ui/geo-tree*"
+      ]
+    }
+  ],
+  "ngoai_hang_merge": []
+}
