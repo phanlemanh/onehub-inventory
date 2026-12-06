@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { chonCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { giuCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
 import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
@@ -25,9 +25,10 @@ const SIZES = [
 process.env["E2E_DB_RUN"] ??= `${process.pid}`;
 const RUN = process.env["E2E_DB_RUN"];
 const digest = createHash("sha1").update(`${process.cwd()}:db:${RUN}`).digest();
-const PORT = Number(
-  process.env["E2E_DB_PORT"] ?? chonCong(digest, KHOANG_E2E_DB.first, KHOANG_E2E_DB.size),
-);
+// The port is claimed by the main process, so two runs started at once never share it; workers inherit it. A port set
+// in the environment wins and is not claimed (tests/e2e/cong-chay.ts, giuCong).
+process.env["E2E_DB_PORT"] ??= String(giuCong(digest, KHOANG_E2E_DB));
+const PORT = Number(process.env["E2E_DB_PORT"]);
 const URL = `http://127.0.0.1:${PORT}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
 // Outside .next: `next build` empties .next when it starts, so a build running beside these tests (a gate round runs

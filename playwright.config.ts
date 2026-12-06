@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { chonCong, KHOANG_E2E } from "./tests/e2e/cong-chay";
+import { giuCong, KHOANG_E2E } from "./tests/e2e/cong-chay";
 import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
@@ -20,7 +20,10 @@ const SIZES = [
 process.env["E2E_RUN"] ??= `${process.pid}`;
 const RUN = process.env["E2E_RUN"];
 const digest = createHash("sha1").update(`${process.cwd()}:${RUN}`).digest();
-const PORT = Number(process.env["E2E_PORT"] ?? chonCong(digest, KHOANG_E2E.first, KHOANG_E2E.size));
+// The port is claimed by the main process, so two runs started at once never share it; workers inherit it. A port set
+// in the environment wins and is not claimed (tests/e2e/cong-chay.ts, giuCong).
+process.env["E2E_PORT"] ??= String(giuCong(digest, KHOANG_E2E));
+const PORT = Number(process.env["E2E_PORT"]);
 const URL = `http://127.0.0.1:${PORT}`;
 const CACHE = join("node_modules", ".cache", "onehub-e2e", RUN);
 const UP = "../../../../";
