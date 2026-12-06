@@ -4,7 +4,8 @@ import { join } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { chonCong, KHOANG_E2E } from "./tests/e2e/cong-chay";
+import { giuCong, KHOANG_E2E } from "./tests/e2e/cong-chay";
+import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
   { name: "360", width: 360, height: 800 },
@@ -19,7 +20,10 @@ const SIZES = [
 process.env["E2E_RUN"] ??= `${process.pid}`;
 const RUN = process.env["E2E_RUN"];
 const digest = createHash("sha1").update(`${process.cwd()}:${RUN}`).digest();
-const PORT = Number(process.env["E2E_PORT"] ?? chonCong(digest, KHOANG_E2E.first, KHOANG_E2E.size));
+// The port is claimed by the main process, so two runs started at once never share it; workers inherit it. A port set
+// in the environment wins and is not claimed (tests/e2e/cong-chay.ts, giuCong).
+process.env["E2E_PORT"] ??= String(giuCong(digest, KHOANG_E2E));
+const PORT = Number(process.env["E2E_PORT"]);
 const URL = `http://127.0.0.1:${PORT}`;
 const CACHE = join("node_modules", ".cache", "onehub-e2e", RUN);
 const UP = "../../../../";
@@ -41,17 +45,33 @@ writeFileSync(
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // The hydration guard turns the run red when React reports a server/page mismatch (row 1u).
-  reporter: [["list"], ["./tests/e2e/gac-hydration.ts"]],
-  // Marks this run's build folder as owned, sweeps folders of dead runs, deletes its own at exit (row 1s, AC-8).
-  globalSetup: "./tests/e2e-db/don-dung-tam.ts",
-  use: { baseURL: URL },
+  // The hydration guard turns the run red when React reports a server/page mismatch (row 1u). gac-bien-dich prints what
+  // the dev server built or reloaded once the tests had begun (VP11-2).
+  reporter: [["list"], ["./tests/e2e/gac-hydration.ts"], ["./tests/e2e/gac-bien-dich.ts"]],
+  // Marks this run's build folder as owned, sweeps folders of dead runs, deletes its own at exit (row 1s, AC-8). Then
+  // deletes the results folders of old runs (thu-muc-ket-qua.ts), then asks for every route once, so the server builds
+  // nothing while the tests run (VP11-2, tests/e2e/lam-nong.ts).
+  globalSetup: [
+    "./tests/e2e-db/don-dung-tam.ts",
+    "./tests/e2e/thu-muc-ket-qua.ts",
+    "./tests/e2e/lam-nong.ts",
+  ],
+  // This run's own results folder, outside test-results/: Playwright empties its output folder when a run starts, and a
+  // gate round starts its browser commands and make check at once in one checkout (S4 round 7 of VP11-2: ENOENT on the
+  // traces of a run going at the same time). tests/e2e/thu-muc-ket-qua.ts.
+  outputDir: thuMucKetQua("e2e", RUN),
+  // A failed test keeps its trace, in that folder, after the run has ended: the two pages that never hydrated on 12-06
+  // left nothing to read once the next run had cleared the folder.
+  use: { baseURL: URL, trace: "retain-on-failure" },
   projects: SIZES.map(({ name, width, height }) => ({
     name,
     use: { ...devices["Desktop Chrome"], viewport: { width, height } },
   })),
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    // The server's output goes to the reporters (gac-bien-dich.ts reads its build and reload lines); one line per request
+    // is left out, the run would otherwise print thousands of them.
+    command: `npx next dev -p ${PORT} | grep --line-buffered -vE '^ (GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) /'`,
+    stdout: "pipe",
     url: URL,
     // Never reuse: a server left running by another checkout would be tested instead of this code.
     reuseExistingServer: false,

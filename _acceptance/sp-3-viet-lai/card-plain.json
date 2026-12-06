@@ -1,0 +1,10 @@
+{
+  "feature_plain": "Luật SP-3 nay cho người dùng nối Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm; sản phẩm vẫn không tự trả lời và không đăng vào nhóm, mỗi tin vẫn do một người bấm gửi.",
+  "decisions": [
+    {
+      "id": "E5",
+      "q": "Tệp luật, hướng dẫn cho máy và trang quyết định 0066 có nói cùng một nghĩa không?",
+      "why": "Hội đồng máy đề xuất đạt: ba chỗ cùng nói người bấm gửi, nối Zalo của mình, không tự trả lời, không đăng nhóm; trang 0066 ghi rủi ro như việc đã ghi nhận, không trình rào nào như đã quyết, và nói rõ chưa dựng hộp thư. Hạng T3 nên câu này cần chính anh đọc và chấm."
+    }
+  ]
+}

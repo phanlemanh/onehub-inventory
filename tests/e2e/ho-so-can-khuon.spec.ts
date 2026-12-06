@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { suaTrang } from "./sua-trang";
 
@@ -267,6 +268,8 @@ const headOf = (page: Page, part: string) =>
 
 /** Says whether a head with two buttons or more keeps them beside the title, or nothing when they sit below it. */
 async function crowded(page: Page, part: string): Promise<string | null> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const head = headOf(page, part);
   const title = (await head.locator("h3").boundingBox())!;
   for (const button of await head.locator("button").all()) {
@@ -325,6 +328,7 @@ test.describe("E6 · section buttons on a phone go under the title when there ar
     await page.goto(`${SHOWCASE}?role=TeamLead&record=4d415500-0001-4000-8000-000000000006`);
     const ready = panel(page).locator('[data-slot="record-ready"]');
     await expect(ready).toBeVisible();
+    await dungYen(page);
     expect(await ready.locator("xpath=..").getAttribute("data-buttons")).toBeNull();
     expect(
       readyNotBesideLabel(

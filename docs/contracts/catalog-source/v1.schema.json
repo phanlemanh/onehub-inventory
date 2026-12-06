@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inventory.onehub.center/contracts/catalog-source/v1.schema.json",
+  "title": "Catalog source batch, version 1",
+  "description": "One batch a catalog source pushes to OneHub Inventory under a catalog_source Agreement: the shared catalog of projects, complexes, buildings, stacks and units, with the unit attributes the source has already arbitrated. The receiver refuses a batch that does not validate. No field of this contract can carry a source name, a source URL, a price, a listing status or a person. Decision: wiki/decisions/0065-noi-invest-hai-chieu.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "batchId", "producedAt", "items"],
+  "properties": {
+    "schema": { "const": "onehub.catalog-source" },
+    "version": { "const": 1 },
+    "batchId": {
+      "description": "Minted once by the sender. Sending the same batch again changes nothing.",
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "producedAt": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/node" },
+          { "$ref": "#/$defs/building" },
+          { "$ref": "#/$defs/stack" },
+          { "$ref": "#/$defs/unit" },
+          { "$ref": "#/$defs/alias" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 80 },
+    "buildingKey": { "type": "string", "pattern": "^bld_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "stackKey": { "type": "string", "pattern": "^stk_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "unitKey": { "type": "string", "pattern": "^unt_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "objectKey": { "type": "string", "pattern": "^(bld|stk|unt)_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "floor": {
+      "description": "RESO UnitFloorLocation as text: digits with an optional letter, no leading zero.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)[A-Z]?$"
+    },
+    "status": {
+      "description": "State of a catalog object. A merged object names the object it was merged into; the receiver follows it.",
+      "enum": ["active", "merged", "split", "retired"]
+    },
+    "evidence": {
+      "description": "Every attribute value carries these three. evidenceTier is the sender's own arbitration result: fact (verified) or observed (not yet verified); an inferred value is never sent. commercialUse is the sender's statement that the value may be used in a paid product; a value without it is not sent.",
+      "type": "object",
+      "required": ["evidenceTier", "observedAt", "commercialUse"],
+      "properties": {
+        "evidenceTier": { "enum": ["fact", "observed"] },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "commercialUse": { "const": true }
+      }
+    },
+    "node": {
+      "description": "A project (RESO SubdivisionName) or a complex (RESO Building.ComplexName). A complex has a project as parent; a project may have a parent project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "slug", "nodeType", "name"],
+      "properties": {
+        "kind": { "const": "node" },
+        "slug": { "$ref": "#/$defs/slug" },
+        "nodeType": { "enum": ["project", "complex"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "parentSlug": { "$ref": "#/$defs/slug" }
+      },
+      "if": { "properties": { "nodeType": { "const": "complex" } } },
+      "then": { "required": ["parentSlug"] }
+    },
+    "building": {
+      "description": "A building. upi is the RESO UniversalPropertyId anchored at the building; every unit of the building shares it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "buildingKey", "upi", "nodeSlug", "buildingName", "status"],
+      "properties": {
+        "kind": { "const": "building" },
+        "buildingKey": { "$ref": "#/$defs/buildingKey" },
+        "upi": { "type": "string", "pattern": "^urn:onehub:upi:1:[A-Z]{2}:[A-Z0-9-]+:.+$" },
+        "nodeSlug": { "$ref": "#/$defs/slug" },
+        "buildingName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "$ref": "#/$defs/status" },
+        "mergedInto": { "$ref": "#/$defs/buildingKey" }
+      },
+      "if": { "properties": { "status": { "const": "merged" } } },
+      "then": { "required": ["mergedInto"] }
+    },
+    "stack": {
+      "description": "A stack: the units at the same position on different floors of one building. Our own extension, as in OneHub Invest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "stackKey", "buildingKey", "stackCode", "status"],
+      "properties": {
+        "kind": { "const": "stack" },
+        "stackKey": { "$ref": "#/$defs/stackKey" },
+        "buildingKey": { "$ref": "#/$defs/buildingKey" },
+        "stackCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "$ref": "#/$defs/status" },
+        "mergedInto": { "$ref": "#/$defs/stackKey" }
+      },
+      "if": { "properties": { "status": { "const": "merged" } } },
+      "then": { "required": ["mergedInto"] }
+    },
+    "unit": {
+      "description": "A unit. Its identity is unitKey; subId is the RESO UniversalPropertySubId under the building's upi. attributes holds only what the sender knows; an unknown attribute is absent, never null.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "unitKey", "buildingKey", "unitNumber", "subId", "status"],
+      "properties": {
+        "kind": { "const": "unit" },
+        "unitKey": { "$ref": "#/$defs/unitKey" },
+        "buildingKey": { "$ref": "#/$defs/buildingKey" },
+        "stackKey": { "$ref": "#/$defs/stackKey" },
+        "floor": { "$ref": "#/$defs/floor" },
+        "unitNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "$ref": "#/$defs/status" },
+        "mergedInto": { "$ref": "#/$defs/unitKey" },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "livingArea": {
+              "description": "RESO LivingArea, square metres.",
+              "allOf": [{ "$ref": "#/$defs/evidence" }],
+              "unevaluatedProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "type": "number", "exclusiveMinimum": 0 } }
+            },
+            "bedroomsTotal": {
+              "description": "RESO BedroomsTotal.",
+              "allOf": [{ "$ref": "#/$defs/evidence" }],
+              "unevaluatedProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "type": "integer", "minimum": 0 } }
+            },
+            "bathroomsTotalInteger": {
+              "description": "RESO BathroomsTotalInteger.",
+              "allOf": [{ "$ref": "#/$defs/evidence" }],
+              "unevaluatedProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "type": "integer", "minimum": 0 } }
+            },
+            "directionFaces": {
+              "description": "RESO DirectionFaces lookup value.",
+              "allOf": [{ "$ref": "#/$defs/evidence" }],
+              "unevaluatedProperties": false,
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "enum": [
+                    "North",
+                    "Northeast",
+                    "East",
+                    "Southeast",
+                    "South",
+                    "Southwest",
+                    "West",
+                    "Northwest"
+                  ]
+                }
+              }
+            },
+            "propertySubType": {
+              "description": "RESO PropertySubType, the four values OneHub Inventory uses.",
+              "allOf": [{ "$ref": "#/$defs/evidence" }],
+              "unevaluatedProperties": false,
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "enum": ["Condominium", "Townhouse", "Single Family Residence", "Unimproved Land"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "status": { "const": "merged" } } },
+      "then": { "required": ["mergedInto"] }
+    },
+    "alias": {
+      "description": "An original code or a name of a building, stack or unit. It carries no source: the receiver records the Agreement the batch came under.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "objectKey", "aliasKind", "value"],
+      "properties": {
+        "kind": { "const": "alias" },
+        "objectKey": { "$ref": "#/$defs/objectKey" },
+        "aliasKind": { "enum": ["ma_goc", "ten"] },
+        "value": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "retired": { "type": "boolean" }
+      }
+    }
+  }
+}

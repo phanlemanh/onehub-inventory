@@ -7,7 +7,7 @@ blocked: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 81c41dfe511627912a85fafee10339de57650008
+verified_commit: 1eef1dbf228781c75915799fc215dc04bbc0d31d
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -282,3 +282,7 @@ Round 4: E10, E11, E12, E14 và lệnh suite `npm run build` chạy lại trên 
 ### Re-pin lần 1 — 2026-11-29, do hoá cũ do gộp main b590fea9 (#134) cùng commit chữ ký VP11 lát 1
 run_id: repin-20261129T003450Z-88583
 sha: 81c41dfe511627912a85fafee10339de57650008 · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E15, E16 (E16 không khai paths) · AC không có chốt máy: AC-10
+
+### Re-pin lần 2 — 2026-12-05, do V-1 (#139): merge of main bd722168; paths declared in this PR; two heavy evals read CI
+run_id: repin-20261205T033855Z-58212
+sha: 1eef1dbf228781c75915799fc215dc04bbc0d31d · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E15, E16 · diff chạm vật đo ngoài làn máy: E15, E16 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-10 · chập chờn (đỏ lần đầu, đạt khi chạy lại): bang-hang-dung-tay-nhu-sheet E1 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

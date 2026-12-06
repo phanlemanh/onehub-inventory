@@ -1,0 +1,82 @@
+schema_version: 1
+feature_slug: upgrade-repo-setup-0-11-1
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền của PR: 4aadcd3c (merge của PR 139). Commit nâng 86f55e63.
+#   repo-setup: cây ở commit 8db52d5c, bóc từ thẻ repo-setup-v0.11.1, tải theo sha.
+#   apply.py trên nền: created 3, updated 9, merged 0, marked 3, removed 9.
+#   PR: lấy 12 tệp đúng như thẻ ghi; ba tệp đánh dấu lấy phía 0.11.1; AGENTS.md bỏ câu skill và (Hỏi-1) trả tiêu đề.
+#   make check trên đường nền 86f55e63: 213 tệp bài, 3309 đạt, 2 bỏ qua (chỉ 0 đỏ và đúng 2 bỏ qua là ghim).
+#   replay_tiers.py, 150 lần gộp: 90 / 28 / 24 cần người.
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    paths: ["**"]
+    expected: "exit 0; đầu ra có dòng 'Test Files  <n> passed (<n>)', dòng 'Tests  <m> passed | 2 skipped (<m+2>)', không dòng nào có 'failed', và dòng 'make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance'; không thêm bài bỏ qua nào ngoài 2 bài (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/apply-again.mjs
+    long_running: 10
+    paths: [".repo-setup.json", "tools/**", ".github/**", "AGENTS.md", "governance/**", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng 'apply-again: apply.py of repo-setup-v0.11.1 on HEAD has nothing left to do (nothing marked, the 9 removed files not made again); on the base it creates 3, updates 9, merges 0 and marks 3 files, nothing else; applied to a copy of the base it writes HEAD's 12 taken files and HEAD's manifest byte for byte'; trên HEAD không tệp nào bị đánh dấu hay cập nhật (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/resolved.mjs
+    long_running: 10
+    paths: ["AGENTS.md", ".github/**", "governance/**", ".claude/**", "tools/**", "mk/**", "CLAUDE.md", "README.md", "Makefile", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng 'resolved: CODEOWNERS and governance/autonomy.yaml are the 0.11.1 side of their marked blocks byte for byte; AGENTS.md is that side less the sentence on the removed skill, with \"## Infrastructure standing permission\" back, and keeps every line of the repository's side but the 2 the owner let go; the standing permission still says \"- merge a change to `.github/workflows/`, or edit `governance/`;\"; no marker is left, and no instruction or tool names .claude/skills/autonomy-change/'; không dòng phía kho nào mất ngoài hai dòng đã khai (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/replay.mjs
+    long_running: 10
+    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng 'replay: on the 150 merges of main from 2026-11-10 to 2026-12-04, a person is called for: before 90, policy kept 28, this pull request 24'; không lần gộp nào không xếp được (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/tiers.mjs
+    long_running: 10
+    paths: [".github/workflows/ci.yml", "tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", ".github/CODEOWNERS", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng bắt đầu 'tiers: under HEAD's policy and tool: the policy high, the agents' rules high, the session's settings high, the autonomy gate high, the tier tool high, CODEOWNERS high, a CI job removed high, a CI job added low, the kit pin moved up low, a migration low, product code low, the docs low, a skill low; CODEOWNERS is what the policy renders'; không thay đổi mẫu nào lệch bậc (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/gate-still.mjs
+    long_running: 10
+    paths: [".github/workflows/ci.yml", "_acceptance/config.yaml", "governance/autonomy.yaml", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng 'gate-still: ci.yml and _acceptance/config.yaml are the base's and the proof is still gate; on a copy of HEAD, pre-merge-check of the kit <KIT_TAG của ci.yml lúc chạy, hôm nay v3.6.0> holds a change to db/migrations/9999_example.sql, src/modules/identity/index.ts, src/modules/sharing/index.ts for want of a dossier, and lets docs/van-hanh/README.md by'; thay đổi docs không bị giữ như đường T3 (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/change-set.mjs
+    paths: ["**"]
+    expected: "exit 0; dòng 'change-set: 86f55e63 is unchanged on the base and changes the 16 files of the upgrade; beyond it AGENTS.md only gets \"## Infrastructure standing permission\" back; besides them the pull request changes only this dossier, its design doc and one new wiki log entry naming #189, nothing of the gate's CI, the settings, the hook, the product rules or the config; tools/** and governance/** make it T3 by the base's tiers and the base's autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule'; không tệp ngoài danh sách (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: node --test _acceptance/upgrade-repo-setup-0-11-1/rang/two-way.mjs
+    long_running: 60
+    paths: ["_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; node --test báo 'tests 21', 'pass 21', 'fail 0': bảy phép đo xanh trên cây và mười bốn bài phá đỏ đúng lời (apply-again, bốn bài resolved, replay, tiers, gate-still, bốn bài change-set, hai bài live-gate)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/live-gate.mjs
+    long_running: 10
+    paths: [".github/workflows/autonomy-gate.yml", "governance/autonomy.yaml", "tools/autonomy.py", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    expected: "exit 0; dòng 'live-gate: on #189 at <8 hex của HEAD>, \"Autonomy gate\" ran green, put the pull request at tier high, held it above low, and auto-merge is off'; HEAD phải đã đẩy và GitHub chạy xong workflow trên nó; bậc không phải low và auto-merge không bật (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -391,3 +391,48 @@ describe("them-khoan", () => {
     expect(put.items.at(-1)).toEqual({ name: "Phí hồ sơ", rateBasisPoints: 30, included: true });
   });
 });
+
+// Row VP13, AC-3 (E3): a new row shows no error before «Lưu»; after it the error sits under the row and the name field
+// points at it. decision:errors-after-input
+describe("them-khoan-loi-sau-khi-luu", () => {
+  it("a new row has no red field and no error until «Lưu»; then the error is tied to the name field", async () => {
+    await show("CompanyAdmin");
+    fireEvent.click(document.querySelector('[data-slot="fee-add"]')!);
+    const part = document.querySelector('[data-part="fee-schedule"]')!;
+    expect(
+      part.querySelectorAll('[aria-invalid="true"]').length,
+      "a new fee row shows an error before Lưu",
+    ).toBe(0);
+    expect(
+      part.querySelectorAll('[data-part="note"]').length,
+      "a new fee row shows an error before Lưu",
+    ).toBe(0);
+
+    fireEvent.click(save()!);
+    const name = screen.getByRole("textbox", { name: C.nameField });
+    const note = await waitFor(() => {
+      const n = rows().at(-1)!.querySelector<HTMLElement>('[data-part="note"]');
+      if (!n) throw new Error("no note yet");
+      return n;
+    });
+    expect(note.textContent).toBe(P["name-empty"]);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(note.id, "the note under the row has no id").not.toBe("");
+    expect(
+      name.getAttribute("aria-describedby"),
+      "the name field does not point at its error",
+    ).toBe(note.id);
+    expect(document.activeElement, "focus does not go to the field marked wrong").toBe(name);
+    expect(
+      calls.filter((c) => c.method === "PUT"),
+      "a schedule with an empty name was sent",
+    ).toHaveLength(0);
+
+    fireEvent.change(name, { target: { value: "Phí hồ sơ" } });
+    expect(
+      rows().at(-1)!.querySelector('[data-part="note"]'),
+      "the error stays after the name is typed",
+    ).toBeNull();
+    expect(name.getAttribute("aria-invalid")).toBeNull();
+  });
+});

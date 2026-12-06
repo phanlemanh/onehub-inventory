@@ -37,7 +37,8 @@ describe("AC-8 ngoai le va danh sach lech", () => {
 
   const finding = FOUND[0]!;
   const exception: NgoaiLe = { man: finding.man, nut: finding.ten, ly_do: "ly do" };
-  const drift: Lech = { man: finding.man, ten: finding.ten, luat: finding.luat, hang: "VP13" };
+  // A drift on a row still open: VP13 was that row until its signature closed it.
+  const drift: Lech = { man: finding.man, ten: finding.ten, luat: finding.luat, hang: "IA-2" };
 
   it("break: an exception with an empty reason", () => {
     expect(phanXu([finding], [{ ...exception, ly_do: " " }], [], STATE, PHAM).so).toContain(

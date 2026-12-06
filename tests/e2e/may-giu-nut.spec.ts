@@ -61,6 +61,24 @@ const LUOT: Luot[] = REGISTER.screens
       : [{ man: s.id, vai: "khach", url: s.route }],
   );
 
+/**
+ * The walks given 60 s instead of the file's 30 s (VP11-2, 12-06), by screen|role|width: the walks that took over 20 s
+ * run alone. Each opener the walk cannot click costs it 5 s (a 3 s click, then 2 s waiting for a layer), and these
+ * walks meet covered openers. «sent × khach» at 360 has five: the headers of the four columns that slide under its
+ * frozen columns, and «Tài khoản» under the development overlay's badge. It took 27.9 s on main 850d9037 and 28.2 s
+ * here, alone, against 30 s. «today» and «not-found» at 360 and 414 have one, «Tài khoản», and took 20.7–20.8 s. The
+ * walk passes over an opener it cannot click without a word: that is its own item, put to the owner with the four
+ * columns of «Đã gửi» on a phone (_acceptance/chuan-hoa-he-design-2/decisions.jsonl, the line of 12-06 on this budget).
+ * What the walk asserts is not changed, and it is not retried.
+ */
+const NUT_BI_CHE = new Set([
+  "sent|khach|360",
+  "today|khach|360",
+  "today|khach|414",
+  "not-found|khach|360",
+  "not-found|khach|414",
+]);
+
 async function moTrang(page: Page, url: string): Promise<"sign-in" | "page"> {
   await page.goto(url);
   const where = await landing(page, url);
@@ -79,6 +97,7 @@ test.describe("may giu nut: lan khong phien", () => {
   for (const luot of LUOT) {
     test(`${luot.man} × ${luot.vai}`, async ({ page }, info) => {
       const kho = info.project.name;
+      if (NUT_BI_CHE.has(`${luot.man}|${luot.vai}|${kho}`)) test.setTimeout(60_000);
       const writes = gacGhi(page);
       if ((await moTrang(page, luot.url)) === "sign-in") {
         ghiTep(`${DI(kho)}/${luot.man}.${luot.vai}`, "giao");
@@ -114,6 +133,19 @@ test.describe("may giu nut: lan khong phien", () => {
       expect(ghiProblem(writes)).toBeNull();
     });
   }
+
+  // A renamed screen would drop out of the 60 s list without a word: every entry names a walk of this lane.
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from an object pattern
+  test("60 s: moi ca trong danh sach la mot luot that cua lan nay", ({}, info) => {
+    test.skip(info.project.name !== "360", "mot lan la du");
+    const walks = new Set(LUOT.map((l) => `${l.man}|${l.vai}`));
+    const widths = new Set(info.config.projects.map((p) => p.name));
+    const stray = [...NUT_BI_CHE].filter((key) => {
+      const [man, vai, kho] = key.split("|");
+      return !walks.has(`${man}|${vai}`) || !widths.has(kho!);
+    });
+    expect(stray).toEqual([]);
+  });
 
   // After the walks (one worker runs a file's tests in order): the screens this run recorded, against the register.
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from an object pattern

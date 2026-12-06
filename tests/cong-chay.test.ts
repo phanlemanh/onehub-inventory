@@ -1,12 +1,19 @@
 // Row 1u, AC-1 and AC-2: a browser run never picks a port Chrome refuses, and E2E_PORT / E2E_DB_PORT still win.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-import { CHROME_BLOCKED_PORTS, chonCong, KHOANG_E2E, KHOANG_E2E_DB } from "./e2e/cong-chay";
+import {
+  CHROME_BLOCKED_PORTS,
+  chonCong,
+  giuCong,
+  KHOANG_E2E,
+  KHOANG_E2E_DB,
+} from "./e2e/cong-chay";
+import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(__dirname, "..");
 const RUN = `vitest-cong-chay-${process.pid}`;
@@ -140,10 +147,10 @@ describe("cong-chay · both configurations", () => {
     const copy = join(ROOT, `.cong-chay-pha-${process.pid}.config.ts`);
     copies.push(copy);
     const src = readFileSync(join(ROOT, c.file), "utf8").replace(
-      'Number(process.env["E2E_PORT"] ?? chonCong(digest, KHOANG_E2E.first, KHOANG_E2E.size))',
-      'Number(chonCong(digest, KHOANG_E2E.first, KHOANG_E2E.size) ?? process.env["E2E_PORT"])',
+      'process.env["E2E_PORT"] ??= String(giuCong(digest, KHOANG_E2E));',
+      'process.env["E2E_PORT"] = String(giuCong(digest, KHOANG_E2E));',
     );
-    expect(src).toContain("?? process.env");
+    expect(src).toContain('process.env["E2E_PORT"] = String');
     writeFileSync(copy, src);
     expect(await checkConfig(c, copy.slice(ROOT.length + 1))).toContain(
       "cong-chay: E2E_PORT khong thang",
@@ -181,12 +188,42 @@ describe("cong-chay · one place computes the port", () => {
 
   it("break: a configuration back on the old formula is caught", () => {
     const old = readFileSync(join(ROOT, "playwright.config.ts"), "utf8").replace(
-      "chonCong(digest, KHOANG_E2E.first, KHOANG_E2E.size)",
+      "giuCong(digest, KHOANG_E2E)",
       "3500 + (digest.readUInt16BE(0) % 400)",
     );
+    expect(old).toContain("readUInt16BE(0) % 400");
     expect(portArithmetic(["playwright.config.ts"], () => old)).toEqual([
       "cong-chay: playwright.config.ts tinh cong ngoai ham chung",
     ]);
+  });
+});
+
+// ── VP11-2: a run claims its port, so two runs started at once never share one ──────────────────────────────────────
+
+describe("cong-chay · giuCong", () => {
+  const K = { first: 3500, size: 400 };
+  const d = digestOf(7);
+
+  it("two runs with the same hash get two different ports, the first one the picker's", () => {
+    const dir = tempDir("cong-giu-");
+    const a = giuCong(d, K, dir, 111, () => true);
+    const b = giuCong(d, K, dir, 222, () => true);
+    expect(a).toBe(chonCong(d, K.first, K.size));
+    expect(b).not.toBe(a);
+    expect(giuCong(d, K, dir, 111, () => true)).toBe(a);
+  });
+
+  it("a claim whose owner is gone is taken over", () => {
+    const dir = tempDir("cong-giu-");
+    const a = giuCong(d, K, dir, 111, () => true);
+    expect(giuCong(d, K, dir, 333, (pid) => pid !== 111)).toBe(a);
+  });
+
+  it("a claim being written (no owner yet) is left alone", () => {
+    const dir = tempDir("cong-giu-");
+    const a = chonCong(d, K.first, K.size);
+    mkdirSync(join(dir, String(a)));
+    expect(giuCong(d, K, dir, 444, () => false)).not.toBe(a);
   });
 });
 

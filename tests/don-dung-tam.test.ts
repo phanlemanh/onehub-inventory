@@ -93,7 +93,8 @@ describe("don thu muc dung tam (AC-8)", () => {
 
   it("hai cau hinh Playwright khai dung ham don", () => {
     const main = readFileSync(join(ROOT, "playwright.config.ts"), "utf8");
-    expect(main).toMatch(/globalSetup:\s*"\.\/tests\/e2e-db\/don-dung-tam\.ts"/);
+    // A list since VP11-2 (the dev server's warm-up runs after it): the cleaning still comes first.
+    expect(main).toMatch(/globalSetup:\s*\[?\s*"\.\/tests\/e2e-db\/don-dung-tam\.ts"/);
     const db = readFileSync(join(ROOT, "playwright.db.config.ts"), "utf8");
     expect(db).toMatch(/globalSetup:\s*"\.\/tests\/e2e-db\/setup\.ts"/);
     const setup = readFileSync(join(ROOT, "tests/e2e-db/setup.ts"), "utf8");

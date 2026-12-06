@@ -82,6 +82,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: judgment
+    paths: [docs/van-hanh/dua-ban-len.md, docs/van-hanh/xoay-khoa.md, wiki/decisions/0048-bien-truoc-vai-dang-nhap.md, _acceptance/bien-do-sau-xoay-mat-khau/contract.md]
     inputs: ["docs/van-hanh/dua-ban-len.md", "docs/van-hanh/xoay-khoa.md", "wiki/decisions/0048-bien-truoc-vai-dang-nhap.md", "_acceptance/bien-do-sau-xoay-mat-khau/contract.md"]
     question: >-
       Đọc hai sổ tay và trang quyết định 0048 như người vận hành vừa xoay mật khẩu vai đăng nhập, với contract.md (AC-5)
@@ -118,6 +119,7 @@ evals:
   - id: E7
     criterion: AC-7
     executor: script
+    paths: [tools/deploy/len-ban.mjs, tools/deploy/deploy.test.ts, docs/van-hanh/dua-ban-len.md, docs/van-hanh/xoay-khoa.md, wiki/decisions/0048-bien-truoc-vai-dang-nhap.md, _acceptance/bien-do-sau-xoay-mat-khau/contract.md, wiki/decisions/0048-*.md, docs/van-hanh/README.md]
     cmd: config:executors.script.check
     layer: backend-effect
     expected: exit 0.
