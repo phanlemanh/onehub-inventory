@@ -27,7 +27,7 @@ import type { RecordLabels } from "../listing-record-full";
 import { DRAFT_COPY } from "./draft-copy";
 import { offlineRefusal, setKeeper, setText, type DraftState } from "./draft-rules";
 import { updateDraft, useDraft } from "./draft-state";
-import { useKeeperChoice } from "./draft-keeper";
+import { useKeeperChoice, useKeeperRequired } from "./draft-keeper";
 import { submitInBrowser } from "./draft-save";
 import type { DraftPartProps } from "./types";
 
@@ -61,7 +61,12 @@ function KeeperRow({ draft }: { draft: DraftState }) {
   if (!choice.forOthers)
     return (
       <RecordField label={label("ListAgent")} mode="draft" field="Listing.listAgent" readOnly>
-        {choice.selfName ?? DRAFT_COPY.you}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span data-slot="keeper-name">{choice.selfName ?? DRAFT_COPY.you}</span>
+          <span data-slot="keeper-why" className="text-xs text-muted-foreground">
+            {DRAFT_COPY.selfKeeps()}
+          </span>
+        </span>
       </RecordField>
     );
   const items = choice.agents.map((a) => ({ value: a.userId, label: a.name }));
@@ -108,6 +113,7 @@ function KeeperRow({ draft }: { draft: DraftState }) {
 /** The line above the foot button: no network, or why the last save did not go through with «Thử lại». */
 function SubmitLine({ draft }: { draft: DraftState }) {
   const router = useRouter();
+  const keeperRequired = useKeeperRequired();
   const offline = offlineRefusal(useOnline());
   const message = offline ?? draft.submitError?.message ?? null;
   return (
@@ -120,7 +126,7 @@ function SubmitLine({ draft }: { draft: DraftState }) {
           size="sm"
           className="self-start"
           disabled={draft.saving}
-          onClick={() => void submitInBrowser(router.refresh)}
+          onClick={() => void submitInBrowser(router.refresh, keeperRequired)}
         >
           {DRAFT_COPY.retry}
         </Button>

@@ -67,13 +67,17 @@ export function UnitCodeField({
   disabled = false,
 }: UnitCodeFieldProps) {
   const byHand = onByHand !== undefined;
+  const [open, setOpen] = useState(false);
+  // A sole unit chosen by itself closes the list: what the state shows next stands right under the input (its read
+  // rows, or «<mã> đã có tin đang mở» with «Mở hồ sơ»), and an open list would lie over it and take its clicks.
   const choosesSole = (result: UnitSearch) => {
     if (chosen) return;
     const sole = soleUnit(result, code, byHand);
-    if (sole) onChoose(sole, code);
+    if (!sole) return;
+    onChoose(sole, code);
+    setOpen(false);
   };
   const { view, retry } = useUnitSearch(code, choosesSole);
-  const [open, setOpen] = useState(false);
   const typed = code.trim();
   const groups = suggestionGroups(view, typed, byHand);
   const status = statusLine(view, typed, byHand);
@@ -97,8 +101,15 @@ export function UnitCodeField({
         open={open && (groups.length > 0 || status !== null)}
         onOpenChange={setOpen}
         onValueChange={(value, details) => {
-          // A row pressed says what it does through its own click; the input keeps the typed text until then.
-          if (details.reason !== "item-press") onType(value);
+          // A row pressed says what it does through its own click; the input keeps the typed text until then. Esc with
+          // the list closed would empty the input and drop the chosen unit; the draft keeps them and the Esc goes on to
+          // the panel, which asks before dropping what was typed (X1).
+          if (details.reason === "escape-key") {
+            details.allowPropagation();
+            return;
+          }
+          if (details.reason === "item-press") return;
+          onType(value);
         }}
         itemToStringValue={rowText(code)}
       >

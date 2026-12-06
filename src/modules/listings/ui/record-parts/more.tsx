@@ -8,6 +8,7 @@
 // listing: a sold or withdrawn one stays on the unit it was sold on. The item opens the dialog of draft-move.tsx, whose
 // body is the draft's own unit-code search. A «…» slot asks for items and draws nothing, so the record's «…»
 // (record-more-menu.tsx) places that dialog once, next to the menu.
+import { openDraftAddress } from "@/components/candidate/data-region";
 import { label } from "@/modules/company-config";
 
 import { DRAFT_COPY } from "./draft-copy";
@@ -35,11 +36,22 @@ export function moveToOtherUnitAction(
   };
 }
 
-/** The record head's «…» of row 12: «Gắn sang căn khác» on the listing in view, once the dialog has its place. */
+/** Add another unit: a new draft opened from the record, in the same panel (scope ledger -40). */
+export function addAnotherUnitAction(start: () => void): RecordAction {
+  return {
+    key: "add-another-unit",
+    label: DRAFT_COPY.addAnotherUnit(),
+    permission: "createListing",
+    onSelect: start,
+  };
+}
+
+/** The record head's «…» of row 12: «Gắn sang căn khác» on the listing in view, and add another unit. */
 export function useMoreActions(props: RecordPartProps): readonly RecordAction[] {
-  if (!MOVE_TO_OTHER_UNIT_OFFERED) return [];
-  const move = moveToOtherUnitAction(props, (listingId) =>
-    openMove({ listingId, unitNumber: props.view.unitNumber }),
-  );
-  return move ? [move] : [];
+  const move = MOVE_TO_OTHER_UNIT_OFFERED
+    ? moveToOtherUnitAction(props, (listingId) =>
+        openMove({ listingId, unitNumber: props.view.unitNumber }),
+      )
+    : null;
+  return [...(move ? [move] : []), addAnotherUnitAction(openDraftAddress)];
 }

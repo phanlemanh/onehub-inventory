@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { label } from "@/modules/company-config";
 
 import {
+  addAnotherUnitAction,
   MOVE_TO_OTHER_UNIT_OFFERED,
   moveToOtherUnitAction,
   moveToOtherUnitWords,
@@ -49,7 +50,22 @@ describe("record-more · Gắn sang căn khác (them-can AC-8)", () => {
 
   it("the real screen offers it on an open listing, now that its dialog has the unit-code search", () => {
     expect(MOVE_TO_OTHER_UNIT_OFFERED).toBe(true);
-    expect(useMoreActions(props({})).map((a) => a.key)).toEqual(["move-to-other-unit"]);
-    expect(useMoreActions(props({ open: false }))).toEqual([]);
+    expect(useMoreActions(props({})).map((a) => a.key)).toEqual([
+      "move-to-other-unit",
+      "add-another-unit",
+    ]);
+    expect(useMoreActions(props({ open: false })).map((a) => a.key)).toEqual(["add-another-unit"]);
+  });
+
+  it("adding another unit opens a new draft through createListing, on any record", () => {
+    let opened = 0;
+    const action = addAnotherUnitAction(() => (opened += 1));
+    expect(action).toMatchObject({
+      key: "add-another-unit",
+      label: `Thêm ${label("Unit").toLocaleLowerCase("vi")} khác`,
+      permission: "createListing",
+    });
+    action.onSelect();
+    expect(opened).toBe(1);
   });
 });

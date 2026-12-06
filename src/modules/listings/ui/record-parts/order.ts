@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
+import { useDraftSummary, type DraftSummary } from "./draft-summary";
 import { DraftUnit } from "./draft-unit";
 import { RecordHistory } from "./history";
 import { useMoreActions } from "./more";
@@ -101,3 +102,10 @@ export const RECORD_DRAFT_SAVE: {
   filled: boolean;
   use: (props: DraftPartProps) => RecordAction | null;
 } = { slot: "draft-save", row: "12", filled: DRAFT_SAVE_FILLED, use: useDraftSave };
+
+/** Inside the draft's summary (row 12): «project · kind of property» of the chosen unit and the typed price (AC-1). */
+export const RECORD_DRAFT_SUMMARY: {
+  slot: string;
+  row: string;
+  use: (props: DraftPartProps) => DraftSummary | null;
+} = { slot: "draft-summary", row: "12", use: useDraftSummary };

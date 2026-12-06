@@ -46,8 +46,12 @@ export const DRAFT_COPY = {
   keeperRefused: (): string =>
     `Không chọn được ${lower(label("ListAgent"))} này — chọn người khác.`,
   keeperPlaceholder: (): string => `Chọn ${lower(label("ListAgent"))}`,
+  /** Save pressed by a session that adds for others before it chose who keeps the unit (AC-6). */
+  keeperMissing: (): string => `Chọn ${lower(label("ListAgent"))} giữ ${unitWord()} này.`,
   /** The list agents could not be read; the picker offers «Thử lại». */
   keepersFailed: "Chưa đọc được danh sách.",
+  /** Under the keeper's name when the session adds for itself (E9: the read text with one line that says why). */
+  selfKeeps: (): string => `${label("ListAgent")} thêm ${unitWord()} cho chính mình.`,
   /** The session itself keeps the unit, when its own name cannot be read. */
   you: "Bạn",
   /** No network: nothing is sent (MVP rule: no writes while offline). «Cần mạng để thêm căn». */
@@ -65,6 +69,8 @@ export const DRAFT_COPY = {
   /** The closed listing the box takes from: «<status> · <day> · <price>». */
   previousLine: (status: string, day: string, price: string): string =>
     `${status} · ${day} · ${price}`,
+  /** Add another unit from the record head's «…»: a new draft from the record (scope ledger -40). */
+  addAnotherUnit: (): string => `Thêm ${unitWord()} khác`,
   /** The action of the record head's «…», verb + noun from the label table's unit word (design/language.md). */
   moveToOtherUnit: (unit: string): string => `Gắn sang ${lower(unit)} khác`,
   /** «Gắn sang căn khác»: the unit the listing is on now (ST-inventory-gan-can-chon). */

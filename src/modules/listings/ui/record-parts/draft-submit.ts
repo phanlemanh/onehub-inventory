@@ -106,20 +106,32 @@ export interface SubmitDeps {
   online: () => boolean;
   /** Opens the new listing's record once it is saved (draft-state.ts, openSavedRecord). */
   open: (id: string) => void;
+  /** The session adds for others and must choose the keeper (draft-keeper.ts, useKeeperRequired). */
+  keeperRequired?: boolean;
 }
 
 /** Saves the draft once; a second press while it saves does nothing. */
 export async function submitDraft(deps: SubmitDeps): Promise<void> {
   const s = readDraft();
   if (s.saving) return;
-  const offline = offlineRefusal(deps.online());
-  if (offline) {
-    updateDraft((d) => ({ ...d, submitError: { message: offline, retry: false } }));
+  // Offline, the line above the button already says so from the device's own state (draft-offer.tsx): nothing is
+  // stored, so the line goes away by itself once the network is back.
+  if (offlineRefusal(deps.online())) {
+    updateDraft((d) => ({ ...d, submitError: null }));
     return;
   }
+  const keeper = deps.keeperRequired && !s.keeper ? { keeper: DRAFT_COPY.keeperMissing() } : {};
   const checked = checkDraft(s);
   if (!checked.ok) {
-    updateDraft((d) => ({ ...d, errors: errorsOf(checked.problems), submitError: null }));
+    updateDraft((d) => ({
+      ...d,
+      errors: { ...errorsOf(checked.problems), ...keeper },
+      submitError: null,
+    }));
+    return;
+  }
+  if (keeper.keeper) {
+    updateDraft((d) => ({ ...d, errors: { ...d.errors, ...keeper }, submitError: null }));
     return;
   }
   const request = requestOf(s, checked.value);

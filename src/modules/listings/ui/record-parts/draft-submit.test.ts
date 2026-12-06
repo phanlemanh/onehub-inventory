@@ -11,7 +11,14 @@ import type { FoundUnit } from "../../unit-search-types";
 import { CELL_EDIT_COPY } from "../cell-edit-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
-import { chooseUnit, EMPTY_DRAFT, setKeeper, setText, startManual } from "./draft-rules";
+import {
+  chooseUnit,
+  EMPTY_DRAFT,
+  offlineRefusal,
+  setKeeper,
+  setText,
+  startManual,
+} from "./draft-rules";
 import { readDraft, resetDraft, updateDraft } from "./draft-state";
 import { outcomeOf, requestOf, submitDraft, type SubmitDeps } from "./draft-submit";
 
@@ -126,13 +133,38 @@ describe("where each answer lands", () => {
 });
 
 describe("submitDraft", () => {
-  it("offline: no request, the line says the network is needed, every value kept", async () => {
+  it("offline: no request, every value kept; the line is the device's own state, so nothing stays once online", async () => {
     updateDraft(() => setText(chooseUnit(EMPTY_DRAFT, unit, "1260"), "price", "4 tỷ"));
     const d = deps({ online: () => false });
     await submitDraft(d);
     expect(d.fetch).not.toHaveBeenCalled();
-    expect(readDraft().submitError).toEqual({ message: DRAFT_COPY.needsNetwork(), retry: false });
+    expect(offlineRefusal(false)).toBe(DRAFT_COPY.needsNetwork());
+    // The e2e «loi va mat mang» found «Cần mạng để thêm căn» still standing after the network came back.
+    expect(readDraft().submitError).toBeNull();
     expect(readDraft()).toMatchObject({ code: "1260", price: "4 tỷ", saving: false });
+  });
+
+  it("a session that adds for others: no request until it chose the keeper, the sentence under the keeper row", async () => {
+    updateDraft(() => setText(chooseUnit(EMPTY_DRAFT, unit, "1260"), "price", "4 tỷ"));
+    const d = deps({ keeperRequired: true });
+    await submitDraft(d);
+    expect(d.fetch).not.toHaveBeenCalled();
+    expect(readDraft().errors.keeper).toBe(DRAFT_COPY.keeperMissing());
+    updateDraft((s) => setKeeper(s, "u-2"));
+    expect(readDraft().errors.keeper).toBeUndefined();
+    await submitDraft(d);
+    expect(d.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a value its rule refuses and no keeper: both sentences at once, no request", async () => {
+    updateDraft(() => setText(chooseUnit(EMPTY_DRAFT, unit, "1260"), "price", "abc"));
+    const d = deps({ keeperRequired: true });
+    await submitDraft(d);
+    expect(d.fetch).not.toHaveBeenCalled();
+    expect(readDraft().errors).toMatchObject({
+      price: CELL_EDIT_COPY.notUnderstood("abc"),
+      keeper: DRAFT_COPY.keeperMissing(),
+    });
   });
 
   it("a value its rule refuses: no request, the sentence under its input", async () => {

@@ -8,7 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useContext, useState, useSyncExternalStore } from "react";
 
-import { FormDialog } from "@/components/candidate/form-dialog";
+import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -22,7 +22,7 @@ import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
 import { codeOf } from "./draft-rules";
-import { UnitCodeField } from "./draft-unit-code";
+import { UnitCodeField, type UnitCodeFieldProps } from "./draft-unit-code";
 
 /** The listing being moved and the unit it is on now; null while no dialog is open. */
 export interface MoveTarget {
@@ -84,6 +84,15 @@ export function moveResult(
 
 const MOVE_INPUT_ID = "move-unit-code";
 
+/**
+ * The move's code input, inside the dialog so it can read what the last press of the button found missing: the input
+ * draws its own error line (RecordField), so without this a press with no unit chosen said nothing at all.
+ */
+function MoveCodeField(props: Omit<UnitCodeFieldProps, "id">) {
+  const missing = useFieldMissing(MOVE_INPUT_ID);
+  return <UnitCodeField {...props} id={MOVE_INPUT_ID} error={props.error ?? missing ?? null} />;
+}
+
 function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const api = useContext(DetailsEditContext);
   const router = useRouter();
@@ -135,8 +144,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
       }
       onSubmit={() => void submit()}
     >
-      <UnitCodeField
-        id={MOVE_INPUT_ID}
+      <MoveCodeField
         label={RECORD_COPY.unitCode(unitWords)}
         code={code}
         chosen={chosen !== null}

@@ -55,8 +55,13 @@ async function readSelfName(signal: AbortSignal): Promise<string | null> {
   }
 }
 
+/** Whether the session adds for others, so it must choose who keeps the unit before saving (AC-6). */
+export function useKeeperRequired(): boolean {
+  return allowedScope(useSessionRoles(), "createListing") === "company";
+}
+
 export function useKeeperChoice(): KeeperChoice {
-  const forOthers = allowedScope(useSessionRoles(), "createListing") === "company";
+  const forOthers = useKeeperRequired();
   const [attempt, setAttempt] = useState(0);
   const [agents, setAgents] = useState<{ attempt: number; list: readonly Keeper[] | null } | null>(
     null,

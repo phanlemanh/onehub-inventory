@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { label } from "@/modules/company-config";
 
+import { useKeeperRequired } from "./draft-keeper";
 import { submitDraft } from "./draft-submit";
 import { openSavedRecord, useDraft } from "./draft-state";
 import type { RecordAction } from "./types";
@@ -20,12 +21,16 @@ import type { RecordAction } from "./types";
  */
 export const DRAFT_SAVE_FILLED = true;
 
-/** Saves the draft in the browser: its fetch, its network state, and the record of the new listing opened after. */
-export function submitInBrowser(refresh: () => void): Promise<void> {
+/**
+ * Saves the draft in the browser: its fetch, its network state, whether the session must choose the keeper, and the
+ * record of the new listing opened after.
+ */
+export function submitInBrowser(refresh: () => void, keeperRequired: boolean): Promise<void> {
   return submitDraft({
     fetch: (input, init) => fetch(input, init),
     online: () => navigator.onLine,
     open: (id) => openSavedRecord(id, refresh),
+    keeperRequired,
   });
 }
 
@@ -33,11 +38,12 @@ export function submitInBrowser(refresh: () => void): Promise<void> {
 export function useDraftSave(): RecordAction | null {
   const draft = useDraft();
   const router = useRouter();
+  const keeperRequired = useKeeperRequired();
   return {
     key: "save-listing",
     label: label("SaveListing"),
     permission: "createListing",
     busy: draft.saving,
-    onSelect: () => void submitInBrowser(router.refresh),
+    onSelect: () => void submitInBrowser(router.refresh, keeperRequired),
   };
 }
