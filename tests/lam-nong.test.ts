@@ -6,7 +6,15 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { demDong } from "./e2e/gac-bien-dich";
-import { bieuThuc, danhSachLamNong, diaChi, KHONG_CO, THAY_THE, tuyenTuApp } from "./e2e/lam-nong";
+import {
+  bieuThuc,
+  danhSachLamNong,
+  diaChi,
+  KHONG_CO,
+  lamNongMot,
+  THAY_THE,
+  tuyenTuApp,
+} from "./e2e/lam-nong";
 import { tempDir } from "./support/temp-dir";
 
 function put(
@@ -93,6 +101,28 @@ describe("danhSachLamNong", () => {
     expect(api.some((p) => p.includes("["))).toBe(false);
     expect(trang).toContain("/inventory");
     expect(api).toContain("/api/v1/health");
+  });
+});
+
+describe("lamNongMot", () => {
+  it("names an address that fails twice, with the reason, and does not throw", async () => {
+    let calls = 0;
+    const why = await lamNongMot("/nhap-tep", () => {
+      calls += 1;
+      return Promise.reject(new Error("page.goto: net::ERR_ABORTED at /nhap-tep\nCall log: ..."));
+    });
+    expect(calls).toBe(2);
+    expect(why).toBe("/nhap-tep: page.goto: net::ERR_ABORTED at /nhap-tep");
+  });
+
+  it("is quiet when the second ask succeeds, and asks once when the first does", async () => {
+    let calls = 0;
+    const flaky = () => (++calls === 1 ? Promise.reject(new Error("aborted")) : Promise.resolve());
+    expect(await lamNongMot("/a", flaky)).toBeNull();
+    expect(calls).toBe(2);
+    calls = 0;
+    expect(await lamNongMot("/b", () => (++calls, Promise.resolve()))).toBeNull();
+    expect(calls).toBe(1);
   });
 });
 

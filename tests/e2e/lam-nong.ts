@@ -120,21 +120,55 @@ export default async function lamNong(config: FullConfig): Promise<void> {
     config.configFile === undefined ? process.cwd() : dirname(config.configFile),
   );
   const started = Date.now();
+  const failed: string[] = [];
   for (const path of api) {
     // Any answer will do, 405 and 500 included: asking is what makes the server build the handler.
-    await fetch(new URL(path, baseURL), { redirect: "manual" }).catch(() => undefined);
+    const why = await lamNongMot(path, async () => {
+      await fetch(new URL(path, baseURL), { redirect: "manual" });
+    });
+    if (why !== null) failed.push(why);
   }
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ baseURL });
     for (const path of trang) {
-      await page.goto(path, { waitUntil: "load", timeout: 120_000 });
-      // A page that sends the visitor elsewhere (sign-in) is warm once the page it lands on is hydrated.
-      await pageReady(page, { timeout: 120_000 });
+      // A page of its own for each address: a page left open from the last address can be reloaded by the server
+      // while the next one is asked for, which aborts that navigation (CI, 12-06, /nhap-tep signed out).
+      const why = await lamNongMot(path, async () => {
+        const page = await browser.newPage({ baseURL });
+        try {
+          await page.goto(path, { waitUntil: "load", timeout: 120_000 });
+          // A page that sends the visitor elsewhere (sign-in) is warm once the page it lands on is hydrated.
+          await pageReady(page, { timeout: 120_000 });
+        } finally {
+          await page.close();
+        }
+      });
+      if (why !== null) failed.push(why);
     }
   } finally {
     await browser.close();
   }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`lam-nong: ${trang.length} trang, ${api.length} api, ${seconds}s`);
+  console.log(
+    `lam-nong: ${trang.length} trang, ${api.length} api, ${seconds}s, ${failed.length} khong lam nong duoc`,
+  );
+  for (const why of failed) console.log(`  lam-nong: ${why}`);
+}
+
+/**
+ * Warms one address: `open` asks for it. A failed ask is tried once more; when the second one fails too, the address
+ * is named with the reason and the run goes on. The warm-up is a help to the tests, never a test: an address it could
+ * not warm is built by the first test that opens it, as before the warm-up, and the build reporter counts that build.
+ */
+export async function lamNongMot(path: string, open: () => Promise<void>): Promise<string | null> {
+  let last = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await open();
+      return null;
+    } catch (err) {
+      last = (err instanceof Error ? err.message : String(err)).split("\n")[0] ?? "";
+    }
+  }
+  return `${path}: ${last}`;
 }
