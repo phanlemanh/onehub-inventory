@@ -53,3 +53,5 @@ luật 5. Luật 17–24 là luật hai máy.
     - `src/modules/company-config/ui/index.ts`, `src/modules/company-config/ui/copy.ts`
 
     `IA-1` không chạm `src/modules/company-config/fee-*` và `src/modules/company-config/ui/fee-*` (vùng hàng `19b` của Mac Studio); buộc chạm thì mở phiếu hỏi trước (luật 23). `22a` và hàng `15` chạm thật cùng `tools/deploy/**` và `docs/van-hanh/**`: hàng `15` gộp trước, `22a` lấy `origin/main` rồi làm. Vùng của bốn hàng là ước lượng trước Cổng Phạm vi: thợ báo giám sát các tệp hợp đồng nêu mà nằm ngoài vùng đã khai; giám sát thêm bằng `hang vung <mã> --vung <glob,glob>` trước khi thợ chạm.
+
+26. **`V-2` nối tiếp nhánh dở, không làm lại.** Hàng `V-2` đã có nhánh `claude/luat-cham-va-bai-do-hong` trên GitHub từ đợt nen (hợp đồng đã duyệt ngày 2026-11-29, cắt từ `main` cũ). Thợ nhận hàng lấy đúng nhánh ấy về worktree của dãy V, gộp `origin/main` vào, chạy `npm ci`, sinh lại các tệp vẽ ra (luật 9), mở PR nháp nếu chưa có (luật 18), rồi chạy `/feature-loop:feature-loop luat-cham-va-bai-do-hong` để vòng tự nối từ trạng thái của hợp đồng.
