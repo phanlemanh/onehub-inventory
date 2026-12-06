@@ -30,12 +30,27 @@ interface Row {
 /** An in-memory table that answers exactly the statements of fee-store.ts. */
 function table() {
   const rows: Row[] = [];
+  const versions: { id: string; valid_from: Date; items: unknown; changed_by_name: string }[] = [];
   let next = 1;
   const client: DbClient = {
     release() {},
     async query(text: string, params: unknown[] = []) {
       const p = params as never[];
       if (text.includes("pg_advisory_xact_lock")) return { rows: [], rowCount: 0 };
+      // Versions (row 19b): newest first, each insert one moment later than the one before.
+      if (text.includes("company_fee_schedule_versions")) {
+        if (text.trimStart().startsWith("insert")) {
+          versions.push({
+            id: String(versions.length + 1),
+            valid_from: new Date(Date.UTC(2026, 10, 14, 3, versions.length)),
+            items: JSON.parse(String(p[0])) as unknown,
+            changed_by_name: String(p[1]),
+          });
+          return { rows: [], rowCount: 1 };
+        }
+        const newest = [...versions].reverse();
+        return { rows: newest, rowCount: newest.length };
+      }
       if (text.includes("from company_members")) return { rows: [{ name: "[Tên]" }], rowCount: 1 };
       if (text.startsWith("select id::text")) {
         const live = rows
@@ -94,7 +109,7 @@ function table() {
     },
   };
   const run: RunAs = (fn) => fn(client);
-  return { rows, run };
+  return { rows, versions, run };
 }
 
 const LAW = (registration = true) => [

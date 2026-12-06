@@ -60,6 +60,7 @@ export {
   OWN_RATE_STEP,
   checkFeeDraft,
   defaultFeeSchedule,
+  feeVersionAt,
   formatRatePercent,
   includedTotal,
   netToSeller,
@@ -70,5 +71,6 @@ export {
   type FeeItemValue,
   type FeeProblem,
   type FeeProblemCode,
+  type FeeScheduleVersion,
   type LawFeeCode,
 } from "./fee-schedule";

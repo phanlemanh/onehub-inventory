@@ -67,6 +67,8 @@ export const LABELS = {
   FeeIncluded: {"pref": "Bao phí"},
   FeeExcluded: {"pref": "Không bao phí"},
   NetToSeller: {"pref": "Về tay"},
+  FeeScheduleVersion: {"pref": "Mức thuế phí"},
+  PriceSetAt: {"pref": "Lúc đặt giá"},
   StandardStatus: {"pref": "Trạng thái"},
   LivingArea: {"pref": "Diện tích"},
   BedroomsTotal: {"pref": "Phòng ngủ"},

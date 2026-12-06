@@ -121,6 +121,9 @@ insert into luat_thu_hep values
   ('company_fee_items', 'company_fee_items_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
   ('company_fee_items', 'company_fee_items_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
   ('company_fee_items', 'company_fee_items_update_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
+  -- 024_lich_su_muc_thue_phi.sql (hàng 19b): the applied versions are read with readFeeSchedule, added with setFeeSchedule.
+  ('company_fee_schedule_versions', 'company_fee_schedule_versions_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
+  ('company_fee_schedule_versions', 'company_fee_schedule_versions_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
   -- 013_bang_can_chao.sql (hàng 10): listings and their unit links are read with viewListings, changed with
   -- updateListing; 015 (hàng 11) replaces the two insert rules below: createListing went live.
   ('listings', 'listings_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
@@ -1276,5 +1279,58 @@ begin
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'HỎNG gia-tri-rieng-cung-san: đối chứng — đầu chủ cùng sàn gắn được % lần chào', n; end if;
   raise notice 'ok gia-tri-rieng-cung-san — cùng sàn khác người giữ theo bảng quyền đã ký, quản trị sàn không sửa';
+end $$;
+rollback;
+
+-- 29. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
+--     to nobody else; B's admin cannot add a version in A's name; the API role cannot change or delete a version; B
+--     cannot read the price-set time of A's listing. Positive control: A's admin reads A's versions and adds one.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+-- Companies made after migration 024 have no «from before» version; the trigger stamps every new one. A gets three, B one.
+insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name) values
+  ('00000000-0000-4000-8000-00000000000a', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000a1', '[Tên]'),
+  ('00000000-0000-4000-8000-00000000000a', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000a1', '[Tên]'),
+  ('00000000-0000-4000-8000-00000000000a', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000a1', '[Tên]'),
+  ('00000000-0000-4000-8000-00000000000b', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000b1', '[Tên]');
+insert into listings (id, company_id, standard_status, list_price, fee_inclusion)
+  values ('00000000-0000-4000-8000-00000000a0a1', '00000000-0000-4000-8000-00000000000a', 'Active', 3000000000, 'Included');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from company_fee_schedule_versions;
+  if n <> 3 then raise exception 'HỎNG muc-thue-phi: đối chứng — quản trị sàn A thấy % mức', n; end if;
+  insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name)
+    values ('00000000-0000-4000-8000-00000000000a', '[{"code":"pit","kind":"Law","rateBasisPoints":200,"included":true}]'::jsonb, '00000000-0000-4000-8000-0000000000a1', '[Tên]');
+  select count(*) into n from listings where price_set_at is not null;
+  if n <> 1 then raise exception 'HỎNG muc-thue-phi: đối chứng — sàn A thấy % lúc đặt giá', n; end if;
+  perform pg_temp.phai_loi('muc-thue-phi',
+    'update company_fee_schedule_versions set items = ''[]''::jsonb', 'permission denied');
+  perform pg_temp.phai_loi('muc-thue-phi', 'delete from company_fee_schedule_versions', 'permission denied');
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from company_fee_schedule_versions;
+  if n <> 1 then raise exception 'HỎNG muc-thue-phi: sàn B thấy % mức (chỉ được thấy mức của B)', n; end if;
+  select count(*) into n from company_fee_schedule_versions
+    where company_id = '00000000-0000-4000-8000-00000000000a';
+  if n <> 0 then raise exception 'HỎNG muc-thue-phi: sàn B thấy % mức của A', n; end if;
+  perform pg_temp.phai_loi('muc-thue-phi',
+    'insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name) '
+    'values (''00000000-0000-4000-8000-00000000000a'', ''[{"code":"pit"}]'', '
+    '''00000000-0000-4000-8000-0000000000b1'', ''X'')', 'row-level security');
+  select count(*) into n from listings where id = '00000000-0000-4000-8000-00000000a0a1';
+  if n <> 0 then raise exception 'HỎNG muc-thue-phi: sàn B đọc được lúc đặt giá của tin A'; end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from company_fee_schedule_versions;
+  if n <> 0 then raise exception 'HỎNG muc-thue-phi: phiên chưa chọn sàn thấy % mức', n; end if;
+  raise notice 'ok muc-thue-phi — đọc, thêm, không sửa, không xoá, sàn khác, lúc đặt giá';
 end $$;
 rollback;
