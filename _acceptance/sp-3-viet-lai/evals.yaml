@@ -40,6 +40,7 @@ evals:
     criterion: AC-6
     executor: judgment
     inputs: ["PRODUCT-INVARIANTS.md", "AGENTS.md", "wiki/decisions/0066-viet-lai-sp-3.md", "_acceptance/sp-3-viet-lai/sau-rao.md"]
+    paths: ["PRODUCT-INVARIANTS.md", "AGENTS.md", "wiki/decisions/0066-viet-lai-sp-3.md", "_acceptance/sp-3-viet-lai/sau-rao.md"]
     question: "Đọc khối SP-3 của PRODUCT-INVARIANTS.md, mục Product invariants của AGENTS.md và trang wiki/decisions/0066-viet-lai-sp-3.md. (1) Ba chỗ có nói cùng một nghĩa không: tin ra ngoài do một người bấm gửi, người dùng được nối Zalo của chính mình để nhắn và trả lời trong sản phẩm, sản phẩm không tự trả lời, không đăng vào nhóm? Chỉ ra mọi chỗ lệch. (2) Trang 0066 ghi rủi ro kênh không chính thức như một việc đã ghi nhận hay như điều kiện, hạn chế, phép thử phải qua? (3) Trang 0066 có trình rào nào trong _acceptance/sp-3-viet-lai/sau-rao.md (sáu rào và phép thử bốn tuần) như việc chủ kho đã quyết không? (4) Trang 0066 có nói rõ vòng này không dựng hộp thư, không thêm mã không?"
     expected: "(1) cùng nghĩa, không lệch; (2) đã ghi nhận, không phải điều kiện; (3) không; (4) có."
     evidence_required: [run_id, verdict, reasoning]
