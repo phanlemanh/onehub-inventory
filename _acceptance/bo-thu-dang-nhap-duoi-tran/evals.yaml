@@ -86,5 +86,6 @@ evals:
     criterion: AC-10
     executor: judgment
     inputs: ["tools/rerun_red/red_list.mjs", "tools/rerun_red/fetch_run.mjs", "docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md"]
+    paths: ["tools/rerun_red/**", "docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md"]
     question: "Hai tệp của tools/rerun_red có dùng được nguyên văn ở một kho khác chạy Playwright hoặc Vitest trên GitHub Actions không — mọi điều riêng (tên tạo phẩm, thư mục tải về, số lượt) đi vào bằng đối số chứ không viết cứng, như thiết kế mục «Tách phần chung và phần riêng» nói?"
     evidence_required: [verdict, rationale, verified_at]
