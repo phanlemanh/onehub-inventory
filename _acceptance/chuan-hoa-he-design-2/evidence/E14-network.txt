@@ -1,1 +1,1 @@
-driver: image review only, no browser network; n-a
+n-a (driver): files-only comparison, no browser network read
