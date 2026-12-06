@@ -40,8 +40,11 @@ export interface FeeItemView {
 
 export interface FeeScheduleView {
   items: FeeItemView[];
-  /** Every version the company applied, newest first (row 19b); empty for a company that has none yet. */
-  versions: FeeScheduleVersion[];
+  /**
+   * Every version the company applied, newest first (row 19b); empty for a company that has none yet. The read always
+   * fills it; a view built by hand without the history (a screen test) may leave it out, and readers take it as empty.
+   */
+  versions?: FeeScheduleVersion[];
 }
 
 interface Row {
