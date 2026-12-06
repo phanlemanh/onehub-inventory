@@ -89,7 +89,7 @@ function OwnerLine({
               <a
                 key={digits}
                 href={callHref(digits)}
-                className="tabular-nums underline-offset-4 hover:underline"
+                className="text-primary tabular-nums underline underline-offset-4"
               >
                 {showPhone(digits)}
               </a>

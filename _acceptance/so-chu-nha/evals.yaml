@@ -87,9 +87,9 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/owner.tsx, src/modules/contacts/ui/**]
     steps:
-      - "Run SHOTS_DIR=_acceptance/so-chu-nha/evidence/e9u npx playwright test tests/e2e/so-chu-nha.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E9U-<state>-<360|414|1024|1440>.png for the states co-chu-nha, co-chu-nha-toi (dark), menu-mo, so-da-mo, hop-go, dang-ghi."
+      - "Run SHOTS_DIR=_acceptance/so-chu-nha/evidence/e9u npx playwright test tests/e2e/so-chu-nha.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E9U-<state>-<360|414|1024|1440>.png for the states co-chu-nha, co-chu-nha-toi (dark), menu-mo, so-da-mo, hop-go, dang-ghi. Before each state with nothing open it scrolls the record to its end and fails unless the record is at its end and nothing is drawn after the owner part."
       - "Open the frames of 360 and 1440 for each state and answer every point of the question with yes or no, naming the frame."
-    question: "Trên ảnh phần «Chủ nhà» ở 360 và 1440 (có chủ nhà, đang ghi, «…» mở, hộp gỡ, số đã mở): phần nằm sau «Các lần chào» và trước «Lịch sử»; số che chỉ lộ ba số cuối; sau «Hiện số» số đủ đọc được và trông là đường gọi; mục «Gỡ khỏi căn» đỏ và cuối menu; nút đầu phần là nút viền, không có nút xanh đặc nào ngoài đáy hồ sơ; chữ không tràn, không bị cắt ở 360?"
+    question: "Trên ảnh phần «Chủ nhà» ở 360 và 1440 (có chủ nhà, đang ghi, «…» mở, hộp gỡ, số đã mở): phần nằm ngay sau «Các lần chào» và là phần cuối của hồ sơ (khe «Lịch sử» của hàng 3c chưa dựng nên trống — order.ts đặt nó sau phần này, E9 đo thứ tự); số che chỉ lộ ba số cuối; sau «Hiện số» số đủ đọc được và trông là đường gọi; mục «Gỡ khỏi căn» đỏ và cuối menu; nút đầu phần là nút viền, trong phần «Chủ nhà» không có nút xanh đặc nào (hộp xác nhận gỡ là hộp chung của kho theo AC-6, nút xác nhận của nó không chấm ở điểm này); chữ không tràn, không bị cắt ở 360?"
     expected: "Ảnh chụp từ bản chạy ở hai khổ cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
     evidence_required: [screenshot, observed]
 

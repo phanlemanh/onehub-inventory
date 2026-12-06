@@ -309,8 +309,36 @@ test.describe("so-chu-nha", () => {
     const dir = process.env["SHOTS_DIR"];
     test.skip(!dir, "only with SHOTS_DIR");
     mkdirSync(dir!, { recursive: true });
-    const save = async (state: string) => {
+    // The record scrolls to its end before a state with nothing open: the frame shows the owner part down to the
+    // record's last edge, so it proves nothing comes after it. A state with a menu or a dialog open keeps the scroll.
+    const save = async (state: string, toEnd = true) => {
       await part(page).scrollIntoViewIfNeeded();
+      if (toEnd) {
+        const end = await part(page).evaluate((el) => {
+          let atEnd = true;
+          for (let box = el.parentElement; box; box = box.parentElement) {
+            if (
+              box.scrollHeight > box.clientHeight &&
+              /auto|scroll/.test(getComputedStyle(box).overflowY)
+            ) {
+              box.scrollTop = box.scrollHeight;
+              atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+              break;
+            }
+          }
+          let after = 0;
+          for (let next = el.nextElementSibling; next; next = next.nextElementSibling)
+            if (next.getBoundingClientRect().height > 0) after += 1;
+          return { atEnd, after };
+        });
+        expect(
+          end,
+          "the frame shows the record's end, and nothing is drawn after the owner part",
+        ).toEqual({
+          atEnd: true,
+          after: 0,
+        });
+      }
       await dungYen(page);
       await chupAnh(page, { path: join(dir!, `E9U-${state}-${info.project.name}.png`) });
     };
@@ -322,14 +350,14 @@ test.describe("so-chu-nha", () => {
     await save("co-chu-nha");
     const name = (await lines(page).first().locator("span").first().textContent())!.trim();
     await openMore(page, name);
-    await save("menu-mo");
+    await save("menu-mo", false);
     await page.getByRole("menuitem").first().click();
     await expect(lines(page).first().locator('a[href^="tel:"]').first()).toBeVisible();
     await save("so-da-mo");
     await openMore(page, name);
     await page.getByRole("menuitem").last().click();
     await expect(page.locator('[data-slot="confirm-change"]')).toBeVisible();
-    await save("hop-go");
+    await save("hop-go", false);
     await page
       .locator('[data-slot="confirm-change"]')
       .getByRole("button", { name: FRAME_COPY.confirm.cancel })
