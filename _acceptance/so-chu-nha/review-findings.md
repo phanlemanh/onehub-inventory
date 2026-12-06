@@ -1,81 +1,89 @@
+# Review findings: so-chu-nha (round 3)
+
 ## Trong hợp đồng
 
-- **For a ListAgent, the whole owner section disappears during every reload after an add, a remove or a retry** — `src/modules/contacts/ui/owner-part.tsx:216` · medium · AC: AC-1
-  `load()` sets `read` back to "loading" before it fetches (line 216). Line 238 returns null whenever `read === "loading"` and `!permitted("viewOwnerPhone", false)`. That condition is always true for a role with `own` scope (ListAgent: own), even when the listing is theirs and the section was already showing (`mine` was true). So after each save, removal or «retry», the Section is unmounted (title, list and RowActions included) and mounted again when the answer comes back. The layout jumps and focus is lost; on removal, the RowActions holding the confirm dialog unmounts while its apply is still awaiting `load`. Only TeamLead (company scope) sees the skeleton as intended. Fix: on a reload, keep the previous `mine` (or a 'reloading' state) and do not drop back to the 'loading' state that hides the frame.
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The new contacts table and the Contact entity in the ontology disagree on shape**
-  Người dùng thấy gì: Mô tả liên hệ trong mô hình nghiệp vụ lệch với cách cơ sở dữ liệu lưu loại liên hệ. Người dùng chưa thấy gì khác, nhưng sau này dễ sinh lỗi khi có màn dùng đúng mô hình.
-  Căn cứ: Chưa ảnh hưởng người dùng hôm nay, không mất dữ liệu, và sửa sau vẫn rẻ vì chưa có màn nào đọc theo mô hình này.
-  file: `db/migrations/022_chu_nha_cua_can.sql`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Rule one-number-one-contact: the server and the sample door enforce it differently, and the ontology points to the wrong file**
-  Người dùng thấy gì: Khi một liên hệ có nhiều số, trang mẫu và máy chủ có thể xử lý trùng số khác nhau. Hiện chưa ai tạo được liên hệ như vậy.
-  Căn cứ: Chỉ xảy ra khi có liên hệ nhiều số, mà tính năng đó chưa có; không mất dữ liệu và xử lý được cùng hàng thêm số thứ hai.
-  file: `src/modules/contacts/owners-http.ts`
+- **Rule one-number-one-contact points implemented_in at the phone formatter, not where the rule is enforced**
+  Người dùng thấy gì: Một ghi chú trong mô hình chỉ sai tệp, người đọc tài liệu có thể tìm nhầm chỗ. Người dùng cuối không thấy gì khác.
+  Căn cứ: Chỉ là chỉ dẫn cho người làm kỹ thuật, không mất dữ liệu, sửa lúc nào cũng rẻ.
+  file: `ontology/entities/Contact.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **The phone separator is defined again instead of imported from the module**
-  Người dùng thấy gì: Không ảnh hưởng người dùng; chỉ là cùng một quy ước viết hai nơi trong mã.
-  Căn cứ: Không có hậu quả nhìn thấy được, hai bản hiện đang giống nhau, và sửa lúc nào cũng được.
-  file: `src/modules/contacts/owners-http.ts`
+- **New glossary row sits after a blank line, outside the Markdown table**
+  Người dùng thấy gì: Thuật ngữ «dấu mở số» hiện như một dòng rời trong bảng thuật ngữ. Người dùng không thấy gì, chỉ người đọc tài liệu.
+  Căn cứ: Chỉ lỗi trình bày tài liệu, không ảnh hưởng dữ liệu hay màn hình của người dùng, sửa rẻ.
+  file: `ontology/glossary.md`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **Undo after recording an owner ignores a refused removal**
-  Người dùng thấy gì: Khi bấm «Hoàn tác» mà mạng rớt hoặc phiên hết hạn, chủ nhà vẫn còn trên căn và không có thông báo nào cho biết việc gỡ đã thất bại.
-  Căn cứ: Hiếm gặp, không mất hay lộ dữ liệu, và người dùng tự gỡ lại được bằng menu của dòng.
+- **Hoàn tác sau khi ghi chủ nhà bỏ qua kết quả gỡ: thất bại không báo gì**
+  Người dùng thấy gì: Khi bấm Hoàn tác mà việc gỡ bị từ chối (mất mạng, hết phiên), không có thông báo nào và chủ nhà ghi nhầm vẫn nằm trên căn. Người dùng tưởng đã hoàn tác xong.
+  Căn cứ: Chỉ xảy ra khi gặp lỗi mạng hay quyền, nhưng người dùng bị đánh lừa là đã gỡ; tự khắc phục được bằng cách gỡ lại từ menu, sửa khá rẻ.
   file: `src/modules/contacts/ui/owner-part.tsx`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): bài Postgres đo bản chép SQL của chính bài, không đo bộ xử lý thật**
-  Người dùng thấy gì: Nếu sau này ai đó sửa câu lệnh thật khiến mở số hoặc gỡ chủ nhà sai, bài kiểm tra trên cơ sở dữ liệu vẫn xanh nên có thể không bắt được. Người dùng chưa gặp lỗi nào hiện nay.
-  Căn cứ: Đây là lỗ hổng trong lưới kiểm tra chứ chưa phải lỗi người dùng thấy; nhưng nó liên quan quyền xem số chủ nhà nên đáng làm thành việc riêng.
-  file: `tests/db/so-chu-nha.db.test.ts`
-  severity: high
+  severity: medium
   Đề xuất: new-contract
 
-- **Hình dạng 2 (đầu vào viết sẵn ở dạng chuẩn của bên đọc): «một người một liên hệ» nói ghi «+84 900 000 012» nhưng truyền số đã chuẩn hoá**
-  Người dùng thấy gì: Việc ghi cùng một số bằng hai cách viết khác nhau chưa được kiểm tra đầu cuối trên cơ sở dữ liệu thật, nên có nguy cơ lọt tạo liên hệ trùng mà không ai biết.
-  Căn cứ: Chỉ là độ phủ kiểm tra chưa trọn, hành vi hiện đã được thử ở tầng khác, và bổ sung bài sau rất rẻ.
+- **Hình dạng 2 (bên ghi viết tay, không đi vòng qua bên ghi thật): bài trên Postgres đo bản chép câu lệnh của chính bài, không đo lệnh chủ nhà của sản phẩm**
+  Người dùng thấy gì: Bài kiểm tra cơ sở dữ liệu chạy trên bản chép câu lệnh chứ không phải lệnh thật, nên nếu sản phẩm đổi câu lệnh thì bài vẫn xanh. Người dùng chưa gặp lỗi gì, nhưng một lỗi sau này có thể lọt.
+  Căn cứ: Không gây mất dữ liệu hôm nay, chỉ làm lưới an toàn yếu đi; sửa tốn công vừa phải và có thể làm sau.
   file: `tests/db/so-chu-nha.db.test.ts`
-  severity: medium
+  severity: high
   Đề xuất: known-limits
 
-- **Hình dạng 3 (assert chuỗi có mặt thay cho quan hệ): ca «số sai» chép sẵn tên trường mong đợi nhưng không assert tên trường**
-  Người dùng thấy gì: Bài kiểm tra có thể không phát hiện nếu máy chủ báo sai trường lỗi khi nhập số hoặc tên sai.
-  Căn cứ: Việc chặn số sai vẫn đúng, chỉ có thông tin trường lỗi kém chắc; không mất dữ liệu và bổ sung assert rất rẻ.
+- **Hình dạng 2 (dữ liệu vào viết tay sẵn ở dạng bên đọc cần): ca «một người một liên hệ» nói ghi «+84 900 000 012» nhưng truyền thẳng chuỗi đã chuẩn hoá**
+  Người dùng thấy gì: Bài kiểm tra không thử đúng cách gõ «+84 900 000 012» ở tầng cơ sở dữ liệu, nên một lỗi chuẩn hoá số có thể lọt qua. Người dùng có thể bị tạo hai liên hệ cho cùng một người nếu lỗi đó xảy ra.
+  Căn cứ: Lưới kiểm yếu chứ chưa có lỗi thật; nếu lỗi xảy ra thì chỉ sinh liên hệ trùng, không mất dữ liệu; sửa rẻ.
+  file: `tests/db/so-chu-nha.db.test.ts`
+  severity: high
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (chỉ xác nhận chuỗi có mặt, trong khi lời hứa là quan hệ giữa các giá trị): «số sai» không ghim tên trường đi với từng ca sai**
+  Người dùng thấy gì: Bài kiểm tra không chốt lỗi trả về chỉ đúng ô bị sai, nên máy chủ có thể chỉ nhầm ô mà bài vẫn xanh. Người dùng có thể thấy lỗi hiện nhầm chỗ.
+  Căn cứ: Chỉ làm bài kiểm yếu, người dùng tự sửa lại ô và thử lại được; sửa rẻ.
   file: `src/modules/contacts/owners-http.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assert âm tính một mình): «a listing another agent keeps has no owner part, and no owner door is asked» không có mốc dương và không ghim lời hứa ở tên bài**
-  Người dùng thấy gì: Bài kiểm tra có thể xanh dù trang chưa trả lời xong, nên chưa chắc chứng minh người không giữ căn không thấy phần chủ nhà.
-  Căn cứ: Hành vi thật chưa được chỉ ra là sai, chỉ là bằng chứng yếu; sửa bài sau rẻ.
+- **Hình dạng 4 (chỉ kiểm phía vắng, không đối chứng): «căn người khác giữ ... no owner door is asked» chỉ kiểm phần vắng và không đọc lời gọi nào**
+  Người dùng thấy gì: Bài kiểm tra chưa chứng minh rằng với căn người khác giữ thì phần chủ nhà không bị hỏi đến. Nếu sau này phần này lộ ra, bài có thể không bắt được.
+  Căn cứ: Rủi ro lộ số chủ nhà cho người không được xem, nhưng lớp quyền ở máy chủ vẫn chặn; sửa bài rẻ.
   file: `tests/e2e/so-chu-nha.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (âm tính không đối chứng đúng phép đo): phép quét số trên cả trang dùng FULL_SAMPLE, nhưng đối chứng dương chỉ thử hàm holds**
-  Người dùng thấy gì: Phép kiểm tra số điện thoại lộ ra trang có thể bỏ sót một cách viết lạ như có ngoặc đơn, nên một lần lộ số hiếm gặp có thể không bị bắt.
-  Căn cứ: Mới là lỗ hổng trong kiểm tra, chưa thấy số nào lộ, và mở rộng phép quét rất rẻ.
+- **Hình dạng 4 (chỉ kiểm phía vắng, không đối chứng): mở lại hồ sơ ở e2e-db chỉ kiểm không còn liên kết gọi**
+  Người dùng thấy gì: Bài kiểm tra mở lại hồ sơ chưa chắc chắn số đã được che lại, vì số hiện bằng chữ thường vẫn qua. Có thể một lỗi lộ số lọt qua mà không ai biết.
+  Căn cứ: Số là dữ liệu cá nhân nên đáng lưu ý, nhưng chưa có lỗi thật và sửa bài rẻ.
+  file: `tests/e2e-db/so-chu-nha.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (chỉ xác nhận chuỗi có mặt, trong khi lời hứa là hiển thị đúng dạng che): mở lại hồ sơ ở trang mẫu chỉ kiểm có ba số cuối**
+  Người dùng thấy gì: Bài kiểm tra trang mẫu không phân biệt được số đủ với số đã che, nên lỗi để lộ số đủ sau khi mở lại hồ sơ có thể không bị bắt.
+  Căn cứ: Chỉ làm bài kiểm yếu, chưa có lỗi thật, sửa rẻ.
   file: `tests/e2e/so-chu-nha.spec.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): phép quét «không tệp nào chạm contacts» chỉ nhận một cách viết đường nhập**
-  Người dùng thấy gì: Nếu sau này ai đó nhập module liên hệ vào trang khách theo cách viết đường dẫn tương đối, bài kiểm tra riêng này có thể không bắt được.
-  Căn cứ: Chưa có đường lộ số thật, một kiểm tra khác của kho vẫn chặn kiểu nhập này, và sửa sau rẻ.
-  file: `tests/so-chu-nha-ra-ngoai.test.ts`
-  severity: low
+- **Hình dạng 5 (tuyên bố quét cả lớp nhưng chỉ kiểm một điểm): «bốn khổ» dựng cả dãy thứ tự phần nhưng chỉ kiểm một cặp liền kề**
+  Người dùng thấy gì: Bài kiểm tra thứ tự các phần trên hồ sơ căn chỉ xét một cặp, nên nếu hai phần khác bị đảo chỗ thì bài vẫn xanh. Người dùng có thể thấy hồ sơ sắp sai thứ tự.
+  Căn cứ: Chỉ là sai thứ tự hiển thị nếu xảy ra, không mất dữ liệu, tự nhìn thấy và sửa rẻ.
+  file: `tests/e2e/so-chu-nha.spec.ts`
+  severity: medium
   Đề xuất: known-limits
+
+- **Hình dạng 4 (chỉ kiểm phía vắng, không thể đỏ): ca «số được che» ở bài đơn vị dùng cổng giả vốn không bao giờ đưa số đủ**
+  Người dùng thấy gì: Một bài đơn vị về việc che số không thể đỏ vì dữ liệu giả không có số đủ. Người dùng không bị ảnh hưởng, các bài khác vẫn kiểm việc che số.
+  Căn cứ: Mức thấp, đã có bài khác kiểm cùng việc, sửa không đáng công.
+  file: `src/modules/contacts/ui/owner-part.test.tsx`
+  severity: low
+  Đề xuất: wont-fix
 
 ## Chưa adversarial-verify (refuter chết)
 
