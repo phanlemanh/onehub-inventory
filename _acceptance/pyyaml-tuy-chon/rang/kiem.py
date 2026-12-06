@@ -1,4 +1,4 @@
-"""Measures of the round pyyaml-tuy-chon. One subcommand per eval: E1 .. E7.
+"""Measures of the round pyyaml-tuy-chon. One subcommand per eval: E1 .. E9.
 
 Each measure runs both directions on the same fixture: the thing as it is now must pass, and the
 same check against the reader of the base commit (BASE, before the round) or a broken copy must
@@ -264,8 +264,78 @@ def e8() -> None:
     print(f"AC-8 ok: on {files} the fallback reader under python3 -S equals PyYAML {yaml.__version__}; a broken copy differs on {len(caught)}")
 
 
+ROUND1 = "7a98643b"  # the reader the first scoring round passed: it split a quoted key at a comma
+FLOW_KEYS = ["a", "'a'", '"a"', "'a,b'", '"a,b"', "'a}b'", '"a}b"', "'a:b'", '"a:b"', "'a{b'", "'a]b'", "'a#b'", "'it''s'", '"q\\"x"', "'a, b: c'"]
+FLOW_TAILS = ["", ": 1", ": 'v,w'", ": { x: 1 }", ": [1, 2]"]
+
+
+def flow_key_shapes() -> list[tuple[str, str]]:
+    """(key, flow map) for every key shape x what follows the key x where the entry stands, built rather than typed."""
+    shapes = []
+    for key in FLOW_KEYS:
+        for tail in FLOW_TAILS:
+            entry = key + tail
+            shapes += [(key, "{ " + entry + ", z: 2 }"), (key, "{ z: 2, " + entry + " }"), (key, "{ " + entry + " }")]
+    return shapes
+
+
+def tools_at(commit: str) -> Path:
+    tools = tools_copy(base=False)
+    (tools / "repo_ontology.py").write_text(git("show", f"{commit}:tools/repo_ontology.py"), encoding="utf-8")
+    return tools
+
+
+def fallback_reads(tools: Path, shapes: list[str]) -> list[str]:
+    """What the fallback reader under python3 -S makes of each shape: sorted JSON, or ERROR."""
+    code = (
+        "import json,sys;sys.path.insert(0,sys.argv[1]);from repo_ontology import parse_yaml\n"
+        "for s in json.loads(sys.stdin.read()):\n"
+        "    try: print(json.dumps(parse_yaml('x: '+s)['x'],sort_keys=True))\n"
+        "    except Exception: print('ERROR')"
+    )
+    run = subprocess.run([sys.executable, "-S", "-c", code, str(tools)], input=json.dumps(shapes), capture_output=True, text=True)
+    out = run.stdout.splitlines()
+    if run.returncode != 0 or len(out) != len(shapes):
+        fail(f"AC-9 HONG: the fallback reader in {tools} did not answer every shape: {run.stderr.strip()[-200:]}")
+    return out
+
+
+def e9() -> None:
+    try:
+        import yaml  # noqa: PLC0415 - this measure needs PyYAML as the reference
+    except ImportError:
+        fail("AC-9 HONG: run me with a python3 that has PyYAML: it is the reference")
+    keyed = flow_key_shapes()
+    shapes = [s for _, s in keyed]
+    ref = [json.dumps(yaml.safe_load("x: " + s)["x"], sort_keys=True) for s in shapes]
+
+    def differ(tools: Path) -> list[str]:
+        return [s for s, r, f in zip(shapes, ref, fallback_reads(tools, shapes)) if r != f]
+
+    now = differ(ROOT / "tools")
+    if now:
+        fail(f"AC-9 HONG: {len(now)} of {len(shapes)} key shapes read differently from PyYAML, e.g. {now[:3]}")
+    round1 = fallback_reads(tools_at(ROUND1), shapes)
+    silent = [s for (key, s), r, f in zip(keyed, ref, round1) if key[0] in "'\"" and "," in key and f not in (r, "ERROR")]
+    if not silent:
+        fail(f"AC-9 HONG: the reader of {ROUND1} did not silently misread a quoted key with a comma")
+    broken = tools_copy(base=False)
+    src = (broken / "repo_ontology.py").read_text(encoding="utf-8")
+    mutated = src.replace("""return s[1:-1].replace("''", "'")""", "return s[1:-1]", 1)
+    if mutated == src:
+        fail("AC-9 HONG: could not build the broken copy (the single-quote unescape is gone)")
+    (broken / "repo_ontology.py").write_text(mutated, encoding="utf-8")
+    caught = differ(broken)
+    if not caught:
+        fail("AC-9 HONG: a broken copy of the reader was not caught")
+    print(
+        f"AC-9 ok: {len(shapes)} flow-map key shapes read under python3 -S equal PyYAML {yaml.__version__}; "
+        f"the reader of {ROUND1} silently misreads {len(silent)} quoted keys with a comma; a broken copy differs on {len(caught)}"
+    )
+
+
 if __name__ == "__main__":
-    measures = {"E1": e1, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8}
+    measures = {"E1": e1, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9}
     if len(sys.argv) != 2 or sys.argv[1] not in measures:
         fail(f"usage: kiem.py {'|'.join(measures)}")
     measures[sys.argv[1]]()

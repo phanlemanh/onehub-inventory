@@ -1,13 +1,13 @@
 ---
 schema_version: 1
-feature: PyYAML không còn là phụ thuộc ẩn — test nhập Excel đọc YAML qua bộ đọc chung của kho, và bộ đọc YAML dự phòng đọc khoá không giá trị trong flow map ({ a, b }) thành null như PyYAML, để make check xanh trên python3 không có PyYAML
+feature: PyYAML không còn là phụ thuộc ẩn — test nhập Excel đọc YAML qua bộ đọc chung của kho, và bộ đọc YAML dự phòng đọc khoá trong flow map như PyYAML (khoá không giá trị thành null, khoá trong nháy đọc trọn tới nháy đóng), để make check xanh trên python3 không có PyYAML
 slug: pyyaml-tuy-chon
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tooling, tests]
-status: verified
-approved_by: Phan Le Manh
-approved_at: 2026-12-06
+status: draft
+approved_by:
+approved_at:
 design_doc: docs/superpowers/specs/2026-12-06-pyyaml-tuy-chon-design.md
 ---
 
@@ -23,6 +23,10 @@ có PyYAML. Máy thứ hai (MacBook Pro) sắp chạy một đợt, nên sẽ g�
 
 Code đã viết và đẩy trước khi mở vòng (PR #199, gộp cả #197 theo lời chủ kho «Một vòng chung»); vòng này lập hồ sơ cho
 cổng `gate`. Gốc so: `47e7d1d6` (main trước vòng).
+
+Lượt chấm 1 (PASS, 2026-12-06) tìm thấy bản sửa làm khoá trong nháy có dấu phẩy bị tách đôi âm thầm, và khoá trong nháy
+có `}` hay `:` vốn đã đọc sai từ trước vòng. Chủ kho quyết ở Cổng Bằng chứng «Nâng phạm vi sửa ngay Ngoài-1, 3, 4»
+(sổ d-20261206T205002Z-16..18): hợp đồng mở lại, thêm AC-9 phủ cả lớp dạng khoá trong flow map, so với PyYAML.
 
 Source input: phiên điều phối giao việc 2026-12-06 (chọn cách 1 «bỏ phụ thuộc ẩn» nếu nhỏ và giữ mọi assertion).
 
@@ -49,6 +53,11 @@ Source input: phiên điều phối giao việc 2026-12-06 (chọn cách 1 «b�
 - AC-8: Given một `python3` có PyYAML làm chuẩn, When đọc từng tệp YAML mà hai bài kiểm nhập Excel đọc (danh sách rút từ
   mã của hai bài, không gõ tay) bằng `load_yaml_file` dưới `python3 -S` và bằng `yaml.safe_load`, Then hai kết quả bằng nhau
   (JSON có sắp khoá); một bản sao bộ đọc bị phá thì bị bắt.
+- AC-9: Given `python3 -S` và ma trận dạng khoá trong flow map sinh bằng mã — khoá (trần, nháy đơn, nháy kép; trong nháy có
+  `,` · `}` · `:` · `{` · `]` · `#` · nháy thoát `''`/`\"` · cả cụm `, b: c`) × phần sau khoá (không giá trị, giá trị trần,
+  chuỗi trong nháy có dấu phẩy, flow map lồng, flow list) × vị trí (đầu, cuối, duy nhất) —, When đọc mỗi dạng bằng bộ đọc
+  ở HEAD và bằng PyYAML, Then mọi dạng ra cùng dữ liệu (JSON có sắp khoá); bộ đọc của `7a98643b` (bản lượt chấm 1) đọc sai
+  không báo lỗi ít nhất một dạng khoá trong nháy có dấu phẩy, và một bản sao bộ đọc bị phá thì bị bắt.
 
 ## Coverage
 
@@ -58,7 +67,8 @@ Bỏ quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳng,
 |---|---|---|
 | Python của máy | có PyYAML · không có PyYAML | AC-8 (có, làm chuẩn so) · AC-6, AC-7 (không có) |
 | Chỗ đọc YAML cần PyYAML trước vòng | `tests/nhap-excel-ontology.test.ts` · `tests/db/nhap-excel.db.test.ts` · ca design-check «unknown key» | AC-4, AC-6, AC-8 · AC-4, AC-8 · AC-1, AC-2, AC-6 |
-| Dạng YAML bộ đọc dự phòng gặp | khoá không giá trị trong flow map (mới) · mọi dạng các tệp của kho đang dùng (cũ) | AC-1, AC-2 · AC-3 |
+| Dạng YAML bộ đọc dự phòng gặp | khoá không giá trị trong flow map (mới) · mọi dạng các tệp của kho đang dùng (cũ) · khoá trong nháy chứa ký tự cú pháp flow | AC-1, AC-2 · AC-3 · AC-9 |
+| Dạng khoá trong flow map | 15 dạng khoá × 5 phần sau khoá × 3 vị trí = 225 ca, chuẩn so là PyYAML | AC-9 |
 | Lời hứa không nới bài kiểm | assertion của ba tệp sửa | AC-5 |
 
 [GIẢ ĐỊNH] Bài kiểm DB `tests/db/nhap-excel.db.test.ts` không có eval chạy riêng khi thiếu PyYAML (cần Postgres), và

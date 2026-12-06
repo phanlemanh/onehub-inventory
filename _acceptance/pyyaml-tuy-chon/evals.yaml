@@ -58,3 +58,10 @@ evals:
     paths: ["tools/repo_ontology.py", "ontology/**", "architecture/modules.yaml", "tests/nhap-excel-ontology.test.ts", "tests/db/nhap-excel.db.test.ts", "_acceptance/pyyaml-tuy-chon/rang/kiem.py"]
     expected: "exit 0; dòng 'AC-8 ok: on ['architecture/modules.yaml', 'ontology/actions.yaml', 'ontology/entities/ImportRun.yaml', 'ontology/relations.yaml'] the fallback reader under python3 -S equals PyYAML <phiên bản>; a broken copy differs on <m>' với m > 0; khác PyYAML thì đỏ với 'AC-8 HONG: the fallback reader differs from PyYAML'; python3 không có PyYAML thì đỏ với 'AC-8 HONG: run me with a python3 that has PyYAML'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: python3 _acceptance/pyyaml-tuy-chon/rang/kiem.py E9
+    paths: ["tools/repo_ontology.py", "_acceptance/pyyaml-tuy-chon/rang/kiem.py"]
+    expected: "exit 0; dòng 'AC-9 ok: 225 flow-map key shapes read under python3 -S equal PyYAML <phiên bản>; the reader of 7a98643b silently misreads <s> quoted keys with a comma; a broken copy differs on <m>' với s > 0, m > 0; dạng nào khác PyYAML thì đỏ với 'AC-9 HONG: <số> of 225 key shapes read differently from PyYAML'; bộ đọc của 7a98643b không đọc sai âm thầm thì đỏ với 'AC-9 HONG: the reader of 7a98643b did not silently misread'; python3 không có PyYAML thì đỏ với 'AC-9 HONG: run me with a python3 that has PyYAML'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
