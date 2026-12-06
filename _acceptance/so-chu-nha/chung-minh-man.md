@@ -39,7 +39,7 @@ nói phần «Chủ nhà».
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Chờ tải | đạt | src/modules/contacts/ui/owner-part.test.tsx (chờ tải: khung chờ của phần, aria-busy, hiện sau 1 giây theo SectionSkeleton) |
+| Chờ tải | đạt | src/modules/contacts/ui/owner-part.test.tsx (chờ tải: khung chờ của kho `PageSkeleton` trong phần, aria-busy, hiện sau 1 giây) |
 | Trống | đạt | src/modules/contacts/ui/owner-part.test.tsx (đọc lỗi rồi «Thử lại» ra câu chưa có chủ nhà, kèm nút ghi cho người được ghi) |
 | Không có dòng nào khớp | không áp | Phần «Chủ nhà» không có ô lọc; lọc của lưới giữ như hàng 10 |
 | Lỗi | đạt | src/modules/contacts/ui/owner-part.test.tsx (đọc lỗi có «Thử lại»; lưu bị từ chối nói lý do một dòng); src/modules/contacts/owners-http.test.ts (dấu mở số ghi hỏng thì không trả số) |
@@ -55,15 +55,15 @@ nói phần «Chủ nhà».
 
 Hàng 13 dựng phần «Chủ nhà» từ khối có sẵn: dòng chủ nhà là `RecordField` của thân hồ sơ, việc trên dòng («Hiện số»,
 «Gỡ khỏi căn») là `RowActions` với hộp xác nhận của kho, quyền theo ô là `useActionPermission`, báo kết quả và «Hoàn tác»
-là `notifyResult`. Khung chờ của một phần là `SectionSkeleton`, thêm vào tệp khuôn khung chờ có sẵn
-(`src/components/templates/page-skeleton.tsx`) vì luật hành vi cấm màn nhập thẳng `ui/skeleton`; đây là thay đổi khuôn dùng chung,
-nêu ở Cổng Bằng chứng: chủ kho coi nó là khối mới thì nó cần một dòng trong `design/intake.yaml` trước khi gộp.
+là `notifyResult`. Khung chờ của phần là `PageSkeleton` của kho, như phần Thuế phí của màn cài đặt sàn
+(`src/modules/company-config/ui/fee-part.tsx`); luật hành vi cấm phần tự dựng khung chờ từ `ui/skeleton`
+(`tests/behavior-guard.test.ts`). Khuôn ấy có từ trước sổ nhập kho nên không có dòng nhập và không ghi vào bảng dưới. Nó
+chưa vừa khít bố cục một phần nhỏ: nêu ở Cổng Bằng chứng, chủ kho quyết có nhận một khuôn chờ cho phần vào kho hay không.
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
 | RecordPanel | trong-kho | | | | |
 | RecordField | trong-kho | | | | |
 | RowActions | trong-kho | | | | |
-| SectionSkeleton | trong-kho | | | | |
 | Button | trong-kho | | | | |
 | Input | trong-kho | | | | |

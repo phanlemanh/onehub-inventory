@@ -3,7 +3,7 @@
 // window.__sampleOwnerCalls (method and path, never what was typed). Recording (E1), a wrong number (E3), revealing
 // (E4), removing (E6) at 1440 and 360, and the part's frame at the four widths, light and dark, with axe (E9). What
 // needs a server — the reveal mark, two sessions, the contact kept after a removal — is tests/e2e-db/so-chu-nha.spec.ts.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,8 +14,9 @@ import type { Role } from "../../src/generated/ontology";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { OWNER_COPY as C } from "../../src/modules/contacts/ui/owner-copy";
+import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
-import { pageReady, themKieu } from "./sua-trang";
+import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
 /** Sample listing kept by the stand-in agent, with two sample owners (src/modules/contacts/sample.ts). */
 const MINE = "4d415500-0001-4000-8000-000000000015";
@@ -298,5 +299,42 @@ test.describe("so-chu-nha", () => {
     await expect(page.locator('[data-slot="listing-record"]')).toBeVisible();
     await expect(part(page).getByText(W.title)).toHaveCount(0);
     await expect(lines(page)).toHaveCount(0);
+  });
+
+  // SHOTS_DIR=<dir> saves the frames E9U looks at, and the Evidence Gate shows: the owner part with owners (light and
+  // dark), the number revealed, the «…» open, the removal confirmation and the recording head, at each width.
+  test("ảnh cổng: the five states of the owner part, saved when SHOTS_DIR is set", async ({
+    page,
+  }, info) => {
+    const dir = process.env["SHOTS_DIR"];
+    test.skip(!dir, "only with SHOTS_DIR");
+    mkdirSync(dir!, { recursive: true });
+    const save = async (state: string) => {
+      await part(page).scrollIntoViewIfNeeded();
+      await dungYen(page);
+      await chupAnh(page, { path: join(dir!, `E9U-${state}-${info.project.name}.png`) });
+    };
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openRecord(page);
+    await save("co-chu-nha-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+    await openRecord(page);
+    await save("co-chu-nha");
+    const name = (await lines(page).first().locator("span").first().textContent())!.trim();
+    await openMore(page, name);
+    await save("menu-mo");
+    await page.getByRole("menuitem").first().click();
+    await expect(lines(page).first().locator('a[href^="tel:"]').first()).toBeVisible();
+    await save("so-da-mo");
+    await openMore(page, name);
+    await page.getByRole("menuitem").last().click();
+    await expect(page.locator('[data-slot="confirm-change"]')).toBeVisible();
+    await save("hop-go");
+    await page
+      .locator('[data-slot="confirm-change"]')
+      .getByRole("button", { name: FRAME_COPY.confirm.cancel })
+      .click();
+    await startRecording(page);
+    await save("dang-ghi");
   });
 });

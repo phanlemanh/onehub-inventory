@@ -152,7 +152,7 @@ describe("owner part (row 13)", () => {
       (_, el) => el?.getAttribute("data-slot") === "owner-loading",
     );
     expect(waiting.getAttribute("aria-busy")).toBe("true");
-    expect(waiting.querySelector('[data-slot="section-skeleton"]')).not.toBeNull();
+    expect(waiting.querySelector('[data-slot="page-skeleton"]')).not.toBeNull();
   });
 
   for (const why of ["expired", "offline", "already-owner", "fault"] as const)

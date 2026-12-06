@@ -10,7 +10,7 @@ import { useActionPermission } from "@/components/candidate/action-permission";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { notifyResult } from "@/components/templates/notify";
-import { SectionSkeleton } from "@/components/templates/page-skeleton";
+import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -323,7 +323,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   if (read === "loading")
     body = (
       <div data-slot="owner-loading" aria-busy="true">
-        <SectionSkeleton />
+        <PageSkeleton />
       </div>
     );
   else if (read === "failed")

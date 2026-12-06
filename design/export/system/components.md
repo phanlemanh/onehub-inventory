@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 8ee373b46dd3. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 859e2a20fd97. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -183,7 +183,6 @@ Written from the design ledgers at 8ee373b46dd3. Do not change it here: change a
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action
 - **PageSkeleton** (template), `src/components/templates/page-skeleton.tsx`
-- **SectionSkeleton** (template), `src/components/templates/page-skeleton.tsx`: lines
 - **PageState** (template), `src/components/templates/page-state.tsx`: kind, onRetry, returnTo, homeHref
 - **ConnectionWatcher** (template), `src/components/templates/screen-banner.tsx`
 - **ScreenBanner** (template), `src/components/templates/screen-banner.tsx`
