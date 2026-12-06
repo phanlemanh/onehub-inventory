@@ -1,7 +1,7 @@
 // Row VP11-3 (_acceptance/chuan-hoa-he-design-3): the active filters in plain words on the inventory grid of the sample
 // company — the «Đang lọc» strip (AC-1), «Xoá tất cả» (AC-4), the mark on a filtered header (AC-5), one height for every
-// filter box (AC-6). Each check is a function that throws a pinned message (evals.yaml E1, E4, E5, E6); each has its
-// red twin on the same page, broken through suaTrang.
+// filter box (AC-6) and the no-match sentence that names the filters (AC-9). Each check is a function that throws a
+// pinned message (evals.yaml E1, E4, E5, E6, E9); each has its red twin on the same page, broken through suaTrang.
 // The widths are walked inside one test (the 1440 project), so a matrix is counted in one place.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -34,10 +34,12 @@ test.beforeEach(({}, info) => {
 
 const PRICE = typedColumn({ field: "Listing.listPrice", header: "Giá chào" });
 const STATUS = typedColumn({ field: "Listing.standardStatus", header: "Trạng thái" });
+const UNIT = typedColumn({ field: "Listing.unitNumber", header: "Căn" });
 const ACTIVE = "Active";
 /** The sample company sells only: no row of it is a rent (the edge sample of AC-3 has one). */
 const SAMPLE_DEALS: MoneyDeals = "sale";
 const TOTAL = "60 dòng";
+const NO_CODE = "zzz-khong-co";
 
 /** A chip's words, from the repository's own words function: never a string written by hand here. */
 const chip = (column: TypedColumn, filter: ColumnFilter): string =>
@@ -48,6 +50,8 @@ const visibleStrip = (page: Page) =>
   page.locator('[data-slot="filter-strip"]').filter({ visible: true });
 const footer = (page: Page) =>
   page.locator('[data-slot="region-footer-count"]').filter({ visible: true }).first();
+const noMatch = (page: Page) =>
+  page.locator('[data-slot="region-state"][data-kind="no-match"]').filter({ visible: true });
 
 async function atWidth(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });
@@ -494,5 +498,83 @@ test.describe("AC-6 · one height", () => {
 
   test("AC-6 · red: no box found", () => {
     expect(() => checkHeights([], 8)).toThrow("measured 0 filter boxes");
+  });
+});
+
+/**
+ * E9: no row matches — the strip keeps its chips, the no-match block says so and names every chip in its words, and its
+ * «Xoá lọc» is the one clear button on the page.
+ */
+async function checkNoMatch(page: Page): Promise<void> {
+  await expect(noMatch(page)).toHaveCount(1);
+  const text = (await noMatch(page).innerText()).replace(/\s+/g, " ");
+  if (!text.includes("Không có dòng nào khớp"))
+    throw new Error("the no-match block does not say so");
+  const chips = await chipsShown(page);
+  if (chips.length === 0) throw new Error("the strip lost its chips while no row matches");
+  for (const words of chips)
+    if (!text.includes(words)) throw new Error(`the no-match sentence does not name «${words}»`);
+  if ((await noMatch(page).getByRole("button", { name: "Xoá lọc" }).count()) !== 1)
+    throw new Error("no «Xoá lọc» way out in the no-match block");
+  if (
+    (await page.getByRole("button", { name: "Xoá tất cả" }).filter({ visible: true }).count()) > 0
+  )
+    throw new Error("two clear buttons while no row matches");
+}
+
+async function noRowMatches(page: Page): Promise<void> {
+  await typeFilter(page, "Căn", NO_CODE);
+  await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
+  await expect(noMatch(page)).toHaveCount(1);
+}
+
+test.describe("AC-9 · no match", () => {
+  test("AC-9 · no match names the filters", async ({ page }) => {
+    test.setTimeout(90_000);
+    for (const width of [360, 1024, 1440]) {
+      await atWidth(page, width);
+      await noRowMatches(page);
+      await checkStrip(page, [chip(UNIT, NO_CODE), chip(STATUS, [ACTIVE])], false);
+      if (!isPhone(page))
+        await expect(page.locator(`${HEAD} [data-slot="column-filter"]`).first()).toBeVisible();
+      await checkNoMatch(page);
+      await noMatch(page).getByRole("button", { name: "Xoá lọc" }).click();
+      await checkNoStrip(page);
+      await expect(footer(page)).toHaveText(TOTAL);
+    }
+  });
+
+  test("AC-9 · red: the old fixed sentence", async ({ page }) => {
+    await atWidth(page, 1440);
+    await noRowMatches(page);
+    await suaTrang(page, () => {
+      const why = document.querySelector(
+        '[data-slot="region-state"][data-kind="no-match"] [data-slot="empty-description"]',
+      );
+      if (why) why.textContent = "Chữ bạn gõ ở ô lọc đầu cột không có trong dòng nào của vùng này.";
+    });
+    await expect(checkNoMatch(page)).rejects.toThrow(
+      /^the no-match sentence does not name «Căn: chứa “/,
+    );
+  });
+
+  test("AC-9 · red: the way out taken away", async ({ page }) => {
+    await atWidth(page, 1440);
+    await noRowMatches(page);
+    await suaTrang(page, () =>
+      document.querySelector('[data-slot="region-state"][data-kind="no-match"] button')?.remove(),
+    );
+    await expect(checkNoMatch(page)).rejects.toThrow("no «Xoá lọc» way out in the no-match block");
+  });
+
+  test("AC-9 · red: two clear buttons", async ({ page }) => {
+    await atWidth(page, 1440);
+    await noRowMatches(page);
+    await suaTrang(page, () => {
+      const extra = document.createElement("button");
+      extra.textContent = "Xoá tất cả";
+      document.querySelector('[data-slot="filter-strip"]')?.append(extra);
+    });
+    await expect(checkNoMatch(page)).rejects.toThrow("two clear buttons while no row matches");
   });
 });

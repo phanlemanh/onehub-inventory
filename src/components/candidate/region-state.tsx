@@ -121,10 +121,24 @@ export function RegionEmpty({
   );
 }
 
-/** The column filters matched nothing; clearing them is mandatory (design/states.md, «Không có dòng nào khớp»). */
-export function RegionNoMatch({ onClear }: { onClear: () => void }) {
+/**
+ * The column filters matched nothing; clearing them is mandatory (design/states.md, «Không có dòng nào khớp»). Its
+ * «Xoá lọc» runs the region's one clear rule (the place picked in the second column stays).
+ */
+export function RegionNoMatch({
+  onClear,
+  filters,
+}: {
+  onClear: () => void;
+  /** The active filters in the words of their chips (row VP11-3, AC-9); the sentence names them when given. */
+  filters?: readonly string[];
+}) {
+  const why =
+    filters && filters.length > 0
+      ? GRID_COPY.noMatch.naming(filters.join(GRID_COPY.noMatch.namingJoin))
+      : GRID_COPY.noMatch.why;
   return (
-    <StateBlock kind="no-match" title={GRID_COPY.noMatch.title} description={GRID_COPY.noMatch.why}>
+    <StateBlock kind="no-match" title={GRID_COPY.noMatch.title} description={why}>
       <Button variant="outline" data-slot="clear-filters" onClick={onClear}>
         {GRID_COPY.clearFilter}
       </Button>

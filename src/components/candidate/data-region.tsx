@@ -1632,6 +1632,8 @@ export function DataRegion({
   const chips = stripChips(columns, filters, { options, deals }, (field) =>
     setColumnFilters((state) => state.filter((entry) => entry.id !== field)),
   );
+  // The no-match sentence names the filters on in the words of their chips (AC-9).
+  const chipWords = chips.map((chip) => chip.text);
   const note: StripNote | undefined =
     unappliedFromAddress && unappliedFromAddress.count > 0
       ? {
@@ -1781,7 +1783,7 @@ export function DataRegion({
           set: (v) => setSorting(v ? [{ id: v.field, desc: v.desc }] : []),
         }}
         onOpen={openRecord}
-        noMatch={<RegionNoMatch onClear={clearAll} />}
+        noMatch={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
       />
     </DataGrid>
   );
@@ -1802,7 +1804,7 @@ export function DataRegion({
         i18n={GRID_I18N}
         // A filter that leaves no row keeps the toolbar and the filter row where they are (row 2c,
         // Ngoài-4 of 2a): only the table's body says so, and each rule can still be mended on its own.
-        emptyMessage={<RegionNoMatch onClear={clearAll} />}
+        emptyMessage={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
         onCellSelectionChange={onSelection}
         onCellsChange={cellEdit?.paste ? onCellsChange : undefined}
         onCellEditRequest={

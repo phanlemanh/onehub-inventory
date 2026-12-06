@@ -24,6 +24,10 @@ export const GRID_COPY = {
   noMatch: {
     title: "Không có dòng nào khớp",
     why: "Chữ bạn gõ ở ô lọc đầu cột không có trong dòng nào của vùng này.",
+    /** The sentence that names the filters on, in the words of their chips (row VP11-3, AC-9). */
+    naming: (words: string) => `Đang lọc: ${words}. Bạn bỏ bớt một bộ lọc hoặc bấm «Xoá lọc».`,
+    /** Joins the chip words in that sentence. */
+    namingJoin: "; ",
   },
   /**
    * The «…» of a row or a record (row 9e): its button's name and hover hint, by the «…» rule of design/behaviors.md
