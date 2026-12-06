@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 import { chonCong, KHOANG_E2E } from "./tests/e2e/cong-chay";
+import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
   { name: "360", width: 360, height: 800 },
@@ -45,10 +46,19 @@ export default defineConfig({
   // the dev server built or reloaded once the tests had begun (VP11-2).
   reporter: [["list"], ["./tests/e2e/gac-hydration.ts"], ["./tests/e2e/gac-bien-dich.ts"]],
   // Marks this run's build folder as owned, sweeps folders of dead runs, deletes its own at exit (row 1s, AC-8). Then
-  // asks for every route once, so the server builds nothing while the tests run (VP11-2, tests/e2e/lam-nong.ts).
-  globalSetup: ["./tests/e2e-db/don-dung-tam.ts", "./tests/e2e/lam-nong.ts"],
-  // A failed test keeps its trace, in test-results/ (outside git and outside _acceptance/): the two pages that never
-  // hydrated on 12-06 left nothing to read once the next run had cleared the folder.
+  // deletes the results folders of old runs (thu-muc-ket-qua.ts), then asks for every route once, so the server builds
+  // nothing while the tests run (VP11-2, tests/e2e/lam-nong.ts).
+  globalSetup: [
+    "./tests/e2e-db/don-dung-tam.ts",
+    "./tests/e2e/thu-muc-ket-qua.ts",
+    "./tests/e2e/lam-nong.ts",
+  ],
+  // This run's own results folder, outside test-results/: Playwright empties its output folder when a run starts, and a
+  // gate round starts its browser commands and make check at once in one checkout (S4 round 7 of VP11-2: ENOENT on the
+  // traces of a run going at the same time). tests/e2e/thu-muc-ket-qua.ts.
+  outputDir: thuMucKetQua("e2e", RUN),
+  // A failed test keeps its trace, in that folder, after the run has ended: the two pages that never hydrated on 12-06
+  // left nothing to read once the next run had cleared the folder.
   use: { baseURL: URL, trace: "retain-on-failure" },
   projects: SIZES.map(({ name, width, height }) => ({
     name,

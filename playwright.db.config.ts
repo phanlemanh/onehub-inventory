@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 import { chonCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
   { name: "360", width: 360, height: 800 },
@@ -84,6 +85,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 20_000 },
   globalSetup: "./tests/e2e-db/setup.ts",
+  // This run's own results folder, outside test-results/: Playwright empties its output folder when a run starts (VP11-2,
+  // S4 round 7; tests/e2e/thu-muc-ket-qua.ts).
+  outputDir: thuMucKetQua("e2e-db", RUN),
   globalTeardown: "./tests/e2e-db/teardown.ts",
   use: { baseURL: URL },
   projects: [

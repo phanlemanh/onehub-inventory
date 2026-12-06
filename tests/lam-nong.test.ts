@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { CACHE_ROOT, OWNER_FILE } from "./e2e-db/don-dung-tam";
 import { demDong } from "./e2e/gac-bien-dich";
 import {
   bieuThuc,
@@ -12,6 +13,7 @@ import {
   diaChi,
   KHONG_CO,
   lamNongMot,
+  luotKhacDangChay,
   THAY_THE,
   tuyenTuApp,
 } from "./e2e/lam-nong";
@@ -123,6 +125,43 @@ describe("lamNongMot", () => {
     calls = 0;
     expect(await lamNongMot("/b", () => (++calls, Promise.resolve()))).toBeNull();
     expect(calls).toBe(1);
+  });
+});
+
+describe("luotKhacDangChay", () => {
+  /** A run folder of `base` under `root`, owned by `pid` (no owner file when pid is null). */
+  function luot(root: string, base: string, run: string, pid: number | null): void {
+    const dir = join(root, CACHE_ROOT, base, run);
+    mkdirSync(dir, { recursive: true });
+    if (pid !== null) writeFileSync(join(dir, OWNER_FILE), `${pid}\n`);
+  }
+
+  it("names the live runs of both configurations other than this one; a dead or unowned folder is not a run", () => {
+    const root = tempDir("lam-nong-luot-");
+    luot(root, "onehub-e2e", "self", 100);
+    luot(root, "onehub-e2e", "song", 200);
+    luot(root, "onehub-e2e", "chet", 300);
+    luot(root, "onehub-e2e", "khong-chu", null);
+    luot(root, "onehub-e2e-db", "db-song", 400);
+    luot(root, "onehub-khac", "khac", 500);
+    const live = new Set([100, 200, 400, 500]);
+    expect(luotKhacDangChay(root, 100, (pid) => live.has(pid))).toEqual([
+      "onehub-e2e/song",
+      "onehub-e2e-db/db-song",
+    ]);
+  });
+
+  it("is empty when this run is alone, and when no run folder exists yet", () => {
+    const root = tempDir("lam-nong-luot-");
+    expect(luotKhacDangChay(root, 100, () => true)).toEqual([]);
+    luot(root, "onehub-e2e", "self", 100);
+    expect(luotKhacDangChay(root, 100, () => true)).toEqual([]);
+  });
+
+  it("break: counting this run's own folder would make a lone run skip its warm-up", () => {
+    const root = tempDir("lam-nong-luot-");
+    luot(root, "onehub-e2e", "self", 100);
+    expect(luotKhacDangChay(root, 999, () => true)).toEqual(["onehub-e2e/self"]);
   });
 });
 

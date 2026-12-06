@@ -7,11 +7,18 @@
 // written by hand: a route added later is warmed too. A route with a parameter takes a value the tests already use
 // for it, or a stand-in when no test opens it (a build is per route file, not per value). gac-bien-dich.ts then counts
 // the build and reload lines the server prints while the tests run.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+//
+// Only a run that is alone in the checkout warms. A gate round starts its browser commands at once in one checkout,
+// each with its own dev server: nine servers building the whole app at the same moment took the machine to a load of
+// 53 on 14 cores, and pages timed out (VP11-2, S4 round 7; measured 12-06: with the warm-up 3 of 9 commands red on
+// timeouts, without it 0, the commands twice as fast). Such a run skips the warm-up and says so, and its server builds
+// each route on first use, as before VP11-2. make e2e, the e2e job and the signed-out part of ci-db run alone.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
 import { chromium, type FullConfig } from "@playwright/test";
 
+import { alive, CACHE_ROOT, owner } from "../e2e-db/don-dung-tam";
 import { pageReady } from "./sua-trang";
 
 /** A route of the app: its address pattern as written in the folders, and whether it is a page or an API handler. */
@@ -112,10 +119,43 @@ export function danhSachLamNong(root: string): { trang: string[]; api: string[] 
   return { trang: [...trang, KHONG_CO], api };
 }
 
+/** The build-folder bases of the two Playwright configurations (tests/e2e-db/don-dung-tam.ts). */
+export const NEN_LUOT = ["onehub-e2e", "onehub-e2e-db"] as const;
+
+/**
+ * The other browser runs alive in this checkout, as `<base>/<run>`: run folders of either configuration whose owner
+ * file names a live process other than this one. Read after don-dung-tam has claimed this run's folder.
+ */
+export function luotKhacDangChay(
+  root: string,
+  self: number = process.pid,
+  isAlive: (pid: number) => boolean = alive,
+): string[] {
+  const out: string[] = [];
+  for (const base of NEN_LUOT) {
+    const dir = join(root, CACHE_ROOT, base);
+    if (!existsSync(dir)) continue;
+    for (const run of readdirSync(dir).sort()) {
+      const pid = owner(join(dir, run));
+      if (pid !== null && pid !== self && isAlive(pid)) out.push(`${base}/${run}`);
+    }
+  }
+  return out;
+}
+
 /** globalSetup of playwright.config.ts: opens every page in a browser until it is hydrated, asks every API handler. */
 export default async function lamNong(config: FullConfig): Promise<void> {
   const baseURL = config.projects[0]?.use.baseURL;
   if (baseURL === undefined) throw new Error("lam-nong: no baseURL in the configuration");
+  const khac = luotKhacDangChay(
+    config.configFile === undefined ? process.cwd() : dirname(config.configFile),
+  );
+  if (khac.length > 0) {
+    console.log(
+      `lam-nong: bo qua — ${khac.length} luot thu khac dang chay trong thu muc nay (${khac.join(", ")})`,
+    );
+    return;
+  }
   const { trang, api } = danhSachLamNong(
     config.configFile === undefined ? process.cwd() : dirname(config.configFile),
   );
