@@ -86,6 +86,7 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      api: ["GET /api/v1/catalog/units"]
       db:
         [
           "table catalog_nodes select",
@@ -290,6 +291,7 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     doors:
+      api: ["POST /api/v1/listings"]
       db:
         [
           "table listings insert",

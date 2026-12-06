@@ -30,6 +30,7 @@ import type {
 } from "@/generated/ontology";
 
 import { detailsLocked } from "../edit-rules";
+import type { Keeper } from "../inventory-data";
 import { completeness, unitKind, type CompletenessPart } from "../record";
 import { OPEN_STATUSES } from "../sample";
 import {
@@ -47,6 +48,7 @@ import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./re
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
+import { RECORD_MORE_IN_VIEW } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
@@ -264,15 +266,20 @@ export function ListingRecordFull({
   data,
   labels,
   report,
+  keeper,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
+  /** Who keeps the listing, as the viewer sees it (the server's keepers); absent on a sample screen. */
+  keeper?: Keeper | null;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
+  // The head's «…» acts on the listing in view (row 12): it reads the pick, forgotten when the record closes.
+  useLayoutEffect(() => () => RECORD_MORE_IN_VIEW.forget(view.id), [view.id]);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
@@ -320,6 +327,7 @@ export function ListingRecordFull({
   const pick = (id: string) =>
     edit.leave(() => {
       setPickedId(id);
+      RECORD_MORE_IN_VIEW.pick(view.id, id);
       const body = top.current?.closest<HTMLElement>('[data-slot="record-panel-body"]');
       if (body) body.scrollTop = 0;
     });
@@ -399,7 +407,14 @@ export function ListingRecordFull({
   };
   const days = picked.confirmedDays;
   // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
-  const partProps: RecordPartProps = { view, data, listing: picked, isNewest, open };
+  const partProps: RecordPartProps = {
+    view,
+    data,
+    listing: picked,
+    isNewest,
+    open,
+    ...(keeper !== undefined ? { keeper } : {}),
+  };
   const frame: Record<string, ReactNode> = {};
   frame["record-summary"] = (
     <div data-slot="record-summary" className="flex flex-col gap-1">
