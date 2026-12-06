@@ -1,0 +1,122 @@
+schema_version: 1
+feature_slug: chuan-hoa-he-design-3
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E1
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/filter-strip.tsx, src/components/candidate/filter-words.ts, src/components/candidate/phone-list.tsx, src/components/candidate/grid-copy.ts, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; tests/e2e/loc-loi-thuong.spec.ts «AC-1 · filter strip in plain words» trên bảng mẫu, ma trận viết sẵn 3 khổ (360, 1024, 1440) × 3 bước = 9 ca, bài đếm đúng 9: (a) chưa lọc: không có phần tử data-slot filter-strip; (b) gõ «<=5» ở Giá chào và chọn «Đang bán» ở Trạng thái (điện thoại: qua ngăn «Lọc»): dải bắt đầu bằng «Đang lọc:», đúng hai chip theo thứ tự cột với chữ đọc từ cùng hàm lời (so với filterWords của kho, không chuỗi viết tay trong bài), và nút «Xoá tất cả» ở cuối; (c) bấm nút tên «Bỏ lọc Giá chào»: còn đúng một chip Trạng thái, ô lọc Giá chào trống, số dòng đổi, document.activeElement không là body. Thêm một ca quét axe của dải ở 1440 sáng và tối: 0 vi phạm. Chiều đỏ trên cùng hàm đo: gỡ dải khỏi trang (suaTrang) cho 'no «Đang lọc» strip while 2 filters are on'; đổi chữ một chip thành tên cột trơn cho 'chip reads «Giá chào», wanted «Giá chào: đến 5 tỷ»'; bài đếm khác 9 cho 'measured <n> of 9 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E2
+    paths: [src/components/candidate/filter-words.ts, src/components/candidate/grid-view.ts, tests/loc-loi-thuong.test.ts]
+    expected: "exit 0; tests/loc-loi-thuong.test.ts «filterWords»: bảng viết sẵn trong bài, mỗi dòng một cặp (kiểu cột, bộ lọc) → lời, phủ đủ các dòng của bảng «Lời của một bộ lọc» ở design.md — chữ; một và nhiều giá trị của cột lựa chọn, trạng thái, có/không; số với 2-5, 2..5, «2 đến 5», <=, <, >=, >, =, số trơn, !=, nối «và», nối «hoặc», số thập phân viết kiểu Việt; đơn vị tỷ, m², không đơn vị; ngày >14, <=7, 2-5; danh sách tên; luật chưa đọc được — ít nhất 24 dòng, bài đếm số dòng đã chạy bằng số dòng của bảng. Mỗi luật số trong bảng còn được đối chiếu với parseNumberRule thật của kho: lời nói «từ 2 đến 5» thì luật thật nhận 2 và 5, từ chối 1,99 và 5,01 (lời và luật không được lệch nhau). Chiều đỏ: một dòng của bảng kỳ vọng sai cho thông điệp nêu kiểu cột, bộ lọc, lời nhận và lời muốn; bảng thiếu một kiểu trong danh sách kiểu của column-kind cho 'no words case for kind <kind>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E3
+    paths: [src/components/candidate/grid-view.ts, src/components/candidate/filter-words.ts, src/components/candidate/data-region.tsx, tests/loc-loi-thuong.test.ts, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; đơn vị «money by transaction»: filterRows thật với luật «<=30» trên cột giá giữ tin bán 30 tỷ và 25 tỷ, bỏ tin bán 30,1 tỷ, giữ tin thuê 30 triệu và 25 triệu, bỏ tin thuê 31 triệu; «25-30» giữ đúng hai đầu ở cả hai loại; lời: vùng chỉ tin bán «đến 30 tỷ», chỉ tin thuê «đến 30 triệu», lẫn «đến 30 tỷ (tin thuê: triệu)». e2e «AC-3 · rent filters in millions» ở 1440 với ?sample=edge (có một tin thuê 25 triệu mỗi tháng): gõ «<=30» ở Giá chào → dòng tin thuê BIEN-03 còn trong lưới cùng các tin bán không quá 30 tỷ, chip đọc «đến 30 tỷ (tin thuê: triệu)»; gõ «<=20» → BIEN-03 mất. Chiều đỏ: so tin thuê theo tỷ (luật cũ) cho 'the 25 triệu rent is filtered out by «<=30»'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E4
+    paths: [src/components/candidate/grid-view.ts, src/components/candidate/data-region.tsx, src/components/candidate/filter-strip.tsx, src/components/candidate/phone-list.tsx, src/modules/listings/ui/**, tests/loc-loi-thuong.test.ts, tests/e2e/loc-loi-thuong.spec.ts, tests/e2e-db/loc-loi-thuong.spec.ts]
+    expected: "exit 0; đơn vị «clearedFilters»: bỏ lọc chữ, lọc số, lọc lựa chọn và trạng thái; giữ danh sách tên khớp trọn trên cột chữ; không đổi đối tượng đầu vào. e2e «AC-4 · clear all» trên bảng mẫu ở 1024 và 1440: có lọc gõ, lọc trạng thái, sắp xếp theo Giá chào, nhóm theo Toà, ẩn một cột → trên trang có đúng một nút xoá («Xoá tất cả» của dải), không nút nào tên «Xoá lọc»; bấm «Xoá tất cả» → không còn dải, mọi ô lọc trống, số dòng về tổng, sắp xếp, nhóm và cột ẩn còn nguyên. e2e-db «AC-4 · clear all keeps the place» trên Postgres của dãy ở 1440: chọn một toà ở cột thứ hai, gõ lọc Giá chào, chọn trạng thái → «Xoá tất cả» → còn đúng một chip (nơi), mục toà còn sáng (aria-current), địa chỉ còn place=; mở một góc nhìn đã lưu, lọc thêm, «Xoá tất cả» → địa chỉ còn view= và mục góc nhìn còn sáng. Chiều đỏ: cho «Xoá tất cả» xoá cả danh sách tên cho 'the picked place was cleared'; để lại nút «Xoá lọc» trên thanh công cụ cho 'a second clear button «Xoá lọc» is on the page while rows are shown'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E5
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/grid-copy.ts, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; e2e «AC-5 · header mark» ở 1024 và 1440, ma trận viết sẵn 2 khổ × 3 cách bỏ (xoá chữ ở ô, nút bỏ của chip, «Xoá tất cả») = 6 ca, bài đếm đúng 6: trước khi lọc không tiêu đề cột nào có data-slot filter-mark; lọc Giá chào và Trạng thái → đúng hai tiêu đề (Giá chào, Trạng thái) có dấu, dấu có hộp rộng và cao ít nhất 6 px, thấy được (không opacity 0), và tên đọc của tiêu đề chứa «đang lọc»; bỏ lọc theo từng cách → dấu của cột ấy mất, cột kia giữ. Chiều đỏ: gỡ dấu cho 'column «Giá chào» is filtered but its header carries no mark'; gắn dấu vào cột không lọc cho 'column «Toà» carries a mark with no filter'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E6
+    paths: [src/components/candidate/column-filter-cell.tsx, src/components/candidate/data-region.tsx, src/components/candidate/phone-list.tsx, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; e2e «AC-6 · one height» ở 768, 1024, 1440: đọc getBoundingClientRect().height của mọi điều khiển trong mọi phần tử data-slot column-filter của hàng ô lọc (ô nhập và nút «Chọn»), có ít nhất một ô mỗi kiểu (text, number, values) và tổng số ô bằng số cột đang hiện; cao nhất trừ thấp nhất ≤ 1 px. Ở 360: mở ngăn «Lọc», cùng phép đo trên các ô của ngăn. Chiều đỏ trên cùng hàm đo: ép một ô cao thêm 4 px (suaTrang) cho 'filter boxes differ by 4 px: <field> is <h> px'; không tìm thấy ô nào cho 'measured 0 filter boxes'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E7
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", src/components/candidate/data-region.tsx, src/components/candidate/grid-view.ts, tests/loc-loi-thuong.test.ts, tests/e2e/loc-loi-thuong.spec.ts, tests/e2e-db/loc-loi-thuong.spec.ts]
+    expected: "exit 0; đơn vị «filter address»: ghi rồi đọc lại (round-trip qua chính hàm ghi và hàm đọc của kho, trên cột thật của Bảng hàng từ inventoryColumns) trả đúng bộ lọc ban đầu cho bảng viết sẵn: chữ có dấu và dấu hai chấm, số với <=, khoảng, nhiều giá trị lựa chọn, trạng thái (ở status=, theo thứ tự nhãn), có/không; danh sách tên của nơi không ghi vào filter=; bộ lọc rỗng không ghi gì; bảng «giữ hay rời» viết sẵn cho mọi từ của QUERY_WORD, bài đếm đúng số từ: record, place, role, sample, columns, mark, permission giữ nguyên; unit, building, subdivision rời địa chỉ ở lần ghi đầu tiên; view có mặt thì bộ ghi không ghi gì. Bảng ghim tên viết sẵn: tám trường của INVENTORY_FIELDS, hai trường phí và các trường chi tiết, mỗi tên một dòng «ghi» hay «không ghi», số dòng bằng số cột inventoryColumns trả về khi bật đủ phí và chi tiết — đổi tên hay thêm một trường là đỏ tới khi nó được xếp. Luật số chưa đọc được («5 tỷ») ghi đúng chữ đã gõ và đọc lại ra đúng chữ ấy. e2e «AC-7 · filters live in the address» ở 1440 trên bảng mẫu, đi bằng chính thao tác của người (không địa chỉ viết tay): gõ «<=5» ở Giá chào, chọn hai trạng thái, gõ chữ ở Toà → đọc page.url(): có status= và hai filter=; history.length không đổi so với trước khi lọc; page.reload() → cùng các chip, cùng chữ trong ô lọc, cùng số dòng; mở url ấy ở một trang mới → như vậy; bỏ một chip → filter= của nó rời địa chỉ; «Xoá tất cả» → địa chỉ không còn status=, filter=. e2e «AC-7 · the search words leave at the first write» ở 1440, hai ca, đi từ địa chỉ do chính ⌘K mở (gõ một mã căn ở ⌘K rồi chọn, không viết tay địa chỉ): (1) sửa ô lọc Căn sang mã khác → địa chỉ không còn unit=, có đúng một filter= của cột Căn; tải lại → cùng chữ trong ô, cùng số dòng; (2) xoá ô lọc Căn → địa chỉ không còn unit= lẫn filter= của cột Căn; tải lại → lưới không lọc. e2e «AC-7 · a rule not read yet survives a reload»: gõ «5 tỷ» ở Giá chào → chip «chưa đọc được»; tải lại → cùng chữ trong ô, cùng chip, số dòng như không lọc, không có chip «không áp được». e2e-db «AC-7 · a saved view keeps its own address» trên Postgres của dãy: mở một góc nhìn đã lưu, gõ một lọc → địa chỉ không có filter=, mục góc nhìn hiện «đã đổi»; tải lại → góc nhìn như đã lưu. Chiều đỏ: tắt bộ ghi cho 'the address carries no filter= after typing in «Giá chào»'; ghi bằng pushState cho 'history grew by <n> while filtering'; để unit= lại sau lần ghi đầu cho 'column «Căn» has two sources in the address: unit= and filter='."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E8
+    paths: [src/modules/listings/ui/**, src/components/candidate/filter-strip.tsx, src/components/candidate/data-region.tsx, tests/loc-loi-thuong.test.ts, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; đơn vị «never in the address»: trên một bộ cột có thêm một cột kiểu person, bộ lọc chữ «[Tên]» của cột ấy cùng một lọc giá → chuỗi địa chỉ ghi ra chỉ có lọc giá, không chứa «[Tên]» ở dạng thô hay dạng mã hoá phần trăm; quét mọi kiểu cột của column-kind: đúng kiểu person là kiểu duy nhất không được ghi (bảng kiểu → ghi/không ghi viết sẵn, thiếu một kiểu là đỏ). Đọc địa chỉ, ma trận viết sẵn sáu lớp × ba cột (bộ ghi có ghi · bộ đọc có áp · có đếm vào chip) đúng như bảng ở thiết kế, bài đếm đúng sáu dòng: trường lạ (không ghi, không áp, đếm); cột có ở bộ cột của người gửi mà không có ở bộ cột của người đọc (ghi, không áp, đếm) — bộ đọc so với đúng bộ cột được đưa vào, không với danh sách cột của sản phẩm; thiếu dấu hai chấm (không ghi, không áp, đếm); giá trị rỗng (không ghi, không áp, không đếm); luật số chưa đọc được (ghi đúng chữ, đặt lại vào ô, không đếm); status= lạ (không ghi, không áp, không đếm); không lớp nào ném lỗi. e2e «AC-8 · a filter that cannot apply» ở 1440, hai ca: (1) mở Bảng hàng với một filter= đúng (Giá chào) và một filter= của trường lạ → lưới mở, lọc giá áp, dải có chip «1 bộ lọc trong đường dẫn không áp được ở đây»; số dòng bằng số dòng khi chỉ lọc giá; bấm nút bỏ của chip ấy → chip mất, lọc giá còn, địa chỉ không còn trường lạ; (2) cột người xem không có: filter= của cột Tầng (Unit.floor) chỉ có trên lưới khi mở với columns=five — mở có columns=five → lọc áp, số dòng hẹp lại, không chip; mở cùng filter= không có columns=five → chip «1 bộ lọc … không áp được», số dòng bằng lúc không lọc. Chiều đỏ: cho bộ ghi ghi cả cột person cho 'a person filter reached the address: …'; bỏ chip cho 'a dropped filter is not told'; cho bộ đọc so với danh sách cột của cả sản phẩm cho 'a filter on a column this viewer does not have narrowed the grid'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E9
+    paths: [src/components/candidate/region-state.tsx, src/components/candidate/data-region.tsx, src/components/candidate/phone-list.tsx, src/components/candidate/grid-copy.ts, tests/e2e/loc-loi-thuong.spec.ts]
+    expected: "exit 0; e2e «AC-9 · no match names the filters» ở 360, 1024 và 1440 trên bảng mẫu: gõ ở Căn một mã không có và chọn «Đang bán» → hàng ô lọc (máy tính) và dải còn nguyên, vùng data-slot state-block kind no-match hiện «Không có dòng nào khớp», câu của nó chứa đúng lời của từng chip đang hiện (đọc từ các chip, từng lời một), trong vùng ấy có nút «Xoá lọc» và trên cả trang không có nút «Xoá tất cả» (một nút xoá, không hai); bấm «Xoá lọc» → các dòng về, không còn dải. Chiều đỏ: trả câu cố định cũ cho 'the no-match sentence does not name «Căn: chứa “…”»'; gỡ nút cho 'no «Xoá lọc» way out in the no-match block'; để cả hai nút cho 'two clear buttons while no row matches'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    ref: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
+    cmd: bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E10
+    paths: [src/modules/listings/ui/**, src/components/templates/app-shell/**, "src/app/(app)/inventory/**", tests/e2e-db/loc-loi-thuong.spec.ts]
+    expected: "exit 0; e2e-db «AC-10 · a status entry changes only its column» trên Postgres của dãy ở 1440: chọn một toà ở cột thứ hai, gõ «<=50» ở Giá chào, sắp xếp theo Giá chào; đặt một dấu trên window; bấm mục «Đang bán» ở cột thứ hai → dấu trên window còn (trang không tải lại), chip Giá chào và chip nơi còn, chip Trạng thái đọc «Đang bán», mũi tên sắp xếp còn, địa chỉ có status=Active cùng place= và filter=, mục của toà vẫn mang aria-current (luật một mục sáng của hàng 2d); bấm mục trạng thái thứ hai → chip Trạng thái đổi sang trạng thái ấy, hai chip kia còn; bỏ chip của nơi → mục trạng thái đang lọc mang aria-current; số dòng bằng số dòng đếm từ chính dữ liệu của sàn thử theo ba điều kiện. Chiều đỏ: để mục trạng thái mở lại lưới như cũ cho 'the price filter was lost when «Đang bán» was pressed'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/components/candidate/**, src/modules/listings/ui/**]
+    steps:
+      - "Open _acceptance/chuan-hoa-he-design-3/evidence/sau/ : dang-loc-1440-sang.png, dang-loc-1440-toi.png, dang-loc-1024-sang.png (two filters on: Giá chào «<=5» and Trạng thái «Đang bán»), khong-khop-1440-sang.png (no row matches), dang-loc-360-sang.png, dang-loc-360-toi.png, khong-khop-360-sang.png."
+      - "Open the matching frames in evidence/truoc/ (same screens and same filters on main before this round)."
+      - "Open _acceptance/chuan-hoa-he-design/cong-pham-vi/loc-dt-360-light-sau.jpg (the phone look the owner approved on 28/11)."
+    expected: "Sau: dưới thanh công cụ có dải «Đang lọc:» với chip «Giá chào: đến 5 tỷ» và «Trạng thái: Đang bán», mỗi chip có nút bỏ, và «Xoá tất cả» ở cuối; tiêu đề Giá chào và Trạng thái có dấu; các ô lọc cùng chiều cao; khung không khớp nêu hai bộ lọc ấy bằng lời và có lối thoát «Xoá lọc»; ở 360 dải chip đọc như ảnh chủ kho đã duyệt; sáng và tối đều đọc được. Trước: không có dải, không dấu, chip điện thoại chỉ ghi tên cột, câu không khớp không nêu bộ lọc."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/components/candidate/**, src/modules/listings/ui/**]
+    expected: "exit 0; sàn thiết kế không in dòng hex thô nào trên tệp giao diện mà vòng chạm (dải, dấu tiêu đề dùng màu của bộ màu, không màu viết tay)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
