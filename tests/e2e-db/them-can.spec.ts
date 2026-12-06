@@ -292,7 +292,7 @@ test("da co tin tren man", async ({ browser }, info) => {
     said!.y + said!.height - 1,
   );
   expect(Math.abs(link!.x - said!.x), "on the value column").toBeLessThanOrEqual(1);
-  await expectSaveRefused(page, w, adds, openListingRefusal(taken!.code));
+  await expectSaveRefused(page, w, adds, openListingRefusal(taken!.code), codeInput(page));
 
   // Control: a unit without an open listing says nothing and saves.
   await chooseSole(page, free!.code);
@@ -521,7 +521,7 @@ test("nut theo vai", async ({ browser }, info) => {
       await chooseSole(page, u!.code);
       // No list agent chosen: the save is refused under the «Đầu chủ» row (the button is never disabled).
       const adds = watchAdds(page);
-      await expectSaveRefused(page, w, adds, DRAFT_COPY.keeperMissing());
+      await expectSaveRefused(page, w, adds, DRAFT_COPY.keeperMissing(), keeperPicker(page));
       await expect(fieldError(page, "Listing.listAgent")).toHaveText(DRAFT_COPY.keeperMissing());
       await keeperPicker(page).click();
       await page.getByRole("option", { name: w.people.ListAgent!.name }).click();

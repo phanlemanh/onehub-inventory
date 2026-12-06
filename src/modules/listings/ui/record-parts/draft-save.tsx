@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { label } from "@/modules/company-config";
 
+import { focusFirstInvalid } from "./draft-focus";
 import { useKeeperRequired } from "./draft-keeper";
 import { submitDraft } from "./draft-submit";
 import { openSavedRecord, useDraft } from "./draft-state";
@@ -21,16 +22,24 @@ import type { RecordAction } from "./types";
  */
 export const DRAFT_SAVE_FILLED = true;
 
+/** The draft's panel while it is still a draft; a saved record has left this mode. */
+const DRAFT_PANEL = '[data-slot="record-panel"][data-record-mode="draft"]';
+
 /**
  * Saves the draft in the browser: its fetch, its network state, whether the session must choose the keeper, and the
- * record of the new listing opened after.
+ * record of the new listing opened after. A press that was refused puts the cursor on the line that says why (A-7),
+ * once the draft has drawn that line.
  */
-export function submitInBrowser(refresh: () => void, keeperRequired: boolean): Promise<void> {
-  return submitDraft({
+export async function submitInBrowser(refresh: () => void, keeperRequired: boolean): Promise<void> {
+  await submitDraft({
     fetch: (input, init) => fetch(input, init),
     online: () => navigator.onLine,
     open: (id) => openSavedRecord(id, refresh),
     keeperRequired,
+  });
+  requestAnimationFrame(() => {
+    const panel = document.querySelector(DRAFT_PANEL);
+    if (panel) focusFirstInvalid(panel);
   });
 }
 

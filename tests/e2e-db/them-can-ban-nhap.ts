@@ -104,12 +104,15 @@ export async function expectSaveRefused(
   world: World,
   sent: readonly Request[],
   sentence: string,
+  cursor?: Locator,
 ): Promise<void> {
   const before = await listingCount(world);
   const posted = sent.length;
   await expect(saveButton(page)).toBeEnabled();
   await saveButton(page).click();
   await expect(draftPanel(page).getByText(sentence).first()).toBeVisible();
+  // A-7: the press puts the cursor on the line that says why.
+  if (cursor) await expect(cursor, `cursor not moved to «${sentence}»`).toBeFocused();
   // The draft decides before any request leaves (draft-submit.ts checks synchronously): once the network is idle, a
   // request that was going to go has gone.
   await page.waitForLoadState("networkidle");

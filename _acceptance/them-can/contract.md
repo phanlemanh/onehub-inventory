@@ -26,7 +26,7 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
 ## Criteria
 
 - AC-1 (cross-layer): Given Đầu chủ trên Bảng hàng khổ 1440 và danh mục mẫu, When bấm «Thêm căn», gõ một mã căn mà Danh
-  mục có đúng một căn, điền giá chào và bấm «Thêm căn» ở đáy bản nháp, Then trước khi lưu ngăn hồ sơ ở dạng bản nháp hiện
+  mục có đúng một căn, điền giá chào và bấm «Lưu căn» ở đáy bản nháp, Then trước khi lưu ngăn hồ sơ ở dạng bản nháp hiện
   đúng căn ấy (tóm tắt «dự án · loại hình» và các dòng đọc toà, tầng, diện tích, Loại hình theo Danh mục ngay dưới ô mã);
   lưu xong có một lần chào mới «Chưa đủ để rao», người giữ là Đầu chủ ấy, giá đúng từng đồng, không gắn lần nhập nào; dòng
   mới hiện trên Bảng hàng và cùng ngăn thành hồ sơ của căn ấy (ngăn không đổi chỗ, tóm tắt đứng yên).
@@ -34,9 +34,9 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   trả đúng các căn theo luật tra mã đã có (mã riêng của sàn → mã gốc → bộ đọc toà · tầng · trục), không tự chọn khi nhiều
   hơn một, và kết quả của ô tìm trùng từng căn với kết quả của luật tra mã mà màn nhập tệp dùng trên cùng bảng mã viết trước.
 - AC-3 (cross-layer): Given căn (hay căn chờ khớp) đã có lần chào đang mở trong sàn, When chọn căn ấy, Then bản nháp hiện
-  «<mã căn> đã có tin đang mở» kèm lối «Mở hồ sơ» ngay dưới ô mã, nút «Thêm căn» tắt; gọi thẳng cửa thêm cho căn ấy (kể cả hai lời gọi cùng
+  «<mã căn> đã có tin đang mở» kèm lối «Mở hồ sơ» ngay dưới ô mã, bấm «Lưu căn» thì không gửi gì và con trỏ tới câu ấy; gọi thẳng cửa thêm cho căn ấy (kể cả hai lời gọi cùng
   lúc) trả 409 với cùng câu, và số lần chào của sàn không đổi.
-- AC-4 (cross-layer): Given mã căn Danh mục không có, When chọn «Tạo căn tay», điền toà, căn và bấm «Thêm», Then một căn
+- AC-4 (cross-layer): Given mã căn Danh mục không có, When chọn «Tạo căn tay», điền toà, căn và bấm «Lưu căn», Then một căn
   chờ khớp của sàn mang mã giữ nguyên văn (cắt khoảng trắng hai đầu), toà và căn đã gõ, cùng một lần chào trên căn chờ ấy,
   ghi trong một giao dịch; Danh mục dùng chung không đổi dòng nào; mã trùng một căn chờ đang dùng của sàn thì dùng lại căn
   chờ ấy; hồ sơ hiện mã đã gõ và nhãn căn chờ khớp.
@@ -49,7 +49,7 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   sàn A vừa thêm; bộ kiểm cách ly vẫn xanh.
 - AC-7 (cross-layer): Given ô mã và bản nháp, When mã rỗng, mã quá 80 ký tự, toà hay căn quá 80 ký tự, giá sai cách viết,
   tìm hay lưu lỗi mạng, Then câu lỗi đúng chỗ (lỗi một giá trị dưới ô, thẳng cột giá trị; giá theo câu của hàng 4; lỗi cả
-  lần gửi một dòng ngay trên nút đáy), chữ đã gõ giữ nguyên, «Thử lại» dùng được; mất mạng thì «Thêm căn» tắt với «Cần mạng
+  lần gửi một dòng ngay trên nút đáy), chữ đã gõ giữ nguyên, «Thử lại» dùng được; mất mạng thì bấm «Lưu căn» hiện «Cần mạng
   để thêm căn»; không lời gọi ghi nào đi khi offline; đóng bản nháp đã gõ thì hộp xác nhận X1 hỏi «Bỏ bản nháp này?», chưa
   gõ gì thì đóng ngay.
 - AC-8 (cross-layer): Given hồ sơ căn của một tin đang mở, When chọn «Gắn sang căn khác» trong «…» đầu hồ sơ, Then phép đo
@@ -59,7 +59,7 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   không có lệnh này.
 - AC-9: Given khổ 1440 và 360, When dùng bản nháp bằng chuột, bàn phím và cảm ứng, Then mọi trạng thái của bảng trạng
   thái trong design doc hiện đúng chữ, trên trạng thái bản nháp và luật trường mà lát chuẩn hoá «Tạo mới» dựng; ở 360 bản
-  nháp mở toàn màn, nút «Thêm căn» không bị bàn phím che; bàn phím: mở, Enter chọn gợi ý, Esc như Đóng, con trỏ về nút
+  nháp mở toàn màn, nút «Lưu căn» không bị bàn phím che; bàn phím: mở, Enter chọn gợi ý, Esc như Đóng, con trỏ về nút
   «Thêm căn» khi bỏ bản nháp; các sàn thiết kế (hex thô, khuôn lưới) xanh.
 - AC-10: Given mô hình nghiệp vụ, When `make ontology` và `make check`, Then thao tác thêm lần chào có cửa API mới,
   thuật ngữ Catalog (Danh mục) có mục glossary, lưới vòng đời ghi Căn chờ khớp «thêm» bằng thao tác thêm lớp riêng và ô «thêm»
@@ -71,10 +71,10 @@ chào mới «Chưa đủ để rao» không có trong dữ liệu trang khách,
   các căn cách một ký tự (tối đa 5, căn của sàn khác không bao
   giờ có mặt), chọn một căn thì đi tiếp như kết quả thường; biến thể cách hai ký tự trở lên không gợi ý căn nào; «Không
   phải — tạo căn tay» vẫn tạo được căn chờ như AC-4.
-- AC-12 (cross-layer): Given căn (hay căn chờ) có lần chào đã đóng trong sàn («Đã bán» hoặc «Đã rút») mang giá, bốn chi
+- AC-12 (cross-layer): Given căn (hay căn chờ) có lần chào đã đóng trong sàn («Đã bán» hoặc «Ngừng hẳn») mang giá, bốn chi
   tiết của 3g, giá trị trường riêng và giá trị riêng 3h, When chọn căn ấy trong bản nháp, Then phần «Các lần
   chào» của bản nháp hiện lần đã đóng («<trạng thái> · <ngày> · <giá>») và ô «Lấy lại thông tin lần chào trước» — bật sẵn
-  khi lần ấy là «Đã rút», tắt sẵn khi là «Đã bán» (chủ kho, Cổng 1.5, 29/11: «Duyệt, tắt sẵn»); khi ô bật, giá điền vào ô
+  khi lần ấy là «Ngừng hẳn», tắt sẵn khi là «Đã bán» (chủ kho, Cổng 1.5, 29/11: «Duyệt, tắt sẵn»); khi ô bật, giá điền vào ô
   giá và lưu thì lần chào mới mang đúng từng giá trị ấy so bằng giá trị đọc lại, lần đã đóng không đổi byte nào; tắt ô đánh dấu thì lần chào
   mới không mang giá trị nào của lần trước; nhiều lần đã đóng thì lấy lần gần nhất; lần đã đóng của sàn khác không bao giờ
   được dùng.
@@ -152,3 +152,6 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 - Mã chạm `src/modules/listings/**` chờ 3h (#137) vào main (G-2911-14). Bản bấm được của Cổng Phạm vi: `/proto/tao-moi-a` (lối A); `/proto/them-can` là bản hộp cũ.
 - Vùng khai thêm sau Cổng Phạm vi: `src/app/api/v1/listings`, `src/app/api/v1/catalog`, `src/app/(app)/inventory`,
   `src/app/(app)/proto/[slug]`, `src/modules/listings`, `src/modules/catalog`, `ontology/`, `tests/`, `db/tests` (ca cách ly).
+- Sửa lời sau ký (chủ kho, 07/12, sổ d-20261206T221033Z-72 và -73): nút đáy bản nháp là «Lưu căn» (A-2); nút ấy không
+  tắt khi căn đã có tin mở, khi mất mạng hay khi chưa chọn Đầu chủ — bấm thì báo câu và không gửi gì (A-7, luật nút gửi
+  03/12); lần chào đã đóng «Withdrawn» đọc «Ngừng hẳn» theo nhãn. Phạm vi và luồng không đổi.
