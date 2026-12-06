@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 49586d271ba6c82ef58fb3bac02176966a9c0f15
+verified_commit: e2ca377d76f197f33f2c28a63c15e3194637847e
 human_signoff:
 ---
 
@@ -76,7 +76,7 @@ human_signoff:
   run_id: minted-sp-3-viet-lai-E7-r1
   exit_code: 0
   baseline: green
-  verifier: không có nguồn
+  verifier: config:executors.test.sp3_luat
   verified_at: 2026-12-06T03:21:41Z
   output: |
     npx vitest run tests/product-invariants.test.ts tests/hoi-dau-chu-bao-sai-luat.test.ts --coverage.enabled=false: hai tệp bài kiểm đều qua
@@ -151,3 +151,7 @@ Round 1: mọi eval máy xanh; E5 là mục judgment chờ người chốt nên 
 ### Re-pin lần 1 — 2026-12-06, do gộp main 9bd128a1 (#190, #193, #191) sau lượt chấm 1
 run_id: repin-20261206T042220Z-85319
 sha: 49586d271ba6c82ef58fb3bac02176966a9c0f15 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E5 (E5 không khai paths) · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-06, do gộp main 9f4529dd (#192, kit v3.6.0) và khai E7 bằng khoá cấu hình executors.test.sp3_luat
+run_id: repin-20261206T052806Z-86889
+sha: e2ca377d76f197f33f2c28a63c15e3194637847e · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E5 (E5 không khai paths) · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

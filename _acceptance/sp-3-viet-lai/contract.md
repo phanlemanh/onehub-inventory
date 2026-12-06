@@ -81,3 +81,7 @@ bằng quét mã `[NGÀNH: cận kề]`.
 
 - Known limits (khai trước): dòng «Dấu hiệu» của SP-3 vẫn bắt cả cửa Zalo OA chính thức; nó không cấm, chỉ buộc người
   duyệt ở Cổng Bằng chứng mỗi khi mã mới chạm nó.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-1: Trang quyết định 0066 nhắc tới quyết định 0065; nhánh gộp sau 0065 nên người đọc wiki không gặp trang treo.
+  - Ngoài-2: Phép kiểm chỉ xem câu đã duyệt có nằm trong câu đã ký, nên nếu sau này câu ký được thêm một vế thì luật có thể lệch chữ ký mà phép kiểm vẫn xanh.
+  - Ngoài-3: Phép kiểm đọc câu trong dòng đề xuất ở sổ, không đọc chữ ký thật của chủ kho, nên nó lỏng hơn lời hứa dù chữ luật hôm nay đúng.

@@ -54,7 +54,7 @@ evals:
   - id: E7
     criterion: AC-8
     executor: test
-    cmd: npx vitest run tests/product-invariants.test.ts tests/hoi-dau-chu-bao-sai-luat.test.ts --coverage.enabled=false
+    cmd: config:executors.test.sp3_luat
     layer: backend-effect
     paths: ["PRODUCT-INVARIANTS.md", "tests/product-invariants.test.ts", "tests/hoi-dau-chu-bao-sai-luat.test.ts"]
     expected: "exit 0; hai tệp bài kiểm đều qua, không ca nào bỏ qua; hai tệp không đổi so với main (E6)."

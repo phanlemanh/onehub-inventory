@@ -44,6 +44,7 @@ executors:
     nk30_kit_root: "npx vitest run tests/kit-root.test.ts --coverage.enabled=false --reporter=verbose"   # nang-kit-3-0: kit-root reads only the delivery-loop install
     da071_two_tests: "npx vitest run tests/ci-ban-sao-nong.test.ts tests/design-check.test.ts --coverage.enabled=false --reporter=verbose"   # upgrade-design-assembly-0-7-1: the shallow-clone test and the ledger test, the fixtures built from TAG
     nhap_excel_unit: "npx vitest run src/modules/imports tests/nhap-excel --coverage.enabled=false --reporter=verbose"   # nhap-excel (row 11): file reader, column/value/unit marks, no cell lost on the dirty set, ontology
+    sp3_luat: "npx vitest run tests/product-invariants.test.ts tests/hoi-dau-chu-bao-sai-luat.test.ts --coverage.enabled=false"   # sp-3-viet-lai E7: the two invariant tests stay green after SP-3 is rewritten
   script:
     check: "make check"              # suy từ: Makefile, .github/workflows/ci.yml
     build: "npm run build"           # suy từ: package.json, ci.yml
