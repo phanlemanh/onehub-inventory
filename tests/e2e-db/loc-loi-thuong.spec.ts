@@ -234,8 +234,9 @@ test("AC-4 · clear all keeps the place", async ({ page }, info) => {
 test("AC-7 · a saved view keeps its own address", async ({ page }, info) => {
   atWidth(info);
   await signIn(page, await person(info, "ac7"));
-  await fillStays(page, "Toà", "S1.0");
-  await expect.poll(() => params(page).getAll("filter")).toEqual(["Listing.buildingName:S1.0"]);
+  // A price rule, not a building name: a whole building name amounts to a place and goes to `place=` (row 2d).
+  await fillStays(page, "Giá chào", PRICE_RULE);
+  await expect.poll(() => params(page).getAll("filter")).toEqual([`${PRICE.field}:${PRICE_RULE}`]);
   await region(page).getByRole("button", { name: SAVE }).click();
   const dialog = page.locator('[data-slot="view-name-dialog"]');
   await dialog.getByLabel("Tên").fill("[MAU] Sapphire");
@@ -256,7 +257,7 @@ test("AC-7 · a saved view keeps its own address", async ({ page }, info) => {
   await page.reload();
   await settled(page);
   expect(await region(page).getByLabel("Lọc cột Phòng ngủ").inputValue()).toBe("");
-  expect(await region(page).getByLabel("Lọc cột Toà").inputValue()).toBe("S1.0");
+  expect(await region(page).getByLabel("Lọc cột Giá chào").inputValue()).toBe(PRICE_RULE);
   expect(await footerCount(page)).toBe(savedCount);
   await expect(entry.locator('[data-slot="place-changed"]')).toHaveCount(0);
   await expect(entry).toHaveAttribute("aria-current", "true");

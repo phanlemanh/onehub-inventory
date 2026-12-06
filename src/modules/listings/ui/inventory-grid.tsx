@@ -258,6 +258,7 @@ export function InventoryGrid({
   const writeAddress = useFilterAddress({
     columns,
     view,
+    opening: initialFilters ?? {},
     place: geo.place,
     active: !openView,
     held: geo.held,

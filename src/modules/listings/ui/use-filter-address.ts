@@ -33,11 +33,17 @@ function withPlace(params: URLSearchParams, place: string | null | undefined): U
 export function useFilterAddress({
   columns,
   view,
+  opening,
   place,
   active,
   held,
 }: {
   columns: readonly TypedColumn[];
+  /**
+   * The filters the grid opened with, as the page gave them. The first view the region reports can already carry what
+   * the person typed (it arrives after the first keystroke on a slow page), so the comparison starts from these.
+   */
+  opening?: ColumnFilters;
   /** The arrangement the region last reported; null before it opens. */
   view: GridView | null;
   /** The place the filters amount to (use-geo-place.ts): its key, null for none, undefined while unknown. */
@@ -45,7 +51,7 @@ export function useFilterAddress({
   active: boolean;
   held?: () => boolean;
 }): () => void {
-  const first = useRef<ColumnFilters | null>(null);
+  const first = useRef<ColumnFilters | null>(opening ?? null);
   const moved = useRef(false);
   const latest = useRef<ColumnFilters | null>(null);
   const placeNow = useRef(place);
