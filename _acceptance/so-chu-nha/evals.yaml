@@ -100,3 +100,11 @@ evals:
     paths: [ontology/**, src/generated/**, architecture/modules.yaml, db/migrations/022_*, src/modules/identity/**, tests/so-chu-nha-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
     expected: "exit 0; make ontology xanh; tests/so-chu-nha-mo-hinh.test.ts đọc ontology/actions.yaml và ontology/entities: addListingOwner, removeListingOwner, viewOwnerPhone status live, có doors api và db, scope đúng ô Hỏi-1; ListingOwner.vong_doi them/xem/go mang co trỏ ba thao tác ấy; OwnerPhoneReveal có tệp thực thể; architecture/modules.yaml: contacts depends_on chứa identity, listings depends_on chứa contacts; permission-table.test.ts và vai-man-nut-sinh.test.ts xanh với số thao tác nháp và danh sách nháp của inventory đã cập nhật; bang-quyen.db.test.ts khớp từng dòng app.permissions với ô sống. Chiều đỏ: để viewOwnerPhone planned cho 'viewOwnerPhone not live'; bỏ phụ thuộc listings→contacts cho 'listings imports contacts without depends_on' (boundaries)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
