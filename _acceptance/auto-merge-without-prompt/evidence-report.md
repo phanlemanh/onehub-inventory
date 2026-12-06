@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: auto-merge-without-prompt
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 88ca4b09d657d31c5025143c14d49ae2e1c61e08
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-06
 ---
 
 # Evidence Report: auto-merge-without-prompt
@@ -137,7 +137,7 @@ human_signoff:
   rationale: Câu (1) ở AGENTS.md dòng 188–189 và câu (2) ở dòng 218–219 khớp mục Autonomy tiers. Nhưng câu Never ở dòng 204 ("merge a change to `.github/workflows/`") đọc được hai nghĩa: theo nghĩa hẹp (máy chỉ bật auto-merge) thì không trái câu (1), theo nghĩa rộng (bật auto-merge là gộp) thì trái câu (1) và dòng 150. Người chấm còn thấy chỗ mờ thứ hai: dòng 158–159 bảo máy gộp bằng `merge_method` khi đã có lời người, còn dòng 204 cấm việc ấy với PR đổi workflow.
   required_evidence:
     - Câu trả lời của chủ kho cho Hỏi-2: chọn nghĩa hẹp hay nghĩa rộng cho AGENTS.md dòng 204, và nói rõ máy có được gộp bằng `merge_method` một PR đổi `.github/workflows/` ở bậc `high` sau khi code owner đã đồng ý không. Ghi lời ấy ở hồ sơ, hoặc mở một PR riêng sửa dòng 204.
-  human_override:
+  human_override: Phan Le Manh 2026-12-06 — E8: Đạt
 
 ## Known limits
 
