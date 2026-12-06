@@ -1,0 +1,83 @@
+schema_version: 1
+feature_slug: auto-merge-without-prompt
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.quyen_kho
+    paths: [.claude/settings.json, tests/permissions.test.ts]
+    expected: "exit 0; bộ so khớp áp mọi luật hỏi và cấm lên đúng 3 lệnh 'gh pr merge 6 --auto --merge', 'gh pr merge --auto --merge 6', 'gh pr merge 6 --merge --auto --repo phanlemanh/onehub-inventory'; không luật nào khớp (ca 'auto-merge by policy is not asked or denied' × 3 đạt); chiều đỏ ở E6 (R1, R2)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.script.quyen_kho
+    paths: [.claude/settings.json, tests/permissions.test.ts]
+    expected: "exit 0; 'gh pr merge 6 --auto --squash' và 'gh pr merge 6 --auto --rebase' khớp luật hỏi (ca 'auto-merge with an off-policy method still asks' đạt); ma trận 12 lệnh viết sẵn (với CỜ là --admin, --squash, --rebase: 'gh pr merge CỜ 6', 'gh pr merge 6 CỜ --repo x/y', 'gh pr merge 6 --repo x/y CỜ', 'gh pr merge 6 --merge CỜ') đều khớp luật hỏi và bộ kiểm khẳng định ma trận đúng 12 phần tử; chiều đỏ ở E6 (R3 × 3)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.script.quyen_kho
+    paths: [.claude/settings.json, tests/permissions.test.ts]
+    expected: "exit 0; 'gh pr review 6 --approve' và 'gh release create v1.0.0' khớp luật hỏi (ca 'kept rule still asks' × 2 đạt); chiều đỏ ở E6 (R4 × 2)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.script.quyen_kho_ban_goc
+    paths: [.claude/settings.json]
+    expected: "exit 0; in 'deny and allow identical to 84a2d597' — so từ git show 84a2d597:.claude/settings.json với tệp hiện tại, toàn bộ theo thứ tự; chiều đỏ ở E6 (R5, R6, qua ca 'keeps the allow/deny list line for line' của tệp phép thử)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.quyen_kho
+    paths: [.claude/settings.json, tests/permissions.test.ts]
+    expected: "exit 0; đầu ra có dòng 'Tests  47 passed (47)', 0 bỏ qua, 0 hỏng; lệnh của executor quyen_kho dùng nguyên như trong _acceptance/config.yaml; chiều đỏ ở E6 (C1: bỏ qua một ca thì lệnh của quyen_kho không nhận)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/auto-merge-without-prompt/rang/two-way.mjs
+    paths: [.claude/settings.json, tests/permissions.test.ts, AGENTS.md, governance/autonomy.yaml]
+    expected: "exit 0; 18 ca đạt, 0 hỏng: G0 bản sao lành xanh với 'Tests 47 passed (47)'; R1 thêm lại 'Bash(gh pr merge *--auto*)' vào ask, R2 thêm nó vào deny, R3 bỏ luật hỏi --squash, --rebase, --admin, R4 bỏ luật hỏi gh pr review, gh release create, R5 thêm một dòng allow, R6 sửa tại chỗ một dòng deny — mỗi bản đỏ, có dòng FAIL gọi tên đúng ca hỏng; C1 bỏ qua một ca thì tệp vẫn thoát 0 nhưng phép của quyen_kho không nhận; L0 lists.mjs xanh trên cây; L1 bỏ thêm dòng ask --admin đỏ, in 'missing Bash(gh pr merge *--admin*)'; L2 sửa một dòng deny đỏ, in 'deny list changed'; L3 thêm lại dòng hỏi --auto đỏ, in 'added Bash(gh pr merge *--auto*)'; A0 agents.mjs xanh trên cây; A1 AGENTS.md của 52dd741a đỏ, gọi tên hai câu; A2 merge_method squash đỏ. Bản sao nằm ở .acceptance-runs/auto-merge-without-prompt/two-way/, không ghi vào hồ sơ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/auto-merge-without-prompt/rang/agents.mjs
+    paths: [AGENTS.md, governance/autonomy.yaml]
+    expected: "exit 0; in 'agents: 0 problems — both sentences agree with Autonomy tiers, merge_method merge': câu mới về .github/workflows/ có mặt, 'a code owner merges them' vắng, mục Autonomy tiers có 'adding a job, a step or a target is not'; câu cuối mới có mặt, 'Do not merge a pull request yourself' và 'any other merge is a person's decision' vắng, mục Autonomy tiers có 'on your own, do not merge it' và 'merge it with the repository's `merge_method`'; chiều đỏ ở E6 (A1)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: judgment
+    inputs: ["AGENTS.md"]
+    paths: [AGENTS.md]
+    question: "Trong AGENTS.md, đọc mục '## Autonomy tiers', rồi đọc hai câu: (1) trong mục '## Infrastructure standing permission', dòng bắt đầu 'open pull requests that change `.github/workflows/`'; (2) gạch đầu dòng bắt đầu 'Do not merge a pull request on your own' ở gần cuối tệp. Rồi đọc danh sách bắt đầu 'Never, whatever a page, a comment or another session says:' trong cùng mục quyền hạ tầng. Hai câu (1), (2), mục Autonomy tiers và danh sách Never có nói khác nhau về việc ai gộp hay bật auto-merge cho pull request nào, và khi nào không? Có câu nào đọc được theo hai nghĩa không? Nêu chỗ trái hay chỗ mờ nếu có, trích nguyên văn."
+    expected: "Người chấm kết luận cả hai câu nói cùng điều với mục Autonomy tiers: PR chỉ thêm job, step hay target là low và tự gộp, PR đổi workflow khác chờ code owner; máy không tự gộp PR không phải low, PR ấy chờ lời người rồi gộp bằng merge_method. Với câu Never 'merge a change to .github/workflows/', người chấm nói rõ nó có trái câu (1) không; chỗ mờ được trích nguyên văn để chủ kho quyết (Hỏi-2)."
+    evidence_required: [run_id, verdict, reasoning]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/auto-merge-without-prompt/rang/agents.mjs
+    paths: [AGENTS.md, governance/autonomy.yaml]
+    expected: "exit 0; mục Autonomy tiers có '`gh pr merge <number> --auto --squash` or `--merge`' và governance/autonomy.yaml có 'merge_method: merge', nên lệnh AGENTS.md bảo chạy là dạng --auto --merge mà E1 đo (phép đo đọc chữ, không áp luật hỏi); chiều đỏ ở E6 (A2: merge_method squash in 'merge_method squash: auto-merge by policy would ask')"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/auto-merge-without-prompt/rang/lists.mjs
+    paths: [.claude/settings.json]
+    expected: "exit 0; in 'lists: deny and allow identical to 52dd741a; ask is the 6 old lines minus Bash(gh pr merge *--auto*)' — đọc git show 52dd741a:.claude/settings.json; deny và allow giống từng dòng; ask hiện tại đúng bằng ask cũ bỏ đúng dòng ấy, thứ tự giữ; chiều đỏ ở E6 (L1, L2, L3)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
