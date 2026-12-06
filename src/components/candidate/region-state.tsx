@@ -125,7 +125,7 @@ export function RegionEmpty({
 export function RegionNoMatch({ onClear }: { onClear: () => void }) {
   return (
     <StateBlock kind="no-match" title={GRID_COPY.noMatch.title} description={GRID_COPY.noMatch.why}>
-      <Button variant="outline" onClick={onClear}>
+      <Button variant="outline" data-slot="clear-filters" onClick={onClear}>
         {GRID_COPY.clearFilter}
       </Button>
     </StateBlock>

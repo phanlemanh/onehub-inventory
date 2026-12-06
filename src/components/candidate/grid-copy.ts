@@ -61,6 +61,15 @@ export const GRID_COPY = {
     /** Said once after a price rule when the region holds sales and rents (L5). */
     leaseNote: "(tin thuê: triệu)",
   },
+  /** The «Đang lọc» strip under the toolbar and the mark on a filtered column's header (row VP11-3). */
+  strip: {
+    filtering: "Đang lọc:",
+    clearAll: "Xoá tất cả",
+    /** Said to a screen reader after the title of a filtered column. */
+    filteredMark: "đang lọc",
+    unapplied: (count: number) => `${count} bộ lọc trong đường dẫn không áp được ở đây`,
+    removeUnapplied: (count: number) => `Bỏ lời báo ${count} bộ lọc không áp được`,
+  },
   /** The grid as a list of cards below 768 px (row 2b): toolbar, filter sheet, sort. */
   phone: {
     sortBy: "Sắp theo",
@@ -75,7 +84,6 @@ export const GRID_COPY = {
     leaveFullScreen: "Thoát toàn màn hình",
     columnsMenu: "Hiện cột",
     groupBy: (header: string) => `Nhóm theo ${header}`,
-    clearFilters: "Xoá lọc",
     filterLabel: (header: string) => `Lọc cột ${header}`,
     textPlaceholder: "Chứa…",
     numberPlaceholder: "<=5, 2-5",

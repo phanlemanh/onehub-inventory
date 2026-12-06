@@ -70,11 +70,14 @@ import {
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { CellEditor } from "./cell-editor";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
+import { FilterMark, FilterStrip, stripChips, type StripNote } from "./filter-strip";
+import { moneyDealsOf } from "./filter-words";
 import { GRID_COPY, GRID_I18N } from "./grid-copy";
 import {
   GROUP_ID_PREFIX,
   STATUS_ORDER,
   cellText,
+  clearedFilters,
   filterIsEmpty,
   filterModeFor,
   filterRows,
@@ -195,8 +198,9 @@ const REGION_HEIGHTS = {
   // the work area's bottom, like every other edge of the content): the inset's 8 px margin, the top bar 48, the content's
   // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
   // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
-  "--region-height": "calc(100dvh - 17.625rem)",
-  "--region-full-height": "calc(100dvh - 10rem)",
+  // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
+  "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -641,6 +645,7 @@ export function DataRegion({
   hiddenAtFirst,
   phoneList,
   cellMark,
+  unappliedFromAddress,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -691,6 +696,11 @@ export function DataRegion({
    * for none. It never changes the cell's words or colour; a control inside it carries `data-cell-interactive`.
    */
   cellMark?: (row: GridRow, field: FieldKey) => ReactNode;
+  /**
+   * Filters the page address named that this region could not apply (row VP11-3, AC-8): told as a removable note in
+   * the «Đang lọc» strip, never counted as a filter.
+   */
+  unappliedFromAddress?: { count: number; onRemove: () => void };
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -963,11 +973,21 @@ export function DataRegion({
             id: column.field,
             header: ({ column: tableColumn }) => (
               <div data-slot="sheet-header" className="flex w-full min-w-0 flex-col py-1">
-                <DataGridColumnHeader
-                  column={tableColumn}
-                  title={column.header}
-                  className={column.align === "right" ? "ms-auto" : undefined}
-                />
+                {/* The mark of a filtered column after its title (row VP11-3, AC-5); it reads the column's filter
+                    itself, so this renderer stays the same function while a box is typed in. */}
+                <div
+                  className={cn(
+                    "flex min-w-0 items-center gap-1",
+                    column.align === "right" && "justify-end",
+                  )}
+                >
+                  <DataGridColumnHeader
+                    column={tableColumn}
+                    title={column.header}
+                    className={column.align === "right" ? "ms-auto" : undefined}
+                  />
+                  <FilterMark column={tableColumn} />
+                </div>
                 <ColumnFilterCell
                   spec={column}
                   column={tableColumn}
@@ -1560,8 +1580,76 @@ export function DataRegion({
     });
   };
 
-  const clearFilters = () => setColumnFilters([]);
   const narrowed = activeFilterCount > 0;
+  // One clear rule for «Xoá tất cả» and the no-match block's «Xoá lọc» (row VP11-3, L4): every typed and chosen filter
+  // goes; the place picked in the second column stays, and so do sort, grouping and hidden columns.
+  const cleared = clearedFilters(filters, columns);
+  const hasClearable = columns.some(
+    (c) => !filterIsEmpty(filters[c.field]) && filterIsEmpty(cleared[c.field]),
+  );
+  const regionRef = useRef<HTMLElement>(null);
+  // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
+  // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
+  const stripBoxRef = useCallback((box: HTMLDivElement | null) => {
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const region = box.closest<HTMLElement>('[data-slot="data-region"]');
+    const observer = new ResizeObserver(() => {
+      const height = box.getBoundingClientRect().height;
+      const gap = parseFloat(getComputedStyle(box.parentElement ?? box).rowGap) || 0;
+      region?.style.setProperty("--strip-height", `${height > 0 ? height + gap : 0}px`);
+    });
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+      region?.style.removeProperty("--strip-height");
+    };
+  }, []);
+  /** Focus on a column's filter control: its box under the header, or on a phone the «Lọc» button. */
+  const focusFilterOf = (field: string | undefined) =>
+    requestAnimationFrame(() => {
+      const region = regionRef.current;
+      if (!region) return;
+      const box = [
+        ...region.querySelectorAll<HTMLElement>(
+          field === undefined
+            ? '[data-slot="column-filter"] :is(input, button)'
+            : `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
+        ),
+        ...region.querySelectorAll<HTMLElement>('[data-slot="phone-filter-button"]'),
+        // A test DOM without layout has no checkVisibility: there every control counts as seen.
+      ].find((el) => typeof el.checkVisibility !== "function" || el.checkVisibility());
+      box?.focus();
+    });
+  const clearAll = () => {
+    setColumnFilters(
+      Object.entries(cleared)
+        .filter(([, value]) => !filterIsEmpty(value))
+        .map(([id, value]) => ({ id, value })),
+    );
+    focusFilterOf(undefined);
+  };
+  const deals = useMemo(() => moneyDealsOf(rows), [rows]);
+  const chips = stripChips(columns, filters, { options, deals }, (field) =>
+    setColumnFilters((state) => state.filter((entry) => entry.id !== field)),
+  );
+  const note: StripNote | undefined =
+    unappliedFromAddress && unappliedFromAddress.count > 0
+      ? {
+          text: GRID_COPY.strip.unapplied(unappliedFromAddress.count),
+          removeLabel: GRID_COPY.strip.removeUnapplied(unappliedFromAddress.count),
+          onRemove: unappliedFromAddress.onRemove,
+        }
+      : undefined;
+  // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
+  const strip =
+    chips.length > 0 || note ? (
+      <FilterStrip
+        chips={chips}
+        note={note}
+        onClearAll={hasClearable && shown.length > 0 ? clearAll : undefined}
+        onEmptied={focusFilterOf}
+      />
+    ) : null;
 
   const showsRows = headerShowsRows(status);
   const gridShown =
@@ -1588,12 +1676,6 @@ export function DataRegion({
   const sheetTools =
     showsRows && rows.length > 0 ? (
       <div data-slot="sheet-tools" className="flex flex-wrap items-center gap-2">
-        {/* With no row left the body offers «Xoá lọc» itself; one button, not two. */}
-        {narrowed && shown.length > 0 ? (
-          <Button variant="ghost" size="sm" data-slot="clear-filters" onClick={clearFilters}>
-            {GRID_COPY.sheet.clearFilters}
-          </Button>
-        ) : null}
         {groupColumn ? (
           <Button
             variant={isGrouped ? "secondary" : "outline"}
@@ -1658,7 +1740,8 @@ export function DataRegion({
         columns={columns}
         column={(field) => table.getColumn(field)}
         options={options}
-        activeFields={columns.filter((c) => !filterIsEmpty(filters[c.field])).map((c) => c.field)}
+        strip={strip}
+        filterCount={chips.length}
         count={
           narrowed
             ? GRID_COPY.filteredCount(shown.length, rows.length)
@@ -1698,8 +1781,7 @@ export function DataRegion({
           set: (v) => setSorting(v ? [{ id: v.field, desc: v.desc }] : []),
         }}
         onOpen={openRecord}
-        onClear={clearFilters}
-        noMatch={<RegionNoMatch onClear={clearFilters} />}
+        noMatch={<RegionNoMatch onClear={clearAll} />}
       />
     </DataGrid>
   );
@@ -1720,7 +1802,7 @@ export function DataRegion({
         i18n={GRID_I18N}
         // A filter that leaves no row keeps the toolbar and the filter row where they are (row 2c,
         // Ngoài-4 of 2a): only the table's body says so, and each rule can still be mended on its own.
-        emptyMessage={<RegionNoMatch onClear={clearFilters} />}
+        emptyMessage={<RegionNoMatch onClear={clearAll} />}
         onCellSelectionChange={onSelection}
         onCellsChange={cellEdit?.paste ? onCellsChange : undefined}
         onCellEditRequest={
@@ -1778,7 +1860,12 @@ export function DataRegion({
               );
             })()
           : null}
-        <div className="p-3 empty:hidden">{toolbar(sheetTools)}</div>
+        <div className="flex flex-col gap-2 p-3 empty:hidden">
+          {toolbar(sheetTools)}
+          <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
+            {strip}
+          </div>
+        </div>
         <DataGridContainer>
           <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
             {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
@@ -1840,6 +1927,7 @@ export function DataRegion({
         )
       ) : null}
       <section
+        ref={regionRef}
         data-slot="data-region"
         // VP4: set once the browser has taken over the server's HTML and drawn one layout only. Tests that read the
         // region wait for it (tests/e2e/phone-list.ts); the frames before it are watched by tests/e2e/bang-loe.spec.ts.
