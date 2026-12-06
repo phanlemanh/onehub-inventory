@@ -1,0 +1,110 @@
+// The warm-up of the browser tests' dev server (VP11-2): which addresses it asks for, read from the app's route files
+// and the tests, and what the build reporter counts. The warm-up itself runs in a browser, in make e2e.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { demDong } from "./e2e/gac-bien-dich";
+import { bieuThuc, danhSachLamNong, diaChi, KHONG_CO, THAY_THE, tuyenTuApp } from "./e2e/lam-nong";
+import { tempDir } from "./support/temp-dir";
+
+function put(
+  root: string,
+  rel: string,
+  text = "export default function P() { return null; }\n",
+): void {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), text);
+}
+
+describe("tuyenTuApp", () => {
+  it("reads one route per page or route file, drops route groups and private folders, sorted", () => {
+    const app = join(tempDir("lam-nong-"), "src", "app");
+    put(app, "layout.tsx");
+    put(app, "not-found.tsx");
+    put(app, "(app)/page.tsx");
+    put(app, "(app)/inventory/page.tsx");
+    put(app, "(app)/inventory/loading.tsx");
+    put(app, "(app)/proto/[slug]/page.tsx");
+    put(app, "(app)/_parts/page.tsx");
+    put(app, "login/page.tsx");
+    put(app, "api/v1/listings/[id]/route.ts");
+    expect(tuyenTuApp(app)).toEqual([
+      { mau: "/", loai: "page" },
+      { mau: "/api/v1/listings/[id]", loai: "api" },
+      { mau: "/inventory", loai: "page" },
+      { mau: "/login", loai: "page" },
+      { mau: "/proto/[slug]", loai: "page" },
+    ]);
+  });
+
+  it("finds every page of this repository, a new one included without editing a list", () => {
+    const pages = tuyenTuApp(join(process.cwd(), "src", "app"))
+      .filter((r) => r.loai === "page")
+      .map((r) => r.mau);
+    expect(pages).toContain("/inventory");
+    expect(pages).toContain("/login");
+    expect(pages).toContain("/proto/[slug]");
+  });
+});
+
+describe("diaChi", () => {
+  it("keeps a pattern without a parameter as it is", () => {
+    expect(diaChi("/inventory", [])).toBe("/inventory");
+  });
+
+  it("takes the first address of that shape the tests write", () => {
+    const sources = [
+      'await page.goto("/inventory?r=1");',
+      'const PROTO = "/proto/khung-va-giao-dien";',
+      'await page.goto("/proto/ho-so-can?x=1");',
+    ];
+    expect(diaChi("/proto/[slug]", sources)).toBe("/proto/khung-va-giao-dien");
+  });
+
+  it("does not take an address with more segments, or a template string, as a value", () => {
+    const sources = ['"/proto/a/b"', "`/proto/${slug}`"];
+    expect(diaChi("/proto/[slug]", sources)).toBe(`/proto/${THAY_THE}`);
+  });
+
+  it("puts the stand-in in every parameter when no test opens the route", () => {
+    expect(diaChi("/api/v1/company-layer/[part]/[id]/retire", [])).toBe(
+      `/api/v1/company-layer/${THAY_THE}/${THAY_THE}/retire`,
+    );
+  });
+});
+
+describe("bieuThuc", () => {
+  it("matches one segment for [x], one or more for [...x], none or more for [[...x]]", () => {
+    expect(bieuThuc("/a/[x]").test("/a/b")).toBe(true);
+    expect(bieuThuc("/a/[x]").test("/a/b/c")).toBe(false);
+    expect(bieuThuc("/a/[...x]").test("/a/b/c")).toBe(true);
+    expect(bieuThuc("/a/[...x]").test("/a/")).toBe(false);
+    expect(bieuThuc("/a/[[...x]]").test("/a/")).toBe(true);
+  });
+});
+
+describe("danhSachLamNong", () => {
+  it("lists every page of this repository with a value for its parameters, then an address no route answers", () => {
+    const { trang, api } = danhSachLamNong(process.cwd());
+    expect(trang.at(-1)).toBe(KHONG_CO);
+    expect(trang.some((p) => p.includes("["))).toBe(false);
+    expect(api.some((p) => p.includes("["))).toBe(false);
+    expect(trang).toContain("/inventory");
+    expect(api).toContain("/api/v1/health");
+  });
+});
+
+describe("demDong", () => {
+  it("counts the dev server's build lines and full reload lines, not its other lines", () => {
+    const text = [
+      "[WebServer]  ○ Compiling /inventory ...",
+      "[WebServer]  ✓ Compiled in 812ms",
+      "[WebServer]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.",
+      "[WebServer]  ✓ Ready in 1.2s",
+      "[WebServer] [browser] Uncaught Error: pha thu",
+    ].join("\n");
+    expect(demDong(text)).toEqual({ bienDich: 2, taiLai: 1 });
+  });
+});

@@ -41,17 +41,24 @@ writeFileSync(
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // The hydration guard turns the run red when React reports a server/page mismatch (row 1u).
-  reporter: [["list"], ["./tests/e2e/gac-hydration.ts"]],
-  // Marks this run's build folder as owned, sweeps folders of dead runs, deletes its own at exit (row 1s, AC-8).
-  globalSetup: "./tests/e2e-db/don-dung-tam.ts",
-  use: { baseURL: URL },
+  // The hydration guard turns the run red when React reports a server/page mismatch (row 1u). gac-bien-dich prints what
+  // the dev server built or reloaded once the tests had begun (VP11-2).
+  reporter: [["list"], ["./tests/e2e/gac-hydration.ts"], ["./tests/e2e/gac-bien-dich.ts"]],
+  // Marks this run's build folder as owned, sweeps folders of dead runs, deletes its own at exit (row 1s, AC-8). Then
+  // asks for every route once, so the server builds nothing while the tests run (VP11-2, tests/e2e/lam-nong.ts).
+  globalSetup: ["./tests/e2e-db/don-dung-tam.ts", "./tests/e2e/lam-nong.ts"],
+  // A failed test keeps its trace, in test-results/ (outside git and outside _acceptance/): the two pages that never
+  // hydrated on 12-06 left nothing to read once the next run had cleared the folder.
+  use: { baseURL: URL, trace: "retain-on-failure" },
   projects: SIZES.map(({ name, width, height }) => ({
     name,
     use: { ...devices["Desktop Chrome"], viewport: { width, height } },
   })),
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    // The server's output goes to the reporters (gac-bien-dich.ts reads its build and reload lines); one line per request
+    // is left out, the run would otherwise print thousands of them.
+    command: `npx next dev -p ${PORT} | grep --line-buffered -vE '^ (GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) /'`,
+    stdout: "pipe",
     url: URL,
     // Never reuse: a server left running by another checkout would be tested instead of this code.
     reuseExistingServer: false,
