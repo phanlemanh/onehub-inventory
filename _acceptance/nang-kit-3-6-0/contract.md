@@ -5,7 +5,7 @@ slug: nang-kit-3-6-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-06-nang-kit-3-6-0-design.md
@@ -126,3 +126,11 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   bước máy đã thông dưới kit 3.6.0 không có tiêu chí trong vòng này; ở S4 máy sinh tệp args của chính vòng này bằng cả hai
   kit và ghi kết quả so vào báo cáo như một quan sát, không phải tiêu chí.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-1: Nhãn câu hỏi ghi lệch giữa bản phản biện, sổ quyết định và thẻ Cổng Phạm vi; nội dung từng câu vẫn ghi rõ ở dòng chốt.
+  - Ngoài-2: Một lượt chấm bị ngắt giữa chừng có thể làm các phép đo kéo kit báo đỏ liên tục cho tới khi xoá thư mục tạm.
+  - Ngoài-3: Phép đo tệp cấu hình phiên vẫn báo «chỉ đổi một dòng» khi có thêm thay đổi khoảng trắng.
+  - Ngoài-4: Phép đo việc kiểm của CI chỉ tìm chữ thẻ trong tệp, nên có thể không báo đỏ nếu CI bị sửa để chạy bản kit khác thẻ đã ghim.
+  - Ngoài-5: Hai bài thử chiều đỏ của phép kiểm khoá cấu hình dùng kết quả sửa tay, nên có thể không nhận ra khi kit đổi cách in.
+  - Ngoài-6: Hai trong ba bài thử của phép đo bản cài dùng dòng kết quả tự gõ, không phải dòng công cụ thật in ra.
+  - Ngoài-7: Một số bài thử chiều đỏ gán tay đầu vào của bộ phán, nên có thể không nhận ra khi công cụ thật đổi cách in.
