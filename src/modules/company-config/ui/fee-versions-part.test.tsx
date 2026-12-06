@@ -13,7 +13,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { FeeItemValue, FeeScheduleVersion } from "../fee-schedule";
 import type { FeeScheduleView } from "../fee-store";
 import { label } from "../index";
-import { FEE_VERSIONS_COPY as V, includedItemsLine } from "./fee-copy";
+import { FEE_COPY as C, FEE_VERSIONS_COPY as V, includedItemsLine } from "./fee-copy";
 import { FeePart } from "./fee-part";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -114,7 +114,21 @@ describe("E6, AC-6", () => {
         `cac-muc-12-o: ${role} A không ô sửa`,
       ).toHaveLength(0);
       expect(within(frame).queryAllByRole("switch")).toHaveLength(0);
-      expect(within(frame).queryByLabelText(/Việc khác/)).toBeNull();
+      // No «…» in the frame. The same two queries find the real «…» of the own item on the admin's page (the
+      // positive control), so a renamed button cannot turn this line into one that never matches.
+      const brokerage = label("BrokerageFee");
+      if (role === "CompanyAdmin") {
+        expect(
+          document.querySelectorAll('[data-slot="fee-more"]').length,
+          `cac-muc-12-o: ${role} A «…» của khoản riêng có trên trang`,
+        ).toBeGreaterThan(0);
+        expect(document.body.querySelector(`[aria-label="${C.more(brokerage)}"]`)).not.toBeNull();
+      }
+      expect(
+        frame.querySelectorAll('[data-slot="fee-more"]'),
+        `cac-muc-12-o: ${role} A không «…» trong khung`,
+      ).toHaveLength(0);
+      expect(frame.querySelector(`[aria-label="${C.more(brokerage)}"]`)).toBeNull();
       cells += 1;
       cleanup();
 

@@ -765,11 +765,14 @@ describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
     await sets("gia-tren-o", priced, () =>
       patch("LA", priced, { field: "listPrice", listPrice: 3_600_000_000 }),
     );
-    // 2. gia-trang-chi-tiet: the record page shows Giá chào read-only and sends only { field: "details" } (the price
-    // «is edited on the grid», listing-record-full.tsx). The other sender of a price is the grid's «Hoàn tác», which
-    // writes the old price back with the same body; that is the write measured here.
+    // 2. gia-trang-chi-tiet: the record page's «Lưu» in edit sends the price, the unit attributes and the details as one
+    // { field: "record" } change (VP10-4, listing-record-edit.tsx changeOf) — its own door, not the grid cell's.
     await sets("gia-trang-chi-tiet", priced, () =>
-      patch("LA", priced, { field: "listPrice", listPrice: 3_500_000_000 }),
+      patch("LA", priced, {
+        field: "record",
+        listPrice: 3_500_000_000,
+        unitAttributes: { livingArea: 70 },
+      }),
     );
     // 3. dieu-kien-phi: Bao phí → Không bao phí.
     await sets("dieu-kien-phi", priced, () =>
