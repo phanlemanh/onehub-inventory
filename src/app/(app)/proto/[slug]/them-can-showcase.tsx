@@ -172,12 +172,7 @@ export function ThemCanShowcase({
   const chosenUnit = found.find((u) => u.key === chosen);
   const listed = chosenUnit?.code === LISTED;
   const relisted = chosenUnit?.code === RELISTED;
-  const canSubmit =
-    !offline &&
-    !busy &&
-    (lead ? agent !== null : true) &&
-    (manual ? code.trim() !== "" : Boolean(chosenUnit) && !listed);
-
+  // The kit's submit buttons stay pressable (form-dialog, 4dee4f4e): the old box sample no longer turns its button off.
   const submit = () => {
     setBusy(true);
     setFailed(false);
@@ -205,7 +200,6 @@ export function ThemCanShowcase({
           }}
           onSubmit={submit}
           formError={failed ? COPY.error : offline ? COPY.offline : undefined}
-          canSubmit={canSubmit}
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="them-can-ma">{COPY.code}</Label>
