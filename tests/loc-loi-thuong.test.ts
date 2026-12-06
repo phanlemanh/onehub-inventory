@@ -1,5 +1,6 @@
 // Row VP11-3 (_acceptance/chuan-hoa-he-design-3): plain-word filters. E2 «filterWords», E3 «money by transaction»,
-// E4 «clearedFilters». Each table is written out here and counted, so a row that stops running is red.
+// E4 «clearedFilters», E7 «filter address», E8 «never in the address». Each table is written out here and counted, so
+// a row that stops running is red.
 import { describe, expect, it } from "vitest";
 
 import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
@@ -13,7 +14,9 @@ import {
 import {
   RENT_FILTER_UNIT,
   MONEY_FILTER_UNIT,
+  STATUS_ORDER,
   clearedFilters,
+  filterModeFor,
   filterRows,
   parseNumberRule,
   type ColumnFilter,
@@ -21,6 +24,19 @@ import {
   type ViewRow,
 } from "@/components/candidate/grid-view";
 import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
+import {
+  INVENTORY_FIELDS,
+  QUERY_WORD,
+  inventoryColumns,
+  inventoryFiltersFrom,
+  type InventoryCustomColumn,
+  type InventoryField,
+} from "@/modules/listings/ui";
+import {
+  SEARCH_WORDS,
+  readFilterAddress,
+  writeFilterAddress,
+} from "@/modules/listings/ui/filter-address";
 
 /** Every display kind the column rules know, read from the generated table. */
 const ALL_KINDS = Object.keys(KIND_SAMPLE_LENGTH) as DisplayKind[];
@@ -287,5 +303,428 @@ describe("clearedFilters", () => {
 
   it("clears a typed text on the place column too: only a picked list is kept", () => {
     expect(clearedFilters({ "Listing.buildingName": "park" }, columns)).toEqual({});
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E7, E8: the filters in the address (design.md «Đường dẫn»), on the inventory's real columns.
+
+const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f])) as Record<
+  InventoryField,
+  string
+>;
+const FEES = { netToSeller: "Về tay", feeInclusion: "Phí" };
+const DETAILS = {
+  furnished: "Nội thất",
+  legalStatus: "Pháp lý",
+  financing: "Vay",
+  occupantType: "Hiện trạng",
+  furnishedValues: { Furnished: "Đủ", Partially: "Một phần", Unfurnished: "Trống" },
+  occupantValues: { Owner: "Chủ ở", Tenant: "Thuê", Vacant: "Bỏ trống" },
+};
+const VIP: InventoryCustomColumn = { code: "vip", header: "VIP", kind: "boolean" };
+const MORE = { floor: "Tầng", directionFaces: "Hướng", propertySubType: "Loại" };
+
+/** Every column the inventory can show: the eight, the two fee columns and the four details. */
+const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS);
+const WITH_VIP = inventoryColumns(HEADERS, [VIP], FEES, DETAILS);
+const WITH_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE);
+
+/** What the grid's filters become after a trip through the address: filter= by the reader, status= by the page. */
+function readBack(address: URLSearchParams, columns: readonly TypedColumn[]) {
+  const parsed = new URLSearchParams(address.toString());
+  const read = readFilterAddress(parsed.getAll(QUERY_WORD.filter), columns);
+  return {
+    filters: {
+      ...read.filters,
+      ...inventoryFiltersFrom(parsed.get(QUERY_WORD.status) ?? undefined),
+    },
+    dropped: read.dropped,
+  };
+}
+
+interface RoundTrip {
+  name: string;
+  filters: ColumnFilters;
+  want: ColumnFilters;
+}
+
+const ROUND_TRIPS: readonly RoundTrip[] = [
+  {
+    name: "text with marks and a colon",
+    filters: { "Listing.buildingName": "Park: Đông & Tây" },
+    want: { "Listing.buildingName": "Park: Đông & Tây" },
+  },
+  {
+    name: "price up to",
+    filters: { "Listing.listPrice": "<=5" },
+    want: { "Listing.listPrice": "<=5" },
+  },
+  { name: "area range", filters: { "Unit.livingArea": "2-5" }, want: { "Unit.livingArea": "2-5" } },
+  {
+    name: "two statuses, in label order whatever the order chosen",
+    filters: { "Listing.standardStatus": ["Pending", "Active"] },
+    want: {
+      "Listing.standardStatus": STATUS_ORDER.filter((s) => s === "Active" || s === "Pending"),
+    },
+  },
+  {
+    name: "two select values",
+    filters: { "Listing.furnished": ["Furnished", "Partially"] },
+    want: { "Listing.furnished": ["Furnished", "Partially"] },
+  },
+  { name: "yes/no", filters: { "custom.vip": ["true"] }, want: { "custom.vip": ["true"] } },
+  {
+    name: "a picked place is not written to filter=",
+    filters: { "Listing.buildingName": ["Park 1", "Park 2"] },
+    want: {},
+  },
+  {
+    name: "empty filters write nothing",
+    filters: { "Listing.listPrice": " ", "Listing.furnished": [] },
+    want: {},
+  },
+  {
+    name: "a rule not read yet, as typed",
+    filters: { "Listing.listPrice": "5 tỷ" },
+    want: { "Listing.listPrice": "5 tỷ" },
+  },
+  {
+    name: "several at once",
+    filters: {
+      "Listing.unitNumber": "A1",
+      "Listing.standardStatus": ["Active"],
+      "Listing.listPrice": "<=5",
+      "Listing.furnished": ["Unfurnished"],
+    },
+    want: {
+      "Listing.unitNumber": "A1",
+      "Listing.standardStatus": ["Active"],
+      "Listing.listPrice": "<=5",
+      "Listing.furnished": ["Unfurnished"],
+    },
+  },
+];
+
+type KeepOrLeave = "kept" | "gone" | "rewritten";
+
+/** Every query word of the inventory, and what the first write does to it (design.md «Đường dẫn»). */
+const KEEP_OR_LEAVE: Readonly<Record<keyof typeof QUERY_WORD, KeepOrLeave>> = {
+  unit: "gone",
+  building: "gone",
+  subdivision: "gone",
+  record: "kept",
+  place: "kept",
+  view: "kept",
+  role: "kept",
+  sample: "kept",
+  permission: "kept",
+  columns: "kept",
+  mark: "kept",
+  filter: "rewritten",
+  status: "rewritten",
+};
+
+/** Every field of the inventory's columns with fees and details on: written to the address or not. */
+const FIELD_PIN: Readonly<Record<string, "ghi" | "không ghi">> = {
+  "Listing.unitNumber": "ghi",
+  "Listing.buildingName": "ghi",
+  "Listing.subdivisionName": "ghi",
+  "Listing.standardStatus": "ghi",
+  "Listing.listPrice": "ghi",
+  "custom.netToSeller": "ghi",
+  "Unit.livingArea": "ghi",
+  "Unit.bedroomsTotal": "ghi",
+  "Listing.furnished": "ghi",
+  "Listing.legalStatus": "ghi",
+  "Listing.financing": "ghi",
+  "Listing.occupantType": "ghi",
+  "Listing.lastConfirmedAt": "ghi",
+  "Listing.feeInclusion": "ghi",
+};
+
+/** A filter that filters something on a column of each kind. */
+function sampleFilter(column: TypedColumn): ColumnFilter {
+  if (column.field === "Listing.standardStatus") return ["Active"];
+  const mode = filterModeFor(column.kind);
+  if (mode === "values") return ["x"];
+  return mode === "number" ? "<=5" : "x";
+}
+
+const written = (filters: ColumnFilters, columns: readonly TypedColumn[]): string =>
+  writeFilterAddress(new URLSearchParams(), filters, columns).toString();
+
+describe("filter address", () => {
+  it("writes and reads back every filter of the written table", () => {
+    const failures = ROUND_TRIPS.flatMap((trip) => {
+      const address = writeFilterAddress(new URLSearchParams(), trip.filters, WITH_VIP);
+      const got = readBack(address, WITH_VIP);
+      const same =
+        JSON.stringify(Object.entries(got.filters).sort()) ===
+          JSON.stringify(Object.entries(trip.want).sort()) && got.dropped === 0;
+      return same
+        ? []
+        : [
+            `${trip.name}: wrote «${address.toString()}», read back ${JSON.stringify(got)}, wanted ${JSON.stringify(trip.want)}`,
+          ];
+    });
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("writes statuses to status= in label order and nothing for an empty grid", () => {
+    expect(written({ "Listing.standardStatus": ["Pending", "Active"] }, FULL_COLUMNS)).toBe(
+      `status=${STATUS_ORDER.filter((s) => s === "Active" || s === "Pending").join("%2C")}`,
+    );
+    expect(written({}, FULL_COLUMNS)).toBe("");
+  });
+
+  it("keeps or leaves every query word as the table says", () => {
+    const words = Object.keys(QUERY_WORD) as (keyof typeof QUERY_WORD)[];
+    const unlisted = words
+      .filter((w) => !(w in KEEP_OR_LEAVE))
+      .map((w) => `query word ${w} has no keep-or-leave row`);
+    expect(unlisted, unlisted.join("\n")).toEqual([]);
+    expect(Object.keys(KEEP_OR_LEAVE)).toHaveLength(words.length);
+    const current = new URLSearchParams(
+      words
+        .filter((w) => w !== "view")
+        .map((w): [string, string] =>
+          w === "filter"
+            ? [QUERY_WORD.filter, "Listing.unitNumber:old"]
+            : w === "status"
+              ? [QUERY_WORD.status, "Pending"]
+              : [QUERY_WORD[w], "old"],
+        ),
+    );
+    const filters: ColumnFilters = {
+      "Listing.standardStatus": ["Active"],
+      "Listing.listPrice": "<=5",
+    };
+    const out = writeFilterAddress(current, filters, FULL_COLUMNS);
+    const rewritten: Readonly<Record<string, readonly string[]>> = {
+      [QUERY_WORD.status]: ["Active"],
+      [QUERY_WORD.filter]: ["Listing.listPrice:<=5"],
+    };
+    let checked = 0;
+    const failures = words.flatMap((w) => {
+      checked += 1;
+      const word = QUERY_WORD[w];
+      if (w === "view") return [];
+      const got = out.getAll(word);
+      const want =
+        KEEP_OR_LEAVE[w] === "kept"
+          ? current.getAll(word)
+          : KEEP_OR_LEAVE[w] === "gone"
+            ? []
+            : (rewritten[word] ?? []);
+      return JSON.stringify(got) === JSON.stringify(want)
+        ? []
+        : [
+            `${word}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)} (${KEEP_OR_LEAVE[w]})`,
+          ];
+    });
+    expect(failures, failures.join("\n")).toEqual([]);
+    expect(checked).toBe(Object.keys(QUERY_WORD).length);
+    expect(SEARCH_WORDS).toEqual([QUERY_WORD.unit, QUERY_WORD.building, QUERY_WORD.subdivision]);
+  });
+
+  it("writes nothing while a saved view is open", () => {
+    const current = new URLSearchParams([
+      [QUERY_WORD.view, "v1"],
+      [QUERY_WORD.unit, "A1"],
+    ]);
+    const out = writeFilterAddress(current, { "Listing.listPrice": "<=5" }, FULL_COLUMNS);
+    expect(out.toString()).toBe(current.toString());
+    expect(out).not.toBe(current);
+  });
+
+  it("pins every field of the inventory's columns as written or not", () => {
+    const fields = FULL_COLUMNS.map((c) => c.field);
+    const unpinned = fields
+      .filter((f) => !(f in FIELD_PIN))
+      .map((f) => `field ${f} is not pinned «ghi» or «không ghi»`);
+    expect(unpinned, unpinned.join("\n")).toEqual([]);
+    expect(Object.keys(FIELD_PIN)).toHaveLength(FULL_COLUMNS.length);
+    const failures = FULL_COLUMNS.flatMap((column) => {
+      const wrote = written({ [column.field]: sampleFilter(column) }, FULL_COLUMNS) !== "";
+      const want = FIELD_PIN[column.field] === "ghi";
+      return wrote === want
+        ? []
+        : [`${column.field}: wrote ${wrote}, pinned «${FIELD_PIN[column.field]}»`];
+    });
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("a filter= value is split at its first colon and repeats on a values column", () => {
+    const read = readFilterAddress(
+      ["Listing.buildingName:a:b", "Listing.furnished:Furnished", "Listing.furnished:Partially"],
+      FULL_COLUMNS,
+    );
+    expect(read).toEqual({
+      filters: {
+        "Listing.buildingName": "a:b",
+        "Listing.furnished": ["Furnished", "Partially"],
+      },
+      dropped: 0,
+    });
+  });
+});
+
+/** Display kind → written to the address or not: only a person is never written (L1). */
+const KIND_WRITES: Readonly<Record<DisplayKind, "ghi" | "không ghi">> = {
+  money: "ghi",
+  area: "ghi",
+  count: "ghi",
+  date: "ghi",
+  datetime: "ghi",
+  person: "không ghi",
+  phone: "ghi",
+  status: "ghi",
+  text: "ghi",
+  boolean: "ghi",
+  select: "ghi",
+};
+
+interface AddressClass {
+  name: string;
+  /** Does the writer put such a filter= into the address? */
+  writes: () => boolean;
+  /** What the reader does with it: applied to the grid, counted in the «không áp được» chip. */
+  reads: () => { applies: boolean; counted: boolean };
+  want: { writes: boolean; applies: boolean; counted: boolean };
+}
+
+const PRICE_FIELD = "Listing.listPrice";
+const readOne = (value: string, columns: readonly TypedColumn[], field: string) => {
+  const read = readFilterAddress([value], columns);
+  return { applies: field in read.filters, counted: read.dropped > 0 };
+};
+
+/** design.md «Đường dẫn»: the six classes a filter= of the address falls in, exactly as the table says. */
+const ADDRESS_CLASSES: readonly AddressClass[] = [
+  {
+    name: "unknown field",
+    writes: () => written({ ["Listing.bogus" as never]: "5" }, FULL_COLUMNS) !== "",
+    reads: () => readOne("Listing.bogus:5", FULL_COLUMNS, "Listing.bogus"),
+    want: { writes: false, applies: false, counted: true },
+  },
+  {
+    name: "a column of the sender's grid that the reader's grid does not have",
+    writes: () => written({ "Unit.floor": "5" }, WITH_FLOOR) !== "",
+    reads: () => readOne("Unit.floor:5", FULL_COLUMNS, "Unit.floor"),
+    want: { writes: true, applies: false, counted: true },
+  },
+  {
+    name: "no colon",
+    writes: () =>
+      new URLSearchParams(written({ [PRICE_FIELD]: "<=5" }, FULL_COLUMNS))
+        .getAll(QUERY_WORD.filter)
+        .some((v) => !v.includes(":")),
+    reads: () => readOne("Listing.listPrice<=5", FULL_COLUMNS, PRICE_FIELD),
+    want: { writes: false, applies: false, counted: true },
+  },
+  {
+    name: "empty value",
+    writes: () => written({ [PRICE_FIELD]: "  " }, FULL_COLUMNS) !== "",
+    reads: () => readOne("Listing.listPrice:", FULL_COLUMNS, PRICE_FIELD),
+    want: { writes: false, applies: false, counted: false },
+  },
+  {
+    name: "a number rule not read yet",
+    writes: () =>
+      new URLSearchParams(written({ [PRICE_FIELD]: "5 tỷ" }, FULL_COLUMNS))
+        .getAll(QUERY_WORD.filter)
+        .includes("Listing.listPrice:5 tỷ"),
+    reads: () => readOne("Listing.listPrice:5 tỷ", FULL_COLUMNS, PRICE_FIELD),
+    want: { writes: true, applies: true, counted: false },
+  },
+  {
+    name: "an unknown status=",
+    writes: () => written({ "Listing.standardStatus": ["Bogus"] }, FULL_COLUMNS) !== "",
+    reads: () => ({
+      applies: "Listing.standardStatus" in inventoryFiltersFrom("Bogus"),
+      counted: false,
+    }),
+    want: { writes: false, applies: false, counted: false },
+  },
+];
+
+describe("never in the address", () => {
+  const person = customColumn({ code: "agent", header: "Người", kind: "person" });
+
+  it("never writes a person filter, and keeps the others", () => {
+    const columns = [...FULL_COLUMNS, person];
+    const out = written({ [person.field]: "[Tên]", [PRICE_FIELD]: "<=5" }, columns);
+    const leaks = [
+      out.includes("[Tên]"),
+      out.includes(encodeURIComponent("[Tên]")),
+      out.includes("T%C3%AAn"),
+    ];
+    expect(leaks.some(Boolean), `a person filter reached the address: ${out}`).toBe(false);
+    expect(new URLSearchParams(out).getAll(QUERY_WORD.filter)).toEqual(["Listing.listPrice:<=5"]);
+  });
+
+  it("writes every display kind but a person", () => {
+    const missing = Object.keys(KIND_SAMPLE_LENGTH)
+      .filter((kind) => !(kind in KIND_WRITES))
+      .map((kind) => `no address case for kind ${kind}`);
+    expect(missing, missing.join("\n")).toEqual([]);
+    const failures = ALL_KINDS.flatMap((kind) => {
+      const column = columnOf(kind);
+      const out = written({ [column.field]: sampleFilter(column) }, [column]);
+      const wrote = out !== "";
+      const want = KIND_WRITES[kind] === "ghi";
+      if (wrote === want) return [];
+      return [
+        kind === "person"
+          ? `a person filter reached the address: ${out}`
+          : `kind ${kind}: wrote ${wrote}, pinned «${KIND_WRITES[kind]}»`,
+      ];
+    });
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("reads a person filter as nothing", () => {
+    expect(readFilterAddress([`${person.field}:[Tên]`], [person])).toEqual({
+      filters: {},
+      dropped: 0,
+    });
+  });
+
+  it("sorts every filter= into one of the six classes, and never throws", () => {
+    expect(ADDRESS_CLASSES).toHaveLength(6);
+    const failures = ADDRESS_CLASSES.flatMap((row) => {
+      let got: { writes: boolean; applies: boolean; counted: boolean };
+      try {
+        got = { writes: row.writes(), ...row.reads() };
+      } catch (error) {
+        return [`${row.name}: threw ${String(error)}`];
+      }
+      const misses: string[] = [];
+      if (got.writes !== row.want.writes)
+        misses.push(
+          `${row.name}: the writer writes it: got ${got.writes}, wanted ${row.want.writes}`,
+        );
+      if (got.applies !== row.want.applies)
+        misses.push(
+          got.applies
+            ? `a filter on a column this viewer does not have narrowed the grid (${row.name})`
+            : `${row.name}: the reader applies it: got false, wanted true`,
+        );
+      if (got.counted !== row.want.counted)
+        misses.push(
+          row.want.counted
+            ? `a dropped filter is not told (${row.name})`
+            : `${row.name}: counted in the chip, wanted not counted`,
+        );
+      return misses;
+    });
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("puts a rule not read yet back into its box as typed", () => {
+    expect(readFilterAddress(["Listing.listPrice:5 tỷ"], FULL_COLUMNS).filters).toEqual({
+      "Listing.listPrice": "5 tỷ",
+    });
   });
 });
