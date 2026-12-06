@@ -1,5 +1,3 @@
-# Review findings: chuan-hoa-he-design-2 (round 4)
-
 ## Trong hợp đồng
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
@@ -55,7 +53,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Có ?them=1 trên địa chỉ khi màn chưa bật bản nháp thì bảng hàng tự mở hồ sơ ngay khi bấm một ô (r1 · tệp đã đổi)**
+- **Có ?them=1 trên địa chỉ khi màn chưa bật bản nháp thì bảng hàng tự mở hồ sơ ngay khi bấm một ô (r1)**
   Người dùng thấy gì: Nếu ai đó mở Bảng hàng bằng một đường dẫn có cờ thêm căn cũ, thì bấm một ô sẽ bật hồ sơ căn lên dù chỉ định chọn ô. Cờ đó không tự bỏ đi được.
   Căn cứ: Chỉ gặp với đường dẫn cũ hoặc đã lưu dấu, không mất dữ liệu, và người dùng gỡ được bằng cách mở lại Bảng hàng không kèm cờ.
   file: `src/components/candidate/data-region.tsx`
@@ -89,5 +87,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/e2e/thanh-duoi.spec.ts`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
