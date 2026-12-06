@@ -6,7 +6,7 @@
 // files the stored reports came from (`--tep-bai`), so a row that adds a test file does not have to regenerate the
 // stored reports to keep this suite green. The last test pins the default to the files on disk.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -242,5 +242,112 @@ describe("phep dem giao nhan tren bao cao that (AC-4)", () => {
       });
       expect(r.status).toBe(2);
     }
+  });
+});
+
+// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, AC-5, E5): CI runs the signed-in suite in eight parts (one screen
+// size, one half of the files) and downloads each part's report into a folder of its own. The stored report of a whole
+// run, split with the very selection db/scripts/ci-db.sh builds (`--lua-chon <size> <half>`), must count the same as
+// the one file.
+describe("doc nhieu bao cao (1W-5)", () => {
+  const SIZES = ["360", "414", "1024", "1440"];
+  const out = load("khong-phien");
+  const inn = load("co-phien");
+  const files = reportFiles(inn);
+
+  /** The selection of one part as ci-db.sh prints it: its files (names under tests/e2e-db) and its projects. */
+  function selection(size: string, half: string) {
+    const r = spawnSync("bash", ["db/scripts/ci-db.sh", "--lua-chon", size, half], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(r.status).toBe(0);
+    const args = r.stdout.trim().split("\n");
+    return {
+      files: new Set(
+        args.filter((a) => a.endsWith(".spec.ts")).map((a) => a.replace(`${E2E_DB}/`, "")),
+      ),
+      projects: new Set(args.filter((a) => a.startsWith("--project=")).map((a) => a.slice(10))),
+    };
+  }
+
+  /** One part of the stored report: its files, and in them only its projects' tests. */
+  function part(size: string, half: string): PwReport {
+    const sel = selection(size, half);
+    const keep = (s: PwReport["suites"][number]): PwReport["suites"][number] => ({
+      ...s,
+      specs: (s.specs ?? []).map((spec) => ({
+        ...spec,
+        tests: spec.tests.filter((t) => sel.projects.has(t.projectName)),
+      })),
+      suites: (s.suites ?? []).map(keep),
+    });
+    return { suites: inn.suites.filter((s) => sel.files.has(s.file ?? s.title)).map(keep) };
+  }
+
+  /** Runs the count on a folder laid out as CI downloads it: one sub-folder per artifact. */
+  function countFolder(reports: Record<string, PwReport>) {
+    const dir = tempDir("dem-phan-");
+    for (const [path, report] of Object.entries(reports)) {
+      mkdirSync(join(dir, dirname(path)), { recursive: true });
+      writeFileSync(join(dir, path), JSON.stringify(report));
+    }
+    writeFileSync(join(dir, "tep-bai.txt"), files.join("\n") + "\n");
+    return spawnSync(process.execPath, [COUNT, dir, "--tep-bai", join(dir, "tep-bai.txt")], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+  }
+
+  const parts = () => {
+    const all: Record<string, PwReport> = { "e2e-db-khong-phien/khong-phien.json": out };
+    for (const size of SIZES)
+      for (const half of ["1", "2"])
+        all[`e2e-db-co-phien-${size}-${half}/co-phien-${size}-${half}.json`] = part(
+          size,
+          `${half}/2`,
+        );
+    return all;
+  };
+  const counted = (text: string) =>
+    text.split("\n").filter((l) => /^(giao: |tep: |roi: |do nham|tep khong co bai dat)/.test(l));
+
+  it("every signed-in spec file of the stored report is in exactly one half", () => {
+    const halves = ["1/2", "2/2"].map((h) => selection("360", h).files);
+    for (const f of inn.suites.map((s) => s.file ?? s.title).filter((f) => f.endsWith(".spec.ts")))
+      expect([halves[0]!.has(f), halves[1]!.has(f)].filter(Boolean), f).toHaveLength(1);
+  });
+
+  it("eight part reports count the same as the one file", () => {
+    const one = countFolder({ "khong-phien.json": out, "co-phien.json": inn });
+    const eight = countFolder(parts());
+    expect(one.status).toBe(0);
+    expect(eight.status).toBe(0);
+    expect(eight.stdout).toContain("co-phien: 8 phan");
+    expect(counted(eight.stdout)).toEqual(counted(one.stdout));
+    expect(counted(eight.stdout).some((l) => /^giao: [1-9]/.test(l))).toBe(true);
+  });
+
+  it("break: without the two parts of 414 the count is red with 'roi: 414'", () => {
+    const all = parts();
+    for (const k of Object.keys(all)) if (k.includes("co-phien-414-")) delete all[k];
+    const r = countFolder(all);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^roi: 414 /m);
+  });
+
+  it("break: one part's report in two folders is red with 'bao cao trung phan:'", () => {
+    const all = parts();
+    all["e2e-db-co-phien-360-1-again/co-phien-360-1.json"] =
+      all["e2e-db-co-phien-360-1/co-phien-360-1.json"]!;
+    const r = countFolder(all);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^bao cao trung phan: co-phien-360-1\.json /m);
+  });
+
+  it("break: the whole report next to part reports is red with 'bao cao trung phan:'", () => {
+    const r = countFolder({ ...parts(), "co-phien.json": inn });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^bao cao trung phan: co-phien\.json cung /m);
   });
 });
