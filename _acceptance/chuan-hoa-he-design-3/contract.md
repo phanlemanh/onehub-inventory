@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-07
 design_doc: _acceptance/chuan-hoa-he-design-3/design.md
 ---
 
