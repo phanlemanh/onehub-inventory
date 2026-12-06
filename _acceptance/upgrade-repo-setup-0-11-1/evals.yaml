@@ -46,7 +46,7 @@ evals:
     executor: script
     cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/tiers.mjs
     long_running: 10
-    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", ".github/CODEOWNERS", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
+    paths: [".github/workflows/ci.yml", "tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", ".github/CODEOWNERS", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
     expected: "exit 0; dòng bắt đầu 'tiers: under HEAD's policy and tool: the policy high, the agents' rules high, the session's settings high, the autonomy gate high, the tier tool high, CODEOWNERS high, a CI job removed high, a CI job added low, the kit pin moved up low, a migration low, product code low, the docs low, a skill low; CODEOWNERS is what the policy renders'; không thay đổi mẫu nào lệch bậc (should-NOT-fire)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
@@ -55,14 +55,14 @@ evals:
     cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/gate-still.mjs
     long_running: 10
     paths: [".github/workflows/ci.yml", "_acceptance/config.yaml", "governance/autonomy.yaml", "_acceptance/upgrade-repo-setup-0-11-1/rang/**"]
-    expected: "exit 0; dòng 'gate-still: ci.yml and _acceptance/config.yaml are the base's and the proof is still gate; on a copy of HEAD, pre-merge-check of the kit v3.5.0 holds a change to db/migrations/9999_example.sql, src/modules/identity/index.ts, src/modules/sharing/index.ts for want of a dossier, and lets docs/van-hanh/README.md by'; thay đổi docs không bị giữ như đường T3 (should-NOT-fire)"
+    expected: "exit 0; dòng 'gate-still: ci.yml and _acceptance/config.yaml are the base's and the proof is still gate; on a copy of HEAD, pre-merge-check of the kit <KIT_TAG của ci.yml lúc chạy, hôm nay v3.6.0> holds a change to db/migrations/9999_example.sql, src/modules/identity/index.ts, src/modules/sharing/index.ts for want of a dossier, and lets docs/van-hanh/README.md by'; thay đổi docs không bị giữ như đường T3 (should-NOT-fire)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
     executor: script
     cmd: node _acceptance/upgrade-repo-setup-0-11-1/rang/change-set.mjs
     paths: ["**"]
-    expected: "exit 0; dòng 'change-set: 86f55e63 is unchanged on the base and changes the 16 files of the upgrade; after it AGENTS.md only gets \"## Infrastructure standing permission\" back; besides them the pull request changes only this dossier, its design doc and one new wiki log entry naming #189, nothing of the gate's CI, the settings, the hook, the product rules or the config; tools/** and governance/** make it T3 by the base's tiers and the base's autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule'; không tệp ngoài danh sách (should-NOT-fire)"
+    expected: "exit 0; dòng 'change-set: 86f55e63 is unchanged on the base and changes the 16 files of the upgrade; beyond it AGENTS.md only gets \"## Infrastructure standing permission\" back; besides them the pull request changes only this dossier, its design doc and one new wiki log entry naming #189, nothing of the gate's CI, the settings, the hook, the product rules or the config; tools/** and governance/** make it T3 by the base's tiers and the base's autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule'; không tệp ngoài danh sách (should-NOT-fire)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-8

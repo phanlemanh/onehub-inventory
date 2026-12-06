@@ -3,8 +3,10 @@
 //     in HEAD.
 //   - Against the base, the pull request changes only UPGRADE_FILES, this dossier, its design doc and
 //     one new entry of wiki/log/ that names the pull request; nothing under UNTOUCHED.
-//   - After the upgrade commit, AGENTS.md changes by exactly the restored heading (a blank line and
-//     HEADING added, nothing taken away), or not at all when HEADING_RESTORED is false.
+//   - Beyond the upgrade commit, AGENTS.md changes by exactly the restored heading (a blank line and
+//     HEADING added, nothing taken away), or not at all when HEADING_RESTORED is false. "Beyond" is
+//     measured against the base's AGENTS.md with the upgrade commit's change applied, so main's own
+//     later edits of the file are not counted as the pull request's.
 //   - By the base's risk_tiers.t3_paths the dossier is T3, and the base's tools/autonomy.py (the copy
 //     CI runs) ranks it high.
 //   - It merges into origin/main without a conflict.
@@ -59,12 +61,23 @@ try {
   const naming = logs.filter((f) => (show(dir, "HEAD", f) ?? "").includes(WIKI_LOG_MENTION));
   if (logs.length !== 1 || naming.length !== 1) problems.push(`the pull request adds ${logs.length} wiki log entries, ${naming.length} naming ${WIKI_LOG_MENTION}, not exactly one that does`);
 
-  const fix = git(dir, "diff", "--unified=0", `${UPGRADE}..HEAD`, "--", FIX_FILE).split("\n");
+  // The pull request's own change to FIX_FILE beyond the upgrade commit: the base's file with the upgrade
+  // commit's change to it applied (a three-way merge of the file), against HEAD's. What main changed in the
+  // file after the branch left it stays main's.
+  const want3 = { base: show(dir, base, FIX_FILE), before: show(dir, `${UPGRADE}^`, FIX_FILE), after: show(dir, UPGRADE, FIX_FILE) };
+  for (const [k, v] of Object.entries(want3)) if (v === null) throw new Error(`no ${FIX_FILE} at the ${k} of the upgrade`);
+  for (const [k, v] of Object.entries(want3)) writeFileSync(join(tmp, `fix-${k}`), v);
+  const mf = run("git", ["merge-file", "-p", join(tmp, "fix-base"), join(tmp, "fix-before"), join(tmp, "fix-after")]);
+  if (mf.code !== 0) throw new Error(`the upgrade commit's change to ${FIX_FILE} does not apply to the base's ${FIX_FILE}`);
+  writeFileSync(join(tmp, "fix-expected"), mf.out);
+  const head = show(dir, "HEAD", FIX_FILE);
+  writeFileSync(join(tmp, "fix-head"), head ?? "");
+  const fix = run("git", ["diff", "--no-index", "--unified=0", join(tmp, "fix-expected"), join(tmp, "fix-head")]).out.split("\n");
   const added = fix.filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1));
   const removed = fix.filter((l) => l.startsWith("-") && !l.startsWith("---"));
   const want = HEADING_RESTORED ? ["", HEADING] : [];
   if (removed.length > 0 || JSON.stringify(added.sort()) !== JSON.stringify(want.sort())) {
-    problems.push(`after ${UPGRADE.slice(0, 8)}, ${FIX_FILE} adds ${JSON.stringify(added)} and takes away ${removed.length} lines, not ${HEADING_RESTORED ? `just "${HEADING}" and a blank line` : "nothing"}`);
+    problems.push(`beyond ${UPGRADE.slice(0, 8)}, ${FIX_FILE} adds ${JSON.stringify(added)} and takes away ${removed.length} lines, not ${HEADING_RESTORED ? `just "${HEADING}" and a blank line` : "nothing"}`);
   }
 
   const CONFIG = "_acceptance/config.yaml";
@@ -108,5 +121,5 @@ try {
 verdict(
   NAME,
   problems,
-  `${UPGRADE.slice(0, 8)} is unchanged on the base and changes the ${UPGRADE_FILES.length} files of the upgrade; after it ${FIX_FILE} ${HEADING_RESTORED ? `only gets "${HEADING}" back` : "is unchanged"}; besides them the pull request changes only this dossier, its design doc and one new wiki log entry naming ${WIKI_LOG_MENTION}, nothing of the gate's CI, the settings, the hook, the product rules or the config; tools/** and governance/** make it T3 by the base's tiers and the base's autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule`,
+  `${UPGRADE.slice(0, 8)} is unchanged on the base and changes the ${UPGRADE_FILES.length} files of the upgrade; beyond it ${FIX_FILE} ${HEADING_RESTORED ? `only gets "${HEADING}" back` : "is unchanged"}; besides them the pull request changes only this dossier, its design doc and one new wiki log entry naming ${WIKI_LOG_MENTION}, nothing of the gate's CI, the settings, the hook, the product rules or the config; tools/** and governance/** make it T3 by the base's tiers and the base's autonomy.py ranks it high; it merges into origin/main without a conflict; every commit passes the base's rule`,
 );

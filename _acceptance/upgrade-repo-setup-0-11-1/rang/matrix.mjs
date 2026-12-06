@@ -78,7 +78,9 @@ export const TIER_CASES = [
   { name: "CODEOWNERS", file: ".github/CODEOWNERS", tier: "high" },
   { name: "a CI job removed", file: ".github/workflows/ci.yml", tier: "high", cut: ["  e2e-db:\n", "  # The one check that stands"] },
   { name: "a CI job added", file: ".github/workflows/ci.yml", tier: "low", replace: ["  gate:\n", "  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo extra\n\n  gate:\n"] },
-  { name: "the kit pin moved up", file: ".github/workflows/ci.yml", tier: "low", replace: ["KIT_TAG: v3.5.0", "KIT_TAG: v3.6.0"] },
+  // The pin is whatever ci.yml holds today (main moves it: v3.5.0 when the round was written, v3.6.0 after #192);
+  // the case moves its minor up by one.
+  { name: "the kit pin moved up", file: ".github/workflows/ci.yml", tier: "low", bump: /KIT_TAG: v(\d+)\.(\d+)\.\d+/g },
   { name: "a migration", file: "db/migrations/9999_example.sql", tier: "low", make: "select 1;\n" },
   { name: "product code", file: "src/modules/listings/index.ts", tier: "low" },
   { name: "the docs", file: "docs/van-hanh/README.md", tier: "low" },
@@ -95,7 +97,9 @@ export const GATE_MESSAGE = "T3 paths (t3_paths) changed but the PR carries NO _
 export const DOSSIER = "_acceptance/upgrade-repo-setup-0-11-1/";
 export const DESIGN_DOC = "docs/superpowers/specs/2026-12-05-upgrade-repo-setup-0-11-1-design.md";
 export const WIKI_LOG_DIR = "wiki/log/";
-// The one file the round may change after the upgrade commit, for Hỏi-1: AGENTS.md, one heading line.
+// The one file the round may change beyond the upgrade commit, for Hỏi-1: AGENTS.md, one heading line. Measured
+// against the base's AGENTS.md with the upgrade commit's own change to it applied, so what main changes in the
+// file after the branch left it (#194 rewrote invariant 2) is main's, not the pull request's.
 export const FIX_FILE = "AGENTS.md";
 // Paths the pull request must not touch: the CI that runs the gate, the gate's config, the session's
 // settings, the hook and its wiring, the product rules, and the lines decision 0046 keeps.

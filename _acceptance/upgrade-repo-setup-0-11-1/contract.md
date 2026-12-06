@@ -5,9 +5,9 @@ slug: upgrade-repo-setup-0-11-1
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: signed-off
-approved_by: Phan Le Manh
-approved_at: 2026-12-06
+status: draft
+approved_by:
+approved_at:
 design_doc: docs/superpowers/specs/2026-12-05-upgrade-repo-setup-0-11-1-design.md
 ---
 
@@ -109,7 +109,7 @@ Source input: brief của phiên khởi đầu (2026-12-05), mô tả PR #189, C
   của HEAD, Then: chính sách, `AGENTS.md`, `.claude/settings.json`, `autonomy-gate.yml`, `tools/autonomy.py`, CODEOWNERS
   và một job CI bị gỡ là `high`; một job CI thêm, `KIT_TAG` nâng bản, một migration, mã sản phẩm, docs và một skill là
   `low`; `--check-codeowners` qua trên HEAD; (không được qua) một công cụ đọc docs thành `medium` bị báo.
-- AC-6: Given PR đã vào, When `pre-merge-check` của kit đúng thẻ `KIT_TAG` của `ci.yml` (hôm nay v3.5.0, tải theo thẻ như
+- AC-6: Given PR đã vào, When `pre-merge-check` của kit đúng thẻ `KIT_TAG` của `ci.yml` (đọc lúc chạy: v3.5.0 khi viết vòng, v3.6.0 sau #192; tải theo thẻ như
   job `gate`) chạy trên bản sao của HEAD với một commit đổi một đường, Then: đổi `db/migrations/…`,
   `src/modules/identity/…` hay `src/modules/sharing/…` bị chặn vì thiếu hồ sơ, nêu đúng đường; đổi
   `docs/van-hanh/README.md` không bị chặn vì đường T3; `ci.yml` và `_acceptance/config.yaml` giống nền và
@@ -117,7 +117,9 @@ Source input: brief của phiên khởi đầu (2026-12-05), mô tả PR #189, C
   và bị báo.
 - AC-7: Given diff của PR so với nền, When đo tập thay đổi, Then:
   - `86f55e63` giữ nguyên: cha là nền, đổi đúng 16 tệp của lần nâng, nằm trong HEAD;
-  - sau nó, `AGENTS.md` chỉ thêm dòng tiêu đề và một dòng trống (theo Hỏi-1), không bớt dòng nào;
+  - ngoài phần `86f55e63` đổi, `AGENTS.md` chỉ thêm dòng tiêu đề và một dòng trống (theo Hỏi-1), không bớt dòng nào —
+    so với `AGENTS.md` của nền đã áp phần `86f55e63` đổi ở tệp này, nên điều nhánh chính tự sửa trong tệp sau khi
+    nhánh rẽ (như #194 viết lại bất biến 2) là của nhánh chính, không tính cho PR;
   - ngoài 16 tệp ấy, PR chỉ đổi thư mục hồ sơ này, tài liệu thiết kế của nó và **đúng một** mục mới dưới `wiki/log/`, mục
     ấy nêu `#189`; không chạm
     `ci.yml`, `deploy.yml`, `release.yml`, `security.yml`, `.claude/settings.json`, `.claude/hooks/`, `CLAUDE.md`,

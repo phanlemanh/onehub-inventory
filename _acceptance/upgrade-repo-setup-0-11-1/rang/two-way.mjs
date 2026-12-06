@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { HERE, git, prBase, root, run, worktree } from "./lib.mjs";
+import { HERE, git, kitRoot, prBase, root, run, worktree } from "./lib.mjs";
 import { GONE_SKILL, WIKI_LOG_DIR, WIKI_LOG_MENTION } from "./matrix.mjs";
 
 const dir = root([]);
@@ -101,7 +101,7 @@ test("tiers: a tool that reads a low path as medium", () => {
 
 test("gate-still: migrations taken out of the T3 paths", () => {
   const at = committedCopy(["_acceptance/config.yaml", (t) => replaceOnce(t, '    - "db/**"', '    - "db/nothing/**"')]);
-  red("gate-still", at, "a change to db/migrations/9999_example.sql passes the gate of the kit v3.5.0 without a dossier");
+  red("gate-still", at, `a change to db/migrations/9999_example.sql passes the gate of the kit ${kitRoot(dir).tag} without a dossier`);
 });
 
 test("change-set: the pull request touches the CI that runs the gate", () => {

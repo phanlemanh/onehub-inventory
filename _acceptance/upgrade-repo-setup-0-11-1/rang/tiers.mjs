@@ -21,6 +21,11 @@ const seen = [];
 
 function edit(text, c) {
   if (c.make !== undefined) return c.make;
+  if (c.bump) {
+    const found = text.match(c.bump) ?? [];
+    if (found.length !== 1) throw new Error(`${c.file}: ${c.bump.source} is not there exactly once`);
+    return text.replace(c.bump, (_m, major, minor) => `KIT_TAG: v${major}.${Number(minor) + 1}.0`);
+  }
   if (c.replace) {
     const [from, to] = c.replace;
     if (text.split(from).length !== 2) throw new Error(`${c.file}: "${from.trim()}" is not there exactly once`);
