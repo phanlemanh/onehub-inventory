@@ -5,6 +5,7 @@ import { noticeBottom } from "@/components/candidate/record-footer";
 import { ThemeProvider } from "@/components/templates/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { label } from "@/modules/company-config";
 
 import { HydrationMark } from "./hydration-mark";
 
@@ -21,7 +22,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <TooltipProvider>{children}</TooltipProvider>
           {/* Notices sit above an open record's footer (row 3g); sonner's own gaps are 24px, 16px on phones. */}
+          {/* The region's name comes from the label table, not sonner's «Notifications alt+T»; Alt+T still moves focus
+              into it (row VP13). */}
           <Toaster
+            customAriaLabel={label("Notifications")}
             offset={{ bottom: noticeBottom("24px") }}
             mobileOffset={{ bottom: noticeBottom("16px") }}
           />

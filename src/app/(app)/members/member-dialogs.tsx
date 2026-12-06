@@ -107,7 +107,11 @@ export function InviteDialog({
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
     const found = {
-      ...(EMAIL_SHAPE.test(cleanEmail) ? {} : { email: COPY.emailInvalid }),
+      ...(cleanEmail === ""
+        ? { email: COPY.emailEmpty }
+        : EMAIL_SHAPE.test(cleanEmail)
+          ? {}
+          : { email: COPY.emailInvalid }),
       ...(cleanName ? {} : { name: COPY.nameEmpty }),
       ...(roles.length ? {} : { roles: COPY.rolesEmpty }),
     };
@@ -148,7 +152,7 @@ export function InviteDialog({
       }
       title={labels.invite}
       description={COPY.inviteDescription}
-      submitLabel={COPY.inviteSubmit}
+      submitLabel={labels.sendInvite}
       busyLabel={COPY.sending}
       busy={busy}
       open={open}
@@ -171,9 +175,10 @@ export function InviteDialog({
           autoComplete="off"
           value={email}
           aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? `${id}-email-error` : undefined}
           onChange={(e) => setEmail(e.target.value)}
         />
-        {errors.email ? <FieldError>{errors.email}</FieldError> : null}
+        {errors.email ? <FieldError id={`${id}-email-error`}>{errors.email}</FieldError> : null}
       </Field>
       <Field data-invalid={errors.name ? true : undefined}>
         <FieldLabel htmlFor={`${id}-name`}>{COPY.nameLabel}</FieldLabel>

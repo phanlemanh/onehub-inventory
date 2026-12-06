@@ -1,0 +1,1 @@
+VP13 trong-chan-khung-chu-trinh-duyet: vùng trống của Tuỳ chỉnh của sàn nói vì sao trống, nút lưu cuối khung bên phải, Thuế phí báo lỗi sau «Lưu», hộp mời «Gửi lời mời» và «Chưa gõ email…», vùng «Thông báo», nút 44 px trên điện thoại, màn một trang không có cột thứ hai, địa chỉ lạ hiện «Không thấy trang» trong App Shell — hồ sơ _acceptance/trong-chan-khung-chu-trinh-duyet

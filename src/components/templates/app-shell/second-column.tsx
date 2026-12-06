@@ -102,16 +102,8 @@ export function SecondColumnNav({
   if (!entry) return null;
   // Only the entries the person sees: an entry naming an action is gated as the rail's are (currentEntry, VP10-4).
   const sections = entry.sections ?? [];
-  if (sections.length === 0) {
-    return (
-      <nav aria-label={entry.title} className="flex flex-col gap-2 p-2">
-        <SidebarGroup>
-          <SidebarGroupLabel>{entry.title}</SidebarGroupLabel>
-          <p className="px-2 text-xs text-muted-foreground">{COPY.noSubItems}</p>
-        </SidebarGroup>
-      </nav>
-    );
-  }
+  // A screen of one page has no places to list: no second column (IA-3, owner's choice at the scope gate of VP13).
+  if (sections.length === 0) return null;
   const links = sections.flatMap((s) => flattenLinks(s.items));
   const openIndex = openLinkIndex(links, pathname, search);
   const activeLink = links[openIndex];
@@ -217,6 +209,11 @@ export function SecondColumn({
   initialOpen?: boolean;
 }) {
   const [open, setOpen] = useColumnOpen(initialOpen);
+  const pathname = usePathname();
+  const permitted = useActionPermission();
+  const entry = currentEntry(items, roles, pathname, permitted);
+  // The column lists places only (IA-3): a screen with none has no column and no fold, its content takes the width.
+  if (!entry || (entry.sections ?? []).length === 0) return null;
   return (
     <div
       data-slot="app-shell-second-column-edge"

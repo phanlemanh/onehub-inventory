@@ -1,5 +1,7 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
 
 import {
   Sidebar,
@@ -114,14 +116,17 @@ export function AppShell({
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 {/* Phone only: the sheet. On the desktop the rail stays icons and the second column has its own fold. */}
                 <div className="md:hidden">
-                  <SidebarTrigger aria-label={FRAME_COPY.openSidebar} />
+                  {/* 44 × 44 for a finger (VP12 keeper, row VP13); the trigger keeps its look. */}
+                  <TouchTarget>
+                    <SidebarTrigger aria-label={FRAME_COPY.openSidebar} />
+                  </TouchTarget>
                 </div>
                 {company}
               </div>
               {search ? (
                 <>
                   <div data-slot="app-shell-search" className="flex shrink-0 items-center">
-                    {search}
+                    <TouchTarget phoneOnly>{search as ReactElement}</TouchTarget>
                   </div>
                   {/* On the desktop an empty side as wide as the company's keeps the search in the middle of the bar,
                       and the company name is cut with «…» before it reaches the search, however long it is. */}

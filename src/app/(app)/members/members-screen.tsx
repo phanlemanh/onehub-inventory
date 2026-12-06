@@ -28,6 +28,8 @@ export interface MembersLabels {
   /** The company being worked in: whom an invitation lets in. */
   company: string;
   invite: string;
+  /** The invite dialog's submit: its first word differs from the button that opens it (row VP13). */
+  sendInvite: string;
   changeRoles: string;
   companyAdmin: string;
   roles: Record<Role, string>;

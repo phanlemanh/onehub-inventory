@@ -1,0 +1,136 @@
+{
+ "feature_plain": "Tám chỗ màn thật lệch sổ thiết kế được sửa: danh sách trống nói vì sao trống và thêm ở đâu, nút lưu luôn ở cuối khung bên phải, không chữ tiếng Anh nào của trình duyệt lọt lên màn, câu lỗi nói đúng lỗi, nút trên điện thoại đủ to để chạm.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho năm phần của Tuỳ chỉnh của sàn, khi trống, một câu nói vì sao trống và gọi đúng tên nút thêm ở đầu màn; bỏ nút «Tải lại» khỏi vùng trống."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ đặt nút «Lưu» của Thuế phí ở cuối khung, bên phải, ở cả bốn khổ màn."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ đổi nút gửi của hộp mời thành «Gửi lời mời» (nút mở giữ «Mời người»), và ô Email trống báo «Chưa gõ email…» thay vì «chưa đúng khuôn»."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho vùng thông báo tên đọc «Thông báo» thay cho «Notifications alt+T»."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ cho nút trình đơn, nút tìm và nút đầu màn trên điện thoại vùng chạm 44 px, đo bằng máy giữ nút của VP12, không thêm ngoại lệ."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ làm cột thứ hai của màn không có mục con (Hôm nay, Thành viên) theo lối anh chọn ở Hỏi-1."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ hiện trang «Không tìm thấy trang» theo lối anh chọn ở Hỏi-2."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ cho mỗi dòng sổ thiết kế liên quan trỏ tới bài đo của hàng này, để lần sau lệch thì máy đỏ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG tô đỏ dòng mới của Thuế phí trước khi bấm «Lưu»; sau khi bấm thì câu lỗi gắn vào đúng ô."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG để chữ «Choose File · No file chosen» của trình duyệt hiện ở Nạp tệp; làm sau khi hàng 11b gộp."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm chữ gợi ý của bút chì trên Bảng hàng — thuộc VP11-2."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG làm bản điện thoại một cuộn của Nạp tệp — thuộc VP10-4 và hàng 16."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG đổi màu nhãn vai — thuộc VP11-2."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG gom cài đặt vào một mục — thuộc IA-1."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG đổi tiêu đề chung «Chưa có dữ liệu ở đây»; chỉ đổi câu dưới tiêu đề."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG làm trang không tìm thấy riêng cho trang khách — chưa có trang khách."
+  }
+ ],
+ "scope_plain": "Những việc gần mà hàng này để lại cho hàng khác:",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Bảng quét các trục để không sót chỗ lệch nào:"
+  },
+  {
+   "i": 1,
+   "p": "(tiêu đề bảng)"
+  },
+  {
+   "i": 2,
+   "p": "Đủ mười chỗ lệch của audit 04/12, mỗi chỗ một tiêu chí (AC-1…AC-9)."
+  },
+  {
+   "i": 3,
+   "p": "Đủ năm màn có lệch: Tuỳ chỉnh của sàn, Nạp tệp, Thành viên, Hôm nay, App Shell."
+  },
+  {
+   "i": 4,
+   "p": "Đo ở bốn khổ 360, 414, 1024, 1440, sáng và tối, cho mọi chỗ nhìn thấy được."
+  },
+  {
+   "i": 5,
+   "p": "Đo hai vai: vai thêm được thấy câu gọi tên nút, vai chỉ xem thấy câu không gọi tên nút (AC-1, AC-3)."
+  },
+  {
+   "i": 6,
+   "p": "Vùng dữ liệu đo ở ba trạng thái: trống, lỗi (vẫn có «Thử lại»), có dòng (AC-1)."
+  },
+  {
+   "i": 7,
+   "p": "Trình đọc màn hình đọc đúng tên vùng thông báo và câu lỗi gắn ô (AC-3, AC-5, AC-6)."
+  },
+  {
+   "i": 8,
+   "p": "Sổ thiết kế trỏ bài đo, để lệch lần sau thì máy đỏ (AC-10)."
+  },
+  {
+   "i": 9,
+   "p": "Việc để sau ghi ở phần không làm."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Có hay không một nút thêm ngay trong vùng trống là việc anh quyết, máy không được tự chọn — đã thành Hỏi-4 kèm ảnh hai lối, máy khuyên không nút."
+  },
+  {
+   "i": 1,
+   "p": "Vùng chạm 44 px trên điện thoại là luật đã ký ở VP12, không phải lựa chọn của máy — đã ghi lại căn cứ trỏ đúng luật ấy."
+  },
+  {
+   "i": 2,
+   "p": "Câu trống của năm phần chưa viết nguyên văn nên mã có thể viết khác ý anh duyệt — đã viết đủ mười câu (theo phần và vai) và bài đo so từng chữ."
+  },
+  {
+   "i": 3,
+   "p": "Chưa đo trên màn thật rằng trình duyệt không chen bong bóng tiếng Anh khi ô Email trống — đã thêm bước đo ở 1024 và 360."
+  },
+  {
+   "i": 4,
+   "p": "Câu trống cũ mời mọi vai vào Nạp tệp, nhưng Quản trị sàn không nạp tệp được — câu mới chỉ nói mục sinh ra khi nhập bảng hàng."
+  }
+ ]
+}

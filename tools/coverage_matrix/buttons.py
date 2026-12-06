@@ -64,7 +64,10 @@ VENDOR = ("src/components/ui/", "src/components/reui/", "src/generated/")
 
 
 def screen_files(page: Path) -> list[Path]:
-    """The page's folder and its sub-folders, without the folders of other pages and without the frame's files."""
+    """The page's folder and its sub-folders, without the folders of other pages and without the frame's files. The
+    root not-found file answers every unknown address from the top of src/app, so it is its own only file (row VP13)."""
+    if page.name.startswith("not-found."):
+        return [page]
     folder = page.parent
     out: list[Path] = []
 
@@ -119,6 +122,12 @@ def imported_names(clause: str | None) -> set[str] | None:
     return names
 
 
+def is_frame_file(root: Path, f: Path) -> bool:
+    """A file of the App Shell frame: its buttons are the frame's (`khung`), never those of a screen that wraps itself in
+    the frame, as the root not-found page does (row VP13)."""
+    return f.name in FRAME_FILES and f.parent == (root / "src/app/(app)").resolve()
+
+
 def used_files(root: Path, start: list[Path]) -> list[Path]:
     """Every file the screen uses: its own files, then what they import, file by file."""
     seen: dict[Path, bool] = {}
@@ -134,7 +143,7 @@ def used_files(root: Path, start: list[Path]) -> list[Path]:
                 if m.group(1):
                     continue
                 target = resolve(root, f, m.group(3))
-                if target:
+                if target and not is_frame_file(root, target):
                     todo.append((target, imported_names(m.group(2))))
 
     visited: set[tuple[Path, frozenset[str] | None]] = set()
