@@ -90,8 +90,12 @@ function outsideRecord(sha) {
   if (argv.includes("--pha-khac")) khac.push("db/scripts/ci-db.sh");
   return { khac, ngoai: khac.filter((f) => !f.startsWith("_acceptance/")) };
 }
-// A part ran when it finished: a skipped part (inputs equal a green run's) or a cancelled one (a newer push) measured nothing.
-const ranParts = (jobs) => jobs.some((j) => /^e2e-db-phan \(/.test(j.name) && (j.conclusion === "success" || j.conclusion === "failure"));
+// The parts ran when EVERY part finished: a skipped part (inputs equal a green run's) or a cancelled one (a newer push
+// cancels the parts still running, while those already done keep their result) measured nothing.
+const ranParts = (jobs) => {
+  const parts = jobs.filter((j) => /^e2e-db-phan \(/.test(j.name));
+  return parts.length > 0 && parts.every((j) => j.conclusion === "success" || j.conclusion === "failure");
+};
 
 let id = opt("--run");
 if (!id) {
