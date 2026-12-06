@@ -474,6 +474,10 @@ async function scenarioE4(
   await seeAmount(agent, a, Y, yBefore, "truoc doi muc");
   await seeAmount(agent, a, Z, zPrice, "truoc doi muc", { listPrice: true });
   await seeAmount(agent, a, W, "", "truoc doi muc");
+  // B, on the defaults throughout, at each of the three moments of the matrix (truoc · sau · sau dat lai).
+  const bAmount = formatMoney(2_895_000_000);
+  await openInventory(other);
+  await seeAmount(other, b, X, bAmount, "truoc doi muc");
   await onMoment?.("truoc", agent, a);
 
   // 2. Back to 1%: X keeps the version its price was set under.
@@ -483,6 +487,8 @@ async function scenarioE4(
   await seeAmount(agent, a, Y, yBefore, "sau doi muc");
   await seeAmount(agent, a, Z, zPrice, "sau doi muc", { listPrice: true });
   await seeAmount(agent, a, W, "", "sau doi muc");
+  await openInventory(other);
+  await seeAmount(other, b, X, bAmount, "sau doi muc");
   await onMoment?.("sau", agent, a);
 
   // 3. Y gets its price under the 1% version.
@@ -501,9 +507,9 @@ async function scenarioE4(
   await seeAmount(agent, a, W, "", "sau dat lai");
   await onMoment?.("dat-lai", agent, a);
 
-  // 5. Company B, on the defaults throughout: its own X.
+  // 5. Company B after A set X again: still on the defaults.
   await openInventory(other);
-  await seeAmount(other, b, X, formatMoney(2_895_000_000), "san B mac dinh");
+  await seeAmount(other, b, X, bAmount, "sau dat lai");
 }
 
 // ---- the scenario of E6 ----------------------------------------------------------------------------------------------

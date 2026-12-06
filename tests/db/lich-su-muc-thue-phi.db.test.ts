@@ -31,7 +31,19 @@ import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createListings } from "@/modules/listings/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { seedSampleInventory } from "./can-mau";
 import { migrate } from "./helpers";
+
+/** One listing as the conversion case reads it, from the table itself. */
+interface DbListing {
+  id: string;
+  company_id: string;
+  list_price: string | number | null;
+  fee_inclusion: FeeInclusion | null;
+}
+const LISTING_ROWS = "select id, company_id, list_price, fee_inclusion from listings";
+const priceOf = (r: DbListing): number | null =>
+  r.list_price === null ? null : Number(r.list_price);
 
 vi.mock("server-only", () => ({}));
 
@@ -80,6 +92,8 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
   const before = new Map<string, number | null>();
   const beforeSchedule = new Map<string, FeeItemValue[]>();
   const beforeRows = new Map<string, Record<string, unknown>>();
+  const allBefore = new Map<string, DbListing>();
+  let sampleCount = 0;
   const who = new Map<string, Person>();
 
   beforeAll(async () => {
@@ -141,6 +155,8 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
         }
       }
     }
+    // The sample inventory in B, as the sample company has it (tests/db/can-mau.ts).
+    const seeded = (await seedSampleInventory(o, w.B)).count;
     // Before: the row-19 way — the schedule in force, read through the product's own door.
     for (const company of [w.A, w.B, C]) {
       const view = await asPerson(w, who.get(company)!, company, (c) =>
@@ -156,9 +172,18 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
         })),
       );
     }
-    for (const l of listings) {
-      before.set(l.id, netToSeller(l.price, l.inclusion, beforeSchedule.get(l.company)!));
+    // Every row of the table, the sample company's listings included (the matrix «mọi tin của bộ mẫu + bảng ca»):
+    // read back from the database, not from the array this test inserted.
+    for (const r of (await o.query<DbListing>(LISTING_ROWS)).rows) {
+      allBefore.set(r.id, r);
+      before.set(r.id, netToSeller(priceOf(r), r.fee_inclusion, beforeSchedule.get(r.company_id)!));
     }
+    // The sample's rows of the table (its current listings and the rest it loads), counted from the table itself.
+    sampleCount = allBefore.size - listings.length;
+    expect(
+      sampleCount,
+      "chuyen-doi-ve-tay-bang: bộ mẫu nạp đủ tin hiện hành",
+    ).toBeGreaterThanOrEqual(seeded);
     for (const r of (
       await o.query<Record<string, unknown>>("select to_jsonb(l) as row from listings l")
     ).rows) {
@@ -182,16 +207,25 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
     );
     const versions = new Map<string, FeeScheduleVersion[]>();
     for (const company of [w.A, w.B, C]) versions.set(company, await versionsOf(w, company));
+    const rows = (await w.db.owner.query<DbListing>(LISTING_ROWS)).rows;
+    // The same listings before and after: none lost, none added by the migration.
+    expect(rows.map((r) => r.id).sort(), "chuyen-doi-ve-tay-bang: cùng tập tin").toEqual(
+      [...allBefore.keys()].sort(),
+    );
     let compared = 0;
-    for (const l of listings) {
-      const v = feeVersionAt(versions.get(l.company)!, after.get(l.id) ?? null);
-      expect(netToSeller(l.price, l.inclusion, v.items), `chuyen-doi-ve-tay-bang: ${l.id}`).toBe(
-        before.get(l.id),
-      );
+    for (const r of rows) {
+      const v = feeVersionAt(versions.get(r.company_id)!, after.get(r.id) ?? null);
+      expect(
+        netToSeller(priceOf(r), r.fee_inclusion, v.items),
+        `chuyen-doi-ve-tay-bang: ${r.id}`,
+      ).toBe(before.get(r.id));
       compared += 1;
     }
-    expect(compared).toBe(STATUSES.length * CONDITIONS.length * 3);
-    console.log(`chuyen-doi-ve-tay-bang: ${compared} tin so từng tin, bằng nhau`);
+    expect(sampleCount, "chuyen-doi-ve-tay-bang: bộ mẫu có tin").toBeGreaterThan(0);
+    expect(compared).toBe(STATUSES.length * CONDITIONS.length * 3 + sampleCount);
+    console.log(
+      `chuyen-doi-ve-tay-bang: ${compared} tin so từng tin (${sampleCount} của bộ mẫu + ${compared - sampleCount} của bảng ca), bằng nhau`,
+    );
   });
 
   it("chuyen-doi-tu-truoc: mọi sàn có đúng một mức «từ trước» bằng trọn mức đang áp", async () => {
@@ -222,7 +256,7 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
         "select to_jsonb(l) as row from listings l",
       )
     ).rows;
-    expect(rows).toHaveLength(listings.length);
+    expect(rows).toHaveLength(allBefore.size);
     for (const { row } of rows) {
       const id = String(row["id"]);
       const old = beforeRows.get(id)!;

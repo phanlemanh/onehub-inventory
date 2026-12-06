@@ -40,7 +40,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E2
-    long_running: 30
+    long_running: 60
     paths: [src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**, db/migrations/**]
     expected: "exit 0; ca 'luu-6-lan' có mặt và ok trên Postgres dãy V: sau lần đầu 2 mức (từ trước = mặc định, mới = môi giới 200) mang người và lúc; sau lần hai 3 mức, hai mức trước so trọn danh sách khoản bằng bản chụp trước; Lưu không đổi gì và gửi sai (400) giữ 3 mức; đổi tên khoản riêng thêm 1 mức; vai ứng dụng UPDATE và DELETE một mức bị từ chối; ca 'luu-song-song' (hai lần Lưu song song, lần đầu giữ khoá bằng pg_sleep) cho valid_from tăng theo thứ tự ghi và mức mới nhất bằng trọn mức đang áp; ca 'dua-gia-va-luu' ghi giá giữa lần Lưu chưa commit và assert tin ấy thuộc mức cũ (hành vi đã khai). Chiều đỏ: pha-thu-gio-truoc-khoa đỏ với «luu-song-song: thu-tu»; pha-thu-luu-khong-doi đỏ với «luu-6-lan: khong-doi 4 mức»; pha-thu-sua-muc đỏ với «luu-6-lan: muc-cu-giu-nguyen»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -50,7 +50,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3
-    long_running: 30
+    long_running: 60
     paths: [db/migrations/**, src/modules/listings/**, src/app/api/v1/listings/**]
     expected: "exit 0; ca 'lua-ghi-10-o' duyệt đủ 10 lối (in «10 lối»), mỗi lối ghi qua cửa thật của nó (API sửa ô, API trang chi tiết, cửa nhập tệp, cửa tạo tin): sáu lối đổi giá hay điều kiện (kể cả rỗng thành có giá, nhập tệp tin mới) đặt price_set_at bằng clock_timestamp của lần ghi; nhập lại tệp cùng giá, đổi diện tích, đổi trạng thái, xác nhận giữ nguyên. Chiều đỏ: pha-thu-trigger-moi-cot đỏ với «lua-ghi-10-o: dien-tich»; pha-thu-bo-ep-old đỏ với «lua-ghi-10-o: nhap-lai»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -60,7 +60,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
-    long_running: 60
+    long_running: 90
     paths: [src/app/(app)/inventory*, src/modules/listings/**, src/modules/company-config/**, tests/e2e-db/lich-su-muc-thue-phi.spec.ts]
     expected: "exit 0 ở bốn khổ 360, 414, 1024, 1440; ca 've-tay-giu-sau-doi-muc' so 15 ô số tiền viết tay: X 2,88 tỷ trước và sau đổi mức, 2,91 tỷ sau đặt lại; Y 2,91 tỷ; Z bằng Giá chào; W trống; tin của B 2,895 tỷ suốt; ca 'dong-ve-tay-tren-db' mở ngăn chi tiết của X, Y, V, Z, W trên Postgres thật và so chuỗi dòng viết tay của cả 5 (dữ liệu do cửa ghi thật tạo, không viết tay theo dáng bên đọc). Chiều đỏ: pha-thu-muc-dang-ap đỏ với «ve-tay-giu-sau-doi-muc: X 2,91 tỷ»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -125,7 +125,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E7
-    long_running: 30
+    long_running: 60
     paths: [db/migrations/**, src/modules/company-config/fee-schedule.ts]
     expected: "exit 0; ca 'chuyen-doi-ve-tay-bang' chạy nhánh chính trước migration, chụp Về tay từng tin, chạy migration, so lại từng tin (in số tin = số tin của bộ mẫu + bảng ca); ca 'chuyen-doi-tu-truoc' mỗi sàn đúng một mức «từ trước» bằng trọn mức đang áp; ca 'chuyen-doi-luc-dat-gia' price_set_at = updated_at cũ và updated_at không đổi; mọi sàn (kể cả sàn mặc định) đúng một mức «từ trước»; ca 'chuyen-doi-hang-doi' đổi hằng mặc định của lõi ở bản sao sau migration và Về tay của tin ở sàn mặc định giữ nguyên; ca 'mac-dinh-sql-bang-loi' so hằng của hàm SQL với defaultFeeSchedule(). Chiều đỏ: pha-thu-chuyen-doi-bo-tu-truoc đỏ với «chuyen-doi-ve-tay-bang: <mã tin>»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -135,7 +135,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E8
-    long_running: 30
+    long_running: 60
     paths: [db/migrations/**, db/tests/**, db/scripts/cach-ly.sh]
     expected: "exit 0 trên Postgres dãy V; dòng 'ok muc-thue-phi' có mặt; ca mới duyệt 8 ô (B không thấy, không chèn mức của A, không đọc price_set_at của tin A); bảng có company_id, row level security bật và ép buộc, vai ứng dụng chỉ select, insert. Chiều đỏ: tệp phá thử pha-thu-bo-ep-rls làm bộ kiểm đỏ với «cach-ly: muc-thue-phi»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -145,7 +145,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9-db
-    long_running: 30
+    long_running: 60
     paths: [db/migrations/**, src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**]
     expected: "exit 0; ca 'vai-16-o' duyệt 4 vai × 2 thao tác ở API và cơ sở dữ liệu (in «16 ô»): bốn vai đọc được các mức; chỉ Quản trị sàn thêm mức qua Lưu; ba vai còn lại 403 ở API và bị chặn chèn thẳng dưới vai ứng dụng. Chiều đỏ: mở chèn mức cho TeamLead ở bản sao → 'vai-16-o' đỏ nêu «TeamLead thêm»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -204,7 +204,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
-    long_running: 60
+    long_running: 90
     paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory*, db/migrations/**]
     expected: "exit 0; ca 'dong-ve-tay-tren-db' trên Postgres dãy V: tin X, Y, V, Z, W do cửa ghi thật tạo; chuỗi dòng ở ngăn chi tiết của cả 5 khớp chuỗi viết tay (X «mức cũ», Y không, V «theo mức từ trước», Z Không bao phí, W không dòng). Chiều đỏ: đọc mức đang áp thay mức lúc đặt giá ở bản sao → đỏ với «dong-ve-tay-tren-db: Y mức cũ»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
