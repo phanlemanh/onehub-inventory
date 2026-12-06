@@ -106,6 +106,36 @@ describe("determinism ledger", () => {
     expect(result.stdout).toContain("unknown key");
   });
 
+  it("rejects a key it does not know without PyYAML", () => {
+    const root = tempDir("design-check-");
+    mkdirSync(join(root, "design"));
+    writeFileSync(
+      join(root, "design/decisions.yaml"),
+      "decisions:\n  - { id: a, layer: x, kind: closed, source: index, server, ui }\n",
+    );
+    const result = spawnSync("python3", ["-S", "tools/design_check.py", "--root", root], {
+      encoding: "utf8",
+    });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("unknown key 'server'");
+  });
+
+  it("reads a key with no value in a flow map as null without PyYAML, as PyYAML does", () => {
+    const result = spawnSync(
+      "python3",
+      [
+        "-S",
+        "-c",
+        "import json,sys;sys.path.insert(0,'tools');from repo_ontology import parse_yaml;print(json.dumps(parse_yaml(sys.argv[1])))",
+        "{ a: 1, b, c }",
+      ],
+      { encoding: "utf8" },
+    );
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual({ a: 1, b: null, c: null });
+  });
+
   it("reads the real ledger without PyYAML", () => {
     const result = spawnSync("python3", ["-S", "tools/design_check.py"], { encoding: "utf8" });
     expect(result.stderr).toBe("");

@@ -84,6 +84,12 @@ def _ws(s: str, j: int) -> int:
     return j
 
 
+def _flow_key_end(s: str, j: int) -> int:
+    """Where a flow-map key that starts at j ends: its `:`, or the `,` or `}` of a key with no value."""
+    ends = [k for k in (s.find(c, j) for c in ":,}") if k >= 0]
+    return min(ends) if ends else -1
+
+
 def _flow_value(s: str, j: int) -> tuple[Any, int]:
     j = _ws(s, j)
     if j >= len(s):
@@ -112,11 +118,14 @@ def _flow_value(s: str, j: int) -> tuple[Any, int]:
             j = _ws(s, j)
             if j < len(s) and s[j] == "}":
                 return obj, j + 1
-            k_end = s.find(":", j)
+            k_end = _flow_key_end(s, j)
             if k_end < 0:
                 raise YamlError(f"bad flow map: {s!r}")
             key = _scalar(s[j:k_end])
-            v, j = _flow_value(s, k_end + 1)
+            if s[k_end] == ":":
+                v, j = _flow_value(s, k_end + 1)
+            else:  # a key with no value, as in `{ a, b: 1 }`: YAML reads it as null
+                v, j = None, k_end
             obj[str(key)] = v
             j = _ws(s, j)
             if j < len(s) and s[j] == ",":
