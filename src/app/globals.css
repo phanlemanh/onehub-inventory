@@ -6,6 +6,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* ReUI's entrance curve (its MCP motion rule, and the motion rule of this repo's lint), as a token: the class lint
+     forbids an arbitrary ease-[…] value. First used by the record panel's open and switch (VP11-2, AC-7). */
+  --ease-reui: cubic-bezier(0.22, 1, 0.36, 1);
   /* The last column pinned at the start casts this over the columns scrolling under it (owner 2026-11-27, L4). */
   /* The floating record lies over the grid: a shadow cast to its left, onto the grid, besides the usual drop shadow, so
      it reads as a layer even where its surface is the page's own white (owner 2026-11-27, Q3). */

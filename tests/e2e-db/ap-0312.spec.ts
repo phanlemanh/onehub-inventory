@@ -384,9 +384,9 @@ test("co bieu tuong: every icon seen is 14 or 16 px, but the column headers' sor
   const body = page.locator('[data-slot="data-region-body"]');
   const unit = body
     .locator("tbody tr[data-row-id]")
-    .filter({ has: page.locator("button[data-record-open]", { hasText: /^0905$/ }) })
+    .filter({ has: page.locator("[data-record-open]", { hasText: /^0905$/ }) })
     .first();
-  await unit.locator("button[data-record-open]").click();
+  await unit.locator("[data-record-open]").click();
   await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
   const counted = new Set<string>();
   let measured = 0;

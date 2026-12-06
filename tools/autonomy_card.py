@@ -88,9 +88,9 @@ def row(
     }
 
 
-def machine_item(what: str, keys: str) -> dict[str, str]:
-    """One thing the machine does alone."""
-    return {"what": what, "keys": keys}
+def machine_item(what: str, keys: str, switch: str = "-") -> dict[str, str]:
+    """One thing the machine does alone, and the switch that puts a person there ("-": none)."""
+    return {"what": what, "keys": keys, "switch": switch}
 
 
 def find_root(start: Path) -> Path:
@@ -162,7 +162,8 @@ def starter_called(root: Path) -> list[dict[str, Any]]:
                 "A change to " + ", ".join(walls),
                 "you edit it",
                 f"the session may not edit it ({SETTINGS})",
-                TEAM_SWITCH,
+                # No level writes such a line any more: the line is the switch, not the team level.
+                f"take its line out of {SETTINGS}",
                 f"{SETTINGS}: permissions.deny",
             )
         )
@@ -288,6 +289,13 @@ def _policy_pairs(policy: dict[str, Any], autonomy: Any, own: tuple[str, ...], r
             autonomy.REASON_AGENTS,
             "rules.agent_guard_removals_raise_to",
         ),
+        (
+            str(
+                rules.get("ci_guard_removals_raise_to", getattr(autonomy, "CI_RAISE_TIER", "high"))
+            ),
+            getattr(autonomy, "REASON_CI", "weakens what CI or make check runs"),
+            "rules.ci_guard_removals_raise_to",
+        ),
     ]
     updates = rules.get("dependency_updates")
     if (root / DEPENDABOT).is_file() and isinstance(updates, dict):
@@ -302,28 +310,69 @@ def _policy_pairs(policy: dict[str, Any], autonomy: Any, own: tuple[str, ...], r
     return pairs
 
 
-def _merge_words(merges: bool, checks: str = "the checks are") -> str:
-    """The end of a machine item: the merge itself only where the agent pipeline's auto-merge
-    exists; without it a person or the session merges, and no merge is claimed."""
+def _merge_words(merges: bool | str, checks: str = "the checks are") -> str:
+    """The end of a machine item. `merges` is True where the agent pipeline turns auto-merge on,
+    "session" where the autonomy gate is and the session turns it on for the pull requests it
+    opens, False where neither is: then a person or the session merges, and no merge is claimed."""
+    if merges == "session":
+        return (
+            f"merge once {checks} green, by auto-merge, which a session turns on for "
+            "the pull requests it opens"
+        )
     if merges:
         return f"merge once {checks} green"
     return f"may merge with no approval once {checks} green; nothing merges it for you"
 
 
 def _machine_words(
-    reason: str, policy: dict[str, Any], autonomy: Any, own: tuple[str, ...], merges: bool
+    reason: str, policy: dict[str, Any], autonomy: Any, own: tuple[str, ...], merges: bool | str
 ) -> str:
     """What the machine does alone when `reason` lands on the low tier."""
     if reason == autonomy.REASON_DEFAULT:
         proof = autonomy.proof_check(policy, own)
-        return "product code " + _merge_words(merges, f"the checks and the proof ({proof}) are")
+        checks = f"the checks and the proof ({proof}) are" if proof else "the checks are"
+        return "product code " + _merge_words(merges, checks)
     tail = _merge_words(merges)
     if reason == autonomy.REASON_TESTS:
-        return f"a change that removes, rewrites or disables test code {tail}"
+        return f"a change that removes or disables a test {tail}"
     if reason == autonomy.REASON_AGENTS:
         return f"a change that lets agents do more in the product {tail}"
     level = autonomy.DEPENDENCY_REASON.match(reason).group(1)
     return f"a dependency update ({level}) {tail}"
+
+
+def _person_switch(key: str) -> str:
+    """The line of the policy that puts a person where `key` lets the machine merge alone."""
+    return f"{key}: medium"  # default: medium, rules.dependency_updates.<level>: medium
+
+
+# A file under .claude/ that is not the settings: the policy names only the settings as high.
+# One path of each kind under .claude/ that is not a setting: the card names the kinds high misses.
+CLAUDE_SAMPLES = (
+    ("skills", ".claude/skills/x/SKILL.md"),
+    ("rules", ".claude/rules/x.md"),
+    ("commands", ".claude/commands/x.md"),
+    ("agents", ".claude/agents/x.md"),
+)
+
+
+def _claude_item(
+    policy: dict[str, Any], autonomy: Any, own: tuple[str, ...], merges: bool | str
+) -> dict[str, str] | None:
+    """What the machine does alone under .claude/: the kinds `high` does not name; None when the
+    owner put every kind under high, or when nothing merges alone by default."""
+    high = policy.get("high") if isinstance(policy.get("high"), list) else []
+    if autonomy.default_tier(policy, own) != "low":
+        return None
+    kinds = [kind for kind, sample in CLAUDE_SAMPLES if not autonomy.matches(sample, high)]
+    if not kinds:
+        return None
+    named = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " and " + kinds[-1]
+    return machine_item(
+        f"changes to {named} under .claude/ " + _merge_words(merges),
+        f"{POLICY}: high",
+        'add "**/.claude/**" to high',
+    )
 
 
 def agent_pipeline(root: Path) -> bool | None:
@@ -355,7 +404,11 @@ def team_policy(root: Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]
         own = autonomy.own_checks(root)
         pairs = _policy_pairs(policy, autonomy, own, root)
         pipeline = agent_pipeline(root)
-        merges = pipeline is True
+        # The gate workflow is in the repository whatever the record says.
+        gate = (root / getattr(autonomy, "GATE_WORKFLOW", "-")).exists()
+        merges: bool | str = True if pipeline is True else ("session" if gate else False)
+        if not autonomy.auto_merge(policy):
+            merges = False  # auto_merge: false: nothing turns auto-merge on
         called: list[dict[str, Any]] = []
         machine: list[dict[str, str]] = []
         for tier, reason, key in pairs:
@@ -367,7 +420,10 @@ def team_policy(root: Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]
                 called.append(found)
             elif reason != autonomy.REASON_PROTECTED:
                 words = _machine_words(reason, policy, autonomy, own, merges)
-                machine.append(machine_item(words, f"{POLICY}: {key}"))
+                machine.append(machine_item(words, f"{POLICY}: {key}", _person_switch(key)))
+        claude = _claude_item(policy, autonomy, own, merges)
+        if claude is not None:
+            machine.append(claude)
         low = policy.get("low")
         if isinstance(low, list) and low:
             machine.insert(
@@ -375,9 +431,10 @@ def team_policy(root: Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]
                 machine_item(
                     "changes to " + ", ".join(map(str, low)) + " " + _merge_words(merges),
                     f"{POLICY}: low",
+                    "take the path out of low, with default: medium",
                 ),
             )
-        if pipeline is None and machine:
+        if pipeline is None and not gate and machine:
             called.append(_merge_unknown())
         return called, machine
     except (Exception, SystemExit) as err:  # a damaged or missing policy: unknown, not silence
@@ -570,6 +627,8 @@ def _list(items: list[dict[str, str]], keys: bool) -> list[str]:
                 subsequent_indent=INDENT + "  ",
             )
         )
+        if item.get("switch", "-") != "-":
+            lines.append(f"{INDENT}  To have a person here: {item['switch']}")
         if keys:
             lines.append(f"{INDENT}  keys: {item['keys']}")
     return lines

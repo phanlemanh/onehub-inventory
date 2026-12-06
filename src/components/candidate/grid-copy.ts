@@ -15,6 +15,8 @@ export const GRID_COPY = {
   lockedPrefix: "Ô đang khoá",
   /** The pencil on a cell the session may edit in place (VP11): what hovering it says. */
   editHint: "Bấm Enter để đổi ô này",
+  /** The open button in a row's number cell (VP11-2, Hỏi-2): its name and its hover hint. */
+  openRecord: "Mở hồ sơ (phím cách)",
   empty: {
     title: "Chưa có dữ liệu ở đây",
     why: "Vùng này chưa có dòng nào vì chưa ai thêm hay nhập dữ liệu vào.",

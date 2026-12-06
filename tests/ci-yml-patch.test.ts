@@ -3,6 +3,9 @@
 // very file. Since repo-setup 0.9.0 (tiered CI) the workflow is laid out again, so the patch no longer applies to it as a
 // diff: what the patch agreed is checked on the job itself, and the job sits in the heavy tier, behind `quick`. `check`
 // does not wait for it (owner, 2026-11-18): a run that reaches its ceiling does not hold a merge.
+// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05): e2e-db is split into e2e-db-khoa (key and
+// shortcuts), e2e-db-phan (ten parts at once) and e2e-db (the total). Each block below reads the job its assertion moved
+// to, as rang/doi-cho.txt of that record lists; no assertion is dropped.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -64,6 +67,9 @@ function inOrder(have: string[], want: string[]): boolean {
   return i === want.length;
 }
 
+/** The three jobs of e2e-db since row 1w, in the order they run. */
+const E2E_DB_JOBS = ["e2e-db-khoa", "e2e-db-phan", "e2e-db"];
+
 const AGREED_STEPS = [
   "- uses: actions/checkout@v7",
   "- uses: actions/setup-node@v7",
@@ -74,8 +80,10 @@ const AGREED_STEPS = [
 
 describe("ban va workflow (AC-9)", () => {
   it("job e2e-db cua workflow mang dung anh, mat khau, cong, tran va lenh cua ban va", () => {
-    const block = job(workflow, "e2e-db");
+    // Row 1w: the service, the port and make ci-db live in each part; the ceiling of every e2e-db job is «(AC-5)».
+    const block = job(workflow, "e2e-db-phan");
     expect(block).not.toBe("");
+    expect(block).toMatch(/^ {6}- run: make ci-db$/m);
     const image = agreed(/^ +image: *(\S+) *$/);
     const password = agreed(/^ +POSTGRES_PASSWORD: *(\S+) *$/);
     const ceiling = agreed(/^ +timeout-minutes: *(\d+) *$/);
@@ -105,7 +113,8 @@ describe("ban va workflow (AC-9)", () => {
   });
 
   it("job e2e-db o tang nang: sau quick, bo qua o ban nhap; o tong check khong cho no (chu kho quyet)", () => {
-    const block = job(workflow, "e2e-db");
+    // Row 1w: the first job of e2e-db is e2e-db-khoa; the parts and the total follow it.
+    const block = job(workflow, "e2e-db-khoa");
     expect(block).toMatch(/^ {4}needs: quick$/m);
     expect(block).toMatch(
       /^ {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m,
@@ -123,15 +132,22 @@ describe("ban va workflow (AC-9)", () => {
   });
 
   it("job e2e-db: cac buoc da chot theo dung thu tu, checkout van nong", () => {
-    const block = job(workflow, "e2e-db");
+    // Row 1w: the agreed steps are the steps of each part; the three jobs follow one another, key, parts, total.
+    const block = job(workflow, "e2e-db-phan");
     expect(inOrder(steps(block), AGREED_STEPS)).toBe(true);
     expect(block).toMatch(/^ {10}node-version-file: \.nvmrc$/m);
     // The checkout stays shallow, as in the other jobs (no fetch-depth).
-    expect(block).not.toMatch(/fetch-depth/);
+    const all = E2E_DB_JOBS.map((n) => job(workflow, n));
+    expect(all.join("\n")).not.toMatch(/fetch-depth/);
+    const at = E2E_DB_JOBS.map((n) => workflow.indexOf(`\n  ${n}:\n`));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(job(workflow, "e2e-db-phan")).toMatch(/^ {4}needs: e2e-db-khoa$/m);
+    expect(job(workflow, "e2e-db")).toMatch(/^ {4}needs: \[e2e-db-khoa, e2e-db-phan\]$/m);
   });
 
   it("pha: bo buoc make ci-db khoi job thi phep so thu tu bat duoc", () => {
-    const block = job(workflow, "e2e-db").replace("run: make ci-db", "run: make e2e");
+    const block = job(workflow, "e2e-db-phan").replace("run: make ci-db", "run: make e2e");
     expect(inOrder(steps(block), AGREED_STEPS)).toBe(false);
   });
 });
@@ -206,7 +222,7 @@ const KEY_STEP = /^ {10}key=\$\(python3 tools\/ci_inputs\.py key(.*)\)$/m;
 
 /** Why a workflow's e2e-db key does not read its own list, or "" when it does. */
 function e2eDbKeyProblem(text: string): string {
-  const step = KEY_STEP.exec(job(text, "e2e-db"));
+  const step = KEY_STEP.exec(job(text, "e2e-db-khoa"));
   if (
     !step ||
     step[1] !== ' --not-inputs "$E2E_DB_NOT_INPUTS"' ||
@@ -461,7 +477,7 @@ describe("main luon chay e2e-db, PR nhap van bo qua (AC-4)", () => {
 
   /** Why e2e-db would not run in full on a push to main, or "" when it does. */
   function pushProblem(text: string): string {
-    const block = job(text, "e2e-db");
+    const block = job(text, "e2e-db-khoa");
     if (
       !/^ {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m.test(
         block,
@@ -477,7 +493,7 @@ describe("main luon chay e2e-db, PR nhap van bo qua (AC-4)", () => {
   });
 
   it("pha: bo dieu kien cua buoc tim luot xanh thi bat duoc", () => {
-    const block = job(workflow, "e2e-db");
+    const block = job(workflow, "e2e-db-khoa");
     const copy = workflow.replace(
       block,
       block.replace(
@@ -491,10 +507,13 @@ describe("main luon chay e2e-db, PR nhap van bo qua (AC-4)", () => {
 });
 
 describe("tran cua e2e-db 90 phut (AC-5)", () => {
-  /** Why the e2e-db ceiling is not 90 minutes, or "". */
+  /** Why the ceiling of an e2e-db job is not 90 minutes, or "" (row 1w: every one of the three jobs). */
   function ceilingProblem(text: string): string {
-    const m = /^ {4}timeout-minutes: (\d+)$/m.exec(job(text, "e2e-db"));
-    return m?.[1] === "90" ? "" : `AC-5 HONG: e2e-db ceiling ${m?.[1] ?? "none"}, want 90`;
+    for (const name of E2E_DB_JOBS) {
+      const m = /^ {4}timeout-minutes: (\d+)$/m.exec(job(text, name));
+      if (m?.[1] !== "90") return `AC-5 HONG: ${name} ceiling ${m?.[1] ?? "none"}, want 90`;
+    }
+    return "";
   }
 
   it("ci.yml mang tran 90; ban va da ky cua ci-co-postgres van 60", () => {
@@ -503,9 +522,13 @@ describe("tran cua e2e-db 90 phut (AC-5)", () => {
   });
 
   it("pha: ban sao tran 60 thi bat duoc", () => {
-    const copy = workflow.replace("    timeout-minutes: 90\n", "    timeout-minutes: 60\n");
+    const block = job(workflow, "e2e-db-phan");
+    const copy = workflow.replace(
+      block,
+      block.replace("    timeout-minutes: 90\n", "    timeout-minutes: 60\n"),
+    );
     expect(copy).not.toBe(workflow);
-    expect(ceilingProblem(copy)).toBe("AC-5 HONG: e2e-db ceiling 60, want 90");
+    expect(ceilingProblem(copy)).toBe("AC-5 HONG: e2e-db-phan ceiling 60, want 90");
   });
 });
 
@@ -532,10 +555,13 @@ describe("quet chuoi voi danh sach moi (AC-3, PH-2)", () => {
   });
 });
 
-/** The steps of the e2e-db job, comment lines set aside, each from its `      - ` line to the next. */
-function stepTexts(text: string): string[] {
+/**
+ * The steps of an e2e-db job, comment lines set aside, each from its `      - ` line to the next. Row 1w: the key and the
+ * main step live in e2e-db-khoa, the default here.
+ */
+function stepTexts(text: string, name = "e2e-db-khoa"): string[] {
   const out: string[] = [];
-  for (const line of job(text, "e2e-db").split("\n")) {
+  for (const line of job(text, name).split("\n")) {
     if (/^\s*#/.test(line)) continue;
     if (/^ {6}- /.test(line)) out.push(line);
     else if (out.length > 0) out[out.length - 1] += `\n${line}`;
@@ -560,8 +586,11 @@ function mainStepProblem(text: string): string {
   const step = mains[0]!;
   const at = all.indexOf(step);
   const earlier = all.findIndex((s) => /^ {8}id: earlier$/m.test(s));
+  // Row 1w: setup-node and the heavy steps are in the parts; in e2e-db-khoa only the step that says whether the parts
+  // run comes after the main step.
+  const out = all.findIndex((s) => /^ {8}id: out$/m.test(s));
   const node = all.findIndex((s) => s.includes("uses: actions/setup-node@"));
-  if (!(earlier >= 0 && earlier < at && at < node))
+  if (!(earlier >= 0 && earlier < at && at === out - 1 && out === all.length - 1 && node < 0))
     return "PH-3 HONG: the main step is out of place";
   if (!MAIN_NAME.test(step) || !/^ {8}id: main$/m.test(step)) return "PH-3 HONG: name or id";
   if (!MAIN_IF.test(step)) return "PH-3 HONG: the main step condition";
@@ -609,11 +638,24 @@ function skipProblem(text: string): string {
   if (!all[at]!.includes(SUMMARY)) return "PH-4 HONG: the summary line";
   if (!all[at]!.includes('echo "same=true" >> "$GITHUB_OUTPUT"'))
     return "PH-4 HONG: no same output";
-  const after = all.slice(at + 1);
-  if (after.length !== 6) return `PH-4 HONG: ${after.length} steps after the main step, want 6`;
+  // Row 1w: same=true makes e2e-db-khoa say the parts do not run; the parts and the steps of the total after its
+  // verdict of the parts carry that output as their condition.
+  const out = all.find((s) => /^ {8}id: out$/m.test(s)) ?? "";
+  if (
+    !out.includes("SAME: ${{ steps.main.outputs.same }}") ||
+    !/elif \[ "\$SAME" = "true" \]; then\n\s+printf 'chay=false/.test(out)
+  )
+    return "PH-4 HONG: same does not stop the parts";
+  if (!/^ {4}if: needs\.e2e-db-khoa\.outputs\.chay == 'true'$/m.test(job(text, "e2e-db-phan")))
+    return "PH-4 HONG: a heavy step runs after a skip";
+  const total = stepTexts(text, "e2e-db");
+  const verdict = total.findIndex((s) => /- name: Result of the parts/.test(s));
+  const after = total.slice(verdict + 1);
+  if (verdict < 0 || after.length !== 6)
+    return `PH-4 HONG: ${after.length} steps after the main step, want 6`;
   for (const s of after) {
     const cond = /^ {6}- if: (.+)$/m.exec(s)?.[1] ?? /^ {8}if: (.+)$/m.exec(s)?.[1] ?? "";
-    if (!cond.includes("steps.main.outputs.same != 'true'")) {
+    if (!cond.includes("needs.e2e-db-khoa.outputs.chay == 'true'")) {
       return /Record the green run|actions\/cache\/save/.test(s)
         ? "PH-4 HONG: Record or save runs after a skip"
         : "PH-4 HONG: a heavy step runs after a skip";
@@ -628,8 +670,14 @@ describe("buoc nang khong chay, khong ghi luot xanh sau khi trung main (PH-4)", 
   });
 
   it("pha: bo dieu kien o buoc luu cache thi bat duoc", () => {
-    const save = stepTexts(workflow).find((s) => s.includes("actions/cache/save@"))!;
-    const copy = workflow.replace(save, save.replace(" && steps.main.outputs.same != 'true'", ""));
+    const save = stepTexts(workflow, "e2e-db").find((s) => s.includes("actions/cache/save@"))!;
+    const copy = workflow.replace(
+      save,
+      save.replace(
+        "- if: needs.e2e-db-khoa.outputs.chay == 'true'\n        continue-on-error",
+        "- continue-on-error",
+      ),
+    );
     expect(copy).not.toBe(workflow);
     expect(skipProblem(copy)).toBe("PH-4 HONG: Record or save runs after a skip");
   });
@@ -835,5 +883,197 @@ describe("main luon chay tron: buoc so voi main chi o pull_request (PH-6)", () =
       s.replace("if: github.event_name == 'pull_request' && ", "if: "),
     );
     expect(pushRunsMain(copy)).toBe("PH-6 HONG: the main step runs on push");
+  });
+});
+
+// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): the ten parts of e2e-db-phan and the
+// total e2e-db. Blocks «(1W-n)» map to that record's evals.
+
+/** The ten parts, as the scope gate agreed them: name, steps of make ci-db, size and half of the signed-in step. */
+const AGREED_PARTS = [
+  ["cach-ly-bai-db", "chuan-bi cach-ly bai-db", "", ""],
+  ["khong-phien", "chuan-bi khong-phien", "", ""],
+  ...["360", "414", "1024", "1440"].flatMap((k) =>
+    ["1", "2"].map((n) => [`co-phien-${k}-${n}`, "chuan-bi co-phien", k, `${n}/2`]),
+  ),
+];
+
+/** The `include` entries of the e2e-db-phan matrix: [phan, buoc, kho, nua]. */
+function partsOf(text: string): string[][] {
+  return [
+    ...job(text, "e2e-db-phan").matchAll(
+      /^ {10}- \{ phan: ([a-z0-9-]+), buoc: "([^"]*)", kho: "([^"]*)", nua: "([^"]*)" \}$/gm,
+    ),
+  ].map((m) => m.slice(1, 5));
+}
+
+/** Why e2e-db-phan is not the ten agreed parts run as agreed, or "". */
+function partsProblem(text: string): string {
+  const block = job(text, "e2e-db-phan");
+  if (JSON.stringify(partsOf(text)) !== JSON.stringify(AGREED_PARTS))
+    return "1W-1 HONG: parts are not the ten agreed";
+  // The sizes are the sizes db/scripts/ci-db.sh selects a part by.
+  const sizes = /^KHO_CO=\(([^)]*)\)$/m.exec(
+    readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8"),
+  );
+  if (sizes?.[1] !== "360 414 1024 1440") return "1W-1 HONG: ci-db.sh sizes differ from the parts";
+  const want: [RegExp, string][] = [
+    [/^ {4}needs: e2e-db-khoa$/m, "needs"],
+    [/^ {4}if: needs\.e2e-db-khoa\.outputs\.chay == 'true'$/m, "condition"],
+    [/^ {4}timeout-minutes: 90$/m, "ceiling"],
+    [/^ {6}fail-fast: false$/m, "fail-fast"],
+    [/^ {8}image: postgres:16$/m, "postgres"],
+    [
+      /^ {6}- run: make ci-db\n {8}env:\n {10}BUOC: \$\{\{ matrix\.buoc \}\}\n {10}CO_PHIEN_KHO: \$\{\{ matrix\.kho \}\}\n {10}CO_PHIEN_NUA: \$\{\{ matrix\.nua \}\}\n/m,
+      "make ci-db",
+    ],
+    [
+      /^ {8}if: always\(\)\n {8}uses: actions\/upload-artifact@v4\n {8}with:\n {10}name: e2e-db-\$\{\{ matrix\.phan \}\}\n {10}path: ci-db-out\/\*\.json\n {10}overwrite: true$/m,
+      "report upload",
+    ],
+  ];
+  for (const [re, what] of want) if (!re.test(block)) return `1W-1 HONG: e2e-db-phan ${what}`;
+  return "";
+}
+
+describe("muoi phan cua e2e-db (1W-1)", () => {
+  it("e2e-db-phan la ma tran dung muoi phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
+    expect(partsOf(workflow)).toHaveLength(10);
+    expect(partsProblem(workflow)).toBe("");
+  });
+
+  it("pha: ban sao bo co-phien-1024-2 thi bat duoc", () => {
+    const copy = workflow.replace(/^ {10}- \{ phan: co-phien-1024-2, .*\n/m, "");
+    expect(copy).not.toBe(workflow);
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the ten agreed");
+  });
+
+  it("pha: ban sao tai bao cao chi khi xanh thi bat duoc", () => {
+    const copy = workflow.replace(
+      "        if: always()\n        uses: actions/upload-artifact@v4",
+      "        uses: actions/upload-artifact@v4",
+    );
+    expect(copy).not.toBe(workflow);
+    expect(partsProblem(copy)).toBe("1W-1 HONG: e2e-db-phan report upload");
+  });
+});
+
+/** The `run: |` body of the total's «Result of the parts» step, as GitHub runs it. */
+function verdictScript(text: string): string {
+  const step = stepTexts(text, "e2e-db").find((s) => /- name: Result of the parts/.test(s));
+  if (!step) throw new Error("no «Result of the parts» step");
+  const lines = step.split("\n");
+  const at = lines.indexOf("        run: |");
+  return `${lines
+    .slice(at + 1)
+    .map((l) => l.slice(10))
+    .join("\n")
+    .trimEnd()}\n`;
+}
+
+type Needs = { KHOA: string; CHAY: string; TOM_TAT: string; PHAN: string };
+/** The five cases written before the run, and whether the total must pass the parts. */
+const VERDICT_CASES: [string, Needs, 0 | 1][] = [
+  ["every part success", { KHOA: "success", CHAY: "true", TOM_TAT: "", PHAN: "success" }, 0],
+  ["one part failure", { KHOA: "success", CHAY: "true", TOM_TAT: "", PHAN: "failure" }, 1],
+  ["one part cancelled", { KHOA: "success", CHAY: "true", TOM_TAT: "", PHAN: "cancelled" }, 1],
+  ["one part skipped", { KHOA: "success", CHAY: "true", TOM_TAT: "", PHAN: "skipped" }, 1],
+  ["needs empty", { KHOA: "", CHAY: "", TOM_TAT: "", PHAN: "" }, 1],
+];
+
+function runVerdict(script: string, needs: Needs): { code: number; out: string; summary: string } {
+  const d = tempDir("e2e-db-verdict-");
+  const summary = join(d, "summary");
+  writeFileSync(summary, "");
+  const r = spawnSync("bash", ["-e", "-c", script], {
+    encoding: "utf8",
+    env: { ...process.env, ...needs, GITHUB_STEP_SUMMARY: summary },
+  });
+  return {
+    code: r.status ?? -1,
+    out: `${r.stdout}${r.stderr}`,
+    summary: readFileSync(summary, "utf8"),
+  };
+}
+
+/** Why the total passes parts it must not pass, or "". */
+function verdictProblem(script: string): string {
+  for (const [name, needs, want] of VERDICT_CASES) {
+    const got = runVerdict(script, needs).code === 0 ? 0 : 1;
+    if (got !== want)
+      return name === "one part cancelled" && got === 0
+        ? "1W-3 HONG: a cancelled part passes"
+        : `1W-3 HONG: ${name} gives exit ${got}`;
+  }
+  return "";
+}
+
+/** Why the total job is not as agreed, or "". */
+function totalProblem(text: string): string {
+  const block = job(text, "e2e-db");
+  const want: [RegExp, string][] = [
+    [/^ {4}needs: \[e2e-db-khoa, e2e-db-phan\]$/m, "needs"],
+    [
+      /^ {4}if: always\(\) && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\)$/m,
+      "condition",
+    ],
+    [/^ {10}pattern: e2e-db-\*\n {10}path: ci-db-out$/m, "download of every part"],
+    [
+      /^ {8}run: make ci-db\n {8}env:\n {10}BUOC: dem\n {10}CI_DB_OUT: ci-db-out$/m,
+      "hand-over count",
+    ],
+  ];
+  for (const [re, what] of want) if (!re.test(block)) return `1W-3 HONG: e2e-db ${what}`;
+  const names = stepTexts(text, "e2e-db");
+  const dem = names.findIndex((s) => /BUOC: dem/.test(s));
+  const record = names.findIndex((s) => /Record the green run/.test(s));
+  const save = names.findIndex((s) => s.includes("actions/cache/save@"));
+  if (!(dem >= 0 && dem < record && record < save))
+    return "1W-3 HONG: the green run is recorded before the count";
+  return "";
+}
+
+describe("viec tong e2e-db (1W-3)", () => {
+  it("ten e2e-db, chay ca khi phan do, dem tren bao cao cua moi phan, ghi luot xanh sau dem", () => {
+    expect(totalProblem(workflow)).toBe("");
+  });
+
+  it.each(VERDICT_CASES)("doan xet phan: %s", (_name, needs, want) => {
+    const r = runVerdict(verdictScript(workflow), needs);
+    expect(r.code === 0 ? 0 : 1).toBe(want);
+  });
+
+  it("nhanh khong chay in lai dong tom tat cua khoa va xanh", () => {
+    const line =
+      "e2e-db not run: no input changed from main 0123abcd; see the e2e-db run of main for that commit.";
+    const r = runVerdict(verdictScript(workflow), {
+      KHOA: "success",
+      CHAY: "false",
+      TOM_TAT: line,
+      PHAN: "skipped",
+    });
+    expect(r.code).toBe(0);
+    expect(r.summary).toContain(line);
+    expect(r.out).toContain(line);
+  });
+
+  it("pha: ban sao coi cancelled la xanh thi bat duoc", () => {
+    const script = verdictScript(workflow);
+    const copy = script.replace(
+      'if [ "$PHAN" != "success" ]; then',
+      'if [ "$PHAN" != "success" ] && [ "$PHAN" != "cancelled" ]; then',
+    );
+    expect(copy).not.toBe(script);
+    expect(verdictProblem(script)).toBe("");
+    expect(verdictProblem(copy)).toBe("1W-3 HONG: a cancelled part passes");
+  });
+
+  it("pha: ban sao ghi luot xanh truoc khi dem thi bat duoc", () => {
+    const steps = stepTexts(workflow, "e2e-db");
+    const dem = steps.find((s) => /BUOC: dem/.test(s))!;
+    const record = steps.find((s) => /Record the green run/.test(s))!;
+    const copy = workflow.replace(`${dem}\n${record}`, `${record}\n${dem}`);
+    expect(copy).not.toBe(workflow);
+    expect(totalProblem(copy)).toBe("1W-3 HONG: the green run is recorded before the count");
   });
 });

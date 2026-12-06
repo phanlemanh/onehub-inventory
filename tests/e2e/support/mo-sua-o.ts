@@ -33,7 +33,7 @@ export async function oCua(page: Page, { dong, cot }: OCanSua): Promise<Locator>
   await regionReady(page);
   const field = await fieldOf(page, cot);
   const rows = page.locator(`${BODY} tbody tr[data-row-id]`).filter({
-    has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${dong}$`) }),
+    has: page.locator("[data-record-open]", { hasText: new RegExp(`^${dong}$`) }),
   });
   const cell = rows.locator(`td[data-col-id="${field ?? "—"}"]`).first();
   if (field === null || (await rows.count()) === 0 || (await cell.count()) === 0)

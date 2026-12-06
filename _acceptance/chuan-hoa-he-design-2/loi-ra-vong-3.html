@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VP11-2 — chọn lối ra sau vòng chấm thứ ba</title>
+<body style="margin:0;padding:24px;font:15px/1.55 system-ui,sans-serif;max-width:860px;color:#111">
+<h1 style="font-size:20px;margin:0 0 4px">VP11-2 · Bảng hàng: bấm ô là chọn ô — chọn lối ra sau vòng chấm thứ ba</h1>
+<p style="color:#555;margin:0 0 20px">Kit cho tối đa ba vòng chấm; vòng thứ ba bị trả lại, nên chưa ký được. Anh chọn một trong ba lối dưới đây.</p>
+
+<h2 style="font-size:16px">Chuyện gì đã xảy ra</h2>
+<ul>
+  <li><b>Vòng 2 và vòng 3 đỏ cùng một lý do, không phải lỗi sản phẩm.</b> Hai phép E2 (mã căn là liên kết thật) và E10 (sửa Tuỳ chỉnh trong ô) đạt hết mọi ca hành vi (5 và 6 ca). Chúng chỉ đỏ ở bước dọn cuối của bộ kiểm có cơ sở dữ liệu: bước ấy cấm mọi thứ ghi vào hồ sơ nghiệm thu trong lúc nó chạy, và đúng lúc đó chính lượt chấm lại chép một khung ảnh vào hồ sơ (phần soi ảnh của E14 chạy song song). Ở vòng 2, thứ bị bắt là khung ảnh chưa commit nằm sẵn trong cây.</li>
+  <li><b>Chạy trọn bộ kiểm có cơ sở dữ liệu tại máy sau vòng 3: 926 bài đạt, 2 bài đỏ.</b>
+    <ul>
+      <li>Một lỗi thật của hàng này, lượt chấm không bắt được: biểu tượng của nút mở hồ sơ ở ô số thứ tự vẽ 12 px, trái luật «biểu tượng chỉ 14 hoặc 16 px» anh duyệt 03/12. <b>Đã sửa</b> lên 14 px (nút vẫn cao 24 px), bài ấy chạy riêng đã xanh, kiểm tra toàn bộ xanh.</li>
+      <li>Một bài của VP13 («ô tệp» ở khổ 1024) chập chờn ngay trên main: 1 đạt trên 3 lần, y như trên nhánh này. Không thuộc hàng này; đã báo giám sát.</li>
+    </ul>
+  </li>
+  <li>Vì đã có bản sửa mã, một vòng thêm phải chấm lại 11 phép (trong đó có 2 phép soi ảnh), không chỉ E2 và E10. Hai khung ảnh có nút mở hồ sơ được chụp lại trước vòng để ảnh khớp mã.</li>
+</ul>
+
+<h2 style="font-size:16px">Ba lối (thẻ của kit in nguyên văn)</h2>
+<ol>
+  <li><b>thu phạm vi: đưa AC-2 ra Known limits có tên, ký lại Cổng Phạm vi</b> — một chạm ký lại; tiêu chí ấy ship không có bằng chứng máy; chấm lại phần còn lại.</li>
+  <li><b>sửa rồi chấm thêm một lượt (vượt trần 3 lượt)</b> — khoảng 22 phút máy (lượt 3 đo được); E2 đã 2 lượt chưa đạt.</li>
+  <li><b>dừng vòng, giữ nhánh và hồ sơ</b> — không ship; quay lại được.</li>
+</ol>
+<p><b>Máy khuyên lối 1:</b> cùng một thước chưa đạt ở 2 lượt — khuôn sai, không phải chi tiết sai.</p>
+
+<h2 style="font-size:16px">Đọc thêm trước khi chọn (phiên VP11-2)</h2>
+<ul>
+  <li>Lý do của khuyến nghị không khớp chuyện thật: E2 không đỏ vì thước sai, mà vì lượt chấm tự va vào chính nó (đã ghi vào sổ như một lỗ của kit, giám sát đưa vào danh sách chờ của kit). Lối 1 cũng chỉ nói AC-2, trong khi E10 (AC-8) đỏ cùng cách; và lối 1 vẫn phải chấm lại phần còn lại.</li>
+  <li>Ý của giám sát (không phải chữ ký): chấm thêm một lượt, không nới phép nào, mọi phép không đổi mang từ vòng 3.</li>
+  <li>Khuyến nghị của phiên này: <b>lối 2, cách 2a</b>, vì đã có bản sửa thật cần được chấm, và cách 2a chặn được va mà không đụng bộ chấm.</li>
+</ul>
+
+<h2 style="font-size:16px">Nếu chọn lối 2: vì sao lần này không va lại</h2>
+<p>Chạy lại thôi thì không đủ: vòng 2 và vòng 3 đều chạy lại và đều va. Kit chạy phần soi ảnh cùng lúc với lệnh máy và không có công tắc nào bắt nó chờ.</p>
+<p><b>Tách thành hai lượt «lệnh máy trước, soi ảnh sau» thì kit không cho.</b> Bộ chấm nguyên bản không nhận lệnh chọn phép nào chạy; nó tự chọn theo luật: chạy lại phép đã đỏ, và phép nào có tệp bị đổi chạm tới. Bản sửa biểu tượng đổi tệp của bảng, mà hai phép soi ảnh E9, E14 soi đúng tệp ấy, nên chúng buộc chạy cùng lượt với E2, E10. Muốn bỏ chúng ra khỏi lượt đầu thì phải sửa tay đầu vào của lượt chấm, tức cũng là đụng thước đo.</p>
+<p>Còn hai cách, anh chọn một:</p>
+<ul>
+  <li><b>2a — không đụng bộ chấm (phiên khuyên):</b> chấm tối đa hai lượt nối tiếp bằng bộ chấm nguyên bản.
+    <ol>
+      <li><b>Lượt đầu</b> chấm trọn 11 phép, trên cây sạch (mọi tệp hồ sơ đã commit, kể cả hai khung ảnh chụp lại) và khi giám sát báo máy rảnh. Không va thì xong.</li>
+      <li><b>Lượt sau, chỉ khi lượt đầu lại va:</b> luật của kit chỉ chạy lại phép đã đỏ. E9 và E14 đã đạt ở lượt đầu nên được mang sang, không chạy lại. Lượt này <b>không có phép soi ảnh nào</b>, tức không còn thứ gì ghi vào hồ sơ trong lúc bộ kiểm có cơ sở dữ liệu chạy, nên không thể va. Không sửa mã giữa hai lượt.</li>
+    </ol>
+    Giá: thêm một hoặc hai lượt quá trần, khoảng 22 phút máy mỗi lượt (lượt sau ngắn hơn).</li>
+  <li><b>2b — đổi thứ tự trong bản chép bộ chấm của phiên:</b> phần soi ảnh chỉ chạy khi mọi lệnh máy đã xong. Một lượt là đủ. Cùng bước, cùng phép, cùng tiêu chí, nhưng đây là chỉnh bộ chấm, tức chính thước đo; giám sát không ưa lối này.</li>
+</ul>
+
+<h2 style="font-size:16px">Trả lời</h2>
+<p>Gõ một dòng, ví dụ:</p>
+<pre style="background:#f4f4f5;padding:10px 12px;border-radius:6px">Lối ___</pre>
+<p style="color:#555">Lối 2 thì ghi kèm cách: <code>2a</code> hoặc <code>2b</code>.</p>
+<p style="color:#555">Chọn lối 2 thì phiên chụp lại hai khung ảnh, commit, chấm theo cách anh chọn, rồi trình Cổng Bằng chứng khi đạt. Chọn lối 1 thì phiên sửa hợp đồng để anh ký lại Cổng Phạm vi. Chọn lối 3 thì phiên dừng và giữ nhánh.</p>
+</body>
