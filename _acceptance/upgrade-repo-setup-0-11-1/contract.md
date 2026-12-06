@@ -5,7 +5,7 @@ slug: upgrade-repo-setup-0-11-1
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-05-upgrade-repo-setup-0-11-1-design.md
@@ -198,3 +198,14 @@ lý do bỏ quét).
   - Ngoài-1: Báo cáo quy trình có thể báo tỉ lệ «đỏ muộn» cao hơn thực tế, vì nó tính mốc từ bước kiểm bậc chạy xong sau vài giây chứ không từ các kiểm tra bắt buộc.
   - Ngoài-2: Hướng dẫn cho tác tử vẫn tự mâu thuẫn về việc ai được gộp thay đổi quy trình CI, nên tác tử có thể bật tự gộp cho thay đổi CI mà chủ kho muốn tự duyệt.
   - Ngoài-6: Phép đo «PR này cần người duyệt» dùng công cụ của nền nhưng đọc chính sách từ cây đang làm, nên kết quả xanh chưa chứng minh trọn điều CI làm; kết quả thật trên GitHub đã đo riêng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-1 (vòng 3): Hook chặn sửa migration đã commit và tệp `.env`, cùng các skill, nay ở bậc thấp, nên một thay đổi làm yếu hàng rào ấy có thể tự gộp không cần người duyệt.
+  - Ngoài-2 (vòng 3): Đặt `rules.ci_guard_removals_raise_to` về `low` làm thẻ bậc tự chủ báo cả chính sách không đọc được và mất hết các dòng; chỉ là lỗi hiển thị.
+  - Ngoài-3 (vòng 3): Các workflow như `deploy.yml` nay ở bậc thấp và ra khỏi CODEOWNERS, trái với đoạn quyền thường trực nói chủ mã gộp thay đổi workflow; triển khai production vẫn chờ chủ kho phê.
+  - Ngoài-4 (vòng 3): Lệnh `gh pr merge --auto` mà AGENTS.md dặn nằm trong danh sách hỏi của cài đặt phiên, nên phiên tự động có thể không bật được tự gộp và PR nhỏ phải chờ người bấm.
+  - Ngoài-5 (vòng 3): Bộ canh CI không thấy việc xoá dòng `-include mk/*.mk`, nên một PR làm `make check` bỏ phần lớn bước kiểm vẫn có thể xếp bậc thấp và tự gộp.
+  - Ngoài-6 (vòng 3): Thay đổi workflow tự gộp ở bậc thấp trong khi AGENTS.md vẫn nói chủ mã gộp mọi thay đổi dưới `.github/workflows/`.
+  - Ngoài-7 (vòng 3): Cổng tự chủ chỉ xét auto-merge một lần, nên auto-merge bật sau lần chạy ấy có thể cho một PR cần người duyệt vào mà không ai xem.
+  - Ngoài-8 (vòng 3): Thẻ bậc tự chủ hỏng trọn khi luật bảo vệ CI đặt về `low` (cùng gốc với Ngoài-2 của vòng này).
+  - Ngoài-9 (vòng 3): AGENTS.md có hai chỉ dẫn gộp trái nhau; tác tử theo câu chặt hơn nên chỉ gộp ít đi.
+  - Ngoài-10 (vòng 3): Phép đo gate-still nói thay đổi tài liệu đi qua nhưng chỉ kiểm thông điệp T3 vắng mặt, nên độ chắc của bài đo thấp hơn; không chạm người dùng.
