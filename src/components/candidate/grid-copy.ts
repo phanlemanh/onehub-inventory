@@ -15,6 +15,8 @@ export const GRID_COPY = {
   lockedPrefix: "Ô đang khoá",
   /** The pencil on a cell the session may edit in place (VP11): what hovering it says. */
   editHint: "Bấm Enter để đổi ô này",
+  /** The open button in a row's number cell (VP11-2, Hỏi-2): its name and its hover hint. */
+  openRecord: "Mở hồ sơ (phím cách)",
   empty: {
     title: "Chưa có dữ liệu ở đây",
     why: "Vùng này chưa có dòng nào vì chưa ai thêm hay nhập dữ liệu vào.",
@@ -23,9 +25,12 @@ export const GRID_COPY = {
     title: "Không có dòng nào khớp",
     why: "Chữ bạn gõ ở ô lọc đầu cột không có trong dòng nào của vùng này.",
   },
-  /** The «…» of a row or a record (row 9e): its button's name, and the header of the grid's last column. */
+  /**
+   * The «…» of a row or a record (row 9e): its button's name and hover hint, by the «…» rule of design/behaviors.md
+   * («Việc với <tên bản ghi>», row VP12), and the header of the grid's last column.
+   */
   rowActions: {
-    more: (title: string) => `Việc khác — ${title}`,
+    more: (title: string) => `Việc với ${title}`,
     column: "Việc",
   },
   /** The grid as a list of cards below 768 px (row 2b): toolbar, filter sheet, sort. */

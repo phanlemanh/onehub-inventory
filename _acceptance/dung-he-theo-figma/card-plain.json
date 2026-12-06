@@ -1,0 +1,33 @@
+{
+  "feature_plain": "Người dùng Inventory thấy màu, độ đậm chữ và bo góc theo bộ thiết kế OneHub trên Figma, đúng theo từng câu anh trả lời trên phiếu, mà chữ vẫn đọc rõ ở cả sáng lẫn tối.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ khai cho công cụ thiết kế đúng bốn bề rộng màn mà kho đang thử (điện thoại 360, 414; máy tính 1024, 1440)." },
+    { "id": "AC-2", "p": "Sẽ bảo đảm mọi chỗ Figma khác kho đều có một câu trên phiếu cho anh, hoặc có tên trong phần không làm." },
+    { "id": "AC-3", "p": "Sẽ đổi màu và độ đậm chữ đúng theo từng câu anh trả lời; câu anh bác thì màn giữ y như hôm nay." },
+    { "id": "AC-4", "p": "Sẽ giữ mọi cặp chữ và nền đọc được ở cả sáng lẫn tối; một màu Figma làm chữ khó đọc thì cổng máy chặn." },
+    { "id": "AC-5", "p": "Sẽ giữ sáu trạng thái của căn có sáu màu khác nhau, «Đang giao dịch» không mang xanh của «Đã bán»." },
+    { "id": "AC-6", "p": "Sẽ giữ ba chỗ màu Figma dưới ngưỡng đọc theo lời anh ở câu tương phản, mỗi chỗ ghi lý do vào sổ thiết kế." },
+    { "id": "AC-7", "p": "Sẽ chụp màn Bảng hàng ở điện thoại và máy tính, sáng và tối, để thấy màu mới thật trên màn." },
+    { "id": "AC-8", "p": "Sẽ ghim hai tệp logo đang dùng khi anh giữ logo, để logo đổi một byte là cổng máy báo." },
+    { "id": "AC-9", "p": "Sẽ để toàn bộ kiểm tra của kho xanh." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG ghi danh sách plugin cho cả đội và KHÔNG miễn móc kiểm commit cho tệp Figma ở PR này — hai việc ấy đụng tệp luật của kho, sang PR riêng; lời anh vẫn được ghi." },
+    { "id": "OOS-2", "p": "KHÔNG gửi hệ thiết kế sang Claude Design — đó là đưa ra ngoài kho, để một lần riêng." },
+    { "id": "OOS-3", "p": "KHÔNG trả lời bốn câu vai màu theo công thức của công cụ — công cụ chưa nhận chúng ở kho này." },
+    { "id": "OOS-4", "p": "KHÔNG thêm các vai màu Figma có mà kho chưa có (gradient AI, biểu tượng, mật độ…) — thêm khi một màn cần." },
+    { "id": "OOS-5", "p": "KHÔNG ghim nguồn phông Inter — công cụ chưa ghim được phông tải qua Next.js." },
+    { "id": "OOS-6", "p": "KHÔNG đổi bố cục màn, KHÔNG thêm linh kiện, KHÔNG đổi thang cỡ chữ khi anh giữ thang của kho." },
+    { "id": "OOS-7", "p": "KHÔNG làm bo góc riêng 12px cho thẻ — kho tính mọi cỡ bo góc từ một giá trị chung." }
+  ],
+  "coverage_plain": [
+    { "i": 0, "p": "Không quét thêm không gian tiêu chí: phiếu 14 câu đã là danh sách đủ các chỗ Figma khác kho, và AC-2 (mọi chỗ lệch có câu) đo chính điều đó." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Ba chỗ kho giữ màu cũ vì Figma làm chữ khó đọc từng được máy tự chốt — đã sửa: thành câu thứ 14 trên phiếu để anh quyết." },
+    { "i": 1, "p": "Chọn bo góc 8px của Figma kéo theo bo góc thẻ 12px không ai đo — đã sửa: máy kê trước mọi câu × lời × vai, bo góc thẻ ghi rõ là không làm." },
+    { "i": 2, "p": "Danh sách chỗ giữ vì tương phản chưa khép, và thanh bên bị kéo nhầm vào câu xám — đã sửa: máy tính tỉ lệ mọi cặp để rút danh sách (tìm thêm màu lỗi tối), thanh bên theo màu chính." },
+    { "i": 3, "p": "Phép thử đỏ thứ hai của bài «màu theo lời trả lời» không dựng được sau khi anh trả lời hết — đã sửa: lật lời một câu, giữ nguyên màu, bài phải đỏ và gọi tên." },
+    { "i": 4, "p": "Bài nhìn màn không có mã màu đích để so, ở điện thoại thanh bên thu gọn — đã sửa: so màu đo trên màn với bảng mã đích, mở thanh bên, dữ liệu đủ sáu trạng thái." }
+  ]
+}

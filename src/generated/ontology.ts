@@ -1272,7 +1272,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table listings update"],
+      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)"],
     },
   },
   {

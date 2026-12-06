@@ -1,0 +1,261 @@
+# tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts as committed (unchanged since 7e7aaa46), run on 2026-12-03T08:11:57Z against src/app/login/login-form.tsx of 7e7aaa46^ (before the fix), 4 widths, no pictures.
+
+Running 8 tests using 1 worker
+
+  ✘  1 [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in (20.9s)
+  ✘  2 [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line (20.4s)
+  ✘  3 [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in (20.5s)
+  ✘  4 [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line (20.4s)
+  ✘  5 [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in (20.4s)
+  ✘  6 [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line (20.4s)
+  ✘  7 [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in (20.4s)
+  ✘  8 [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line (20.4s)
+Error: the signed-in suite wrote into _acceptance/ (4 files): _acceptance/dang-nhap-bao-thieu-ma-lan-sau/decisions.jsonl, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/evals.yaml, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh, _acceptance/dang-nhap-bao-thieu-ma-lan-sau/run-log.jsonl — write run artefacts under .acceptance-runs/ or test-results/, and into a record only behind its capture flag
+
+   at canh-ho-so.ts:75
+
+  73 |   rmSync(hinh(), { force: true });
+  74 |   const loi = loiHoSo(truoc, chupHoSo(root), process.env);
+> 75 |   if (loi) throw new Error(loi);
+     |                  ^
+  76 | }
+  77 |
+    at ketThucCanh (<repo>/tests/e2e-db/canh-ho-so.ts:75:18)
+    at teardown (<repo>/tests/e2e-db/teardown.ts:20:3)
+
+
+  1) [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:137:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-d6e1b--then-the-new-code-signs-in-360/error-context.md
+
+  2) [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:152:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-ccb59--code-clears-the-short-line-360/error-context.md
+
+  3) [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:137:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-d6e1b--then-the-new-code-signs-in-414/error-context.md
+
+  4) [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:152:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-ccb59--code-clears-the-short-line-414/error-context.md
+
+  5) [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:137:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-d6e1b--then-the-new-code-signs-in-1024/error-context.md
+
+  6) [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:152:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-ccb59--code-clears-the-short-line-1024/error-context.md
+
+  7) [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:137:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-d6e1b--then-the-new-code-signs-in-1440/error-context.md
+
+  8) [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-state="code"]').getByRole('alert')
+    Expected: 0
+    Received: 1
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-state="code"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[data-state="code"]').getByRole('alert')
+        44 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      109 | /** The fresh code step: hint shown, no red line, field empty and not invalid. */
+      110 | async function expectClean(page: Page, way: string, width: string): Promise<void> {
+    > 111 |   await expect(codeStep(page).getByRole("alert")).toHaveCount(0);
+          |                                                   ^
+      112 |   await expect(page.locator("#login-code-hint")).toHaveText(LOGIN_COPY.codeHint);
+      113 |   await expect(codeField(page)).toHaveValue("");
+      114 |   await expect(codeField(page)).not.toHaveAttribute("aria-invalid", /.*/);
+        at expectClean (<repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:111:51)
+        at <repo>/tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:152:9
+
+    Error Context: test-results/dang-nhap-bao-thieu-ma-bao-ccb59--code-clears-the-short-line-1440/error-context.md
+
+  8 failed
+    [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+    [360] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+    [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+    [414] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+    [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+    [1024] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+    [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:125:1 › bao thieu ma gui ma moi: a new code clears the short line, then the new code signs in
+    [1440] › tests/e2e-db/dang-nhap-bao-thieu-ma.spec.ts:141:1 › bao thieu ma doi email: back to the email step and a new code clears the short line
+  1 error was not a part of any test, see above for details
+__EXIT=1

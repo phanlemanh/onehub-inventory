@@ -122,6 +122,7 @@ evals:
   - id: E15
     criterion: AC-5
     executor: judgment
+    paths: [src/components/candidate/grid-copy.ts, src/components/templates/frame-copy.ts, design/language.md]
     question: "Trả lời bốn câu có/không chỉ dựa trên các hằng chữ trong grid-copy.ts và frame-copy.ts: (a) câu lỗi vùng khi màn chưa nối việc tải lại có đủ ba phần chuyện gì xảy ra, vì sao, làm gì tiếp và không nhắc tới nút «Thử lại»; (b) câu vùng tải hỏng một phần mà chưa có dòng nào nói rõ dữ liệu có nhưng chưa tải được, không nói chưa ai nhập; (c) câu tiến độ sau 10 giây nói đang tải lâu và cho biết có thể huỷ; (d) câu hộp xác nhận chung bảo người đọc việc sẽ xảy ra trước khi bấm. Với cả bốn: người dùng được gọi là «bạn» theo design/language.md và không có dấu chấm than."
     inputs: [src/components/candidate/grid-copy.ts, src/components/templates/frame-copy.ts, design/language.md]
 

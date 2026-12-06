@@ -12,6 +12,13 @@
 #     khong-phien  the signed-out run of the register-driven suite (main configuration), JSON report, no slowed copy
 #     dem          hand-over count between the two runs and passed tests per file (tests/e2e-db/dem-giao-nhan.ts)
 #   BUOC="…"       same as the arguments, for `make ci-db BUOC="co-phien khong-phien dem"`.
+#   CO_PHIEN_KHO, CO_PHIEN_NUA   one part of the signed-in step (row 1w, _acceptance/bo-thu-dang-nhap-duoi-tran): the
+#                  projects of one screen size (360, 414, 1024 or 1440 — `<size>`, `co-phien-<size>`, `vai-<size>`) on
+#                  one half of the test files (1/2 or 2/2: the files of tests/e2e-db, sorted, odd or even places). The
+#                  report is then co-phien-<size>-<half>.json. Playwright's own --shard is not used: it splits the test
+#                  list with the sign-in setup tests in it, and one half ran without them. A file filter keeps the setup
+#                  tests a half needs. Both or neither; without them the step runs every project, as before.
+#   bash db/scripts/ci-db.sh --lua-chon <size> <half>   print that part's selection, one argument per line, and stop.
 #   DB_PORT        Postgres port (default 5432, the CI service).
 #   CI_DB_OUT      folder for the reports (default: a new temporary folder, printed).
 #   CI_DB_CONTAINER  run psql inside this container (a lane without psql); CI_DB_DOI  seconds to wait (default 60).
@@ -23,6 +30,52 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
+
+KHO_CO=(360 414 1024 1440)
+
+# The selection of one part of the signed-in step: its half of the test files, then its three projects. The one
+# source of a part's selection; the grading of row 1w reads it through --lua-chon.
+lua_chon() {
+  local kho="$1" nua="$2" i=0 f
+  case " ${KHO_CO[*]} " in *" $kho "*) ;; *)
+    echo "ci-db: khổ lạ: $kho (có: ${KHO_CO[*]})" >&2
+    return 2
+    ;;
+  esac
+  case "$nua" in 1/2 | 2/2) ;; *)
+    echo "ci-db: nửa lạ: $nua (có: 1/2 2/2)" >&2
+    return 2
+    ;;
+  esac
+  while IFS= read -r f; do
+    [ $((i % 2 + 1)) = "${nua%%/*}" ] && echo "$f"
+    i=$((i + 1))
+  done < <(ls tests/e2e-db/*.spec.ts | LC_ALL=C sort)
+  echo "--project=$kho"
+  echo "--project=co-phien-$kho"
+  echo "--project=vai-$kho"
+}
+
+if [ "${1:-}" = "--lua-chon" ]; then
+  [ "$#" -eq 3 ] || {
+    echo "cách dùng: bash db/scripts/ci-db.sh --lua-chon <khổ> <nửa>" >&2
+    exit 2
+  }
+  lua_chon "$2" "$3"
+  exit $?
+fi
+
+KHO="${CO_PHIEN_KHO:-}"
+NUA="${CO_PHIEN_NUA:-}"
+LUA_CHON=()
+if [ -n "$KHO$NUA" ]; then
+  if [ -z "$KHO" ] || [ -z "$NUA" ]; then
+    echo "ci-db: CO_PHIEN_KHO và CO_PHIEN_NUA đi cùng nhau" >&2
+    exit 2
+  fi
+  chon_phan="$(lua_chon "$KHO" "$NUA")" || exit 2
+  while IFS= read -r a; do LUA_CHON+=("$a"); done <<<"$chon_phan"
+fi
 
 ALL=(chuan-bi cach-ly bai-db co-phien khong-phien dem)
 chon=()
@@ -54,7 +107,8 @@ if [ -n "${CI_DB_CONTAINER:-}" ]; then
   PSQL_CMD="docker exec -i -e PGPASSWORD=local-only $CI_DB_CONTAINER psql -h 127.0.0.1 -p 5432"
 else
   PSQL_CMD="psql -h 127.0.0.1 -p $DB_PORT"
-  if ! command -v psql >/dev/null 2>&1; then
+  # The count alone (`dem`, the total job of row 1w) reads reports only: it needs no psql.
+  if [ "${buoc[*]}" != "dem" ] && ! command -v psql >/dev/null 2>&1; then
     echo "ci-db: không có psql trên máy — cài psql, hoặc đặt CI_DB_CONTAINER=<container Postgres>" >&2
     exit 2
   fi
@@ -103,8 +157,12 @@ chay() {
         --outputFile.json="$OUT/bai-db.json"
       ;;
     co-phien)
-      PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" npx playwright test -c playwright.db.config.ts \
-        --reporter="list,json,$GAC_HYDRATION"
+      if [ -n "$KHO" ]; then
+        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-$KHO-${NUA%%/*}.json" npx playwright test -c playwright.db.config.ts "${LUA_CHON[@]}" --reporter="list,json,$GAC_HYDRATION"
+      else
+        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" npx playwright test -c playwright.db.config.ts \
+          --reporter="list,json,$GAC_HYDRATION"
+      fi
       ;;
     khong-phien)
       # Without the slowed copy (describe «cham», CPU slowed four times): the e2e job already runs it, and the count

@@ -6,6 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { suaTrang, themKieu } from "./sua-trang";
 
@@ -197,6 +198,8 @@ test.describe("E1 · the pin button sits before Trước, Sau, Đóng", () => {
 // ---- E2 · AC-2: pinning makes room; unpinning floats it back ----------------------------------------------------------
 
 async function assertRoomMade(page: Page, before: number): Promise<void> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const col = await columnBox(page);
   const reg = await box(page, '[data-slot="data-region"]');
   const area = await box(page, '[data-slot="sidebar-inset"]');
@@ -568,6 +571,10 @@ test.describe("E7 · one cookie, two numbers", () => {
 // ---- E8 · AC-7: accessibility and Esc ----------------------------------------------------------------------------------
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .options({ rules: { "aria-dialog-name": { enabled: true } } })

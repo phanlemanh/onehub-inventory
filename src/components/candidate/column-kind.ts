@@ -1,6 +1,12 @@
 // Column rules of the shared grid, by display kind (design/behaviors.md: column align, column width, table density).
 // A screen declares a column by field name; the kind comes from the generated ontology table, never from the screen.
-import { FIELD_DISPLAY, RIGHT_ALIGNED_KINDS, type DisplayKind } from "@/generated/display";
+import {
+  CELL_PADDING_CH,
+  FIELD_DISPLAY,
+  KIND_SAMPLE_LENGTH,
+  RIGHT_ALIGNED_KINDS,
+  type DisplayKind,
+} from "@/generated/display";
 
 /** A field of the business model, whose kind comes from the generated ontology table. */
 export type StandardFieldKey = keyof typeof FIELD_DISPLAY;
@@ -13,24 +19,10 @@ export type Density = "dense" | "normal";
 /**
  * Length in characters of the longest value a kind typically shows, from the 1a formatters: «999,99 tỷ»,
  * «9.999,99 m²», «99.999», «05/11/2026», «14:30 05/11/2026», «0900 000 001», the longest status label, «Không».
- * Text kinds have a reading length instead of a format.
+ * Text kinds have a reading length instead of a format. The numbers live in design/column-types.json (`sample`), with
+ * one character of padding on each side of the cell (`padding_ch`); `make gen` writes them into the generated table.
  */
-export const KIND_SAMPLE_LENGTH: Readonly<Record<DisplayKind, number>> = {
-  money: 9,
-  area: 11,
-  count: 6,
-  date: 10,
-  datetime: 16,
-  phone: 12,
-  status: 14,
-  boolean: 5,
-  text: 16,
-  person: 20,
-  select: 14,
-};
-
-/** One character of padding on each side of the cell. */
-export const CELL_PADDING_CH = 2;
+export { CELL_PADDING_CH, KIND_SAMPLE_LENGTH };
 
 export function kindOf(field: StandardFieldKey): DisplayKind {
   return FIELD_DISPLAY[field];

@@ -1,4 +1,4 @@
-// Row 19b (lich-su-muc-thue-phi) at the database, on this lane's Postgres. E7 / AC-7: migration 023 changes no đồng —
+// Row 19b (lich-su-muc-thue-phi) at the database, on this lane's Postgres. E7 / AC-7: migration 024 changes no đồng —
 // it runs on a database migrated up to 021 that holds a changed company, a default company and a company with a renamed
 // own item, with listings of every status and every fee condition; Về tay of each listing is read before (the row-19
 // way: the schedule in force) and after (the version in force at price_set_at) and compared one by one.
@@ -73,7 +73,7 @@ async function versionsOf(w: World, company: string): Promise<FeeScheduleVersion
   }));
 }
 
-describe("chuyển đổi của migration 023 (E7, AC-7)", () => {
+describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
   let w: World;
   let C: string;
   const listings: Seeded[] = [];
@@ -284,7 +284,7 @@ describe("chuyển đổi của migration 023 (E7, AC-7)", () => {
 });
 
 // E2 / AC-2: saving the schedule through the API keeps every version. Company A starts at the default (its «from before»
-// version written by migration 023); CA saves, LA reads.
+// version written by migration 024); CA saves, LA reads.
 const ORIGIN = "http://127.0.0.1:3485";
 const FEES = `${ORIGIN}/api/v1/company/fee-schedule`;
 function req(method: string, body?: unknown, cookie?: string): Request {
@@ -296,7 +296,7 @@ function req(method: string, body?: unknown, cookie?: string): Request {
 }
 
 async function apiWorld(suffix: string) {
-  // Companies made before migration 023, as on the real database: each gets its «from before» version.
+  // Companies made before migration 024, as on the real database: each gets its «from before» version.
   const w = await world(`lsmtp_${suffix}_${RUN}`, undefined, 21);
   migrate(w.db.name);
   const code = captureSender();
@@ -503,7 +503,7 @@ describe("E2, AC-2: Lưu mức giữ mức cũ", () => {
   });
 });
 
-describe("E2: sàn tạo sau migration 023", () => {
+describe("E2: sàn tạo sau migration 024", () => {
   let api: Awaited<ReturnType<typeof apiWorld>>;
   beforeAll(async () => {
     api = await apiWorld("san_moi");

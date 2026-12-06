@@ -21,6 +21,8 @@ import { ASK_COPY } from "../../src/modules/listings/ui/ask-copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 
+import { escapeAndDiscard } from "./bo-thay-doi";
+
 const SHOTS = join(".acceptance-runs", "hoi-dau-chu-bao-sai", "e2e");
 const ASK = label("AskListAgent");
 const REPORT = label("ReportUnitError");
@@ -324,6 +326,9 @@ test("E8 · no write request and no change through every branch", async ({ page 
   await page.getByRole("button", { name: ASK_COPY.report.submit }).click();
   await expect(page.locator('[data-slot="report-result"]')).toBeVisible();
   await page.keyboard.press("Escape");
+  // The report went out: closing loses nothing, so no «Bỏ thay đổi?» (record ap-quyet-dinh-thiet-ke-0312, AC-3).
+  await expect(page.locator('[data-slot="report-unit-error"]')).toBeHidden();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(writes).toEqual([]);
   expect(await recordText(page)).toBe(before);
@@ -372,7 +377,7 @@ test("E9 · axe on the record with its foot bar and on the report dialog", async
     expect(await seriousViolations(page), `report ${scheme}`).toEqual([]);
     scans += 1;
     await frame(page, info, "bao-sai", scheme);
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
   }
   console.log(`axe scans ${info.project.name} ${scans}`);
   expect(scans).toBe(4);

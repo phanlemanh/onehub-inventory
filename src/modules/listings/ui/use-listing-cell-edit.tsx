@@ -24,6 +24,7 @@ import { formatMoney, statusLabel } from "@/lib/format";
 
 import {
   sampleSaveDoor,
+  type Invalid,
   type ListingChange,
   type ListingSaveDoor,
   type SaveRequest,
@@ -169,6 +170,8 @@ export function useListingCellEdit({
   writeListing: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
   /** The listing as the door last saved it, when it did (row 3g: the record shows it). */
   savedListing: (id: string) => Listing | undefined;
+  /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
+  refusalOf: (id: string) => Invalid | null;
   /** Row 3h: takes the catalog's value again for one attribute cell of a row, with «Hoàn tác» (the mark's command). */
   revertAttribute: (id: string, key: FieldKey) => void;
 } {
@@ -219,6 +222,8 @@ export function useListingCellEdit({
   );
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
   const lastKind = useRef<string>("");
+  /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
+  const refusals = useRef(new Map<string, Invalid>());
   const customs = useMemo(
     () => new Map<FieldKey, CustomCellField>(typedFields.map((f) => [cellKeyOf(f) as FieldKey, f])),
     [typedFields],
@@ -269,6 +274,8 @@ export function useListingCellEdit({
     async (id: string, change: ListingChange, at: string): Promise<WriteOutcome> => {
       const outcome = await door.save({ id, version: versions.get(id) ?? 1, change, at });
       lastKind.current = outcome.kind;
+      if (outcome.kind === "invalid") refusals.current.set(id, outcome.why);
+      else refusals.current.delete(id);
       if (outcome.kind === "saved") {
         versions.set(id, outcome.listing.version);
         saved.set(id, outcome.listing);
@@ -720,10 +727,23 @@ export function useListingCellEdit({
           ...(now && detailWords ? detailCells(now, detailWords) : {}),
           // And its unit attributes (row 3h).
           ...(now ? attributeCellsOf(now) : {}),
+          // And the asking price the record's one «Lưu» changed (VP10-4).
+          ...(now && change.field === "record" && change.listPrice !== undefined
+            ? { [PRICE]: now.listPrice ?? null }
+            : {}),
         });
       return outcome;
     },
     [write, patch, saved, detailWords, attributeCellsOf],
   );
-  return { rows: data, cellEdit, dialogs, writeListing, savedListing, revertAttribute };
+  const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
+  return {
+    rows: data,
+    cellEdit,
+    dialogs,
+    writeListing,
+    savedListing,
+    refusalOf,
+    revertAttribute,
+  };
 }

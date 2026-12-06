@@ -7,6 +7,10 @@
 //   bang hang trong       — E15: the inventory's Nạp tệp link and button for importers only, imported listings on it.
 //   nhan rieng tren bang hang — E21: the header «Block» an import learns is the inventory's tower header.
 //   ban phim              — E16: Tab, arrows, Space and Enter take gon.xlsx through the five steps to Xong.
+//   nut tiep khong khoa   — ap-0312 E3: Tiếp and Áp stay pressable and say what is missing, nothing is written.
+//   nguoi giu trong than  — ap-0312 E7: the team lead's list agent picker is in the step body, label above.
+//   chan buoc             — decision:commit-place-by-container: on a wide screen the step buttons sit in one row at the
+//                           right end of the footer, never stacked in its middle.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -26,6 +30,7 @@ import { label } from "../../src/modules/company-config";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
+import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -103,6 +108,9 @@ async function choose(page: Page, name: string, body?: string) {
 }
 
 const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });
+/** The chosen file has been read and marked: «Tiếp» no longer waits on it (it is never disabled for it, ap-0312). */
+const fileRead = (page: Page) =>
+  expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 10_000 });
 
 async function toPreview(page: Page) {
   for (let i = 0; i < 3; i += 1) await next(page).click();
@@ -153,7 +161,7 @@ test("tep khong len may chu: the file is read in the page, only JSON rows reach 
   expect(sent.map((r) => r.url())).toEqual([]);
   // The right file: at least one preview call, each one JSON of headers and rows, never the file's bytes.
   await choose(page, "gon.xlsx");
-  await expect(next(page)).toBeEnabled();
+  await fileRead(page);
   const previews = sent.filter((r) => r.url().endsWith("/api/v1/imports/preview"));
   expect(previews.length).toBeGreaterThan(0);
   const xlsx = readFileSync(join(FIX, "gon.xlsx"));
@@ -239,7 +247,7 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
   // From one second on, a placeholder laid out like the column table (design/states.md, Chờ tải).
   await expect(page.locator('[data-slot="region-skeleton"][data-shown="true"]')).toBeVisible();
   await cell("ST-nhap-tep-dang-doc", page.getByText(C.reading));
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await page.unroute("**/api/v1/imports/preview");
 
   // ST-nhap-tep-mat-mang: the network drops on the next preview; nothing is written, the choices stay.
@@ -284,7 +292,7 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
 
   // ST-nhap-tep-cho-nguoi: a sheet with questions shows how many are left on the step bar.
   await choose(page, "sheet.csv");
-  await expect(next(page)).toBeEnabled();
+  await fileRead(page);
   await next(page).click();
   await cell("ST-nhap-tep-cho-nguoi", next(page));
   await expect(next(page)).toHaveText(/\(\d+\)$/);
@@ -294,10 +302,13 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
   await page.goto("/nhap-tep");
   await waitReady(page);
   await choose(page, "ban.xlsx");
-  await expect(next(page)).toBeEnabled();
+  await fileRead(page);
   await toPreview(page);
   await cell("ST-nhap-tep-con-chan", page.getByRole("button", { name: /^Còn \d+ chỗ chặn$/ }));
-  await expect(page.getByRole("button", { name: /^Áp / })).toBeDisabled();
+  // Áp stays pressable (ledger row submit-not-disabled): the press writes nothing and says the blocks come first.
+  await page.getByRole("button", { name: /^Áp / }).click();
+  await expect(page.locator('[data-slot="form-missing"]')).toHaveText(/^Còn \d+ chỗ chặn — /);
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
 
   // The recent imports list holds this run's undone import.
   await page.goto("/nhap-tep");
@@ -329,7 +340,7 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
   test.skip(test.info().project.name !== "1440", "one width: the keyboard case runs at 1440");
   await openScreen(page);
   await page.getByLabel(C.drop).setInputFiles(join(FIX, "gon.xlsx"));
-  await expect(next(page)).toBeEnabled();
+  await fileRead(page);
   // From here on only keys: focus the next button by Tab and press Enter until the apply button, then Space.
   const tabTo = async (name: RegExp) => {
     for (let i = 0; i < 60; i += 1) {
@@ -352,12 +363,143 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
   await expect(page.getByText(C.undone)).toBeVisible();
 });
 
+test("chan buoc: Quay lại and Tiếp share one row at the right end of the footer", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  await openScreen(page);
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await next(page).click();
+  const back = page.getByRole("button", { name: C.back, exact: true });
+  await expect(back).toBeVisible();
+  const footer = page.locator('[data-slot="frame-panel-footer"]').filter({ has: back });
+  const [b, n, f] = await Promise.all([
+    back.boundingBox(),
+    next(page).boundingBox(),
+    footer.boundingBox(),
+  ]);
+  if (!b || !n || !f) throw new Error("the footer or one of its buttons has no box");
+  expect(Math.abs(b.y + b.height / 2 - (n.y + n.height / 2)), "one row").toBeLessThan(2);
+  expect(b.x + b.width, "Quay lại before Tiếp").toBeLessThanOrEqual(n.x);
+  expect(f.x + f.width - (n.x + n.width), "Tiếp at the right end").toBeLessThan(40);
+});
+
+/** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
+async function listingCount(): Promise<number> {
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    const { rows } = await db.query<{ n: string }>(
+      "select count(*) as n from listings where company_id = (select id from companies where name = $1)",
+      [COMPANY],
+    );
+    return Number(rows[0]?.n ?? 0);
+  } finally {
+    await db.end();
+  }
+}
+
+// ap-quyet-dinh-thiet-ke-0312 AC-2 (E3), ledger row submit-not-disabled: «Tiếp» and «Áp» are never disabled for a
+// missing choice; pressed early they write nothing and say what is missing under the place.
+test("nut tiep khong khoa: Tiếp before a file and Áp before the list agent say what is missing", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  await page.context().clearCookies();
+  await openScreen(page);
+  await expect(next(page), "Tiep is disabled before a file is chosen").toBeEnabled();
+  await next(page).click();
+  await expect(page.locator('[data-slot="field-missing"]')).toHaveText(C.chooseFileFirst);
+  await expect(page.locator('[data-tep="chua-chon"]'), "the step did not change").toBeVisible();
+
+  await page.context().clearCookies();
+  await openScreen(page, "TeamLead");
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await toPreview(page);
+  const before = await listingCount();
+  const apply = page.getByRole("button", { name: /^Áp/ });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  const line = page.locator('[data-slot="field-missing"]');
+  await expect(line).toHaveText(C.chooseAgentFirst);
+  const [picker, said] = await Promise.all([
+    page.getByRole("combobox", { name: C.pickAgent }).boundingBox(),
+    line.boundingBox(),
+  ]);
+  if (!picker || !said) throw new Error("the picker or its line has no box");
+  expect(said.y, "the line sits under the picker").toBeGreaterThanOrEqual(
+    picker.y + picker.height - 1,
+  );
+  await expect(page.locator('[data-state="xong"]')).toHaveCount(0);
+  expect(await listingCount(), "no listing written").toBe(before);
+});
+
+// ap-quyet-dinh-thiet-ke-0312 AC-5 (E7), ledger row decision:form-field-layout: the team lead's list agent picker is a field
+// of the preview step body, label above it; the footer holds only the step buttons.
+test("nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  await page.context().clearCookies();
+  await openScreen(page, "TeamLead");
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await toPreview(page);
+  const picker = page.getByRole("combobox", { name: C.pickAgent });
+  await expect(picker).toBeVisible();
+  const where = await picker.evaluate((el) => ({
+    body: el.closest('[data-slot="frame-panel"]') !== null,
+    footer: el.closest('[data-slot="frame-panel-footer"]') !== null,
+  }));
+  expect(where.footer, "agent picker sits in the footer").toBe(false);
+  expect(where.body, "agent picker is in the step body").toBe(true);
+  const fieldLabel = page.locator('label[for="chon-dau-chu"]');
+  const [l, f] = await Promise.all([fieldLabel.boundingBox(), picker.boundingBox()]);
+  if (!l || !f) throw new Error("the label or the picker has no box");
+  expect(l.y + l.height, "label above the field").toBeLessThanOrEqual(f.y + 1);
+  const footer = page.locator('[data-slot="frame-panel-footer"]').last();
+  const notButtons = await footer.evaluate(
+    (el) =>
+      [...el.querySelectorAll("*")].filter(
+        (n) =>
+          n.closest("button") === null &&
+          !n.querySelector("button") &&
+          n.getAttribute("data-slot") !== "permitted-action",
+      ).length,
+  );
+  expect(notButtons, "footer holds only buttons").toBe(0);
+
+  await page.context().clearCookies();
+  await openScreen(page, "ListAgent");
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await toPreview(page);
+  await expect(
+    page.getByRole("combobox", { name: C.pickAgent }),
+    "a list agent imports for themself",
+  ).toHaveCount(0);
+});
+
 test("chu dai: a long value keeps the page in its width and is read in full", async ({ page }) => {
   test.skip(test.info().project.name !== "1024", "one width: the narrowest the screen is used at");
   await openScreen(page);
   const long = `S1.01-0905 ${"[Tên] ghi chú rất dài của chủ nhà ".repeat(6)}`.trim();
   await choose(page, "dai.csv", `Mã căn,Toà\n"${long}",S1\n`);
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   // The page fits (true), or the first leaf sticking out is named.
   const fits = () =>
     page.evaluate(() => {
@@ -443,7 +585,7 @@ test("so tren man bang so may chu: the preview and Xong show the server's number
   });
 
   await choose(page, "ban.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   const last = preview as unknown as Record<string, unknown>;
   expect(await screenCountsFault(page, last)).toBeNull();
@@ -475,7 +617,7 @@ test("so tren man bang so may chu: the preview and Xong show the server's number
   await page.goto("/nhap-tep");
   await waitReady(page);
   await choose(page, "ban.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   expect(await screenCountsFault(page, preview as unknown as Record<string, unknown>)).toBeNull();
 });
@@ -491,13 +633,14 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
   await page.context().clearCookies();
   await openScreen(page, "TeamLead");
   await choose(page, "gon.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   const apply = page.getByRole("button", { name: /^Áp/ });
-  await expect(apply).toBeDisabled();
+  // Pressed before the list agent is chosen: nothing is written, the line under the picker says so.
+  await apply.click();
+  await expect(page.locator('[data-slot="field-missing"]')).toHaveText(C.chooseAgentFirst);
   await page.getByRole("combobox", { name: C.pickAgent }).click();
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
-  await expect(apply).toBeEnabled();
   await apply.click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
   const db = new pg.Client({ connectionString: OWNER_URL });
@@ -513,6 +656,176 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
     await db.end();
   }
   await emptyInventory();
+});
+
+// ---- Row 11a (nhap-tep-khi-may-chu-loi) · the list of list agents fails, says so and is tried again -----------------
+
+test("danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  test.setTimeout(180_000);
+  // Pictures go into the record only on a capture run (rang/chay.sh anh), never on a grading run.
+  const shot = async (name: string) => {
+    if (process.env["DAU_CHU_LOI_ANH"] !== "1") return;
+    await chupAnh(page, {
+      path: join("_acceptance", "nhap-tep-khi-may-chu-loi", "evidence", `${name}.png`),
+      fullPage: true,
+    });
+  };
+  await makeWorld();
+  await emptyInventory();
+  await page.context().clearCookies();
+  let answer: "server" | "offline" | "real" = "server";
+  await page.route("**/api/v1/imports/list-agents", (r) =>
+    answer === "server"
+      ? r.fulfill({ status: 500, json: { error: "server-error" } })
+      : answer === "offline"
+        ? r.abort("internetdisconnected")
+        : r.continue(),
+  );
+  await openScreen(page, "TeamLead");
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await toPreview(page);
+  const failed = page.locator('[data-state="dau-chu-loi"]');
+  const retry = page.getByRole("button", { name: C.retry });
+  await expect(failed).toHaveText(
+    new RegExp(C.agentsFailed(false).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  );
+  await expect(failed).toHaveAttribute("role", "alert");
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("combobox", { name: C.pickAgent })).toHaveCount(0);
+  await lightAndDark(page, "ST-nhap-tep-dau-chu-loi", failed);
+  if (width === "1024") await shot("may-chu-loi-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("may-chu-loi-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại.
+  const before = await listingCount();
+  await page.getByRole("button", { name: /^Áp/ }).click();
+  await expect(retry).toBeFocused();
+  expect(await listingCount(), "no listing written").toBe(before);
+
+  // AC-2: the connection drops on the retry.
+  answer = "offline";
+  await retry.click();
+  await expect(failed).toContainText(C.agentsFailed(true));
+  await lightAndDark(page, "ST-nhap-tep-dau-chu-mat-mang", failed);
+  if (width === "1024") await shot("mat-mang-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("mat-mang-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-3: the retry reaches the real server; the picker comes back on the same step and the import writes for the agent.
+  answer = "real";
+  await retry.click();
+  const picker = page.getByRole("combobox", { name: C.pickAgent });
+  await expect(picker).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
+  // The Áp pressed while the list failed does not mark the picker missing once it is back.
+  await expect(page.locator('[data-slot="field-missing"]')).toHaveCount(0);
+  await expect(picker).not.toHaveAttribute("aria-invalid", "true");
+  if (width === "1440") await shot("thu-lai-xong-1440-sang");
+  await picker.click();
+  await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+  await page.getByRole("button", { name: /^Áp/ }).click();
+  await expect(page.locator('[data-state="xong"]')).toBeVisible();
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    const { rows } = await db.query<{ email: string }>(
+      `select distinct u.email from listings l join identity.users u on u.id = l.list_agent_user_id
+        where l.company_id = (select id from companies where name = $1)`,
+      [COMPANY],
+    );
+    expect(rows.map((r) => r.email)).toEqual([personOf("ListAgent").email]);
+  } finally {
+    await db.end();
+  }
+  await page.unroute("**/api/v1/imports/list-agents");
+  await emptyInventory();
+});
+
+// ---- Row 11b (nhap-tep-qua-nhieu-dong) · a file of too many rows is reported at once, never left busy --------------
+
+test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is used on a computer; a phone is told so",
+  );
+  test.setTimeout(180_000);
+  // Pictures go into the record only on a capture run (rang/chay.sh anh), never on a grading run.
+  const shot = async (name: string) => {
+    if (process.env["QUA_NHIEU_DONG_ANH"] !== "1") return;
+    await chupAnh(page, {
+      path: join("_acceptance", "nhap-tep-qua-nhieu-dong", "evidence", `${name}.png`),
+      fullPage: true,
+    });
+  };
+  const csv = `Mã căn\n${Array.from({ length: 200_000 }, (_, i) => `X-${i}`).join("\n")}\n`;
+  const xlsx = Buffer.from(xlsxOf([{ name: "Bảng hàng", rows: manyNumbers(1_600_000) }]));
+  expect(xlsx.length, "the .xlsx stays under the file limit").toBeLessThan(10 * 1024 * 1024);
+  const previews: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/imports/preview")) previews.push(r.url());
+  });
+  await openScreen(page, "ListAgent");
+  const problem = page.locator('[data-state="tep-loi"]');
+  const tooMany = PROBLEM_WORDS["too-many-rows"];
+  /** The step says too many rows within five seconds and is no longer busy. */
+  const saysTooMany = async () => {
+    await expect(problem).toContainText(tooMany, { timeout: 5_000 });
+    await expect(problem).toHaveAttribute("role", "alert");
+    await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
+    await expect(page.getByText(C.reading)).toHaveCount(0);
+    await expect(page.getByText(C.drop, { exact: true })).toBeVisible();
+    await expect(page.locator('[data-slot="data-region"]')).toHaveCount(0);
+    await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[0]);
+  };
+
+  // AC-1: a .csv of 200,000 short rows.
+  await choose(page, "nhieu.csv", csv);
+  await saysTooMany();
+  await lightAndDark(page, "ST-nhap-tep-qua-nhieu-dong", problem);
+  if (width === "1024") await shot("qua-nhieu-dong-1024-sang");
+  if (width === "1440") {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot("qua-nhieu-dong-1440-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+
+  // AC-2: a .xlsx of 1,600,000 rows, near the file limit.
+  await page.getByLabel(C.drop).setInputFiles({
+    name: "rat-nhieu.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: xlsx,
+  });
+  await saysTooMany();
+  await lightAndDark(page, "ST-nhap-tep-qua-nhieu-dong xlsx", problem);
+  if (width === "1440") await shot("qua-nhieu-dong-xlsx-1440-sang");
+  expect(previews, "no preview call for a file past the limit").toEqual([]);
+
+  // AC-6: a good file then reads and goes on; the counter sees its one preview call.
+  await choose(page, "gon.xlsx");
+  await fileRead(page);
+  await expect(problem).toHaveCount(0);
+  expect(previews.length, "preview call counter").toBe(1);
+  await next(page).click();
+  await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[1]);
 });
 
 // ---- E15 · the inventory's way in, and the imported listings on it (AC-11) -------------------------------------------
@@ -598,7 +911,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   await page.waitForURL("**/nhap-tep");
   await waitReady(page);
   await choose(page, "bang-hang.csv", E15_FILE);
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   await page.getByRole("button", { name: /^Áp 3 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
@@ -608,7 +921,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   const rows = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]');
   await expect(rows).toHaveCount(3);
   const pending = rows.filter({
-    has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${PENDING_CODE}$`) }),
+    has: page.locator("[data-record-open]", { hasText: new RegExp(`^${PENDING_CODE}$`) }),
   });
   await expect(pending).toHaveCount(1);
   await expect(pending.locator('td[data-col-id="Listing.buildingName"]')).toHaveText(PENDING_TOWER);
@@ -655,7 +968,7 @@ async function importBlockFile(page: Page, learn: boolean) {
   await page.goto("/nhap-tep");
   await waitReady(page);
   await choose(page, "block.csv", BLOCK_FILE);
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await next(page).click();
   const box = page.getByRole("checkbox", { name: C.learnLabel("Block") });
   await expect(box).toBeChecked();
@@ -722,7 +1035,7 @@ test("chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
   await shot(page, `nhap-tep-tai-${width}`);
   // ban.xlsx as it comes: the column step with its questions and its blocked column, then each step the screen opens.
   await choose(page, "ban.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await shot(page, `nhap-tep-da-chon-${width}`);
   for (const step of ["ghep-cot", "gia-tri-va-ma", "xem-truoc-ban"]) {
     if (!(await next(page).isEnabled())) break;
@@ -733,7 +1046,7 @@ test("chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
   await page.goto("/nhap-tep");
   await waitReady(page);
   await choose(page, "gon.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   await shot(page, `nhap-tep-xem-truoc-${width}`);
   await page.getByRole("button", { name: /^Áp/ }).click();
@@ -752,7 +1065,7 @@ test("chup dau chu: a team lead's preview with the list agent picker, closed and
   await page.context().clearCookies();
   await openScreen(page, "TeamLead");
   await choose(page, "gon.xlsx");
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   await shot(page, `nhap-tep-dau-chu-${width}`);
   await page.getByRole("combobox", { name: C.pickAgent }).click();
@@ -771,7 +1084,7 @@ test("chup bang hang: the empty inventory, then the E15 file on it, for the grad
   await page.goto("/nhap-tep");
   await waitReady(page);
   await choose(page, "bang-hang.csv", E15_FILE);
-  await expect(next(page)).toBeEnabled({ timeout: 10_000 });
+  await fileRead(page);
   await toPreview(page);
   await page.getByRole("button", { name: /^Áp 3 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));

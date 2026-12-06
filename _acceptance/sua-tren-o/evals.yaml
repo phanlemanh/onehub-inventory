@@ -35,6 +35,7 @@ evals:
   - id: E1b
     criterion: AC-1
     executor: judgment
+    paths: [src/modules/listings/edit-rules.ts, src/modules/listings/index.ts, src/modules/listings/ui/listing-cell-edit.tsx, src/modules/listings/ui/inventory-grid.tsx, src/components/candidate/cell-editor.tsx, src/components/candidate/data-region.tsx]
     inputs:
       - src/modules/listings/edit-rules.ts
       - src/modules/listings/index.ts
@@ -179,6 +180,7 @@ evals:
   - id: E10c
     criterion: AC-10
     executor: judgment
+    paths: [ontology/labels.yaml, ontology/glossary.md, _acceptance/sua-tren-o/decisions.jsonl]
     inputs:
       - ontology/labels.yaml
       - ontology/glossary.md
@@ -199,6 +201,6 @@ evals:
     criterion: AC-9
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

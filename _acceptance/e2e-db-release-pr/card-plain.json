@@ -1,0 +1,107 @@
+{
+ "feature_plain": "PR phát hành tự động và mọi PR không đổi gì mà bài kiểm có cơ sở dữ liệu đọc, so với chính main nó gộp vào, không phải chờ chạy lại bài kiểm ấy (~50 phút mỗi lượt); main vẫn chạy trọn sau mỗi lần gộp.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ coi tệp số phiên bản, tệp nhật ký thay đổi và tệp ghi lần dựng kho là «không phải đầu vào»; tệp bỏ qua của git và công cụ triển khai vẫn là đầu vào."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ chứng minh bằng đo rằng bộ kiểm cơ sở dữ liệu không đọc hai tệp mới thêm, còn đọc thật tệp bỏ qua của git (qua bộ dò CSS) và công cụ triển khai."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ thêm một bước trên PR: so PR với chính bản main mà nó gộp vào, không với bản main cũ lúc PR mở; PR đổi tệp CI thì không bỏ qua (cần Hỏi-1)."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ ghi rõ «không chạy: không đổi gì so với main» khi bỏ qua, và không bao giờ ghi đó là một lượt xanh (cần Hỏi-1)."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ thử chính đoạn lệnh trong tệp CI ở sáu tình huống viết trước, trên bản lấy về y như máy CI; đọc không được main, hay PR nới danh sách để lọt mã của chính nó, thì chạy trọn (cần Hỏi-1)."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ không đổi gì khác trong tệp CI ngoài danh sách, bước mới và điều kiện của các bước sau nó."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ đo trên 22 lượt CI thật: hôm nay bỏ được 0 lượt, sau thay đổi bỏ được bao nhiêu và tốn bao nhiêu phút."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ nguyên mọi bài kiểm cũ của tệp CI, chỉ thêm bài mới."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG bỏ qua bộ kiểm trên main: main luôn chạy trọn; PR nháp vẫn bỏ qua như cũ (cần Hỏi-1)."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không cho bước mới đứng chờ lượt main xong — đó là lối khác (a) của Hỏi-1; anh chọn nó thì hợp đồng viết lại."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không bỏ CI của PR phát hành theo tên nhánh."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không sửa công cụ tính khoá, không đổi bộ kiểm trình duyệt, bước nhanh, bước tổng, luật huỷ lượt trùng hay trần thời gian."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không biến bộ kiểm cơ sở dữ liệu thành bước bắt buộc trước khi gộp."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Không quét bằng công cụ; ba trục kê thẳng dưới đây."
+  },
+  {
+   "i": 1,
+   "p": "Bảng: trục · giá trị · tiêu chí phủ."
+  },
+  {
+   "i": 2,
+   "p": "PR chỉ đổi tệp phát hành, tệp ghi lần dựng kho hay nhật ký thay đổi thì được coi là không đổi đầu vào (AC-1 danh sách, AC-5 thử chạy, AC-8 số đo thật)."
+  },
+  {
+   "i": 3,
+   "p": "PR đổi tệp bỏ qua của git, công cụ triển khai, bài kiểm hay mã thì vẫn chạy (AC-1, AC-2 đo đọc thật, AC-5)."
+  },
+  {
+   "i": 4,
+   "p": "PR đổi tệp CI (nơi giữ danh sách) thì bước so với main không bỏ qua (AC-3, AC-5)."
+  },
+  {
+   "i": 5,
+   "p": "Main đứng yên, main đã tiến sau lúc PR mở, và không đọc được main — mỗi ca một bài (AC-5)."
+  },
+  {
+   "i": 6,
+   "p": "PR có lượt xanh sẵn, PR trượt rồi trùng main, PR khác main, PR nháp, và lần đẩy lên main (AC-3, AC-4, AC-6)."
+  },
+  {
+   "i": 7,
+   "p": "Danh sách, bước mới, điều kiện các bước nặng, phần còn lại của tệp CI và bài kiểm cũ (AC-1, AC-3, AC-4, AC-7, AC-9)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bài thử năm tình huống phải chạy trên bản lấy về nông như máy CI thật, nếu không bước mới có thể luôn hỏng âm thầm trên CI — đã sửa: thử trên bản nông, thêm bài phá đọc cha theo cách hỏng."
+  },
+  {
+   "i": 1,
+   "p": "Phép ghi vết các tệp bộ kiểm đọc chỉ có chiều xanh — đã sửa: thêm lượt phá phải đỏ trên cùng dữ liệu."
+  },
+  {
+   "i": 2,
+   "p": "Chưa ghi sẵn bộ đo cho trường hợp anh chỉ nhận phần danh sách — đã sửa: hai nhánh viết sẵn trước cổng."
+  }
+ ]
+}

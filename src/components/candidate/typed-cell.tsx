@@ -1,9 +1,14 @@
+"use client";
+
 import { PencilIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { Badge } from "@/components/reui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { DisplayKind } from "@/generated/display";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import { cn } from "@/lib/utils";
+
 import { EMPTY, STATUS_TONE, formatByKind, statusLabel, statusTone } from "@/lib/format";
 
 import { alignFor, type EditMode } from "./column-kind";
@@ -67,38 +72,75 @@ export function TypedCell({
   pencil?: "room" | "shown";
 }) {
   const align = alignFor(kind);
-  return (
-    <span
-      data-slot="typed-cell"
-      data-kind={kind}
-      data-align={align}
-      data-edit={editMode}
-      data-pencil={pencil}
-      className={cn(
-        align === "right"
-          ? "flex min-w-0 items-center justify-end gap-1 text-right tabular-nums"
-          : "flex min-w-0 items-center justify-start gap-1 text-left",
-        pencil && "relative pe-5",
-      )}
-      title={lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined}
-      aria-description={lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined}
-    >
+  const props = {
+    "data-slot": "typed-cell",
+    "data-kind": kind,
+    "data-align": align,
+    "data-edit": editMode,
+    "data-pencil": pencil,
+    className: cn(
+      align === "right"
+        ? "flex min-w-0 items-center justify-end gap-1 text-right tabular-nums"
+        : "flex min-w-0 items-center justify-start gap-1 text-left",
+      pencil && "relative pe-5",
+    ),
+    title: lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined,
+    "aria-description": lockedReason ? `${GRID_COPY.lockedPrefix}: ${lockedReason}` : undefined,
+  };
+  const content = (
+    <>
       {lockedReason ? (
         <span data-slot="cell-lock-reason" className="sr-only">
           {`${GRID_COPY.lockedPrefix}: ${lockedReason}`}
         </span>
       ) : null}
       <CellValue kind={kind} value={value} transaction={transaction} />
-      {pencil === "shown" ? (
-        <span
-          data-slot="cell-pencil"
-          title={GRID_COPY.editHint}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 end-0 flex items-center text-muted-foreground opacity-0 transition-opacity in-[td:hover]:opacity-100 pointer-coarse:in-data-cell-focused:opacity-100"
+    </>
+  );
+  if (pencil !== "shown") return <span {...props}>{content}</span>;
+  return <PencilHint {...props}>{content}</PencilHint>;
+}
+
+/** How long the mouse rests on a cell before the pencil's hint opens: the kit's tooltip delay. */
+const HINT_DELAY_MS = 600;
+
+const PENCIL_CLASS =
+  "pointer-events-none absolute inset-y-0 end-0 flex items-center text-muted-foreground opacity-0 transition-opacity in-[td:hover]:opacity-100 pointer-coarse:in-data-cell-focused:opacity-100";
+
+/**
+ * The value of a cell the session may edit now, with the pencil and its hint (VP11-2, AC-10). The pencil takes no
+ * pointer, so a `title` on it never showed; the hint is the kit's tooltip, anchored on the pencil and opened by the
+ * mouse resting on the value. Nothing here takes a press: a touch goes to the cell, which it selects (VP11, AC-6 on a
+ * tablet) — a tooltip trigger around the value swallowed the tablet's tap.
+ */
+function PencilHint({ children, ...props }: ComponentProps<"span">) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <span
+      {...props}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setOpen(true), HINT_DELAY_MS);
+      }}
+      onPointerLeave={() => {
+        clearTimeout(timer.current);
+        setOpen(false);
+      }}
+    >
+      {children}
+      <Tooltip open={open} onOpenChange={(next) => !next && setOpen(false)}>
+        <TooltipTrigger
+          render={<span data-slot="cell-pencil" aria-hidden="true" className={PENCIL_CLASS} />}
         >
           <PencilIcon className="size-3.5" />
-        </span>
-      ) : null}
+        </TooltipTrigger>
+        <TooltipContent side="top" align="end">
+          {GRID_COPY.editHint}
+        </TooltipContent>
+      </Tooltip>
     </span>
   );
 }

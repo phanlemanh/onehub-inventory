@@ -15,6 +15,8 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 
@@ -238,7 +240,7 @@ async function apiWorld(suffix: string) {
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }
   };
-  return { w, signIn, call };
+  return { w, signIn, call, listings };
 }
 
 type Seen = "allowed" | "forbidden";
@@ -306,5 +308,104 @@ describe("api-theo-bang", () => {
     expect((await checkApiCells(changed)).failures).toEqual([
       "api-theo-bang: inviteMember × TeamLead",
     ]);
+  });
+});
+
+// ---- api-doi-can (row 9f): «Gắn sang căn khác» through the API follows the cells of updateListing, and a person of
+// another company cannot move the unit of A's listing.
+
+async function relinkWorld(suffix: string) {
+  const api = await apiWorld(suffix);
+  const { w } = api;
+  const cat = sampleCatalog();
+  for (const s of catalogLoadStatements(cat)) await w.db.owner.query(s.text, s.values);
+  const units = cat.units.map((u) => u.upi);
+  let next = 0;
+  const listingOn = async (company: string) => {
+    const id = crypto.randomUUID();
+    await w.db.owner.query(
+      "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Incomplete', 3000000000)",
+      [id, company],
+    );
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [id, company, units[next++]],
+    );
+    return id;
+  };
+  const upiOf = async (id: string) =>
+    (
+      await w.db.owner.query<{ upi: string }>(
+        "select upi from listing_units where listing_id = $1",
+        [id],
+      )
+    ).rows[0]!.upi;
+  const relink = async (cookie: string, id: string) => {
+    const to = units[next++]!;
+    const res = await api.listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${id}`,
+        "PATCH",
+        { version: 1, change: { field: "unit", upi: to } },
+        cookie,
+      ),
+      id,
+    );
+    return { res, to };
+  };
+  return { ...api, listingOn, upiOf, relink };
+}
+
+async function checkRelink(table: readonly ActionSpec[]): Promise<string[]> {
+  const r = await relinkWorld("doi_can");
+  const failures: string[] = [];
+  for (const who of ["LA", "BA", "TL", "CA"] as const) {
+    const id = await r.listingOn(r.w.A);
+    const before = await r.upiOf(id);
+    const { res, to } = await r.relink(await r.signIn(who, r.w.A), id);
+    const after = await r.upiOf(id);
+    const allowed =
+      doorScope(table, "table listing_units update (upi)", ROLE_OF[who], "db") !== null;
+    const moved = res.status >= 200 && res.status < 300 && after === to;
+    const refused =
+      res.status === 403 && (await res.text()) === '{"error":"forbidden"}' && after === before;
+    if (allowed ? !moved : !refused)
+      failures.push(`api-doi-can: updateListing × ${ROLE_OF[who]} (trả ${res.status})`);
+  }
+  return failures;
+}
+
+describe("api-doi-can", () => {
+  it("«Gắn sang căn khác» moves the unit for the three working roles and refuses the company admin", async () => {
+    expect(await checkRelink(ACTIONS)).toEqual([]);
+  });
+
+  it("break pha-thu-doi-can-api: a copy of the table giving the company admin updateListing names it", async () => {
+    const copy = ACTIONS.map((a) =>
+      a.name === "updateListing"
+        ? { ...a, scope: { ...a.scope, CompanyAdmin: "company" as const } }
+        : a,
+    );
+    expect((await checkRelink(copy)).map((f) => f.split(" (")[0])).toEqual([
+      "api-doi-can: updateListing × CompanyAdmin",
+    ]);
+  });
+
+  it("cot-san-khac: Y moves a unit of B through the API, and gets 404 on a listing of A that stays put", async () => {
+    const r = await relinkWorld("doi_can_san_khac");
+    await r.w.db.owner.query(
+      "update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2",
+      [r.w.B, r.w.id.Y],
+    );
+    const cookie = await r.signIn("Y", r.w.B);
+    const ofB = await r.listingOn(r.w.B);
+    const own = await r.relink(cookie, ofB);
+    expect(own.res.status).toBe(200);
+    expect(await r.upiOf(ofB)).toBe(own.to);
+    const ofA = await r.listingOn(r.w.A);
+    const before = await r.upiOf(ofA);
+    const other = await r.relink(cookie, ofA);
+    expect(other.res.status).toBe(404);
+    expect(await r.upiOf(ofA)).toBe(before);
   });
 });

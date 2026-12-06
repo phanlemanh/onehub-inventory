@@ -1,0 +1,11 @@
+ten: NavSheetClose
+tep: src/components/templates/app-shell/sheet-close.tsx
+nguon: tao-tay
+nhu_cau: nav-sheet-close
+mo_ta: Nút × trên ngăn điều hướng của điện thoại, đóng ngăn như Esc và trả tiêu điểm về nút mở — dựng tay vì ngăn của bộ thanh bên tự giấu nút đóng
+ho_so: ap-quyet-dinh-thiet-ke-0312
+duyet: 2026-12-03
+approved_by: Manh Phan
+taken: 0f4daf3f5c9c6ce1dea071943ec9cac8474ce557b85f4ea042eec89a99c9d987
+searched: sheet close button
+nearest: c-sheet-2

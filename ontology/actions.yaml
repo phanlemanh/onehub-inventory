@@ -6,7 +6,9 @@
 #   status   live (has doors in the code) or planned (draft from Quỹ hàng, no door yet; the row that opens it decides
 #            each cell at its own scope gate and turns it live).
 #   states   record states the action allows (planned rows only for now: no live action depends on a record state).
-#   doors    api: "<METHOD> /api/v1/..." · db: "function <schema>.<name>(<types>)" or "table <name> <privilege>".
+#   doors    api: "<METHOD> /api/v1/..." · db: "function <schema>.<name>(<types>)", "table <name> <privilege>", or a
+#            column door "table <name> <select|insert|update> (<column>)" for a privilege granted on one column only
+#            (row 9f: one column per door, so the test names the very column a grant added).
 #
 # The database keeps a copy of the live cells in app.permissions (migration 006); tests/db/bang-quyen.db.test.ts
 # compares it row by row with the generated table. A new action adds a row here and a migration that inserts it.
@@ -308,7 +310,16 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
-      db: ["table listings update"]
+      # Row 9f: the column grants of the listing's unit links. upi is «Gắn sang căn khác» (migration 020); the two open
+      # columns are kept by the trigger listing_open_sync, which runs as the caller (013, 015). The update rule of both
+      # tables asks updateListing.
+      db:
+        [
+          "table listings update",
+          "table listing_units update (upi)",
+          "table listing_units update (open)",
+          "table listing_pending_units update (open)",
+        ]
 
   - name: activateListing
     description: Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet).

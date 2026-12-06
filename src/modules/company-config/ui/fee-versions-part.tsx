@@ -19,7 +19,7 @@ export const VERSIONS_SHOWN = 10;
 
 /**
  * The start of a version as a person reads it: its date, or «Từ trước» for the first one — the «from before» version,
- * or the schedule a company made after migration 023 had before its first save.
+ * or the schedule a company made after migration 024 had before its first save.
  */
 const startOf = (v: FeeScheduleVersion, oldest: boolean) =>
   oldest || v.validFrom === null ? V.fromBefore : formatDate(v.validFrom);

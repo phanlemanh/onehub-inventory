@@ -121,7 +121,7 @@ insert into luat_thu_hep values
   ('company_fee_items', 'company_fee_items_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
   ('company_fee_items', 'company_fee_items_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
   ('company_fee_items', 'company_fee_items_update_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
-  -- 023_lich_su_muc_thue_phi.sql (hàng 19b): the applied versions are read with readFeeSchedule, added with setFeeSchedule.
+  -- 024_lich_su_muc_thue_phi.sql (hàng 19b): the applied versions are read with readFeeSchedule, added with setFeeSchedule.
   ('company_fee_schedule_versions', 'company_fee_schedule_versions_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
   ('company_fee_schedule_versions', 'company_fee_schedule_versions_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
   -- 013_bang_can_chao.sql (hàng 10): listings and their unit links are read with viewListings, changed with
@@ -1292,7 +1292,7 @@ insert into identity.users (id, email, name) values
   ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
 insert into company_members (company_id, user_id, name, roles) values
   ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
--- Companies made after migration 023 have no «from before» version; the trigger stamps every new one. A gets three, B one.
+-- Companies made after migration 024 have no «from before» version; the trigger stamps every new one. A gets three, B one.
 insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name) values
   ('00000000-0000-4000-8000-00000000000a', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000a1', '[Tên]'),
   ('00000000-0000-4000-8000-00000000000a', app.fee_schedule_default(), '00000000-0000-4000-8000-0000000000a1', '[Tên]'),

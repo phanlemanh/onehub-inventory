@@ -1,0 +1,55 @@
+{
+  "id": "intake-nav-sheet-close",
+  "group": "blocks to take in",
+  "question": "Which block answers the need nav-sheet-close?",
+  "recommendation": "make it by hand",
+  "basis": "Ngăn điều hướng của bộ thanh bên tự giấu nút đóng; c-sheet-2 là ví dụ ngăn không có nút đóng và solution-inventory-9 là bảng theo dõi hàng hoá, không cái nào là nút đóng gắn vào ngăn; ghép SheetClose với Button ghost của kho, cỡ 44 px ở vỏ bọc.",
+  "hard_to_undo": false,
+  "where": "design/intake/",
+  "if_refused": "no block is taken in for nav-sheet-close; ask again with other words, or make it by hand with --by-hand --why",
+  "item": "need:nav-sheet-close",
+  "asked_on": "2026-12-03",
+  "candidates": [
+    {
+      "name": "by-hand",
+      "store": "by-hand",
+      "why": "Ngăn điều hướng của bộ thanh bên tự giấu nút đóng; c-sheet-2 là ví dụ ngăn không có nút đóng và solution-inventory-9 là bảng theo dõi hàng hoá, không cái nào là nút đóng gắn vào ngăn; ghép SheetClose với Button ghost của kho, cỡ 44 px ở vỏ bọc.",
+      "searched": "sheet close button",
+      "nearest": "c-sheet-2"
+    },
+    {
+      "name": "c-sheet-2",
+      "kind": "example",
+      "store": "sources/reui",
+      "source": "c-sheet-2",
+      "pin": "2026-11-11T01:42:13.053Z",
+      "reference": "https://reui.io/components/sheet",
+      "why": "it holds every word of \"sheet close button\"",
+      "from": "reui",
+      "install": "npx shadcn@latest add @reui/c-sheet-2",
+      "brings": {
+        "words": "what it brings cannot be read: the pinned snapshot holds no tools/reui_catalog/snapshot/c-sheet-2.json"
+      },
+      "gate": "once taken in, the gate's browser test (tests/e2e/floating-parts.spec.ts) opens each floating part of it on the screens that use it, one level only: each dialog, menu or list box it opens must have a name, and its own text on the screen must be in the repository's words table; the repository's own accessibility check (tests/e2e/shell.spec.ts, tests/e2e/grid.spec.ts) runs with each part open"
+    },
+    {
+      "name": "solution-inventory-9",
+      "kind": "block",
+      "store": "sources/reui",
+      "source": "solution-inventory-9",
+      "description": "Track Shipping sheet: a right-anchored single-column Sheet (sheet-6 + solution-inventory-7 anatomy) showing a shipment header (id + Shipped badge + placed-date / Order ID link meta + Cancel Order / Notify Customer actions), an origin-to-destination route with a carrier chip, a 4-step horizontal progress stepper (Picking / Packed / Shipping / Delivered with done / active / pending states), a Shipping Data summary (Total Time, Dep. Time, Exp. Arrival, Tracking No.), and a vertical Shipping Log timeline. Full-width Close button in the footer.",
+      "pin": "2026-11-11T01:42:13.053Z",
+      "reference": "https://reui.io/blocks/solutions/inventory",
+      "why": "it holds every word of \"sheet close button\"",
+      "from": "reui",
+      "install": "npx shadcn@latest add @reui/solution-inventory-9",
+      "brings": {
+        "words": "what it brings cannot be read: the pinned snapshot holds no tools/reui_catalog/snapshot/solution-inventory-9.json"
+      },
+      "gate": "once taken in, the gate's browser test (tests/e2e/floating-parts.spec.ts) opens each floating part of it on the screens that use it, one level only: each dialog, menu or list box it opens must have a name, and its own text on the screen must be in the repository's words table; the repository's own accessibility check (tests/e2e/shell.spec.ts, tests/e2e/grid.spec.ts) runs with each part open"
+    }
+  ],
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-03"
+}

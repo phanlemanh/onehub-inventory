@@ -1,0 +1,6 @@
+{
+  "feature_plain": "Máy đi mọi màn đã vẽ ở bốn khổ, theo từng vai, và đỏ khi một nút nằm ngoài chỗ có khuôn, lệch cỡ hay kiểu với nút cùng chỗ, dưới 44 px trên điện thoại, có tên đọc sai, hoặc nút mở hộp trùng chữ đầu với nút gửi.",
+  "decisions": [
+    {"id": "E9", "q": "Bản đồ chỗ đặt nút của máy đo có khớp sổ thiết kế không?", "why": "Hai người chấm cho đạt; người thứ ba đề xuất đạt nhưng chưa chắc ở chỗ nút đầu mục: sổ có hai câu chọi nhau (viền hay không viền), máy theo câu mới hơn mang lời anh 27/11."}
+  ]
+}

@@ -1,0 +1,1 @@
+test: bài kiểm tests/skills-leave-governance.test.ts đọc thêm từng đoạn mã nội dòng như một dòng lệnh riêng, nên cp, sed -i, perl -pi ghi vào governance/ trong mã nội dòng giữa câu văn bị báo (Ngoài-5 của autonomy-change-skill); cách đọc cả dòng giữ nguyên — hồ sơ _acceptance/skills-guard-inline-code

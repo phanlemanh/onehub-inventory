@@ -22,7 +22,7 @@ rules:
     description: >-
       A fee schedule version is only added, by a save that changes the schedule (renaming an own item counts); a save
       that changes nothing or is refused adds none. No version is edited or removed.
-    implemented_in: db/migrations/023_lich_su_muc_thue_phi.sql
+    implemented_in: db/migrations/024_lich_su_muc_thue_phi.sql
   - id: fee-version-in-force
     description: >-
       The version in force at a moment is the latest whose start is at or before it; an empty moment, or one before

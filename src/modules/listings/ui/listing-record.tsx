@@ -12,6 +12,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import type { DraftWords } from "./listing-record-draft";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
 import { RecordMoreMenu } from "./record-more-menu";
@@ -324,6 +325,8 @@ export interface FullRecordInput {
   labels: RecordLabels;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
+  /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
+  draft?: DraftWords;
 }
 
 /**

@@ -1,20 +1,24 @@
 # Components
 
-Written from the design ledgers at 39b857a6f93f. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 859e2a20fd97. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
 - **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark
+- **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, canSubmit, focusSubmit
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, askBeforeDiscard
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
-- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus
+- **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
+- **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
+- **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus, draft, guardRef
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
 - **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
@@ -25,11 +29,30 @@ Written from the design ledgers at 39b857a6f93f. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
-- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`
+- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
+- **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteValue** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteTrigger** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteInput** (molecule), `src/components/reui/autocomplete.tsx`: showClear, showTrigger
+- **AutocompleteStatus** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePortal** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteBackdrop** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompletePositioner** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteContent** (molecule), `src/components/reui/autocomplete.tsx`: showBackdrop, align, sideOffset, alignOffset, side, anchor
+- **AutocompleteList** (molecule), `src/components/reui/autocomplete.tsx`: scrollAreaClassName
+- **AutocompleteCollection** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteRow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteItem** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroup** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteGroupLabel** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteEmpty** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteClear** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteArrow** (molecule), `src/components/reui/autocomplete.tsx`
+- **AutocompleteSeparator** (molecule), `src/components/reui/autocomplete.tsx`
 - **Badge** (atom), `src/components/reui/badge.tsx`: render
 - **CascaderColumnPanel** (organism), `src/components/reui/cascader/cascader-columns.tsx`: column, virtualized
 - **CascaderColumns** (organism), `src/components/reui/cascader/cascader-columns.tsx`: columnWidth, maxHeight
@@ -146,13 +169,16 @@ Written from the design ledgers at 39b857a6f93f. Do not change it here: change a
 - **StepperPanel** (atom), `src/components/reui/stepper.tsx`
 - **StepperContent** (atom), `src/components/reui/stepper.tsx`: value, forceMount
 - **StepperNav** (atom), `src/components/reui/stepper.tsx`
-- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, search, columnOpen
+- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, barAccount, search, columnOpen
+- **BottomBar** (template), `src/components/templates/app-shell/bottom-bar.tsx`: items, roles, account
+- **BottomBarRoom** (template), `src/components/templates/app-shell/bottom-bar.tsx`
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
 - **ShellNavProvider** (template), `src/components/templates/app-shell/place-crumb.tsx`: items, roles
 - **PlaceCrumb** (template), `src/components/templates/app-shell/place-crumb.tsx`: title
 - **RailProvider** (template), `src/components/templates/app-shell/rail-provider.tsx`
 - **SecondColumnNav** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles
 - **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen
+- **NavSheetClose** (template), `src/components/templates/app-shell/sheet-close.tsx`
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action

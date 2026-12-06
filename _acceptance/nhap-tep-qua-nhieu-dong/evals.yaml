@@ -1,0 +1,53 @@
+schema_version: 1
+feature_slug: nhap-tep-qua-nhieu-dong
+evals:
+  - id: E1
+    criterion: AC-3
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-7]
+    executor: test
+    cmd: bash _acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh E1
+    paths: [src/modules/imports/read-file.ts, src/modules/imports/csv.ts, tests/nhap-tep-qua-nhieu-dong.test.ts, tests/nhap-excel-doc-tep.test.ts]
+    expected: "exit 0; tests/nhap-tep-qua-nhieu-dong.test.ts gọi readTable thật trên tệp sinh ngay trong bài (tệp .xlsx dựng bằng fflate với trang tính thật, tệp .csv bằng chuỗi) và trên mọi tệp .xlsx có sẵn của tests/fixtures/nhap-excel, ma trận viết trước 17 ca: (1) .csv 200.000 dòng ngắn → {ok:false, problem:'too-many-rows'}, không ném; (2) .csv 5.000.000 dòng ngắn (dưới 10 MB) → như trên; (3) .xlsx 200.000 dòng → như trên; (4) .xlsx 1.600.000 dòng, cỡ dưới FILE_LIMIT_BYTES → như trên; (5) .csv tiêu đề + đúng 5.000 dòng dữ liệu xen 50 dòng trống → ok, rows.length 5.000; (6) cùng tệp thêm một dòng → too-many-rows; (7) .xlsx đúng 5.000 dòng có xen dòng trống → ok, 5.000; (8) .xlsx 5.001 → too-many-rows; (9) .xlsx 3.000 dòng dữ liệu rồi 10.000 thẻ <row> chỉ mang thuộc tính định dạng → ok, 3.000; (9b) .xlsx 3.000 dòng dữ liệu rồi 10.000 dòng có ô <c s=...> mang định dạng mà không <v> → ok, 3.000; (9c) .xlsx 4.000 dòng dữ liệu và 2.000 dòng chỉ còn dấu cách → ok, 4.000 (cũng xanh trên mã hôm nay — đối chứng giữ AC-7); (9d) .xlsx trang dữ liệu 3.000 dòng rồi trang phụ 200.000 dòng → ok, 3.000, otherSheets nêu trang phụ; (10) qua đường readTable thật, bộ đọc đầy đủ read-excel-file (vi.mock bọc hàm thật, đếm lời gọi) được gọi 0 lần cho .xlsx 200.000 dòng, còn ca 5.000 dòng gọi đúng 1 lần (đối chứng dương); (11) qua đường readTable thật trên .csv 5.000.000 dòng, readCsv thật (vi.mock bọc, ghi số dòng thô trả về) trả không quá 5.002 dòng; đối chứng dương: readCsv không trần trên chuỗi 200.000 dòng trả đủ 200.001; (11b) qua đường readTable thật trên .xlsx 1.600.000 dòng, số byte bộ giải nén fflate (vi.mock bọc lớp Inflate thật, cộng độ dài từng khúc nhả ra) nhả ra nhỏ hơn 1/10 cỡ trang tính sau giải nén; đối chứng dương: .xlsx 5.000 dòng thì bộ đếm nhả ra đủ cỡ trang tính; (12) .xlsx trang đầu rỗng rồi trang 200.000 dòng → too-many-rows và bộ đọc đầy đủ 0 lần (đếm đúng trang dữ liệu); (13) .xlsx thứ tự trang trong workbook.xml khác thứ tự tên tệp sheetN.xml trong gói → trang dữ liệu theo workbook.xml; (14) .xlsx thẻ mang tiền tố namespace (x:row, x:c, x:v) 200.000 dòng → too-many-rows; (15) quan hệ trên mọi tệp .xlsx có sẵn của tests/fixtures/nhap-excel (tệp do Excel và Google Sheet ghi, NGUON.md) đọc được: số dòng bộ đếm sớm ra bằng 1 + rows.length của bộ đọc đầy đủ. Bài cũ tests/nhap-excel-doc-tep.test.ts vẫn xanh (AC-7: bảng đọc ra giống hệt). Chiều đỏ trên cùng tệp: read-file.ts và csv.ts trước khi sửa cho ca (1)–(4), (12), (14) ném RangeError «Maximum call stack size exceeded» (thông điệp ghim 'readTable threw RangeError'), ca (10), (11), (11b) đỏ vì chưa đếm trước — nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-5
+    covers: [AC-1, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh E2
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts, tests/nhap-tep-qua-nhieu-dong-man.test.tsx, tests/nhap-excel-man.test.tsx]
+    expected: "exit 0; tests/nhap-tep-qua-nhieu-dong-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả đếm lời gọi, vai ListAgent), 4 ca: AC-1 chọn tệp .csv 200.000 dòng → [data-state=tep-loi] role=alert đọc đúng PROBLEM_WORDS['too-many-rows'], nhãn ô chọn tệp là IMPORT_COPY.drop (không IMPORT_COPY.reading), không vùng [data-status=loading], 0 lời gọi POST /api/v1/imports/preview, bước 1 vẫn chọn; AC-5 trình đọc bị thay (vi.mock của ../read-file giữ mọi hàm thật trừ readTable) ném new Error('x') → alert đọc đúng PROBLEM_WORDS.broken, không IMPORT_COPY.reading, không vùng chờ; AC-5 biến thể ném một giá trị không phải Error (chuỗi) → như trên; AC-6 sau câu báo quá nhiều dòng chọn tệp .csv đúng ba dòng → alert biến mất, đúng 1 lời gọi xem trước, nút Tiếp đưa sang bước 2. Đối chứng dương: tệp đúng ngay lần đầu → không alert. Bài cũ tests/nhap-excel-man.test.tsx vẫn xanh. Chiều đỏ: import-wizard.tsx và read-file.ts trước khi sửa cho ca AC-1 và hai ca AC-5 đỏ — IMPORT_COPY.reading còn hiện và không alert (thông điệp ghim 'still busy after the read failed') — nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-6]
+    executor: script
+    cmd: bash _acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh E3
+    paths: [src/modules/imports/read-file.ts, src/modules/imports/csv.ts, src/modules/imports/ui/import-wizard.tsx, tests/e2e-db/nhap-excel.spec.ts]
+    expected: "exit 0; ca «qua nhieu dong» của tests/e2e-db/nhap-excel.spec.ts trên Postgres của dãy (DB_LANE nt), chạy ở 1024 và 1440 (360, 414 bỏ qua có lý do: màn dùng trên máy tính): Đầu chủ thật đăng nhập, mở Nạp tệp, chọn tệp .csv 200.000 dòng (buffer sinh trong bài) → trong 5 giây [data-state=tep-loi] role=alert đọc PROBLEM_WORDS['too-many-rows'], nhãn ô chọn tệp là IMPORT_COPY.drop, không vùng chờ, không lời gọi /api/v1/imports/preview nào (đếm bằng page.on('request')); chọn tệp .xlsx 1.600.000 dòng (sinh bằng fflate, dưới 10 MB) → như trên trong 5 giây; sáng và tối, axe không lỗi nặng; rồi chọn gon.xlsx → alert biến mất, bộ đếm lời gọi ghi đúng 1 lời gọi /api/v1/imports/preview (đối chứng dương của phép đếm, thông điệp ghim 'preview call counter'), Tiếp sang bước Ghép cột. Chiều đỏ: chính ca ấy trên mã trước khi sửa đỏ ở alert (màn còn «Đang đọc tệp…») ở cả 1024 và 1440 — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts]
+    steps:
+      - "Open _acceptance/nhap-tep-qua-nhieu-dong/evidence/qua-nhieu-dong-1024-sang.png and qua-nhieu-dong-1440-toi.png: the choose-file step of the import screen for a list agent, after a .csv file of 200,000 rows was chosen. The images come from one run of `bash _acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh anh` at the graded commit; E3 takes no pictures."
+      - "Open evidence/qua-nhieu-dong-xlsx-1440-sang.png: the same step after a .xlsx file of 1,600,000 rows was chosen."
+      - "In each image read the words of the file drop area, the message under it, the button beside the message, and whether a loading table is still shown."
+    expected: "Ba ảnh: thanh năm bước, bước Chọn tệp đang chọn; ô chọn tệp đọc «Kéo tệp vào đây hoặc bấm để chọn» (không «Đang đọc tệp…»); dưới nó câu «Tệp có hơn 5.000 dòng. Tách tệp rồi nạp từng phần.» đọc rõ trên nền sáng và tối, cạnh đó nút viền «Chọn tệp khác»; không bảng chờ nào."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5, AC-6]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

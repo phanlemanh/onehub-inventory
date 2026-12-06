@@ -5,7 +5,7 @@ links:
   [
     ontology/entities/FeeScheduleVersion.yaml,
     ontology/entities/Listing.yaml,
-    db/migrations/023_lich_su_muc_thue_phi.sql,
+    db/migrations/024_lich_su_muc_thue_phi.sql,
     src/modules/company-config/fee-schedule.ts,
     src/modules/company-config/fee-store.ts,
     _acceptance/lich-su-muc-thue-phi/contract.md,
@@ -41,9 +41,9 @@ trigger, vượt cửa mô-đun (`architecture/modules.yaml`).
   khác trước; mọi lối ghi khác giữ nguyên, kể cả lối gửi kèm cột.
 - Một hàm thuần `feeVersionAt` cạnh `netToSeller` chọn mức đang áp lúc đặt giá; trang Bảng hàng ghép hai mô-đun qua cửa
   công khai.
-- Migration 023 ghi một mức «từ trước» cho mọi sàn có lúc ấy, bằng trọn mức đang áp, và chép `updated_at` sang
+- Migration 024 ghi một mức «từ trước» cho mọi sàn có lúc ấy, bằng trọn mức đang áp, và chép `updated_at` sang
   `price_set_at` trước khi tạo trigger, nên không giá nào đổi một đồng.
-- Sàn tạo sau migration 023 mà chưa Lưu lần nào không có dòng mức; Về tay theo mức mặc định của lõi. Lần Lưu đầu của sàn
+- Sàn tạo sau migration 024 mà chưa Lưu lần nào không có dòng mức; Về tay theo mức mặc định của lõi. Lần Lưu đầu của sàn
   ấy ghi mức trước đó rồi mới ghi mức mới. Luật cho người sau: đổi hằng của khoản theo luật trong mã thì migration đi
   kèm ghi mức «từ trước» cho mọi sàn chưa có dòng.
 

@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page } from "@playwright/test";
 
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";
 import { pageReady, suaTrang } from "./sua-trang";
@@ -66,11 +67,21 @@ async function seriousViolations(page: Page): Promise<string[]> {
 // ---- checks shared by a real case and its control -------------------------------------------------------------
 
 async function assertCurrentScreen(page: Page, href: string, title: string): Promise<void> {
+  // The sidebar marks the open screen once; the phone's bottom bar (record ap-quyet-dinh-thiet-ke-0312, AC-7) marks it
+  // too, at most once, when the screen is one of its entries.
   const marked = await page
-    .locator('[aria-current="page"]')
+    .locator('[aria-current="page"]:not([data-slot="app-shell-bottom-bar"] *)')
     .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
   if (marked.length !== 1 || marked[0] !== href) {
     throw new Error(`current screen mark: expected ${href}, found ${JSON.stringify(marked)}`);
+  }
+  const inBar = await page
+    .locator('[data-slot="app-shell-bottom-bar"] [aria-current="page"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  if (inBar.length > 1 || (inBar.length === 1 && inBar[0] !== href)) {
+    throw new Error(
+      `current screen mark in the bottom bar: expected ${href}, found ${JSON.stringify(inBar)}`,
+    );
   }
   if ((await page.locator("main").count()) !== 1) throw new Error("current screen: not one main");
   const h1 = page.locator("h1");
@@ -186,7 +197,10 @@ test.describe("frame", () => {
       test.skip(!PHONE.has(info.project.name), "desktop");
       await page.goto("/");
       await pageShown(page);
-      await expect(page.getByRole("link", { name: "Bảng hàng" })).toBeHidden();
+      // Closed, the sheet shows none of its entries; the bottom bar holds its own (ap-quyet-dinh-thiet-ke-0312, AC-7).
+      await expect(
+        page.locator('a[href="/inventory"]:not([data-slot="app-shell-bottom-bar"] *)'),
+      ).toBeHidden();
       await openSheet(page);
       const sheet = page.locator('[data-mobile="true"]');
       await sheet.getByRole("link", { name: "Bảng hàng" }).click();
@@ -232,13 +246,23 @@ test.describe("frame", () => {
     await expect(assertErrorState(page)).rejects.toThrow("error state not shown");
   });
 
-  test("an unknown address says not found without the internal frame", async ({ page }) => {
+  // Owner's choice at the scope gate of row VP13 (Hỏi-2, lối A): an unknown address shows the not-found page inside the
+  // App Shell. This lane runs without a database, where every internal screen shows its sample frame to anyone; with a
+  // database a visitor who is not signed in gets the page without the frame (tests/e2e-db/vp13.spec.ts, «không tìm thấy»).
+  test("an unknown address answers 404 with the not-found page inside the App Shell", async ({
+    page,
+  }) => {
     const response = await page.goto("/no-such-page");
-    expect(response?.status()).toBe(404);
-    await expect(page.locator("h1")).toHaveText("Không tìm thấy trang");
-    await expect(page.getByRole("link", { name: "Về trang đầu" })).toHaveAttribute("href", "/");
-    expect(await page.title()).toMatch(/^Không tìm thấy trang/);
-    await assertNoInternalFrame(page, dictionaryTerms());
+    expect(response?.status(), "an unknown address does not answer 404").toBe(404);
+    expect(new URL(page.url()).pathname).toBe("/no-such-page");
+    const content = page.locator('[data-slot="app-shell-content"]');
+    await expect(content.locator("h1")).toHaveText(FRAME_COPY.notFound.title);
+    await expect(content.getByRole("link", { name: FRAME_COPY.goHome })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
+    expect(await page.title()).toMatch(new RegExp(`^${FRAME_COPY.notFound.title}`));
   });
 
   test("not-found check fails on a screen in the internal frame", async ({ page }) => {

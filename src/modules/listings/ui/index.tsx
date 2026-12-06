@@ -47,9 +47,7 @@ export {
 export { RECORD_COPY, confirmationSentence } from "./record-copy";
 export {
   DetailsEditProvider,
-  ListingDetailsEdit,
   type DetailsEditApi,
-  type DetailsWords,
   type ListingDetails,
 } from "./listing-details-edit";
 export { ListingCellEdit, type CustomCellField, type CustomEdit } from "./listing-cell-edit";
@@ -84,7 +82,6 @@ export {
 } from "./unit-attribute-copy";
 export { AttributeDiffersMark } from "./attribute-differs-mark";
 export { AttributeDiffersSign } from "./attribute-differs-sign";
-export { UnitAttributesEdit } from "./unit-attributes-edit";
 export { ASK_COPY, type AskWords } from "./ask-copy";
 export {
   GEO_PARAM,
@@ -98,4 +95,11 @@ export {
   type GeoNode,
 } from "./geo-tree";
 export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
-export type { RecordAction as RecordSlotRequest, RecordPartProps } from "./record-parts/types";
+export type {
+  DraftPartProps,
+  RecordAction as RecordSlotRequest,
+  RecordPartProps,
+} from "./record-parts/types";
+// VP10-4: the inventory head's one button, and the draft of a new unit record.
+export { InventoryHeadAction } from "./inventory-head-action";
+export { type DraftWords } from "./listing-record-draft";

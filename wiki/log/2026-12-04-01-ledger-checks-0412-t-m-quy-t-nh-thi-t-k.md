@@ -1,0 +1,1 @@
+ledger-checks-0412: tám quyết định thiết kế 03/12 gọi tên bài kiểm giữ chúng trong sổ (bảy dòng đổi sang loại closed theo lời chủ kho 04/12, dòng dán mã đăng nhập có bài đơn vị mới); kho lên tầng patterns-and-content của design-assembly

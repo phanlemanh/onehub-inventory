@@ -1,0 +1,1 @@
+chore: nâng repo-setup lên 0.11.1 (PR #189): kho gọi người ít hơn, cổng autonomy-gate giữ bậc; ba tệp xung đột lấy phía 0.11.1, trả lại tiêu đề quyền thường trực trong AGENTS.md — hồ sơ _acceptance/upgrade-repo-setup-0-11-1

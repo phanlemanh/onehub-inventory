@@ -48,7 +48,7 @@ const FORBIDDEN = FRAME_COPY.forbidden.title;
  * the permission button's decision, this is what the eye sees (supervisor's condition 3, D-1311-21).
  */
 const BUTTON_NAME: Readonly<Record<string, string>> = {
-  saveView: label("SaveView"),
+  saveView: label("AddSavedView"),
   inviteMember: label("Invite"),
   changeMemberRoles: label("ChangeRoles"),
   // «Tuỳ chỉnh của sàn» opens on «Nhãn riêng», where the add button adds a company label (row 7e).
@@ -62,11 +62,16 @@ const NAV_SIZES: readonly Size[] = [FULL_SIZE, "360"];
 /**
  * The screens with a sidebar entry, read from the sidebar's source (importing it would pull the client components of
  * the frame into the test). tests/vai-man-so-man.test.ts proves each entry gates its screen with the register's `vao`,
- * so the expected count of each entry is the pair's own expectation.
+ * so the expected count of each entry is the pair's own expectation. Only rail entries count — an entry with its icon; a
+ * place of a second column (VP10-4: the import screen under the company layer) is not on the rail, and
+ * tests/e2e-db/khuon-tao-moi.spec.ts checks it there by role.
  */
 const NAV_SOURCE = readFileSync(join(import.meta.dirname, "../../src/app/(app)/nav.ts"), "utf8");
+const escapeRoute = (route: string) => route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NAV_SCREENS = new Set(
-  ALL.filter((p) => NAV_SOURCE.includes(`href: "${p.route}"`)).map((p) => p.screen),
+  ALL.filter((p) =>
+    new RegExp(`href: "${escapeRoute(p.route)}",\\s*title: [^\\n]*,\\s*icon:`).test(NAV_SOURCE),
+  ).map((p) => p.screen),
 );
 const TEXT = /text\/html|json|text\/x-component|text\/plain|javascript/;
 

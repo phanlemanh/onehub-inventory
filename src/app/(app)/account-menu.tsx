@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
+import { BOTTOM_BAR_ITEM } from "@/components/templates/app-shell/bottom-bar";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { loginHref } from "@/components/templates/page-state";
 import { ThemeMenuChoice } from "@/components/templates/theme";
@@ -24,7 +25,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AUTH_BASE_PATH } from "@/modules/identity";
 
 import { LOGIN_COPY as COPY } from "../login/copy";
 import { signOut } from "../login/sign-out";
@@ -60,10 +60,30 @@ function initial(account: AccountView): string {
 export function AccountMenu({
   account,
   labels,
+  place = "rail",
 }: {
   account: AccountView | null;
   labels: { signIn: string; signOut: string };
+  /** Where the menu opens from: the foot of the rail, or the last entry of the phone's bottom bar (Hỏi-1). */
+  place?: "rail" | "bar";
 }) {
+  const inBar = place === "bar";
+  const side = inBar ? "top" : "right";
+  // In the bar the button is an entry like the others: the icon over the word, a 44 px target.
+  const barButton = (slot: string) => (
+    <Button
+      variant="ghost"
+      className={BOTTOM_BAR_ITEM}
+      data-slot={`${slot}-bar`}
+      data-ready={ready || undefined}
+    />
+  );
+  const barFace = (
+    <>
+      <UserIcon aria-hidden />
+      <span>{COPY.account}</span>
+    </>
+  );
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -96,18 +116,23 @@ export function AccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={COPY.account}
-              data-slot="account-sign-in"
-              data-ready={ready || undefined}
-            />
+            inBar ? (
+              barButton("account-sign-in")
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={COPY.account}
+                title={COPY.account}
+                data-slot="account-sign-in"
+                data-ready={ready || undefined}
+              />
+            )
           }
         >
-          <UserIcon aria-hidden />
+          {inBar ? barFace : <UserIcon aria-hidden />}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="end" className="w-80">
+        <DropdownMenuContent side={side} align="end" className="w-80">
           {theme}
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<Link href={loginHref(pathname || "/")} />}>
@@ -139,20 +164,29 @@ export function AccountMenu({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={COPY.account}
-            data-slot="account-menu"
-            data-ready={ready || undefined}
-          />
+          inBar ? (
+            barButton("account-menu")
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={COPY.account}
+              title={COPY.account}
+              data-slot="account-menu"
+              data-ready={ready || undefined}
+            />
+          )
         }
       >
-        <Avatar size="sm">
-          <AvatarFallback>{initial(account)}</AvatarFallback>
-        </Avatar>
+        {inBar ? (
+          barFace
+        ) : (
+          <Avatar size="sm">
+            <AvatarFallback>{initial(account)}</AvatarFallback>
+          </Avatar>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" className="w-80">
+      <DropdownMenuContent side={side} align="end" className="w-80">
         <DropdownMenuGroup>
           {/* No avatar beside the name: the button that opens the menu already shows it, and the room it took cut a
               39-character email on Linux, where Inter sets about 4.5% wider than on macOS. */}

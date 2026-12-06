@@ -5,7 +5,8 @@
 //   khong-gan-ca-mo-dun    — today names no listing action; an action in a listings UI file no screen imports counts
 //                            for no screen; the same action reached three ways is caught for inventory.
 //   giu-moi-man            — every screen of the register has a section, plus the frame.
-//   bang-du-muc            — the generated file has 11 sections of 3 columns and 4 role rows (row 11 adds nhap-tep).
+//   bang-du-muc            — the generated file has 12 sections of 3 columns and 4 role rows (row 11 adds nhap-tep,
+//                            row VP13 not-found).
 //   nut-khong-co-trong-bang — a declared button outside the permission table is red.
 import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -58,20 +59,18 @@ function edit(dir: string, rel: string, change: (text: string) => string): void 
 const STRAY = '\nexport const strayButton = { action: "manageCompanyCodes" };\n';
 
 describe("doc-giao-dien-mo-dun", () => {
-  it("inventory: saved-view buttons, the cell edit (row 4) and Nạp tệp (row 11) found in the code, other listing buttons declared ahead", () => {
+  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11) and Thêm căn (VP10-4) found in the code, other listing buttons declared ahead", () => {
     const inv = section(ROOT, "inventory");
-    expect(inv.actions.slice(0, 4).sort()).toEqual([
+    // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
+    // code has the button and it is no longer «dự kiến».
+    expect(inv.actions.slice(0, 5).sort()).toEqual([
+      "createListing",
       "editView",
       "importListings",
       "saveView",
       "updateListing",
     ]);
-    expect(inv.planned).toEqual([
-      "createListing",
-      "activateListing",
-      "removeListing",
-      "viewOwnerPhone",
-    ]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewOwnerPhone"]);
   });
 });
 
@@ -139,6 +138,7 @@ describe("giu-moi-man", () => {
       "inventory",
       "members",
       "nhap-tep",
+      "not-found",
       "proto",
       "proto-permitted-actions",
       "sent",
@@ -149,18 +149,20 @@ describe("giu-moi-man", () => {
 });
 
 describe("bang-du-muc", () => {
-  it("the generated file: 11 sections, 3 columns, 4 role rows each", () => {
+  // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
+  it("the generated file: 12 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(11);
+    expect(heads).toHaveLength(12);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
-        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\|$/,
+        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\| Chỗ +\|$/,
       );
       expect(rows.length - 2, block.split("\n")[0]).toBe(4);
     }
-    expect(text).toContain("`createListing` (toàn sàn, dự kiến)");
+    // createListing left «dự kiến» with the head's chooser (VP10-4); activateListing is still declared ahead.
+    expect(text).toContain("`activateListing` (toàn sàn, dự kiến)");
     expect(text).toMatch(/\| Quản trị sàn \| chặn +\| Tìm \(⌘K\), Đổi sàn, Đăng xuất \|/);
   });
 

@@ -23,7 +23,7 @@ interface Row {
   close_date: string | null;
   withdrawn_reason: Listing["withdrawnReason"] | null;
   fee_inclusion: Listing["feeInclusion"] | null;
-  /** Row 19b: when the list price or fee inclusion last changed (migration 023's trigger). */
+  /** Row 19b: when the list price or fee inclusion last changed (migration 024's trigger). */
   price_set_at: Date | null;
   furnished: Listing["furnished"] | null;
   occupant_type: Listing["occupantType"] | null;

@@ -6,10 +6,11 @@
 //                   and no question asks, for source that goes around a decided scale, and for a
 //                   test that proves a decision the ledger has no row for
 //   owner-calls     the wall: a branch that adds a page of a kind of screen, changes the root
-//                   colour line, or adds a logo row or changes a file of one, is red until the
-//                   waiting list holds the owner's answer that keeps that very item; for a mark
-//                   asked with candidates, the answer that chooses one of them, and a row that
-//                   says it is that candidate's, or names none for the first
+//                   colour line, adds a logo row or changes a file of one, or adds an icon set
+//                   row or makes one name another set, is red until the waiting list holds the
+//                   owner's answer that keeps that very item; for a mark asked with candidates,
+//                   the answer that chooses one of them, and a row that says it is that
+//                   candidate's, or names none for the first
 //
 // What a branch adds is read from git, against where the branch left the main one, with what is
 // not committed yet. A shallow checkout fetches the history it needs from the remote named origin.
@@ -20,13 +21,15 @@ import path from "node:path";
 import { env } from "node:process";
 
 import { inLibrary, VENDOR } from "./components.mjs";
+import { pastDay } from "./governance.mjs";
 import { parseLedger } from "./ledger.mjs";
 import { NOT_A_KIND } from "./screens.mjs";
-import { LOGO_KIND, SOURCES_FOLDER } from "./sources-ledger.mjs";
+import { ICON_SET_KIND, LOGO_KIND, SOURCES_FOLDER } from "./sources-ledger.mjs";
 import {
   choiceSaid,
   chosenCandidate,
   colourItem,
+  iconSetItem,
   logoItem,
   markChoices,
   STAMP,
@@ -104,6 +107,37 @@ export function rootColour(css) {
 const MAINS = ["origin/HEAD", "origin/main", "origin/master", "main", "master"];
 const NO_MAIN = `name the main branch with "main" on the check in design/theme.json, or fetch it (a shallow checkout fetches it from the remote named origin)`;
 const pageName = (file) => path.posix.basename(file, ".md");
+
+// The share of the lines of a page that must come again for a page to be the same one renamed, more
+// than half as git itself takes for a rename, and the fewest lines that must: a line counts only
+// when it says something (MEANING characters or more, the dashes around front matter never).
+const SAME_PAGE = 0.5;
+const FEWEST_SHARED = 3;
+const MEANING = 8;
+
+// How much a page that came is one that left, renamed, from 0 to 1: with the old name of the kind
+// written as the new one, the share of the longer page's lines that say something found in both;
+// 0 where fewer than FEWEST_SHARED such lines are.
+function sameKind(was, text, from, to) {
+  const lines = (page) =>
+    page
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length >= MEANING && !/^-{3,}$/.test(line));
+  const old = lines(was.replaceAll(from, to));
+  const now = lines(text);
+  const left = [...old];
+  let shared = 0;
+  for (const line of now) {
+    const at = left.indexOf(line);
+    if (at !== -1) {
+      shared += 1;
+      left.splice(at, 1);
+    }
+  }
+  if (shared < FEWEST_SHARED) return 0;
+  return shared / Math.max(old.length, now.length);
+}
 const isPage = (name) => name.endsWith(".md") && !NOT_A_KIND.includes(name);
 
 // Where this branch left the main one, read from git: the commit they share (`base`), the name
@@ -319,7 +353,34 @@ function compare({ root, git, base, main, pages, stylesheet, ledger, atBase }) {
   );
   const folder = path.join(root, pages);
   const now = existsSync(folder) ? readdirSync(folder).filter(isPage).sort() : [];
-  const pagesAdded = now.filter((name) => !before.has(name)).map(pageName);
+  // A page that left and a page that came with mostly the same text, the kind's name inside it
+  // renamed with the file, is the same kind renamed, not a new one (a rename by hand, or by git).
+  const gone = [...before].filter((name) => !now.includes(name));
+  const came = now.filter((name) => !before.has(name));
+  // Every pair of a page that left and one that came, best first; each page in one pair at most.
+  const pairs = came
+    .flatMap((name) => {
+      const text = read(path.join(pages, name)) ?? "";
+      return gone.map((old) => ({
+        from: pageName(old),
+        to: pageName(name),
+        score: sameKind(
+          atBase(path.posix.join(pages, old)) ?? "",
+          text,
+          pageName(old),
+          pageName(name),
+        ),
+      }));
+    })
+    .filter((pair) => pair.score > SAME_PAGE)
+    .sort((a, b) => b.score - a.score);
+  const pagesRenamed = [];
+  for (const pair of pairs) {
+    if (pagesRenamed.some((taken) => taken.from === pair.from || taken.to === pair.to)) continue;
+    pagesRenamed.push({ from: pair.from, to: pair.to });
+  }
+  const renamedTo = new Set(pagesRenamed.map((pair) => pair.to));
+  const pagesAdded = came.map(pageName).filter((name) => !renamedTo.has(name));
 
   const shape = (row) => JSON.stringify([row.layer, row.kind, row.source, row.note ?? null]);
   const rowsAt = (text) => {
@@ -357,6 +418,7 @@ function compare({ root, git, base, main, pages, stylesheet, ledger, atBase }) {
     base,
     main,
     pages_added: pagesAdded,
+    pages_renamed: pagesRenamed,
     colour: { base: rootColour(atBase(stylesheet)), now: rootColour(read(stylesheet)) },
     judgments,
     marks: {
@@ -365,7 +427,35 @@ function compare({ root, git, base, main, pages, stylesheet, ledger, atBase }) {
       // The candidate each logo row says its package holds, by the row's id.
       held: markCandidates(sourcesNow.map((file) => [file, read(file)])),
     },
+    // Which set each icon set row names, at the base and now, by the row's id.
+    icon_sets: {
+      base: iconSetsNamed(sourcesAtBase.map((file) => [file, atBase(file)])),
+      now: iconSetsNamed(sourcesNow.map((file) => [file, read(file)])),
+    },
   };
+}
+
+// Which set each icon set row names, by the row's id: the package its pin names, else the folder
+// of the repository its files are kept in. What a branch changes when it takes another icon set:
+// a version, a licence, sizes, or a file drawn into the folder, is the same set. A file that is
+// not JSON, or not an icon set, is no row here.
+function iconSetsNamed(files) {
+  const named = {};
+  for (const [file, text] of files) {
+    let row;
+    try {
+      row = JSON.parse(text ?? "null");
+    } catch {
+      continue;
+    }
+    if (row?.kind !== ICON_SET_KIND) continue;
+    const pack = row.pin?.package;
+    named[path.posix.basename(file, ".json")] =
+      typeof pack === "string" && pack.trim() !== ""
+        ? `package ${pack}`
+        : `folder ${typeof row.folder === "string" ? row.folder : ""}`;
+  }
+  return named;
 }
 
 // The files each logo row pins, as one line per file of its hash and path, by the row's id: what a
@@ -415,6 +505,7 @@ const unborn = (base, main) => ({
   main,
   born: true,
   pages_added: [],
+  pages_renamed: [],
   colour: { base: null, now: null },
   judgments: [],
 });
@@ -494,6 +585,7 @@ export function sheetProblem({ ledger, branch, waiting, blueprint, sources, tagg
 const WHAT = {
   pattern: (which) => `a new kind of screen (${which})`,
   logo: (which) => `a new mark, or a changed file of one (${SOURCES_FOLDER}/${which}.json),`,
+  "icon-set": (which) => `a new icon set (${SOURCES_FOLDER}/${which}.json)`,
   "source-color": (which) =>
     which === "none" ? "taking the root colour line away" : `a new root colour (${which})`,
 };
@@ -511,17 +603,48 @@ export function ownersItems(branch) {
   for (const id of Object.keys(marks.now ?? {}).sort()) {
     if (marks.base?.[id] !== marks.now[id]) items.push(logoItem(id));
   }
+  // An icon set row this branch adds, or one it makes name another set: the owner chooses which
+  // icon set the product takes. A row the main branch already had, naming the same set, asks
+  // nothing, whichever version of the plugin wrote it.
+  const sets = branch.icon_sets ?? { base: {}, now: {} };
+  for (const id of Object.keys(sets.now ?? {}).sort()) {
+    if (sets.base?.[id] !== sets.now[id]) items.push(iconSetItem(id));
+  }
   return items;
 }
 
-// Why the wall is shut, or null. `branch` and `waiting` as for sheetProblem.
-export function wallProblem({ branch, waiting }) {
+// The owner's words given at the scope gate of a delivery loop, as structure-record writes them
+// into the structure ledger: «the words as said», then a real day not later than today. The words
+// hold no « or ».
+const DECIDED = /^«([^«»]*[^«»\s][^«»]*)», (\d{4}-\d{2}-\d{2})$/;
+const decidedAtGateRow = (value) => {
+  const found = String(value ?? "").match(DECIDED);
+  return found !== null && pastDay(found[2]);
+};
+
+// The row of the structure ledger in which the owner decided the template `name` at the scope gate,
+// or why none can be read: a row naming that template and keeping the owner's words and day. A
+// ledger with a fault opens nothing, whatever its rows say.
+export function decidedAtGate(structure, name) {
+  if (!structure) return { row: null };
+  const faults = [...(structure.problem ? [structure.problem] : []), ...(structure.faults ?? [])];
+  if (faults.length > 0) return { row: null, fault: faults.slice(0, 2).join("; ") };
+  const row = (structure.rows ?? []).find(
+    (item) => String(item?.pattern ?? "") === name && decidedAtGateRow(item?.decided),
+  );
+  return { row: row ?? null };
+}
+
+// Why the wall is shut, or null. `branch` and `waiting` as for sheetProblem; `structure` the
+// structure ledger as the tool reads it, where the owner's word on a new kind of screen given at the
+// scope gate is kept.
+export function wallProblem({ branch, waiting, structure = null }) {
   const problems = [];
   const unread = waitingProblem(waiting);
   if (unread) problems.push(unread);
   if (branch?.problem) {
     problems.push(
-      `what this branch adds cannot be read, so a new kind of screen, a new brand colour or a new mark would pass unseen: ${branch.problem}`,
+      `what this branch adds cannot be read, so a new kind of screen, a new brand colour, a new mark or a new icon set would pass unseen: ${branch.problem}`,
     );
   }
   for (const item of ownersItems(branch)) {
@@ -537,6 +660,13 @@ export function wallProblem({ branch, waiting }) {
     }
     if (asked.some((row) => row.answer === "keep")) continue;
     const answered = asked.find((row) => row.answer);
+    // A new kind of screen the owner decided at the scope gate is not asked again, unless the
+    // waiting list holds the owner's other answer to it.
+    const gate = kind === "pattern" ? decidedAtGate(structure, rest.join(":")) : { row: null };
+    if (gate.row && !answered) continue;
+    const unread = gate.fault
+      ? `; the structure ledger, where an answer at the scope gate is kept, cannot be read: ${gate.fault}`
+      : "";
     if (answered) {
       const said = answered.said ? `: ${answered.said}` : "";
       const none = kind === "logo" && answered.answer === "value" ? noChoice(answered) : "";
@@ -549,7 +679,7 @@ export function wallProblem({ branch, waiting }) {
       );
     } else {
       problems.push(
-        `${item}: ${what} is the owner's call, and the waiting list holds no answer for it: ask with decide --ask --item ${item}, and build on it once the owner keeps it`,
+        `${item}: ${what} is the owner's call, and the waiting list holds no answer for it: ask with decide --ask --item ${item}, and build on it once the owner keeps it${unread}`,
       );
     }
   }
@@ -589,6 +719,21 @@ export function choiceLines({ branch, waiting }) {
       return markChoiceProblem(choice.item.slice("logo:".length), row, branch) === null;
     })
     .map((choice) => `${choice.item}: ${choiceSaid(choice)}`);
+}
+
+// What the wall says on a pass about a new kind of screen the owner decided at the scope gate: the
+// words, the day and the ledger they were read from.
+export function gateLines({ branch, waiting, structure = null }) {
+  if (!branch || branch.problem || waiting?.problem) return [];
+  return ownersItems(branch)
+    .filter((item) => item.startsWith("pattern:"))
+    .filter((item) => !(waiting?.rows ?? []).some((row) => row.item === item && row.answer))
+    .map((item) => [item, decidedAtGate(structure, item.slice("pattern:".length)).row])
+    .filter(([, row]) => row)
+    .map(
+      ([item, row]) =>
+        `${item}: the owner decided it at the scope gate, ${row.decided} (${structure.file})`,
+    );
 }
 
 // What the checks say on a pass that did not compare. History fetched to compare is work done, not

@@ -7,6 +7,10 @@ status: built
 # Renamed from tuy-chinh-san (english-route-names): signed contracts keep the old id, open ones must use the new one.
 old_ids: [tuy-chinh-san]
 vao_vung: /company-layer?part=pending-units
+# Row VP13, Hỏi-4 lối A, AC-1: an empty «Căn chờ khớp» offers no button and names no screen; its items come from an import.
+trong_khong_buoc:
+  - vung: /company-layer?part=pending-units
+    so: empty-state-actions
 vao: readCompanyLayer
 # Parts (?part=): the grid parts labels, fields, aliases, pending-units, templates hold the CompanyLayer buttons; the
 # Thuế phí part (?part=fee-schedule, row 19) has one button, setFeeSchedule.
@@ -24,3 +28,13 @@ hien:
   - FeeItem
   - Listing
   - Unit
+# The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
+# no-results is the region's «no-match» (a filter that leaves no row). The in-cell edit states: row VP11-2, the state
+# table of _acceptance/chuan-hoa-he-design-2/design.md.
+states:
+  - loading
+  - empty
+  - error
+  - no-results
+  - dang-sua-o
+  - sua-o-loi

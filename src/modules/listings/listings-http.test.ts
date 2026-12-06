@@ -338,6 +338,66 @@ describe("listings-http", () => {
     });
     expect(res.status).toBe(403);
   });
+
+  // VP10-4 (E6): one «Lưu» of the record in edit is one PATCH with a record change — price, unit values and details.
+  const record = {
+    field: "record",
+    listPrice: 2_800_000_000,
+    unitAttributes: { livingArea: 72.5 },
+    details: { legalStatus: "Sổ hồng", furnished: "Furnished" },
+  };
+
+  it("a record change opens updateListing and writes its three parts in one update, version +1", async () => {
+    expect(actionOf(record as never)).toBe("updateListing");
+    const t = handlers({ found: row(OWN_COLUMNS) });
+    const res = await t.patch({ version: 1, change: record });
+    expect(res.status).toBe(200);
+    expect(t.seen).toEqual(["updateListing"]);
+    expect(t.queries.filter((q) => /^\s*update/.test(q))).toHaveLength(1);
+    const update = t.params[t.queries.findIndex((q) => /^\s*update listings/.test(q))]!;
+    expect(update.slice(0, 3)).toEqual([ID, 1, 2_800_000_000]);
+    expect(update.slice(9, 11)).toEqual(["Sổ hồng", "Furnished"]);
+    expect(written(t).slice(0, 2)).toEqual([72.5, "Typed"]);
+    const body = (await res.json()) as { listing: Record<string, unknown> };
+    expect(body.listing).toMatchObject({
+      version: 2,
+      listPrice: 2_800_000_000,
+      livingArea: 72.5,
+      legalStatus: "Sổ hồng",
+      furnished: "Furnished",
+      lastConfirmedAt: NOW.toISOString(),
+    });
+  });
+
+  it("a record change with one part out of its rule is refused with that part and nothing is written", async () => {
+    const t = handlers({ found: row(OWN_COLUMNS) });
+    const res = await t.patch({
+      version: 1,
+      change: { ...record, unitAttributes: { bedroomsTotal: -1 } },
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { why: unknown }).why).toEqual({
+      rule: "record",
+      part: "unitAttributes",
+      why: { rule: "attributes" },
+    });
+    expect(t.queries.some((q) => /^\s*update/.test(q))).toBe(false);
+  });
+
+  it("a record change with an unknown key inside a part, or naming no part, is no request at all", async () => {
+    for (const change of [
+      { ...record, details: { legalStatus: "Sổ hồng", color: "đỏ" } },
+      { ...record, unitAttributes: { livingArea: 72.5, unitKind: "x" } },
+      { ...record, customFields: {} },
+      { field: "record" },
+    ]) {
+      const t = handlers({ found: row(OWN_COLUMNS) });
+      const res = await t.patch({ version: 1, change });
+      expect(res.status, JSON.stringify(change)).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toBe("bad-request");
+      expect(t.seen).toEqual([]);
+    }
+  });
 });
 
 describe("httpSaveDoor", () => {

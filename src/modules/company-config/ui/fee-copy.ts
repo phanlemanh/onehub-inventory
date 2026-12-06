@@ -19,7 +19,8 @@ export const FEE_COPY = {
   rateField: (name: string) => `Tỉ lệ ${name} (%)`,
   nameField: "Tên khoản",
   newName: "Khoản mới",
-  more: (name: string) => `Việc khác với ${name}`,
+  /** The item's «…»: its name and hover hint, by the «…» rule of design/behaviors.md (row VP12). */
+  more: (name: string) => `Việc với ${name}`,
   sourceDefault: "Mặc định",
   sourceChanged: (by: string, at: string) => `Đã đổi · ${by} · ${at}`,
   sourceAdded: (by: string, at: string) => `${label("Company")} thêm · ${by} · ${at}`,
@@ -32,6 +33,10 @@ export const FEE_COPY = {
   saved: "Đã lưu thuế phí",
   failed: "Chưa lưu được thuế phí. Thử lại sau ít phút.",
   limitReached: "Đã đủ 5 khoản riêng. Bỏ bớt một khoản rồi thêm.",
+  /** «Lưu» of the fee schedule pressed with nothing changed (ledger row submit-not-disabled). */
+  nothingToSave: "Chưa có gì thay đổi để lưu",
+  /** «Lưu» of the fee schedule pressed while an item is marked wrong. */
+  fixBeforeSave: "Còn mục chưa đúng — bạn sửa các ô báo đỏ rồi lưu lại.",
 } as const;
 
 /** Sentences of «Các mức đã áp» (row 19b, lich-su-muc-thue-phi): read-only, newest first. */

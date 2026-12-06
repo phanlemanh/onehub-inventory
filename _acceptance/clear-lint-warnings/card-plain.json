@@ -1,0 +1,99 @@
+{
+ "feature_plain": "Lệnh kiểm tra trước khi gộp mã hết báo 14 cảnh báo cũ, nên một cảnh báo mới sẽ không lẫn vào đám cũ nữa; người dùng không thấy gì khác.",
+ "will_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ chỉ tắt cảnh báo ở đúng chỗ đã nêu (các script đối chứng của vòng đã qua, và tên tự đánh dấu bằng dấu gạch dưới); ở chỗ khác, mã thừa vẫn bị báo như trước."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ cho bộ kiểm toàn kho và bản dựng sản phẩm vẫn chạy qua sau khi bỏ mã thừa."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ để nguyên bằng chứng của các vòng nghiệm thu đã qua, không sửa tệp nào của chúng."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ thử từng phép đo của vòng này trên một bản cố tình làm hỏng, để chắc nó biết báo đỏ."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ kiểm màn nhập tệp (vòng này bỏ một hàm thừa ở đó) vẫn đúng màu và khuôn của hệ thiết kế."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ KHÔNG còn lỗi hay cảnh báo nào khi quét lint cả kho."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không sửa script đối chứng của vòng nào đã qua."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không đụng hai cảnh báo về mục lục wiki và chủ của Member: việc đó nằm ở PR #174, vòng riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không thêm hay bỏ luật lint nào khác, và không đổi gì trên màn người dùng thấy."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không sửa để bài kiểm trình duyệt chạy được trên máy có cấu hình đăng nhập riêng."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 3,
+   "p": "Mười bốn cảnh báo: AC-1 (quét lint cả kho) phải ra 0 lỗi và 0 cảnh báo."
+  },
+  {
+   "i": 4,
+   "p": "Hai cách tắt cảnh báo chỉ tắt đúng chỗ chúng nêu: AC-2 (ma trận 14 ô viết trước) đo từng ô."
+  },
+  {
+   "i": 5,
+   "p": "Bỏ mã thừa mà không gãy gì: AC-3 (bộ kiểm toàn kho và bản dựng) phải qua."
+  },
+  {
+   "i": 6,
+   "p": "Bằng chứng của vòng cũ còn nguyên: AC-4 (liệt kê bằng git) không thấy tệp nào của vòng khác."
+  },
+  {
+   "i": 7,
+   "p": "Câu kiểm chép ô trong bài trình duyệt trước đây không chạy, nay kiểm đúng ý: AC-5 (đọc mã đối chiếu hợp đồng cũ)."
+  },
+  {
+   "i": 8,
+   "p": "Mỗi phép đo biết đỏ: AC-6 (16 ca, mỗi bản phá đỏ với đúng lời ghim)."
+  },
+  {
+   "i": 9,
+   "p": "Màn bị chạm vẫn theo hệ thiết kế: AC-7 (sàn thiết kế và chấm khuôn)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Câu kiểm chép ô bị đổi nghĩa từ «không báo lỗi» sang «phải báo lỗi», mà chưa chứng minh ý định gốc. Đã xử: hợp đồng đã ký của vòng Bảng hàng như Sheet ghi rõ chữ chép không mang dòng tiêu đề và cột số dòng, nên đổi nghĩa là đúng ý gốc; phép chấm nay đọc cả hợp đồng ấy."
+  },
+  {
+   "i": 1,
+   "p": "Quy ước tên mở đầu bằng gạch dưới thì không bị báo áp cho cả mã sản phẩm, mà anh chưa chọn. Đã xử: chuyển thành câu hỏi Hỏi-2 trên thẻ này, và bỏ lời hứa «không nới luật cho mã sản phẩm» khỏi tiêu đề."
+  },
+  {
+   "i": 2,
+   "p": "Phép đo phạm vi tắt cảnh báo còn hở: tắt quá rộng cho cả thư mục hồ sơ vẫn qua. Đã xử: thêm 3 ô và 3 bản phá, ma trận nay 14 ô."
+  },
+  {
+   "i": 3,
+   "p": "Phép đo «không chạm vòng cũ» được thử đỏ bằng cách đưa thẳng tên tệp, không qua git thật. Đã xử: thử đỏ bằng một bản sao kho có thay đổi thật; lần thử này bắt được một lỗi thật của phép đo (bỏ sót tệp chưa commit), đã sửa."
+  },
+  {
+   "i": 4,
+   "p": "Câu chữ AC-4 đọc như cấm mọi tệp đổi, trong khi chỉ đo trong thư mục hồ sơ. Đã xử: viết lại cho khớp phạm vi đo."
+  }
+ ]
+}

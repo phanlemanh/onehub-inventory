@@ -1,0 +1,99 @@
+schema_version: 1
+feature_slug: e2e-db-release-pr
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Bài ghim của kho: tests/ci-yml-patch.test.ts; khối mới mang tên «(PH-n)», chạy qua rang/vitest.sh PH-<n>.
+# Nhánh «chỉ phần 1» (chủ kho không nhận Hỏi-1), viết trước Cổng Phạm vi: E3, E4, E5, E6, E6b bỏ khỏi tệp; E7 chạy
+# `hai-chieu.sh E7 --chi-danh-sach` (chỉ dòng đầu của E2E_DB_NOT_INPUTS được đổi); E8 chạy `hai-chieu.sh E8 --chi-danh-sach`
+# và kỳ vọng «bước main bỏ được = 0». Các eval khác giữ nguyên.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-2
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tools/ci_inputs.py", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; ma trận tệp x khoá (số bài = số dòng) gồm sáu dòng mới: .release-please-manifest.json, .repo-setup.json, CHANGELOG.md giữ khoá; .gitignore, tools/deploy/len-ban.mjs, tools/deploy/dat-khoa.mjs đổi khoá; bài phá với danh sách thêm tools/deploy/** đỏ với 'AC-2 HONG: tools/deploy/len-ban.mjs expected key change, got same'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2a
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2a
+    paths: [".github/workflows/ci.yml", "mk/**", "tools/design-assembly/**", "tools/coverage_matrix/**", "design/**", "_acceptance/e2e-db-narrow-on-pr/rang/**", "_acceptance/e2e-db-release-pr/rang/hai-chieu.sh"]
+    expected: "exit 0; lượt lành của _acceptance/e2e-db-narrow-on-pr/rang/doc-that.py in '<n> files opened by the preparation of make ci-db, 0 match E2E_DB_NOT_INPUTS' với n > 0 và 'AC-3 ok', đọc danh sách mới từ ci.yml; lượt --pha (danh sách thêm design/screens/**, tệp bước chuẩn bị chắc chắn đọc) thoát 1 với 'AC-3 HONG:' kèm design/screens/<tệp>"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2b
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-3
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/**", "src/**", "tools/deploy/**", "tools/e2e_templates/**", "tools/coverage_matrix/**", "db/scripts/**"]
+    expected: "exit 0; khối «(AC-3)» đạt với danh sách mới, và bài phá PH thêm tools/deploy/** vào danh sách thì quét chuỗi đỏ với 'AC-3 HONG: tools/deploy/len-ban.mjs'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2c
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2c
+    paths: ["_acceptance/e2e-db-release-pr/rang/gitignore.mjs", "_acceptance/e2e-db-release-pr/rang/hai-chieu.sh", "package-lock.json", "postcss.config.mjs"]
+    expected: "exit 0; lượt lành in 'AC-1 ok: .gitignore changes what Tailwind reads, so it stays an input of e2e-db'; lượt --pha thoát 1 với 'AC-1 HONG: .gitignore did not change what Tailwind reads'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2d
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2d
+    paths: ["_acceptance/e2e-db-release-pr/rang/repo-setup.py", "_acceptance/e2e-db-release-pr/rang/hai-chieu.sh", "tools/**", "tests/**", "src/**", "db/scripts/**", "mk/**", "Makefile"]
+    expected: "exit 0; lượt lành in đúng một chỗ 'tools/repo_ontology.py:<dòng> exists-only, after ontology/' và 'PH-2 ok'; lượt --pha (thêm một tệp tạm đọc .repo-setup.json vào tập quét) thoát 1 với 'PH-2 HONG:' kèm tệp tạm ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-3
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; bước 'Same inputs as main' (id main) đúng một, sau bước tìm lượt xanh và trước setup-node, điều kiện pull_request và cache trượt, đọc cha thứ nhất từ commit đã lấy về, khoá bằng ci_inputs.py key --rev với E2E_DB_NOT_INPUTS, không báo trùng khi PR đổi .github/workflows/ci.yml; bài phá dùng base.sha đỏ với 'PH-3 HONG: the main step reads base.sha'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-4
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; sáu bước sau bước main đều mang steps.main.outputs.same != 'true'; dòng tóm tắt đúng chữ; bài phá bỏ điều kiện ở bước lưu cache đỏ với 'PH-4 HONG: Record or save runs after a skip'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-5
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tools/ci_inputs.py", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; đoạn lệnh rút từ ci.yml chạy trong bản lấy nông một tầng (git clone --depth 1 qua file://) của commit gộp thử trên kho git tạm có remote: sáu ca viết trước, một bài mỗi ca — (a), (b), (d) báo same=true và in dòng tóm tắt; (c) không báo, thoát 0; (e) không báo, thoát 0, in 'e2e-db runs: cannot read main'; (f) PR thêm src/** vào danh sách của ci.yml và đổi src/a.ts: không báo, thoát 0; bài phá so với base.sha làm (d) đỏ với 'PH-5 HONG: (d) expected same, got run'; bài phá đọc cha bằng git rev-parse HEAD^1 làm (a) đỏ trên bản nông với 'PH-5 HONG: (a) expected same, got run'; bài phá bỏ chốt PR đổi ci.yml làm (f) đỏ với 'PH-5 HONG: (f) expected run, got same'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-6
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; bước main có github.event_name == 'pull_request', điều kiện việc e2e-db và bước tìm lượt xanh giữ chữ của nền; bài phá bỏ điều kiện pull_request đỏ với 'PH-6 HONG: the main step runs on push'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6b
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-4
+    paths: ["_acceptance/e2e-db-release-pr/rang/vitest.sh", ".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; khối «(AC-4)» cũ (main luôn chạy e2e-db, PR nháp bỏ qua) đạt không sửa"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E7
+    paths: [".github/workflows/ci.yml", "_acceptance/e2e-db-release-pr/rang/**"]
+    expected: "exit 0; lượt lành in 'same: only the e2e-db list, the main step and the conditions after it changed' và 'PH-7 ok', so với danh sách dòng viết trước; lượt --pha (needs của check thêm e2e-db) thoát 1 với 'PH-7 HONG: ci.yml changes a line outside the agreed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E8
+    paths: [".github/workflows/ci.yml", "tools/ci_inputs.py", "_acceptance/e2e-db-release-pr/rang/**"]
+    expected: "exit 0; dòng tổng 'do: <n> runs' với n >= 22, khoá trùng dưới danh sách mới = n, dưới danh sách của main = 0, dùng lại lượt xanh = 0, bước main bỏ được = n, kèm tổng phút, và 'PH-8 ok'; lượt --pha thoát 1 với 'PH-8 HONG: release PR runs under main's list'; đọc GitHub, chỉ đọc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E9
+    paths: ["tests/ci-yml-patch.test.ts", "_acceptance/e2e-db-release-pr/rang/**", "_acceptance/ci-co-postgres/ci-yml.patch", "db/scripts/ci-thu.sh"]
+    expected: "exit 0; cả tệp tests/ci-yml-patch.test.ts đạt; 'bai-cu: lines removed from the test file 0' và 'PH-9 ok'; lượt --pha (bản sao bỏ 'expect(block).not.toMatch(/fetch-depth/);') thoát 1 với 'PH-9 HONG: removed from the old tests: expect(block).not.toMatch(/fetch-depth/);'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
