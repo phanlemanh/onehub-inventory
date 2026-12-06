@@ -21,10 +21,10 @@ rules:
     description: The role on the link is Seller or Landlord; buyers and tenants are not owners of a listing.
   - id: one-link-per-listing
     description: A contact is linked at most once to one listing while the link is not removed (row 13).
-    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+    implemented_in: db/migrations/022_chu_nha_cua_can.sql
   - id: removed-not-deleted
     description: Removing an owner sets removedAt and removedBy; the link row and its contact stay (decision 0016, row 13).
-    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+    implemented_in: db/migrations/022_chu_nha_cua_can.sql
 
 not_set:
   system: [id, companyId, createdBy, createdAt, removedAt, removedBy]

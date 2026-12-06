@@ -6,7 +6,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E1
     layer: backend-effect
-    paths: [db/migrations/026_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
+    paths: [db/migrations/022_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
     expected: "exit 0; owners-http.test.ts «ghi chủ nhà»: POST hợp lệ trả 201 với chủ nhà mới, ba số cuối, không số đủ; tests/db/so-chu-nha.db.test.ts «ghi chủ nhà» trên Postgres của dãy: sau một lần ghi, contacts thêm đúng một dòng sàn A với phones 0900000012, listing_owners thêm đúng một dòng Seller trỏ lần chào X, và không cột nào của listings (quét information_schema, mọi cột chữ của dòng X trước và sau, so trên chuỗi đã bỏ mọi ký tự không phải số) chứa 900000012; đối chứng dương: cột cài sẵn «0900 000 012» và «+84 900 000 012» đều bị bắt; e2e «ghi chủ nhà» ở 1440 và 360 (trang mẫu) và e2e-db (bản thật): đúng một POST /api/v1/listings/<X>/owners, dòng «[Tên] Chủ 01 · Chủ bán · •••• ••• 012», tiêu điểm ở «Ghi chủ nhà», thông báo có «Hoàn tác»; bấm «Hoàn tác» thì dòng rời phần, và (e2e-db, tests/db) dòng listing_owners ấy mang removed_at, liên hệ mới còn nguyên. Chiều đỏ cùng bài: ghi số vào một cột của listings cho 'listings row holds the owner number'; gửi hai POST cho 'save sent 2 requests, wants 1'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -15,7 +15,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E2
     layer: backend-effect
-    paths: [db/migrations/026_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, tests/db/so-chu-nha.db.test.ts, tests/e2e-db/so-chu-nha.spec.ts]
+    paths: [db/migrations/022_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, tests/db/so-chu-nha.db.test.ts, tests/e2e-db/so-chu-nha.spec.ts]
     expected: "exit 0; tests/db/so-chu-nha.db.test.ts «một người một liên hệ» dưới vai API qua withCompany: P ghi 0900000012 cho X; Q (giữ Y, select contacts trả 0 dòng cho liên hệ ấy) ghi «+84 900 000 012» cho Y → listing_owners của Y trỏ đúng contact_id của X, count(contacts) sàn A không đổi, câu trả lời mang linkedExisting=true và tên đã lưu; P ghi lại cùng số cho X → 409 owner-already-linked, count(listing_owners) không đổi; người sàn B ghi cùng số → một liên hệ mới của sàn B; hai lần ghi cùng số chạy đồng thời ở hai giao dịch vẫn ra một liên hệ (ràng buộc duy nhất company_id, phone_key); e2e-db «số đã có»: phần của Q hiện tên đã lưu và câu «Số này đã có trong liên hệ của sàn, căn gắn với <tên>.». Chiều đỏ: bỏ tra theo số cho 'second contact created for 0900000012'; bỏ chặn trùng trên một lần chào cho 'same contact linked twice to X'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -33,7 +33,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E4
     layer: backend-effect
-    paths: [db/migrations/026_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
+    paths: [db/migrations/022_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
     expected: "exit 0; owners-http.test.ts «mở số»: GET owners trả phoneTail «012» và JSON không chứa 0900000012; POST reveal trả số đủ; dòng nhật ký máy chủ của cả hai lệnh không chứa số hay tên (bắt console); tests/db «mở số»: một reveal thêm đúng một dòng owner_phone_reveals (user, listing, contact, revealed_at), không cột nào của bảng ấy có kiểu chữ ngoài mã; đọc số và ghi dấu cùng một giao dịch — ghi dấu hỏng thì không trả số; e2e «mở số» ở 1440 và 360 (mẫu) và e2e-db: mọi phép tìm số dưới đây so trên chuỗi đã bỏ ký tự không phải số và tìm 900000012 (bắt cả «0900 000 012», «+84…»), có đối chứng dương cài từng dạng; trước khi mở, nội dung trang và mọi câu trả lời mạng không có số; «…» → «Hiện số» gửi đúng một POST …/reveal, liên kết tel:0900000012 hiện chữ «0900 000 012»; location.href, localStorage, sessionStorage không có số; đóng rồi mở lại hồ sơ thì lại «•••• ••• 012». Chiều đỏ: trả số đủ trong GET cho 'list response carries the full number'; bỏ ghi dấu cho 'reveal left no trace'; giữ số sau khi mở lại cho 'number still shown after reopening'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -42,7 +42,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E5
     layer: backend-effect
-    paths: [db/migrations/026_*, ontology/actions.yaml, src/modules/contacts/**, src/modules/identity/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e-db/so-chu-nha.spec.ts]
+    paths: [db/migrations/022_*, ontology/actions.yaml, src/modules/contacts/**, src/modules/identity/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e-db/so-chu-nha.spec.ts]
     expected: "exit 0; tests/db «ai thấy số»: ma trận viết trước 5 người × 4 lệnh × đọc ba bảng = 5×7 ô, mỗi ô một assert khớp ô Hỏi-1 (P, Trưởng nhóm: đọc, mở số, ghi, gỡ được, thêm dấu mở số được, đọc owner_phone_reveals 0 dòng; Q, Đầu khách, Quản trị sàn: API 403, select 0 dòng, insert/update bị từ chối 42501 hoặc 0 dòng đổi); căn chưa ai giữ: chỉ Trưởng nhóm; lần chào cũ của X: P ghi và gỡ được như lần chào mới; e2e-db «ai thấy số» ở 1440 với năm phiên thật: P và Trưởng nhóm thấy section[data-slot=record-owner] với nút «Ghi chủ nhà»; Q, Đầu khách, Quản trị sàn không có phần ấy và hồ sơ không có tiêu đề «Chủ nhà». Chiều đỏ trên bản nháp: bỏ điều kiện «của mình» trong luật đọc listing_owners cho 'Q đọc được chủ nhà căn P giữ'; thêm ô BuyerAgent vào viewOwnerPhone cho 'BuyerAgent sees the owner part'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -51,7 +51,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E6
     layer: backend-effect
-    paths: [db/migrations/026_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
+    paths: [db/migrations/022_*, src/modules/contacts/**, src/app/api/v1/listings/*/owners/**, src/modules/listings/ui/record-parts/owner.tsx, tests/db/so-chu-nha.db.test.ts, tests/e2e/so-chu-nha.spec.ts, tests/e2e-db/so-chu-nha.spec.ts]
     expected: "exit 0; owners-http.test.ts «gỡ»: DELETE trả 204, gỡ lại dòng đã gỡ trả 404; tests/db «gỡ»: removed_at, removed_by đặt đúng, dòng contacts còn nguyên, reveal dòng đã gỡ bị từ chối, ghi lại cùng số cho X gắn về cùng contact_id; e2e «gỡ khỏi căn» ở 1440 và 360 (mẫu) và e2e-db: menu «…» của dòng có đúng hai mục theo thứ tự «Hiện số», «Gỡ khỏi căn», mục cuối chữ đỏ; hộp xác nhận chung «Bạn chắc muốn gỡ khỏi căn?» nêu «Căn này thôi ghi <tên> là chủ nhà; liên hệ của người này vẫn còn.» và hai nút «Gỡ khỏi căn», «Thôi»; «Thôi» không gửi gì; «Gỡ khỏi căn» gửi đúng một DELETE, phần còn đúng một dòng. Chiều đỏ: xoá hẳn dòng liên hệ cho 'contact deleted with its link'; gỡ không qua hộp cho 'removed without confirming'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -60,7 +60,7 @@ evals:
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E7
     layer: backend-effect
-    paths: [db/migrations/026_*, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/listings/*/owners/**, tests/db/cach-ly.db.test.ts, tests/db/so-chu-nha.db.test.ts]
+    paths: [db/migrations/022_*, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/listings/*/owners/**, tests/db/cach-ly.db.test.ts, tests/db/so-chu-nha.db.test.ts]
     expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt tăng đúng 3 so với main, ba ca mới (contacts, listing_owners, owner_phone_reveals) in «ok»; bản phá thử bỏ điều kiện sàn của luật đọc contacts làm ca contacts in «HỎNG» nêu tên bảng; tests/db/so-chu-nha.db.test.ts «sàn khác»: người sàn B select ba bảng của A được 0 dòng, insert listing_owners trỏ lần chào A bị từ chối, bốn lệnh API với mã của A trả 404 và số dòng ba bảng của A không đổi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -69,7 +69,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E8
-    paths: [src/app/s/**, src/modules/sharing/**, ontology/entities/Contact.yaml, db/migrations/026_*, tests/so-chu-nha-ra-ngoai.test.ts, tests/db/so-chu-nha.db.test.ts]
+    paths: [src/modules/sharing/**, ontology/entities/Contact.yaml, db/migrations/022_*, tests/so-chu-nha-ra-ngoai.test.ts, tests/db/so-chu-nha.db.test.ts]
     expected: "exit 0; tests/so-chu-nha-ra-ngoai.test.ts: quét mọi tệp dưới src/app/s và src/modules/sharing — không tệp nào nhập modules/contacts hay chứa '/owners'; Contact.fullName và Contact.phones mang pii: true; bản sao có thêm một lần nhập contacts vào một tệp sharing thì bài đỏ nêu đúng tệp ấy (đối chứng dương trên cây thật trước); tests/sent.test.tsx và tests/product-invariants.test.ts còn xanh; tests/db «vai công khai»: has_table_privilege của anon, authenticated, service_role trên contacts, listing_owners, owner_phone_reveals với select, insert, update, delete đều false (12 × 3 ô viết trước)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -94,6 +94,6 @@ evals:
     criterion: AC-10
     executor: script
     cmd: bash _acceptance/so-chu-nha/rang/chay.sh E10
-    paths: [ontology/**, src/generated/**, architecture/modules.yaml, db/migrations/026_*, src/modules/identity/**, tests/so-chu-nha-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
+    paths: [ontology/**, src/generated/**, architecture/modules.yaml, db/migrations/022_*, src/modules/identity/**, tests/so-chu-nha-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
     expected: "exit 0; make ontology xanh; tests/so-chu-nha-mo-hinh.test.ts đọc ontology/actions.yaml và ontology/entities: addListingOwner, removeListingOwner, viewOwnerPhone status live, có doors api và db, scope đúng ô Hỏi-1; ListingOwner.vong_doi them/xem/go mang co trỏ ba thao tác ấy; OwnerPhoneReveal có tệp thực thể; architecture/modules.yaml: contacts depends_on chứa identity, listings depends_on chứa contacts; permission-table.test.ts và vai-man-nut-sinh.test.ts xanh với số thao tác nháp và danh sách nháp của inventory đã cập nhật; bang-quyen.db.test.ts khớp từng dòng app.permissions với ô sống. Chiều đỏ: để viewOwnerPhone planned cho 'viewOwnerPhone not live'; bỏ phụ thuộc listings→contacts cho 'listings imports contacts without depends_on' (boundaries)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

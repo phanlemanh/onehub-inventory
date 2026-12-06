@@ -1,5 +1,5 @@
 // Row 13 (so-chu-nha, _acceptance/so-chu-nha/evals.yaml E1, E2, E4, E5, E6, E7, E8 — the database halves), on this
-// lane's Postgres (migration 026). Company A holds the people of the permission-table world: P = LA (ListAgent, keeps
+// lane's Postgres (migration 022). Company A holds the people of the permission-table world: P = LA (ListAgent, keeps
 // listing X and its earlier, closed listing X0 of the same unit), Q = X (ListAgent of A, keeps listing Y), the team
 // lead TL, the buyer agent BA and the company admin CA; listing N of A has no keeper. Company B: Y, there CompanyAdmin
 // and TeamLead, keeps listing Z. Fixtures are written as the owner; everything the product does goes through the door,

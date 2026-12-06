@@ -121,6 +121,6 @@ Chép bảng vai của Hỏi-1 (chủ kho duyệt ở Cổng Phạm vi, 05/12); 
 - Đổi ontology — chủ kho soi: hai thao tác mới, `viewOwnerPhone` sống, thực thể mới `OwnerPhoneReveal`, ba thuộc tính mới
   của `ListingOwner`, luật «một số một liên hệ» của `Contact`; đổi phụ thuộc giữa mô-đun (`listings` → `contacts`,
   `contacts` → `identity`) kèm trang quyết định.
-- Tệp ngoài vùng của hàng: `db/migrations/026_*`, `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`, `src/app/api/v1/listings/[id]/owners/**`,
+- Tệp ngoài vùng của hàng: `db/migrations/022_*` (lúc duyệt giữ chỗ 026; vòng cuối lấy số kế tiếp của main), `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`, `src/app/api/v1/listings/[id]/owners/**`,
   `src/app/(app)/inventory/page.tsx` (cho mượn cửa chủ nhà và chữ), `ontology/**`, `architecture/modules.yaml`, các bài bảng
   quyền đang ghim số thao tác, `tests/e2e/may-giu-nut.mau.json` (sinh lại).

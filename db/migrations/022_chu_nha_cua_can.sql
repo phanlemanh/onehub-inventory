@@ -1,4 +1,4 @@
--- 026_chu_nha_cua_can.sql · Chủ nhà của căn (hàng 13, hồ sơ so-chu-nha; _acceptance/so-chu-nha/design.md §2): số chủ nhà
+-- 022_chu_nha_cua_can.sql · Chủ nhà của căn (hàng 13, hồ sơ so-chu-nha; _acceptance/so-chu-nha/design.md §2): số chủ nhà
 -- nằm ở liên hệ của sàn (`contacts`), không ở lần chào; lần chào trỏ liên hệ qua `listing_owners` (vai Chủ bán hay Chủ cho
 -- thuê, gỡ thì giữ dòng với lúc gỡ và người gỡ); mỗi lần mở số để lại một dấu không mang số (`owner_phone_reveals`). Ba
 -- bảng của sàn, ép luật theo dòng (SP-1), cấp quyền chỉ cho vai API. Không cột nào của `listings` đổi.

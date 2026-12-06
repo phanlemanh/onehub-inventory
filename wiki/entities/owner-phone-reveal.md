@@ -21,7 +21,7 @@ không giữ số hay tên — ghi việc, không ghi nội dung (AGENTS.md). Ri
 
 ## Where in the code
 
-Bảng `owner_phone_reveals` (`db/migrations/026_chu_nha_cua_can.sql`); lệnh mở số ở `src/modules/contacts/owners-http.ts`.
+Bảng `owner_phone_reveals` (`db/migrations/022_chu_nha_cua_can.sql`); lệnh mở số ở `src/modules/contacts/owners-http.ts`.
 
 ## History
 

@@ -15,7 +15,7 @@ properties:
 rules:
   - id: no-number
     description: No column of a reveal holds a phone number or a name.
-    implemented_in: db/migrations/026_chu_nha_cua_can.sql
+    implemented_in: db/migrations/022_chu_nha_cua_can.sql
   - id: same-transaction
     description: A number is given out only in the transaction that writes its reveal; a reveal that fails gives no number.
     implemented_in: src/modules/contacts/owners-http.ts

@@ -1250,7 +1250,7 @@ describe("thoa-thuan-chi-quan-tri", () => {
 /**
  * Privileged functions added after migration 005 that a person reviewed, each with its decision. Row 11 (migration
  * 016): the list agents a company-wide importer picks from — ids and names only (owner's choice «Cho thấy (lối A)»,
- * _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63; isolation case 19 names it). Row 13 (migration 026): the
+ * _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63; isolation case 19 names it). Row 13 (migration 022): the
  * id of the company's contact for one number — Hỏi-3, approved at the scope gate (_acceptance/so-chu-nha/decisions.jsonl
  * d-20261204T233728Z-10); isolation case 19 names it.
  */

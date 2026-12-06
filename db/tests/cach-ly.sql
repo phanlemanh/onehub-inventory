@@ -155,7 +155,7 @@ insert into luat_thu_hep values
    '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''importListings''::text) = ''company''::text) OR ((app.allowed(''importListings''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
   ('import_runs', 'import_runs_update_by_permission',
    '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))'),
-  -- 026_chu_nha_cua_can.sql (hàng 13, so-chu-nha): owners of a listing are read with viewOwnerPhone, added with
+  -- 022_chu_nha_cua_can.sql (hàng 13, so-chu-nha): owners of a listing are read with viewOwnerPhone, added with
   -- addListingOwner (by the person of the session, not removed) and removed with removeListingOwner (a row not yet
   -- removed, and the change is a removal by the person of the session) — company-wide, or own: the listing the person
   -- keeps (app.listing_kept_by_me). A contact is read while it is linked to a listing whose owners the reader may read,
@@ -651,7 +651,7 @@ insert into ham_cho_phep values
   ('app.member_set_roles', 'quy_hang_identity', 'moi-nguoi-gan-vai#d-20261111T084753Z-14'),
   -- 016_nhap_excel_dau_chu.sql (hàng 11): the owner's word «Cho thấy (lối A)», 2026-11-17.
   ('app.import_list_agents', 'quy_hang_identity', 'nhap-excel#d-20261117T064233Z-63'),
-  -- 026_chu_nha_cua_can.sql (hàng 13): the id of the company's contact for one number, nothing else; refused unless the
+  -- 022_chu_nha_cua_can.sql (hàng 13): the id of the company's contact for one number, nothing else; refused unless the
   -- caller may record an owner (Hỏi-3, the owner's word at the scope gate, 2026-12-05).
   ('app.contact_for_phone', 'quy_hang_identity', 'so-chu-nha#d-20261204T233728Z-10');
 do $$
@@ -1307,7 +1307,7 @@ begin
 end $$;
 rollback;
 
--- Row 13 (hồ sơ so-chu-nha, migration 026): the owner of a unit lives on a company contact, linked to a listing; a reveal
+-- Row 13 (hồ sơ so-chu-nha, migration 022): the owner of a unit lives on a company contact, linked to a listing; a reveal
 -- of the number leaves a mark. Cases 29–31 share one setup: in A, listing agent P keeps listing X (its owner: contact
 -- [Tên] Chủ 01, 0900 000 012), listing agent Q keeps listing Y, a buyer agent; in B, a team lead (company scope there)
 -- keeps listing Z whose owner is B's own contact with the same number. Written as the table owner, then each case runs
