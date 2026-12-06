@@ -1,1 +1,1 @@
-Quyết định 0065: nối OneHub Invest hai chiều qua Thoả thuận, kèm hai khuôn v1 ở contracts/ (nguồn danh mục, xác nhận danh mục) — chỉ tài liệu, chưa có mã đọc khuôn; wiki/decisions/0065-noi-invest-hai-chieu.md
+Quyết định 0065: nối OneHub Invest hai chiều qua Thoả thuận, kèm hai khuôn v1 ở docs/contracts/ (nguồn danh mục, xác nhận danh mục) — chỉ tài liệu, chưa có mã đọc khuôn; wiki/decisions/0065-noi-invest-hai-chieu.md

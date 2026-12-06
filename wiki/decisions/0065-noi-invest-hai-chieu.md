@@ -3,9 +3,9 @@ type: decision
 title: Nối OneHub Invest hai chiều qua Thoả thuận, hai khuôn v1
 links:
   [
-    contracts/README.md,
-    contracts/catalog-source/v1.schema.json,
-    contracts/catalog-confirmation/v1.schema.json,
+    docs/contracts/README.md,
+    docs/contracts/catalog-source/v1.schema.json,
+    docs/contracts/catalog-confirmation/v1.schema.json,
     ontology/entities/Agreement.yaml,
     wiki/decisions/0014-mvp-product-rules.md,
     wiki/decisions/0054-tin-rao-giu-gia-tri-rieng.md,
@@ -83,11 +83,11 @@ phẩm thu tiền. Chín điểm dưới đây chặn năm chỗ ấy.
    giữ, máy không cầm giá trị khoá. Khó đảo.
 8. **Zalo:** nút «Mở Zalo» trên số của liên hệ làm trước, vì không dữ liệu nào rời sàn. Tra số qua Zalo Lookup chỉ mở
    sau năm điều kiện ở mục «Còn mở».
-9. **Hai khuôn v1 là lời hứa giữa hai kho,** đặt ở [`contracts/`](../../contracts/README.md):
-   - [`catalog-source/v1`](../../contracts/catalog-source/v1.schema.json): một lô Invest đẩy, gồm dự án và phân khu,
+9. **Hai khuôn v1 là lời hứa giữa hai kho,** đặt ở [`docs/contracts/`](../../docs/contracts/README.md):
+   - [`catalog-source/v1`](../../docs/contracts/catalog-source/v1.schema.json): một lô Invest đẩy, gồm dự án và phân khu,
      toà, trục, căn, tên gọi khác. Mỗi giá trị thuộc tính mang mức (`fact`, `observed`), ngày thấy và cam kết dùng
      thương mại. Đối tượng mang trạng thái gộp, tách, ngừng.
-   - [`catalog-confirmation/v1`](../../contracts/catalog-confirmation/v1.schema.json): một trang sự kiện Invest kéo,
+   - [`catalog-confirmation/v1`](../../docs/contracts/catalog-confirmation/v1.schema.json): một trang sự kiện Invest kéo,
      gồm bốn loại: thuộc tính căn, khung toà, báo sai, rút lại.
 
 ### Còn mở
@@ -114,7 +114,9 @@ Sáu việc sau chưa có lời của chủ kho, hoặc nằm ngoài kho này:
   ít căn.
 - Khuôn chưa có mã nào đọc và chưa có phép kiểm trong `make check`. Hàng dựng cửa nhận phải thêm phép kiểm ấy, kèm ví
   dụ ở cạnh mỗi khuôn.
-- Đổi khuôn theo luật ở [`contracts/README.md`](../../contracts/README.md): thêm trường không bắt buộc thì cùng phiên
+- Hai khuôn nằm ở `docs/contracts/` khi còn là tài liệu. Hàng đầu tiên có mã đọc khuôn sẽ quyết chỗ ở cuối cùng của
+  chúng.
+- Đổi khuôn theo luật ở [`docs/contracts/README.md`](../../docs/contracts/README.md): thêm trường không bắt buộc thì cùng phiên
   bản, còn lại là phiên bản mới.
 - Danh mục của Inventory phải đổi trước khi nhận lô đầu: nhận căn chưa biết loại nhà (cột loại nhà hôm nay bắt buộc),
   có mức và ngày cho từng giá trị, dự án có dự án cha, đi theo gộp, tách, ngừng.

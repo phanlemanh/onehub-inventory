@@ -4,7 +4,7 @@ Thư mục này giữ khuôn máy đọc được của dữ liệu đi qua mộ
 khác. Khuôn là JSON Schema bản 2020-12. Hệ bên kia ghim số phiên bản của khuôn và tự kiểm dữ liệu của mình trước khi
 gửi; bên nhận từ chối cả lô khi lô không khớp khuôn.
 
-Căn cứ: [quyết định 0065](../wiki/decisions/0065-noi-invest-hai-chieu.md).
+Căn cứ: [quyết định 0065](../../wiki/decisions/0065-noi-invest-hai-chieu.md).
 
 | Khuôn                                                            | Loại Thoả thuận        | Chiều                                        | Ví dụ                                                     |
 | ---------------------------------------------------------------- | ---------------------- | -------------------------------------------- | --------------------------------------------------------- |
