@@ -5,9 +5,9 @@ slug: auto-merge-without-prompt
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-06
 ---
 
 # Acceptance Contract: auto-merge-without-prompt
