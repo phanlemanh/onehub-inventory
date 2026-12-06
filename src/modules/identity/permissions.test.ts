@@ -78,6 +78,11 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   editCompanyLayer: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   retireCompanyLayer: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   matchPendingUnits: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
+  // Row 13 (Hỏi-1, owner 2026-12-05): the owner of a unit, seen, recorded and removed by the agent keeping it and the
+  // team lead; the buyer's agent and the company admin never see the owner's number.
+  viewOwnerPhone: { ListAgent: "own", TeamLead: "company" },
+  addListingOwner: { ListAgent: "own", TeamLead: "company" },
+  removeListingOwner: { ListAgent: "own", TeamLead: "company" },
   // Row 19 (thue-phi, owner 2026-11-14): every role reads the fee schedule, only CompanyAdmin sets it.
   readFeeSchedule: {
     ListAgent: "company",
@@ -142,6 +147,11 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 13: the owners of a listing.
+  "GET /api/v1/listings/[id]/owners",
+  "POST /api/v1/listings/[id]/owners",
+  "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
+  "DELETE /api/v1/listings/[id]/owners/[ownerId]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -192,10 +202,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 29 × 15 = 435 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5)", () => {
+  it("every live action × every set of roles gets the widest scope: 32 × 15 = 480 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(435);
+    expect(r.count).toBe(480);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

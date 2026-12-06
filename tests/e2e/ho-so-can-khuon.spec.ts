@@ -100,6 +100,13 @@ interface Shape {
   sizes: Record<string, { slot: string; text: string; height: number; stacked?: boolean }[]>;
 }
 
+/**
+ * Slots a row has filled since the baseline: that row's own spec measures the part (row 13, slot 9 «Chủ nhà»:
+ * tests/e2e/so-chu-nha.spec.ts). E3 keeps comparing every other part, word and height against the baseline.
+ */
+const FILLED: ReadonlySet<string> = new Set(["record-owner"]);
+const unfilled = (parts: Shape["sizes"][string]) => parts.filter((p) => !FILLED.has(p.slot));
+
 const shapeOf = (page: Page) =>
   panel(page).evaluate((root) =>
     [...root.querySelectorAll('[data-slot="listing-record"] > *')]
@@ -174,7 +181,7 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
           type: "heights",
           description: `not compared on ${process.platform}`,
         });
-      expect(shapeDiffers(base.sizes[key] ?? [], now, heights)).toBeNull();
+      expect(shapeDiffers(unfilled(base.sizes[key] ?? []), unfilled(now), heights)).toBeNull();
     });
   }
 
@@ -192,6 +199,12 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
       shapeDiffers(before, [{ slot: "record-summary", text: "x", height: 60 }], false),
     ).toBeNull();
     expect(shapeDiffers(before, now, false)).toBe(
+      "empty slot leaves a trace: record-photo-manager",
+    );
+    // A slot filled by its row is left out (FILLED), every other slot is still named.
+    const owner = [...before, { slot: "record-owner", text: "Chủ nhà", height: 80 }];
+    expect(shapeDiffers(unfilled(before), unfilled(owner))).toBeNull();
+    expect(shapeDiffers(unfilled(before), unfilled([...owner, ...now.slice(1)]))).toBe(
       "empty slot leaves a trace: record-photo-manager",
     );
     // The day the check runs changes no word: «26 ngày trước» and «27 ngày trước» read the same; another word does not.
@@ -242,8 +255,9 @@ test.describe("E5 · the record head: focus on the name, «…» only with an ac
   test("no action for the viewer: no «…»", async ({ page }, info) => {
     test.skip(info.project.name !== "1440", "once");
     await openRecord(page, PRODUCT);
+    // The record head's «…» is «Việc với căn …»; an owner line's «…» (row 13, «Việc với <tên>») is another place.
     await expect(
-      panel(page).getByRole("button", { name: /^Việc với / }),
+      panel(page).getByRole("button", { name: /^Việc với căn / }),
       "more shown with no action",
     ).toHaveCount(0);
   });
