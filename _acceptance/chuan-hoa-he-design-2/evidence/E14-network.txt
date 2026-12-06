@@ -1,1 +1,1 @@
-n-a (driver): files-only comparison, no browser network read
+no network: files only
