@@ -27,9 +27,12 @@ env:
   # The release manifest and the repo-setup record joined on 2026-12-02 (_acceptance/e2e-db-release-pr), so the
   # automatic release pull request has the inputs of the main it merges into; .gitignore and tools/deploy/** stay
   # inputs.
+  # docs/contracts/** joined on 2026-12-06 (owner: «Làm đi»): the v1 contracts of decision 0065 are documents no code
+  # reads yet, and pull request 191 ran the whole suite for them. The scan of tests/ci-yml-patch.test.ts (AC-3) goes
+  # red the day code that `make ci-db` runs names a path under it.
   E2E_DB_NOT_INPUTS: >-
     wiki/** *.md _acceptance/** LO-TRINH.html .release-please-manifest.json .repo-setup.json
-    docs/*.md docs/plan/** docs/superpowers/** docs/tri-thuc/**
+    docs/*.md docs/contracts/** docs/plan/** docs/superpowers/** docs/tri-thuc/**
     .claude/** .mcp.json .devcontainer/** .github/** governance/**
     design/decisions.yaml design/waiting/** design/tool-stamp.json design/escapes.md design/export/**
     design/language.md design/behaviors.md design/book-words.json design/reui-catalog.json
