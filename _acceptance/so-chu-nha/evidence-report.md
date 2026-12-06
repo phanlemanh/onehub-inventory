@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 0f23f2ef866808ae4de8ebfc734c91131d120d9e
-human_signoff:
+human_signoff: Manh Phan 2026-12-07
 ---
 
 # Evidence Report: so-chu-nha
@@ -115,7 +115,7 @@ human_signoff:
   run_id: minted-so-chu-nha-E9U-r3
   exit_code: 0
   baseline: n-a
-  verifier: ui-check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-06T16:28:18Z
   carried_from_round: 3
   # carry-forward tu round 3 — delta khong cham paths cua eval

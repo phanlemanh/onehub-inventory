@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory]
-status: verified
+status: signed-off
 design_doc: _acceptance/so-chu-nha/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-05
@@ -124,3 +124,13 @@ Chép bảng vai của Hỏi-1 (chủ kho duyệt ở Cổng Phạm vi, 05/12); 
 - Tệp ngoài vùng của hàng: `db/migrations/022_*` (lúc duyệt giữ chỗ 026; vòng cuối lấy số kế tiếp của main), `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`, `src/app/api/v1/listings/[id]/owners/**`,
   `src/app/(app)/inventory/page.tsx` (cho mượn cửa chủ nhà và chữ), `ontology/**`, `architecture/modules.yaml`, các bài bảng
   quyền đang ghim số thao tác, `tests/e2e/may-giu-nut.mau.json` (sinh lại).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - Ngoài-1: Một ghi chú trong mô hình chỉ sai tệp, người đọc tài liệu có thể tìm nhầm chỗ; người dùng cuối không thấy gì khác.
+  - Ngoài-2: Thuật ngữ «dấu mở số» hiện như một dòng rời trong bảng thuật ngữ; chỉ người đọc tài liệu thấy.
+  - Ngoài-4: Bài kiểm cơ sở dữ liệu chạy trên bản chép câu lệnh chứ không phải lệnh thật, nên sản phẩm đổi câu lệnh thì bài vẫn xanh.
+  - Ngoài-5: Bài kiểm không thử đúng cách gõ «+84 900 000 012» ở tầng cơ sở dữ liệu, nên một lỗi chuẩn hoá số có thể lọt và sinh liên hệ trùng.
+  - Ngoài-6: Bài kiểm «số sai» không chốt lỗi trả về chỉ đúng ô bị sai, nên máy chủ có thể chỉ nhầm ô mà bài vẫn xanh.
+  - Ngoài-7: Bài kiểm chưa chứng minh rằng với căn người khác giữ thì phần chủ nhà không bị hỏi đến; lớp quyền ở máy chủ vẫn chặn.
+  - Ngoài-8: Bài kiểm mở lại hồ sơ trên bản thật chưa chắc số đã được che lại, vì số hiện bằng chữ thường vẫn qua.
+  - Ngoài-9: Bài kiểm trang mẫu không phân biệt số đủ với số đã che sau khi mở lại hồ sơ.
+  - Ngoài-10: Bài kiểm thứ tự các phần trên hồ sơ căn chỉ xét một cặp, nên hai phần khác bị đảo chỗ thì bài vẫn xanh.
