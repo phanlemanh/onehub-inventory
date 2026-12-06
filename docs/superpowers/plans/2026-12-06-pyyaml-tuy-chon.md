@@ -1,7 +1,7 @@
 # Kế hoạch: pyyaml-tuy-chon
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Hợp đồng:
-> `_acceptance/pyyaml-tuy-chon/contract.md` (duyệt 2026-12-06). Thiết kế:
+> `_acceptance/pyyaml-tuy-chon/contract.md` (duyệt 2026-12-06, mở lại và duyệt lại 2026-12-07 cho AC-9). Thiết kế:
 > `docs/superpowers/specs/2026-12-06-pyyaml-tuy-chon-design.md`.
 
 **Goal:** `make check` xanh trên python3 không có PyYAML, không nới bài kiểm nào.
@@ -48,3 +48,30 @@ kế hoạch ghi lại chúng để lượt chấm đối chiếu, và Task 5 l�
 - Verify: `python3 _acceptance/pyyaml-tuy-chon/rang/kiem.py E7` — thoát 0 và số lần gọi > 0
 - Phục vụ: E7 (AC-7)
 - independent: false (cần Task 1–4)
+
+## Lượt 2 — nâng phạm vi ở Cổng Bằng chứng (Ngoài-1, 3, 4)
+
+Lượt chấm 1 tìm thấy khoá trong nháy có `,` · `}` · `:` bị đọc sai khi không có PyYAML (dấu phẩy là thoái lui của Task 1).
+Chủ kho chọn «nâng phạm vi sửa ngay»; hợp đồng thêm AC-9 và duyệt lại Cổng 1 ngày 2026-12-07.
+
+### Task 6: Bộ đọc dự phòng đọc khoá trong nháy tới nháy đóng — xong (`f7768097`)
+
+- Files: `tools/repo_ontology.py` (`_quoted_end` mới, dùng chung cho `_flow_key_end` và nhánh giá trị trong nháy),
+  `tests/design-check.test.ts` (bảy ca `it.each`, đỏ trên bộ đọc của `7a98643b`, xanh ở bản sửa)
+- Verify: `python3 _acceptance/pyyaml-tuy-chon/rang/kiem.py E9` — 225 dạng khoá bằng PyYAML; và E1, E2, E3, E8 vẫn xanh
+- Phục vụ: E9 (AC-9); giữ E1, E2, E3, E8
+- independent: true
+
+### Task 7: Ghi sổ wiki cho bản sửa khoá trong nháy
+
+- Files: một tệp mới trong `wiki/log/` qua `make log m="…"`
+- Verify: `make ontology`
+- Phục vụ: không eval (luật «After you finish a task» của AGENTS.md)
+- independent: true
+
+### Task 8: Lượt chấm 2 — chạy lại cả E1–E9 và ba bộ kiểm
+
+- Files: không sửa tệp; xin lượt `s4` ở dãy C rồi chạy Workflow chấm
+- Verify: verdict của lượt 2 trong `_acceptance/pyyaml-tuy-chon/evidence-report.md`
+- Phục vụ: E1–E9
+- independent: false (cần Task 6–7)
