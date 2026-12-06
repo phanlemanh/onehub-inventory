@@ -1,0 +1,1 @@
+Gói đợt studio cho Mac Studio (docs/plan/dot-studio): 11 hàng lúc mở trên bốn dãy, vùng tệp hẹp theo khe của từng hàng để bốn dãy chạy song song, luật tệp trục và luật nối nhánh dở; kênh hai máy: ba nhãn hoi:mac-studio, hoi:macbook, can-chu-kho và bảng máy ở issue #198 — theo quyết định 0067
