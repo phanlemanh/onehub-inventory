@@ -8,6 +8,7 @@ import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
+import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
@@ -75,6 +76,19 @@ function headersFor(overrides: Parameters<typeof label>[1]): Record<InventoryFie
     "Listing.lastConfirmedAt": label("LastConfirmedAt", overrides),
   };
 }
+
+/** Words of the record's owner part (row 13), from the label table. */
+const OWNER_WORDS: OwnerWords = {
+  title: label("OwnersOfListing"),
+  add: label("AddListingOwner"),
+  reveal: label("RevealOwnerPhone"),
+  remove: label("RemoveListingOwner"),
+  name: label("OwnerName"),
+  phone: label("OwnerPhone"),
+  seller: label("Seller"),
+  landlord: label("Landlord"),
+  unit: label("Unit"),
+};
 
 /** Labels of the full unit record (row 3b), from the label table. */
 const RECORD_LABELS: RecordLabels = {
@@ -320,5 +334,24 @@ export default async function Page({ searchParams }: Props) {
       />
     </>
   );
-  return standIn ? <SessionRoles roles={standIn}>{page}</SessionRoles> : page;
+  // The record's owner part (row 13): the real door over /api/v1 when the page reads the database; on the sample company
+  // a door over the sample contacts, the stand-in viewer keeping the listings the sample gives them.
+  const owners = (
+    <OwnerDoorProvider
+      live={live}
+      sample={
+        live
+          ? undefined
+          : {
+              companyId: listings[0]?.companyId ?? "",
+              listingIds: listings.map((l) => l.id),
+              mine: listings.filter((l) => data?.keepers[l.id]?.kind === "viewer").map((l) => l.id),
+            }
+      }
+      words={OWNER_WORDS}
+    >
+      {page}
+    </OwnerDoorProvider>
+  );
+  return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;
 }
