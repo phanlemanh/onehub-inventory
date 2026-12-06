@@ -2,6 +2,8 @@
 // of row 1r), and passed tests per file. Reads the JSON reports `make ci-db` writes into one folder:
 //   khong-phien.json — signed-out run (main configuration), co-phien.json — signed-in run (playwright.db.config.ts),
 //   bai-db.json      — database tests (vitest), optional: absent when the step did not run.
+// Row 1w: the signed-in run may come in parts, co-phien-<size>-<half>.json, each in a sub-folder of its own (one CI
+// artifact per part); they are read as one report. A report name found twice is red (`bao cao trung phan:`).
 //
 //   node tests/e2e-db/dem-giao-nhan.ts <folder> [--tep-bai <list>]
 //
@@ -17,7 +19,7 @@
 //   giao: <N> · nhan: <N> · roi: 0 · do nham: 0
 // and exits 0, or names every `roi: <size> <path>` / `do nham trang dang nhap: <size> <path>` and exits 1.
 // Plain Node (types stripped): no imports outside node:.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 
 /** Same text as GIAO in tools/e2e_templates/runner.ts (tests/dem-giao-nhan.test.ts keeps them equal). */
@@ -152,15 +154,60 @@ interface VitestReport {
   testResults: { name: string; assertionResults: { status: string }[] }[];
 }
 
+/** A signed-in report: the whole run (`co-phien.json`) or one part (`co-phien-<size>-<half>.json`, row 1w). */
+const SIGNED_IN_REPORT = /^co-phien(-\d+-\d)?\.json$/;
+const KNOWN_REPORT = (name: string) =>
+  name === "khong-phien.json" || name === "bai-db.json" || SIGNED_IN_REPORT.test(name);
+
+/**
+ * The reports under `folder`, searched in sub-folders too (row 1w: CI downloads each part's artifact into a folder of
+ * its own), by file name. A name found twice, or a whole signed-in report next to part reports, is one part counted
+ * twice: `bao cao trung phan: …`.
+ */
+export function findReports(folder: string): { byName: Map<string, string>; twice: string[] } {
+  const byName = new Map<string, string>();
+  const twice: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir).sort()) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (KNOWN_REPORT(name)) {
+        const first = byName.get(name);
+        if (first !== undefined) twice.push(`bao cao trung phan: ${name} (${first}, ${p})`);
+        else byName.set(name, p);
+      }
+    }
+  };
+  walk(folder);
+  const parts = [...byName.keys()].filter((n) => SIGNED_IN_REPORT.test(n) && n !== "co-phien.json");
+  if (byName.has("co-phien.json") && parts.length > 0)
+    twice.push(`bao cao trung phan: co-phien.json cung ${parts.join(", ")}`);
+  return { byName, twice };
+}
+
 function main(folder: string, list?: string[]): number {
   const root = process.cwd();
-  const need = ["khong-phien.json", "co-phien.json"].filter((f) => !existsSync(join(folder, f)));
+  const { byName, twice } = findReports(folder);
+  if (twice.length > 0) {
+    for (const line of twice) console.log(line);
+    return 1;
+  }
+  const signedInFiles = [...byName.keys()].filter((n) => SIGNED_IN_REPORT.test(n)).sort();
+  const need = [
+    ...(byName.has("khong-phien.json") ? [] : ["khong-phien.json"]),
+    ...(signedInFiles.length > 0 ? [] : ["co-phien.json"]),
+  ];
   if (need.length > 0) {
     for (const f of need) console.log(`thieu bao cao: ${join(folder, f)}`);
     return 1;
   }
-  const read = <T>(f: string) => JSON.parse(readFileSync(join(folder, f), "utf8")) as T;
-  const signedIn = read<PwReport>("co-phien.json");
+  const read = <T>(f: string) => JSON.parse(readFileSync(byName.get(f)!, "utf8")) as T;
+  // The parts of one run read as one report: their files, each with the tests of its part.
+  const signedIn: PwReport = {
+    suites: signedInFiles.flatMap((f) => read<PwReport>(f).suites),
+  };
+  if (signedInFiles.length > 1)
+    console.log(`co-phien: ${signedInFiles.length} phan (${signedInFiles.join(", ")})`);
   const c = handOver(read<PwReport>("khong-phien.json"), signedIn);
   let red = false;
 
@@ -171,8 +218,8 @@ function main(folder: string, list?: string[]): number {
     perSpec.set(f, (perSpec.get(f) ?? 0) + (r.outcome === "passed" ? 1 : 0));
   }
   const perDb = new Map<string, number>();
-  const dbReport = join(folder, "bai-db.json");
-  if (existsSync(dbReport)) {
+  const dbReport = byName.get("bai-db.json");
+  if (dbReport !== undefined) {
     for (const t of read<VitestReport>("bai-db.json").testResults) {
       const f = relative(root, t.name);
       perDb.set(f, t.assertionResults.filter((a) => a.status === "passed").length);
@@ -183,7 +230,7 @@ function main(folder: string, list?: string[]): number {
   const groups: [string, RegExp, Map<string, number>][] = [
     ["tests/e2e-db", /\.spec\.ts$/, perSpec],
   ];
-  if (existsSync(dbReport)) groups.unshift(["tests/db", /\.db\.test\.ts$/, perDb]);
+  if (dbReport !== undefined) groups.unshift(["tests/db", /\.db\.test\.ts$/, perDb]);
   for (const [dir, re, m] of groups) {
     const files = testFiles(root, dir, re, list);
     for (const f of files) console.log(`tep: ${f} dat ${m.get(f) ?? 0}`);

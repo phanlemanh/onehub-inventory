@@ -1,0 +1,91 @@
+schema_version: 1
+feature_slug: bo-thu-dang-nhap-duoi-tran
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Khối mới của bài ghim mang tên «(1W-n)»; rang/vitest.sh <tên> chạy đúng khối ấy (vitest -t) và đòi ≥ 1 bài đạt, 0 đỏ.
+# rang/hai-chieu.sh <E> chạy lượt lành rồi lượt --pha trên bản sao, đòi lượt pha đỏ với đúng thông điệp ghim.
+# E6 và E7 đọc CI thật bằng gh (chỉ đọc); số lượt của E7 ghi ở rang/luot-chay-lai.txt khi lượt thử xong (S3).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh 1W-1
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; khối «(1W-1)» đạt: e2e-db-phan là ma trận đúng mười phần cach-ly-bai-db, khong-phien, co-phien-<khổ>-<nửa> cho 360, 414, 1024, 1440 và nửa 1, 2, mỗi phần dịch vụ postgres:16, fail-fast false, timeout-minutes 90, needs e2e-db-khoa, chạy make ci-db với bước của phần, tải báo cáo với overwrite true; bài phá bỏ co-phien-1024-2 đỏ với '1W-1 HONG: parts are not the ten agreed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh E2
+    paths: ["playwright.db.config.ts", "db/scripts/ci-db.sh", "tests/e2e-db/**", "tools/e2e_templates/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
+    expected: "exit 0; lượt lành (rang/phan.mjs) in '1W-2 ok: <n> tests, 8 parts, 0 missing, 0 twice' với n bằng số bài --list của cấu hình trọn (hai bài dựng phiên đếm một lần), và mỗi phần có phien và vai; lượt --pha (khổ 360 bỏ vai-360) thoát 1 với '1W-2 HONG: missing from the parts:' kèm ít nhất một bài vai-360"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh 1W-3
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; khối «(1W-3)» đạt: việc tổng tên e2e-db, if always(), needs e2e-db-khoa và e2e-db-phan, nhánh không chạy in lại dòng tóm tắt của khoá, nhánh chạy đỏ khi phần nào khác success, chạy bước dem trên tạo phẩm gộp, ghi và lưu .heavy-ok chỉ sau dem; đoạn lệnh xét kết quả phần rút từ ci.yml chạy trên năm ca viết trước (success×6 → xanh; một failure, một cancelled, một skipped, needs rỗng → đỏ); bài phá coi cancelled là xanh đỏ với '1W-3 HONG: a cancelled part passes'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh AC-
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "tools/ci_inputs.py", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; mọi khối «(AC-n)» và «(PH-n)» của bài ghim e2e-db-narrow-on-pr và e2e-db-release-pr đạt trên việc e2e-db-khoa, đúng các dời của rang/doi-cho.txt (khoá bằng E2E_DB_NOT_INPUTS, dùng lại lượt xanh chỉ trên PR, cùng đầu vào với main chỉ trên PR, PR đổi ci.yml thì chạy, sáu ca của đoạn lệnh so main), push luôn chạy; bài phá cho push dùng lại lượt xanh đỏ với 'AC-4 HONG: e2e-db looks for a green run on push'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh 1W-5
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "tests/dem-giao-nhan.test.ts", "tests/fixtures/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; khối «(1W-5)» của tests/dem-giao-nhan.test.ts đạt: báo cáo lưu tách tám tệp co-phien-<khổ>-<nửa>.json bằng chính lệnh tách của ci-db.sh và bản một tệp in cùng dòng giao · nhan · roi · do nham và cùng số bài đạt theo tệp; bỏ hai tệp 414 đỏ với 'roi: 414'; hai tệp cùng tên phần đỏ với 'bao cao trung phan:'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh E6
+    paths: [".github/workflows/ci.yml", "db/scripts/ci-db.sh", "playwright.db.config.ts", "tests/e2e-db/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
+    expected: "exit 0; lượt lành (rang/do-luot.mjs, gh chỉ đọc, lượt ci.yml xanh cuối trên HEAD) in bảng phút theo việc cạnh số nền 65 phút và '1W-6 ok:' khi (a) e2e-db-khoa bắt đầu → e2e-db xong ≤ 30 phút, (b) in số phút từ lượt bắt đầu tới phần xong muộn nhất kèm tên phần (không chấm ngưỡng), (c) tám phần có đăng nhập cộng đạt + bỏ qua = số bài --list ở commit ấy với 0 chập chờn, (d) nhật ký việc tổng có 'ci-db: dem đạt'; dưới ngưỡng không xảy ra: lượt --nen 47522724112 (65 phút) thoát 1 với '1W-6 HONG: heavy work' kèm số phút > 30; lượt chọn mặc định là lượt mới nhất của nhánh có các phần chạy tới cuối (không bỏ qua, không bị huỷ) và khác HEAD chỉ trong _acceptance/"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh E7
+    paths: [".github/workflows/ci.yml", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
+    expected: "exit 0; lượt lành (rang/chay-lai.mjs đọc số lượt ở rang/luot-chay-lai.txt) in '1W-7 ok:' khi lần chạy 1 có đúng một phần đỏ, lần chạy 2 chỉ có phần ấy và việc tổng, việc tổng ở lần 2 xanh, nhật ký của nó có dòng đếm đủ tám phần, và lần 2 từ việc đầu bắt đầu tới việc tổng xong ≤ 20 phút (in số phút); lượt --pha (giả lần 2 có thêm một phần khác) thoát 1 với '1W-7 HONG: attempt 2 ran' kèm tên việc thừa; lượt --nguong 1 thoát 1 với '1W-7 HONG: rerun took'; commit tạm của lượt thử không còn trong cây ở HEAD"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh 1W-8
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/e2e/gac-hydration.ts", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; khối «(1W-8)» của tests/ci-db.test.ts đạt: bước co-phien với CO_PHIEN_KHO=414 CO_PHIEN_NUA=1/2 và playwright giả phát một cảnh báo hydration qua máy gác của kho in 'ci-db: co-phien HỎNG' và thoát 1; không cảnh báo in 'ci-db: co-phien đạt'; lệnh của phần mang --reporter có ./tests/e2e/gac-hydration.ts; bản sao bỏ máy gác khỏi lệnh của phần đỏ với '1W-8 HONG: part runs without the guard'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9a
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh 1W-9
+    paths: ["db/scripts/bai-do.sh", "mk/db.mk", "tools/rerun_red/**", "tests/rerun-red.test.ts", "tests/fixtures/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh"]
+    expected: "exit 0; khối «(1W-9)» đạt: trên báo cáo tải từ lượt của AC-7 cộng báo cáo vitest và không đăng nhập có bài đỏ sinh bằng chính lệnh của kho trên bài phá tạm (không viết tay), make bai-do RUN=<thư mục> IN=1 in đúng ba lệnh (playwright -c playwright.db.config.ts --project <dự án> <tệp>:<dòng>; playwright <tệp>:<dòng> cấu hình chính; vitest run -c vitest.db.config.ts <tệp> -t <tên>); báo cáo không đỏ in 'bai-do: khong co bai do' và không chạy gì; số lượt không có tạo phẩm (gh giả) thoát 2 với 'bai-do: luot khong co bao cao tai duoc'; bản sao đổi ánh xạ dự án đỏ với '1W-9 HONG:'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9b
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/bai-do-that.sh
+    paths: ["db/scripts/bai-do.sh", "db/scripts/ci-db.sh", "mk/db.mk", "tools/rerun_red/**", "playwright.db.config.ts", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
+    expected: "exit 0; make bai-do RUN=<run của rang/luot-do.txt — lượt đỏ chưa chạy lại> IN=1 tải tạo phẩm thật bằng gh và in đúng một lệnh, đúng bằng 'npx playwright test -c playwright.db.config.ts --project=<du_an> tests/e2e-db/<bai>' của luot-do.txt (khổ 414, dang-nhap-bao-thieu-ma.spec.ts:125); lệnh khác khổ hay khác tệp:dòng thoát 1 với '1W-9b HONG: the command is not the trial's red test'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh E10
+    paths: ["playwright.db.config.ts", ".github/workflows/ci.yml", "db/scripts/ci-db.sh", "tests/**", "tools/rerun_red/**", "_acceptance/bo-thu-dang-nhap-duoi-tran/rang/**"]
+    expected: "exit 0; lượt lành (rang/khong-noi.mjs so nền với HEAD) in '1W-10 ok:' khi workers 1, retries giữ chữ, mọi timeout-minutes của việc nặng là 90, không dòng thêm nào mang test.skip/--grep-invert/--last-failed trong đường trọn, không câu it nào của tests/ci-yml-patch.test.ts bị bớt, mỗi câu đổi việc khớp đúng dòng của rang/doi-cho.txt (băm ghim ở Cổng Phạm vi), số expect( của mỗi khối cũ không giảm, và tools/rerun_red/** không chứa chữ Inventory nào của danh sách; lượt --pha (thêm một dòng test.skip vào bản sao) thoát 1 với '1W-10 HONG: weaker:' kèm dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-10
+    executor: judgment
+    inputs: ["tools/rerun_red/red_list.mjs", "tools/rerun_red/fetch_run.mjs", "docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md"]
+    paths: ["tools/rerun_red/**", "docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md"]
+    question: "Hai tệp của tools/rerun_red có dùng được nguyên văn ở một kho khác chạy Playwright hoặc Vitest trên GitHub Actions không — mọi điều riêng (tên tạo phẩm, thư mục tải về, số lượt) đi vào bằng đối số chứ không viết cứng, như thiết kế mục «Tách phần chung và phần riêng» nói?"
+    evidence_required: [verdict, rationale, verified_at]
