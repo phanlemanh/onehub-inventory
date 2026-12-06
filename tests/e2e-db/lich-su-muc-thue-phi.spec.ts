@@ -375,7 +375,8 @@ async function openRecordFromRow(page: Page, c: Company, l: Sample) {
   await openInventory(page);
   const row = await drawnRow(page, id);
   if (!row) throw new Error(`${DONG}: ${l.name} khong ve tren bang`);
-  const opener = phoneOf(page) ? row : row.locator("button[data-record-open]").first();
+  // The grid's opener is the code cell's link (`a[data-record-open]` since VP10-4); match the attribute, not the tag.
+  const opener = phoneOf(page) ? row : row.locator("[data-record-open]").first();
   await opener.click();
   await expect(
     page.locator(`[data-slot="listing-record"][data-listing-id="${id}"]`).first(),
