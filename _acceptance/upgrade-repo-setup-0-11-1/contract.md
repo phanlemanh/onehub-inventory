@@ -5,7 +5,7 @@ slug: upgrade-repo-setup-0-11-1
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-05-upgrade-repo-setup-0-11-1-design.md
@@ -192,3 +192,7 @@ lý do bỏ quét).
 - `autonomy-gate.yml` đã chạy trên chính PR #189 (`86f55e63`): bậc `high`, bước giữ đã chạy, auto-merge tắt, nhãn chưa
   có. Check `autonomy` chưa bắt buộc tới khi chủ kho chạy `github_setup.py --apply` (Hỏi-5).
 - Kho bật `feature_loop.gop_theo_loi_ky`. PR này bậc `high`: chủ kho gộp. Máy không gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-1: Báo cáo quy trình có thể báo tỉ lệ «đỏ muộn» cao hơn thực tế, vì nó tính mốc từ bước kiểm bậc chạy xong sau vài giây chứ không từ các kiểm tra bắt buộc.
+  - Ngoài-2: Hướng dẫn cho tác tử vẫn tự mâu thuẫn về việc ai được gộp thay đổi quy trình CI, nên tác tử có thể bật tự gộp cho thay đổi CI mà chủ kho muốn tự duyệt.
+  - Ngoài-6: Phép đo «PR này cần người duyệt» dùng công cụ của nền nhưng đọc chính sách từ cây đang làm, nên kết quả xanh chưa chứng minh trọn điều CI làm; kết quả thật trên GitHub đã đo riêng.
