@@ -33,6 +33,34 @@ export const GRID_COPY = {
     more: (title: string) => `Việc với ${title}`,
     column: "Việc",
   },
+  /**
+   * One filter in plain words (row VP11-3, design.md «Lời của một bộ lọc»): what follows «<Tên cột>: » in the
+   * «Đang lọc» strip, the phone chips and the no-match sentence. filter-words.ts puts them together.
+   */
+  filterWords: {
+    contains: (text: string) => `chứa “${text}”`,
+    or: " hoặc ",
+    and: " và ",
+    between: (low: string, high: string) => `từ ${low} đến ${high}`,
+    upTo: (n: string) => `đến ${n}`,
+    under: (n: string) => `dưới ${n}`,
+    from: (n: string) => `từ ${n}`,
+    over: (n: string) => `trên ${n}`,
+    equal: (n: string) => `bằng ${n}`,
+    notEqual: (n: string) => `khác ${n}`,
+    /** A date is filtered by the whole days gone since it. */
+    daysBetween: (low: string, high: string) => `từ ${low} đến ${high} ngày trước`,
+    daysOver: (n: string) => `hơn ${n} ngày trước`,
+    daysAtLeast: (n: string) => `ít nhất ${n} ngày trước`,
+    daysWithin: (n: string) => `trong ${n} ngày qua`,
+    daysUnder: (n: string) => `chưa tới ${n} ngày trước`,
+    daysEqual: (n: string) => `đúng ${n} ngày trước`,
+    daysNotEqual: (n: string) => `khác ${n} ngày trước`,
+    unread: (text: string) => `chưa đọc được “${text}”`,
+    units: { billion: "tỷ", million: "triệu", m2: "m²" },
+    /** Said once after a price rule when the region holds sales and rents (L5). */
+    leaseNote: "(tin thuê: triệu)",
+  },
   /** The grid as a list of cards below 768 px (row 2b): toolbar, filter sheet, sort. */
   phone: {
     sortBy: "Sắp theo",
