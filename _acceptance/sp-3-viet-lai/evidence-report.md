@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d55d1048c0932ecc5905a84906bdcc6364d9ded1
+verified_commit: 49586d271ba6c82ef58fb3bac02176966a9c0f15
 human_signoff:
 ---
 
@@ -147,3 +147,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval máy xanh; E5 là mục judgment chờ người chốt nên verdict là PENDING-JUDGMENT.
+
+### Re-pin lần 1 — 2026-12-06, do gộp main 9bd128a1 (#190, #193, #191) sau lượt chấm 1
+run_id: repin-20261206T042220Z-85319
+sha: 49586d271ba6c82ef58fb3bac02176966a9c0f15 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E5 (E5 không khai paths) · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
