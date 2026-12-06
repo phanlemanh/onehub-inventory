@@ -76,3 +76,43 @@ wall: 1197s
 - **claude-haiku-5-5**: 11 agent · 48 calls · out 37,674 · in 96 · cache_read 1,370,948 · cache_create 435,233
 - **claude-sonnet-5-5**: 4 agent · 9 calls · out 18,607 · in 18 · cache_read 186,592 · cache_create 188,194
 
+
+### S4 round 2 (REJECT) — wf_6dca8a93-43d (18 agent, 98,378 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 21 | 16,479 | 44 | 1,580,918 | 207 |
+| machine:node --test _acceptance/upgrade-repo-set | claude-haiku-5-5 | 12 | 12,661 | 24 | 459,720 | 987 |
+| review:conventions | claude-opus-5-5 | 18 | 11,058 | 38 | 1,325,532 | 143 |
+| review:measurement | claude-opus-5-5 | 6 | 10,086 | 12 | 287,804 | 111 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 8,420 | 4 | 46,415 | 51 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 7,738 | 6 | 85,414 | 231 |
+| machine:make check | claude-haiku-5-5 | 5 | 5,028 | 10 | 146,485 | 262 |
+| triage | claude-sonnet-5-5 | 2 | 4,721 | 4 | 33,723 | 33 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 5 | 4,090 | 10 | 149,882 | 283 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 10 | 3,646 | 20 | 341,991 | 1022 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 4 | 3,290 | 8 | 110,434 | 217 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,430 | 6 | 71,524 | 21 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,185 | 6 | 71,625 | 27 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,099 | 6 | 71,452 | 16 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 3 | 2,091 | 6 | 71,489 | 19 |
+| machine:node _acceptance/upgrade-repo-setup-0-11 | claude-haiku-5-5 | 2 | 1,009 | 4 | 31,864 | 11 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 994 | 4 | 31,817 | 12 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 353 | 4 | 27,114 | 6 |
+
+
+wall: 1388s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 7,738 | 85,414 | 231 | 09:47:27 | 09:51:18 |
+| review | 3 | 37,623 | 3,194,254 | 208 | 09:47:27 | 09:50:54 |
+| machine | 11 | 39,523 | 1,558,283 | 1297 | 09:47:27 | 10:09:04 |
+| triage | 1 | 4,721 | 33,723 | 33 | 10:09:04 | 10:09:37 |
+| capture | 1 | 353 | 27,114 | 6 | 10:09:37 | 10:09:42 |
+| synthesize | 1 | 8,420 | 46,415 | 51 | 10:09:43 | 10:10:34 |
+
+- **claude-opus-5-5**: 3 agent · 45 calls · out 37,623 · in 94 · cache_read 3,194,254 · cache_create 290,475
+- **claude-haiku-5-5**: 11 agent · 52 calls · out 39,523 · in 104 · cache_read 1,558,283 · cache_create 441,305
+- **claude-sonnet-5-5**: 4 agent · 9 calls · out 21,232 · in 18 · cache_read 192,666 · cache_create 194,475
+
