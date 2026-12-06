@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory, company-layer, members]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-05
 design_doc: _acceptance/chuan-hoa-he-design-2/design.md
@@ -118,3 +118,24 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Chủ kho trả «duyệt» ở Cổng Phạm vi ngày 05/12, nhận khuyến nghị của cả hai câu. Hỏi-1: khi ngăn đi theo dòng, địa chỉ
   thay tại chỗ, không thêm bước lịch sử, nên «Lùi» đóng hồ sơ; «Sau», «Trước» giữ mỗi lần một bước. Hỏi-2: nút mở ở ô số
   thứ tự là hình mở ngăn, tên đọc và chữ gợi ý «Mở hồ sơ (phím cách)». AC-3 và AC-4 đọc theo hai câu này.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-2: Nếu sau này có màn tự giữ địa chỉ hồ sơ, ngăn hồ sơ có thể không đi theo ô được chọn; hiện chưa màn nào của người dùng gặp.
+  - Ngoài-3: Khoảng 1–2% lần kiểm tra tự động có thể báo đỏ oan khi chạy cạnh nhiều lượt thử trình duyệt; người dùng không bị ảnh hưởng.
+  - Ngoài-4: Hiếm khi hai lượt thử chạy cùng lúc dọn trùng nhau và một lượt báo đỏ ngay từ đầu; người dùng không bị ảnh hưởng.
+  - Ngoài-5: Con số «0 dòng biên dịch» trong báo cáo thử có thể chưa phản ánh đúng việc máy chủ thử có dựng lại hay không.
+  - Ngoài-6: Nếu sau này đổi cách đặt tên thư mục lượt thử, các bài vẫn xanh nhưng việc nhận ra lượt chạy cạnh nhau có thể hỏng âm thầm.
+  - Ngoài-7: Nếu bước làm nóng bỏ sót một trang thì không bài kiểm tra nào báo; hệ quả chỉ là lượt thử chậm hơn.
+  - Ngoài-8: Bài canh việc lượt thử không xoá kết quả của kho có thể vẫn xanh trong vài trường hợp nó không còn nhìn thấy gì.
+  - Ngoài-9: Bài kiểm việc hai cấu hình thử không dùng chung thư mục kết quả có thể xanh dù hai bên tính cho hai mã lượt khác nhau.
+  - Ngoài-12: Công cụ chạy lại bài đỏ có thể báo không có bài nào đỏ trong khi cả lượt chạy đã hỏng vì lỗi ngoài từng bài.
+  - Ngoài-13: Khi một phần báo cáo kiểm tra bị cụt hoặc thiếu, công cụ chạy lại bài đỏ bỏ qua nó và vẫn báo xong êm.
+  - Ngoài-14: Bài thử phá của hồ sơ bộ thử đăng nhập dưới trần chưa thật sự kiểm phần đọc thay đổi từ kho mã.
+  - Ngoài-16: Ở bước 1 của Nạp tệp, khi tệp đã chọn nhưng kết nối hay máy chủ lỗi, màn có thể vẫn báo «Chưa chọn tệp».
+  - Ngoài-17: Bài kiểm tệp quá nhiều dòng có thể xanh nhờ lời báo còn sót từ tệp trước, chưa chắc chứng minh tệp thứ hai bị báo đúng.
+  - Ngoài-19: Bài kiểm phím Alt+T chỉ xác nhận con trỏ nhảy vào một vùng có tên, chưa chắc là vùng Thông báo.
+  - Ngoài-21: Hai tiện ích thiết kế của người dựng chưa ghim phiên bản, nên kết quả dựng có lúc khác nhau; người dùng sàn không thấy gì.
+  - Ngoài-22: Mở Bảng hàng bằng đường dẫn còn cờ thêm căn cũ thì bấm một ô sẽ bật hồ sơ căn dù chỉ định chọn ô.
+  - Ngoài-23: Bài kiểm gợi ý của nút «…» ở khoản phí có thể xanh dù nút thật không hiện gợi ý đúng.
+  - Ngoài-24: Bài kiểm việc nhập tệp có thể xanh dù hệ thống lỡ ghi căn khi không được phép.
+  - Ngoài-25: Bài kiểm việc bỏ thay đổi nhãn có thể xanh dù nhãn lỡ được lưu.
+  - Ngoài-26: Bài kiểm thanh điều hướng ở khổ 768 và 1024 có thể xanh dù thanh không vẽ hoặc có nút Đóng thừa.
