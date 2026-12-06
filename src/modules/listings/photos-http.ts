@@ -5,10 +5,11 @@
 //   GET   /api/v1/listing-photos/[photoId]/[variant]    the bytes of one rendition
 // Plain Request in, Response out, like listings-http.ts, so the route files stay one call and tests call these directly.
 //
-// Every write opens the manageListingPhotos door before it reads the body; own scope then holds only on the unit one
-// keeps, checked on the listing row (a unit nobody keeps is not one's own). Reads open viewListings; Private photos and
+// Every write opens the door of its own action: addListingPhoto for a new photo, updateListingPhoto for the cover and
+// the tab, removeListingPhoto for remove and undo. A door that refuses answers before a malformed body does. Own scope
+// then holds only on the unit one keeps, checked on the listing row (a unit nobody keeps is not one's own). Reads open viewListings; Private photos and
 // their bytes are shown only when viewInternalPhotos opens for this person on this listing, and a Private photo one may
-// not see answers exactly as a photo that does not exist. Row level security (migration 022) checks all of it again.
+// not see answers exactly as a photo that does not exist. Row level security (migration 023) checks all of it again.
 // Bytes of both tabs are never cached outside the page (AC-8).
 import { z } from "zod";
 
@@ -87,6 +88,16 @@ export interface PhotoHandlers {
 }
 
 const INSUFFICIENT_PRIVILEGE = "42501";
+
+/**
+ * The action a PATCH asks for: remove and undo are removeListingPhoto, the cover and the tab updateListingPhoto. A body
+ * that is not a change opens updateListingPhoto, so a person without that door hears 401 or 403 before 400.
+ */
+export function changeAction(input: { action: string } | null): ActionName {
+  return input?.action === "remove" || input?.action === "restore"
+    ? "removeListingPhoto"
+    : "updateListingPhoto";
+}
 
 const actorOf = (door: OpenedDoor): PhotoActor => ({
   userId: door.ctx.userId,
@@ -238,7 +249,7 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
     async add(req, listingId) {
       try {
         if (!UUID.test(listingId)) return error("not-found");
-        const door = await deps.door(req, "manageListingPhotos");
+        const door = await deps.door(req, "addListingPhoto");
         if (typeof door === "string") return error(door);
         const input = await readNewPhoto(req);
         if (!input) return error("bad-request");
@@ -259,16 +270,17 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
     async change(req, photoId) {
       try {
         if (!UUID.test(photoId)) return error("photo-not-found");
-        const door = await deps.door(req, "manageListingPhotos");
-        if (typeof door === "string") return error(door);
-        let input: z.infer<typeof Change>;
+        let input: z.infer<typeof Change> | null = null;
         try {
           const parsed = Change.safeParse(await req.json());
-          if (!parsed.success) return error("bad-request");
-          input = parsed.data;
+          if (parsed.success) input = parsed.data;
         } catch {
-          return error("bad-request");
+          input = null;
         }
+        const door = await deps.door(req, changeAction(input));
+        if (typeof door === "string") return error(door);
+        if (!input) return error("bad-request");
+        const change = input;
         const internal = await deps.door(req, "viewInternalPhotos");
         const outcome = await deps.withCompany(door.pool, door.ctx, async (c) => {
           const owner = await photoOwner(c, photoId);
@@ -276,9 +288,9 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
           if (!holds(door, owner.keeper)) return "forbidden" as const;
           const store = deps.store(c);
           const actor = actorOf(door);
-          if (input.action === "cover") await setCover(c, store, actor, photoId);
-          else if (input.action === "move") await movePhoto(c, store, actor, photoId, input.tab);
-          else if (input.action === "remove") await removePhoto(c, store, actor, photoId);
+          if (change.action === "cover") await setCover(c, store, actor, photoId);
+          else if (change.action === "move") await movePhoto(c, store, actor, photoId, change.tab);
+          else if (change.action === "remove") await removePhoto(c, store, actor, photoId);
           else await restorePhoto(c, store, actor, photoId);
           return visiblePhotos(c, store, actor, owner.listingId, internal, owner.keeper);
         });

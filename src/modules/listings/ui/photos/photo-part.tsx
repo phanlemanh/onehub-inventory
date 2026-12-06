@@ -2,8 +2,10 @@
 // The PhotosSection part of the unit record (row 15, part 7, _acceptance/anh-va-san-sang-ban design.md): the part's title
 // with AddPhotos at its head for a person who may add, two tabs by permission (PhotoPublic, PhotoPrivate), the grid of the
 // open tab, and every state of the state table: loading, empty, with photos, pending, refused, internal tab locked, and a
-// change that failed (a toast, then the photos as the server keeps them). A person who may not manage the photos sees the
-// same grid without AddPhotos and without «…»; one who may not see the internal tab sees it locked, with no count.
+// change that failed (a toast, then the photos as the server keeps them). AddPhotos, dropping and pasting need
+// addListingPhoto; the cover and the tab in «…» need updateListingPhoto; RemovePhoto and its undo need removeListingPhoto. A
+// person with none sees the same grid without AddPhotos and without «…»; one who may not see the internal tab sees it
+// locked, with no count.
 // Removing is done at once with «Hoàn tác» (Hỏi-8; the exception under X1 of design/behaviors.md); setting the cover and
 // moving a photo save at once with «Hoàn tác» too (the save rule).
 import { ImageIcon, LockIcon } from "lucide-react";
@@ -169,20 +171,32 @@ function CouldNotRead({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** What a person may do to the photos of this listing, one entry per action (record-parts/photo-manager.tsx). */
+export interface PhotoRights {
+  /** addListingPhoto: AddPhotos, dropping and pasting. */
+  add: boolean;
+  /** updateListingPhoto: set the cover, move between tabs. */
+  update: boolean;
+  /** removeListingPhoto: remove, and undo a removal. */
+  remove: boolean;
+}
+
+/** Nothing to do but look: an earlier listing, or a person with no photo action. */
+export const VIEW_ONLY: PhotoRights = { add: false, update: false, remove: false };
+
 /**
- * The part. `manage`: the person may add, set the cover, move and remove (rendered only inside the permission gate of
- * manageListingPhotos, record-parts/photo-manager.tsx); `internal`: the person may see the internal tab.
+ * The part. `can`: what the person may do, one entry per photo action; `internal`: the person may see the internal tab.
  */
 export function PhotoPart({
   listingId,
   unitNumber,
-  manage,
+  can,
   internal,
   frame,
 }: {
   listingId: string;
   unitNumber: string;
-  manage: boolean;
+  can: PhotoRights;
   internal: boolean;
   /** The record's section frame: the part's title row with its head buttons, and the body. */
   frame: (head: ReactNode, body: ReactNode) => ReactNode;
@@ -207,7 +221,7 @@ export function PhotoPart({
   // A paste anywhere on the page goes into the open tab, unless the person is typing in a field (design.md §4).
   const pick = uploads.pick;
   useEffect(() => {
-    if (!manage || (open === "Private" && !internal)) return;
+    if (!can.add || (open === "Private" && !internal)) return;
     const onPaste = (event: ClipboardEvent) => {
       if (typing(event.target)) return;
       const files = filesOf(event.clipboardData);
@@ -217,7 +231,7 @@ export function PhotoPart({
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [manage, internal, open, pick]);
+  }, [can.add, internal, open, pick]);
 
   /** After a removal the keyboard goes to the next photo, or the one before, or AddPhotos when none is left. */
   const focusAfter = (index: number) =>
@@ -231,20 +245,20 @@ export function PhotoPart({
       target?.focus();
     });
 
-  const menu: PhotoMenu | undefined = manage
-    ? {
-        setCover: (photo) => void changes.setCover(photo),
-        move: (photo, to) => void changes.move(photo, to),
-        remove: (photo) => {
+  const menu: PhotoMenu = {
+    setCover: can.update ? (photo) => void changes.setCover(photo) : undefined,
+    move: can.update ? (photo, to) => void changes.move(photo, to) : undefined,
+    remove: can.remove
+      ? (photo) => {
           const index = byTab[photo.permission].findIndex((p) => p.id === photo.id);
           void changes.remove(photo);
           focusAfter(index);
-        },
-      }
-    : undefined;
+        }
+      : undefined,
+  };
 
   // Dropping and pasting are a computer's ways: the hint is drawn from 768 px only, by the stylesheet's `md` rule.
-  const hint = manage ? (
+  const hint = can.add ? (
     <p data-slot="photo-drop-hint" className="text-xs text-muted-foreground max-md:hidden">
       {PHOTO_COPY.dropHint}
     </p>
@@ -263,7 +277,7 @@ export function PhotoPart({
       );
     if (list.status === "loading") return <Waiting />;
     if (list.status === "error") return <CouldNotRead onRetry={reload} />;
-    const tiles = manage ? uploads.of(t) : [];
+    const tiles = can.add ? uploads.of(t) : [];
     if (byTab[t].length === 0 && tiles.length === 0) return <NoPhotos tab={t} hint={hint} />;
     return (
       <div className="flex flex-col gap-2">
@@ -282,19 +296,19 @@ export function PhotoPart({
   };
 
   const onDragOver = (event: DragEvent) => {
-    if (!manage || !event.dataTransfer.types.includes("Files")) return;
+    if (!can.add || !event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     setDragging(true);
   };
   const onDrop = (event: DragEvent) => {
-    if (!manage) return;
+    if (!can.add) return;
     event.preventDefault();
     setDragging(false);
     if (open === "Private" && !internal) return;
     pick(filesOf(event.dataTransfer), open);
   };
 
-  const head = manage ? <AddPhotosButton ref={add} onPick={(files) => pick(files, open)} /> : null;
+  const head = can.add ? <AddPhotosButton ref={add} onPick={(files) => pick(files, open)} /> : null;
   // Files dropped on the part's body go into the open tab; the part's frame (its title row) stays the record's.
   return frame(
     head,

@@ -13,10 +13,14 @@ nut:
   - activateListing
   - removeListing
   - viewOwnerPhone
+  - addListingOwner
+  - removeListingOwner
   - readCatalog
   - viewListings
   - importListings
-  - manageListingPhotos
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
   - viewInternalPhotos
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]

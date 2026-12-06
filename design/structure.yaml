@@ -38,10 +38,50 @@ rows:
       - frame
       - screen
     decided: "«Duyệt cả theo khuyên (04/12/2026: Nạp tệp vào Tuỳ chỉnh của sàn ngay trên Mẫu nhập, giữ lời mời khi Bảng hàng trống)», 2026-12-04"
-  - entity: ListingPhoto
-    task: manageListingPhotos
+  - entity: ListingOwner
+    task: view
     actions:
-      - manageListingPhotos
+      - viewOwnerPhone
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: create
+    actions:
+      - addListingOwner
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - screen
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: remove
+    actions:
+      - removeListingOwner
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingPhoto
+    task: view
+    actions:
+      - viewInternalPhotos
+    surface: in-parent
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: create
+    actions:
+      - addListingPhoto
     surface: in-parent
     mode: edit
     screen: inventory
@@ -52,11 +92,28 @@ rows:
       - parent
     decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
   - entity: ListingPhoto
-    task: view
+    task: edit
     actions:
-      - viewInternalPhotos
+      - updateListingPhoto
     surface: in-parent
-    mode: read
+    mode: edit
     screen: inventory
     pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: remove
+    actions:
+      - removeListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
     decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"

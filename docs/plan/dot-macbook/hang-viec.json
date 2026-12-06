@@ -25,6 +25,19 @@
       "slug": "mot-cho-cai-dat",
       "day": "I",
       "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/mot-cho-cai-dat/**",
+        "src/app/(app)/nav.ts",
+        "src/app/(app)/account-menu.tsx",
+        "src/app/(app)/layout.tsx",
+        "src/app/(app)/members/**",
+        "src/app/(app)/company-layer/**",
+        "src/components/templates/app-shell/**",
+        "src/components/templates/app-shell.tsx",
+        "src/components/templates/nav-items.ts",
+        "src/components/templates/nav-menu.tsx",
+        "src/modules/company-config/ui/layer-*"
+      ],
       "s4": "local"
     },
     {
@@ -33,6 +46,12 @@
       "slug": "ho-so-va-cac-san-cua-toi",
       "day": "I",
       "uu_tien": 1,
+      "ranh_gioi": [
+        "_acceptance/ho-so-va-cac-san-cua-toi/**",
+        "src/modules/identity/ui/**",
+        "src/app/(app)/account-menu.tsx",
+        "src/app/(app)/company-switch.tsx"
+      ],
       "s4": "local"
     },
     {
@@ -41,6 +60,13 @@
       "slug": "loi-dua-ban-noi-dung-loi-goc",
       "day": "V",
       "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/loi-dua-ban-noi-dung-loi-goc/**",
+        "tools/deploy/**",
+        "docs/van-hanh/**",
+        "src/modules/identity/health.ts",
+        "src/modules/identity/health.test.ts"
+      ],
       "s4": "local"
     },
     {
@@ -49,6 +75,16 @@
       "slug": "luat-cham-va-bai-do-hong",
       "day": "V",
       "uu_tien": 1,
+      "ranh_gioi": [
+        "_acceptance/luat-cham-va-bai-do-hong/**",
+        "AGENTS.md",
+        "tests/db/helpers.ts",
+        "tests/db-helpers-lane.test.ts",
+        "tests/db/chu-khong-sieu-cap.db.test.ts",
+        "tests/e2e/chuan-hoa-mau.spec.ts",
+        "tests/e2e/chuan-hoa-sua-o.spec.ts",
+        "docs/plan/dot-nen/giu-quyen.txt"
+      ],
       "s4": "local"
     }
   ],

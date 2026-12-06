@@ -170,7 +170,7 @@ export function AddPhotosButton({
         variant="outline"
         size="sm"
         data-slot="photo-add"
-        data-action="manageListingPhotos"
+        data-action="addListingPhoto"
         onClick={() => input.current?.click()}
       >
         <PlusIcon aria-hidden="true" />

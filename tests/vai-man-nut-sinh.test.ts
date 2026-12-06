@@ -63,22 +63,26 @@ describe("doc-giao-dien-mo-dun", () => {
     const inv = section(ROOT, "inventory");
     // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
     // code has the button and it is no longer «dự kiến».
-    // Row 15: the «Hình ảnh» part draws «Thêm ảnh» and each photo's «…» (manageListingPhotos); seeing the internal tab
+    // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
+    // in the code and viewOwnerPhone is no longer «dự kiến». Row 15: the «Hình ảnh» part draws «Thêm ảnh»
+    // (addListingPhoto) and each photo's «…» (updateListingPhoto, removeListingPhoto); seeing the internal tab
     // (viewInternalPhotos) is a view, not a button, so it stays declared ahead.
-    expect(inv.actions.slice(0, 6).sort()).toEqual([
+    expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
+      "addListingOwner",
+      "addListingPhoto",
       "createListing",
       "editView",
       "importListings",
-      "manageListingPhotos",
+      "readCatalog",
+      "removeListingOwner",
+      "removeListingPhoto",
       "saveView",
       "updateListing",
-    ]);
-    expect(inv.planned).toEqual([
-      "activateListing",
-      "removeListing",
+      "updateListingPhoto",
+      "viewListings",
       "viewOwnerPhone",
-      "viewInternalPhotos",
     ]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewInternalPhotos"]);
   });
 });
 

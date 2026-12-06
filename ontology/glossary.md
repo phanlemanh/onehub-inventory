@@ -49,4 +49,5 @@ defines the concept; anything else is marked as our own. Every display label and
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
 | `ListingPhoto` | Một ảnh của lần chào trong một sàn, ở ngăn Gửi được (Public) hay Nội bộ (Private). RESO `Media`. | `Listing` (lần chào mà ảnh thuộc về); ảnh bìa là một ảnh Gửi được, không phải khái niệm riêng | Ảnh của căn |
 
+| `OwnerPhoneReveal` | Dấu một người mở số chủ nhà của một lần chào: ai, lần chào nào, liên hệ nào, lúc nào; không mang số hay tên. | Liên hệ (Contact) — nơi số được lưu | Dấu mở số |
 <!-- Add your terms above. Keep definitions to one sentence. -->

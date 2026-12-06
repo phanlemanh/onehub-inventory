@@ -25,12 +25,19 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { PHOTO_COPY } from "./copy";
 import type { PhotoSource, PhotoTab, PhotoView } from "./source";
 
-/** What a person who may manage the photos can do to one. */
+/**
+ * What a person may do to one photo: set the cover and move it between tabs with updateListingPhoto, remove it with
+ * removeListingPhoto. An entry is present only when its action is permitted.
+ */
 export interface PhotoMenu {
-  setCover: (photo: PhotoView) => void;
-  move: (photo: PhotoView, to: PhotoTab) => void;
-  remove: (photo: PhotoView) => void;
+  setCover?: ((photo: PhotoView) => void) | undefined;
+  move?: ((photo: PhotoView, to: PhotoTab) => void) | undefined;
+  remove?: ((photo: PhotoView) => void) | undefined;
 }
+
+/** Whether a menu has anything to offer: without an entry the photo has no «…». */
+export const menuHasEntry = (menu: PhotoMenu | undefined): menu is PhotoMenu =>
+  !!menu && !!(menu.setCover || menu.move || menu.remove);
 
 /** One upload that has not landed yet: going up, or refused with its reason. */
 export type UploadTile =
@@ -51,6 +58,7 @@ function PhotoMore({
   menu: PhotoMenu;
 }) {
   const phone = usePhoneLayout();
+  const { setCover, move, remove } = menu;
   const button = (
     <span className="flex rounded-md bg-background/90">
       <DropdownMenu>
@@ -68,26 +76,41 @@ function PhotoMore({
           <EllipsisIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            {tab === "Public" && !photo.isCover ? (
-              <DropdownMenuItem data-photo-action="cover" onClick={() => menu.setCover(photo)}>
-                {PHOTO_COPY.setCover}
+          {setCover || move ? (
+            <DropdownMenuGroup>
+              {setCover && tab === "Public" && !photo.isCover ? (
+                <DropdownMenuItem
+                  data-photo-action="cover"
+                  data-action="updateListingPhoto"
+                  onClick={() => setCover(photo)}
+                >
+                  {PHOTO_COPY.setCover}
+                </DropdownMenuItem>
+              ) : null}
+              {move ? (
+                <DropdownMenuItem
+                  data-photo-action="move"
+                  data-action="updateListingPhoto"
+                  onClick={() => move(photo, other(tab))}
+                >
+                  {PHOTO_COPY.moveTo(other(tab))}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuGroup>
+          ) : null}
+          {(setCover || move) && remove ? <DropdownMenuSeparator /> : null}
+          {remove ? (
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                variant="destructive"
+                data-photo-action="remove"
+                data-action="removeListingPhoto"
+                onClick={() => remove(photo)}
+              >
+                {PHOTO_COPY.remove}
               </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem data-photo-action="move" onClick={() => menu.move(photo, other(tab))}>
-              {PHOTO_COPY.moveTo(other(tab))}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              variant="destructive"
-              data-photo-action="remove"
-              onClick={() => menu.remove(photo)}
-            >
-              {PHOTO_COPY.remove}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+            </DropdownMenuGroup>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </span>
@@ -159,7 +182,7 @@ export function PhotoGrid({
   tab: PhotoTab;
   source: PhotoSource;
   unitNumber: string;
-  /** Present only for a person who may manage the photos: without it the grid is for viewing. */
+  /** What the person may do to a photo; without an entry the grid is for viewing. */
   menu?: PhotoMenu | undefined;
   uploads?: readonly UploadTile[];
   onDismiss?: (key: string) => void;
@@ -191,7 +214,7 @@ export function PhotoGrid({
               {PHOTO_COPY.cover}
             </Badge>
           ) : null}
-          {menu ? <PhotoMore photo={photo} n={i + 1} tab={tab} menu={menu} /> : null}
+          {menuHasEntry(menu) ? <PhotoMore photo={photo} n={i + 1} tab={tab} menu={menu} /> : null}
         </li>
       ))}
       {uploads.map((tile) =>

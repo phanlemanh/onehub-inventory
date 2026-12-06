@@ -60,7 +60,7 @@ evals:
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E7
     layer: backend-effect
     paths: [ontology/actions.yaml, src/modules/identity/**, db/migrations/**, src/app/api/v1/listings/**, src/app/api/v1/listing-photos/**, src/modules/listings/ui/photos/**, tests/e2e-db/anh-can-quyen.spec.ts, tests/db/**]
-    expected: "exit 0; tests/e2e-db/anh-can-quyen.spec.ts ma trận viết trước 5 vai × 6 việc (xem Gửi được, xem Nội bộ, thêm, đổi bìa, chuyển ngăn, gỡ) = 30 ca, đáp án lấy từ bảng quyền thật (manageListingPhotos, viewInternalPhotos, viewListings): mỗi ca đo cả màn (nút có hay không, thẻ Nội bộ khoá hay mở) và cửa gọi thẳng /api/v1 (2xx hay 403/404) và câu SQL dưới vai ứng dụng có phiên của vai ấy (dòng thấy hay không, ghi bị luật theo dòng từ chối). Số assert = 30 × 3. Chiều đỏ: cho BuyerAgent manageListingPhotos trong bản sao bảng quyền → 'BuyerAgent added a photo'"
+    expected: "exit 0; tests/e2e-db/anh-can-quyen.spec.ts ma trận viết trước 5 vai × 6 việc (xem Gửi được, xem Nội bộ, thêm, đổi bìa, chuyển ngăn, gỡ) = 30 ca, đáp án lấy từ bảng quyền thật (addListingPhoto, updateListingPhoto, removeListingPhoto, viewInternalPhotos, viewListings — quyền quản ảnh tách làm ba sau ký, giám sát quyết 05/12, chủ kho thấy ở Cổng Bằng chứng; ai được làm gì không đổi): mỗi ca đo cả màn (nút có hay không, thẻ Nội bộ khoá hay mở) và cửa gọi thẳng /api/v1 (2xx hay 403/404) và câu SQL dưới vai ứng dụng có phiên của vai ấy (dòng thấy hay không, ghi bị luật theo dòng từ chối). Số assert = 30 × 3. Chiều đỏ: cho BuyerAgent addListingPhoto trong bản sao bảng quyền → 'BuyerAgent added a photo'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8

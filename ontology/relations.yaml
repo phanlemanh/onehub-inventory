@@ -48,6 +48,21 @@ relations:
     cardinality: one-to-many
     description: A listing has zero or more owner links.
   - from: Company
+    name: holds_phone_reveal
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: A company holds the reveal marks of its own owners' numbers (row 13).
+  - from: Listing
+    name: revealed_on
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: The reveals made from one listing's record.
+  - from: Contact
+    name: revealed_in
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: The reveals of one contact's number.
+  - from: Company
     name: holds_unit_link
     to: ListingUnit
     cardinality: one-to-many

@@ -1,7 +1,7 @@
 // Where the bytes of a listing photo live (row 15, decision wiki/decisions/0064-noi-giu-anh-cua-can.md). The photo
 // server talks to one interface, PhotoStore; staging and production keep bytes in the private Supabase Storage bucket
 // `anh-can` (photo-store-supabase.ts), development, CI and grading runs keep them in the `photo_bytes` table (migration
-// 022) inside the same withCompany transaction, so row level security holds there too and no key is needed.
+// 023) inside the same withCompany transaction, so row level security holds there too and no key is needed.
 import type { DbClient } from "@/modules/identity/server";
 
 import { supabasePhotoStore } from "./photo-store-supabase";

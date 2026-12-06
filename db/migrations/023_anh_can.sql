@@ -1,9 +1,9 @@
--- 022_anh_can.sql · Ảnh của lần chào (hàng 15, hồ sơ anh-va-san-sang-ban; trang quyết định 0064): bảng `listing_photos`
+-- 023_anh_can.sql · Ảnh của lần chào (hàng 15, hồ sơ anh-va-san-sang-ban; trang quyết định 0064): bảng `listing_photos`
 -- (dòng ảnh theo RESO Media, ngăn Public «Gửi được» và Private «Nội bộ»), bảng `photo_bytes` (byte hai bản lớn, nhỏ cho
--- máy dev, CI và lượt chấm; bản thử và bản thật giữ byte ở kho tệp riêng tư `anh-can`), hai thao tác manageListingPhotos
--- và viewInternalPhotos chuyển live. Mọi bảng mới có company_id, luật theo dòng bật và ép (SP-1); ảnh Nội bộ chỉ người
--- giữ căn và trưởng nhóm đọc được, ngay ở luật theo dòng (AC-7). Luật ảnh (loại, cỡ, số, gỡ thông tin ẩn) ở
--- src/modules/listings/; ở đây giữ luật dữ liệu và quyền.
+-- máy dev, CI và lượt chấm; bản thử và bản thật giữ byte ở kho tệp riêng tư `anh-can`), bốn thao tác addListingPhoto,
+-- updateListingPhoto, removeListingPhoto và viewInternalPhotos chuyển live. Mọi bảng mới có company_id, luật theo dòng
+-- bật và ép (SP-1); ảnh Nội bộ chỉ người giữ căn và trưởng nhóm đọc được, ngay ở luật theo dòng (AC-7). Luật ảnh (loại,
+-- cỡ, số, gỡ thông tin ẩn) ở src/modules/listings/; ở đây giữ luật dữ liệu và quyền. Cần app.listing_kept_by_me (022).
 
 -- 1. Dòng ảnh. Không giữ bản gốc: chỉ loại, cỡ hai bản và số byte đã lưu. Gỡ thì giữ dấu ai, lúc nào; byte xoá hẳn sau
 --    30 ngày thì giữ dấu purged_at, dòng còn lại.
@@ -77,55 +77,53 @@ grant select, insert, update on listing_photos to quy_hang_app;
 grant select, insert, delete on photo_bytes to quy_hang_app;
 
 -- 5. Bảng quyền: chép từ ontology/actions.yaml (chủ kho duyệt hồ sơ 05/12/2026, Hỏi-7: Đầu chủ của mình — căn mình giữ,
---    Trưởng nhóm toàn sàn; Đầu khách và Quản trị sàn không).
+--    Trưởng nhóm toàn sàn; Đầu khách và Quản trị sàn không). Quản ảnh là ba thao tác cùng phạm vi (giám sát quyết 05/12,
+--    chủ kho thấy ở Cổng Bằng chứng): thêm, đổi (bìa, ngăn), xoá (gỡ, hoàn tác, dọn byte).
 insert into app.permissions (action, role, scope) values
-  ('manageListingPhotos', 'ListAgent', 'own'),
-  ('manageListingPhotos', 'TeamLead', 'company'),
+  ('addListingPhoto', 'ListAgent', 'own'),
+  ('addListingPhoto', 'TeamLead', 'company'),
+  ('updateListingPhoto', 'ListAgent', 'own'),
+  ('updateListingPhoto', 'TeamLead', 'company'),
+  ('removeListingPhoto', 'ListAgent', 'own'),
+  ('removeListingPhoto', 'TeamLead', 'company'),
   ('viewInternalPhotos', 'ListAgent', 'own'),
   ('viewInternalPhotos', 'TeamLead', 'company');
 
--- 6. Luật thu hẹp. Đọc ảnh Gửi được với viewListings; ảnh Nội bộ với viewInternalPhotos (của mình: căn mình giữ). Thêm và
---    sửa ảnh với manageListingPhotos (của mình: căn mình giữ). Luật theo dòng thấy người giữ căn ở lần chào, không cần
---    giá trị cũ của dòng ảnh, nên luật đứng ở đây, không ở trigger.
+-- 6. Luật thu hẹp. Đọc ảnh Gửi được với viewListings; ảnh Nội bộ với viewInternalPhotos. «Của mình» là căn mình giữ:
+--    app.listing_kept_by_me của migration 022. Thêm ảnh với addListingPhoto. Sửa dòng ảnh với updateListingPhoto (đổi bìa,
+--    chuyển ngăn) hoặc removeListingPhoto (gỡ, hoàn tác, dấu dọn byte): luật theo dòng không thấy giá trị cũ của dòng nên
+--    không tách được hai việc ấy; cửa /api/v1 mở đúng thao tác của từng việc. Luật đứng ở đây, không ở trigger.
 create policy listing_photos_read_by_permission on listing_photos as restrictive for select
   using ((permission = 'Public' and app.allowed('viewListings') = 'company')
          or app.allowed('viewInternalPhotos') = 'company'
-         or (app.allowed('viewInternalPhotos') = 'own'
-             and exists (select from listings l
-                          where l.id = listing_photos.listing_id
-                            and (l.list_agent_user_id)::text = current_setting('app.user_id', true))));
+         or (app.allowed('viewInternalPhotos') = 'own' and app.listing_kept_by_me(listing_id)));
 create policy listing_photos_insert_by_permission on listing_photos as restrictive for insert
-  with check (app.allowed('manageListingPhotos') = 'company'
-              or (app.allowed('manageListingPhotos') = 'own'
-                  and exists (select from listings l
-                               where l.id = listing_photos.listing_id
-                                 and (l.list_agent_user_id)::text = current_setting('app.user_id', true))));
+  with check (app.allowed('addListingPhoto') = 'company'
+              or (app.allowed('addListingPhoto') = 'own' and app.listing_kept_by_me(listing_id)));
 create policy listing_photos_update_by_permission on listing_photos as restrictive for update
-  using (app.allowed('manageListingPhotos') = 'company'
-         or (app.allowed('manageListingPhotos') = 'own'
-             and exists (select from listings l
-                          where l.id = listing_photos.listing_id
-                            and (l.list_agent_user_id)::text = current_setting('app.user_id', true))))
-  with check (app.allowed('manageListingPhotos') = 'company'
-              or (app.allowed('manageListingPhotos') = 'own'
-                  and exists (select from listings l
-                               where l.id = listing_photos.listing_id
-                                 and (l.list_agent_user_id)::text = current_setting('app.user_id', true))));
+  using (app.allowed('updateListingPhoto') = 'company'
+         or app.allowed('removeListingPhoto') = 'company'
+         or ((app.allowed('updateListingPhoto') = 'own' or app.allowed('removeListingPhoto') = 'own')
+             and app.listing_kept_by_me(listing_id)))
+  with check (app.allowed('updateListingPhoto') = 'company'
+              or app.allowed('removeListingPhoto') = 'company'
+              or ((app.allowed('updateListingPhoto') = 'own' or app.allowed('removeListingPhoto') = 'own')
+                  and app.listing_kept_by_me(listing_id)));
 
--- Byte theo dòng ảnh: đọc được byte của ảnh mình đọc được dòng (cùng luật ngăn ở trên); xoá byte của ảnh mình được sửa.
--- Thêm byte cần manageListingPhotos; người giữ căn được kiểm ở dòng ảnh, phải có trước khi giao dịch kết thúc (mục 2).
+-- Byte theo dòng ảnh: đọc được byte của ảnh mình đọc được dòng (cùng luật ngăn ở trên). Thêm byte cần addListingPhoto;
+-- người giữ căn được kiểm ở dòng ảnh, phải có trước khi giao dịch kết thúc (mục 2). Xoá byte của ảnh mình giữ căn với
+-- removeListingPhoto (dọn sau 30 ngày) hoặc addListingPhoto (gỡ byte vừa ghi khi lần thêm hỏng).
 create policy photo_bytes_read_by_permission on photo_bytes as restrictive for select
   using (exists (select from listing_photos p where p.id = photo_bytes.photo_id));
 create policy photo_bytes_insert_by_permission on photo_bytes as restrictive for insert
-  with check (app.allowed('manageListingPhotos') is not null);
+  with check (app.allowed('addListingPhoto') is not null);
 create policy photo_bytes_delete_by_permission on photo_bytes as restrictive for delete
   using (exists (select from listing_photos p
                   where p.id = photo_bytes.photo_id
-                    and (app.allowed('manageListingPhotos') = 'company'
-                         or (app.allowed('manageListingPhotos') = 'own'
-                             and exists (select from listings l
-                                          where l.id = p.listing_id
-                                            and (l.list_agent_user_id)::text = current_setting('app.user_id', true))))));
+                    and (app.allowed('removeListingPhoto') = 'company'
+                         or app.allowed('addListingPhoto') = 'company'
+                         or ((app.allowed('removeListingPhoto') = 'own' or app.allowed('addListingPhoto') = 'own')
+                             and app.listing_kept_by_me(p.listing_id)))));
 
 -- 7. Kho tệp riêng tư của bản thử và bản thật (Supabase). Máy dev, CI và lượt chấm không có lược đồ storage: bỏ qua.
 do $$

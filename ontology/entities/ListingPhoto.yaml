@@ -50,3 +50,12 @@ code:
   model: src/modules/listings/
   tests: tests/
 wiki: wiki/entities/listing-photo.md
+
+# Row 15: every photo is added, seen, changed and removed on the unit record of the inventory. Public photos are seen
+# with viewListings, Private ones with viewInternalPhotos inside the same part. Photo management is three actions of
+# one scope (supervisor's ruling 05/12; the owner sees these four cells at row 15's evidence gate).
+vong_doi:
+  them: { co: addListingPhoto }
+  xem: { co: viewListings }
+  sua: { co: updateListingPhoto }
+  go: { co: removeListingPhoto }

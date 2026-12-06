@@ -185,7 +185,8 @@ Do without asking, then report in one line:
 - create the two GitHub environments, their branch rules, and any non-secret variable of them;
 - set the required reviewer of `production` once, to the owner, when the environment is created;
 - set the repository variable `DEPLOY_ENABLED`;
-- open pull requests that change `.github/workflows/`; a code owner merges them;
+- open pull requests that change `.github/workflows/`; one that only adds a job, a step or a target is
+  `low` and merges itself, any other waits for a code owner;
 - run the Deploy workflow; its `production` job waits for the owner's approval;
 - roll staging back (`make rollback ENV=staging`);
 - run the read-only checks: `make smoke`, `make cach-ly-dich`, and the restore drill on staging.
@@ -214,8 +215,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-- Do not merge a pull request yourself. A `low` one merges itself when the checks pass; any
-  other merge is a person's decision.
+- Do not merge a pull request on your own. A `low` one merges itself when the checks pass; any
+  other merge waits for a person's word, as "Autonomy tiers" above says.
 - Never delete or weaken a test to get green, and never loosen an `agent:` setting in `ontology/`
   on your own.
 

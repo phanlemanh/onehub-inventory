@@ -3,9 +3,13 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// The repository's permission rules: a plain merge runs without a prompt, the
-// off-policy merge styles and the two release-side commands still ask, and the
-// allow and deny lists stay as they were before the merge prompt was removed.
+// The repository's permission rules: a plain merge and turning auto-merge on with
+// the repository's merge method (`merge_method: merge` in governance/autonomy.yaml)
+// run without a prompt, the off-policy merge styles and the two release-side
+// commands still ask, and the allow and deny lists stay as they were before the
+// merge prompt was removed. The required check `autonomy` turns auto-merge off on
+// any pull request that is not `low`, so the prompt on `--auto` no longer holds
+// anything the machine does not.
 
 interface Permissions {
   allow: string[];
@@ -44,7 +48,14 @@ const PLAIN_MERGES = [
   "gh pr merge 6",
 ];
 
-const OFF_POLICY_FLAGS = ["--auto", "--admin", "--squash", "--rebase"];
+// AGENTS.md asks the agent to turn auto-merge on for every pull request it opens.
+const POLICY_AUTO_MERGES = [
+  "gh pr merge 6 --auto --merge",
+  "gh pr merge --auto --merge 6",
+  "gh pr merge 6 --merge --auto --repo phanlemanh/onehub-inventory",
+];
+
+const OFF_POLICY_FLAGS = ["--admin", "--squash", "--rebase"];
 
 const offPolicyForms = (flag: string) => [
   `gh pr merge ${flag} 6`,
@@ -111,6 +122,13 @@ function violations(permissions: Permissions): string[] {
   ) {
     found.push("plain merge still asks");
   }
+  if (
+    POLICY_AUTO_MERGES.some((command) =>
+      anyMatch([...permissions.ask, ...permissions.deny], command),
+    )
+  ) {
+    found.push("auto-merge by policy still asks");
+  }
   for (const flag of OFF_POLICY_FLAGS) {
     if (!offPolicyForms(flag).every((command) => anyMatch(permissions.ask, command))) {
       found.push(`off-policy merge not asked: ${flag}`);
@@ -148,6 +166,18 @@ describe("the repository's permission rules", () => {
     expect(anyMatch(deny, command)).toBe(false);
   });
 
+  it.each(POLICY_AUTO_MERGES)("auto-merge by policy is not asked or denied: %s", (command) => {
+    const { ask, deny } = realPermissions();
+    expect(anyMatch(ask, command)).toBe(false);
+    expect(anyMatch(deny, command)).toBe(false);
+  });
+
+  it("auto-merge with an off-policy method still asks", () => {
+    const { ask } = realPermissions();
+    expect(anyMatch(ask, "gh pr merge 6 --auto --squash")).toBe(true);
+    expect(anyMatch(ask, "gh pr merge 6 --auto --rebase")).toBe(true);
+  });
+
   it.each(OFF_POLICY_MERGES)("off-policy merge asks: $command", ({ command }) => {
     expect(anyMatch(realPermissions().ask, command)).toBe(true);
   });
@@ -166,7 +196,8 @@ describe("the repository's permission rules", () => {
 
   it("has no violations and covers the full matrix", () => {
     expect(PLAIN_MERGES).toHaveLength(6);
-    expect(OFF_POLICY_MERGES).toHaveLength(16);
+    expect(POLICY_AUTO_MERGES).toHaveLength(3);
+    expect(OFF_POLICY_MERGES).toHaveLength(12);
     expect(violations(realPermissions())).toEqual([]);
   });
 });
@@ -186,6 +217,13 @@ describe("a damaged copy is reported by name", () => {
   it("re-adding the old rule that asked for every merge", () => {
     expect(damaged((p) => p.ask.unshift("Bash(gh pr merge:*)"))).toEqual([
       "plain merge still asks",
+      "auto-merge by policy still asks",
+    ]);
+  });
+
+  it("re-adding the prompt on auto-merge", () => {
+    expect(damaged((p) => p.ask.unshift("Bash(gh pr merge *--auto*)"))).toEqual([
+      "auto-merge by policy still asks",
     ]);
   });
 

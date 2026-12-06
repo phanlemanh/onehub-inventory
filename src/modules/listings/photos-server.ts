@@ -1,6 +1,6 @@
 // The photo server of a listing (row 15, _acceptance/anh-va-san-sang-ban AC-1, AC-2, AC-3, AC-5, AC-6): add, list,
 // set the cover, move between tabs, remove, undo, read bytes and purge, on a client already inside withCompany. Row
-// level security (migration 022) decides company, tab and keeper; these functions hold the rules a row cannot: the
+// level security (migration 023) decides company, tab and keeper; these functions hold the rules a row cannot: the
 // byte checks, the counts per tab and which photo is the cover.
 //
 // Every write first locks the listing row, so two writes on one listing run one after the other: the count and the
@@ -37,7 +37,7 @@ export class PhotoError extends Error {
   }
 }
 
-/** The person acting, with the scope the manageListingPhotos (or view) door gave them. */
+/** The person acting, with the scope their photo door (add, update, remove or view) gave them. */
 export type PhotoActor = { userId: string; scope: "own" | "company" };
 
 /** Bytes of a removed photo are kept this long for undo, then erased. */
@@ -413,10 +413,10 @@ type Lister = { query(text: string, params?: unknown[]): Promise<{ rows: unknown
 /**
  * Purges, for every company, the bytes of photos removed more than 30 days before `now` (`make don-anh`, decision
  * 0064). `list` is the database owner's connection and only lists, in a read-only transaction, which companies have
- * photos due and one person of each whose role manages photos for the whole company (the permission table, so it
- * follows ontology/actions.yaml). Every purge then runs through the door as that person, in that company: row level
- * security keeps each run inside its own company (SP-1). A company is purged `limit` photos per transaction until
- * nothing is due; a company with nobody to act for it is skipped and named in the summary.
+ * photos due and one person of each whose role removes photos for the whole company (removeListingPhoto in the
+ * permission table, so it follows ontology/actions.yaml). Every purge then runs through the door as that person, in
+ * that company: row level security keeps each run inside its own company (SP-1). A company is purged `limit` photos per
+ * transaction until nothing is due; a company with nobody to act for it is skipped and named in the summary.
  */
 export async function purgeAllDue(
   list: Lister,
@@ -434,7 +434,7 @@ export async function purgeAllDue(
               (select m.user_id::text from company_members m
                 where m.company_id = p.company_id
                   and exists (select from app.permissions a
-                               where a.action = 'manageListingPhotos' and a.scope = 'company'
+                               where a.action = 'removeListingPhoto' and a.scope = 'company'
                                  and a.role = any (m.roles))
                 order by m.user_id limit 1) as person
          from listing_photos p

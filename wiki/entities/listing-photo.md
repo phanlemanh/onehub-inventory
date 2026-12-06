@@ -20,8 +20,9 @@ mọi thông tin ẩn, không giữ bản gốc.
 - Ảnh và lần chào cùng một sàn.
 - Mỗi lần chào có đúng một ảnh bìa còn hiệu lực khi đã có ảnh Gửi được; ảnh Nội bộ không bao giờ là bìa.
 - JPEG, PNG, WebP theo byte đầu; tối đa 30 ảnh Gửi được và 20 ảnh Nội bộ mỗi lần chào, 20 ảnh mỗi lần chọn.
-- Thêm, đổi bìa, chuyển ngăn, xoá và hoàn tác: `manageListingPhotos` (ListAgent căn mình giữ, TeamLead toàn sàn). Xem ngăn
-  Nội bộ: `viewInternalPhotos` (cùng phạm vi). Xem ngăn Gửi được: `viewListings`.
+- Ba quyền cùng phạm vi (ListAgent căn mình giữ, TeamLead toàn sàn): thêm ảnh `addListingPhoto`; đổi bìa, chuyển ngăn
+  `updateListingPhoto`; xoá và hoàn tác `removeListingPhoto`. Xem ngăn Nội bộ: `viewInternalPhotos` (cùng phạm vi). Xem
+  ngăn Gửi được: `viewListings`. «Căn mình giữ» ở luật theo dòng là `app.listing_kept_by_me` (migration 022).
 - Ảnh xếp theo lúc nó vào ngăn (`placed_at`), không theo lúc thêm: ảnh bìa đứng đầu; ảnh chuyển về Gửi được đứng cuối
   ngăn, ngày thêm giữ nguyên.
 - Ảnh Nội bộ không bao giờ tới trang khách (SP-4); dữ liệu ảnh công khai chỉ có thứ tự, rộng, cao và đường đọc ảnh
@@ -32,8 +33,8 @@ mọi thông tin ẩn, không giữ bản gốc.
 
 Mô-đun `src/modules/listings/` giữ thực thể này (`architecture/modules.yaml`); kiểu sinh ở `src/generated/ontology.ts`.
 
-- Bảng `listing_photos` và `photo_bytes`, luật theo dòng và quyền: `db/migrations/022_anh_can.sql`; chỗ trong ngăn
-  (`placed_at`): `db/migrations/023_anh_can_cho_trong_ngan.sql`.
+- Bảng `listing_photos` và `photo_bytes`, luật theo dòng và quyền: `db/migrations/023_anh_can.sql`; chỗ trong ngăn
+  (`placed_at`): `db/migrations/024_anh_can_cho_trong_ngan.sql`.
 - Luật tệp và gỡ thông tin ẩn: `photos.ts`, `photo-metadata.ts`. Máy chủ ảnh (thêm, đổi bìa, chuyển ngăn, xoá, hoàn tác,
   đọc byte, dọn sau 30 ngày): `photos-server.ts`. Chỗ giữ byte: `photo-store.ts` (Postgres ở máy phát triển, CI và lượt
   chấm) và `photo-store-supabase.ts` (bản thử, bản thật — [0064](../decisions/0064-noi-giu-anh-cua-can.md)).
@@ -47,5 +48,9 @@ Mô-đun `src/modules/listings/` giữ thực thể này (`architecture/modules.
 
 Khai ngày 05/12/2026 (hàng lộ trình 15, `_acceptance/anh-va-san-sang-ban/`). Nơi giữ byte: trang quyết định 0064.
 
-Cùng ngày, khi dựng: thêm `placed_at` (migration 023) vì bài chấm E5 đòi ảnh chuyển về Gửi được đứng cuối ngăn mà ngày
+Cùng ngày, khi dựng: thêm `placed_at` (migration 024) vì bài chấm E5 đòi ảnh chuyển về Gửi được đứng cuối ngăn mà ngày
 thêm không đổi; khoá đường đọc của dữ liệu công khai tên `href`, theo hợp đồng.
+
+06/12: quyền quản ảnh `manageListingPhotos` tách làm ba (`addListingPhoto`, `updateListingPhoto`, `removeListingPhoto`) để
+máy kiểm vòng đời thấy đủ thêm, đổi, xoá; ai được làm gì không đổi. Giám sát quyết 05/12, chủ kho thấy ở Cổng Bằng chứng
+(`_acceptance/anh-va-san-sang-ban/decisions.jsonl`).

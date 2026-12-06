@@ -53,3 +53,33 @@ Hai đề xuất khác của chủ kho đang chờ trả lời ở phiên hàng 
 - Cổng gộp mới của #139 (05/12): sau khi lấy main, chạy `node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs`. Soát trước (05/12): cả 12 phép của hàng 15 đã khai `paths`, mỗi mẫu trỏ ít nhất một tệp có thật trong cây.
 - Luật giám sát (05/12): «sẵn gộp» gồm cả e2e-db xanh trên CI ở đúng commit. Hàng 15 thêm bảng ảnh và đổi hồ sơ căn, nên ở vòng cuối chạy trọn bộ e2e-db tại máy trước khi đẩy (theo lượt máy: soát Playwright của thư mục khác trước).
 - Sau khi lấy main (đã có #185 VP13, 9142054e): soát bài và màn của hàng 15 theo luật vùng trống mới (ba dạng: nút trong vùng; câu gọi tên nút ở đầu màn; khai «không bước tiếp» kèm dòng sổ thiết kế), công cụ khuôn e2e dùng chung, và máy quét lối sửa trang (bắt cả gán thẳng className trong bài). Việc chạy nặng chỉ khi giám sát báo lượt.
+
+## Việc ở tệp chung, làm một lượt sau khi #187 vào main (ghi 06/12, pha A2)
+
+Đã soạn sẵn, chưa commit (chờ trọn make test): migration 023 (ba quyền, `app.listing_kept_by_me`), cửa `photos-http.ts`
+(mỗi PATCH mở đúng quyền của việc), `photos-server.ts` (người dọn byte theo `removeListingPhoto`), giao diện ba quyền
+(`photo-part.tsx`, `photo-grid.tsx`, `photo-upload.tsx`, `record-parts/photo-manager.tsx`), bài `tests/anh-can-cua.test.ts`,
+`tests/e2e-db/anh-can-quyen.spec.ts`, khối `vong_doi` ở `ontology/entities/ListingPhoto.yaml`, bốn ô ở
+`tests/vong-doi-thao-tac.test.ts` (64 → 68), chữ E7 ở `evals.yaml` kèm dòng sổ d-20261206T143841Z-45, wiki ảnh.
+
+Còn ở tệp chung (sau #187, đối chiếu lại với mã hàng 13 lúc ấy):
+- `ontology/actions.yaml`: thay mục `manageListingPhotos` bằng ba mục entity ListingPhoto, status live, scope
+  { ListAgent: own, TeamLead: company }: `addListingPhoto` kind create (POST /api/v1/listings/[id]/photos; listing_photos
+  insert, photo_bytes insert, photo_bytes delete), `updateListingPhoto` kind update (PATCH /api/v1/listing-photos/[photoId]
+  cover, move; listing_photos update), `removeListingPhoto` kind delete (PATCH … remove, restore; listing_photos update,
+  photo_bytes delete). Sửa ba chú thích nhắc migration và người giữ căn.
+- `make gen` → `src/generated/ontology.ts`, `display.ts`, `labels.ts`; `make derived` (glossary); `make design-derived`.
+- `design/screens/inventory.yaml`: dòng thao tác `manageListingPhotos` → ba thao tác.
+- `design/structure.yaml`: dòng ListingPhoto `task: manageListingPhotos` → `actions` là ba thao tác, giữ nguyên lời chủ kho đã
+  có («thêm, sửa, xoá ảnh … ngay trong phần «Hình ảnh» …», 05/12); chạy `structure-facts.mjs --actions addListingPhoto,
+  updateListingPhoto,removeListingPhoto` trước. Không viết lời mới thay chủ kho.
+- `db/tests/cach-ly.sql`: chữ ghim của luật `listing_photos` (read, insert, update) và `photo_bytes` (insert, delete) chép
+  lại từ pg_policies sau khi áp migration (cần cơ sở dữ liệu — pha B); chú thích dòng 158–160.
+- Bảng quyền trong bài: `src/modules/identity/permissions.test.ts` (dòng ô `manageListingPhotos` → ba dòng),
+  `permission-table.test.ts` (đếm live +2, chú thích), `permitted-action.test.tsx` nếu đếm, `tests/db/bang-quyen-api.db.test.ts`
+  (chú thích dòng 45 và đếm cửa), `tests/db/bang-quyen.db.test.ts` nếu đếm dòng quyền.
+- `tests/vai-man-nut-sinh.test.ts`: danh sách nút của inventory (`manageListingPhotos` → ba thao tác; số phần tử theo hàng 13).
+- `make design-role-table` (`design/role-screen-buttons.md`); `may-giu-nut.mau.json` sinh lại ở pha B.
+- `ontology/labels.yaml`, `relations.yaml`, `architecture/modules.yaml`, `db/scripts/cach-ly.sh`, `tests/e2e/ho-so-can-khuon.spec.ts`:
+  hàng 15 không cần đổi thêm vì việc tách; chỉ gộp phần của hàng 13.
+- Cập nhật 06/12 (sau pha A2): máy kiểm kiểu của kho chặn dừng phiên khi mã nêu ba thao tác chưa có, nên đã sửa luôn các tệp chung trừ `db/tests/cach-ly.sql`: actions.yaml (ba mục), make gen, design/screens/inventory.yaml, design/structure.yaml (ba dòng create, edit, remove, lời chủ kho 05/12 nguyên văn, ngày 2026-12-05), permissions.test.ts (465 → 495), permission-table.test.ts (31 → 33), bang-quyen-api.db.test.ts (112 → 116), vai-man-nut-sinh.test.ts (tám nút inventory). Kiểm kiểu xanh; máy kiểm vòng đời đủ ô; bảng nút khớp. Bản đo nút cũ ngoài git (design/role-screen-buttons.cho/, 05/12) dời sang thư mục tạm. Còn: cach-ly.sql (cần cơ sở dữ liệu), mau.json, và gộp với #187 ở những tệp ấy.

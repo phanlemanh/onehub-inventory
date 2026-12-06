@@ -12,6 +12,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
@@ -41,9 +42,11 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 15's four photo doors (two
-// of manageListingPhotos, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
-const API_CELLS = 112;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 13's four owner doors
+// (two of viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo
+// doors, five declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
+// removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
+const API_CELLS = 132;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -94,6 +97,14 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
+  // Row 13: the owners of a listing that does not exist. Each handler opens its door first, so refused answers 403 and
+  // allowed answers 404 (or 400 for an empty body) — nothing is written either way.
+  const owners = createOwnersHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
+  const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
   // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
   const photos = createPhotoHandlers({
@@ -267,6 +278,22 @@ async function apiWorld(suffix: string) {
         return imports.undo(
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
+        );
+      case "GET /api/v1/listings/[id]/owners":
+        return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners":
+        return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":
+        return owners.reveal(
+          req(`${ownersOf}/${NO_OWNER}/reveal`, "POST", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
+        );
+      case "DELETE /api/v1/listings/[id]/owners/[ownerId]":
+        return owners.remove(
+          req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);

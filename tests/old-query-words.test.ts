@@ -15,6 +15,7 @@ import {
   storedView,
 } from "../src/modules/listings/ui";
 import { geoHref, geoTree } from "../src/modules/listings/ui/geo-tree";
+import { pageParts } from "./support/page-tree";
 
 let source: { kind: string; data?: unknown; live?: boolean } = { kind: "signed-out" };
 
@@ -217,7 +218,7 @@ describe("tu-cu", () => {
     };
     const filtersOf = async (query: Record<string, string>) => {
       const tree = await Page({ searchParams: Promise.resolve(query) });
-      const children = (tree.props as { children: ReactElement[] }).children;
+      const children = pageParts(tree);
       const grid = children.find(
         (child) => (child.props as { filters?: unknown })?.filters !== undefined,
       );

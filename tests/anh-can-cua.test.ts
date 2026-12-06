@@ -19,24 +19,36 @@ const NO_PHOTO = "44444444-4444-4444-8444-444444444444";
 const KEEPER = "user-keeper";
 const MB = 1024 ** 2;
 
-// ---------- who calls: the cells of manageListingPhotos, viewInternalPhotos and viewListings ----------
+// ---------- who calls: the cells of the three photo actions, viewInternalPhotos and viewListings ----------
+// `coverOnly` is no role of the product: a person given updateListingPhoto alone, to show each write opens its own door.
 
-type Who = "nobody" | "BuyerAgent" | "keeper" | "otherListAgent" | "TeamLead";
+type Who = "nobody" | "BuyerAgent" | "keeper" | "otherListAgent" | "TeamLead" | "coverOnly";
 type Scope = "company" | "own";
 
 const CELLS: Record<Exclude<Who, "nobody">, Partial<Record<ActionName, Scope>>> = {
   BuyerAgent: { viewListings: "company" },
-  keeper: { viewListings: "company", manageListingPhotos: "own", viewInternalPhotos: "own" },
+  keeper: {
+    viewListings: "company",
+    addListingPhoto: "own",
+    updateListingPhoto: "own",
+    removeListingPhoto: "own",
+    viewInternalPhotos: "own",
+  },
   otherListAgent: {
     viewListings: "company",
-    manageListingPhotos: "own",
+    addListingPhoto: "own",
+    updateListingPhoto: "own",
+    removeListingPhoto: "own",
     viewInternalPhotos: "own",
   },
   TeamLead: {
     viewListings: "company",
-    manageListingPhotos: "company",
+    addListingPhoto: "company",
+    updateListingPhoto: "company",
+    removeListingPhoto: "company",
     viewInternalPhotos: "company",
   },
+  coverOnly: { viewListings: "company", updateListingPhoto: "company" },
 };
 const USER: Record<Who, string> = {
   nobody: "",
@@ -44,6 +56,7 @@ const USER: Record<Who, string> = {
   keeper: KEEPER,
   otherListAgent: "user-other",
   TeamLead: "user-lead",
+  coverOnly: "user-cover",
 };
 
 // ---------- an in-memory stand-in for listing_photos, photo_bytes and the listing ----------
@@ -229,7 +242,7 @@ describe("anh-can-cua: /api/v1 photo doors", () => {
     expect(t.writes).toEqual([]);
   });
 
-  it("BuyerAgent: POST is 403 through manageListingPhotos, PATCH too; nothing stored", async () => {
+  it("BuyerAgent: POST is 403 through addListingPhoto, PATCH through updateListingPhoto; nothing stored", async () => {
     const t = fakeWorld();
     const doors = everyDoor(t.handlersAs("BuyerAgent"));
     const before = t.bytes.size;
@@ -237,7 +250,7 @@ describe("anh-can-cua: /api/v1 photo doors", () => {
     expect(res.status).toBe(403);
     expect(await res.text()).toBe('{"error":"forbidden"}');
     expect((await doors.change()).status).toBe(403);
-    expect(t.opened.map((o) => o.action)).toEqual(["manageListingPhotos", "manageListingPhotos"]);
+    expect(t.opened.map((o) => o.action)).toEqual(["addListingPhoto", "updateListingPhoto"]);
     expect(t.writes).toEqual([]);
     expect(t.bytes.size).toBe(before);
   });
@@ -262,6 +275,38 @@ describe("anh-can-cua: /api/v1 photo doors", () => {
     expect(mine.status).toBe(200);
     const body = (await mine.json()) as { photos: { id: string }[] };
     expect(body.photos.map((p) => p.id)).toEqual([P_PUBLIC, P_PRIVATE]);
+  });
+
+  it("each PATCH opens the door of its own action: cover and move update, remove and undo remove", async () => {
+    const t = fakeWorld();
+    const lead = t.handlersAs("TeamLead");
+    await lead.change(patch(P_PUBLIC, { action: "cover" }), P_PUBLIC);
+    await lead.change(patch(P_PUBLIC, { action: "move", tab: "Private" }), P_PUBLIC);
+    await lead.change(patch(P_PUBLIC, { action: "remove" }), P_PUBLIC);
+    await lead.change(patch(P_PUBLIC, { action: "restore" }), P_PUBLIC);
+    await lead.change(patch(P_PUBLIC, { action: "hide" }), P_PUBLIC);
+    await lead.add(post(form({ full: jpeg(8, 8), thumb: jpeg(8, 8), tab: "Public" })), LISTING);
+    expect(t.opened.filter((o) => o.action !== "viewInternalPhotos").map((o) => o.action)).toEqual([
+      "updateListingPhoto",
+      "updateListingPhoto",
+      "removeListingPhoto",
+      "removeListingPhoto",
+      "updateListingPhoto",
+      "addListingPhoto",
+    ]);
+  });
+
+  it("updateListingPhoto alone sets the cover but neither removes nor adds", async () => {
+    const t = fakeWorld();
+    const cover = t.handlersAs("coverOnly");
+    expect((await cover.change(patch(P_PUBLIC, { action: "cover" }), P_PUBLIC)).status).toBe(200);
+    const writes = t.writes.length;
+    for (const action of [{ action: "remove" }, { action: "restore" }]) {
+      const res = await cover.change(patch(P_PUBLIC, action), P_PUBLIC);
+      expect(res.status, JSON.stringify(action)).toBe(403);
+    }
+    expect((await everyDoor(cover).add()).status).toBe(403);
+    expect(t.writes.length).toBe(writes);
   });
 
   it("a ListAgent who does not keep the unit cannot POST to it either", async () => {

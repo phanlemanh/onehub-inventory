@@ -50,10 +50,10 @@ const THINGS: readonly Thing[] = [
 const ACTION_OF: Readonly<Record<Thing, ActionName>> = {
   viewShareable: "viewListings",
   viewInternal: "viewInternalPhotos",
-  add: "manageListingPhotos",
-  cover: "manageListingPhotos",
-  move: "manageListingPhotos",
-  remove: "manageListingPhotos",
+  add: "addListingPhoto",
+  cover: "updateListingPhoto",
+  move: "updateListingPhoto",
+  remove: "removeListingPhoto",
 };
 const PEOPLE: readonly Who[] = ["keeper", "otherAgent", "buyerAgent", "teamLead", "admin"];
 
@@ -263,7 +263,7 @@ test("E7 năm vai × sáu việc: the screen, the door and SQL each answer as th
   expect(asserts).toBe(30 * 3);
 });
 
-test("E7 break: a buyer agent given manageListingPhotos in a copy of the table is named", ({
+test("E7 break: a buyer agent given addListingPhoto in a copy of the table is named", ({
   browserName,
 }, info) => {
   void browserName;
@@ -273,7 +273,7 @@ test("E7 break: a buyer agent given manageListingPhotos in a copy of the table i
   // The real table: a buyer agent adds no photo.
   expect(expected("buyerAgent", "add")).toBe(false);
   const loose = ACTIONS.map((a) =>
-    a.name === "manageListingPhotos" ? { ...a, scope: { ...a.scope, BuyerAgent: "company" } } : a,
+    a.name === "addListingPhoto" ? { ...a, scope: { ...a.scope, BuyerAgent: "company" } } : a,
   ) as unknown as typeof ACTIONS;
   const verdict = added("buyerAgent", "add", loose) ? "BuyerAgent added a photo" : null;
   expect(verdict).toBe("BuyerAgent added a photo");
