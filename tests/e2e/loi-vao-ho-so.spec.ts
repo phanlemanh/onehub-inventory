@@ -15,6 +15,7 @@ import {
   phoneFilterBox,
   regionReady,
 } from "./phone-list";
+import { dungYen } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
 const INVENTORY = "/inventory";
@@ -515,6 +516,8 @@ test.describe("E7 · an unknown code typed in the box", () => {
 
 /** E8: no sideways scroll and no serious or critical axe issue inside `scope`. */
 async function checkReadable(page: Page, scope: string): Promise<void> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const width = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.clientWidth,

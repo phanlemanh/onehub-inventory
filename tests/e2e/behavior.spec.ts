@@ -6,6 +6,7 @@
 // decision:no-sideways-scroll
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { dungYen } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
 const PROTO = "/proto/hanh-vi-trong-luoi-khung";
@@ -46,18 +47,9 @@ async function seriousViolations(page: Page): Promise<string[]> {
 
 /**
  * Waits until nothing on the page is moving: a dialog that is still fading in has see-through text, and axe would
- * measure that half-drawn colour instead of the real one.
+ * measure that half-drawn colour instead of the real one. The shared wait (dung-yen.ts).
  */
-async function settled(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
-}
+const settled = dungYen;
 
 // ---- checks shared by a case and its break --------------------------------------------------------------------
 

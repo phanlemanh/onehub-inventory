@@ -283,29 +283,35 @@ export function headerShowsRows(status: RegionStatus): boolean {
   return status === "ready" || status === "partial";
 }
 
-/** The panel when the page address holds the open record; it hands its `navigate` to the grid's open buttons. */
 /**
  * Opens a record (null closes); `replace` changes the address in place instead of adding a history entry; `onStay` runs
  * when the person chooses to stay with what they typed.
  */
 type RecordNavigate = (id: string | null, how?: { replace?: boolean; onStay?: () => void }) => void;
 
+/** The page address of the open record, as `useRecordAddress` gives it. */
+type RecordAddress = ReturnType<typeof useRecordAddress>;
+
+/**
+ * The panel when the page address holds the open record; it hands its `navigate` to the grid's open buttons. The region
+ * owns the address and passes it down (VP11-2): the grid and the panel read the one open record in the same render.
+ */
 function AddressedPanel({
   rows,
   ids,
   record,
+  address,
   onReady,
-  onOpen,
   returnFocus,
 }: {
   rows: readonly GridRow[];
   ids: readonly string[];
   record: RegionRecord;
+  address: RecordAddress;
   onReady: (navigate: RecordNavigate) => void;
-  onOpen: (open: string | null) => void;
   returnFocus?: (id: string) => boolean;
 }) {
-  const { openId, navigate, draftOpen, closeDraft } = useRecordAddress();
+  const { openId, navigate, draftOpen, closeDraft } = address;
   // The grid's open buttons go through the panel's question: a record being edited or drafted asks before it goes.
   const guard = useRef<RecordGuard | null>(null);
   const guarded = useCallback<RecordNavigate>(
@@ -318,10 +324,6 @@ function AddressedPanel({
     [navigate],
   );
   useEffect(() => onReady(guarded), [onReady, guarded]);
-  // The region follows what is open (VP11-2): the row to tint, and the record the selection may move. A layout effect,
-  // so the tint moves in the same render as the panel: a passive effect left one frame with the panel on the next
-  // record and the tint on the row before (10 of 18 checks in a walk of six «Sau», tests/e2e/chuan-hoa-mo-can.spec.ts).
-  useLayoutEffect(() => onOpen(draftOpen ? DRAFT_OPEN : openId), [onOpen, draftOpen, openId]);
   return (
     <PanelFor
       rows={rows}
@@ -972,24 +974,42 @@ export function DataRegion({
   const onAddressReady = useCallback((navigate: RecordNavigate) => {
     addressNavigate.current = navigate;
   }, []);
-  // What the panel shows (VP11-2): a row id, DRAFT_OPEN while a new record is drafted, or null when it is closed. The
-  // open row is tinted, the selection follows the record and the record follows the selection.
-  const [panelOpen, setPanelOpen] = useState<string | null>(null);
-  // A page that keeps the record in its own address says which one is open; otherwise the panel reports it.
-  const controlledOpen = recordAddress?.openId;
-  const openRow = controlledOpen !== undefined ? controlledOpen : panelOpen;
+  // The selection follows the record (VP11-2, AC-6), moved where the record is moved: see `selectRecordRow` below.
+  const recordMoved = useRef<(open: string | null) => void>(() => {});
+  const onAddressMove = useCallback(
+    (open: string | null, draftOpen: boolean) => recordMoved.current(draftOpen ? DRAFT_OPEN : open),
+    [],
+  );
+  // The one open record (VP11-2): the region holds the page address and hands it to the panel, so the tinted row, the
+  // selected cell and the panel read the same record in the same render — no effect reports it back. A page that keeps
+  // the record in its own address says which one is open.
+  const pageAddress = useRecordAddress(undefined, onAddressMove);
+  const openRow: string | null = recordAddress
+    ? recordAddress.openId
+    : record
+      ? pageAddress.draftOpen
+        ? DRAFT_OPEN
+        : pageAddress.openId
+      : null;
   const openRowRef = useRef<string | null>(null);
   const followingRef = useRef<string | null>(null);
-  // A layout effect, so the row is current before any effect of the same render reads a selection: moving the record
-  // («Sau») moves the selection, and that selection must not read the row before and send the record back (VP11-2).
+  // A layout effect, so the row is current before any effect of the same render reads a selection (VP11-2); a move of
+  // the record also sets it at once, before the selection moves (`selectRecordRow`).
   useLayoutEffect(() => {
     openRowRef.current = openRow;
     followingRef.current = null;
   }, [openRow]);
-  const onOpen = useCallback((open: string | null) => setPanelOpen(open), []);
+  // A page's own address moves the selection the same way, where it is navigated.
+  const controlledNavigate = useCallback(
+    (id: string | null) => {
+      recordAddress?.navigate(id);
+      recordMoved.current(id);
+    },
+    [recordAddress],
+  );
   const openRecord = record
     ? (id: string) => {
-        if (recordAddress) recordAddress.navigate(id);
+        if (recordAddress) controlledNavigate(id);
         else addressNavigate.current?.(id);
       }
     : undefined;
@@ -1307,21 +1327,26 @@ export function DataRegion({
   });
 
   // The selection follows the record (VP11-2, AC-6): when the record moves to a row the selection is not on («Sau»,
-  // «Trước», the open button), that row's cell in the same column becomes the selected cell and the row comes into the
-  // grid's view. Document focus stays where it is (on «Sau»), so the walking buttons keep working.
+  // «Trước», the open button, back and forward), that row's cell in the same column becomes the selected cell and the
+  // row comes into the grid's view. It runs where the record is moved, so the record and the selection change in one
+  // render; the open row is set first, so the new selection reads it and does not send the record back. Document focus
+  // stays where it is (on «Sau»), so the walking buttons keep working.
   useEffect(() => {
-    if (openRow === null || openRow === DRAFT_OPEN || !table.setFocusedCell) return;
-    const focused = table.getFocusedCell?.();
-    if (focused?.row.id === openRow) return;
-    const column =
-      focused && focused.column.getIsVisible() ? focused.column.id : (firstField ?? null);
-    if (column === null) return;
-    table.setFocusedCell(openRow, column);
-    scrollRowIntoView(boxRef.current, openRow, column, () =>
-      table.getRowsInDisplayOrder().findIndex((row) => row.id === openRow),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a move of the record moves the selection; a new selection moves the record instead
-  }, [openRow]);
+    recordMoved.current = (open) => {
+      openRowRef.current = open;
+      followingRef.current = null;
+      if (open === null || open === DRAFT_OPEN || !table.setFocusedCell) return;
+      const focused = table.getFocusedCell?.();
+      if (focused?.row.id === open) return;
+      const column =
+        focused && focused.column.getIsVisible() ? focused.column.id : (firstField ?? null);
+      if (column === null) return;
+      table.setFocusedCell(open, column);
+      scrollRowIntoView(boxRef.current, open, column, () =>
+        table.getRowsInDisplayOrder().findIndex((row) => row.id === open),
+      );
+    };
+  });
 
   // The grid scrolls inside its own viewport; keyboard users must be able to reach and scroll it (WCAG 2.1.1). With cell
   // selection the grid table itself is the one keyboard stop, from the server HTML on (ReUI renders it focusable): focus
@@ -1418,7 +1443,7 @@ export function DataRegion({
         // A draft has no row: the selection goes away instead.
         else if (open === DRAFT_OPEN) selectionApi.current?.clearSelection();
       };
-      if (recordAddress) recordAddress.navigate(to);
+      if (recordAddress) controlledNavigate(to);
       else addressNavigate.current?.(to, { replace: true, onStay });
     };
   });
@@ -1784,7 +1809,7 @@ export function DataRegion({
             ids={readingIds}
             record={record}
             openId={record.address.openId}
-            navigate={record.address.navigate}
+            navigate={controlledNavigate}
             returnFocus={returnFocusToCell}
           />
         ) : (
@@ -1792,8 +1817,8 @@ export function DataRegion({
             rows={rows}
             ids={readingIds}
             record={record}
+            address={pageAddress}
             onReady={onAddressReady}
-            onOpen={onOpen}
             returnFocus={returnFocusToCell}
           />
         )

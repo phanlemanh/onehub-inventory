@@ -332,14 +332,23 @@ export function recordIdIn(search: string, param: string = RECORD_PARAM): string
  * address once after mounting and again on back and forward. It does not wait for the router to read the address
  * back, so walking from row to row never closes the panel for a frame. The draft of a new record (`?them=1`, VP10-4)
  * is kept the same way; opening a record closes the draft.
+ *
+ * `onMove` (stable) hears every change of the open record where it is made — a walk, an open, back and forward — so a
+ * caller that shows the record elsewhere moves along in the same render, not one render later (VP11-2).
  */
-export function useRecordAddress(param: string = RECORD_PARAM) {
+export function useRecordAddress(
+  param: string = RECORD_PARAM,
+  onMove?: (openId: string | null, draftOpen: boolean) => void,
+) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
   useEffect(() => {
     const read = () => {
-      setOpenId(recordIdIn(window.location.search, param));
-      setDraftOpen(new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1");
+      const id = recordIdIn(window.location.search, param);
+      const draft = new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1";
+      setOpenId(id);
+      setDraftOpen(draft);
+      onMove?.(id, draft);
     };
     read();
     window.addEventListener("popstate", read);
@@ -348,7 +357,7 @@ export function useRecordAddress(param: string = RECORD_PARAM) {
       window.removeEventListener("popstate", read);
       window.removeEventListener(ADDRESS_EVENT, read);
     };
-  }, [param]);
+  }, [param, onMove]);
   const write = useCallback((change: (next: URLSearchParams) => void, replace = false) => {
     const next = new URLSearchParams(window.location.search);
     change(next);
@@ -367,13 +376,14 @@ export function useRecordAddress(param: string = RECORD_PARAM) {
     (id: string | null, how?: { replace?: boolean }) => {
       setOpenId(id);
       setDraftOpen(false);
+      onMove?.(id, false);
       write((next) => {
         next.delete(DRAFT_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
       }, how?.replace);
     },
-    [param, write],
+    [param, write, onMove],
   );
   const closeDraft = useCallback(() => {
     setDraftOpen(false);

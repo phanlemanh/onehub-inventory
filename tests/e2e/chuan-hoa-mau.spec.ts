@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { columnLuminance, luminance } from "./do-diem-anh";
+import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chroma, deltaE2000, hue, hueGap, toLab, wordsColour, type Lab } from "./support/mau";
 import { suaTrang } from "./sua-trang";
@@ -400,6 +401,8 @@ async function greys(page: Page, scheme: Scheme, css?: string, withRecord = true
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, scheme, css);
   if (withRecord) await openRecordOf(page, { unit: "0905" });
+  // The panel slides in as it opens: measure and sample it once it has stopped.
+  await dungYen(page);
   const panel = page.locator('[data-slot="record-panel-body"]');
   if ((await panel.count()) === 0) throw new Error("no record open");
   const box = (await panel.boundingBox())!;

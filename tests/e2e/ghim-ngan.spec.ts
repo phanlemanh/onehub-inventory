@@ -6,6 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { suaTrang, themKieu } from "./sua-trang";
 
@@ -197,6 +198,8 @@ test.describe("E1 · the pin button sits before Trước, Sau, Đóng", () => {
 // ---- E2 · AC-2: pinning makes room; unpinning floats it back ----------------------------------------------------------
 
 async function assertRoomMade(page: Page, before: number): Promise<void> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const col = await columnBox(page);
   const reg = await box(page, '[data-slot="data-region"]');
   const area = await box(page, '[data-slot="sidebar-inset"]');

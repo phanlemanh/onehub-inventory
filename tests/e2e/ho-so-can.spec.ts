@@ -10,6 +10,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { chupAnh, suaTrang, themKieu } from "./sua-trang";
 
@@ -255,6 +256,8 @@ async function assertGridReachable(page: Page): Promise<void> {
 
 /** Data columns fully inside the grid's viewport and left of the record's edge. */
 async function columnsInView(page: Page): Promise<{ texts: string[]; full: number }> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   return page.evaluate(() => {
     const viewport = document
       .querySelector('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]')!
