@@ -1,0 +1,3 @@
+driver: playwright CLI (own webServer on :3632); no browser network reader available.
+server log line seen: [chu-nha] viewOwnerPhone user=- listing=lam-nong result=server-error (sample company, no database; frame so-da-mo still shows the number)
+test result: 4 passed (360,414,1024,1440)

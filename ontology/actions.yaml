@@ -373,11 +373,43 @@ actions:
       db: ["table import_runs update", "table listings delete"]
 
   - name: viewOwnerPhone
-    description: See the phone number of a listing's owner (own scope is the unit one keeps).
+    description: See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps).
     entity: ListingOwner
     kind: query
-    status: planned
+    status: live
     scope: { ListAgent: own, TeamLead: company }
+    # Row 13 (so-chu-nha): the list gives the last three digits only; the number itself goes out through reveal, which
+    # writes an OwnerPhoneReveal in the same transaction. Cells approved at the row's scope gate (Hỏi-1).
+    doors:
+      api:
+        ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"]
+      db:
+        ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"]
+
+  - name: addListingOwner
+    description: Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).
+    entity: ListingOwner
+    kind: create
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["POST /api/v1/listings/[id]/owners"]
+      db:
+        [
+          "table listing_owners insert",
+          "table contacts insert",
+          "function app.contact_for_phone(text)",
+        ]
+
+  - name: removeListingOwner
+    description: Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps).
+    entity: ListingOwner
+    kind: delete
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"]
+      db: ["table listing_owners update"]
 
   # Draft rows of row 9e (bo-nut-theo-quyen), cells chosen by the owner at its scope gate on 2026-11-12: «Xoá» means the
   # row leaves the list and who removed it and when is kept (decision 0016, amended in the same change); contacts follow
@@ -464,3 +496,6 @@ exempt:
     reason: Chooses the company of the session among one's own (row 8).
   - door: function app.session_end(text)
     reason: Signs out (row 8).
+  - door: function app.listing_kept_by_me(uuid)
+    reason: Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.
+    reads: ["table listings select"]

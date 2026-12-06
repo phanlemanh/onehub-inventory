@@ -488,7 +488,13 @@ describe("bang-da-duyet", () => {
       // Row 3h (tin-rao-giu-gia-tri-rieng, design §2): the company edits its own values of the unit attributes.
       sua_thuoc_tinh_can: "updateListing",
     },
-    ListingOwner: { them: "hang 13", xem: "viewOwnerPhone·13", sua: "hang 18b", go: "hang 13" },
+    // Row 13 built the three cells it was approved for: they now point at live actions.
+    ListingOwner: {
+      them: "addListingOwner",
+      xem: "viewOwnerPhone",
+      sua: "hang 18b",
+      go: "removeListingOwner",
+    },
     // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
     Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
@@ -598,7 +604,8 @@ describe("bang-da-duyet", () => {
     expect(life("Contact").xem.hang).toBe("13a");
     expect(life("Contact").rieng.gop.hang).toBe("13a");
     expect(life("ShareLink").go.hang).toBe("18");
-    expect(life("ListingOwner").go.hang).toBe("13");
+    // Row 13 closed this gap: the cell now points at the live action.
+    expect(life("ListingOwner").go.co).toBe("removeListingOwner");
   });
 
   it("every khong cell names a scope gate line of its record, which carries the owner's name", () => {

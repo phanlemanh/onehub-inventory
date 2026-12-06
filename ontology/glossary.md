@@ -49,4 +49,5 @@ defines the concept; anything else is marked as our own. Every display label and
 | `Catalog` | Danh mục dự án, toà, căn dùng chung cho mọi sàn: sàn nào cũng đọc, không sàn nào sửa; căn một sàn tạo tay là căn chờ khớp của sàn ấy, không vào danh mục. Riêng của ta. | Căn chờ khớp của sàn (`PendingUnit`); danh mục căn riêng của một sàn | Danh mục |
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
 
+| `OwnerPhoneReveal` | Dấu một người mở số chủ nhà của một lần chào: ai, lần chào nào, liên hệ nào, lúc nào; không mang số hay tên. | Liên hệ (Contact) — nơi số được lưu | Dấu mở số |
 <!-- Add your terms above. Keep definitions to one sentence. -->

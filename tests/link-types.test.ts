@@ -117,6 +117,11 @@ function checkGenerated(text: string): string[] {
       "contactId: string;",
       "listingId: string;",
       "contactType: ListingOwnerContactType;",
+      // Row 13: who recorded the link and when, and who removed it and when (an owner recorded by mistake).
+      "createdBy?: string;",
+      "createdAt?: string;",
+      "removedAt?: string;",
+      "removedBy?: string;",
     ],
     ListingUnit: ["id: string;", "companyId: string;", "listingId: string;", "upi: string;"],
   };
@@ -324,7 +329,11 @@ describe("AC-5 the sample data is byte-identical to the signed sample-data row",
 // Row 11 (nhap-excel, owner's scope and plan approval 2026-11-17): the imports module opens the identity door, looks
 // unit codes up in the catalog, writes what an import teaches through company-config and creates listings through the
 // listings module's server door.
+// Row 13 (so-chu-nha, decision 0063, owner's scope and plan approval 2026-12-05): the unit record's owner part calls the
+// contacts module's ui door with the listing id, and contacts opens the identity door for its /api/v1 commands.
 const APPROVED_DEPENDENCIES = new Set([
+  "listings → contacts",
+  "contacts → identity",
   "imports → identity",
   "imports → catalog",
   "imports → company-config",
@@ -377,9 +386,10 @@ describe("AC-6 the two concepts have a glossary line and an owning module", () =
 
   it("red: a dependency that was not approved is named", () => {
     const broken: ModuleMap = structuredClone(map);
-    const l = broken.modules.find((m) => m.name === "listings")!;
-    l.depends_on = [...(l.depends_on ?? []), "contacts"];
-    expect(checkHomes(glossary, broken)).toEqual(["có phụ thuộc mới: listings"]);
+    // contacts never depends on listings (decision 0063: no cycle).
+    const c = broken.modules.find((m) => m.name === "contacts")!;
+    c.depends_on = [...(c.depends_on ?? []), "listings"];
+    expect(checkHomes(glossary, broken)).toEqual(["có phụ thuộc mới: contacts"]);
   });
 });
 

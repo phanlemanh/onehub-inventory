@@ -12,6 +12,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
@@ -42,8 +43,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
 // importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
-// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles.
-const API_CELLS = 96;
+// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles; plus row 13's four owner doors (two of
+// viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles.
+const API_CELLS = 112;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -104,6 +106,14 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
+  // Row 13: the owners of a listing that does not exist. Each handler opens its door first, so refused answers 403 and
+  // allowed answers 404 (or 400 for an empty body) — nothing is written either way.
+  const owners = createOwnersHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
+  const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -258,6 +268,22 @@ async function apiWorld(suffix: string) {
       case "POST /api/v1/listings":
         return adds.add(
           req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: `KHONG-CO-${n}` } }, cookie),
+        );
+      case "GET /api/v1/listings/[id]/owners":
+        return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners":
+        return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":
+        return owners.reveal(
+          req(`${ownersOf}/${NO_OWNER}/reveal`, "POST", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
+        );
+      case "DELETE /api/v1/listings/[id]/owners/[ownerId]":
+        return owners.remove(
+          req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
