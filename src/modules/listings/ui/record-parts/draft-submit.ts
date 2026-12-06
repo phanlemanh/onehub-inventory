@@ -1,0 +1,163 @@
+// Saving the new-unit draft (roadmap row 12, AC-1, AC-3, AC-4, AC-7): one POST /api/v1/listings with what the draft
+// holds, after the draft's own checks. No request leaves a device without network. Each answer lands where the design
+// doc puts it: the open-listing sentence under the code input (409), row 4's price sentence under the price (400), any
+// other failure on one line with «Thử lại»; every input keeps what was typed. On 201 the page reads its rows again and
+// the same panel opens the new listing's record.
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { failureOfStatus } from "@/lib/write-failure";
+
+import type { AddListingBody } from "../../add-listing-body";
+import { openListingRefusal } from "../../messages";
+import { CELL_EDIT_COPY } from "../cell-edit-copy";
+
+import { DRAFT_COPY } from "./draft-copy";
+import {
+  checkDraft,
+  errorsOf,
+  offlineRefusal,
+  reuseOn,
+  type DraftState,
+  type DraftTyped,
+} from "./draft-rules";
+import { readDraft, updateDraft } from "./draft-state";
+
+/** What the draft sends, or why nothing can be sent yet: an error under one input. */
+export type DraftRequest =
+  { ok: true; body: AddListingBody } | { ok: false; field: "code"; message: string };
+
+/** The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»). */
+export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
+  const chosen = s.chosen;
+  if (chosen?.openListingId)
+    return { ok: false, field: "code", message: openListingRefusal(typed.code) };
+  if (!chosen && !s.manual) return { ok: false, field: "code", message: DRAFT_COPY.notChosen() };
+  const unit: AddListingBody["unit"] = !chosen
+    ? {
+        code: typed.code,
+        ...(typed.buildingText ? { buildingText: typed.buildingText } : {}),
+        ...(typed.unitText ? { unitText: typed.unitText } : {}),
+      }
+    : chosen.kind === "unit"
+      ? { upi: chosen.upi, code: typed.code }
+      : { pendingUnitId: chosen.pendingId };
+  return {
+    ok: true,
+    body: {
+      unit,
+      ...(s.keeper ? { listAgentUserId: s.keeper } : {}),
+      ...(typed.listPrice ? { listPrice: typed.listPrice } : {}),
+      ...(chosen?.previous ? { reuse: reuseOn(s) } : {}),
+    },
+  };
+}
+
+/** What an answer of the add means for the draft. */
+export type SubmitOutcome =
+  | { kind: "added"; id: string }
+  | { kind: "field"; field: "code" | "price" | "keeper"; message: string; listingId?: string }
+  | { kind: "failed"; message: string; retry: boolean };
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/** Reads one answer by the one rule of src/lib/write-failure.ts; `body` is the parsed JSON, or null. */
+export function outcomeOf(
+  answer: { ok: boolean; status: number },
+  body: unknown,
+  s: DraftState,
+  code: string,
+): SubmitOutcome {
+  const b = isObject(body) ? body : {};
+  if (answer.ok)
+    return typeof b.id === "string"
+      ? { kind: "added", id: b.id }
+      : { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
+  switch (failureOfStatus(answer.status)) {
+    case "expired":
+      return { kind: "failed", message: DRAFT_COPY.saveFailed("expired"), retry: true };
+    case "refused":
+      return { kind: "failed", message: FRAME_COPY.refusedAction, retry: false };
+    case "conflict":
+      if (b.error !== "conflict")
+        return { kind: "failed", message: DRAFT_COPY.saveFailed("gone"), retry: false };
+      return {
+        kind: "field",
+        field: "code",
+        message: typeof b.message === "string" ? b.message : openListingRefusal(code),
+        ...(typeof b.listingId === "string" ? { listingId: b.listingId } : {}),
+      };
+    case "invalid":
+      if (b.why === "price")
+        return { kind: "field", field: "price", message: CELL_EDIT_COPY.notUnderstood(s.price) };
+      if (b.why === "keeper")
+        return { kind: "field", field: "keeper", message: DRAFT_COPY.keeperRefused() };
+      if (b.why === "unit-in-catalog")
+        return { kind: "field", field: "code", message: DRAFT_COPY.unitInCatalog() };
+      if (typeof b.why === "string")
+        return { kind: "field", field: "code", message: DRAFT_COPY.codeRefused };
+      return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
+    case "fault":
+      return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
+  }
+}
+
+/** What the save needs from the page around it. */
+export interface SubmitDeps {
+  fetch: typeof fetch;
+  online: () => boolean;
+  /** Opens the new listing's record once it is saved (draft-state.ts, openSavedRecord). */
+  open: (id: string) => void;
+}
+
+/** Saves the draft once; a second press while it saves does nothing. */
+export async function submitDraft(deps: SubmitDeps): Promise<void> {
+  const s = readDraft();
+  if (s.saving) return;
+  const offline = offlineRefusal(deps.online());
+  if (offline) {
+    updateDraft((d) => ({ ...d, submitError: { message: offline, retry: false } }));
+    return;
+  }
+  const checked = checkDraft(s);
+  if (!checked.ok) {
+    updateDraft((d) => ({ ...d, errors: errorsOf(checked.problems), submitError: null }));
+    return;
+  }
+  const request = requestOf(s, checked.value);
+  if (!request.ok) {
+    updateDraft((d) => ({
+      ...d,
+      errors: { ...d.errors, code: request.message },
+      submitError: null,
+    }));
+    return;
+  }
+  updateDraft((d) => ({ ...d, saving: true, submitError: null }));
+  let outcome: SubmitOutcome;
+  try {
+    const response = await deps.fetch("/api/v1/listings", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request.body),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    outcome = outcomeOf(response, body, s, checked.value.code);
+  } catch {
+    outcome = { kind: "failed", message: DRAFT_COPY.saveFailed("offline"), retry: true };
+  }
+  if (outcome.kind === "added") {
+    updateDraft((d) => ({ ...d, saving: false }));
+    deps.open(outcome.id);
+    return;
+  }
+  const done = outcome;
+  updateDraft((d) =>
+    done.kind === "field"
+      ? {
+          ...d,
+          saving: false,
+          errors: { ...d.errors, [done.field]: done.message },
+          refusedListingId: done.listingId ?? null,
+        }
+      : { ...d, saving: false, submitError: { message: done.message, retry: done.retry } },
+  );
+}

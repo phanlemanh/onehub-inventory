@@ -5,8 +5,6 @@
 // (createListings), with no import. The shared catalog is never written. A unit that already has an open listing in
 // the company is refused with 409, and the database's one-open-listing indexes refuse a second one that arrives at the
 // same moment, so two people pressing at once get one listing and one refusal.
-import { z } from "zod";
-
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 import { readCatalogUnits } from "@/modules/catalog/server";
@@ -20,32 +18,9 @@ import {
 import { createListingFrom, createListings, latestClosedListing, type NewListing } from "./create";
 import { readPrice } from "./edit-rules";
 import { openListingRefusal } from "./messages";
+import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
 
-/** The longest code, tower or unit a person may type: the limits of a pending unit (migration 010). */
-export const TYPED_LIMIT = 80;
-
-const typed = z.string().trim().min(1).max(TYPED_LIMIT);
-const Body = z
-  .object({
-    unit: z.union([
-      z.object({ upi: z.string().min(1).max(64), code: typed.optional() }).strict(),
-      z.object({ pendingUnitId: z.uuid() }).strict(),
-      z
-        .object({ code: typed, buildingText: typed.optional(), unitText: typed.optional() })
-        .strict(),
-    ]),
-    /** The person who keeps the unit; absent, the person adding it. */
-    listAgentUserId: z.uuid().optional(),
-    /** The list price as typed («4,65 tỷ»), read by the price rule of row 4; absent or empty, no price. */
-    listPrice: z.string().max(40).optional(),
-    /**
-     * Take back the latest closed listing's details of this unit in the company (AC-12): its price unless one is
-     * typed, the four details, custom values and own unit values. Absent or false, nothing of it comes along.
-     */
-    reuse: z.boolean().optional(),
-  })
-  .strict();
-export type AddListingBody = z.infer<typeof Body>;
+export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
 
 export type AddListingErrorCode = DoorError | "bad-request" | "invalid" | "not-found" | "conflict";
 

@@ -8,45 +8,20 @@ import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
-import { readCatalogUnitsByKey, type CatalogUnitRead } from "@/modules/catalog/server";
+import { readCatalogUnitsByKey } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
 import { latestClosedListing } from "./create";
-import type { PreviousListing } from "./reuse";
+import {
+  SEARCH_CODE_LIMIT,
+  type FoundUnit,
+  type NearUnit,
+  type UnitSearch,
+} from "./unit-search-types";
 
-/** One unit the search found: a catalog unit, or a pending unit of the company not yet matched to one. */
-export type FoundUnit =
-  | ({
-      kind: "unit";
-      unitKey: string;
-      /** The pending unit of the company this catalog unit was matched from, when it came that way. */
-      pendingId?: string;
-      openListingId?: string;
-      /** The unit's latest closed listing in the company, for «Lấy lại thông tin lần chào trước» (AC-12). */
-      previous?: PreviousListing;
-    } & CatalogUnitRead)
-  | {
-      kind: "pending";
-      pendingId: string;
-      rawCode: string;
-      buildingText?: string;
-      unitText?: string;
-      openListingId?: string;
-      previous?: PreviousListing;
-    };
-
-/** A near code (AC-11) with the unit it names. */
-export type NearUnit = FoundUnit & { code: string };
-
-/** What the search answers: the units of the code, none chosen; the near codes only when no unit was found. */
-export interface UnitSearch {
-  code: string;
-  units: FoundUnit[];
-  near: NearUnit[];
-}
-
-/** The longest code the search takes: the length of a pending unit's code (migration 010). */
-export const SEARCH_CODE_LIMIT = 80;
+// The wire shape lives in a pure file the browser reads (unit-search-types.ts); the server's names stay these. A
+// catalog unit (CatalogUnitRead) is spread into FoundUnit below, so a field the wire shape lacks fails the type check.
+export { SEARCH_CODE_LIMIT, type FoundUnit, type NearUnit, type UnitSearch };
 
 interface PendingRow {
   id: string;

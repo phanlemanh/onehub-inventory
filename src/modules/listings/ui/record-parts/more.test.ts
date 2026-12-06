@@ -1,6 +1,7 @@
 // Row 12 (them-can), the record head's «…»: «Gắn sang căn khác» acts on the listing in view (ledger -54, from the
-// evidence gate of slice VP10-2), never on a closed one, and is not offered on the real screen while its dialog has no
-// unit-code search (supervisor's order G-2911-146: the search is slice «Tạo mới»'s, not yet chosen by the owner).
+// evidence gate of slice VP10-2), never on a closed one. The supervisor's order G-2911-146 held it off the real screen
+// while its dialog had no unit-code search; the dialog now has the draft's own search (draft-unit-code.tsx), and the
+// record's «…» places the dialog (record-more-menu.tsx), so it is offered.
 import { describe, expect, it, vi } from "vitest";
 
 import { label } from "@/modules/company-config";
@@ -17,7 +18,13 @@ vi.mock("server-only", () => ({}));
 
 const listing = (id: string) => ({ id }) as RecordPartProps["listing"];
 const props = (over: Partial<RecordPartProps>) =>
-  ({ listing: listing("newest"), isNewest: true, open: true, ...over }) as RecordPartProps;
+  ({
+    view: { unitNumber: "S1.05-1260" },
+    listing: listing("newest"),
+    isNewest: true,
+    open: true,
+    ...over,
+  }) as RecordPartProps;
 
 describe("record-more · Gắn sang căn khác (them-can AC-8)", () => {
   it("moves the listing in view, an earlier one too, through updateListing", () => {
@@ -40,11 +47,9 @@ describe("record-more · Gắn sang căn khác (them-can AC-8)", () => {
     expect(moveToOtherUnitAction(props({ listing: undefined as never }), () => {})).toBeNull();
   });
 
-  it("the real screen does not offer it while its dialog has no unit-code search", () => {
-    expect(
-      MOVE_TO_OTHER_UNIT_OFFERED,
-      "«Gắn sang căn khác» offered before slice «Tạo mới» gave its dialog the unit-code search",
-    ).toBe(false);
-    expect(useMoreActions(props({}))).toEqual([]);
+  it("the real screen offers it on an open listing, now that its dialog has the unit-code search", () => {
+    expect(MOVE_TO_OTHER_UNIT_OFFERED).toBe(true);
+    expect(useMoreActions(props({})).map((a) => a.key)).toEqual(["move-to-other-unit"]);
+    expect(useMoreActions(props({ open: false }))).toEqual([]);
   });
 });

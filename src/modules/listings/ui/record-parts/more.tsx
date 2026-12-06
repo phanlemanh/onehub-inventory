@@ -5,19 +5,20 @@
 //
 // «Gắn sang căn khác» (AC-8) moves the listing IN VIEW — not the unit's newest one — to another unit of the catalog,
 // through PATCH /api/v1/listings/<id> {field:"unit"} (rows 3h and 12, migration 025). It is offered only on an open
-// listing: a sold or withdrawn one stays on the unit it was sold on. Its dialog's body — the unit-code search and its
-// results — is the shared code field of slice «Tạo mới» (VP10-4), whose kind the owner has not chosen yet; until that
-// slice fills it, the action is built but not offered on the real screen (supervisor's order G-2911-146).
+// listing: a sold or withdrawn one stays on the unit it was sold on. The item opens the dialog of draft-move.tsx, whose
+// body is the draft's own unit-code search. A «…» slot asks for items and draws nothing, so the record's «…»
+// (record-more-menu.tsx) places that dialog once, next to the menu.
 import { label } from "@/modules/company-config";
 
+import { DRAFT_COPY } from "./draft-copy";
+import { openMove } from "./draft-move";
 import type { RecordAction, RecordPartProps } from "./types";
 
 /** The action's words, built from the label table's unit word like «Thêm …» (verb + noun, design/language.md). */
-export const moveToOtherUnitWords = (unitWord: string): string =>
-  `Gắn sang ${unitWord.toLocaleLowerCase("vi")} khác`;
+export const moveToOtherUnitWords = DRAFT_COPY.moveToOtherUnit;
 
-/** Turned on when slice «Tạo mới» gives the dialog its unit-code search; a test holds it off until then. */
-export const MOVE_TO_OTHER_UNIT_OFFERED = false;
+/** On: the record's «…» places MoveToOtherUnitDialog (record-more-menu.tsx), so the item never opens nothing. */
+export const MOVE_TO_OTHER_UNIT_OFFERED = true;
 
 /** The action «Gắn sang căn khác» on the listing in view, or null when there is none to move. */
 export function moveToOtherUnitAction(
@@ -34,9 +35,11 @@ export function moveToOtherUnitAction(
   };
 }
 
-/** The record head's «…» of row 12: nothing on the real screen until the dialog has its search (see above). */
+/** The record head's «…» of row 12: «Gắn sang căn khác» on the listing in view, once the dialog has its place. */
 export function useMoreActions(props: RecordPartProps): readonly RecordAction[] {
   if (!MOVE_TO_OTHER_UNIT_OFFERED) return [];
-  const move = moveToOtherUnitAction(props, () => {});
+  const move = moveToOtherUnitAction(props, (listingId) =>
+    openMove({ listingId, unitNumber: props.view.unitNumber }),
+  );
   return move ? [move] : [];
 }
