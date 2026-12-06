@@ -48,6 +48,7 @@ import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./re
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
+import { RECORD_MORE_IN_VIEW } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
@@ -277,6 +278,8 @@ export function ListingRecordFull({
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
+  // The head's «…» acts on the listing in view (row 12): it reads the pick, forgotten when the record closes.
+  useLayoutEffect(() => () => RECORD_MORE_IN_VIEW.forget(view.id), [view.id]);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
@@ -324,6 +327,7 @@ export function ListingRecordFull({
   const pick = (id: string) =>
     edit.leave(() => {
       setPickedId(id);
+      RECORD_MORE_IN_VIEW.pick(view.id, id);
       const body = top.current?.closest<HTMLElement>('[data-slot="record-panel-body"]');
       if (body) body.scrollTop = 0;
     });

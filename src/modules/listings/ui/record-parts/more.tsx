@@ -13,6 +13,7 @@ import { label } from "@/modules/company-config";
 
 import { DRAFT_COPY } from "./draft-copy";
 import { openMove } from "./draft-move";
+import { inViewProps, usePickedListingId } from "./more-in-view";
 import type { RecordAction, RecordPartProps } from "./types";
 
 /** The action's words, built from the label table's unit word like «Thêm …» (verb + noun, design/language.md). */
@@ -47,7 +48,9 @@ export function addAnotherUnitAction(start: () => void): RecordAction {
 }
 
 /** The record head's «…» of row 12: «Gắn sang căn khác» on the listing in view, and add another unit. */
-export function useMoreActions(props: RecordPartProps): readonly RecordAction[] {
+export function useMoreActions(frame: RecordPartProps): readonly RecordAction[] {
+  // The frame passes the newest listing; the body may have turned to an earlier one (more-in-view.ts).
+  const props = inViewProps(frame, usePickedListingId(frame.view.id));
   const move = MOVE_TO_OTHER_UNIT_OFFERED
     ? moveToOtherUnitAction(props, (listingId) =>
         openMove({ listingId, unitNumber: props.view.unitNumber }),

@@ -1011,8 +1011,12 @@ test("lan chao dang xem", async ({ browser }, info) => {
   const more = panel(page).locator('[data-slot="record-more"] [data-slot="row-actions"]');
   if ((await more.count()) > 0) {
     await more.click();
+    // The menu is open (it always offers adding another unit) before the absence is read and Escape closes it: an
+    // Escape with no menu open would close the record itself.
+    await expect(page.getByRole("menuitem", { name: DRAFT_COPY.addAnotherUnit() })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: moveWords })).toHaveCount(0);
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
   }
   // The older listing, open, is the one in view once picked; «…» acts on it (decision d-…-54), not on the newest.
   await record.locator(`li[data-listing-id="${older}"] [data-slot="listing-other"]`).click();
@@ -1049,8 +1053,12 @@ test("chua co lan chao", async ({ browser }, info) => {
   const more = panel(page).locator('[data-slot="record-more"] [data-slot="row-actions"]');
   if ((await more.count()) > 0) {
     await more.click();
+    // The menu is open (it always offers adding another unit) before the absence is read and Escape closes it: an
+    // Escape with no menu open would close the record itself.
+    await expect(page.getByRole("menuitem", { name: DRAFT_COPY.addAnotherUnit() })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: moveWords })).toHaveCount(0);
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
   }
   await expect(panel(page).getByText(moveWords)).toHaveCount(0);
   await pageReady(page);

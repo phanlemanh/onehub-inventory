@@ -8,6 +8,7 @@ import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
 import { useDraftSummary, type DraftSummary } from "./draft-summary";
+import { forgetPickedListing, setPickedListing } from "./more-in-view";
 import { DraftUnit } from "./draft-unit";
 import { RecordHistory } from "./history";
 import { useMoreActions } from "./more";
@@ -109,3 +110,11 @@ export const RECORD_DRAFT_SUMMARY: {
   row: string;
   use: (props: DraftPartProps) => DraftSummary | null;
 } = { slot: "draft-summary", row: "12", use: useDraftSummary };
+
+/** Row 12: the body writes the listing in view here, so the head's «…» acts on it (more-in-view.ts, decision -54). */
+export const RECORD_MORE_IN_VIEW: {
+  slot: string;
+  row: string;
+  pick: (viewId: string, listingId: string) => void;
+  forget: (viewId: string) => void;
+} = { slot: "record-more", row: "12", pick: setPickedListing, forget: forgetPickedListing };
