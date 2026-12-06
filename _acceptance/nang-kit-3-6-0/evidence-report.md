@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d37c2bddd70731cd75a6957cbdd7fc6de3a7f8e5
+verified_commit: 03eccc275998dbb2445914bed4529ae89549a152
 human_signoff: Phan Le Manh 2026-12-06
 ---
 
@@ -191,3 +191,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: all 13 evals passed; no failed eval, no judgment item, no mixed pass_rate.
+
+### Re-pin lần 1 — 2026-12-06, do nhánh chính tiến (PR #190, #193) sau lượt chấm; gộp vào nhánh
+run_id: repin-20261206T041406Z-47233
+sha: 03eccc275998dbb2445914bed4529ae89549a152 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
