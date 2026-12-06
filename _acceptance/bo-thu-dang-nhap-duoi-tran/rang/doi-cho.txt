@@ -1,0 +1,28 @@
+# Dời chỗ assert của tests/ci-yml-patch.test.ts khi việc e2e-db tách thành e2e-db-khoa, e2e-db-phan (ma trận) và
+# e2e-db (việc tổng). Viết TRƯỚC khi viết mã, trình ở Cổng Phạm vi. Không assert nào bị bớt: mỗi dòng là một câu `it`
+# của bài ghim cũ → việc nó đọc sau khi tách. Số expect() của mỗi khối cũ sau khi viết lại không nhỏ hơn trước (E10).
+# khối | câu it | việc cũ → việc mới
+ban va workflow (AC-9) | job e2e-db cua workflow mang dung anh, mat khau, cong, tran va lenh cua ban va | e2e-db → e2e-db-phan (ảnh, mật khẩu, cổng, lệnh make ci-db) + mọi việc nặng (trần)
+ban va workflow (AC-9) | pha: ban sao ban va sua mot dong cu thi phep loc bat dung dong | không đổi (đọc tệp vá)
+ban va workflow (AC-9) | ban va chi them dong | không đổi (đọc tệp vá)
+ban va workflow (AC-9) | job e2e-db o tang nang: sau quick, bo qua o ban nhap; o tong check khong cho no (chu kho quyet) | e2e-db → e2e-db-khoa (needs quick, điều kiện bản nháp); check không chờ việc nào tên e2e-db*
+ban va workflow (AC-9) | job e2e chi chay tren main sau khi gop, khong chay tren PR (chu kho 2026-12-01) | không đổi (việc e2e)
+ban va workflow (AC-9) | job e2e-db: cac buoc da chot theo dung thu tu, checkout van nong | e2e-db → nối khoa → phan → tổng theo thứ tự ấy
+ban va workflow (AC-9) | pha: bo buoc make ci-db khoi job thi phep so thu tu bat duoc | e2e-db → e2e-db-phan
+ci-thu doc chinh ban va (AC-9, AC-5) | (bốn câu) | không đổi (đọc tệp vá và ci-thu.sh)
+e2e-db doc danh sach rieng (AC-1) | buoc khoa cua e2e-db doc E2E_DB_NOT_INPUTS; e2e va HEAVY_NOT_INPUTS giu chu cu | e2e-db → e2e-db-khoa
+e2e-db doc danh sach rieng (AC-1) | pha: ban sao bo co --not-inputs thi bat duoc | e2e-db → e2e-db-khoa
+ma tran tep x khoa cua e2e-db (AC-2) | (hai câu) | không đổi (đọc E2E_DB_NOT_INPUTS)
+moi duong ma ci-db doc la dau vao (AC-3) | (hai câu) | không đổi (quét mã ci-db)
+main luon chay e2e-db, PR nhap van bo qua (AC-4) | viec chay o push len main va PR roi nhap; buoc tim luot xanh chi o pull_request | e2e-db → e2e-db-khoa
+main luon chay e2e-db, PR nhap van bo qua (AC-4) | pha: bo dieu kien cua buoc tim luot xanh thi bat duoc | e2e-db → e2e-db-khoa
+tran cua e2e-db 90 phut (AC-5) | ci.yml mang tran 90; ban va da ky cua ci-co-postgres van 60 | e2e-db → mọi việc nặng (khoa, phan, tổng) mang 90
+tran cua e2e-db 90 phut (AC-5) | pha: ban sao tran 60 thi bat duoc | e2e-db → e2e-db-phan
+tools/deploy van la dau vao cua e2e-db (AC-2, PH-1) | (một câu) | không đổi
+quet chuoi voi danh sach moi (AC-3, PH-2) | (một câu) | không đổi
+buoc so voi main: hinh (PH-3) | dung mot buoc, sau buoc tim luot xanh, truoc setup-node, doc cha thu nhat va chan doi ci.yml | e2e-db → e2e-db-khoa (bước main là bước cuối của khoa; setup-node ở các phần)
+buoc so voi main: hinh (PH-3) | pha: ban sao doc base.sha thi bat duoc | e2e-db → e2e-db-khoa
+buoc nang khong chay, khong ghi luot xanh sau khi trung main (PH-4) | sau buoc main: setup-node, npm ci, playwright, make ci-db, ghi, luu deu mang dieu kien | e2e-db → các phần chạy chỉ khi needs.e2e-db-khoa.outputs.chay == 'true'; ghi và lưu ở việc tổng mang cùng điều kiện
+buoc nang khong chay, khong ghi luot xanh sau khi trung main (PH-4) | pha: bo dieu kien o buoc luu cache thi bat duoc | e2e-db → e2e-db (việc tổng)
+buoc so voi main chay that tren ban nong (PH-5) | (ba câu) | e2e-db → e2e-db-khoa (đoạn lệnh rút từ khoa)
+main luon chay tron: buoc so voi main chi o pull_request (PH-6) | (hai câu) | e2e-db → e2e-db-khoa

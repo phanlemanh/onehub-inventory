@@ -10,7 +10,7 @@ Playwright. This repo replaces onehub-quy-hang for the MVP and takes only select
 1. **Companies are isolated.** Every company table has `company_id` and forced row level security. All queries go
    through one door, `withCompany`, under a role that does not own the tables. Only the `identity` module is exempt,
    because one person can belong to several companies.
-2. **A person always presses send.** No sending through personal Zalo, no posting to groups, no automatic replies.
+2. **A person always presses send.** A member may connect their own Zalo account and chat from inside the product. No posting to groups, no automatic replies.
 3. **Internal data never reaches the customer page.** Public data is built from the redaction rule, not hidden in the UI.
 
 ## SaaS and domain rules
