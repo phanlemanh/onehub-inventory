@@ -200,7 +200,8 @@ chay_bo_kiem() {
   done
   while read -r ca; do
     [ -z "$ca" ] && continue
-    if ! printf '%s\n' "${CA_SQL[@]}" | grep -qxF "$ca"; then
+    # Here-string, not a pipe into grep -q: see db/scripts/migrate.sh.
+    if ! grep -qxF -- "$ca" <<<"$(printf '%s\n' "${CA_SQL[@]}")"; then
       echo "HỎNG $ca: ca không có trong danh sách"
       rc=1
     fi

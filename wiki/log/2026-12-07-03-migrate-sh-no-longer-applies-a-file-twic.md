@@ -1,0 +1,1 @@
+migrate.sh no longer applies a file twice under load: the ledger check piped into grep -q, and under pipefail a closed pipe read as «not applied» (isolation case ap-hai-lan went red in grading rounds of rows 19b); same pipe removed from cach-ly.sh and khoi-phuc-thu.sh

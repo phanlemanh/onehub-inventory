@@ -90,7 +90,8 @@ if [ "$ban_restore" != "$ban_may_chu" ]; then
   exit 2
 fi
 if ! dau_tep=$("${restore_lenh[@]}" -l <"$tep" 2>&1); then
-  if printf '%s\n' "$dau_tep" | grep -q 'unsupported version'; then
+  # Here-string, not a pipe into grep -q: see db/scripts/migrate.sh.
+  if grep -q 'unsupported version' <<<"$dau_tep"; then
     # The archive format of a newer pg_dump (pg_dump 17 writes 1.16, unknown to pg_restore 16).
     echo "khoi-phuc: tệp sao lưu lấy bằng pg_dump mới hơn bản $ban_may_chu của máy chủ khôi phục — khôi phục vào máy chủ cùng bản với máy chủ gốc, KHÔNG sao lưu lại" >&2
     exit 2
