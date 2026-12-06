@@ -318,8 +318,10 @@ function AddressedPanel({
     [navigate],
   );
   useEffect(() => onReady(guarded), [onReady, guarded]);
-  // The region follows what is open (VP11-2): the row to tint, and the record the selection may move.
-  useEffect(() => onOpen(draftOpen ? DRAFT_OPEN : openId), [onOpen, draftOpen, openId]);
+  // The region follows what is open (VP11-2): the row to tint, and the record the selection may move. A layout effect,
+  // so the tint moves in the same render as the panel: a passive effect left one frame with the panel on the next
+  // record and the tint on the row before (10 of 18 checks in a walk of six «Sau», tests/e2e/chuan-hoa-mo-can.spec.ts).
+  useLayoutEffect(() => onOpen(draftOpen ? DRAFT_OPEN : openId), [onOpen, draftOpen, openId]);
   return (
     <PanelFor
       rows={rows}
