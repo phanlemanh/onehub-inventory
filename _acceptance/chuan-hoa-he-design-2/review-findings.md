@@ -1,8 +1,45 @@
 ## Trong hợp đồng
 
+Không có.
+
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **Opening a record from a link no longer moves the selection to its row or scrolls it into view**
+  Người dùng thấy gì: Khi mở một đường dẫn có sẵn căn, hoặc tải lại trang đang mở hồ sơ, ngăn vẫn mở đúng căn và dòng vẫn được tô. Nhưng ô đang chọn không nhảy tới dòng đó và bảng không cuộn tới, nên người dùng có thể phải tự tìm dòng trong bảng dài.
+  Căn cứ: Hậu quả nhẹ: không mất hay lộ dữ liệu, hồ sơ vẫn mở đúng căn, người dùng tự cuộn tìm được; nhưng đây là một hành vi người dùng đã quen ở bản trước nên nên đăng thành việc riêng.
+  file: `src/components/candidate/data-region.tsx`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Two accessibility waits copy a weaker version of the new shared wait**
+  Người dùng thấy gì: Người dùng không thấy gì khác đi. Chỉ là hai bài kiểm tra tự động có thể treo lâu hơn khi trang có biểu tượng đang quay mãi.
+  Căn cứ: Không ảnh hưởng người dùng, chỉ là chuyện gọn của bài kiểm tra và hiện chưa có bài nào bị treo, nên sửa lúc nào tiện cũng được.
+  file: `tests/e2e/ho-so-can.spec.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **red_list only counts failed test entries, so a run that went red without a failed test entry is reported as having nothing red**
+  Người dùng thấy gì: Công cụ chạy lại bài đỏ có thể báo là không có bài nào đỏ trong khi cả lượt chạy thật ra đã hỏng vì lỗi ngoài từng bài. Người dùng sản phẩm không bị ảnh hưởng, nhưng đội có thể tưởng lượt kiểm tra đã sạch.
+  Căn cứ: Không đụng tới dữ liệu hay màn hình người dùng; rủi ro là bỏ sót một lượt hỏng, và lần chạy kế hoặc bước kiểm tra chung vẫn có thể bắt được, nên ghi lại là đủ.
+  file: `tools/rerun_red/red_list.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **bai-do silently skips a report it cannot read and can still finish with exit 0**
+  Người dùng thấy gì: Khi một phần báo cáo kiểm tra bị cụt hoặc thiếu, công cụ chạy lại bài đỏ bỏ qua nó và vẫn báo xong êm. Người dùng sản phẩm không thấy gì, nhưng đội có thể bỏ sót một phần chạy đã đỏ.
+  Căn cứ: Không ảnh hưởng người dùng cuối và không mất dữ liệu; chỉ làm đội kiểm tra có thể bỏ sót một phần lỗi, và chạy lại là thấy được.
+  file: `db/scripts/bai-do.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 2 (hand-written fixture in the reader's own format): the E10 break of khong-noi.mjs puts a test.skip line straight into the parsed list and never goes through the git diff reader**
+  Người dùng thấy gì: Bài thử phá của một tính năng khác chưa thật sự kiểm phần đọc thay đổi từ kho mã, nên có thể không bắt được lỗi ở phần đó. Người dùng sản phẩm không bị ảnh hưởng trực tiếp.
+  Căn cứ: Chỉ làm bài kiểm tra yếu hơn mức tưởng, không chạm tới người dùng hay dữ liệu; thuộc việc khác nên ghi lại và xử lý ở đó.
+  file: `_acceptance/bo-thu-dang-nhap-duoi-tran/rang/khong-noi.mjs`
+  severity: medium
+  Đề xuất: known-limits
 
 - **The check that a visitor's not-found page leaks no internal labels was dropped, not moved (r3)**
   Người dùng thấy gì: Trang báo không tìm thấy mà khách ngoài nhìn thấy không còn được kiểm xem có lộ chữ nội bộ của sàn hay không. Nếu về sau có chữ nội bộ lọt ra đó thì không bài kiểm nào báo đỏ.
@@ -32,7 +69,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: wont-fix
 
-- **Shape 3 (relation reduced to a presence check): Alt+T is checked to move focus into any labelled section, not into the «Thông báo» region (r3)**
+- **Shape 3 (relation reduced to a presence check): Alt+T is checked to move focus into any labelled section, not into the «Thông báo» region (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm phím Alt+T chỉ xác nhận con trỏ nhảy vào một vùng có tên nào đó, chưa chắc là vùng Thông báo, nên nếu nhảy nhầm vùng thì vẫn xanh.
   Căn cứ: Chỉ làm bài kiểm lỏng hơn lời hứa, tính năng hiện đang chạy; nếu hỏng thì người dùng chỉ phải bấm tay sang vùng đúng, nên ghi lại là đủ.
   file: `tests/e2e-db/vp13.spec.ts`
@@ -46,7 +83,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: new-contract
 
-- **Two new plugin marketplaces are not pinned to a version, unlike the existing one (r1)**
+- **Two new plugin marketplaces are not pinned to a version, unlike the existing one (r1 · tệp đã đổi)**
   Người dùng thấy gì: Hai tiện ích thiết kế của người dựng có thể tự đổi phiên bản giữa các lần làm việc, nên kết quả dựng có lúc khác nhau. Người dùng sàn không thấy gì.
   Căn cứ: Chỉ ảnh hưởng người dựng chứ không đến người dùng sàn, không mất dữ liệu, và ghim lại sau cũng rẻ.
   file: `.claude/settings.json`
@@ -88,4 +125,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 4/5 lỗi rơi vào file không bộ đo nào phủ (tests/e2e/ho-so-can.spec.ts, tools/rerun_red/red_list.mjs, db/scripts/bai-do.sh, _acceptance/bo-thu-dang-nhap-duoi-tran/rang/khong-noi.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
