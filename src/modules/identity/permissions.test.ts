@@ -103,6 +103,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   viewImports: { ListAgent: "company", TeamLead: "company" },
   continueImport: { ListAgent: "own", TeamLead: "company" },
   undoImport: { ListAgent: "own", TeamLead: "company" },
+  // Row 15 (anh-va-san-sang-ban, owner's scope gate 2026-12-05, Hỏi-7): the keeper and the team lead manage the photos
+  // and see the Private tab.
+  manageListingPhotos: { ListAgent: "own", TeamLead: "company" },
+  viewInternalPhotos: { ListAgent: "own", TeamLead: "company" },
 };
 // Row 9e (bo-nut-theo-quyen): the seven draft rows the owner chose at the scope gate, written before the table.
 const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
@@ -142,6 +146,11 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 15: the photos of a listing.
+  "GET /api/v1/listings/[id]/photos",
+  "POST /api/v1/listings/[id]/photos",
+  "PATCH /api/v1/listing-photos/[photoId]",
+  "GET /api/v1/listing-photos/[photoId]/[variant]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -192,10 +201,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 29 × 15 = 435 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5)", () => {
+  it("every live action × every set of roles gets the widest scope: 31 × 15 = 465 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 15: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(435);
+    expect(r.count).toBe(465);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

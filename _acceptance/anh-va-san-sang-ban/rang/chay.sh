@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Commands of the record anh-va-san-sang-ban (row 15), one per eval, run from the repository root.
+# Usage: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh <E-id>
+# Database runs use this record's lane (DB_LANE anh, DB_PORT 5633): make db-up DB_LANE=anh DB_PORT=5633 first.
+# Each spec skips the widths its eval does not name, so the runner passes all four and the spec picks.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+
+vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
+vtdb() { DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
+# The browser runs of CI have no database. A blank value (a space, which Next keeps and the config reads as absent)
+# makes a local run match CI: the record reads the sample photos.
+pw() { DATABASE_URL=" " npx playwright test "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list; }
+pwdb() {
+  DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" \
+    npx playwright test -c playwright.db.config.ts "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list
+}
+
+case "${1:-}" in
+  E1) pwdb tests/e2e-db/anh-can.spec.ts -g "E1 " ;;
+  E2) vt tests/anh-can-gioi-han.test.ts tests/anh-can-cua.test.ts \
+        && vtdb tests/db/anh-can.db.test.ts \
+        && pw tests/e2e/anh-can.spec.ts -g "E2 " \
+        && pwdb tests/e2e-db/anh-can.spec.ts -g "E2 " ;;
+  E3) vt tests/anh-can-thong-tin-an.test.ts && vtdb tests/db/anh-can.db.test.ts -t "GPS|Exif|hidden block" \
+        && pwdb tests/e2e-db/anh-can.spec.ts -g "E3 " ;;
+  E4) pw tests/e2e/anh-can.spec.ts -g "E4 " ;;
+  E5) vtdb tests/db/anh-can.db.test.ts && pwdb tests/e2e-db/anh-can.spec.ts -g "E5 " ;;
+  E6) vtdb tests/db/anh-can.db.test.ts && pwdb tests/e2e-db/anh-can.spec.ts -g "E6 " ;;
+  E7) vt src/modules/identity/permissions.test.ts \
+        && vtdb tests/db/bang-quyen-api.db.test.ts \
+        && pwdb tests/e2e-db/anh-can-quyen.spec.ts ;;
+  E8) DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" bash db/scripts/cach-ly.sh \
+        && vtdb tests/db/anh-can.db.test.ts \
+        && pw tests/e2e/anh-can.spec.ts -g "E8 " ;;
+  E9) vt tests/anh-can-cong-khai.test.ts ;;
+  E10) vt tests/san-sang-ban.test.ts && pwdb tests/e2e-db/san-sang-ban.spec.ts ;;
+  E11) pw tests/e2e/anh-can.spec.ts -g "E11 " ;;
+  E12) pw tests/e2e/anh-can.spec.ts -g "E12 " ;;
+  *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
+esac

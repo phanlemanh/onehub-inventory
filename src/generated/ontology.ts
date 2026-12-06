@@ -296,6 +296,29 @@ export interface ListingPendingUnit {
   pendingUnitId: string;
 }
 
+export type ListingPhotoPermission = "Public" | "Private";
+
+/** One photo of a listing, inside one company, in one of two tabs: Public (Gửi được, may go to a customer) or Private (Nội bộ, only the agent keeping the unit and the team lead see it). The server keeps a large and a small copy with every hidden metadata block removed, never the original file. Removing a photo marks it; the bytes are kept 30 days for undo, then erased (row 15, _acceptance/anh-va-san-sang-ban). */
+export interface ListingPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  permission: ListingPhotoPermission;
+  preferredPhotoYN: boolean;
+  order: number;
+  mimeType: string;
+  imageWidth: number;
+  imageHeight: number;
+  addedBy: string;
+  /** ISO datetime */
+  addedAt: string;
+  removedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
+}
+
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
 export interface ListingUnit {
   id: string;
@@ -501,6 +524,12 @@ export interface UpdateListingInput {
 export interface ActivateListingInput {
 }
 
+export interface ManageListingPhotosInput {
+}
+
+export interface ViewInternalPhotosInput {
+}
+
 export interface ImportListingsInput {
 }
 
@@ -589,6 +618,10 @@ export interface ActionHandlers {
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Add photos to a listing, set its cover photo, move a photo to the other tab, remove a photo and undo the removal (own scope is the unit one keeps). */
+  manageListingPhotos(input: ManageListingPhotosInput, ctx: ActionContext): Promise<void>;
+  /** See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps). */
+  viewInternalPhotos(input: ViewInternalPhotosInput, ctx: ActionContext): Promise<void>;
   /** Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for oneself; company scope picks a list agent of the company). */
   importListings(input: ImportListingsInput, ctx: ActionContext): Promise<void>;
   /** See the company's recent imports and what each one added, taught and kept as written. */
@@ -1206,8 +1239,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select"],
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_photos select", "table photo_bytes select"],
     },
   },
   {
@@ -1284,6 +1317,56 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "manageListingPhotos",
+    description: "Add photos to a listing, set its cover photo, move a photo to the other tab, remove a photo and undo the removal (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/photos", "PATCH /api/v1/listing-photos/[photoId]"],
+      db: ["table listing_photos insert", "table listing_photos update", "table photo_bytes insert", "table photo_bytes delete"],
+    },
+  },
+  {
+    name: "viewInternalPhotos",
+    description: "See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "query",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listing_photos select", "table photo_bytes select"],
     },
   },
   {

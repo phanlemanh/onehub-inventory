@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 859e2a20fd97. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 050bc722329f. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
@@ -332,6 +332,10 @@ Written from the design ledgers at 859e2a20fd97. Do not change it here: change a
 - **Toaster** (atom), `src/components/ui/sonner.tsx`
 - **Spinner** (atom), `src/components/ui/spinner.tsx`
 - **Switch** (atom), `src/components/ui/switch.tsx`: size
+- **Tabs** (atom), `src/components/ui/tabs.tsx`: orientation
+- **TabsList** (atom), `src/components/ui/tabs.tsx`
+- **TabsTrigger** (atom), `src/components/ui/tabs.tsx`
+- **TabsContent** (atom), `src/components/ui/tabs.tsx`
 - **Textarea** (atom), `src/components/ui/textarea.tsx`
 - **Tooltip** (atom), `src/components/ui/tooltip.tsx`
 - **TooltipTrigger** (atom), `src/components/ui/tooltip.tsx`

@@ -47,5 +47,6 @@ defines the concept; anything else is marked as our own. Every display label and
 | `FeeInclusion`           | Điều kiện phí của một lần chào: Giá chào đã gồm thuế phí (Bao phí, `Included`) hay chưa (Không bao phí, `Excluded`). Riêng của ta; RESO 2.1 không có.                                                                                 | Bên trả phí trong hợp đồng                                                           | Điều kiện phí    |
 | `NetToSeller`            | Số tiền chủ nhận về của một lần chào Bao phí: Giá chào trừ các khoản thuế phí đang bật, làm tròn xuống tới đồng. Riêng của ta.                                                                                                        | Giá chốt (`ClosePrice`)                                                              | Về tay           |
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
+| `ListingPhoto` | Một ảnh của lần chào trong một sàn, ở ngăn Gửi được (Public) hay Nội bộ (Private). RESO `Media`. | `Listing` (lần chào mà ảnh thuộc về); ảnh bìa là một ảnh Gửi được, không phải khái niệm riêng | Ảnh của căn |
 
 <!-- Add your terms above. Keep definitions to one sentence. -->

@@ -18,6 +18,8 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { postgresPhotoStore } from "@/modules/listings/photo-store";
+import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 
 import {
@@ -39,8 +41,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles.
-const API_CELLS = 88;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 15's four photo doors (two
+// of manageListingPhotos, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
+const API_CELLS = 112;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -91,6 +94,14 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
+  // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
+  // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
+  const photos = createPhotoHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+  });
+  const NO_PHOTO = "00000000-0000-4000-8000-0000000000fc";
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -215,6 +226,27 @@ async function apiWorld(suffix: string) {
             cookie,
           ),
           NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/photos":
+        return photos.list(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "POST /api/v1/listings/[id]/photos":
+        return photos.add(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "POST", {}, cookie),
+          NO_LISTING,
+        );
+      case "PATCH /api/v1/listing-photos/[photoId]":
+        return photos.change(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}`, "PATCH", { action: "cover" }, cookie),
+          NO_PHOTO,
+        );
+      case "GET /api/v1/listing-photos/[photoId]/[variant]":
+        return photos.bytes(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}/full`, "GET", undefined, cookie),
+          NO_PHOTO,
+          "full",
         );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
