@@ -12,7 +12,7 @@ links:
 sources: [_acceptance/them-can/decisions.jsonl, docs/superpowers/plans/2026-11-29-them-can.md]
 ---
 
-# 0062 Mô-đun lần chào dùng lớp riêng của sàn khi thêm căn
+# 0068 Mô-đun lần chào dùng lớp riêng của sàn khi thêm căn
 
 ## Status
 

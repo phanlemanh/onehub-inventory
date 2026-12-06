@@ -5,7 +5,7 @@
 // record's own summary and label column (96 px, 112 px from 768 px), one button at the foot. The read record beside it
 // is the module's real ListingRecordFull for the same unit. ?luc=doc|nhap|goi-y|lan-truoc|loi|dong, ?role=lead,
 // ?khoi=autocomplete|combobox. The panel has no draft state yet: this prototype hides the walking buttons of its head
-// and adds the «Bản nháp» tag; the summary markup is copied from listing-record-full.tsx (it is not exported).
+// and adds the DraftBadge tag; the summary markup is copied from listing-record-full.tsx (it is not exported).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -42,16 +42,16 @@ const lower = (s: string) => s.toLocaleLowerCase("vi");
 const area = (n: number) => `${n.toLocaleString("vi-VN")} m²`;
 const W = {
   newUnit: `${label("Unit")} mới`,
-  draft: "Bản nháp",
+  draft: label("DraftBadge"),
   add: `Thêm ${lower(label("Unit"))}`,
   code: `Mã ${lower(label("Unit"))}`,
   self: "Bạn",
   selfWhy: `${label("ListAgent")} tạo ${lower(label("Unit"))} cho chính mình.`,
-  priceOptional: "Không bắt buộc.",
+  priceOptional: `${label("OptionalField")}.`,
   priceError: (t: string) => `Chưa hiểu «${t}» — gõ như 4,65 tỷ hoặc 950 triệu`,
   reuse: "Lấy lại thông tin lần chào trước",
   earlier: `Lần 1 · ${label("StatusClosed")} · 03/2026 · 3,9 tỷ`,
-  dropVerb: "Bỏ bản nháp",
+  dropVerb: label("DiscardDraft"),
   dropWhat: `${CODE} và giá ${PRICE} đã gõ sẽ mất; chưa có gì được lưu.`,
   dropDone: "Đã bỏ bản nháp.",
 };
@@ -197,7 +197,7 @@ function Summary({ unit, price }: { unit: Found | undefined; price: number | nul
 
 /**
  * The panel has no draft state: in this prototype only, hide its walking buttons (all but «Đóng») and tag its title
- * «Bản nháp». The real state belongs to the standardising slice of «Tạo mới».
+ * DraftBadge. The real state belongs to the standardising slice of «Tạo mới».
  */
 function DraftHead() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);

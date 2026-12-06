@@ -68,7 +68,7 @@ export const COPY = {
   error: "Chưa thêm được. Mọi ô vẫn giữ nguyên.",
   offline: "Cần mạng để thêm căn.",
   done: (code: string) => `Đã thêm ${code}. Hồ sơ đang mở.`,
-  near: "Có phải căn này?",
+  near: label("IsThisTheUnit"),
   notNear: `Không phải — tạo ${lower(label("Unit"))} tay`,
   previous: `Lần chào trước: ${label("StatusClosed")} 03/2026`,
   reuse: "Lấy lại thông tin lần chào trước",

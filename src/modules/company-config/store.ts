@@ -438,7 +438,7 @@ export type NearCode =
   | { kind: "pending"; pendingId: string; code: string };
 
 /**
- * The codes one keystroke from `code` that this company can see (row 12, «Có phải căn này?»): the catalog's original unit
+ * The codes one keystroke from `code` that this company can see (row 12, IsThisTheUnit): the catalog's original unit
  * codes, the company's own unit codes and its pending units in use, by the catalog's near rule (`nearCodes`), at most
  * five. Only codes whose folded length is within one of the typed code's are read. Another company's codes never come.
  */

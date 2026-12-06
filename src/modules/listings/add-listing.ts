@@ -1,7 +1,7 @@
 // Adding one listing by hand (roadmap row 12, AC-1, AC-3, AC-4, AC-6): POST /api/v1/listings. The listing goes on a
 // unit of the shared catalog, on a pending unit the company already has, or on a pending unit made from the code the
 // person typed when the catalog has no such unit. Everything is written in one withCompany transaction: the pending
-// unit through company-config's door (addPendingUnit, decision 0062), the listing through the create door of row 11
+// unit through company-config's door (addPendingUnit, decision 0068), the listing through the create door of row 11
 // (createListings), with no import. The shared catalog is never written. A unit that already has an open listing in
 // the company is refused with 409, and the database's one-open-listing indexes refuse a second one that arrives at the
 // same moment, so two people pressing at once get one listing and one refusal.

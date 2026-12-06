@@ -33,5 +33,5 @@ Căn và chữ toà của tệp ở cột Toà; thuộc tính căn để trống
 ## History
 
 - 2026-11-29 — Hàng 12 «Thêm căn»: cột `moved_at` và đường gắn tin sang căn Danh mục, migration 025, quyết định
-  [0063](../decisions/0063-gan-tin-can-cho-sang-can-danh-muc.md).
+  [0069](../decisions/0069-gan-tin-can-cho-sang-can-danh-muc.md).
 - 2026-11-17 — Thêm ở hàng 11 «Nhập Excel» để căn chưa có trong danh mục lên được Bảng hàng.

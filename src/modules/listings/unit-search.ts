@@ -3,7 +3,7 @@
 // reader → the company's pending units), the same rule the file import uses, so the search and the import never
 // disagree. Listings adds what only it knows: whether a unit already has an open listing in the company. When nothing
 // matches, the codes one keystroke away (nearInCompany) come back as a warning. One door (readCatalog), one
-// transaction of withCompany (decision 0062): another company's codes and pending units never come.
+// transaction of withCompany (decision 0068): another company's codes and pending units never come.
 import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
