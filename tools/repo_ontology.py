@@ -84,9 +84,24 @@ def _ws(s: str, j: int) -> int:
     return j
 
 
+def _quoted_end(s: str, j: int) -> int:
+    """The index just past the quoted scalar that opens at j (`'…'` with `''`, or `"…"` with backslash escapes)."""
+    c = s[j]
+    end = j + 1
+    while end < len(s):
+        if s[end] == c and not (c == "'" and end + 1 < len(s) and s[end + 1] == "'"):
+            break
+        end += 2 if (c == "'" and s[end] == "'") or (c == '"' and s[end] == "\\") else 1
+    return end + 1
+
+
 def _flow_key_end(s: str, j: int) -> int:
-    """Where a flow-map key that starts at j ends: its `:`, or the `,` or `}` of a key with no value."""
-    ends = [k for k in (s.find(c, j) for c in ":,}") if k >= 0]
+    """Where a flow-map key that starts at j ends: its `:`, or the `,` or `}` of a key with no value.
+
+    A quoted key is read to its closing quote first, so a `:`, `,` or `}` inside the quotes is part of the key.
+    """
+    start = _ws(s, _quoted_end(s, j)) if s[j] in "\"'" else j
+    ends = [k for k in (s.find(c, start) for c in ":,}") if k >= 0]
     return min(ends) if ends else -1
 
 
@@ -135,12 +150,8 @@ def _flow_value(s: str, j: int) -> tuple[Any, int]:
             else:
                 raise YamlError(f"bad flow map: {s!r}")
     if c in "\"'":
-        end = j + 1
-        while end < len(s):
-            if s[end] == c and not (c == "'" and end + 1 < len(s) and s[end + 1] == "'"):
-                break
-            end += 2 if (c == "'" and s[end] == "'") or (c == '"' and s[end] == "\\") else 1
-        return _scalar(s[j : end + 1]), end + 1
+        end = _quoted_end(s, j)
+        return _scalar(s[j:end]), end
     end = j
     while end < len(s) and s[end] not in ",]}":
         end += 1

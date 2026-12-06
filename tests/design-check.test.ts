@@ -136,6 +136,32 @@ describe("determinism ledger", () => {
     expect(JSON.parse(result.stdout)).toEqual({ a: 1, b: null, c: null });
   });
 
+  it.each([
+    ["{ 'a,b', z: 2 }", { "a,b": null, z: 2 }],
+    ['{ z: 2, "a,b": 1 }', { "a,b": 1, z: 2 }],
+    ["{ 'a}b': [1, 2] }", { "a}b": [1, 2] }],
+    ['{ "a:b": { x: 1 }, z: 2 }', { "a:b": { x: 1 }, z: 2 }],
+    ["{ 'a, b: c': 'v,w' }", { "a, b: c": "v,w" }],
+    ["{ 'it''s,x' }", { "it's,x": null }],
+    ['{ "q\\"x,y" : 1 }', { 'q"x,y': 1 }],
+  ])(
+    "reads the quoted flow-map key in %s whole without PyYAML, as PyYAML does",
+    (text, expected) => {
+      const result = spawnSync(
+        "python3",
+        [
+          "-S",
+          "-c",
+          "import json,sys;sys.path.insert(0,'tools');from repo_ontology import parse_yaml;print(json.dumps(parse_yaml(sys.argv[1])))",
+          text,
+        ],
+        { encoding: "utf8" },
+      );
+      expect(result.stderr).toBe("");
+      expect(JSON.parse(result.stdout)).toEqual(expected);
+    },
+  );
+
   it("reads the real ledger without PyYAML", () => {
     const result = spawnSync("python3", ["-S", "tools/design_check.py"], { encoding: "utf8" });
     expect(result.stderr).toBe("");
