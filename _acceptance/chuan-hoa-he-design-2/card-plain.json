@@ -1,0 +1,40 @@
+{
+  "feature_plain": "Trên Bảng hàng, bấm một lần lên ô chỉ chọn ô; hồ sơ căn mở bằng mã căn (một đường dẫn thật, ⌘-bấm ra thẻ mới) hoặc nút ở ô số thứ tự; khi hồ sơ đang mở thì nó đi theo dòng được chọn, dòng đang mở được tô, ngăn mở và đổi căn có chuyển động ngắn. Ở Tuỳ chỉnh của sàn, Quản trị sàn sửa ngay trong ô; nhãn vai ở Thành viên thành xám trung tính; chữ gợi ý của bút chì hiện khi rê.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ chỉ chọn ô khi Đầu chủ bấm một lần lên ô thường hay ô khoá — không mở, không đổi hồ sơ."},
+    {"id": "AC-2", "p": "Sẽ biến mã căn thành đường dẫn thật: bấm thường mở hồ sơ tại chỗ, ⌘/Ctrl-bấm hay bấm giữa mở thẻ mới cùng trang đang xem (giữ lối tắt trạng thái, góc nhìn, nơi chốn, từ tìm)."},
+    {"id": "AC-3", "p": "Sẽ hiện nút mở hồ sơ ở ô số thứ tự của dòng đang rê (máy cảm ứng: dòng đang chọn), cao ít nhất 24 px."},
+    {"id": "AC-4", "p": "Sẽ cho hồ sơ đang mở đi theo dòng Đầu chủ chọn — bằng chuột, mũi tên hay Tab — ở cả ngăn nổi và ngăn ghim; dòng nhóm và ô cùng dòng không làm nó đổi."},
+    {"id": "AC-5", "p": "Sẽ hỏi «Bỏ thay đổi?» trước khi đi theo dòng khác nếu đang gõ dở, cả khi sửa hồ sơ lẫn khi đang thêm căn."},
+    {"id": "AC-6", "p": "Sẽ tô dòng của căn đang mở (nền nhạt và vạch trái); «Sau», «Trước» kéo theo dòng tô và ô chọn, cuộn lưới cho dòng ấy vào tầm nhìn."},
+    {"id": "AC-7", "p": "Sẽ cho ngăn mở mờ dần và trượt 8 px trong 200 ms, đóng mờ đi 150 ms, đổi căn thì thân ngăn hiện dần 150 ms; người tắt chuyển động và điện thoại chỉ thấy mờ."},
+    {"id": "AC-8", "p": "Sẽ cho Quản trị sàn sửa bốn loại chữ ở Tuỳ chỉnh ngay trong ô (Nhãn riêng, tên Trường riêng, Cách viết khác, tên Mẫu nhập), lưu thật, Esc huỷ, lỗi máy chủ hiện dưới ô."},
+    {"id": "AC-9", "p": "Sẽ cho mọi nhãn vai ở màn Thành viên cùng một màu xám trung tính, ở cả nền sáng và tối."},
+    {"id": "AC-10", "p": "Sẽ cho chữ «Bấm Enter để đổi ô này» hiện thật cạnh bút chì khi rê; ô khoá và vai không có quyền sửa thì không có."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không đổi luật phím của lát trước (Enter sửa, phím cách mở) và chưa thêm phím tắt cho «Sau», «Trước»."},
+    {"id": "OOS-2", "p": "Không sửa danh sách lựa chọn của Trường riêng trên ô; thêm hay ngừng dùng mục Tuỳ chỉnh vẫn qua nút đầu màn và «…»."},
+    {"id": "OOS-3", "p": "Không đưa lọc gõ trong cột vào địa chỉ, không làm lọc bằng lời thường hay dải «Đang lọc» — để lát 3."},
+    {"id": "OOS-4", "p": "Không đụng «Thêm căn», «Nạp tệp» và đầu Bảng hàng — đã xong ở hàng trước."},
+    {"id": "OOS-5", "p": "Không làm Thuế phí, trạng thái trống, hộp Mời người — thuộc hàng đang chạy song song."},
+    {"id": "OOS-6", "p": "Không cho sửa trên thẻ điện thoại — luật cũ giữ nguyên."}
+  ],
+  "scope_plain": "Những phần để hàng khác hay giữ nguyên:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi cách vào hồ sơ đều được đo: bấm mã căn và ⌘-bấm (AC-2), nút ô số thứ tự (AC-3), phím cách và Enter của lát trước vẫn chạy, thẻ điện thoại mang cùng địa chỉ."},
+    {"i": 1, "p": "Những cú bấm không được mở hồ sơ: ô thường, ô khoá, ô cùng dòng đang mở (AC-1), dòng nhóm (AC-4)."},
+    {"i": 2, "p": "Mọi trạng thái của ngăn: đóng, nổi, ghim, đang gõ dở, đang thêm căn, toàn màn trên điện thoại (AC-1, 4, 5, 7)."},
+    {"i": 3, "p": "Mọi cách đi lại: chọn dòng khác bằng chuột hay phím, «Sau», «Trước», dòng đang ở ngoài tầm nhìn (AC-4, AC-6)."},
+    {"i": 4, "p": "Chuyển động bật và tắt, trên máy tính và điện thoại (AC-7), có chuỗi khung ảnh làm bằng chứng."},
+    {"i": 5, "p": "Ba màn và các vai: Bảng hàng; Tuỳ chỉnh với vai có quyền, không quyền, lỗi máy chủ; Thành viên sáng và tối (AC-8, 9, 10)."},
+    {"i": 6, "p": "Các khổ màn: 1024 và 1440 cho lưới, 360 cho điện thoại, ghim từ 1440."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Chưa nói rõ đường dẫn của mã căn mang theo lọc nào. Đã chốt: mang đúng những gì đã nằm trong địa chỉ hôm nay (lối tắt trạng thái, góc nhìn, nơi chốn, từ tìm); lọc gõ trong cột để lát 3; gửi cho người khác vẫn dùng «Chép đường dẫn». Bài đo nay vào trang bằng đường thật thay vì chuỗi viết tay."},
+    {"i": 1, "p": "Bài đo ngăn đi theo dòng có thể xanh khi thân ngăn hiện nhầm căn lúc lướt nhanh, hoặc khi Lùi làm khác lời đã hỏi. Đã thêm hai ca: lướt nhanh ba dòng và bấm Lùi."},
+    {"i": 2, "p": "Bài đo «Bỏ thay đổi?» chỉ thử khi sửa hồ sơ và khi bấm chuột. Đã thành bốn ca: sửa hồ sơ và thêm căn, mỗi thứ qua chuột và qua phím mũi tên."},
+    {"i": 3, "p": "Bài đo chữ gợi ý bút chì chưa đo vai không có quyền và phía Tuỳ chỉnh. Đã thêm cả hai phía, ca phủ định là ô khoá có lý do và vai không quyền sửa."},
+    {"i": 4, "p": "Chưa có bảng nối từng điều của ngưỡng sang bài đo. Đã thêm mục «Đường đo»; phần UAT dồn về cuối lộ trình như lời chủ kho."}
+  ]
+}

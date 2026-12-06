@@ -26,7 +26,7 @@ import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { FEE_COPY, FEE_PROBLEM_COPY } from "../../src/modules/company-config/ui/fee-copy";
 import { IMPORT_COPY, STEP_WORDS } from "../../src/modules/imports/ui/copy";
 
-import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
+import { chupAnh, pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -288,6 +288,11 @@ test.describe("vp13", () => {
     test.skip(!["1024", "1440"].includes(info.project.name), "runs at 1024 and 1440");
     const page = await as(browser, info, agentStateOf);
     await page.goto("/nhap-tep");
+    // Playwright catches the page's file chooser only once a «filechooser» listener has turned that on, and the turning
+    // on is not awaited: added in the same Promise.all as the Enter below, the key could reach the browser first, which
+    // then opened a real chooser and cancelled it at once (an input `cancel` event in the same millisecond as the
+    // product's click(); CI 12-06, 4 of 4 at 1024; VP11-2). A listener here turns it on long before the keys.
+    page.on("filechooser", () => undefined);
     const zone = page.locator('[data-slot="file-drop"]');
     await expect(zone).toBeVisible();
     await expect(zone).toContainText(IMPORT_COPY.drop);
@@ -300,6 +305,9 @@ test.describe("vp13", () => {
 
     // Tab to the zone, then Enter opens the file chooser; the chosen file goes on to «Ghép cột» as before.
     const input = page.getByLabel(IMPORT_COPY.drop);
+    // Keys only once the page is hydrated and the file input carries React's handler (Enter is its own onKeyDown), as
+    // the repository's other tests wait. Not the fix of the 12-06 failure: that is the listener after goto above.
+    await pageReady(page, { el: input });
     await page.locator("h1").first().click();
     for (
       let i = 0;

@@ -5,6 +5,8 @@
 // rule's pinned message (evals.yaml, E8). A verdict returns its problems, none when the rule holds.
 import type { Locator, Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
+
 export interface Box {
   x: number;
   y: number;
@@ -45,8 +47,9 @@ export interface ReadRows {
   parts: string[];
 }
 
-/** The rows of the record body in the panel, with their boxes. */
+/** The rows of the record body in the panel, with their boxes, once the panel stands still (its entry slides 8 px). */
 export async function measureFrame(page: Page): Promise<Frame> {
+  await dungYen(page);
   const lines = await page
     .locator(
       '[data-slot="record-panel"] [data-slot="record-panel-body"] [data-slot="record-field"]',
@@ -85,8 +88,9 @@ export async function measureFrame(page: Page): Promise<Frame> {
   return { width: page.viewportSize()!.width, lines };
 }
 
-/** The read record's rows (`[data-field]` with a label and a value) and parts, in order. */
+/** The read record's rows (`[data-field]` with a label and a value) and parts, in order, once the panel stands still. */
 export async function measureRead(page: Page): Promise<ReadRows> {
+  await dungYen(page);
   return page
     .locator('[data-slot="record-panel"] [data-slot="listing-record"]')
     .evaluate((root) => {
@@ -215,6 +219,8 @@ export async function measureSuggestions(
     const b = (await l.boundingBox())!;
     return { x: b.x, y: b.y, w: b.width, h: b.height };
   };
+  // Before: once the panel stands still, so «before» is where the line rests, not a frame of the panel's entry.
+  await dungYen(page);
   const belowBefore = await at(below);
   await input.fill(text);
   const popup = page.locator('[data-slot="autocomplete-popup"]');
