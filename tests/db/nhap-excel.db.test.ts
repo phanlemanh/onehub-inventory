@@ -1765,8 +1765,10 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
         "python3",
         [
           "-c",
-          "import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))",
+          // The repository's own YAML reader (tools/repo_ontology.py): no PyYAML needed.
+          "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[2]+'/tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))))",
           join(import.meta.dirname, "..", "..", "ontology", "entities", "ImportRun.yaml"),
+          join(import.meta.dirname, "..", ".."),
         ],
         { encoding: "utf8" },
       ),
