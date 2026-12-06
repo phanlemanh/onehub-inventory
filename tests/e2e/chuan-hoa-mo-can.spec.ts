@@ -696,6 +696,67 @@ test.describe("AC-6 · open row is tinted and the selection follows", () => {
   });
 });
 
+// ---- A record named in the address: the selected cell and the view follow it -------------------------------------------
+// S4 round 7 of VP11-2 (review, outside the contract): opened from a link or after a reload, the record's row was tinted
+// but the selected cell stayed where it was and the row stayed out of view. Round 6 did both. Not in an AC: its own name,
+// so no eval's filter picks it up; make e2e runs it.
+
+/** The row of the selected cell, and whether the row `id` lies inside the grid's viewport. */
+async function selectionOf(
+  page: Page,
+  id: string,
+): Promise<{ row: string | null; inView: boolean }> {
+  return page.evaluate((rowId) => {
+    const body = document.querySelector('[data-slot="data-region-body"]');
+    const focused = body?.querySelector("td[data-cell-focused]")?.closest("tr");
+    const tr = body?.querySelector(`tr[data-row-id="${CSS.escape(rowId)}"]`);
+    const box = body?.querySelector('[data-slot="scroll-area-viewport"]');
+    const a = tr?.getBoundingClientRect();
+    const b = box?.getBoundingClientRect();
+    return {
+      row: focused?.getAttribute("data-row-id") ?? null,
+      inView: !!a && !!b && a.top >= b.top - 1 && a.bottom <= b.bottom + 1,
+    };
+  }, id);
+}
+
+test.describe("record from the address · the selected cell and the view follow it", () => {
+  test("a link naming a row out of view, then a reload: that row is tinted, holds the selected cell and is in view", async ({
+    page,
+  }) => {
+    test.skip(!["1024", "1440"].includes(test.info().project.name), "the grid shows from 768 px");
+    await openAt(page);
+    const scroller = page
+      .locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]')
+      .first();
+    // The grid must be long enough to scroll, or «in view» proves nothing.
+    expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight * 2)).toBe(true);
+    await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const id =
+      (await page
+        .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
+        .last()
+        .getAttribute("data-row-id")) ?? "";
+    expect(id).not.toBe("");
+
+    for (const how of ["link", "reload"] as const) {
+      if (how === "link")
+        await page.goto(`/inventory?role=ListAgent&record=${encodeURIComponent(id)}`);
+      else await page.reload();
+      await regionReady(page);
+      await expect(panel(page)).toHaveAttribute("data-record-id", id);
+      await expect
+        .poll(() => selectionOf(page, id), {
+          timeout: 5_000,
+          message: `${how}: selection and view`,
+        })
+        .toEqual({ row: id, inView: true });
+      // Tinted once drawn: the grid draws only the rows in view.
+      checkTint(await tintOf(page), id, how);
+    }
+  });
+});
+
 // ---- AC-7 · motion ------------------------------------------------------------------------------------------------------
 
 /** One running animation of an element, sampled at its start and its end. */

@@ -481,6 +481,11 @@ function RecordCodeLink({
 /**
  * Brings a row into the grid's view: its cell when the row is drawn, else the scroll box moves to where the row sits
  * (the body draws only the rows in view) and the cell is brought in once drawn.
+ *
+ * A link naming a record, or a reload, moves the record while the page mounts (S4 round 7). The rows are in the table
+ * then, but the virtual body has drawn none and its scroll box has no height; a frame later the body attaches its scroll
+ * box and puts it back at the top, over a scroll made before. So until the cell is drawn, each frame measures again and
+ * puts the box back where the row sits when it is not there, for a second at most.
  */
 function scrollRowIntoView(
   box: HTMLElement | null,
@@ -499,21 +504,27 @@ function scrollRowIntoView(
     now.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     return;
   }
-  const scroller = [
-    box.querySelector<HTMLElement>('[data-slot="data-grid-table-viewport"]'),
-    box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]'),
-  ].find((el) => el !== null && el.scrollHeight > el.clientHeight);
-  const drawn = box.querySelector<HTMLElement>("tbody tr[data-row-id]");
-  const index = indexOf();
-  if (!scroller || !drawn || index < 0) return;
-  scroller.scrollTop = Math.max(0, index * drawn.offsetHeight - scroller.clientHeight / 2);
-  let tries = 10;
+  let tries = 60;
   const settle = () => {
     const cell = cellOf();
-    if (cell) cell.scrollIntoView({ block: "nearest", inline: "nearest" });
-    else if (tries-- > 0) requestAnimationFrame(settle);
+    if (cell) {
+      cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      return;
+    }
+    const index = indexOf();
+    if (index < 0) return;
+    const scroller = [
+      box.querySelector<HTMLElement>('[data-slot="data-grid-table-viewport"]'),
+      box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]'),
+    ].find((el) => el !== null && el.scrollHeight > el.clientHeight);
+    const drawn = box.querySelector<HTMLElement>("tbody tr[data-row-id]");
+    if (scroller && drawn) {
+      const top = Math.max(0, index * drawn.offsetHeight - scroller.clientHeight / 2);
+      if (Math.abs(scroller.scrollTop - top) > drawn.offsetHeight) scroller.scrollTop = top;
+    }
+    if (tries-- > 0) requestAnimationFrame(settle);
   };
-  requestAnimationFrame(settle);
+  settle();
 }
 
 /** A row of the table: a data row, or a group row holding the data rows under one value. */
@@ -1331,7 +1342,12 @@ export function DataRegion({
   // row comes into the grid's view. It runs where the record is moved, so the record and the selection change in one
   // render; the open row is set first, so the new selection reads it and does not send the record back. Document focus
   // stays where it is (on «Sau»), so the walking buttons keep working.
-  useEffect(() => {
+  // A layout effect: the page address is read in a plain effect of useRecordAddress, declared above this one, once the
+  // region has mounted (a link naming a record, a reload). Layout effects all run before plain ones, so that first read
+  // finds this function and not the empty one (S4 round 7: the row was tinted, but the selection stayed off it and the
+  // row stayed out of view). The rows are in the table by then; the body draws them later, which scrollRowIntoView
+  // waits for.
+  useLayoutEffect(() => {
     recordMoved.current = (open) => {
       openRowRef.current = open;
       followingRef.current = null;
