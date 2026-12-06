@@ -3,7 +3,8 @@
 //   E4 four places — a project, a complex, a building in it, a building straight under its project: the footer reads the
 //     count written ahead and the place is the one lit entry. Break: an unlit place → «nut khong sang: <nơi>».
 //   E7 both ways — typing in the building box after a complex unlights the tree; typing «S1.02» whole lights S1.02;
-//     «Xoá lọc» lights «Tất cả hàng». Each step compares the grid's rows with the lit place's. Break: «cay lech bang».
+//     «Xoá tất cả» (VP11-3, AC-4: it keeps the project the pick left) lights that project. Each step compares the grid's
+//     rows with the lit place's. Break: «cay lech bang».
 //   E8 other filters — with status Active on, a building keeps the status filter; all 10 places still show. Breaks:
 //     «mat loc khac», «noi bien mat: <nơi>». VP5: the same press before the page comes alive (its scripts held back,
 //     so the browser follows the entry's own address) keeps the status filter too. Break: the place's bare address,
@@ -242,10 +243,19 @@ test("E7 the tree follows the filter boxes", async ({ page }, info) => {
   await box.fill("S1.02");
   await expect.poll(() => litNames(column(page))).toEqual(["S1.02"]);
   await checkSame(page, nodeOf("S1.02"));
-  await region(page).getByRole("button", { name: "Xoá lọc" }).first().click();
-  await expect.poll(() => litNames(column(page))).toEqual([ALL]);
-  expect(await footerCount(page)).toBe(60);
-  // Break: a tree that does not hear the boxes would still light S1.02 over 60 rows.
+  // VP11-3 (AC-4): «Xoá tất cả» of the strip clears the typed building and keeps the whole-name project the pick left.
+  await region(page)
+    .locator('[data-slot="filter-strip"]')
+    .getByRole("button", { name: "Xoá tất cả" })
+    .click();
+  await expect.poll(() => litNames(column(page))).toEqual([FRAME_COPY.secondColumn.all]);
+  await expect(place(column(page), P1, FRAME_COPY.secondColumn.all)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(await footerCount(page)).toBe(36);
+  await checkSame(page, nodeOf(P1));
+  // Break: a tree that does not hear the boxes would still light S1.02 over 36 rows.
   await expect(checkSame(page, nodeOf("S1.02"))).rejects.toThrow("cay lech bang");
 });
 
@@ -327,7 +337,7 @@ function checkAllRows(count: number, lit: readonly string[]): void {
     throw new Error("tat ca hang con loc noi");
 }
 
-test("«Tất cả hàng» after a pick drops the place; a status entry keeps its own filter", async ({
+test("«Tất cả hàng» after a pick drops the place; a status entry changes only its column", async ({
   page,
 }, info) => {
   atWidth(info, "1440");
@@ -349,13 +359,16 @@ test("«Tất cả hàng» after a pick drops the place; a status entry keeps it
 
   await page.goto("/inventory?status=Active", { waitUntil: "networkidle" });
   await settled(page);
-  const active = ROWS.filter((r) => r["Listing.standardStatus"] === "Active").length;
+  const active = ROWS.filter(
+    (r) => r["Listing.standardStatus"] === "Active" && r["Listing.buildingName"] === "S1.03",
+  ).length;
   await place(column(page), P1, "S1.03").click();
   await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
+  // VP11-3 (AC-10): a status entry changes only the status filter; the place stays picked and its entry stays lit.
   await column(page).getByRole("link", { name: ACTIVE, exact: true }).click();
   await expect.poll(() => footerCount(page)).toBe(active);
-  await expect.poll(() => litNames(column(page))).toEqual([ACTIVE]);
-  expect(new URL(page.url()).searchParams.has("place")).toBe(false);
+  await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
+  expect(new URL(page.url()).searchParams.get("place") ?? "").toContain("S1.03");
   checkKept(await statusBox(page).textContent());
   // Break: the grid still on the place after the press.
   expect(() => checkAllRows(10, ["S1.03"])).toThrow("tat ca hang con loc noi");

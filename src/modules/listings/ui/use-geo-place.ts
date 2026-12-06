@@ -3,20 +3,39 @@
 // One filter state for the grid and the second column (row 2d, AC-2..AC-6): a place picked in the column changes only
 // the project and building filters, the grid's other filters kept; whatever the two filters amount to — picked or
 // typed — is written to the address as `?place=`, so the column lights that place and a reload or copied link opens it.
-import { useEffect, useRef, useState } from "react";
+// Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { TypedColumn } from "@/components/candidate/column-kind";
+import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
-import type { GridView } from "@/components/candidate/grid-view";
+import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
+import { inventoryFiltersFrom } from "./inventory-rows";
+import { QUERY_WORD } from "./query-words";
 
 export interface GeoPlace {
-  /** Goes up by one each time a place is picked; the grid keys its region on it. */
+  /** Goes up by one each time a place or a status entry is taken in place; the grid keys its region on it. */
   picked: number;
   /** The arrangement the region reopens with after a pick; undefined until one. */
   view: GridView | undefined;
+  /** True while another entry's address is being opened: nothing may write the address until it has arrived. */
+  held: () => boolean;
+}
+
+/** The status column, filtered by the status entries of the second column (row 2a). */
+const STATUS_FIELD: FieldKey = "Listing.standardStatus";
+
+/** The filters without the status column's. */
+function withoutStatus(filters: ColumnFilters): ColumnFilters {
+  return Object.fromEntries(Object.entries(filters).filter(([field]) => field !== STATUS_FIELD));
+}
+
+/** Whether the grid filters by status: a status entry taken in place leaves the page's own filters behind. */
+function hasStatus(filters: ColumnFilters): boolean {
+  const status = filters[STATUS_FIELD];
+  return status !== undefined && !filterIsEmpty(status);
 }
 
 export function useGeoPlace({
@@ -37,7 +56,7 @@ export function useGeoPlace({
   const { setPick, reopened } = usePlaceChange();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
-  const [state, setState] = useState<GeoPlace & { at: number }>({
+  const [state, setState] = useState<Omit<GeoPlace, "held"> & { at: number }>({
     picked: 0,
     view: undefined,
     at: reopened,
@@ -61,14 +80,31 @@ export function useGeoPlace({
       const key = url.searchParams.get(GEO_PARAM);
       const current = latest.current;
       if (url.pathname !== window.location.pathname || current === null) return false;
+      const status = url.searchParams.get(QUERY_WORD.status);
+      if (key === null && status !== null) {
+        // A status entry (VP11-3, AC-10): only the status filter changes; the place, the other filters and the sort stay.
+        const wanted = inventoryFiltersFrom(status);
+        if (Object.keys(wanted).length === 0) return false;
+        setState((s) => ({
+          picked: s.picked + 1,
+          view: { ...current, filters: { ...withoutStatus(current.filters), ...wanted } },
+          at: reopenedNow.current,
+        }));
+        return true;
+      }
       if (key === null) {
-        // Another entry of the same screen («Tất cả hàng», a status shortcut): its link is followed as before, and the
-        // place goes — the region reopens with the filters that entry's address gives, as when no place was picked.
+        // Another entry of the same screen («Tất cả hàng», a saved view): its link is followed as before, and the place
+        // goes — the region reopens with no filter, as that entry's address gives none (a saved view opens its own). So
+        // does a status taken in place (VP11-3), which the page the link opens may not hold apart from this one.
         const placed =
           Object.keys(withoutPlace(current.filters)).length !== Object.keys(current.filters).length;
-        if (placed) {
+        if (placed || hasStatus(current.filters)) {
           leaving.current = url.pathname + url.search;
-          setState((s) => ({ ...s, picked: s.picked + 1, view: undefined }));
+          setState((s) => ({
+            picked: s.picked + 1,
+            view: { ...current, filters: {} },
+            at: reopenedNow.current,
+          }));
         }
         return false;
       }
@@ -100,5 +136,12 @@ export function useGeoPlace({
     window.history.replaceState(null, "", url);
   }, [active, placeKey]);
 
-  return { picked: state.picked, view: state.at === reopened ? state.view : undefined };
+  const held = useCallback(
+    () =>
+      leaving.current !== null &&
+      window.location.pathname + window.location.search !== leaving.current,
+    [],
+  );
+
+  return { picked: state.picked, view: state.at === reopened ? state.view : undefined, held };
 }

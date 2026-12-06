@@ -32,8 +32,11 @@ import {
   type InventoryCustomColumn,
   type InventoryField,
 } from "@/modules/listings/ui";
+import { geoFiltersFor, geoTree } from "@/modules/listings/ui/geo-tree";
 import {
   SEARCH_WORDS,
+  filtersDiffer,
+  openingFilters,
   readFilterAddress,
   writeFilterAddress,
 } from "@/modules/listings/ui/filter-address";
@@ -232,9 +235,14 @@ const AMOUNT: Readonly<Record<string, string>> = {
   "lease-31": "31 triệu rent",
 };
 
+type MoneyFilter = (rows: readonly ViewRow[], rule: string) => readonly ViewRow[];
+
+/** The repository's own rule: filterRows on the price column. */
+const REPO_MONEY: MoneyFilter = (rows, rule) => filterRows(rows, [PRICE], { [PRICE.field]: rule });
+
 /** The rows a rule keeps, measured on the repository's filterRows; one message per row it keeps or drops wrongly. */
-function moneyMisses(rule: string, keep: readonly string[]): string[] {
-  const kept = new Set(filterRows(MONEY_ROWS, [PRICE], { [PRICE.field]: rule }).map((r) => r.id));
+function moneyMisses(rule: string, keep: readonly string[], filter = REPO_MONEY): string[] {
+  const kept = new Set(filter(MONEY_ROWS, rule).map((r) => r.id));
   return MONEY_ROWS.flatMap((row) => {
     const wanted = keep.includes(row.id);
     if (wanted === kept.has(row.id)) return [];
@@ -253,6 +261,20 @@ describe("money by transaction", () => {
       ...moneyMisses("25-30", ["sale-30", "sale-25", "lease-30", "lease-25"]),
     ];
     expect(misses, misses.join("\n")).toEqual([]);
+  });
+
+  it("red: a rent compared in đồng drops the 25 triệu rent", () => {
+    // The break: a sale in tỷ, but a rent compared as its raw amount in đồng (25 000 000 is above 30).
+    const inDong: MoneyFilter = (rows, rule) => {
+      const test = parseNumberRule(rule)!;
+      return rows.filter((row) => {
+        const price = Number(row[PRICE.field]);
+        return test(row.transaction === "lease" ? price : price / MONEY_FILTER_UNIT);
+      });
+    };
+    expect(moneyMisses("<=30", ["sale-30", "sale-25", "lease-30", "lease-25"], inDong)).toContain(
+      "the 25 triệu rent is filtered out by «<=30»",
+    );
   });
 
   it("reads the deals a region holds", () => {
@@ -526,6 +548,70 @@ describe("filter address", () => {
     expect(failures, failures.join("\n")).toEqual([]);
     expect(checked).toBe(Object.keys(QUERY_WORD).length);
     expect(SEARCH_WORDS).toEqual([QUERY_WORD.unit, QUERY_WORD.building, QUERY_WORD.subdivision]);
+  });
+
+  it("no write until a filter changes: the filters the page opened with are not a change", () => {
+    const opened: ColumnFilters = {
+      "Listing.unitNumber": "A1",
+      "Listing.standardStatus": ["Active"],
+    };
+    // The same filters in another order, or with an empty box beside them, are the ones the page opened with.
+    expect(
+      filtersDiffer(opened, {
+        "Listing.standardStatus": ["Active"],
+        "Listing.unitNumber": "A1",
+        "Listing.listPrice": "",
+      }),
+    ).toBe(false);
+    expect(filtersDiffer({}, { "Listing.listPrice": "  " })).toBe(false);
+    // A box edited, a box emptied, a value added, a list in another order: each is a change.
+    expect(filtersDiffer(opened, { ...opened, "Listing.unitNumber": "A2" })).toBe(true);
+    expect(filtersDiffer(opened, { ...opened, "Listing.unitNumber": "" })).toBe(true);
+    expect(
+      filtersDiffer(opened, { ...opened, "Listing.standardStatus": ["Active", "Pending"] }),
+    ).toBe(true);
+    expect(
+      filtersDiffer(
+        { "Listing.buildingName": ["S1.01", "S1.02"] },
+        { "Listing.buildingName": ["S1.02", "S1.01"] },
+      ),
+    ).toBe(true);
+  });
+
+  it("a typed box whose own place is the address's place opens as typed; a picked place stays", () => {
+    const PROJECT = "Listing.subdivisionName";
+    const BUILDING = "Listing.buildingName";
+    const rows = [
+      { id: "a", [PROJECT]: "[MAU] Dự án", [BUILDING]: "[MAU] B1" },
+      { id: "b", [PROJECT]: "[MAU] Dự án", [BUILDING]: "[MAU] B2" },
+    ];
+    const tree = geoTree(rows, [
+      { project: "[MAU] Dự án", building: "[MAU] B1" },
+      { project: "[MAU] Dự án", building: "[MAU] B2" },
+    ]);
+    const columns = [
+      typedColumn({ field: PROJECT, header: "Dự án" }),
+      typedColumn({ field: BUILDING, header: "Toà" }),
+    ];
+    const project = geoFiltersFor(tree, [tree[0]!.key]);
+    const opened = (typed: string) =>
+      openingFilters(
+        project,
+        { filters: { [BUILDING]: typed }, dropped: 0 },
+        { tree, rows, columns },
+      );
+    // «B» holds both buildings, the whole project: the project in the address is its echo.
+    expect(opened("[MAU] B")).toEqual({ [BUILDING]: "[MAU] B" });
+    // «B1» is one building: the project was picked, and it stays beside the typed box.
+    expect(opened("[MAU] B1")).toEqual({ ...project, [BUILDING]: "[MAU] B1" });
+    // No typed place box: the page's filters and the address's side by side.
+    expect(
+      openingFilters(
+        project,
+        { filters: { "Listing.listPrice": "<=5" }, dropped: 0 },
+        { tree, rows, columns },
+      ),
+    ).toEqual({ ...project, "Listing.listPrice": "<=5" });
   });
 
   it("writes nothing while a saved view is open", () => {

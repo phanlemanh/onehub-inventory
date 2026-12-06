@@ -1,7 +1,8 @@
 // Row VP11-3 (_acceptance/chuan-hoa-he-design-3): the active filters in plain words on the inventory grid of the sample
-// company — the «Đang lọc» strip (AC-1), «Xoá tất cả» (AC-4), the mark on a filtered header (AC-5), one height for every
-// filter box (AC-6) and the no-match sentence that names the filters (AC-9). Each check is a function that throws a
-// pinned message (evals.yaml E1, E4, E5, E6, E9); each has its red twin on the same page, broken through suaTrang.
+// company — the «Đang lọc» strip (AC-1), rent compared in millions (AC-3), «Xoá tất cả» (AC-4), the mark on a filtered
+// header (AC-5), one height for every filter box (AC-6), the filters in the address (AC-7, AC-8) and the no-match
+// sentence that names the filters (AC-9). Each check is a function that throws a pinned message (evals.yaml E1, E3–E9);
+// each has its red twin on the same page, broken through suaTrang, or on the same rows.
 // The widths are walked inside one test (the 1440 project), so a matrix is counted in one place.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,14 +13,23 @@ import {
   filterWords,
   type MoneyDeals,
 } from "../../src/components/candidate/filter-words";
-import type { ColumnFilter } from "../../src/components/candidate/grid-view";
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
+import {
+  MONEY_FILTER_UNIT,
+  filterRows,
+  parseNumberRule,
+  type ColumnFilter,
+  type ViewRow,
+} from "../../src/components/candidate/grid-view";
 import { statusLabel } from "../../src/lib/format";
+import { inventoryEdgeRowsFrom } from "../../src/modules/listings/ui/inventory-rows";
 import {
   closePhoneSheet,
   isPhone,
   phoneFilterBox,
   phoneFilterSheet,
   regionHydrated,
+  regionReady,
   rowsShown,
 } from "./phone-list";
 import { suaTrang } from "./sua-trang";
@@ -576,5 +586,358 @@ test.describe("AC-9 · no match", () => {
       document.querySelector('[data-slot="filter-strip"]')?.append(extra);
     });
     await expect(checkNoMatch(page)).rejects.toThrow("two clear buttons while no row matches");
+  });
+});
+
+// ---- AC-3 · rent in millions -------------------------------------------------------------------------------------------
+
+/** The edge rows of `?sample=edge` (row 2b): sales in tỷ, BIEN-03 a rent of 25 triệu a month. */
+const EDGE_ROWS: readonly ViewRow[] = inventoryEdgeRowsFrom("edge", "development");
+const RENT_CODE = "BIEN-03";
+const EDGE_WORD = "BIEN";
+
+type MoneyFilter = (rows: readonly ViewRow[], rule: string) => readonly ViewRow[];
+/** The repository's own rule on the code and price columns. */
+const REPO_FILTER: MoneyFilter = (rows, rule) =>
+  filterRows(rows, [UNIT, PRICE], { [UNIT.field]: EDGE_WORD, [PRICE.field]: rule });
+
+const codesOf = (rows: readonly ViewRow[]): string[] =>
+  rows.map((r) => String(r[UNIT.field])).sort();
+
+/** E3: the rent row stays under «<=30» (its 25 triệu is at most 30 triệu); throws the pinned message otherwise. */
+function checkRentKept(shown: readonly string[], rule: string): void {
+  if (!shown.includes(RENT_CODE)) throw new Error(`the 25 triệu rent is filtered out by «${rule}»`);
+}
+
+async function openAt(page: Page, query: string, width = 1440): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/inventory${query}`);
+  await regionReady(page);
+  await regionHydrated(page);
+}
+
+/** The unit codes of the rows the table draws now. */
+async function shownCodes(page: Page): Promise<string[]> {
+  const cells = await region(page)
+    .locator('tbody tr td[data-col-id="Listing.unitNumber"]')
+    .allInnerTexts();
+  return cells.map((c) => c.trim()).sort();
+}
+
+test.describe("AC-3 · rent in millions", () => {
+  test("AC-3 · rent filters in millions", async ({ page }) => {
+    await openAt(page, "?sample=edge");
+    await typeFilter(page, "Căn", EDGE_WORD);
+    await typeFilter(page, "Giá chào", "<=30");
+    const want = codesOf(REPO_FILTER(EDGE_ROWS, "<=30"));
+    expect(want).toContain(RENT_CODE);
+    await expect.poll(() => shownCodes(page)).toEqual(want);
+    checkRentKept(await shownCodes(page), "<=30");
+    // The region holds sales and a rent: the chip names both units.
+    const chips = await chipsShown(page);
+    expect(chips).toContain(chipText(PRICE, filterWords(PRICE, "<=30", { deals: "both" })));
+    expect(chips).toContain("Giá chào: đến 30 tỷ (tin thuê: triệu)");
+    await typeFilter(page, "Giá chào", "<=20");
+    await expect.poll(() => shownCodes(page)).toEqual(codesOf(REPO_FILTER(EDGE_ROWS, "<=20")));
+    expect(await shownCodes(page)).not.toContain(RENT_CODE);
+  });
+
+  test("AC-3 · red: a rent compared in đồng", () => {
+    // The break on the same rows: a sale in tỷ, a rent as its raw amount in đồng (25 000 000 is above 30).
+    const inDong: MoneyFilter = (rows, rule) => {
+      const test = parseNumberRule(rule)!;
+      return rows.filter((row) => {
+        const code = String(row[UNIT.field]);
+        const price = row[PRICE.field];
+        if (!code.includes(EDGE_WORD) || typeof price !== "number") return false;
+        return test(row.transaction === "lease" ? price : price / MONEY_FILTER_UNIT);
+      });
+    };
+    expect(() => checkRentKept(codesOf(inDong(EDGE_ROWS, "<=30")), "<=30")).toThrow(
+      "the 25 triệu rent is filtered out by «<=30»",
+    );
+  });
+});
+
+// ---- AC-7 · filters in the address -------------------------------------------------------------------------------------
+
+const TOWER_TEXT = "S1.0";
+const SHARED_CODE = "0601";
+const OTHER_CODE = "0606";
+
+const params = (page: Page) => new URL(page.url()).searchParams;
+const filterValues = (page: Page) => params(page).getAll("filter");
+
+/** E7: the address carries the price, the tower and the statuses typed and chosen; throws the pinned message otherwise. */
+function checkAddress(href: string, statuses: readonly string[]): void {
+  const search = new URL(href).searchParams;
+  const filters = search.getAll("filter");
+  if (!filters.includes(`${PRICE.field}:<=5`))
+    throw new Error("the address carries no filter= after typing in «Giá chào»");
+  if (!filters.includes(`${TOWER.field}:${TOWER_TEXT}`))
+    throw new Error("the address carries no filter= after typing in «Toà»");
+  if (search.get("status") !== statuses.join(","))
+    throw new Error(`the address says status=${search.get("status") ?? ""}`);
+}
+
+/** E7: filtering replaced the address in place; throws the pinned message when history grew. */
+function checkHistory(before: number, after: number): void {
+  if (after !== before) throw new Error(`history grew by ${after - before} while filtering`);
+}
+
+/** E7: each column has one source in the address; the ⌘K code word is gone once a filter changed. */
+function checkOneSource(href: string): void {
+  const search = new URL(href).searchParams;
+  const unitFilters = search.getAll("filter").filter((f) => f.startsWith(`${UNIT.field}:`));
+  if (search.has("unit") && unitFilters.length > 0)
+    throw new Error("column «Căn» has two sources in the address: unit= and filter=");
+  if (search.has("unit")) throw new Error("the address kept unit= after the first write");
+}
+
+/** What a reload or another tab must show again: the chips, the boxes' words and the row count. */
+async function gridState(page: Page): Promise<{ chips: string[]; boxes: string[]; rows: string }> {
+  const boxes = await page
+    .locator(`${HEAD} [data-slot="column-filter"] input`)
+    .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  return { chips: await chipsShown(page), boxes, rows: await footer(page).innerText() };
+}
+
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+
+/** Picks a unit code in the top bar's ⌘K box: the address the product itself opens, never written by hand. */
+async function searchCode(page: Page, code: string): Promise<void> {
+  await page
+    .locator('[data-slot="app-shell-top-bar"]')
+    .getByRole("button", { name: "Gõ mã căn" })
+    .click();
+  const box = page.locator('[data-slot="unit-jump-palette"]');
+  await box.getByRole("combobox").fill(code);
+  await box
+    .getByRole("option")
+    .filter({ hasText: code })
+    .filter({ hasText: "Căn" })
+    .first()
+    .click();
+  await page.waitForURL((u) => u.searchParams.get("unit") === code);
+  await regionReady(page);
+  await regionHydrated(page);
+  await expect(page.getByLabel("Lọc cột Căn")).toHaveValue(code);
+}
+
+test.describe("AC-7 · filters in the address", () => {
+  test("AC-7 · filters live in the address", async ({ page, context }) => {
+    test.setTimeout(90_000);
+    await atWidth(page, 1440);
+    const before = await historyLength(page);
+    const statuses = ["Active", "Pending"] as const;
+    await typeFilter(page, "Giá chào", "<=5");
+    for (const status of statuses) await chooseValue(page, STATUS.field, statusLabel(status));
+    await typeFilter(page, "Toà", TOWER_TEXT);
+    await expect.poll(() => filterValues(page).length).toBe(2);
+    checkAddress(page.url(), statuses);
+    checkHistory(before, await historyLength(page));
+    const shown = await gridState(page);
+    expect(shown.chips).toHaveLength(3);
+    const link = page.url();
+
+    await page.reload();
+    await rowsShown(page);
+    await regionHydrated(page);
+    expect(await gridState(page)).toEqual(shown);
+
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1440, height: 900 });
+    await other.goto(link);
+    await rowsShown(other);
+    await regionHydrated(other);
+    expect(await gridState(other)).toEqual(shown);
+    await other.close();
+
+    await visibleStrip(page).getByRole("button", { name: "Bỏ lọc Toà" }).click();
+    await expect.poll(() => filterValues(page)).toEqual([`${PRICE.field}:<=5`]);
+    await visibleStrip(page).getByRole("button", { name: "Xoá tất cả" }).click();
+    await expect.poll(() => [...params(page).keys()]).toEqual([]);
+  });
+
+  test("AC-7 · red: the writer off", async ({ page }) => {
+    await atWidth(page, 1440);
+    await typeFilter(page, "Giá chào", "<=5");
+    await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
+    await typeFilter(page, "Toà", TOWER_TEXT);
+    await expect.poll(() => filterValues(page).length).toBe(2);
+    // The break: the address as it was before any write.
+    await suaTrang(page, () => window.history.replaceState(null, "", "/inventory"));
+    expect(() => checkAddress(page.url(), [ACTIVE])).toThrow(
+      "the address carries no filter= after typing in «Giá chào»",
+    );
+  });
+
+  test("AC-7 · red: written with pushState", async ({ page }) => {
+    await atWidth(page, 1440);
+    const before = await historyLength(page);
+    await typeFilter(page, "Giá chào", "<=5");
+    await expect.poll(() => filterValues(page).length).toBe(1);
+    // The break: one write pushed instead of replaced.
+    await suaTrang(page, () => window.history.pushState(null, "", window.location.href));
+    let after = 0;
+    await expect
+      .poll(async () => {
+        after = await historyLength(page);
+        return after;
+      })
+      .toBe(before + 1);
+    expect(() => checkHistory(before, after)).toThrow("history grew by 1 while filtering");
+  });
+
+  test("AC-7 · the search words leave at the first write: a code changed", async ({ page }) => {
+    await atWidth(page, 1440);
+    await searchCode(page, SHARED_CODE);
+    const opened = await footer(page).innerText();
+    // Opened, not yet changed: the ⌘K word stays as it came.
+    expect(params(page).get("unit")).toBe(SHARED_CODE);
+    expect(filterValues(page)).toEqual([]);
+    await page.getByLabel("Lọc cột Căn").fill(OTHER_CODE);
+    await expect.poll(() => params(page).has("unit")).toBe(false);
+    checkOneSource(page.url());
+    expect(filterValues(page)).toEqual([`${UNIT.field}:${OTHER_CODE}`]);
+    const rows = await footer(page).innerText();
+    expect(rows).not.toBe(opened);
+    await page.reload();
+    await rowsShown(page);
+    await regionHydrated(page);
+    await expect(page.getByLabel("Lọc cột Căn")).toHaveValue(OTHER_CODE);
+    await expect(footer(page)).toHaveText(rows);
+  });
+
+  test("AC-7 · the search words leave at the first write: a code cleared", async ({ page }) => {
+    await atWidth(page, 1440);
+    await searchCode(page, SHARED_CODE);
+    await page.getByLabel("Lọc cột Căn").fill("");
+    await expect.poll(() => params(page).has("unit")).toBe(false);
+    checkOneSource(page.url());
+    expect(filterValues(page)).toEqual([]);
+    await page.reload();
+    await rowsShown(page);
+    await regionHydrated(page);
+    await expect(page.getByLabel("Lọc cột Căn")).toHaveValue("");
+    await expect(footer(page)).toHaveText(TOTAL);
+    await checkNoStrip(page);
+  });
+
+  test("AC-7 · red: unit= left after the first write", async ({ page }) => {
+    await atWidth(page, 1440);
+    await searchCode(page, SHARED_CODE);
+    await page.getByLabel("Lọc cột Căn").fill(OTHER_CODE);
+    await expect.poll(() => params(page).has("unit")).toBe(false);
+    // The break: the ⌘K word put back beside the written filter.
+    await suaTrang(page, () => {
+      const url = new URL(window.location.href);
+      url.searchParams.append("unit", "0601");
+      window.history.replaceState(null, "", url);
+    });
+    expect(() => checkOneSource(page.url())).toThrow(
+      "column «Căn» has two sources in the address: unit= and filter=",
+    );
+  });
+
+  test("AC-7 · a rule not read yet survives a reload", async ({ page }) => {
+    await atWidth(page, 1440);
+    const unfiltered = await footer(page).innerText();
+    const typed = "5 tỷ";
+    await typeFilter(page, "Giá chào", typed);
+    await expect.poll(() => filterValues(page)).toEqual([`${PRICE.field}:${typed}`]);
+    const notRead = chip(PRICE, typed);
+    expect(notRead).toContain("chưa đọc được");
+    expect(await chipsShown(page)).toEqual([notRead]);
+    await page.reload();
+    await rowsShown(page);
+    await regionHydrated(page);
+    expect(await page.getByLabel("Lọc cột Giá chào").inputValue()).toBe(typed);
+    expect(await chipsShown(page)).toEqual([notRead]);
+    // As many rows as with no filter: a rule not read yet filters nothing.
+    const count = (text: string) => text.match(/^\d+/)?.[0];
+    expect(count(await footer(page).innerText())).toBe(count(unfiltered));
+    expect((await chipsShown(page)).some((c) => c.includes("không áp được"))).toBe(false);
+  });
+});
+
+// ---- AC-8 · a filter that cannot apply ----------------------------------------------------------------------------------
+
+const UNAPPLIED = GRID_COPY.strip.unapplied(1);
+const STRANGE = "Khong.co:x";
+const FLOOR = "Unit.floor";
+
+/** E8: a dropped filter is told in the strip; throws the pinned message when the note is missing. */
+async function checkTold(page: Page): Promise<void> {
+  if (!(await chipsShown(page)).includes(UNAPPLIED))
+    throw new Error("a dropped filter is not told");
+}
+
+/** E8: a filter on a column the viewer does not have leaves the rows as they are unfiltered. */
+function checkNotNarrowed(rows: string, unfiltered: string): void {
+  if (rows !== unfiltered)
+    throw new Error("a filter on a column this viewer does not have narrowed the grid");
+}
+
+/** A floor value the grid of `?columns=five` shows: the first non-empty floor cell. */
+async function aFloor(page: Page): Promise<string> {
+  const cells = await region(page).locator(`tbody tr td[data-col-id="${FLOOR}"]`).allInnerTexts();
+  const floor = cells.map((c) => c.trim()).find((c) => c !== "");
+  if (floor === undefined) throw new Error("no floor value on the grid of columns=five");
+  return floor;
+}
+
+test.describe("AC-8 · a filter that cannot apply", () => {
+  test("AC-8 · a filter that cannot apply: a field nobody has", async ({ page }) => {
+    const price = `filter=${encodeURIComponent(`${PRICE.field}:<=5`)}`;
+    await openAt(page, `?${price}`);
+    const priced = await footer(page).innerText();
+    await openAt(page, `?${price}&filter=${encodeURIComponent(STRANGE)}`);
+    await checkTold(page);
+    expect(await chipsShown(page)).toEqual([chip(PRICE, "<=5"), UNAPPLIED]);
+    await expect(footer(page)).toHaveText(priced);
+    await visibleStrip(page)
+      .getByRole("button", { name: GRID_COPY.strip.removeUnapplied(1) })
+      .click();
+    expect(await chipsShown(page)).toEqual([chip(PRICE, "<=5")]);
+    await expect.poll(() => filterValues(page)).toEqual([`${PRICE.field}:<=5`]);
+  });
+
+  test("AC-8 · a filter that cannot apply: a column this viewer does not have", async ({
+    page,
+  }) => {
+    await openAt(page, "?columns=five");
+    const floor = await aFloor(page);
+    const all = await footer(page).innerText();
+    const asked = `filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`;
+    // With the column (columns=five): the filter applies, the rows narrow, no note.
+    await openAt(page, `?columns=five&${asked}`);
+    const narrowed = await footer(page).innerText();
+    expect(narrowed).not.toBe(all);
+    expect(await chipsShown(page)).not.toContain(UNAPPLIED);
+    // Without it: the note, and every row.
+    await openAt(page, `?${asked}`);
+    await checkTold(page);
+    checkNotNarrowed(await footer(page).innerText(), TOTAL);
+  });
+
+  test("AC-8 · red: the dropped filter not told", async ({ page }) => {
+    await openAt(page, `?filter=${encodeURIComponent(STRANGE)}`);
+    await checkTold(page);
+    await suaTrang(page, () =>
+      document.querySelectorAll('[data-slot="filter-strip"] li').forEach((li) => li.remove()),
+    );
+    await expect(checkTold(page)).rejects.toThrow("a dropped filter is not told");
+  });
+
+  test("AC-8 · red: the reader takes the product's columns", async ({ page }) => {
+    // The break: a reader that knows the floor column although this viewer's grid has it — what columns=five shows.
+    await openAt(page, "?columns=five");
+    const floor = await aFloor(page);
+    await openAt(page, `?columns=five&filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`);
+    const rows = await footer(page).innerText();
+    expect(() => checkNotNarrowed(rows, TOTAL)).toThrow(
+      "a filter on a column this viewer does not have narrowed the grid",
+    );
   });
 });

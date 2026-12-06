@@ -2,6 +2,7 @@
 // status column at `status=`, every other column at `filter=<field>:<value>`, once per value. Pure: the grid's hook
 // writes the result with replaceState, and the page hands the reader the values it found.
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
+import type { GridRow } from "@/components/candidate/data-region";
 import {
   STATUS_ORDER,
   filterIsEmpty,
@@ -10,6 +11,7 @@ import {
   type ColumnFilters,
 } from "@/components/candidate/grid-view";
 
+import { placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { QUERY_WORD } from "./query-words";
 
 /** The three search words of ⌘K (row 3f): kept on opening (L3), gone from the first write on. */
@@ -113,4 +115,58 @@ export function readFilterAddress(
     },
     { filters: {}, dropped: 0 },
   );
+}
+
+/** One filter as comparable text: a list in its own order, a box's text as typed. */
+const filterKey = (filter: ColumnFilter): string =>
+  typeof filter === "string" ? `s:${filter}` : `l:${filter.join("\u0000")}`;
+
+/** The filters as comparable entries, by field, empty filters left out. */
+function filterEntries(filters: ColumnFilters): string[] {
+  return Object.entries(filters)
+    .filter((entry): entry is [string, ColumnFilter] => {
+      const filter = entry[1];
+      return filter !== undefined && !filterIsEmpty(filter);
+    })
+    .map(([field, filter]) => `${field}=${filterKey(filter)}`)
+    .sort();
+}
+
+/**
+ * Whether two sets of filters differ for the address (AC-7): an empty filter counts as none, the order of the fields
+ * does not count. The grid's hook writes the address only once the filters left the ones the page opened with, so an
+ * address opened by ⌘K (`unit=`) stays as it is until a filter changes.
+ */
+export function filtersDiffer(a: ColumnFilters, b: ColumnFilters): boolean {
+  return filterEntries(a).join("\n") !== filterEntries(b).join("\n");
+}
+
+const GEO_FIELDS: readonly FieldKey[] = ["Listing.subdivisionName", "Listing.buildingName"];
+
+/**
+ * The filters a grid opens with from its page's filters and the address's (AC-7): `filter=` wins for its column. A
+ * typed project or building box comes back with the place the page read from `place=`; when that place is just what
+ * the typed boxes amount to (use-geo-place.ts writes it for typed boxes too, so the column lights it), it is an echo,
+ * not a pick, and its whole-name lists are left out, so a reload shows the boxes as typed and nothing more.
+ */
+export function openingFilters(
+  filters: ColumnFilters | undefined,
+  read: AddressRead,
+  place: {
+    tree: readonly GeoNode[] | undefined;
+    rows: readonly GridRow[];
+    columns: readonly TypedColumn[];
+  },
+): ColumnFilters {
+  const page = filters ?? {};
+  const typed: ColumnFilters = Object.fromEntries(
+    Object.entries(read.filters).filter(([field]) => GEO_FIELDS.includes(field as FieldKey)),
+  );
+  if (place.tree === undefined || Object.keys(typed).length === 0)
+    return { ...page, ...read.filters };
+  const echo = placeFor(place.tree, place.rows, place.columns, typed);
+  const placed = placeFor(place.tree, place.rows, place.columns, page);
+  const base =
+    echo !== null && placed !== null && echo.key === placed.key ? withoutPlace(page) : page;
+  return { ...base, ...read.filters };
 }
