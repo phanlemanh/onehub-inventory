@@ -220,7 +220,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     env:
-      KIT_TAG: v3.5.0
+      KIT_TAG: v3.6.0
     steps:
       - uses: actions/checkout@v7
         with:
