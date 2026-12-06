@@ -1,44 +1,44 @@
-# Review findings: pyyaml-tuy-chon (round 1)
+# Review findings: pyyaml-tuy-chon (round 2)
 
 ## Trong hợp đồng
 
-Không có finding nào map được vào AC.
+(không có finding nào map được vào AC)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **_flow_key_end ends a quoted flow-map key at a comma or } inside its quotes and misreads it with no error**
-  Người dùng thấy gì: Một khoá trong dấu nháy có chứa dấu phẩy hoặc dấu } trong ngoặc nhọn sẽ bị đọc sai âm thầm khi máy không có PyYAML. Hiện chưa tệp YAML nào của kho có dạng này nên chưa ai gặp.
-  Căn cứ: Hậu quả có thể nặng vì đọc sai mà không báo lỗi, nhưng chỉ xảy ra khi ai đó viết khoá dạng hiếm này vào tệp YAML, mà kho hiện không có tệp nào như vậy; ghi lại để người viết sau biết, sửa sau cũng không đắt.
+- **A protected (high-tier) file shares a PR with unrelated low-tier changes, against the AGENTS.md rule that such a change goes in its own PR**
+  Người dùng thấy gì: Phần sửa cần chủ kho duyệt kỹ nằm lẫn với nhiều thay đổi nhỏ khác, nên việc duyệt chậm hơn và dễ sót. Người dùng cuối không thấy ảnh hưởng nào.
+  Căn cứ: Chỉ làm chậm và khó duyệt hơn, không ảnh hưởng người dùng, và chủ kho đã chủ động chọn gộp một vòng nên tách lại tốn công hơn lợi ích.
   file: `tools/repo_ontology.py`
   severity: medium
-  Đề xuất: known-limits
-
-- **The approval card points to the wrong questions: Hỏi-2 and Hỏi-3 are swapped**
-  Người dùng thấy gì: Thẻ duyệt chỉ nhầm số thứ tự giữa hai câu hỏi, nên người duyệt có thể mở nhầm câu khi đọc. Nội dung hai câu vẫn đúng và chủ kho đã duyệt vòng này rồi.
-  Căn cứ: Chỉ là nhầm số trên một tấm thẻ đã được duyệt, không mất hay lộ dữ liệu và không ảnh hưởng người dùng sản phẩm; sửa lại không đem thêm giá trị.
-  file: `_acceptance/pyyaml-tuy-chon/card-plain.json`
-  severity: low
   Đề xuất: wont-fix
 
-- **Fallback flow-map reader now splits quoted keys at a comma or brace: silent misread (regression)**
-  Người dùng thấy gì: Khi máy không có PyYAML, một khoá có dấu nháy chứa dấu phẩy trong ngoặc nhọn bị tách làm hai và ra dữ liệu sai mà không báo lỗi. Các tệp YAML hiện có của kho không dính trường hợp này.
-  Căn cứ: Đọc sai âm thầm là loại lỗi đáng ngại, nhưng chỉ chạm tới dạng khoá hiếm mà kho chưa dùng, và người viết có thể tránh bằng cách đặt tên khoá khác; ghi lại là đủ cho đến khi có tệp cần dạng này.
+- **The PR #199 description is out of date for a high-tier decision: it leaves out the quoted-key fix (AC-9) and the import-test change**
+  Người dùng thấy gì: Người duyệt có thể quyết dựa trên mô tả cũ, thiếu phần sửa khoá trong nháy, nên có thể duyệt mà chưa biết hết thay đổi. Người dùng cuối không thấy ảnh hưởng.
+  Căn cứ: Hậu quả nhẹ và tự sửa được ngay bằng cách cập nhật mô tả trước khi duyệt, không mất hay lộ dữ liệu.
   file: `tools/repo_ontology.py`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (claims a whole class, measures only point cases): the 'key with no value in a flow map' axis is backed by two trailing-key cases, and the change it should catch is a silent misread of quoted keys**
-  Người dùng thấy gì: Bộ kiểm chỉ thử vài ca khoá không giá trị cụ thể, nên không bắt được việc đọc sai khoá có dấu nháy chứa dấu phẩy. Phần này được ghi nhận như một chỗ chưa được kiểm.
-  Căn cứ: Đây là chỗ bộ kiểm còn mỏng chứ không phải lỗi mới với người dùng, và cùng gốc với việc khoá có dấu nháy bị đọc sai; ghi lại để lần sau mở rộng bộ kiểm khi cần.
-  file: `_acceptance/pyyaml-tuy-chon/rang/kiem.py`
-  severity: high
+- **The fallback reader accepts and silently misreads text between a quoted flow-map key's closing quote and its ':' (PyYAML rejects it)**
+  Người dùng thấy gì: Nếu một tệp YAML của kho viết sai kiểu này, công cụ đọc dự phòng sẽ đọc lệch lặng lẽ thay vì báo lỗi như PyYAML. Hiện không tệp nào trong kho viết như vậy.
+  Căn cứ: Chỉ xảy ra với tệp viết sai cú pháp, hiện không có tệp nào như thế, và nếu gặp thì lỗi lộ ra ở bước kiểm sau đó nên người dùng tự gỡ được.
+  file: `tools/repo_ontology.py`
+  severity: low
   Đề xuất: known-limits
 
-- **Shape 3 (asserts presence or a count while the promise is a relation between values): AC-3 skips the only file whose reading changed, so 'only what failed before changes' is never checked**
-  Người dùng thấy gì: Bộ kiểm không so kết quả của tệp duy nhất mà bộ đọc cũ không đọc được với PyYAML. Kiểm tay thì kết quả hiện đúng, nên chưa có gì sai với người dùng.
-  Căn cứ: Không có lỗi thật nào được phát hiện, chỉ là một phép so còn thiếu và kết quả hiện đã đúng; nếu sau này tệp đó đổi thì mới cần bổ sung, nên ghi lại là đủ.
+- **A flow map cut off at the end of a line now raises IndexError instead of YamlError, so callers that report invalid YAML crash with a traceback**
+  Người dùng thấy gì: Khi một tệp YAML có flow map bị cắt ngang cuối dòng, các công cụ kiểm tra của kho sẽ chết với một đống dòng lỗi kỹ thuật thay vì báo gọn tệp nào sai. Tệp thiết lập của kho có dạng nhiều dòng này đã đi vào đường lỗi đó.
+  Căn cứ: Không mất hay lộ dữ liệu và chỉ ảnh hưởng công cụ kiểm tra của nhà phát triển, nhưng thông báo lỗi khó hiểu hơn trước và sửa sớm thì rẻ, nên đáng mở việc riêng.
+  file: `tools/repo_ontology.py`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Shape 5 (claims to cover a whole class but checks one case): E5 claims no assertion was removed or changed, but it only looks at lines that contain a keyword**
+  Người dùng thấy gì: Phép kiểm tự động có thể bỏ sót việc ai đó làm yếu một bài kiểm nhiều dòng bằng cách xoá dòng giá trị kỳ vọng. Người dùng cuối không thấy ảnh hưởng.
+  Căn cứ: Chỉ là khe hở của công cụ nghiệm thu, chưa có bài kiểm nào thực sự bị làm yếu và người duyệt vẫn thấy khi xem bản so sánh.
   file: `_acceptance/pyyaml-tuy-chon/rang/kiem.py`
   severity: low
   Đề xuất: known-limits
