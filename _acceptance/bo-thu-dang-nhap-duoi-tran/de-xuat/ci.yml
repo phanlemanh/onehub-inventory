@@ -1,0 +1,366 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # ready_for_review: a draft skips the heavy tier, so leaving draft needs a run of its own.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Files the heavy tier does not read. A pull request that changes only these reuses an earlier
+  # green heavy run with the same inputs. A path not listed is an input: when unsure, it runs.
+  # Changing this list changes the rules of the game.
+  HEAVY_NOT_INPUTS: "docs/** wiki/** *.md _acceptance/** LO-TRINH.html"
+  # Files `make ci-db` does not read, for e2e-db only (owner, 2026-12-02: «đồng ý thu hẹp»), measured in
+  # _acceptance/e2e-db-narrow-on-pr: machine settings, CI and governance files, the design ledgers the run never
+  # opens, and tools it never calls. docs/van-hanh/** stays an input (tests/db/sao-luu.db.test.ts reads the runbook);
+  # so do design/screens/**, design/intake/**, design/patterns/**, design/theme.json and tools/design-assembly/**,
+  # which `make ci-db` reads first to draw the screens ledger. tests/ci-yml-patch.test.ts holds both directions.
+  # The release manifest and the repo-setup record joined on 2026-12-02 (_acceptance/e2e-db-release-pr), so the
+  # automatic release pull request has the inputs of the main it merges into; .gitignore and tools/deploy/** stay
+  # inputs.
+  E2E_DB_NOT_INPUTS: >-
+    wiki/** *.md _acceptance/** LO-TRINH.html .release-please-manifest.json .repo-setup.json
+    docs/*.md docs/plan/** docs/superpowers/** docs/tri-thuc/**
+    .claude/** .mcp.json .devcontainer/** .github/** governance/**
+    design/decisions.yaml design/waiting/** design/tool-stamp.json design/escapes.md design/export/**
+    design/language.md design/behaviors.md design/book-words.json design/reui-catalog.json
+    tools/autonomy.py tools/autonomy_card.py tools/ci_verdict.py tools/commit_msg.py tools/github_check.py
+    tools/github_setup.py tools/sdlc_*.py tools/wiki_lint.py tools/round_metrics/** tools/reui_catalog/**
+
+jobs:
+  # The light tier, on every push.
+  quick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: make check-quick
+      - run: make build
+
+  # The heavy tier, part 1: browser tests, on main only, after a merge (owner, 2026-12-01: the
+  # acceptance round already runs this whole suite locally on the graded commit, so a pull request
+  # does not wait for it twice). A red run here is a red main, read by the next row's baseline.
+  e2e:
+    needs: quick
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Key of what this job reads
+        id: key
+        # The assignment fails the step when the tool fails: an empty key must never match.
+        run: |
+          key=$(python3 tools/ci_inputs.py key)
+          echo "key=heavy-ok-e2e-$key" >> "$GITHUB_OUTPUT"
+      - name: Look for a green run with the same inputs
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: .heavy-ok
+          key: ${{ steps.key.outputs.key }}
+      - name: Same inputs as a green run
+        if: steps.earlier.outputs.cache-hit == 'true'
+        run: |
+          echo "e2e not run again: same inputs as run $(sed -n 1p .heavy-ok) at commit $(sed -n 2p .heavy-ok)." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v7
+        if: steps.earlier.outputs.cache-hit != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.earlier.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.earlier.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.earlier.outputs.cache-hit != 'true'
+        run: make e2e
+      - name: Record the green run
+        if: steps.earlier.outputs.cache-hit != 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          printf '%s\n%s\n' "$RUN_URL" "$COMMIT" > .heavy-ok
+          echo "e2e ran: make e2e is green at commit $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
+      # A key that is already saved (a run with the same inputs saved it first) is no failure.
+      - if: steps.earlier.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .heavy-ok
+          key: ${{ steps.key.outputs.key }}
+
+  # The heavy tier, part 2 (row 1s): browser tests with a session, the isolation suite and the database
+  # tests, each part on a Postgres of its own runner (db/scripts/ci-db.sh, connected as quy_hang_login). On main it
+  # runs after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
+  # inputs. Ceiling 90 minutes for each of its jobs (owner, 2026-12-02).
+  # Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): three jobs instead of one.
+  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs ten parts at
+  # once, each on its own runner and Postgres, and uploads its JSON report, red or green; e2e-db, the total, keeps
+  # the old name for every reader of it: red unless every part is green, then the hand-over count over every
+  # report, then the green run is recorded. "Re-run failed jobs" runs the red part and the total again, no more.
+  e2e-db-khoa:
+    needs: quick
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      chay: ${{ steps.out.outputs.chay }}
+      key: ${{ steps.key.outputs.key }}
+      tom-tat: ${{ steps.out.outputs.tom-tat }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Key of what this job reads
+        id: key
+        # The assignment fails the step when the tool fails: an empty key must never match.
+        run: |
+          key=$(python3 tools/ci_inputs.py key --not-inputs "$E2E_DB_NOT_INPUTS")
+          echo "key=heavy-ok-e2e-db-$key" >> "$GITHUB_OUTPUT"
+      - name: Look for a green run with the same inputs
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: .heavy-ok
+          key: ${{ steps.key.outputs.key }}
+      - name: Same inputs as a green run
+        id: reuse
+        if: steps.earlier.outputs.cache-hit == 'true'
+        run: |
+          line="e2e-db not run again: same inputs as run $(sed -n 1p .heavy-ok) at commit $(sed -n 2p .heavy-ok)."
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "tom-tat=$line" >> "$GITHUB_OUTPUT"
+      # The merge commit CI checks out has, as its first parent, the main the pull request merges into
+      # (base.sha can be older). Same key as that main: the heavy steps do not run and no green run is recorded,
+      # since none ran; the main run of that commit checks these inputs. A change to ci.yml, which holds the
+      # list, or any doubt runs in full (_acceptance/e2e-db-release-pr).
+      - name: Same inputs as main
+        id: main
+        if: github.event_name == 'pull_request' && steps.earlier.outputs.cache-hit != 'true'
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          parent=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)
+          if [ -z "$parent" ] || ! git fetch -q --no-tags --depth=1 origin "$parent"; then
+            echo "e2e-db runs: cannot read main"
+            exit 0
+          fi
+          if ! git diff --quiet "$parent" HEAD -- .github/workflows/ci.yml; then
+            echo "e2e-db runs: this pull request changes .github/workflows/ci.yml, which holds the list"
+            exit 0
+          fi
+          if ! main_key=$(python3 tools/ci_inputs.py key --rev "$parent" --not-inputs "$E2E_DB_NOT_INPUTS"); then
+            echo "e2e-db runs: cannot read main"
+            exit 0
+          fi
+          if [ "heavy-ok-e2e-db-$main_key" = "$KEY" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+            echo "tom-tat=e2e-db not run: no input changed from main $parent; see the e2e-db run of main for that commit." \
+              >> "$GITHUB_OUTPUT"
+            echo "e2e-db not run: no input changed from main $parent; see the e2e-db run of main for that commit." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "e2e-db runs: inputs differ from main $parent"
+          fi
+      - name: Whether the parts run
+        id: out
+        env:
+          HIT: ${{ steps.earlier.outputs.cache-hit }}
+          SAME: ${{ steps.main.outputs.same }}
+          REUSE: ${{ steps.reuse.outputs.tom-tat }}
+          MAIN: ${{ steps.main.outputs.tom-tat }}
+        run: |
+          if [ "$HIT" = "true" ]; then
+            printf 'chay=false\ntom-tat=%s\n' "$REUSE" >> "$GITHUB_OUTPUT"
+          elif [ "$SAME" = "true" ]; then
+            printf 'chay=false\ntom-tat=%s\n' "$MAIN" >> "$GITHUB_OUTPUT"
+          else
+            echo "chay=true" >> "$GITHUB_OUTPUT"
+            echo "e2e-db runs: ten parts"
+          fi
+
+  e2e-db-phan:
+    name: e2e-db-phan (${{ matrix.phan }})
+    needs: e2e-db-khoa
+    if: needs.e2e-db-khoa.outputs.chay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # One red part does not stop the others: every red test of the run shows at once.
+      fail-fast: false
+      matrix:
+        include:
+          - { phan: cach-ly-bai-db, buoc: "chuan-bi cach-ly bai-db", kho: "", nua: "" }
+          - { phan: khong-phien, buoc: "chuan-bi khong-phien", kho: "", nua: "" }
+          - { phan: co-phien-360-1, buoc: "chuan-bi co-phien", kho: "360", nua: "1/2" }
+          - { phan: co-phien-360-2, buoc: "chuan-bi co-phien", kho: "360", nua: "2/2" }
+          - { phan: co-phien-414-1, buoc: "chuan-bi co-phien", kho: "414", nua: "1/2" }
+          - { phan: co-phien-414-2, buoc: "chuan-bi co-phien", kho: "414", nua: "2/2" }
+          - { phan: co-phien-1024-1, buoc: "chuan-bi co-phien", kho: "1024", nua: "1/2" }
+          - { phan: co-phien-1024-2, buoc: "chuan-bi co-phien", kho: "1024", nua: "2/2" }
+          - { phan: co-phien-1440-1, buoc: "chuan-bi co-phien", kho: "1440", nua: "1/2" }
+          - { phan: co-phien-1440-2, buoc: "chuan-bi co-phien", kho: "1440", nua: "2/2" }
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: make ci-db
+        env:
+          BUOC: ${{ matrix.buoc }}
+          CO_PHIEN_KHO: ${{ matrix.kho }}
+          CO_PHIEN_NUA: ${{ matrix.nua }}
+          CI_DB_OUT: ci-db-out
+      # Red or green: a red part's report is what `make bai-do RUN=<run>` reads to run its red tests on a lane.
+      - name: Report of this part
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-db-${{ matrix.phan }}
+          path: ci-db-out/*.json
+          overwrite: true
+          if-no-files-found: warn
+
+  e2e-db:
+    needs: [e2e-db-khoa, e2e-db-phan]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # A part that is red, cancelled or skipped makes the total red; nothing is counted or recorded then.
+      - name: Result of the parts
+        env:
+          KHOA: ${{ needs.e2e-db-khoa.result }}
+          CHAY: ${{ needs.e2e-db-khoa.outputs.chay }}
+          TOM_TAT: ${{ needs.e2e-db-khoa.outputs.tom-tat }}
+          PHAN: ${{ needs.e2e-db-phan.result }}
+        run: |
+          if [ "$KHOA" != "success" ]; then
+            echo "e2e-db: the key job ended ${KHOA:-without a result}"
+            exit 1
+          fi
+          if [ "$CHAY" != "true" ]; then
+            echo "$TOM_TAT" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$PHAN" != "success" ]; then
+            echo "e2e-db: the parts ended ${PHAN:-without a result}; the red part is named above"
+            exit 1
+          fi
+          echo "e2e-db: every part is green"
+      - uses: actions/checkout@v7
+        if: needs.e2e-db-khoa.outputs.chay == 'true'
+      - uses: actions/setup-node@v7
+        if: needs.e2e-db-khoa.outputs.chay == 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Reports of every part
+        if: needs.e2e-db-khoa.outputs.chay == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-db-*
+          path: ci-db-out
+      - name: Hand-over count over every part
+        if: needs.e2e-db-khoa.outputs.chay == 'true'
+        run: make ci-db
+        env:
+          BUOC: dem
+          CI_DB_OUT: ci-db-out
+      - name: Record the green run
+        if: needs.e2e-db-khoa.outputs.chay == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          printf '%s\n%s\n' "$RUN_URL" "$COMMIT" > .heavy-ok
+          echo "e2e-db ran: make ci-db is green at commit $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
+      # A key that is already saved (a run with the same inputs saved it first) is no failure.
+      - if: needs.e2e-db-khoa.outputs.chay == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .heavy-ok
+          key: ${{ needs.e2e-db-khoa.outputs.key }}
+
+  # The one check that stands for the tiers it waits for: green only when each is "success".
+  # e2e-db is not one of them (owner, 2026-11-18): it runs and reports, as before, but a slow
+  # run that reaches its ceiling does not hold a merge. Nor is e2e (owner, 2026-12-01):
+  # it runs on main only, after the merge.
+  check:
+    needs: [quick]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every tier is green
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 tools/ci_verdict.py
+
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      KIT_TAG: v3.5.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the gate reads history: verified commits, signatures and the PR diff
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Fetch the kit by tag, outside the repository
+        run: |
+          git init -q "$RUNNER_TEMP/kit"
+          git -C "$RUNNER_TEMP/kit" fetch -q --depth 1 https://github.com/phanlemanh/delivery-loop "refs/tags/$KIT_TAG"
+          git -C "$RUNNER_TEMP/kit" checkout -q FETCH_HEAD
+          echo "CLAUDE_PLUGIN_ROOT=$RUNNER_TEMP/kit/plugins/acceptance-gate" >> "$GITHUB_ENV"
+      - name: Every signed record declares paths that point at real files (ve-sinh-bai-do-va-luat-cham)
+        run: node _acceptance/ve-sinh-bai-do-va-luat-cham/rang/kiem-vung.mjs
+      - name: pre-merge-check
+        run: |
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            args=(--base "origin/$GITHUB_BASE_REF")
+          else
+            args=(--base HEAD~1 --no-t1-escape)
+          fi
+          set +e
+          out="$(bash "$CLAUDE_PLUGIN_ROOT/scripts/pre-merge-check.sh" . "${args[@]}" 2>&1)"; st=$?
+          set -e
+          printf '%s\n' "$out"
+          # Exit 0 with no rule line means no rule ran: wrong folder or wrong kit version.
+          if [ "$st" -eq 0 ] && ! printf '%s\n' "$out" | grep -q '^pre-merge-check: rules ran='; then
+            echo "the gate exited 0 without running any rule"
+            exit 1
+          fi
+          exit $st
+      - name: product-map --check
+        run: node "$CLAUDE_PLUGIN_ROOT/scripts/product-map.mjs" --root . --check

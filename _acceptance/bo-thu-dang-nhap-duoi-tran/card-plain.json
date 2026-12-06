@@ -1,0 +1,7 @@
+{
+  "feature_plain": "Bộ thử có đăng nhập trên CI chia thành mười phần chạy song song; khi đỏ, chỉ chạy lại phần đỏ trên CI, và một lệnh ở máy chạy lại đúng bài đỏ.",
+  "decisions": [
+    {"id": "E11", "q": "Hai công cụ chạy lại bài đỏ có dùng nguyên văn được ở kho khác không?", "why": "Ba người chấm đều thấy hai công cụ không mang tên riêng nào của Inventory."}
+  ],
+  "analyst_plain": "Lượt này không đo lại nền; mọi bài chấm đều phân biệt được bản cũ với bản mới."
+}
