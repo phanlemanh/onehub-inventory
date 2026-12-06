@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Commands of the record lich-su-muc-thue-phi (row 19b), one per eval id. Run from the repo root.
-# Database cases use lane V's Postgres: DB_LANE=v, DB_PORT=5570 unless the caller sets them.
+# Database cases use lane L's Postgres (batch studio, rule 5): DB_LANE=l, DB_PORT=5585 unless the caller sets them.
 set -euo pipefail
-export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5570}"
+export DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}"
 unit() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 db() { npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 case "${1:-}" in
