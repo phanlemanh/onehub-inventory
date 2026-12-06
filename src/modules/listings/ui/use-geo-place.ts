@@ -2,7 +2,8 @@
 
 // One filter state for the grid and the second column (row 2d, AC-2..AC-6): a place picked in the column changes only
 // the project and building filters, the grid's other filters kept; whatever the two filters amount to — picked or
-// typed — is written to the address as `?place=`, so the column lights that place and a reload or copied link opens it.
+// typed — is written to the address as `?place=` (by use-filter-address.ts), so the column lights that place and a
+// reload or copied link opens it.
 // Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -20,6 +21,8 @@ export interface GeoPlace {
   picked: number;
   /** The arrangement the region reopens with after a pick; undefined until one. */
   view: GridView | undefined;
+  /** The key of the place the project and building filters amount to, null for none; undefined while unknown. */
+  place: string | null | undefined;
   /** True while another entry's address is being opened: nothing may write the address until it has arrived. */
   held: () => boolean;
 }
@@ -56,7 +59,7 @@ export function useGeoPlace({
   const { setPick, reopened } = usePlaceChange();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
-  const [state, setState] = useState<Omit<GeoPlace, "held"> & { at: number }>({
+  const [state, setState] = useState<Pick<GeoPlace, "picked" | "view"> & { at: number }>({
     picked: 0,
     view: undefined,
     at: reopened,
@@ -120,28 +123,23 @@ export function useGeoPlace({
     return () => setPick(null);
   }, [tree, active, setPick]);
 
-  const placeKey =
+  // The place the two filters amount to. The grid's one address writer (use-filter-address.ts) puts it at `place=`, in
+  // the same replace as the other filters: two replaces in one change would race in the router and one would be lost.
+  const place =
     tree && view ? (placeFor(tree, rows, columns, view.filters)?.key ?? null) : undefined;
-  useEffect(() => {
-    if (!active || placeKey === undefined) return;
-    if (leaving.current !== null) {
-      if (window.location.pathname + window.location.search !== leaving.current) return;
+
+  const held = useCallback(() => {
+    if (leaving.current === null) return false;
+    // The entry's address has arrived: the address is the grid's to write again.
+    if (window.location.pathname + window.location.search === leaving.current)
       leaving.current = null;
-    }
-    const url = new URL(window.location.href);
-    if (url.searchParams.get(GEO_PARAM) === placeKey) return;
-    if (placeKey === null) url.searchParams.delete(GEO_PARAM);
-    else url.searchParams.set(GEO_PARAM, placeKey);
-    // Replacing the address keeps the page as it is; the second column reads it and lights the place.
-    window.history.replaceState(null, "", url);
-  }, [active, placeKey]);
+    return leaving.current !== null;
+  }, []);
 
-  const held = useCallback(
-    () =>
-      leaving.current !== null &&
-      window.location.pathname + window.location.search !== leaving.current,
-    [],
-  );
-
-  return { picked: state.picked, view: state.at === reopened ? state.view : undefined, held };
+  return {
+    picked: state.picked,
+    view: state.at === reopened ? state.view : undefined,
+    place,
+    held,
+  };
 }

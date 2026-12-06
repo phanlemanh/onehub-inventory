@@ -255,7 +255,13 @@ export function InventoryGrid({
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
-  const writeAddress = useFilterAddress({ columns, view, active: !openView, held: geo.held });
+  const writeAddress = useFilterAddress({
+    columns,
+    view,
+    place: geo.place,
+    active: !openView,
+    held: geo.held,
+  });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
