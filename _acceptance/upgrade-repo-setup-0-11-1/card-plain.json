@@ -1,0 +1,90 @@
+{
+ "feature_plain": "Sau bản nâng này, đội gọi người ít hơn: thay đổi mã sản phẩm tự gộp khi các kiểm tra bắt buộc xanh, chỉ thay đổi luật chơi mới cần chủ mã duyệt.",
+ "scope_plain": "Những việc dưới đây cố ý để ngoài lần nâng này; quyết định gộp và đổi cài đặt GitHub vẫn của chủ kho.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh: không bài nào đỏ, đúng 2 bài bỏ qua như trước."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ chứng minh 12 tệp lấy vào đúng từng byte như bản 0.11.1 ghi, và chạy lại lần nâng trên nhánh thì không còn gì để làm."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chứng minh ba tệp xung đột đúng là phía 0.11.1 anh chọn. Luật cho máy (AGENTS.md) chỉ bỏ câu trỏ tới skill đã gỡ và có lại tiêu đề bị mất. Câu cấm máy tự sửa thư mục governance vẫn còn nguyên."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho anh số đo trên 150 lần gộp vừa qua: trước lần nâng 90 lần phải gọi anh, sau lần nâng còn 24."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ chứng minh sau khi gộp, đổi luật chơi, CI hay bộ xếp bậc vẫn chờ anh. Mã sản phẩm, migration, tài liệu và skill thì tự gộp."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ chứng minh cổng nghiệm thu vẫn chặn migration, module identity và sharing khi chưa có hồ sơ đã ký, dù bậc tự chủ của chúng xuống thấp — đo bằng bộ kit mà CI đang ghim lúc chạy (nay là v3.6.0), không phải một bản ghi cứng."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chỉ đổi đúng các tệp của lần nâng, một dòng tiêu đề, hồ sơ này và đúng một mục nhật ký wiki; không chạm CI của cổng, quyền của phiên hay luật sản phẩm. Phần nhánh chính tự sửa trong luật cho máy sau khi nhánh rẽ (như bất biến 2 viết lại ở #194) không tính là của PR này."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ cho mỗi phép đo xanh trên nhánh và đỏ đúng lời khi cài sẵn một lỗi nó canh (21 bài)."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ đọc lần chạy thật trên GitHub của cổng tự chủ mới trên chính PR này: xếp bậc cao, đã giữ PR lại, auto-merge tắt."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG gộp PR, không bật auto-merge, không chạy lệnh đổi cài đặt GitHub: anh quyết ở phiên khởi đầu."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG sửa câu cũ «Do not merge a pull request yourself» cuối luật cho máy (Hỏi-3)."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG đổi cấu hình cổng nghiệm thu hay CI của cổng: cổng giữ nguyên."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG chạy việc ngoài kho trên kho thật."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG viết lại lịch sử nhánh, không sửa commit nâng."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG thêm bài kiểm cho công cụ của repo-setup vào kho này; hồ sơ đo bằng phép đo riêng."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Câu Hỏi-2 nói luật cấm máy sửa governance đã hết, nhưng luật cho máy vẫn còn một câu cấm. Đã sửa: câu hỏi trích nguyên câu ấy và nói vì sao giữ tệp không trái nó; phép đo ghim câu ấy còn nguyên."
+  },
+  {
+   "i": 1,
+   "p": "Chưa có phép đo nào đọc lần chạy thật của cổng tự chủ mới. Đã thêm AC-9 đọc lần chạy trên chính PR này. Mở thêm một PR thật để đo chiều bậc thấp là việc ra ngoài kho, nên chỉ ghi vào giới hạn đã biết."
+  },
+  {
+   "i": 2,
+   "p": "Khoảng hở giữa lúc gộp và lúc đổi cài đặt GitHub chưa thành câu hỏi. Đã thêm Hỏi-5, kèm danh sách các đường bậc cao mà cổng nghiệm thu không đỡ."
+  },
+  {
+   "i": 3,
+   "p": "Hỏi-1 chưa nói phép đo đổi ra sao nếu anh chọn để nguyên. Đã ghi rõ."
+  },
+  {
+   "i": 4,
+   "p": "Mục nhật ký wiki và giới hạn đã biết đã hứa mà không có chỗ đo. Đã thêm mục giới hạn đã biết; AC-7 đòi đúng một mục nhật ký nêu PR này."
+  }
+ ]
+}
