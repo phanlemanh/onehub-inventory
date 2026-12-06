@@ -5,7 +5,7 @@ slug: sp-3-viet-lai
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-06-sp-3-viet-lai-design.md
