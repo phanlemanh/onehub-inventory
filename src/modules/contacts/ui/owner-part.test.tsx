@@ -170,6 +170,22 @@ describe("owner part (row 13)", () => {
       expect(notified).toEqual([]);
     });
 
+  it("a reload after a save keeps the part drawn for an agent who keeps the listing", async () => {
+    const door = fakeDoor({ owners: [], mine: true });
+    show(["ListAgent"], door);
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.add }));
+    let answer: (read: OwnersRead) => void = () => {};
+    door.list = vi.fn(() => new Promise<OwnersRead>((resolve) => (answer = resolve)));
+    fireEvent.change(screen.getByLabelText(WORDS.name), { target: { value: "[Tên] Chủ 01" } });
+    fireEvent.change(screen.getByLabelText(WORDS.phone), { target: { value: "0900 000 012" } });
+    fireEvent.click(screen.getByRole("button", { name: C.save }));
+    await waitFor(() => expect(door.list).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("part").textContent).toContain(WORDS.title);
+    expect(screen.getByRole("button", { name: WORDS.add })).toBeTruthy();
+    answer({ owners: [{ ...OWNER, id: "owner-new" }], mine: true });
+    await screen.findByText(OWNER.fullName);
+  });
+
   it("ghi chủ nhà: «Lưu» sends the three fields, and «Hoàn tác» removes the owner just recorded", async () => {
     const door = fakeDoor({ owners: [], mine: true });
     show(["ListAgent"], door);

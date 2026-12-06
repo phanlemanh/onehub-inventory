@@ -211,9 +211,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
 
+  // A reload (after a save, a removal or «Thử lại») keeps what is drawn until the answer comes: going back to "loading"
+  // would unmount the whole part for a role with own scope, losing focus and the confirm dialog of a removal.
   const load = useCallback(
     async (d: OwnerDoor) => {
-      setRead("loading");
       const got = await d.list(listingId);
       setRead(got === null ? "failed" : got);
     },

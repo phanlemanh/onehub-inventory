@@ -327,4 +327,54 @@ test.describe("so-chu-nha (Postgres của dãy)", () => {
     const kept = await owner.query("select 1 from contacts where id = $1", [contact]);
     expect(kept.rowCount, "liên hệ còn nguyên").toBe(1);
   });
+
+  // The reload after a write (review finding of round 2, AC-1 and AC-6): an agent who keeps the listing sees the part
+  // stay put while its list reads again, so focus and the confirmation of a removal live through it. The list answers
+  // late on purpose; a watcher in the page notes any moment the part leaves the page.
+  test("ghi chủ nhà và gỡ khỏi căn khi tải lại chậm: P keeps the part, focus and the confirmation through the reload", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "tai-lai");
+    await seedOwner(w, w.x);
+    await signIn(page, w, "P");
+    await openRecord(page, w.x);
+    await expect(lines(page)).toHaveCount(1);
+    await page.route(/\/api\/v1\/listings\/[^/]+\/owners$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await new Promise((r) => setTimeout(r, 1500));
+      return route.fallback();
+    });
+    await page.evaluate(() => {
+      const mark = window as unknown as { ownerGone: boolean };
+      mark.ownerGone = false;
+      new MutationObserver(() => {
+        if (!document.querySelector('[data-slot="record-owner"]')) mark.ownerGone = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const gone = () => page.evaluate(() => (window as unknown as { ownerGone: boolean }).ownerGone);
+
+    await record(page, "[Tên] Chủ 02", "0900 000 022");
+    await expect(lines(page)).toHaveCount(2);
+    expect(await gone(), "the part stayed on the page through the reload after a save").toBe(false);
+    await expect(head(page).getByRole("button", { name: W.add })).toBeFocused();
+
+    await part(page)
+      .getByRole("button", { name: C.moreOn(NAME) })
+      .click();
+    await page.getByRole("menuitem", { name: W.remove }).click();
+    const dialog = page.locator('[data-slot="confirm-change"]');
+    await dialog.getByRole("button", { name: W.remove }).click();
+    await expect(lines(page)).toHaveCount(1);
+    expect(await gone(), "the part stayed on the page through the reload after a removal").toBe(
+      false,
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const at = document.activeElement;
+          return Boolean(at && at !== document.body && at.closest('[data-slot="record-owner"]'));
+        }),
+      )
+      .toBe(true);
+  });
 });
