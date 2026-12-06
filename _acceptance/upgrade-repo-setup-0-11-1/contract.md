@@ -5,7 +5,7 @@ slug: upgrade-repo-setup-0-11-1
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-05-upgrade-repo-setup-0-11-1-design.md
