@@ -66,13 +66,29 @@ export const LAYER_COPY = {
     "pending-units": "Những căn sàn có mà danh mục chung chưa có.",
     templates: "Dạng tệp Sheet đã nhập và cột nào đi vào đâu.",
   } satisfies Record<GridPart, string>,
+  /**
+   * Under the empty region's title: why the part is empty and where its items come from (ledger row
+   * empty-state-actions, row VP13). `add` is the name of the add button at the head of the screen when the session may
+   * press it, else null; `title` is the part's own name. No sentence names the import screen: a company admin cannot
+   * import a file.
+   */
   empty: {
-    labels: "Chưa đặt chữ riêng nào. Chữ riêng cũng sinh ra khi nhập bảng hàng.",
-    fields: "Chưa có cột riêng nào. Cột riêng cũng sinh ra khi nhập bảng hàng.",
-    aliases: "Chưa có cặp chữ nào. Các cặp chữ cũng sinh ra khi nhập bảng hàng.",
-    "pending-units": "Không có căn nào chờ khớp với danh mục.",
-    templates: "Chưa có mẫu nào. Mẫu sinh ra sau lần nhập bảng hàng đầu tiên.",
-  } satisfies Record<GridPart, string>,
+    labels: (add: string | null) =>
+      add
+        ? `Chưa đặt chữ riêng nào. Bấm «${add}» ở đầu màn để đặt. Chữ riêng cũng sinh ra khi nhập bảng hàng.`
+        : "Chưa đặt chữ riêng nào. Chữ riêng sinh ra khi người có quyền đặt, hoặc khi nhập bảng hàng.",
+    fields: (add: string | null) =>
+      add
+        ? `Chưa có cột riêng nào. Bấm «${add}» ở đầu màn để thêm. Cột riêng cũng sinh ra khi nhập bảng hàng.`
+        : "Chưa có cột riêng nào. Cột riêng sinh ra khi người có quyền thêm, hoặc khi nhập bảng hàng.",
+    aliases: (add: string | null) =>
+      add
+        ? `Chưa có cặp chữ nào. Bấm «${add}» ở đầu màn để thêm. Các cặp chữ cũng sinh ra khi nhập bảng hàng.`
+        : "Chưa có cặp chữ nào. Các cặp chữ sinh ra khi người có quyền thêm, hoặc khi nhập bảng hàng.",
+    "pending-units": (_add: string | null, title: string) =>
+      `Không có căn nào chờ khớp với danh mục. ${title} sinh ra khi nhập bảng hàng có căn danh mục chưa có.`,
+    templates: () => "Chưa có mẫu nào. Mẫu sinh ra sau lần nhập bảng hàng đầu tiên.",
+  } satisfies Record<GridPart, (add: string | null, title: string) => string>,
   col: {
     concept: "Khái niệm chuẩn",
     own: "Chữ của sàn",
@@ -97,10 +113,7 @@ export const LAYER_COPY = {
   waiting: "Chờ khớp",
   matchedState: "Đã khớp",
   save: "Lưu",
-  add: "Thêm",
   saving: "Đang lưu",
-  reload: "Tải lại",
-  adding: "Đang thêm",
   labelWhy: (inventory: string) =>
     `Chữ này thay tên chuẩn trên ${inventory} của sàn. Trang gửi khách vẫn dùng tên chuẩn.`,
   fieldWhy: (inventory: string) =>

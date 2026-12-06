@@ -1,5 +1,7 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
 
 import {
   Sidebar,
@@ -13,9 +15,11 @@ import {
 
 import type { Role } from "@/generated/ontology";
 
+import { BottomBar, BottomBarRoom } from "./app-shell/bottom-bar";
 import { ShellNavProvider } from "./app-shell/place-crumb";
 import { RailProvider } from "./app-shell/rail-provider";
 import { SecondColumn, SecondColumnNav } from "./app-shell/second-column";
+import { NavSheetClose } from "./app-shell/sheet-close";
 import { FRAME_COPY } from "./frame-copy";
 import { NavMenu, type NavItem } from "./nav-menu";
 import { ConnectionWatcher, ScreenBanner } from "./screen-banner";
@@ -38,6 +42,7 @@ export function AppShell({
   roles,
   company,
   account,
+  barAccount,
   search,
   columnOpen,
   children,
@@ -49,6 +54,8 @@ export function AppShell({
   company?: ReactNode;
   /** The foot of the rail: sign-in link or account menu (row 8), which also holds the theme choice. */
   account?: ReactNode;
+  /** The account menu drawn as the last entry of the phone's bottom bar (Gate 1 Hỏi-1). */
+  barAccount?: ReactNode;
   /** The product's one search box, in the top bar (row 3f); absent when the person's roles open no screen to search. */
   search?: ReactNode;
   /** Whether the person left the second column open, read from its cookie on the server; absent means open. */
@@ -92,6 +99,9 @@ export function AppShell({
               </div>
               {/* Phone sheet only: the second column beside the rail, as app-shell-8 does. */}
               <div className="flex min-w-0 flex-1 flex-col overflow-y-auto border-l md:hidden">
+                <div className="flex justify-end">
+                  <NavSheetClose />
+                </div>
                 <SecondColumnNav items={nav} roles={roles} />
               </div>
             </div>
@@ -106,14 +116,17 @@ export function AppShell({
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 {/* Phone only: the sheet. On the desktop the rail stays icons and the second column has its own fold. */}
                 <div className="md:hidden">
-                  <SidebarTrigger aria-label={FRAME_COPY.openSidebar} />
+                  {/* 44 × 44 for a finger (VP12 keeper, row VP13); the trigger keeps its look. */}
+                  <TouchTarget>
+                    <SidebarTrigger aria-label={FRAME_COPY.openSidebar} />
+                  </TouchTarget>
                 </div>
                 {company}
               </div>
               {search ? (
                 <>
                   <div data-slot="app-shell-search" className="flex shrink-0 items-center">
-                    {search}
+                    <TouchTarget phoneOnly>{search as ReactElement}</TouchTarget>
                   </div>
                   {/* On the desktop an empty side as wide as the company's keeps the search in the middle of the bar,
                       and the company name is cut with «…» before it reaches the search, however long it is. */}
@@ -132,9 +145,15 @@ export function AppShell({
               <ShellNavProvider items={nav} roles={roles}>
                 <ShellContent>{children}</ShellContent>
               </ShellNavProvider>
+              <HiddenInFocus>
+                <BottomBarRoom />
+              </HiddenInFocus>
             </div>
           </div>
         </SidebarInset>
+        <HiddenInFocus>
+          <BottomBar items={nav} roles={roles} account={barAccount} />
+        </HiddenInFocus>
       </RailProvider>
     </ShellFocusProvider>
   );

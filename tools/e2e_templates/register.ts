@@ -16,6 +16,11 @@ export interface Screen {
   status: Status;
   /** Grid screens only: the path the region suite opens, under `route` (row 7e). Absent: the region suite opens `route`. */
   vao_vung?: string;
+  /**
+   * Grid screens only: regions whose empty state offers no next step, by the address the region suite opens and the id
+   * of the design decision that says so (row VP13). Such a region must hold no button and no link, and say why.
+   */
+  trong_khong_buoc?: { vung: string; so: string }[];
 }
 
 export interface Role {

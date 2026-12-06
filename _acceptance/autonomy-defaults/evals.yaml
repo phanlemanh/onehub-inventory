@@ -1,0 +1,53 @@
+schema_version: 1
+feature_slug: autonomy-defaults
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền của PR: 3a25c30c (merge của PR 154). Commit của chủ kho: 009a46c5.
+#   Luật ở HEAD: default low, proof.check "gate", owners.medium [], high = governance/**, .claude/settings*, .github/workflows/**.
+#   28 đường: 5 high, 23 low (10 T3, 9 T2, 4 T1 ở bước gate); bài kiểm: xoá medium, tắt medium, thêm low;
+#   quyền tác tử trong ontology: nới high, không nới low; dependabot: patch low, minor medium, major high.
+#   GitHub (chỉ đọc): luật nhánh đòi gate; mọi luật hiệu lực: 0 người duyệt, không đòi chủ mã — nói ra, không ghim.
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Lệnh chung của kho (make check, build, e2e) chạy ở mỗi lượt chấm qua feature_loop.suite_keys.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/autonomy-defaults/rang/tiers.mjs
+    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", "_acceptance/config.yaml", "src/modules/listings/edit-rules.test.ts", "_acceptance/autonomy-defaults/rang/matrix.mjs", "_acceptance/autonomy-defaults/rang/lib.mjs", "_acceptance/autonomy-defaults/rang/tiers.mjs"]
+    expected: "exit 0; dòng 'tiers: under the policy at HEAD (proof gate) 5 paths are high and 23 low as written; of the low ones the acceptance gate asks a signature for 10, a record for 9 and nothing for 4; the file that decides T3, _acceptance/config.yaml, is itself low and T2; a deleted or disabled test is medium, an added one low; a loosened agent guard is high, an unrelated ontology edit low; dependabot patch low, minor medium, major high'; không đường nào lệch bậc (should-NOT-fire). Chiều đỏ (E6): ontology/** quay lại high → 'ontology/entities/listing.yaml is high, expected low'; bỏ .github/workflows/** → '.github/workflows/ci.yml is low, expected high'; test_deletions_raise_to: low → 'a deleted test (...) is low, expected medium'; agent_guard_removals_raise_to: low → 'an agent guard loosened in ontology/entities/zz-measure.yaml is low, expected high'; tools/** rời t3_paths → 'tools/autonomy.py is T2 at the acceptance gate, expected T3'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/autonomy-defaults/rang/policy.mjs
+    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", ".github/workflows/**", "_acceptance/autonomy-defaults/rang/matrix.mjs", "_acceptance/autonomy-defaults/rang/lib.mjs", "_acceptance/autonomy-defaults/rang/policy.mjs"]
+    expected: "exit 0; dòng 'policy: the policy at HEAD has no problem, default low stands, the proof is gate, the setup's own checks are check, secret-scan (no agent pipeline), required_checks is empty'. Chiều đỏ (E6): proof.check rỗng → 'the policy is refused: default: low lets code merge with no person'; thêm pr-pipeline.yml → 'the policy is refused: proof.check: gate is this repository's own check'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/autonomy-defaults/rang/codeowners.mjs
+    paths: [".github/CODEOWNERS", "governance/autonomy.yaml", "tools/autonomy.py", "tools/repo_ontology.py", "mk/governance.mk", "Makefile", "_acceptance/autonomy-defaults/rang/matrix.mjs", "_acceptance/autonomy-defaults/rang/lib.mjs", "_acceptance/autonomy-defaults/rang/codeowners.mjs"]
+    expected: "exit 0; dòng 'codeowners: make governance passes, the file is what make codeowners writes, 3 lines have an owner — governance/**, .claude/settings*, .github/workflows/** — all @phanlemanh, and no line owns every path'. Chiều đỏ (E6): dòng '*  @phanlemanh' quay lại → 'a line gives every path an owner: \"*  @phanlemanh\"'; mẫu thứ tư có chủ (luật thêm ontology/** rồi make codeowners) → 'a line owns more than the high globs: ontology/**'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/autonomy-defaults/rang/change-set.mjs
+    paths: ["**"]
+    expected: "exit 0; dòng bắt đầu 'change-set: <n> files changed: owners.medium and the high list of the policy, the generated CODEOWNERS block, and only this record, its design doc and wiki log otherwise; the base ranks it high; it merges into origin/main; <k> commits pass the base's rule'; không tệp ngoài danh sách (should-NOT-fire). Chiều đỏ (E6): chạm tools/autonomy.py → 'the pull request changes tools/autonomy.py (M)'; đổi merge_method → 'changes more than owners.medium and high: merge_method'; đổi dòng chú thích đầu tệp → 'changes a line outside owners.medium and the high block'; owners.medium giữ chủ kho → 'owners.medium goes [\"@phanlemanh\"] → [\"@phanlemanh\"]'; CODEOWNERS đổi ngoài khối → '.github/CODEOWNERS changes outside its generated block'; commit sai luật → 'does not pass the base's commit rule'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/autonomy-defaults/rang/limits.mjs
+    expected: "exit 0; dòng 'limits: \"repo-setup: protect default branch\" is active on the default branch and requires gate; the <k> rules in force ask at most <n> approvals and <a|no> code owner review, so <…>' (hôm nay 2 luật, 0, no, và '… the high tier is kept only by AGENTS.md: agents do not merge what is not low; AGENTS.md itself is low and T1: a pull request that drops the sentence merges with no person' — nói ra, không ghim); chỉ đọc qua gh api (không paths: GitHub đổi ngoài cây, nên luôn chạy lại). Chiều đỏ (E6): luật nhánh thôi đòi gate → 'the rule does not require gate'; AGENTS.md mất câu → 'AGENTS.md no longer says agents do not merge what is not low'; ruleset thứ hai đòi chủ mã duyệt (bản gh api thật, sửa một khoá) → xanh với 'a code owner review, so GitHub keeps the high tier'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node --test _acceptance/autonomy-defaults/rang/two-way.mjs
+    long_running: 10
+    paths: ["_acceptance/autonomy-defaults/rang/**", "tools/autonomy.py", "tools/repo_ontology.py", "tools/commit_msg.py", "governance/autonomy.yaml", "_acceptance/config.yaml", ".github/**", "AGENTS.md", "mk/governance.mk", "Makefile", "src/modules/listings/edit-rules.test.ts"]
+    expected: "exit 0; node --test báo 'tests 24', 'pass 24', 'fail 0': năm phép đo xanh trên cây, mười bảy bài phá đỏ đúng lời và hai bài ghim lời của limits (AGENTS.md low và T1; ruleset thứ hai đòi chủ mã duyệt)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

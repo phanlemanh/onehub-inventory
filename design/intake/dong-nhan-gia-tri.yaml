@@ -1,0 +1,11 @@
+ten: RecordField
+tep: src/components/candidate/record-field.tsx
+nguon: tao-tay
+nhu_cau: dong-nhan-gia-tri
+mo_ta: Một dòng nhãn–giá trị của hồ sơ cho cả ba dạng đọc, nháp, sửa, dựng trên Field ngang của shadcn với cột nhãn của hồ sơ đọc (96/112 px); ReUI không có khối dòng nhãn–giá trị nào, và design.md (Xuất xứ component) đã kê RecordField là «tạo» ở hợp đồng chủ kho duyệt 04/12
+ho_so: khuon-tao-moi-va-luat-truong
+duyet: 2026-12-04
+approved_by: Manh Phan
+taken: 6132136d05aeadcf32657177f1d8dcbd62aba68808fe517dccff03ed46ab1104
+searched: record field label value line
+nearest: none

@@ -19,6 +19,10 @@
 #             block in its ontology file (row 1t)
 #   vao_vung  (optional, family grid only) the path the browser suite's region cases open, under the screen's own
 #             route; absent, they open `route`. The frame cases always open `route` (row 7e)
+#   trong_khong_buoc (optional, family grid only) the regions whose empty state offers no next step: a list of
+#             {vung, so}, `vung` the address the region cases open and `so` the id of a line of design/decisions.yaml
+#             that says so. The browser suite then asks the opposite of that region: no button and no link inside it,
+#             and words that say why (row VP13)
 #   old_ids   (optional) former ids of a renamed screen; a closed contract may still name one, an open contract naming
 #             one is red with the current id (english-route-names)
 #
@@ -33,6 +37,13 @@ families:
   luong-nhieu-buoc: Luồng nhiều bước
 audiences: [staff, public, dev]
 statuses: [built, planned]
+# How the design-assembly tool reads this ledger's own key names (its walking plan of the role × screen browser test,
+# tests/e2e/screen-actions-seen.spec.ts): entry → vao, actions → nut, shows → hien, frame → khung.
+keys:
+  entry: vao
+  actions: nut
+  shows: hien
+  frame: khung
 khung:
   nut: [editView, removeView]
   nut_chung: [Tìm (⌘K), Đổi sàn, Đăng xuất]

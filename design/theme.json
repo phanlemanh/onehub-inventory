@@ -12,7 +12,7 @@
         "kind": "value",
         "scope": ":root",
         "variable": "--radius",
-        "expected": "0.625rem"
+        "expected": "8px"
       }
     ],
     "type-scale-values": [
@@ -222,6 +222,15 @@
       {
         "kind": "floating-parts",
         "test": "tests/e2e/floating-parts.spec.ts"
+      },
+      {
+        "kind": "logo-pins"
+      },
+      {
+        "kind": "logo-use"
+      },
+      {
+        "kind": "icon-set-pin"
       }
     ],
     "target-size": [
@@ -295,6 +304,45 @@
         "kind": "export",
         "file": "design/export/system/assets.json",
         "name": "onehub-inventory"
+      }
+    ],
+    "structure-first": [
+      {
+        "kind": "structure-first",
+        "file": "design/screens.yaml",
+        "model": "ontology"
+      }
+    ],
+    "icons": [
+      {
+        "kind": "icon-set-use",
+        "source": "design/sources/lucide-react.json",
+        "sources": "src",
+        "packages": [
+          "@ant-design/icons",
+          "@carbon/icons-react",
+          "@fortawesome/free-brands-svg-icons",
+          "@fortawesome/free-regular-svg-icons",
+          "@fortawesome/free-solid-svg-icons",
+          "@fortawesome/react-fontawesome",
+          "@heroicons/react",
+          "@hugeicons/react",
+          "@iconify/react",
+          "@mdi/js",
+          "@mdi/react",
+          "@mui/icons-material",
+          "@phosphor-icons/react",
+          "@primer/octicons-react",
+          "@radix-ui/react-icons",
+          "@remixicon/react",
+          "@tabler/icons-react",
+          "iconoir-react",
+          "lucide-react",
+          "phosphor-react",
+          "react-bootstrap-icons",
+          "react-feather",
+          "react-icons"
+        ]
       }
     ]
   },

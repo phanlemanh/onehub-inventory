@@ -332,6 +332,45 @@ describe("E5 · «Trước» and «Sau» walk the rows the grid shows", () => {
   });
 });
 
+// ---- VP11-2 · a page opened at a record's address -----------------------------------------------------------------
+
+/** The row of the selected cell, null when no cell is selected. */
+const selectedRow = (): string | null =>
+  document.querySelector("td[data-cell-focused]")?.closest("tr")?.getAttribute("data-row-id") ??
+  null;
+
+/** The selected cell is on the row the page address names. */
+function assertSelectionOn(id: string): void {
+  const row = selectedRow();
+  if (row !== id) throw new Error(`selection not on the record from the address: ${row}`);
+}
+
+describe("VP11-2 · a page opened at a record's address selects that row", () => {
+  // The address is read once, as the region mounts. The browser suite runs the development build, which runs each
+  // effect twice and so hides a first read that came too early (S4 round 7); this render runs it once, as a
+  // production page does.
+  const pageRegion = () => {
+    const record: RegionRecord = {
+      render: (row) => ({ title: String(row["Listing.unitNumber"]), body: <p>{row.id}</p> }),
+    };
+    return <DataRegion title="Vùng" columns={COLUMNS} rows={ROWS} status="ready" record={record} />;
+  };
+
+  it("a link naming row d opens d and puts the selected cell on d", async () => {
+    window.history.replaceState(null, "", "/?record=d");
+    render(pageRegion());
+    await waitFor(() => expect(panel()?.getAttribute("data-record-id")).toBe("d"));
+    await waitFor(() => assertSelectionOn("d"));
+  });
+
+  it("break: no selected cell, or one on another row, fails the selection check", () => {
+    render(<Region />);
+    expect(() => assertSelectionOn("d")).toThrow(
+      "selection not on the record from the address: null",
+    );
+  });
+});
+
 // ---- E6 · AC-6: focus on a wide screen ----------------------------------------------------------------------------
 
 /** Focus is on the opener of the row last shown. */

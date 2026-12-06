@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inventory.onehub.center/contracts/catalog-confirmation/v1.schema.json",
+  "title": "Catalog confirmation page, version 1",
+  "description": "One page of confirmation events that a catalog source pulls from OneHub Inventory under one company's catalog_confirmation Agreement. Events carry catalog facts only. No field of this contract can carry a price, a listing status, an owner, a phone number, a keeper, a company name, a person's name or free text. Decision: wiki/decisions/0065-noi-invest-hai-chieu.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "cursor", "hasMore", "events"],
+  "properties": {
+    "schema": { "const": "onehub.catalog-confirmation" },
+    "version": { "const": 1 },
+    "cursor": {
+      "description": "Opaque. The puller sends it back to get the next page.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "hasMore": { "type": "boolean" },
+    "events": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/unitAttributes" },
+          { "$ref": "#/$defs/buildingFrame" },
+          { "$ref": "#/$defs/errorReport" },
+          { "$ref": "#/$defs/retraction" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 80 },
+    "buildingKey": { "type": "string", "pattern": "^bld_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "unitKey": { "type": "string", "pattern": "^unt_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "eventId": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "code": {
+      "description": "A unit, stack or building code as the company writes it. It cannot hold an e-mail address, and a value with nine digits or more is refused because it reads as a phone number.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._/-]*$",
+      "not": { "pattern": "([0-9][ ._/-]?){9}" },
+      "maxLength": 40
+    },
+    "floor": { "type": "string", "pattern": "^(0|[1-9][0-9]*)[A-Z]?$" },
+    "company": {
+      "description": "Opaque code of the confirming company, stable under one Agreement so its confirmations can be weighed and withdrawn together. Only OneHub Inventory can resolve it.",
+      "type": "string",
+      "pattern": "^co_[0-9a-f]{32}$"
+    },
+    "person": {
+      "description": "Opaque code of the member whose work produced the event. Two members of one company are not independent confirmations.",
+      "type": "string",
+      "pattern": "^ps_[0-9a-f]{32}$"
+    },
+    "observedOn": {
+      "description": "The day the value was typed, imported or reported. A day, never a time: events leave in daily batches.",
+      "type": "string",
+      "format": "date"
+    },
+    "basis": {
+      "description": "Where the company's value came from, in the sense of AttributeSource: Typed (a member typed it) or File (an imported file brought it). A value the listing merely follows from the catalog never produces an event.",
+      "enum": ["Typed", "File"]
+    },
+    "unitRef": {
+      "description": "The unit the event is about: a catalog unit, or a unit the catalog does not have yet (the company's pending unit), named by where it stands and the code the company gave it.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unitKey"],
+          "properties": { "unitKey": { "$ref": "#/$defs/unitKey" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unitCode"],
+          "anyOf": [{ "required": ["buildingKey"] }, { "required": ["projectSlug"] }],
+          "properties": {
+            "buildingKey": { "$ref": "#/$defs/buildingKey" },
+            "projectSlug": { "$ref": "#/$defs/slug" },
+            "buildingCode": { "$ref": "#/$defs/code" },
+            "unitCode": { "$ref": "#/$defs/code" }
+          }
+        }
+      ]
+    },
+    "direction": {
+      "enum": ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]
+    },
+    "propertySubType": {
+      "enum": ["Condominium", "Townhouse", "Single Family Residence", "Unimproved Land"]
+    },
+    "unitValues": {
+      "description": "The company's own values of a unit, RESO names. At least one.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "unitCode": { "$ref": "#/$defs/code" },
+        "floor": { "$ref": "#/$defs/floor" },
+        "livingArea": { "type": "number", "exclusiveMinimum": 0 },
+        "bedroomsTotal": { "type": "integer", "minimum": 0 },
+        "directionFaces": { "$ref": "#/$defs/direction" },
+        "propertySubType": { "$ref": "#/$defs/propertySubType" }
+      }
+    },
+    "unitAttributes": {
+      "description": "A company's own values of a unit's attributes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "company",
+        "person",
+        "observedOn",
+        "basis",
+        "unit",
+        "values"
+      ],
+      "properties": {
+        "eventId": { "$ref": "#/$defs/eventId" },
+        "eventType": { "const": "UnitAttributes" },
+        "company": { "$ref": "#/$defs/company" },
+        "person": { "$ref": "#/$defs/person" },
+        "observedOn": { "$ref": "#/$defs/observedOn" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "unit": { "$ref": "#/$defs/unitRef" },
+        "values": { "$ref": "#/$defs/unitValues" }
+      }
+    },
+    "buildingFrame": {
+      "description": "What a company knows of a building's frame: how many storeys, which floor numbers are skipped, which stacks it has.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "company",
+        "person",
+        "observedOn",
+        "basis",
+        "buildingKey"
+      ],
+      "anyOf": [
+        { "required": ["storiesTotal"] },
+        { "required": ["skippedFloors"] },
+        { "required": ["stackCodes"] }
+      ],
+      "properties": {
+        "eventId": { "$ref": "#/$defs/eventId" },
+        "eventType": { "const": "BuildingFrame" },
+        "company": { "$ref": "#/$defs/company" },
+        "person": { "$ref": "#/$defs/person" },
+        "observedOn": { "$ref": "#/$defs/observedOn" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "buildingKey": { "$ref": "#/$defs/buildingKey" },
+        "storiesTotal": {
+          "description": "RESO StoriesTotal.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "skippedFloors": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/floor" }
+        },
+        "stackCodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/code" }
+        }
+      }
+    },
+    "errorReport": {
+      "description": "A member pressed «Báo sai danh mục»: the catalog's value of one attribute is wrong, and this is the right one. Exactly one attribute, no free text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eventId", "eventType", "company", "person", "observedOn", "unit", "correct"],
+      "properties": {
+        "eventId": { "$ref": "#/$defs/eventId" },
+        "eventType": { "const": "ErrorReport" },
+        "company": { "$ref": "#/$defs/company" },
+        "person": { "$ref": "#/$defs/person" },
+        "observedOn": { "$ref": "#/$defs/observedOn" },
+        "unit": { "$ref": "#/$defs/unitRef" },
+        "correct": {
+          "allOf": [{ "$ref": "#/$defs/unitValues" }],
+          "maxProperties": 1
+        }
+      }
+    },
+    "retraction": {
+      "description": "Withdraws earlier events: one event, every event of one member, or every event of the company. The puller withdraws what was built on them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eventId", "eventType", "company", "observedOn", "scope"],
+      "properties": {
+        "eventId": { "$ref": "#/$defs/eventId" },
+        "eventType": { "const": "Retraction" },
+        "company": { "$ref": "#/$defs/company" },
+        "person": { "$ref": "#/$defs/person" },
+        "observedOn": { "$ref": "#/$defs/observedOn" },
+        "scope": { "enum": ["event", "person", "company"] },
+        "retractedEventId": { "$ref": "#/$defs/eventId" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "scope": { "const": "event" } } },
+          "then": { "required": ["retractedEventId"] }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "person" } } },
+          "then": { "required": ["person"] }
+        }
+      ]
+    }
+  }
+}

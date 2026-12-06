@@ -101,6 +101,10 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "tests/e2e-db/vai-man.spec.ts": ["thanh ben theo vai"],
   "tests/e2e-db/lop-rieng.spec.ts": ["proof images"],
+  "tests/e2e-db/khuon-tao-moi.spec.ts": [
+    "Nạp tệp ở Tuỳ chỉnh: /nhap-tep lights the company layer and its link right above «Mẫu nhập»",
+    "pictures: the company layer and the inventory, as the list agent",
+  ],
   "tests/e2e-db/dia-ly.spec.ts": [
     "E11 phone sheet closes on a pick",
     "E12 axe on the phone sheet, light and dark",
@@ -112,5 +116,8 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "ngan khong mo",
     "bang hien",
     "bang khong hien",
+  ],
+  "tests/e2e/thanh-duoi.spec.ts": [
+    "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
   ],
 };

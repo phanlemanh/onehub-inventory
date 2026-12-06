@@ -48,7 +48,7 @@ export function MembersList<M extends ListedMember>({
         main: <ListFace name={m.name} sub={m.email} />,
         secondary: invited(m),
         tags: m.roles.map((r) => (
-          <Badge key={r} variant="primary-light">
+          <Badge key={r} variant="outline">
             {roleLabels[r]}
           </Badge>
         )),

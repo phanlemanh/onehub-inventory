@@ -8,7 +8,7 @@
 modules:
   - name: identity
     description: Accounts, sessions, companies, members and roles
-    owns: [Company]
+    owns: [Company, Member]
     depends_on: []
   - name: company-config
     description: Per-company settings, labels, custom statuses and fields, value aliases, templates

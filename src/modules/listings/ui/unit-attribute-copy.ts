@@ -39,7 +39,9 @@ export function attributeText(
   return String(value);
 }
 
-const exact = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+// No thousands grouping: «1.200» would read back as 1,2 (readLivingArea takes «.» and «,» as the decimal mark), so an
+// editor shows 1200 as «1200» and 1234,5 as «1234,5» (VP10-4, S4 round 1).
+const exact = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2, useGrouping: false });
 
 /** A stored value as its editor starts from it: «72,5», «2», «15A». */
 export const attributeInput = (value: unknown): string =>

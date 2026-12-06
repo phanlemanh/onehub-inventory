@@ -1,0 +1,5 @@
+{
+  "feature_plain": "Từ nay chỉ thay đổi chạm luật chơi (tệp luật tự chủ, quyền của Claude, quy trình CI) mới chờ anh duyệt PR; mọi thứ khác gộp khi bước kiểm gate xanh. Lượt chấm chứng sáu điều đã hứa đều đúng; bảy mục dưới là điều lượt soi thấy ngoài phạm vi đã duyệt.",
+  "scope_plain": "Ba việc anh đã cho để ngoài PR này ở Cổng Phạm vi:",
+  "analyst_plain": "Cả sáu phép đo đều mới viết cho hồ sơ này nên không chạy được trên bản cũ để so; độ tin của chúng đến từ bộ bài hai chiều (mỗi phép đo đã đỏ đúng lời trên bản phá)."
+}

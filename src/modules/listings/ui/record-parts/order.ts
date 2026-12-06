@@ -5,6 +5,9 @@
 import type { ComponentType } from "react";
 
 import { useConfirmAction } from "./confirm";
+import { DraftOffer } from "./draft-offer";
+import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
+import { DraftUnit } from "./draft-unit";
 import { RecordHistory } from "./history";
 import { useMoreActions } from "./more";
 import { RecordNet } from "./net";
@@ -13,7 +16,8 @@ import { RecordPhotoManager } from "./photo-manager";
 import { RecordPhotos } from "./photos";
 import { RecordQuickEdit } from "./quick-edit";
 import { useReadyAction } from "./ready";
-import type { RecordAction, RecordPartProps } from "./types";
+import { RecordReuse } from "./reuse";
+import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
 
 /** A part the frame draws itself (the summary, the unit, the listings): rows add to it only through a button slot. */
 export interface FramePart {
@@ -70,3 +74,30 @@ export const RECORD_QUICK_EDIT: {
   row: string;
   Component: ComponentType<RecordPartProps>;
 } = { slot: "record-quick-edit", row: "3d", Component: RecordQuickEdit };
+
+/**
+ * A draft slot of a new record (VP10-4, design/patterns/ho-so-can.md, draft state): its rows stand inside one of the
+ * frame's parts, which shows only while the slot gives something.
+ */
+export interface DraftSlot {
+  slot: string;
+  /** The frame part (a row of «Thứ tự phần») whose rows the slot gives. */
+  part: string;
+  row: string;
+  Component: ComponentType<DraftPartProps>;
+}
+
+/** The draft slots, top to bottom, in the order of the read record's parts. */
+export const RECORD_DRAFT_PARTS: readonly DraftSlot[] = [
+  { slot: "draft-unit", part: "listing-unit", row: "12", Component: DraftUnit },
+  { slot: "draft-offer", part: "listing-offer", row: "12", Component: DraftOffer },
+  { slot: "record-reuse", part: "listings-of-unit", row: "12", Component: RecordReuse },
+];
+
+/** The one button at the foot of the draft (row 12: label SaveListing), drawn by the frame as the record's primary button. */
+export const RECORD_DRAFT_SAVE: {
+  slot: string;
+  row: string;
+  filled: boolean;
+  use: (props: DraftPartProps) => RecordAction | null;
+} = { slot: "draft-save", row: "12", filled: DRAFT_SAVE_FILLED, use: useDraftSave };

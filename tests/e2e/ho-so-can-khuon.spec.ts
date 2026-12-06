@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { suaTrang } from "./sua-trang";
 
@@ -273,6 +274,8 @@ const headOf = (page: Page, part: string) =>
 
 /** Says whether a head with two buttons or more keeps them beside the title, or nothing when they sit below it. */
 async function crowded(page: Page, part: string): Promise<string | null> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const head = headOf(page, part);
   const title = (await head.locator("h3").boundingBox())!;
   for (const button of await head.locator("button").all()) {
@@ -296,22 +299,39 @@ function readyNotAtHead(ready: Box, firstLine: Box, completeness: Box): string |
     : "part 4's button is not at its head: record-ready";
 }
 
+/** Adds a second button to a section head, as a row that fills two of its buttons would (the head counts them). */
+const secondButton = (page: Page, part: string) =>
+  suaTrang(headOf(page, part), (el: Element) => {
+    const actions = el.lastElementChild!;
+    actions.append(actions.querySelector("button")!.cloneNode(true));
+  });
+
 test.describe("E6 · section buttons on a phone go under the title when there are two", () => {
-  test("parts 5 and 6 put their two buttons under the title; part 4's one button stays", async ({
+  // VP10-4: the record's one «Sửa» moved to the head of the body (design.md §3), so parts 5 and 6 keep one button each:
+  // beside the title at every width (ST-inventory-ho-so-hai-nut-dien-thoai). The two-button rule is measured on a head
+  // given a second button. Rewritten from «parts 5 and 6 put their two buttons under the title» (decisions.jsonl).
+  test("parts 5 and 6 keep their one button beside the title; a second one moves both under it on a phone; part 4's one button stays", async ({
     page,
   }, info) => {
     await openRecord(page, SHOWCASE);
     for (const part of ["listing-unit", "listing-offer"]) {
-      expect(await headOf(page, part).locator("button").count()).toBeGreaterThanOrEqual(2);
-      if (PHONE.has(info.project.name)) expect(await crowded(page, part)).toBeNull();
-      else {
-        const title = (await headOf(page, part).locator("h3").boundingBox())!;
-        for (const b of await headOf(page, part).locator("button").all())
-          expect((await b.boundingBox())!.y).toBeLessThan(title.y + title.height);
-      }
+      await expect(headOf(page, part).locator("button")).toHaveCount(1);
+      expect(await headOf(page, part).getAttribute("data-buttons")).toBeNull();
+      const title = (await headOf(page, part).locator("h3").boundingBox())!;
+      const button = (await headOf(page, part).locator("button").boundingBox())!;
+      expect(button.y).toBeLessThan(title.y + title.height);
+    }
+    await secondButton(page, "listing-unit");
+    await expect(headOf(page, "listing-unit")).toHaveAttribute("data-buttons", "many");
+    if (PHONE.has(info.project.name)) expect(await crowded(page, "listing-unit")).toBeNull();
+    else {
+      const title = (await headOf(page, "listing-unit").locator("h3").boundingBox())!;
+      for (const b of await headOf(page, "listing-unit").locator("button").all())
+        expect((await b.boundingBox())!.y).toBeLessThan(title.y + title.height);
     }
     const ready = panel(page).locator('[data-slot="record-ready"]');
     await expect(ready).toBeVisible();
+    await dungYen(page);
     expect(await ready.locator("xpath=..").getAttribute("data-buttons")).toBeNull();
     expect(
       readyNotAtHead(
@@ -334,6 +354,8 @@ test.describe("E6 · section buttons on a phone go under the title when there ar
   test("break: a head that keeps two buttons beside its title is named", async ({ page }, info) => {
     test.skip(info.project.name !== "360", "phone");
     await openRecord(page, SHOWCASE);
+    await secondButton(page, "listing-unit");
+    await expect(headOf(page, "listing-unit")).toHaveAttribute("data-buttons", "many");
     await suaTrang(headOf(page, "listing-unit"), (el: Element) => {
       el.removeAttribute("data-buttons");
     });

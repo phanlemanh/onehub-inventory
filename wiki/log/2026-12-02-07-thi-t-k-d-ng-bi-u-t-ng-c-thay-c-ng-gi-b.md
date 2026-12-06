@@ -1,0 +1,1 @@
+Thiết kế: dòng biểu tượng được thay để cổng giữ bộ Lucide (mã dùng bộ khác hoặc vẽ svg tay thì đỏ); hai lỗi lọt 28/11 và 02/12 đóng bằng hai dòng sổ quyết định trỏ vào bài trình duyệt vung-yen và vung-da-hydrate — chủ kho giữ lời khuyên 02/12, PR #168

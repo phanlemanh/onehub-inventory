@@ -6,6 +6,8 @@
 // decision:grid-continuous-run
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { readFileSync } from "node:fs";
+
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
@@ -227,6 +229,32 @@ describe("column rules", () => {
     const { root } = cellText(<TypedCell kind="text" value={long} />);
     const inner = root.querySelector("span.truncate")!;
     expect(inner.getAttribute("title")).toBe(long);
+  });
+});
+
+describe("column types table (design/column-types.json)", () => {
+  const table = JSON.parse(readFileSync("design/column-types.json", "utf8")) as {
+    padding_ch: number;
+    types: Record<string, { base: string; sample: number; column?: boolean }>;
+  };
+  const kinds = Object.entries(table.types).filter(([, spec]) => spec.column !== false);
+
+  it("aligns a kind to the right exactly when its base type is number", () => {
+    for (const [kind, spec] of kinds) {
+      expect(alignFor(kind as keyof typeof KIND_SAMPLE_LENGTH), kind).toBe(
+        spec.base === "number" ? "right" : "left",
+      );
+    }
+  });
+
+  it("sizes a column from the table's sample and padding", () => {
+    for (const [kind, spec] of kinds) {
+      expect(KIND_SAMPLE_LENGTH[kind as keyof typeof KIND_SAMPLE_LENGTH], kind).toBe(spec.sample);
+      expect(columnWidthCh("", kind as keyof typeof KIND_SAMPLE_LENGTH), kind).toBe(
+        spec.sample + table.padding_ch,
+      );
+    }
+    expect(Object.keys(KIND_SAMPLE_LENGTH).sort()).toEqual(kinds.map(([kind]) => kind).sort());
   });
 });
 

@@ -1,0 +1,60 @@
+{
+  "schema": "onehub.catalog-confirmation",
+  "version": 1,
+  "cursor": "c-000042",
+  "hasMore": false,
+  "events": [
+    {
+      "eventId": "01JEC0000000000000000000E1",
+      "eventType": "UnitAttributes",
+      "company": "co_0123456789abcdef0123456789abcdef",
+      "person": "ps_fedcba9876543210fedcba9876543210",
+      "observedOn": "2026-12-05",
+      "basis": "Typed",
+      "unit": { "unitKey": "unt_01JEC0000000000000000000C1" },
+      "values": { "livingArea": 72.5, "directionFaces": "Southeast" }
+    },
+    {
+      "eventId": "01JEC0000000000000000000E2",
+      "eventType": "UnitAttributes",
+      "company": "co_0123456789abcdef0123456789abcdef",
+      "person": "ps_fedcba9876543210fedcba9876543210",
+      "observedOn": "2026-12-05",
+      "basis": "File",
+      "unit": {
+        "buildingKey": "bld_01JEC0000000000000000000A1",
+        "unitCode": "1508"
+      },
+      "values": { "unitCode": "1508", "floor": "15", "bedroomsTotal": 3 }
+    },
+    {
+      "eventId": "01JEC0000000000000000000E3",
+      "eventType": "BuildingFrame",
+      "company": "co_0123456789abcdef0123456789abcdef",
+      "person": "ps_fedcba9876543210fedcba9876543210",
+      "observedOn": "2026-12-05",
+      "basis": "File",
+      "buildingKey": "bld_01JEC0000000000000000000A1",
+      "storiesTotal": 35,
+      "skippedFloors": ["13"],
+      "stackCodes": ["01", "02", "07"]
+    },
+    {
+      "eventId": "01JEC0000000000000000000E4",
+      "eventType": "ErrorReport",
+      "company": "co_0123456789abcdef0123456789abcdef",
+      "person": "ps_fedcba9876543210fedcba9876543210",
+      "observedOn": "2026-12-06",
+      "unit": { "unitKey": "unt_01JEC0000000000000000000C1" },
+      "correct": { "bedroomsTotal": 3 }
+    },
+    {
+      "eventId": "01JEC0000000000000000000E5",
+      "eventType": "Retraction",
+      "company": "co_0123456789abcdef0123456789abcdef",
+      "observedOn": "2026-12-06",
+      "scope": "event",
+      "retractedEventId": "01JEC0000000000000000000E2"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Áp tám quyết định thiết kế ngày 03/12 vào sản phẩm: thanh dưới điện thoại theo vai, nút × trên tấm điều hướng, cỡ biểu tượng 14 và 16 px, nút góc nhìn cùng họ với hàng công cụ điện thoại; hồ sơ ap-quyet-dinh-thiet-ke-0312 đã ký Cổng Bằng chứng — PR #168

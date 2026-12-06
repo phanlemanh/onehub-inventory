@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index cb8ec65..9cdd16f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -220,7 +220,7 @@ jobs:
+   gate:
+     runs-on: ubuntu-latest
+     env:
+-      KIT_TAG: v3.5.0
++      KIT_TAG: v3.6.0
+     steps:
+       - uses: actions/checkout@v7
+         with:

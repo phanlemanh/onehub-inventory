@@ -73,7 +73,7 @@ async function shownRows(page: Page): Promise<Shown[]> {
       (trs, fields) =>
         trs.map((tr) => ({
           id: tr.getAttribute("data-row-id") ?? "",
-          unit: tr.querySelector("button[data-record-open]")?.textContent?.trim() ?? "",
+          unit: tr.querySelector("[data-record-open]")?.textContent?.trim() ?? "",
           price: tr.querySelector(`td[data-col-id="${fields[0]}"]`)?.textContent?.trim() ?? "",
           status: tr.querySelector(`td[data-col-id="${fields[1]}"]`)?.textContent?.trim() ?? "",
         })),

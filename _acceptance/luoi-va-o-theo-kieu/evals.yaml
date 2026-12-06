@@ -99,6 +99,7 @@ evals:
   - id: E12
     criterion: AC-8
     executor: judgment
+    paths: [src/components/candidate/grid-copy.ts, design/language.md, ontology/labels.yaml]
     question: "Trả lời ba câu có/không dựa trên các hằng chữ trong grid-copy.ts: (a) câu của trạng thái lỗi vùng có đủ ba phần chuyện gì xảy ra, vì sao, làm gì tiếp; (b) câu của trạng thái trống nói vì sao trống; (c) câu của trạng thái tìm không ra có lối thoát 'Xoá lọc'. Với cả ba: người dùng được gọi là «bạn» theo design/language.md, không có dấu chấm than, và không chuỗi nào trùng một nhãn pref, lease hay alt trong ontology/labels.yaml."
     inputs: [src/components/candidate/grid-copy.ts, design/language.md, ontology/labels.yaml]
     evidence_required: [judged_by, verdict, rationale]

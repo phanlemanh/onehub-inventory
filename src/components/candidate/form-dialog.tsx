@@ -2,8 +2,10 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useRef,
+  useState,
   type FormEvent,
   type ReactElement,
   type ReactNode,
@@ -31,6 +33,33 @@ import {
 // full-screen record on a phone). The record panel marks its body; FormDialog then asks its backdrop to render anyway.
 const InDialogContext = createContext(false);
 
+/** What is still missing for a send: the id of the field it belongs to (none: the form as a whole) and the sentence. */
+export type Missing = { field?: string; message: string };
+
+// What the last press of submit found missing, for the fields to show under themselves (ledger row
+// submit-not-disabled: the submit button stays pressable and the screen says what is missing, under the place).
+const MissingContext = createContext<readonly Missing[]>([]);
+
+/** The sentence of what is missing for this field after a press of submit, or undefined. */
+export function useFieldMissing(field: string): string | undefined {
+  return useContext(MissingContext).find((m) => m.field === field)?.message;
+}
+
+/** Shows, under a field, what the last press of submit found missing in it. */
+export function FieldMissing({ field }: { field: string }) {
+  const message = useFieldMissing(field);
+  return message ? (
+    <p
+      role="alert"
+      id={`${field}-missing`}
+      data-slot="field-missing"
+      className="text-sm text-destructive"
+    >
+      {message}
+    </p>
+  ) : null;
+}
+
 /** Marks its children as inside an open dialog (the record panel's body). */
 export function InDialog({ value, children }: { value: boolean; children: ReactNode }) {
   return <InDialogContext.Provider value={value}>{children}</InDialogContext.Provider>;
@@ -39,7 +68,9 @@ export function InDialog({ value, children }: { value: boolean; children: ReactN
 /**
  * A short form in a dialog (row 9, the one way a screen asks for a few fields): title, one sentence of what happens,
  * the fields, «Thôi» and the submit button. Enter submits, Esc closes and focus returns to the button that opened
- * it. While `busy` the submit button is disabled and says `busyLabel`; after a failed send (`formError`) it says
+ * it. The submit button is disabled only while `busy` (it then says `busyLabel`): pressed while `missing` returns
+ * something, it sends nothing, each sentence shows under its field (`FieldMissing`) or above the buttons, and focus
+ * goes to the first missing field (ledger row submit-not-disabled). After a failed send (`formError`) it says
  * «Thử lại» and every field keeps what was typed. After a refusal (`refused`, the server said 403) there is nothing to
  * try again: the submit button goes and only «Thôi» stays (row 9e). Screens pass their fields and their own sentences.
  */
@@ -57,8 +88,9 @@ export function FormDialog({
   refused = false,
   slot,
   badge,
-  canSubmit = true,
+  missing,
   focusSubmit = false,
+  askBeforeDiscard = true,
   children,
 }: {
   /**
@@ -81,22 +113,81 @@ export function FormDialog({
   slot?: string;
   /** A short tag beside the title, as in the ReUI block dialog-2 (row 9c); absent by default. */
   badge?: ReactNode;
-  /** False while there is nothing to submit (e.g. a paste preview with every change unticked, row 5). */
-  canSubmit?: boolean;
+  /**
+   * What is still missing for a send, read when submit is pressed and again on each render after that press (a paste
+   * preview with every change unticked, a required field left empty). Empty or absent: the press sends.
+   */
+  missing?: () => readonly Missing[];
   /** Focus starts on the submit button instead of the first field (a paste preview: the fields are its tick boxes). */
   focusSubmit?: boolean;
+  /**
+   * Closing with input that differs from when the dialog opened asks whether to discard the changes first (ledger row
+   * leave-unsaved-asks). False where nothing is typed (a paste preview: its fields are tick boxes of one paste). After a
+   * refusal it does not ask: what was typed can no longer be sent, so there is nothing to keep (row 9e).
+   */
+  askBeforeDiscard?: boolean;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
   // Opened from inside another dialog (the full-screen record on a phone), this dialog is nested and would draw no
   // backdrop: draw it, so what is behind dims and takes no click, as everywhere else (row 3g).
   const nested = useContext(InDialogContext);
-  function submit(e: FormEvent) {
+  // Missing input shows only after a press of submit (ledger row errors-after-input), until the dialog closes.
+  const [pressed, setPressed] = useState(false);
+  const shown = pressed && missing ? missing() : [];
+  // What the fields held when the dialog opened, read from the form itself so every screen gets the rule at once.
+  const opened = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [asking, setAsking] = useState(false);
+  const lastField = useRef<HTMLElement | null>(null);
+  const watchForm = useCallback((form: HTMLFormElement | null) => {
+    formRef.current = form;
+    opened.current = form ? formState(form) : null;
+  }, []);
+  const changed = () =>
+    formRef.current !== null &&
+    opened.current !== null &&
+    formState(formRef.current) !== opened.current;
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!busy && !refused && canSubmit) onSubmit();
+    if (busy || refused) return;
+    const now = missing?.() ?? [];
+    if (now.length === 0) {
+      onSubmit();
+      return;
+    }
+    setPressed(true);
+    const first = now.find((m) => m.field)?.field;
+    const target = first
+      ? e.currentTarget.querySelector<HTMLElement>(`#${CSS.escape(first)}`)
+      : null;
+    (target ?? submitRef.current)?.focus();
+  }
+  function changeOpen(next: boolean) {
+    if (!next && askBeforeDiscard && !busy && !refused && changed()) {
+      const active = document.activeElement;
+      lastField.current =
+        active instanceof HTMLElement && formRef.current?.contains(active) ? active : null;
+      setAsking(true);
+      return;
+    }
+    if (!next) setPressed(false);
+    onOpenChange(next);
+  }
+  function stay() {
+    setAsking(false);
+    const back =
+      lastField.current ??
+      formRef.current?.querySelector<HTMLElement>("input, textarea, [role=combobox]");
+    requestAnimationFrame(() => back?.focus());
+  }
+  function discard() {
+    setAsking(false);
+    setPressed(false);
+    onOpenChange(false);
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       {trigger ? <DialogTrigger render={trigger.render}>{trigger.label}</DialogTrigger> : null}
       {nested ? (
         <DialogPortal>
@@ -108,7 +199,7 @@ export function FormDialog({
         data-slot={slot ?? "form-dialog"}
         {...(focusSubmit ? { initialFocus: submitRef } : {})}
       >
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <form ref={watchForm} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
             {badge ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +211,19 @@ export function FormDialog({
             )}
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          {children}
+          <MissingContext.Provider value={shown}>{children}</MissingContext.Provider>
+          {shown
+            .filter((m) => !m.field)
+            .map((m) => (
+              <p
+                key={m.message}
+                role="alert"
+                data-slot="form-missing"
+                className="text-sm text-destructive"
+              >
+                {m.message}
+              </p>
+            ))}
           {formError ? (
             <p role="alert" data-slot="form-error" className="text-sm text-destructive">
               {formError}
@@ -131,14 +234,44 @@ export function FormDialog({
               {FRAME_COPY.confirm.cancel}
             </DialogClose>
             {refused ? null : (
-              <Button ref={submitRef} type="submit" disabled={busy || !canSubmit}>
+              <Button ref={submitRef} type="submit" disabled={busy}>
                 {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
               </Button>
             )}
           </DialogFooter>
         </form>
         <CornerClose of="dialog" />
+        <Dialog open={asking} onOpenChange={(next) => (next ? undefined : stay())}>
+          <DialogContent showCloseButton={false} role="alertdialog" data-slot="discard-changes">
+            <DialogHeader>
+              <DialogTitle>{FRAME_COPY.discard.title}</DialogTitle>
+              <DialogDescription>{FRAME_COPY.discard.why}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="destructive" onClick={discard}>
+                {FRAME_COPY.discard.discard}
+              </Button>
+              <Button type="button" autoFocus onClick={stay}>
+                {FRAME_COPY.discard.stay}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );
+}
+
+/** What a form's fields hold now: text and tick boxes, and the words a select shows (its trigger is a combobox). */
+function formState(form: HTMLFormElement): string {
+  const parts: string[] = [];
+  form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((el) => {
+    if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio"))
+      parts.push(String(el.checked));
+    else if (!(el instanceof HTMLInputElement && el.type === "file")) parts.push(el.value);
+  });
+  form.querySelectorAll("[role=combobox], [role=switch], [role=checkbox]").forEach((el) => {
+    parts.push(el.getAttribute("aria-checked") ?? el.textContent ?? "");
+  });
+  return JSON.stringify(parts);
 }

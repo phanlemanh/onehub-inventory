@@ -30,6 +30,19 @@ export const IMPORT_COPY = {
   skipColumn: "Bỏ cột",
   /** A team lead imports for one list agent of the company (Hỏi-7). */
   pickAgent: `Nhập cho ${label("ListAgent")} nào?`,
+  /** «Tiếp» pressed before a file is chosen (ledger row submit-not-disabled). */
+  chooseFileFirst: "Chưa chọn tệp — bạn kéo tệp vào ô trên hoặc bấm để chọn.",
+  /** Row 11a: the list of list agents could not be loaded; said where the picker stands, with «Thử lại». */
+  agentsFailed: (offline: boolean) =>
+    offline
+      ? `Chưa tải được danh sách ${word("ListAgent")} — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; các bước đã làm không mất.`
+      : `Chưa tải được danh sách ${word("ListAgent")} — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.`,
+  /** «Áp» pressed before the team lead picks whose units these are. */
+  chooseAgentFirst: `Chưa chọn ${label("ListAgent").toLocaleLowerCase("vi")} — bạn chọn người giữ các căn này rồi bấm lại.`,
+  /** «Áp» pressed while cells still block. */
+  fixBlocksFirst: (n: number) => `Còn ${n} chỗ chặn — bạn sửa trước khi áp.`,
+  /** «Áp» pressed while no row would become a unit. */
+  nothingToApply: "Không dòng nào thành căn mới — bạn xem lại các dòng đã bỏ.",
   skipRow: "Bỏ dòng",
   keepRow: "Lấy lại dòng",
   pendingDefault: `Giữ nguyên mã, thành ${word("PendingUnit")}`,

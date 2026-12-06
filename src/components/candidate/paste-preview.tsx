@@ -198,8 +198,9 @@ export function PastePreview({
       submitLabel={PASTE_COPY.apply(count)}
       busyLabel={PASTE_COPY.busy}
       busy={busy}
-      canSubmit={count > 0}
+      missing={() => (count > 0 ? [] : [{ message: PASTE_COPY.nothingPicked }])}
       focusSubmit
+      askBeforeDiscard={false}
       onSubmit={() => onApply(changes.filter((c) => picked.has(c.id)).map((c) => c.id))}
       slot="paste-preview"
     >

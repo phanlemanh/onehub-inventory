@@ -246,12 +246,19 @@ function parsed(root, name) {
 // the smallest first and a source without one last, then by id. Empty when the repository keeps
 // none. A font is a source of another kind: it offers no block, and is read by `readFontSources`;
 // so is the family core, which the contract reads as the repository's family, so is an icon set,
-// read by `readIconSets`, and so is the mark, read by `readLogoSources`.
+// read by `readIconSets`, so is the mark, read by `readLogoSources`, and so is an export of
+// variables, read by `readVariablesSources`.
 export function readPinnedSources(root) {
   return sourceFiles(root)
     .filter((name) => {
       const source = parsed(root, name);
-      return !isFont(source) && !isCoreSource(source) && !isIconSet(source) && !isLogo(source);
+      return (
+        !isFont(source) &&
+        !isCoreSource(source) &&
+        !isIconSet(source) &&
+        !isLogo(source) &&
+        !isVariablesSource(source)
+      );
     })
     .map((name) => readSource(root, name))
     .sort(
@@ -421,11 +428,98 @@ export function readFontSources(root) {
     .map(([name, source]) => readFont(root, name, source));
 }
 
+// ---- where a licence came from -------------------------------------------------------------------
+// The licence of a row is a person's sentence unless the row says otherwise under `licence_from`
+// (spec 0017 as amended, decision 0134). Two rows may say so: the row of a mark built in the
+// repository, from a package a plug left, whose licence is the rule that such a mark is the
+// repository's asset as its code is; and the row of an icon set that is an outside package, whose
+// licence is the one the installed package itself declares. A row with no `licence_from` carries a
+// person's sentence, as every row did before the key, and a mark or an icon set brought in from
+// files still waits on one.
+export const LICENCE_FROM = "licence_from";
+// The rule a mark built in the repository is licensed by, as `licence_from.rule` names it.
+export const REPOSITORY_ASSET = "repository-asset";
+// The licence that rule writes, word for word: the gate holds that a row that names the rule
+// carries these words, so a licence a person rewrote no longer says the rule wrote it.
+export const REPOSITORY_ASSET_LICENCE =
+  "A digital asset of this repository, held as its code is: made in the repository, the mark belongs to the repository and to whoever made it, and is used on the terms the repository's code is used on.";
+
+// Where the licence of a row came from, in the words a person reads, or null for a person's
+// sentence.
+export function licenceFrom(source) {
+  const from = isMap(source?.[LICENCE_FROM]) ? source[LICENCE_FROM] : null;
+  if (!from) return null;
+  if (from.rule === REPOSITORY_ASSET) {
+    return "the rule for a mark built in the repository, not a person's sentence";
+  }
+  if (filled(from.package)) {
+    const at = filled(from.version) ? ` at ${from.version}` : "";
+    const where = filled(from.file) ? ` (${from.file})` : "";
+    return `the package ${from.package}, which declares it${at}${where}, not a person's sentence`;
+  }
+  return null;
+}
+
+// What a row says wrongly of where its licence came from, each sentence naming the row: no licence
+// beside it; on a mark, a rule this tool does not know, no maker, or other words than the rule's;
+// on an icon set, no package, another package than the one the row pins, or another version of it
+// than the one the row pins.
+function licenceFromProblems(source, file) {
+  if (source?.[LICENCE_FROM] === undefined) return [];
+  const from = isMap(source[LICENCE_FROM]) ? source[LICENCE_FROM] : {};
+  const problems = [];
+  if (!filled(source.licence)) {
+    problems.push(`${file} says where its licence comes from and has no licence`);
+  }
+  if (isLogo(source)) {
+    if (from.rule !== REPOSITORY_ASSET) {
+      return [
+        ...problems,
+        `${file}.${LICENCE_FROM} names no rule this tool knows: the licence of a mark comes from a person, or from the rule ${REPOSITORY_ASSET} for a mark built in the repository`,
+      ];
+    }
+    const said = `${file} says its licence comes from the rule for a mark built in the repository`;
+    if (!filled(source.made?.by)) {
+      problems.push(
+        `${said}, and names no maker: only a row written from a package a plug left says who made the mark; a mark brought in from files is licensed in a person's words, with no ${LICENCE_FROM}`,
+      );
+    }
+    if (filled(source.licence) && source.licence !== REPOSITORY_ASSET_LICENCE) {
+      problems.push(
+        `${said}, and its licence is not the rule's: a licence in a person's words carries no ${LICENCE_FROM}`,
+      );
+    }
+    return problems;
+  }
+  const pinned = filled(source.pin?.package) ? `the package ${source.pin.package}` : "no package";
+  if (!filled(from.package)) {
+    problems.push(
+      `${file}.${LICENCE_FROM} names no package: the licence of an icon set comes from a person, or from the package its row pins`,
+    );
+  } else if (from.package !== source.pin?.package) {
+    problems.push(
+      `${file} says its licence comes from the package ${from.package}, and its pin is ${pinned}: a licence a package declares is that package's alone`,
+    );
+  } else if (
+    filled(from.version) &&
+    filled(source.pin?.version) &&
+    from.version !== source.pin.version
+  ) {
+    // A licence read at one version is not the licence of another.
+    problems.push(
+      `${file} pins ${from.package} at ${source.pin.version}, and its licence was read from the package at ${from.version}: read the licence of the pinned version again (take the row away and write it again with icon-source), or write the licence in a person's words and take ${LICENCE_FROM} out`,
+    );
+  }
+  return problems;
+}
+
 // ---- icon sets (item 12.1 of the plan, spec 0017) ----------------------------------------------
 
 // The kind of source that is the icon set the product uses: the module the code imports icons
 // from, or the folder of the repository's own icon files; its pin, and the licence it is used
-// under, which a person writes. Like a font, it offers no block of a library.
+// under: the one its package declares, where the set is an outside package that declares one and
+// the row says so under `licence_from`; else a person's sentence. Like a font, it offers no block
+// of a library.
 export const ICON_SET_KIND = "icon-set";
 export const isIconSet = (source) => isMap(source) && source.kind === ICON_SET_KIND;
 // The check of the gate that holds the pin of every icon set of the ledger, laid under the row
@@ -450,7 +544,7 @@ export function iconSetRowProblems(source, file) {
       `${file} is an icon set and has no licence: a person writes the licence the icon set is used under`,
     );
   }
-  return [...problems, ...drawnProblems(source, file)];
+  return [...problems, ...licenceFromProblems(source, file), ...drawnProblems(source, file)];
 }
 
 // The key of an icon set row that records the icons drawn because the pinned set lacked them (spec
@@ -497,6 +591,8 @@ function readIconSet(root, name, source) {
     module: text(source.module) ?? (pin?.package || null),
     folder: text(source.folder) ?? null,
     licence: licensed ? source.licence : null,
+    // Where the licence came from when no person wrote it, or null for a person's sentence.
+    licence_from: licensed ? licenceFrom(source) : null,
     own: source.own === true,
     proposed: isMap(source.proposed) ? source.proposed : null,
     pin,
@@ -522,9 +618,11 @@ export function readIconSets(root) {
 
 // ---- the mark ------------------------------------------------------------------------------------
 // The mark of the product in the sources ledger (spec 0017): a source of the kind `logo` names each
-// file of the mark the repository keeps, with its role, its variant and its hash, and the licence a
-// person writes for it: who holds the right to use the mark, and where it may be used. Nothing here
-// draws or fetches: a file is hashed where it is, and a row is held once it is whole.
+// file of the mark the repository keeps, with its role, its variant and its hash, and its licence:
+// who holds the right to use the mark, and where it may be used, in a person's words; or, for a
+// mark built in the repository from a package a plug left, the rule that it is the repository's
+// asset as its code is, which the row says under `licence_from`. Nothing here draws or fetches: a
+// file is hashed where it is, and a row is held once it is whole.
 // What a file of the mark is for: the symbol alone, the name drawn as letters, the two side by side
 // or one above the other, the icon a browser shows for the page, and the icon of the installed app.
 export const LOGO_ROLES = [
@@ -579,7 +677,7 @@ export function logoRowProblems(source, file) {
       `${file} is a logo and has no licence: a person writes who holds the right to use the mark and where it may be used, and until then the mark cannot be chosen`,
     );
   }
-  return problems;
+  return [...problems, ...licenceFromProblems(source, file)];
 }
 
 // How the files of a mark differ from its pin today, each sentence naming the row.
@@ -625,6 +723,8 @@ function readLogo(root, name, source) {
     file,
     title: filled(source.title) ? source.title : name.replace(/\.json$/, ""),
     licence: licensed ? source.licence : null,
+    // Where the licence came from when no person wrote it, or null for a person's sentence.
+    licence_from: licensed ? licenceFrom(source) : null,
     // The repository kept these files before the row was written: its own mark, kept as found.
     own: source.own === true,
     proposed: isMap(source.proposed) ? source.proposed : null,
@@ -676,6 +776,102 @@ export function sourcedLogo(value, logos) {
   if (cannot) throw new Error(cannot);
   return logo;
 }
+
+// ---- an export of variables, kept with its pin ---------------------------------------------------
+// The kind of source that is an export of the variables of a design tool, as the bridge in reads one
+// (spec 0018, criterion 13): the file the repository keeps, by its path from the root, with its hash
+// and the day it was taken; the row's `plug` names the plug it came through, when it came through
+// one. It offers no block of a library. Nothing here fetches or copies: a file is hashed where it
+// is, and what is pinned is the export, never the design file it was read from.
+export const VARIABLES_KIND = "variables";
+export const isVariablesSource = (source) => isMap(source) && source.kind === VARIABLES_KIND;
+
+// The pin of an export of variables, as the row itself says it: the day it was taken, and each file
+// by its path from the repository's root, with its hash. Null when the row does not say them whole.
+export function variablesPin(source) {
+  const pin = isMap(source?.pin) ? source.pin : null;
+  const files = Array.isArray(pin?.files) ? pin.files : [];
+  const whole = files.every(
+    (entry) => filled(entry?.file) && /^[0-9a-f]{64}$/.test(String(entry?.sha256 ?? "")),
+  );
+  return filled(pin?.fetched_at) && files.length > 0 && whole
+    ? { fetched_at: pin.fetched_at, files }
+    : null;
+}
+
+// Whether a pin names a file by its path from the repository's root: not from the machine's root,
+// and with no step out of a folder.
+const fromRoot = (file) =>
+  !file.startsWith("/") && !/^[A-Za-z]:/.test(file) && !file.split(/[\\/]/).includes("..");
+
+// What a row of an export of variables lacks beside its shape, each sentence naming the row: its
+// pin; a file of the pin named by a path that is not from the repository's root, or kept in the
+// folder of the ledger's own rows, where it would be read as a row; a file named twice. It waits
+// on no licence: the row says where a file came from and what it was, not a right to use it.
+export function variablesRowProblems(source, file) {
+  const pin = variablesPin(source);
+  if (!pin) {
+    return [
+      `${file} is an export of variables and has no pin: its row names the file kept in the repository with its sha256, and the day it was taken`,
+    ];
+  }
+  const named = pin.files.map((entry) => String(entry.file));
+  const problems = [];
+  for (const name of new Set(named)) {
+    if (!fromRoot(name)) {
+      problems.push(`${file}: its pin names ${name}, which is no path from the repository's root`);
+    } else if (path.posix.dirname(path.posix.normalize(name)) === SOURCES_FOLDER) {
+      problems.push(
+        `${file}: its pin names ${name}, a file in the folder of the ledger's own rows, where it would be read as a row`,
+      );
+    }
+  }
+  for (const twice of new Set(named.filter((name, index) => named.indexOf(name) !== index))) {
+    problems.push(`${file} names ${twice} twice: a file of an export is pinned once`);
+  }
+  return problems;
+}
+
+// One export of variables of the ledger as the tools use it: the plug it came through, the day it
+// was taken, and how its pin differs from the repository today.
+function readVariablesSource(root, name, source) {
+  const file = `${SOURCES_FOLDER}/${name}`;
+  const id = name.replace(/\.json$/, "");
+  const problems = [];
+  const version = Number(source.version);
+  if (Number.isFinite(version) && version > SOURCES_VERSION) {
+    problems.push(
+      `${file} has shape ${version} and this tool knows shape ${SOURCES_VERSION}: update the design-assembly plugin`,
+    );
+  }
+  problems.push(...variablesRowProblems(source, file));
+  const pin = variablesPin(source);
+  return {
+    id,
+    file,
+    title: text(source.title) ?? id,
+    plug: text(source.plug) ?? null,
+    fetched_at: pin?.fetched_at ?? null,
+    pin,
+    problems,
+    drift: pin ? filesDrift(root, file, pin.files) : [],
+  };
+}
+
+// Every export of variables of the ledger, by id. Empty when the repository keeps none.
+export function readVariablesSources(root) {
+  return sourceFiles(root)
+    .map((name) => [name, parsed(root, name)])
+    .filter(([, source]) => isVariablesSource(source))
+    .map(([name, source]) => readVariablesSource(root, name, source));
+}
+
+// The files of the ledger that are not JSON, by their path: a reader that looks for rows of one
+// kind cannot tell whether such a file was one, and says so instead of saying there is none.
+export const unreadSourceFiles = (root) =>
+  sourceFiles(root)
+    .filter((name) => parsed(root, name) === null)
+    .map((name) => `${SOURCES_FOLDER}/${name}`);
 
 // ---- the mark in use -----------------------------------------------------------------------------
 // Once a repository has a logo row, the mark it shows comes from a row (spec 0017, criterion 9): the
@@ -758,4 +954,34 @@ export function markUseProblems(root, build, logos) {
     );
   }
   return problems;
+}
+
+// ---- the checks the rows call for ---------------------------------------------------------------
+// The decision of the ledger whose checks hold the shapes of the ledgers; the checks a row of the
+// sources ledger calls for are laid beside them.
+const SHAPES_ROW = "ledger-shapes";
+
+// The checks the rows of the sources ledger call for beside the shapes of the ledgers, in the order
+// they are laid: the pins of the mark and the mark's use once there is a logo row, the pin of the
+// icon sets once there is an icon set row. The one place that says so: a command that writes the
+// whole of the tool data, or brings it up to the tool, asks here and keeps no list of its own.
+export function sourceRowChecks(root) {
+  return [
+    ...(readLogoSources(root).length > 0 ? [LOGO_PINS_CHECK, LOGO_USE_CHECK] : []),
+    ...(readIconSets(root).length > 0 ? [ICON_SET_CHECK] : []),
+  ];
+}
+
+// The checks the rows call for that the tool data does not hold, each with the rows that call for
+// it. Tool data with no row of the ledgers' shapes lacks none: adopt or the guide lays that row.
+export function sourceChecksLacking(root, theme) {
+  const shapes = theme?.checks?.[SHAPES_ROW];
+  if (!Array.isArray(shapes)) return [];
+  const rowsOf = (kind) =>
+    (kind === ICON_SET_CHECK.kind ? readIconSets(root) : readLogoSources(root)).map(
+      (row) => row.file,
+    );
+  return sourceRowChecks(root)
+    .filter((called) => !shapes.some((check) => check?.kind === called.kind))
+    .map((called) => ({ kind: called.kind, rows: rowsOf(called.kind) }));
 }

@@ -1,0 +1,80 @@
+[
+  {
+    "pr": 162,
+    "title": "chore(design): upgrade design-assembly from 0.109.0 to 0.112.0",
+    "state": "MERGED",
+    "base": "47a61c123d688b4ff77dccda05cf9cb069b2781c",
+    "tree": "0200c30ba1a2a747b72b62623acbac12c996ad81",
+    "tree_from": "merge commit",
+    "changed": 25,
+    "e2e_db": "runs",
+    "inputs": [
+      "design/theme.json",
+      "tools/design-assembly/waiting.mjs"
+    ],
+    "before": "runs",
+    "inputs_before": [
+      "design/theme.json",
+      "design/tool-stamp.json",
+      "tools/design-assembly/waiting.mjs"
+    ]
+  },
+  {
+    "pr": 163,
+    "title": "chore(design): declare the design-assembly plugin for the team",
+    "state": "MERGED",
+    "base": "ae25124c89aef331b8e8441e8115a040b87617b9",
+    "tree": "9d68d9a32272854dfa9edf1f3847ac86df45128d",
+    "tree_from": "merge commit",
+    "changed": 27,
+    "e2e_db": "reuses the green run",
+    "inputs": [],
+    "before": "runs",
+    "inputs_before": [
+      ".claude/settings.json",
+      "design/decisions.yaml",
+      "design/waiting/plug-design-review.json",
+      "design/waiting/plug-reference.json",
+      "design/waiting/plug-screen-build.json",
+      "design/waiting/repo-declares.json"
+    ]
+  },
+  {
+    "pr": 164,
+    "title": "chore(deps): pin the acceptance kit to delivery-loop v3.4.0",
+    "state": "OPEN",
+    "base": "494b55d5e9c851c1bf521e60f7ee226c28d947d9",
+    "tree": "0226a775420c2c924a30aab78c64530a0f80c651",
+    "tree_from": "merge-tree base+head",
+    "changed": 35,
+    "e2e_db": "reuses the green run",
+    "inputs": [],
+    "before": "runs",
+    "inputs_before": [
+      ".claude/settings.json",
+      ".github/workflows/ci.yml"
+    ]
+  },
+  {
+    "pr": 165,
+    "title": "fix(e2e): read the grid table, not its scroll area, as the hydrated mark",
+    "state": "OPEN",
+    "base": "494b55d5e9c851c1bf521e60f7ee226c28d947d9",
+    "tree": "56718a61215e996be8931909794d935036c77f5b",
+    "tree_from": "merge-tree base+head",
+    "changed": 29,
+    "e2e_db": "runs",
+    "inputs": [
+      "tests/e2e/phone-list.ts",
+      "tests/e2e/screens/sent.spec.ts",
+      "tests/e2e/vung-da-hydrate.spec.ts"
+    ],
+    "before": "runs",
+    "inputs_before": [
+      "design/escapes.md",
+      "tests/e2e/phone-list.ts",
+      "tests/e2e/screens/sent.spec.ts",
+      "tests/e2e/vung-da-hydrate.spec.ts"
+    ]
+  }
+]

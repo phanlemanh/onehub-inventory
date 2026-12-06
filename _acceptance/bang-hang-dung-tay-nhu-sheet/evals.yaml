@@ -102,7 +102,7 @@ evals:
     criterion: AC-8
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -143,6 +143,7 @@ evals:
   - id: E17
     criterion: AC-10
     executor: judgment
+    paths: [_acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-1440-sang.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-1440-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/nhom-1440-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/chon-1024-sang.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-nhom-360-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/design.md]
     inputs: [_acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-1440-sang.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-1440-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/nhom-1440-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/chon-1024-sang.png, _acceptance/bang-hang-dung-tay-nhu-sheet/evidence/loc-nhom-360-toi.png, _acceptance/bang-hang-dung-tay-nhu-sheet/design.md]
     question: "Năm ảnh Bảng hàng (lọc mở ở 1440 sáng và tối, nhóm theo toà ở 1440 tối, vùng ô đã bôi ở 1024, lọc và nhóm ở 360 tối) có cho thấy đúng các trạng thái ST-inventory-loc-mo, ST-inventory-nhom, ST-inventory-chon-vung trong mục Đặc tả UX của design.md không: nút công cụ và ô lọc đọc được, dòng nhóm và vùng ô đã bôi phân biệt được với dòng thường, chữ không chồng nhau, ảnh tối đủ tương phản để đọc? (Tập dòng đúng hay sai do E5, E7 đo, không hỏi ở đây.)"
     evidence_required: [verdict, rationale]

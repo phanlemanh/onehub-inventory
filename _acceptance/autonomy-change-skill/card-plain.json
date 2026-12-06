@@ -1,0 +1,19 @@
+{
+  "feature_plain": "Gỡ hướng dẫn «autonomy-change» bảo trợ lý tự sửa luật phân quyền của kho, và thêm một bài kiểm trong make check để hướng dẫn nào như thế quay lại cũng bị chặn ngay.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ giữ toàn bộ kiểm tra của kho xanh, kể cả bài kiểm mới." },
+    { "id": "AC-2", "p": "Sẽ xoá hướng dẫn «autonomy-change» và để bộ dựng kho không tạo lại nó ở lần nâng sau; không tệp đang dùng nào còn nhắc tới nó." },
+    { "id": "AC-3", "p": "Sẽ báo đỏ mọi dòng hướng dẫn dưới .claude/ bảo trợ lý ghi, xoá hay dời tệp trong governance/ (13 dạng lệnh), và để yên các dòng chỉ đọc." },
+    { "id": "AC-4", "p": "Sẽ bắt đúng hướng dẫn cũ nếu nó bị đưa trở lại, gọi tên dòng 90 của nó." },
+    { "id": "AC-5", "p": "Sẽ chỉ đổi đúng hướng dẫn bị gỡ, bài kiểm mới, hồ sơ và nhật ký; không chạm governance/, CI, quyền của phiên hay luật của anh." },
+    { "id": "AC-6", "p": "Sẽ chứng mỗi phép đo đỏ được khi có lỗi cài sẵn." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG viết lại hướng dẫn để máy chỉ soạn chữ (lối anh có thể chọn ở Hỏi-1)." },
+    { "id": "OOS-2", "p": "KHÔNG sửa governance/, tệp quyền của phiên, AGENTS.md hay CLAUDE.md." },
+    { "id": "OOS-3", "p": "KHÔNG thêm mục thẻ tự chủ vào AGENTS.md." },
+    { "id": "OOS-4", "p": "KHÔNG xử lý các mục còn lại đã ghi hạn chế ở PR 153." },
+    { "id": "OOS-5", "p": "KHÔNG soát hướng dẫn nằm ngoài .claude/ (AGENTS.md, docs/)." }
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài vòng này."
+}

@@ -1,6 +1,7 @@
 // Listings over HTTP (row 10): PATCH /api/v1/listings/[id] changes one listing by one change — its price, its status
-// with what the status needs, its fee inclusion, its four details, one custom value (row 3g) or its own unit values (row 3h). Plain Request in, Response out, so the route file stays one line and
-// tests call this directly. The door opens with the action of the change (activateListing for a move to Active,
+// with what the status needs, its fee inclusion, its four details, one custom value (row 3g), its own unit values (row
+// 3h) or the record's price, unit values and details together (VP10-4). Plain Request in, Response out, so the route file
+// stays one line and tests call this directly. The door opens with the action of the change (activateListing for a move to Active,
 // updateListing otherwise) before any data is touched; the rules of the move are the ones of edit-rules, run through
 // applyChange; the write names the version the person edited, so a change made in between is a conflict, never
 // overwritten. The database checks the company, the permission table and the keeper rule again (migration 013).
@@ -46,8 +47,38 @@ function error(code: ListingsErrorCode, extra: Record<string, unknown> = {}): Re
   return Response.json({ error: code, ...extra }, { status: STATUS[code] });
 }
 
+const LIST_PRICE = z.number().int();
+
+// Row 3g: the four details of the record, each optional, null clears; words already trimmed, at most 200.
+const DETAILS = {
+  legalStatus: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
+  furnished: z
+    .enum(FURNISHED_VALUES as [string, ...string[]])
+    .nullable()
+    .optional()
+    .transform((v) => v as Listing["furnished"] | null | undefined),
+  financing: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
+  occupantType: z
+    .enum(OCCUPANT_VALUES as [string, ...string[]])
+    .nullable()
+    .optional()
+    .transform((v) => v as Listing["occupantType"] | null | undefined),
+};
+
+// Row 3h: the listing's own unit values (migration 020). `null` takes the catalog's value again; a value's kind is
+// checked by the rule of edit (attributeFits in save-door), so the shapes here only keep out what is no value at all.
+const UNIT_ATTRIBUTES = {
+  livingArea: z.number().nullable().optional(),
+  floor: z.string().max(8).nullable().optional(),
+  bedroomsTotal: z.number().int().nullable().optional(),
+  directionFaces: z.string().max(16).nullable().optional(),
+  propertySubType: z.string().max(32).nullable().optional(),
+  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
+  sources: z.partialRecord(z.enum(UNIT_ATTRIBUTE_FIELDS), z.literal("File")).optional(),
+};
+
 const Change = z.discriminatedUnion("field", [
-  z.object({ field: z.literal("listPrice"), listPrice: z.number().int() }).strict(),
+  z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
     .object({ field: z.literal("feeInclusion"), feeInclusion: z.enum(["Included", "Excluded"]) })
     .strict(),
@@ -65,24 +96,7 @@ const Change = z.discriminatedUnion("field", [
         .transform((v) => v as Listing["withdrawnReason"]),
     })
     .strict(),
-  // Row 3g: the four details of the record, each optional, null clears; words already trimmed, at most 200.
-  z
-    .object({
-      field: z.literal("details"),
-      legalStatus: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
-      furnished: z
-        .enum(FURNISHED_VALUES as [string, ...string[]])
-        .nullable()
-        .optional()
-        .transform((v) => v as Listing["furnished"] | null | undefined),
-      financing: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
-      occupantType: z
-        .enum(OCCUPANT_VALUES as [string, ...string[]])
-        .nullable()
-        .optional()
-        .transform((v) => v as Listing["occupantType"] | null | undefined),
-    })
-    .strict(),
+  z.object({ field: z.literal("details"), ...DETAILS }).strict(),
   // Row 3g: one value of one of the company's own fields; its kind is checked by the company layer's rule.
   z
     .object({
@@ -91,22 +105,21 @@ const Change = z.discriminatedUnion("field", [
       value: z.union([z.string(), z.number(), z.boolean(), z.null()]),
     })
     .strict(),
-  // Row 3h: the listing's own unit values (migration 020). `null` takes the catalog's value again; a value's kind is
-  // checked by the rule of edit (attributeFits in save-door), so the shapes here only keep out what is no value at all.
-  z
-    .object({
-      field: z.literal("unitAttributes"),
-      livingArea: z.number().nullable().optional(),
-      floor: z.string().max(8).nullable().optional(),
-      bedroomsTotal: z.number().int().nullable().optional(),
-      directionFaces: z.string().max(16).nullable().optional(),
-      propertySubType: z.string().max(32).nullable().optional(),
-      // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
-      sources: z.partialRecord(z.enum(UNIT_ATTRIBUTE_FIELDS), z.literal("File")).optional(),
-    })
-    .strict(),
+  z.object({ field: z.literal("unitAttributes"), ...UNIT_ATTRIBUTES }).strict(),
   // Row 3h, «Gắn sang căn khác»: the unit of the shared catalog the listing points at from now on.
   z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
+  // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
+  z
+    .object({
+      field: z.literal("record"),
+      listPrice: LIST_PRICE.optional(),
+      unitAttributes: z.object(UNIT_ATTRIBUTES).strict().optional(),
+      details: z.object(DETAILS).strict().optional(),
+    })
+    .strict()
+    .refine(
+      (r) => r.listPrice !== undefined || r.unitAttributes !== undefined || r.details !== undefined,
+    ),
 ]);
 const Body = z.object({ version: z.number().int().min(1), change: Change }).strict();
 
