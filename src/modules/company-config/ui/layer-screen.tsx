@@ -17,6 +17,7 @@ import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
 import type { CompanyLayer } from "../store";
 
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
+import { useLayerCellEdit } from "./layer-cell-edit";
 import {
   AliasDialog,
   FieldDialog,
@@ -263,6 +264,7 @@ export function CompanyLayerScreen({
         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
+        cellEdit={useLayerCellEdit(part, layer, done)}
       />
       {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
     </div>

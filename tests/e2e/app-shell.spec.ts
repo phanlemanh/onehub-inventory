@@ -243,7 +243,10 @@ test.describe("App Shell on a computer", () => {
     }
     await page.goto("/inventory");
     await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    await expect(page).toHaveURL(/\/inventory$/);
+    // A status of the second column opens the inventory filtered on it. Written out, not built from the source's own
+    // link maker, so the test does not read back what it checks. Until VP11-2 (12-06) this line wanted the address
+    // without the status, already true before the click: it passed only when read before the page moved.
+    await expect(page).toHaveURL(/\/inventory\?status=Active$/);
   });
 
   test("the second column folds, stays folded after a reload, and opens again", async ({

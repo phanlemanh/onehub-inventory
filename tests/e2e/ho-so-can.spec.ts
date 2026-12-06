@@ -10,6 +10,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { chupAnh, suaTrang, themKieu } from "./sua-trang";
 
@@ -255,6 +256,8 @@ async function assertGridReachable(page: Page): Promise<void> {
 
 /** Data columns fully inside the grid's viewport and left of the record's edge. */
 async function columnsInView(page: Page): Promise<{ texts: string[]; full: number }> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   return page.evaluate(() => {
     const viewport = document
       .querySelector('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]')!
@@ -362,6 +365,10 @@ async function assertPhoneFullScreen(page: Page): Promise<void> {
 }
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     // A record is a dialog: it must carry a name. axe files that rule under best practice, outside the WCAG tags.

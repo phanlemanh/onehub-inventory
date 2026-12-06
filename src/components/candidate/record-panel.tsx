@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type MutableRefObject,
   type ReactNode,
@@ -70,6 +71,16 @@ export function RecordFooter({ children }: { children: ReactNode }) {
   );
 }
 
+/** How long a closing record fades (VP11-2, AC-7). */
+const LEAVE_MS = 150;
+
+/** The record as it was when it closed: what its fade draws. */
+interface Leaving {
+  key: string;
+  view: RecordView;
+  draft: boolean;
+}
+
 /** The address parameter that names the open record (design/behaviors.md: the record panel has its own address). */
 export const RECORD_PARAM = "record";
 
@@ -88,6 +99,48 @@ export function draftHref(pathname: string, search: string): string {
   next.delete(RECORD_PARAM);
   next.set(DRAFT_PARAM, "1");
   return `${pathname}?${next}`;
+}
+
+/**
+ * The address of the same page with one record open (VP11-2, AC-2): what the unit code links to, so a modified click
+ * opens a new tab on the same page — status shortcut, saved view, place, search kept; the draft dropped. A link sent to
+ * someone else stays «Chép đường dẫn» (the record only).
+ */
+export function recordHref(pathname: string, search: string, id: string): string {
+  const next = new URLSearchParams(search);
+  next.delete(DRAFT_PARAM);
+  next.set(RECORD_PARAM, id);
+  return `${pathname}?${next}`;
+}
+
+/** `recordHref` on the page's current address, read through the router so the server draws the same link. */
+export function useRecordHref(): (id: string) => string {
+  // The address as the page reads it, like the panel does (window, not the router): a render after any navigation
+  // reads it again; the server and the first client render give a link that keeps the page and adds the record.
+  const address = useSyncExternalStore(subscribeAddress, readAddress, () => "");
+  return useCallback(
+    (id: string) => {
+      const at = address.indexOf("?");
+      return at < 0
+        ? recordHref("", "", id)
+        : recordHref(address.slice(0, at), address.slice(at), id);
+    },
+    [address],
+  );
+}
+
+/** The page's path and query, one string so the store compares it by value. */
+function readAddress(): string {
+  return `${window.location.pathname}?${window.location.search.replace(/^\?/, "")}`;
+}
+
+function subscribeAddress(change: () => void): () => void {
+  window.addEventListener("popstate", change);
+  window.addEventListener(ADDRESS_EVENT, change);
+  return () => {
+    window.removeEventListener("popstate", change);
+    window.removeEventListener(ADDRESS_EVENT, change);
+  };
 }
 
 /** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
@@ -122,6 +175,9 @@ export interface RecordLeave {
   onLeave?: () => void;
 }
 
+/** Leaves the open record through `go`, asking first when something is typed; `onStay` runs when the person stays. */
+export type RecordGuard = (go: () => void, onStay?: () => void) => void;
+
 /** What a record's body may ask of the panel around it (VP10-4: the draft and the edit state). */
 interface RecordFrame {
   /** Where a state of the record draws its own foot instead of the record's footer. */
@@ -152,9 +208,14 @@ const FIELD_SELECTOR = "input, textarea, [role=combobox]";
 
 /** The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body). */
 export function useLeaveAsk(nested = false) {
-  const [asking, setAsking] = useState<{ leave: RecordLeave; go: () => void } | null>(null);
+  const [asking, setAsking] = useState<{
+    leave: RecordLeave;
+    go: () => void;
+    onStay?: () => void;
+  } | null>(null);
   const lastField = useRef<HTMLElement | null>(null);
-  const ask = useCallback((go: () => void, leave?: RecordLeave | null) => {
+  /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
+  const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
     if (!leave?.dirty) {
       leave?.onLeave?.();
       go();
@@ -162,13 +223,14 @@ export function useLeaveAsk(nested = false) {
     }
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.matches(FIELD_SELECTOR)) lastField.current = active;
-    setAsking({ leave, go });
+    setAsking({ leave, go, onStay });
   }, []);
   /** Remembers the last field the person was in, so staying gives focus back to it. */
   const noteField = useCallback((target: EventTarget | null) => {
     if (target instanceof HTMLElement && target.matches(FIELD_SELECTOR)) lastField.current = target;
   }, []);
   const stay = () => {
+    asking?.onStay?.();
     setAsking(null);
     const back = lastField.current;
     requestAnimationFrame(() => {
@@ -270,14 +332,23 @@ export function recordIdIn(search: string, param: string = RECORD_PARAM): string
  * address once after mounting and again on back and forward. It does not wait for the router to read the address
  * back, so walking from row to row never closes the panel for a frame. The draft of a new record (`?them=1`, VP10-4)
  * is kept the same way; opening a record closes the draft.
+ *
+ * `onMove` (stable) hears every change of the open record where it is made — a walk, an open, back and forward — so a
+ * caller that shows the record elsewhere moves along in the same render, not one render later (VP11-2).
  */
-export function useRecordAddress(param: string = RECORD_PARAM) {
+export function useRecordAddress(
+  param: string = RECORD_PARAM,
+  onMove?: (openId: string | null, draftOpen: boolean) => void,
+) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
   useEffect(() => {
     const read = () => {
-      setOpenId(recordIdIn(window.location.search, param));
-      setDraftOpen(new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1");
+      const id = recordIdIn(window.location.search, param);
+      const draft = new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1";
+      setOpenId(id);
+      setDraftOpen(draft);
+      onMove?.(id, draft);
     };
     read();
     window.addEventListener("popstate", read);
@@ -286,25 +357,33 @@ export function useRecordAddress(param: string = RECORD_PARAM) {
       window.removeEventListener("popstate", read);
       window.removeEventListener(ADDRESS_EVENT, read);
     };
-  }, [param]);
-  const write = useCallback((change: (next: URLSearchParams) => void) => {
+  }, [param, onMove]);
+  const write = useCallback((change: (next: URLSearchParams) => void, replace = false) => {
     const next = new URLSearchParams(window.location.search);
     change(next);
     const query = next.toString();
+    if (query === new URLSearchParams(window.location.search).toString()) return;
     const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
-    window.history.pushState(window.history.state, "", url);
+    if (replace) window.history.replaceState(window.history.state, "", url);
+    else window.history.pushState(window.history.state, "", url);
   }, []);
+  /**
+   * Opens `id` (null closes). A new history entry, so the browser's back goes to where the person was; with `replace`
+   * the address changes in place — the record following the selected row (VP11-2, Hỏi-1): back then closes the record.
+   * An address that already says this writes nothing, so two doors opening the same row make one entry.
+   */
   const navigate = useCallback(
-    (id: string | null) => {
+    (id: string | null, how?: { replace?: boolean }) => {
       setOpenId(id);
       setDraftOpen(false);
+      onMove?.(id, false);
       write((next) => {
         next.delete(DRAFT_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
-      });
+      }, how?.replace);
     },
-    [param, write],
+    [param, write, onMove],
   );
   const closeDraft = useCallback(() => {
     setDraftOpen(false);
@@ -430,7 +509,7 @@ export function RecordPanel({
    * Filled by the panel: runs a way out from outside it (the grid opening another row) once the person agreed to drop
    * what the record would lose.
    */
-  guardRef?: MutableRefObject<((go: () => void) => void) | null>;
+  guardRef?: MutableRefObject<RecordGuard | null>;
 }) {
   const draftOpen = draft?.open === true;
   const shownKey = draftOpen ? DRAFT_KEY : openId;
@@ -464,7 +543,10 @@ export function RecordPanel({
   const leaveRef = useRef<RecordLeave | null>(null);
   const leaveAsk = useLeaveAsk(isPhone);
   const { ask } = leaveAsk;
-  const tryLeave = useCallback((go: () => void) => ask(go, leaveRef.current), [ask]);
+  const tryLeave = useCallback<RecordGuard>(
+    (go, onStay) => ask(go, leaveRef.current, onStay),
+    [ask],
+  );
   useEffect(() => {
     if (!guardRef) return;
     guardRef.current = tryLeave;
@@ -474,10 +556,33 @@ export function RecordPanel({
   }, [guardRef, tryLeave]);
   const draftClose = draft?.onClose;
   const walk = useCallback((id: string) => tryLeave(() => onNavigate(id)), [tryLeave, onNavigate]);
+  // The record as it was when it closed, drawn 150 ms more for its fade (VP11-2, AC-7).
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const leavingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leavingTimer.current), []);
   const close = useCallback(
-    () => tryLeave(() => (draftOpen ? draftClose?.() : onNavigate(null))),
-    [tryLeave, draftOpen, draftClose, onNavigate],
+    () =>
+      tryLeave(() => {
+        if (shownKey !== null && view !== null) {
+          clearTimeout(leavingTimer.current);
+          setLeaving({ key: shownKey, view, draft: draftOpen });
+          leavingTimer.current = setTimeout(() => setLeaving(null), LEAVE_MS);
+        }
+        if (draftOpen) draftClose?.();
+        else onNavigate(null);
+      }),
+    [tryLeave, draftOpen, draftClose, onNavigate, shownKey, view],
   );
+  // The way the last switch went: the index of the new record against the one before it.
+  const [walkSeen, setWalkSeen] = useState<{ id: string | null; walked: "down" | "up" }>({
+    id: openId,
+    walked: "down",
+  });
+  if (walkSeen.id !== openId) {
+    const from = walkSeen.id === null ? -1 : ids.indexOf(walkSeen.id);
+    const to = openId === null ? -1 : ids.indexOf(openId);
+    setWalkSeen({ id: openId, walked: to >= 0 && from >= 0 && to < from ? "up" : "down" });
+  }
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const [footTaken, setFootTaken] = useState(false);
   const frame = useMemo<RecordFrame>(
@@ -535,16 +640,20 @@ export function RecordPanel({
       v?.title
     );
 
+  const closing = shownKey === null && leaving !== null;
+  const drawn = closing ? leaving.view : view;
   if (!isPhone)
     return (
       <RecordFrameContext.Provider value={frame}>
         <RecordColumn
           pin={pin.state}
           onPin={pin.set}
-          openId={shownKey}
-          draft={draftOpen}
-          view={view}
-          title={titleOf(view)}
+          openId={closing ? leaving.key : shownKey}
+          closing={closing}
+          walked={walkSeen.walked}
+          draft={closing ? leaving.draft : draftOpen}
+          view={drawn}
+          title={titleOf(drawn)}
           previous={previous}
           next={next}
           onWalk={walk}
@@ -587,7 +696,8 @@ export function RecordPanel({
                   ) ?? phoneTitle.current
               : phoneTitle
           }
-          className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none ${PHONE_HIT_AREA}`}
+          // On a phone the record is the whole screen: it only fades, 200 ms in and 150 ms out (VP11-2, AC-7).
+          className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-open:duration-200 data-open:ease-reui data-closed:animate-out data-closed:fade-out-0 data-closed:duration-150 ${PHONE_HIT_AREA}`}
         >
           <RecordFrameContext.Provider value={frame}>
             <PanelHeader
@@ -761,8 +871,17 @@ function RecordColumn({
   leaveDialog,
   pin,
   onPin,
+  closing,
+  walked,
 }: {
   openId: string | null;
+  /**
+   * The record just closed, still drawn for its 150 ms fade (VP11-2, AC-7): nothing in it takes a click, and the rest
+   * of the page already acts as closed (focus back on the row, the grid at its full width).
+   */
+  closing: boolean;
+  /** Which way the last switch went, so the new body comes in from that side (VP11-2, AC-7). */
+  walked: "down" | "up";
   /** The draft of a new record (VP10-4): only «Đóng» at the head, focus on its first field. */
   draft: boolean;
   view: RecordView | null;
@@ -782,11 +901,11 @@ function RecordColumn({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const panelRef = usePanelRef();
-  const bounds = useWorkAreaBounds(openId !== null);
+  const bounds = useWorkAreaBounds(openId !== null && !closing);
   const wasOpen = useRef(false);
   const wasDraft = useRef(false);
   useEffect(() => {
-    const open = openId !== null;
+    const open = openId !== null && !closing;
     if (open && (!wasOpen.current || wasDraft.current !== draft)) {
       const field = draft ? bodyRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR) : null;
       (field ?? titleRef.current)?.focus();
@@ -794,9 +913,9 @@ function RecordColumn({
     if (!open && wasOpen.current) focusRow();
     wasOpen.current = open;
     wasDraft.current = draft;
-  }, [openId, draft, focusRow]);
+  }, [openId, draft, focusRow, closing]);
   const canPin = pinAvailable(bounds.room);
-  const shown = openId !== null && view !== null;
+  const shown = openId !== null && view !== null && !closing;
   const pinned = pin.pinned && canPin && shown;
   const area = bounds.width;
   // Unpinned before, the column keeps the floating record's width, so pinning does not reflow the record.
@@ -848,7 +967,7 @@ function RecordColumn({
       root.style.removeProperty("--record-float-clear");
     };
   }, [floating, width, bounds.right, bounds.window]);
-  if (!shown || view === null || openId === null) return null;
+  if (view === null || openId === null) return null;
   const titleId = `record-panel-title-${openId}`;
   return (
     <div
@@ -899,10 +1018,16 @@ function RecordColumn({
         >
           {/* A non-modal dialog: it has its own name and «Đóng», and the grid beside it stays usable. */}
           <aside
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby={titleId}
-            className={`flex h-full flex-col ${pinned ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"}`}
+            // A record fading out is gone for everyone but the eye: no dialog, out of reach, not the record panel.
+            role={closing ? undefined : "dialog"}
+            aria-modal={closing ? undefined : "false"}
+            aria-labelledby={closing ? undefined : titleId}
+            aria-hidden={closing || undefined}
+            inert={closing || undefined}
+            data-closing={closing || undefined}
+            // Opening fades in and slides 8 px from the right in 200 ms on the ReUI curve; closing fades out in 150 ms;
+            // with reduced motion only the fade is left (VP11-2, AC-7, the owner's motion A of 2026-12-04).
+            className={`flex h-full flex-col ${pinned || (closing && pin.pinned) ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"} ${closing ? "pointer-events-none animate-out fill-mode-forwards fade-out-0 duration-150" : "animate-in fade-in-0 slide-in-from-right-2 duration-200 ease-reui motion-reduce:slide-in-from-right-0"}`}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return;
               // A popup opened from the record (a choice's list, the question before leaving) handles its own Esc.
@@ -912,10 +1037,10 @@ function RecordColumn({
             }}
           >
             <Frame
-              data-slot="record-panel"
+              data-slot={closing ? "record-panel-leaving" : "record-panel"}
               data-record-layout={pinned ? "pinned" : "float"}
-              data-record-id={draft ? undefined : openId}
-              data-record-mode={draft ? "draft" : undefined}
+              data-record-id={draft || closing ? undefined : openId}
+              data-record-mode={draft && !closing ? "draft" : undefined}
               className="min-h-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm shadow-none"
             >
               <FramePanel className="flex min-h-0 flex-1 flex-col rounded-none border-0 bg-transparent p-0 shadow-none">
@@ -966,7 +1091,16 @@ function RecordColumn({
                   className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onFocusCapture={(event) => onField(event.target)}
                 >
-                  {view.body}
+                  {/* One body per record (VP11-2): walking fast never shows a row already passed. */}
+                  <div
+                    key={draft ? DRAFT_PARAM : openId}
+                    data-slot="record-panel-content"
+                    // A switch keeps the frame still and brings the new body in, 150 ms, 8 px from the way walked; with
+                    // reduced motion the body changes at once (VP11-2, AC-7).
+                    className={`animate-in fade-in-0 duration-150 ease-reui motion-reduce:animate-none ${walked === "down" ? "slide-in-from-bottom-2" : "slide-in-from-top-2"}`}
+                  >
+                    {view.body}
+                  </div>
                 </div>
                 {footer}
                 {leaveDialog}

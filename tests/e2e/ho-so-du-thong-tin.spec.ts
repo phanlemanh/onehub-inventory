@@ -312,6 +312,10 @@ test.describe("E8 · the record only reads", () => {
 // ---- E9 · accessibility of the full record --------------------------------------------------------------------------
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .options({

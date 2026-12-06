@@ -414,7 +414,7 @@ test("o-dien-tich: the area cell saves «72,5» as typed, keeps it after a reloa
   await page.waitForLoadState("networkidle");
   await regionReady(page);
   const dong = (await page
-    .locator(`tr[data-row-id="${id}"] button[data-record-open]`)
+    .locator(`tr[data-row-id="${id}"] [data-record-open]`)
     .first()
     .textContent())!.trim();
   const o = { dong, cot: "Unit.livingArea" };

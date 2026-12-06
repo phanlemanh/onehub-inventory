@@ -5,15 +5,17 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { tempDir } from "./support/temp-dir";
 
@@ -34,10 +36,13 @@ const sh = (cmd: string, args: string[], env: Record<string, string> = {}, cwd =
 /** Temporary Playwright tests: a red one in a describe, a green one, and a red one declared in a shared module. */
 function playwrightWorld(): string {
   const d = tempDir("bai-do-pw-");
+  // Its own results folder: these runs start from the repository root, and Playwright empties its output folder when a
+  // run starts. Without it they emptied the repository's test-results/, with the traces of browser runs going at the
+  // same time (a gate round runs make check beside its browser evals; VP11-2, S4 round 7).
   writeFileSync(
     join(d, "pw.config.ts"),
     `import { defineConfig } from ${JSON.stringify(PW_TEST)};\n` +
-      `export default defineConfig({ testDir: ".", projects: [{ name: "co-phien-414" }, { name: "414" }] });\n`,
+      `export default defineConfig({ testDir: ".", outputDir: ${JSON.stringify(join(d, "test-results"))}, projects: [{ name: "co-phien-414" }, { name: "414" }] });\n`,
   );
   writeFileSync(
     join(d, "pha.spec.ts"),
@@ -86,8 +91,12 @@ let vt = "";
 let red = ""; // a run's reports: one signed-in part, the signed-out run, the database tests, each with one red test
 let green = "";
 let shared = "";
+// Something kept in the repository's test-results/ (a person's own run, its traces): the runs below leave it.
+const BEN_CANH = join(ROOT, "test-results", `luot-e2e-bai-do-${process.pid}`);
 
 beforeAll(() => {
+  mkdirSync(BEN_CANH, { recursive: true });
+  writeFileSync(join(BEN_CANH, "trace.zip"), "");
   pw = playwrightWorld();
   red = tempDir("bai-do-red-");
   playwrightReport(pw, join(red, "e2e-db-co-phien-414-1/co-phien-414-1.json"), [
@@ -162,7 +171,13 @@ function copyWorld(edit: (s: string) => string): string {
   return d;
 }
 
+afterAll(() => rmSync(BEN_CANH, { recursive: true, force: true }));
+
 describe("bai-do (1W-9)", () => {
+  it("its Playwright runs leave the repository's test-results/ alone (a browser run beside them keeps its traces)", () => {
+    expect(existsSync(join(BEN_CANH, "trace.zip"))).toBe(true);
+  });
+
   it("prints exactly one command per red test, with the configuration its report names", () => {
     const r = sh("make", ["-s", "bai-do", `RUN=${red}`, "IN=1"]);
     expect(check(r)).toBe("");
