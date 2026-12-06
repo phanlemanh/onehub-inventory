@@ -83,3 +83,44 @@ wall: 1016s
 - **claude-opus-5-5**: 3 agent · 26 calls · out 20,546 · in 52 · cache_read 808,905 · cache_create 132,506
 - **claude-sonnet-5-5**: 8 agent · 17 calls · out 14,431 · in 36 · cache_read 190,591 · cache_create 223,094
 - **claude-haiku-5-5**: 8 agent · 19 calls · out 9,327 · in 38 · cache_read 208,759 · cache_create 170,439
+### S4 round 3 — wf_4d660d99-d4a (20 agent, 48,326 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| synthesize:report | claude-sonnet-5-5 | 2 | 7,978 | 4 | 32,183 | 42 |
+| review:bugs | claude-opus-5-5 | 12 | 7,278 | 26 | 502,777 | 79 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 6,125 | 6 | 55,591 | 35 |
+| review:conventions | claude-opus-5-5 | 11 | 5,825 | 22 | 354,808 | 62 |
+| review:measurement | claude-opus-5-5 | 6 | 5,585 | 12 | 152,940 | 59 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 1,932 | 4 | 20,294 | 103 |
+| refute:evals.yaml | claude-sonnet-5-5 | 4 | 1,641 | 8 | 67,668 | 17 |
+| triage | claude-sonnet-5-5 | 2 | 1,591 | 4 | 19,482 | 11 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 4 | 1,340 | 8 | 47,387 | 611 |
+| refute:do-luot.mjs | claude-sonnet-5-5 | 3 | 1,191 | 6 | 41,428 | 11 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 995 | 4 | 20,234 | 10 |
+| refute:do-luot.mjs | claude-sonnet-5-5 | 2 | 968 | 4 | 15,710 | 9 |
+| refute:do-luot.mjs | claude-sonnet-5-5 | 3 | 876 | 6 | 40,998 | 8 |
+| machine:make check | claude-haiku-5-5 | 2 | 847 | 4 | 16,736 | 207 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 837 | 4 | 20,294 | 29 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 813 | 4 | 20,294 | 18 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 773 | 4 | 20,294 | 51 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 701 | 4 | 20,294 | 7 |
+| machine:bash _acceptance/bo-thu-dang-nhap-duoi-t | claude-haiku-5-5 | 2 | 687 | 4 | 20,292 | 19 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 343 | 4 | 15,527 | 4 |
+
+
+wall: 905s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 6,125 | 55,591 | 35 | 23:58:02 | 23:58:36 |
+| review | 3 | 18,688 | 1,010,525 | 80 | 23:58:02 | 23:59:22 |
+| machine | 9 | 8,925 | 206,119 | 828 | 23:58:02 | 00:11:50 |
+| triage | 1 | 1,591 | 19,482 | 12 | 00:11:51 | 00:12:02 |
+| refute | 4 | 4,676 | 165,804 | 18 | 00:12:02 | 00:12:20 |
+| capture | 1 | 343 | 15,527 | 4 | 00:12:20 | 00:12:25 |
+| synthesize | 1 | 7,978 | 32,183 | 42 | 00:12:25 | 00:13:07 |
+
+- **claude-sonnet-5-5**: 8 agent · 21 calls · out 20,713 · in 42 · cache_read 288,587 · cache_create 224,141
+- **claude-opus-5-5**: 3 agent · 29 calls · out 18,688 · in 60 · cache_read 1,010,525 · cache_create 153,407
+- **claude-haiku-5-5**: 9 agent · 20 calls · out 8,925 · in 40 · cache_read 206,119 · cache_create 186,139
