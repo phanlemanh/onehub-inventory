@@ -1,0 +1,40 @@
+{
+  "feature_plain": "Luật «Người luôn là người bấm gửi» được viết lại để người dùng nối Zalo của chính mình và nhắn, trả lời ngay trong Inventory; sản phẩm vẫn không tự trả lời, không đăng vào nhóm.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ đổi đúng một câu «Vì sao» của luật thành lời ông duyệt ở Hỏi-1; tên luật và dòng dấu hiệu giữ nguyên chữ."},
+    {"id": "AC-2", "p": "Sẽ giữ nguyên từng chữ phần còn lại của tệp luật; vẫn đủ ba luật."},
+    {"id": "AC-3", "p": "Sẽ đặt thay đổi của tệp luật trong một commit riêng chỉ chạm tệp ấy, lời commit trích nguyên văn lời ông."},
+    {"id": "AC-4", "p": "Sẽ đổi câu luật thứ hai mà máy đọc mỗi phiên (AGENTS.md) thành câu tiếng Anh ông duyệt ở Hỏi-1; hai luật kia giữ nguyên."},
+    {"id": "AC-5", "p": "Sẽ thêm trang quyết định 0066 đúng khuôn, trích lời ông, và một dòng nhật ký wiki."},
+    {"id": "AC-6", "p": "Sẽ để ba chỗ (tệp luật, hướng dẫn máy, trang 0066) nói cùng một nghĩa; rủi ro kênh không chính thức chỉ ghi nhận, không thành điều kiện."},
+    {"id": "AC-7", "p": "Sẽ không đổi tệp nào ngoài danh sách cho phép: không mã, không bài kiểm, không lộ trình."},
+    {"id": "AC-8", "p": "Sẽ giữ hai bài kiểm đang canh luật này xanh mà không sửa chúng, và toàn bộ kiểm tra của kho xanh."},
+    {"id": "AC-9", "p": "Sẽ chứng mỗi phép đo của vòng này biết đỏ trên một bản bị phá."}
+  ],
+  "scope_plain": "Vòng này chỉ đổi lời luật; hộp thư dựng ở vòng sau.",
+  "wont_do": [
+    {"id": "OOS-1", "p": "Chưa dựng hộp thư Zalo, chưa thêm mã, bài kiểm hay hàng lộ trình."},
+    {"id": "OOS-2", "p": "Không sửa các chỗ cũ trích lời cũ (ghi chú cạnh nút chia sẻ, lộ trình, hồ sơ đã ký): chúng vẫn đúng."},
+    {"id": "OOS-3", "p": "Gửi hàng loạt và sáu rào cho hộp thư để hàng hộp thư quyết."},
+    {"id": "OOS-4", "p": "Không sửa quyết định 0065 (đang chờ gộp ở PR riêng)."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không gian tiêu chí đã quét ở bản thiết kế."},
+    {"i": 2, "p": "Tệp luật: lời mới đúng chữ, phần còn lại không đổi, commit riêng (AC-1, AC-2, AC-3)."},
+    {"i": 3, "p": "Hướng dẫn máy: câu luật thứ hai đổi theo (AC-4)."},
+    {"i": 4, "p": "Trang quyết định và nhật ký (AC-5, AC-6)."},
+    {"i": 5, "p": "Các chỗ cũ trích lời cũ không đổi, bài kiểm cũ vẫn xanh (AC-7, AC-8)."},
+    {"i": 6, "p": "Bốn vế của luật mới: người bấm gửi, Zalo của mình, không tự trả lời, không đăng nhóm (AC-1, AC-4, AC-6)."},
+    {"i": 7, "p": "Gửi hàng loạt: để hàng hộp thư quyết (Hỏi-1 nêu chỗ này)."},
+    {"i": 8, "p": "Dòng dấu hiệu máy dò giữ nguyên (AC-1, AC-8), tuỳ Hỏi-3."},
+    {"i": 9, "p": "Mọi phép đo biết đỏ (AC-9)."},
+    {"i": 10, "p": "Thước đủ: dò toàn kho các cụm lời cũ, lời ông 06/12 và lời cũ của luật."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Giữ tên luật và dòng dấu hiệu là ý nghĩa sản phẩm, máy không được tự quyết. Đã chuyển thành Hỏi-3 cho ông."},
+    {"i": 1, "p": "Giữ «không tự trả lời» thiếu căn cứ cho chat một-một. Đã thêm vào Hỏi-1 lối bỏ vế này."},
+    {"i": 2, "p": "Câu tiếng Anh máy đọc mỗi phiên chưa nằm trong câu ông ký. Hỏi-1 nay trích cả hai câu."},
+    {"i": 3, "p": "Phép đo so với chữ máy tự viết. Nay phép đo đọc đúng câu ông ký và đỏ nếu lệch một chữ."},
+    {"i": 4, "p": "Người chấm chưa có danh sách sáu rào để soi. Đã đưa danh sách vào hồ sơ."}
+  ]
+}

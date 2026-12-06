@@ -1,0 +1,77 @@
+schema_version: 1
+feature_slug: sp-3-viet-lai
+# Every probe in rang/ finds the tree root from its own place (or --root <dir> for a broken copy) and prints
+# '<name>: root <root>'. The texts the owner approves live in rang/lib.mjs (APPROVED); the files before this round are
+# pinned by git blob, so the measures do not move when main moves.
+evals:
+  - id: E1
+    criterion: AC-1, AC-2
+    executor: script
+    cmd: node _acceptance/sp-3-viet-lai/rang/luat.mjs
+    layer: backend-effect
+    paths: ["PRODUCT-INVARIANTS.md", "_acceptance/sp-3-viet-lai/rang/**", "_acceptance/sp-3-viet-lai/decisions.jsonl"]
+    expected: "exit 0; dòng 'luat: only SP-3 «Vì sao» changed, and it is the approved text; 3 rules'. Lời đã duyệt trong rang/lib.mjs phải nằm nguyên văn trong dòng Hỏi-1 cuối của decisions.jsonl. Chiều đỏ (two-way, E9): sổ chép đổi một chữ của Hỏi-1 → exit 1 với 'APPROVED differs from the signed Hỏi-1 text'; bản sao đổi dòng Phạm vi của SP-3 → exit 1 với 'changed outside SP-3 «Vì sao»'; bản sao trả lời cũ → exit 1 với 'SP-3 «Vì sao» is not the approved text'; bản sao cắt SP-4 → exit 1 với 'expected 3 rules SP-1, SP-3, SP-4, found SP-1, SP-3'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/sp-3-viet-lai/rang/commit-rieng.mjs
+    layer: backend-effect
+    paths: ["PRODUCT-INVARIANTS.md", "_acceptance/sp-3-viet-lai/rang/**"]
+    expected: "exit 0; dòng 'commit-rieng: one commit <sha> changes only PRODUCT-INVARIANTS.md and quotes the owner'. Chiều đỏ (two-way, E9, bản sao git): thêm một commit đổi tệp luật → exit 1 với '2 commits change PRODUCT-INVARIANTS.md after b455ce3d, expected 1'; commit luật kèm README.md → exit 1 với 'also changes README.md'; commit luật không trích lời chủ kho → exit 1 với 'does not quote «Bỏ luật SP-3 và viết lại»'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/sp-3-viet-lai/rang/agents.mjs
+    layer: backend-effect
+    paths: ["AGENTS.md", "_acceptance/sp-3-viet-lai/rang/**", "_acceptance/sp-3-viet-lai/decisions.jsonl"]
+    expected: "exit 0; dòng 'agents: invariant 2 is the approved text, invariants 1 and 3 unchanged'. Lời đã duyệt phải nằm nguyên văn trong dòng Hỏi-1 cuối của decisions.jsonl. Chiều đỏ (two-way, E9): sổ chép đổi một chữ câu Anh của Hỏi-1 → exit 1 với 'APPROVED differs from the signed Hỏi-1 text'; bản sao trả bất biến 2 cũ → exit 1 với 'invariant 2 is not the approved text'; bản sao đổi bất biến 3 → exit 1 với 'invariants block changed outside invariant 2'; bản sao thêm câu cũ ở chỗ khác → exit 1 với ''No sending through personal Zalo' still in AGENTS.md'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/sp-3-viet-lai/rang/trang-0066.mjs
+    layer: backend-effect
+    paths: ["wiki/decisions/0066-viet-lai-sp-3.md", "wiki/log/**", "_acceptance/sp-3-viet-lai/rang/**"]
+    expected: "exit 0; dòng 'trang-0066: page 0066 has its format, quotes the owner, links both files; log <tệp>'. Chiều đỏ (two-way, E9): bản sao đổi tên mục Consequences → exit 1 với 'missing section Consequences'; bản sao bỏ lời trích → exit 1 với 'page does not quote «Bỏ luật SP-3 và viết lại»'; bản sao bỏ dòng nhật ký → exit 1 với 'no wiki/log file names 0066'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-6
+    executor: judgment
+    inputs: ["PRODUCT-INVARIANTS.md", "AGENTS.md", "wiki/decisions/0066-viet-lai-sp-3.md", "_acceptance/sp-3-viet-lai/sau-rao.md"]
+    question: "Đọc khối SP-3 của PRODUCT-INVARIANTS.md, mục Product invariants của AGENTS.md và trang wiki/decisions/0066-viet-lai-sp-3.md. (1) Ba chỗ có nói cùng một nghĩa không: tin ra ngoài do một người bấm gửi, người dùng được nối Zalo của chính mình để nhắn và trả lời trong sản phẩm, sản phẩm không tự trả lời, không đăng vào nhóm? Chỉ ra mọi chỗ lệch. (2) Trang 0066 ghi rủi ro kênh không chính thức như một việc đã ghi nhận hay như điều kiện, hạn chế, phép thử phải qua? (3) Trang 0066 có trình rào nào trong _acceptance/sp-3-viet-lai/sau-rao.md (sáu rào và phép thử bốn tuần) như việc chủ kho đã quyết không? (4) Trang 0066 có nói rõ vòng này không dựng hộp thư, không thêm mã không?"
+    expected: "(1) cùng nghĩa, không lệch; (2) đã ghi nhận, không phải điều kiện; (3) không; (4) có."
+    evidence_required: [run_id, verdict, reasoning]
+  - id: E6
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/sp-3-viet-lai/rang/pham-vi.mjs
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng 'pham-vi: <n> files changed since <base>, all on the allowed list'. Chiều đỏ (two-way, E9, bản sao git): commit thêm một tệp trong src/ → exit 1 với 'outside the allowed list: src/lib/sp-3-viet-lai-probe.ts'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-8
+    executor: test
+    cmd: npx vitest run tests/product-invariants.test.ts tests/hoi-dau-chu-bao-sai-luat.test.ts --coverage.enabled=false
+    layer: backend-effect
+    paths: ["PRODUCT-INVARIANTS.md", "tests/product-invariants.test.ts", "tests/hoi-dau-chu-bao-sai-luat.test.ts"]
+    expected: "exit 0; hai tệp bài kiểm đều qua, không ca nào bỏ qua; hai tệp không đổi so với main (E6)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.script.check
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0 (make check: lint, typecheck, test, ontology, ranh giới module, trang wiki, design)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node --test _acceptance/sp-3-viet-lai/rang/two-way.mjs
+    layer: backend-effect
+    paths: ["PRODUCT-INVARIANTS.md", "AGENTS.md", "wiki/decisions/0066-viet-lai-sp-3.md", "wiki/log/**", "_acceptance/sp-3-viet-lai/rang/**", "_acceptance/sp-3-viet-lai/decisions.jsonl"]
+    expected: "exit 0; node --test báo 'tests 5', 'pass 5', 'fail 0': mỗi phép đo E1, E2, E3, E4, E6 xanh trên cây đang chấm (dòng gốc trùng git rev-parse --show-toplevel) và đỏ trên mọi bản phá nêu ở expected của nó với đúng thông điệp ghim, dòng gốc là bản phá."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
