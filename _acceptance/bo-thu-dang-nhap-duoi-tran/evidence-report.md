@@ -9,7 +9,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 4054dc81355b68878d8f2177929e9c6df8530659
-human_signoff:
+human_signoff: Manh Phan 2026-12-06
 ---
 
 # Evidence Report: bo-thu-dang-nhap-duoi-tran
@@ -141,7 +141,7 @@ Lệnh suite `DATABASE_URL= make e2e` chưa chạy xong nên verdict tổng là 
     - operational-feasibility: PASS (r2)
     - spec-alignment: PASS (r2)
   proposal: PASS
-  human_override:  # chi nguoi ghi
+  human_override: Đạt
 
 ### Lệnh suite (hồi quy)
 

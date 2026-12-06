@@ -5,7 +5,7 @@ slug: bo-thu-dang-nhap-duoi-tran
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-06
 design_doc: docs/superpowers/specs/2026-12-05-bo-thu-dang-nhap-duoi-tran-design.md
@@ -126,3 +126,11 @@ Thu phạm vi ngày 06/12 tại Cổng Bằng chứng (chủ kho chọn lối 1 
 
 - `_acceptance/ve-sinh-bai-do-va-luat-cham/rang/doc-ci.mjs` học hình mới (tám phần có đăng nhập, nửa-khổ như AC-1) và giữ cách đọc lượt một việc;
   `tests/doc-ci.test.ts` thêm ca hai chiều cho hình mới. Hồ sơ đã ký có vùng bị chạm được ghim lại trong cùng PR.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-06:
+  - Ngoài-1: Chưa có bài phá nào giữ luật «bỏ qua lượt mà các phần không chạy» của phép đo thời gian; gỡ luật ấy sau này thì phép đo có thể đọc nhầm lượt mà không ai thấy.
+  - Ngoài-2: Khi lượt mới nhất trên cùng mã đỏ sớm, phép đo thời gian đọc một lượt xanh cũ hơn và không nhắc lượt đỏ; lượt đỏ vẫn hiện trên CI.
+  - Ngoài-5: Khi bước kiểm nhanh đỏ hay lượt bị huỷ, việc tổng của bộ thử có cơ sở dữ liệu cũng đỏ theo — thêm một dấu đỏ trùng ý, không có lỗi mới.
+  - Ngoài-6: Một số tên tệp, đích make và dòng nhật ký mới của công cụ chạy lại bài đỏ đặt bằng tiếng Việt không dấu; chỉ người làm kho thấy.
+  - Ngoài-9: Bài thử của công cụ chạy lại dùng báo cáo Vitest viết tay có số dòng mà Vitest thật không ghi; lệnh chạy lại bài vitest có thể thiếu số dòng.
+  - Ngoài-10: Phép đo «không nới» giữ bản chép riêng danh sách chữ cấm; thêm chữ vào danh sách gốc thì phép đo vẫn quét theo bản cũ.
+  - Mù-1: Lượt chấm cuối không đọc được bộ thử trình duyệt trọn vẹn (chạy quá 10 phút, bộ chấm không chờ xong); lượt 2 trên cùng mã sản phẩm xanh.
