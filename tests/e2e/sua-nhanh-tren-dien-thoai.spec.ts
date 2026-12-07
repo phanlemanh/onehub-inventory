@@ -391,6 +391,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 /** One frame of the record or its sheet, light and — when asked — dark, under evidence/<side>/. */
 async function frame(page: Page, file: string, dark = false): Promise<void> {
+  if (process.env["KHUON_ANH"] === undefined) return;
   const dir = join(ROOT, `_acceptance/sua-nhanh-tren-dien-thoai/evidence/${FRAMES}`);
   mkdirSync(dir, { recursive: true });
   await page.emulateMedia({ colorScheme: "light" });

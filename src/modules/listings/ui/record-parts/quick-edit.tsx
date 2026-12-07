@@ -225,7 +225,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   );
 
   // Own scope of activateListing is the unit one keeps or one nobody keeps, as the record's ready button reads it
-  // (ready.tsx) and the grid's status cell (inventory/page.tsx `noActivate`): elsewhere «Đang bán» is not offered.
+  // (ready.tsx) and the grid's status cell (inventory/page.tsx `noActivate`): elsewhere Active is not offered.
   const canActivate = permitted(
     "activateListing",
     keeper === undefined || keeper === null || keeper.kind === "viewer",
