@@ -1,1 +1,1 @@
-n-a (driver): Playwright spec, no network reader
+n-a (driver): playwright test run via chay.sh E4, no network read; webserver log only showed idle-connection closes at teardown
