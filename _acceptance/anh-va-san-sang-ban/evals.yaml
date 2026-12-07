@@ -22,6 +22,7 @@ evals:
   - id: E3
     criterion: AC-3
     executor: test
+    layer: backend-effect
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E3
     paths: [src/modules/listings/photo-metadata.ts, src/modules/listings/photos-server.ts, src/app/api/v1/listings/**, src/modules/listings/ui/photos/**, tests/anh-can-thong-tin-an.test.ts, tests/e2e/anh-can.spec.ts, tests/e2e-db/anh-can.spec.ts]
     expected: "exit 0; tests/anh-can-thong-tin-an.test.ts dựng trong bài một JPEG có khối EXIF mang thẻ GPS và một khối XMP, một WebP có khối EXIF (round-trip: chính hàm đọc khối của bài đọc thấy khối trước khi gỡ): sau bộ gỡ của máy chủ không còn khối APP1/APP13/COM (JPEG) hay EXIF/XMP (WebP), ảnh vẫn giải mã được, rộng cao không đổi; tệp đã sạch đi qua không đổi byte nào. tests/e2e/anh-can.spec.ts «không vị trí» ở 1440: thêm qua màn JPEG có GPS, đọc byte bản lớn và bản nhỏ từ đường đọc của ảnh → không có chuỗi 'Exif' hay 'GPS'; truy vấn bảng byte không có biến thể 'original'. Ca gọi thẳng (tests/e2e-db/anh-can.spec.ts «không vị trí khi gọi thẳng»): đối chứng dương — hàm đọc khối của bài thấy APP1 có GPS trong tệp vào; POST thẳng /api/v1/listings/[id]/photos với tệp ấy làm bản lớn và bản nhỏ, không qua canvas → 201; đọc byte hai bản qua đường đọc → không còn khối APP1/XMP/GPS. Chiều đỏ: tắt bộ gỡ → ca 'GPS block survived in stored bytes'; bỏ lời gọi bộ gỡ ở cửa ghi (hàm còn nguyên) → 'server stored GPS from a direct POST'"
