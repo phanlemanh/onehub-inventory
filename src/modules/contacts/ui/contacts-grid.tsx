@@ -864,7 +864,7 @@ function MergeDialog({
       askBeforeDiscard={false}
       missing={() => (picked ? [] : [{ message: C.merge.pick }])}
     >
-      <div className="min-w-0 rounded-md border" data-slot="contact-merge-pick">
+      <div className="w-0 min-w-full rounded-md border" data-slot="contact-merge-pick">
         <Command>
           <CommandInput placeholder={C.merge.search} />
           <CommandList>
