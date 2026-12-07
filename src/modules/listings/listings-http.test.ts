@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DbClient } from "@/modules/identity/server";
 
 import { actionOf, createListingsHandlers } from "./listings-http";
+import { OPEN_STATUSES } from "./sample";
 import { httpSaveDoor } from "./ui/http-save-door";
 
 // The read imports the catalog's server door; outside Next.js its "server-only" guard has nothing to guard.
@@ -182,7 +183,8 @@ describe("listings-http", () => {
     const link = t.queries.findIndex((q) => q.startsWith("insert into listing_units"));
     expect(mark).toBeGreaterThanOrEqual(0);
     expect(link).toBeGreaterThan(mark);
-    expect(t.params[link]).toEqual([ID, "u2"]);
+    // Open by the one list of open statuses, passed to the query rather than written into it.
+    expect(t.params[link]).toEqual([ID, "u2", [...OPEN_STATUSES]]);
     expect(moved(t)).toBeUndefined();
   });
 

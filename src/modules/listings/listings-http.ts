@@ -22,7 +22,7 @@ import {
   type ListingRow,
 } from "./inventory-read";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
-import { STANDARD_STATUSES } from "./sample";
+import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
@@ -206,11 +206,12 @@ async function moveUnit(
     [id],
   );
   if (moved.rowCount !== 1) return { rule: "unit" };
+  // Open by the one list of open statuses (sample.ts), not a copy of it written into the query.
   await c.query(
     `insert into listing_units (listing_id, company_id, upi, open)
-     select l.id, l.company_id, $2, l.standard_status in ('Incomplete', 'Active', 'Pending', 'Hold')
+     select l.id, l.company_id, $2, l.standard_status = any($3::text[])
        from listings l where l.id = $1`,
-    [id, to],
+    [id, to, [...OPEN_STATUSES]],
   );
   return null;
 }

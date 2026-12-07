@@ -66,8 +66,9 @@ export async function openListingOnPlace(
 
 /**
  * The latest closed listing — sold or withdrawn — of the place a unit names: a catalog unit with every pending unit
- * matched to it, or a pending unit with the catalog unit it was matched to. Latest is the one closed last, as for one
- * unit (create.ts, latestClosedListing); a pending link the listing has moved off does not count, its catalog link does.
+ * matched to it, or a pending unit with the catalog unit it was matched to. Latest is the one closed last (its last
+ * change); a pending link the listing has moved off does not count, its catalog link does. The one rule of «Lấy lại thông
+ * tin lần chào trước»: the add door and the unit search both read it here.
  */
 export async function latestClosedOnPlace(
   c: DbClient,

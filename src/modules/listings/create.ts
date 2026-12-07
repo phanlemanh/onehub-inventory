@@ -5,12 +5,7 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
-import {
-  REUSABLE_STATUSES,
-  reuseByDefault,
-  type PreviousListing,
-  type ReusableStatus,
-} from "./reuse";
+import { REUSABLE_STATUSES } from "./reuse";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
 /** A query client of the caller's transaction (the identity module's DbClient). */
@@ -191,38 +186,6 @@ export async function removeImportListings(
 
 /** A unit a listing goes on: a catalog unit (upi) or a pending unit of the company. */
 export type ListingUnitRef = { upi: string } | { pendingUnitId: string };
-
-/**
- * Row 12 (AC-12): the latest closed listing — sold or withdrawn — of a unit in the caller's company, or null. Latest is
- * the one closed last (its last change), so an older sold listing never wins over a newer withdrawn one. Another
- * company's listings are never read: the caller's transaction sees only its own.
- */
-export async function latestClosedListing(
-  c: Queryable,
-  unit: ListingUnitRef,
-): Promise<PreviousListing | null> {
-  const { rows } = await c.query(
-    `select l.id::text, l.standard_status, l.list_price::text,
-            coalesce(l.close_date, l.updated_at::date)::text as on
-       from listings l
-       ${"upi" in unit ? "join listing_units lu on lu.listing_id = l.id and lu.upi = $1" : "join listing_pending_units lp on lp.listing_id = l.id and lp.pending_unit_id = $1::uuid and lp.moved_at is null"}
-      where l.standard_status = any($2::text[])
-      order by l.updated_at desc, l.created_at desc, l.id
-      limit 1`,
-    ["upi" in unit ? unit.upi : unit.pendingUnitId, [...REUSABLE_STATUSES]],
-  );
-  const r = rows[0] as
-    | { id: string; standard_status: ReusableStatus; list_price: string | null; on: string }
-    | undefined;
-  if (!r) return null;
-  return {
-    id: r.id,
-    standardStatus: r.standard_status,
-    on: r.on,
-    listPrice: r.list_price === null ? null : Number(r.list_price),
-    reuseByDefault: reuseByDefault(r.standard_status),
-  };
-}
 
 /**
  * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is typed, the

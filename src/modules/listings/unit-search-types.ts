@@ -3,10 +3,14 @@
 // it (unit-search.ts re-exports these).
 import type { Unit } from "../../generated/ontology";
 
+import { TYPED_LIMIT } from "./add-listing-body";
 import type { PreviousListing } from "./reuse";
 
-/** The longest code the search takes: the length of a pending unit's code (migration 010). */
-export const SEARCH_CODE_LIMIT = 80;
+/**
+ * The longest code the search takes: the add door's own limit (add-listing-body.ts, the length of a pending unit's code,
+ * migration 010), so the search, the draft and the door can never disagree on it.
+ */
+export const SEARCH_CODE_LIMIT = TYPED_LIMIT;
 
 /** What the search reads of a catalog unit: the catalog's own fields, its project and its complex. */
 export interface FoundCatalogFields extends Pick<

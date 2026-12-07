@@ -82,6 +82,16 @@ export function moveResult(
   };
 }
 
+/**
+ * The refusal shown under the input when the chosen unit already has ANOTHER open listing, or null. A listing on a
+ * pending unit matched to the chosen catalog unit shows in the search as that unit's open listing (one place, two kinds
+ * of unit), so moving it there must not count it as its own blocker: the server's move excludes the listing itself too.
+ */
+export function takenBy(chosen: FoundUnit | null, listingId: string): string | null {
+  if (!chosen || chosen.kind !== "unit" || !chosen.openListingId) return null;
+  return chosen.openListingId === listingId ? null : openListingRefusal(codeOf(chosen));
+}
+
 const MOVE_INPUT_ID = "move-unit-code";
 
 /**
@@ -101,7 +111,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const taken = chosen?.openListingId ? openListingRefusal(codeOf(chosen)) : null;
+  const taken = takenBy(chosen, at.listingId);
   const unitWords = label("Unit");
   const submit = async () => {
     if (chosen?.kind !== "unit") return;

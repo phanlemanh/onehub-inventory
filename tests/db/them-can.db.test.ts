@@ -985,6 +985,79 @@ describe("gan sang can khac tu can cho", () => {
     });
   });
 
+  // S4 round 2 (t5): the most natural AC-8 move — a listing on a pending unit that was since matched to catalog unit U,
+  // moved onto U. The search names the listing itself as U's open listing (one place, two kinds of unit); the move does
+  // not count it as its own blocker, while another listing's unit stays refused (control in the case above).
+  it("a listing on a matched pending unit moves onto its own catalog unit; the search names it as that unit's open listing", async () => {
+    const e = await addWorld("gan_tu_can_cho_khop");
+    const o = e.w.db.owner;
+    const u = e.freeUnit();
+    await o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'A-KHOP-GAN')`,
+      [e.w.A, u.unit_key],
+    );
+    const added = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    expect(added.status).toBe(201);
+    const { id } = (await added.json()) as { id: string };
+    await matchPending(e, e.pendingA, u.unit_key);
+    expect((await e.find("A-KHOP-GAN")).units).toEqual([
+      expect.objectContaining({ kind: "unit", upi: u.upi, openListingId: id }),
+    ]);
+    const n0 = await LISTINGS_OF_A(e);
+
+    const res = await e.listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${id}`,
+        "PATCH",
+        { version: 1, change: { field: "unit", upi: u.upi } },
+        await e.cookie("LA", e.w.A),
+      ),
+      id,
+    );
+    expect(res.status).toBe(200);
+    expect(
+      (
+        await o.query<{ open: boolean; moved: boolean }>(
+          `select open, moved_at is not null as moved from listing_pending_units where listing_id = $1`,
+          [id],
+        )
+      ).rows,
+    ).toEqual([{ open: false, moved: true }]);
+    expect(
+      (
+        await o.query<{ upi: string; open: boolean }>(
+          `select upi, open from listing_units where listing_id = $1`,
+          [id],
+        )
+      ).rows,
+    ).toEqual([{ upi: u.upi, open: true }]);
+    expect(await LISTINGS_OF_A(e)).toBe(n0);
+    expect((await e.find("A-KHOP-GAN")).units).toEqual([
+      expect.objectContaining({ kind: "unit", upi: u.upi, openListingId: id }),
+    ]);
+    // The last row of the move's truth table: onto the unit it is on now, refused as «unit», nothing changes. The
+    // dialog sends this one (takenBy lets the listing's own open link through) and shows the server's refusal.
+    const again = await e.listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${id}`,
+        "PATCH",
+        { version: 2, change: { field: "unit", upi: u.upi } },
+        await e.cookie("LA", e.w.A),
+      ),
+      id,
+    );
+    expect(again.status).toBe(400);
+    expect(await again.json()).toMatchObject({ why: { rule: "unit" } });
+    expect(
+      (
+        await o.query<{ upi: string; open: boolean }>(
+          `select upi, open from listing_units where listing_id = $1`,
+          [id],
+        )
+      ).rows,
+    ).toEqual([{ upi: u.upi, open: true }]);
+  });
+
   it("the rules of 015 hold for links not moved, and a moved link stays moved", async () => {
     const e = await addWorld("gan_tu_can_cho_luat");
     const o = e.w.db.owner;

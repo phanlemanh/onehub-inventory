@@ -4,6 +4,7 @@
 // these, so each rule lives in one place. Every change returns a new state; nothing is changed in place.
 import { formatDate, formatMoney, statusLabel } from "@/lib/format";
 
+import { PRICE_TYPED_LIMIT } from "../../add-listing-body";
 import { readPrice } from "../../edit-rules";
 import type { PreviousListing } from "../../reuse";
 import { SEARCH_CODE_LIMIT, type FoundUnit } from "../../unit-search-types";
@@ -153,7 +154,12 @@ export function setKeeper(s: DraftState, keeper: string | null): DraftState {
 
 /** Why a value cannot be sent, by its own code, so a test pins the rule and the sentence apart. */
 export type DraftProblem =
-  "code-empty" | "code-too-long" | "building-too-long" | "unit-too-long" | "price-unread";
+  | "code-empty"
+  | "code-too-long"
+  | "building-too-long"
+  | "unit-too-long"
+  | "price-too-long"
+  | "price-unread";
 
 export interface DraftProblemAt {
   field: DraftField;
@@ -204,7 +210,13 @@ export function checkDraft(
       message: DRAFT_COPY.tooLong(DRAFT_TEXT_LIMIT),
     });
   const price = typed.price.trim();
-  if (price !== "" && !readPrice(price).ok)
+  if (price.length > PRICE_TYPED_LIMIT)
+    problems.push({
+      field: "price",
+      problem: "price-too-long",
+      message: DRAFT_COPY.tooLong(PRICE_TYPED_LIMIT),
+    });
+  else if (price !== "" && !readPrice(price).ok)
     problems.push({
       field: "price",
       problem: "price-unread",

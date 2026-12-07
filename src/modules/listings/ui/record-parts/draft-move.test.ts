@@ -8,7 +8,9 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { openListingRefusal } from "../../messages";
 
 import { DRAFT_COPY } from "./draft-copy";
-import { moveResult } from "./draft-move";
+import { moveResult, takenBy } from "./draft-move";
+import { codeOf } from "./draft-rules";
+import type { FoundUnit } from "../../unit-search-types";
 
 vi.mock("server-only", () => ({}));
 
@@ -35,6 +37,18 @@ describe("move to another unit · answers (them-can AC-8)", () => {
       message: DRAFT_COPY.codeRefused,
       refused: false,
     });
+  });
+
+  // S4 round 2 (t5): a listing on a pending unit matched to catalog unit U shows as U's open listing in the search, so
+  // moving it onto U must not count it as its own blocker; the server excludes the listing itself the same way.
+  it("the chosen unit is taken only by ANOTHER open listing, never by the listing being moved", () => {
+    const unit = { kind: "unit", upi: "upi-u", unitNumber: "S1.02-0905" } as const;
+    expect(takenBy({ ...unit, openListingId: "L" } as FoundUnit, "L")).toBeNull();
+    expect(takenBy({ ...unit, openListingId: "M" } as FoundUnit, "L")).toBe(
+      openListingRefusal(codeOf({ ...unit, openListingId: "M" } as FoundUnit)),
+    );
+    expect(takenBy({ ...unit } as FoundUnit, "L")).toBeNull();
+    expect(takenBy(null, "L")).toBeNull();
   });
 
   it("changed meanwhile, offline, session ended, server fault: one line, try again", () => {

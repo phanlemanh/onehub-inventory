@@ -5,6 +5,8 @@ import { z } from "zod";
 
 /** The longest code, tower or unit a person may type: the limits of a pending unit (migration 010). */
 export const TYPED_LIMIT = 80;
+/** The longest price a person may type («4,65 tỷ»): the add door refuses a longer one, and so does the draft. */
+export const PRICE_TYPED_LIMIT = 40;
 
 const typed = z.string().trim().min(1).max(TYPED_LIMIT);
 export const AddListingBodySchema = z
@@ -19,7 +21,7 @@ export const AddListingBodySchema = z
     /** The person who keeps the unit; absent, the person adding it. */
     listAgentUserId: z.uuid().optional(),
     /** The list price as typed («4,65 tỷ»), read by the price rule of row 4; absent or empty, no price. */
-    listPrice: z.string().max(40).optional(),
+    listPrice: z.string().max(PRICE_TYPED_LIMIT).optional(),
     /**
      * Take back the latest closed listing's details of this unit in the company (AC-12): its price unless one is
      * typed, the four details, custom values and own unit values. Absent or false, nothing of it comes along.

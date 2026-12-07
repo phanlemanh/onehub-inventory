@@ -5,11 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { label } from "@/modules/company-config";
 
+import { AddListingBodySchema, PRICE_TYPED_LIMIT, TYPED_LIMIT } from "../../add-listing-body";
 import type { PreviousListing } from "../../reuse";
-import type { FoundUnit } from "../../unit-search-types";
+import { SEARCH_CODE_LIMIT, type FoundUnit } from "../../unit-search-types";
 
 import {
+  checkDraft,
   chooseUnit,
+  DRAFT_TEXT_LIMIT,
   EMPTY_DRAFT,
   errorsOf,
   previousLine,
@@ -115,5 +118,61 @@ describe("«Lấy lại thông tin lần chào trước» (AC-12)", () => {
 
   it("the line of the closed listing: status · day · price", () => {
     expect(previousLine(previous())).toBe(`${label("StatusWithdrawn")} · 20/11/2026 · 4,65 tỷ`);
+  });
+});
+
+// A-13 (c), the rule table of row 12: the draft and the add door read one truth table of the typed values. Each row is
+// sent through the draft's check (checkDraft) and through the door's own schema (AddListingBodySchema), and both must
+// agree; the limits are one constant each (TYPED_LIMIT, PRICE_TYPED_LIMIT), so the two can only drift if this fails.
+describe("typed values · one truth table for the draft and the add door (A-13 c)", () => {
+  const ok = { code: "S1.02-0905", buildingText: "", unitText: "", price: "" };
+  const rows: { name: string; typed: typeof ok; accepted: boolean }[] = [
+    { name: "code at the limit", typed: { ...ok, code: "A".repeat(TYPED_LIMIT) }, accepted: true },
+    { name: "code one over", typed: { ...ok, code: "A".repeat(TYPED_LIMIT + 1) }, accepted: false },
+    { name: "code empty once trimmed", typed: { ...ok, code: "   " }, accepted: false },
+    {
+      name: "tower at the limit",
+      typed: { ...ok, buildingText: "T".repeat(TYPED_LIMIT) },
+      accepted: true,
+    },
+    {
+      name: "tower one over",
+      typed: { ...ok, buildingText: "T".repeat(TYPED_LIMIT + 1) },
+      accepted: false,
+    },
+    {
+      name: "unit one over",
+      typed: { ...ok, unitText: "U".repeat(TYPED_LIMIT + 1) },
+      accepted: false,
+    },
+    {
+      name: "a readable price at the price limit",
+      typed: { ...ok, price: `${"0".repeat(PRICE_TYPED_LIMIT - 4)}4 tỷ` },
+      accepted: true,
+    },
+    {
+      name: "a readable price one over the price limit",
+      typed: { ...ok, price: `${"0".repeat(PRICE_TYPED_LIMIT - 3)}4 tỷ` },
+      accepted: false,
+    },
+  ];
+  it.each(rows)("$name: accepted = $accepted on both sides", ({ typed, accepted }) => {
+    const draft = checkDraft(typed);
+    expect(draft.ok, "the draft").toBe(accepted);
+    // What the door is sent for a unit made by hand: the code, tower and unit as typed, the price as typed.
+    const body = {
+      unit: {
+        code: typed.code,
+        ...(typed.buildingText ? { buildingText: typed.buildingText } : {}),
+        ...(typed.unitText ? { unitText: typed.unitText } : {}),
+      },
+      ...(typed.price ? { listPrice: typed.price.trim() } : {}),
+    };
+    expect(AddListingBodySchema.safeParse(body).success, "the door").toBe(accepted);
+  });
+
+  it("the search takes the door's own code limit", () => {
+    expect(SEARCH_CODE_LIMIT).toBe(TYPED_LIMIT);
+    expect(DRAFT_TEXT_LIMIT).toBe(TYPED_LIMIT);
   });
 });
