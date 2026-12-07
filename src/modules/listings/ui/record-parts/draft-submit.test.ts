@@ -130,6 +130,22 @@ describe("where each answer lands", () => {
       retry: true,
     });
   });
+
+  it("401 is the session ended: sign in again, then «Thử lại» with every typed value still there", async () => {
+    expect(outcomeOf(ok(401), { error: "unauthenticated" }, s, "1260")).toEqual({
+      kind: "failed",
+      message: DRAFT_COPY.saveFailed("expired"),
+      retry: true,
+    });
+    updateDraft(() => setText(startManual(EMPTY_DRAFT, "ZZ-1"), "buildingText", "Z"));
+    await submitDraft(deps({ fetch: answer(401, { error: "unauthenticated" }) }));
+    expect(readDraft()).toMatchObject({
+      code: "ZZ-1",
+      buildingText: "Z",
+      manual: true,
+      submitError: { message: DRAFT_COPY.saveFailed("expired"), retry: true },
+    });
+  });
 });
 
 describe("submitDraft", () => {

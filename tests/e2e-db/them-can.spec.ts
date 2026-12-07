@@ -702,18 +702,28 @@ test("gan-sang-can-khac-tren-man", async ({ browser }, info) => {
   }
 
   if (info.project.name === "1440") {
-    // The grid offers no such command.
+    // The grid offers no such command. The grid draws only the rows in view, so it is narrowed to the listing's
+    // new unit first, and the row must be on screen before its absence of the command counts.
     await closePanel(page);
+    await openInventory(page, `?unit=${encodeURIComponent(y.unitNumber)}`);
+    const opened = page.locator('[data-slot="record-panel"]');
+    if (
+      await opened.waitFor({ timeout: 3_000 }).then(
+        () => true,
+        () => false,
+      )
+    ) {
+      await closePanel(page);
+    }
     await regionReady(page);
+    const row = gridRow(page, id);
+    await expect(row, "the moved listing's row on the grid").toBeVisible();
+    await expect(row.getByText(moveWords)).toHaveCount(0);
+    // A grid row carries no menu of its own: the commands of a listing live in its record.
+    await expect(row.locator('[data-slot="row-actions"]')).toHaveCount(0);
     await expect(page.locator('[data-slot="data-region-body"]').getByText(moveWords)).toHaveCount(
       0,
     );
-    const rowMore = gridRow(page, id).locator('[data-slot="row-actions"]');
-    if ((await rowMore.count()) > 0) {
-      await rowMore.click();
-      await expect(page.getByRole("menuitem", { name: moveWords })).toHaveCount(0);
-      await page.keyboard.press("Escape");
-    }
 
     // A listing on a pending unit moves to a catalog unit: the pending link closes, the pending unit stays.
     const pendingId = await pendingUnit(w, `ZZ-${w.stamp}-GAN`, "[Toà] ZZ", "12.08");

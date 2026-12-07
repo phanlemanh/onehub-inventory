@@ -98,6 +98,7 @@ evals:
     executor: script
     cmd: bash _acceptance/them-can/rang/chay.sh E10
     long_running: 60
+    layer: backend-effect
     paths: [src/modules/listings/**, src/modules/listings/ui/**, tests/them-can-kiem.test.ts, tests/e2e-db/them-can.spec.ts]
     expected: "exit 0; tests/them-can-kiem.test.ts bảng viết trước 9 ca hằng 9 (mã rỗng, mã 81 ký tự, toà 81, căn 81, giá 'abc', giá '4ty65', giá '950tr', giá trống, mã có khoảng trắng hai đầu) → (hợp lệ hay mã lỗi, câu) với câu giá lấy từ tệp chữ của hàng 4; tests/e2e-db/them-can.spec.ts ca 'loi va mat mang': lưu khi máy chủ trả 500 → câu lỗi + «Thử lại», mọi ô giữ nguyên, Thử lại thành công thêm đúng một lần chào; context.setOffline(true) → «Cần mạng để thêm căn», bấm «Lưu căn» thì 0 yêu cầu POST đi; ca phá trong bài: xoá ô khi lỗi → khẳng định 'typed values lost after error'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

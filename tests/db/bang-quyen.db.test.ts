@@ -45,7 +45,7 @@ type Seen = "company" | "own" | null;
 // listings of undoImport (10 doors) × 4 roles — 40; plus row 13's owners of a listing: listing_owners and contacts read
 // and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
 // addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
-const DB_CELLS = 272; // row 9f: + 3 column doors of updateListing × 4 roles
+const DB_CELLS = 276; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -631,6 +631,17 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         columnWrite(c, "update listing_pending_units set open = open where company_id = $1", [A]),
       );
     }
+    // Row 12: moved_at marks a pending link that «Gắn sang căn khác» closed (migration 025); set to itself here.
+    case "table listing_pending_units update (moved_at)": {
+      await importFixture(w);
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(
+          c,
+          "update listing_pending_units set moved_at = moved_at where company_id = $1",
+          [A],
+        ),
+      );
+    }
     // Row 11: listings added (by an import or by hand) and linked to their unit; imports opened, read, written on and
     // undone; the listings of an undone import removed; the list agents a company-wide importer picks from.
     case "table listings insert":
@@ -1041,11 +1052,12 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the three column doors of updateListing", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
     ).toEqual([
+      "table listing_pending_units update (moved_at)",
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
       "table listing_units update (upi)",

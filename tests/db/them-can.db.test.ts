@@ -16,7 +16,11 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
-import { createUnitSearchHandlers, type UnitSearch } from "@/modules/listings/unit-search";
+import {
+  createUnitSearchHandlers,
+  type FoundUnit,
+  type UnitSearch,
+} from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -194,6 +198,34 @@ async function addWorld(suffix: string) {
 
 const t1Code = (e: Awaited<ReturnType<typeof addWorld>>) => e.units.t1.code;
 
+type KeysOf<T> = T extends unknown ? keyof T : never;
+/**
+ * Every field the search may answer for a unit, from its wire type (the record must name each one, and only those):
+ * a mark that chooses a unit for the person, whatever its name, is a field outside it.
+ */
+const FOUND_KEYS: Record<KeysOf<FoundUnit>, true> = {
+  kind: true,
+  unitKey: true,
+  pendingId: true,
+  openListingId: true,
+  previous: true,
+  upi: true,
+  unitNumber: true,
+  buildingName: true,
+  floor: true,
+  livingArea: true,
+  bedroomsTotal: true,
+  directionFaces: true,
+  propertySubType: true,
+  subdivisionName: true,
+  complexName: true,
+  rawCode: true,
+  buildingText: true,
+  unitText: true,
+};
+/** The fields of a found unit outside its wire type. */
+const marksOf = (u: object): string[] => Object.keys(u).filter((k) => !(k in FOUND_KEYS));
+
 describe("tra ma", () => {
   it("the search finds the units of a code by the lookup rule the file import uses, none chosen", async () => {
     const e = await addWorld("tra_ma");
@@ -231,8 +263,10 @@ describe("tra ma", () => {
         ]);
       }
       if (row.kind === "none") expect(got.units).toEqual([]);
-      // Nothing is chosen for the person, whatever the number of units.
-      for (const u of got.units) expect(Object.keys(u)).not.toContain("selected");
+      // Nothing is chosen for the person, whatever the number of units: no unit carries a field beyond its wire type.
+      for (const u of got.units) expect(marksOf(u), `${row.code}: a unit marked`).toEqual([]);
+      // Control: the same check names a mark put on a unit of this very answer.
+      if (got.units[0]) expect(marksOf({ ...got.units[0], chosen: true })).toEqual(["chosen"]);
     }
     expect(differs).toEqual([]);
     // The reader's code really came by the reader, and the three-tower code by the original codes.
@@ -355,6 +389,52 @@ describe("da co tin", () => {
       [e.listingId],
     );
     expect((await e.add({ unit: { upi: listed.upi } })).status).toBe(201);
+  });
+
+  it("a pending unit matched to a catalog unit is one unit: an open listing on either refuses the other, and the search says so", async () => {
+    const e = await addWorld("da_co_tin_khop");
+    const o = e.w.db.owner;
+    // The open listing sits on the pending unit; the catalog unit it gets matched to has a company code to type.
+    const u = e.freeUnit();
+    await o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'A-KHOP-01')`,
+      [e.w.A, u.unit_key],
+    );
+    const onPending = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    expect(onPending.status).toBe(201);
+    const { id: pendingListing } = (await onPending.json()) as { id: string };
+    // Control before the match: the catalog unit has no open listing of its own.
+    const before = await e.find("A-KHOP-01");
+    expect(before.units).toEqual([expect.objectContaining({ kind: "unit", upi: u.upi })]);
+    expect(before.units[0]).not.toHaveProperty("openListingId");
+
+    await matchPending(e, e.pendingA, u.unit_key);
+    const n0 = await LISTINGS_OF_A(e);
+    const typed = await e.find("A-KHOP-01");
+    expect(typed.units).toEqual([
+      expect.objectContaining({ kind: "unit", upi: u.upi, openListingId: pendingListing }),
+    ]);
+    const byUpi = await e.add({ unit: { upi: u.upi, code: "A-KHOP-01" } });
+    expect(byUpi.status).toBe(409);
+    expect(await byUpi.json()).toMatchObject({ listingId: pendingListing });
+    expect(await LISTINGS_OF_A(e)).toBe(n0);
+
+    // The other way: the open listing on the catalog unit, a pending unit matched to it afterwards.
+    const v = e.freeUnit();
+    const onUnit = await e.add({ unit: { upi: v.upi } });
+    expect(onUnit.status).toBe(201);
+    const { id: unitListing } = (await onUnit.json()) as { id: string };
+    const p2 = await newPendingA(e, "ZZ-KHOP-02");
+    // Control before the match: the pending unit takes a listing of its own (then gives it back).
+    const free = await e.add({ unit: { pendingUnitId: p2 } });
+    expect(free.status).toBe(201);
+    await e.withdraw(((await free.json()) as { id: string }).id);
+    await matchPending(e, p2, v.unit_key);
+    const n1 = await LISTINGS_OF_A(e);
+    const byPending = await e.add({ unit: { pendingUnitId: p2 } });
+    expect(byPending.status).toBe(409);
+    expect(await byPending.json()).toMatchObject({ listingId: unitListing });
+    expect(await LISTINGS_OF_A(e)).toBe(n1);
   });
 
   it("two adds at once on one unit give one listing and one 409, round after round, never a 500", async () => {
@@ -535,29 +615,36 @@ describe("vai va san", () => {
     );
     expect((await e.add({ unit: { pendingUnitId: e.pendingA } }, "Y", e.w.B)).status).toBe(404);
     const onA = await e.add({ unit: { pendingUnitId: e.pendingA } });
+    expect(onA.status).toBe(201);
     const { id: listingA } = (await onA.json()) as { id: string };
-    const patch = await e.listings.change(
-      req(
-        `${ORIGIN}/api/v1/listings/${listingA}`,
-        "PATCH",
-        { version: 1, change: { field: "listPrice", listPrice: 2_800_000_000 } },
-        await e.cookie("Y", e.w.B),
-      ),
-      listingA,
-    );
-    expect(patch.status).toBe(404);
-    const rowsInB = await asPerson(
-      e.w,
-      "Y",
-      e.w.B,
-      async (c) =>
-        (
-          await c.query(`select listing_id from listing_pending_units where listing_id = $1`, [
-            listingA,
-          ])
-        ).rows.length,
-    );
-    expect(rowsInB).toBe(0);
+    const patchAs = async (who: Person, company: string) =>
+      e.listings.change(
+        req(
+          `${ORIGIN}/api/v1/listings/${listingA}`,
+          "PATCH",
+          { version: 1, change: { field: "listPrice", listPrice: 2_800_000_000 } },
+          await e.cookie(who, company),
+        ),
+        listingA,
+      );
+    const rowsOf = (who: Person, company: string) =>
+      asPerson(
+        e.w,
+        who,
+        company,
+        async (c) =>
+          (
+            await c.query(`select listing_id from listing_pending_units where listing_id = $1`, [
+              listingA,
+            ])
+          ).rows.length,
+      );
+    expect((await patchAs("Y", e.w.B)).status).toBe(404);
+    expect(await rowsOf("Y", e.w.B)).toBe(0);
+    // The same request and the same read from company A reach the listing: B's 404 and 0 rows are the wall, not a
+    // listing that is not there.
+    expect(await rowsOf("TL", e.w.A)).toBe(1);
+    expect((await patchAs("TL", e.w.A)).status).toBe(200);
   });
 });
 
@@ -665,6 +752,22 @@ const expected = (v: typeof SOLD_A | typeof WITHDRAWN_A) => ({
   standard_status: "Incomplete",
 });
 
+/** Matches a pending unit of the company to a catalog unit, as the matching of the import does (migration 010). */
+const matchPending = (e: Env, pendingId: string, unitKey: string) =>
+  e.w.db.owner.query(
+    `update company_pending_units set unit_key = $2, matched_at = now() where id = $1::uuid`,
+    [pendingId, unitKey],
+  );
+
+/** A pending unit of company A with no listing, for one block. */
+const newPendingA = async (e: Env, code: string) =>
+  (
+    await e.w.db.owner.query<{ id: string }>(
+      `insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id::text`,
+      [e.w.A, code],
+    )
+  ).rows[0]!.id;
+
 describe("lan chao truoc", () => {
   it("a new listing takes the latest closed listing's values of A, never B's, and leaves the closed ones as they were", async () => {
     const e = await addWorld("lan_chao_truoc");
@@ -718,6 +821,27 @@ describe("lan chao truoc", () => {
       ...expected(SOLD_A),
       list_price: "4200000000",
     });
+  });
+
+  it("a catalog unit takes back the closed listing of a pending unit matched to it, the one closed last", async () => {
+    const e = await addWorld("lan_chao_truoc_khop");
+    const o = e.w.db.owner;
+    const u = e.freeUnit();
+    await closedListing(e, e.w.A, { upi: u.upi }, WITHDRAWN_A);
+    const p = await newPendingA(e, "ZZ-KHOP-03");
+    await closedListing(e, e.w.A, { pendingUnitId: p }, SOLD_A);
+    // The catalog unit alone gives its older withdrawn listing; the match makes the newer sold one on the pending link
+    // the latest closed listing of the unit.
+    await matchPending(e, p, u.unit_key);
+    const res = await e.add({ unit: { upi: u.upi }, reuse: true });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const got = (await o.query(NEW_VALUES, [id])).rows[0];
+    if (JSON.stringify(got) === JSON.stringify(expected(WITHDRAWN_A)))
+      throw new Error(
+        "took the catalog unit's own older listing, not the matched pending unit's newer one",
+      );
+    expect(got).toEqual(expected(SOLD_A));
   });
 
   it("a pending unit with a closed listing gives its values back too", async () => {

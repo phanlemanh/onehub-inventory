@@ -138,7 +138,7 @@ describe("add-listing", () => {
     const t = handler(
       base((text) =>
         text.includes("from listing_units where open")
-          ? { rows: [{ id: "open-1" }], rowCount: 1 }
+          ? { rows: [{ upi: "u1", listing_id: "open-1" }], rowCount: 1 }
           : undefined,
       ),
     );

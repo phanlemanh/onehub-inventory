@@ -11,7 +11,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 import { readCatalogUnitsByKey } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
-import { latestClosedListing } from "./create";
+import { latestClosedOnPlace, openListingsOf } from "./unit-search-place";
 import {
   SEARCH_CODE_LIMIT,
   type FoundUnit,
@@ -48,28 +48,6 @@ async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<Pendin
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-/** The open listing of the company on each of these catalog units and pending units (AC-3). */
-async function openListings(c: DbClient, upis: readonly string[], pendingIds: readonly string[]) {
-  const onUnit = new Map<string, string>();
-  const onPending = new Map<string, string>();
-  if (upis.length > 0) {
-    const { rows } = await c.query(
-      `select upi, listing_id::text from listing_units where open and upi = any($1::text[])`,
-      [[...new Set(upis)]],
-    );
-    for (const r of rows as { upi: string; listing_id: string }[]) onUnit.set(r.upi, r.listing_id);
-  }
-  if (pendingIds.length > 0) {
-    const { rows } = await c.query(
-      `select pending_unit_id::text as id, listing_id::text from listing_pending_units
-        where open and pending_unit_id = any($1::uuid[])`,
-      [[...new Set(pendingIds)]],
-    );
-    for (const r of rows as { id: string; listing_id: string }[]) onPending.set(r.id, r.listing_id);
-  }
-  return { onUnit, onPending };
-}
-
 const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   kind: "pending",
   pendingId: p.id,
@@ -79,13 +57,17 @@ const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   ...(open ? { openListingId: open } : {}),
 });
 
-/** Each found unit with its latest closed listing in the company; a matched pending unit's listings count too. */
+/**
+ * Each found unit with its latest closed listing in the company: the place's, so a pending unit matched to a catalog
+ * unit and that catalog unit give back the same one, the one closed last (unit-search-place.ts).
+ */
 async function withPrevious(c: DbClient, units: FoundUnit[]): Promise<FoundUnit[]> {
   const out: FoundUnit[] = [];
   for (const u of units) {
-    const previous =
-      (u.kind === "unit" ? await latestClosedListing(c, { upi: u.upi }) : null) ??
-      (u.pendingId ? await latestClosedListing(c, { pendingUnitId: u.pendingId }) : null);
+    const previous = await latestClosedOnPlace(
+      c,
+      u.kind === "unit" ? { upi: u.upi } : { pendingUnitId: u.pendingId },
+    );
     out.push(previous ? { ...u, previous } : u);
   }
   return out;
@@ -102,7 +84,7 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
     const pendingId = found.source === "pending" ? found.pendingId : undefined;
     const units = await catalogUnits(c, keys);
     const pending = pendingId && keys.length === 0 ? await pendingUnits(c, [pendingId]) : [];
-    const open = await openListings(
+    const open = await openListingsOf(
       c,
       units.map((u) => u.upi),
       pendingId ? [pendingId] : [],
@@ -131,7 +113,7 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
     c,
     near.flatMap((n) => (n.kind === "pending" ? [n.pendingId] : [])),
   );
-  const open = await openListings(
+  const open = await openListingsOf(
     c,
     units.map((u) => u.upi),
     pending.map((p) => p.id),

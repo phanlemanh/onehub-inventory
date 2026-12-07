@@ -15,10 +15,11 @@ import {
   type RunAs,
 } from "@/modules/company-config/server";
 
-import { createListingFrom, createListings, latestClosedListing, type NewListing } from "./create";
+import { createListingFrom, createListings, type ListingUnitRef, type NewListing } from "./create";
 import { readPrice } from "./edit-rules";
 import { openListingRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
+import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 
 export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
 
@@ -91,20 +92,6 @@ async function pendingOf(
   return { invalid: added.problem };
 }
 
-/** The open listing of the company on the target, if any. */
-async function openListingOn(c: DbClient, t: Target): Promise<string | undefined> {
-  const { rows } =
-    "upi" in t
-      ? await c.query(`select listing_id::text as id from listing_units where open and upi = $1`, [
-          t.upi,
-        ])
-      : await c.query(
-          `select listing_id::text as id from listing_pending_units where open and pending_unit_id = $1::uuid`,
-          [t.pendingUnitId],
-        );
-  return (rows[0] as { id: string } | undefined)?.id;
-}
-
 /**
  * The keeper's name as the company calls them. The person adding it reads their own member row; another keeper must be
  * a list agent the caller may choose, read through app.import_list_agents() — names only, every list agent of the
@@ -151,12 +138,16 @@ export async function addListing(
     target = found;
   }
 
-  const open = await openListingOn(c, target);
+  // A pending unit matched to the catalog since names the same place as its catalog unit: an open listing on either
+  // one refuses the add (Listing rule one-open-listing-per-unit, unit-search-place.ts).
+  const ref: ListingUnitRef =
+    "upi" in target ? { upi: target.upi } : { pendingUnitId: target.pendingUnitId };
+  const open = await openListingOnPlace(c, ref);
   if (open) return { kind: "conflict", code: target.code, listingId: open };
 
   const listing: NewListing = {
     id: newId(),
-    unit: "upi" in target ? { upi: target.upi } : { pendingUnitId: target.pendingUnitId },
+    unit: ref,
     listAgentUserId: keeper,
     listAgentFullName: name,
     standardStatus: "Incomplete",
@@ -170,7 +161,7 @@ export async function addListing(
     customFields: {},
     lastConfirmedAt: null,
   };
-  const previous = body.reuse ? await latestClosedListing(c, listing.unit) : null;
+  const previous = body.reuse ? await latestClosedOnPlace(c, ref) : null;
   try {
     await c.query("savepoint add_listing");
     if (previous) await createListingFrom(c, who.companyId, listing, previous.id);

@@ -77,7 +77,7 @@ describe("unit-search", () => {
         (text.includes("from listing_units where open")
           ? { rows: [{ upi: "ub", listing_id: "open-b" }], rowCount: 1 }
           : undefined) ??
-        (text.includes("standard_status = any") && text.includes("join listing_units")
+        (text.includes("with pend as")
           ? {
               rows: [
                 { id: "old", standard_status: "Withdrawn", list_price: null, on: "2026-11-15" },
@@ -112,9 +112,11 @@ describe("unit-search", () => {
               ],
               rowCount: 1,
             }
-          : text.includes("from listing_pending_units")
-            ? { rows: [{ id: PENDING, listing_id: "open-p" }], rowCount: 1 }
-            : byKey(text, [unitRow("unt_m", "um")]);
+          : text.includes("with pend as")
+            ? { rows: [], rowCount: 0 }
+            : text.includes("pending_unit_id = any")
+              ? { rows: [{ id: PENDING, listing_id: "open-p" }], rowCount: 1 }
+              : byKey(text, [unitRow("unt_m", "um")]);
     const loose = await handler(pending(null)).get("ZZ-12.08");
     expect(loose.body.units).toEqual([
       {

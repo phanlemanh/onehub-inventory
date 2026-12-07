@@ -272,7 +272,8 @@ test.describe("E5 · the record head: focus on the name, «…» only with an ac
 
   test("no action for the viewer: no «…»", async ({ page }, info) => {
     test.skip(info.project.name !== "1440", "once");
-    await openRecord(page, PRODUCT);
+    // Row 12 filled «…» with createListing and updateListing; the company admin has neither (ontology/actions.yaml).
+    await openRecord(page, PRODUCT, "CompanyAdmin");
     // The record head's «…» is «Việc với căn …»; an owner line's «…» (row 13, «Việc với <tên>») is another place.
     await expect(
       panel(page).getByRole("button", { name: /^Việc với căn / }),
