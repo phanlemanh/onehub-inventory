@@ -20,9 +20,7 @@ done_list=$(pg_cmd "$db" "select name from public.schema_migrations")
 applied=0
 for path in $(find "$dir" -maxdepth 1 -name '[0-9][0-9][0-9]_*.sql' | sort); do
   file="$(basename "$path")"
-  # No pipe into grep -q here: grep leaves at the first match, the writer then fails on a closed pipe, and under
-  # pipefail a file that IS in the ledger reads as not applied (seen under load: the file was applied a second time).
-  if grep -qxF -- "$file" <<<"$done_list"; then
+  if printf '%s\n' "$done_list" | grep -qxF "$file"; then
     continue
   fi
   if ! { cat "$path"; printf "\ninsert into public.schema_migrations (name) values ('%s');\n" "$file"; } |
