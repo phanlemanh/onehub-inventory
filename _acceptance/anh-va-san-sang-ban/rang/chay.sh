@@ -17,11 +17,18 @@ vtdb() {
     sleep 2
   done
   echo $$ >"$VTDB_LOCK/pid"
-  trap 'rm -rf "$VTDB_LOCK"' EXIT
+  # The EXIT trap outlived the release (found by row 13a, G-0712-33): when this script ended it removed a lock another
+  # run had taken since, and two runs then shared one scratch database. The trap lives only while the lock is ours, and
+  # the release removes the lock only when its pid is still ours.
+  trap 'nha_khoa_vdb' EXIT
   local rc=0
   DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose || rc=$?
-  rm -rf "$VTDB_LOCK"
+  nha_khoa_vdb
+  trap - EXIT
   return "$rc"
+}
+nha_khoa_vdb() {
+  if [ "$(cat "$VTDB_LOCK/pid" 2>/dev/null)" = "$$" ]; then rm -rf "$VTDB_LOCK"; fi
 }
 # The browser runs of CI have no database. A blank value (a space, which Next keeps and the config reads as absent)
 # makes a local run match CI: the record reads the sample photos.
