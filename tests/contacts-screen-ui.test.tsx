@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row 13a `lien-he-tren-luoi`: the Contacts screen on the sample company, drawn as the browser draws it — the list
 // with three digits only, the record panel with «Hiện số» and one edit button, the draft, and the states of the region.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { label } from "../src/modules/company-config";
@@ -14,7 +14,11 @@ import {
   type ContactType,
   type LeadSource,
 } from "../src/modules/contacts";
-import { SampleContactsScreen, type ContactsWords } from "../src/modules/contacts/ui";
+import {
+  CONTACTS_COPY,
+  SampleContactsScreen,
+  type ContactsWords,
+} from "../src/modules/contacts/ui";
 
 import { tallGridViewport } from "./virtual-viewport";
 
@@ -220,9 +224,90 @@ describe("Contacts screen", () => {
     expect(view.container.textContent).not.toContain(sellerOnly.fullName);
   });
 
+  it("a team lead merges a contact from the record's «…»: pick one, see what stays, merge", async () => {
+    const s = seed();
+    const keep = s.rows[0]!;
+    at({ record: keep.id });
+    draw("ready", { team: SAMPLE_TEAM });
+    await screen.findAllByText(keep.fullName);
+    const more = await screen.findAllByRole("button", {
+      name: (n: string) => n.includes(keep.fullName),
+    });
+    fireEvent.click(more.find((b) => b.getAttribute("aria-haspopup") === "menu")!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: WORDS.mergeWith }));
+    const dialog = await screen.findByRole("dialog", { name: WORDS.merge });
+    const other = s.rows[1]!;
+    fireEvent.click(within(dialog).getByText(other.fullName));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="contact-merge-preview"]')).not.toBeNull(),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: WORDS.merge }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: WORDS.merge })).toBeNull());
+  });
+
+  it("removing from the record's «…» asks first; a contact that still owns units is refused instead", async () => {
+    const s = seed();
+    const owner = s.rows.find((r) => r.mine && r.ownerOf.length > 0)!;
+    at({ record: owner.id });
+    draw();
+    await screen.findAllByText(owner.fullName);
+    const more = await screen.findAllByRole("button", {
+      name: (n: string) => n.includes(owner.fullName),
+    });
+    fireEvent.click(more.find((b) => b.getAttribute("aria-haspopup") === "menu")!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: WORDS.remove }));
+    // Still an owner: no question, the refusal says why.
+    expect(screen.queryByRole("dialog", { name: new RegExp(WORDS.remove, "i") })).toBeNull();
+  });
+
+  it("removing a contact that owns nothing asks first, with a red confirm, then the contact leaves the list", async () => {
+    const s = seed();
+    const gone = s.rows.find((r) => r.mine && r.ownerOf.length === 0)!;
+    at({ record: gone.id });
+    const { view } = draw();
+    await screen.findAllByText(gone.fullName);
+    const more = await screen.findAllByRole("button", {
+      name: (n: string) => n.includes(gone.fullName),
+    });
+    fireEvent.click(more.find((b) => b.getAttribute("aria-haspopup") === "menu")!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: WORDS.remove }));
+    const ask = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('[data-slot="confirm-change"]');
+      expect(d).not.toBeNull();
+      return d!;
+    });
+    const confirm = within(ask).getByRole("button", { name: WORDS.remove });
+    expect(confirm.className).toContain("text-destructive");
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(view.container.querySelector(`tbody tr[data-row-id="${gone.id}"]`)).toBeNull(),
+    );
+  });
+
   it("the draft opens at ?them=1 with empty fields", async () => {
     at({ them: "1" });
     draw();
     expect(await screen.findAllByText(WORDS.newContact)).not.toHaveLength(0);
+  });
+
+  it("saving an empty draft names what is missing next to its field; a second number can be added and taken away", async () => {
+    at({ them: "1" });
+    draw();
+    await screen.findAllByText(WORDS.newContact);
+    fireEvent.click(screen.getByRole("button", { name: WORDS.save }));
+    await waitFor(() => expect(document.body.textContent).toContain(CONTACTS_COPY.nameMissing));
+    expect(document.body.textContent).toContain(CONTACTS_COPY.typesMissing);
+    fireEvent.change(document.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!, {
+      target: { value: "0900 000 099" },
+    });
+    expect(document.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!.value).toBe(
+      "0900 000 099",
+    );
+    fireEvent.click(screen.getByRole("button", { name: CONTACTS_COPY.addPhone }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-edit-field="phone-1"]')).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: CONTACTS_COPY.removePhone(2) }));
+    await waitFor(() => expect(document.querySelector('[data-edit-field="phone-1"]')).toBeNull());
   });
 });

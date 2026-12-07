@@ -6,6 +6,7 @@
 import type { Listing } from "@/generated/ontology";
 import { failureOfStatus } from "@/lib/write-failure";
 
+import type { ReadyCondition } from "../ready";
 import type { Invalid, ListingSaveDoor, SaveOutcome } from "../save-door";
 
 /** The save door on /api/v1. `online` says whether the device has a network. */
@@ -13,14 +14,14 @@ export function httpSaveDoor(
   env: { online: () => boolean; fetch?: typeof fetch } = { online: () => navigator.onLine },
 ): ListingSaveDoor {
   return {
-    async save({ id, version, change }): Promise<SaveOutcome> {
+    async save({ id, version, change, via }): Promise<SaveOutcome> {
       if (!env.online()) return { kind: "offline" };
       let response: Response;
       try {
         response = await (env.fetch ?? fetch)(`/api/v1/listings/${encodeURIComponent(id)}`, {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ version, change }),
+          body: JSON.stringify(via ? { version, change, via } : { version, change }),
         });
       } catch {
         return { kind: "offline" };
@@ -29,6 +30,8 @@ export function httpSaveDoor(
         listing?: Listing;
         current?: Listing;
         why?: Invalid;
+        error?: string;
+        missing?: ReadyCondition[];
       } | null;
       if (response.ok)
         return body?.listing ? { kind: "saved", listing: body.listing } : { kind: "fault" };
@@ -41,6 +44,9 @@ export function httpSaveDoor(
           // A listing that is gone (404), or one this company does not have, reads as changed elsewhere.
           return body?.current ? { kind: "conflict", current: body.current } : { kind: "conflict" };
         case "invalid":
+          // Row 15: the record's button on a listing the server found not ready names what it misses.
+          if (body?.error === "listing-not-ready")
+            return { kind: "invalid", why: { rule: "not-ready", missing: body.missing ?? [] } };
           return { kind: "invalid", why: body?.why ?? { rule: "locked" } };
         case "fault":
           return { kind: "fault" };

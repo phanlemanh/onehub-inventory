@@ -143,7 +143,7 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "SavedView", "Unit"],
       today: [],
-      inventory: ["ImportRun", "Listing", "ListingOwner", "SavedView", "Unit"],
+      inventory: ["ImportRun", "Listing", "ListingOwner", "ListingPhoto", "SavedView", "Unit"],
       sent: ["ShareLink"],
       // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
       contacts: ["Contact", "ListingOwner"],
@@ -543,6 +543,14 @@ describe("bang-da-duyet", () => {
       sua: "continueImport",
       go: "undoImport",
     },
+    // Row 15 (anh-va-san-sang-ban): photos are added, seen, changed and removed on the unit record; the three photo
+    // actions come from one, split by the supervisor on 05/12. The owner sees these four cells at row 15's evidence gate.
+    ListingPhoto: {
+      them: "addListingPhoto",
+      xem: "viewListings",
+      sua: "updateListingPhoto",
+      go: "removeListingPhoto",
+    },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
@@ -586,7 +594,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(64);
+    expect(cells).toBe(68); // row 15 adds the four cells of ListingPhoto
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {

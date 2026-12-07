@@ -1,0 +1,61 @@
+name: ListingPhoto
+description: >-
+  One photo of a listing, inside one company, in one of two tabs: Public (Gửi được, may go to a customer) or Private
+  (Nội bộ, only the agent keeping the unit and the team lead see it). The server keeps a large and a small copy with
+  every hidden metadata block removed, never the original file. Removing a photo marks it; the bytes are kept 30 days
+  for undo, then erased (row 15, _acceptance/anh-va-san-sang-ban).
+reso: Media (MediaKey, Order, PreferredPhotoYN, MimeType, ImageWidth, ImageHeight, Permission)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none, reso: MediaKey }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  # The tab of the photo: Public is «Gửi được», Private is «Nội bộ» (RESO Media.Permission).
+  permission:
+    { type: enum, values: [Public, Private], required: true, display: select, reso: Permission }
+  # The cover photo of the listing. Only a Public photo can be the cover; one cover in use per listing.
+  preferredPhotoYN:
+    { type: boolean, required: true, default: false, display: boolean, reso: PreferredPhotoYN }
+  # Place in the tab: the cover first, then by when the photo entered its tab (a photo moved back to Public goes last).
+  order: { type: integer, min: 0, required: true, display: none, reso: Order }
+  mimeType: { type: string, required: true, display: none, reso: MimeType }
+  imageWidth: { type: integer, min: 1, required: true, display: none, reso: ImageWidth }
+  imageHeight: { type: integer, min: 1, required: true, display: none, reso: ImageHeight }
+  addedBy: { type: uuid, required: true, display: none }
+  addedAt: { type: datetime, required: true, display: datetime }
+  removedBy: { type: uuid, display: none }
+  removedAt: { type: datetime, display: none }
+
+rules:
+  - id: photo-same-company
+    description: A photo and its listing belong to the same company.
+  - id: photo-cover-public-only
+    description: >-
+      A listing has exactly one cover photo in use once it has a Public photo; a Private photo is never the cover. The
+      database enforces it.
+  - id: photo-limits
+    description: >-
+      JPEG, PNG or WebP by their first bytes, up to 20 MB on the device; at most 30 Public and 20 Private photos in use
+      per listing, at most 20 per pick. The server keeps a 2560 px and a 480 px copy, at most 4 MB each.
+  - id: photo-metadata-stripped
+    description: The server removes every hidden metadata block (EXIF, XMP, location) and never keeps the original file.
+  - id: photo-internal-hidden
+    description: >-
+      A Private photo is seen only with viewInternalPhotos and never reaches the customer page (SP-4); public photo data
+      carries only order, width and height.
+  - id: photo-remove-undo
+    description: Removing a photo marks who and when; undo clears the mark; the bytes are erased 30 days after removal.
+
+code:
+  model: src/modules/listings/
+  tests: tests/
+wiki: wiki/entities/listing-photo.md
+
+# Row 15: every photo is added, seen, changed and removed on the unit record of the inventory. Public photos are seen
+# with viewListings, Private ones with viewInternalPhotos inside the same part. Photo management is three actions of
+# one scope (supervisor's ruling 05/12; the owner sees these four cells at row 15's evidence gate).
+vong_doi:
+  them: { co: addListingPhoto }
+  xem: { co: viewListings }
+  sua: { co: updateListingPhoto }
+  go: { co: removeListingPhoto }

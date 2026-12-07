@@ -8,7 +8,7 @@
 //   production: cau-hinh, ban-thu-truoc, migration, bien, vai-dang-nhap, dung, kiem-nhanh, gan-ten-mien,
 //               kiem-nhanh-ten-mien
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
-// six variables pushed to the Vercel project before the build), so the first deploy no longer stops for a password
+// variables pushed to the Vercel project before the build; eight since row 15), so the first deploy no longer stops for a password
 // typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
 // vai-dang-nhap: a Vercel failure while the login password is being rotated never changes the database password, so
 // the running deployment keeps its connection.
@@ -19,6 +19,8 @@
 //   LOGIN_DB_PASSWORD    — the login role's password, letters and digits, 24 or more; the login connection string is
 //                          built from MIGRATE_DATABASE_URL with it (user quy_hang_login, same host, port and database)
 //   AUTH_SECRET, RESEND_API_KEY, MAIL_FROM — pushed to the Vercel project as they are
+//   SUPABASE_URL, PHOTO_STORE_KEY — the photo store (row 15, decision 0064): the Supabase project's https address
+//                          (plain) and a «Secret key», sb_secret_… (encrypted), pushed to the Vercel project as they are
 //   APP_URL              — the public address of ENV (the domain)
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
@@ -40,10 +42,12 @@ import {
   git,
   kiemNhanh,
   nameTheTarget,
+  photoStoreKeyProblem,
   productionDeployments,
   readHealth,
   redact,
   short,
+  supabaseUrlProblem,
   vercel,
 } from "./kiem-nhanh.mjs";
 
@@ -84,6 +88,10 @@ const COMMON = [
   "RESEND_API_KEY",
   "MAIL_FROM",
   "APP_URL",
+  // Row 15 (decision 0064): staging and production keep photo bytes in the Supabase project's private store. Without
+  // them the app would fall back to the Postgres store meant for dev and CI, so the deploy stops here instead.
+  "SUPABASE_URL",
+  "PHOTO_STORE_KEY",
 ];
 export const REQUIRED = {
   staging: COMMON,
@@ -98,6 +106,9 @@ export const VERCEL_VARS = [
   ["MAIL_FROM", "plain"],
   ["APP_URL", "plain"],
   ["APP_ENV", "plain"],
+  // Row 15 (decision 0064): the photo store's address is not a secret; its key is.
+  ["SUPABASE_URL", "plain"],
+  ["PHOTO_STORE_KEY", "encrypted"],
 ];
 
 /** Variables a production build refuses to start with (src/modules/identity/config.ts FORBIDDEN_IN_PRODUCTION). */
@@ -381,10 +392,10 @@ export function confirmedKeys(reply) {
 }
 
 /**
- * Writes the app's six variables to the Production environment of ENV's Vercel project, before the build pulls them.
+ * Writes the app's variables (VERCEL_VARS) to the Production environment of ENV's Vercel project, before the build pulls them.
  * Red, before anything is written, when the listing has no `envs` array or the project holds a variable a production
  * build refuses to start with. Red
- * after the write, still before the build, when Vercel's reply refuses a variable or does not confirm all six.
+ * after the write, still before the build, when Vercel's reply refuses a variable or does not confirm them all.
  */
 async function stepVercelVars(appEnv, env) {
   const project = encodeURIComponent(env["VERCEL_PROJECT_ID"]);
@@ -401,6 +412,8 @@ async function stepVercelVars(appEnv, env) {
     MAIL_FROM: env["MAIL_FROM"],
     APP_URL: env["APP_URL"],
     APP_ENV: appEnv,
+    SUPABASE_URL: env["SUPABASE_URL"],
+    PHOTO_STORE_KEY: env["PHOTO_STORE_KEY"],
   };
   const body = VERCEL_VARS.map(([key, type]) => ({
     key,
@@ -530,6 +543,9 @@ export async function lenBan(
       if (!LOGIN_PASSWORD.test(env["LOGIN_DB_PASSWORD"])) {
         throw new Red("LOGIN_DB_PASSWORD phải là chữ và số, từ 24 ký tự");
       }
+      const photo =
+        photoStoreKeyProblem(env["PHOTO_STORE_KEY"]) ?? supabaseUrlProblem(env["SUPABASE_URL"]);
+      if (photo) throw new Red(photo);
       const login = loginUrl(env["MIGRATE_DATABASE_URL"], env["LOGIN_DB_PASSWORD"]);
       if (!login) {
         throw new Red(

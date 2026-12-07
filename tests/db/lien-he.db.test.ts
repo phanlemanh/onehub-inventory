@@ -139,7 +139,13 @@ describe("lien-he — the contact commands on the database", () => {
     expect(res.status).toBe(200);
     const list = await json<ContactList>(res);
     expect(list.contacts.length).toBeGreaterThanOrEqual(2);
-    expect(JSON.stringify(list)).not.toMatch(/\d{9,}/);
+    // Ids masked first, as owners-http.test.ts does: a random id may hold nine digits in a row.
+    expect(
+      JSON.stringify(list).replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+        "‹id›",
+      ),
+    ).not.toMatch(/\d{9,}/);
     const k01 = list.contacts.find((c) => c.fullName === "[Tên] Danh sách 01")!;
     expect(k01.ownerMember).toBe("[Tên] BA");
     expect(k01.mine || k01.canEdit || k01.canReveal).toBe(false);
