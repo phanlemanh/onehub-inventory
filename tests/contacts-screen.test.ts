@@ -232,6 +232,25 @@ describe("sampleContactsDoor", () => {
     });
   });
 
+  it("a rename from the grid's cell changes the name alone, checks it, and keeps the version check", async () => {
+    const { seed, door: d } = door();
+    const own = seed.rows.find((r) => r.mine)!;
+    expect(await d.rename(own.id, own.version, " ")).toEqual({
+      kind: "refused",
+      why: "invalid",
+      problems: [{ field: "fullName", why: "missing" }],
+    });
+    const r = await d.rename(own.id, own.version, " [Tên] Đổi tên ");
+    expect(r.kind).toBe("saved");
+    const after = d.rows().find((x) => x.id === own.id)!;
+    expect(after).toMatchObject({
+      fullName: "[Tên] Đổi tên",
+      phoneTail: own.phoneTail,
+      version: own.version + 1,
+    });
+    expect((await d.rename(own.id, own.version, "[Tên] Cũ")).kind).toBe("refused");
+  });
+
   it("lookup finds the contact that keeps a whole number, by id only", async () => {
     const { door: d, seed } = door();
     const row = seed.rows[2]!;

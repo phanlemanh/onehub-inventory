@@ -152,6 +152,19 @@ describe("httpContactsDoor", () => {
     expect(sent).toEqual([]);
   });
 
+  it("a rename sends the name and the version only, never the numbers", async () => {
+    const { f, sent } = fakeFetch(() => ({
+      status: 200,
+      body: item("a", { fullName: "[Tên] Mới", version: 2 }),
+    }));
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    expect((await door.rename("a", 1, "[Tên] Mới")).kind).toBe("saved");
+    expect(sent).toEqual([
+      { url: "/api/v1/contacts/a", method: "PATCH", body: { fullName: "[Tên] Mới", version: 1 } },
+    ]);
+    expect(door.rows()[0]).toMatchObject({ fullName: "[Tên] Mới", version: 2 });
+  });
+
   it("a merge posts the kept contact's version and drops the other from the list", async () => {
     const { f, sent } = fakeFetch(() => ({ status: 200, body: item("a", { version: 2 }) }));
     const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
