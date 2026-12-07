@@ -1,1 +1,1 @@
-driver: playwright e2e-db via chay.sh (khong co browser tool network); no network dump
+driver: playwright via chay.sh E4 (no browser-tool network); n-a (driver)
