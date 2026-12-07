@@ -33,12 +33,12 @@ const ANH = process.env["MOT_CHO_ANH"];
 
 /** One person holding `role` in a new sample company; returns the names the group headings must show. */
 async function person(info: TestInfo, role: Role) {
-  const stamp = `${info.project.name}-${role}-${Date.now().toString(36)}`;
   // An address of everyday length: the account menu shows it whole at 360 (a long one ends in «…» by design).
   const tag = `${role.slice(0, 2)}${info.project.name}${Date.now().toString(36)}`;
   const email = `mc-${tag}@example.test`.toLowerCase();
   const name = `[Tên] ${role} MAU`;
-  const company = `[Sàn cài đặt ${stamp}]`;
+  // A company name of everyday length too: the top bar shows it whole at 360; long names are AC-9's case.
+  const company = `[Sàn MAU ${tag}]`;
   const user = (
     await owner.query<{ id: string }>(
       "insert into identity.users (email, name) values ($1, $2) returning id",
