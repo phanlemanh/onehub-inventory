@@ -1,0 +1,103 @@
+---
+schema_version: 1
+feature: Đầu chủ thêm căn ngay trên Bảng hàng như Sheet ở máy tính — gõ mã vào dòng trống cuối bảng, hoặc dán nhiều dòng qua bước xem trước
+slug: them-can-tren-luoi
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [api, ui]
+screens: [inventory]
+status: draft
+design_doc: docs/superpowers/specs/2026-12-08-them-can-tren-luoi-design.md
+---
+
+# Acceptance Contract: them-can-tren-luoi
+
+## Context
+
+Hàng 12b của `docs/plan/lo-trinh.json`, ô cơ hội `_acceptance/them-can-tren-luoi/opportunity.md` đã quyết «build» bởi
+Manh Phan ngày 06/12/2026. Dựng trên hàng 12 «Thêm căn» (cửa thêm `POST /api/v1/listings`, ô tìm mã, bản nháp trong
+ngăn hồ sơ), hàng 5 «Dán từ Excel» (dán lên ô có sẵn, bước xem trước) và hàng 11 «Nạp tệp» (xem trước trên máy chủ, ghi
+theo gói, hoàn tác cả lượt). Mang theo hai lỗi trong hợp đồng của hàng 12 mà chủ kho cho sửa ở đây (sổ them-can -106):
+AC-5 (tick «Lấy lại thông tin» rồi xoá giá vẫn lưu giá cũ) và AC-11 (gợi ý gần đúng trả một căn hai lần).
+
+Luật chạm: SP-1 — căn mới mang khoá sàn và chỉ đi qua cửa thêm của hàng 12 hay đường Nạp tệp của hàng 11, không cửa
+ghi mới. Không chạm SP-3, SP-4 (căn mới «Chưa đủ để rao» như hàng 12). Hạng T2: không chạm `ontology/`, `db/` hay
+ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp tệp vào lưới, Bảng hàng không phụ thuộc Nạp tệp.
+
+## Criteria
+
+- AC-1 (cross-layer): Given Bảng hàng ở khổ 1024 và 1440 với danh mục mẫu, When Đầu chủ, Trưởng nhóm, Đầu khách và
+  Quản trị sàn lần lượt mở trang, Then Đầu chủ và Trưởng nhóm thấy đúng một dòng trống cuối bảng, dưới mọi nhóm toà, có
+  ô mã gõ được; Đầu khách và Quản trị sàn không thấy dòng ấy; và máy chủ trả 403 khi Đầu khách hay Quản trị sàn gọi
+  thẳng cửa thêm (`POST /api/v1/listings`) hay cửa mở lượt nạp (`POST /api/v1/imports`).
+- AC-2: Given Đầu chủ ở ô mã của dòng trống, When gõ một mã, Then danh sách gợi ý hiện đúng các căn mà ô tìm mã của
+  hàng 12 (`GET /api/v1/catalog/units?code=`) trả cho mã ấy; mã có ở nhiều toà hiện mỗi toà một dòng, không dòng nào
+  chọn sẵn; và mã gần đúng mà mã riêng của sàn và mã gốc của danh mục chỉ khác dấu ngăn thì căn ấy hiện đúng một lần
+  (sửa AC-11 của hàng 12).
+- AC-3 (cross-layer): Given Đầu chủ gõ một mã mà đúng một căn khớp (hoặc chọn một dòng gợi ý), When bấm Enter, Then đúng
+  một tin rao mới «Chưa đủ để rao» do chính Đầu chủ giữ được ghi qua cửa thêm của hàng 12 với căn đã chọn (không gửi mã
+  trần); dòng của căn hiện trong nhóm toà của nó; dòng trống trống lại và con trỏ ở ô mã của dòng trống; ngăn hồ sơ
+  không mở; gõ mã kế rồi Enter thêm căn thứ hai cùng cách.
+- AC-4 (cross-layer): Given Đầu chủ ở dòng trống, When Enter với mã không khớp căn nào, hoặc khớp nhiều căn mà chưa
+  chọn, Then không lời ghi nào tới máy chủ và số dòng của Bảng hàng không đổi; bản nháp của hàng 12 mở trong ngăn hồ sơ
+  với mã đã gõ điền sẵn ở ô mã; và When Enter với căn đã có tin rao đang mở, Then dòng trống nói căn ấy đã có trên
+  Bảng hàng kèm lối mở hồ sơ của nó, không tin rao thứ hai nào được ghi.
+- AC-5 (cross-layer): Given Đầu chủ có một khối nhiều dòng trong Sheet (cột đầu là mã), When dán vào ô mã của dòng
+  trống, Then bước xem trước mở và chưa ghi gì: liệt từng dòng sẽ thêm và từng dòng bị chặn kèm lý do — mã không có
+  trong danh mục, mã có ở nhiều toà, căn đã có tin rao, mã lặp trong khối dán, giá trị sai ở một cột — cùng số dòng
+  mỗi loại; dòng có mã không có trong danh mục không thành căn chờ.
+- AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» thành tin rao mới (giá,
+  tình trạng và các cột lưới bên phải cột mã đã dán được ghi theo cột) qua đường Nạp tệp của hàng 11, và chúng hiện
+  trên Bảng hàng; When bấm huỷ thay vì áp, Then không gì được ghi; và When bấm hoàn tác sau khi áp, Then mọi tin rao của
+  lượt dán ấy biến khỏi Bảng hàng.
+- AC-7: Given Đầu chủ dán một khối bắt đầu ở các dòng có sẵn mà tràn xuống dưới đáy bảng, When dán, Then các ô có sẵn
+  đi bước xem trước của hàng 5 như cũ, phần tràn chỉ được đếm và câu đếm chỉ lối dán vào dòng trống để thêm căn; và
+  Given Đầu khách dán một khối ở đáy bảng, Then không có bước xem trước thêm căn nào và không gì được ghi.
+- AC-8 (cross-layer): Given Trưởng nhóm ở dòng trống, When gõ mã khớp đúng một căn rồi Enter, Then bản nháp hàng 12 mở
+  với mã điền sẵn và ô chọn Đầu chủ giữ căn, chưa ghi gì; When Trưởng nhóm dán một khối vào dòng trống, Then bước xem
+  trước có ô chọn Đầu chủ như Nạp tệp, và các tin rao áp xong do Đầu chủ đã chọn giữ.
+- AC-9: Given Bảng hàng ở khổ 360 và 414 (danh sách thẻ), When Đầu chủ mở trang, Then không có dòng trống và không có
+  lối dán thêm căn; nút «Thêm căn» ở đầu Bảng hàng vẫn mở bản nháp của hàng 12.
+- AC-10 (cross-layer): Given bản nháp hàng 12 của một căn có lần chào cũ mang giá, When Đầu chủ tick «Lấy lại thông
+  tin», xoá trống ô giá rồi lưu, Then tin rao mới không có giá (sửa AC-5 của hàng 12); và When tick mà giữ nguyên giá
+  điền sẵn rồi lưu, Then tin rao mới mang đúng giá của lần chào cũ.
+
+## Coverage
+
+Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thiết kế, không chạy skill quét riêng):
+
+- Lối vào: gõ từng mã (AC-2, AC-3, AC-4) · dán khối từ dòng trống (AC-5, AC-6) · dán tràn từ dòng có sẵn (AC-7) · nút
+  «Thêm căn» ở đầu trang (AC-9, đã có ở hàng 12).
+- Kết quả tra mã: đúng một căn (AC-3) · nhiều toà (AC-2, AC-4, AC-5) · không có (AC-4, AC-5) · đã có tin mở (AC-4,
+  AC-5) · gần đúng (AC-2) · lặp trong khối (AC-5).
+- Vai: Đầu chủ (AC-1, AC-3–AC-7) · Trưởng nhóm (AC-1, AC-8) · Đầu khách và Quản trị sàn (AC-1, AC-7).
+- Khổ: 1024 và 1440 (AC-1–AC-8) · 360 và 414 (AC-9).
+- Thước CE: mỗi ô của bảng Lối vào × Kết quả tra mã mà hợp đồng hứa có ít nhất một tiêu chí; ô Later/Never ở Out of
+  scope.
+
+## Vai × Màn
+
+| Vai          | Dòng trống | Dán thêm căn | Nút «Thêm căn» |
+| ------------ | ---------- | ------------ | -------------- |
+| Đầu chủ      | có         | có           | có             |
+| Trưởng nhóm  | có         | có (chọn giữ) | có            |
+| Đầu khách    | không      | không        | không          |
+| Quản trị sàn | không      | không        | không          |
+
+## Đường đo
+
+- Câu hỏi của ô cơ hội «đã đạt … chưa?» trả bằng chính bộ tiêu chí: mỗi vế của câu «Kết quả nào là SỐNG» là một
+  tiêu chí (Enter thêm và xuống dòng → AC-3; mã không có → AC-4; dán qua xem trước → AC-5, AC-6; vai không quyền →
+  AC-1, AC-7; lối điện thoại → AC-9). Số căn thêm bằng dòng trống và bằng dán đọc từ `listings` (`import_run_id` có hay
+  không) trên dữ liệu thật — không cần mã đo mới.
+
+## Out of scope
+
+- Sửa giá trị ngay trên bước xem trước — huỷ, sửa trong Sheet rồi dán lại (như hàng 11).
+- Hoàn tác từng căn vừa thêm bằng Enter — chỉ lượt dán có hoàn tác cả lượt.
+- Dòng trống hay dán thêm căn trên điện thoại (theo Hỏi-1).
+- Phần tràn khi dán từ dòng có sẵn thành căn mới (theo Hỏi-2).
+- Vế «bấm một mục thiếu để sửa» của AC-13 hàng 12 (theo Hỏi-3).
+- Thêm căn bằng gõ vào cột khác cột mã của dòng trống.
+
+## Notes

@@ -1,0 +1,167 @@
+schema_version: 1
+feature_slug: them-can-tren-luoi
+# Lệnh riêng của hồ sơ (khối LENH-HO-SO): bash _acceptance/them-can-tren-luoi/rang/chay.sh <E> — tệp viết ở S3, mỗi ca gọi
+# đúng một bài: vitest đơn vị (tests/them-can-tren-luoi*.test.ts[x]), vitest DB (tests/db/them-can-tren-luoi.db.test.ts),
+# playwright DB (tests/e2e-db/them-can-tren-luoi.spec.ts). Bài DB đặt DB_LANE=a và DB_PORT=5583 (dãy A của đợt studio) và
+# chạy lần lượt dưới một khoá chung (eval khai long_running). Mỗi phép đo mới có cặp hai chiều trên cùng dữ liệu thử:
+# đối chứng dương xanh, ca phá trong bài đỏ với câu ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E1
+    long_running: 60
+    layer: backend-effect
+    paths: ["src/app/api/v1/listings/**", "src/app/api/v1/imports/**", src/modules/listings/add-listing*.ts, src/modules/imports/**, tests/db/them-can-tren-luoi.db.test.ts]
+    expected: "exit 0; tests/db/them-can-tren-luoi.db.test.ts khối 'vai khong quyen': POST /api/v1/listings với upi một căn danh mục mẫu và POST /api/v1/imports với một dòng mã, qua route handler thật, bằng phiên Đầu khách rồi Quản trị sàn → 403 cả bốn; đọc lại bằng vai quản trị của bài: số tin rao và số lượt nạp của sàn không đổi; đối chứng dương: cùng hai lời gọi bằng phiên Đầu chủ → 201 và 201; ca phá trong bài: bỏ kiểm cửa ở một handler → khẳng định 'role BuyerAgent wrote through <cửa>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E2
+    long_running: 90
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; tests/e2e-db/them-can-tren-luoi.spec.ts ca 'dong trong theo vai' ở 1024 và 1440: Đầu chủ và Trưởng nhóm thấy đúng một [data-slot=\"grid-add-row\"] nằm sau dòng cuối của nhóm toà cuối, ô mã nhận focus bằng bàn phím; Đầu khách và Quản trị sàn thấy 0; axe sáng và tối trên trang có dòng trống: 0 lỗi serious/critical; ca phá trong bài: hiện dòng trống không theo quyền → khẳng định 'add row shown to <vai>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E3
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/company-config/store.ts, src/modules/catalog/**, src/modules/listings/unit-search*.ts, "src/app/api/v1/catalog/**", tests/db/them-can-tren-luoi.db.test.ts]
+    expected: "exit 0; khối 'goi y moi can mot lan': sàn A có mã riêng '12A-05' cho căn mà danh mục ghi '12A.05'; GET /api/v1/catalog/units?code=12A05X (gần đúng) qua route handler thật → mỗi upi xuất hiện đúng một lần trong kết quả (so tập upi với danh sách), căn ấy có mặt; mã có ở ba toà → ba căn khác upi, không căn nào đánh dấu chọn sẵn; đối chứng dương: mã đúng của một căn → đúng căn ấy; ca phá trong bài: bỏ bước gộp theo căn → khẳng định 'unit <upi> returned 2 times'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E4
+    long_running: 90
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'goi y o dong trong' ở 1440: Đầu chủ gõ mã có ở ba toà vào ô mã dòng trống → danh sách gợi ý có ba dòng, mỗi dòng tên toà khác nhau, không dòng nào aria-selected trước khi người chọn; các upi trong danh sách bằng các upi GET /api/v1/catalog/units?code= trả cho cùng mã (bài gọi API trong cùng phiên rồi so); gõ mã gần đúng của E3 → căn ấy hiện một lần; ca phá trong bài: danh sách tự chọn dòng đầu → khẳng định 'suggestion preselected for a many-tower code'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E5
+    long_running: 90
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", "src/app/api/v1/listings/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'enter them can' ở 1440: Đầu chủ gõ mã có đúng một căn, Enter → bài nghe đúng một POST /api/v1/listings với thân có upi và không có trường code; đọc lại bằng vai quản trị: đúng một tin rao mới standard_status='Incomplete', list_agent_user_id = Đầu chủ, import_run_id null; Bảng hàng (chờ regionReady) có dòng mã ấy trong nhóm toà của căn; ô mã dòng trống rỗng và là document.activeElement; không [data-slot=\"record-panel\"] nào mở; gõ mã thứ hai rồi Enter → tin rao thứ hai, tổng hai; ca phá trong bài: gửi mã trần thay upi → khẳng định 'add row posted a bare code'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E6
+    long_running: 90
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/components/candidate/record-panel.tsx, src/components/candidate/data-region*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'khong tao lang le' ở 1440, bảng ca viết trước 3 ca hằng 3: (a) mã không có trong danh mục, Enter → 0 POST tới /api/v1/listings hay /api/v1/imports, số tin rao và số căn chờ của sàn không đổi (đọc bằng vai quản trị), bản nháp hàng 12 mở trong ngăn hồ sơ và ô mã của bản nháp có đúng chữ đã gõ; (b) mã có ở ba toà, chưa chọn, Enter → như (a); (c) căn đã có tin rao mở, Enter → 0 tin rao mới, dòng trống hiện câu đã có trên Bảng hàng kèm liên kết mở hồ sơ của tin rao ấy (bấm → ngăn hồ sơ của đúng tin ấy); số ca chạy = 3; ca phá trong bài: Enter gửi mã trần → khẳng định 'pending unit created from the add row'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E7
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/imports/**, "src/app/api/v1/imports/**", tests/db/them-can-tren-luoi.db.test.ts]
+    expected: "exit 0; khối 'xem truoc dan': khối dán viết trước 7 dòng (một mã đúng, một mã có giá, mã không có trong danh mục, mã ba toà, căn đã có tin mở, mã lặp dòng 1, giá sai chữ) với cột theo thứ tự cột lưới; POST /api/v1/imports/preview qua route handler thật → 2 dòng sẽ thêm, 5 dòng chặn, mỗi dòng chặn mang đúng lý do của bảng viết trước (so từng phần tử); đọc lại bằng vai quản trị: số tin rao, số căn chờ và số lượt nạp của sàn không đổi; ca phá trong bài: coi mã không có là căn chờ mới → khẳng định 'unknown code row marked to add'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E8
+    long_running: 90
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/modules/imports/ui/**, src/components/candidate/**, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'dan vao dong trong' ở 1440: Đầu chủ dán khối 7 dòng của E7 vào ô mã dòng trống → hộp xem trước mở, hiện 2 dòng sẽ thêm và 5 dòng chặn với lý do bằng chữ trên màn, số mỗi loại bằng số của E7; 0 lời ghi (POST /api/v1/imports hay /batches) trước khi bấm áp; axe sáng và tối trên hộp: 0 lỗi serious/critical; ca phá trong bài: mở hộp mà ghi ngay → khẳng định 'paste wrote before apply'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E9
+    long_running: 90
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/modules/imports/**, "src/app/api/v1/imports/**", "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'ap huy hoan tac' ở 1440: (a) dán khối E7, bấm huỷ → số tin rao và số lượt nạp không đổi; (b) dán lại, bấm áp → đúng 2 tin rao mới, cùng import_run_id, giá của dòng có giá bằng số đã dán, tình trạng theo cột đã dán; hai dòng hiện trên Bảng hàng; (c) bấm hoàn tác → hai tin rao ấy không còn trên Bảng hàng và đọc lại bằng vai quản trị không còn tin mở; ca phá trong bài: áp ghi cả dòng chặn → khẳng định 'blocked row written: <mã>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E10
+    long_running: 90
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/data-region*, src/components/candidate/paste-*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'dan tran va vai khong quyen' ở 1440: (a) Đầu chủ dán khối 4 dòng bắt đầu ở dòng có sẵn thứ hai từ cuối của cột giá → hộp xem trước của hàng 5 mở với 2 ô sửa, câu đếm '2 dòng thừa' có lời chỉ dán vào dòng trống, 0 tin rao mới sau khi áp; (b) Đầu khách dán khối 3 dòng ở đáy bảng → không hộp xem trước thêm căn nào, 0 lời gọi /api/v1/imports, số tin rao không đổi; ca phá trong bài: phần tràn vào xem trước thêm căn → khẳng định 'overflow rows offered as new units'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E11
+    long_running: 90
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/modules/imports/**, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'truong nhom' ở 1440: Trưởng nhóm gõ mã đúng một căn, Enter → 0 POST, bản nháp hàng 12 mở với mã điền sẵn và ô chọn Đầu chủ; Trưởng nhóm dán khối 2 dòng hợp lệ → bước xem trước có ô chọn Đầu chủ, chọn Đầu chủ B, áp → 2 tin rao mới list_agent_user_id = B (đọc bằng vai quản trị); ca phá trong bài: áp mà bỏ người đã chọn → khẳng định 'keeper is not the chosen ListAgent'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E12
+    long_running: 90
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'dien thoai' ở 360 và 414: Đầu chủ mở Bảng hàng → 0 [data-slot=\"grid-add-row\"], dán một khối vào danh sách thẻ → 0 hộp xem trước, 0 lời gọi /api/v1/imports; nút «Thêm căn» ở đầu trang (chữ từ label('CreateListing')) mở bản nháp hàng 12; ca phá trong bài: hiện dòng trống ở 360 → khẳng định 'add row on a phone width'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E13
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/create.ts, src/modules/listings/add-listing*.ts, src/modules/listings/ui/record-parts/draft-*, tests/db/them-can-tren-luoi.db.test.ts, tests/them-can-tren-luoi.test.ts]
+    expected: "exit 0; tests/them-can-tren-luoi.test.ts khối 'lay lai xoa gia': requestOf của bản nháp có reuse và ô giá trống → thân gửi nói rõ không có giá; tests/db/them-can-tren-luoi.db.test.ts khối 'lay lai gia': căn có lần chào cũ giá 4 650 000 000 đã đóng; POST /api/v1/listings qua route handler thật với reuse và giá để trống → list_price null; với reuse và giá giữ nguyên → list_price = 4650000000 (đối chứng dương); ca phá trong bài: trả lại coalesce giá cũ → khẳng định 'cleared price came back: 4650000000'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/**, src/modules/imports/ui/**, src/components/candidate/**]
+    expected: "exit 0; không mã màu hex thô trên tệp giao diện vòng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-3
+    executor: ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/modules/imports/ui/**, src/components/candidate/**, "src/app/(app)/inventory/**"]
+    steps:
+      - "From the repository root, with the lane A Postgres up (make db-up DB_LANE=a DB_PORT=5583 if it is not): bash _acceptance/them-can-tren-luoi/rang/chay.sh E16-chup — it waits for the record's one database lock, and saves into _acceptance/them-can-tren-luoi/evidence/ui them-can-tren-luoi-<trạng thái>-<khổ>.png for every state of the design doc's state table"
+      - "Check that the files of the written-ahead list exist and are not empty: them-can-tren-luoi-<state>-1440.png for the 9 states dong-trong, dang-go, nhieu-toa, vua-them, khong-co, da-co-tin, xem-truoc-dan, da-ap, tran-day, and them-can-tren-luoi-dien-thoai-360.png; report 'anh: <n>/10'"
+      - "Open every saved them-can-tren-luoi-*.png and look at it"
+    question: "Có đủ 10/10 ảnh không; dòng trống có nằm dưới nhóm toà cuối và trông như một dòng của lưới (không phải nút rời) không; ảnh nhiều toà có đủ ba toà mà không dòng nào chọn sẵn không; ảnh vừa thêm có dòng mới trong nhóm toà của nó và dòng trống trống lại không; ảnh không có có bản nháp với mã điền sẵn đúng chữ đã gõ không; ảnh xem trước dán có số dòng thêm/chặn và lý do từng dòng chặn bằng chữ không; ảnh tràn đáy có câu chỉ dán vào dòng trống không; ảnh 360 có không dòng trống không? Nêu ảnh nào lệch."
+    expected: "Mỗi trạng thái của bảng trạng thái hiện đúng chữ; 10/10 ảnh. Ảnh evidence/ui/them-can-tren-luoi-<trang-thai>-<kho>.png"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
