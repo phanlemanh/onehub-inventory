@@ -16,6 +16,7 @@ describe("SEND_COPY", () => {
     expect(C.sendToCustomer(3)).toBe("Gửi cho khách (3)");
     expect(C.clear).toBe("Bỏ chọn");
     expect(C.pickLabel("1101", u)).toBe(`Chọn ${u} 1101`);
+    expect(C.removeLabel("1101", u)).toBe(`Bỏ ${u} 1101 khỏi lần gửi`);
     expect(C.pickAllLabel(u)).toBe(`Chọn tất cả ${u} đang hiện`);
   });
 

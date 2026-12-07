@@ -37,6 +37,7 @@ export const SEND_COPY = {
   sent: (sentWord: string, n: number, u: string, name?: string) =>
     name ? `${sentWord} ${n} ${u} cho ${name}` : `${sentWord} ${n} ${u}`,
   viewSent: (sentWord: string) => `Xem ở ${sentWord}`,
+  removeLabel: (code: string, u: string) => `Bỏ ${u} ${code} khỏi lần gửi`,
   pickLabel: (code: string, u: string) => `Chọn ${u} ${code}`,
   pickAllLabel: (u: string) => `Chọn tất cả ${u} đang hiện`,
 } as const;
