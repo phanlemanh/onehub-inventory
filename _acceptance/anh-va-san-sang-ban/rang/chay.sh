@@ -7,7 +7,22 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
-vtdb() { DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
+# One database test run at a time: tests/db/helpers.ts names its scratch database after the test, so two evals running
+# the same file side by side drop each other's database (round 1: E5 and E6 cut off with 57P01).
+VTDB_LOCK=".acceptance-runs/anh-va-san-sang-ban/vtdb.lock"
+vtdb() {
+  mkdir -p "$(dirname "$VTDB_LOCK")"
+  until mkdir "$VTDB_LOCK" 2>/dev/null; do
+    if [ -f "$VTDB_LOCK/pid" ] && ! kill -0 "$(cat "$VTDB_LOCK/pid" 2>/dev/null)" 2>/dev/null; then rm -rf "$VTDB_LOCK"; fi
+    sleep 2
+  done
+  echo $$ >"$VTDB_LOCK/pid"
+  trap 'rm -rf "$VTDB_LOCK"' EXIT
+  local rc=0
+  DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose || rc=$?
+  rm -rf "$VTDB_LOCK"
+  return "$rc"
+}
 # The browser runs of CI have no database. A blank value (a space, which Next keeps and the config reads as absent)
 # makes a local run match CI: the record reads the sample photos.
 # Two workers: a grading round runs evals side by side, and more browsers at once starve the dev server (batch rule).
