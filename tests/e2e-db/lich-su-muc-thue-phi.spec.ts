@@ -132,7 +132,7 @@ const phoneOf = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
 // ---- the fee part ----------------------------------------------------------------------------------------------------
 
 async function openPart(page: Page) {
-  await page.goto("/company-layer?part=fee-schedule");
+  await page.goto("/settings/fee-schedule");
   await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
 }
 const feeRow = (page: Page, code: string) => page.locator(`[data-fee="${code}"]`);

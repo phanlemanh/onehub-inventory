@@ -861,6 +861,26 @@ concepts:
     pref: Tuỳ chỉnh của sàn
     en: Company settings
     avoid: [Lớp riêng, Cài đặt sàn]
+  Settings:
+    kind: surface
+    own: true
+    pref: Cài đặt
+    en: Settings
+  PersonalSettings:
+    kind: surface
+    own: true
+    pref: Cá nhân
+    en: Personal
+  Appearance:
+    kind: surface
+    own: true
+    pref: Giao diện
+    en: Appearance
+  ColorMode:
+    kind: field
+    own: true
+    pref: Chế độ màu
+    en: Color mode
   ValueDictionary:
     kind: surface
     own: true
