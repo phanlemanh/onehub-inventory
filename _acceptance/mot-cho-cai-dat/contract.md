@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [appearance, members, company-layer, nhap-tep]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-07
 design_doc: _acceptance/mot-cho-cai-dat/design.md
@@ -130,3 +130,11 @@ là chữ cố định «Cá nhân», «Sàn» (AC-2, `design/ia.md` T-2).
   `tests/ia-dat-ten.test.ts` (bài máy giữ T-1–T-5), `src/components/templates/frame-copy.ts` (chữ hàng «Chế độ màu»),
   `src/modules/company-config/ui/layer-screen.tsx` (đầu trang «Cài đặt»), và hai khẳng định đầu trang ở
   `tests/e2e-db/thue-phi.spec.ts`, `tests/e2e-db/vp13.spec.ts` (đã báo giám sát, I-0712-19).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: Người dùng không thấy khác biệt: các liên kết cũ vẫn đưa họ tới đúng trang. Chỉ là phần nội bộ còn giữ hai cách ghi địa chỉ, về sau dễ lệch nhau khi đổi địa chỉ.
+  - Ngoài-3: Người dùng không thấy gì khác. Chỉ là phép kiểm tự động trên màn Không đủ quyền bớt soi cột thứ hai và thanh trên, nên nếu tên hay email người khác lọt vào đó thì có thể không bị phát hiện. Đã sửa trong hàng (6e0d6d6b): phép kiểm đọc lại cả vùng chính, gồm cột thứ hai và thanh trên.
+  - Ngoài-4: Người dùng không thấy khác biệt. Phép kiểm tự động trên màn Không đủ quyền soi ít vùng hơn trước nên có thể bỏ sót việc lộ tên người khác ở thanh bên hay thanh trên. Đã sửa trong hàng (6e0d6d6b): phép kiểm đọc lại cả vùng chính, gồm cột thứ hai và thanh trên.
+  - Ngoài-6: Người dùng không thấy gì. Người chấm chạy thử chiều đỏ có thể không tìm thấy đúng thông báo lỗi mà tài liệu nêu, nên khó xác nhận lỗi đó là do đúng phép kiểm.
+  - Ngoài-7: Hiện đầu trang đúng «Cài đặt › chỗ». Nhưng nếu sau này một trang đổi tiêu đề, bài kiểm nhanh này sẽ không báo, chỉ bài kiểm trình duyệt chậm hơn mới bắt được.
+  - Ngoài-8: Thẻ trình duyệt của ba phần (Từ điển giá trị, Căn chờ khớp, Mẫu nhập) chưa có phép kiểm tự động, nên nếu sai tên sau này sẽ không bị phát hiện ngay.
+  - Ngoài-10: Người dùng không thấy khác biệt. Nếu vùng được kiểm bị rỗng hoặc đổi chỗ, phép kiểm vẫn xanh mà không thật sự soi gì, nên có thể bỏ sót lộ tên người khác.
