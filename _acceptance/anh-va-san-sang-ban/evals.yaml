@@ -33,6 +33,10 @@ evals:
     executor: ui-check
     layer: ui-observed
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E4
+    steps:
+      - "Run ANH_CAN_ANH=1 bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E4 from the repository root; exit 0 and the browser checks of E4 pass at 360, 414, 1024 and 1440."
+      - "Open _acceptance/anh-va-san-sang-ban/evidence/e4-dau-ho-so-<size>.png for each size: the large photo with «1/8» in its corner and the strip of small photos under it; at 360 and 414 the photo runs edge to edge, at 1024 and 1440 it stays inside the body's padding."
+      - "Open evidence/e4-khong-anh-<size>.png for each size: a unit without photos shows no gap or rule between the record head and the summary part."
     paths: [src/modules/listings/ui/photos/**, src/modules/listings/ui/record-parts/photos.tsx, tests/e2e/anh-can.spec.ts]
     expected: "Ảnh chụp trên /proto/ho-so-can (căn 1202, tám ảnh mẫu sinh) ở 360, 414, 1024, 1440 vào _acceptance/anh-va-san-sang-ban/evidence/: đầu hồ sơ theo lối chọn ở Hỏi-1 — ảnh lớn có «1/8», dải ảnh nhỏ dưới; điện thoại ảnh chạm hai mép hồ sơ, máy tính ảnh trong lề; bấm ảnh nhỏ thứ ba thì ảnh lớn đổi và số thành «3/8». Căn không ảnh: giữa đầu hồ sơ và phần tóm tắt không có khoảng trống hay vạch. Bài trình duyệt cùng tệp đo: chiều rộng ảnh lớn = chiều rộng hồ sơ dưới 768 px, = chiều rộng thân trong lề từ 768 px (±1 px); phần data-slot record-photos vắng khi không ảnh. Chiều đỏ: bỏ lề âm của điện thoại → 'phone cover does not run edge to edge'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output, screenshot]
@@ -95,6 +99,10 @@ evals:
     executor: ui-check
     layer: ui-observed
     cmd: bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E11
+    steps:
+      - "Run ANH_CAN_ANH=1 bash _acceptance/anh-va-san-sang-ban/rang/chay.sh E11 from the repository root; exit 0 and the browser checks of E11 pass at 360, 414, 1024 and 1440."
+      - "For each size open evidence/e11-trong-<size>.png, e11-co-anh-<size>.png, e11-dang-gui-o-do-<size>.png, e11-noi-bo-<size>.png and e11-noi-bo-khoa-<size>.png: the «Hình ảnh» part empty (with the drop hint on 1024 and 1440 only), with photos in three columns where «Bìa» and «…» do not overlap, uploading with a red tile, the internal tab open, and the internal tab locked."
+      - "For each size open evidence/e11-san-sang-<size>.png and e11-chua-san-sang-<size>.png: part 4 shows «Sẵn sàng bán» with «Đưa lên Đang bán», and «Chưa sẵn sàng bán» with what is missing."
     paths: [src/modules/listings/ui/photos/**, src/modules/listings/ui/record-parts/photo-manager.tsx, src/modules/listings/ui/record-parts/ready.tsx, tests/e2e/anh-can.spec.ts]
     expected: "Ảnh chụp hồ sơ căn thật (không phải trang mẫu) ở 360, 414, 1024, 1440 vào _acceptance/anh-va-san-sang-ban/evidence/: phần «Hình ảnh» ở năm trạng thái — trống («Chưa có ảnh gửi được cho khách», dòng mời; máy tính thêm «Kéo ảnh vào đây, hoặc dán bằng ⌘V (Ctrl+V trên Windows)»), có ảnh (lưới ba cột, «Bìa» không bị «…» che), đang gửi, ô đỏ, Nội bộ khoá — và phần 4 với nhãn «Sẵn sàng bán» kèm nút «Đưa lên Đang bán», nhãn «Chưa sẵn sàng bán» kèm điều thiếu. Bài trình duyệt cùng tệp đo: vùng bấm của «…» và nút đầu phần ≥ 44 px dưới 768 px, 28 px từ 768 px; nhãn «Bìa» và «…» không chồng nhau (hai hộp không giao); gỡ xong tiêu điểm ở ảnh kế, xoá ảnh cuối thì tiêu điểm ở «Thêm ảnh». Chiều đỏ: «…» 32 px ở 360 → 'photo menu below 44 px on phone'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output, screenshot]
@@ -106,4 +114,12 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/photos/**, src/modules/listings/ui/record-parts/photos.tsx, src/modules/listings/ui/record-parts/photo-manager.tsx, src/modules/listings/ui/record-parts/ready.tsx, tests/e2e/anh-can.spec.ts]
     expected: "exit 0; tests/e2e/anh-can.spec.ts «khổ và vùng bấm» ở 360, 414, 1024, 1440 trên hồ sơ căn thật có tám ảnh: chiều rộng ảnh lớn = chiều rộng hồ sơ dưới 768 px, = chiều rộng thân trong lề từ 768 px (±1 px); ảnh bìa đứng đầu, còn lại theo lúc thêm; căn không ảnh thì không có data-slot record-photos; lưới phần «Hình ảnh» ba cột; vùng bấm «…» và nút đầu phần ≥ 44 px dưới 768 px; hộp «Bìa» và hộp «…» không giao. Chiều đỏ: bỏ lề âm của điện thoại → 'phone cover does not run edge to edge'; «…» 32 px ở 360 → 'photo menu below 44 px on phone'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
