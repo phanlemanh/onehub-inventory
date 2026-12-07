@@ -1,0 +1,124 @@
+{
+  "feature_plain": "Máy mới (như MacBook Pro sắp chạy đợt) chạy được bộ kiểm của kho mà không phải cài thêm PyYAML, và khi thiếu PyYAML kho vẫn đọc tệp cấu hình ra đúng từng giá trị như khi có nó.",
+  "will_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ báo đúng «khoá lạ» khi sổ quyết định thiết kế có khoá không giá trị, cả trên máy không có PyYAML (trước đây công cụ chết giữa chừng)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ đọc mọi tệp YAML của kho ra đúng như trước vòng — đo trên cả 224 tệp, chỉ chỗ trước đây lỗi mới đổi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ không còn bài kiểm nào (kể cả bài cần cơ sở dữ liệu) dùng PyYAML; phép quét bắt cả dạng viết gộp «import json,sys,yaml»."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ cho toàn bộ bộ kiểm của kho (make check) xanh trên máy không có PyYAML, và chứng được máy thật sự dùng python không có PyYAML."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ đọc bốn tệp mà hai bài kiểm nhập Excel dùng ra đúng từng giá trị như PyYAML đọc."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ đọc khoá có dấu nháy chứa dấu phẩy, dấu } hay dấu : ra đúng như PyYAML, đo trên 225 dạng khoá sinh tự động — lượt chấm trước bản sửa tách đôi những khoá này mà không báo lỗi."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Chặn lỗi «bad flow map»: dòng YAML có khoá không giá trị như { a: 1, b } nay đọc được, b mang giá trị rỗng như PyYAML đọc."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ KHÔNG xoá hay nới một kiểm tra nào trong ba tệp bài kiểm vòng này sửa — chỉ thêm."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG cần PyYAML để bài kiểm nhập Excel và bài kiểm sổ thiết kế đạt; chứng được python không có PyYAML thật sự được gọi."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không khai PyYAML trong bước cài đặt của kho — sau vòng này nó không còn cần."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không tự đưa bản sửa lên kho repo-setup bên ngoài — đó là câu hỏi cho anh (Hỏi-2)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không viết lại bộ đọc dự phòng cho đủ mọi tính năng YAML — các tệp của kho không dùng tới."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không chạy bài kiểm cơ sở dữ liệu nhập Excel trên máy không PyYAML trong lượt chấm (cần dựng Postgres) — thay bằng AC-4 và AC-8, cộng một lần chạy tay đã xanh."
+    }
+  ],
+  "scope_plain": "Những việc cố ý để ngoài vòng này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không chạy bước quét độ phủ bằng công cụ; không gian đủ nhỏ để kê thẳng các trục dưới đây."
+    },
+    {
+      "i": 1,
+      "p": "Bảng ba trục, mỗi giá trị trỏ tiêu chí đo nó."
+    },
+    {
+      "i": 2,
+      "p": "Python của máy: có PyYAML (AC-8 dùng làm chuẩn so) và không có PyYAML (AC-6, AC-7)."
+    },
+    {
+      "i": 3,
+      "p": "Ba chỗ từng cần PyYAML: bài nhập Excel (AC-4, AC-6, AC-8), bài nhập Excel cần cơ sở dữ liệu (AC-4, AC-8), bài sổ thiết kế (AC-1, AC-2, AC-6)."
+    },
+    {
+      "i": 4,
+      "p": "Dạng YAML: khoá không giá trị — mới (AC-1, AC-2); mọi dạng các tệp đang dùng — cũ (AC-3); khoá trong nháy chứa ký tự đặc biệt (AC-9)."
+    },
+    {
+      "i": 5,
+      "p": "Dạng khoá trong ngoặc nhọn: 15 kiểu khoá × 5 kiểu phần theo sau × 3 vị trí = 225 ca, so với PyYAML (AC-9)."
+    },
+    {
+      "i": 6,
+      "p": "Không nới bài kiểm: kiểm tra của ba tệp sửa còn nguyên (AC-5)."
+    },
+    {
+      "i": 7,
+      "p": "Giả định: bài nhập Excel cần cơ sở dữ liệu không có phép đo riêng trên máy không PyYAML (nó cần dựng Postgres),"
+    },
+    {
+      "i": 8,
+      "p": "và make check (AC-7) không chạy bài đó; thay vào đó AC-4 chứng nó không còn dùng PyYAML, AC-8 chứng tệp nó đọc ra đúng"
+    },
+    {
+      "i": 9,
+      "p": "như PyYAML đọc. Đã chạy tay một lần trên một Postgres riêng"
+    },
+    {
+      "i": 10,
+      "p": "với python không có PyYAML: xanh (ghi ở phần Ghi chú của hợp đồng)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Việc chọn «bỏ phụ thuộc» (sửa tệp mượn của repo-setup) hay «khai PyYAML» (không sửa tệp mượn) máy đã tự quyết mà căn cứ không đủ — đã đổi thành câu hỏi cho anh (Hỏi-3)."
+    },
+    {
+      "i": 1,
+      "p": "Hai phép đo chạy bộ kiểm trên máy không PyYAML chưa chứng được máy thật sự dùng python đó — đã thêm bộ đếm số lần gọi, bằng 0 là đỏ (đo: 21 lần)."
+    },
+    {
+      "i": 2,
+      "p": "Phép quét «bài kiểm nào còn dùng PyYAML» bỏ sót dạng viết gộp và không phủ bài cơ sở dữ liệu — đã đổi sang quét mọi cách dùng, kèm phép thử cài một dòng vi phạm phải bị bắt."
+    },
+    {
+      "i": 3,
+      "p": "Chưa có phép đo so bộ đọc dự phòng với PyYAML trên đúng tệp hai bài nhập Excel đọc — đã thêm AC-8."
+    }
+  ]
+}
