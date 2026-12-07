@@ -64,18 +64,25 @@ type Open = "price" | "status" | null;
 
 const AS_IS = (shown: ReactNode): ReactNode => shown;
 
+/**
+ * The tap on a phone, the words as they are from 768 px (Hỏi-1). The width is measured here, only where a person may
+ * edit, so a record without the grid's write never asks the window for it.
+ */
+function OnPhone({ tap, shown }: { tap: ReactNode; shown: ReactNode }): ReactNode {
+  return usePhoneLayout() === true ? tap : shown;
+}
+
 /** The quick edit of one listing's price and status in its record (row 3d). */
 export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): QuickEdit {
   // The grid's write as the record borrows it, with row 4's words: without them the record stays read-only.
   const api = useContext(DetailsEditContext);
-  const phone = usePhoneLayout();
   const permitted = usePermitted();
   const [open, setOpen] = useState<Open>(null);
   const [ask, setAsk] = useState<StatusAsk | null>(null);
   const priceTap = useRef<HTMLButtonElement>(null);
   const statusTap = useRef<HTMLButtonElement>(null);
   const labels = api?.editLabels;
-  if (!api || !labels || phone !== true || !isNewest || !permitted("updateListing"))
+  if (!api || !labels || !isNewest || !permitted("updateListing"))
     return { price: AS_IS, status: AS_IS, layer: null };
 
   const tx = listing.transaction;
@@ -192,14 +199,22 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
 
   const canActivate = permitted("activateListing");
   return {
-    price: (shown) =>
-      tapButton(
-        "price",
-        shown,
-        `${COPY.changePrice} ${price === null ? "" : formatMoney(price)}`.trim(),
-      ),
-    status: (shown) =>
-      tapButton("status", shown, `${COPY.changeStatus} ${statusLabel(status, tx)}`),
+    price: (shown) => (
+      <OnPhone
+        shown={shown}
+        tap={tapButton(
+          "price",
+          shown,
+          `${COPY.changePrice} ${price === null ? "" : formatMoney(price)}`.trim(),
+        )}
+      />
+    ),
+    status: (shown) => (
+      <OnPhone
+        shown={shown}
+        tap={tapButton("status", shown, `${COPY.changeStatus} ${statusLabel(status, tx)}`)}
+      />
+    ),
     layer: (
       <>
         <Sheet open={open !== null} onOpenChange={(next) => (next ? undefined : close())}>
