@@ -103,7 +103,7 @@ async function proof(page: Page, info: TestInfo, name: string) {
 }
 
 async function openFees(page: Page) {
-  await page.goto("/company-layer?part=fee-schedule");
+  await page.goto("/settings/fee-schedule");
   await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
 }
 
@@ -225,7 +225,7 @@ test.describe("vp13", () => {
     browser,
   }, info) => {
     const page = await as(browser, info);
-    await page.goto("/company-layer?part=labels");
+    await page.goto("/settings/labels");
     const region = page.locator('[data-slot="region-state"][data-kind="empty"]');
     await expect(region).toBeVisible();
     const want = LAYER_COPY.empty.labels(label("AddCompanyLabel"));
@@ -344,7 +344,7 @@ test.describe("vp13", () => {
   }, info) => {
     test.skip(!["360", "1024"].includes(info.project.name), "runs at 360 and 1024");
     const page = await as(browser, info);
-    await page.goto("/members");
+    await page.goto("/settings/members");
     await page.getByRole("button", { name: label("Invite"), exact: true }).click();
     const dialog = page.locator('[data-slot="invite-dialog"]');
     const submit = dialog.getByRole("button", { name: label("SendInvite"), exact: true });
@@ -395,7 +395,9 @@ test.describe("vp13", () => {
     test.skip(!["1024", "1440"].includes(info.project.name), "runs at 1024 and 1440");
     const page = await as(browser, info);
     const column = page.locator('[data-slot="app-shell-second-column"]');
-    for (const path of ["/", "/members"]) {
+    // Row IA-1 made «Thành viên» a place of the settings entry, so its screen now keeps the column; «Hôm nay» stays
+    // the screen without places.
+    for (const path of ["/"]) {
       await page.goto(path);
       await expect(page.locator('[data-slot="page-header"]')).toBeVisible();
       await expect(column, `second column on ${path}`).toHaveCount(0);
@@ -404,7 +406,7 @@ test.describe("vp13", () => {
       ).toHaveCount(0);
     }
     await proof(page, info, "cot-thu-hai-thanh-vien");
-    for (const path of ["/inventory", "/company-layer?part=labels"]) {
+    for (const path of ["/inventory", "/settings/labels", "/settings/members"]) {
       await page.goto(path);
       await expect(column, `no second column on ${path}`).toHaveCount(1);
     }
@@ -427,7 +429,7 @@ test.describe("vp13", () => {
     await proof(page, info, "khong-tim-thay");
     await content.getByRole("link", { name: FRAME_COPY.goHome }).click();
     await expect(page).toHaveURL(/\/$/);
-    await page.goto("/members");
+    await page.goto("/settings/members");
     await expect(page.locator("h1").first()).toHaveText(label("Member"));
     // Not signed in: the same 404 and the same words, never the internal frame (product invariant 3).
     const outside = await browser.newPage();
