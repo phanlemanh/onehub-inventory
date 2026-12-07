@@ -41,7 +41,8 @@ export function AppearanceChoice() {
           <ItemDescription>{SETTINGS_COPY.appearanceHint}</ItemDescription>
         </ItemContent>
       </div>
-      <ItemActions>
+      {/* The control at the end of a settings row: the same place as a framed list's row control (danh-sach-khung). */}
+      <ItemActions data-part="control">
         <ButtonGroup role="radiogroup" aria-label={COPY.row} data-slot="appearance-choice">
           {CHOICES.map(({ value, label, Icon }) => (
             <Button
