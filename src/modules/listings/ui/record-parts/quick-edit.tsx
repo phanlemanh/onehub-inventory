@@ -192,8 +192,17 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const tapButton = (kind: "price" | "status", shown: ReactNode, name: string) => (
     // The 44 px target is the holder's, as on the phone list (design/behaviors.md): the Button keeps its own look. The
     // holder is the button keeper's place «sua-nhanh» (design/patterns/ho-so-can.md), and the button names the action
-    // the permission table gives it, so the role × screen × button walk reads both.
-    <span data-slot="record-quick-edit" className="inline-flex [&>button]:min-h-11">
+    // the permission table gives it, so the role × screen × button walk reads both. Like the target, the price's size and
+    // weight are the holder's: the summary's `record-price` sets text-lg font-semibold, as on main before the tap, so
+    // only the pencil mark is new (the badge sets its own). The e2e AC-9 case holds the two equal.
+    <span
+      data-slot="record-quick-edit"
+      className={
+        kind === "price"
+          ? "inline-flex [&>button]:min-h-11 [&>button]:text-lg [&>button]:font-semibold"
+          : "inline-flex [&>button]:min-h-11"
+      }
+    >
       <Button
         ref={kind === "price" ? priceTap : statusTap}
         type="button"

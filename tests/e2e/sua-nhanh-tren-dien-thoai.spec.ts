@@ -340,6 +340,15 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
       expect(await tap.getAttribute("aria-label")).toContain(shown);
       expect((await tap.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
+    // The price keeps the summary's size and weight: the tap adds the pencil mark, not a smaller word (E11).
+    const font = (el: Element) => {
+      const style = getComputedStyle(el);
+      return `${style.fontSize} ${style.fontWeight}`;
+    };
+    const holder = await panel(page).locator('[data-slot="record-price"]').evaluate(font);
+    expect(await priceTap(page).evaluate(font), "the price reads as the summary sets it").toBe(
+      holder,
+    );
   });
 
   test("AC-9 · the open sheet has no serious accessibility fault, light and dark", async ({
