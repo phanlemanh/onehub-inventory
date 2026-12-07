@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Lượt chấm không còn đỏ vì một migration bị áp lại: hai lượt kiểm cách ly chạy cùng lúc trên một dãy không còn xoá cơ sở nháp của nhau, và bước áp migration không còn coi mọi tệp là chưa áp khi đọc sổ bị thiếu.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho hai lượt kiểm cách ly không gắn nhãn chạy cùng lúc trên một dãy mà cả hai cùng xanh; bản trên nhánh chính thì lượt đầu bị lượt sau cắt ngang."},
+    {"id": "AC-2", "p": "Sẽ đặt cho mỗi lượt không gắn nhãn một cơ sở nháp riêng mang số tiến trình của nó; lượt có nhãn giữ tên như cũ; nhãn làm tên quá 63 ký tự thì bị từ chối trước khi tạo gì."},
+    {"id": "AC-3", "p": "Sẽ dọn sạch cơ sở nháp của lượt khi lượt bị ngắt giữa chừng, ba lần liền, không để sót cả phiên lẫn cơ sở."},
+    {"id": "AC-4", "p": "Sẽ từ chối trong vòng 20 giây, nói rõ tên cơ sở và số phiên, khi cơ sở nháp đang có người khác dùng — thay vì cắt phiên của họ."},
+    {"id": "AC-6", "p": "Sẽ giữ xanh bộ kiểm chung của kho và bài kiểm sẵn có của bộ chạy cách ly."},
+    {"id": "AC-7", "p": "Sẽ đọc lại sổ migration tối đa ba lần khi lần đọc bị thiếu; đọc trọn thì đi tiếp, thiếu cả ba lần thì dừng và nói rõ, không áp lại tệp nào."}
+  ],
+  "wont_do": [
+    {"id": "AC-5", "p": "Sẽ KHÔNG giữ phần sửa ống cũ (here-string) và bài kiểm cũ của PR #216, và KHÔNG chạm các khối của bộ chạy cách ly mà PR #204, #207, #208 đang sửa."},
+    {"id": "OOS-1", "p": "Không sửa phần đầu tệp và các danh sách ca của bộ chạy cách ly — ba PR khác đang sửa chúng."},
+    {"id": "OOS-2", "p": "Bỏ phần sửa ống của PR #216: số đo nói ống không phải gốc của lần đỏ."},
+    {"id": "OOS-3", "p": "Không đi tìm vì sao lần đọc sổ ở lượt 5, 6 bị thiếu — 300 lần thử chưa tái hiện được; vòng này chỉ chặn hậu quả."},
+    {"id": "OOS-4", "p": "Không sửa các chỗ khác trong thư mục script cơ sở dữ liệu cũng đọc luồng ra của psql — đã rà, đã báo giám sát."},
+    {"id": "OOS-5", "p": "Không gắn nhãn ở lệnh CI — nhãn tự đặt theo lượt đã tách các lượt; hệ quả là ở CI tên cơ sở nháp đổi sang dạng mang số tiến trình."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không gian kê thẳng thay vì chạy bước quét, theo năm trục dưới đây."},
+    {"i": 2, "p": "Nhãn của lượt: trống, hợp lệ, quá dài, ký tự lạ — AC-2 đo ba ca đầu, ca ký tự lạ đã có bài kiểm sẵn (AC-6)."},
+    {"i": 3, "p": "Lượt khác trên cùng dãy: không có, một lượt không nhãn chạy cùng lúc (AC-1), một phiên khác nối đúng cơ sở (AC-4)."},
+    {"i": 4, "p": "Cách lượt kết thúc: xanh trọn (AC-1), bị từ chối (AC-4), bị ngắt giữa chừng (AC-3)."},
+    {"i": 5, "p": "Phạm vi PR: phần sửa ống bị bỏ và vùng của ba PR khác không bị chạm (AC-5)."},
+    {"i": 6, "p": "Câu trả lời khi đọc sổ migration: nguyên vẹn, rỗng mọi lần, thiếu đuôi mọi lần, thiếu một lần rồi nguyên vẹn (AC-7)."},
+    {"i": 7, "p": "Giả định: lượt bị ngắt mềm thì tự dọn; lượt bị giết cứng (SIGKILL) không dọn được, lượt sau gặp cơ sở sót thì xoá khi không ai đang dùng."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Cách đọc sổ «dừng khi thiếu» không làm lượt chấm bớt đỏ, và hai lối khác chưa được loại có lý do — đã sửa: thêm đọc lại tối đa ba lần (lần thiếu thoáng qua thành xanh), hai lối kia ghi rõ ràng buộc loại chúng."},
+    {"i": 1, "p": "Lựa chọn nhãn mặc định chưa có căn cứ quyết và lối «bắt buộc nhãn» chưa bị loại — đã sửa: lệnh CI gọi bộ chạy không nhãn và dòng hướng dẫn đầu tệp bị cấm sửa, nên bắt buộc nhãn không đi được."},
+    {"i": 2, "p": "Chiều đỏ của phép đo đọc sổ ghim sai tên tệp ở kiểu thiếu đuôi — đã sửa: tên tệp mong đợi tính từ sổ thật lúc chạy, bộ đếm phải thấy câu đọc ở cả hai chiều."},
+    {"i": 3, "p": "Gốc so ghim cứng một commit, nên khi ba PR kia gộp trước thì phép đo đỏ oan, và chiều đỏ của AC-1 có thể đạt mà không đo gì — đã sửa: gốc so tính lúc chấm, chiều đỏ đòi dấu cơ sở bị cắt và có lượt đối chứng."},
+    {"i": 4, "p": "Không rõ bước dọn có ép xoá không, và phép ngắt không ghim thời điểm nên dễ chập chờn — đã sửa: bước dọn ép xoá chỉ trên tên của chính lượt, phép ngắt chờ đúng lúc có phiên rồi mới ngắt, lặp ba lần."}
+  ]
+}
