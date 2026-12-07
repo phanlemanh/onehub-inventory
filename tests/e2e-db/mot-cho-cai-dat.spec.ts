@@ -12,7 +12,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
-import { openSheet } from "../../tools/e2e_templates/settle";
+import { openSheet, SHEET } from "../../tools/e2e_templates/settle";
 import { DB_URL } from "../../playwright.db.config";
 import { chupAnh } from "../e2e/sua-trang";
 import { openAccountMenu, signInWithCode } from "./dang-nhap-vai";
@@ -34,7 +34,9 @@ const ANH = process.env["MOT_CHO_ANH"];
 /** One person holding `role` in a new sample company; returns the names the group headings must show. */
 async function person(info: TestInfo, role: Role) {
   const stamp = `${info.project.name}-${role}-${Date.now().toString(36)}`;
-  const email = `mot-cho-${stamp}@example.test`.toLowerCase();
+  // An address of everyday length: the account menu shows it whole at 360 (a long one ends in «…» by design).
+  const tag = `${role.slice(0, 2)}${info.project.name}${Date.now().toString(36)}`;
+  const email = `mc-${tag}@example.test`.toLowerCase();
   const name = `[Tên] ${role} MAU`;
   const company = `[Sàn cài đặt ${stamp}]`;
   const user = (
@@ -121,13 +123,46 @@ async function lookOf(page: Page, scheme: "light" | "dark") {
   });
 }
 
-async function photograph(page: Page, info: TestInfo, name: string) {
+/** The phone sheet closes and has stopped moving. */
+async function closeSheet(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.locator(SHEET).first()).toBeHidden();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+// The dev server's own badge is not the product: it stays out of the frames.
+const NO_DEV_BADGE = "nextjs-portal { display: none !important; }";
+
+/**
+ * Light and dark frames of the state. On a phone with the sheet open, the sheet is taken as `<name>-ngan` and then
+ * closed, so `<name>` shows the page itself: its head and its rows (S4-r1 of row IA-1). `keepSheet` keeps a menu that
+ * opened inside the sheet.
+ */
+async function photograph(
+  page: Page,
+  info: TestInfo,
+  name: string,
+  opts: { keepSheet?: boolean } = {},
+) {
   if (!ANH) return;
-  mkdirSync(ANH, { recursive: true });
-  for (const scheme of ["light", "dark"] as const) {
-    await lookOf(page, scheme);
-    await chupAnh(page, { path: join(ANH, `${name}-${info.project.name}-${scheme}.png`) });
+  const dir = ANH;
+  mkdirSync(dir, { recursive: true });
+  const shoot = async (file: string) => {
+    for (const scheme of ["light", "dark"] as const) {
+      await lookOf(page, scheme);
+      await chupAnh(page, {
+        path: join(dir, `${file}-${info.project.name}-${scheme}.png`),
+        style: NO_DEV_BADGE,
+      });
+    }
+  };
+  if (phone(page) && !opts.keepSheet && (await page.locator(SHEET).first().isVisible())) {
+    await shoot(`${name}-ngan`);
+    await closeSheet(page);
   }
+  await shoot(name);
 }
 
 const COMPANY_ADMIN_ITEMS = [
@@ -160,6 +195,11 @@ test.describe("mot-cho-cai-dat", () => {
       if (phone(page)) {
         const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
         await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Đã gửi"]);
+      }
+      // On a computer the rail is icons with names as tooltips: the frame shows the settings entry's name.
+      if (!phone(page)) {
+        await page.locator('[data-slot="sidebar"]:not([data-mobile]) a[href="/settings"]').hover();
+        await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Cài đặt");
       }
       await photograph(page, info, "day-bieu-tuong");
     },
@@ -273,10 +313,6 @@ test.describe("mot-cho-cai-dat", () => {
   }, info) => {
     const admin = await person(info, "CompanyAdmin");
     await signInWithCode(page, admin.email);
-    // The first answer itself is the permanent move, not a page that moves in the browser.
-    const raw = await page.request.get("/company-layer?part=fields", { maxRedirects: 0 });
-    expect(raw.status(), "old address answered without a 308").toBe(308);
-    expect(raw.headers()["location"]).toMatch(/\/settings\/fields$/);
     const root = await page.request.get("/settings", { maxRedirects: 0 });
     expect(root.status()).toBe(307);
     expect(root.headers()["location"]).toMatch(/\/settings\/appearance$/);
@@ -290,10 +326,19 @@ test.describe("mot-cho-cai-dat", () => {
       ["/company-layer?part=fee-schedule", "/settings/fee-schedule"],
       ["/company-layer?part=nope", "/settings/labels"],
     ];
+    // Each first answer itself is the permanent move, not a page that moves in the browser: eight addresses, eight
+    // raw answers; then the browser stops there.
+    let raw = 0;
     for (const [from, to] of moves) {
+      const first = await page.request.get(from, { maxRedirects: 0 });
+      expect(first.status(), `old address ${from} answered without a 308`).toBe(308);
+      const where = new URL(first.headers()["location"] ?? "", page.url());
+      expect(where.pathname + where.search, `${from}: query kept after move`).toBe(to);
+      raw++;
       await page.goto(from);
       expect(new URL(page.url()).pathname + new URL(page.url()).search, from).toBe(to);
     }
+    expect(raw).toBe(8);
     // After the move the tab names the part, as the second column does (design/ia.md T-3).
     await page.goto("/company-layer?part=fields");
     expect(await page.title(), "tab after an old address").toMatch(/^Trường riêng/);
@@ -322,7 +367,7 @@ test.describe("mot-cho-cai-dat", () => {
     await openAccountMenu(page);
     const menu = page.getByRole("menu");
     await expect(menu.locator('[data-slot="account-theme"]')).toBeVisible();
-    await photograph(page, info, "menu-tai-khoan");
+    await photograph(page, info, "menu-tai-khoan", { keepSheet: true });
     await menu.getByRole("menuitem", { name: "Cài đặt" }).click();
     await expect(page).toHaveURL(/\/settings\/appearance$/);
     await expect(page.locator('[data-slot="appearance-choice"] [role="radio"]')).toHaveCount(3);
@@ -352,6 +397,15 @@ test.describe("mot-cho-cai-dat", () => {
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await page.reload();
     await expect(group.getByRole("radio", { name: "Tối" })).toHaveAttribute("aria-checked", "true");
+    // The account menu shows the same choice: one look, two ways in.
+    await openAccountMenu(page);
+    await expect(
+      page.getByRole("menu").getByRole("menuitemradio", { name: "Tối" }),
+      "account menu does not show Tối chosen",
+    ).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    if (phone(page) && (await page.locator(SHEET).first().isVisible())) await closeSheet(page);
     await page.emulateMedia({ colorScheme: "dark" });
     await group.getByRole("radio", { name: "Theo thiết bị" }).click();
     await expect(group.getByRole("radio", { name: "Theo thiết bị" })).toHaveAttribute(
@@ -369,11 +423,18 @@ test.describe("mot-cho-cai-dat", () => {
     { tag: "@cho" },
     async ({ page }, info) => {
       const admin = await person(info, "CompanyAdmin");
-      const long = "[Tên rất dài để thử đầu nhóm của cột thứ hai MAU 0123456789]";
+      // The person's name and the company's name both 60 characters long (AC-9).
+      const long = "[Tên rất dài để thử đầu nhóm của cột thứ hai MAU]".padEnd(60, "0");
+      const longCompany = "[Sàn tên rất dài để thử đầu nhóm cột thứ hai MAU]".padEnd(60, "0");
+      expect([long.length, longCompany.length]).toEqual([60, 60]);
       await owner.query("update company_members set name = $1 where name = $2", [long, admin.name]);
       await owner.query("update identity.users set name = $1 where email = $2", [
         long,
         admin.email,
+      ]);
+      await owner.query("update companies set name = $1 where name = $2", [
+        longCompany,
+        admin.company,
       ]);
       await signInWithCode(page, admin.email);
       for (const href of ["/settings/appearance", "/settings/members", "/settings/labels"]) {
@@ -397,15 +458,20 @@ test.describe("mot-cho-cai-dat", () => {
         }
       }
       if (phone(page)) await openSheet(page);
-      const label = page
+      const labels = page
         .locator('nav[aria-label="Cài đặt"]')
         .filter({ visible: true })
         .first()
-        .locator('[data-slot="sidebar-group-label"]')
-        .first();
-      await expect(label, "a person's name heads a group").toHaveText("Cá nhân");
-      const box = await label.boundingBox();
-      expect(box!.height, "group heading wraps").toBeLessThanOrEqual(40);
+        .locator('[data-slot="sidebar-group-label"]');
+      // Neither long name reaches a group heading: they stay «Cá nhân» and «Sàn», one line each.
+      await expect(labels, "a person's or a company's name heads a group").toHaveText([
+        "Cá nhân",
+        "Sàn",
+      ]);
+      for (const box of await labels.evaluateAll((ls) =>
+        ls.map((l) => l.getBoundingClientRect().height),
+      ))
+        expect(box, "group heading wraps").toBeLessThanOrEqual(40);
     },
   );
 });
