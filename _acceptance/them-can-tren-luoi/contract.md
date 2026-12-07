@@ -46,11 +46,11 @@ ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp t
   của dòng trống, Then bước xem trước mở và chưa ghi gì: liệt từng dòng sẽ thêm, từng dòng sẽ tạo căn chờ (mã không có
   trong danh mục, đếm riêng, nói rõ trên màn) và từng dòng bị chặn kèm lý do — mã có ở nhiều toà, căn đã có tin rao,
   mã lặp trong khối dán, giá trị sai ở một cột — cùng số dòng mỗi loại; luật đánh dấu là luật Nạp tệp của hàng 11, không
-  luật mới.
+  luật mới; và When dán một mã đơn lẻ (không tab, không xuống dòng), Then mã điền vào ô như gõ, không mở xem trước.
 - AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» và «sẽ tạo căn chờ» thành tin rao mới qua
   đường Nạp tệp của hàng 11, và chúng hiện trên Bảng hàng; các cột đã dán ghép theo cột lưới đang hiện (kể cả khi người
   đã đổi thứ tự cột) theo Hỏi-5: tình trạng, giá và cột riêng của sàn được ghi; toà, dự án, diện tích, phòng ngủ (lấy
-  từ danh mục) và lần xác nhận (của máy) bỏ qua, mỗi cột một câu báo trên bước xem trước; When bấm huỷ thay vì áp, Then
+  từ danh mục) và lần xác nhận (của máy) bỏ qua, và bước xem trước nêu từng cột bị bỏ cùng chữ đã dán vào nó; When bấm huỷ thay vì áp, Then
   không gì được ghi; và When bấm hoàn tác sau khi áp, Then mọi tin rao của lượt dán ấy biến khỏi Bảng hàng.
 - AC-7: Given Đầu chủ dán một khối bắt đầu ở các dòng có sẵn mà tràn xuống dưới đáy bảng, When dán, Then các ô có sẵn
   đi bước xem trước của hàng 5 như cũ, phần tràn chỉ được đếm và câu đếm chỉ lối dán vào dòng trống để thêm căn; và

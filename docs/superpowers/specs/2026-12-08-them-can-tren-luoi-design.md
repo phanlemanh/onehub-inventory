@@ -85,7 +85,7 @@ Câu hỏi cho chủ kho: Hỏi-1 lối điện thoại, Hỏi-2 dán tràn, H�
 
 - Enter ở ô mã dòng trống: thêm (một căn) hay mở bản nháp (không có, nhiều toà, Trưởng nhóm); mũi tên lên/xuống đi trong
   gợi ý; Esc đóng gợi ý rồi xoá ô; Tab rời dòng trống như rời một ô.
-- Dán vào ô mã dòng trống: luôn qua xem trước, kể cả một dòng; tối đa 5000 dòng như Nạp tệp (ghi theo gói 200), quá thì xem
+- Dán vào ô mã dòng trống: khối có tab hay xuống dòng luôn qua xem trước, kể cả một dòng; một mã đơn lẻ điền vào ô như gõ; tối đa 5000 dòng như Nạp tệp (ghi theo gói 200), quá thì xem
   trước báo phần vượt.
 - Khổ từ 768 px mới có dòng trống; dưới đó lưới là danh sách thẻ.
 - Dòng trống không vào sắp xếp, lọc hay nhóm; luôn ở cuối.
