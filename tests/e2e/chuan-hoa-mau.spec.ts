@@ -238,6 +238,14 @@ function checkPlaces(byScheme: Record<Scheme, Map<string, Lab>>): number {
 }
 
 test.describe("AC-2 · one colour per status everywhere", () => {
+  // 60 s for the two cases of this group instead of the file's 30 s (12-07). Each opens twenty records, ten in light and
+  // ten in dark, and reads 44 badges from screenshots. On the e2e job they took 15.1 s on main 850d9037 (run
+  // 47617443748) and 17.2–17.4 s on 52dd741a (run 47651928345); on d504e4df and 9539bd77 (runs 47667561614,
+  // 47711206012), after VP11-2 and on a runner 1.3–1.4 times slower on every spec file, both were cut at 30 s and main
+  // was red twice. No wait in them runs out: the trace of a local run has 345 actions, the longest 0.5 s. The cells
+  // measured and the thresholds are not changed, and the cases are not retried.
+  test.describe.configure({ timeout: 60_000 });
+
   test("grid, phone card, record head and offer history agree, light and dark", async ({
     page,
   }) => {
