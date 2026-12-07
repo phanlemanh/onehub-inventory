@@ -208,7 +208,7 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
     const base: Shape = JSON.parse(readFileSync(BASELINE, "utf8"));
     const heights = base.platform === process.platform;
     expect(shapeDiffers(base.sizes["1440-light"] ?? [], await shapeOf(page), heights)).toBe(
-      "empty slot leaves a trace: record-photo-manager",
+      "empty slot leaves a trace: record-net",
     );
   });
 
