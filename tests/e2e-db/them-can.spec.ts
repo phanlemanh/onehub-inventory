@@ -965,6 +965,29 @@ const RECORD_PARTS: { slot: string; row: string | null }[] = (() => {
   }));
 })();
 
+/**
+ * The part an element of the record's body belongs to. A frame part is a fragment with no wrapper of its own
+ * (listing-record-full.tsx), so a child of the body belongs to the nearest part slot at or above it, read the way
+ * tests/e2e/ho-so-can-khuon.spec.ts reads parts: a child's own data-slot, or the first data-slot inside it.
+ */
+function partOf(child: Locator): Promise<string> {
+  return child.evaluate(
+    (el, slots) => {
+      const body = el.parentElement;
+      if (body?.getAttribute("data-slot") !== "listing-record")
+        return `not a child of the record body: ${body?.getAttribute("data-slot") ?? "none"}`;
+      for (let at: Element | null = el.previousElementSibling; at; at = at.previousElementSibling) {
+        const slot =
+          at.getAttribute("data-slot") ??
+          at.querySelector("[data-slot]")?.getAttribute("data-slot");
+        if (slot && slots.includes(slot)) return slot;
+      }
+      return "no part above it";
+    },
+    RECORD_PARTS.map((p) => p.slot),
+  );
+}
+
 /** Row 15's rule on the saved listing, read from the database: its open unit's number, price, legal status, occupant. */
 async function savedReadiness(id: string): Promise<Readiness> {
   const r = (
@@ -1072,14 +1095,7 @@ test("con thieu sau khi luu", async ({ browser }, info) => {
   const first = (await newListings(w, before))[0]!;
   const line = panel(page).locator('[data-slot="record-ready-line"]');
   await expect(line.locator('[data-slot="record-ready-label"]')).toBeVisible();
-  expect(
-    await line.evaluate(
-      (el, slots) =>
-        el.closest(slots.map((s) => `[data-slot="${s}"]`).join(","))?.getAttribute("data-slot"),
-      RECORD_PARTS.map((p) => p.slot),
-    ),
-    "the label sits in part 4 of the record",
-  ).toBe(fourth);
+  expect(await partOf(line), "the label sits in part 4 of the record").toBe(fourth);
   const firstRule = await savedReadiness(first);
   const firstShown = await shownReadiness(page);
   info.annotations.push({
