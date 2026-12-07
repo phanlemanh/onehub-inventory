@@ -21,8 +21,8 @@ import { CONTACTS_WORDS } from "./contacts-words";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** The region states `?state=` may open on the sample company, as on the Grid's other sample screens. */
-const SAMPLE_STATES: readonly ContactsState[] = [
+/** The region states `?state=` may open off production, signed in or on the sample company, as /inventory does. */
+const REGION_STATES: readonly ContactsState[] = [
   "loading",
   "error",
   "partial",
@@ -49,9 +49,16 @@ export default async function ContactsPage({ searchParams }: Props) {
   if (source.kind === "signed-out") redirect(loginHref(here));
   const listings = source.kind === "ready" ? source.data.current : [];
   const unitNames = Object.fromEntries(listings.map((l) => [l.id, l.unitNumber ?? l.id]));
+  // Off production, `?state=` opens a state of the region, as /inventory does (the register's region cases open it,
+  // signed in and on the sample company alike).
+  const asked = first(query.state);
+  const state: ContactsState =
+    process.env.NODE_ENV !== "production" && REGION_STATES.includes(asked as ContactsState)
+      ? (asked as ContactsState)
+      : "ready";
   const common = {
     words: CONTACTS_WORDS,
-    state: "ready" as const,
+    state,
     title: label("Contact"),
     pageTitle: label("Contact"),
     contactType,
@@ -99,19 +106,12 @@ export default async function ContactsPage({ searchParams }: Props) {
     scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
   };
-  // Off production, `?state=` opens a state of the region, as /inventory does (the register's region cases open it).
-  const asked = first(query.state);
-  const state =
-    process.env.NODE_ENV !== "production" && SAMPLE_STATES.includes(asked as ContactsState)
-      ? (asked as ContactsState)
-      : "ready";
   return (
     <SampleContactsScreen
       key={`${role ?? ""}-${contactType ?? ""}`}
       sample={sample}
       roles={roles}
       {...common}
-      state={state}
       {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
     />
   );

@@ -15,6 +15,7 @@ import { registerSuite } from "../../tools/e2e_templates/suite";
  */
 const MEASURED = [
   "company-layer",
+  "contacts",
   "inventory",
   "members",
   "nhap-tep",
