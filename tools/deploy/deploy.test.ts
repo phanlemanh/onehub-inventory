@@ -21,6 +21,8 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { tempDir } from "../../tests/support/temp-dir";
+import { donAnh } from "./don-anh.mjs";
+import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import { confirmedKeys, refusedItems, STEPS as STEPS_CODE } from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
 
@@ -28,6 +30,7 @@ const HERE = resolve(__dirname);
 const LEN_BAN = join(HERE, "len-ban.mjs");
 const LUI_BAN = join(HERE, "lui-ban.mjs");
 const KIEM_NHANH = join(HERE, "kiem-nhanh.mjs");
+const DON_ANH = join(HERE, "don-anh.mjs");
 const DEPLOY_MK = resolve(HERE, "../../mk/deploy.mk");
 
 type Env = "staging" | "production";
@@ -43,6 +46,9 @@ const COMMON = [
   "RESEND_API_KEY",
   "MAIL_FROM",
   "APP_URL",
+  // Row 15 (decision 0064): staging and production keep photo bytes in the Supabase project's private store.
+  "SUPABASE_URL",
+  "PHOTO_STORE_KEY",
 ];
 const REQUIRED: Record<Env, string[]> = {
   staging: COMMON,
@@ -55,12 +61,18 @@ const SECRETS = [
   "MIGRATE_DATABASE_URL",
   "AUTH_SECRET",
   "RESEND_API_KEY",
+  "PHOTO_STORE_KEY",
 ];
 /** The owner's Session pooler string of the fake target; its password is a marker. */
 const MIGRATE_URL =
   "postgresql://postgres.abcdefghijklmnopqrst:moc-bi-mat-MIGRATE_DATABASE_URL@pooler.example.test:5432/postgres";
 /** The login role's password: letters and digits, so it cannot carry the moc-bi-mat- marker; checked on its own. */
 const LOGIN_PW = "MocBiMatLoginPassword0123456789";
+/**
+ * An obviously fake Supabase «Secret key» for the photo store: the prefix the check wants, then the marker. Built in two
+ * parts so the tracked-file secret scan (tests/khong-khoa-bi-mat.test.ts) does not read it as a real key.
+ */
+const PHOTO_KEY = `sb${"_secret_"}moc-bi-mat-PHOTO_STORE_KEY`;
 const FORBIDDEN = ["MIGRATE_DATABASE_URL", "LOGIN_CODE_OUTBOX", "NEXT_PUBLIC_E2E_BUTTON_RECORD"];
 const OLD = "0123456789abcdef0123456789abcdef01234567";
 
@@ -193,7 +205,7 @@ interface Ctx {
   apiStatus: number;
   /**
    * Row bien-vercel-tu-choi: the reply to one call, when a case sets it — a string body is sent raw (not JSON). Unset,
-   * the fake answers in the documented shape: GET 200 `{ envs }`, POST 201 `{ created: <the six posted>, failed: [] }`.
+   * the fake answers in the documented shape: GET 200 `{ envs }`, POST 201 `{ created: <the eight posted>, failed: [] }`.
    */
   vercelReply: { get?: Reply; post?: Reply };
   /** Every body the fake Vercel API sent, in order. */
@@ -463,6 +475,8 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
     RESEND_API_KEY: "moc-bi-mat-RESEND_API_KEY",
     MAIL_FROM: "OneHub Inventory <no-reply@onehub.center>",
     APP_URL: `${ctx.base}/ten-mien`,
+    SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    PHOTO_STORE_KEY: PHOTO_KEY,
     // The new deployment's health is read again without waiting; the default wait is for the real pooler.
     KIEM_NHANH_CHO_MS: "0",
   };
@@ -740,6 +754,31 @@ const RED: RedCase[] = [
       ctx.env["MIGRATE_DATABASE_URL"] = "moc-bi-mat-MIGRATE_DATABASE_URL";
     },
     reason: () => "MIGRATE_DATABASE_URL không đọc được",
+  },
+  // Row 15 (decision 0064): the photo store key is a Supabase «Secret key»; the address is the project's https one.
+  {
+    name: "PHOTO_STORE_KEY không bắt đầu sb_secret_",
+    step: "cau-hinh",
+    arrange: (ctx) => {
+      ctx.env["PHOTO_STORE_KEY"] = "moc-bi-mat-PHOTO_STORE_KEY";
+    },
+    reason: () => "PHOTO_STORE_KEY không bắt đầu bằng sb_secret_",
+  },
+  {
+    name: "PHOTO_STORE_KEY là khoá Publishable",
+    step: "cau-hinh",
+    arrange: (ctx) => {
+      ctx.env["PHOTO_STORE_KEY"] = `sb${"_publishable_"}moc-bi-mat-PHOTO_STORE_KEY`;
+    },
+    reason: () => "PHOTO_STORE_KEY là khoá Publishable",
+  },
+  {
+    name: "SUPABASE_URL không phải https",
+    step: "cau-hinh",
+    arrange: (ctx) => {
+      ctx.env["SUPABASE_URL"] = "abcdefghijklmnopqrst.supabase.co";
+    },
+    reason: () => "SUPABASE_URL phải là địa chỉ https://<mã dự án>.supabase.co",
   },
   {
     name: "vai đăng nhập chưa có",
@@ -1217,6 +1256,163 @@ describe("make smoke", () => {
   });
 });
 
+// Row 15 (decision 0064): the photo store key rule, shared by make dat-khoa and the cau-hinh step of make deploy.
+describe("kho ảnh · khoá kho ảnh thiếu hay sai thì đỏ, giá trị không bao giờ in ra", () => {
+  it("thiếu, rỗng, sai tiền tố, khoá Publishable → lý do; khoá Secret → null", () => {
+    expect(photoStoreKeyProblem(undefined)).toBe(
+      "thiếu biến PHOTO_STORE_KEY — bản thử và bản thật giữ ảnh ở kho tệp Supabase",
+    );
+    expect(photoStoreKeyProblem("  ")).toBe(
+      "thiếu biến PHOTO_STORE_KEY — bản thử và bản thật giữ ảnh ở kho tệp Supabase",
+    );
+    expect(photoStoreKeyProblem("test_0000")).toBe(
+      "PHOTO_STORE_KEY không bắt đầu bằng sb_secret_ — cần một «Secret key» ở trang API Keys của dự án Supabase",
+    );
+    expect(photoStoreKeyProblem("sb_publishable_test_0000")).toBe(
+      "PHOTO_STORE_KEY là khoá Publishable, cần một «Secret key» (bắt đầu bằng sb_secret_)",
+    );
+    expect(photoStoreKeyProblem("sb_secret_test_0000")).toBeNull();
+  });
+
+  it("lý do không chép giá trị; redact che giá trị khoá kho ảnh", () => {
+    for (const v of ["test_0000", "sb_publishable_test_0000"])
+      expect(photoStoreKeyProblem(v)).not.toContain(v);
+    expect(redact("x sb_secret_test_0000 y", { PHOTO_STORE_KEY: "sb_secret_test_0000" })).toBe(
+      "x *** y",
+    );
+  });
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`${appEnv}: thiếu PHOTO_STORE_KEY → bước kiểm cấu hình đỏ, không chạm gì`, async () => {
+      const ctx = await fresh(appEnv);
+      delete ctx.env["PHOTO_STORE_KEY"];
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      expect(r.lines).toEqual([
+        `deploy ${appEnv}: cau-hinh ĐỎ — thiếu biến PHOTO_STORE_KEY`,
+        `deploy ${appEnv}: DỪNG ở cau-hinh — tên miền không đổi`,
+      ]);
+      expect(r.vercel).toEqual([]);
+      expect(ctx.api).toEqual([]);
+    });
+  }
+});
+
+// Row 15 (decision 0064): make don-anh ENV=… purges photo bytes removed more than 30 days ago, company by company, with
+// purgeAllDue of the listings module (its database test: tests/db/anh-can.db.test.ts). Here: the input checks, what the
+// script prints for each outcome of the purge, and the wiring under make, against a database that is not there.
+describe("make don-anh", () => {
+  /** The app's login connection of the fake target; its password is a marker. */
+  const LOGIN_URL =
+    "postgresql://quy_hang_login.abcdefghijklmnopqrst:moc-bi-mat-DATABASE_URL@pooler.example.test:5432/postgres";
+  const ready = async (appEnv: Env) => {
+    const ctx = await fresh(appEnv);
+    ctx.env["DATABASE_URL"] = LOGIN_URL;
+    return ctx;
+  };
+
+  // make exits 2 whenever a recipe fails, so the script's own exit codes are read by calling it directly.
+  it("ENV lạ → thoát 2, một dòng", async () => {
+    const ctx = await ready("staging");
+    const r = await run(ctx, "node", [DON_ANH, "lab"]);
+    expect(r.code).toBe(2);
+    expect(r.lines).toEqual(["don-anh: ENV phải là staging hay production"]);
+    const viaMake = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "don-anh", "ENV=lab"]);
+    expect(viaMake.code).not.toBe(0);
+    expect(viaMake.lines).toEqual(["don-anh: ENV phải là staging hay production"]);
+  }, 60_000);
+
+  it("thiếu biến → đỏ gọi tên biến", async () => {
+    const ctx = await fresh("production");
+    delete ctx.env["PHOTO_STORE_KEY"];
+    delete ctx.env["SUPABASE_URL"];
+    const r = await run(ctx, "node", [DON_ANH, "production"]);
+    expect(r.code).toBe(1);
+    expect(r.lines).toEqual([
+      "don-anh production: ĐỎ — thiếu biến DATABASE_URL, SUPABASE_URL, PHOTO_STORE_KEY",
+    ]);
+  });
+
+  it("khoá sai tiền tố → đỏ, không in giá trị", async () => {
+    const ctx = await ready("staging");
+    ctx.env["PHOTO_STORE_KEY"] = "moc-bi-mat-PHOTO_STORE_KEY";
+    const r = await run(ctx, "node", [DON_ANH, "staging"]);
+    expect(r.code).toBe(1);
+    expect(r.lines).toEqual([
+      "don-anh staging: ĐỎ — PHOTO_STORE_KEY không bắt đầu bằng sb_secret_ — cần một «Secret key» ở trang API Keys của dự án Supabase",
+    ]);
+    expectNoMarker(ctx, r);
+  });
+
+  /** The script in this process, with a purge that answers `answer` and records what it was given. */
+  const inProcess = async (answer: () => Promise<unknown>) => {
+    const ctx = await ready("production");
+    const lines: string[] = [];
+    const given: { env: Record<string, string | undefined>; now: Date }[] = [];
+    const now = new Date("2026-12-05T03:00:00Z");
+    const code = await donAnh("production", {
+      env: ctx.env,
+      out: (l: string) => lines.push(l),
+      now,
+      purge: (env: Record<string, string | undefined>, at: Date) => {
+        given.push({ env, now: at });
+        return answer();
+      },
+    });
+    return { ctx, code, lines, given, now };
+  };
+
+  it("đủ biến → xoá ở mọi sàn, một dòng XONG, thoát 0", async () => {
+    const r = await inProcess(async () => ({ purged: 7, companies: 2, skipped: [] }));
+    expect(r.code).toBe(0);
+    expect(r.lines).toEqual([
+      "don-anh production: XONG — đã xoá byte của 7 ảnh đã xoá quá 30 ngày, ở 2 sàn",
+    ]);
+    expect(r.given).toEqual([{ env: r.ctx.env, now: r.now }]);
+  });
+
+  it("sàn có ảnh đến hạn mà không ai được quản lý ảnh toàn sàn → một dòng gọi tên sàn, thoát 1", async () => {
+    const company = "00000000-0000-4000-8000-00000000000b";
+    const r = await inProcess(async () => ({
+      purged: 3,
+      companies: 1,
+      skipped: [{ companyId: company, due: 4 }],
+    }));
+    expect(r.code).toBe(1);
+    expect(r.lines).toEqual([
+      `don-anh production: BỎ QUA sàn ${company}: 4 ảnh đến hạn, sàn không có ai được quản lý ảnh toàn sàn`,
+      "don-anh production: ĐỎ — đã xoá byte của 3 ảnh đã xoá quá 30 ngày, ở 1 sàn; 1 sàn bỏ qua",
+    ]);
+  });
+
+  it("việc xoá lỗi → đỏ một dòng, không lộ chuỗi nối, máy chủ hay mật khẩu", async () => {
+    const r = await inProcess(async () => {
+      throw new Error(
+        `getaddrinfo ENOTFOUND pooler.example.test (${MIGRATE_URL}) cửa từ chối vai nối postgres.abcdefghijklmnopqrst`,
+      );
+    });
+    expect(r.code).toBe(1);
+    expect(r.lines).toEqual([
+      "don-anh production: ĐỎ — getaddrinfo ENOTFOUND *** (***) cửa từ chối vai nối ***",
+    ]);
+  });
+
+  it("qua make, dưới tsx: nối module listings thật, cơ sở dữ liệu không tới được → đỏ, không lộ gì", async () => {
+    const ctx = await ready("staging");
+    // Nothing listens on port 1: the connection is refused at once, after the module loaded.
+    ctx.env["MIGRATE_DATABASE_URL"] = MIGRATE_URL.replace(
+      "pooler.example.test:5432",
+      "127.0.0.1:1",
+    );
+    ctx.env["DATABASE_URL"] = LOGIN_URL.replace("pooler.example.test:5432", "127.0.0.1:1");
+    const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "don-anh", "ENV=staging"]);
+    expect(r.code, r.stdout + r.stderr).not.toBe(0);
+    expect(r.lines).toEqual(["don-anh staging: ĐỎ — connect ECONNREFUSED ***"]);
+    expect(runText(r)).not.toContain("127.0.0.1");
+    expectNoMarker(ctx, r);
+  }, 60_000);
+});
+
 // The real db/scripts/migrate.sh against a real Postgres: set DEPLOY_KIEM_PG_CONTAINER to a lane's container
 // (make db-up DB_LANE=k DB_PORT=5564 → onehub-inventory-db-k). Skipped otherwise; the fake psql above covers CI.
 const PG = process.env["DEPLOY_KIEM_PG_CONTAINER"];
@@ -1303,7 +1499,7 @@ function sqlLeak(sql: string, password: string): string | null {
   return sql.includes(password) ? "câu SQL chứa mật khẩu trần" : null;
 }
 
-/** The six variables the bien step must write, with their Vercel type. */
+/** The eight variables the bien step must write, with their Vercel type. */
 const VERCEL_EXPECTED: Record<string, string> = {
   DATABASE_URL: "encrypted",
   AUTH_SECRET: "encrypted",
@@ -1311,6 +1507,9 @@ const VERCEL_EXPECTED: Record<string, string> = {
   MAIL_FROM: "plain",
   APP_URL: "plain",
   APP_ENV: "plain",
+  // Row 15 (decision 0064): the address is not a secret; the key is.
+  SUPABASE_URL: "plain",
+  PHOTO_STORE_KEY: "encrypted",
 };
 
 interface VercelVar {
@@ -1320,7 +1519,7 @@ interface VercelVar {
   target: string[];
 }
 
-/** Findings of a POST body against the six variables: missing, extra, wrong type or target. */
+/** Findings of a POST body against the eight variables: missing, extra, wrong type or target. */
 function vercelBodyFindings(body: VercelVar[]): string[] {
   const out: string[] = [];
   const keys = body.map((v) => v.key);
@@ -1566,16 +1765,16 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
   }
 });
 
-describe("E5 · sáu biến đẩy sang dự án Vercel trước khi dựng", () => {
+describe("E5 · tám biến đẩy sang dự án Vercel trước khi dựng", () => {
   for (const appEnv of ["staging", "production"] as const) {
-    it(`E5 · ${appEnv}: một lần đọc, một lần ghi đè, đúng sáu biến, chuỗi nối của vai đăng nhập`, async () => {
+    it(`E5 · ${appEnv}: một lần đọc, một lần ghi đè, đúng tám biến, chuỗi nối của vai đăng nhập`, async () => {
       const ctx = await fresh(appEnv);
       const r = await deploy(ctx, appEnv);
       expect(r.code, r.stdout + r.stderr).toBe(0);
       expect(ctx.api.map((c) => c.method)).toEqual(["GET", "POST"]);
       expect(ctx.api.every((c) => c.auth === "Bearer moc-bi-mat-VERCEL_TOKEN")).toBe(true);
       const body = ctx.api[1]!.body as VercelVar[];
-      expect(body).toHaveLength(6);
+      expect(body).toHaveLength(8);
       expect(vercelBodyFindings(body)).toEqual([]);
       const value = Object.fromEntries(body.map((v) => [v.key, v.value]));
       const db = new URL(value["DATABASE_URL"]!);
@@ -1594,6 +1793,8 @@ describe("E5 · sáu biến đẩy sang dự án Vercel trước khi dựng", ()
         MAIL_FROM: "OneHub Inventory <no-reply@onehub.center>",
         APP_URL: `${ctx.base}/ten-mien`,
         APP_ENV: appEnv,
+        SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+        PHOTO_STORE_KEY: PHOTO_KEY,
       });
       // Written before the first vercel call (the build pulls them).
       const firstVercel = r.calls.findIndex((c) => c.startsWith("vercel "));
@@ -1647,7 +1848,7 @@ describe("E6 · bước bien đỏ thì không ghi gì và không dựng", () =>
     });
   }
 
-  it("E6 · đối chứng dương: cùng máy giả, không biến cấm, lần ghi trả 201 đủ sáu → bien đạt", async () => {
+  it("E6 · đối chứng dương: cùng máy giả, không biến cấm, lần ghi trả 201 đủ tám → bien đạt", async () => {
     const ctx = await fresh("staging");
     ctx.vercelEnvs = ["APP_URL", "DATABASE_URL"];
     const r = await deploy(ctx, "staging");
@@ -1673,8 +1874,8 @@ describe("make cach-ly-dich dựng chuỗi vai đăng nhập như lệnh đưa b
 
 // ── Row bien-vercel-tu-choi: the bien step reads Vercel's replies (E1–E6 of _acceptance/bien-vercel-tu-choi) ─────────
 
-/** The six variable names in the order the bien step writes them. */
-const SIX = Object.keys(VERCEL_EXPECTED);
+/** The variable names in the order the bien step writes them. */
+const PUSHED = Object.keys(VERCEL_EXPECTED);
 
 /** The body the fake Vercel API last sent for `method`, parsed; undefined when it sent none. */
 function lastServed(ctx: Ctx, method: string): unknown {
@@ -1684,20 +1885,20 @@ function lastServed(ctx: Ctx, method: string): unknown {
 
 describe("E5 · Vercel trả đúng khuôn tài liệu thì bước bien đạt", () => {
   for (const appEnv of ["staging", "production"] as const) {
-    it(`E5 · ${appEnv}: lần ghi trả 201, created đủ sáu, failed rỗng → bien đạt, chín bước xanh`, async () => {
+    it(`E5 · ${appEnv}: lần ghi trả 201, created đủ tám, failed rỗng → bien đạt, chín bước xanh`, async () => {
       const ctx = await fresh(appEnv);
       const r = await deploy(ctx, appEnv);
       expectGreen(ctx, appEnv, r);
       const reply = lastServed(ctx, "POST") as { created: VercelVar[]; failed: unknown[] };
       expect(reply.failed).toEqual([]);
-      expect(reply.created.map((v) => v.key)).toEqual(SIX);
+      expect(reply.created.map((v) => v.key)).toEqual(PUSHED);
       expectNoMarker(ctx, r);
     });
   }
 });
 
-/** The six variables as the fake confirms them, keyed like the POST body. */
-function createdSix(keys: string[] = SIX): { key: string; type: string; target: string[] }[] {
+/** The variables as the fake confirms them, keyed like the POST body. */
+function createdAll(keys: string[] = PUSHED): { key: string; type: string; target: string[] }[] {
   return keys.map((key) => ({ key, type: VERCEL_EXPECTED[key]!, target: ["production"] }));
 }
 
@@ -1722,7 +1923,7 @@ async function expectBienRed(
 }
 
 const refusal = (failed: unknown[]) => (ctx: Ctx) => {
-  ctx.vercelReply.post = { status: 201, body: { created: createdSix(), failed } };
+  ctx.vercelReply.post = { status: 201, body: { created: createdAll(), failed } };
 };
 
 describe("E1 · Vercel trả 201 mà từ chối ghi biến thì bước bien đỏ", () => {
@@ -1787,7 +1988,7 @@ describe("E2 · lời báo lỗi của Vercel chép giá trị thì dòng in v�
           message: `value ${values[key] ?? LOGIN_PW} is invalid`,
         },
       }));
-      ctx.vercelReply.post = { status: 201, body: { created: createdSix(), failed } };
+      ctx.vercelReply.post = { status: 201, body: { created: createdAll(), failed } };
       const r = await deploy(ctx, appEnv);
       // Source control: the fake did send the values back, in both fields.
       const served = ctx.served
@@ -1807,7 +2008,7 @@ describe("E2 · lời báo lỗi của Vercel chép giá trị thì dòng in v�
     const ctx = await fresh("staging");
     ctx.vercelReply.post = {
       status: 201,
-      body: { created: createdSix(), failed: [{ error: { key: "AUTH_SECRET", message: "x" } }] },
+      body: { created: createdAll(), failed: [{ error: { key: "AUTH_SECRET", message: "x" } }] },
     };
     const r = await deploy(ctx, "staging");
     expect(markerLeak(runText(r))).toBeNull();
@@ -1818,13 +2019,13 @@ describe("E2 · lời báo lỗi của Vercel chép giá trị thì dòng in v�
   });
 });
 
-describe("E3 · Vercel trả 201 mà không xác nhận đủ sáu biến thì bước bien đỏ", () => {
-  const all = `Vercel không xác nhận đã ghi biến ${SIX.join(", ")}`;
+describe("E3 · Vercel trả 201 mà không xác nhận đủ tám biến thì bước bien đỏ", () => {
+  const all = `Vercel không xác nhận đã ghi biến ${PUSHED.join(", ")}`;
   const cells: { name: string; body: unknown; reason: string }[] = [
     {
       name: "thiếu DATABASE_URL và APP_ENV",
       body: {
-        created: createdSix(SIX.filter((k) => k !== "DATABASE_URL" && k !== "APP_ENV")),
+        created: createdAll(PUSHED.filter((k) => k !== "DATABASE_URL" && k !== "APP_ENV")),
         failed: [],
       },
       reason: "Vercel không xác nhận đã ghi biến DATABASE_URL, APP_ENV",
@@ -2001,7 +2202,7 @@ describe("E2 · bước bien đỏ thì không đặt mật khẩu vai đăng nh
       arrange: (ctx) => {
         ctx.vercelReply.post = { status: 201, body: { created: [], failed: [] } };
       },
-      reason: `Vercel không xác nhận đã ghi biến ${SIX.join(", ")}`,
+      reason: `Vercel không xác nhận đã ghi biến ${PUSHED.join(", ")}`,
     },
     {
       name: "danh sách không có envs",

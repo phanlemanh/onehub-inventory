@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "slug": "anh-va-san-sang-ban",
+  "ghi_luc": "2026-12-07T04:35:55Z",
+  "vong_cham": 2,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang",
+        "truy-cap"
+      ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [
+    {
+      "nguon": "r1",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r1",
+      "tang": "truy-cap"
+    }
+  ],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 1,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 1
+  },
+  "chua_phan": [],
+  "thuoc_vat": null,
+  "gio_may": {
+    "gio_may": 145.4,
+    "gio_cho": 384.16,
+    "phan_tram_tuan": null
+  }
+}

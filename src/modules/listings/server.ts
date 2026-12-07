@@ -13,9 +13,19 @@ import {
 import type { InventoryData } from "./inventory-data";
 import { readInventory } from "./inventory-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
+import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
+import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
+import { createUnitSearchHandlers, type UnitSearchHandlers } from "./unit-search";
+export {
+  addListing,
+  createAddListingHandlers,
+  type AddListingDeps,
+  type AddListingHandlers,
+} from "./add-listing";
+import { createAddListingHandlers, type AddListingHandlers } from "./add-listing";
 
 export {
   createSavedViewsHandlers,
@@ -24,6 +34,17 @@ export {
 } from "./saved-views-http";
 
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
+
+// Row 12 (them-can): searching a unit by its code for adding a unit, with the open listing on it.
+export {
+  createUnitSearchHandlers,
+  searchUnits,
+  type FoundUnit,
+  type NearUnit,
+  type UnitSearch,
+  type UnitSearchDeps,
+  type UnitSearchHandlers,
+} from "./unit-search";
 
 // Row 11 (nhap-excel): the create door of listings and the removal of an import's untouched listings.
 export {
@@ -35,13 +56,87 @@ export {
   type Queryable,
 } from "./create";
 
+// Row 15 (anh-va-san-sang-ban): the photo server and its swappable byte store (decision 0064).
+export {
+  postgresPhotoStore,
+  photoStoreFromEnv,
+  type PhotoKey,
+  type PhotoStore,
+} from "./photo-store";
+export { supabasePhotoStore } from "./photo-store-supabase";
+export {
+  addPhoto,
+  listPhotos,
+  movePhoto,
+  PhotoError,
+  purgeAllDue,
+  purgeRemovedPhotos,
+  readPhotoBytes,
+  removePhoto,
+  restorePhoto,
+  setCover,
+  type ListingPhotoView,
+  type PhotoActor,
+  type PhotoErrorCode,
+  type PhotoTab,
+  type PhotoVariant,
+  type PurgeAllSummary,
+  type RunInCompany,
+} from "./photos-server";
+
+// Row 15 Task 5: the /api/v1 doors of listing photos.
+export {
+  createPhotoHandlers,
+  PHOTO_BODY_LIMIT,
+  type PhotoDeps,
+  type PhotoHandlers,
+  type PhotosErrorCode,
+} from "./photos-http";
+
+// Row 15 AC-9: public photo data, the input of the customer page (row 17).
+export { publicPhotos, type PublicPhoto } from "./public-photos";
+
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
+let unitSearch: UnitSearchHandlers | undefined;
+let addHandlers: AddListingHandlers | undefined;
+
+/** The handler behind POST /api/v1/listings (row 12): one listing added by hand. */
+export function addListingHandlers(): AddListingHandlers {
+  addHandlers ??= createAddListingHandlers({ door: actionDoor, withCompany });
+  return addHandlers;
+}
+
+/** The handler behind GET /api/v1/catalog/units (row 12). */
+export function unitSearchHandlers(): UnitSearchHandlers {
+  unitSearch ??= createUnitSearchHandlers({ door: actionDoor, withCompany });
+  return unitSearch;
+}
 
 /** The handlers behind /api/v1/listings (row 10). */
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let photoHandlersCache: PhotoHandlers | undefined;
+let liveStore: "postgres" | PhotoStore | undefined;
+
+/**
+ * The handlers behind /api/v1/listings/[id]/photos and /api/v1/listing-photos (row 15). The byte store is chosen from
+ * the environment on first use (decision 0064): the bucket when its key is set, else photo_bytes on the transaction's
+ * client. A key without its URL throws inside the handler's guard, which answers 500.
+ */
+export function photoHandlers(): PhotoHandlers {
+  photoHandlersCache ??= createPhotoHandlers({
+    door: actionDoor,
+    withCompany,
+    store: (client) => {
+      liveStore ??= photoStoreFromEnv();
+      return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
+    },
+  });
+  return photoHandlersCache;
 }
 
 /** What the inventory read gives a screen: the company's inventory, or why there is none to show. */

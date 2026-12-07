@@ -25,7 +25,13 @@ export interface ListingDetails {
 
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  write: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
+  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
+  write: (
+    id: string,
+    change: ListingChange,
+    at: string,
+    via?: "record-ready",
+  ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**
    * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
@@ -65,6 +71,12 @@ export function useListingDetails(id: string, read: ListingDetails): ListingDeta
         occupantType: saved.occupantType,
       }
     : read;
+}
+
+/** The status of one listing as the record shows it: the saved one when the record's button moved it (row 15). */
+export function useListingStatus<S extends string>(id: string, read: S): S {
+  const api = useContext(DetailsEditContext);
+  return (api?.saved(id)?.standardStatus as S | undefined) ?? read;
 }
 
 /** The asking price of one listing as the record shows it: the saved one when the grid saved it since the page was read. */

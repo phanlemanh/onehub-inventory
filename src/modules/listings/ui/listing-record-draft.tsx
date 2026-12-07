@@ -15,7 +15,12 @@ import { Button } from "@/components/ui/button";
 
 import { Section, type RecordLabels } from "./listing-record-full";
 import { RECORD_COPY } from "./record-copy";
-import { RECORD_DRAFT_PARTS, RECORD_DRAFT_SAVE, type DraftSlot } from "./record-parts/order";
+import {
+  RECORD_DRAFT_PARTS,
+  RECORD_DRAFT_SAVE,
+  RECORD_DRAFT_SUMMARY,
+  type DraftSlot,
+} from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { DraftPartProps } from "./record-parts/types";
 
@@ -58,6 +63,8 @@ function DraftPart({ slot, props }: { slot: DraftSlot; props: DraftPartProps }) 
 /** The body of a draft: the summary in the read record's shape, then the parts the draft slots fill. */
 export function ListingRecordDraft({ labels, words }: { labels: RecordLabels; words: DraftWords }) {
   const props: DraftPartProps = { labels };
+  // The summary's values from row 12's slot: the chosen unit's place line and the typed price (AC-1).
+  const summary = RECORD_DRAFT_SUMMARY.use(props);
   // Something typed in any slot's field: closing then asks before the draft is dropped (AC-4).
   const [typed, setTyped] = useState(false);
   useRecordLeave(
@@ -88,9 +95,14 @@ export function ListingRecordDraft({ labels, words }: { labels: RecordLabels; wo
             aria-label={labels.listPrice}
             className="shrink-0 text-lg font-semibold tabular-nums"
           >
-            <TypedCell kind="money" value={null} />
+            <TypedCell kind="money" value={summary?.price ?? null} />
           </span>
         </div>
+        {summary?.place ? (
+          <p data-slot="record-place" className="text-sm text-muted-foreground">
+            {summary.place}
+          </p>
+        ) : null}
       </div>
       {RECORD_DRAFT_PARTS.map((slot) => (
         <DraftPart key={slot.slot} slot={slot} props={props} />

@@ -20,6 +20,12 @@ const PHONE = new Set(["360", "414"]);
 const SHOWCASE = "/proto/ho-so-can";
 const PRODUCT = "/inventory";
 const BASELINE = join(ROOT, "tests/e2e/ho-so-can-khuon.moc.json");
+/**
+ * E3 measures the frame with every slot empty (G-2911-148): the showcase's empty variant, so a row filling its slot
+ * never turns it red and the promise «an empty slot leaves no trace» is kept for good. The baseline is the same file.
+ */
+const EMPTY = `${SHOWCASE}?khe=rong`;
+const EMPTY_BROKEN = `${SHOWCASE}?khe=rong-pha`;
 /** The parts of the template, in the order the page shows them. */
 const PART =
   /^(record-(photos|summary|net|photo-manager|owner)|listing-(confirmation|unit|offer|history)|listings-of-unit)$/;
@@ -43,7 +49,7 @@ async function openRecord(page: Page, path: string, role = "TeamLead"): Promise<
   await regionHydrated(page);
   const id =
     (await page.locator("[data-record-open]").nth(2).getAttribute("data-record-open")) ?? "";
-  await page.goto(`${path}?role=${role}&record=${id}`);
+  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=${role}&record=${id}`);
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
   return id;
@@ -101,6 +107,12 @@ interface Shape {
 }
 
 /**
+ * The parts row 15 (`anh-va-san-sang-ban`) filled since the baseline: the photo at the head, the «Hình ảnh» part and the
+ * ready line of part 4. They are measured by tests/e2e/anh-can.spec.ts; here the rest of the record keeps its baseline.
+ */
+const FILLED_SINCE_BASELINE = ["record-photos", "record-photo-manager", "record-ready-line"];
+
+/**
  * Slots a row has filled since the baseline: that row's own spec measures the part (row 13, slot 9 «Chủ nhà»:
  * tests/e2e/so-chu-nha.spec.ts). E3 keeps comparing every other part, word and height against the baseline.
  */
@@ -108,20 +120,23 @@ const FILLED: ReadonlySet<string> = new Set(["record-owner"]);
 const unfilled = (parts: Shape["sizes"][string]) => parts.filter((p) => !FILLED.has(p.slot));
 
 const shapeOf = (page: Page) =>
-  panel(page).evaluate((root) =>
-    [...root.querySelectorAll('[data-slot="listing-record"] > *')]
-      .filter((el) => el.getClientRects().length > 0)
-      .map((el) => ({
-        slot:
-          el.getAttribute("data-slot") ??
-          el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
-          "",
-        text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
-        height: Math.round(el.getBoundingClientRect().height),
-        // A head with two buttons or more moves them under its title on a phone: that is the owner's option X (AC-6,
-        // Hỏi-2), measured there, so this part's height is not compared here.
-        stacked: el.querySelector('[data-buttons="many"]') !== null,
-      })),
+  panel(page).evaluate(
+    (root, filled) =>
+      [...root.querySelectorAll('[data-slot="listing-record"] > *')]
+        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => !filled.includes(el.getAttribute("data-slot") ?? ""))
+        .map((el) => ({
+          slot:
+            el.getAttribute("data-slot") ??
+            el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
+            "",
+          text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+          height: Math.round(el.getBoundingClientRect().height),
+          // A head with two buttons or more moves them under its title on a phone: that is the owner's option X (AC-6,
+          // Hỏi-2), measured there, so this part's height is not compared here.
+          stacked: el.querySelector('[data-buttons="many"]') !== null,
+        })),
+    FILLED_SINCE_BASELINE,
   );
 
 /** Says how the record differs from the baseline, or nothing when parts, words and heights agree (1 px). */
@@ -155,7 +170,7 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`${scheme}: parts, words and heights as on the baseline`, async ({ page }, info) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await openRecord(page, PRODUCT);
+      await openRecord(page, EMPTY);
       const key = `${info.project.name}-${scheme}`;
       const now = await shapeOf(page);
       if (process.env.KHUON_MOC_CHUP === "1") {
@@ -184,6 +199,18 @@ test.describe("E3 · the record unchanged while no slot is filled", () => {
       expect(shapeDiffers(unfilled(base.sizes[key] ?? []), unfilled(now), heights)).toBeNull();
     });
   }
+
+  test("break: the empty variant still catches an empty slot that draws a titled section", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "1440", "once");
+    await openRecord(page, EMPTY_BROKEN);
+    const base: Shape = JSON.parse(readFileSync(BASELINE, "utf8"));
+    const heights = base.platform === process.platform;
+    expect(shapeDiffers(base.sizes["1440-light"] ?? [], await shapeOf(page), heights)).toBe(
+      "empty slot leaves a trace: record-net",
+    );
+  });
 
   test("break: an empty slot drawing a titled section is named", async ({ browserName }, info) => {
     void browserName;
@@ -254,10 +281,14 @@ test.describe("E5 · the record head: focus on the name, «…» only with an ac
 
   test("no action for the viewer: no «…»", async ({ page }, info) => {
     test.skip(info.project.name !== "1440", "once");
-    await openRecord(page, PRODUCT);
-    // The record head's «…» is «Việc với căn …»; an owner line's «…» (row 13, «Việc với <tên>») is another place.
+    // Row 12 filled «…» with createListing and updateListing; the company admin has neither (ontology/actions.yaml).
+    await openRecord(page, PRODUCT, "CompanyAdmin");
+    // The record head's «…» only, «Việc với căn …»: since row 15 every photo of the «Hình ảnh» part has its own «…»
+    // («Việc với ảnh n»), and an owner line's «…» (row 13, «Việc với <tên>») is another place.
     await expect(
-      panel(page).getByRole("button", { name: /^Việc với căn / }),
+      panel(page)
+        .locator('[data-slot="record-panel-header"]')
+        .getByRole("button", { name: /^Việc với căn / }),
       "more shown with no action",
     ).toHaveCount(0);
   });
@@ -285,14 +316,15 @@ async function crowded(page: Page, part: string): Promise<string | null> {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** Part 4 has no title: its head is its first line, the confirmation sentence. Its one button sits on that line,
- * above the completeness block (design/patterns/ho-so-can.md, «Đầu phần 4»). */
-function readyNotAtHead(ready: Box, firstLine: Box, completeness: Box): string | null {
-  const overlapsLine =
-    ready.y < firstLine.y + firstLine.height && ready.y + ready.height > firstLine.y;
-  return overlapsLine && ready.y + ready.height <= completeness.y + 1
+/**
+ * Part 4's one button (row 15, Hỏi-9, figure 7 B): at the end of the part, on the line of the ready-to-list label, below
+ * the completeness block. Rewritten from «on the part's first line» when row 15 filled the slot (decisions.jsonl Hỏi-9).
+ */
+function readyNotBesideLabel(ready: Box, label: Box, completeness: Box): string | null {
+  const onLabelLine = ready.y < label.y + label.height && ready.y + ready.height > label.y;
+  return onLabelLine && ready.y >= completeness.y + completeness.height - 1
     ? null
-    : "part 4's button is not at its head: record-ready";
+    : "part 4's button is not beside its label: record-ready";
 }
 
 /** Adds a second button to a section head, as a row that fills two of its buttons would (the head counts them). */
@@ -325,25 +357,29 @@ test.describe("E6 · section buttons on a phone go under the title when there ar
       for (const b of await headOf(page, "listing-unit").locator("button").all())
         expect((await b.boundingBox())!.y).toBeLessThan(title.y + title.height);
     }
+    // Unit 1604 (sample listing 6) is ready: its button stands beside the label at the end of part 4.
+    await page.goto(`${SHOWCASE}?role=TeamLead&record=4d415500-0001-4000-8000-000000000006`);
     const ready = panel(page).locator('[data-slot="record-ready"]');
     await expect(ready).toBeVisible();
     await dungYen(page);
     expect(await ready.locator("xpath=..").getAttribute("data-buttons")).toBeNull();
     expect(
-      readyNotAtHead(
+      readyNotBesideLabel(
         (await ready.boundingBox())!,
-        (await panel(page).locator('p[data-slot="listing-confirmation"]').boundingBox())!,
+        (await panel(page).locator('[data-slot="record-ready-label"]').boundingBox())!,
         (await panel(page).locator('[data-slot="listing-completeness"]').boundingBox())!,
       ),
     ).toBeNull();
   });
 
-  test("break: part 4's button below the part is named", () => {
-    const line = { x: 0, y: 100, width: 200, height: 16 };
-    const completeness = { x: 0, y: 130, width: 300, height: 40 };
-    expect(readyNotAtHead({ x: 250, y: 96, width: 90, height: 24 }, line, completeness)).toBeNull();
-    expect(readyNotAtHead({ x: 250, y: 180, width: 90, height: 24 }, line, completeness)).toBe(
-      "part 4's button is not at its head: record-ready",
+  test("break: part 4's button away from its label is named", () => {
+    const completeness = { x: 0, y: 100, width: 300, height: 40 };
+    const label = { x: 0, y: 150, width: 120, height: 22 };
+    expect(
+      readyNotBesideLabel({ x: 250, y: 148, width: 90, height: 28 }, label, completeness),
+    ).toBeNull();
+    expect(readyNotBesideLabel({ x: 250, y: 96, width: 90, height: 24 }, label, completeness)).toBe(
+      "part 4's button is not beside its label: record-ready",
     );
   });
 

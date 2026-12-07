@@ -3,7 +3,8 @@
 // is tests/e2e-db/khuon-tao-moi.spec.ts), the draft of a new unit record (E3), closing it (E4), the unit code's
 // suggestions (E9) and the field rules T1–T7, T9 on the draft (E8; the edit state's are in sua-ca-ho-so.spec.ts).
 // The draft is drawn on the development showcase /proto/ho-so-can, whose stand-ins fill the four draft slots of row 12;
-// the real /inventory keeps «Nạp tệp» at its head until row 12 fills the save slot (Hỏi-2). Every check is a verdict
+// the real /inventory kept «Nạp tệp» at its head until row 12 filled the save slot (Hỏi-2); it now holds «Thêm căn» by the
+// showcase's rule. Every check is a verdict
 // on what the page measured; its break case runs the same verdict on a broken copy and pins the message.
 //   KHUON_ANH=1 also writes the after pictures (sau/bang-hang-*, sau/dau-trang-thu-*, sau/ban-nhap-*) at the four widths, light and dark (-toi).
 import { mkdirSync, readFileSync } from "node:fs";
@@ -112,7 +113,10 @@ const readHead = (page: Page): Promise<Head> =>
     };
   });
 
-/** What is wrong with the inventory head for `role`: on the showcase «Thêm căn», on the real page «Nạp tệp» (Hỏi-2). */
+/**
+ * What is wrong with the inventory head for `role`: «Thêm căn» by the showcase's rule, which the real page follows since
+ * row 12 filled the save slot (Hỏi-2); «real» names an empty real head as such.
+ */
 function headProblems(h: Head, role: Role, where: "showcase" | "real"): string[] {
   const adds = role === "ListAgent" || role === "TeamLead";
   if (!adds) {
@@ -152,11 +156,11 @@ test.describe("Thêm căn ở đầu màn", () => {
       }
     });
 
-    test(`real page (Hỏi-2: save slot empty), ${role}`, async ({ page }) => {
+    test(`real page (Hỏi-2: save slot filled by row 12), ${role}`, async ({ page }) => {
       await open(page, PRODUCT, role);
       const h = await readHead(page);
-      expect(headProblems(h, role, "real")).toEqual([]);
-      expect(h.buttons.map((b) => b.text)).not.toContain(ADD);
+      expect(headProblems(h, role, "showcase")).toEqual([]);
+      expect(h.buttons.map((b) => b.text)).not.toContain(IMPORT);
     });
   }
 

@@ -86,6 +86,7 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      api: ["GET /api/v1/catalog/units"]
       db:
         [
           "table catalog_nodes select",
@@ -276,11 +277,18 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      # Row 15 (Task 5): the photo list and the bytes of a photo open this door; Private ones also need
+      # viewInternalPhotos.
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"]
+      # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
+      # viewInternalPhotos.
       db:
         [
           "table listings select",
           "table listing_units select",
           "table listing_pending_units select",
+          "table listing_photos select",
+          "table photo_bytes select",
         ]
 
   - name: createListing
@@ -290,6 +298,7 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     doors:
+      api: ["POST /api/v1/listings"]
       db:
         [
           "table listings insert",
@@ -307,13 +316,14 @@ actions:
       api: ["PATCH /api/v1/listings/[id]"]
       # Row 9f: the column grants of the listing's unit links. upi is «Gắn sang căn khác» (migration 020); the two open
       # columns are kept by the trigger listing_open_sync, which runs as the caller (013, 015). The update rule of both
-      # tables asks updateListing.
+      # tables asks updateListing. Row 12: moved_at marks a pending link closed by «Gắn sang căn khác» (migration 025).
       db:
         [
           "table listings update",
           "table listing_units update (upi)",
           "table listing_units update (open)",
           "table listing_pending_units update (open)",
+          "table listing_pending_units update (moved_at)",
         ]
 
   - name: activateListing
@@ -324,6 +334,57 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
+
+  # Row 15 (anh-va-san-sang-ban), cells chosen by the owner at its scope gate on 2026-12-05 (Hỏi-7): the agent keeping
+  # the unit and the team lead add, change and remove the photos and see the Private tab; the Public tab is read with
+  # viewListings. One action of the scope gate split into three of the same cells (supervisor's ruling 05/12, the
+  # owner sees it at the row's evidence gate), so the lifecycle check sees add, change and remove. Doors: migration 026
+  # and src/modules/listings/photos-http.ts. Bytes are added before their photo row in the same transaction; the keeper
+  # is checked on the row.
+  - name: addListingPhoto
+    description: Add photos to a listing (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: create
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["POST /api/v1/listings/[id]/photos"]
+      # Bytes written for a photo whose row then fails are removed again in the same call.
+      db: ["table listing_photos insert", "table photo_bytes insert", "table photo_bytes delete"]
+
+  - name: updateListingPhoto
+    description: Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: update
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["PATCH /api/v1/listing-photos/[photoId]"]
+      db: ["table listing_photos update"]
+
+  - name: removeListingPhoto
+    description: >-
+      Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one
+      keeps).
+    entity: ListingPhoto
+    kind: delete
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["PATCH /api/v1/listing-photos/[photoId]"]
+      db: ["table listing_photos update", "table photo_bytes delete"]
+
+  - name: viewInternalPhotos
+    description: See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: query
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      # The photo list and the bytes show a Private photo only when this door opens on the listing.
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"]
+      # The same reads as the Public photos of viewListings; the rule of the rows lets Private ones through only here.
+      db: ["table listing_photos select", "table photo_bytes select"]
 
   - name: importListings
     description: >-
