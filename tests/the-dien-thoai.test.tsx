@@ -12,6 +12,7 @@ import {
   type GridRow,
   type RegionStatus,
 } from "../src/components/candidate/data-region";
+import { chipText, filterWords } from "../src/components/candidate/filter-words";
 import type { RegionPhoneList } from "../src/components/candidate/phone-list";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../src/modules/listings";
@@ -242,7 +243,13 @@ describe("loc (E4)", () => {
     expect(
       within(chips as HTMLElement).getByRole("button", { name: "Bỏ lọc Trạng thái" }),
     ).toBeTruthy();
-    fireEvent.click(within(chips as HTMLElement).getByRole("button", { name: "Xoá lọc" }));
+    // Row VP11-3 (AC-1): the chip reads the filter in the words of the computer's strip, not the column's name alone;
+    // the strip's «Xoá tất cả» replaced the chip row's «Xoá lọc».
+    const status = columns.find((c) => c.field === "Listing.standardStatus")!;
+    expect(chips.querySelector("[data-slot=filter-chip]")?.textContent).toBe(
+      chipText(status, filterWords(status, ["Active"], {})),
+    );
+    fireEvent.click(within(chips as HTMLElement).getByRole("button", { name: "Xoá tất cả" }));
     expect(cards()).toHaveLength(60);
     expect(screen.getByRole("button", { name: "Lọc" })).toBeTruthy();
   });

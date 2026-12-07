@@ -316,6 +316,9 @@ export default async function Page({ searchParams }: Props) {
           href: IMPORT_HREF,
         }}
         filters={filters}
+        addressFilters={
+          openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
+        }
         geoTree={tree}
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
