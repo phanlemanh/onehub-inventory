@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-07T02:48:02Z",
-  "generated_sha": "2cbf62223eee5cedb96c75c98e4a5acb80947f09",
+  "generated_at": "2026-12-07T07:16:29Z",
+  "generated_sha": "f29838fc2e95f8b988f9059c8464aa9841debba1",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "them-can",
-  "round": 2,
+  "round": 3,
   "riskTier": "T3",
   "evals": [
     {
@@ -463,8 +463,8 @@
   "templatePath": "/Users/manh-macmini/.claude/plugins/cache/delivery-loop/acceptance-gate/3.3.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/funny-lumiere-474c91/_acceptance/them-can/contract.md",
-  "invokedAt": "2026-12-07T02:48:02Z",
-  "invokedSha": "2cbf62223eee5cedb96c75c98e4a5acb80947f09",
+  "invokedAt": "2026-12-07T07:16:29Z",
+  "invokedSha": "f29838fc2e95f8b988f9059c8464aa9841debba1",
   "vungVat": [
     "DESIGN.md",
     "_acceptance/them-can/card-plain.json",
@@ -685,10 +685,13 @@
     "tests/e2e-db/them-can.spec.ts",
     "tests/e2e/ho-so-can-khuon.spec.ts",
     "tests/e2e/khuon-tao-moi.spec.ts",
+    "tests/e2e/may-giu-nut.spec.ts",
+    "tests/e2e/nut-cho-ban-do.ts",
     "tests/e2e/them-can-ho-so.spec.ts",
     "tests/fixtures/them-can/ma-tran.json",
     "tests/khuon-tao-moi-ban-nhap.test.tsx",
     "tests/link-types.test.ts",
+    "tests/may-giu-nut-ban-do.test.ts",
     "tests/them-can-canh-noi.test.ts",
     "tests/them-can-canh-trang-khach.test.ts",
     "tests/them-can-gan-dung.test.ts",
@@ -722,6 +725,7 @@
     "_acceptance/*/**/*.jsonl"
   ],
   "ngoaiVatFiles": [
+    "_acceptance/them-can/bang-luat.md",
     "_acceptance/them-can/chung-minh-man.md",
     "_acceptance/them-can/contract.md",
     "_acceptance/them-can/decisions.jsonl",
@@ -740,6 +744,7 @@
   ],
   "diffFiles": [
     "DESIGN.md",
+    "_acceptance/them-can/bang-luat.md",
     "_acceptance/them-can/card-plain.json",
     "_acceptance/them-can/card.html",
     "_acceptance/them-can/chung-minh-man.md",
@@ -973,10 +978,13 @@
     "tests/e2e-db/them-can.spec.ts",
     "tests/e2e/ho-so-can-khuon.spec.ts",
     "tests/e2e/khuon-tao-moi.spec.ts",
+    "tests/e2e/may-giu-nut.spec.ts",
+    "tests/e2e/nut-cho-ban-do.ts",
     "tests/e2e/them-can-ho-so.spec.ts",
     "tests/fixtures/them-can/ma-tran.json",
     "tests/khuon-tao-moi-ban-nhap.test.tsx",
     "tests/link-types.test.ts",
+    "tests/may-giu-nut-ban-do.test.ts",
     "tests/them-can-canh-noi.test.ts",
     "tests/them-can-canh-trang-khach.test.ts",
     "tests/them-can-gan-dung.test.ts",
@@ -1199,10 +1207,13 @@
     "tests/e2e-db/them-can.spec.ts",
     "tests/e2e/ho-so-can-khuon.spec.ts",
     "tests/e2e/khuon-tao-moi.spec.ts",
+    "tests/e2e/may-giu-nut.spec.ts",
+    "tests/e2e/nut-cho-ban-do.ts",
     "tests/e2e/them-can-ho-so.spec.ts",
     "tests/fixtures/them-can/ma-tran.json",
     "tests/khuon-tao-moi-ban-nhap.test.tsx",
     "tests/link-types.test.ts",
+    "tests/may-giu-nut-ban-do.test.ts",
     "tests/them-can-canh-noi.test.ts",
     "tests/them-can-canh-trang-khach.test.ts",
     "tests/them-can-gan-dung.test.ts",
@@ -1295,11 +1306,28 @@
   ],
   "coEvalPaths": true,
   "evalsHash": "d24b87d3070273478c492f23313cf612a1f638fa81e2f2d2629a1570e37e8c6f",
-  "runBaseline": true,
+  "runBaseline": false,
+  "carriedAnalyst": {
+    "fromRound": 2,
+    "nonDiscriminating": [
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-s4.mjs\" --root .",
+        "evals": [
+          "E14"
+        ]
+      },
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
+        "evals": [
+          "E15"
+        ]
+      }
+    ]
+  },
   "thuocChup": {
-    "sha": "2cbf62223eee5cedb96c75c98e4a5acb80947f09",
+    "sha": "f29838fc2e95f8b988f9059c8464aa9841debba1",
     "n": 436,
-    "digest": "57166640fbbd041319fa2900d4bf5109c9e158958a7e2e79a4622cd13ba4d2de",
+    "digest": "3fb2be3e7a52a59a02ceec825993846ce79a7a739749c6c9a20ad02fbaad43d2",
     "tep": {
       "_acceptance/config.yaml": "c2576e84cdf349c58c1efa0d75c1f824dea6d95a2c3dd4311a98be10fc6260e5",
       "_acceptance/them-can/evals.yaml": "d24b87d3070273478c492f23313cf612a1f638fa81e2f2d2629a1570e37e8c6f",
@@ -1353,7 +1381,7 @@
       "src/modules/listings/create.test.ts": "0b4bec96e1890278607870f82defe95bcbcb92d3e1c86bea323d5dd6b8cb82c7",
       "src/modules/listings/edit-rules.test.ts": "2e73704c9860607f80837bd5b4681b26d0b57145c453ba66fa8881ea2c2dbd4a",
       "src/modules/listings/inventory-read.test.ts": "f4179637898d580b0a4fc9c2716d8fe62dcf3bdc7b6bf14afcccd783aa0299ba",
-      "src/modules/listings/listings-http.test.ts": "c4caf2d7409e1e40ff98db52d8b03e794dfdf4063bf37dc960b9871f6d777a0a",
+      "src/modules/listings/listings-http.test.ts": "f6e492e7146d2f4007c8e587a7d1c1cb02c220438d689ff25b7437cb25de15bb",
       "src/modules/listings/paste-rules.test.ts": "9a32352dd8285a55b19c1fde118f13acdb9c18a9020c734890fa95b27fe02423",
       "src/modules/listings/reuse.test.ts": "d49ecacfd021dcf39bfd08f4522b47c6f83592702316ea7750a936cc95064922",
       "src/modules/listings/save-door.test.ts": "81833449eba11f586faa9f3712f7f4afc91247eb2bf4ad9f5b09732288e7326e",
@@ -1363,8 +1391,8 @@
       "src/modules/listings/ui/listing-cell-edit.test.tsx": "7529fe5a54ec4d49a38ded258c22da20c281e136d75e5392277bc1f5d694ed0b",
       "src/modules/listings/ui/listing-paste.test.ts": "0c37e4d354bbf06639afe21afccad5c832868fa83c5913e941af7142287cde4c",
       "src/modules/listings/ui/record-parts/draft-focus.test.ts": "e8c1914d4cc3888fe47315f3c7ab847b3d5d044a2972f3a34a74d948913473c2",
-      "src/modules/listings/ui/record-parts/draft-move.test.ts": "90de0431572bf1d5e069f313dcc5b20a52f4bed34ce3ad6dda6ce178b36c6a7c",
-      "src/modules/listings/ui/record-parts/draft-rules.test.ts": "60515fc5c861bdcb18f9b6754760467456939eeba4fcac81ac4eed7460a12370",
+      "src/modules/listings/ui/record-parts/draft-move.test.ts": "9db7182dd0f3f0f816c2fbe07866cd38d79104e78306333b671b487cef1687a8",
+      "src/modules/listings/ui/record-parts/draft-rules.test.ts": "4f5919869e3992f44e0fa4c40450adba176ea8355ea516233833474e84e410ed",
       "src/modules/listings/ui/record-parts/draft-submit.test.ts": "75ec6a793c7feb78f4933068cb236a1fc8ce1de279ff10e0fba9d1a7a248b16c",
       "src/modules/listings/ui/record-parts/draft-suggest.test.ts": "b681b81b1dc0657958b94373cdebd1d228f45a72277c37a2075a63ecf02b434d",
       "src/modules/listings/ui/record-parts/draft-summary.test.ts": "1faa274d8d2da93ebbb505dbce4b760f3af5ac3a3693c096ee9bba6926700d67",
@@ -1450,7 +1478,7 @@
       "tests/db/sao-luu.db.test.ts": "aee5cec8c68b1527461877a9fdb29a4cd0d897347b8d8d6264307a86ca3a2971",
       "tests/db/so-chu-nha.db.test.ts": "f08f99b314e22d98bf8341bf0c77e45bb0558cf000e6bae4b9c54a827dee596d",
       "tests/db/sua-ca-ho-so.db.test.ts": "fa6a4abf7e892cf84d7c2a49853fe64baa06414bc598b6bb41c127859e554bec",
-      "tests/db/them-can.db.test.ts": "53e9d15c31ee39562ab90d158e38f48fde4e0665db7e544a493b6ec3de874d28",
+      "tests/db/them-can.db.test.ts": "36c057eb30d4a1e8147873afd8fb45881bdb28b1d65ed903b55fc311a4bd9038",
       "tests/db/thu-quyen-vai-cong-khai.db.test.ts": "b52cdd1f85c2c3ed3b40c82bfd96d910efa83c185abcb17ca496ac4dd0167959",
       "tests/db/thue-phi.db.test.ts": "8b7b9d6b6970e8749930d8bd8115a7acc79432838d26a9fe71fb91b55e276c07",
       "tests/db/tin-rao-gia-tri-rieng.db.test.ts": "658633818b7ebacc7f5af7e48ae02a9db28bebec2f536d5d1216256eea63a63e",
@@ -1544,8 +1572,8 @@
       "tests/e2e/loi-vao-ho-so.spec.ts": "cd132d32f778349370289d1b59b997f11e564e8ec3bcdb46925507fb7aec4e2d",
       "tests/e2e/may-giu-nut.lech.json": "94831a040e8fb8502000b02d75af257d90664da908bb6b3a44fae5102862d3cc",
       "tests/e2e/may-giu-nut.mau.json": "fc533afe30cf3da294794dad2e33f4487941d845e30a05a2a77ad34b22e47fc1",
-      "tests/e2e/may-giu-nut.spec.ts": "8e66daf48388e5a050e3a0ee9da6bef6eae9f6d6d11221cfe4d21a3cd254b1d5",
-      "tests/e2e/nut-cho-ban-do.ts": "a4d373e3503e2619ce12bc2c43975d2966a4be556c5e761506fc59da659a7624",
+      "tests/e2e/may-giu-nut.spec.ts": "9e90e93b4077cfa0f638902df82f16c5edd7816c01db8be90032bbbe81ade8ee",
+      "tests/e2e/nut-cho-ban-do.ts": "32f76b7ea478050ccee209ef73158eab7fd03a3f1a7de4203da5cae97034e0f1",
       "tests/e2e/nut-cho-do.ts": "e3c425da0b4b270aa50646169e6da806777bbecf2330e6412f61431c2846aeec",
       "tests/e2e/nut-cho-luat.ts": "33c43f438daad350d1ae1af76f31a368227c196adec416e61c88038b5920f75f",
       "tests/e2e/nut-cho-so.ts": "e0cbcbb7396332638b03a4c64151c1a100b6420158e6043a34b870495a754d7c",
@@ -1645,7 +1673,7 @@
       "tests/lop-rieng-cot.test.ts": "1b88b43490130a3edc79c188dd80ed36ce6c9ce036acae35ad97936cf9718cfc",
       "tests/lop-rieng-ontology.test.ts": "7fa2ef513537efe6540bb58e94d0384472be0d44c87e783c64723ae5f4f8e26c",
       "tests/mau-trang-thai.test.ts": "9570586e0c4f5b8fdce62d6fa51ce8ba8750951f81dbcc9f8c47fa623254647b",
-      "tests/may-giu-nut-ban-do.test.ts": "74be84b9f5df53dd2024e3e3f8bf39894def5e9766e2ab0472df85e252100cd2",
+      "tests/may-giu-nut-ban-do.test.ts": "fe0af95936669b90ba694893c8bc6ed9dd44017ba7284c9f79a892a37e8651a0",
       "tests/may-giu-nut-luat.test.ts": "ac1da31d9ff4adc30823e2464da18264ef47280fa769255a70a43c1fa31af958",
       "tests/may-giu-nut-so.test.ts": "96e7ad379c657c174b73973e76b71536b2a5b246523f2decbb123c3f8de384a5",
       "tests/may-giu-nut-ten-ba-cham.test.tsx": "da1de7f25e443cc51ba30f5f2d1256efcae41fa1ae7d7e64784a74ae58986c3a",
@@ -1740,7 +1768,7 @@
     }
   },
   "cayChup": {
-    "sha": "2cbf62223eee5cedb96c75c98e4a5acb80947f09",
+    "sha": "f29838fc2e95f8b988f9059c8464aa9841debba1",
     "ban": {},
     "chuaTheoDoi": []
   }

@@ -1,1 +1,1 @@
-n-a (driver): captures by playwright spec THEM_CAN_CHUP
+n-a (driver): Playwright test spec through chay.sh E12-chup; no browser-tool network reader. Spec 2 passed, __EXIT=0
