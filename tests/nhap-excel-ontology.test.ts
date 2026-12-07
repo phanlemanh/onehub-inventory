@@ -12,15 +12,17 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
-/** A YAML file of the repository as data, read by the same Python YAML the repository's tools use. */
+/** A YAML file of the repository as data, read by the repository's own reader (tools/repo_ontology.py), which needs
+ *  no PyYAML: the reader its tools use. */
 const yamlOf = (p: string): unknown =>
   JSON.parse(
     execFileSync(
       "python3",
       [
         "-c",
-        "import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))",
+        "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[2]+'/tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))))",
         join(ROOT, p),
+        ROOT,
       ],
       { encoding: "utf8" },
     ),
