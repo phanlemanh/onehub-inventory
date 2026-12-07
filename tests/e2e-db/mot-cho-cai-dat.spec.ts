@@ -180,6 +180,13 @@ test.describe("mot-cho-cai-dat", () => {
       // One kind of entry, no counts: no entry's text carries a digit.
       for (const g of groups) for (const i of g.items) expect(i.title).not.toMatch(/\d/);
       await photograph(page, info, "cai-dat-quan-tri");
+      if (ANH) {
+        // The screen proof sets Tuỳ chỉnh của sàn beside its reference screen, Bảng hàng, on the same company.
+        await page.goto("/settings/labels");
+        await photograph(page, info, "company-layer");
+        await page.goto("/inventory");
+        await photograph(page, info, "inventory");
+      }
     },
   );
 
