@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-07
 design_doc: _acceptance/lien-he-tren-luoi/design.md
 ---
 
