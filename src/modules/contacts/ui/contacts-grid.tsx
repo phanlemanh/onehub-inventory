@@ -918,7 +918,14 @@ function refuseStillOwner(row: ContactRow): void {
 }
 
 /** The add button of the page head: opens the draft in the record panel at `?them=1`. */
-function CreateContactButton({ w }: { w: ContactsWords }) {
+function CreateContactButton({
+  w,
+  variant = "default",
+}: {
+  w: ContactsWords;
+  /** The empty state's copy is outlined: the page head keeps the screen's one solid button (button rule «hai nut chinh»). */
+  variant?: "default" | "outline";
+}) {
   const pathname = usePathname();
   const search = useSearchParams();
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -931,6 +938,7 @@ function CreateContactButton({ w }: { w: ContactsWords }) {
     <PermittedAction action="createContact">
       <Button
         size="sm"
+        variant={variant}
         nativeButton={false}
         data-record-new=""
         data-slot="create-contact"
@@ -1219,7 +1227,7 @@ export function ContactsGrid({
         status={status}
         onRetry={() => setCurrent("ready")}
         emptyWhy={C.emptyWhy}
-        emptyAction={<CreateContactButton w={w} />}
+        emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
           const c = byId.get(gridRow.id);

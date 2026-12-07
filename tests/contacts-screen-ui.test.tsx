@@ -138,6 +138,12 @@ describe("Contacts screen", () => {
   it("the empty and refused states show no row", () => {
     const { s, view } = draw("empty");
     expect(view.container.textContent).not.toContain(s.rows[0]!.fullName);
+    // The empty state's add button is outlined: the page head keeps the screen's one solid button (e2e-db button keeper).
+    const add = view.container.querySelector(
+      '[data-slot="region-state"] [data-slot="create-contact"]',
+    );
+    expect(add?.className).toContain("border-border");
+    expect(add?.className).not.toContain("bg-primary");
     cleanup();
     const refused = draw("forbidden");
     expect(refused.view.container.textContent).not.toContain(s.rows[0]!.fullName);
