@@ -8,7 +8,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { typedColumn, type FieldKey } from "../src/components/candidate/column-kind";
-import { DataRegion, type GridRow } from "../src/components/candidate/data-region";
+import { DataRegion, GRID_COPY, type GridRow } from "../src/components/candidate/data-region";
+import { chipText, filterWords } from "../src/components/candidate/filter-words";
 import { MONEY_FILTER_UNIT } from "../src/components/candidate/grid-view";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../src/modules/listings";
@@ -507,7 +508,12 @@ describe("column filters instead of a search box (row 2e)", () => {
     expect(bodyRows()).toHaveLength(0);
     expect(screen.getByText("Không có dòng nào khớp")).toBeTruthy();
     const state = document.querySelector('[data-slot="region-state"][data-kind="no-match"]');
-    expect(state?.textContent).toContain(why as string);
+    // Row VP11-3 (AC-9): with a filter on, the sentence names it in the words of its chip instead of the general reason
+    // read above from the record's design.
+    const unit = columns.find((c) => c.field === "Listing.unitNumber")!;
+    expect(state?.textContent).toContain(
+      GRID_COPY.noMatch.naming(chipText(unit, filterWords(unit, "zzz-khong-co", {}))),
+    );
     expect(state?.textContent?.toLocaleLowerCase("vi")).not.toContain("tìm");
     expect(screen.getAllByRole("button", { name: "Xoá lọc" })).toHaveLength(1);
     expect(document.querySelector("[data-slot=region-toolbar]")).not.toBeNull();

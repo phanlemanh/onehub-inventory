@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1eef1dbf228781c75915799fc215dc04bbc0d31d
+verified_commit: d6412375a264f20b0b5ce1e6cb499afad31a59c4
 human_signoff: Manh Phan 2026-11-12
 ---
 
@@ -287,3 +287,7 @@ sha: 81c41dfe511627912a85fafee10339de57650008 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 8 — 2026-12-05, do V-1 (#139): merge of main bd722168; paths declared in this PR; two heavy evals read CI
 run_id: repin-20261205T033855Z-58212
 sha: 1eef1dbf228781c75915799fc215dc04bbc0d31d · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E16, E17 · diff chạm vật đo ngoài làn máy: E16 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-10 · chập chờn (đỏ lần đầu, đạt khi chạy lại): bang-hang-dung-tay-nhu-sheet E1 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 9 — 2026-12-07, do chuan-hoa-he-design-3 (VP11-3 «Lọc», PR #211) đổi khối lưới dùng chung mà các hồ sơ này đo
+run_id: repin-20261207T074805Z-44303
+sha: d6412375a264f20b0b5ce1e6cb499afad31a59c4 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E16, E17 · diff chạm vật đo ngoài làn máy: E16 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
