@@ -16,6 +16,11 @@ smoke: ## Read-only check of ENV's public address (APP_URL)
 rollback: ## List ENV's deployments; with BAN=<id>, point the domain at that deployment and confirm it
 	node $(DEPLOY_TOOLS)/lui-ban.mjs $(ENV)
 
+.PHONY: don-anh
+# Under tsx with the react-server condition, like tin-rao-doc-lai: the script loads the listings module's server code.
+don-anh: ## Purge ENV's photo bytes removed more than 30 days ago, company by company (MIGRATE_DATABASE_URL, DATABASE_URL, SUPABASE_URL, PHOTO_STORE_KEY)
+	$(DEPLOY_TOOLS)/../../node_modules/.bin/tsx --tsconfig $(DEPLOY_TOOLS)/../../tsconfig.json --conditions=react-server $(DEPLOY_TOOLS)/don-anh.mjs $(ENV)
+
 .PHONY: cach-ly-dich sao-luu khoi-phuc-thu
 cach-ly-dich: ## Read-only isolation suite on a target (MIGRATE_DATABASE_URL and LOGIN_DB_PASSWORD, or LOGIN_DATABASE_URL; PSQL_DICH optional)
 	@LOGIN_DATABASE_URL="$${LOGIN_DATABASE_URL:-$$(node $(DEPLOY_TOOLS)/len-ban.mjs --login-url)}" bash db/scripts/cach-ly-dich.sh

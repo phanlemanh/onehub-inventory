@@ -368,6 +368,7 @@ export function listingRecord(
               data={data}
               labels={full.labels}
               report={report}
+              keeper={full.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
             />
           ) : (
             <ListingRecordBody

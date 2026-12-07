@@ -48,6 +48,12 @@ người, không hiện là giữ rồi rơi mất khi ghi. «Gắn sang căn kh
 khớp đã khớp vào căn ấy. Đọc lại lần nhập cũ đọc và ghi qua cửa chung bằng quyền của người đã nhập; người nhập không còn
 quyền xem thì lần nhập để nguyên và được đếm.
 
+Sẵn sàng bán (hàng 15, `readyToList`): lần chào Chưa đủ để rao hay Tạm ngừng đủ điều kiện lên Đang bán khi có mã căn,
+giá chào, pháp lý và hiện trạng (`READY_CONDITIONS`); chữ trống hay chỉ dấu cách tính là thiếu; ảnh không đổi kết quả.
+Hồ sơ căn hiện nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán» kèm điều thiếu cho mọi vai, nút «Đưa lên Đang bán» chỉ khi đủ
+và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nút ghi (`via: "record-ready"`) và trả 400
+`listing-not-ready` kèm danh sách thiếu.
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -58,7 +64,8 @@ gõ hay dán của trường riêng ở `custom-rules.ts`; một luật đọc k
 trị hiệu lực và luật đọc ở `unit-attributes.ts`, ô thuộc tính ở `ui/attribute-cells.ts`, dấu khác danh mục ở
 `ui/attribute-differs-mark.tsx`, hộp «Sửa» của khối căn ở `ui/unit-attributes-edit.tsx`, dán ở `ui/listing-paste.ts`,
 ghi giá trị tệp ở `create.ts` (`setFileValues`), đọc lại lần nhập cũ ở `src/modules/imports/reread.ts`; cột ở
-`db/migrations/020_tin_rao_gia_tri_rieng.sql`.
+`db/migrations/020_tin_rao_gia_tri_rieng.sql`. Hàng 15: luật Sẵn sàng bán ở `ready.ts` (xuất qua `index.ts`, dùng được ở
+trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của căn ở [listing-photo](listing-photo.md).
 
 ## History
 
@@ -108,3 +115,6 @@ dán trên ô, thân hồ sơ căn bốn nhóm A–D, dòng lý do thay nút b�
 Hàng 3h, 28/11/2026 (lượt chấm 1–2): đọc lại lần nhập cũ chạy qua `withCompany` bằng quyền người đã nhập; chỉ bước liệt kê
 lần nhập chưa đọc dùng quyền chủ, là quyết định của chủ kho ở Cổng Bằng chứng (SP-1). Bản xem trước và bước ghi chung luật
 `attributeFits`; «Gắn sang căn khác» đếm cả căn chờ khớp. Sổ: `_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl`.
+
+Hàng 15, 05/12/2026: luật Sẵn sàng bán (`readyToList`) một chỗ cho nút và máy chủ; nhãn «Sẵn sàng bán» / «Chưa sẵn sàng bán»
+cùng nút «Đưa lên Đang bán» ở phần 4 của hồ sơ căn; ảnh của căn ([listing-photo](listing-photo.md)).

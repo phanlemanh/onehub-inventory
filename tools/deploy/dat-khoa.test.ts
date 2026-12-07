@@ -46,10 +46,12 @@ process.exit(0);
 // Pasted values carry markers, so a leak is easy to find; the password has the characters a URL must encode.
 const TOKEN = "vcpMocToken0123456789";
 const RESEND = "re_MocResend0123456789";
+// Row 15 (decision 0064): the photo store's Supabase «Secret key». An obviously fake value.
+const PHOTO = "sb_secret_test_0000";
 const PW = "Moc@Pass:w/rd#9";
 const POOLER = (pw: string) =>
   `postgresql://postgres.abcdefghijklmnopqrst:${pw}@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`;
-const GOOD = [TOKEN, POOLER("[YOUR-PASSWORD]"), PW, RESEND, ""];
+const GOOD = [TOKEN, POOLER("[YOUR-PASSWORD]"), PW, RESEND, PHOTO, ""];
 
 interface Call {
   argv: string[];
@@ -146,12 +148,13 @@ const NAMES = [
   "VERCEL_TOKEN",
   "MIGRATE_DATABASE_URL",
   "RESEND_API_KEY",
+  "PHOTO_STORE_KEY",
   "AUTH_SECRET",
   "LOGIN_DB_PASSWORD",
 ];
 
-describe("E1 · đặt đúng năm khoá, giá trị chỉ qua đầu vào chuẩn", () => {
-  it("E1 · staging lần đầu: năm lần secret set, không tên nào khác, không giá trị nào lộ", async () => {
+describe("E1 · đặt đúng sáu khoá, giá trị chỉ qua đầu vào chuẩn", () => {
+  it("E1 · staging lần đầu: sáu lần secret set, không tên nào khác, không giá trị nào lộ", async () => {
     const ctx = fresh();
     const r = await run(ctx, ["staging"], GOOD);
     expect(r.code, r.stdout + r.stderr).toBe(0);
@@ -172,12 +175,14 @@ describe("E1 · đặt đúng năm khoá, giá trị chỉ qua đầu vào chu�
     expect(outputLeaks(r.stdout + r.stderr, values)).toEqual([]);
     expect(s["VERCEL_TOKEN"]).toBe(TOKEN);
     expect(s["RESEND_API_KEY"]).toBe(RESEND);
+    expect(s["PHOTO_STORE_KEY"]).toBe(PHOTO);
     expect(s["MIGRATE_DATABASE_URL"]).not.toContain("[YOUR-PASSWORD]");
     expect(decodeURIComponent(new URL(s["MIGRATE_DATABASE_URL"]!).password)).toBe(PW);
     expect(r.lines).toEqual([
       "dat-khoa staging: đặt VERCEL_TOKEN",
       "dat-khoa staging: đặt MIGRATE_DATABASE_URL",
       "dat-khoa staging: đặt RESEND_API_KEY",
+      "dat-khoa staging: đặt PHOTO_STORE_KEY",
       "dat-khoa staging: sinh AUTH_SECRET",
       "dat-khoa staging: sinh LOGIN_DB_PASSWORD",
       "dat-khoa staging: xong",
@@ -190,10 +195,12 @@ describe("E1 · đặt đúng năm khoá, giá trị chỉ qua đầu vào chu�
       TOKEN,
       POOLER(encodeURIComponent(PW)),
       RESEND,
+      PHOTO,
       "",
       POOLER("[YOUR-PASSWORD]"),
       PW,
       "re_MocResendProd012345",
+      "sb_secret_test_0001",
       "",
     ];
     const r = await run(ctx, [], answers, "make", ["-s", "-f", DEPLOY_MK, "dat-khoa"]);
@@ -201,7 +208,8 @@ describe("E1 · đặt đúng năm khoá, giá trị chỉ qua đầu vào chu�
     expect(r.stderr.split("VERCEL_TOKEN (").length - 1).toBe(1);
     expect(store(ctx.fake, "staging")["VERCEL_TOKEN"]).toBe(TOKEN);
     expect(store(ctx.fake, "production")["VERCEL_TOKEN"]).toBe(TOKEN);
-    expect(r.sets).toHaveLength(10);
+    expect(store(ctx.fake, "production")["PHOTO_STORE_KEY"]).toBe("sb_secret_test_0001");
+    expect(r.sets).toHaveLength(12);
     expect(r.lines.filter((l) => l.endsWith(": xong"))).toEqual([
       "dat-khoa staging: xong",
       "dat-khoa production: xong",
@@ -228,7 +236,7 @@ describe("E2 · chạy lại giữ khoá, --xoay chỉ sinh lại hai khoá tự
     const ctx = fresh();
     await run(ctx, ["staging"], GOOD);
     const before = store(ctx.fake, "staging");
-    const r = await run(ctx, ["staging"], ["", "", "", ""]);
+    const r = await run(ctx, ["staging"], ["", "", "", "", ""]);
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(r.sets).toHaveLength(0);
     expect(r.lines).toEqual([
@@ -242,7 +250,7 @@ describe("E2 · chạy lại giữ khoá, --xoay chỉ sinh lại hai khoá tự
     const ctx = fresh();
     await run(ctx, ["staging"], GOOD);
     const before = store(ctx.fake, "staging");
-    const r = await run(ctx, ["staging", "--xoay"], ["", "", "", ""]);
+    const r = await run(ctx, ["staging", "--xoay"], ["", "", "", "", ""]);
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(r.sets.map((c) => c.argv[2])).toEqual(["AUTH_SECRET", "LOGIN_DB_PASSWORD"]);
     const after = store(ctx.fake, "staging");
@@ -278,12 +286,12 @@ interface Cell {
 const CELLS: Cell[] = [
   {
     name: "cổng 6543",
-    answers: [TOKEN, POOLER(encodeURIComponent(PW)).replace(":5432/", ":6543/"), RESEND, ""],
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)).replace(":5432/", ":6543/"), RESEND, PHOTO, ""],
     line: "MIGRATE_DATABASE_URL: cổng 6543 là Transaction pooler, cần Session pooler cổng 5432",
   },
   {
     name: "không phải postgresql://",
-    answers: [TOKEN, "mysql://root:x@h:3306/db", RESEND, ""],
+    answers: [TOKEN, "mysql://root:x@h:3306/db", RESEND, PHOTO, ""],
     line: "MIGRATE_DATABASE_URL: không phải chuỗi postgresql://",
   },
   {
@@ -292,6 +300,7 @@ const CELLS: Cell[] = [
       TOKEN,
       "postgresql://postgres.abcdefghijklmnopqrst@h.example.test:5432/postgres",
       RESEND,
+      PHOTO,
       "",
     ],
     line: "MIGRATE_DATABASE_URL: thiếu mật khẩu",
@@ -302,24 +311,41 @@ const CELLS: Cell[] = [
       TOKEN,
       POOLER(encodeURIComponent(PW)).replace("postgres.abcd", "quy_hang_login.abcd"),
       RESEND,
+      PHOTO,
       "",
     ],
     line: "MIGRATE_DATABASE_URL: người dùng phải là postgres của dự án",
   },
   {
     name: "Resend không bắt đầu re_",
-    answers: [TOKEN, POOLER(encodeURIComponent(PW)), "sk_MocResend0123", ""],
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)), "sk_MocResend0123", PHOTO, ""],
     line: "RESEND_API_KEY: không bắt đầu bằng re_",
   },
   {
     name: "khoá Vercel có khoảng trắng",
-    answers: ["vcp Moc Token", POOLER(encodeURIComponent(PW)), RESEND, ""],
+    answers: ["vcp Moc Token", POOLER(encodeURIComponent(PW)), RESEND, PHOTO, ""],
     line: "VERCEL_TOKEN: có khoảng trắng",
   },
   {
     name: "khoá chưa có mà bỏ trống",
-    answers: [TOKEN, POOLER(encodeURIComponent(PW)), "", ""],
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)), "", PHOTO, ""],
     line: "RESEND_API_KEY: chưa có trên GitHub, không được bỏ trống",
+  },
+  // Row 15 (decision 0064): staging and production must have the photo store key, a Supabase «Secret key».
+  {
+    name: "khoá kho ảnh chưa có mà bỏ trống",
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)), RESEND, "", ""],
+    line: "PHOTO_STORE_KEY: chưa có trên GitHub, không được bỏ trống",
+  },
+  {
+    name: "khoá kho ảnh không bắt đầu sb_secret_",
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)), RESEND, "test_0000", ""],
+    line: "PHOTO_STORE_KEY: không bắt đầu bằng sb_secret_ — cần một «Secret key» ở trang API Keys của dự án Supabase",
+  },
+  {
+    name: "khoá kho ảnh là khoá Publishable",
+    answers: [TOKEN, POOLER(encodeURIComponent(PW)), RESEND, "sb_publishable_test_0000", ""],
+    line: "PHOTO_STORE_KEY: là khoá Publishable, cần một «Secret key» (bắt đầu bằng sb_secret_)",
   },
   {
     name: "môi trường chưa có",
@@ -347,7 +373,7 @@ describe("E3 · đầu vào sai thì không đặt khoá nào", () => {
       expect(r.code).not.toBe(0);
       expect(r.lines).toContain(`dat-khoa: ${c.line}`);
       expect(r.sets).toHaveLength(0);
-      expect(outputLeaks(r.stdout + r.stderr, { TOKEN, RESEND, PW })).toEqual([]);
+      expect(outputLeaks(r.stdout + r.stderr, { TOKEN, RESEND, PW, PHOTO })).toEqual([]);
     });
   }
 
@@ -365,10 +391,11 @@ describe("E3 · đầu vào sai thì không đặt khoá nào", () => {
       "dat-khoa: staging: lỗi khi đặt RESEND_API_KEY; đã đặt: VERCEL_TOKEN, MIGRATE_DATABASE_URL",
     );
     expect(outputLeaks(r.stdout + r.stderr, { TOKEN, RESEND, PW })).toEqual([]);
-    const again = await run(ctx, ["staging"], ["", "", RESEND, ""]);
+    const again = await run(ctx, ["staging"], ["", "", RESEND, PHOTO, ""]);
     expect(again.code, again.stdout + again.stderr).toBe(0);
     expect(again.sets.map((c) => c.argv[2])).toEqual([
       "RESEND_API_KEY",
+      "PHOTO_STORE_KEY",
       "AUTH_SECRET",
       "LOGIN_DB_PASSWORD",
     ]);

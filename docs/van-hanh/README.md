@@ -30,16 +30,17 @@ Mỗi bước trong bốn quy trình ghi bốn điều: làm ở đâu, gõ hay 
 
 ## Lệnh của kho
 
-| Lệnh                           | Làm gì                                                                                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make dat-khoa`                | Hỏi ẩn các khoá do dịch vụ cấp, tự sinh hai khoá, đặt tất cả vào hai môi trường GitHub                                                                                      |
-| `make deploy ENV=staging`      | Đưa commit đang đứng lên bản thử: kiểm cấu hình, áp migration, đặt mật khẩu vai đăng nhập, kiểm cách ly, đẩy biến sang Vercel, dựng, kiểm, gắn tên miền                     |
-| `make deploy ENV=production`   | Như trên cho bản thật; trước hết đòi bản thử đã chạy đúng commit này                                                                                                        |
-| `make smoke ENV=staging`       | Kiểm nhanh chỉ đọc địa chỉ `APP_URL` của môi trường                                                                                                                         |
-| `make rollback ENV=production` | Trỏ tên miền về bản trước, rồi kiểm nhanh; vừa xoay mật khẩu vai đăng nhập thì đọc trước mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md) |
-| `make cach-ly-dich`            | Bộ kiểm cách ly chỉ đọc trên một cơ sở dữ liệu đích                                                                                                                         |
-| `make sao-luu TEP=<tệp>`       | Sao lưu cơ sở dữ liệu đích ra một tệp ngoài kho, kèm tệp đếm dòng                                                                                                           |
-| `make khoi-phuc-thu TEP=<tệp>` | Thử khôi phục tệp sao lưu vào một cơ sở nháp, đếm dòng, kiểm cách ly, in dòng cho nhật ký                                                                                   |
+| Lệnh                           | Làm gì                                                                                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make dat-khoa`                | Hỏi ẩn các khoá do dịch vụ cấp, tự sinh hai khoá, đặt tất cả vào hai môi trường GitHub                                                                                                                                                                                                                          |
+| `make deploy ENV=staging`      | Đưa commit đang đứng lên bản thử: kiểm cấu hình, áp migration, đặt mật khẩu vai đăng nhập, kiểm cách ly, đẩy biến sang Vercel, dựng, kiểm, gắn tên miền                                                                                                                                                         |
+| `make deploy ENV=production`   | Như trên cho bản thật; trước hết đòi bản thử đã chạy đúng commit này                                                                                                                                                                                                                                            |
+| `make smoke ENV=staging`       | Kiểm nhanh chỉ đọc địa chỉ `APP_URL` của môi trường                                                                                                                                                                                                                                                             |
+| `make rollback ENV=production` | Trỏ tên miền về bản trước, rồi kiểm nhanh; vừa xoay mật khẩu vai đăng nhập thì đọc trước mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md)                                                                                                                                     |
+| `make cach-ly-dich`            | Bộ kiểm cách ly chỉ đọc trên một cơ sở dữ liệu đích                                                                                                                                                                                                                                                             |
+| `make sao-luu TEP=<tệp>`       | Sao lưu cơ sở dữ liệu đích ra một tệp ngoài kho, kèm tệp đếm dòng                                                                                                                                                                                                                                               |
+| `make khoi-phuc-thu TEP=<tệp>` | Thử khôi phục tệp sao lưu vào một cơ sở nháp, đếm dòng, kiểm cách ly, in dòng cho nhật ký                                                                                                                                                                                                                       |
+| `make don-anh ENV=staging`     | Xoá hẳn byte của ảnh đã xoá quá 30 ngày ở mọi sàn của môi trường, từng sàn qua một người của sàn ấy được quản lý ảnh toàn sàn; cần `MIGRATE_DATABASE_URL`, `DATABASE_URL` (vai đăng nhập), `SUPABASE_URL`, `PHOTO_STORE_KEY`. Sàn có ảnh đến hạn mà không có ai như vậy thì lệnh gọi tên sàn, để nguyên, báo đỏ |
 
 `ENV` nhận `staging` hoặc `production`. Lệnh chỉ kiểm biến có mặt, không bao giờ in giá trị.
 
@@ -76,18 +77,25 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
 3. **Máy — GitHub: hai môi trường.** Settings › Environments, tạo `staging` và `production`. Môi trường `production`:
    Required reviewers là chủ kho, đặt một lần và máy không bao giờ đổi; Deployment branches and tags: nhánh `main` và thẻ
    khuôn `*v*`. Đặt biến không bí mật (Environment variables): ở cả hai — `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (dự án của
-   môi trường ấy), `APP_URL`, `MAIL_FROM` (Hỏi-1); ở `production` thêm `STAGING_APP_URL`. Máy nhận lại: không biến mới.
+   môi trường ấy), `APP_URL`, `MAIL_FROM` (Hỏi-1), `SUPABASE_URL` (địa chỉ `https://<mã dự án>.supabase.co` của dự án
+   Supabase của môi trường ấy, cho kho ảnh); ở `production` thêm `STAGING_APP_URL`. Máy nhận lại: không biến mới.
    - **Đạt khi:** Settings › Environments liệt hai môi trường; `production` ghi đúng một người duyệt là chủ kho; mỗi môi
      trường liệt đúng các tên biến trên.
    - **Đỏ thì:** không tạo được môi trường — tài khoản của máy thiếu quyền quản trị kho; máy báo chủ kho, không tìm lối
      khác.
-4. **Chủ kho — Supabase: chuỗi nối của vai chủ.** Ở mỗi dự án: nút Connect › Session pooler, chép chuỗi (còn chữ
-   `[YOUR-PASSWORD]` cũng được). Cần mật khẩu vai chủ: lấy trong trình giữ mật khẩu, hay Project Settings › Database ›
-   Reset database password rồi cất mật khẩu mới. Máy nhận lại: chưa — chuỗi dán ở việc 8.
+4. **Chủ kho — Supabase: chuỗi nối của vai chủ và khoá kho ảnh.** Ở mỗi dự án: nút Connect › Session pooler, chép chuỗi
+   (còn chữ `[YOUR-PASSWORD]` cũng được). Cần mật khẩu vai chủ: lấy trong trình giữ mật khẩu, hay Project Settings ›
+   Database › Reset database password rồi cất mật khẩu mới. Rồi, cũng ở mỗi dự án: Project Settings › API Keys, phần
+   «Secret keys», tạo một khoá mới tên `photo-store` và chép nó — đó là khoá máy chủ dùng để cất và đọc ảnh của căn trong
+   kho tệp riêng của dự án ([quyết định 0064](../../wiki/decisions/0064-noi-giu-anh-cua-can.md)). Máy nhận lại: chưa —
+   chuỗi và khoá dán ở việc 8.
    - **Đạt khi:** có hai chuỗi bắt đầu bằng `postgresql://postgres.`, cổng `5432`, mỗi dự án một chuỗi, cùng mật khẩu vai
-     chủ của dự án ấy.
+     chủ của dự án ấy; và hai khoá bắt đầu bằng `sb_secret_`, mỗi dự án một khoá, trang API Keys của mỗi dự án liệt khoá
+     `photo-store`.
    - **Đỏ thì:** chuỗi có cổng `6543` — đó là Transaction pooler, chọn lại Session pooler; không thấy nút Connect — dự án
-     còn đang khởi tạo, chờ vài phút rồi tải lại trang.
+     còn đang khởi tạo, chờ vài phút rồi tải lại trang; khoá chép được bắt đầu bằng `sb_publishable_` — đó là khoá công
+     khai, tạo lại ở phần «Secret keys»; trang chỉ có hai khoá kiểu cũ `anon` và `service_role` — dự án chưa có khoá kiểu
+     mới: tạo chúng ngay trên trang ấy, không dùng khoá `service_role`.
 5. **Chủ kho — Vercel: khoá cho máy đưa bản lên.** Account Settings › Tokens › Create, phạm vi là nhóm có hai dự án, hạn 1
    năm. Ghi ngày hết hạn vào lịch để xoay khoá ([xoay-khoa.md](xoay-khoa.md)). Máy nhận lại: chưa — khoá dán ở việc 8
    thành `VERCEL_TOKEN`.
@@ -108,10 +116,11 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
 8. **Chủ kho — dán khoá: `make dat-khoa`.** Ở máy của chủ kho, trong bản sao của kho, đã đăng nhập `gh`
    (`gh auth status` báo Logged in). Gõ `make dat-khoa` rồi dán từng thứ khi lệnh hỏi, chữ không hiện khi dán:
    khoá Vercel (việc 5, hỏi một lần cho cả hai môi trường), rồi cho mỗi môi trường chuỗi Session pooler (việc 4; chuỗi
-   còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ
-   qua). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật `VERCEL_TOKEN`,
-   `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và `VERCEL_AUTOMATION_BYPASS_SECRET` nếu
-   có) ở cả hai môi trường.
+   còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), khoá kho ảnh `photo-store` của dự án
+   Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua). Lệnh tự
+   sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật `VERCEL_TOKEN`,
+   `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
+   `VERCEL_AUTOMATION_BYPASS_SECRET` nếu có) ở cả hai môi trường.
    - **Đạt khi:** lệnh in `dat-khoa staging: xong` và `dat-khoa production: xong`; Settings › Environments của GitHub liệt
      đủ các tên ấy ở mỗi môi trường (GitHub chỉ hiện tên).
    - **Đỏ thì:** lệnh in `dat-khoa: <lý do>` và chưa đặt khoá nào — sửa đúng chỗ dòng ấy gọi tên rồi chạy lại; dòng `lỗi
@@ -173,6 +182,8 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
              MAIL_FROM: ${{ vars.MAIL_FROM }}
              APP_URL: ${{ vars.APP_URL }}
+             SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+             PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
              VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
      production:
@@ -197,6 +208,8 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              MAIL_FROM: ${{ vars.MAIL_FROM }}
              APP_URL: ${{ vars.APP_URL }}
              STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
+             SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+             PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
              VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
    ```
 
@@ -262,6 +275,36 @@ chạy một lượt Deploy để bước `vai-dang-nhap` đặt nó vào cơ s�
 `make dat-khoa XOAY=1` sinh lại nó. Lượt Deploy đặt mật khẩu tự giữ ấy cũng là một lần xoay mật khẩu vai đăng nhập: sau
 lượt ấy, đọc mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md) trước khi lùi bản.
 
+## Thêm kho ảnh cho hai môi trường đang chạy
+
+Hàng 15 (ảnh của căn) giữ byte ảnh của bản thử và bản thật ở kho tệp riêng của dự án Supabase mỗi môi trường
+([quyết định 0064](../../wiki/decisions/0064-noi-giu-anh-cua-can.md)). Từ khi mã ấy lên `main`, mỗi lượt đưa bản lên đỏ ở
+bước `cau-hinh` với dòng `thiếu biến SUPABASE_URL` hay `thiếu biến PHOTO_STORE_KEY` cho tới khi bốn việc dưới xong; bản
+đang chạy không đổi. Máy dev, CI và lượt chấm giữ ảnh ở Postgres, không cần khoá nào. Làm theo thứ tự:
+
+1. **Chủ kho — Supabase: hai khoá kho ảnh.** Như phần thứ hai của việc 4: ở trang API Keys của mỗi dự án
+   (`onehub-inventory-thu`, `onehub-inventory`), phần «Secret keys», tạo một khoá tên `photo-store` và chép nó.
+   - **Đạt khi:** hai khoá bắt đầu bằng `sb_secret_`, mỗi dự án một khoá.
+   - **Đỏ thì:** như dòng «Đỏ thì» của việc 4.
+2. **Chủ kho — dán khoá: `make dat-khoa`.** Như việc 8. Lệnh hỏi lại mọi khoá: Enter để giữ các khoá đã có, chỉ dán
+   khoá kho ảnh khi lệnh hỏi `PHOTO_STORE_KEY` của mỗi môi trường — khoá của dự án bản thử cho `staging`, của dự án bản
+   thật cho `production`.
+   - **Đạt khi:** lệnh in `dat-khoa staging: đặt PHOTO_STORE_KEY`, `dat-khoa production: đặt PHOTO_STORE_KEY` và hai dòng
+     `xong`.
+   - **Đỏ thì:** `dat-khoa: PHOTO_STORE_KEY: không bắt đầu bằng sb_secret_ …` hay `… là khoá Publishable …` — chép lại khoá
+     ở phần «Secret keys» rồi chạy lại; lệnh chưa đặt khoá nào.
+3. **Máy — GitHub: biến `SUPABASE_URL`.** Như việc 3: biến không bí mật `SUPABASE_URL` ở mỗi môi trường, địa chỉ
+   `https://<mã dự án>.supabase.co` của đúng dự án ấy.
+   - **Đạt khi:** Settings › Environments của mỗi môi trường liệt `SUPABASE_URL`.
+   - **Đỏ thì:** như việc 3.
+4. **Chủ kho — gộp PR tệp CI.** Máy mở PR thêm hai dòng `SUPABASE_URL` và `PHOTO_STORE_KEY` vào bước `make deploy` của
+   cả hai việc trong `deploy.yml`, đúng như khối ở việc 9. Chủ kho gộp khi các bước kiểm xanh.
+   - **Đạt khi:** lượt Deploy kế có `deploy staging: cau-hinh đạt` và `bien đạt`; bản thử thêm và xem được ảnh của căn.
+   - **Đỏ thì:** `cau-hinh ĐỎ — thiếu biến …` — việc 2 hay 3 chưa xong ở môi trường ấy; các dòng khác — bảng «Đỏ thì làm
+     gì» của [dua-ban-len.md](dua-ban-len.md).
+
+Xoay khoá kho ảnh: hàng `PHOTO_STORE_KEY` của bảng trong [xoay-khoa.md](xoay-khoa.md).
+
 ## Bảng biến
 
 Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ kho» là máy của người vận hành, khi chạy lệnh bằng tay; giữ biến
@@ -274,6 +317,8 @@ Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ k
 | `LOGIN_DB_PASSWORD`               | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); máy chủ kho khi chủ kho tự giữ   | Mật khẩu vai `quy_hang_login`; lệnh dựng chuỗi vai đăng nhập từ chuỗi vai chủ với mật khẩu này |
 | `AUTH_SECRET`                     | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); lệnh đưa bản lên đẩy sang Vercel | Khoá băm mã đăng nhập                                                                          |
 | `RESEND_API_KEY`                  | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | Gửi thư mã đăng nhập và thư mời                                                                |
+| `PHOTO_STORE_KEY`                 | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | «Secret key» `sb_secret_…` của dự án Supabase: máy chủ cất và đọc byte ảnh của căn             |
+| `SUPABASE_URL`                    | GitHub, biến của mỗi môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel                 | Địa chỉ `https://<mã dự án>.supabase.co` của dự án Supabase, nơi kho ảnh nằm                   |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub, khoá của cả hai môi trường (`make dat-khoa`) — chỉ khi bật bảo vệ; máy chủ kho      | Lệnh kiểm nhanh đọc được địa chỉ riêng của bản mới                                             |
 | `VERCEL_ORG_ID`                   | GitHub, biến của cả hai môi trường (máy đặt); máy chủ kho                                   | Nhóm Vercel chứa hai dự án                                                                     |
 | `VERCEL_PROJECT_ID`               | GitHub, biến của mỗi môi trường (máy đặt, khác nhau); máy chủ kho                           | Dự án Vercel của môi trường                                                                    |

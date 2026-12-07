@@ -181,7 +181,27 @@ insert into luat_thu_hep values
   ('owner_phone_reveals', 'owner_phone_reveals_insert_by_permission',
    '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
-  WHERE ((o.listing_id = owner_phone_reveals.listing_id) AND (o.contact_id = owner_phone_reveals.contact_id) AND (o.removed_at IS NULL)))))');
+  WHERE ((o.listing_id = owner_phone_reveals.listing_id) AND (o.contact_id = owner_phone_reveals.contact_id) AND (o.removed_at IS NULL)))))'),
+  -- 026_anh_can.sql (hàng 15): Public photos are read with viewListings, Private ones with viewInternalPhotos (own
+  -- scope: the unit one keeps, app.listing_kept_by_me); photos are added with addListingPhoto and changed with
+  -- updateListingPhoto or removeListingPhoto (the same own scope); bytes follow their photo row: read when the row is,
+  -- added with addListingPhoto, removed with removeListingPhoto or addListingPhoto.
+  ('listing_photos', 'listing_photos_read_by_permission',
+   '(((permission = ''Public''::text) AND (app.allowed(''viewListings''::text) = ''company''::text)) OR (app.allowed(''viewInternalPhotos''::text) = ''company''::text) OR ((app.allowed(''viewInternalPhotos''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+  ('listing_photos', 'listing_photos_insert_by_permission',
+   '((app.allowed(''addListingPhoto''::text) = ''company''::text) OR ((app.allowed(''addListingPhoto''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+  ('listing_photos', 'listing_photos_update_by_permission',
+   '((app.allowed(''updateListingPhoto''::text) = ''company''::text) OR (app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (((app.allowed(''updateListingPhoto''::text) = ''own''::text) OR (app.allowed(''removeListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(listing_id)))'),
+  ('photo_bytes', 'photo_bytes_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM listing_photos p
+  WHERE (p.id = photo_bytes.photo_id)))'),
+  ('photo_bytes', 'photo_bytes_insert_by_permission',
+   '(app.allowed(''addListingPhoto''::text) IS NOT NULL)'),
+  ('photo_bytes', 'photo_bytes_delete_by_permission',
+   '(EXISTS ( SELECT
+   FROM listing_photos p
+  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -1526,7 +1546,184 @@ begin
 end $$;
 rollback;
 
--- 32. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
+-- 32. Photos of a listing (row 15, hồ sơ anh-va-san-sang-ban, AC-8): company B — even a team lead with every photo
+--     action — neither reads, changes nor removes A's photo rows or photo bytes, by photo id or by listing id; it cannot
+--     write a photo row or bytes in A's name, nor hang its own photo or bytes on A's listing or A's photo. Positive
+--     control: A's keeper reads both rows and both bytes. Break file: db/tests/pha-thu/anh-can-khong-ep.sql.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'anh-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'anh-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent,TeamLead}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000f0001', '00000000-0000-4000-8000-00000000000a', 'Incomplete',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000f0002', '00000000-0000-4000-8000-00000000000b', 'Incomplete',
+   '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
+                            thumb_height, full_bytes, thumb_bytes, added_by) values
+  ('00000000-0000-4000-8000-0000000f0011', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000f0001', 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3,
+   '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000f0012', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000f0001', 'Private', false, 'image/webp', 2560, 1920, 480, 360, 3, 3,
+   '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000f0021', '00000000-0000-4000-8000-00000000000b',
+   '00000000-0000-4000-8000-0000000f0002', 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3,
+   '00000000-0000-4000-8000-0000000000b2');
+insert into photo_bytes (company_id, photo_id, variant, bytes) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0011', 'full', '\x010203'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0012', 'full', '\x010203'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000f0021', 'full', '\x010203');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  -- Positive control: A's keeper sees both photos of its listing and both bytes.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from listing_photos;
+  if n <> 2 then raise exception 'HỎNG anh-can-theo-san: đối chứng — người giữ căn sàn A thấy % ảnh', n; end if;
+  select count(*) into n from photo_bytes;
+  if n <> 2 then raise exception 'HỎNG anh-can-theo-san: đối chứng — người giữ căn sàn A thấy % bản byte', n; end if;
+  -- Company B's team lead, by photo id and by listing id: nothing seen.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from listing_photos
+   where id in ('00000000-0000-4000-8000-0000000f0011', '00000000-0000-4000-8000-0000000f0012');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B thấy % ảnh của A theo mã ảnh', n; end if;
+  select count(*) into n from listing_photos where listing_id = '00000000-0000-4000-8000-0000000f0001';
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B thấy % ảnh của A theo mã lần chào', n; end if;
+  select count(*) into n from photo_bytes
+   where photo_id in ('00000000-0000-4000-8000-0000000f0011', '00000000-0000-4000-8000-0000000f0012');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B thấy % bản byte của A theo mã ảnh', n; end if;
+  select count(*) into n from photo_bytes where company_id = '00000000-0000-4000-8000-00000000000a';
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B thấy % bản byte của A theo mã sàn', n; end if;
+  -- Changes and removals: by photo id, by listing id.
+  update listing_photos set is_cover = false where id = '00000000-0000-4000-8000-0000000f0011';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B đổi bìa % ảnh của A theo mã ảnh', n; end if;
+  update listing_photos set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000b2'
+   where listing_id = '00000000-0000-4000-8000-0000000f0001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B gỡ % ảnh của A theo mã lần chào', n; end if;
+  delete from photo_bytes where photo_id = '00000000-0000-4000-8000-0000000f0011';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B xoá % bản byte của A theo mã ảnh', n; end if;
+  delete from photo_bytes where photo_id in (select id from listing_photos
+                                              where listing_id = '00000000-0000-4000-8000-0000000f0001');
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B xoá % bản byte của A theo mã lần chào', n; end if;
+  -- Writes in A's name, and B's own rows hung on A's listing or A's photo: refused.
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width, '
+    'thumb_height, full_bytes, thumb_bytes, added_by) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000f0001'', ''Public'', ''image/webp'', 1, 1, 1, 1, 1, 1, '
+    '''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width, '
+    'thumb_height, full_bytes, thumb_bytes, added_by) values (''00000000-0000-4000-8000-00000000000b'', '
+    '''00000000-0000-4000-8000-0000000f0001'', ''Public'', ''image/webp'', 1, 1, 1, 1, 1, 1, '
+    '''00000000-0000-4000-8000-0000000000b2'')', 'listing_photos_listing');
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'insert into photo_bytes (company_id, photo_id, variant, bytes) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000f0011'', ''thumb'', ''\x01'')', 'row-level security');
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'set constraints all immediate; insert into photo_bytes (company_id, photo_id, variant, bytes) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000f0011'', ''thumb'', ''\x01'')',
+    'photo_bytes_photo');
+  -- No company chosen: nothing.
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from listing_photos;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn thấy % ảnh', n; end if;
+  select count(*) into n from photo_bytes;
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn thấy % bản byte', n; end if;
+  raise notice 'ok anh-can-theo-san — đọc, đổi, gỡ, xoá byte theo mã ảnh và mã lần chào, ghi tên sàn khác';
+end $$;
+rollback;
+
+-- 33. Private photos by role (row 15, AC-7): in company A a buyer agent and a list agent who does not keep the unit see
+--     the Public photo and its bytes but neither the Private photo nor its bytes, and change no photo of that listing;
+--     the keeper and a team lead see the Private photo (positive controls), and the keeper changes its photos.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'giu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a3', 'khong-giu-a@example.test', '[Tên] 02'),
+  ('00000000-0000-4000-8000-0000000000a4', 'truong-nhom-a@example.test', '[Tên] TL'),
+  ('00000000-0000-4000-8000-0000000000a6', 'dau-khach-a@example.test', '[Tên] ĐK');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a3', '[Tên] 02', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] TL', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên] ĐK', '{BuyerAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000f0001', '00000000-0000-4000-8000-00000000000a', 'Incomplete',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
+                            thumb_height, full_bytes, thumb_bytes, added_by) values
+  ('00000000-0000-4000-8000-0000000f0011', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000f0001', 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3,
+   '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000f0012', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000f0001', 'Private', false, 'image/webp', 2560, 1920, 480, 360, 3, 3,
+   '00000000-0000-4000-8000-0000000000a2');
+insert into photo_bytes (company_id, photo_id, variant, bytes) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0011', 'full', '\x010203'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0012', 'full', '\x010203');
+set local role quy_hang_app;
+do $$
+declare n int; nguoi text; ten text;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  -- The buyer agent and the list agent who does not keep the unit.
+  foreach nguoi in array array['00000000-0000-4000-8000-0000000000a6', '00000000-0000-4000-8000-0000000000a3'] loop
+    ten := case nguoi when '00000000-0000-4000-8000-0000000000a6' then 'đầu khách' else 'đầu chủ không giữ căn' end;
+    perform set_config('app.user_id', nguoi, true);
+    select count(*) into n from listing_photos where permission = 'Public';
+    if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — % thấy % ảnh Gửi được', ten, n; end if;
+    select count(*) into n from photo_bytes where photo_id = '00000000-0000-4000-8000-0000000f0011';
+    if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — % thấy % bản byte ảnh Gửi được', ten, n; end if;
+    select count(*) into n from listing_photos where permission = 'Private';
+    if n <> 0 then raise exception 'HỎNG anh-noi-bo-theo-vai: % thấy % ảnh Nội bộ', ten, n; end if;
+    select count(*) into n from listing_photos where id = '00000000-0000-4000-8000-0000000f0012';
+    if n <> 0 then raise exception 'HỎNG anh-noi-bo-theo-vai: % thấy ảnh Nội bộ theo mã ảnh', ten; end if;
+    select count(*) into n from photo_bytes where photo_id = '00000000-0000-4000-8000-0000000f0012';
+    if n <> 0 then raise exception 'HỎNG anh-noi-bo-theo-vai: % thấy % bản byte ảnh Nội bộ', ten, n; end if;
+    update listing_photos set permission = 'Private', is_cover = false
+     where listing_id = '00000000-0000-4000-8000-0000000f0001';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'HỎNG anh-noi-bo-theo-vai: % đổi được % ảnh của căn người khác giữ', ten, n; end if;
+    delete from photo_bytes where photo_id = '00000000-0000-4000-8000-0000000f0011';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'HỎNG anh-noi-bo-theo-vai: % xoá được % bản byte của căn người khác giữ', ten, n; end if;
+    perform pg_temp.phai_loi('anh-noi-bo-theo-vai',
+      'insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width, '
+      'thumb_height, full_bytes, thumb_bytes, added_by) values (''00000000-0000-4000-8000-00000000000a'', '
+      '''00000000-0000-4000-8000-0000000f0001'', ''Public'', ''image/webp'', 1, 1, 1, 1, 1, 1, '
+      || quote_literal(nguoi) || ')', 'listing_photos_insert_by_permission');
+  end loop;
+  -- Positive controls: the keeper and the team lead see the Private photo and its bytes.
+  foreach nguoi in array array['00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a4'] loop
+    perform set_config('app.user_id', nguoi, true);
+    select count(*) into n from listing_photos where permission = 'Private';
+    if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — % thấy % ảnh Nội bộ', nguoi, n; end if;
+    select count(*) into n from photo_bytes where photo_id = '00000000-0000-4000-8000-0000000f0012';
+    if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — % thấy % bản byte Nội bộ', nguoi, n; end if;
+  end loop;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  update listing_photos set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a2'
+   where id = '00000000-0000-4000-8000-0000000f0012';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — người giữ căn gỡ được % ảnh của mình', n; end if;
+  raise notice 'ok anh-noi-bo-theo-vai — đầu khách và đầu chủ không giữ căn không thấy ảnh Nội bộ, người giữ căn và trưởng nhóm thấy';
+end $$;
+rollback;
+
+-- 34. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
 --     to nobody else; B's admin cannot add a version in A's name; the API role cannot change or delete a version; B
 --     cannot read the price-set time of A's listing. Positive control: A's admin reads A's versions and adds one.
 begin;
