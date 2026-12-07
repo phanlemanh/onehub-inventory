@@ -1,7 +1,7 @@
 "use client";
 
 // The paste previews of the row 12b prototype. A block pasted into the add row's code cell goes to the import preview
-// of row 11 set in a dialog (design §5: «bước Xem trước của Nạp tệp — ghép … đặt trong hộp»): the same marks and counts
+// of row 11 set in a dialog (design §5: «bước Xem trước của ImportScreen — ghép … đặt trong hộp»): the same marks and counts
 // as the import screen (sẽ thêm, sẽ tạo căn chờ — Hỏi-6, bị chặn), each blocked row with its reason, one note per
 // pasted column the write skips (Hỏi-5), the list agent picker for a team lead. A block that starts on
 // existing rows and runs past the bottom keeps row 5's PastePreview, its overflow line now pointing at the add row.

@@ -155,7 +155,7 @@ const unitWord = () => lower(label("Unit"));
 /** Every sentence of the prototype that is not a concept of the label table. */
 export const COPY = {
   picker: "Bản mẫu 12b",
-  pickerState: "Trạng thái",
+  pickerState: label("StandardStatus"),
   pickerRole: "Vai",
   pickerPaste: "Dán khối mẫu",
   pickerNote: "Dữ liệu mẫu, không ghi gì.",
@@ -206,7 +206,6 @@ export const COPY = {
   },
   appliedToast: (n: number) => `Đã thêm ${n} ${unitWord()}`,
   undone: (n: number) => `Đã hoàn tác ${n} ${unitWord()}`,
-  undo: "Hoàn tác",
   beyondRows: (n: number) =>
     `${n} dòng thừa dưới đáy bảng — dán vào dòng trống cuối bảng để thêm ${unitWord()}`,
   rowPasteTitle: (n: number) => `Dán vào ${n} dòng`,

@@ -5,8 +5,8 @@
 // data only, no server. `?state=` opens one row of the design doc's state table, `?vai=` the role.
 import { useMemo, useRef, useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
 
+import { notifyResult } from "@/components/templates/notify";
 import { typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import {
   DataRegion,
@@ -239,7 +239,11 @@ function draftView(code: string, needsKeeper: boolean): RecordView {
     ),
     footer: (
       <div data-slot="record-footer" className="flex flex-col gap-2 border-t bg-background p-4">
-        <Button size="lg" className="w-full" onClick={() => toast(COPY.draftSaveStandIn)}>
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => notifyResult({ message: COPY.draftSaveStandIn })}
+        >
           {label("CreateListing")}
         </Button>
       </div>
@@ -307,16 +311,13 @@ export function ThemCanTrenLuoiShowcase({ state, role }: { state: ProtoState; ro
   };
 
   const applied = (fresh: readonly GridRow[]) => {
-    toast.success(COPY.appliedToast(fresh.length), {
-      duration: state === "da-ap" ? Number.POSITIVE_INFINITY : undefined,
-      action: {
-        label: COPY.undo,
-        onClick: () => {
-          const gone = new Set(fresh.map((r) => r.id));
-          setRows((all) => all.filter((r) => !gone.has(r.id)));
-          setAdded(new Set());
-          toast(COPY.undone(fresh.length));
-        },
+    notifyResult({
+      message: COPY.appliedToast(fresh.length),
+      undo: () => {
+        const gone = new Set(fresh.map((r) => r.id));
+        setRows((all) => all.filter((r) => !gone.has(r.id)));
+        setAdded(new Set());
+        notifyResult({ message: COPY.undone(fresh.length) });
       },
     });
   };
