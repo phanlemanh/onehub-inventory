@@ -1,11 +1,13 @@
 // Row migrate-doc-so-duoi-tai (_acceptance/migrate-doc-so-duoi-tai/evals.yaml E8, AC-7): migrate.sh does not decide
 // «not applied» from a short read of the ledger. PSQL points at a wrapper that forwards every statement to this lane's
-// Postgres and changes only the reply of the ledger read (`select … from public.schema_migrations`), in four kinds
-// written before the code:
+// Postgres and changes only the reply of the ledger read (`select … from public.schema_migrations`), in five kinds
+// (the first four written before the code, so-dai after round 1 of grading):
 //   nguyen-ven    the real reply
 //   rong          empty, every time
 //   ba-dong-dau   the first three lines of the real reply, every time
 //   rong-mot-lan  empty the first time, the real reply after
+//   so-dai        the real reply with PAD_LINES more names, a whole read of a long ledger: a membership check that
+//                 pipes the list into `grep -q` dies of SIGPIPE under pipefail and reads «applied» as «not applied»
 // HUONG=do (set by _acceptance/migrate-doc-so-duoi-tai/rang/chay.sh, with MIGRATE_SH pointing at the base commit's
 // script) asserts what the old script does instead: it applies again the first ledger file missing from the reply.
 import { spawnSync } from "node:child_process";
@@ -26,7 +28,10 @@ const LANE = process.env["DB_LANE"] ?? "c";
 const PORT = process.env["DB_PORT"] ?? "5581";
 const ADMIN_URL =
   process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
-const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan"] as const;
+const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan", "so-dai"] as const;
+/** About 470 KB of extra names: far past a pipe buffer and grep's first read, so the old check fails every time. */
+const PAD_LINES = 5000;
+const PAD_TAIL = "x".repeat(80);
 type Kind = (typeof KINDS)[number];
 
 /** The wrapper: counts every ledger read in $WRAP_DOC, every changed reply in $WRAP_DEM, keeps the reply in $WRAP_TRA. */
@@ -42,6 +47,16 @@ case "$WRAP_KIEU" in
   rong) echo . >>"$WRAP_DEM"; exit 0 ;;
   ba-dong-dau) echo . >>"$WRAP_DEM"; tra=$(psql_that "$@"); printf '%s\\n' "$tra" | head -3 | tee -a "$WRAP_TRA"; exit 0 ;;
   rong-mot-lan) if [ ! -s "$WRAP_DEM" ]; then echo . >>"$WRAP_DEM"; exit 0; fi ;;
+  so-dai)
+    echo . >>"$WRAP_DEM"
+    tra=$(psql_that "$@")
+    them=$(seq -f 'zz_dem_%05g_${PAD_TAIL}' 1 ${PAD_LINES})
+    cuoi=$(printf '%s\n' "$tra" | tail -n 1)
+    case "$cuoi" in
+      "#het "*) n=$(printf '%s' "$cuoi" | cut -d' ' -f2); printf '%s\n' "$tra" | sed '$d'; printf '%s\n' "$them"; echo "#het $((n + ${PAD_LINES}))" ;;
+      *) printf '%s\n' "$tra"; printf '%s\n' "$them" ;;
+    esac
+    exit 0 ;;
 esac
 exec docker exec -i onehub-inventory-db-${LANE} psql -U postgres "$@"
 `;
@@ -110,19 +125,20 @@ describe("so-thieu (E8)", () => {
           if (kind === "nguyen-ven") continue;
           if (o.changed === 0)
             faults.push(`so-thieu: lệnh bọc không nhận câu đọc của gốc so (${kind})`);
-          const first = real.find((n) => !o.reply.includes(n));
+          const first = kind === "so-dai" ? real[0] : real.find((n) => !o.reply.includes(n));
           if (!o.stderr.includes(`lỗi khi áp ${first}`))
             faults.push(`so-thieu: bản gốc so không áp lại — lệnh bọc không phân biệt (${said})`);
           continue;
         }
         expect(after, `${kind}: sổ đổi`).toEqual(real);
-        if (kind === "nguyen-ven" || kind === "rong-mot-lan") {
+        if (kind === "nguyen-ven" || kind === "rong-mot-lan" || kind === "so-dai") {
           expect(o.code, said).toBe(0);
           expect(o.stdout, said).toContain("xong — 0 migration mới");
           if (kind === "rong-mot-lan") {
             expect(o.changed, said).toBe(1);
             expect(o.reads, said).toBeGreaterThanOrEqual(2);
           }
+          if (kind === "so-dai") expect(o.changed, said).toBe(1);
         } else {
           expect(o.code, said).not.toBe(0);
           expect(o.stderr, said).toContain("không đọc trọn sổ migration");
@@ -134,7 +150,7 @@ describe("so-thieu (E8)", () => {
       rmSync(dir, { recursive: true, force: true });
       await db.drop();
     }
-    expect(ran).toBe(4);
+    expect(ran).toBe(KINDS.length);
     expect(faults).toEqual([]);
   }, 300_000);
 });
