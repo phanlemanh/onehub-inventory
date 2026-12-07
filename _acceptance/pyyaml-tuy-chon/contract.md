@@ -5,7 +5,7 @@ slug: pyyaml-tuy-chon
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tooling, tests]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-07
 design_doc: docs/superpowers/specs/2026-12-06-pyyaml-tuy-chon-design.md
@@ -89,3 +89,7 @@ riêng với python3 không có PyYAML: xanh (Notes).
   «mo hinh khop bang that (VP11 r1)» xanh trên lane Postgres riêng với python3 không có PyYAML.
 - `tools/repo_ontology.py` thuộc tầng `high` của `governance/autonomy.yaml`: code owner gộp.
 - Sau khi gộp, hash của `tools/repo_ontology.py` lệch với `.repo-setup.json`; lần `upgrade` repo-setup kế có thể báo xung đột ở tệp này.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - Ngoài-2: Mô tả PR #199 phải được giữ khớp với thay đổi; bản hiện tại đã viết lại trước khi ký.
+  - Ngoài-3: Khi máy không có PyYAML, một khoá trong nháy có chữ thừa trước dấu hai chấm bị đọc lệch lặng lẽ thay vì báo lỗi.
+  - Ngoài-5: Phép kiểm E5 chỉ soi các dòng có từ khoá, nên có thể sót một bài kiểm nhiều dòng bị làm yếu.
