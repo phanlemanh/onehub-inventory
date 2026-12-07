@@ -2,7 +2,8 @@
 //   DB_LANE=n DB_PORT=5563 npx playwright test -c playwright.db.config.ts tests/e2e-db/thue-phi.spec.ts
 // People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts); this file never signs in by itself.
 //   dat-muc-roi-bang-hang-doi — E6-e2e: company A's admin saves brokerage 2% and switches the registration fee off on
-//                               the screen; A's ListAgent sees 2,88 tỷ on the 3 tỷ fees-included row; back to 1% shows
+//                               the screen; A's ListAgent sees the 3 tỷ fees-included row keep its amount until its
+//                               price is set again (row 19b, AC-4), then 2,88 tỷ; back to 1% and set again shows
 //                               2,91 tỷ; company B's ListAgent sees the defaults. At 1440 the Về tay cell of
 //                               that row sits inside the view with the second column open, before any sideways scroll.
 //   vai-khac-chi-doc          — E4 in the browser: the three other roles read the part, no field, no save.
@@ -24,7 +25,7 @@ import { formatMoney } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import { FEE_COPY } from "../../src/modules/company-config/ui/fee-copy";
 
-import { seedSampleInventory } from "../db/can-mau";
+import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
@@ -107,6 +108,53 @@ async function netCell(page: Page) {
   const body = page.locator('[data-slot="data-region-body"] tbody tr');
   const tr = body.filter({ hasText: "S1.02" }).filter({ hasText: "0602" }).first();
   return tr.locator('td[data-col-id="custom.netToSeller"]');
+}
+
+/** Sample id of row 0602 · S1.02 (3 tỷ, fees included) in tests/db/can-mau.ts. */
+const ROW_0602 = "4d415500-0001-4000-8000-000000000008";
+
+/**
+ * Row 19b (lich-su-muc-thue-phi, AC-4): a listing keeps the fee schedule it was priced under, so the Về tay amount moves
+ * only once its price is set again. Sets the price of row 0602 · S1.02 away and back in company A's grid cell (3,1 tỷ,
+ * then 3 tỷ), the way the 19b browser case sets a price again, and waits until the database holds each price.
+ */
+async function setPriceAgain(page: Page) {
+  const [a] = await owner<{ id: string }>("select id from companies where name = $1", [COMPANY.a]);
+  const id = companyListingId(a!.id, ROW_0602);
+  for (const [text, value] of [
+    ["3,1 tỷ", 3_100_000_000],
+    ["3 tỷ", 3_000_000_000],
+  ] as const) {
+    await page.goto("/inventory");
+    await regionReady(page);
+    const tr = page
+      .locator('[data-slot="data-region-body"] tbody tr')
+      .filter({ hasText: "S1.02" })
+      .filter({ hasText: "0602" })
+      .first();
+    const cell = tr.locator('td[data-col-id="Listing.listPrice"]');
+    await cell.scrollIntoViewIfNeeded();
+    await cell.click({ position: { x: 3, y: 3 } });
+    await expect(cell).toHaveAttribute("data-cell-focused", /.*/);
+    const editor = page.locator('[data-slot="cell-editor"]');
+    await page.keyboard.type(text.slice(0, 1));
+    await expect(editor.getByRole("textbox")).toBeFocused();
+    await page.keyboard.type(text.slice(1));
+    await page.keyboard.press("Enter");
+    // A big change asks once more under the cell (row 4): «Đổi giá» confirms it.
+    const ask = page.locator('[data-slot="price-ask"]');
+    await ask.waitFor({ timeout: 1_500 }).catch(() => {});
+    if (await ask.isVisible()) await editor.getByRole("button", { name: "Đổi giá" }).click();
+    await expect
+      .poll(async () => {
+        const [l] = await owner<{ p: string }>(
+          "select list_price::text as p from listings where id = $1",
+          [id],
+        );
+        return Number(l?.p);
+      })
+      .toBe(value);
+  }
 }
 
 async function setSchedule(page: Page, brokerage: string, registrationOn: boolean) {
@@ -317,8 +365,14 @@ test.describe("thue phi", () => {
   });
 
   test("dat-muc-roi-bang-hang-doi", async ({ browser }, info) => {
+    // Under AC-4 of row 19b (lich-su-muc-thue-phi) a listing keeps the fee schedule it was priced under: a saved
+    // schedule moves the Về tay amount of row 0602 only once its price is set again (setPriceAgain).
     test.skip(info.project.name !== "1440", "the data case runs at 1440");
     const admin = await as(browser, "a-CompanyAdmin", info);
+    const agent = await as(browser, "a-ListAgent", info);
+    const before = (await (await netCell(agent)).innerText()).trim();
+    // The sample row was priced before A's first save: «theo mức từ trước», the defaults (a retry starts elsewhere).
+    if (info.retry === 0) expect(before).toBe(formatMoney(2_895_000_000));
     await setSchedule(admin, "2", false);
     const rows = await owner<{ code: string; rate_bp: number; included: boolean }>(
       `select code, rate_bp, included from company_fee_items f join companies c on c.id = f.company_id
@@ -330,7 +384,9 @@ test.describe("thue phi", () => {
       { code: "registration", rate_bp: 50, included: false },
     ]);
 
-    const agent = await as(browser, "a-ListAgent", info);
+    // Not priced again yet: the amount stays where it was.
+    await expect(await netCell(agent)).toHaveText(before);
+    await setPriceAgain(agent);
     const cell = await netCell(agent);
     await expect(cell).toHaveText("2,88 tỷ");
     // With the second column open and no sideways scroll, the Về tay cell sits inside the view.
@@ -340,6 +396,8 @@ test.describe("thue phi", () => {
     await proof(agent, info, "inventory");
 
     await setSchedule(admin, "1", false);
+    await expect(await netCell(agent)).toHaveText("2,88 tỷ");
+    await setPriceAgain(agent);
     await expect(await netCell(agent)).toHaveText("2,91 tỷ");
 
     const other = await as(browser, "b-ListAgent", info);
