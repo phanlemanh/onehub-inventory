@@ -94,7 +94,7 @@ async function as(browser: Browser, who: string, info: TestInfo): Promise<Page> 
 }
 
 async function openPart(page: Page) {
-  await page.goto("/company-layer?part=fee-schedule");
+  await page.goto("/settings/fee-schedule");
   await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
 }
 const row = (page: Page, code: string) => page.locator(`[data-fee="${code}"]`);
@@ -372,7 +372,7 @@ test.describe("thue phi", () => {
     ).toBe(true);
     await proof(admin, info, "tuy-chinh-san");
     const members = await as(browser, "a-CompanyAdmin", info);
-    await members.goto("/members");
+    await members.goto("/settings/members");
     await expect(members.locator('[data-state="ready"]')).toBeVisible();
     await proof(members, info, "members");
     const agent = await as(browser, "a-ListAgent", info);
@@ -604,7 +604,7 @@ test.describe("thue phi", () => {
       await openPart(admin);
       await frame(admin, `E9-thue-phi-${size}`);
       const members = await as(browser, "a-CompanyAdmin", info);
-      await members.goto("/members");
+      await members.goto("/settings/members");
       await expect(members.locator('[data-state="ready"]')).toBeVisible();
       await frame(members, `E9-thanh-vien-${size}`);
     }

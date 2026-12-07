@@ -1,0 +1,13 @@
+# Row IA-1: the look of the app (light, dark, following the device), the first place of the person's group of the
+# settings entry; /settings opens it. Its heading is the account menu's own word «Giao diện»; the register names the
+# entry it belongs to.
+id: appearance
+route: /settings/appearance
+title: Settings
+family: null
+audience: staff
+status: built
+vao: null
+nut: []
+nut_chung: [Sáng, Tối, Theo thiết bị]
+hien: []

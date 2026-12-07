@@ -1,0 +1,241 @@
+// Row IA-1 (mot-cho-cai-dat), E1 and E3: one place for every setting, read through the App Shell's real entry list and
+// the permission table's real rule for the four roles. The wanted answers are written by hand from the contract, never
+// derived from the rule they check.
+//   rail          — every role's rail is Today, Inventory, Sent, Settings (AC-1).
+//   groups        — the settings entry has the person's group then the company's, headed by their names (AC-2).
+//   matrix        — 4 roles × 9 places, each cell written beforehand (AC-3).
+//   addresses     — each place lights the settings entry; the address helpers; old addresses answer 308 (AC-4, AC-5).
+//   empty group   — a group with no entry the person may open is not drawn (AC-3).
+//   label         — the settings entry's name comes from the label table (AC-8).
+// Each check has a break case on a copy of the real data that must fail with its pinned message.
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { NAV, navFor, settingsSections } from "../src/app/(app)/nav";
+import nextConfig, { LAYER_PART_ADDRESSES } from "../next.config";
+import { GET as layerGET } from "../src/app/company-layer/route";
+import { LAYER_PARTS_SHOWN } from "../src/modules/company-config/ui";
+import { GET as membersGET } from "../src/app/members/route";
+import {
+  APPEARANCE_HREF,
+  MEMBERS_HREF,
+  oldLayerTarget,
+  SETTINGS_ROUTE,
+} from "../src/app/(app)/settings/routes";
+import {
+  currentEntry,
+  flattenLinks,
+  visibleNav,
+  visibleSections,
+  type NavItem,
+  type NavSection,
+} from "../src/components/templates/nav-items";
+import type { Role } from "../src/generated/ontology";
+import { label } from "../src/modules/company-config";
+import { actionVisibility } from "../src/modules/identity";
+
+const ROLES: Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
+const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean) =>
+  actionVisibility(roles, action as never, mine) === "show";
+
+const RAIL = ["Hôm nay", "Bảng hàng", "Đã gửi", "Cài đặt"];
+
+/** Written by hand from AC-3 and ontology/actions.yaml: which role sees which place. */
+const MATRIX: Record<string, Record<Role, boolean>> = {
+  "Giao diện": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Thành viên": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
+  "Nhãn riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Căn chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Nạp tệp": { ListAgent: true, BuyerAgent: false, TeamLead: true, CompanyAdmin: false },
+  "Mẫu nhập": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  "Thuế phí": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+};
+
+function railOf(nav: readonly NavItem[], role: Role): string[] {
+  return visibleNav(nav, [role], permittedFor([role])).map((i) => i.title);
+}
+
+/** Each group of the settings entry for one role: heading and the titles the column draws. */
+function groupsOf(nav: readonly NavItem[], role: Role) {
+  const entry = currentEntry(nav, [role], APPEARANCE_HREF, permittedFor([role]));
+  if (entry?.href !== SETTINGS_ROUTE) throw new Error(`settings entry not open for ${role}`);
+  return (entry.sections ?? []).map((s) => ({
+    title: s.title,
+    items: flattenLinks(s.items).map((l) => l.title),
+  }));
+}
+
+function checkRail(nav: readonly NavItem[]) {
+  for (const role of ROLES) {
+    if (JSON.stringify(railOf(nav, role)) !== JSON.stringify(RAIL))
+      throw new Error(`rail keeps only the working screens and settings: ${role}`);
+  }
+}
+
+function checkMatrix(nav: readonly NavItem[]) {
+  let cells = 0;
+  for (const role of ROLES) {
+    const seen = new Set(groupsOf(nav, role).flatMap((g) => g.items));
+    for (const [place, row] of Object.entries(MATRIX)) {
+      cells++;
+      if (seen.has(place) !== row[role]) {
+        if (place === "Thành viên" && seen.has(place))
+          throw new Error(`members shows to a role without listMembers: ${role}`);
+        throw new Error(`${place} for ${role}: wanted ${row[role]}`);
+      }
+    }
+  }
+  return cells;
+}
+
+describe("mot-cho-cai-dat", () => {
+  it("rail: every role sees Today, Inventory, Sent, Settings, settings last", () => {
+    checkRail(NAV);
+    expect(NAV.at(-1)!.href).toBe(SETTINGS_ROUTE);
+  });
+
+  it("rail · break: the members entry back on the rail is caught", () => {
+    const broken = [...NAV.slice(0, -1), { href: "/members", title: "Thành viên" }, NAV.at(-1)!];
+    expect(() => checkRail(broken)).toThrow(
+      "rail keeps only the working screens and settings: ListAgent",
+    );
+  });
+
+  it("groups: the person's group then the company's, headed by their names", () => {
+    const nav = navFor({ person: "[Tên] Quản trị MAU", company: "[Sàn MAU]" });
+    const groups = groupsOf(nav, "CompanyAdmin");
+    expect(groups.map((g) => g.title)).toEqual(["[Tên] Quản trị MAU", "[Sàn MAU]"]);
+    expect(groups[0]!.items).toEqual(["Giao diện"]);
+    expect(groups[1]!.items).toEqual([
+      "Thành viên",
+      "Nhãn riêng",
+      "Trường riêng",
+      "Từ điển giá trị",
+      "Căn chờ khớp",
+      "Mẫu nhập",
+      "Thuế phí",
+    ]);
+    for (const g of groups) for (const t of g.items) expect(t).not.toMatch(/\d/);
+  });
+
+  it("matrix: 4 roles × 9 places, each cell as written", () => {
+    expect(checkMatrix(NAV)).toBe(36);
+  });
+
+  it("matrix · break: members without its action is caught", () => {
+    const broken = NAV.map((item) =>
+      item.href === SETTINGS_ROUTE
+        ? {
+            ...item,
+            sections: settingsSections().map((s) => ({
+              ...s,
+              items: s.items.map((l) =>
+                l.href === MEMBERS_HREF ? { ...l, action: undefined } : l,
+              ),
+            })),
+          }
+        : item,
+    );
+    expect(() => checkMatrix(broken)).toThrow(
+      "members shows to a role without listMembers: ListAgent",
+    );
+  });
+
+  it("matrix: the import screen sits right above the import templates for importers", () => {
+    for (const role of ["ListAgent", "TeamLead"] as const) {
+      const items = groupsOf(NAV, role)[1]!.items;
+      expect(items.indexOf("Nạp tệp") + 1).toBe(items.indexOf("Mẫu nhập"));
+    }
+  });
+
+  it("addresses: every place of the column lights the settings entry, the import screen too", () => {
+    const hrefs = settingsSections().flatMap((s) => flattenLinks(s.items).map((l) => l.href));
+    expect(hrefs).toEqual([
+      "/settings/appearance",
+      "/settings/members",
+      "/settings/labels",
+      "/settings/fields",
+      "/settings/aliases",
+      "/settings/pending-units",
+      "/nhap-tep",
+      "/settings/templates",
+      "/settings/fee-schedule",
+    ]);
+    for (const href of hrefs) {
+      const open = currentEntry(
+        NAV,
+        ["CompanyAdmin", "TeamLead"],
+        href,
+        permittedFor(["CompanyAdmin", "TeamLead"]),
+      );
+      expect(open?.href, href).toBe(SETTINGS_ROUTE);
+    }
+  });
+
+  it("addresses: exactly the shown parts are rewritten to the one page; old addresses lead to the new ones", async () => {
+    // Written beforehand: the six parts, in the column's order; «members» and unknown words are no part.
+    expect([...LAYER_PART_ADDRESSES]).toEqual([
+      "labels",
+      "fields",
+      "aliases",
+      "pending-units",
+      "templates",
+      "fee-schedule",
+    ]);
+    expect([...LAYER_PART_ADDRESSES]).toEqual([...LAYER_PARTS_SHOWN]);
+    const rewrites = (await nextConfig.rewrites!()) as { source: string; destination: string }[];
+    const [rule] = rewrites;
+    const matches = (word: string) =>
+      new RegExp(`^${rule!.source.replace(":part", "")}$`).test(`/settings/${word}`);
+    expect(LAYER_PART_ADDRESSES.every(matches)).toBe(true);
+    expect(["members", "appearance", "company-layer", "nope"].some(matches)).toBe(false);
+    expect(rule!.destination).toBe("/settings/company-layer?part=:part");
+    expect(oldLayerTarget({})).toBe("/settings/labels");
+    expect(oldLayerTarget({ part: "pending-units" })).toBe("/settings/pending-units");
+    expect(oldLayerTarget({ part: ["templates", "fields"] })).toBe("/settings/templates");
+    expect(oldLayerTarget({ part: "nope" })).toBe("/settings/labels");
+  });
+
+  it("old addresses: the first answer is a 308 to the new address, without the query", () => {
+    // Written beforehand: old address → Location.
+    const CASES: [string, string][] = [
+      ["/company-layer", "/settings/labels"],
+      ["/company-layer?part=fields", "/settings/fields"],
+      ["/company-layer?part=fee-schedule", "/settings/fee-schedule"],
+      ["/company-layer?part=templates&part=fields", "/settings/templates"],
+      ["/company-layer?part=nope", "/settings/labels"],
+      ["/company-layer?phan=can-cho", "/settings/labels"],
+    ];
+    for (const [from, to] of CASES) {
+      const res = layerGET(new Request(`http://127.0.0.1:3491${from}`));
+      expect([res.status, res.headers.get("location")], from).toEqual([308, to]);
+    }
+    const members = membersGET();
+    expect([members.status, members.headers.get("location")]).toEqual([308, "/settings/members"]);
+  });
+
+  it("empty group: a group with no entry the person may open is not kept", () => {
+    const shown = (sections: readonly NavSection[]) =>
+      visibleSections(sections, () => false).map((g) => g.title);
+    const groups: NavSection[] = [
+      { title: "[Tên] MAU", items: [{ href: APPEARANCE_HREF, title: "Giao diện" }] },
+      {
+        title: "[Sàn MAU]",
+        items: [{ href: MEMBERS_HREF, title: "Thành viên", action: "listMembers" }],
+      },
+      { title: "Góc nhìn", items: [], empty: "Chưa có góc nhìn nào." },
+    ];
+    expect(shown(groups), "empty group drawn").toEqual(["[Tên] MAU", "Góc nhìn"]);
+  });
+
+  it("label: the settings entry is named by the label table", () => {
+    expect(label("Settings")).toBe("Cài đặt");
+    expect(readFileSync("ontology/labels.yaml", "utf8")).toMatch(
+      /\n {2}Settings:\n(?: {4}.*\n)*? {4}pref: Cài đặt\n/,
+    );
+    expect(NAV.at(-1)!.title).toBe(label("Settings"));
+  });
+});

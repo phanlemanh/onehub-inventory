@@ -789,6 +789,11 @@ concepts:
     pref: Tuỳ chỉnh của sàn
     en: Company settings
     avoid: [Lớp riêng, Cài đặt sàn]
+  Settings:
+    kind: surface
+    own: true
+    pref: Cài đặt
+    en: Settings
   ValueDictionary:
     kind: surface
     own: true

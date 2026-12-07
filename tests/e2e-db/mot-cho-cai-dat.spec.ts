@@ -1,0 +1,365 @@
+// Row IA-1 «one place for every setting» on a signed-in App Shell, at the four widths: the rail holds the working
+// screens and the settings entry at its end; the entry's second column has the person's group and the company's group,
+// headed by their names, one kind of entry and no counts; each place shows by the person's roles; the old addresses lead
+// to the new ones; the account menu leads into the person's group and keeps the look. With MOT_CHO_ANH=<folder> it also
+// photographs each state, light and dark, for the Scope Gate (sample data, MAU).
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import pg from "pg";
+
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { openSheet } from "../../tools/e2e_templates/settle";
+import { DB_URL } from "../../playwright.db.config";
+import { chupAnh } from "../e2e/sua-trang";
+import { openAccountMenu, signInWithCode } from "./dang-nhap-vai";
+
+type Role = "CompanyAdmin" | "BuyerAgent" | "TeamLead" | "ListAgent";
+
+let owner: pg.Client;
+test.beforeAll(async () => {
+  owner = new pg.Client({ connectionString: DB_URL });
+  await owner.connect();
+});
+test.afterAll(async () => {
+  await owner.end();
+});
+
+const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+const ANH = process.env["MOT_CHO_ANH"];
+
+/** One person holding `role` in a new sample company; returns the names the group headings must show. */
+async function person(info: TestInfo, role: Role) {
+  const stamp = `${info.project.name}-${role}-${Date.now().toString(36)}`;
+  const email = `mot-cho-${stamp}@example.test`.toLowerCase();
+  const name = `[Tên] ${role} MAU`;
+  const company = `[Sàn cài đặt ${stamp}]`;
+  const user = (
+    await owner.query<{ id: string }>(
+      "insert into identity.users (email, name) values ($1, $2) returning id",
+      [email, name],
+    )
+  ).rows[0]!.id;
+  const companyId = (
+    await owner.query<{ id: string }>("insert into companies (name) values ($1) returning id", [
+      company,
+    ])
+  ).rows[0]!.id;
+  await owner.query(
+    "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+    [companyId, user, name, `{${role}}`],
+  );
+  return { email, name, company };
+}
+
+/** The rail's entries as the person sees them: on a phone, inside the sheet. */
+async function railTitles(page: Page): Promise<string[]> {
+  if (phone(page)) await openSheet(page);
+  const scope = phone(page)
+    ? page.locator('[data-slot="sidebar"][data-mobile]')
+    : page.locator('[data-slot="sidebar"]:not([data-mobile])');
+  const links = scope.locator('[data-sidebar="menu"] > li a[href]');
+  return (await links.evaluateAll((as) =>
+    as.map((a) => a.getAttribute("aria-label") ?? a.getAttribute("title") ?? a.textContent ?? ""),
+  )) as string[];
+}
+
+/** The settings entry's second column: each group's heading and its entries, in order. */
+async function settingsGroups(page: Page) {
+  if (phone(page)) await openSheet(page);
+  const nav = page.locator('nav[aria-label="Cài đặt"]').filter({ visible: true }).first();
+  await expect(nav).toBeVisible();
+  return nav.locator('[data-slot="sidebar-group"]').evaluateAll((groups) =>
+    groups.map((g) => ({
+      heading: g.querySelector('[data-slot="sidebar-group-label"]')?.textContent?.trim() ?? "",
+      items: [...g.querySelectorAll("a[href]")].map((a) => ({
+        title: a.textContent?.trim() ?? "",
+        href: a.getAttribute("href") ?? "",
+      })),
+    })),
+  );
+}
+
+/**
+ * The column's entries marked current are exactly `titles` (on a phone, inside the sheet). It waits for the column to be
+ * drawn: the sheet slides in, so the visible column is read once it is there.
+ */
+async function expectColumnLit(page: Page, titles: string[], message: string) {
+  if (phone(page)) await openSheet(page);
+  const nav = page.locator('nav[aria-label="Cài đặt"]').filter({ visible: true }).first();
+  await expect(nav.locator("a").first(), message).toBeVisible();
+  await expect(nav.locator('a[aria-current="true"]'), message).toHaveText(titles);
+}
+
+/** Whether the rail's settings entry is marked as the open screen. */
+async function settingsLit(page: Page): Promise<boolean> {
+  if (phone(page)) await openSheet(page);
+  const scope = phone(page)
+    ? page.locator('[data-slot="sidebar"][data-mobile]')
+    : page.locator('[data-slot="sidebar"]:not([data-mobile])');
+  return (await scope.locator('a[href="/settings"][aria-current="page"]').count()) === 1;
+}
+
+/**
+ * The device's look, followed by the app: the person's choice is «following the device» (the default), so emulating
+ * the device's scheme is enough and the page is changed only through the app itself.
+ */
+async function lookOf(page: Page, scheme: "light" | "dark") {
+  await page.emulateMedia({ colorScheme: scheme });
+  const html = page.locator("html");
+  if (scheme === "dark") await expect(html).toHaveClass(/\bdark\b/);
+  else await expect(html).not.toHaveClass(/\bdark\b/);
+}
+
+async function photograph(page: Page, info: TestInfo, name: string) {
+  if (!ANH) return;
+  mkdirSync(ANH, { recursive: true });
+  for (const scheme of ["light", "dark"] as const) {
+    await lookOf(page, scheme);
+    await chupAnh(page, { path: join(ANH, `${name}-${info.project.name}-${scheme}.png`) });
+  }
+}
+
+const COMPANY_ADMIN_ITEMS = [
+  "Thành viên",
+  "Nhãn riêng",
+  "Trường riêng",
+  "Từ điển giá trị",
+  "Căn chờ khớp",
+  "Mẫu nhập",
+  "Thuế phí",
+];
+
+test.describe("mot-cho-cai-dat", () => {
+  test(
+    "AC-1 · the rail holds the working screens and the settings entry at its end",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const p = await person(info, "CompanyAdmin");
+      await signInWithCode(page, p.email);
+      expect(await railTitles(page)).toEqual(["Hôm nay", "Bảng hàng", "Đã gửi", "Cài đặt"]);
+      if (phone(page)) {
+        const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Đã gửi"]);
+      }
+      await photograph(page, info, "day-bieu-tuong");
+    },
+  );
+
+  test(
+    "AC-2 · two groups headed by the person's and the company's names, by role",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const admin = await person(info, "CompanyAdmin");
+      await signInWithCode(page, admin.email);
+      await page.goto("/settings");
+      await expect(page).toHaveURL(/\/settings\/appearance$/);
+      const groups = await settingsGroups(page);
+      expect(groups.map((g) => g.heading)).toEqual([admin.name, admin.company]);
+      expect(groups[0]!.items.map((i) => i.title)).toEqual(["Giao diện"]);
+      expect(groups[1]!.items.map((i) => i.title)).toEqual(COMPANY_ADMIN_ITEMS);
+      // One kind of entry, no counts: no entry's text carries a digit.
+      for (const g of groups) for (const i of g.items) expect(i.title).not.toMatch(/\d/);
+      await photograph(page, info, "cai-dat-quan-tri");
+    },
+  );
+
+  test(
+    "AC-3 · a buyer agent sees the company's group without members or import",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const agent = await person(info, "BuyerAgent");
+      await signInWithCode(page, agent.email);
+      await page.goto("/settings/labels");
+      const groups = await settingsGroups(page);
+      expect(groups.map((g) => g.heading)).toEqual([agent.name, agent.company]);
+      expect(groups[1]!.items.map((i) => i.title)).toEqual(
+        COMPANY_ADMIN_ITEMS.filter((t) => t !== "Thành viên"),
+      );
+      await photograph(page, info, "cai-dat-dau-khach");
+      // The server turns the buyer agent away from the members screen; the column stays, nothing in it lit.
+      await page.goto("/settings/members");
+      await expect(page.getByText(FRAME_COPY.forbidden.title).first()).toBeVisible();
+      const after = await settingsGroups(page);
+      expect(after.flatMap((g) => g.items.map((i) => i.title))).toEqual(
+        expect.arrayContaining(["Giao diện", "Nhãn riêng"]),
+      );
+      await expectColumnLit(page, [], "forbidden members");
+    },
+  );
+
+  test(
+    "AC-4 · the import screen sits right above the import templates for importers",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const lead = await person(info, "TeamLead");
+      await signInWithCode(page, lead.email);
+      await page.goto("/nhap-tep");
+      const items = (await settingsGroups(page))[1]!.items.map((i) => i.title);
+      expect(items.indexOf("Nạp tệp") + 1).toBe(items.indexOf("Mẫu nhập"));
+    },
+  );
+
+  test(
+    "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const lead = await person(info, "CompanyAdmin");
+      await owner.query(
+        "update company_members set roles = '{CompanyAdmin,TeamLead}' where name = $1",
+        [lead.name],
+      );
+      await signInWithCode(page, lead.email);
+      // Written beforehand: nine addresses, nine checks.
+      const places: [string, string][] = [
+        ["/settings/appearance", "Giao diện"],
+        ["/settings/members", "Thành viên"],
+        ["/settings/labels", "Nhãn riêng"],
+        ["/settings/fields", "Trường riêng"],
+        ["/settings/aliases", "Từ điển giá trị"],
+        ["/settings/pending-units", "Căn chờ khớp"],
+        ["/nhap-tep", "Nạp tệp"],
+        ["/settings/templates", "Mẫu nhập"],
+        ["/settings/fee-schedule", "Thuế phí"],
+      ];
+      let checked = 0;
+      for (const [href, title] of places) {
+        await page.goto(href);
+        // On a phone both reads happen in the same open sheet; the next address opens a fresh page.
+        expect(await settingsLit(page), href).toBe(true);
+        await expectColumnLit(page, [title], href);
+        checked++;
+      }
+      expect(checked).toBe(9);
+    },
+  );
+
+  test("AC-5 · each part has its own address and the old addresses lead there", async ({
+    page,
+  }, info) => {
+    const admin = await person(info, "CompanyAdmin");
+    await signInWithCode(page, admin.email);
+    // The first answer itself is the permanent move, not a page that moves in the browser.
+    const raw = await page.request.get("/company-layer?part=fields", { maxRedirects: 0 });
+    expect(raw.status(), "old address answered without a 308").toBe(308);
+    expect(raw.headers()["location"]).toMatch(/\/settings\/fields$/);
+    const root = await page.request.get("/settings", { maxRedirects: 0 });
+    expect(root.status()).toBe(307);
+    expect(root.headers()["location"]).toMatch(/\/settings\/appearance$/);
+    const moves: [string, string][] = [
+      ["/members", "/settings/members"],
+      ["/company-layer", "/settings/labels"],
+      ["/company-layer?part=fields", "/settings/fields"],
+      ["/company-layer?part=aliases", "/settings/aliases"],
+      ["/company-layer?part=pending-units", "/settings/pending-units"],
+      ["/company-layer?part=templates", "/settings/templates"],
+      ["/company-layer?part=fee-schedule", "/settings/fee-schedule"],
+      ["/company-layer?part=nope", "/settings/labels"],
+    ];
+    for (const [from, to] of moves) {
+      await page.goto(from);
+      expect(new URL(page.url()).pathname + new URL(page.url()).search, from).toBe(to);
+    }
+    await page.goto("/settings/fields");
+    await expect(page.locator("h1").first()).toHaveText("Tuỳ chỉnh của sàn");
+    const res = await page.goto("/settings/nope");
+    expect(res?.status()).toBe(404);
+  });
+
+  test("AC-5 · signed out, an old address goes through sign-in to the new one", async ({
+    page,
+  }) => {
+    await page.goto("/company-layer?part=fields");
+    await expect(page).toHaveURL(/\/login\?next=%2Fsettings%2Ffields$/);
+  });
+
+  test("AC-6 · the account menu leads into the person's group and keeps the look", async ({
+    page,
+  }, info) => {
+    const admin = await person(info, "CompanyAdmin");
+    await signInWithCode(page, admin.email);
+    await openAccountMenu(page);
+    const menu = page.getByRole("menu");
+    await expect(menu.locator('[data-slot="account-theme"]')).toBeVisible();
+    await photograph(page, info, "menu-tai-khoan");
+    await menu.getByRole("menuitem", { name: "Cài đặt" }).click();
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
+    await expect(page.locator('[data-slot="appearance-choice"] [role="radio"]')).toHaveCount(3);
+  });
+
+  test("AC-7 · the look page: three choices, dark kept, following the device", async ({
+    page,
+  }, info) => {
+    const admin = await person(info, "CompanyAdmin");
+    await signInWithCode(page, admin.email);
+    await page.goto("/settings/appearance");
+    await expect(page.locator("h1").first()).toHaveText("Cài đặt");
+    await expect(page.locator('[data-slot="appearance-row"]')).toContainText("Giao diện");
+    const group = page.locator('[data-slot="appearance-choice"]');
+    await expect(group, "appearance choice is not one radiogroup").toHaveAttribute(
+      "role",
+      "radiogroup",
+    );
+    await expect(group.getByRole("radio")).toHaveText(["Sáng", "Tối", "Theo thiết bị"]);
+    await group.getByRole("radio", { name: "Tối" }).click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(group.getByRole("radio", { name: "Tối" })).toHaveAttribute("aria-checked", "true");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await group.getByRole("radio", { name: "Theo thiết bị" }).click();
+    await expect(group.getByRole("radio", { name: "Theo thiết bị" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    await photograph(page, info, "giao-dien");
+  });
+
+  test(
+    "AC-9 · no serious issue light and dark, no sideways scroll, long names kept in their heading",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const admin = await person(info, "CompanyAdmin");
+      const long = "[Tên rất dài để thử đầu nhóm của cột thứ hai MAU 0123456789]";
+      await owner.query("update company_members set name = $1 where name = $2", [long, admin.name]);
+      await owner.query("update identity.users set name = $1 where email = $2", [
+        long,
+        admin.email,
+      ]);
+      await signInWithCode(page, admin.email);
+      for (const href of ["/settings/appearance", "/settings/members", "/settings/labels"]) {
+        for (const scheme of ["light", "dark"] as const) {
+          await page.goto(href);
+          await lookOf(page, scheme);
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa"])
+            .analyze();
+          const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+          expect(
+            bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+            `${href} ${scheme}`,
+          ).toEqual([]);
+          if (phone(page)) {
+            const wide = await page.evaluate(
+              () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            );
+            expect(wide, `${href} scrolls sideways`).toBe(false);
+          }
+        }
+      }
+      if (phone(page)) await openSheet(page);
+      const label = page
+        .locator('nav[aria-label="Cài đặt"]')
+        .filter({ visible: true })
+        .first()
+        .locator('[data-slot="sidebar-group-label"]')
+        .first();
+      const box = await label.boundingBox();
+      expect(box!.height, "long name wraps in its heading").toBeLessThanOrEqual(40);
+    },
+  );
+});

@@ -119,5 +119,13 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "tests/e2e/thanh-duoi.spec.ts": [
     "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
+  ], // Row IA-1: the settings entry, read in the phone sheet.
+  "tests/e2e-db/mot-cho-cai-dat.spec.ts": [
+    "AC-1 · the rail holds the working screens and the settings entry at its end",
+    "AC-2 · two groups headed by the person's and the company's names, by role",
+    "AC-3 · a buyer agent sees the company's group without members or import",
+    "AC-4 · the import screen sits right above the import templates for importers",
+    "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
+    "AC-9 · no serious issue light and dark, no sideways scroll, long names kept in their heading",
   ],
 };

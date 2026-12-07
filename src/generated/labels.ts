@@ -148,6 +148,7 @@ export const LABELS = {
   InterestCount: {"pref": "Quan tâm"},
   LastOpenedAt: {"pref": "Mở gần nhất"},
   CompanyLayer: {"pref": "Tuỳ chỉnh của sàn"},
+  Settings: {"pref": "Cài đặt"},
   ValueDictionary: {"pref": "Từ điển giá trị"},
   AddCompanyLabel: {"pref": "Thêm nhãn riêng"},
   AddCustomField: {"pref": "Thêm trường riêng"},

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempDir } from "./support/temp-dir";
 
-const SCREEN = join(__dirname, "..", "src", "app", "(app)", "members");
+const SCREEN = join(__dirname, "..", "src", "app", "(app)", "settings", "members");
 
 /** Every rule broken in the folder, one line each; empty when the screen keeps to the door. */
 export function outsideTheDoor(dir: string): string[] {

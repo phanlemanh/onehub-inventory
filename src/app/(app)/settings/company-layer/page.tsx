@@ -8,11 +8,12 @@ import {
   CompanyLayerScreen,
   FeePart,
   forcedStateFrom,
-  LAYER_ROUTE,
   layerPartFrom,
 } from "@/modules/company-config/ui";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
+
+import { settingsPartHref } from "../routes";
 
 export const metadata: Metadata = { title: label("CompanyLayer") };
 
@@ -20,16 +21,19 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 /**
  * the company layer screen (row 7e): whoever the permission table gives readCompanyLayer sees the company's own layer, one
- * part at a time as the second column of the App Shell chooses it (`?part=`); anyone else sees «not allowed».
+ * part at a time at its own address of the settings entry (row IA-1, `/settings/<part>`); anyone else sees «not
+ * allowed». People never see this file's own address: next.config.ts rewrites `/settings/<part>` here with `?part=`,
+ * and an address naming no part matches no rewrite, so it is not found. The screen register and the browser suites
+ * open the file's address, which draws the first part.
  */
 export default async function Page({ searchParams }: Props) {
+  const query = await searchParams;
+  const part = layerPartFrom(query);
   const session = await currentSession();
-  if (!session?.company) redirect(loginHref(LAYER_ROUTE));
+  if (!session?.company) redirect(loginHref(settingsPartHref(part)));
   if (allowedScope(session.roles, "readCompanyLayer") === null) {
     return <PageState kind="forbidden" homeHref="/" />;
   }
-  const query = await searchParams;
-  const part = layerPartFrom(query);
   // The fee part (row 19) is a framed list, not a grid; its API answers by readFeeSchedule, which every role that
   // opens this screen holds.
   if (part === "fee-schedule") return <FeePart screenTitle={label("CompanyLayer")} />;

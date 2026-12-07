@@ -37,28 +37,38 @@ Thiết kế: `_acceptance/mot-cho-cai-dat/design.md`. Luật sản phẩm: khô
 - **AC-3 — Mỗi mục chỉ hiện với vai có quyền.** (cross-layer) Given mỗi vai · When mở Cài đặt · Then Thành viên chỉ hiện với
   vai có `listMembers`; Nạp tệp chỉ hiện với vai có `importListings` và đứng ngay trên Mẫu nhập; sáu phần của Tuỳ chỉnh của
   sàn hiện với vai có `readCompanyLayer`; một nhóm không còn mục nào thì không vẽ; gõ thẳng địa chỉ một mục mình không có
-  quyền thì màn trả «Không có quyền» như hôm nay.
+  quyền thì màn trả «Không đủ quyền» như hôm nay, cột thứ hai vẫn hiện với các mục vai được thấy và không mục nào sáng.
 - **AC-4 — Mỗi chỗ một địa chỉ dưới một gốc.** Given người đã đăng nhập · When mở `/settings`, `/settings/appearance`,
   `/settings/members`, `/settings/<phần>` cho sáu phần, `/nhap-tep`, `/settings/<chữ lạ>` · Then `/settings` sang
   `/settings/appearance`; mỗi địa chỉ khác mở đúng màn của nó, mục Cài đặt trên dải sáng và đúng một mục của cột thứ hai
   sáng (Nạp tệp với `/nhap-tep`); màn của sáu phần giữ tiêu đề «Tuỳ chỉnh của sàn»; chữ lạ cho «Không thấy trang».
 - **AC-5 — Địa chỉ cũ chuyển tiếp tới địa chỉ mới.** Given một liên kết cũ · When mở `/members`, `/company-layer`,
-  `/company-layer?part=<phần>` cho mỗi phần, `/company-layer?part=<chữ lạ>` · Then trình duyệt nhận chuyển tiếp vĩnh viễn
-  (308) tới `/settings/members`, `/settings/labels`, `/settings/<phần>`, `/settings/labels`, không mang `?part=`; người
+  `/company-layer?part=<phần>` cho mỗi phần, `/company-layer?part=<chữ lạ>` · Then phản hồi HTTP đầu tiên là chuyển tiếp vĩnh viễn
+  (308, không phải trang 200 tự chuyển) tới `/settings/members`, `/settings/labels`, `/settings/<phần>`, `/settings/labels`, không mang `?part=`; người
   chưa đăng nhập đi qua đăng nhập rồi về đúng địa chỉ mới.
 - **AC-6 — Menu tài khoản dẫn tắt vào nhóm của người.** Given người đã đăng nhập · When mở menu tài khoản ở đáy dải (1024,
   1440) hay ở cuối thanh đáy (360, 414) · Then menu có mục «Cài đặt» dẫn tới `/settings/appearance`, vẫn có hàng Giao diện
   với ba lựa chọn và Đăng xuất; người chưa đăng nhập không thấy mục «Cài đặt».
 - **AC-7 — Trang Giao diện.** Given người đã đăng nhập ở `/settings/appearance` · When bấm Tối, tải lại, rồi bấm Theo thiết
-  bị · Then trang có đầu trang «Giao diện», một hàng «Giao diện» kèm câu nói rõ lựa chọn lưu trên máy này và ba lựa chọn
-  Sáng, Tối, Theo thiết bị trong một nhóm chọn một; bấm Tối thì trang tối ngay và lựa chọn giữ qua tải lại; menu tài khoản
-  và trang này cùng một lựa chọn.
+  bị · Then trang có đầu trang «Cài đặt», một hàng «Giao diện» kèm câu nói rõ lựa chọn lưu trên máy này và ba lựa chọn
+  Sáng, Tối, Theo thiết bị trong một nhóm chọn một; bấm Tối thì trang tối ngay và lựa chọn giữ qua tải lại; bấm Theo thiết bị thì trang theo
+  giao diện của thiết bị (thiết bị tối → tối, đổi thiết bị sang sáng → sáng mà không bấm gì); menu tài khoản và trang này
+  cùng một lựa chọn.
 - **AC-8 — Tên mục lấy từ bảng nhãn.** Given bảng nhãn · When đọc tên mục Cài đặt trên dải, trong menu tài khoản và đầu cột
   thứ hai · Then chữ là `label("Settings")` = «Cài đặt» khai ở `ontology/labels.yaml`; mã nguồn không gõ cứng chữ ấy; không
   chỗ nào của giao diện hiện «Cài đặt sàn»; tên sáu phần và tiêu đề màn của chúng vẫn theo bảng nhãn như cũ.
 - **AC-9 — Sáng, tối, bốn khổ không vỡ.** Given Quản trị sàn và Đầu khách · When mở Giao diện, Thành viên và Nhãn riêng ở
   bốn khổ, sáng và tối · Then bộ kiểm axe không có lỗi mức nghiêm trọng; ở 360 và 414 trang không cuộn ngang; tên người và
   tên sàn dài cắt gọn trong đầu nhóm, không đè mục.
+
+## Vai × Màn
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| appearance | được — chọn Sáng, Tối, Theo thiết bị | được — chọn Sáng, Tối, Theo thiết bị | được — chọn Sáng, Tối, Theo thiết bị | được — chọn Sáng, Tối, Theo thiết bị |
+| members | chặn — không có mục Thành viên, gõ địa chỉ thì «Không đủ quyền» | chặn — không có mục Thành viên, gõ địa chỉ thì «Không đủ quyền» | chặn — không có mục Thành viên, gõ địa chỉ thì «Không đủ quyền» | được — mở từ nhóm tên sàn, mời và đổi vai như hôm nay |
+| company-layer | được — sáu phần ở nhóm tên sàn, mỗi phần một địa chỉ | được — sáu phần ở nhóm tên sàn, mỗi phần một địa chỉ | được — sáu phần ở nhóm tên sàn, mỗi phần một địa chỉ | được — sáu phần ở nhóm tên sàn, mỗi phần một địa chỉ |
+| nhap-tep | được — Nạp tệp ngay trên Mẫu nhập, mục Cài đặt sáng | chặn — không có mục Nạp tệp | được — Nạp tệp ngay trên Mẫu nhập, mục Cài đặt sáng | chặn — không có mục Nạp tệp |
 
 ## Coverage
 
@@ -96,5 +106,10 @@ giữ Giao diện» → AC-6; «tên mục lấy từ bảng nhãn, không dùng
 - Đổi ontology — chủ kho soi: thêm khái niệm `Settings` «Cài đặt» (kind surface, en Settings) vào `ontology/labels.yaml`.
 - Tệp ngoài vùng khai của hàng (khai bằng `hang vung` trước Cổng Phạm vi): `src/app/(app)/settings/**`,
   `ontology/labels.yaml`, `src/generated/labels.ts` (sinh lại), `design/screens.yaml`, `design/screens/*.yaml`,
-  `design/structure.yaml`, các bài kiểm đang ghim địa chỉ cũ ở `tests/` và `tests/e2e-db/`, bài mới
-  `tests/mot-cho-cai-dat.test.ts`, `tests/e2e-db/mot-cho-cai-dat.spec.ts`.
+  `design/structure.yaml`, `next.config.ts` (chuyển `/settings` và viết lại địa chỉ sáu phần), `src/app/members/`,
+  `src/app/company-layer/` (địa chỉ cũ trả 308), `tools/e2e_templates/` (bộ bài khuôn mở địa chỉ mới), các bài kiểm
+  đang ghim địa chỉ cũ ở `tests/` và `tests/e2e-db/`, bài mới `tests/mot-cho-cai-dat.test.ts`,
+  `tests/e2e-db/mot-cho-cai-dat.spec.ts`.
+- Bài của hàng khác chỉ đổi địa chỉ (G-0712-8); ba chỗ đổi theo thiết kế đã duyệt, chờ giám sát cho (I-0712-7): màn
+  Thành viên nay có cột thứ hai (`vp13`), mục Thành viên tìm ở cột Cài đặt chứ không ở dải (`members`, `bo-nut-members`),
+  menu tài khoản đi phím qua mục «Cài đặt» (`app-shell-verve`).

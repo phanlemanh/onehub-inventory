@@ -1,10 +1,4 @@
-import {
-  CalendarCheckIcon,
-  LayoutGridIcon,
-  SendIcon,
-  SlidersHorizontalIcon,
-  UsersIcon,
-} from "lucide-react";
+import { CalendarCheckIcon, LayoutGridIcon, SendIcon, SettingsIcon } from "lucide-react";
 import { createElement } from "react";
 
 import type { NavItem, NavLink, NavSection } from "@/components/templates/app-shell";
@@ -13,15 +7,12 @@ import { STATUS_ORDER } from "@/components/candidate/grid-view";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
-import {
-  LAYER_PARTS_SHOWN,
-  LAYER_ROUTE,
-  layerPartHref,
-  PART_TITLE,
-} from "@/modules/company-config/ui";
+import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
 import { inventoryStatusHref } from "@/modules/listings/ui";
 
 import type { Role } from "@/generated/ontology";
+
+import { APPEARANCE_HREF, MEMBERS_HREF, SETTINGS_ROUTE, settingsPartHref } from "./settings/routes";
 
 const icon = (Icon: typeof SendIcon) => createElement(Icon, { "aria-hidden": true });
 
@@ -29,24 +20,35 @@ const COPY = FRAME_COPY.secondColumn;
 
 /**
  * The App Shell's entries for one person: the inventory's second column gains one group per project of the places
- * the grid holds (row 2d) after the status shortcuts, then their saved views (row 2c) when their roles can list them.
+ * the grid holds (row 2d) after the status shortcuts, then their saved views (row 2c) when their roles can list them;
+ * the settings entry's two groups are headed by the person's name and the company's name (row IA-1).
  */
 export function navFor({
   savedViews,
   geography,
-}: { savedViews?: NavSection | null; geography?: readonly NavSection[] | null } = {}): NavItem[] {
-  return NAV.map((item) =>
-    item.href === "/inventory"
-      ? {
-          ...item,
-          sections: [
-            ...(item.sections ?? []),
-            ...(geography ?? []),
-            ...(savedViews ? [savedViews] : []),
-          ],
-        }
-      : item,
-  );
+  person,
+  company,
+}: {
+  savedViews?: NavSection | null;
+  geography?: readonly NavSection[] | null;
+  person?: string | null;
+  company?: string | null;
+} = {}): NavItem[] {
+  return NAV.map((item) => {
+    if (item.href === "/inventory") {
+      return {
+        ...item,
+        sections: [
+          ...(item.sections ?? []),
+          ...(geography ?? []),
+          ...(savedViews ? [savedViews] : []),
+        ],
+      };
+    }
+    if (item.href === SETTINGS_ROUTE)
+      return { ...item, sections: settingsSections(person, company) };
+    return item;
+  });
 }
 
 /**
@@ -93,13 +95,45 @@ export function searchShownFor(nav: readonly NavItem[], roles: readonly Role[]):
   return visibleNav(nav, roles).some((item) => item.href === "/inventory");
 }
 
-/** The import screen (row 11): a place of the company layer's second column since VP10-4, no longer a rail entry. */
+/** The import screen (row 11): a place of the company's group of the settings entry, its address unchanged (VP10-4). */
 const IMPORT_LINK: NavLink = {
   href: "/nhap-tep",
   title: label("ImportScreen"),
   action: "importListings",
 };
 
+/** The person's own group (row IA-1): what each person sets for themselves. */
+const PERSON_LINKS: readonly NavLink[] = [{ href: APPEARANCE_HREF, title: FRAME_COPY.theme.row }];
+
+/**
+ * The company's group (row IA-1): the members (row 9b), then every part of the company layer (row 7e) with the import
+ * screen right above the import templates it uses (VP10-4, AC-2). Each place shows by its own action, so a person
+ * whose roles open none of them does not see the group.
+ */
+const COMPANY_LINKS: readonly NavLink[] = [
+  { href: MEMBERS_HREF, title: label("Member"), action: "listMembers" },
+  ...LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
+    ...(p === "templates" ? [IMPORT_LINK] : []),
+    { href: settingsPartHref(p), title: label(PART_TITLE[p]), action: "readCompanyLayer" },
+  ]),
+];
+
+/**
+ * The settings entry's second column (row IA-1): two groups, one kind of entry and no counts — the person's own group
+ * headed by their name, then the company's headed by its name. Without names (no session) each group is headed by the
+ * entry's own title.
+ */
+export function settingsSections(person?: string | null, company?: string | null): NavSection[] {
+  return [
+    { ...(person ? { title: person } : {}), items: PERSON_LINKS },
+    { ...(company ? { title: company } : {}), items: COMPANY_LINKS },
+  ];
+}
+
+/**
+ * The rail holds the working screens only, then the settings entry at its end (row IA-1): the members and the company
+ * layer left the rail for its second column.
+ */
 export const NAV: NavItem[] = [
   { href: "/", title: label("Today"), icon: icon(CalendarCheckIcon) },
   {
@@ -131,23 +165,10 @@ export const NAV: NavItem[] = [
     icon: icon(SendIcon),
     sections: [{ items: [{ href: "/sent", title: COPY.allLinks }] }],
   },
-  // Shows when the permission table gives the session listMembers (row 9e), not by a role's name.
-  { href: "/members", title: label("Member"), icon: icon(UsersIcon), action: "listMembers" },
-  // The company's own layer (row 7e): one entry per part in the second column.
   {
-    href: LAYER_ROUTE,
-    title: label("CompanyLayer"),
-    icon: icon(SlidersHorizontalIcon),
-    action: "readCompanyLayer",
-    sections: [
-      {
-        items: LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
-          // Importing a sheet file (row 11) sits right above the import templates it uses (VP10-4, AC-2), shown when
-          // the permission table gives the session importListings.
-          ...(p === "templates" ? [IMPORT_LINK] : []),
-          { href: layerPartHref(p), title: label(PART_TITLE[p]) },
-        ]),
-      },
-    ],
+    href: SETTINGS_ROUTE,
+    title: label("Settings"),
+    icon: icon(SettingsIcon),
+    sections: settingsSections(),
   },
 ];

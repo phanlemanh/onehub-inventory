@@ -1,5 +1,6 @@
 id: members
-route: /members
+# Row IA-1: a place of the settings entry; /members answers 308 to it.
+route: /settings/members
 title: Member
 family: list-frame
 audience: staff

@@ -1,19 +1,21 @@
 id: company-layer
-route: /company-layer
+route: /settings/company-layer
 title: CompanyLayer
 family: grid
 audience: staff
 status: built
 # Renamed from tuy-chinh-san (english-route-names): signed contracts keep the old id, open ones must use the new one.
+# Row IA-1: each part has its own address /settings/<part>, rewritten to this page with ?part= (next.config.ts);
+# /company-layer?part=<part> answers 308 to it. The suites open the page's own address.
 old_ids: [tuy-chinh-san]
-vao_vung: /company-layer?part=pending-units
+vao_vung: /settings/company-layer?part=pending-units
 # Row VP13, Hỏi-4 lối A, AC-1: an empty «Căn chờ khớp» offers no button and names no screen; its items come from an import.
 trong_khong_buoc:
-  - vung: /company-layer?part=pending-units
+  - vung: /settings/company-layer?part=pending-units
     so: empty-state-actions
 vao: readCompanyLayer
-# Parts (?part=): the grid parts labels, fields, aliases, pending-units, templates hold the CompanyLayer buttons; the
-# Thuế phí part (?part=fee-schedule, row 19) has one button, setFeeSchedule.
+# Parts (/settings/<part>): the grid parts labels, fields, aliases, pending-units, templates hold the CompanyLayer buttons; the
+# Thuế phí part (/settings/fee-schedule, row 19) has one button, setFeeSchedule.
 nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, matchPendingUnits, setFeeSchedule]
 mo_san: [addCompanyLayer]
 nut_chung: [Lọc, Cột, Toàn màn hình]

@@ -48,7 +48,7 @@ khách (SP-4). Màn Thành viên và Tuỳ chỉnh của sàn giữ đúng cửa
 - Lối tắt: menu tài khoản → «Cài đặt» → Giao diện.
 - Biên: Đầu khách không thấy Thành viên và Nạp tệp; người chỉ có vai không mục nào của nhóm sàn thì nhóm ấy không vẽ (hôm
   nay không vai nào như vậy vì mọi vai đọc được Tuỳ chỉnh của sàn).
-- Lỗi & quay lại: gõ địa chỉ một mục mình không có quyền → «Không có quyền» của màn ấy (như hôm nay), dải và cột vẫn còn;
+- Lỗi & quay lại: gõ địa chỉ một mục mình không có quyền → «Không đủ quyền» của màn ấy (như hôm nay), dải và cột vẫn còn;
   `/settings/<chữ lạ>` → trang «Không thấy trang»; liên kết cũ đã gửi → chuyển tiếp tới địa chỉ mới; chưa đăng nhập → đăng
   nhập rồi về đúng địa chỉ mới.
 
@@ -66,11 +66,11 @@ khách (SP-4). Màn Thành viên và Tuỳ chỉnh của sàn giữ đúng cửa
 <!-- <<<UX-STATE-TABLE -->
 | Trạng thái | Màn | Hiển thị gì | Người làm gì tiếp |
 |---|---|---|---|
-| ST-appearance-ready | appearance | Đầu trang «Giao diện»; một hàng «Giao diện» kèm câu «Chọn sáng, tối hay theo thiết bị. Lựa chọn lưu trên máy này.» và ba nút Sáng, Tối, Theo thiết bị, nút đang chọn đậm | bấm một lựa chọn |
+| ST-appearance-ready | appearance | Đầu trang «Cài đặt» (tên mục, như sổ màn khai); một hàng «Giao diện» kèm câu «Chọn sáng, tối hay theo thiết bị. Lựa chọn lưu trên máy này.» và ba nút Sáng, Tối, Theo thiết bị, nút đang chọn đậm | bấm một lựa chọn |
 | ST-appearance-pre-hydrate | appearance | Ba nút, chưa nút nào đậm (máy chủ không biết lựa chọn trên máy) | chờ trang sống |
 | ST-appearance-signed-out | appearance | Chuyển tới đăng nhập, sau đó về `/settings/appearance` | đăng nhập |
 | ST-settings-column | mọi màn của Cài đặt | Cột thứ hai: nhóm tên người (Giao diện), nhóm tên sàn (các mục theo quyền), mục đang mở sáng | bấm mục khác |
-| ST-settings-forbidden | members, company-layer | «Không có quyền» như hôm nay, cột thứ hai vẫn còn | chọn mục khác |
+| ST-settings-forbidden | members, company-layer | «Không đủ quyền» như hôm nay, cột thứ hai vẫn còn | chọn mục khác |
 | ST-settings-not-found | `/settings/<lạ>` | Trang «Không thấy trang» | về Hôm nay |
 <!-- UX-STATE-TABLE>>> -->
 

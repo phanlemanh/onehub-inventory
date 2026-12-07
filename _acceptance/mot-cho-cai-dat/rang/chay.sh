@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 V="npx vitest run --coverage.enabled=false --reporter=verbose"
 PWDB="npx playwright test -c playwright.db.config.ts"
-export DB_LANE="${DB_LANE:-i}" DB_PORT="${DB_PORT:-5591}"
+export DB_LANE="${DB_LANE:-i}" DB_PORT="${DB_PORT:-5592}"
 case "${1:-}" in
   E1) $V tests/mot-cho-cai-dat.test.ts ;;
   E2) $PWDB tests/e2e-db/mot-cho-cai-dat.spec.ts --grep "AC-[1-6]" ;;
