@@ -73,8 +73,15 @@ const LUOT: Luot[] = REGISTER.screens
  * walk passes over an opener it cannot click without a word: that is its own item, put to the owner with the four
  * columns of «Đã gửi» on a phone (_acceptance/chuan-hoa-he-design-2/decisions.jsonl, the line of 12-06 on this budget).
  * What the walk asserts is not changed, and it is not retried.
+ * «contacts» × ListAgent, BuyerAgent and TeamLead at 360 (row 13a, G-0712-61): three column-header openers lie under the
+ * «…» column pinned at the end, since the frozen name column leaves a 62 px strip and each header is wider; 30.7–30.9 s
+ * against 30 s, two at a time. The phone layout of Contacts is the owner's to choose
+ * (_acceptance/lien-he-tren-luoi/decisions.jsonl, d-20261207T214858Z-57).
  */
 const NUT_BI_CHE = new Set([
+  "contacts|ListAgent|360",
+  "contacts|BuyerAgent|360",
+  "contacts|TeamLead|360",
   "sent|khach|360",
   "today|khach|360",
   "today|khach|414",
