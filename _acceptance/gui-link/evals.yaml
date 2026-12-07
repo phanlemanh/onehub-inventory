@@ -1,0 +1,92 @@
+schema_version: 1
+feature_slug: gui-link
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/gui-link/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/modules/sharing/**, src/app/api/v1/share-links/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", src/modules/listings/ui/**, "src/app/(app)/sent/**", db/migrations/**, tests/e2e-db/gui-link.spec.ts]
+    expected: "exit 0; tests/e2e-db/gui-link.spec.ts «tạo link» ở 360 và 1440 với Đầu khách của sàn thử: Bảng hàng → tích ở cột # ba căn Sẵn sàng bán theo thứ tự 3, 1, 2 → «Gửi cho khách» trên dải chọn ở đầu bảng → ngăn «Gửi cho khách» liệt ba căn theo thứ tự tích → người nhận «[Tên]» → «Tạo link» → link khớp /\\/s\\/[A-Za-z0-9_-]{22}$/ hiện ở đầu ngăn, nút chính «Gửi»; bấm «Gửi» với bảng chia sẻ giả → ngăn đóng, Bảng hàng không còn dòng nào tích, có câu «Đã gửi 3 căn cho [Tên]» và đường «Xem ở Đã gửi»; truy vấn dưới vai của sàn: đúng một dòng share_link (company_id của sàn, sender_id của Đầu khách, open_count 0) và đúng ba dòng share_link_listing của nó, position 0,1,2 đúng thứ tự tích; GET /api/v1/share-links trả listingCount 3 đếm từ ba dòng ấy; về Đã gửi dòng đầu là «[Tên]» · «3». Chiều đỏ cùng bài: ghi position theo id thay vì thứ tự tích → 'listings stored out of picked order'; ghi sender_id từ thân yêu cầu → 'sender taken from the request body'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E2
+    paths: [src/modules/sharing/ui/**, src/lib/share/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", src/modules/listings/ui/**, tests/gui-link-chia-se.test.tsx, tests/e2e/gui-link.spec.ts]
+    expected: "exit 0; tests/gui-link-chia-se.test.tsx ma trận viết trước 4 ca với thiết bị giả: có share → share được gọi đồng bộ trong onClick (không có await nào trước lời gọi; giả ghi lượt gọi trước khi microtask đầu chạy) với text và url của link; không share, có clipboard → clipboard nhận 'tin\\nlink', màn «Đã chép tin và link»; share ném AbortError → nút chính «Gửi lại», bấm lại gọi share lần hai với cùng url và fetch giả không nhận POST nào mới; không share không clipboard → «Không mở được bảng chia sẻ — chép link bằng tay» kèm link chọn được; đổi lựa chọn sau khi tạo: tạo link L1, bỏ một căn khỏi ngăn → nút chính «Tạo link», bấm → POST thứ hai với bộ căn mới, link L2; bấm «Gửi» → share nhận url L2, không lần share nào từng nhận L1 sau khi đổi. tests/e2e/gui-link.spec.ts «không gửi ra ngoài» ở 360: ghi mọi request của trang suốt luồng tạo và gửi → không request nào ra host khác gốc của bản chạy. Chiều đỏ: thêm await fetch trước openShare → 'share called after an await'; gọi POST lần hai khi Gửi lại → 'resend created a second share link'; giữ link cũ khi đổi lựa chọn → 'old link shared after the pick changed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E3
+    layer: backend-effect
+    paths: [src/modules/sharing/**, src/app/api/v1/share-links/**, src/modules/listings/ready.ts, tests/db/gui-link*.db.test.ts, tests/e2e-db/gui-link.spec.ts]
+    expected: "exit 0; tests/db/gui-link-cua-ghi.db.test.ts ma trận viết trước 8 ca gọi thẳng POST /api/v1/share-links trên Postgres của dãy: căn chưa Sẵn sàng bán → 422 listing_not_ready + id; căn trạng thái khác Active → 422 listing_not_active + id; căn của sàn khác → 422 listing_not_found + id; id không tồn tại → 422 listing_not_found; id trùng → 422 duplicate_listing; 0 căn → 422 no_listings; 31 căn → 422 too_many_listings; 30 căn hợp lệ → 201 — mỗi ca từ chối đếm share_link và share_link_listing trước và sau bằng nhau. tests/e2e-db/gui-link.spec.ts «căn vừa thôi sẵn sàng» ở 1440: tích hai căn trên Bảng hàng, «Gửi cho khách», đổi một căn thành thiếu giá bằng truy vấn, «Tạo link» → căn ấy rời ngăn và bỏ tích trên Bảng hàng, câu nêu mã hiển thị của căn, căn kia còn trong ngăn và còn tích. Chiều đỏ: bỏ kiểm Sẵn sàng bán ở cửa ghi → 'server accepted a listing that is not ready'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E4
+    layer: backend-effect
+    paths: [ontology/actions.yaml, db/migrations/**, src/modules/sharing/**, src/app/api/v1/share-links/**, "src/app/(app)/sent/**", tests/db/bang-quyen.db.test.ts, tests/db/gui-link*.db.test.ts, tests/e2e-db/gui-link.spec.ts]
+    expected: "exit 0; tests/db/bang-quyen.db.test.ts so từng ô của listShareLinks với bảng viết trước {BuyerAgent: own, ListAgent: own, TeamLead: company, CompanyAdmin: không}; tests/db/gui-link-quyen-xem.db.test.ts gieo hai Lần gửi của Đầu khách A và một của Đầu chủ B cùng sàn: GET /api/v1/share-links với A → đúng 2 id của A, với B → 1 id của B, với Trưởng nhóm → 3, với Quản trị sàn → 403; truy vấn thẳng SELECT * FROM app.share_link dưới vai ứng dụng với người A → 2 dòng. tests/e2e-db/gui-link.spec.ts «Đã gửi theo vai» ở 1440: A thấy 2 dòng, Trưởng nhóm 3, Quản trị sàn thấy màn Không đủ quyền. Chiều đỏ: cấp listShareLinks company cho BuyerAgent trong bản sao migration → 'BuyerAgent read another person's share link'; bỏ điều kiện sender trong chính sách dòng → 'own scope saw 3 rows at the database'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E5
+    layer: backend-effect
+    paths: [ontology/actions.yaml, db/migrations/**, src/modules/sharing/**, src/app/api/v1/share-links/**, "src/app/(app)/sent/**", tests/db/bang-quyen.db.test.ts, tests/db/gui-link*.db.test.ts]
+    expected: "exit 0; tests/db/bang-quyen.db.test.ts so từng ô của createShareLink với bảng viết trước {BuyerAgent: own, ListAgent: own, TeamLead: own, CompanyAdmin: không}; tests/db/gui-link-quyen-tao.db.test.ts: POST với Quản trị sàn → 403, không dòng; với ba vai còn lại → 201 và sender_id là người đăng nhập kể cả khi thân yêu cầu mang sender_id khác. tests/sent-page.test.tsx: Quản trị sàn không có nút «Gửi căn», Đầu khách có; tests/e2e-db/gui-link.spec.ts «Bảng hàng theo vai» ở 1440: Quản trị sàn mở Bảng hàng → không ô chọn nào ở cột #, không dải chọn; Đầu khách có. Chiều đỏ: cấp createShareLink cho CompanyAdmin → 'CompanyAdmin created a share link'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/gui-link/rang/chay.sh E6
+    layer: backend-effect
+    paths: [db/migrations/**, db/tests/**, tests/db/**]
+    expected: "exit 0; bộ kiểm cách ly (make test-db, db/tests/cach-ly.sql) có ca cho share_link và share_link_listing: company_id NOT NULL, FORCE ROW LEVEL SECURITY, vai ứng dụng không sở hữu; sàn B không đọc, không sửa, không chèn dòng vào Lần gửi của sàn A, không gắn căn của B vào Lần gửi của A; ca phá db/tests/pha-thu/gui-link-khong-ep.sql tắt ép cách ly của share_link → bộ kiểm đỏ nêu 'share_link'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: ui-check
+    layer: ui-observed
+    cmd: bash _acceptance/gui-link/rang/chay.sh E7
+    steps:
+      - "Run bash _acceptance/gui-link/rang/chay.sh E7 from the repository root; exit 0 and the browser checks of tests/e2e/gui-link.spec.ts «trạng thái» pass at 360, 414, 1024 and 1440, axe light and dark included."
+      - "Open _acceptance/gui-link/evidence/e7-<screen>-<state>-<size>.png for the six inventory selection states, the five send panel states and the five sent states at 360 and 1440: each shows the words of its row in the design doc state table; the # column shows numbers until a row is hovered or selected; the selection strip counts units that cannot be sent; over 30 sendable units locks «Gửi cho khách» with «Một link tối đa 30 căn»; on the phone the select box sits at the card's top left and the action bar sits above the App Shell bottom bar."
+    paths: [src/components/candidate/data-region*, "src/app/(app)/inventory/**", src/modules/listings/ui/**, "src/app/(app)/sent/**", src/modules/sharing/ui/**, tests/e2e/gui-link.spec.ts]
+    expected: "Sáu trạng thái chọn của Bảng hàng (chưa chọn, rê chuột, đã chọn n, có căn không gửi được, quá 30 căn gửi được, đã gửi), năm trạng thái của ngăn «Gửi cho khách» (đang tạo link, tạo link lỗi, đã có link, đã chép, đã huỷ) và năm trạng thái của Đã gửi (?state= ở bản dev, sàn mẫu; không đủ quyền bằng vai Quản trị sàn) chụp ở 360 và 1440 vào evidence/: chữ đúng bảng trạng thái; cột # chưa chọn hiện số, rê chuột lên dòng thì dòng ấy hiện ô chọn thay số, có dòng chọn thì mọi dòng hiện ô; dải chọn đếm «n căn đã chọn» và «k căn không gửi được», nút «Gửi cho khách (m)»; m > 30 → nút aria-disabled kèm «Một link tối đa 30 căn»; thẻ điện thoại: ô chọn ở góc trái trên, vùng chạm ≥ 44 × 44 px, bấm phần còn lại của thẻ vẫn mở hồ sơ căn; thanh lệnh ở 360 và 414: đáy thanh ở trên đỉnh thanh điều hướng của App Shell, nút cao ≥ 44 px; bấm một ô dữ liệu của Bảng hàng vẫn chọn ô và không đổi ô chọn dòng (luật 04/12), bấm mã căn mở hồ sơ căn; bàn phím: đưa ô đang chọn tới một dòng, Shift+Space → dòng ấy được chọn, ô chọn có tên trợ năng «Chọn căn <mã>», vùng trạng thái của dải đọc «n căn đã chọn»; Danh bạ và Đã gửi không có ô chọn dòng; axe 0 vi phạm ở sáng và tối cả bốn khổ cho Bảng hàng có ngăn mở và Đã gửi. Chiều đỏ: cho «Gửi cho khách» chạy với 31 căn → 'link accepted more than 30 units'; bật chọn dòng mặc định cho mọi lưới → 'row selection showed on a grid that did not ask for it'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output, screenshot]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/gui-link/rang/chay.sh E8
+    layer: backend-effect
+    paths: ["src/app/(app)/sent/**", src/modules/sharing/**, src/app/api/v1/share-links/**, tests/sent-page.test.tsx, tests/e2e-db/gui-link.spec.ts]
+    expected: "exit 0; tests/e2e-db/gui-link.spec.ts «Đã gửi đọc thật» ở 360 và 1440: sàn thử chưa có Lần gửi → «Bạn chưa gửi link nào cho khách» và nút «Gửi căn» dẫn tới /inventory; gieo hai Lần gửi qua cửa ghi → Lưới hai dòng, cột lượt mở 0, giờ mở gần nhất trống, không dòng mẫu nào (không id tiền tố 4d415500-0010-). tests/sent-page.test.tsx: sàn mẫu vẫn 14 dòng mẫu. Chiều đỏ: trang đọc mẫu cho mọi sàn → 'real company shows sample share links'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E9
+    paths: [src/modules/sharing/**, db/migrations/**, tests/gui-link-ma.test.ts, tests/db/gui-link*.db.test.ts]
+    expected: "exit 0; tests/gui-link-ma.test.ts: 1 000 lần sinh mã → 1 000 mã khác nhau, mỗi mã khớp /^[A-Za-z0-9_-]{22}$/ và giải ngược ra đúng 16 byte; hàm sinh đọc crypto.randomBytes (giả nguồn ngẫu nhiên cố định → mã cố định, chứng minh không trộn id hay giờ). tests/db/gui-link-cua-ghi.db.test.ts: chèn hai dòng cùng code → lỗi ràng buộc duy nhất. Chiều đỏ: sinh mã từ id → 'code derived from the link id'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/gui-link/rang/chay.sh E10
+    paths: [src/modules/sharing/**, tests/gui-link-tin.test.ts, tests/db/gui-link*.db.test.ts]
+    expected: "exit 0; tests/gui-link-tin.test.ts ma trận viết trước: n = 1, 2, 30 → tin chứa đúng số căn bằng chữ của bảng nhãn; dựng tin từ căn mẫu có mã căn, giá chào, số chủ nhà và tên đầu chủ → tin không chứa chuỗi nào trong bốn thứ ấy (đối chứng dương: chính các chuỗi ấy có mặt trong dữ liệu vào); tên người nhận 81 ký tự và tin 1 001 ký tự bị chặn với câu ghim. tests/db/gui-link-cua-ghi.db.test.ts: thân yêu cầu mang message → không cột nào của share_link chứa chuỗi tin. Chiều đỏ: đưa mã căn vào tin → 'message carries a unit number'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
