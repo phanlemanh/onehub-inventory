@@ -12,6 +12,7 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
+import { CONTACT_TYPES } from "../../src/modules/contacts";
 import { CONTACTS_COPY as C } from "../../src/modules/contacts/ui/contacts-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
@@ -229,6 +230,12 @@ test.describe("lien-he (Postgres của dãy)", () => {
     const html = compact(await page.content());
     for (const n of ALL_NUMBERS) expect(html, n).not.toContain(n);
     expect(traffic.sent).toEqual([]);
+    // Signed in with viewContacts, the side bar has the Contacts entry and its second column, one line per type.
+    const second = page.getByRole("navigation", { name: label("Contact") });
+    await expect(second).toBeVisible();
+    await expect(page.locator('a[href="/contacts"]').first()).toBeVisible();
+    for (const t of CONTACT_TYPES)
+      await expect(second.locator(`a[href="/contacts?loai=${t}"]`)).toBeVisible();
   });
 
   test("hiện số: R, who keeps X, reveals L with one POST and one mark; K gets no «Hiện số» for M and 403 from the API", async ({
