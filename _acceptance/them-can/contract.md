@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, config, ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: docs/superpowers/specs/2026-11-29-them-can-design.md
@@ -155,3 +155,13 @@ Ngưỡng sống của ô cơ hội là câu «bắt khi» của hàng:
 - Sửa lời sau ký (chủ kho, 07/12, sổ d-20261206T221033Z-72 và -73): nút đáy bản nháp là «Lưu căn» (A-2); nút ấy không
   tắt khi căn đã có tin mở, khi mất mạng hay khi chưa chọn Đầu chủ — bấm thì báo câu và không gửi gì (A-7, luật nút gửi
   03/12); lần chào đã đóng «Withdrawn» đọc «Ngừng hẳn» theo nhãn. Phạm vi và luồng không đổi.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - Ngoài-3: Khi thêm căn hoặc tìm căn gặp lỗi máy chủ bất ngờ, người dùng chỉ thấy báo lỗi chung và «Thử lại»; máy chủ không ghi dấu vết, và một lần bị từ chối quyền cũng hiện như lỗi chung.
+  - Ngoài-5: Thêm căn bị từ chối hay hỏng bên trong thì bản nháp chỉ báo «Thử lại», kể cả khi thử lại sẽ không bao giờ qua.
+  - Ngoài-6: Tìm căn gặp lỗi máy chủ thì người dùng chỉ thấy tìm không được; đội kỹ thuật không có dấu vết để tìm nguyên nhân.
+  - Ngoài-7: Phép đo phần nối «Sẵn sàng bán» nhận ra hàng 15 đã vào bằng cách tìm một dòng chú thích trong mã, chưa bằng kết quả thật.
+  - Ngoài-8: Ý «trang khách không có lần chào mới» của phép đo thêm một căn mới đo bằng tên hàm trong mã, chưa đo dữ liệu trang khách thật.
+  - Ngoài-9: Phép đo vị trí nút «…» ở đầu hồ sơ chạy trên một hồ sơ dựng tay, chưa trên màn thật.
+  - Ngoài-10: Phép đo «lưu nháp không để lại dữ liệu dở» chỉ kiểm câu lệnh có mặt, chưa kiểm thứ tự trước bước ghi.
+  - Ngoài-11: Phép đo «chưa có lần chào thì không có nút Gắn sang căn khác» chỉ kiểm sự vắng mặt, thiếu đối chứng dương.
+  - Ngoài-12: Ca phá của phép đo dữ liệu thêm căn không ghim câu báo lỗi riêng của nó.
