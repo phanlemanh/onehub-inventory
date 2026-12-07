@@ -29,7 +29,7 @@ chào vẫn là nguồn giá trị; sổ việc chỉ kể lại lịch sử, kh
 
 ## Where in the code
 
-- Bảng và luật chỉ thêm: `db/migrations/022_lich_su_tin_rao.sql`.
+- Bảng và luật chỉ thêm: `db/migrations/030_lich_su_tin_rao.sql`.
 - Luật việc: `src/modules/listings/events.ts`; chỗ ghi: `src/modules/listings/record-events.ts`.
 - Bài thử: `tests/db/lich-su-cua-can.db.test.ts`.
 

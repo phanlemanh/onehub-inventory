@@ -42,7 +42,7 @@ rules:
     description: >-
       An event is never updated; it is deleted only by the cascade of its listing (undoing an import). The database
       refuses everything else, the owner of the table included.
-    implemented_in: db/migrations/022_lich_su_tin_rao.sql
+    implemented_in: db/migrations/030_lich_su_tin_rao.sql
   - id: one-rule-for-events
     description: >-
       Which events a change writes is decided in one pure function, and written by one writer in the same transaction as

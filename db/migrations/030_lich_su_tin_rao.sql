@@ -1,4 +1,4 @@
--- 022_lich_su_tin_rao.sql · Lịch sử của căn (hàng 3c, hồ sơ lich-su-cua-can; quyết định 0057): sổ chỉ thêm
+-- 030_lich_su_tin_rao.sql · Lịch sử của căn (hàng 3c, hồ sơ lich-su-cua-can; quyết định 0057): sổ chỉ thêm
 -- `listing_events`, mỗi dòng là một việc người làm trên một lần chào — tạo, đổi giá, đổi trạng thái, đổi thông tin, xác
 -- nhận với chủ nhà — kèm vai của người làm lúc ấy và lúc làm, không tên, không số điện thoại. Mã ứng dụng ghi việc trong
 -- cùng giao dịch với thay đổi (src/modules/listings/record-events.ts); bảng `listings` vẫn là nguồn giá trị và tệp này

@@ -155,7 +155,7 @@ insert into luat_thu_hep values
    '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''importListings''::text) = ''company''::text) OR ((app.allowed(''importListings''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
   ('import_runs', 'import_runs_update_by_permission',
    '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))'),
-  -- 022_lich_su_tin_rao.sql (hàng 3c): the history is read with viewListings; an event is added only under the person's
+  -- 030_lich_su_tin_rao.sql (hàng 3c): the history is read with viewListings; an event is added only under the person's
   -- own id, by a role that may change or create listings.
   ('listing_events', 'listing_events_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('listing_events', 'listing_events_insert_by_permission',
@@ -1284,7 +1284,7 @@ begin
 end $$;
 rollback;
 
--- 29. A listing's history (row 3c, hồ sơ lich-su-cua-can; migration 022): A's events show to A's people and to nobody
+-- 29. A listing's history (row 3c, hồ sơ lich-su-cua-can; migration 030): A's events show to A's people and to nobody
 --     else; an event is added only on a listing of the same company and only under the person's own id, by a role
 --     that may change or create listings; the API role cannot change or delete one, and the owner of the table cannot
 --     either (append-only); an event leaves only with its listing (undoing an import). Positive control: A's listing

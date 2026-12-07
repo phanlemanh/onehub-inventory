@@ -1,4 +1,4 @@
-// Row 3c (lich-su-cua-can), evals E1, E1b and E2–E6 in the database: the history table `listing_events` (migration 022) keeps
+// Row 3c (lich-su-cua-can), evals E1, E1b and E2–E6 in the database: the history table `listing_events` (migration 030) keeps
 // to its company, takes an event only under the person's own id, is never changed or deleted — not even by the owner of
 // the table — and an event leaves only with its listing. Through the identity module's door, withCompany, under the API
 // role, on this lane's Postgres. Company A holds LA, BA, TL, CA; B holds X and Y (CompanyAdmin).

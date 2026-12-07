@@ -6,7 +6,7 @@ links:
     wiki/entities/listing-event.md,
     wiki/entities/listing.md,
     ontology/entities/ListingEvent.yaml,
-    db/migrations/022_lich_su_tin_rao.sql,
+    db/migrations/030_lich_su_tin_rao.sql,
     src/modules/listings/events.ts,
     src/modules/listings/record-events.ts,
     src/modules/listings/events-http.ts,
