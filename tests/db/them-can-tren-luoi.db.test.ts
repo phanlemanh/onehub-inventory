@@ -20,8 +20,18 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
+import type { MarkedTable } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import {
+  pasteTable,
+  pasteVerdicts,
+  type PasteColumn,
+  type PastePlan,
+  type PasteVerdict,
+} from "@/modules/imports/ui/paste-add-plan";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingFrom } from "@/modules/listings/create";
+import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import {
   checkDraft,
   chooseUnit,
@@ -69,6 +79,7 @@ async function addWorld(suffix: string) {
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const search = createUnitSearchHandlers({ door, withCompany });
   const adds = createAddListingHandlers({ door, withCompany });
+  const imports = createImportsHandlers({ door, withCompany });
 
   // Units of the sample catalog with their original code, handed out one at a time to the adds of a block.
   const spare = (
@@ -128,7 +139,65 @@ async function addWorld(suffix: string) {
         [id],
       )
     ).rows[0]!.p;
-  return { w, o, door, cookie, ask, find, add, count, priceOf, freeUnit };
+  /** The paste-add preview of a planned table, through the real route handler. */
+  const preview = async (
+    plan: Pick<PastePlan, "headers" | "rows" | "choices">,
+    who: Person = "LA",
+  ) =>
+    imports.preview(
+      req(
+        `${ORIGIN}/api/v1/imports/preview`,
+        "POST",
+        { headers: plan.headers, rows: plan.rows, choices: plan.choices },
+        await cookie(who),
+      ),
+    );
+  /** Opens an import of a planned table after its preview, as the dialog does. */
+  const openImport = async (
+    plan: Pick<PastePlan, "headers" | "rows" | "choices">,
+    who: Person = "LA",
+  ): Promise<Response> => {
+    const p = await preview(plan, "LA");
+    const marked = (await p.json()) as MarkedTable;
+    return imports.open(
+      req(
+        `${ORIGIN}/api/v1/imports`,
+        "POST",
+        {
+          headers: plan.headers,
+          rows: plan.rows,
+          choices: plan.choices,
+          fileName: "dan-them-can",
+          sheetName: null,
+          expected: { ...marked.counts, createCount: marked.createCount },
+        },
+        await cookie(who),
+      ),
+    );
+  };
+  /** What a paste must never change before it is applied: A's listings, pending units and imports. */
+  const footprint = async () => ({
+    listings: await count(`select count(*) as n from listings where company_id = $1`, [w.A]),
+    pending: await count(`select count(*) as n from company_pending_units where company_id = $1`, [
+      w.A,
+    ]),
+    imports: await count(`select count(*) as n from import_runs where company_id = $1`, [w.A]),
+  });
+  return {
+    w,
+    o,
+    door,
+    cookie,
+    ask,
+    find,
+    add,
+    count,
+    priceOf,
+    freeUnit,
+    preview,
+    openImport,
+    footprint,
+  };
 }
 
 type Env = Awaited<ReturnType<typeof addWorld>>;
@@ -369,5 +438,133 @@ describe("goi y moi can mot lan", () => {
     ).rows.map((r) => ({ code: r.code, upi: u.upi }));
     const ungrouped = nearCodes(NEAR_12A, codes).map((c) => c.upi);
     expect(() => expectOnceEach(ungrouped)).toThrow(`unit ${u.upi} returned 2 times`);
+  });
+});
+
+/** The grid's eight columns in their default order, as the add row hands them to the paste (headers are the grid's). */
+const GRID: PasteColumn[] = INVENTORY_FIELDS.map((field) => ({ field, header: `[${field}]` }));
+/** One pasted row under the grid's columns: the code, and the price under the price column. */
+const pasted = (code: string, price = "") => [code, "", "", "", price, "", "", ""];
+
+describe("xem truoc dan", () => {
+  it("a pasted block of seven rows: two added, one new pending unit, four blocked with their reasons; nothing written", async () => {
+    const e = await addWorld("xem_truoc_dan");
+    const [one, priced, listed, badPrice, t1, t2, t3] = Array.from({ length: 7 }, () =>
+      e.freeUnit(),
+    ) as [ReturnType<Env["freeUnit"]>, ...ReturnType<Env["freeUnit"]>[]];
+    // A's own codes for four units: each names exactly one unit.
+    const own = [
+      [one, "P12B-01"],
+      [priced, "P12B-02"],
+      [listed, "P12B-05"],
+      [badPrice!, "P12B-07"],
+    ] as const;
+    for (const [u, code] of own)
+      await e.o.query(
+        `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)`,
+        [e.w.A, u!.unit_key, code],
+      );
+    for (const [n, t] of [t1!, t2!, t3!].entries())
+      await e.o.query(
+        `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+         values ($1, 'ma_goc', $2, 'THU', now())`,
+        [t.unit_key, `op12b${n + 1}/${THREE_TOWERS}`],
+      );
+    const openId = (
+      await e.o.query<{ id: string }>(
+        `insert into listings (id, company_id, standard_status) values (gen_random_uuid(), $1, 'Active')
+         returning id::text`,
+        [e.w.A],
+      )
+    ).rows[0]!.id;
+    await e.o.query(
+      `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)`,
+      [openId, e.w.A, listed!.upi],
+    );
+
+    // The block of E7, written before the code, and what each row must say.
+    const TABLE: { row: string[]; verdict: PasteVerdict }[] = [
+      { row: pasted("P12B-01"), verdict: { kind: "add" } },
+      { row: pasted("P12B-02", "4,65 tỷ"), verdict: { kind: "add" } },
+      { row: pasted("KHONG-CO-12B"), verdict: { kind: "pending" } },
+      { row: pasted(THREE_TOWERS), verdict: { kind: "blocked", why: "many-units" } },
+      { row: pasted("P12B-05"), verdict: { kind: "blocked", why: "already-listed" } },
+      { row: pasted("P12B-01"), verdict: { kind: "blocked", why: "duplicate-unit" } },
+      {
+        row: pasted("P12B-07", "[giá viết sai]"),
+        verdict: { kind: "blocked", why: "price-unread" },
+      },
+    ];
+    expect(TABLE).toHaveLength(7);
+    const before = await e.footprint();
+    const plan = pasteTable(
+      GRID,
+      TABLE.map((t) => t.row),
+    );
+    const res = await e.preview(plan);
+    expect(res.status).toBe(200);
+    const verdicts = pasteVerdicts((await res.json()) as MarkedTable);
+    expect(verdicts).toHaveLength(7);
+    verdicts.forEach((v, i) => expect(v, `row ${i + 1}`).toEqual(TABLE[i]!.verdict));
+    const tally = (k: PasteVerdict["kind"]) => verdicts.filter((v) => v.kind === k).length;
+    expect([tally("add"), tally("pending"), tally("blocked")]).toEqual([2, 1, 4]);
+    expect(await e.footprint()).toEqual(before);
+
+    // The pinned check, and its break case: the unknown code counted with the rows that will be added.
+    const expectPending = (v: readonly PasteVerdict[]) =>
+      expect(v[2]!.kind, "unknown code row not marked as a new pending unit").toBe("pending");
+    expectPending(verdicts);
+    const counted = verdicts.map((v) => (v.kind === "pending" ? { kind: "add" as const } : v));
+    expect(() => expectPending(counted)).toThrow(
+      "unknown code row not marked as a new pending unit",
+    );
+  });
+});
+
+describe("vai khong quyen", () => {
+  const ONE_CODE = "P12B-VAI";
+
+  it("a buyer agent and a company admin are refused both doors and write nothing; a list agent adds through both", async () => {
+    const e = await addWorld("vai_khong_quyen");
+    const [u, coded] = [e.freeUnit(), e.freeUnit()];
+    await e.o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)`,
+      [e.w.A, coded.unit_key, ONE_CODE],
+    );
+    const plan = pasteTable(GRID.slice(0, 1), [[ONE_CODE]]);
+    for (const who of ["BA", "CA"] as const) {
+      const before = await e.footprint();
+      expect((await e.add({ unit: { upi: u.upi } }, who)).status, `${who} listings`).toBe(403);
+      expect((await e.openImport(plan, who)).status, `${who} imports`).toBe(403);
+      expect(await e.footprint()).toEqual(before);
+    }
+    // Positive control: the list agent passes both doors with the same two requests.
+    expect((await e.add({ unit: { upi: u.upi } }, "LA")).status).toBe(201);
+    expect((await e.openImport(plan, "LA")).status).toBe(201);
+  });
+
+  it("break case: a listings handler without its door check lets a buyer agent through, with the pinned sentence", async () => {
+    const e = await addWorld("vai_khong_quyen_pha");
+    const u = e.freeUnit();
+    const DOOR = "POST /api/v1/listings";
+    // The door asks an action every role holds instead of createListing.
+    const open = createAddListingHandlers({
+      door: (r) => e.door(r, "readCatalog"),
+      withCompany,
+    });
+    const before = await e.footprint();
+    const res = await open.add(
+      req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: u.upi } }, await e.cookie("BA")),
+    );
+    const refused = async (status: number) => {
+      expect(status, `role BuyerAgent wrote through ${DOOR}`).toBe(403);
+      expect(await e.footprint(), `role BuyerAgent wrote through ${DOOR}`).toEqual(before);
+    };
+    await expect(refused(res.status)).rejects.toThrow(`role BuyerAgent wrote through ${DOOR}`);
+    // Positive control on the same fixture: the real handler refuses the same request.
+    const now = await e.footprint();
+    const real = await e.add({ unit: { upi: e.freeUnit().upi } }, "BA");
+    expect(real.status).toBe(403);
+    expect(await e.footprint()).toEqual(now);
   });
 });

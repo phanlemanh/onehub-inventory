@@ -7,9 +7,26 @@ import { describe, expect, it, vi } from "vitest";
 
 import { nearCodes } from "@/modules/catalog";
 import { nearInCompany, type RunAs } from "@/modules/company-config/server";
+import {
+  NO_CHOICES,
+  ROW_LIMIT,
+  type Choices,
+  type MarkedTable,
+  type Target,
+} from "@/modules/imports";
+import {
+  applyChoices,
+  isBlock,
+  pasteBlockOf,
+  pasteTable,
+  pasteVerdicts,
+  type PasteColumn,
+  type PasteVerdict,
+} from "@/modules/imports/ui/paste-add-plan";
 import type { DbClient } from "@/modules/identity/server";
 import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
+import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 
 vi.mock("server-only", () => ({}));
@@ -113,5 +130,174 @@ describe("near codes once (goi y moi can mot lan)", () => {
   it("break case: the near rule without the grouping names the unit returned twice", () => {
     const ungrouped = nearCodes("12A05X", ROWS).map((r) => r.id);
     expect(() => once(ungrouped)).toThrow("unit unt_12a05 returned 2 times");
+  });
+});
+
+describe("paste add", () => {
+  /** The nine columns of E9, written before the code: the grid's eight in default order, then one own text column. */
+  const COLUMNS: PasteColumn[] = [
+    ...INVENTORY_FIELDS.map((field) => ({ field, header: `[${field}]` })),
+    { field: "custom.ghi_chu", header: "[ghi chú]", custom: "ghi_chu" },
+  ];
+  /** What each column writes (E9's table): the code is the key, five columns are dropped with a sentence. */
+  const WRITES: Record<string, string> = {
+    "Listing.unitNumber": "unitCode",
+    "Listing.buildingName": "skip",
+    "Listing.subdivisionName": "skip",
+    "Listing.standardStatus": "Listing.standardStatus",
+    "Listing.listPrice": "Listing.listPrice",
+    "Unit.livingArea": "skip",
+    "Unit.bedroomsTotal": "skip",
+    "Listing.lastConfirmedAt": "skip",
+    "custom.ghi_chu": "custom.ghi_chu",
+  };
+  const ROW = [
+    "12A-05",
+    "[Toà]",
+    "[Dự án]",
+    "[tình trạng]",
+    "4,65 tỷ",
+    "75",
+    "2",
+    "01/12/2026",
+    "[ghi]",
+  ];
+  const nameOf = (t: Target): string =>
+    "standard" in t
+      ? t.standard
+      : "custom" in t
+        ? `custom.${t.custom}`
+        : "skip" in t
+          ? "skip"
+          : "new";
+  /** E9's check: every pasted column writes the field of the column it was pasted under. */
+  const expectWrites = (columns: readonly PasteColumn[], choices: Choices) =>
+    columns.forEach((c, i) => {
+      const wrote = nameOf(choices.columns[i]!.target);
+      expect(wrote, `pasted column ${c.header} wrote ${wrote}`).toBe(WRITES[c.field]);
+    });
+  /** E17d's check: the rows cut at the limit are counted, never dropped silently. */
+  const expectCounted = (block: readonly string[][], plan: { rows: string[][]; over: number }) =>
+    expect(plan.rows.length + plan.over, "rows over the limit dropped silently").toBe(block.length);
+
+  it("pasteBlockOf splits like the grid's paste and drops the empty last line of a sheet's copy", () => {
+    expect(pasteBlockOf("A1\tx\r\nA2\tx\r\n")).toEqual([
+      ["A1", "x"],
+      ["A2", "x"],
+    ]);
+    expect(pasteBlockOf('"a\tb"\tc\n"d\ne"\tf\n')).toEqual([
+      ["a\tb", "c"],
+      ["d\ne", "f"],
+    ]);
+    // Blank lines at the end of the copy are not rows: none of them can become a blocked row.
+    expect(pasteBlockOf("A1\tx\n\t\n\n")).toEqual([["A1", "x"]]);
+    expect(isBlock("A1\n")).toBe(true);
+    expect(isBlock("A1\tx")).toBe(true);
+    expect(isBlock("A1")).toBe(false);
+  });
+
+  it("pasteTable pins every column by the grid column it was pasted under and names the five dropped", () => {
+    const plan = pasteTable(COLUMNS, [ROW]);
+    expect(plan.headers).toEqual(COLUMNS.map((c) => c.header));
+    expect(plan.rows).toEqual([ROW]);
+    expectWrites(COLUMNS, plan.choices);
+    expect(plan.skipped).toEqual([
+      { header: "[Listing.buildingName]", samples: ["[Toà]"] },
+      { header: "[Listing.subdivisionName]", samples: ["[Dự án]"] },
+      { header: "[Unit.livingArea]", samples: ["75"] },
+      { header: "[Unit.bedroomsTotal]", samples: ["2"] },
+      { header: "[Listing.lastConfirmedAt]", samples: ["01/12/2026"] },
+    ]);
+    // No header is learned as the company's word for a concept: the headers are the grid's own.
+    for (const c of Object.values(plan.choices.columns)) expect(c.learnLabel).toBe(false);
+    // The price column moved before the status column: the price still writes the price.
+    const moved = [
+      COLUMNS[0]!,
+      COLUMNS[1]!,
+      COLUMNS[2]!,
+      COLUMNS[4]!,
+      COLUMNS[3]!,
+      ...COLUMNS.slice(5),
+    ];
+    expectWrites(moved, pasteTable(moved, [ROW]).choices);
+  });
+
+  it("break case: columns matched by a fixed position write the wrong field, with the pinned sentence", () => {
+    const moved = [
+      COLUMNS[0]!,
+      COLUMNS[1]!,
+      COLUMNS[2]!,
+      COLUMNS[4]!,
+      COLUMNS[3]!,
+      ...COLUMNS.slice(5),
+    ];
+    const fixed = pasteTable(COLUMNS, [ROW]).choices;
+    expect(() => expectWrites(moved, fixed)).toThrow(
+      "pasted column [Listing.listPrice] wrote Listing.standardStatus",
+    );
+  });
+
+  it("a block over the row limit is cut at the limit and the rows over it are counted", () => {
+    const block = Array.from({ length: ROW_LIMIT + 5 }, (_, i) => [`M-${i}`]);
+    const plan = pasteTable(COLUMNS.slice(0, 1), block);
+    expect(plan.rows).toHaveLength(ROW_LIMIT);
+    expect(plan.over).toBe(5);
+    expectCounted(block, plan);
+    // Break case: the same cut without the count.
+    expect(() => expectCounted(block, { ...plan, over: 0 })).toThrow(
+      "rows over the limit dropped silently",
+    );
+  });
+
+  it("pasteVerdicts: a code the catalog lacks will make a pending unit; an unread cell or no unit blocks the row", () => {
+    const keep = { mark: "keep" as const, value: null, why: "empty" };
+    const marked: Pick<MarkedTable, "columns" | "cells" | "rows"> = {
+      columns: pasteTable(COLUMNS.slice(0, 5), []).headers.map((header, index) => ({
+        index,
+        header,
+        target: index === 0 ? { standard: "unitCode" } : { skip: true },
+        mark: "fixed",
+        why: "chosen",
+        learnLabel: null,
+      })),
+      rows: [
+        { fate: "create", unit: { unitKey: "unt_1" } },
+        { fate: "create", unit: { newPending: "KHONG-CO" } },
+        { fate: "create", unit: { unitKey: "unt_2" } },
+        { fate: "listed", unit: { unitKey: "unt_3" } },
+        { fate: "blocked", unit: null },
+      ],
+      cells: [
+        [{ mark: "keep", value: "unt_1", why: "catalog" }, keep, keep, keep, keep],
+        [{ mark: "ask", value: null, why: "not-in-catalog" }, keep, keep, keep, keep],
+        [
+          { mark: "keep", value: "unt_2", why: "catalog" },
+          keep,
+          keep,
+          keep,
+          { mark: "ask", value: null, why: "price-unread" },
+        ],
+        [{ mark: "ask", value: "unt_3", why: "already-listed" }, keep, keep, keep, keep],
+        [{ mark: "ask", value: null, why: "many-units" }, keep, keep, keep, keep],
+      ],
+    };
+    const verdicts = pasteVerdicts(marked);
+    expect(verdicts).toEqual([
+      { kind: "add" },
+      { kind: "pending" },
+      { kind: "blocked", why: "price-unread" },
+      { kind: "blocked", why: "already-listed" },
+      { kind: "blocked", why: "many-units" },
+    ]);
+    const expectPending = (v: readonly PasteVerdict[]) =>
+      expect(v[1]!.kind, "unknown code row not marked as a new pending unit").toBe("pending");
+    expectPending(verdicts);
+    // Break case: the unknown code counted with the rows that will be added.
+    const counted = verdicts.map((v) => (v.kind === "pending" ? { kind: "add" as const } : v));
+    expect(() => expectPending(counted)).toThrow(
+      "unknown code row not marked as a new pending unit",
+    );
+    // The apply leaves every blocked row out, and only those.
+    expect(applyChoices(NO_CHOICES, verdicts).skipRows).toEqual([2, 3, 4]);
   });
 });
