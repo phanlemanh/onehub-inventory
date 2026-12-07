@@ -1,0 +1,100 @@
+---
+schema_version: 1
+feature: "Nhân viên sàn tìm mọi cài đặt ở một mục cuối dải biểu tượng: cột thứ hai có nhóm của mình và nhóm của sàn, dải biểu tượng chỉ còn màn làm việc"
+slug: mot-cho-cai-dat
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [ui]
+screens: [appearance, members, company-layer, nhap-tep]
+status: draft
+design_doc: _acceptance/mot-cho-cai-dat/design.md
+---
+
+# Acceptance Contract: mot-cho-cai-dat
+
+## Context
+
+Hàng IA-1 của lộ trình (nhóm nền, đợt MVP 1), lối A của trang Kiến trúc thông tin chủ kho duyệt 2026-12-04. Dải biểu tượng
+chỉ còn màn làm việc và một mục Cài đặt cuối dải; Thành viên, sáu phần của Tuỳ chỉnh của sàn và Nạp tệp vào nhóm tên sàn
+của cột thứ hai; Giao diện vào nhóm tên người. Một gốc địa chỉ `/settings`, địa chỉ cũ chuyển tiếp. Thêm một khái niệm vào
+bảng nhãn: `Settings` «Cài đặt».
+
+Thiết kế: `_acceptance/mot-cho-cai-dat/design.md`. Luật sản phẩm: không luật nào bị chạm.
+
+«Vai» = bốn vai của bảng quyền: Đầu chủ (ListAgent), Đầu khách (BuyerAgent), Trưởng nhóm (TeamLead), Quản trị sàn
+(CompanyAdmin). «Bốn khổ» = 360, 414, 1024, 1440.
+
+## Criteria
+
+- **AC-1 — Dải biểu tượng chỉ còn màn làm việc và Cài đặt.** Given người đã đăng nhập, mỗi vai · When mở bất kỳ màn nào ở
+  bốn khổ · Then dải biểu tượng (trên điện thoại: trong ngăn ☰) có đúng bốn mục theo thứ tự Hôm nay, Bảng hàng, Đã gửi,
+  Cài đặt, mục cuối có biểu tượng bánh răng; không còn mục Thành viên, Tuỳ chỉnh của sàn, Nạp tệp trên dải; thanh đáy ở
+  360 và 414 giữ Hôm nay, Bảng hàng, Đã gửi rồi Tài khoản.
+- **AC-2 — Hai nhóm, đầu nhóm là tên người và tên sàn.** Given Quản trị sàn «[Tên] …» của sàn «[Sàn …]» · When mở Cài đặt ·
+  Then địa chỉ là `/settings/appearance`; cột thứ hai (trên điện thoại: trong ngăn) có đúng hai nhóm theo thứ tự: nhóm đầu
+  mang tên người, có Giao diện; nhóm sau mang tên sàn, có Thành viên, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ
+  khớp, Mẫu nhập, Thuế phí; mọi mục cùng một kiểu, không mục nào mang số.
+- **AC-3 — Mỗi mục chỉ hiện với vai có quyền.** (cross-layer) Given mỗi vai · When mở Cài đặt · Then Thành viên chỉ hiện với
+  vai có `listMembers`; Nạp tệp chỉ hiện với vai có `importListings` và đứng ngay trên Mẫu nhập; sáu phần của Tuỳ chỉnh của
+  sàn hiện với vai có `readCompanyLayer`; một nhóm không còn mục nào thì không vẽ; gõ thẳng địa chỉ một mục mình không có
+  quyền thì màn trả «Không có quyền» như hôm nay.
+- **AC-4 — Mỗi chỗ một địa chỉ dưới một gốc.** Given người đã đăng nhập · When mở `/settings`, `/settings/appearance`,
+  `/settings/members`, `/settings/<phần>` cho sáu phần, `/nhap-tep`, `/settings/<chữ lạ>` · Then `/settings` sang
+  `/settings/appearance`; mỗi địa chỉ khác mở đúng màn của nó, mục Cài đặt trên dải sáng và đúng một mục của cột thứ hai
+  sáng (Nạp tệp với `/nhap-tep`); màn của sáu phần giữ tiêu đề «Tuỳ chỉnh của sàn»; chữ lạ cho «Không thấy trang».
+- **AC-5 — Địa chỉ cũ chuyển tiếp tới địa chỉ mới.** Given một liên kết cũ · When mở `/members`, `/company-layer`,
+  `/company-layer?part=<phần>` cho mỗi phần, `/company-layer?part=<chữ lạ>` · Then trình duyệt nhận chuyển tiếp vĩnh viễn
+  (308) tới `/settings/members`, `/settings/labels`, `/settings/<phần>`, `/settings/labels`, không mang `?part=`; người
+  chưa đăng nhập đi qua đăng nhập rồi về đúng địa chỉ mới.
+- **AC-6 — Menu tài khoản dẫn tắt vào nhóm của người.** Given người đã đăng nhập · When mở menu tài khoản ở đáy dải (1024,
+  1440) hay ở cuối thanh đáy (360, 414) · Then menu có mục «Cài đặt» dẫn tới `/settings/appearance`, vẫn có hàng Giao diện
+  với ba lựa chọn và Đăng xuất; người chưa đăng nhập không thấy mục «Cài đặt».
+- **AC-7 — Trang Giao diện.** Given người đã đăng nhập ở `/settings/appearance` · When bấm Tối, tải lại, rồi bấm Theo thiết
+  bị · Then trang có đầu trang «Giao diện», một hàng «Giao diện» kèm câu nói rõ lựa chọn lưu trên máy này và ba lựa chọn
+  Sáng, Tối, Theo thiết bị trong một nhóm chọn một; bấm Tối thì trang tối ngay và lựa chọn giữ qua tải lại; menu tài khoản
+  và trang này cùng một lựa chọn.
+- **AC-8 — Tên mục lấy từ bảng nhãn.** Given bảng nhãn · When đọc tên mục Cài đặt trên dải, trong menu tài khoản và đầu cột
+  thứ hai · Then chữ là `label("Settings")` = «Cài đặt» khai ở `ontology/labels.yaml`; mã nguồn không gõ cứng chữ ấy; không
+  chỗ nào của giao diện hiện «Cài đặt sàn»; tên sáu phần và tiêu đề màn của chúng vẫn theo bảng nhãn như cũ.
+- **AC-9 — Sáng, tối, bốn khổ không vỡ.** Given Quản trị sàn và Đầu khách · When mở Giao diện, Thành viên và Nhãn riêng ở
+  bốn khổ, sáng và tối · Then bộ kiểm axe không có lỗi mức nghiêm trọng; ở 360 và 414 trang không cuộn ngang; tên người và
+  tên sàn dài cắt gọn trong đầu nhóm, không đè mục.
+
+## Coverage
+
+Quét không gian theo khuôn morphological (preset entity-feature cho mục Cài đặt, test-matrix cho vai × khổ).
+
+- Trục chỗ của mục: dải biểu tượng | cột thứ hai | ngăn ☰ điện thoại | thanh đáy | menu tài khoản → AC-1 | AC-2 | AC-1,
+  AC-2 | AC-1 | AC-6.
+- Trục vai × mục: 4 vai × {Giao diện, Thành viên, 6 phần, Nạp tệp} → AC-2, AC-3.
+- Trục địa chỉ: gốc | địa chỉ mới | địa chỉ cũ | địa chỉ cũ có `?part=` | chữ lạ | chưa đăng nhập → AC-4 | AC-4 | AC-5 |
+  AC-5 | AC-4, AC-5 | AC-5.
+- Trục lớp: dữ liệu điều hướng (nav) | màn | máy chủ (cửa quyền của trang) → AC-2, AC-3 | AC-1–AC-9 | AC-3, AC-5.
+- Trục khổ × giao diện: 4 khổ × sáng/tối → AC-1, AC-9.
+- Trục chữ: bảng nhãn | chữ cấm «Cài đặt sàn» | tên dài → AC-8 | AC-8 | AC-9.
+
+## Đường đo
+
+Ngưỡng của ô cơ hội là câu `bat_khi` của hàng IA-1: «dải biểu tượng có Hôm nay, Bảng hàng, Đã gửi và một mục cài đặt cuối
+dải» → AC-1; «hai nhóm, đầu nhóm là tên người và tên sàn, một kiểu mục, không số» → AC-2; «mỗi phần một địa chỉ, địa chỉ cũ
+chuyển tiếp» → AC-4, AC-5; «mỗi mục chỉ hiện với vai có quyền» → AC-3; «menu tài khoản dẫn tắt vào nhóm của người và vẫn
+giữ Giao diện» → AC-6; «tên mục lấy từ bảng nhãn, không dùng «Cài đặt sàn»» → AC-8; «ở 360, 414, 1024, 1440, sáng và tối»
+→ AC-1, AC-9.
+
+## Out of scope
+
+- Hồ sơ cá nhân và Các sàn của tôi trong nhóm tên người, đổi sàn từ đó (hàng IA-2).
+- Thông báo trong nhóm tên người (sau MVP).
+- Cột thứ hai của Bảng hàng, dải thẻ trạng thái, nút «Góc nhìn» (hàng IA-3).
+- Đổi địa chỉ của Nạp tệp (`/nhap-tep` giữ như VP10-4 đã ký); đổi màn Thành viên, Tuỳ chỉnh của sàn, Thuế phí, Nạp tệp.
+- Hồ sơ sàn (P1, chờ hàng H4).
+
+> Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
+
+## Notes
+
+- Đổi ontology — chủ kho soi: thêm khái niệm `Settings` «Cài đặt» (kind surface, en Settings) vào `ontology/labels.yaml`.
+- Tệp ngoài vùng khai của hàng (khai bằng `hang vung` trước Cổng Phạm vi): `src/app/(app)/settings/**`,
+  `ontology/labels.yaml`, `src/generated/labels.ts` (sinh lại), `design/screens.yaml`, `design/screens/*.yaml`,
+  `design/structure.yaml`, các bài kiểm đang ghim địa chỉ cũ ở `tests/` và `tests/e2e-db/`, bài mới
+  `tests/mot-cho-cai-dat.test.ts`, `tests/e2e-db/mot-cho-cai-dat.spec.ts`.
