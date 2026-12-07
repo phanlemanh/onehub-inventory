@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { LAYER_PART_ADDRESSES } from "../next.config";
 import { NAV, navEntries } from "../src/app/(app)/nav";
 import { buttonTable, pairs } from "./e2e-db/vai-man";
 import { tempDir } from "./support/temp-dir";
@@ -89,10 +90,12 @@ describe("tap-cap-bang-tich", () => {
     "not-found",
     // Row 13a (lien-he-tren-luoi).
     "contacts",
+    // Row IA-1: the look of the app, the first place of the settings entry; every role opens it.
+    "appearance",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("36 pairs, and every other screen of the register with its reason", () => {
+  it("40 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -129,10 +132,10 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(40);
+    expect(all).toHaveLength(44);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 36.
-    expect(pairs(ROOT).pairs).toHaveLength(36);
+    // Đối chứng: the same reader on the real register gives 40 (row IA-1 added the look of the app, row 13a the Contacts screen).
+    expect(pairs(ROOT).pairs).toHaveLength(40);
   });
 });
 
@@ -168,6 +171,14 @@ describe("cua-dang-nhap-chung", () => {
   });
 });
 
+/** The register's address of the screen a place opens: a part of the company layer is drawn by its one page. */
+function screenAddress(href: string): string {
+  const word = href.startsWith("/settings/") ? href.slice("/settings/".length) : "";
+  return (LAYER_PART_ADDRESSES as readonly string[]).includes(word)
+    ? "/settings/company-layer"
+    : href;
+}
+
 /** Where the sidebar and the register disagree on the action that opens a screen. */
 export function navProblems(
   nav: readonly { href: string; action?: string }[],
@@ -186,21 +197,24 @@ export function navProblems(
 describe("thanh-ben-khop-so-man", () => {
   // The rail entries and the places of their second columns (VP10-4: /nhap-tep is a place of the company layer's column
   // since it left the rail), each once, with the action that opens it.
-  const ENTRIES = navEntries(NAV);
+  // Row IA-1: the company layer's parts have an address each, /settings/<part>, rewritten to the one page the register
+  // declares (next.config.ts); each place counts for that screen.
+  const ENTRIES = navEntries(NAV).map((e) => ({ ...e, href: screenAddress(e.href) }));
 
   it("every sidebar entry gates its screen with the register's action", () => {
     const t = buttonTable(ROOT);
     const linked = ENTRIES.filter((i) => t.screens.some((s) => s.route === i.href)).map(
       (i) => i.href,
     );
-    expect(linked.sort()).toEqual([
+    expect([...new Set(linked)].sort()).toEqual([
       "/",
-      "/company-layer",
       "/contacts",
       "/inventory",
-      "/members",
       "/nhap-tep",
       "/sent",
+      "/settings/appearance",
+      "/settings/company-layer",
+      "/settings/members",
     ]);
     expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });

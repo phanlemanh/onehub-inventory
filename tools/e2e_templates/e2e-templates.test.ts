@@ -382,7 +382,8 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * Written before the code: the built staff and public screens on main after row 9. Row 1r: members is listed
        * too — it needs a session, so the signed-out run hands it over by name at run time (64 became 80). Row 7e adds
        * the company layer screen (80 became 96). Row 11 adds the import screen (96 became 112). Row VP13 adds the not-found
-       * page inside the App Shell (112 became 128). Row 13a builds the Contacts screen (128 became 144).
+       * page inside the App Shell (112 became 128). Row IA-1 adds the look of the app, the settings entry's first place
+       * (128 became 144). Row 13a builds the Contacts screen (144 became 160).
        */
       const SCREENS = [
         "today",
@@ -393,18 +394,19 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "company-layer",
         "nhap-tep",
         "not-found",
+        "appearance",
         "contacts",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(144);
+      expect(expected).toHaveLength(160);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(144);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(160);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -423,11 +425,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(160);
+      expect(frameCases(added.lines, "khung")).toHaveLength(176);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(144);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(160);
     },
     SLOW * 3,
   );
@@ -631,7 +633,7 @@ function casesOf(root: string, id: string): { name: string; vao: string | null }
   return out;
 }
 
-const ENTRY = "    vao_vung: /company-layer?part=pending-units\n";
+const ENTRY = "    vao_vung: /settings/company-layer?part=pending-units\n";
 const NO_STEP =
   / {4}# Row VP13, Hỏi-4 lối A, AC-1:[^\n]*\n {4}trong_khong_buoc:\n {6}- vung: [^\n]*\n {8}so: [^\n]*\n/;
 
@@ -648,7 +650,7 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       expect(plain.map((c) => c.name).sort()).toEqual(declared.map((c) => c.name).sort());
       const region = plain.filter((c) => c.name.includes(" vung › "));
       expect(region.length).toBeGreaterThan(0);
-      for (const c of region) expect(c.vao, c.name).toBe("/company-layer");
+      for (const c of region) expect(c.vao, c.name).toBe("/settings/company-layer");
       for (const c of casesOf(root, "inventory").filter((x) => x.name.includes(" vung › ")))
         expect(c.vao, c.name).toBe("/inventory");
     },
@@ -661,7 +663,8 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
       const cases = casesOf(copyRegister(), "company-layer");
       const region = cases.filter((c) => c.name.includes(" vung › "));
       expect(region.length).toBeGreaterThan(0);
-      for (const c of region) expect(c.vao, c.name).toBe("/company-layer?part=pending-units");
+      for (const c of region)
+        expect(c.vao, c.name).toBe("/settings/company-layer?part=pending-units");
       const frame = cases.filter((c) => /^\d+ (pha )?khung /.test(c.name));
       expect(frame.length).toBeGreaterThan(0);
       for (const c of frame) expect(c.vao, c.name).toBeNull();
@@ -693,12 +696,12 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
   it("a case's state query joins a declared entry with & and leaves a plain route as before", () => {
     for (const r of REGION.filter((x) => x.query)) {
       expect(withQuery("/inventory", r.query)).toBe(`/inventory${r.query}`);
-      expect(withQuery("/company-layer?part=pending-units", r.query)).toBe(
-        `/company-layer?part=pending-units&${r.query!.slice(1)}`,
+      expect(withQuery("/settings/company-layer?part=pending-units", r.query)).toBe(
+        `/settings/company-layer?part=pending-units&${r.query!.slice(1)}`,
       );
     }
-    expect(withQuery("/company-layer?part=pending-units", undefined)).toBe(
-      "/company-layer?part=pending-units",
+    expect(withQuery("/settings/company-layer?part=pending-units", undefined)).toBe(
+      "/settings/company-layer?part=pending-units",
     );
   });
 
@@ -724,24 +727,27 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
     [
       "a vao_vung on a screen outside family grid",
       (t: string) =>
-        t.replace("    route: /members\n", "    route: /members\n    vao_vung: /members\n"),
+        t.replace(
+          "    route: /settings/members\n",
+          "    route: /settings/members\n    vao_vung: /settings/members\n",
+        ),
       "members: vao_vung chi cho ho grid",
     ],
     [
       "a region declared without a next step that the region suite does not open",
       (t: string) =>
         t.replace(
-          "      - vung: /company-layer?part=pending-units\n",
-          "      - vung: /company-layer?part=labels\n",
+          "      - vung: /settings/company-layer?part=pending-units\n",
+          "      - vung: /settings/company-layer?part=labels\n",
         ),
-      "company-layer: trong_khong_buoc cho vung khong do: /company-layer?part=labels",
+      "company-layer: trong_khong_buoc cho vung khong do: /settings/company-layer?part=labels",
     ],
     [
       "a region declared without a next step on a screen outside family grid",
       (t: string) =>
         t.replace(
-          "    route: /members\n",
-          "    route: /members\n    trong_khong_buoc:\n      - vung: /members\n        so: empty-state-actions\n",
+          "    route: /settings/members\n",
+          "    route: /settings/members\n    trong_khong_buoc:\n      - vung: /settings/members\n        so: empty-state-actions\n",
         ),
       "members: trong_khong_buoc chi cho ho grid",
     ],

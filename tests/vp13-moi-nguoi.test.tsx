@@ -5,13 +5,14 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { InviteDialog } from "@/app/(app)/members/member-dialogs";
-import type { MembersLabels } from "@/app/(app)/members/members-screen";
+import { InviteDialog } from "@/app/(app)/settings/members/member-dialogs";
+import type { MembersLabels } from "@/app/(app)/settings/members/members-screen";
 import { label } from "@/modules/company-config";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const LABELS: MembersLabels = {
+  screen: label("Settings"),
   title: label("Member"),
   company: "[Sàn thử]",
   invite: label("Invite"),

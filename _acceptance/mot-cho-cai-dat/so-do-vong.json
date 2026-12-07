@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "slug": "mot-cho-cai-dat",
+  "ghi_luc": "2026-12-07T13:20:38Z",
+  "vong_cham": 2,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang",
+        "chu-dinh-dang"
+      ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [
+    {
+      "nguon": "r1",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r1",
+      "tang": "chu-dinh-dang"
+    }
+  ],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 1,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 1,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      97,
+      23
+    ],
+    "thuoc": [
+      1,
+      1
+    ],
+    "nhat": 1
+  },
+  "gio_may": null
+}

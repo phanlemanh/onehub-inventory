@@ -98,7 +98,7 @@ function lastCode(email: string): string | undefined {
   return mail?.text.match(/\b\d{6}\b/)?.[0];
 }
 
-async function signIn(page: Page, email: string, next = "/members") {
+async function signIn(page: Page, email: string, next = "/settings/members") {
   await page.context().clearCookies();
   const before = lastCode(email);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
@@ -113,7 +113,7 @@ async function signIn(page: Page, email: string, next = "/members") {
 }
 
 async function openMembers(page: Page) {
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
 }
 
@@ -396,7 +396,7 @@ test("chin-trang-thai", async ({ page }, info) => {
     await held;
     await route.fallback();
   });
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();
   await checkState("ST-members-loading", main, [{ button: INVITE }]);
   await axeClean(page, "ST-members-loading");
@@ -487,7 +487,7 @@ test("chin-trang-thai", async ({ page }, info) => {
 
   // ST-members-forbidden: a person without listMembers, with the way back to Today.
   await signIn(page, c.people["dc"]!.email, "/");
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: "Không đủ quyền" })).toBeVisible();
   await checkState("ST-members-forbidden", main, ["Không đủ quyền"]);
   await expect(main.getByRole("link", { name: "Về trang đầu" })).toHaveAttribute("href", "/");
