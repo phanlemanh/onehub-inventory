@@ -138,6 +138,7 @@ const API_DOORS = [
   "POST /api/v1/saved-views",
   "PATCH /api/v1/saved-views/[id]",
   // Row 16 (gui-link): the share link door.
+  "GET /api/v1/share-links",
   "POST /api/v1/share-links",
   // Row 7e: the company layer.
   "GET /api/v1/company-layer",

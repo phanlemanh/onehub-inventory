@@ -27,6 +27,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
+import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 
 import {
   doorScope,
@@ -52,8 +53,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
 // declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
 // removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
-// row 16: + 1 door (POST /api/v1/share-links) × 4 roles
-const API_CELLS = 144;
+// row 16: + 2 doors (POST and GET /api/v1/share-links) × 4 roles
+const API_CELLS = 148;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -137,6 +138,10 @@ async function apiWorld(suffix: string) {
     withCompany,
     checkSendable,
     newCode: () => newShareCode(),
+  });
+  const listShares = createListShareLinksHandler({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
   });
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
@@ -330,6 +335,8 @@ async function apiWorld(suffix: string) {
           NO_LISTING,
           NO_OWNER,
         );
+      case "GET /api/v1/share-links":
+        return listShares(req(`${ORIGIN}/api/v1/share-links`, "GET", undefined, cookie));
       case "POST /api/v1/share-links":
         return shares.create(
           req(`${ORIGIN}/api/v1/share-links`, "POST", { listingIds: [] }, cookie),
