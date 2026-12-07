@@ -86,7 +86,7 @@ export function RowActions({
     // Focus after a remove (ledger row focus-after-action): the next row, same column, once the list read again; a
     // cancelled or refused remove puts focus back on this «…».
     const memo = rememberFocus(trigger.current);
-    void start({ ...a.remove, reversible: false }).then(
+    void start({ ...a.remove, reversible: false, danger: true }).then(
       (removed) => {
         if (removed && memo) void restoreFocus(memo, focusCell ? { focusCell } : {});
         else requestAnimationFrame(() => trigger.current?.focus());

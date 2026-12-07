@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { RECORD_SECTION_HEADER } from "@/components/candidate/record-section";
 import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import {
   DataRegion,
@@ -731,7 +732,8 @@ function ContactRecordBody({
   return (
     <div data-slot="contact-record" data-record-mode="read" className="flex flex-col gap-4">
       <PermittedAction action="updateContact" mine={row.mine && row.canReveal}>
-        <div>
+        {/* The record's one edit button, at the head of its body (design/patterns/ho-so-can.md, VP10-4). */}
+        <div data-slot="record-edit-bar" className="flex justify-end">
           <Button
             variant="outline"
             size="sm"
@@ -752,19 +754,25 @@ function ContactRecordBody({
           {typesText(w, row.contactTypes)}
         </RecordField>
         <RecordField label={w.phones} mode="read" field="Contact.phones">
-          <div className="flex flex-col items-start gap-1">
+          {/* The reveal button is a deed on one item of the record: at the head of that item, on the right (design/behaviors.md). */}
+          <div
+            data-slot={RECORD_SECTION_HEADER}
+            className="flex flex-wrap items-center justify-between gap-2"
+          >
             {shown ? (
-              shown.map((p) => (
-                // A shown number is a call (AC-2): the phone dials it, as the owner part of the unit record does.
-                <a
-                  key={p}
-                  href={`tel:${p}`}
-                  data-slot="contact-phone"
-                  className="tabular-nums underline-offset-4 hover:underline"
-                >
-                  {showPhone(p)}
-                </a>
-              ))
+              <span className="flex flex-col items-start gap-1">
+                {shown.map((p) => (
+                  // A shown number is a call (AC-2): the phone dials it, as the owner part of the unit record does.
+                  <a
+                    key={p}
+                    href={`tel:${p}`}
+                    data-slot="contact-phone"
+                    className="tabular-nums underline-offset-4 hover:underline"
+                  >
+                    {showPhone(p)}
+                  </a>
+                ))}
+              </span>
             ) : (
               <span data-slot="contact-phone-masked" className="tabular-nums">
                 {maskedPhone(row.phoneTail)}
@@ -856,7 +864,7 @@ function MergeDialog({
       askBeforeDiscard={false}
       missing={() => (picked ? [] : [{ message: C.merge.pick }])}
     >
-      <div className="rounded-md border" data-slot="contact-merge-pick">
+      <div className="min-w-0 rounded-md border" data-slot="contact-merge-pick">
         <Command>
           <CommandInput placeholder={C.merge.search} />
           <CommandList>
@@ -868,7 +876,7 @@ function MergeDialog({
                 data-checked={picked?.id === o.id ? true : undefined}
                 onSelect={() => setPicked(o)}
               >
-                <span className="flex-1 truncate">{o.fullName}</span>
+                <span className="min-w-0 flex-1 truncate">{o.fullName}</span>
                 {/* On the highlighted item's muted ground the tail turns to the foreground, as the shortcut of an item does. */}
                 <span className="text-xs text-muted-foreground tabular-nums group-data-selected/command-item:text-foreground">
                   {maskedPhone(o.phoneTail)}
@@ -881,7 +889,7 @@ function MergeDialog({
       {picked ? (
         <dl
           data-slot="contact-merge-preview"
-          className="grid grid-cols-3 gap-x-3 gap-y-1 rounded-md bg-muted p-3 text-sm"
+          className="grid min-w-0 grid-cols-3 gap-x-3 gap-y-1 rounded-md bg-muted p-3 text-sm break-words"
         >
           <dt className="col-span-3 font-medium">{C.merge.preview}</dt>
           <dt className="text-muted-foreground">{C.merge.keeps}</dt>

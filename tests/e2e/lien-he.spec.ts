@@ -467,7 +467,7 @@ test.describe("lien-he", () => {
 
   // SHOTS_DIR=<dir> saves the frames E9U looks at, and the Evidence Gate shows, at 360 and 1440: the grid light and
   // dark, the record read and being edited, the draft, the merge and remove dialogs, and a role that may not see it.
-  test("ảnh cổng: the eight states of the Contacts screen, saved when SHOTS_DIR is set", async ({
+  test("ảnh cổng: the nine states of the Contacts screen, saved when SHOTS_DIR is set", async ({
     page,
   }, info) => {
     const dir = process.env["SHOTS_DIR"];
@@ -500,6 +500,8 @@ test.describe("lien-he", () => {
     await save("hop-gop");
     await open(page, "TeamLead");
     await openMenu(page, REMOVABLE.name);
+    // The «…» open: «Xoá liên hệ» stands last, in red, after a line (the «…» rule of design/behaviors.md).
+    await save("menu-mo");
     await page.getByRole("menuitem", { name: W.remove }).click();
     await expect(askBox(page)).toBeVisible();
     await save("hop-xoa");

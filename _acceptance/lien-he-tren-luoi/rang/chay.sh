@@ -17,11 +17,18 @@ VDB() {
     sleep 2
   done
   echo $$ >"$VTDB_LOCK/pid"
-  trap 'rm -rf "$VTDB_LOCK"' EXIT
+  # Round 2 (G-0712-33): the EXIT trap outlived the release, so when this script ended it removed a lock another run
+  # had taken since, and two runs then shared the scratch database bang_quyen_lien_he. The trap lives only while the
+  # lock is ours, and the release removes the lock only when its pid is still ours.
+  trap 'nha_khoa_vdb' EXIT
   local rc=0
   npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose || rc=$?
-  rm -rf "$VTDB_LOCK"
+  nha_khoa_vdb
+  trap - EXIT
   return "$rc"
+}
+nha_khoa_vdb() {
+  if [ "$(cat "$VTDB_LOCK/pid" 2>/dev/null)" = "$$" ]; then rm -rf "$VTDB_LOCK"; fi
 }
 # The signed-in suite runs from its own checkout of the same commit, as row 15 does (ruling G-0712-7, ledger
 # d-20261207T034114Z-52 of anh-va-san-sang-ban): a grading round's UI graders write their pictures into this tree's

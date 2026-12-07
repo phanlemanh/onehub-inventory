@@ -38,8 +38,11 @@ const LAN = "khong-phien";
 const SO_DO = "node_modules/.cache/onehub-vp12";
 const REGISTER = loadRegister();
 const ROLES = REGISTER.roles.map((r) => r.name);
-/** Screens whose page reads `?role=` without a session: the sample grid. */
-const ROLE_SCREENS = new Set(["inventory"]);
+/**
+ * Screens whose page reads `?role=` without a session: the sample grid, and the sample Contacts (row 13a, ruling
+ * G-0712-34), which opens as a list agent when the address names no role.
+ */
+const ROLE_SCREENS = new Set(["inventory", "contacts"]);
 const NGOAI_LE = docNgoaiLe();
 const LECH = docLech();
 const TRANG_THAI = trangThaiHang();

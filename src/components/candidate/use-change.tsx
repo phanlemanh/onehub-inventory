@@ -45,6 +45,8 @@ interface ChangeBase {
   apply: Work;
   /** The change sends something outside the company (a link, a message): always confirmed. */
   leavesCompany?: boolean;
+  /** The change removes something: the confirm button is red (the «…» rule: removing reads in red, to the end). */
+  danger?: boolean;
 }
 
 /** What a screen declares about one change; the shared door decides how it behaves. */
@@ -131,7 +133,9 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
           <DialogClose render={<Button variant="outline" />}>
             {FRAME_COPY.confirm.cancel}
           </DialogClose>
-          <Button onClick={() => close(true)}>{pending?.verb}</Button>
+          <Button variant={pending?.danger ? "destructive" : "default"} onClick={() => close(true)}>
+            {pending?.verb}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
