@@ -51,6 +51,7 @@ evals:
     cmd: python3 _acceptance/pyyaml-tuy-chon/rang/kiem.py E7
     expected: "exit 0; dòng 'AC-7 ok: python3 on PATH cannot import yaml and was called <k> times; make check exit 0' với k > 0 và dòng 'make check passed: …'; lớp vỏ không được gọi thì đỏ với 'AC-7 HONG: the python3 without PyYAML was never called'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+    paths: ["**"]
   - id: E8
     criterion: AC-8
     executor: script
