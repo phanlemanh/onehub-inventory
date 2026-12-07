@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [appearance, members, company-layer, nhap-tep]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-07
 design_doc: _acceptance/mot-cho-cai-dat/design.md
