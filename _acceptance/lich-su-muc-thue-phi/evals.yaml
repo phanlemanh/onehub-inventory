@@ -61,7 +61,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
     long_running: 90
-    paths: [src/app/(app)/inventory*, src/modules/listings/**, src/modules/company-config/**, tests/e2e-db/lich-su-muc-thue-phi.spec.ts]
+    paths: [src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, src/modules/listings/**, src/modules/company-config/**, tests/e2e-db/lich-su-muc-thue-phi.spec.ts]
     expected: "exit 0 ở bốn khổ 360, 414, 1024, 1440; ca 've-tay-giu-sau-doi-muc' so 15 ô số tiền viết tay: X 2,88 tỷ trước và sau đổi mức, 2,91 tỷ sau đặt lại; Y 2,91 tỷ; Z bằng Giá chào; W trống; tin của B 2,895 tỷ suốt; ca 'dong-ve-tay-tren-db' mở ngăn chi tiết của X, Y, V, Z, W trên Postgres thật và so chuỗi dòng viết tay của cả 5 (dữ liệu do cửa ghi thật tạo, không viết tay theo dáng bên đọc). Chiều đỏ: pha-thu-muc-dang-ap đỏ với «ve-tay-giu-sau-doi-muc: X 2,91 tỷ»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -70,7 +70,7 @@ evals:
     executor: ui-check
     layer: ui-observed
     target: http://127.0.0.1:3489/inventory
-    paths: [src/app/(app)/inventory*, src/modules/listings/ui/**]
+    paths: [src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, src/modules/listings/ui/**]
     steps:
       - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — the spec makes its own sample companies, signs each role in through the shared sign-in door, and saves the frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
       - "Open E4-truoc-1440.png, E4-sau-1440.png, E4-dat-lai-1440.png and E4-sau-360.png"
@@ -154,7 +154,7 @@ evals:
     criterion: AC-9
     executor: test
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9
-    paths: [src/modules/sharing/**, src/app/s/**, src/app/(app)/sent/**]
+    paths: [src/modules/sharing/**, src/app/(app)/sent/**]
     expected: "exit 0; ca 'ranh-gioi-khach' quét các tệp thuộc phạm vi trang khách của SP-4 và không thấy price_set_at, Về tay, mã khoản và tỉ lệ, chữ «theo mức» (4 nhóm chữ cấm, mỗi nhóm một assert); ca đối chứng dương: cùng phép quét thấy đủ 4 nhóm trong tệp nội bộ; ca 'noi-hang-16' xanh khi chưa có trang khách và đỏ kèm lời dặn khi có. Chiều đỏ: pha-thu-khach-thay-ve-tay (một tệp trang khách mang priceSetAt) bị bắt với «price_set_at» (thu phạm vi 30/11, chủ kho duyệt)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -176,13 +176,17 @@ evals:
       - "db/migrations/**"
       - "src/modules/listings/**"
       - "src/app/api/v1/listings/**"
-      - "src/app/(app)/inventory*"
+      - "src/app/(app)/inventory/**"
+      - "src/app/(app)/inventory-fees.ts"
+      - "src/app/(app)/inventory-sample-data.ts"
+      - "src/app/(app)/inventory-sample-rows.ts"
+      - "src/app/(app)/inventory-source.ts"
+      - "src/app/(app)/inventory-view.ts"
       - "tests/e2e-db/lich-su-muc-thue-phi.spec.ts"
       - "ontology/**"
       - "db/tests/**"
       - "db/scripts/cach-ly.sh"
       - "src/modules/sharing/**"
-      - "src/app/s/**"
       - "src/app/(app)/sent/**"
       - "src/generated/**"
       - "wiki/**"
@@ -205,6 +209,6 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
     long_running: 90
-    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory*, db/migrations/**]
+    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, db/migrations/**]
     expected: "exit 0; ca 'dong-ve-tay-tren-db' trên Postgres dãy V: tin X, Y, V, Z, W do cửa ghi thật tạo; chuỗi dòng ở ngăn chi tiết của cả 5 khớp chuỗi viết tay (X «mức cũ», Y không, V «theo mức từ trước», Z Không bao phí, W không dòng). Chiều đỏ: đọc mức đang áp thay mức lúc đặt giá ở bản sao → đỏ với «dong-ve-tay-tren-db: Y mức cũ»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
