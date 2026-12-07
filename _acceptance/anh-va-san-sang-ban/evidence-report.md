@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f76152c861d73949820f4b4bce212b9a92ca442c
+verified_commit: c59232b1e0273477d04c09bfeb4c14a6cf13fe24
 human_signoff: Manh Phan 2026-12-07
 ---
 
@@ -189,3 +189,7 @@ none — every multi-run eval is uniform
 
 Round 1: E1, E3, E5, E6, E7, E10 failed. E1, E3, E7, E10 đỏ vì bước dọn cuối của bộ e2e-db báo bộ chạy có đăng nhập đã ghi 4 đến 18 tệp vào _acceptance/ (các khung E4-step, E11-step, E4-network.txt), còn các ca ở 1440 đều xanh và các kích cỡ khác bị bỏ qua. E5 và E6 đỏ vì kết nối Postgres bị cắt giữa bài tests/db/anh-can.db.test.ts. Lệnh DATABASE_URL= make e2e (không gắn eval) cũng đỏ ở 3 bài E8 của hồ sơ chỉ-đọc và hộp thoại truy cập. Returned to implementation.
 Round 2: E1, E2, E3, E4, E5, E6, E7, E10, E11, E12, E13 xanh trên commit f76152c8 (bộ có đăng nhập chạy từ bản checkout riêng của commit được chấm); E8 và E9 giữ nguyên từ round 1 vì delta không chạm paths của chúng; ba lệnh suite xanh.
+
+### Re-pin lần 1 — 2026-12-07, do nhánh đã lấy main b5afa603 sau lượt chấm 2; ghim lại sau chữ ký (G-0712-36)
+run_id: repin-20261207T143121Z-90658
+sha: c59232b1e0273477d04c09bfeb4c14a6cf13fe24 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E4, E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
