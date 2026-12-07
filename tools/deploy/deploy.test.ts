@@ -106,6 +106,11 @@ if (c >= 0) {
   const sql = a[c + 1];
   if (/to_regclass/.test(sql)) console.log(fs.existsSync(st) ? "t" : "f");
   else if (/create table if not exists public.schema_migrations/.test(sql)) { if (!fs.existsSync(st)) fs.writeFileSync(st, ""); }
+  else if (/'#het '/.test(sql)) {
+    // migrate.sh's whole-ledger read: every name in order, then «#het <count>», as Postgres answers it.
+    const names = (fs.existsSync(st) ? fs.readFileSync(st, "utf8") : "").split("\\n").filter(Boolean).sort();
+    process.stdout.write(names.map((n) => n + "\\n").join("") + "#het " + names.length + "\\n");
+  }
   else if (/select name from public.schema_migrations/.test(sql)) process.stdout.write(fs.existsSync(st) ? fs.readFileSync(st, "utf8") : "");
   process.exit(0);
 }
