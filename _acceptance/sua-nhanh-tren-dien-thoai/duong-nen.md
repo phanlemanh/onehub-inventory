@@ -16,3 +16,10 @@ engine: xanh
 ## Dòng vàng
 
 - không có
+
+## Ghi chú về dòng đỏ
+
+- Ba ca đỏ của bộ e2e đều là `tests/e2e/may-giu-nut.spec.ts:98` «lan khong phien» ở 1024 và 1440, mỗi ca hết giờ sau 30
+  giây. Chúng đo lúc máy quá tải: đường nền `make e2e` 45 phút chạy cùng lượt ghim lại của dãy L (#208), và lượt ấy cũng
+  đỏ đúng ca này ở 1440 vì hết giờ. Đây không phải lỗi sẵn của main. Sau khi giám sát báo «208 đã gộp» và máy rảnh, đo lại
+  riêng ba ca ấy, rồi sửa tệp này theo kết quả.
