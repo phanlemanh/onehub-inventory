@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
 screens: [company-layer, inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: docs/superpowers/specs/2026-11-29-lich-su-muc-thue-phi-design.md
@@ -198,3 +198,12 @@ Quét không gian AC (morphological, preset entity-feature, rút gọn):
   duyệt ở cổng này.
 - Thứ tự dựng: phần `company-config` (bảng mức, lõi, lưu, khung «Các mức đã áp») làm được ngay khi có số migration; phần
   `listings` (cột, trigger, đọc `price_set_at`, dòng ở ngăn chi tiết) sau khi 3h vào nhánh chính.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - Ngoài-1: Bản đồ mô-đun chưa ghi lịch sử mức Thuế phí thuộc phần cấu hình sàn; người dùng không thấy gì khác, chỉ bộ kiểm ranh giới cảnh báo.
+  - Ngoài-2: Luật «mức cũ» được viết ở hai chỗ và cửa lưu mức so hai mức theo cách khác, nên sau này sửa luật phải sửa nhiều chỗ; nhãn hôm nay hiện đúng.
+  - Ngoài-3: Tài liệu mô hình nghiệp vụ trỏ nhầm tới tệp kiểm thử của mục khác; người đọc tài liệu có thể tìm nhầm chỗ.
+  - Ngoài-4: Hai kiểu dữ liệu cùng tên «lịch sử mức» có thể làm lập trình viên nhập nhầm sau này; người dùng không thấy lỗi nào.
+  - Ngoài-6: Bài kiểm sáu lần Lưu chỉ soi nội dung mức cũ ở ba lần, nên một lỗi sửa đè mức cũ ở ba lần còn lại có thể lọt.
+  - Ngoài-7: Bài kiểm khung «Các mức đã áp» chưa soi số dòng và dòng đầu ở hai ô vai và sàn, nên một lỗi sắp xếp khi có hơn 10 mức có thể lọt.
+  - Ngoài-8: Bài canh chữ hiển thị không có đối chứng dương, nên một nhãn viết tay theo dạng chữ khác có thể lọt.
+  - SP-1: Luật cách ly giữa các sàn được chạm có chủ ý ở một tệp phá thử: tệp tắt bảo vệ cách ly trên bản sao cơ sở dữ liệu tạm để chứng bài cách ly đỏ đúng chỗ; không chạy trên dữ liệu thật.
