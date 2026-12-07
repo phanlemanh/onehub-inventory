@@ -288,20 +288,28 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
   }) => {
     phoneOnly();
     const id = await openRecord(page, "Active");
+    // A mark on the window lives only as long as this document: a reload or a navigation takes it away.
+    const sameDocument = () =>
+      page.evaluate(
+        () => (window as unknown as { __quickEditMark?: number }).__quickEditMark === 1,
+      );
+    await page.evaluate(() => {
+      (window as unknown as { __quickEditMark?: number }).__quickEditMark = 1;
+    });
     const before = (await priceTap(page).innerText()).trim();
     const { input, was } = await openPriceSheet(page);
     await input.fill(money(was + 100_000_000));
     await sheet(page).getByRole("button", { name: "Lưu" }).click();
     await expect(priceTap(page)).not.toHaveText(before);
     const after = (await priceTap(page).innerText()).trim();
-    const loads = await page.evaluate(() => performance.getEntriesByType("navigation").length);
     await panel(page).getByRole("button", { name: "Đóng" }).click();
     await expect(cardOf(page, id).locator('[data-slot="listing-card-price"]')).toHaveText(after);
     await toasts(page).getByRole("button", { name: "Hoàn tác" }).click();
     await expect(cardOf(page, id).locator('[data-slot="listing-card-price"]')).toHaveText(before);
-    expect(await page.evaluate(() => performance.getEntriesByType("navigation").length)).toBe(
-      loads,
-    );
+    expect(await sameDocument(), "AC-8: trang đã tải lại giữa lúc lưu và lúc hoàn tác").toBe(true);
+    // The check can fail: after a real reload the mark is gone.
+    await page.reload();
+    expect(await sameDocument(), "AC-8: phép đo không thấy một lần tải lại thật").toBe(false);
   });
 
   test("AC-9 · on a phone the two buttons carry row 4's names and a 44 px target", async ({

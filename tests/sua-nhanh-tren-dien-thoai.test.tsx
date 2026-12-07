@@ -13,11 +13,18 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { WriteOutcome } from "../src/components/candidate/use-change";
 import { FRAME_COPY } from "../src/components/templates/frame-copy";
 import type { DbClient } from "../src/modules/identity/server";
-import type { ListingStandardStatus } from "../src/generated/ontology";
+import { ACTIONS, can, type ListingStandardStatus } from "../src/generated/ontology";
 import { formatMoney, statusLabel } from "../src/lib/format";
 import { label } from "../src/modules/company-config";
+import { ROLES } from "../src/modules/identity";
 import { SessionRoles } from "../src/modules/identity/ui";
-import { nextStatuses, statusLocked } from "../src/modules/listings";
+import {
+  nextStatuses,
+  priceAsksAgain,
+  PRICE_SWING_ASK,
+  statusLocked,
+  WITHDRAWN_REASONS,
+} from "../src/modules/listings";
 import type { ListingChange } from "../src/modules/listings/save-door";
 import { createListingsHandlers } from "../src/modules/listings/server";
 import { DetailsEditProvider, type DetailsEditApi } from "../src/modules/listings/ui";
@@ -132,6 +139,10 @@ const priceButton = () => screen.queryByRole("button", { name: /^Đổi giá/ })
 const statusButton = () => screen.queryByRole("button", { name: /^Đổi trạng thái/ });
 const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
 const priceInput = () => slot("quick-edit-price-input") as HTMLInputElement;
+/** The words each step of the status sheet reads, in order. */
+const optionWords = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-status-option]")].map((b) => b.textContent);
+
 const options = () =>
   [...document.querySelectorAll<HTMLElement>("[data-status-option]")].map(
     (b) => b.dataset["statusOption"],
@@ -157,6 +168,46 @@ const whatStatus = (to: ListingStandardStatus, tx: Tx = "sale") =>
   `${word(LABELS, "StandardStatus", tx)} ${word(LABELS, "Unit", tx).toLocaleLowerCase("vi")} ${UNIT}: ${statusLabel(to, tx)}`;
 
 describe("price asks again", () => {
+  // Pairs on both sides of row 4's threshold, written before the run. The threshold comes from the rule itself, never
+  // as a number here; the expected answer of each pair is the rule's, so the sheet is measured against row 4.
+  const SALE = 1_000_000_000;
+  const LEASE = 20_000_000;
+  const up = (old: number) => Math.round(old * (1 + PRICE_SWING_ASK));
+  const down = (old: number) => Math.round(old * (1 - PRICE_SWING_ASK));
+  const PAIRS: readonly { name: string; tx: Tx; old: number; next: number }[] = [
+    { name: "up to the threshold", tx: "sale", old: SALE, next: up(SALE) },
+    { name: "threshold + 1 đồng", tx: "sale", old: SALE, next: up(SALE) + 1 },
+    { name: "down to the threshold", tx: "sale", old: SALE, next: down(SALE) },
+    { name: "down past the threshold", tx: "sale", old: SALE, next: down(SALE) - 1 },
+    { name: "a rent up to the threshold", tx: "lease", old: LEASE, next: up(LEASE) },
+    { name: "a rent past the threshold", tx: "lease", old: LEASE, next: up(LEASE) + 1 },
+  ];
+
+  it("AC-2 · each written pair asks again exactly when row 4's rule does", async () => {
+    let ran = 0;
+    const asked = { yes: 0, no: 0 };
+    for (const pair of PAIRS) {
+      const { api } = fakeApi(["saved"]);
+      mount(props({ price: pair.old, tx: pair.tx }), api);
+      await click(priceButton());
+      await type(exactNumber(pair.next));
+      await click(slot("quick-edit-save"));
+      await flush();
+      const sheetAsked = slot("quick-edit-ask") !== null;
+      const rule = priceAsksAgain(pair.old, pair.next);
+      expect(
+        sheetAsked,
+        `pair ${pair.old}→${pair.next} (${pair.name}): sheet asked ${sheetAsked}, row 4 rule says ${rule}`,
+      ).toBe(rule);
+      asked[rule ? "yes" : "no"] += 1;
+      ran += 1;
+      cleanup();
+    }
+    expect(ran, "every written pair ran").toBe(PAIRS.length);
+    expect(asked.yes, "pairs on the asking side").toBeGreaterThan(0);
+    expect(asked.no, "pairs on the quiet side").toBeGreaterThan(0);
+  });
+
   it("AC-1 · the sheet opens with the price to the đồng and reads the typed price back", async () => {
     const { api, writes } = fakeApi();
     mount(props(), api);
@@ -254,8 +305,16 @@ describe("status steps", () => {
           }
           const expected = nextStatuses(from).filter((s) => role === "ListAgent" || s !== "Active");
           expect(options()).toEqual(expected);
+          expect(optionWords(), `${from} × ${tx}: the steps read in ${tx}'s words`).toEqual(
+            expected.map((s) => statusLabel(s, tx)),
+          );
           expect(options()).not.toContain(from);
         });
+
+  it("AC-3 · the sale/lease axis is not idle: a step row 4 names per side reads differently on each", () => {
+    const named = STATUSES.filter((s) => statusLabel(s, "sale") !== statusLabel(s, "lease"));
+    expect(named.length, "steps whose words differ between a sale and a lease").toBeGreaterThan(0);
+  });
 
   it("AC-3 · a step that needs nothing saves at once, with «Hoàn tác»", async () => {
     const { api, writes } = fakeApi();
@@ -274,9 +333,11 @@ describe("status steps", () => {
 /** The real PATCH handler of /api/v1/listings/[id] over a fake database holding one Active listing (row 3g's harness). */
 function realDoor() {
   const answers: number[] = [];
+  const bodies: Record<string, unknown>[] = [];
+  const stored: unknown[][] = [];
   const client: DbClient = {
-    query: async (text) =>
-      /^\s*select/.test(text)
+    query: async (text, values?: unknown[]) =>
+      /^\s*select/.test(text) || !(stored.push(values ?? []) > 0)
         ? {
             rows: [
               {
@@ -328,6 +389,7 @@ function realDoor() {
         { customCheck: async () => () => ({ ok: true }) },
       );
       answers.push(res.status);
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return res;
     },
   });
@@ -337,12 +399,12 @@ function realDoor() {
     const outcome = await door.save({ id, version: 1, change, at });
     return outcome.kind === "saved" ? "saved" : outcome.kind === "invalid" ? "fault" : outcome.kind;
   });
-  return { api, writes, answers };
+  return { api, writes, answers, bodies, stored };
 }
 
 describe("status needs", () => {
   it("AC-4 · Đã bán opens row 4's dialog; missing price says `missing`; filled, one write the real PATCH takes", async () => {
-    const { api, writes, answers } = realDoor();
+    const { api, writes, answers, bodies, stored } = realDoor();
     mount(props({ status: "Active" }), api);
     await click(statusButton());
     await click(document.querySelector('[data-status-option="Closed"]'));
@@ -350,6 +412,8 @@ describe("status needs", () => {
     const dialog = slot("status-dialog");
     expect(dialog).not.toBeNull();
     const [closePrice] = [...dialog!.querySelectorAll<HTMLInputElement>("input")];
+    const closeDate = dialog!.querySelector<HTMLInputElement>('input[type="date"]');
+    expect(closeDate, "row 4's dialog asks the close date").not.toBeNull();
     await act(async () => {
       fireEvent.change(closePrice!, { target: { value: "" } });
     });
@@ -360,6 +424,7 @@ describe("status needs", () => {
     expect(writes).toEqual([]);
     await act(async () => {
       fireEvent.change(closePrice!, { target: { value: "3,1 tỷ" } });
+      fireEvent.change(closeDate!, { target: { value: "2026-11-30" } });
     });
     await click(slot("status-dialog")!.querySelector('button[type="submit"]'));
     await flush();
@@ -369,26 +434,53 @@ describe("status needs", () => {
       standardStatus: "Closed",
       closePrice: 3_100_000_000,
     });
-    expect((writes[0] as { closeDate?: string }).closeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((writes[0] as { closeDate?: string }).closeDate, "the date typed, not today").toBe(
+      "2026-11-30",
+    );
     expect(answers, "the real handler took the body").toEqual([200]);
+    expect(bodies[0]?.["change"], "the PATCH carries what was typed").toMatchObject({
+      standardStatus: "Closed",
+      closePrice: 3_100_000_000,
+      closeDate: "2026-11-30",
+    });
+    const written = JSON.stringify(stored);
+    expect(written, "the handler hands the database the typed price").toContain("3100000000");
+    expect(written, "the handler hands the database the typed date").toContain("2026-11-30");
   });
 
   it("AC-4 · Ngừng hẳn asks a reason from row 4's list; with one, one write the real PATCH takes", async () => {
-    const { api, writes, answers } = realDoor();
+    const { api, writes, answers, bodies, stored } = realDoor();
     mount(props({ status: "Active" }), api);
     await click(statusButton());
     await click(document.querySelector('[data-status-option="Withdrawn"]'));
     const dialog = slot("status-dialog")!;
     await click(dialog.querySelector('button[type="submit"]'));
     expect(writes).toEqual([]);
-    const reason = dialog.querySelector('[role="radio"]');
-    await click(reason);
+    const radios = [...dialog.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const offered = radios.map((r) =>
+      WITHDRAWN_REASONS.find((w) => COPY.reason(LABELS, w, "sale") === r.textContent),
+    );
+    expect(offered, "every choice is a reason of row 4's list").not.toContain(undefined);
+    expect([...offered].sort(), "and the list is row 4's, whole").toEqual(
+      [...WITHDRAWN_REASONS].sort(),
+    );
+    const pick = radios.length - 1;
+    await click(radios[pick]!);
     await click(slot("status-dialog")!.querySelector('button[type="submit"]'));
     await flush();
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({ field: "standardStatus", standardStatus: "Withdrawn" });
-    expect((writes[0] as { withdrawnReason?: string }).withdrawnReason).toBeTruthy();
+    expect((writes[0] as { withdrawnReason?: string }).withdrawnReason, "the reason picked").toBe(
+      offered[pick],
+    );
     expect(answers).toEqual([200]);
+    expect(bodies[0]?.["change"], "the PATCH carries the reason picked").toMatchObject({
+      standardStatus: "Withdrawn",
+      withdrawnReason: offered[pick],
+    });
+    expect(JSON.stringify(stored), "the handler hands the database the reason picked").toContain(
+      String(offered[pick]),
+    );
   });
 });
 
@@ -567,6 +659,37 @@ describe("permitted roles", () => {
       }
       expect(slot("record-price")?.textContent).toBe("PRICE");
       expect(slot("record-price")?.querySelector("button, svg")).toBeNull();
+    });
+
+  // The other half of E7: every role the ontology has, read from the repository's role list, and the answer from the
+  // generated permission table — no list written here. A new role lands in this loop by itself.
+  const UPDATE = ACTIONS.find((a) => a.name === "updateListing");
+  it("AC-7 · the role list and the action are the ontology's", () => {
+    expect(UPDATE, "updateListing in the generated table").toBeDefined();
+    expect(ROLES.length, "roles read from the ontology").toBeGreaterThan(0);
+    expect([...ROLES].sort(), "the hand table names every role of the ontology").toEqual(
+      TABLE.map(([r]) => r).sort(),
+    );
+  });
+  for (const role of ROLES)
+    it(`AC-7 · ${role} from the ontology: buttons exactly when the table gives updateListing`, async () => {
+      const may = can(role, UPDATE!);
+      mount(props(), fakeApi().api, role);
+      expect(
+        Boolean(priceButton()),
+        `role ${role}: buttons ${Boolean(priceButton())}, table says ${may}`,
+      ).toBe(may);
+      expect(
+        Boolean(statusButton()),
+        `role ${role}: buttons ${Boolean(statusButton())}, table says ${may}`,
+      ).toBe(may);
+      if (may) return;
+      expect(document.querySelector('[role="button"], button'), "no button at all").toBeNull();
+      expect(slot("record-price")?.querySelector("svg"), "no «chạm để sửa» mark").toBeNull();
+      await click(slot("record-price"));
+      await click(slot("record-status"));
+      expect(slot("quick-edit-price"), "a tap opens no price sheet").toBeNull();
+      expect(slot("quick-edit-status"), "a tap opens no status sheet").toBeNull();
     });
 
   it("AC-9 · from 768 px nobody gets the buttons: the grid's cell is the one way to edit there", () => {
