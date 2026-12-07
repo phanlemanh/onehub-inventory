@@ -18,9 +18,13 @@ nut:
   - readCatalog
   - viewListings
   - importListings
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
+  - viewInternalPhotos
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
-hien: [Listing, Unit, ListingOwner, SavedView, ImportRun]
+hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
 # The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of
@@ -43,6 +47,8 @@ states:
   - ho-so-dang-sua
   - ho-so-sua-loi
   - ho-so-bo-thay-doi
+  - dang-loc
+  - loc-khong-ap-duoc
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

@@ -5,6 +5,8 @@
 // updateListing otherwise) before any data is touched; the rules of the move are the ones of edit-rules, run through
 // applyChange; the write names the version the person edited, so a change made in between is a conflict, never
 // overwritten. The database checks the company, the permission table and the keeper rule again (migration 013).
+// Row 15 (AC-10): the record's move-to-Active button sends `via: "record-ready"`, and its move to Active is checked by
+// readyToList on the locked row; without `via` (the grid) the move goes as before (Hỏi-3).
 import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
@@ -21,6 +23,7 @@ import {
   toListing,
   type ListingRow,
 } from "./inventory-read";
+import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
@@ -31,7 +34,8 @@ import {
   WITHDRAWN_REASONS,
 } from "./edit-rules";
 
-export type ListingsErrorCode = DoorError | "not-found" | "bad-request" | "invalid" | "conflict";
+export type ListingsErrorCode =
+  DoorError | "not-found" | "bad-request" | "invalid" | "conflict" | "listing-not-ready";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -40,6 +44,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   "bad-request": 400,
   invalid: 400,
   conflict: 409,
+  "listing-not-ready": 400,
   "server-error": 500,
 };
 
@@ -121,7 +126,14 @@ const Change = z.discriminatedUnion("field", [
       (r) => r.listPrice !== undefined || r.unitAttributes !== undefined || r.details !== undefined,
     ),
 ]);
-const Body = z.object({ version: z.number().int().min(1), change: Change }).strict();
+const Body = z
+  .object({
+    version: z.number().int().min(1),
+    change: Change,
+    // Row 15: the record's move-to-Active button; its move to Active must pass readyToList on the server too.
+    via: z.literal("record-ready").optional(),
+  })
+  .strict();
 
 /** What the handler needs from the identity module: its shared door and its query door. */
 export interface ListingsDeps {
@@ -158,6 +170,7 @@ type Outcome =
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
   | { kind: "invalid"; why: unknown }
+  | { kind: "not-ready"; missing: ReadyCondition[] }
   | { kind: "forbidden" };
 
 /** The action of the permission table a change runs. */
@@ -216,6 +229,13 @@ async function moveUnit(
   return null;
 }
 
+/** The unit number of a locked listing row: its catalog unit's, or the company's own code of its pending unit. */
+async function unitNumberOf(c: DbClient, row: ListingRow): Promise<string | undefined> {
+  if (row.upi.startsWith(PENDING_UNIT)) return row.pending_code ?? undefined;
+  const [unit] = await readCatalogUnits(c, [row.upi]);
+  return unit?.unitNumber;
+}
+
 export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
   return {
     async change(req, id, options = {}) {
@@ -255,6 +275,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
+          // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
+          if (
+            input.via === "record-ready" &&
+            change.field === "standardStatus" &&
+            change.standardStatus === "Active" &&
+            (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+          ) {
+            const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
+            if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
+          }
           const next = applyChange(listing, change, at, custom);
           if (!next.ok) return { kind: "invalid", why: next.why };
           const l = next.listing;
@@ -311,6 +341,8 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             return error("conflict", { current: outcome.current });
           case "invalid":
             return error("invalid", { why: outcome.why });
+          case "not-ready":
+            return error("listing-not-ready", { missing: outcome.missing });
           default:
             return error(outcome.kind);
         }

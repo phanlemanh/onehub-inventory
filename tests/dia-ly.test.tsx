@@ -466,16 +466,24 @@ describe("one filter state", () => {
 
   it("editing a box that holds a complex's buildings by hand: no rows, said so, with the way out", async () => {
     // Known limit (Ngoài-1): the edited text is a «contains» rule no building matches; the region says there is no
-    // matching row and offers «Xoá lọc», which brings every row back.
+    // matching row and offers «Xoá lọc». Since row VP11-3 (AC-9, one clear rule with «Xoá tất cả», L4) it clears the
+    // typed rule and keeps the place still picked: the project's list stays, and its rows come back.
     shell(ROWS);
     fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
     await waitFor(() => expect(box("Toà").value).toBe("S1.01, S1.02, S1.03, S1.05"));
+    const project = box("Dự án").value;
+    expect(project).not.toBe("");
     fireEvent.change(box("Toà"), { target: { value: "S1.01, S1.02, S1.03, S1.0" } });
     await waitFor(() => expect(document.body.textContent).toContain(GRID_COPY.noMatch.title));
     const clear = screen.getByRole("button", { name: GRID_COPY.clearFilter });
     checkWayOut(document.body.textContent ?? "", clear);
     fireEvent.click(clear);
-    await waitFor(() => expect(allCount()).toBe("60"));
+    const inProject = ROWS.filter((r) =>
+      project.split(", ").includes(String(r["Listing.subdivisionName"])),
+    );
+    await waitFor(() => expect(allCount()).toBe(String(inProject.length)));
+    expect(box("Toà").value).toBe("");
+    expect(box("Dự án").value).toBe(project);
   });
 
   it("break: an empty grid with no words or no way out is caught", () => {

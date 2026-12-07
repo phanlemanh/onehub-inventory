@@ -45,7 +45,55 @@ type Seen = "company" | "own" | null;
 // listings of undoImport (10 doors) × 4 roles — 40; plus row 13's owners of a listing: listing_owners and contacts read
 // and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
 // addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
-const DB_CELLS = 276; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles
+// row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles
+const DB_CELLS = 316;
+// Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
+// once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
+interface PhotoRows {
+  listing: Record<string, string>;
+  photo: Record<string, string>;
+}
+const photosOf = new WeakMap<World, Promise<PhotoRows>>();
+const PHOTO_COLUMNS =
+  "company_id, listing_id, permission, mime_type, width, height, thumb_width, thumb_height, full_bytes, thumb_bytes, added_by";
+function photoFixture(w: World): Promise<PhotoRows> {
+  let p = photosOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const q = (sql: string, v: unknown[]) => w.db.owner.query(sql, v);
+      const add = async (company: string, keeper: string) => {
+        const listing = crypto.randomUUID();
+        const photo = crypto.randomUUID();
+        await q(
+          `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+           values ($1, $2, 'Incomplete', $3, '[Tên]')`,
+          [listing, company, keeper],
+        );
+        await q(
+          `insert into listing_photos (id, ${PHOTO_COLUMNS})
+           values ($1, $2, $3, 'Public', 'image/webp', 4, 3, 4, 3, 3, 3, $4)`,
+          [photo, company, listing, keeper],
+        );
+        await q(
+          "insert into photo_bytes (company_id, photo_id, variant, bytes) values ($1, $2, 'full', '\\x010203')",
+          [company, photo],
+        );
+        return { listing, photo };
+      };
+      const listing: Record<string, string> = {};
+      const photo: Record<string, string> = {};
+      for (const who of ["LA", "BA", "TL", "CA", "X"] as const) {
+        const r = await add(w.A, w.id[who]);
+        listing[who] = r.listing;
+        photo[who] = r.photo;
+      }
+      await add(w.B, w.id.Y);
+      return { listing, photo };
+    })();
+    photosOf.set(w, p);
+  }
+  return p;
+}
 // Written before the code (evals.yaml): the exempt database doors.
 const EXEMPT_DB = [
   "function app.current_company_id()",
@@ -803,6 +851,75 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         if ((rows[0] as { id: string | null }).id === null)
           throw new Error("contact_for_phone: không tìm ra liên hệ đã có");
       });
+    // Row 15: the photo rows and their bytes. Reads count A's Public photos; writes go to a listing one keeps and to one
+    // someone else of A keeps.
+    case "table listing_photos select":
+    case "table photo_bytes select": {
+      await photoFixture(w);
+      const table = door.split(" ")[1]!;
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query(`select company_id from ${table}`);
+        const r = rows as { company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        return (r.length === 5 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    case "table listing_photos insert": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              `insert into listing_photos (${PHOTO_COLUMNS})
+               values ($1, $2, 'Public', 'image/webp', 4, 3, 4, 3, 3, 3, $3)`,
+              [A, f.listing[target], w.id[who]],
+            )
+          ).rowCount ?? 0,
+      );
+    }
+    case "table listing_photos update": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query("update listing_photos set is_cover = true where id = $1", [
+              f.photo[target],
+            ])
+          ).rowCount ?? 0,
+      );
+    }
+    case "table photo_bytes insert": {
+      // As the photo server writes: the bytes first, then the photo row, then the deferred link is checked.
+      const f = await photoFixture(w);
+      return ownOrCompany(w, who, async (c, target) => {
+        const id = crypto.randomUUID();
+        await c.query(
+          "insert into photo_bytes (company_id, photo_id, variant, bytes) values ($1, $2, 'full', '\\x01')",
+          [A, id],
+        );
+        await c.query(
+          `insert into listing_photos (id, ${PHOTO_COLUMNS})
+           values ($1, $2, $3, 'Public', 'image/webp', 4, 3, 4, 3, 3, 3, $4)`,
+          [id, A, f.listing[target], w.id[who]],
+        );
+        await c.query("set constraints all immediate");
+        return 1;
+      });
+    }
+    case "table photo_bytes delete": {
+      const f = await photoFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (await c.query("delete from photo_bytes where photo_id = $1", [f.photo[target]]))
+            .rowCount ?? 0,
+      );
+    }
     // Row 2c: the saved view table; each person keeps to their own views.
     case "table saved_view select": {
       await viewFixture(w);

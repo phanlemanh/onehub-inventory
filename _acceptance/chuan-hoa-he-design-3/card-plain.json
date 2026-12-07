@@ -1,0 +1,40 @@
+{
+  "feature_plain": "Trên Bảng hàng, khi đang lọc, Đầu chủ thấy ngay mình đang lọc gì bằng lời thường ở một dải «Đang lọc», bỏ từng bộ lọc hay «Xoá tất cả» một lần, thấy dấu ở tiêu đề cột đang lọc, và gửi được đường dẫn mở ra đúng bộ lọc ấy — không tên người nào nằm trong đường dẫn.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ hiện một dải «Đang lọc:» ngay dưới thanh công cụ, mỗi bộ lọc một ô chữ «Tên cột: lời» có nút bỏ riêng; điện thoại thấy cùng lời; không lọc gì thì không có dải."},
+    {"id": "AC-2", "p": "Sẽ đọc mỗi bộ lọc bằng lời thường theo kiểu cột: chữ là «chứa …», số là «từ … đến …» có đơn vị, lựa chọn là tên các mục đã chọn."},
+    {"id": "AC-3", "p": "Sẽ so giá đúng đơn vị: tin bán theo tỷ, tin thuê theo triệu, và ô chữ của bộ lọc nói rõ đơn vị nào."},
+    {"id": "AC-4", "p": "Sẽ cho «Xoá tất cả» bỏ mọi ô lọc và lọc trạng thái, nhưng giữ toà hay dự án đang chọn ở cột thứ hai, góc nhìn, sắp xếp, nhóm và cột ẩn; nút «Xoá lọc» cũ ở thanh công cụ không còn."},
+    {"id": "AC-5", "p": "Sẽ đặt một dấu nhỏ cạnh tên cột đang lọc (hình của dấu: câu Hỏi-1), trình đọc màn hình đọc «đang lọc»; bỏ lọc thì dấu mất."},
+    {"id": "AC-6", "p": "Sẽ cho mọi ô lọc cao bằng nhau, lệch không quá 1 px, trên máy tính, máy tính bảng và trong ngăn «Lọc» của điện thoại."},
+    {"id": "AC-9", "p": "Sẽ nêu các bộ lọc đang bật, cùng lời như dải, trong câu «không có kết quả», kèm lối thoát «Xoá lọc»."}
+  ],
+  "wont_do": [
+    {"id": "AC-7", "p": "Sẽ KHÔNG để mất bộ lọc khi tải lại hay gửi đường dẫn: mỗi lần lọc đổi, địa chỉ trang đổi tại chỗ (nút Lùi không đi qua từng chữ đã gõ) và mở lại ra đúng bộ lọc, đúng số dòng. Riêng khi đang mở một góc nhìn đã lưu thì địa chỉ không mang lọc chưa lưu."},
+    {"id": "AC-8", "p": "Sẽ KHÔNG ghi tên người nào vào đường dẫn; bộ lọc trong đường dẫn mà người mở không có cột ấy thì bị bỏ và dải báo «1 bộ lọc trong đường dẫn không áp được ở đây»."},
+    {"id": "AC-10", "p": "Sẽ KHÔNG mất các bộ lọc khác khi bấm một mục trạng thái ở cột thứ hai: chỉ cột Trạng thái đổi, trang không tải lại."},
+    {"id": "OOS-1", "p": "Chưa làm mã thay tên cho lọc theo người: Bảng hàng hôm nay chưa có cột người; vòng này chỉ giữ luật «cột người không vào đường dẫn»."},
+    {"id": "OOS-2", "p": "Không làm dải thẻ trạng thái trên bảng và không dời trạng thái khỏi cột thứ hai — đó là hàng IA-3."},
+    {"id": "OOS-3", "p": "Không đưa lọc vào đường dẫn ở màn Đã gửi, Tuỳ chỉnh và các bảng khác; các màn ấy vẫn có dải, dấu và «Xoá tất cả»."},
+    {"id": "OOS-4", "p": "Không đổi cách gõ ở ô số («<=5», «2-5»), không thêm hộp chọn khoảng — chỉ thêm lời đọc."},
+    {"id": "OOS-5", "p": "Không đổi luật ô tìm ⌘K và luật góc nhìn đã lưu (dấu «đã đổi»)."},
+    {"id": "OOS-6", "p": "Không đưa sắp xếp, nhóm, cột ẩn vào đường dẫn — ba thứ ấy vẫn nằm ở góc nhìn đã lưu."},
+    {"id": "OOS-7", "p": "Không đưa lọc chưa lưu của một góc nhìn đã lưu vào đường dẫn: người nhận thấy góc nhìn như đã lưu; muốn gửi bộ lọc mới thì «Lưu thành mới» rồi gửi. Làm khác đi phải viết lại tiêu chí đã ký của hàng lưu góc nhìn (2c)."}
+  ],
+  "scope_plain": "Những phần để hàng khác hay giữ nguyên — riêng mục cuối (OOS-7) là chỗ lời «mọi bộ lọc vào đường dẫn» chưa đúng trọn, xin anh nhìn:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi nguồn của một bộ lọc đều được đo: gõ hay chọn ở ô lọc (AC-1, AC-2), mục trạng thái và nơi ở cột thứ hai (AC-10, AC-4), ô tìm ⌘K, đường dẫn mở lại (AC-7, AC-8), góc nhìn đã lưu."},
+    {"i": 1, "p": "Mọi kiểu cột có lời riêng và được đo: chữ, lựa chọn, trạng thái, có/không, giá bán và giá thuê (AC-3), diện tích, số đếm, ngày, và luật gõ chưa đọc được (AC-2)."},
+    {"i": 2, "p": "Mọi chỗ bộ lọc hiện ra đều có bài đo: dải (AC-1), tiêu đề cột (AC-5), ô lọc (AC-6), câu không có kết quả (AC-9), địa chỉ (AC-7), cột thứ hai (AC-10)."},
+    {"i": 3, "p": "Mọi cách bỏ lọc: xoá chữ ở ô, nút bỏ của từng ô chữ trong dải (AC-1), «Xoá tất cả» ở dải và «Xoá lọc» ở câu không có kết quả (AC-4, AC-9)."},
+    {"i": 4, "p": "Các ca biên: không lọc nào, không dòng nào khớp (AC-9), đường dẫn mang bộ lọc lạ hay hỏng (AC-8), luật số gõ sai (AC-7), cột người (AC-8), đang mở góc nhìn đã lưu."},
+    {"i": 5, "p": "Đo ở điện thoại 360, máy tính bảng 768, máy tính 1024 và 1440; dải được soát cả nền sáng lẫn nền tối (AC-1)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Khi đang mở một góc nhìn đã lưu, lọc gõ thêm không vào đường dẫn, mà hồ sơ chưa nói rõ điều này. Đã ghi thành mục bỏ có tên (OOS-7): hai cách làm khác đều phải viết lại tiêu chí đã ký của hàng lưu góc nhìn; anh phủ quyết ở cổng này nếu muốn khác."},
+    {"i": 1, "p": "Đường dẫn đã gửi dùng tên cột; đổi tên một cột về sau thì đường dẫn cũ thôi lọc mà không bài nào báo. Đã thêm bảng ghim tên cột trong bài đo: đổi tên là đỏ cho tới khi có dòng dịch đường dẫn cũ, như kho từng làm khi đổi sáu từ cũ. Máy không xếp đây là món khó đảo: đường dẫn chưa dịch vẫn mở trang, chỉ hiện ô báo «không áp được»."},
+    {"i": 2, "p": "Hình của dấu ở tiêu đề cột là gu nhìn mà máy đã tự chọn chấm, lại trùng hình với chấm «giá trị riêng» trong ô. Đã chuyển thành câu Hỏi-1 cho anh: phễu lọc nhỏ (máy khuyên) hay chấm."},
+    {"i": 3, "p": "«Bộ lọc không áp được» được định nghĩa mỗi nơi một kiểu, và chưa bài nào đo ca người nhận không có cột của người gửi. Đã chốt một bảng sáu ca, thêm bài đo cho ca ấy và cho ca gõ luật số sai rồi tải lại."},
+    {"i": 4, "p": "Mở từ ô tìm ⌘K rồi sửa ô lọc có thể để lại hai nguồn cho một cột, tải lại ra bộ lọc vừa bỏ. Đã chốt: từ lần lọc đổi đầu tiên, địa chỉ bỏ từ của ô tìm và mang đúng bộ lọc đang bật; thêm hai bài đo đi từ chính ô tìm."}
+  ]
+}

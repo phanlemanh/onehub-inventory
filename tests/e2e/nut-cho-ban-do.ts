@@ -123,6 +123,14 @@ export const CHO: readonly Cho[] = [
     nguon: [{ tep: HO_SO, trich: "`record-quick-edit` — sửa giá và trạng thái tại chỗ" }],
   },
   {
+    // Row 15 (anh-va-san-sang-ban): the two tabs of part 7, Gửi được and Nội bộ, are buttons of the part's own body.
+    id: "ngan-anh",
+    ten: "Hai ngăn của phần Hình ảnh",
+    chon: '[data-slot="record-photo-manager"] [data-slot="tabs-list"]',
+    phone44: false,
+    nguon: [{ tep: HO_SO, trich: "Hình ảnh (hai ngăn Gửi được, Nội bộ)" }],
+  },
+  {
     id: "chan-hop-thoai",
     ten: "Chân hộp thoại",
     chon: '[data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="alert-dialog-footer"]',

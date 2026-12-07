@@ -80,6 +80,8 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
     "Đầu thân có một nút viền «Sửa» (`record-edit`)",
     "dau-than-ho-so",
   ],
+  // Row 15: part 7 of the record holds two tabs.
+  ["design/patterns/ho-so-can.md", "Hình ảnh (hai ngăn Gửi được, Nội bộ)", "ngan-anh"],
   // Slots of design/patterns/danh-sach-khung.md.
   ["design/patterns/danh-sach-khung.md", "`headAction` — một nút ở đầu khung", "dau-khung"],
   ["design/patterns/danh-sach-khung.md", "`control` — chỗ chỉnh cuối dòng", "cuoi-dong-khung"],
