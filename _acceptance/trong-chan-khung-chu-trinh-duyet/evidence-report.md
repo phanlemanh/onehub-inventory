@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 916fad2ec8f0ab877c2ead718d645632f13dbfbd
+verified_commit: 5f48663d0b3239d1b7d8dcb3c80383f39fbaf532
 human_signoff: Manh Phan 2026-12-05
 ---
 
@@ -200,3 +200,7 @@ sha: ea41488b70b25f411a0535401c50206d9b6f332d · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-07, do ghim lần 4: VP13 + IA-1 sau sửa bài App Shell, phép kiểm lộ tên và sổ màn đo (916fad2e)
 run_id: repin-20261207T150347Z-56846
 sha: 916fad2ec8f0ab877c2ead718d645632f13dbfbd · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-07, do ghim lại sau chữ ký: main e27c6301 vào nhánh
+run_id: repin-20261207T212817Z-22690
+sha: 5f48663d0b3239d1b7d8dcb3c80383f39fbaf532 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
