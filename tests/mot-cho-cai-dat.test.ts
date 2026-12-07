@@ -1,8 +1,8 @@
 // Row IA-1 (mot-cho-cai-dat), E1 and E3: one place for every setting, read through the App Shell's real entry list and
 // the permission table's real rule for the four roles. The wanted answers are written by hand from the contract, never
 // derived from the rule they check.
-//   rail          — every role's rail is Today, Inventory, Sent, Settings (AC-1).
-//   groups        — the settings entry has the person's group then the company's, headed by their names (AC-2).
+//   rail          — every role's rail keeps Today, Inventory, Sent in order, no settings place, Settings last (AC-1).
+//   groups        — the settings entry has the person's group then the company's, headed «Cá nhân», «Sàn» (AC-2).
 //   matrix        — 4 roles × 9 places, each cell written beforehand (AC-3).
 //   addresses     — each place lights the settings entry; the address helpers; old addresses answer 308 (AC-4, AC-5).
 //   empty group   — a group with no entry the person may open is not drawn (AC-3).
@@ -39,7 +39,10 @@ const ROLES: Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean) =>
   actionVisibility(roles, action as never, mine) === "show";
 
-const RAIL = ["Hôm nay", "Bảng hàng", "Đã gửi", "Cài đặt"];
+/** The working screens keep their order on the rail; another row may add its own screen (row 13a adds «Liên hệ»,
+ * G-0712-15), so the rail is held by what it must and must not hold, not by its length. */
+const WORKING = ["Hôm nay", "Bảng hàng", "Đã gửi"];
+const SETTINGS_PLACES = ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệp"];
 
 /** Written by hand from AC-3 and ontology/actions.yaml: which role sees which place. */
 const MATRIX: Record<string, Record<Role, boolean>> = {
@@ -70,7 +73,13 @@ function groupsOf(nav: readonly NavItem[], role: Role) {
 
 function checkRail(nav: readonly NavItem[]) {
   for (const role of ROLES) {
-    if (JSON.stringify(railOf(nav, role)) !== JSON.stringify(RAIL))
+    const rail = railOf(nav, role);
+    const working = rail.filter((t) => WORKING.includes(t));
+    if (
+      rail.at(-1) !== label("Settings") ||
+      JSON.stringify(working) !== JSON.stringify(WORKING) ||
+      rail.some((t) => SETTINGS_PLACES.includes(t))
+    )
       throw new Error(`rail keeps only the working screens and settings: ${role}`);
   }
 }
@@ -92,9 +101,16 @@ function checkMatrix(nav: readonly NavItem[]) {
 }
 
 describe("mot-cho-cai-dat", () => {
-  it("rail: every role sees Today, Inventory, Sent, Settings, settings last", () => {
+  it("rail: every role sees Today, Inventory, Sent in order, no settings place, settings last", () => {
     checkRail(NAV);
     expect(NAV.at(-1)!.href).toBe(SETTINGS_ROUTE);
+  });
+
+  it("rail · a screen another row adds keeps it green; settings moved off the end is caught", () => {
+    const added = [...NAV.slice(0, -1), { href: "/x", title: "Liên hệ" }, NAV.at(-1)!];
+    expect(() => checkRail(added)).not.toThrow();
+    const moved = [NAV.at(-1)!, ...NAV.slice(0, -1)];
+    expect(() => checkRail(moved)).toThrow("rail keeps only the working screens and settings");
   });
 
   it("rail · break: the members entry back on the rail is caught", () => {

@@ -32,9 +32,10 @@ Thiết kế: `_acceptance/mot-cho-cai-dat/design.md`. Luật sản phẩm: khô
 ## Criteria
 
 - **AC-1 — Dải biểu tượng chỉ còn màn làm việc và Cài đặt.** Given người đã đăng nhập, mỗi vai · When mở bất kỳ màn nào ở
-  bốn khổ · Then dải biểu tượng (trên điện thoại: trong ngăn ☰) có đúng bốn mục theo thứ tự Hôm nay, Bảng hàng, Đã gửi,
-  Cài đặt, mục cuối có biểu tượng bánh răng; không còn mục Thành viên, Tuỳ chỉnh của sàn, Nạp tệp trên dải; thanh đáy ở
-  360 và 414 giữ Hôm nay, Bảng hàng, Đã gửi rồi Tài khoản.
+  bốn khổ · Then dải biểu tượng (trên điện thoại: trong ngăn ☰) có Hôm nay, Bảng hàng, Đã gửi theo thứ tự ấy và mục cuối
+  là Cài đặt có biểu tượng bánh răng; không còn mục Thành viên, Tuỳ chỉnh của sàn, Nạp tệp trên dải; thanh đáy ở 360 và
+  414 giữ Hôm nay, Bảng hàng, Đã gửi rồi Tài khoản. Tiêu chí không khoá số mục của dải: hàng khác được thêm màn làm việc
+  của nó vào trước Cài đặt (hàng 13a thêm Liên hệ, G-0712-15).
 - **AC-2 — Hai nhóm, đầu nhóm «Cá nhân» và «Sàn».** Given Quản trị sàn «[Tên] …» của sàn «[Sàn …]» · When mở Cài đặt ·
   Then địa chỉ là `/settings/appearance`; cột thứ hai (trên điện thoại: trong ngăn) có đúng hai nhóm theo thứ tự: nhóm đầu
   «Cá nhân», có Giao diện; nhóm sau «Sàn», có Thành viên, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ

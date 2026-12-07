@@ -1,7 +1,7 @@
 {
   "feature_plain": "Mọi cài đặt về một chỗ: dải biểu tượng chỉ còn Hôm nay, Bảng hàng, Đã gửi và một mục Cài đặt cuối dải; mở ra là nhóm «Cá nhân» (Giao diện) và nhóm «Sàn» (Thành viên, sáu phần Tuỳ chỉnh của sàn, Nạp tệp); đầu trang đọc «Cài đặt › ‹chỗ›».",
   "will_do": [
-    { "id": "AC-1", "p": "Sẽ để dải biểu tượng của mọi vai đúng bốn mục: Hôm nay, Bảng hàng, Đã gửi, Cài đặt (bánh răng, cuối dải); thanh đáy điện thoại giữ nguyên." },
+    { "id": "AC-1", "p": "Sẽ để dải biểu tượng của mọi vai có Hôm nay, Bảng hàng, Đã gửi và Cài đặt (bánh răng) ở cuối, không còn Thành viên hay Tuỳ chỉnh của sàn; không khoá số mục, để hàng 13a thêm Liên hệ; thanh đáy điện thoại giữ nguyên." },
     { "id": "AC-2", "p": "Sẽ mở Cài đặt vào trang Giao diện, cột thứ hai có hai nhóm: nhóm đầu «Cá nhân», nhóm sau «Sàn» — chữ cố định, không lấy tên người hay tên sàn; mọi mục cùng một kiểu, không số." },
     { "id": "AC-3", "p": "Sẽ chỉ hiện mỗi mục với vai có quyền: Thành viên cho Quản trị sàn, Nạp tệp cho Đầu chủ và Trưởng nhóm (ngay trên Mẫu nhập); gõ thẳng địa chỉ không có quyền thì thấy «Không đủ quyền» mà cột vẫn còn." },
     { "id": "AC-4", "p": "Sẽ cho mỗi chỗ một địa chỉ dưới /settings; mở chỗ nào thì mục Cài đặt và đúng mục ấy sáng, kể cả Nạp tệp ở địa chỉ cũ /nhap-tep; đầu trang đọc «Cài đặt › ‹tên mục vừa bấm›», thẻ trình duyệt mang tên mục, không còn tiêu đề «Tuỳ chỉnh của sàn»." },

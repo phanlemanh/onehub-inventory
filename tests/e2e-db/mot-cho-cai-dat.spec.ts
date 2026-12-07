@@ -147,7 +147,16 @@ test.describe("mot-cho-cai-dat", () => {
     async ({ page }, info) => {
       const p = await person(info, "CompanyAdmin");
       await signInWithCode(page, p.email);
-      expect(await railTitles(page)).toEqual(["Hôm nay", "Bảng hàng", "Đã gửi", "Cài đặt"]);
+      // Held by what the rail must and must not hold, not by its length: row 13a adds «Liên hệ» (G-0712-15).
+      const rail = await railTitles(page);
+      expect(rail.at(-1)).toBe("Cài đặt");
+      expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
+        "Hôm nay",
+        "Bảng hàng",
+        "Đã gửi",
+      ]);
+      for (const place of ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệp"])
+        expect(rail, `${place} left the rail`).not.toContain(place);
       if (phone(page)) {
         const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
         await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Đã gửi"]);

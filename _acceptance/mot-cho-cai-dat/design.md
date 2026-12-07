@@ -11,7 +11,7 @@ của trang Kiến trúc thông tin («Duyệt cả theo khuyên»).
 
 ## Lối đã chọn (lối A, đã duyệt)
 
-- Dải biểu tượng: Hôm nay, Bảng hàng, Đã gửi, rồi **Cài đặt** ở cuối dải (biểu tượng bánh răng) — mọi vai bốn mục.
+- Dải biểu tượng: Hôm nay, Bảng hàng, Đã gửi, rồi **Cài đặt** ở cuối dải (biểu tượng bánh răng). Không khoá số mục: hàng 13a thêm Liên hệ trước Cài đặt (G-0712-15).
 - Cột thứ hai của Cài đặt có hai nhóm, một kiểu mục, không số:
   - nhóm đầu **Cá nhân**: Giao diện (trang mới; Hồ sơ và Các sàn của tôi thuộc IA-2);
   - nhóm sau **Sàn**: Thành viên, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Nạp tệp, Mẫu nhập, Thuế phí.
