@@ -45,7 +45,8 @@ interface ChangeBase {
   apply: Work;
   /** The change sends something outside the company (a link, a message): always confirmed. */
   leavesCompany?: boolean;
-  /** The change removes something: the confirm button is red (the «…» rule: removing reads in red, to the end). */
+  /** The change removes something: the confirm button is red. No caller sets it yet: the red button reads under
+   *  4.5:1 (axe color-contrast), so it waits for the owner's fix of that variant (G-0712-43, row 13a). */
   danger?: boolean;
 }
 

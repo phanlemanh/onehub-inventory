@@ -260,7 +260,7 @@ describe("Contacts screen", () => {
     expect(screen.queryByRole("dialog", { name: new RegExp(WORDS.remove, "i") })).toBeNull();
   });
 
-  it("removing a contact that owns nothing asks first, with a red confirm, then the contact leaves the list", async () => {
+  it("removing a contact that owns nothing asks first, then the contact leaves the list", async () => {
     const s = seed();
     const gone = s.rows.find((r) => r.mine && r.ownerOf.length === 0)!;
     at({ record: gone.id });
@@ -277,7 +277,6 @@ describe("Contacts screen", () => {
       return d!;
     });
     const confirm = within(ask).getByRole("button", { name: WORDS.remove });
-    expect(confirm.className).toContain("text-destructive");
     fireEvent.click(confirm);
     await waitFor(() =>
       expect(view.container.querySelector(`tbody tr[data-row-id="${gone.id}"]`)).toBeNull(),

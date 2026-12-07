@@ -161,13 +161,11 @@ describe("hop-go", () => {
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
   });
 
-  it("the confirm button of a removal is red, as the removing item of the «…» is (row 13a, G-0712-34)", async () => {
+  it("the confirm button of a removal keeps the default look until the red button reads 4.5:1 (row 13a, G-0712-43)", async () => {
     await openRemove();
     const confirm = screen.getByRole("button", { name: "Bỏ dòng S1.01-1201" });
-    expect(confirm.className).toContain("text-destructive");
-    expect(screen.getByRole("button", { name: CANCEL }).className).not.toContain(
-      "text-destructive",
-    );
+    expect(confirm.className).toContain("bg-primary");
+    expect(confirm.className).not.toContain("text-destructive");
   });
 
   it("huy-khong-gui: «Huỷ» sends nothing", async () => {
