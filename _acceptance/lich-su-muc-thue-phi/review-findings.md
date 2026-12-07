@@ -1,66 +1,68 @@
+# Review findings: lich-su-muc-thue-phi (round 8)
+
 ## Trong hợp đồng
 
-- **Assertion âm-tính-một-mức (hình dạng 4): ô «nhap-lai» của lua-ghi-10-o không ghi gì nên chắc chắn xanh, và lời ghim phá thử pha-thu-bo-ep-old không bao giờ xuất hiện** — `tests/db/lich-su-muc-thue-phi.db.test.ts:825` · high · AC: AC-3
-  `keeps("nhap-lai", priced, ...)` chỉ assert `stamp(id)` không đổi. Nhưng chính ô ấy lại assert `r.preview.createCount === 0` và `r.id === null`, tức cửa nhập không mở lần nhập nào và không chạm dòng listings (chú thích cũng ghi: «the import door writes nothing on the listing»). Không có lệnh UPDATE thì trigger không chạy, nên assert `toBe(before)` đúng với mọi trigger, kể cả trigger bị hỏng. Ô này không có đối chứng dương nào cho thấy lối ghi thật sự chạm dòng. Hệ quả: evals.yaml (dòng 23 và 55) ghim rằng pha-thu-bo-ep-old phải đỏ với «lua-ghi-10-o: nhap-lai», mà ô này không thể đỏ. Khi bỏ ép OLD, chỉ ca `gui-kem-cot` (dòng 950) đỏ, với thông điệp «lua-ghi-10-o: gui-kem-cot». Ma trận 10 lối vì vậy chỉ thật sự đo 9 lối, và chiều đỏ đã khai cho E3 là sai.
+- **Shape 5 (tuyên ma trận nhưng chỉ có điểm-case): ca cach-ly muc-thue-phi không duyệt ma trận 2 sàn × 4 lối = 8 ô** — `db/tests/cach-ly.sql:1529` · medium · AC: AC-8
+  evals.yaml dòng 15 khai: «AC-8: 2 sàn × 4 lối (API đọc, truy vấn thẳng, chèn mang company_id khác, đọc price_set_at) = 8 ô». E8 expected nói «ca mới duyệt 8 ô». Ca 32 chỉ kiểm một chiều B→A: B thấy 1 mức, B thấy 0 mức của A, B chèn mức mang company_id của A bị chặn bởi row-level security, B đếm 0 dòng tin của A. Chiều A→B không có: A không thử chèn mức mang company_id của B và không thử đọc price_set_at của tin B (B cũng không có tin nào). Lối «API đọc» không có ở cả hai sàn: ca SQL không đi qua API, còn các ca API trong tests/db/lich-su-muc-thue-phi.db.test.ts (E2, E9-db) chỉ chạy trong sàn A, không có ô đọc chéo sàn qua GET /api/v1/company/fee-schedule. Ca cũng không đếm ô hay in «8 ô». Các phần tử còn lại là kiểm đối chứng của A (đọc 3 mức, thêm 1, thấy price_set_at), không phải ô của ma trận.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
 - **New entity FeeScheduleVersion has no owning module in architecture/modules.yaml**
-  Người dùng thấy gì: Một khái niệm mới của tính năng chưa được ghi là thuộc về nhóm mã nào trong sơ đồ kiến trúc. Người dùng không thấy khác biệt; chỉ người bảo trì gặp một cảnh báo nhỏ.
-  Căn cứ: Không ảnh hưởng gì đến người dùng hay dữ liệu, chỉ là cảnh báo tài liệu kiến trúc, sửa sau rất rẻ.
+  Người dùng thấy gì: Một bảng ghi chú nội bộ về việc mô-đun nào sở hữu lịch sử mức thuế phí còn thiếu. Người dùng không thấy khác biệt nào khi dùng sản phẩm.
+  Căn cứ: Chỉ là sổ sách nội bộ, không ảnh hưởng số liệu hay màn hình của người dùng, và bổ sung sau rất rẻ.
   file: `architecture/modules.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **The «mức cũ» rule and the choice of which version a price uses are in src/app, and they compare schedules differently from company-config**
-  Người dùng thấy gì: Quy tắc hiện nhãn «mức cũ» nằm ở hai chỗ so sánh hơi khác nhau. Hiện tại nhãn vẫn hiện đúng, nhưng nếu sau này đổi cách so sánh mà chỉ sửa một chỗ thì nhãn có thể lệch.
-  Căn cứ: Hôm nay người dùng không thấy sai gì; rủi ro chỉ xảy ra khi có người sửa sau này, và tự lộ ra khi kiểm.
+- **The «mức cũ» (old schedule) rule lives in src/app instead of the module that owns the entity**
+  Người dùng thấy gì: Nhãn «mức cũ» hiện đúng như đã duyệt. Quy tắc quyết định nhãn nằm ở chỗ chưa gọn, nên sau này sửa quy tắc có thể phải sửa nhiều nơi.
+  Căn cứ: Không gây sai số liệu hôm nay, chỉ làm việc bảo trì về sau khó hơn một chút.
   file: `src/app/(app)/inventory-fees.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **The ontology's code.tests for FeeScheduleVersion points to a file that does not test its rules**
-  Người dùng thấy gì: Tài liệu mô hình nghiệp vụ trỏ nhầm sang một tệp kiểm thử khác. Người dùng không bị ảnh hưởng.
-  Căn cứ: Chỉ là một con trỏ ghi chú sai trong tài liệu, không đụng đến dữ liệu hay màn hình nào của người dùng.
+- **FeeScheduleVersion ontology points `code.tests` at a file that does not test it**
+  Người dùng thấy gì: Tài liệu mô hình nghiệp vụ trỏ nhầm tới tệp kiểm thử của mục khác. Người dùng không bị ảnh hưởng.
+  Căn cứ: Chỉ làm người đọc tài liệu tìm nhầm chỗ, không đụng tới dữ liệu hay màn hình, và sửa một dòng là xong.
   file: `ontology/entities/FeeScheduleVersion.yaml`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **readFeeItems is a production export of fee-store.ts that only tests use**
-  Người dùng thấy gì: Có một hàm đọc chỉ phục vụ kiểm thử nhưng nằm trong mã chạy thật. Người dùng không thấy gì.
-  Căn cứ: Không có hậu quả với người dùng; chỉ là mã thừa nhỏ.
+- **Hand-written FeeScheduleVersion type shadows the generated domain type of the same name**
+  Người dùng thấy gì: Hai kiểu dữ liệu trùng tên có thể làm lập trình viên nhập nhầm sau này. Người dùng hiện không thấy lỗi nào.
+  Căn cứ: Rủi ro chỉ ở lúc viết code về sau, không làm sai số liệu hiện tại, và đổi tên sau này không đắt.
+  file: `src/modules/company-config/fee-schedule.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **readFeeItems is new production code used only by a test**
+  Người dùng thấy gì: Có một hàm thừa chỉ dùng trong kiểm thử. Người dùng không thấy gì.
+  Căn cứ: Chỉ là mã dư, vô hại với người dùng, công sửa không đáng kể so với lợi ích.
   file: `src/modules/company-config/fee-store.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Version start and priceSetAt are compared at millisecond precision, so a price set within the same millisecond just before a save can fall under the new schedule**
-  Người dùng thấy gì: Nếu một giá được đặt đúng trong cùng một phần nghìn giây ngay trước khi quản trị đổi mức, Về tay của giá đó có thể tính theo mức mới thay vì mức cũ.
-  Căn cứ: Gần như không thể xảy ra ngoài đời, chỉ lệch một căn đơn lẻ và người dùng đặt lại giá là sửa được; sửa đòi hỏi đổi cách đọc thời gian ở nhiều chỗ.
-  file: `src/modules/company-config/fee-schedule.ts`
-  severity: low
-  Đề xuất: wont-fix
-
-- **Tuyên quét LỚP nhưng chỉ có điểm-case (hình dạng 5): luu-6-lan khai 6 lần Lưu × (số mức · nội dung từng mức cũ) = 12 assert nhưng thiếu 3 ô nội dung và không đếm ô**
-  Người dùng thấy gì: Bài kiểm thử chưa soi hết nội dung các mức cũ ở một vài lần Lưu, nên một lỗi ghi đè mức cũ rất hiếm có thể lọt qua mà không bị bắt.
-  Căn cứ: Chỉ là độ chặt của bài kiểm thử, hành vi đúng hợp đồng đã được kiểm ở các lần Lưu chính; bổ sung sau rẻ.
+- **Shape 5 (tuyên ma trận nhưng chỉ có điểm-case): luu-6-lan chỉ so nội dung mức cũ ở 3 trong 6 lần Lưu**
+  Người dùng thấy gì: Bài kiểm thử chưa soi kỹ nội dung các mức cũ ở vài lần Lưu. Nếu có lỗi sửa đè mức cũ ở đúng các lần đó thì bài kiểm thử có thể không bắt được.
+  Căn cứ: Hành vi theo hợp đồng đã được kiểm ở các lần chính, lỗ hổng chỉ nằm ở độ chặt của kiểm thử, và bổ sung sau không đắt.
   file: `tests/db/lich-su-muc-thue-phi.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Assertion không ghim được thông điệp (hình dạng 4): chiều đỏ của E5-db ghim «dong-ve-tay-tren-db: Y mức cũ», chuỗi mà spec không thể in ra**
-  Người dùng thấy gì: Một lời ghi chú trong bộ chấm về thông báo lỗi mong đợi không khớp với thông báo thật. Người dùng sản phẩm không bị ảnh hưởng.
-  Căn cứ: Chỉ ảnh hưởng cách bộ chấm đối chiếu lỗi thử phá, không đụng đến tính năng người dùng; sửa rẻ.
-  file: `_acceptance/lich-su-muc-thue-phi/evals.yaml`
+- **Shape 5 (tuyên ma trận nhưng chỉ có điểm-case): cac-muc-12-o không so số dòng và chữ dòng đầu ở ô C và ô D**
+  Người dùng thấy gì: Bài kiểm thử khung «Các mức đã áp» chưa soi hết từng ô vai và sàn. Một lỗi sắp xếp chỉ lộ khi có hơn 10 mức có thể lọt qua.
+  Căn cứ: Màn hình đúng theo hợp đồng ở các ca chính, lỗi nếu có chỉ là thứ tự hiển thị, người dùng tải lại không mất dữ liệu.
+  file: `src/modules/company-config/ui/fee-versions-part.test.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Tuyên quét LỚP nhưng chỉ có điểm-case (hình dạng 5): AC-8 khai 2 sàn × 4 lối = 8 ô nhưng ca SQL thiếu lối API đọc và lối A chèn mang company_id của B, không đếm ô**
-  Người dùng thấy gì: Bài kiểm tra cách ly giữa các sàn chưa thử một chiều (sàn A chèn dữ liệu mang mã sàn B) và chưa đếm đủ ô đã khai. Việc cách ly vẫn được kiểm theo chiều chính.
-  Căn cứ: Cách ly vẫn được bảo vệ ở tầng cơ sở dữ liệu và kiểm theo chiều chính; thiếu chỉ là một chiều đối xứng của bài kiểm, thêm sau rẻ.
-  file: `db/tests/cach-ly.sql`
+- **Shape 4 (assertion âm-tính-một-mình): chu-tu-bang-nhan quét «không có nhãn viết tay» mà không có đối chứng dương**
+  Người dùng thấy gì: Bài canh chữ hiển thị có thể bỏ sót một nhãn viết tay theo dạng chữ khác. Khi đó người dùng có thể thấy chữ không đồng bộ với bảng nhãn chung.
+  Căn cứ: Hậu quả chỉ là lệch chữ trên giao diện, không mất dữ liệu, dễ sửa khi phát hiện.
+  file: `src/modules/company-config/ui/fee-versions-part.test.tsx`
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 4/9 lỗi rơi vào file không bộ đo nào phủ (architecture/modules.yaml, tests/db/lich-su-muc-thue-phi.db.test.ts, _acceptance/lich-su-muc-thue-phi/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+⚠ Cụm ngoài vùng phủ: 2/9 lỗi rơi vào file không bộ đo nào phủ (architecture/modules.yaml, tests/db/lich-su-muc-thue-phi.db.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.

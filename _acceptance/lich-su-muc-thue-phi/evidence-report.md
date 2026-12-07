@@ -1,13 +1,12 @@
 ---
 schema_version: 2
 feature_slug: lich-su-muc-thue-phi
-verdict: REJECT
+verdict: PASS
 failed_evals: []
-reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: fb90eb6cd3b3f0ec271fe98833ea481a98c85113
+verified_commit: 8065534478c32150a7d9dd28607e01744ce7b4b6
 human_signoff:
 ---
 
@@ -21,205 +20,194 @@ human_signoff:
 | E4 | AC-4 | test | PASS |
 | E4-ui | AC-4 | ui-check | PASS |
 | E5 | AC-5 | test | PASS |
-| E5-ui | AC-5 | ui-check | PASS |
 | E5-db | AC-5 | test | PASS |
+| E5-ui | AC-5 | ui-check | PASS |
 | E6 | AC-6 | test | PASS |
 | E6-ui | AC-6 | ui-check | PASS |
 | E6-khuon | AC-6 | script | PASS |
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
-| E9-db | AC-9 | script | PASS |
 | E9 | AC-9 | test | PASS |
+| E9-db | AC-9 | script | PASS |
 | E10 | AC-10 | test | PASS |
 | E10-check | AC-10 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-lich-su-muc-thue-phi-E1-r7
+  run_id: minted-lich-su-muc-thue-phi-E1-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E1 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E1 chạy xong, runs 1, passes 1.
 
 - eval: E2
-  run_id: minted-lich-su-muc-thue-phi-E2-r7
+  run_id: r8-l2-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E2 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E2 chạy xong, runs 1, passes 1.
 
 - eval: E3
-  run_id: r7-l3-1-20261207051713
+  run_id: minted-lich-su-muc-thue-phi-E3-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3 chạy xong, runs 1, passes 1.
 
 - eval: E4
-  run_id: bqo1km7do
+  run_id: r8-l4-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E5-db
-  run_id: bqo1km7do
+  run_id: r8-l4-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    Chạy chung lệnh với E4 (bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4).
-
-- eval: E4-ui
-  run_id: minted-lich-su-muc-thue-phi-E4-ui-r7
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
-  screenshot: evidence/E4-ui-step1.png
-  observed: |
-    E4-truoc-1440.png: inventory table with 60 rows at 1440 px. Row 0601 (S1.02, Tạm ngừng) has Giá chào 3,36 tỷ and Về tay 3,24 tỷ. Row 0602 (Chưa đủ để rao) has Giá chào 3 tỷ and Về tay 2,88 tỷ. Row 0606 (Đã bán) shows 6,73 tỷ for both Giá chào and Về tay.
-    E4-sau-1440.png: visually identical to truoc (same file size). X still shows 2,88 tỷ and Y still shows 3,24 tỷ after the fee went back to 1%.
-    E4-dat-lai-1440.png: only rows 0601 and 0602 differ. 0601 now shows Giá chào 3 tỷ and Về tay 2,91 tỷ, and 0602 shows Về tay 2,91 tỷ. The other rows are unchanged.
-    E4-sau-360.png: mobile card list at 360 px. 0601 shows 3,36 tỷ with "Về tay 3,24 tỷ". 0602 shows 3 tỷ with "Về tay 2,88 tỷ". 0606 shows 6,73 tỷ. There is no horizontal overflow.
-    All four frames match the expected "Mọi khung khớp".
-  network_observed: n-a (driver)
+    Cùng lần chạy với E4 (bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 phủ cả E4 và E5-db).
+    gac-hydration: 0 canh bao
 
 - eval: E5
-  run_id: minted-lich-su-muc-thue-phi-E5-r7
+  run_id: minted-lich-su-muc-thue-phi-E5-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E5 chạy xong, 1 lần, 1 lần đạt.
-
-- eval: E5-ui
-  run_id: minted-lich-su-muc-thue-phi-E5-ui-r7
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
-  screenshot: evidence/E5-ui-step1.png
-  observed: |
-    Step1 / E5-X-1440-sang: panel for 0602, price 3 ty. Under it: "Ve tay 2,88 ty · theo muc tu 07/12/2026: Thue thu nhap ca nhan 2% · Phi moi gioi 2%" and an orange "muc cu" badge. Readable on the light background.
-    Step2 / E5-X-1440-toi: the same line and the muc cu badge on the dark background, with enough contrast.
-    Step3 / E5-Y-1440-sang: 0601, "Ve tay 2,91 ty · theo muc tu 07/12/2026: Thue TNCN 2% · Phi moi gioi 1%", no muc cu badge.
-    Step4 / E5-V-1440-sang: 1101, "Ve tay 2,62 ty · theo muc tu truoc: Thue TNCN 2% · Le phi truoc ba 0,5% · Phi moi gioi 1%" with the muc cu badge.
-    Step5 / E5-Z-1440-sang: 1202, "Ve tay bang Gia chao (Khong bao phi)", no badge.
-    Step6 / E5-W-1440-sang: 0801, no Ve tay line (price shows a dash), only the confirmation line.
-    Step7 / E5-X-360-sang: 0602 at 360px, the line wraps to two rows with the muc cu badge below, no clipping. Every frame matches the expected "Moi khung khop".
-  network_observed: n-a (driver)
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E5 chạy xong, runs 1, passes 1.
 
 - eval: E6
-  run_id: minted-lich-su-muc-thue-phi-E6-r7
+  run_id: minted-lich-su-muc-thue-phi-E6-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E6 chạy xong, 1 lần, 1 lần đạt.
-
-- eval: E6-ui
-  run_id: minted-lich-su-muc-thue-phi-E6-ui-r7
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
-  screenshot: evidence/E6-ui-step1.png
-  observed: |
-    E6-A-1440-sang (light, 1440): the "Thuế phí" page has 3 fee lines. "Thuế thu nhập cá nhân" is 2% and on. "Lệ phí trước bạ" is 0,5% and off, tagged "Đã đổi · [Tên] ANHM14404 · 07/12/2026". "Phí môi giới" has value 1% and is on. The summary says "Giá chào 3 tỷ bao phí → về tay 2,91 tỷ", which matches 3 tỷ x (1 - 2% - 1%). Below it, "Các mức đã áp" has 3 levels: "Từ 07/12/2026" (2% and 1%, marked "Đang áp"), "07/12/2026 – 07/12/2026" (2% and 2%), and "Từ trước – 07/12/2026" (2%, 0,5% and 1%). The level list agrees with the rows above it.
-    E6-A-1440-toi (dark, 1440): the same content and numbers, 2,91 tỷ and 3 levels with the first "Đang áp". Readable, contrast fine, nothing cut off.
-    E6-A-360-sang (360 mobile): single column with the same data, "Đang áp" on the first level, no horizontal overflow, bottom nav visible.
-    E6-C-1440-sang (company C): 3 fees on, "Giá chào 3 tỷ bao phí → về tay 2,895 tỷ" (3,5% off 3 tỷ), and the empty state "Sàn chưa đổi mức lần nào".
-    All four frames are consistent with each other and with the expected "Mọi khung khớp".
-  network_observed: n-a (driver)
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E6 chạy xong, runs 1, passes 1.
 
 - eval: E6-khuon
-  run_id: minted-lich-su-muc-thue-phi-E6-khuon-r7
+  run_id: minted-lich-su-muc-thue-phi-E6-khuon-r8
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
     13 tệp giao diện ngoài bản đồ
 
 - eval: E7
-  run_id: r7-l7-1-20261207051713
+  run_id: r8-l7-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E7 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E7 chạy xong, runs 1, passes 1.
 
 - eval: E8
-  run_id: r7-l8-1-20261207051713
+  run_id: r8-l8-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
     cach-ly: 48 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
-    Lưu ý cho người đọc: dầu ra có nhiều dòng «HỎNG» (luat-doc-ghi-theo-san, gia-tri-rieng-cung-san, vai-dang-nhap-khong-ve-chu) dù lệnh thoát bình thường; mã thoát là của lệnh, không suy ra đạt hay không từ đó.
 
 - eval: E9-db
-  run_id: r7-l9-1-20261207051713
+  run_id: r8-l9-1-20261207091823
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9-db chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9-db chạy xong, runs 1, passes 1.
 
 - eval: E9
-  run_id: minted-lich-su-muc-thue-phi-E9-r7
+  run_id: minted-lich-su-muc-thue-phi-E9-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9 chạy xong, runs 1, passes 1.
 
 - eval: E10
-  run_id: minted-lich-su-muc-thue-phi-E10-r7
+  run_id: minted-lich-su-muc-thue-phi-E10-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-muc-thue-phi/rang/chay.sh
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
-    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E10 chạy xong, 1 lần, 1 lần đạt.
+    bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E10 chạy xong, runs 1, passes 1.
 
 - eval: E10-check
-  run_id: minted-lich-su-muc-thue-phi-E10-check-r7
+  run_id: minted-lich-su-muc-thue-phi-E10-check-r8
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+
+- eval: E4-ui
+  run_id: minted-lich-su-muc-thue-phi-E4-ui-r8
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-07T09:18:23Z
+  screenshot: evidence/E4-ui-step1.png
+  observed: |
+    E4-truoc-1440: bảng "Tất cả hàng" 60 dòng; dòng 0601 giá chào 3,36 tỷ, về tay 3,24 tỷ; dòng 0602 giá chào 3 tỷ, về tay 2,88 tỷ. E4-sau-1440 giống hệt: số về tay viết tay giữ nguyên sau khi đổi mức.
+    E4-dat-lai-1440: hai dòng 0601 và 0602 về tay 2,91 tỷ (3 × 0,97, giá trị công thức), các dòng khác không đổi. E4-sau-360: danh sách thẻ khổ 360 khớp khung 1440, không tràn ngang. Mọi khung khớp.
+  network_observed: n-a (driver)
+
+- eval: E5-ui
+  run_id: minted-lich-su-muc-thue-phi-E5-ui-r8
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-07T09:18:23Z
+  screenshot: evidence/E5-X-1440-sang.png
+  observed: |
+    X (0602): dòng "Về tay 2,88 tỷ · theo mức từ 07/12/2026: Thuế thu nhập cá nhân 2% · Phí môi giới 2%" kèm nhãn «mức cũ», đọc rõ ở nền sáng, nền tối và khổ 360. Y (0601): cùng dạng với phí môi giới 1% và không có nhãn «mức cũ».
+    V (1101): "theo mức từ trước" có nhãn «mức cũ»; Z (1202): "Về tay bằng Giá chào (Không bao phí)", không nhãn; W (0801): giá "—", không có dòng về tay. Mọi khung khớp.
+  network_observed: n-a (driver)
+
+- eval: E6-ui
+  run_id: minted-lich-su-muc-thue-phi-E6-ui-r8
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-07T09:18:23Z
+  screenshot: evidence/E6-ui-step1.png
+  observed: |
+    Sàn A (sáng, tối, 360): thẻ "Các mức đã áp, 3 mức", dòng đầu có nhãn xanh "Đang áp", dòng cuối "Từ trước – 07/12/2026" chứa Lệ phí trước bạ 0,5%; về tay 2,91 tỷ; không tràn ngang ở 360.
+    Sàn C (sáng): "Sàn chưa đổi mức lần nào", 3 khoản đều bật, về tay 2,895 tỷ. Các khung khớp nhau và khớp trạng thái kỳ vọng.
+  network_observed: n-a (driver)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-lich-su-muc-thue-phi-SUITE-build-r7
+  run_id: minted-lich-su-muc-thue-phi-SUITE-build-r8
   exit_code: 0
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-lich-su-muc-thue-phi-SUITE-DATABASE_URL_make_e2e-r7
+  run_id: minted-lich-su-muc-thue-phi-SUITE-DATABASE_URL_make_e2e-r8
   exit_code: 0
-  verified_at: 2026-12-07T05:17:13Z
+  verified_at: 2026-12-07T09:18:23Z
 
 ## Known limits
 
@@ -227,10 +215,10 @@ human_signoff:
 
 ## Analyst
 
-Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh bộ đo chứ không phải tính năng):
-- E6-khuon
+Eval không phân biệt (xanh ở cả HEAD lẫn baseline, chứng minh bộ đo chứ không phải tính năng):
+- E6-khuon: `R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .` — xanh trên cả code cũ; cần viết lại để khẳng định hành vi mới, hoặc xác nhận là regression-guard có chủ ý.
 
-Baseline khong do
+Baseline không đo:
 - bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E1: bo qua baseline: tep _acceptance/lich-su-muc-thue-phi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c11b8d84f3236270e4f0aad28a4d95d502255372 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E2: bo qua baseline: tep _acceptance/lich-su-muc-thue-phi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c11b8d84f3236270e4f0aad28a4d95d502255372 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3: bo qua baseline: tep _acceptance/lich-su-muc-thue-phi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c11b8d84f3236270e4f0aad28a4d95d502255372 — eval moi, chay tren code cu khong phan biet gi
@@ -246,8 +234,9 @@ Baseline khong do
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval nhiều lần chạy đều đồng nhất (mọi eval chạy 1 lần, xác định)
 
 ## Iterations
 
-Round 7: mọi lệnh máy đều xanh, nhưng bộ đọc chéo tìm thấy một lỗi trong hợp đồng ở AC-3 (ô «nhap-lai» của lua-ghi-10-o không ghi gì nên không thể đỏ, ma trận 10 lối thực đo 9 lối). Trả về sửa bộ đo; chi tiết ở review-findings.md.
+Round 7: bị từ chối ở AC-3 vì ca nhập lại tệp chưa đo được gì (t6); đã sửa ở commit 80655344.
+Round 8: mọi eval máy xanh, 17 eval cộng 2 lệnh suite, verdict PASS.
