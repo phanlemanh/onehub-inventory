@@ -329,6 +329,8 @@ export function PhotoPart({
               value={t}
               data-tab={t}
               data-locked={t === "Private" && !internal ? "" : undefined}
+              // eslint-disable-next-line shadcn/no-restyle -- reason: the vendor tab text (foreground at 60%) reads 4.24:1 on its muted ground in light, under the 4.5:1 floor (axe color-contrast); the muted text colour reads 5.06:1, and the active tab keeps its own colour
+              className="text-muted-foreground"
             >
               {t === "Private" && !internal ? <LockIcon aria-hidden="true" /> : null}
               {PHOTO_COPY.tab(t)}
