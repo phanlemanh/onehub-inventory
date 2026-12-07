@@ -18,12 +18,13 @@ export interface Completeness {
   missing: CompletenessPart[];
 }
 
-const present = (value: unknown): boolean =>
+/** Whether a part of a listing has a value: absent, null, an empty or blank text is no value; zero is one. */
+export const hasValue = (value: unknown): boolean =>
   value !== null && value !== undefined && !(typeof value === "string" && value.trim() === "");
 
 /** How complete one listing is: parts present out of five, and the missing parts in order. An empty text is missing. */
 export function completeness(listing: Pick<Listing, CompletenessPart>): Completeness {
-  const missing = COMPLETENESS_PARTS.filter((part) => !present(listing[part]));
+  const missing = COMPLETENESS_PARTS.filter((part) => !hasValue(listing[part]));
   return {
     have: COMPLETENESS_PARTS.length - missing.length,
     need: COMPLETENESS_PARTS.length,
