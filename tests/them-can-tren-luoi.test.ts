@@ -5,6 +5,9 @@
 // _acceptance/them-can-tren-luoi/evals.yaml.
 import { describe, expect, it, vi } from "vitest";
 
+import { nearCodes } from "@/modules/catalog";
+import { nearInCompany, type RunAs } from "@/modules/company-config/server";
+import type { DbClient } from "@/modules/identity/server";
 import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
@@ -79,5 +82,36 @@ describe("requestOf (lay lai gia)", () => {
     expect(() => expectClearedSent(dropping(cleared, { code: "1260" }))).toThrow(
       "cleared price came back: 4650000000",
     );
+  });
+});
+
+describe("near codes once (goi y moi can mot lan)", () => {
+  /** A run that answers the candidate query with these rows, as the database would. */
+  const runWith =
+    (rows: readonly { kind: string; id: string; code: string; src: string }[]): RunAs =>
+    (fn) =>
+      fn({ query: async () => ({ rows, rowCount: rows.length }) } as unknown as DbClient);
+  const once = (keys: readonly string[]) => {
+    const twice = keys.find((k, i) => keys.indexOf(k) !== i);
+    expect(twice, twice ? `unit ${twice} returned 2 times` : "").toBeUndefined();
+  };
+  const ROWS = [
+    { kind: "unit", id: "unt_12a05", code: "12A-05", src: "own" },
+    { kind: "unit", id: "unt_12a05", code: "12A.05", src: "catalog" },
+    { kind: "unit", id: "unt_other", code: "12A06", src: "catalog" },
+  ];
+
+  it("a unit reached by A's own code and the catalog's code comes once, under A's own code", async () => {
+    const near = await nearInCompany(runWith(ROWS), "12A05X");
+    once(near.map((n) => (n.kind === "unit" ? n.unitKey : n.pendingId)));
+    expect(near).toEqual([{ kind: "unit", unitKey: "unt_12a05", code: "12A-05" }]);
+    // The catalog's own code wins over A's when it is the closer one to what was typed.
+    const closer = await nearInCompany(runWith(ROWS), "12A.05X");
+    expect(closer).toEqual([{ kind: "unit", unitKey: "unt_12a05", code: "12A.05" }]);
+  });
+
+  it("break case: the near rule without the grouping names the unit returned twice", () => {
+    const ungrouped = nearCodes("12A05X", ROWS).map((r) => r.id);
+    expect(() => once(ungrouped)).toThrow("unit unt_12a05 returned 2 times");
   });
 });

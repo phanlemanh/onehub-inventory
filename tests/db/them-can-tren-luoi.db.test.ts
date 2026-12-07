@@ -13,7 +13,7 @@ vi.mock("@/components/candidate/data-region", async (actual) => ({
 }));
 
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { sampleCatalog } from "@/modules/catalog";
+import { nearCodes, sampleCatalog } from "@/modules/catalog";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -30,7 +30,12 @@ import {
   type DraftState,
 } from "@/modules/listings/ui/record-parts/draft-rules";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
-import { createUnitSearchHandlers, type UnitSearch } from "@/modules/listings/unit-search";
+import {
+  createUnitSearchHandlers,
+  type FoundUnit,
+  type NearUnit,
+  type UnitSearch,
+} from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -244,5 +249,125 @@ describe("lay lai gia", () => {
     expect(body).not.toHaveProperty("listPrice");
     const price = await e.priceOf(await added(e, body));
     expect(() => expectCleared(price)).toThrow(`cleared price came back: ${OLD_PRICE}`);
+  });
+});
+
+type KeysOf<T> = T extends unknown ? keyof T : never;
+/**
+ * Every field the search may answer for a near unit, from its wire type: a mark that chooses a unit for the person,
+ * whatever its name, is a field outside it.
+ */
+const NEAR_KEYS: Record<KeysOf<NearUnit>, true> = {
+  kind: true,
+  unitKey: true,
+  pendingId: true,
+  openListingId: true,
+  previous: true,
+  upi: true,
+  unitNumber: true,
+  buildingName: true,
+  floor: true,
+  livingArea: true,
+  bedroomsTotal: true,
+  directionFaces: true,
+  propertySubType: true,
+  subdivisionName: true,
+  complexName: true,
+  rawCode: true,
+  buildingText: true,
+  unitText: true,
+  code: true,
+};
+const marksOf = (u: object): string[] => Object.keys(u).filter((k) => !(k in NEAR_KEYS));
+
+/** E3's check: each unit once in an answer; the sentence names the first unit that came twice or more. */
+const expectOnceEach = (upis: readonly string[]) => {
+  const seen = new Map<string, number>();
+  for (const u of upis) seen.set(u, (seen.get(u) ?? 0) + 1);
+  const twice = [...seen].find(([, n]) => n > 1);
+  expect(twice, twice ? `unit ${twice[0]} returned ${twice[1]} times` : "").toBeUndefined();
+};
+
+const upisOf = (list: readonly FoundUnit[]): string[] =>
+  list.flatMap((u) => (u.kind === "unit" ? [u.upi] : []));
+
+/** Written before the code (E3): A's own code and the catalog's code of one unit, and a code in three towers. */
+const OWN_12A = "12A-05";
+const CATALOG_12A = "12A.05";
+const NEAR_12A = "12A05X";
+const THREE_TOWERS = "T3B-0909";
+
+describe("goi y moi can mot lan", () => {
+  it("a near code lists each unit once, even when A's own code and the catalog's code both reach it", async () => {
+    const e = await addWorld("goi_y_mot_lan");
+    const [u, t1, t2, t3] = [e.freeUnit(), e.freeUnit(), e.freeUnit(), e.freeUnit()];
+    // The catalog writes the unit 12A.05; company A calls it 12A-05. Both are one keystroke from 12A05X.
+    await e.o.query(
+      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+       values ($1, 'ma_goc', $2, 'THU', now())`,
+      [u.unit_key, `op12b/${CATALOG_12A}`],
+    );
+    await e.o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)`,
+      [e.w.A, u.unit_key, OWN_12A],
+    );
+    // One bare code under three projects: three towers (the sample catalog has none, so the fixture adds one).
+    for (const [n, t] of [t1, t2, t3].entries())
+      await e.o.query(
+        `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+         values ($1, 'ma_goc', $2, 'THU', now())`,
+        [t.unit_key, `op12b${n + 1}/${THREE_TOWERS}`],
+      );
+
+    const near = await e.find(NEAR_12A);
+    expect(near.units).toEqual([]);
+    const nearUpis = upisOf(near.near);
+    expect(nearUpis).toContain(u.upi);
+    expectOnceEach(nearUpis);
+    expect(new Set(nearUpis).size).toBe(nearUpis.length);
+    for (const n of near.near) expect(marksOf(n), `${n.code}: a unit marked`).toEqual([]);
+
+    // The three-tower code: three different units, none chosen; one keystroke off, the same three, once each.
+    const three = await e.find(THREE_TOWERS);
+    expect(upisOf(three.units).sort()).toEqual([t1.upi, t2.upi, t3.upi].sort());
+    for (const t of three.units) expect(marksOf(t), `${THREE_TOWERS}: a unit marked`).toEqual([]);
+    const threeNear = await e.find(`${THREE_TOWERS}Q`);
+    expect(upisOf(threeNear.near).sort()).toEqual([t1.upi, t2.upi, t3.upi].sort());
+    expectOnceEach(upisOf(threeNear.near));
+    // Control: the same check names a mark put on a unit of this very answer.
+    expect(marksOf({ ...three.units[0]!, chosen: true })).toEqual(["chosen"]);
+
+    // Positive control: the unit's exact code finds that unit, and only it.
+    const exact = await e.find(OWN_12A);
+    expect(upisOf(exact.units)).toEqual([u.upi]);
+    expect(exact.near).toEqual([]);
+  });
+
+  it("break case: the near rule without the grouping by unit returns the unit twice, with the pinned sentence", async () => {
+    const e = await addWorld("goi_y_mot_lan_pha");
+    const u = e.freeUnit();
+    await e.o.query(
+      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+       values ($1, 'ma_goc', $2, 'THU', now())`,
+      [u.unit_key, `op12b/${CATALOG_12A}`],
+    );
+    await e.o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)`,
+      [e.w.A, u.unit_key, OWN_12A],
+    );
+    // Positive control on the same fixture: the search answers the unit once.
+    expectOnceEach(upisOf((await e.find(NEAR_12A)).near));
+    // The codes A sees for that unit, run through the near rule one by one, with no grouping by unit.
+    const codes = (
+      await e.o.query<{ code: string }>(
+        `select split_part(value, '/', 2) as code from catalog_aliases
+          where object_key = $1 and kind = 'ma_goc' and retired_at is null
+         union all
+         select value from company_catalog_aliases where company_id = $2 and unit_key = $1 and kind = 'ma'`,
+        [u.unit_key, e.w.A],
+      )
+    ).rows.map((r) => ({ code: r.code, upi: u.upi }));
+    const ungrouped = nearCodes(NEAR_12A, codes).map((c) => c.upi);
+    expect(() => expectOnceEach(ungrouped)).toThrow(`unit ${u.upi} returned 2 times`);
   });
 });
