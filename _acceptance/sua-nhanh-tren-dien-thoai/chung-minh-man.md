@@ -27,7 +27,25 @@ trạng thái dưới 768 px mở ngăn đáy của kho. Không thêm màn. Ma t
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
+| BottomSheet | c-sheet-3 | evidence/reui/c-sheet-3.png | |
+| BottomSheet | sheet-8 | evidence/reui/sheet-8.png | |
+| BottomSheet | c-drawer-1 | evidence/reui/c-drawer-1.png | |
 
 Không chọn lại: ba ứng viên và lựa chọn là của hàng 4 (ảnh chép từ `_acceptance/sua-tren-o/evidence/reui/`); hàng 3d
 không đổi khối nào của màn. Ngăn đáy là `Sheet` của bộ kit (đã dùng ở ngăn «Lọc» của danh sách thẻ), hộp hỏi thêm là
 `StatusNeedsDialog` của hàng 4 — cả hai ở bậc `trong-kho`.
+
+Khối `BottomSheet` không chọn ứng viên nào (bậc `ve-tay`): `c-sheet-3` chỉ cho thấy `Sheet` mở từ cạnh nào cũng được — đúng
+thứ bộ kit đã cài, `BottomSheet` bọc nó mà không thêm gì; `sheet-8` là ngăn bên phải với biểu mẫu hai phần, không mở từ đáy;
+`c-drawer-1` là `Drawer` (gói `vaul`), luật canh hành vi cấm màn nhập thẳng. Luật canh hành vi (`tests/behavior-guard.test.ts`)
+cấm tệp của module nhập `ui/sheet`, nên ngăn đáy vào `src/components/candidate/` (giám sát duyệt lối A, 2026-12-08, luật 31).
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| BottomSheet | ve-tay | `node tools/reui_catalog/tra.mjs bottom sheet` (ghim 2026-11-11) | c-sheet-3 | chỉ là ví dụ `Sheet` của bộ kit mở từ một cạnh; ngăn đáy cần thêm tiêu đề bắt buộc, chân 44 px và trả tiêu điểm | |
+| FormDialog | trong-kho | | | | |
+| Button | trong-kho | | | | |
+| Input | trong-kho | | | | |
+| Badge | trong-kho | | | | |

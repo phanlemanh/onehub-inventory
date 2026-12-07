@@ -12,6 +12,7 @@
 import { PencilIcon } from "lucide-react";
 import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import type { GridRow } from "@/components/candidate/data-region";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
@@ -19,7 +20,6 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, statusLabel, statusTone } from "@/lib/format";
 import { usePermitted } from "@/modules/identity/ui";
@@ -78,6 +78,10 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
   const api = useContext(DetailsEditContext);
   const permitted = usePermitted();
   const [open, setOpen] = useState<Open>(null);
+  // Which sheet was opened last: its title stays while it slides away, and the focus goes back to its tap.
+  const [sheetKind, setSheetKind] = useState<"price" | "status">("price");
+  // A move that needs more hands the focus to row 4's dialog, not back to the badge.
+  const toDialog = useRef(false);
   const [ask, setAsk] = useState<StatusAsk | null>(null);
   const priceTap = useRef<HTMLButtonElement>(null);
   const statusTap = useRef<HTMLButtonElement>(null);
@@ -91,12 +95,7 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
-  const close = (back?: Open) => {
-    setOpen(null);
-    const tap = (back ?? open) === "price" ? priceTap : statusTap;
-    // Focus goes back to what the person tapped once the sheet has let it go.
-    setTimeout(() => tap.current?.focus(), 0);
-  };
+  const close = () => setOpen(null);
 
   /** Writes one change; «saved» says so with «Hoàn tác», anything else is handed back to the sheet. */
   const save = async (
@@ -140,7 +139,7 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
       "ListPrice",
     );
     if (why) return failedSentence(why, formatMoney(value), "ListPrice");
-    close("price");
+    close();
     return null;
   };
 
@@ -166,13 +165,14 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
       "StandardStatus",
     );
     if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
-    close("status");
+    close();
     return null;
   };
 
   const pick = async (to: ListingStandardStatus): Promise<string | null> => {
     if (statusNeeds(to, {}).length === 0) return moveTo(to);
     // A move that needs more: row 4's dialog in the middle of the screen, as on the grid (Hỏi-2).
+    toDialog.current = true;
     setOpen(null);
     setAsk({ row: rowOf(listing.id, status, price, tx), to });
     return null;
@@ -189,7 +189,11 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
         aria-label={name}
         aria-haspopup="dialog"
         aria-expanded={open === kind}
-        onClick={() => setOpen(kind)}
+        onClick={() => {
+          toDialog.current = false;
+          setSheetKind(kind);
+          setOpen(kind);
+        }}
       >
         {shown}
         <PencilIcon aria-hidden className="size-3.5 text-muted-foreground" />
@@ -217,31 +221,36 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
     ),
     layer: (
       <>
-        <Sheet open={open !== null} onOpenChange={(next) => (next ? undefined : close())}>
-          <SheetContent side="bottom" showCloseButton={false}>
-            {open === "price" ? (
-              <PriceSheet
-                key={`${listing.id}:${price ?? ""}`}
-                labels={labels}
-                unit={unit}
-                tx={tx}
-                status={status}
-                price={price}
-                onSave={savePrice}
-                onCancel={() => close("price")}
-              />
-            ) : open === "status" ? (
-              <StatusSheet
-                key={`${listing.id}:${status}`}
-                status={status}
-                tx={tx}
-                canActivate={canActivate}
-                onPick={pick}
-                onCancel={() => close("status")}
-              />
-            ) : null}
-          </SheetContent>
-        </Sheet>
+        <BottomSheet
+          open={open !== null}
+          onClose={close}
+          title={sheetKind === "price" ? COPY.changePrice : COPY.changeStatus}
+          returnFocus={() =>
+            toDialog.current ? false : (sheetKind === "price" ? priceTap : statusTap).current
+          }
+        >
+          {open === "price" ? (
+            <PriceSheet
+              key={`${listing.id}:${price ?? ""}`}
+              labels={labels}
+              unit={unit}
+              tx={tx}
+              status={status}
+              price={price}
+              onSave={savePrice}
+              onCancel={() => close()}
+            />
+          ) : open === "status" ? (
+            <StatusSheet
+              key={`${listing.id}:${status}`}
+              status={status}
+              tx={tx}
+              canActivate={canActivate}
+              onPick={pick}
+              onCancel={() => close()}
+            />
+          ) : null}
+        </BottomSheet>
         <StatusNeedsDialog
           ask={ask}
           labels={labels}
@@ -325,19 +334,10 @@ function PriceSheet({
     submit();
   };
   if (priceLocked(status))
-    return (
-      <Locked
-        title={COPY.changePrice}
-        text={COPY.lockedClosed(statusLabel(status, tx))}
-        onCancel={onCancel}
-      />
-    );
+    return <Locked text={COPY.lockedClosed(statusLabel(status, tx))} onCancel={onCancel} />;
   const wrong = text.trim() !== "" && !read.ok;
   return (
     <div data-slot="quick-edit-price" className="flex flex-col gap-4">
-      <SheetHeader>
-        <SheetTitle>{COPY.changePrice}</SheetTitle>
-      </SheetHeader>
       <div className="flex flex-col gap-1.5 px-4">
         <Input
           autoFocus
@@ -394,21 +394,19 @@ function PriceSheet({
           </span>
         </div>
       ) : (
-        <SheetFooter>
-          <div className="flex justify-end gap-2 [&>button]:min-h-11">
-            <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
-              {COPY.cancel}
-            </Button>
-            <Button
-              data-slot="quick-edit-save"
-              disabled={busy}
-              aria-busy={busy || undefined}
-              onClick={submit}
-            >
-              {RECORD_COPY.detailsSubmit}
-            </Button>
-          </div>
-        </SheetFooter>
+        <BottomSheetFoot>
+          <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
+            {COPY.cancel}
+          </Button>
+          <Button
+            data-slot="quick-edit-save"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={submit}
+          >
+            {RECORD_COPY.detailsSubmit}
+          </Button>
+        </BottomSheetFoot>
       )}
     </div>
   );
@@ -430,13 +428,7 @@ function StatusSheet({
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (statusLocked(status))
-    return (
-      <Locked
-        title={COPY.changeStatus}
-        text={COPY.lockedFinal(statusLabel(status, tx))}
-        onCancel={onCancel}
-      />
-    );
+    return <Locked text={COPY.lockedFinal(statusLabel(status, tx))} onCancel={onCancel} />;
   const choose = async (to: ListingStandardStatus) => {
     setPicked(to);
     setError(null);
@@ -444,9 +436,6 @@ function StatusSheet({
   };
   return (
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
-      <SheetHeader>
-        <SheetTitle>{COPY.changeStatus}</SheetTitle>
-      </SheetHeader>
       <div className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start">
         {nextStatuses(status)
           // Active needs activateListing (row 10, AC-5), as on the grid's status cell.
@@ -470,34 +459,27 @@ function StatusSheet({
           </p>
         ) : null}
       </div>
-      <SheetFooter>
-        <div className="flex justify-end gap-2 [&>button]:min-h-11">
-          <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
-            {COPY.cancel}
-          </Button>
-        </div>
-      </SheetFooter>
+      <BottomSheetFoot>
+        <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
+          {COPY.cancel}
+        </Button>
+      </BottomSheetFoot>
     </div>
   );
 }
 
 /** A sold price or a final status: the sheet only says why, in row 4's words, and offers the way out. */
-function Locked({ title, text, onCancel }: { title: string; text: string; onCancel: () => void }) {
+function Locked({ text, onCancel }: { text: string; onCancel: () => void }) {
   return (
     <div className="flex flex-col gap-4">
-      <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
-      </SheetHeader>
       <p data-slot="quick-edit-locked" className="px-4 text-sm text-muted-foreground">
         {text}
       </p>
-      <SheetFooter>
-        <div className="flex justify-end gap-2 [&>button]:min-h-11">
-          <Button variant="outline" autoFocus data-slot="quick-edit-cancel" onClick={onCancel}>
-            {COPY.cancel}
-          </Button>
-        </div>
-      </SheetFooter>
+      <BottomSheetFoot>
+        <Button variant="outline" autoFocus data-slot="quick-edit-cancel" onClick={onCancel}>
+          {COPY.cancel}
+        </Button>
+      </BottomSheetFoot>
     </div>
   );
 }
