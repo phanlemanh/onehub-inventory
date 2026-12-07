@@ -1,6 +1,6 @@
 // Fee schedule versions in the browser (row 19b, lich-su-muc-thue-phi) on lane V's Postgres:
 //   DB_LANE=v DB_PORT=5570 npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-muc-thue-phi.spec.ts
-// With the proof frames of the ui-check evals E4-ui and E6-ui:
+// With the proof frames of the ui-check evals E4-ui and E6-ui (LSMTP_HO_SO_ANH=1 also saves them into the record):
 //   LSMTP_ANH=1 DB_LANE=v DB_PORT=5570 npx playwright test -c playwright.db.config.ts tests/e2e-db/lich-su-muc-thue-phi.spec.ts
 // People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts); this file never signs in by itself.
 // Every case makes its own companies, one per width and case, from the sample inventory, with «[Tên]» people.
@@ -16,7 +16,7 @@
 //                            áp» newest first, «Đang áp» on the first row only, «Từ trước» on the oldest; company C,
 //                            which never saved, reads «Sàn chưa đổi mức lần nào». No text field, switch or button
 //                            (so no «…») inside the frame.
-//   anh-ui-check           — only with LSMTP_ANH=1: the frames E4-ui and E6-ui open, saved into
+//   anh-ui-check           — only with LSMTP_ANH=1: the frames E4-ui and E6-ui open, saved (with LSMTP_HO_SO_ANH=1) into
 //                            _acceptance/lich-su-muc-thue-phi/evidence/ (E4-truoc-1440, E4-sau-1440, E4-dat-lai-1440,
 //                            E4-sau-360, E6-A-1440-sang, E6-A-1440-toi, E6-A-360-sang, E6-C-1440-sang).
 //   dong-ve-tay-tren-db    — E4 / E5-db, at 360 and 1440: the same scenario on companies of its own; once Y has its
@@ -26,7 +26,7 @@
 //                            V (priced before A's first save) «theo mức từ trước» with «mức cũ», Z «Về tay bằng Giá
 //                            chào (Không bao phí)», W no line. With LSMTP_ANH=1 also the E5-ui frames (E5-X-1440-sang/-toi, E5-Y/V/Z/W-1440-sang, E5-X-360-sang).
 //   axe-sang-toi           — the fee part with the versions frame, light and dark, no axe violation (1440).
-// Without LSMTP_ANH=1 no case writes into _acceptance/; a frame taken without it goes to the test's output folder.
+// Without LSMTP_HO_SO_ANH=1 no case writes into _acceptance/; a frame taken without it goes to the test's output folder.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -320,10 +320,15 @@ async function setAgain(page: Page, c: Company, l: Sample) {
 
 // ---- frames ----------------------------------------------------------------------------------------------------------
 
-/** Where frames go: the evidence folder of the record with LSMTP_ANH=1, else this test's own output folder. */
+/**
+ * Where frames go: the evidence folder of the record only when the caller asks for it with LSMTP_HO_SO_ANH=1 (a
+ * grading round that refreshes the frames), else this test's own output folder. LSMTP_ANH=1 alone runs the frame
+ * cases, with their expects and axe scans, and writes nothing under _acceptance/: the re-pin lane runs E4 that way,
+ * and a signed record must not change under it (the red re-pin run 20261207T105924Z-78275).
+ */
 function frameDir(info: TestInfo): string {
   // Without the flag nothing is written into the record (tests/canh-ho-so.test.ts reads this early return).
-  if (process.env["LSMTP_ANH"] !== "1") return made(info.outputPath("frames"));
+  if (process.env["LSMTP_HO_SO_ANH"] !== "1") return made(info.outputPath("frames"));
   return made(join(process.cwd(), "_acceptance/lich-su-muc-thue-phi/evidence"));
 }
 function made(dir: string): string {

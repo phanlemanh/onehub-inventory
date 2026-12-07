@@ -72,7 +72,7 @@ evals:
     target: http://127.0.0.1:3489/inventory
     paths: [src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, src/modules/listings/ui/**]
     steps:
-      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — the spec makes its own sample companies, signs each role in through the shared sign-in door, and saves the frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — the spec makes its own sample companies, signs each role in through the shared sign-in door, and saves the frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
       - "Open E4-truoc-1440.png, E4-sau-1440.png, E4-dat-lai-1440.png and E4-sau-360.png"
     question: "Ở Bảng hàng của sàn A, cột Về tay của tin X có giữ 2,88 tỷ sau khi Quản trị sàn đổi Phí môi giới về 1% (khung sau) và chỉ đổi thành 2,91 tỷ sau khi X được đặt giá lại (khung đặt lại), trong khi tin Y đặt sau lần đổi hiện 2,91 tỷ? Ở 360 thẻ điện thoại có cùng số? Nêu khung nào lệch."
     expected: "Mọi khung khớp"
@@ -93,7 +93,7 @@ evals:
     target: http://127.0.0.1:3489/inventory
     paths: [src/modules/listings/ui/**]
     steps:
-      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the detail-panel frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the detail-panel frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
       - "Open E5-X-1440-sang.png, E5-X-1440-toi.png, E5-Y-1440-sang.png, E5-V-1440-sang.png, E5-Z-1440-sang.png, E5-W-1440-sang.png and E5-X-360-sang.png"
     question: "Trong ngăn chi tiết của tin X, dưới Giá chào có dòng «Về tay 2,88 tỷ · theo mức từ <ngày>: Thuế TNCN 2% · Phí môi giới 2%» kèm chữ «mức cũ», đọc được ở nền sáng và tối, và ở 360 dòng xuống hàng mà không cắt chữ? Tin Y có dòng tương tự với Phí môi giới 1% và KHÔNG có «mức cũ»; tin V ghi «theo mức từ trước»; tin Z có dòng «Về tay bằng giá chào (Không bao phí)»; tin W không có dòng Về tay? Nêu khung nào lệch."
     expected: "Mọi khung khớp"
@@ -114,7 +114,7 @@ evals:
     target: http://127.0.0.1:3489/company-layer?part=fee-schedule
     paths: [src/modules/company-config/ui/**]
     steps:
-      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the fee part frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the fee part frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
       - "Open E6-A-1440-sang.png, E6-A-1440-toi.png, E6-A-360-sang.png and E6-C-1440-sang.png"
     question: "Dưới khung các khoản của phần Thuế phí có khung «Các mức đã áp» cùng dáng khung các khoản (lề, bo góc, cỡ chữ), mức mới nhất trên đầu ghi «Đang áp», mỗi dòng có khoảng ngày, người đổi và các khoản đang bật; sàn C ghi «Sàn chưa đổi mức lần nào»? Nêu khổ và chế độ màu nào lệch."
     expected: "Mọi khung khớp"

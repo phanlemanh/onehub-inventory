@@ -5,9 +5,10 @@
 # The database cases run one at a time on that Postgres (the owner's word at the round-3 and round-4 evidence cards):
 # E2, E3, E7, E9-db, E8 and E4 each take the lane's one lock and wait while another holds it. Round 3 lost E4's
 # connection while it ran beside them; round 4 re-applied migrations while four of them ran at once.
-# E4 is a capture run (LSMTP_ANH=1): it saves the frames its ui-checks read, so the record guard
-# (tests/e2e-db/canh-ho-so.ts) accepts writes into _acceptance/ for it — in round 4 the guard failed E4 for frames a
-# screenshot check copied there while E4 ran.
+# E4 runs its frame cases (LSMTP_ANH=1): their expects and axe scans run, and the frames go to the test output folder.
+# They go into the record's evidence/ only when the caller sets LSMTP_HO_SO_ANH=1, as the ui-check steps of
+# evals.yaml do; the record guard (tests/e2e-db/canh-ho-so.ts) accepts those writes. The re-pin lane runs E4 without it:
+# the record is signed, and its run 20261207T105924Z-78275 stopped red on 22 frames E4 rewrote.
 # The lock lives outside the repository.
 set -euo pipefail
 export DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}"
