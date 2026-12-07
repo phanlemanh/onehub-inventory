@@ -249,7 +249,7 @@ test("khong-du-quyen", { tag: "@cho" }, async ({ page }, info) => {
   await expect(await navMembers(page, info)).toHaveCount(0);
   await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: FORBIDDEN })).toBeVisible();
-  const text = await page.locator('[data-slot="app-shell-content"]').innerText();
+  const text = await page.locator("main").innerText();
   for (const p of Object.values(people)) {
     expect(text).not.toContain(p.email);
     expect(text).not.toContain(p.name);
