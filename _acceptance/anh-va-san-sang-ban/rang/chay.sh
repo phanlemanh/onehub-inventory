@@ -27,9 +27,38 @@ vtdb() {
 # makes a local run match CI: the record reads the sample photos.
 # Two workers: a grading round runs evals side by side, and more browsers at once starve the dev server (batch rule).
 pw() { DATABASE_URL=" " npx playwright test "$@" --project=360 --project=414 --project=1024 --project=1440 --workers=2 --reporter=list; }
+# The signed-in suite runs from its own checkout of the same commit (ruling G-0712-7): a grading round's UI graders write
+# their pictures into this tree's _acceptance/ while the suite runs, and the suite's guard watches the tree it runs in.
+# The guard stays on; the checkout is removed after the round. node_modules is an APFS clone (Turbopack refuses links
+# that leave the checkout).
+CAY=".acceptance-runs/anh-va-san-sang-ban/cay-e2e-db"
+cay_e2e_db() {
+  local sha
+  sha="$(git rev-parse HEAD)"
+  if ! git diff --quiet HEAD -- . ':(exclude)_acceptance'; then
+    echo "e2e-db: the tree differs from HEAD outside _acceptance/ — commit first, the checkout must be the graded commit" >&2
+    return 2
+  fi
+  mkdir -p "$(dirname "$CAY")"
+  until mkdir "$CAY.lock" 2>/dev/null; do sleep 2; done
+  local rc=0
+  if [ ! -e "$CAY/.git" ]; then
+    git worktree add -q --detach "$CAY" "$sha" || rc=$?
+    if [ "$rc" = 0 ]; then
+      mkdir -p "$CAY/node_modules"
+      for e in node_modules/* node_modules/.bin node_modules/.package-lock.json; do cp -cR "$e" "$CAY/node_modules/" || rc=$?; done
+    fi
+  elif [ "$(git -C "$CAY" rev-parse HEAD)" != "$sha" ]; then
+    git -C "$CAY" checkout -q --detach "$sha" || rc=$?
+  fi
+  rmdir "$CAY.lock"
+  [ "$rc" = 0 ] || return "$rc"
+  echo "e2e-db: checkout $PWD/$CAY at $sha"
+}
 pwdb() {
-  DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" \
-    npx playwright test -c playwright.db.config.ts "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list
+  cay_e2e_db
+  (cd "$CAY" && DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" \
+    npx playwright test -c playwright.db.config.ts "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list)
 }
 
 case "${1:-}" in
