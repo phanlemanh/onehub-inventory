@@ -89,7 +89,7 @@ tự viết trên byte.
 
 **Files:**
 
-- Create: `db/migrations/023_anh_can.sql` (022 là của hàng 13; số 023 lấy ở vòng cuối)
+- Create: `db/migrations/026_anh_can.sql` (022 là của hàng 13; 024, 025 của #208, #207; số 026 lấy ở vòng cuối, phiếu #214)
 - Modify: `db/tests/cach-ly.sql` (hai ca mới), `tests/db/anh-can.db.test.ts` (mới)
 
 **Interfaces:**
@@ -216,7 +216,7 @@ update` trước khi đếm và đổi bìa; ghi byte trước, ghi dòng sau; l
 **Interfaces:**
 
 - Produces: `publicPhotos(client: DbClient, listingId: string): Promise<{ order: number; width: number; height: number;
-href: string }[]>` — chỉ `Public` còn hiệu lực, bìa trước rồi theo chỗ trong ngăn (`placed_at`, migration 024: ảnh chuyển về Gửi được đứng cuối, E5); `href` là đường đọc byte của chính ảnh (tên khoá theo E9).
+href: string }[]>` — chỉ `Public` còn hiệu lực, bìa trước rồi theo chỗ trong ngăn (`placed_at`, migration 027: ảnh chuyển về Gửi được đứng cuối, E5); `href` là đường đọc byte của chính ảnh (tên khoá theo E9).
 
 - [ ] **Step 1:** Bài đỏ trước: một lần chào có ảnh Gửi được, Nội bộ, đã xoá → chỉ ảnh Gửi được còn hiệu lực ra, đúng
       thứ tự, mỗi phần tử đúng bốn khoá (so tập khoá, không chỉ có mặt); ảnh Nội bộ không bao giờ ra.

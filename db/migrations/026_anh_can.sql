@@ -1,4 +1,4 @@
--- 023_anh_can.sql · Ảnh của lần chào (hàng 15, hồ sơ anh-va-san-sang-ban; trang quyết định 0064): bảng `listing_photos`
+-- 026_anh_can.sql · Ảnh của lần chào (hàng 15, hồ sơ anh-va-san-sang-ban; trang quyết định 0064): bảng `listing_photos`
 -- (dòng ảnh theo RESO Media, ngăn Public «Gửi được» và Private «Nội bộ»), bảng `photo_bytes` (byte hai bản lớn, nhỏ cho
 -- máy dev, CI và lượt chấm; bản thử và bản thật giữ byte ở kho tệp riêng tư `anh-can`), bốn thao tác addListingPhoto,
 -- updateListingPhoto, removeListingPhoto và viewInternalPhotos chuyển live. Mọi bảng mới có company_id, luật theo dòng

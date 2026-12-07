@@ -179,7 +179,7 @@ insert into luat_thu_hep values
    '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
   WHERE ((o.listing_id = owner_phone_reveals.listing_id) AND (o.contact_id = owner_phone_reveals.contact_id) AND (o.removed_at IS NULL)))))'),
-  -- 023_anh_can.sql (hàng 15): Public photos are read with viewListings, Private ones with viewInternalPhotos (own
+  -- 026_anh_can.sql (hàng 15): Public photos are read with viewListings, Private ones with viewInternalPhotos (own
   -- scope: the unit one keeps, app.listing_kept_by_me); photos are added with addListingPhoto and changed with
   -- updateListingPhoto or removeListingPhoto (the same own scope); bytes follow their photo row: read when the row is,
   -- added with addListingPhoto, removed with removeListingPhoto or addListingPhoto.

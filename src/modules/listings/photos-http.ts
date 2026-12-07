@@ -9,7 +9,7 @@
 // the tab, removeListingPhoto for remove and undo. A door that refuses answers before a malformed body does. Own scope
 // then holds only on the unit one keeps, checked on the listing row (a unit nobody keeps is not one's own). Reads open viewListings; Private photos and
 // their bytes are shown only when viewInternalPhotos opens for this person on this listing, and a Private photo one may
-// not see answers exactly as a photo that does not exist. Row level security (migration 023) checks all of it again.
+// not see answers exactly as a photo that does not exist. Row level security (migration 026) checks all of it again.
 // Bytes of both tabs are never cached outside the page (AC-8).
 import { z } from "zod";
 

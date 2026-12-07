@@ -1,6 +1,6 @@
 // The photo server of a listing (row 15, _acceptance/anh-va-san-sang-ban AC-1, AC-2, AC-3, AC-5, AC-6): add, list,
 // set the cover, move between tabs, remove, undo, read bytes and purge, on a client already inside withCompany. Row
-// level security (migration 023) decides company, tab and keeper; these functions hold the rules a row cannot: the
+// level security (migration 026) decides company, tab and keeper; these functions hold the rules a row cannot: the
 // byte checks, the counts per tab and which photo is the cover.
 //
 // Every write first locks the listing row, so two writes on one listing run one after the other: the count and the

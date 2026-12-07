@@ -33,8 +33,8 @@ mọi thông tin ẩn, không giữ bản gốc.
 
 Mô-đun `src/modules/listings/` giữ thực thể này (`architecture/modules.yaml`); kiểu sinh ở `src/generated/ontology.ts`.
 
-- Bảng `listing_photos` và `photo_bytes`, luật theo dòng và quyền: `db/migrations/023_anh_can.sql`; chỗ trong ngăn
-  (`placed_at`): `db/migrations/024_anh_can_cho_trong_ngan.sql`.
+- Bảng `listing_photos` và `photo_bytes`, luật theo dòng và quyền: `db/migrations/026_anh_can.sql`; chỗ trong ngăn
+  (`placed_at`): `db/migrations/027_anh_can_cho_trong_ngan.sql`.
 - Luật tệp và gỡ thông tin ẩn: `photos.ts`, `photo-metadata.ts`. Máy chủ ảnh (thêm, đổi bìa, chuyển ngăn, xoá, hoàn tác,
   đọc byte, dọn sau 30 ngày): `photos-server.ts`. Chỗ giữ byte: `photo-store.ts` (Postgres ở máy phát triển, CI và lượt
   chấm) và `photo-store-supabase.ts` (bản thử, bản thật — [0064](../decisions/0064-noi-giu-anh-cua-can.md)).
@@ -48,9 +48,12 @@ Mô-đun `src/modules/listings/` giữ thực thể này (`architecture/modules.
 
 Khai ngày 05/12/2026 (hàng lộ trình 15, `_acceptance/anh-va-san-sang-ban/`). Nơi giữ byte: trang quyết định 0064.
 
-Cùng ngày, khi dựng: thêm `placed_at` (migration 024) vì bài chấm E5 đòi ảnh chuyển về Gửi được đứng cuối ngăn mà ngày
+Cùng ngày, khi dựng: thêm `placed_at` (migration 027) vì bài chấm E5 đòi ảnh chuyển về Gửi được đứng cuối ngăn mà ngày
 thêm không đổi; khoá đường đọc của dữ liệu công khai tên `href`, theo hợp đồng.
 
 06/12: quyền quản ảnh `manageListingPhotos` tách làm ba (`addListingPhoto`, `updateListingPhoto`, `removeListingPhoto`) để
 máy kiểm vòng đời thấy đủ thêm, đổi, xoá; ai được làm gì không đổi. Giám sát quyết 05/12, chủ kho thấy ở Cổng Bằng chứng
 (`_acceptance/anh-va-san-sang-ban/decisions.jsonl`).
+
+07/12: hai migration ảnh mang số 026 và 027 (022 của hàng 13; 024, 025 giữ cho #208, #207 theo phiếu sắp lượt #214), để
+không nhánh nào phải đổi số sau khi chấm.

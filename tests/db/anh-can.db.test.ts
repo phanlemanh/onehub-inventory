@@ -1,6 +1,6 @@
 // Photos of a listing in the database (row 15, _acceptance/anh-va-san-sang-ban, AC-5, AC-6): the photo row and its bytes
 // written through the door, withCompany, under the API role, on this lane's Postgres; the cover rules held by the table
-// itself (migration 023); the photo server's rules (Task 4) on top: counts, cover, undo, purge. Company A holds the
+// itself (migration 026); the photo server's rules (Task 4) on top: counts, cover, undo, purge. Company A holds the
 // people of the permission-table world (LA, BA, TL, CA, X).
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -92,7 +92,7 @@ const failure = async (p: Promise<unknown>) => {
   return null;
 };
 
-describe("anh-can (migration 023)", () => {
+describe("anh-can (migration 026)", () => {
   it("the keeper adds a photo with its two byte copies through the door and reads them back", async () => {
     const { w, listing } = await photoWorld("them");
     const id = await as(w, "LA", (c) => writeRaw(c, w, listing, "LA", "Public", true));

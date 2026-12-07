@@ -83,3 +83,6 @@ Còn ở tệp chung (sau #187, đối chiếu lại với mã hàng 13 lúc ấ
 - `ontology/labels.yaml`, `relations.yaml`, `architecture/modules.yaml`, `db/scripts/cach-ly.sh`, `tests/e2e/ho-so-can-khuon.spec.ts`:
   hàng 15 không cần đổi thêm vì việc tách; chỉ gộp phần của hàng 13.
 - Cập nhật 06/12 (sau pha A2): máy kiểm kiểu của kho chặn dừng phiên khi mã nêu ba thao tác chưa có, nên đã sửa luôn các tệp chung trừ `db/tests/cach-ly.sql`: actions.yaml (ba mục), make gen, design/screens/inventory.yaml, design/structure.yaml (ba dòng create, edit, remove, lời chủ kho 05/12 nguyên văn, ngày 2026-12-05), permissions.test.ts (465 → 495), permission-table.test.ts (31 → 33), bang-quyen-api.db.test.ts (112 → 116), vai-man-nut-sinh.test.ts (tám nút inventory). Kiểm kiểu xanh; máy kiểm vòng đời đủ ô; bảng nút khớp. Bản đo nút cũ ngoài git (design/role-screen-buttons.cho/, 05/12) dời sang thư mục tạm. Còn: cach-ly.sql (cần cơ sở dữ liệu), mau.json, và gộp với #187 ở những tệp ấy.
+
+07/12: hai migration ảnh đổi số lần nữa, thành `026_anh_can.sql` và `027_anh_can_cho_trong_ngan.sql`. Số 024, 025 giữ cho #208, #207
+(phiếu sắp lượt #214 giữa hai giám sát), số 023 để trống.

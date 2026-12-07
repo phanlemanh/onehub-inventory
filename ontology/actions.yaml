@@ -279,7 +279,7 @@ actions:
       # Row 15 (Task 5): the photo list and the bytes of a photo open this door; Private ones also need
       # viewInternalPhotos.
       api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"]
-      # Row 15 (migration 023): the Public photos and their bytes too; the rule of the rows keeps Private ones to
+      # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
       # viewInternalPhotos.
       db:
         [
@@ -335,7 +335,7 @@ actions:
   # Row 15 (anh-va-san-sang-ban), cells chosen by the owner at its scope gate on 2026-12-05 (Hỏi-7): the agent keeping
   # the unit and the team lead add, change and remove the photos and see the Private tab; the Public tab is read with
   # viewListings. One action of the scope gate split into three of the same cells (supervisor's ruling 05/12, the
-  # owner sees it at the row's evidence gate), so the lifecycle check sees add, change and remove. Doors: migration 023
+  # owner sees it at the row's evidence gate), so the lifecycle check sees add, change and remove. Doors: migration 026
   # and src/modules/listings/photos-http.ts. Bytes are added before their photo row in the same transaction; the keeper
   # is checked on the row.
   - name: addListingPhoto
