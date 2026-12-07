@@ -23,7 +23,11 @@ must_run() {
   fi
 }
 # Two browser workers per run: a grading round starts ten of these runs at once (S4 round 1 ran under memory pressure).
-pw() { must_run npx playwright test "$@" --workers=2 --reporter=list; }
+# The browser runs of CI and the suite `DATABASE_URL= make e2e` have no database; .env.local of a checkout names one,
+# and the page then sends a run without a session to sign-in (S4 rounds 1-2: «region not hydrated», «navigation»). A
+# blank value (a space, which Next keeps and the config reads as absent) makes the run match them, as in
+# _acceptance/ap-quyet-dinh-thiet-ke-0312/rang/chay.sh.
+pw() { must_run env DATABASE_URL=" " npx playwright test "$@" --workers=2 --reporter=list; }
 pwdb() { must_run env DB_LANE="$LANE" DB_PORT="$PORT" npx playwright test -c playwright.db.config.ts "$@" --workers=2 --reporter=list; }
 vt() { must_run npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 

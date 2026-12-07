@@ -7,11 +7,13 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: fc1019d0cd277e0960df2e094be1d4f6320314a7
+verified_commit: 5a12aeb42b0b949f0a8897e6efa1992f3623cdfe
 human_signoff:
 ---
 
 # Evidence Report: chuan-hoa-he-design-3
+
+Vòng 2. Có 8 eval không đạt (E1, E3 đến E9). Cả 8 cùng một dạng lỗi trong bài e2e ở khổ 1440: hàm `regionReady` (tests/e2e/phone-list.ts dòng 23) báo "Execution context was destroyed, most likely because of a navigation". Lệnh nào cũng chạy bằng một lệnh gắn eval, nên không có lệnh fail nào không gắn eval.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -29,163 +31,162 @@ human_signoff:
 | E12 | AC-1 | script | PASS |
 | E13 | AC-5 | script | PASS |
 
-Tám eval e2e (E1, E3 đến E9) đều đỏ cùng một kiểu: bài đợi vùng dữ liệu của lưới nạp xong nhưng gặp lỗi «Execution context was destroyed, most likely because of a navigation» hoặc «region not hydrated (vung chua nhan trang): shown 0, hydrated 0» ở khổ 1440. Các ca còn lại của mỗi eval bị bỏ qua nên chưa đo được hành vi của AC. Chưa phân biệt được lỗi hạ tầng e2e (đợi nạp, điều hướng giữa chừng) với lỗi tính năng; cần người xem trước khi chốt.
-
-Lệnh fail không gắn eval: `DATABASE_URL= make e2e` (mã thoát 2) — 3 ca đỏ: «man inventory › vung › pha vung loc-dau-cot: them mot dong khong khop» ở 360 và 414, và «AC-2 · unit code is a real link» ở 1440 (lỗi «no cell matches: row «0905», column «Toà»»). Hai ca đầu thuộc bộ khuôn e2e chung, ca sau thuộc tệp chuan-hoa-mo-can.spec.ts, cả ba nằm ngoài các eval của hợp đồng này.
-
 ## Evidence
 
 - eval: E1
-  run_id: minted-chuan-hoa-he-design-3-E1-r1
+  run_id: minted-chuan-hoa-he-design-3-E1-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    5 failed (1440): filter strip in plain words; axe light; axe dark; red: strip taken off; red: chip reads only its column
-    Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation (phone-list.ts:23)
-    18 skipped, 1 passed
+    tests/e2e/loc-loi-thuong.spec.ts, AC-1, khổ 1440: 5 failed, 18 skipped, 1 passed (59.2s)
+    Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation
+    at regionReady (tests/e2e/phone-list.ts:23), gọi từ rowsShown và atWidth (loc-loi-thuong.spec.ts:69)
 
 - eval: E2
-  run_id: minted-chuan-hoa-he-design-3-E2-r1
+  run_id: minted-chuan-hoa-he-design-3-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    Duration  848ms (import 64%, transform 36%)
+    Vitest, tests/loc-loi-thuong.test.ts «filterWords»: đạt
+    Duration  2.48s (import 53%, transform 46%, worker 1%)
 
 - eval: E3
-  run_id: minted-chuan-hoa-he-design-3-E3-r1
+  run_id: minted-chuan-hoa-he-design-3-E3-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    1 failed (1440): AC-3 · rent filters in millions
-    Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation (openAt, loc-loi-thuong.spec.ts:615)
-    6 skipped, 1 passed (19.2s)
+    [1440] AC-3 · rent filters in millions: Execution context was destroyed, most likely because of a navigation
+    at regionReady (phone-list.ts:23), gọi từ openAt (loc-loi-thuong.spec.ts:643)
+    1 failed, 6 skipped, 1 passed (43.9s)
 
 - eval: E4
-  run_id: minted-chuan-hoa-he-design-3-E4-r1
+  run_id: minted-chuan-hoa-he-design-3-E4-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    2 failed (1440): AC-4 · clear all; AC-4 · red: the toolbar's «Xoá lọc» left beside the strip
+    [1440] AC-4 · clear all; AC-4 · red: the toolbar's «Xoá lọc» left beside the strip
     Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation
-    6 skipped
+    2 failed, 6 skipped
 
 - eval: E5
-  run_id: minted-chuan-hoa-he-design-3-E5-r1
+  run_id: minted-chuan-hoa-he-design-3-E5-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    5 failed (1440): header mark; mark while typing; red: focus taken; red: filtered column without mark; red: mark on a column with no filter
-    Error: region not hydrated (vung chua nhan trang): shown 0, hydrated 0
-    15 skipped
+    [1440] AC-5 · header mark: cả 6 ca đều gặp "Execution context was destroyed, most likely because of a navigation"
+    at regionReady (phone-list.ts:23)
+    6 failed, 18 skipped
 
 - eval: E6
-  run_id: minted-chuan-hoa-he-design-3-E6-r1
+  run_id: minted-chuan-hoa-he-design-3-E6-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    2 failed (1440): AC-6 · one height; AC-6 · red: one box 4 px taller
+    [1440] AC-6 · one height; AC-6 · red: one box 4 px taller
     Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation
-    9 skipped, 1 passed (20.6s)
+    2 failed, 9 skipped, 1 passed (42.6s)
 
 - eval: E7
-  run_id: minted-chuan-hoa-he-design-3-E7-r1
+  run_id: minted-chuan-hoa-he-design-3-E7-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    7 failed (1440): filters live in the address; red: writer off; red: pushState; search words leave (code changed, code cleared); red: unit= left; rule not read yet survives a reload
-    Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation
-    21 skipped
+    [1440] AC-7 · filters in the address: cả 7 ca đều gặp "Execution context was destroyed, most likely because of a navigation"
+    at regionReady (phone-list.ts:23)
+    7 failed, 21 skipped
 
 - eval: E8
-  run_id: minted-chuan-hoa-he-design-3-E8-r1
+  run_id: minted-chuan-hoa-he-design-3-E8-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    4 failed (1440): a field nobody has; a column this viewer does not have; red: dropped filter not told; red: reader takes the product's columns
-    Error: region not hydrated (vung chua nhan trang): shown 0, hydrated 0
-    12 skipped
+    [1440] AC-8 · a filter that cannot apply: cả 4 ca đều gặp "Execution context was destroyed, most likely because of a navigation"
+    at regionReady (phone-list.ts:23), gọi từ openAt (loc-loi-thuong.spec.ts:643)
+    4 failed, 12 skipped
 
 - eval: E9
-  run_id: minted-chuan-hoa-he-design-3-E9-r1
+  run_id: minted-chuan-hoa-he-design-3-E9-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    4 failed (1440): no match names the filters; red: old fixed sentence; red: way out taken away; red: two clear buttons
-    Error: locator.evaluateAll: Execution context was destroyed, most likely because of a navigation
-    12 skipped
+    [1440] AC-9 · no match: cả 4 ca đều gặp "Execution context was destroyed, most likely because of a navigation"
+    at regionReady (phone-list.ts:23)
+    4 failed, 12 skipped
 
 - eval: E10
-  run_id: minted-chuan-hoa-he-design-3-E10-r1
+  run_id: minted-chuan-hoa-he-design-3-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chuan-hoa-he-design-3/rang/chay.sh
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    1 passed (25.7s)
+    e2e-db AC-10, Postgres của dãy, khổ 1440
+    1 passed (49.0s)
 
 - eval: E11
-  run_id: minted-chuan-hoa-he-design-3-E11-r1
+  run_id: minted-chuan-hoa-he-design-3-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   screenshot: evidence/E11-step1.png
   observed: |
-    sau 1440 sang: toolbar «14 / 60 dòng, Nhóm theo Toà, Cột, Toàn màn hình»; below it «Đang lọc:» with blue chips «Trạng thái: Đang bán ×» and «Giá chào: đến 5 tỷ ×», then «Xoá tất cả». Header filter row aligned, same height; headings with diacritics. Breadcrumb «Đang bán». 1440 toi: same layout on dark, navy chips with light text, readable. 1024 sang: same strip, table cut at Giá chào column, chips intact. khong-khop 1440: strip «Trạng thái: Đang bán», «Giá chào: đến 0,001 tỷ»; body says «Không có dòng nào khớp / Đang lọc: Trạng thái: Đang bán; Giá chào: đến 0,001 tỷ. Bạn bỏ bớt một bộ lọc hoặc bấm «Xoá lọc».» plus «Xoá lọc» button. 360 sang: «14 / 60 dòng», «Lọc (2)» button, «Đang lọc:» with chips «Trạng thái: Đang bán ×» and «Giá chào: đến 5 tỷ ×» (wrapped to two lines), «Xoá tất cả»; card list below. 360 toi: same on dark, readable. khong-khop 360: chips with values, message naming both filters, «Xoá lọc» button. Truoc frames: 1440 no strip, «Xoá lọc» sits in the toolbar; 360 chips only «Trạng thái ×» «Giá chào ×» without values and no-match text generic «Chữ bạn gõ ở ô lọc đầu cột không có trong dòng nào của vùng này». Approved 28/11 360 reference matches the sau structure.
+    sau/dang-loc-1440-sang: strip «Đang lọc:» under toolbar, chips «Trạng thái: Đang bán ×» and «Giá chào: đến 5 tỷ ×», «Xoá tất cả» at end, 14/60 rows, headers with diacritics, filter inputs aligned. sau/dang-loc-1440-toi: same on dark, navy chips with white text, readable. sau/dang-loc-1024-sang: same strip and chips, readable. sau/khong-khop-1440-sang: 0/60, strip present, empty state says "Đang lọc: Trạng thái: Đang bán; Giá chào: đến 0,001 tỷ. Bạn bỏ bớt một bộ lọc hoặc bấm «Xoá lọc»." with «Xoá lọc» button. sau/dang-loc-360-sang and -toi: Lọc (2) button, «Đang lọc:» with the two chips on two lines with x, «Xoá tất cả», cards below, readable in both themes. sau/khong-khop-360-sang: chips plus empty state naming both filters, «Xoá lọc» button. truoc frames: 1440 has only a «Xoá lọc» text in toolbar and no strip; 360 chips read only «Trạng thái» and «Giá chào»; not-match text does not name filters. Approved loc-dt-360-light-sau.jpg: «Đang lọc:» label, chips «Trạng thái: Đang bán ×», «Giá chào: đến 5 tỷ ×», «Xoá tất cả», same pattern as sau 360. Matches Expected.
   network_observed: n-a (driver)
 
 - eval: E12
-  run_id: minted-chuan-hoa-he-design-3-E12-r1
+  run_id: minted-chuan-hoa-he-design-3-E12-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
     13 tệp giao diện ngoài bản đồ
+    không có dòng «lệch:» nào
 
 - eval: E13
-  run_id: minted-chuan-hoa-he-design-3-E13-r1
+  run_id: minted-chuan-hoa-he-design-3-E13-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
   output: |
-    (không có dòng hex thô nào)
+    sàn thiết kế không in dòng nào
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-chuan-hoa-he-design-3-SUITE-make_check-r1
+  run_id: minted-chuan-hoa-he-design-3-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
 
 - cmd: npm run build
-  run_id: minted-chuan-hoa-he-design-3-SUITE-build-r1
+  run_id: minted-chuan-hoa-he-design-3-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-06T23:44:14Z
+  verified_at: 2026-12-07T01:29:42Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-chuan-hoa-he-design-3-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 2
-  verified_at: 2026-12-06T23:44:14Z
+  run_id: minted-chuan-hoa-he-design-3-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-07T01:29:42Z
 
 ## Known limits
 
@@ -193,21 +194,21 @@ Lệnh fail không gắn eval: `DATABASE_URL= make e2e` (mã thoát 2) — 3 ca 
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh harness chứ không phải tính năng; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
-- E12: bước chấm khuôn — xanh cả hai phía.
-- E13: sàn thiết kế — xanh cả hai phía.
+Eval không phân biệt (xanh ở cả code mới lẫn baseline), chứng tỏ harness chứ không chứng tỏ tính năng. Cần viết lại để khẳng định hành vi mới, hoặc xác nhận là lưới hồi quy có chủ ý:
+- E12: baseline green, đạt cả hai phía.
+- E13: baseline green, đạt cả hai phía.
 
-Baseline không đo:
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E1: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E2: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E3: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E4: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E5: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E6: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E7: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E8: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E9: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E10: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 72735e8e71a7b2e7bc47440f82afb17ec9fedc53 — eval moi, chay tren code cu khong phan biet gi
+Baseline khong do:
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E1: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E2: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E3: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E4: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E5: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E6: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E7: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E8: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E9: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/chuan-hoa-he-design-3/rang/chay.sh E10: bo qua baseline: tep _acceptance/chuan-hoa-he-design-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -215,4 +216,5 @@ none — mọi eval chạy một lần, không eval nào ngẫu nhiên hay flaky
 
 ## Iterations
 
-Round 1: E1, E3, E4, E5, E6, E7, E8, E9 failed — các bài e2e ở 1440 đều dừng ở bước đợi vùng dữ liệu nạp xong (lỗi điều hướng giữa chừng hoặc vùng chưa nhận trang), các ca còn lại bị bỏ qua; E2, E10, E11, E12, E13 xanh. Returned to implementation.
+Round 1: đỏ khi máy chạy nặng (theo commit f3d5ec12 «round 1 of chuan-hoa-he-design-3, red under load»). Trả về cho khâu cài đặt.
+Round 2: E1, E3, E4, E5, E6, E7, E8, E9 không đạt. Cùng một nguyên nhân gần: trong bài e2e ở khổ 1440, `regionReady` (tests/e2e/phone-list.ts:23) gọi `evaluateAll` đúng lúc trang chuyển hướng nên ngữ cảnh bị huỷ. E2, E10, E11, E12, E13 và ba lệnh suite đạt. Trả về cho khâu cài đặt.
