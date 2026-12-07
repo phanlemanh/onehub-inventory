@@ -4,7 +4,7 @@
 // command filters it. Every new measure has its two-way pair on the same fixture: a positive control that passes and a
 // break case (a small variant made in the test) that fails with the sentence pinned in
 // _acceptance/them-can-tren-luoi/evals.yaml.
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, type ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ import {
   DataRegion,
   DRAFT_SEED_PARAM,
   draftHref,
+  openSeededDraftAddress,
   seededDraftHref,
   type AddRowContext,
   type GridRow,
@@ -47,7 +48,10 @@ import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts
 import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/draft-unit";
 import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
-import type { FoundUnit } from "@/modules/listings/unit-search-types";
+import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types";
+import { AddRow } from "@/modules/listings/ui";
+import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
+import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
 
 import { tallGridViewport } from "./virtual-viewport";
 
@@ -765,5 +769,295 @@ describe("draft seed", () => {
     window.history.replaceState(null, "", draftHref("/inventory", ""));
     render(createElement(DraftUnit, { labels: LABELS }));
     expect((document.getElementById(DRAFT_INPUT_IDS.code) as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("add row", () => {
+  const unit = (n: number, code = "A-01"): FoundUnit => ({
+    kind: "unit",
+    unitKey: `unt_${n}`,
+    upi: `UPI-${n}`,
+    unitNumber: code,
+    buildingName: `S${n}`,
+    subdivisionName: "P1",
+    propertySubType: "Condominium",
+  });
+  const PENDING_UNIT: FoundUnit = { kind: "pending", pendingId: "pen-1", rawCode: "P-01" };
+  const searched = (code: string, units: FoundUnit[]): UnitSearch => ({ code, units, near: [] });
+  const input = (over: Partial<AddRowInput> = {}): AddRowInput => ({
+    typed: "A-01",
+    result: searched("A-01", [unit(1)]),
+    resultFor: "A-01",
+    picked: null,
+    draftOnly: false,
+    busy: false,
+    ...over,
+  });
+  /** E5's check: the add row posts a unit, never a bare code. */
+  const expectNoBareCode = (step: { kind: string; unit?: object }) =>
+    expect(step.kind === "post" && "code" in step.unit!, "add row posted a bare code").toBe(false);
+
+  describe("nextOnEnter", () => {
+    it("one unit posts its upi; a pending unit its id; never a code", () => {
+      const one = nextOnEnter(input());
+      expect(one).toEqual({ kind: "post", unit: { upi: "UPI-1" } });
+      expectNoBareCode(one);
+      const pending = nextOnEnter(
+        input({ typed: "P-01", resultFor: "P-01", result: searched("P-01", [PENDING_UNIT]) }),
+      );
+      expect(pending).toEqual({ kind: "post", unit: { pendingUnitId: "pen-1" } });
+      // A suggestion the person picked posts that unit, whatever the search found.
+      const picked = nextOnEnter(input({ picked: unit(3), result: searched("A-01", []) }));
+      expect(picked).toEqual({ kind: "post", unit: { upi: "UPI-3" } });
+    });
+
+    it("no match, several towers or a team lead open the draft with the code typed", () => {
+      expect(nextOnEnter(input({ result: searched("A-01", []) }))).toEqual({
+        kind: "draft",
+        seed: "A-01",
+      });
+      expect(nextOnEnter(input({ result: searched("A-01", [unit(1), unit(2), unit(3)]) }))).toEqual(
+        { kind: "draft", seed: "A-01" },
+      );
+      expect(nextOnEnter(input({ draftOnly: true }))).toEqual({ kind: "draft", seed: "A-01" });
+      expect(nextOnEnter(input({ draftOnly: true, picked: unit(1) }))).toEqual({
+        kind: "draft",
+        seed: "A-01",
+      });
+    });
+
+    it("a result of another code, or none yet, reads as no match: the draft opens (Review Focus 3)", () => {
+      expect(nextOnEnter(input({ typed: "A-012", resultFor: "A-01" }))).toEqual({
+        kind: "draft",
+        seed: "A-012",
+      });
+      expect(nextOnEnter(input({ result: null, resultFor: "" }))).toEqual({
+        kind: "draft",
+        seed: "A-01",
+      });
+    });
+
+    it("spaces around the code are the search's own: the trimmed code is matched and seeded (Review Focus 4)", () => {
+      expect(
+        nextOnEnter(
+          input({ typed: "  a-01 ", resultFor: "a-01", result: searched("a-01", [unit(1)]) }),
+        ),
+      ).toEqual({ kind: "post", unit: { upi: "UPI-1" } });
+      expect(nextOnEnter(input({ typed: " a-01 ", result: null, resultFor: "" }))).toEqual({
+        kind: "draft",
+        seed: "a-01",
+      });
+    });
+
+    it("waits while a write is under way, or with nothing typed", () => {
+      expect(nextOnEnter(input({ busy: true }))).toEqual({ kind: "wait" });
+      expect(nextOnEnter(input({ typed: "  ", result: null, resultFor: "" }))).toEqual({
+        kind: "wait",
+      });
+    });
+
+    it("break case: a step that posts the bare code fails with the pinned sentence", () => {
+      const bare = { kind: "post", unit: { code: "A-01" } };
+      expect(() => expectNoBareCode(bare)).toThrow("add row posted a bare code");
+    });
+  });
+
+  describe("AddRow", () => {
+    beforeAll(() => {
+      Element.prototype.getAnimations ??= () => [];
+      Element.prototype.scrollIntoView ??= () => {};
+      globalThis.ResizeObserver ??= class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+    });
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllGlobals();
+      notified.mockClear();
+      vi.mocked(openSeededDraftAddress).mockClear();
+    });
+
+    const CTX: AddRowContext = { shownIds: new Set(["a"]), visibleFields: ["Listing.unitNumber"] };
+    /** The catalog search and the add door; `post` answers the add (a thrown error is a dropped connection). */
+    function serve(units: Record<string, FoundUnit[]>, post: () => Promise<Response>) {
+      const posts: unknown[] = [];
+      const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && url === "/api/v1/listings") {
+          posts.push(JSON.parse(String(init.body)));
+          return post();
+        }
+        const code = new URL(url, "http://x").searchParams.get("code") ?? "";
+        return new Response(JSON.stringify(searched(code, units[code] ?? [])));
+      });
+      vi.stubGlobal("fetch", fetch);
+      return { fetch, posts };
+    }
+    const json = (value: unknown, status: number) =>
+      Promise.resolve(new Response(JSON.stringify(value), { status }));
+
+    function show(props: Partial<ComponentProps<typeof AddRow>> = {}) {
+      const onAdded = vi.fn();
+      const onPasteBlock = vi.fn();
+      const all = { ctx: CTX, draftOnly: false, onAdded, onPasteBlock, ...props };
+      const view = render(
+        createElement(
+          SessionRoles,
+          { roles: ["ListAgent"] } as unknown as ComponentProps<typeof SessionRoles>,
+          createElement(AddRow, all),
+        ),
+      );
+      const rerender = (ctx: AddRowContext) =>
+        view.rerender(
+          createElement(
+            SessionRoles,
+            { roles: ["ListAgent"] } as unknown as ComponentProps<typeof SessionRoles>,
+            createElement(AddRow, { ...all, ctx }),
+          ),
+        );
+      const field = screen.getByRole("combobox", {
+        name: ADD_ROW_COPY.rowName(),
+      }) as HTMLInputElement;
+      return { field, onAdded, onPasteBlock, rerender };
+    }
+    /** Types a code and lets the search of it answer. */
+    async function typeCode(
+      field: HTMLInputElement,
+      fetch: ReturnType<typeof vi.fn>,
+      code: string,
+    ) {
+      fireEvent.change(field, { target: { value: code } });
+      await waitFor(() =>
+        expect(fetch.mock.calls.some(([url]) => String(url).endsWith(`code=${code.trim()}`))).toBe(
+          true,
+        ),
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    const enter = (field: HTMLInputElement) => fireEvent.keyDown(field, { key: "Enter" });
+    /** E17b's check: what was typed is still in the input after a failed add. */
+    const expectKept = (value: string, typed: string) =>
+      expect(value, "typed code lost after a failed add").toBe(typed);
+
+    it("Enter twice on one unit sends one POST with its upi; the input empties and keeps the focus", async () => {
+      let answer: (r: Response) => void = () => {};
+      const { fetch, posts } = serve(
+        { "A-01": [unit(1)] },
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+      const { field, onAdded } = show();
+      field.focus();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      enter(field);
+      answer(new Response(JSON.stringify({ id: "new-1", code: "A-01" }), { status: 201 }));
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-1"));
+      expect(posts).toEqual([{ unit: { upi: "UPI-1" } }]);
+      expect(field.value).toBe("");
+      expect(document.activeElement).toBe(field);
+      expect(openSeededDraftAddress).not.toHaveBeenCalled();
+    });
+
+    it("a code with no unit opens the draft with it and writes nothing", async () => {
+      const { fetch, posts } = serve({}, () => json({}, 500));
+      const { field } = show();
+      await typeCode(field, fetch, "KHONG-CO");
+      enter(field);
+      expect(openSeededDraftAddress).toHaveBeenCalledWith("KHONG-CO");
+      expect(posts).toEqual([]);
+    });
+
+    it("a team lead's Enter opens the draft even for one unit", async () => {
+      const { fetch, posts } = serve({ "A-01": [unit(1)] }, () => json({}, 500));
+      const { field } = show({ draftOnly: true });
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      expect(openSeededDraftAddress).toHaveBeenCalledWith("A-01");
+      expect(posts).toEqual([]);
+    });
+
+    it("a unit already listed says so in the row with a link to its record", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ error: "conflict", listingId: "L-9" }, 409),
+      );
+      const { field } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() =>
+        expect(document.querySelector('[data-state="da-co-tin"]')?.textContent).toContain(
+          ADD_ROW_COPY.alreadyListed(),
+        ),
+      );
+      expect(
+        document.querySelector('[data-slot="draft-open-record"]')?.getAttribute("href"),
+      ).toContain("L-9");
+    });
+
+    it("a dropped connection says so in the row and keeps the code; Enter again adds", async () => {
+      let fail = true;
+      const { fetch, posts } = serve({ "A-01": [unit(1)] }, () =>
+        fail ? Promise.reject(new TypeError("offline")) : json({ id: "new-2", code: "A-01" }, 201),
+      );
+      const { field, onAdded } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() =>
+        expect(document.querySelector('[data-state="loi"]')?.textContent).toBe(
+          ADD_ROW_COPY.failed(true),
+        ),
+      );
+      expectKept(field.value, "A-01");
+      fail = false;
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-2"));
+      expect(posts).toHaveLength(2);
+      // Break case: an add row that empties the input on a failure fails with the pinned sentence.
+      expect(() => expectKept("", "A-01")).toThrow("typed code lost after a failed add");
+    });
+
+    it("an added unit the filters hide is said in a toast once the rows are read again", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ id: "new-3", code: "A-01" }, 201),
+      );
+      const { field, onAdded, rerender } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-3"));
+      expect(notified).not.toHaveBeenCalled();
+      rerender({ ...CTX, shownIds: new Set(["a"]) });
+      expect(notified).toHaveBeenCalledWith({ message: ADD_ROW_COPY.addedHidden("A-01") });
+    });
+
+    it("positive control: an added unit the grid shows gives no toast", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ id: "new-4", code: "A-01" }, 201),
+      );
+      const { field, onAdded, rerender } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-4"));
+      rerender({ ...CTX, shownIds: new Set(["a", "new-4"]) });
+      expect(notified).not.toHaveBeenCalled();
+    });
+
+    it("a pasted block goes to the paste preview; a single code fills the input as typed", () => {
+      serve({}, () => json({}, 500));
+      const { field, onPasteBlock } = show();
+      const block = (text: string) => ({ clipboardData: { getData: () => text } });
+      const kept = fireEvent.paste(field, block("A-01\tx\nA-02\ty"));
+      expect(kept).toBe(false);
+      expect(onPasteBlock).toHaveBeenCalledWith([
+        ["A-01", "x"],
+        ["A-02", "y"],
+      ]);
+      expect(field.value).toBe("");
+      // One line ending with a line break is a block too.
+      fireEvent.paste(field, block("A-03\n"));
+      expect(onPasteBlock).toHaveBeenCalledTimes(2);
+      // A single code is the browser's own paste into the input.
+      expect(fireEvent.paste(field, block("A-04"))).toBe(true);
+      expect(onPasteBlock).toHaveBeenCalledTimes(2);
+    });
   });
 });
