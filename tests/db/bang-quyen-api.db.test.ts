@@ -23,6 +23,8 @@ import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { postgresPhotoStore } from "@/modules/listings/photo-store";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 
 import {
   doorScope,
@@ -43,13 +45,14 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 13's four owner doors
-// (two of viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo
-// doors, five declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
+// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles; plus row 13's four owner doors (two of
+// viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
+// declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
 // removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles; plus row 13a's
 // seven contact doors (two of viewContacts, one of createContact, two of updateContact, one each of removeContact and
-// mergeContacts) × 4 roles. Row 15 and row 13a each added 28 to the 104 of before (merge of 07/12).
-const API_CELLS = 160;
+// mergeContacts) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28.
+const API_CELLS = 168;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -89,6 +92,16 @@ async function apiWorld(suffix: string) {
   });
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the add door of createListing.
+  const adds = createAddListingHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the unit search door of readCatalog.
+  const units = createUnitSearchHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -289,6 +302,16 @@ async function apiWorld(suffix: string) {
         return imports.undo(
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
+        );
+      // Row 12: a code nobody has — every role may search, so every role answers 200.
+      case "GET /api/v1/catalog/units":
+        return units.search(
+          req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
+        );
+      // Row 12: a unit the catalog does not have — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/listings":
+        return adds.add(
+          req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: `KHONG-CO-${n}` } }, cookie),
         );
       case "GET /api/v1/listings/[id]/owners":
         return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);

@@ -342,6 +342,9 @@ const APPROVED_DEPENDENCIES = new Set([
   "imports → listings",
   "listings → identity",
   "listings → catalog",
+  // Row 12 (them-can): adding a unit reads the company's code lookup and adds a pending unit in the same transaction
+  // (wiki/decisions/0068-listings-depends-on-company-config.md).
+  "listings → company-config",
   "company-config → identity",
   "company-config → catalog",
 ]);

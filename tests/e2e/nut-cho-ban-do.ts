@@ -63,18 +63,22 @@ export const CHO: readonly Cho[] = [
   {
     id: "viec-tren-dong",
     ten: "Việc trên một dòng",
-    chon: '[data-slot="row-actions"]',
+    // The record's own «…» is built on the row «…» and carries its slot; the record head, not a row, is its place
+    // (A-14, row them-can): it stands beside Trước, Sau, Đóng and keeps their 44 px on a phone.
+    chon: '[data-slot="row-actions"]:not([data-slot="record-more"] *)',
     phone44: false,
     nguon: [{ tep: BEHAVIORS, trich: "| Thao tác trên một dòng | Theo luật «…» dưới đây" }],
   },
   {
     id: "dau-ho-so",
     ten: "Đầu hồ sơ",
-    chon: '[data-slot="record-panel-actions"], [data-slot="record-pin"], [data-slot="record-panel-header"]',
+    chon: '[data-slot="record-panel-actions"], [data-slot="record-pin"], [data-slot="record-panel-header"], [data-slot="record-more"] [data-slot="row-actions"]',
     phone44: true,
     nguon: [
       { tep: BEHAVIORS, trich: "Đầu hồ sơ, góc phải trên" },
       { tep: BEHAVIORS, trich: PHONE_44 },
+      { tep: BEHAVIORS, trich: "Trước, Sau, Đóng và «…»; chỉ hình" },
+      { tep: HO_SO, trich: "`record-more` — «…» cho việc của cả bản ghi" },
     ],
   },
   {
@@ -339,5 +343,28 @@ export function chuanHoa(text: string): string {
 export function cho(id: string): Cho {
   const found = CHO.find((c) => c.id === id);
   if (!found) throw new Error(`cho khong co trong ban do: ${id}`);
+  return found;
+}
+
+/**
+ * The place of a button: the place whose selector matches the deepest container (`closest()`), the earlier place on a
+ * tie. The same rule as the page reader of nut-cho-do.ts, which runs inside the page and cannot import this; the map
+ * test runs it on a drawn DOM so a selector change is proven where the reader would read it.
+ */
+export function choCua(el: Element, map: readonly Cho[] = CHO): string | null {
+  const depth = (e: Element) => {
+    let d = 0;
+    for (let p: Element | null = e; p; p = p.parentElement) d++;
+    return d;
+  };
+  let found: string | null = null;
+  let best = -1;
+  for (const p of map) {
+    const c = el.closest(p.chon);
+    if (c && depth(c) > best) {
+      best = depth(c);
+      found = p.id;
+    }
+  }
   return found;
 }

@@ -902,12 +902,15 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   await expect(links.first()).toHaveText(FRAME_COPY_IMPORT);
   await expect(links.first()).toHaveAttribute("href", "/nhap-tep");
   await expect(empty.getByRole("button")).toHaveCount(0);
-  const head = page.locator('[data-slot="page-header-action"] a[href="/nhap-tep"]');
-  await expect(head).toHaveText(FRAME_COPY_IMPORT);
+  // The head holds one button (VP10-4, Hỏi-2, page-head.ts): row 12 filled the draft's save slot, so it adds a unit and
+  // the import entry is the link in the empty sentence.
+  const head = page.locator('[data-slot="page-header-action"]');
+  await expect(head.locator('[data-slot="create-listing"]')).toHaveText(label("CreateListing"));
+  await expect(head.locator('a[href="/nhap-tep"]')).toHaveCount(0);
   expect(await seriousAxe(page), "axe inventory empty").toEqual([]);
 
-  // Through the button, the five steps, then back on the inventory: three listings, the pending one by its code.
-  await head.click();
+  // Through the link, the five steps, then back on the inventory: three listings, the pending one by its code.
+  await links.first().click();
   await page.waitForURL("**/nhap-tep");
   await waitReady(page);
   await choose(page, "bang-hang.csv", E15_FILE);

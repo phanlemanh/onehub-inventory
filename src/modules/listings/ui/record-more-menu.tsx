@@ -6,6 +6,7 @@
 import { RowActions } from "@/components/candidate/row-actions";
 
 import { RECORD_COPY } from "./record-copy";
+import { MoveToOtherUnitDialog } from "./record-parts/draft-move";
 import { RECORD_MORE } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
@@ -33,6 +34,7 @@ export function RecordMoreMenu({
           onSelect: a.onSelect,
         }))}
       />
+      <MoveToOtherUnitDialog />
     </span>
   );
 }

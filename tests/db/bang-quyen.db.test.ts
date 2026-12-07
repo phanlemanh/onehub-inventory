@@ -48,8 +48,8 @@ type Seen = "company" | "own" | null;
 // Row 13a: «table contacts select» leaves viewOwnerPhone (−4); viewContacts reads eighteen columns, looks a number up and
 // names the company's members (20 doors), createContact adds, updateContact changes, reveals and marks (3), removeContact
 // and mergeContacts change (1 each) — 26 doors × 4 roles — +104.
-// Merge of 07/12 (supervisor's rule, ticket #233): the value on main plus row 13a's +100 (−4 + 104).
-const DB_CELLS = 412; // row 9f: + 3 column doors of updateListing × 4 roles; row 15: + 10 photo doors × 4 roles; row 13a: + 100
+// Merge of 08/12 (supervisor's rule, ticket #233): the value on main plus row 13a's +100 (−4 + 104).
+const DB_CELLS = 416; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 13a: + 100
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -720,6 +720,17 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         columnWrite(c, "update listing_pending_units set open = open where company_id = $1", [A]),
       );
     }
+    // Row 12: moved_at marks a pending link that «Gắn sang căn khác» closed (migration 025); set to itself here.
+    case "table listing_pending_units update (moved_at)": {
+      await importFixture(w);
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(
+          c,
+          "update listing_pending_units set moved_at = moved_at where company_id = $1",
+          [A],
+        ),
+      );
+    }
     // Row 11: listings added (by an import or by hand) and linked to their unit; imports opened, read, written on and
     // undone; the listings of an undone import removed; the list agents a company-wide importer picks from.
     case "table listings insert":
@@ -1247,7 +1258,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the three column doors of updateListing and the eighteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing and the eighteen of viewContacts", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1270,6 +1281,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (updated_at)",
       "table contacts select (updated_by)",
       "table contacts select (version)",
+      "table listing_pending_units update (moved_at)",
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
       "table listing_units update (upi)",
