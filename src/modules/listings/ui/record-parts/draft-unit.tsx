@@ -2,9 +2,178 @@
 // Draft slot of the unit record template (design/patterns/ho-so-can.md, draft state): the unit part's rows of a new
 // record — the unit code input with its suggestions, then what the chosen unit brings.
 // Filled by row 12 `them-can` (hàng 12). Only that row edits this file; the record frame reads it through ./order.ts.
-import type { ReactNode } from "react";
+//
+// The code input (draft-unit-code.tsx) searches as the person types; one exact unit is chosen by itself, several are
+// listed and none chosen, none gives the near group and the way to a unit made by hand. A chosen catalog unit reads its
+// tower, floor, living area and property sub type right under the input; a chosen pending unit reads its code and the
+// label PendingUnit; a unit already listed says so under the input with a link to that record, and nothing is saved.
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 
-/** Empty until row 12 fills it: renders nothing, and the draft's unit part leaves no trace. */
-export function DraftUnit(): ReactNode {
-  return null;
+import { openRecordAddress } from "@/components/candidate/data-region";
+import { RecordField } from "@/components/candidate/record-field";
+import { Input } from "@/components/ui/input";
+import { formatArea } from "@/lib/format";
+
+import { openListingRefusal } from "../../messages";
+import type { FoundUnit } from "../../unit-search-types";
+import type { RecordLabels } from "../listing-record-full";
+import { QUERY_WORD } from "../query-words";
+import { RECORD_COPY } from "../record-copy";
+
+import { DRAFT_COPY } from "./draft-copy";
+import { chooseUnit, setText, startManual, typeCode, type DraftState } from "./draft-rules";
+import { resetDraft, updateDraft, useDraft } from "./draft-state";
+import { UnitCodeField } from "./draft-unit-code";
+import type { DraftPartProps } from "./types";
+
+/** The ids of the draft's inputs (the browser tests and the label's `for`). */
+export const DRAFT_INPUT_IDS = {
+  code: "draft-unit-code",
+  building: "draft-building-text",
+  unit: "draft-unit-text",
+} as const;
+
+/**
+ * A link to the open listing's record: the same panel turns to it; a modified click opens the record on this page in a
+ * new tab (the record's own address, like «Chép đường dẫn»).
+ */
+export function OpenRecordLink({ listingId }: { listingId: string }) {
+  const href = `?${QUERY_WORD.record}=${encodeURIComponent(listingId)}`;
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openRecordAddress(listingId);
+  };
+  return (
+    <a
+      href={href}
+      onClick={open}
+      data-slot="draft-open-record"
+      className="text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline"
+    >
+      {DRAFT_COPY.openRecord}
+    </a>
+  );
+}
+
+/** One read row under the code input (T4: read text, no input). */
+function ReadRow({
+  label,
+  field,
+  children,
+}: {
+  label: string;
+  field: string;
+  children: ReactNode;
+}) {
+  return (
+    <RecordField label={label} mode="draft" field={field} readOnly>
+      {children}
+    </RecordField>
+  );
+}
+
+/** What the chosen unit brings: the catalog's tower, floor, living area and sub type, or the pending unit's code. */
+function ChosenRows({ unit, labels }: { unit: FoundUnit; labels: RecordLabels }) {
+  if (unit.kind === "pending")
+    return (
+      <>
+        <ReadRow label={labels.unit} field="Listing.unitNumber">
+          {DRAFT_COPY.pendingLine(unit.rawCode)}
+        </ReadRow>
+        {unit.buildingText ? (
+          <ReadRow label={labels.building} field="Listing.buildingName">
+            {unit.buildingText}
+          </ReadRow>
+        ) : null}
+      </>
+    );
+  return (
+    <>
+      <ReadRow label={labels.building} field="Listing.buildingName">
+        {unit.buildingName}
+      </ReadRow>
+      <ReadRow label={labels.floor} field="Unit.floor">
+        {unit.floor ?? RECORD_COPY.missing}
+      </ReadRow>
+      <ReadRow label={labels.livingArea} field="Unit.livingArea">
+        {formatArea(unit.livingArea)}
+      </ReadRow>
+      <ReadRow label={labels.propertyType} field="Unit.propertySubType">
+        {labels.propertyTypeValues[unit.propertySubType] ?? unit.propertySubType}
+      </ReadRow>
+    </>
+  );
+}
+
+/** The tower and unit of a unit made by hand: optional, at most 80 characters each. */
+function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels }) {
+  const row = (field: "buildingText" | "unitText", id: string, label: string) => (
+    <RecordField
+      label={label}
+      mode="draft"
+      field={`PendingUnit.${field}`}
+      htmlFor={id}
+      optional
+      error={draft.errors[field] ?? null}
+    >
+      <Input
+        id={id}
+        value={draft[field]}
+        disabled={draft.saving}
+        aria-invalid={draft.errors[field] ? true : undefined}
+        onChange={(e) => updateDraft((s) => setText(s, field, e.target.value))}
+      />
+    </RecordField>
+  );
+  return (
+    <>
+      {row("buildingText", DRAFT_INPUT_IDS.building, labels.building)}
+      {row("unitText", DRAFT_INPUT_IDS.unit, labels.unit)}
+    </>
+  );
+}
+
+/** The listing that already stands on the chosen unit, from the search or from the server's refusal. */
+const openListingOf = (draft: DraftState): string | null =>
+  draft.chosen?.openListingId ?? draft.refusedListingId;
+
+function DraftUnitRows({ labels }: { labels: RecordLabels }) {
+  const draft = useDraft();
+  const open = openListingOf(draft);
+  const error =
+    draft.errors.code ??
+    (draft.chosen?.openListingId ? openListingRefusal(draft.code.trim()) : null);
+  return (
+    <div className="flex flex-col gap-2">
+      <UnitCodeField
+        id={DRAFT_INPUT_IDS.code}
+        label={RECORD_COPY.unitCode(labels.unit)}
+        code={draft.code}
+        chosen={draft.chosen !== null}
+        disabled={draft.saving}
+        error={error}
+        onType={(code) => updateDraft((s) => typeCode(s, code))}
+        onChoose={(unit, code) => updateDraft((s) => chooseUnit(s, unit, code))}
+        onByHand={(code) => updateDraft((s) => startManual(s, code))}
+      />
+      {open ? (
+        // A line of its own under the sentence, on the value column like it (T8): no label of its own.
+        <RecordField label="" mode="draft" field="Listing.openListing" readOnly>
+          <OpenRecordLink listingId={open} />
+        </RecordField>
+      ) : null}
+      {draft.chosen ? <ChosenRows unit={draft.chosen} labels={labels} /> : null}
+      {draft.manual ? <ByHandRows draft={draft} labels={labels} /> : null}
+    </div>
+  );
+}
+
+/** The unit part of the draft; an empty draft each time it opens and again when it closes. */
+export function DraftUnit({ labels }: DraftPartProps): ReactNode {
+  useEffect(() => {
+    resetDraft();
+    return resetDraft;
+  }, []);
+  return <DraftUnitRows labels={labels} />;
 }

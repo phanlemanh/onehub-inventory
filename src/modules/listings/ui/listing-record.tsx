@@ -350,6 +350,8 @@ export function listingRecord(
         />
       ) : undefined;
       const data = full?.records[row.id];
+      // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
+      const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
         title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
         body:
@@ -357,6 +359,7 @@ export function listingRecord(
             <ListingRecordFull
               key={view.id}
               view={view}
+              {...(keeper !== undefined ? { keeper } : {})}
               data={data}
               labels={full.labels}
               report={report}
@@ -399,6 +402,7 @@ export function listingRecord(
                   open:
                     data.listings[0] !== undefined &&
                     OPEN_STATUSES.includes(data.listings[0].standardStatus),
+                  ...(keeper !== undefined ? { keeper } : {}),
                 }}
               />
               <CopyLink id={view.id} />

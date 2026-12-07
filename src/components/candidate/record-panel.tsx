@@ -153,6 +153,19 @@ export function openDraftAddress(): void {
   window.dispatchEvent(new Event(ADDRESS_EVENT));
 }
 
+/**
+ * Opens a record in place of the draft once the draft is saved (row 12, AC-1): the draft's history entry becomes the
+ * record's, so the same panel shows the new record and the browser's back goes where the person was before the draft.
+ */
+export function openRecordAddress(id: string): void {
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${recordHref(window.location.pathname, window.location.search, id)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
 /** The element that opened the draft (the add button at the page head): focus goes back to it when the draft closes. */
 export const DRAFT_OPENER = "[data-record-new]";
 

@@ -65,3 +65,8 @@ export function unitErrorReport(r: UnitErrorReport): string {
   if (r.basis.trim() !== "") lines.push(`Ghi chú: ${r.basis.trim()}`);
   return lines.join("\n");
 }
+
+/** Row 12, AC-3: the one sentence of a unit that already has an open listing, in the draft and from the add door. */
+export function openListingRefusal(code: string): string {
+  return `${code} đã có tin đang mở.`;
+}

@@ -173,6 +173,39 @@ const STAND_INS: RecordStandIns = {
   }),
 };
 
-export function RecordShowcase({ children }: { children: ReactNode }) {
-  return <RecordStandInProvider value={STAND_INS}>{children}</RecordStandInProvider>;
+/** Every slot empty: each part draws nothing and no slot asks for a button (E3 measures the frame with these). */
+const EMPTY: RecordStandIns = {
+  parts: {
+    "record-photos": () => null,
+    "record-net": () => null,
+    "record-photo-manager": () => null,
+    "record-owner": () => null,
+    "listing-history": () => null,
+    "record-quick-edit": () => null,
+  },
+  ready: () => null,
+  confirm: () => null,
+  more: () => [],
+};
+
+/** The break case of E3: every slot empty, but one empty slot draws a titled section; E3 must name it. */
+const EMPTY_BROKEN: RecordStandIns = {
+  ...EMPTY,
+  parts: {
+    ...EMPTY.parts,
+    "record-net": () => (
+      <StandInSection slot="record-net" title="Khe rỗng vẽ tiêu đề">
+        {null}
+      </StandInSection>
+    ),
+  },
+};
+
+/**
+ * `khe`: absent, a stand-in in every slot; «rong», every slot empty (E3 of the template: the frame with every slot
+ * empty matches its baseline, whatever rows have filled their slots); «rong-pha», E3's break case.
+ */
+export function RecordShowcase({ children, khe }: { children: ReactNode; khe?: string }) {
+  const value = khe === "rong" ? EMPTY : khe === "rong-pha" ? EMPTY_BROKEN : STAND_INS;
+  return <RecordStandInProvider value={value}>{children}</RecordStandInProvider>;
 }

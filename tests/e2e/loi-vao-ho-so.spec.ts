@@ -241,6 +241,8 @@ test.describe("E8 · accessibility with the copy button", () => {
         document.documentElement.clientWidth,
       ]);
       expect(width[0], "record head scrolls sideways").toBeLessThanOrEqual(width[1]!);
+      // Measured once the panel has finished fading in (200 ms on a phone): a fading panel reads as pale text.
+      await dungYen(page);
       const result = await new AxeBuilder({ page }).include('[data-slot="record-panel"]').analyze();
       const bad = result.violations.filter(
         (v) => v.impact === "serious" || v.impact === "critical",

@@ -291,7 +291,7 @@ export interface ListingOwner {
   removedBy?: string;
 }
 
-/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both. */
+/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved. */
 export interface ListingPendingUnit {
   id: string;
   /** id of Company */
@@ -300,6 +300,8 @@ export interface ListingPendingUnit {
   listingId: string;
   /** id of PendingUnit */
   pendingUnitId: string;
+  /** ISO datetime */
+  movedAt?: string;
 }
 
 export type ListingPhotoPermission = "Public" | "Private";
@@ -913,7 +915,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/catalog/units"],
       db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
     },
   },
@@ -1304,7 +1306,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/listings"],
       db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert"],
     },
   },
@@ -1331,7 +1333,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)"],
+      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)", "table listing_pending_units update (moved_at)"],
     },
   },
   {
