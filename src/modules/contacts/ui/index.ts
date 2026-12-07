@@ -1,0 +1,12 @@
+// The contacts module's React components (its `ui` door): the owner part of the unit record (row 13 `so-chu-nha`)
+// and the door the inventory page lends it.
+export {
+  OwnerDoorProvider,
+  httpOwnerDoor,
+  sampleOwnerDoor,
+  useOwnerDoor,
+  type OwnerDoor,
+  type SampleOwnerSeed,
+} from "./owner-door";
+export { OWNER_COPY, type OwnerWords } from "./owner-copy";
+export { useOwnerPart, type OwnerPart } from "./owner-part";

@@ -10,6 +10,13 @@ properties:
   phones: { type: string, pii: true, display: phone, reso: "MobilePhone, HomePhone, OtherPhone" }
   ownerMemberKey: { type: string }
 
+rules:
+  - id: one-number-one-contact
+    description: >-
+      Inside one company a phone number belongs to one contact; recording a number that a contact already has links that
+      contact (row 13). Numbers are kept as ten digits starting with 0.
+    implemented_in: src/modules/contacts/phone.ts
+
 code:
   model: src/modules/contacts/
   tests: tests/
