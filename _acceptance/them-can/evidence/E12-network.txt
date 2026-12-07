@@ -1,1 +1,2 @@
-n-a (driver): Playwright test spec through chay.sh E12-chup; no browser-tool network reader. Spec 2 passed, __EXIT=0
+driver: Playwright (chay.sh E12-chup), no browser-tool network reader; n-a (driver)
+WebServer log: only "[co-so-du-lieu] ket noi ranh bi dong: terminating connection due to administrator command" x6 at teardown (DB idle connections, not HTTP requests)

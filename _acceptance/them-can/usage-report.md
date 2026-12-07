@@ -159,3 +159,54 @@ wall: 1565s
 - **claude-opus-5-5**: 3 agent · 87 calls · out 49,629 · in 186 · cache_read 8,009,699 · cache_create 394,430
 - **claude-sonnet-5-5**: 4 agent · 19 calls · out 21,300 · in 38 · cache_read 1,484,036 · cache_create 298,778
 - **claude-haiku-5-5**: 21 agent · 85 calls · out 72,468 · in 170 · cache_read 2,404,037 · cache_create 823,112
+### S4 round 4 — wf_6a126462-3e9 (30 agent, 156,902 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:measurement | claude-opus-5-5 | 26 | 17,860 | 58 | 2,794,733 | 218 |
+| review:bugs | claude-opus-5-5 | 33 | 17,495 | 68 | 3,092,570 | 239 |
+| review:conventions | claude-opus-5-5 | 25 | 12,863 | 52 | 1,994,031 | 165 |
+| ui:E12 | claude-sonnet-5-5 | 19 | 10,249 | 38 | 2,096,747 | 484 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 10,066 | 4 | 53,389 | 60 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 6 | 7,085 | 12 | 196,179 | 384 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 6 | 6,983 | 12 | 195,761 | 338 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 6 | 6,896 | 12 | 195,497 | 398 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 6 | 6,552 | 12 | 194,758 | 358 |
+| triage | claude-sonnet-5-5 | 2 | 6,130 | 4 | 35,787 | 45 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 4 | 5,559 | 8 | 112,168 | 210 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 5 | 5,075 | 10 | 153,426 | 298 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 10 | 5,012 | 20 | 311,342 | 1168 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 5 | 4,803 | 10 | 152,567 | 240 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 4 | 3,794 | 8 | 111,928 | 181 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 4 | 3,653 | 8 | 111,827 | 122 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 4 | 3,468 | 8 | 112,002 | 177 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 3 | 3,350 | 6 | 72,418 | 50 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 3 | 3,299 | 6 | 72,390 | 91 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 3 | 3,244 | 6 | 72,237 | 18 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 3 | 2,980 | 6 | 72,647 | 82 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 3 | 2,618 | 6 | 72,235 | 43 |
+| refute:create.ts | claude-sonnet-5-5 | 7 | 1,728 | 14 | 211,510 | 27 |
+| refute:store.ts | claude-sonnet-5-5 | 6 | 1,479 | 12 | 185,060 | 24 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,200 | 4 | 32,052 | 13 |
+| machine:bash _acceptance/them-can/rang/chay.sh E | claude-haiku-5-5 | 2 | 1,135 | 4 | 32,087 | 10 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 760 | 4 | 32,145 | 8 |
+| machine:make check | claude-haiku-5-5 | 2 | 601 | 4 | 28,438 | 255 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 544 | 4 | 32,140 | 7 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 421 | 4 | 28,040 | 10 |
+
+
+wall: 1579s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| ui | 1 | 10,249 | 2,096,747 | 484 | 08:49:17 | 08:57:21 |
+| machine | 21 | 78,611 | 2,366,244 | 1436 | 08:49:17 | 09:13:13 |
+| review | 3 | 48,218 | 7,881,334 | 328 | 08:51:20 | 08:56:49 |
+| triage | 1 | 6,130 | 35,787 | 45 | 09:13:13 | 09:13:58 |
+| refute | 2 | 3,207 | 396,570 | 27 | 09:13:58 | 09:14:25 |
+| capture | 1 | 421 | 28,040 | 10 | 09:14:25 | 09:14:35 |
+| synthesize | 1 | 10,066 | 53,389 | 61 | 09:14:36 | 09:15:36 |
+
+- **claude-opus-5-5**: 3 agent · 84 calls · out 48,218 · in 178 · cache_read 7,881,334 · cache_create 398,971
+- **claude-sonnet-5-5**: 6 agent · 38 calls · out 30,073 · in 76 · cache_read 2,610,533 · cache_create 386,526
+- **claude-haiku-5-5**: 21 agent · 85 calls · out 78,611 · in 170 · cache_read 2,366,244 · cache_create 821,180
