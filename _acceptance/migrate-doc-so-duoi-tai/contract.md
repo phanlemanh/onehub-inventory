@@ -5,7 +5,7 @@ slug: migrate-doc-so-duoi-tai
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tooling, tests]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-07
 design_doc: docs/superpowers/specs/2026-12-07-migrate-doc-so-duoi-tai-design.md
@@ -92,3 +92,7 @@ bằng cách nào trong vỏ, lượt sau gặp cơ sở sót thì xoá (không 
 - Đường nền chạy trên `3a487be4` lúc mở vòng (`duong-nen.md`).
 - Lời giám sát (C-1, nguyên văn điều 7): «Hàng vẫn qua Cổng Phạm vi của chủ kho; quyết định này đứng đầu thẻ cổng ấy.»
 - Gộp chỉ khi giám sát nói «gộp»: không chen giữa chữ ký và lượt gộp của #204, #207, #208 (cùng tệp).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: Một lượt kiểm không nhãn bị tắt cưỡng bức giữa chừng để lại cơ sở dữ liệu nháp trên máy chủ kiểm thử, và không lượt sau nào dọn.
+  - Ngoài-2: Chạy tay bài kiểm so-thieu mà không đặt cổng thì hai ca trong tệp có thể nói chuyện với hai máy chủ dữ liệu khác nhau; CI và bộ chạy chuẩn luôn đặt cổng.
+  - Ngoài-3: Lượt kiểm dừng đột ngột hoặc dọn không thành công để lại cơ sở dữ liệu nháp mà không báo lỗi.

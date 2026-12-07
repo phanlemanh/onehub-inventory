@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 711d2f66cba5c94f2819ae0342dc31f7bff9086d
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-08
 ---
 
 # Evidence Report: migrate-doc-so-duoi-tai
