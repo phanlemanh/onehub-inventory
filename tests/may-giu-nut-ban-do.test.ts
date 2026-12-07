@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Row VP12 (may-giu-nut), AC-1: the place map of the button keeper against the design ledger, both ways.
 // One way: every place quotes a line that is still in its file. Other way: a matrix written before the map — every place
 // the ledger names (the placement table, the five places outside the model, the phone toolbar and bottom bar, the corner
@@ -7,7 +8,8 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CHO, chuanHoa, type Cho } from "./e2e/nut-cho-ban-do";
+import { CHO, choCua, chuanHoa, type Cho } from "./e2e/nut-cho-ban-do";
+import { duoi44, type NutDo } from "./e2e/nut-cho-luat";
 import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -180,5 +182,89 @@ describe("AC-1 ban do cho", () => {
       writeFileSync(join(root, tep), text);
     }
     expect(trichMat(CHO, root)).toEqual(["ban do cho trich mat: dau-muc"]);
+  });
+});
+
+/**
+ * A-14 (row them-can): the record's own «…» is drawn by RowActions, whose trigger carries `data-slot="row-actions"`,
+ * inside `record-more` in the record head. The ledger puts it in the record head (design/behaviors.md: «Trước, Sau,
+ * Đóng và «…»; vùng bấm 44px»); a row «…» elsewhere in the record (the owner line of row 13) stays a row action.
+ */
+describe("A-14 «…» dau ho so", () => {
+  /** The record panel as drawn: the head with Đóng and the record «…», a section with the owner line's «…». */
+  function veHoSo(): { more: Element; close: Element; owner: Element } {
+    document.body.innerHTML = `
+      <div data-slot="record-panel">
+        <div data-slot="record-panel-header">
+          <div data-slot="record-panel-actions">
+            <span data-slot="record-more" class="contents">
+              <button data-slot="row-actions" aria-haspopup="menu" id="more"></button>
+            </span>
+            <button data-slot="record-panel-close" id="close"></button>
+          </div>
+        </div>
+        <section>
+          <div data-slot="record-section-header"></div>
+          <ul data-slot="owner-lines"><li data-slot="owner-line">
+            <button data-slot="row-actions" aria-haspopup="menu" id="owner"></button>
+          </li></ul>
+        </section>
+      </div>`;
+    const get = (id: string) => document.getElementById(id)!;
+    return { more: get("more"), close: get("close"), owner: get("owner") };
+  }
+
+  /** One phone reading of a «…» at `cho` with a square touch box of `px`. */
+  function baCham(cho: string | null, px: number): NutDo {
+    return {
+      man: "inventory",
+      vai: "ListAgent",
+      kho: "360",
+      trang_thai: "ho-so",
+      khung: "ho-so",
+      ten: "Việc với căn 0905",
+      chu: "",
+      goi_y: null,
+      cho,
+      rong: px,
+      cao: px,
+      rong_cham: px,
+      cao_cham: px,
+      to: "khong-vien",
+      ba_cham: { ten_ban_ghi: "căn 0905" },
+      mo_hop: null,
+      thao_tac: null,
+    };
+  }
+
+  it("the record «…» stands in the record head, beside Đóng; the owner line's «…» stays a row action", () => {
+    const { more, close, owner } = veHoSo();
+    expect(choCua(more)).toBe("dau-ho-so");
+    expect(choCua(close)).toBe("dau-ho-so");
+    expect(choCua(owner)).toBe("viec-tren-dong");
+  });
+
+  it("the slots the map reads are the ones the product draws", () => {
+    const order = readFileSync(join(ROOT, "src/modules/listings/ui/record-parts/order.ts"), "utf8");
+    expect(order).toMatch(/slot: "record-more", row: "12"/);
+    const menu = readFileSync(join(ROOT, "src/modules/listings/ui/record-more-menu.tsx"), "utf8");
+    expect(menu).toMatch(/<span data-slot=\{RECORD_MORE\.slot\}[^>]*>\s*<RowActions/);
+    const row = readFileSync(join(ROOT, "src/components/candidate/row-actions.tsx"), "utf8");
+    expect(row).toMatch(/<DropdownMenuTrigger\s+render=\{\s*<Button[^>]*data-slot="row-actions"/);
+  });
+
+  it("break: a record «…» of 28 px on a phone is still under 44 px, by the record head's name", () => {
+    const { more } = veHoSo();
+    const found = duoi44([baCham(choCua(more), 28)]).map((l) => l.thong_diep);
+    expect(found).toEqual(["duoi 44 px: Đầu hồ sơ Việc với căn 0905 28x28"]);
+    expect(duoi44([baCham(choCua(more), 44)])).toEqual([]);
+  });
+
+  it("break: the row place without its record-head exclusion takes the record «…» back", () => {
+    const { more } = veHoSo();
+    const old = CHO.map((c) =>
+      c.id === "viec-tren-dong" ? { ...c, chon: '[data-slot="row-actions"]' } : c,
+    );
+    expect(choCua(more, old)).toBe("viec-tren-dong");
   });
 });
