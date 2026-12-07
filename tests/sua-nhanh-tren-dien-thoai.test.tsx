@@ -1,0 +1,569 @@
+// @vitest-environment jsdom
+// Row 3d (_acceptance/sua-nhanh-tren-dien-thoai): the unit record's quick edit on a phone, on the component. The record
+// slot's hook turns the summary's price and status into buttons for a person who may edit, and opens a bottom sheet that
+// edits them by row 4's rules, words, save door and undo. The group names are the filters of rang/chay.sh (E2, E3, E4,
+// E6, E7); the browser checks at five widths are tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { WriteOutcome } from "../src/components/candidate/use-change";
+import { FRAME_COPY } from "../src/components/templates/frame-copy";
+import type { DbClient } from "../src/modules/identity/server";
+import type { ListingStandardStatus } from "../src/generated/ontology";
+import { formatMoney, statusLabel } from "../src/lib/format";
+import { label } from "../src/modules/company-config";
+import { SessionRoles } from "../src/modules/identity/ui";
+import { nextStatuses, statusLocked } from "../src/modules/listings";
+import type { ListingChange } from "../src/modules/listings/save-door";
+import { createListingsHandlers } from "../src/modules/listings/server";
+import { DetailsEditProvider, type DetailsEditApi } from "../src/modules/listings/ui";
+import {
+  CELL_EDIT_COPY as COPY,
+  cellEditLabels,
+  exactNumber,
+  word,
+} from "../src/modules/listings/ui/cell-edit-copy";
+import { httpSaveDoor } from "../src/modules/listings/ui/http-save-door";
+import { useQuickEdit } from "../src/modules/listings/ui/record-parts/quick-edit";
+import type { RecordPartProps } from "../src/modules/listings/ui/record-parts/types";
+import { RECORD_COPY } from "../src/modules/listings/ui/record-copy";
+
+vi.mock("server-only", () => ({}));
+const toastMock = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({
+  toast: Object.assign(toastMock, { error: vi.fn(), success: vi.fn() }),
+}));
+
+/** Whether the test's screen is a phone (below 768 px): usePhoneLayout reads it through matchMedia. */
+let phone = true;
+beforeAll(() => {
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  window.matchMedia = ((query: string) => ({
+    matches: phone,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+beforeEach(() => {
+  phone = true;
+});
+afterEach(() => {
+  cleanup();
+  toastMock.mockReset();
+});
+
+const ID = "22222222-2222-4222-8222-222222222222";
+const UNIT = "1101";
+const LABELS = cellEditLabels((concept, transaction) => label(concept, { transaction }));
+type Tx = "sale" | "lease";
+
+function props(
+  over: { status?: ListingStandardStatus; price?: number | null; tx?: Tx; newest?: boolean } = {},
+): RecordPartProps {
+  return {
+    view: {},
+    data: { unit: { unitNumber: UNIT }, listings: [] },
+    listing: {
+      id: ID,
+      standardStatus: over.status ?? "Active",
+      listPrice: over.price === undefined ? 3_200_000_000 : over.price,
+      transaction: over.tx ?? "sale",
+    },
+    isNewest: over.newest ?? true,
+    open: true,
+  } as unknown as RecordPartProps;
+}
+
+/** The grid's write as the record borrows it, answering the outcomes given in turn (then «saved»). */
+function fakeApi(outcomes: WriteOutcome[] = []) {
+  const writes: ListingChange[] = [];
+  const api = {
+    write: vi.fn(async (_id: string, change: ListingChange) => {
+      writes.push(change);
+      return outcomes.shift() ?? "saved";
+    }),
+    saved: () => undefined,
+    changed: vi.fn(),
+    tick: 0,
+    editLabels: LABELS,
+  } as DetailsEditApi;
+  return { api, writes };
+}
+
+function Harness({ p }: { p: RecordPartProps }): ReactNode {
+  const quick = useQuickEdit(p);
+  return (
+    <div>
+      <span data-slot="record-status">{quick.status(<span>STATUS</span>)}</span>
+      <span data-slot="record-price">{quick.price(<span>PRICE</span>)}</span>
+      {quick.layer}
+    </div>
+  );
+}
+
+function mount(p: RecordPartProps, api: DetailsEditApi | null, role = "ListAgent") {
+  return render(
+    <SessionRoles roles={[role as "ListAgent"]}>
+      <DetailsEditProvider api={api}>
+        <Harness p={p} />
+      </DetailsEditProvider>
+    </SessionRoles>,
+  );
+}
+
+const priceButton = () => screen.queryByRole("button", { name: /^Đổi giá/ });
+const statusButton = () => screen.queryByRole("button", { name: /^Đổi trạng thái/ });
+const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+const priceInput = () => slot("quick-edit-price-input") as HTMLInputElement;
+const options = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-status-option]")].map(
+    (b) => b.dataset["statusOption"],
+  );
+
+async function click(el: Element | null) {
+  expect(el, "the element to press").not.toBeNull();
+  await act(async () => {
+    fireEvent.click(el!);
+  });
+}
+async function type(text: string) {
+  await act(async () => {
+    fireEvent.change(priceInput(), { target: { value: text } });
+  });
+}
+const flush = () => act(async () => {});
+
+/** What the toast and the error name, as the grid says it (row 4): «Giá bán căn 1101: 3,3 tỷ». */
+const whatPrice = (value: number, tx: Tx = "sale") =>
+  `${word(LABELS, "ListPrice", tx)} ${word(LABELS, "Unit", tx).toLocaleLowerCase("vi")} ${UNIT}: ${formatMoney(value)}`;
+const whatStatus = (to: ListingStandardStatus, tx: Tx = "sale") =>
+  `${word(LABELS, "StandardStatus", tx)} ${word(LABELS, "Unit", tx).toLocaleLowerCase("vi")} ${UNIT}: ${statusLabel(to, tx)}`;
+
+describe("price asks again", () => {
+  it("AC-1 · the sheet opens with the price to the đồng and reads the typed price back", async () => {
+    const { api, writes } = fakeApi();
+    mount(props(), api);
+    await click(priceButton());
+    expect(slot("quick-edit-price")).not.toBeNull();
+    expect(priceInput().value).toBe(exactNumber(3_200_000_000));
+    expect(document.activeElement).toBe(priceInput());
+    await type("3,3 tỷ");
+    expect(slot("quick-edit-price-read")?.textContent).toBe(COPY.readAs(3_300_000_000));
+    await click(slot("quick-edit-save"));
+    await flush();
+    expect(writes).toEqual([{ field: "listPrice", listPrice: 3_300_000_000 }]);
+    expect(slot("quick-edit-price")).toBeNull();
+    expect(toastMock).toHaveBeenCalledWith(COPY.done(whatPrice(3_300_000_000), true), {
+      action: expect.objectContaining({ label: FRAME_COPY.undo }),
+    });
+    expect(api.changed).toHaveBeenCalled();
+  });
+
+  it("AC-2 · a change over row 4's swing asks old → new first; «Thôi» keeps the typed words", async () => {
+    const { api, writes } = fakeApi();
+    mount(props(), api);
+    await click(priceButton());
+    await type("5 tỷ");
+    await click(slot("quick-edit-save"));
+    expect(writes, "no write before the person answers").toEqual([]);
+    expect(slot("quick-edit-ask")?.textContent).toContain(
+      COPY.askFromTo(3_200_000_000, 5_000_000_000),
+    );
+    await click(slot("quick-edit-ask-cancel"));
+    expect(priceInput().value).toBe("5 tỷ");
+    expect(writes).toEqual([]);
+    await click(slot("quick-edit-save"));
+    await click(slot("quick-edit-ask-confirm"));
+    await flush();
+    expect(writes).toEqual([{ field: "listPrice", listPrice: 5_000_000_000 }]);
+  });
+
+  it("AC-2 · words that are no price say row 4's sentence and send nothing", async () => {
+    const { api, writes } = fakeApi();
+    mount(props(), api);
+    await click(priceButton());
+    await type("abc");
+    expect(slot("quick-edit-price-read")?.textContent).toBe(COPY.notUnderstood("abc"));
+    await click(slot("quick-edit-save"));
+    expect(writes).toEqual([]);
+    expect(slot("quick-edit-ask")).toBeNull();
+  });
+
+  it("AC-2 · an unchanged price closes the sheet without a write", async () => {
+    const { api, writes } = fakeApi();
+    mount(props(), api);
+    await click(priceButton());
+    await click(slot("quick-edit-save"));
+    expect(writes).toEqual([]);
+    expect(slot("quick-edit-price")).toBeNull();
+  });
+
+  it("AC-5 · a sold listing's price sheet says row 4's lock and holds no input and no save", async () => {
+    const { api, writes } = fakeApi();
+    mount(props({ status: "Closed" }), api);
+    await click(priceButton());
+    expect(slot("quick-edit-locked")?.textContent).toBe(
+      COPY.lockedClosed(statusLabel("Closed", "sale")),
+    );
+    expect(slot("quick-edit-price-input")).toBeNull();
+    expect(slot("quick-edit-save")).toBeNull();
+    expect(writes).toEqual([]);
+  });
+});
+
+const STATUSES: readonly ListingStandardStatus[] = [
+  "Incomplete",
+  "Active",
+  "Pending",
+  "Hold",
+  "Closed",
+  "Withdrawn",
+];
+
+describe("status steps", () => {
+  for (const from of STATUSES)
+    for (const role of ["ListAgent", "BuyerAgent"] as const)
+      for (const tx of ["sale", "lease"] as const)
+        it(`AC-3 · ${from} × ${role} × ${tx}: the sheet lists row 4's next steps, Active only with activateListing`, async () => {
+          const { api } = fakeApi();
+          mount(props({ status: from, tx }), api, role);
+          await click(statusButton());
+          if (statusLocked(from)) {
+            expect(slot("quick-edit-locked")?.textContent).toBe(
+              COPY.lockedFinal(statusLabel(from, tx)),
+            );
+            expect(options()).toEqual([]);
+            return;
+          }
+          const expected = nextStatuses(from).filter((s) => role === "ListAgent" || s !== "Active");
+          expect(options()).toEqual(expected);
+          expect(options()).not.toContain(from);
+        });
+
+  it("AC-3 · a step that needs nothing saves at once, with «Hoàn tác»", async () => {
+    const { api, writes } = fakeApi();
+    mount(props({ status: "Active" }), api);
+    await click(statusButton());
+    await click(document.querySelector('[data-status-option="Hold"]'));
+    await flush();
+    expect(writes).toEqual([{ field: "standardStatus", standardStatus: "Hold" }]);
+    expect(slot("quick-edit-status")).toBeNull();
+    expect(toastMock).toHaveBeenCalledWith(expect.stringContaining(statusLabel("Hold", "sale")), {
+      action: expect.objectContaining({ label: FRAME_COPY.undo }),
+    });
+  });
+});
+
+/** The real PATCH handler of /api/v1/listings/[id] over a fake database holding one Active listing (row 3g's harness). */
+function realDoor() {
+  const answers: number[] = [];
+  const client: DbClient = {
+    query: async (text) =>
+      /^\s*select/.test(text)
+        ? {
+            rows: [
+              {
+                id: ID,
+                company_id: "c",
+                standard_status: "Active",
+                list_price: "3200000000",
+                close_price: null,
+                close_date: null,
+                withdrawn_reason: null,
+                fee_inclusion: "Included",
+                furnished: null,
+                occupant_type: null,
+                legal_status: null,
+                financing: null,
+                custom_fields: {},
+                list_agent_user_id: "me",
+                list_agent_full_name: "[Tên] 01",
+                original_entry_timestamp: new Date("2026-11-01T00:00:00.000Z"),
+                last_confirmed_at: null,
+                version: 1,
+                upi: "u",
+              },
+            ],
+            rowCount: 1,
+          }
+        : { rows: [], rowCount: 1 },
+    release: () => {},
+  };
+  const h = createListingsHandlers({
+    door: async () => ({
+      pool: { connect: async () => client },
+      ctx: { userId: "me", companyId: "c" },
+      scope: "company",
+    }),
+    withCompany: async (_pool, _ctx, fn) => fn(client),
+    now: () => new Date("2026-12-08T03:00:00.000Z"),
+  });
+  const door = httpSaveDoor({
+    online: () => true,
+    fetch: async (url, init) => {
+      const res = await h.change(
+        new Request(`http://x${String(url)}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: String(init?.body),
+        }),
+        ID,
+        { customCheck: async () => () => ({ ok: true }) },
+      );
+      answers.push(res.status);
+      return res;
+    },
+  });
+  const { api, writes } = fakeApi();
+  api.write = vi.fn(async (id: string, change: ListingChange, at: string) => {
+    writes.push(change);
+    const outcome = await door.save({ id, version: 1, change, at });
+    return outcome.kind === "saved" ? "saved" : outcome.kind === "invalid" ? "fault" : outcome.kind;
+  });
+  return { api, writes, answers };
+}
+
+describe("status needs", () => {
+  it("AC-4 · Đã bán opens row 4's dialog; missing price says `missing`; filled, one write the real PATCH takes", async () => {
+    const { api, writes, answers } = realDoor();
+    mount(props({ status: "Active" }), api);
+    await click(statusButton());
+    await click(document.querySelector('[data-status-option="Closed"]'));
+    expect(slot("quick-edit-status"), "the sheet closes for the dialog").toBeNull();
+    const dialog = slot("status-dialog");
+    expect(dialog).not.toBeNull();
+    const [closePrice] = [...dialog!.querySelectorAll<HTMLInputElement>("input")];
+    await act(async () => {
+      fireEvent.change(closePrice!, { target: { value: "" } });
+    });
+    await click(dialog!.querySelector('button[type="submit"]'));
+    expect(slot("status-dialog")?.textContent).toContain(
+      COPY.missing([word(LABELS, "ClosePrice", "sale").toLocaleLowerCase("vi")]),
+    );
+    expect(writes).toEqual([]);
+    await act(async () => {
+      fireEvent.change(closePrice!, { target: { value: "3,1 tỷ" } });
+    });
+    await click(slot("status-dialog")!.querySelector('button[type="submit"]'));
+    await flush();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      field: "standardStatus",
+      standardStatus: "Closed",
+      closePrice: 3_100_000_000,
+    });
+    expect((writes[0] as { closeDate?: string }).closeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(answers, "the real handler took the body").toEqual([200]);
+  });
+
+  it("AC-4 · Ngừng hẳn asks a reason from row 4's list; with one, one write the real PATCH takes", async () => {
+    const { api, writes, answers } = realDoor();
+    mount(props({ status: "Active" }), api);
+    await click(statusButton());
+    await click(document.querySelector('[data-status-option="Withdrawn"]'));
+    const dialog = slot("status-dialog")!;
+    await click(dialog.querySelector('button[type="submit"]'));
+    expect(writes).toEqual([]);
+    const reason = dialog.querySelector('[role="radio"]');
+    await click(reason);
+    await click(slot("status-dialog")!.querySelector('button[type="submit"]'));
+    await flush();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ field: "standardStatus", standardStatus: "Withdrawn" });
+    expect((writes[0] as { withdrawnReason?: string }).withdrawnReason).toBeTruthy();
+    expect(answers).toEqual([200]);
+  });
+});
+
+const SOURCE = readFileSync(
+  join(__dirname, "../src/modules/listings/ui/record-parts/quick-edit.tsx"),
+  "utf8",
+);
+const DOOR = readFileSync(join(__dirname, "../src/components/candidate/use-change.tsx"), "utf8");
+
+/** The pinned messages of E6: what the slot must never hold, since row 4's files hold it. */
+const OWN = {
+  threshold: "quick-edit.tsx carries a price threshold",
+  steps: "quick-edit.tsx carries a table of status steps",
+  words: (s: string) => `quick-edit.tsx carries its own sentence «${s}»`,
+};
+const STATUS_NAMES = ["Incomplete", "Active", "Pending", "Hold", "Closed", "Withdrawn"];
+
+/** The first rule of row 4 a copy of the slot holds itself, or null. Comments are not code. */
+function ownRule(source: string): string | null {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  if (/\b0?\.2\b|\b20\s*%/.test(code)) return OWN.threshold;
+  for (const array of code.match(/\[[^[\]]*\]/g) ?? []) {
+    const named = STATUS_NAMES.filter((s) => array.includes(`"${s}"`));
+    if (named.length >= 2) return OWN.steps;
+  }
+  for (const literal of code.match(/"[^"\n]*"|`[^`]*`|'[^'\n]*'/g) ?? []) {
+    const text = literal.slice(1, -1);
+    if (/[À-ỹĐđ]/.test(text) && text.length > 3) return OWN.words(text);
+  }
+  return null;
+}
+
+/** The save door's outcomes that do not save, read from its type (use-change.tsx), not listed here. */
+const FAILURES = (DOOR.match(/export type WriteOutcome = ([^;]+);/)?.[1] ?? "")
+  .split("|")
+  .map((s) => s.trim().replace(/"/g, ""))
+  .filter((s) => s !== "saved") as Exclude<WriteOutcome, "saved">[];
+
+const failedSentence = (what: string, why: Exclude<WriteOutcome, "saved">) =>
+  why === "refused" ? FRAME_COPY.refusedAction : COPY.saveFailed(what.toLocaleLowerCase("vi"), why);
+
+describe("row 4 rules", () => {
+  it("AC-6 · the slot's code holds no threshold, no table of steps and no sentence of its own", () => {
+    expect(ownRule(SOURCE)).toBeNull();
+    expect(SOURCE).toMatch(/from "\.\.\/\.\.\/edit-rules"/);
+    expect(SOURCE).toMatch(/from "\.\.\/cell-edit-copy"/);
+  });
+
+  it("AC-6 · break: a copy with a threshold, a step table or a sentence of its own is named", () => {
+    expect(ownRule(`${SOURCE}\nconst SWING = 0.2;`)).toBe(OWN.threshold);
+    expect(ownRule(`${SOURCE}\nconst NEXT = ["Active", "Pending"];`)).toBe(OWN.steps);
+    expect(ownRule(`${SOURCE}\nconst SAY = "Đã đổi giá";`)).toBe(OWN.words("Đã đổi giá"));
+  });
+
+  it("AC-6 · the door has exactly five outcomes that do not save", () => {
+    expect(FAILURES).toEqual(["refused", "offline", "conflict", "expired", "fault"]);
+  });
+
+  for (const why of FAILURES) {
+    it(`AC-6 · price: a save that answers «${why}» keeps the sheet and the typed price and says row 4's sentence`, async () => {
+      const { api, writes } = fakeApi([why]);
+      mount(props(), api);
+      await click(priceButton());
+      await type("3,3 tỷ");
+      await click(slot("quick-edit-save"));
+      await flush();
+      expect(writes).toHaveLength(1);
+      expect(priceInput().value).toBe("3,3 tỷ");
+      expect(slot("quick-edit-error")?.textContent).toBe(
+        failedSentence(whatPrice(3_300_000_000), why),
+      );
+      expect(toastMock).not.toHaveBeenCalled();
+    });
+
+    it(`AC-6 · status: a save that answers «${why}» keeps the sheet and the step and says row 4's sentence`, async () => {
+      const { api, writes } = fakeApi([why]);
+      mount(props(), api);
+      await click(statusButton());
+      await click(document.querySelector('[data-status-option="Hold"]'));
+      await flush();
+      expect(writes).toHaveLength(1);
+      expect(slot("quick-edit-status")).not.toBeNull();
+      expect(
+        document.querySelector('[data-status-option="Hold"]')?.getAttribute("aria-pressed"),
+      ).toBe("true");
+      expect(slot("quick-edit-error")?.textContent).toBe(failedSentence(whatStatus("Hold"), why));
+    });
+  }
+
+  it("AC-6 · «Hoàn tác» writes the old price back through the same door and says `undone`", async () => {
+    const { api, writes } = fakeApi(["saved", "saved"]);
+    mount(props(), api);
+    await click(priceButton());
+    await type("3,3 tỷ");
+    await click(slot("quick-edit-save"));
+    await flush();
+    const undo = (toastMock.mock.calls[0]![1] as { action: { onClick: () => void } }).action;
+    await act(async () => {
+      undo.onClick();
+    });
+    await flush();
+    expect(writes[1]).toEqual({ field: "listPrice", listPrice: 3_200_000_000 });
+    expect(toastMock).toHaveBeenLastCalledWith(COPY.undone(whatPrice(3_200_000_000)));
+  });
+
+  it("AC-6 · a failed undo says `undoFailed`", async () => {
+    const { api, writes } = fakeApi(["saved", "offline"]);
+    mount(props(), api);
+    await click(priceButton());
+    await type("3,3 tỷ");
+    await click(slot("quick-edit-save"));
+    await flush();
+    const undo = (toastMock.mock.calls[0]![1] as { action: { onClick: () => void } }).action;
+    await act(async () => {
+      undo.onClick();
+    });
+    await flush();
+    expect(writes[1]).toEqual({ field: "listPrice", listPrice: 3_200_000_000 });
+    const { toast } = await import("sonner");
+    expect(toast.error).toHaveBeenCalledWith(
+      COPY.undoFailed(LABELS, UNIT, formatMoney(3_300_000_000), "offline"),
+      expect.anything(),
+    );
+  });
+
+  it("AC-6 · the sheet's save button is the record's «Lưu», its way out row 4's «Thôi»", async () => {
+    const { api, writes } = fakeApi();
+    mount(props(), api);
+    await click(priceButton());
+    expect(slot("quick-edit-save")?.textContent).toBe(RECORD_COPY.detailsSubmit);
+    expect(slot("quick-edit-cancel")?.textContent).toBe(COPY.cancel);
+    await type("3,3 tỷ");
+    await click(slot("quick-edit-cancel"));
+    expect(slot("quick-edit-price")).toBeNull();
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("permitted roles", () => {
+  // Hand-written on purpose: the slot reads the permission table, the test says what the table must give (E7).
+  const TABLE = [
+    ["ListAgent", true],
+    ["BuyerAgent", true],
+    ["TeamLead", true],
+    ["CompanyAdmin", false],
+  ] as const;
+  for (const [role, may] of TABLE)
+    it(`AC-7 · ${role}: price and status ${may ? "are buttons" : "stay read-only words"} on a phone`, async () => {
+      mount(props(), fakeApi().api, role);
+      expect(Boolean(priceButton())).toBe(may);
+      expect(Boolean(statusButton())).toBe(may);
+      if (may) {
+        expect(priceButton()?.getAttribute("aria-label")).toMatch(/^Đổi giá /);
+        expect(statusButton()?.getAttribute("aria-label")).toBe(
+          `${COPY.changeStatus} ${statusLabel("Active", "sale")}`,
+        );
+        return;
+      }
+      expect(slot("record-price")?.textContent).toBe("PRICE");
+      expect(slot("record-price")?.querySelector("button, svg")).toBeNull();
+    });
+
+  it("AC-9 · from 768 px nobody gets the buttons: the grid's cell is the one way to edit there", () => {
+    phone = false;
+    mount(props(), fakeApi().api, "ListAgent");
+    expect(priceButton()).toBeNull();
+    expect(statusButton()).toBeNull();
+  });
+
+  it("AC-7 · without the grid's write (a record opened elsewhere) nothing is a button", () => {
+    mount(props(), null, "ListAgent");
+    expect(priceButton()).toBeNull();
+    expect(statusButton()).toBeNull();
+  });
+
+  it("AC-7 · an earlier listing of the unit is read-only", () => {
+    mount(props({ newest: false }), fakeApi().api, "ListAgent");
+    expect(priceButton()).toBeNull();
+  });
+});
