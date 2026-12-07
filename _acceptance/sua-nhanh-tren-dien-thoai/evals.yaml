@@ -1,0 +1,104 @@
+schema_version: 1
+feature_slug: sua-nhanh-tren-dien-thoai
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E1
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-details-edit.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts «AC-1 · price sheet» trên Bảng hàng mẫu (?role=ListAgent), ma trận viết sẵn 2 khổ (360, 414) × 3 bước = 6 ca, bài đếm đúng 6: (a) mở hồ sơ một căn Đang bán từ thẻ, chạm nút tên bắt đầu «Đổi giá» trong phần Tóm tắt → một phần tử role=dialog có tiêu đề «Đổi giá», đáy hộp của nó trùng đáy khung nhìn (±1 px), ô giá có giá trị bằng exactNumber của giá đang lưu, document.activeElement là ô giá; (b) gõ giá tăng 5% → dòng «Hiểu là: …» bằng CELL_EDIT_COPY.readAs của số ấy (so với hàm của kho, không chuỗi viết tay) → «Lưu» → hộp đóng, khối giá đọc formatMoney của giá mới, có thông báo chứa «Hoàn tác», tiêu điểm ở nút «Đổi giá»; (c) mở lại, gõ giá khác rồi «Thôi» → khối giá không đổi và cửa lưu mẫu không nhận lần ghi nào. Chiều đỏ trên cùng hàm đo: gỡ lối chạm khỏi khối giá (suaTrang) cho 'no «Đổi giá» button in the record summary at <w>'; hộp mở giữa màn cho 'the sheet bottom is <n> px above the viewport bottom'; bài đếm khác 6 cho 'measured <n> of 6 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E2
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/edit-rules.ts, tests/sua-nhanh-tren-dien-thoai.test.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; đơn vị «price asks again»: ngăn giá dựng với cửa lưu giả, bảng viết sẵn trong bài các cặp (giá cũ, giá mới) ở hai phía ngưỡng — kỳ vọng hỏi lại của mỗi cặp lấy từ priceAsksAgain thật của kho, không số 0,2 trong bài — gồm đúng ngưỡng, ngưỡng + 1 đồng, giảm quá ngưỡng, tin thuê; cặp hỏi lại: «Lưu» lần đầu không gọi cửa lưu, khối hỏi lại có CELL_EDIT_COPY.askFromTo(cũ, mới), xác nhận gọi cửa lưu đúng một lần với {field:'listPrice'}, «Thôi» về ô giá còn chữ đã gõ và không gọi cửa lưu; cặp không hỏi lại: gọi cửa lưu ngay; chữ «abc» → câu notUnderstood, không gọi cửa lưu; bài đếm số cặp đã chạy bằng số dòng bảng. e2e «AC-2 · big change asks again» ở 360: gõ giá gấp đôi → khối hỏi lại hiện, khối giá chưa đổi; xác nhận → khối giá đọc giá mới. Chiều đỏ: một ngưỡng viết tay trong khe khác PRICE_SWING_ASK cho 'pair <cũ>→<mới>: sheet asked <a>, row 4 rule says <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E3
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/edit-rules.ts, src/modules/listings/ui/listing-details-edit.tsx, tests/sua-nhanh-tren-dien-thoai.test.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; đơn vị «status steps»: với mỗi nấc trong danh sách nấc của ontology × có/không activateListing × bán/thuê, ngăn trạng thái liệt đúng tập nextStatuses thật của kho (bỏ Active khi không có activateListing), nhãn bằng nhãn của bảng nhãn theo loại giao dịch, không có nấc hiện tại; nấc cuối (statusLocked) → chỉ câu CELL_EDIT_COPY.lockedFinal, không nút nấc nào; bài đếm số ca bằng số nấc × 2 × 2. e2e «AC-3 · status sheet» ở 360 và 414: ?role=ListAgent, căn Đang bán → chạm nút tên bắt đầu «Đổi trạng thái» → hộp liệt «Đang giao dịch», «Đã bán», «Tạm ngừng», «Ngừng hẳn», không «Đang bán»; chọn «Tạm ngừng» → hộp đóng, huy hiệu đọc «Tạm ngừng», thông báo có «Hoàn tác»; ?role=BuyerAgent, căn Tạm ngừng → danh sách không có «Đang bán». Chiều đỏ: thêm một nấc ngoài nextStatuses cho 'status <s>: sheet offers <x>, row 4 allows <y>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E4
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/listing-cell-edit.tsx, src/modules/listings/edit-rules.ts, tests/sua-nhanh-tren-dien-thoai.test.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; đơn vị «status needs»: chọn Closed → StatusNeedsDialog của hàng 4 mở (cùng thành phần, tìm bằng data-slot của nó), «Lưu» khi thiếu giá chốt hay ngày → câu CELL_EDIT_COPY.missing, cửa lưu giả không nhận gì; điền đủ → cửa lưu nhận đúng một lần {field:'standardStatus', standardStatus:'Closed', closePrice, closeDate} đúng giá trị đã điền; chọn Withdrawn → hộp đòi lý do, các lựa chọn bằng WITHDRAWN_REASONS, lưu gửi withdrawnReason đã chọn. e2e «AC-4 · closed and withdrawn ask more» ở 360: chọn «Đã bán» → hộp hỏi giá chốt và ngày bán; điền đủ, lưu → huy hiệu đọc «Đã bán». Chiều đỏ: bỏ hộp hỏi thêm, lưu thẳng cho 'Closed saved without a close price'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E5
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; e2e «AC-5 · sold price locked» ở 360 và 414 trên căn Đã bán của bảng mẫu (?role=ListAgent): chạm khối giá → hộp có câu CELL_EDIT_COPY.lockedClosed với nhãn «Đã bán» (so với hàm của kho), không ô nhập nào trong hộp, không nút tên «Lưu»; cửa lưu mẫu không nhận lần ghi nào. Chiều đỏ: để ô giá trong hộp của căn Đã bán cho 'a price box is open on a sold listing'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E6
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/cell-edit-copy.ts, src/modules/listings/edit-rules.ts, tests/sua-nhanh-tren-dien-thoai.test.tsx]
+    expected: "exit 0; đơn vị «row 4 rules»: (a) với mỗi kết cục không lưu của cửa lưu (offline, conflict, refused, expired, fault — danh sách đọc từ kiểu của cửa lưu, bài đếm đúng 5) ngăn giá và ngăn trạng thái hiện đúng câu CELL_EDIT_COPY.saveFailed của kết cục ấy và giữ chữ đã gõ; (b) «Hoàn tác» gọi cửa lưu với giá trị trước, thông báo CELL_EDIT_COPY.undone; hoàn tác lỗi → CELL_EDIT_COPY.undoFailed; (c) đọc mã nguồn của quick-edit.tsx: có nhập từ ../edit-rules và ../cell-edit-copy, không số 0.2 hay 20%, không mảng nào chứa hai tên nấc trạng thái của ontology, không chuỗi tiếng Việt nào dài hơn 3 ký tự ngoài chú thích. Chiều đỏ: một câu lỗi viết tay trong khe cho 'quick-edit.tsx carries its own sentence «…»'; một ngưỡng 0.2 trong khe cho 'quick-edit.tsx carries a price threshold'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E7
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/sua-nhanh-tren-dien-thoai.test.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; đơn vị «permitted roles»: với mỗi vai của ontology (bài đếm bằng số vai), khối giá và huy hiệu là nút khi và chỉ khi vai có updateListing theo bảng quyền sinh ra (đọc vai từ hàm quyền của kho, không danh sách viết tay trong bài); vai không có: không role=button, không dấu «chạm để sửa», nhấp không mở hộp. e2e «AC-7 · no edit without the right» ở 360: ?role=CompanyAdmin → hồ sơ không có nút tên bắt đầu «Đổi giá» hay «Đổi trạng thái», khối giá vẫn đọc giá; ?role=TeamLead → có cả hai. Chiều đỏ: hiện nút cho mọi vai cho 'role CompanyAdmin sees «Đổi giá» without updateListing'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E8
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/use-listing-cell-edit.tsx, src/modules/listings/ui/listing-details-edit.tsx, src/components/candidate/phone-list.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; e2e «AC-8 · record and card agree» ở 360 và 414, ma trận viết sẵn 2 khổ × 2 trường (giá, trạng thái) = 4 ca, bài đếm đúng 4: lưu từ hồ sơ → khối của hồ sơ đọc giá trị mới; đóng hồ sơ → thẻ của đúng căn ấy (tìm theo mã căn) đọc cùng giá trị, không lần tải trang nào (đếm sự kiện load = 0 sau khi mở trang); mở lại hồ sơ, «Hoàn tác» → hồ sơ và thẻ về giá trị cũ. Chiều đỏ: không vá dòng của danh sách (suaTrang) cho 'card <mã> reads <cũ> after the record saved <mới>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh
+    cmd: bash _acceptance/sua-nhanh-tren-dien-thoai/rang/chay.sh E9
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts]
+    expected: "exit 0; e2e «AC-9 · phone only» ma trận viết sẵn 5 khổ (360, 414, 768, 1024, 1440) = 5 ca, bài đếm đúng 5: ở 768, 1024, 1440 hồ sơ không có nút tên bắt đầu «Đổi giá» hay «Đổi trạng thái» và khối giá đọc như hôm nay; ở 360 và 414 hai nút có tên đọc «Đổi giá, đang <formatMoney>» và «Đổi trạng thái, đang <nhãn>», getBoundingClientRect().height ≥ 44. Thêm hai ca quét axe của hộp «Đổi giá» đang mở ở 360 sáng và tối: 0 vi phạm. Chiều đỏ: nút hiện ở 1024 cho 'a quick edit button shows at 1024'; vùng chạm 32 px cho 'the «Đổi giá» button is 32 px high, wanted ≥ 44'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/listing-record-full.tsx]
+    steps:
+      - "Open _acceptance/sua-nhanh-tren-dien-thoai/evidence/sau/ : ho-so-360-sang.png (record summary of a listing Đang bán, ListAgent), ngan-gia-360-sang.png, ngan-gia-360-toi.png, hoi-lai-360-sang.png (price doubled), ngan-trang-thai-414-sang.png, khoa-da-ban-360-sang.png (sold listing, price tapped), ho-so-quan-tri-360-sang.png (CompanyAdmin)."
+      - "Open the matching frame in evidence/truoc/ (same record on main before this round)."
+    expected: "Sau: ở phần Tóm tắt khối giá và huy hiệu có dấu bút chì nhỏ «chạm để sửa» (trừ ảnh Quản trị sàn); ngăn trượt từ đáy màn, chiếm phần dưới, nền mờ phía trên; ngăn giá có tiêu đề «Đổi giá», ô giá, dòng «Hiểu là: …», «Lưu» và «Thôi»; ảnh hỏi lại có cũ → mới; ngăn trạng thái liệt các nấc, không «Đang bán» khi căn đang bán; ảnh căn Đã bán chỉ có câu lý do; sáng và tối đều đọc được, chữ không bị cắt ở 360. Trước: giá và huy hiệu là chữ đọc, không dấu, không ngăn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
