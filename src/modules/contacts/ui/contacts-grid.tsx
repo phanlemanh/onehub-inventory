@@ -46,20 +46,34 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
 import type { Role } from "@/generated/ontology";
 
+import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
+
 import {
   CONTACT_TYPES,
+  EMAIL_MAX,
+  LEAD_SOURCES,
+  NOTES_MAX,
   PHONES_MAX,
   contactInputProblems,
   type ContactInput,
   type ContactInputProblem,
   type ContactRow,
   type ContactType,
+  type LeadSource,
 } from "../contacts";
 import type { SampleContactRows } from "../contact-rows";
-import { maskedPhone, showPhone } from "../phone";
+import { maskedPhone, readPhone, showPhone } from "../phone";
 import { SAMPLE_ID_PREFIX } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
@@ -85,7 +99,12 @@ export interface ContactsWords {
   ownerOf: string;
   createdBy: string;
   createdAt: string;
+  ownerMember: string;
+  email: string;
+  leadSource: string;
+  notes: string;
   types: Record<ContactType, string>;
+  leadSources: Record<LeadSource, string>;
 }
 
 /** The screen's states a development address may open (`?state=`), as the other grids do. */
@@ -99,7 +118,8 @@ function columnsOf(w: ContactsWords): TypedColumn[] {
     customColumn({ code: "contactTypes", header: w.contactTypes, kind: "text" }),
     customColumn({ code: "phone", header: w.phones, kind: "text" }),
     customColumn({ code: "ownerOf", header: w.ownerOf, kind: "text" }),
-    customColumn({ code: "createdBy", header: w.createdBy, kind: "person" }),
+    customColumn({ code: "ownerMember", header: w.ownerMember, kind: "person" }),
+    customColumn({ code: "leadSource", header: w.leadSource, kind: "select" }),
     customColumn({ code: "createdAt", header: w.createdAt, kind: "date" }),
   ];
 }
@@ -107,18 +127,29 @@ function columnsOf(w: ContactsWords): TypedColumn[] {
 const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
   types.map((t) => w.types[t]).join(", ");
 
-function gridRowOf(w: ContactsWords, c: ContactRow): GridRow {
+/** The field of the number column, whose filter also finds a contact by a whole number. */
+const PHONE_FIELD = "custom.phone" as const;
+const TYPES_FIELD = "custom.contactTypes" as const;
+
+/**
+ * A row of the grid. `matched` is the whole number the viewer typed in the number column's filter, when the door found
+ * that it belongs to this contact: the cell shows what was typed, so the filter keeps the row. Nothing the viewer did not
+ * type reaches the cell.
+ */
+function gridRowOf(w: ContactsWords, c: ContactRow, matched?: string): GridRow {
   return {
     id: c.id,
     "Contact.fullName": c.fullName,
     "custom.contactTypes": typesText(w, c.contactTypes),
-    "custom.phone":
-      c.phoneCount > 1
+    [PHONE_FIELD]:
+      matched ??
+      (c.phoneCount > 1
         ? `${maskedPhone(c.phoneTail)} ${C.morePhones(c.phoneCount - 1)}`
-        : maskedPhone(c.phoneTail),
+        : maskedPhone(c.phoneTail)),
     "custom.ownerOf":
       c.ownerOf.length === 0 ? C.ownsNone : C.ownsMore(c.ownerOf[0]!, c.ownerOf.length - 1),
-    "custom.createdBy": c.createdBy,
+    "custom.ownerMember": c.ownerMember,
+    "custom.leadSource": c.leadSource ? w.leadSources[c.leadSource] : "",
     "custom.createdAt": c.createdAt,
   };
 }
@@ -128,13 +159,28 @@ interface ContactDraft {
   fullName: string;
   contactTypes: ContactType[];
   phones: string[];
+  email: string;
+  leadSource: LeadSource | "";
+  notes: string;
+  ownerMember: string;
 }
 
-const emptyDraft = (): ContactDraft => ({ fullName: "", contactTypes: [], phones: [""] });
+const emptyDraft = (): ContactDraft => ({
+  fullName: "",
+  contactTypes: [],
+  phones: [""],
+  email: "",
+  leadSource: "",
+  notes: "",
+  ownerMember: "",
+});
 
 function problemText(p: ContactInputProblem): string {
   if (p.field === "fullName") return p.why === "missing" ? C.nameMissing : C.nameTooLong;
   if (p.field === "contactTypes") return C.typesMissing;
+  if (p.field === "email") return p.why === "invalid" ? C.emailInvalid : C.emailTooLong;
+  if (p.field === "leadSource") return C.leadSourceInvalid;
+  if (p.field === "notes") return C.notesTooLong;
   if (p.why === "missing") return C.phonesMissing;
   if (p.why === "too-many") return C.phonesTooMany;
   return p.why === "invalid" ? C.phoneInvalid : C.phoneRepeated;
@@ -148,6 +194,7 @@ function ContactFields({
   set,
   problems,
   taken,
+  team,
 }: {
   w: ContactsWords;
   mode: "draft" | "edit";
@@ -155,6 +202,8 @@ function ContactFields({
   set: (next: ContactDraft) => void;
   problems: readonly ContactInputProblem[];
   taken: { id: string; fullName: string; index: number } | null;
+  /** The members a team lead may put in charge; absent for anyone else, who keeps the member in charge as it is. */
+  team?: readonly string[];
 }) {
   const id = useId();
   const of = (field: ContactInputProblem["field"], index?: number) =>
@@ -164,6 +213,10 @@ function ContactFields({
   const nameError = of("fullName");
   const typesError = of("contactTypes");
   const phonesError = of("phones");
+  const emailError = of("email");
+  const sourceError = of("leadSource");
+  const notesError = of("notes");
+  const sources = LEAD_SOURCES.map((value) => ({ value, label: w.leadSources[value] }));
   return (
     <div className="flex flex-col gap-3">
       <RecordField
@@ -284,14 +337,107 @@ function ContactFields({
           </Button>
         </div>
       ) : null}
+      <RecordField
+        label={w.email}
+        mode={mode}
+        field="Contact.email"
+        htmlFor={`${id}-email`}
+        optional
+        error={emailError ? problemText(emailError) : null}
+      >
+        <Input
+          id={`${id}-email`}
+          data-edit-field="email"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          value={draft.email}
+          maxLength={EMAIL_MAX}
+          aria-invalid={emailError ? true : undefined}
+          onChange={(e) => set({ ...draft, email: e.target.value })}
+        />
+      </RecordField>
+      <RecordField
+        label={w.leadSource}
+        mode={mode}
+        field="Contact.leadSource"
+        htmlFor={`${id}-source`}
+        optional
+        error={sourceError ? problemText(sourceError) : null}
+      >
+        <Select
+          value={draft.leadSource === "" ? null : draft.leadSource}
+          onValueChange={(value) => set({ ...draft, leadSource: (value ?? "") as LeadSource | "" })}
+          items={sources}
+        >
+          <SelectTrigger id={`${id}-source`} data-edit-field="leadSource">
+            <SelectValue placeholder={C.leadSourceNone} />
+          </SelectTrigger>
+          <SelectContent>
+            {sources.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </RecordField>
+      {team ? (
+        <RecordField
+          label={w.ownerMember}
+          mode={mode}
+          field="Contact.ownerMember"
+          htmlFor={`${id}-owner`}
+        >
+          <Select
+            value={draft.ownerMember}
+            onValueChange={(value) => set({ ...draft, ownerMember: String(value ?? "") })}
+            items={team.map((m) => ({ value: m, label: m }))}
+          >
+            <SelectTrigger id={`${id}-owner`} data-edit-field="ownerMember">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {team.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </RecordField>
+      ) : null}
+      <RecordField
+        label={w.notes}
+        mode={mode}
+        field="Contact.notes"
+        htmlFor={`${id}-notes`}
+        optional
+        error={notesError ? problemText(notesError) : null}
+      >
+        <Textarea
+          id={`${id}-notes`}
+          data-edit-field="notes"
+          value={draft.notes}
+          maxLength={NOTES_MAX}
+          rows={3}
+          aria-invalid={notesError ? true : undefined}
+          onChange={(e) => set({ ...draft, notes: e.target.value })}
+        />
+      </RecordField>
     </div>
   );
 }
 
-const inputOf = (d: ContactDraft): ContactInput => ({
+const inputOf = (d: ContactDraft, team?: readonly string[]): ContactInput => ({
   fullName: d.fullName,
   contactTypes: d.contactTypes,
   phones: d.phones,
+  email: d.email,
+  leadSource: d.leadSource === "" ? null : d.leadSource,
+  notes: d.notes,
+  // Only a team lead sends the member in charge; anyone else's save leaves it as it is.
+  ...(team && d.ownerMember !== "" ? { ownerMember: d.ownerMember } : {}),
 });
 
 /**
@@ -301,6 +447,7 @@ const inputOf = (d: ContactDraft): ContactInput => ({
 function useContactSave(
   send: (input: ContactInput) => Promise<ContactWrite>,
   onSaved: (row: ContactRow) => void,
+  team?: readonly string[],
 ) {
   const [problems, setProblems] = useState<ContactInputProblem[]>([]);
   const [taken, setTaken] = useState<{ id: string; fullName: string; index: number } | null>(null);
@@ -308,7 +455,7 @@ function useContactSave(
   const [conflict, setConflict] = useState<{ latest: ContactRow; by: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async (draft: ContactDraft) => {
-    const input = inputOf(draft);
+    const input = inputOf(draft, team);
     const found = contactInputProblems(input);
     setProblems(found);
     setTaken(null);
@@ -387,6 +534,7 @@ function ContactDraftBody({
   onAdded: (row: ContactRow) => void;
   close: () => void;
 }) {
+  // A new contact is in the charge of the one who adds it; a team lead hands it over afterwards, in its edit.
   const [draft, setDraft] = useState<ContactDraft>(emptyDraft);
   const leave = {
     dirty: !sameDraft(draft, emptyDraft()),
@@ -427,12 +575,14 @@ function ContactRecordBody({
   door,
   editAtOpen,
   onSaved,
+  team,
 }: {
   w: ContactsWords;
   row: ContactRow;
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
+  team?: readonly string[];
 }) {
   const [shown, setShown] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -441,6 +591,10 @@ function ContactRecordBody({
     contactTypes: [...r.contactTypes],
     // The numbers are not in the row: an edit starts from the revealed numbers.
     phones: numbers && numbers.length > 0 ? numbers.map(showPhone) : [""],
+    email: r.email,
+    leadSource: r.leadSource ?? "",
+    notes: r.notes,
+    ownerMember: r.ownerMember,
   });
   const [editing, setEditing] = useState(false);
   const [base, setBase] = useState(row);
@@ -454,6 +608,7 @@ function ContactRecordBody({
       onSaved(saved);
       notifyResult({ message: C.saved(saved.fullName) });
     },
+    team,
   );
   const leave = editing
     ? {
@@ -550,6 +705,7 @@ function ContactRecordBody({
           set={setDraft}
           problems={s.problems}
           taken={s.taken}
+          team={team}
         />
         <SaveFoot
           failed={s.failed}
@@ -613,8 +769,20 @@ function ContactRecordBody({
             )}
           </div>
         </RecordField>
+        <RecordField label={w.email} mode="read" field="Contact.email">
+          {row.email === "" ? C.none : row.email}
+        </RecordField>
         <RecordField label={w.ownerOf} mode="read" field="Contact.ownerOf">
           {row.ownerOf.length === 0 ? C.ownsNone : row.ownerOf.join(", ")}
+        </RecordField>
+        <RecordField label={w.ownerMember} mode="read" field="Contact.ownerMember">
+          {row.ownerMember}
+        </RecordField>
+        <RecordField label={w.leadSource} mode="read" field="Contact.leadSource">
+          {row.leadSource ? w.leadSources[row.leadSource] : C.none}
+        </RecordField>
+        <RecordField label={w.notes} mode="read" field="Contact.notes">
+          <span className="whitespace-pre-line">{row.notes === "" ? C.none : row.notes}</span>
         </RecordField>
         <RecordField label={w.createdBy} mode="read" field="Contact.createdBy">
           {row.createdBy}
@@ -756,6 +924,8 @@ export function ContactsGrid({
   title,
   pageTitle,
   headNote,
+  team,
+  contactType,
 }: {
   words: ContactsWords;
   door: ContactsDoor;
@@ -764,6 +934,10 @@ export function ContactsGrid({
   pageTitle: string;
   /** A line under the page head (the scope gate's placement pictures only). */
   headNote?: ReactNode;
+  /** The members a team lead may put in charge of a contact; absent for anyone else. */
+  team?: readonly string[];
+  /** The second column's «Theo loại» entry: the list opens filtered to this type. */
+  contactType?: ContactType;
 }) {
   const [contacts, setContacts] = useState<ContactRow[]>(() => door.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
@@ -771,7 +945,33 @@ export function ContactsGrid({
   const editNext = useRef<string | null>(null);
   const refresh = () => setContacts(door.rows());
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
-  const rows = useMemo(() => contacts.map((c) => gridRowOf(w, c)), [contacts, w]);
+  // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
+  const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
+  const asked = useRef("");
+  const onViewChange = (view: GridView) => {
+    const typed = view.filters[PHONE_FIELD];
+    const text = typeof typed === "string" ? typed.trim() : "";
+    const read = readPhone(text);
+    if (!read.ok) {
+      asked.current = "";
+      if (match) setMatch(null);
+      return;
+    }
+    if (asked.current === text) return;
+    asked.current = text;
+    void door.lookup(read.digits).then((found) => {
+      if (asked.current !== text) return;
+      setMatch(found.kind === "found" ? { typed: text, id: found.id } : null);
+    });
+  };
+  const rows = useMemo(
+    () => contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
+    [contacts, w, match],
+  );
+  const initialFilters = useMemo<ColumnFilters | undefined>(
+    () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
+    [contactType, w],
+  );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
     current === "empty" || current === "forbidden"
@@ -825,6 +1025,7 @@ export function ContactsGrid({
             door={door}
             editAtOpen={editAtOpen}
             onSaved={refresh}
+            team={team}
           />
         ),
         actions: <RowActions actions={actionsOf(c).slice(1)} mine={c.mine} title={c.fullName} />,
@@ -871,6 +1072,8 @@ export function ContactsGrid({
           return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
+        initialFilters={initialFilters}
+        onViewChange={onViewChange}
       />
       {merging ? (
         <MergeDialog

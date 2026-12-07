@@ -220,7 +220,7 @@ describe("ghi chủ nhà", () => {
     world.owners = [];
     const res = await add(handlers(), {
       ...OWNER_INPUT,
-      fullName: "[Tên] Khác",
+      fullName: "[Tên] Người khác",
       phone: "+84 900 000 012",
     });
     const body = (await res.json()) as { owner: { fullName: string }; linkedExisting: boolean };

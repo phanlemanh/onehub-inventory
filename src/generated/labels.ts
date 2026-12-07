@@ -166,6 +166,16 @@ export const LABELS = {
   OwnerOfUnits: {"pref": "Chủ nhà của"},
   CreatedByMember: {"pref": "Người thêm"},
   MergeContactWith: {"pref": "Gộp với…"},
+  ContactEmail: {"pref": "Email liên hệ"},
+  LeadSource: {"pref": "Nguồn khách"},
+  ContactNotes: {"pref": "Ghi chú liên hệ"},
+  ContactOwnerMember: {"pref": "Người phụ trách"},
+  LeadSourceReferral: {"pref": "Người giới thiệu"},
+  LeadSourceSocialZalo: {"pref": "Zalo"},
+  LeadSourceSocialFacebook: {"pref": "Facebook"},
+  LeadSourcePortal: {"pref": "Trang tin đăng"},
+  LeadSourceCanvass: {"pref": "Đi tuyến"},
+  LeadSourceOther: {"pref": "Khác"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

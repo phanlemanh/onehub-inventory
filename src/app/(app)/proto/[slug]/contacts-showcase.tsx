@@ -2,7 +2,15 @@ import { notFound } from "next/navigation";
 
 import { PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
-import { buildSampleContacts, sampleContactRows, type ContactType } from "@/modules/contacts";
+import {
+  CONTACT_TYPES,
+  LEAD_SOURCES,
+  SAMPLE_TEAM,
+  buildSampleContacts,
+  sampleContactRows,
+  type ContactType,
+  type LeadSource,
+} from "@/modules/contacts";
 import {
   SampleContactsScreen,
   type ContactsState,
@@ -41,9 +49,15 @@ const WORDS: ContactsWords = {
   ownerOf: label("OwnerOfUnits"),
   createdBy: label("CreatedByMember"),
   createdAt: label("OriginalEntryTimestamp"),
-  types: Object.fromEntries(
-    (["Seller", "Landlord", "Buyer", "Tenant"] as const).map((t) => [t, label(t)]),
-  ) as Record<ContactType, string>,
+  ownerMember: label("ContactOwnerMember"),
+  email: label("ContactEmail"),
+  leadSource: label("LeadSource"),
+  notes: label("ContactNotes"),
+  types: Object.fromEntries(CONTACT_TYPES.map((t) => [t, label(t)])) as Record<ContactType, string>,
+  leadSources: Object.fromEntries(LEAD_SOURCES.map((s) => [s, label(`LeadSource${s}`)])) as Record<
+    LeadSource,
+    string
+  >,
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -65,6 +79,7 @@ export async function ContactsShowcase({ searchParams }: Props) {
   if (allowedScope(roles, "viewContacts") === null)
     return <PageState kind="forbidden" homeHref="/" />;
   const listings = source.data.current;
+  const scope = allowedScope(roles, "updateContact");
   const unitOf = new Map(listings.map((l) => [l.id, l.unitNumber ?? l.id]));
   const seed = sampleContactRows({
     data: buildSampleContacts({
@@ -72,19 +87,26 @@ export async function ContactsShowcase({ searchParams }: Props) {
       listingIds: listings.map((l) => l.id),
     }),
     unitOf: (id) => unitOf.get(id) ?? id,
-    scope: allowedScope(roles, "updateContact"),
+    scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
   });
   const state = first(query.state);
+  // The second column's «Theo loại» entries open the list at `?loai=<type>`.
+  const type = first(query.loai);
+  const contactType = (CONTACT_TYPES as readonly string[]).includes(type ?? "")
+    ? (type as ContactType)
+    : undefined;
   return (
     <SampleContactsScreen
-      key={role ?? ""}
+      key={`${role ?? ""}-${contactType ?? ""}`}
       seed={seed}
       words={WORDS}
       state={STATES.includes(state as ContactsState) ? (state as ContactsState) : "ready"}
       title={label("Contact")}
       pageTitle={label("Contact")}
       roles={roles}
+      contactType={contactType}
+      team={scope === "company" ? SAMPLE_TEAM : undefined}
     />
   );
 }

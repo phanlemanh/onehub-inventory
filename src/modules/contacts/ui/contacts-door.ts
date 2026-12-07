@@ -9,6 +9,7 @@ import {
   type ContactRefusal,
   type ContactRow,
   type ContactType,
+  type LeadSource,
 } from "../contacts";
 import { SAMPLE_VIEWER, type SampleContactRows } from "../contact-rows";
 import { phoneTail } from "../phone";
@@ -39,6 +40,12 @@ export interface ContactsDoor {
   reveal(id: string): Promise<ContactRevealed>;
   /** `goneId` folds into `keepId`: its numbers, types and units move over, it leaves the list. Not undone. */
   merge(keepId: string, goneId: string): Promise<ContactWrite>;
+  /**
+   * The contact that keeps a full number the viewer typed, or none (the filter of the number column). It answers
+   * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
+   * number never reaches an address or a log.
+   */
+  lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
 }
 
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
@@ -73,6 +80,10 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       contactTypes: input.contactTypes as ContactType[],
       phoneTail: phoneTail(digits[0] ?? ""),
       phoneCount: digits.length,
+      email: (input.email ?? "").trim(),
+      leadSource: (input.leadSource || null) as LeadSource | null,
+      notes: (input.notes ?? "").trim(),
+      ownerMember: input.ownerMember ?? row.ownerMember,
     };
   };
   return {
@@ -92,6 +103,10 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
           ownerOf: [],
           createdBy: SAMPLE_VIEWER,
           createdAt: new Date().toISOString(),
+          ownerMember: SAMPLE_VIEWER,
+          email: "",
+          leadSource: null,
+          notes: "",
           mine: true,
           canReveal: true,
           version: 1,
@@ -113,7 +128,12 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
         return { kind: "refused", why: "conflict", latest: current, by: "[Tên] Đồng nghiệp 02" };
       const refused = write(id, input);
       if (refused) return refused;
-      const row = { ...shape(current, input), version: current.version + 1 };
+      const shaped = shape(current, input);
+      const row = {
+        ...shaped,
+        mine: shaped.ownerMember === SAMPLE_VIEWER,
+        version: current.version + 1,
+      };
       rows.set(id, row);
       return { kind: "saved", row };
     },
@@ -146,11 +166,18 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
         phoneCount: numbers.length,
         ownerOf: [...new Set([...keep.ownerOf, ...gone.ownerOf])],
         canReveal: keep.canReveal || gone.canReveal,
+        email: keep.email || gone.email,
+        leadSource: keep.leadSource ?? gone.leadSource,
+        notes: [keep.notes, gone.notes].filter(Boolean).join("\n"),
         version: keep.version + 1,
       };
       rows.set(keepId, row);
       rows.delete(goneId);
       return { kind: "saved", row };
+    },
+    async lookup(digits) {
+      const id = owner(digits);
+      return id ? { kind: "found", id } : { kind: "none" };
     },
   };
 }

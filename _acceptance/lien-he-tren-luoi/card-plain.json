@@ -1,42 +1,152 @@
 {
-  "feature_plain": "Sàn có một màn Liên hệ: Đầu chủ, Đầu khách và Trưởng nhóm xem mọi liên hệ của sàn trên Lưới, thêm, sửa, gỡ liên hệ, và Trưởng nhóm gộp hai liên hệ trùng thành một — số điện thoại đủ chỉ hiện cho người được thấy.",
+  "feature_plain": "Sàn có một màn Liên hệ: Đầu chủ, Đầu khách và Trưởng nhóm xem mọi liên hệ của sàn trên Lưới, lọc theo loại ở cột thứ hai, tra một người bằng số đủ, thêm, sửa, gỡ liên hệ, và Trưởng nhóm gộp hai liên hệ trùng, đổi người phụ trách — số điện thoại đủ chỉ hiện cho người được thấy.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ hiện mọi liên hệ còn dùng của sàn trên Lưới: tên, loại, ba số cuối, căn đang làm chủ nhà, người tạo, ngày tạo."},
-    {"id": "AC-2", "p": "Sẽ hiện số đủ chỉ khi người xem bấm «Hiện số» và được phép; mỗi lần để một dấu, số không vào địa chỉ trang hay bộ nhớ máy."},
-    {"id": "AC-3", "p": "Sẽ cho thêm liên hệ bằng hồ sơ nháp trong ngăn; số đã thuộc liên hệ khác thì báo tên người ấy và đưa đường mở."},
-    {"id": "AC-4", "p": "Sẽ cho sửa liên hệ bằng một «Sửa» trong ngăn; hai người sửa cùng lúc thì người sau thấy ai vừa sửa và chọn giữ bản nào."},
-    {"id": "AC-5", "p": "Sẽ cho gỡ liên hệ qua hộp xác nhận; liên hệ còn là chủ nhà của căn thì chặn và chỉ chỗ gỡ khỏi căn trước."},
-    {"id": "AC-6", "p": "Sẽ cho Trưởng nhóm gộp hai liên hệ trùng: còn một liên hệ giữ đủ số, loại và các căn của cả hai."},
-    {"id": "AC-7", "p": "Sẽ cho mỗi vai làm đúng những việc bảng quyền cho, ở cả màn, cửa ghi và cơ sở dữ liệu."},
-    {"id": "AC-9", "p": "Sẽ giữ màn đúng khuôn Lưới ở bốn khổ màn hình, sáng và tối, đủ các trạng thái trống, lỗi, đang tải, một phần, không đủ quyền."},
-    {"id": "AC-10", "p": "Sẽ khai đủ khái niệm, quyền và màn mới trong mô hình dữ liệu và sổ màn của kho."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ hiện mọi liên hệ còn dùng của sàn trên Lưới, bảy cột: tên, loại, ba số cuối, căn đang làm chủ nhà, người phụ trách, nguồn khách, ngày tạo; cột thứ hai có «Tất cả liên hệ» và nhóm «Theo loại», bấm một loại thì lưới lọc đúng loại ấy."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ hiện số đủ chỉ khi người xem bấm «Hiện số» và được phép; mỗi lần để một dấu, số không vào địa chỉ trang hay bộ nhớ máy."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ cho thêm liên hệ bằng hồ sơ nháp trong ngăn, có thêm email, nguồn khách và ghi chú (để trống được); số đã thuộc liên hệ khác thì báo tên người ấy và đưa đường mở."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cho sửa liên hệ bằng một «Sửa» trong ngăn; hai người sửa cùng lúc thì người sau thấy ai vừa sửa và chọn giữ bản nào; chỉ Trưởng nhóm đổi được người phụ trách, người thêm không bao giờ đổi."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho gỡ liên hệ qua hộp xác nhận; liên hệ còn là chủ nhà của căn thì chặn và chỉ chỗ gỡ khỏi căn trước."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ cho Trưởng nhóm gộp hai liên hệ trùng: còn một liên hệ giữ đủ số, loại và các căn của cả hai."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ cho mỗi vai làm đúng những việc bảng quyền cho, ở cả màn, cửa ghi và cơ sở dữ liệu."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ màn đúng khuôn Lưới ở bốn khổ màn hình, sáng và tối, đủ các trạng thái trống, lỗi, đang tải, một phần, không đủ quyền."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ cho tra một người bằng số đủ gõ ở ô lọc cột số: lưới còn đúng liên hệ có số ấy, không hiện số của ai khác, không để dấu mở số; tra quá 30 lần một phút thì bị chặn."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ khai đủ khái niệm, quyền và màn mới trong mô hình dữ liệu và sổ màn của kho."
+    }
   ],
   "wont_do": [
-    {"id": "AC-8", "p": "Sẽ KHÔNG để người sàn này đọc hay sửa liên hệ của sàn khác, và trang khách không bao giờ thấy liên hệ."},
-    {"id": "OOS-1", "p": "Chưa làm: xoá tên và số theo yêu cầu của chủ dữ liệu, lưu khách từ màn Đã gửi, nạp liên hệ từ tệp — mỗi việc có hàng riêng."},
-    {"id": "OOS-2", "p": "Chưa làm: luật một chủ nhà một Đầu chủ, Cơ hội, Lead, Dòng thời gian của Quỹ hàng — đã cắt khỏi MVP."},
-    {"id": "OOS-3", "p": "Chưa làm: màn đọc lại ai đã mở số, và tách lại một lần gộp."},
-    {"id": "OOS-4", "p": "Chưa làm: danh sách dạng thẻ cho điện thoại — màn giữ dạng bảng ở mọi khổ."},
-    {"id": "OOS-5", "p": "Chưa làm trong lần này: mục «Liên hệ» trên thanh bên; chủ kho chọn chỗ ở Hỏi-3, dòng ấy đi qua dãy giữ thanh bên. Tới lúc đó màn mở bằng địa chỉ."}
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG để người sàn này đọc hay sửa liên hệ của sàn khác, và trang khách không bao giờ thấy liên hệ."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Chưa làm: xoá tên và số theo yêu cầu của chủ dữ liệu (hàng 18b), lưu khách từ màn Đã gửi (hàng 18), nạp liên hệ từ tệp (hàng 11b)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Chưa làm: luật một chủ nhà một Đầu chủ, Cơ hội, Lead, Dòng thời gian của Quỹ hàng — đã cắt khỏi MVP."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Chưa làm: màn đọc lại ai đã mở số (hàng 19a đọc cả số chủ lẫn số liên hệ), tách lại một lần gộp, lấy lại liên hệ đã gỡ nhầm (đề nghị hàng 18b nhận)."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Chưa làm: đổi người phụ trách hàng loạt khi bàn giao (hàng 18a); lần này chỉ có cột và đổi từng liên hệ."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Chưa làm: trường riêng cho liên hệ (hàng mới sau IA-1), trạng thái, địa chỉ, ngày sinh, sửa nhiều liên hệ một lần, góc nhìn đã lưu, tìm ở ô ⌘K; xuất danh bạ thì không làm vì số đủ sẽ rời sàn."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Chưa làm: danh sách dạng thẻ cho điện thoại — màn giữ dạng bảng ở mọi khổ."
+    },
+    {
+      "id": "OOS-7",
+      "p": "Chưa làm trong lần này: mục «Liên hệ» trên thanh bên và chữ của cột thứ hai; chủ kho chọn chỗ ở Hỏi-3, dòng ấy đi qua dãy giữ thanh bên. Tới lúc đó màn mở bằng địa chỉ, lọc loại đã chạy được."
+    }
   ],
-  "scope_plain": "Năm phần dưới đây cố ý để ngoài lần này:",
+  "scope_plain": "Bảy phần dưới đây cố ý để ngoài lần này:",
   "coverage_plain": [
-    {"i": 0, "p": "Đủ vòng đời liên hệ: xem, thêm, sửa, gỡ, gộp đều có tiêu chí (AC-1 tới AC-6); xoá dữ liệu cá nhân để hàng riêng."},
-    {"i": 1, "p": "Đủ các đường của số điện thoại: che ba số, hiện đủ, ghi mới, ghi trùng, sai khuôn, sau gộp."},
-    {"i": 2, "p": "Năm người thử với sáu việc ở ba lớp, đối chiếu với bảng quyền (AC-7 ai làm được gì)."},
-    {"i": 3, "p": "Dòng mình tạo và dòng người khác tạo được thử riêng (AC-7)."},
-    {"i": 4, "p": "Mỗi tiêu chí đo ở đúng lớp người dùng gặp: màn, cửa ghi, cơ sở dữ liệu, mô hình."},
-    {"i": 5, "p": "Liên hệ đang là chủ nhà của căn: tên hiện ở hồ sơ căn khi sửa, chặn gỡ, chuyển căn khi gộp."},
-    {"i": 6, "p": "Hai người cùng sửa, hai người cùng thêm một số: người sau không ghi đè mù."},
-    {"i": 7, "p": "Số đủ không lọt qua trang, địa chỉ, bộ nhớ máy, nhật ký, trang khách hay vai công khai."},
-    {"i": 8, "p": "Bốn khổ màn hình nhân mười ba trạng thái, sáng và tối (AC-9 khuôn Lưới)."},
-    {"i": 9, "p": "Cùng sàn thì làm theo quyền, sàn khác thì không chạm được (AC-8 cách ly sàn)."}
+    {
+      "i": 0,
+      "p": "Đủ vòng đời liên hệ: xem, thêm, sửa, gỡ, gộp đều có tiêu chí (AC-1 tới AC-6); xoá dữ liệu cá nhân để hàng riêng."
+    },
+    {
+      "i": 1,
+      "p": "Đủ các đường của số điện thoại: che ba số, hiện đủ, ghi mới, ghi trùng, sai khuôn, sau gộp."
+    },
+    {
+      "i": 2,
+      "p": "Năm người thử với bảy việc ở ba lớp, đối chiếu với bảng quyền (AC-7 ai làm được gì, AC-11 tra số)."
+    },
+    {
+      "i": 3,
+      "p": "Dòng mình phụ trách, dòng người khác phụ trách, và dòng mình thêm mà đã giao cho người khác được thử riêng (AC-7, AC-4)."
+    },
+    {
+      "i": 4,
+      "p": "Đủ các trường chuẩn của một liên hệ theo RESO và Follow Up Boss: tên, loại, số, email, nguồn khách, ghi chú, người phụ trách (AC-3, AC-4); trạng thái, địa chỉ, ngày sinh để ngoài."
+    },
+    {
+      "i": 5,
+      "p": "Tìm một người theo tên, theo ba số cuối, theo số đủ (AC-11 tra số) và theo loại ở cột thứ hai (AC-1)."
+    },
+    {
+      "i": 6,
+      "p": "Mỗi tiêu chí đo ở đúng lớp người dùng gặp: màn, cửa ghi, cơ sở dữ liệu, mô hình."
+    },
+    {
+      "i": 7,
+      "p": "Liên hệ đang là chủ nhà của căn: tên hiện ở hồ sơ căn khi sửa, chặn gỡ, chuyển căn khi gộp."
+    },
+    {
+      "i": 8,
+      "p": "Hai người cùng sửa, hai người cùng thêm một số: người sau không ghi đè mù."
+    },
+    {
+      "i": 9,
+      "p": "Số đủ không lọt qua trang, địa chỉ, bộ nhớ máy, nhật ký, trang khách hay vai công khai."
+    },
+    {
+      "i": 10,
+      "p": "Bốn khổ màn hình nhân mười ba trạng thái, sáng và tối (AC-9 khuôn Lưới)."
+    },
+    {
+      "i": 11,
+      "p": "Cùng sàn thì làm theo quyền, sàn khác thì không chạm được (AC-8 cách ly sàn)."
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Nặng: theo lối R1, Đầu khách tạo một người mua, người ấy về sau thành chủ nhà một căn, thì Đầu khách đọc được số chủ — trái lời chủ kho «Đầu khách không xem số chủ». Đã xử: Hỏi-2 viết lại, lối R1 có chốt, người tạo thôi thấy và thôi sửa số khi liên hệ thành chủ nhà căn họ không được xem; thêm một ca thử cho đúng người ấy."},
-    {"i": 1, "p": "Nặng: máy đã tự quyết «bấm Sửa thì hiện số trước», mà việc ai thấy số là của chủ kho. Đã xử: rút về Hỏi-2; lối R2 nói rõ «Sửa» không mở ô số; sửa tên mà không đụng số thì số giữ nguyên."},
-    {"i": 2, "p": "Hai tiêu chí còn đợi chữ «Hoàn tác» sau khi thêm và xoá, trong khi luật chung là xoá qua hộp xác nhận, không hoàn tác. Đã xử: sửa câu đợi."},
-    {"i": 3, "p": "Hai người sửa cùng liên hệ thì người sau không biết ai vừa sửa. Đã xử: lời báo nêu tên người sửa cuối, đo bằng hai phiên thật."},
-    {"i": 4, "p": "Chưa nói dòng nào được «Hiện số», và thiếu ca người được xem số chủ nhưng không tạo liên hệ. Đã xử: màn nhận cờ «được hiện số», «được sửa»; thêm ca người ấy thấy số, không sửa được."}
+    {
+      "i": 0,
+      "p": "Nặng: theo lối R1, Đầu khách tạo một người mua, người ấy về sau thành chủ nhà một căn, thì Đầu khách đọc được số chủ — trái lời chủ kho «Đầu khách không xem số chủ». Đã xử: Hỏi-2 viết lại, lối R1 có chốt, người tạo thôi thấy và thôi sửa số khi liên hệ thành chủ nhà căn họ không được xem; thêm một ca thử cho đúng người ấy."
+    },
+    {
+      "i": 1,
+      "p": "Nặng: máy đã tự quyết «bấm Sửa thì hiện số trước», mà việc ai thấy số là của chủ kho. Đã xử: rút về Hỏi-2; lối R2 nói rõ «Sửa» không mở ô số; sửa tên mà không đụng số thì số giữ nguyên."
+    },
+    {
+      "i": 2,
+      "p": "Hai tiêu chí còn đợi chữ «Hoàn tác» sau khi thêm và xoá, trong khi luật chung là xoá qua hộp xác nhận, không hoàn tác. Đã xử: sửa câu đợi."
+    },
+    {
+      "i": 3,
+      "p": "Hai người sửa cùng liên hệ thì người sau không biết ai vừa sửa. Đã xử: lời báo nêu tên người sửa cuối, đo bằng hai phiên thật."
+    },
+    {
+      "i": 4,
+      "p": "Chưa nói dòng nào được «Hiện số», và thiếu ca người được xem số chủ nhưng không tạo liên hệ. Đã xử: màn nhận cờ «được hiện số», «được sửa»; thêm ca người ấy thấy số, không sửa được."
+    }
   ]
 }

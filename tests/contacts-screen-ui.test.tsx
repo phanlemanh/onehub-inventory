@@ -5,7 +5,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { label } from "../src/modules/company-config";
-import { buildSampleContacts, sampleContactRows, type ContactType } from "../src/modules/contacts";
+import {
+  CONTACT_TYPES,
+  LEAD_SOURCES,
+  SAMPLE_TEAM,
+  buildSampleContacts,
+  sampleContactRows,
+  type ContactType,
+  type LeadSource,
+} from "../src/modules/contacts";
 import { SampleContactsScreen, type ContactsWords } from "../src/modules/contacts/ui";
 
 import { tallGridViewport } from "./virtual-viewport";
@@ -69,9 +77,15 @@ const WORDS: ContactsWords = {
   ownerOf: label("OwnerOfUnits"),
   createdBy: label("CreatedByMember"),
   createdAt: label("OriginalEntryTimestamp"),
-  types: Object.fromEntries(
-    (["Seller", "Landlord", "Buyer", "Tenant"] as const).map((t) => [t, label(t)]),
-  ) as Record<ContactType, string>,
+  ownerMember: label("ContactOwnerMember"),
+  email: label("ContactEmail"),
+  leadSource: label("LeadSource"),
+  notes: label("ContactNotes"),
+  types: Object.fromEntries(CONTACT_TYPES.map((t) => [t, label(t)])) as Record<ContactType, string>,
+  leadSources: Object.fromEntries(LEAD_SOURCES.map((s) => [s, label(`LeadSource${s}`)])) as Record<
+    LeadSource,
+    string
+  >,
 };
 
 const listingIds = Array.from({ length: 40 }, (_, i) => `listing-${i + 1}`);
@@ -83,7 +97,12 @@ const seed = () =>
     seesOwnerPhones: false,
   });
 
-function draw(state: Parameters<typeof SampleContactsScreen>[0]["state"] = "ready") {
+type Extra = Partial<Pick<Parameters<typeof SampleContactsScreen>[0], "team" | "contactType">>;
+
+function draw(
+  state: Parameters<typeof SampleContactsScreen>[0]["state"] = "ready",
+  extra: Extra = {},
+) {
   const s = seed();
   const view = render(
     <SampleContactsScreen
@@ -92,10 +111,20 @@ function draw(state: Parameters<typeof SampleContactsScreen>[0]["state"] = "read
       state={state}
       title={label("Contact")}
       pageTitle={label("Contact")}
-      roles={["ListAgent"]}
+      roles={extra.team ? ["TeamLead"] : ["ListAgent"]}
+      {...extra}
     />,
   );
   return { s, view };
+}
+
+/** The filter input under a column's header, by the header's words. */
+function filterOf(header: string): HTMLInputElement {
+  const box = document.querySelector<HTMLInputElement>(
+    `input[aria-label*="${header}"], input[placeholder*="${header}"]`,
+  );
+  if (!box) throw new Error(`no filter for ${header}`);
+  return box;
 }
 
 describe("Contacts screen", () => {
@@ -133,6 +162,56 @@ describe("Contacts screen", () => {
     draw();
     await screen.findAllByText(other.fullName);
     expect(screen.queryByRole("button", { name: WORDS.reveal })).toBeNull();
+  });
+
+  it("the record reads the member in charge, the e-mail, the source and the note", async () => {
+    const s = seed();
+    const row = s.rows[0]!;
+    at({ record: row.id });
+    draw();
+    await screen.findAllByText(row.fullName);
+    for (const word of [WORDS.ownerMember, WORDS.email, WORDS.leadSource, WORDS.notes])
+      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(row.email).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(row.notes).length).toBeGreaterThan(0);
+  });
+
+  it("a team lead's edit offers the member in charge; an agent's does not", async () => {
+    const s = seed();
+    const row = s.rows[0]!;
+    at({ record: row.id });
+    draw("ready", { team: SAMPLE_TEAM });
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.edit }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-edit-field="ownerMember"]')).not.toBeNull(),
+    );
+    cleanup();
+    at({ record: row.id });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.edit }));
+    await waitFor(() => expect(screen.getByDisplayValue(row.fullName)).toBeTruthy());
+    expect(document.querySelector('[data-edit-field="ownerMember"]')).toBeNull();
+  });
+
+  it("a whole number typed in the number column's filter keeps the contact that has it, and shows no other", async () => {
+    const { s, view } = draw();
+    const other = s.rows[1]!;
+    const number = s.phones[other.id]![0]!;
+    const typed = `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`;
+    fireEvent.change(filterOf(WORDS.phones), { target: { value: typed } });
+    await waitFor(() => expect(view.container.textContent).toContain(other.fullName));
+    expect(view.container.textContent).not.toContain(s.rows[0]!.fullName);
+    // Only what was typed shows; no other full number reaches the page.
+    const shown = view.container.textContent?.match(/0900\s?000\s?\d{3}/g) ?? [];
+    expect(new Set(shown.map((n) => n.replace(/\s/g, "")))).toEqual(new Set([number]));
+  });
+
+  it("the second column's type entry opens the list filtered to that type", async () => {
+    const { s, view } = draw("ready", { contactType: "Buyer" });
+    const buyer = s.rows.find((r) => r.contactTypes.includes("Buyer"))!;
+    const sellerOnly = s.rows.find((r) => !r.contactTypes.includes("Buyer"))!;
+    await waitFor(() => expect(view.container.textContent).toContain(buyer.fullName));
+    expect(view.container.textContent).not.toContain(sellerOnly.fullName);
   });
 
   it("the draft opens at ?them=1 with empty fields", async () => {

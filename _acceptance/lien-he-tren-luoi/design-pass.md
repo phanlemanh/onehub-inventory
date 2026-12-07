@@ -1,18 +1,18 @@
 ---
 slug: lien-he-tren-luoi
-at: 2026-12-07T04:20:00Z
+at: 2026-12-07T09:30:00Z
 route: http://localhost:3495/proto/lien-he-tren-luoi?role=<vai>&record=<mã liên hệ>&state=<trạng thái> (máy chạy thử của dãy P, dữ liệu mẫu, không cơ sở dữ liệu; màn thật ở /contacts vào ở S3)
 material: real-components
 context: host-embedded
 context_scenes: []
 reaction: nac-1 (anh-gui-kem-trang)
-options: anh/cho-dat-a-*, anh/cho-dat-b-*
+options: anh/cho-dat-a-*, anh/cho-dat-b-*, anh/cot2-a-*
 divergence: opened
 ds_skill: inventory-ui
-states: [danh-sach, dang-tai, trong, loi, mot-phan, khong-quyen, ho-so, hien-so, sua, so-trung, nhap, nhap-loi, menu-dau-chu, menu-truong-nhom, gop, con-chu-nha, xoa-hoi, dau-khach]
+states: [danh-sach, dang-tai, trong, loi, mot-phan, khong-quyen, ho-so, hien-so, sua, so-trung, nhap, nhap-loi, menu-dau-chu, menu-truong-nhom, gop, con-chu-nha, xoa-hoi, dau-khach, nhap-du, sua-truong-nhom, tra-so, tra-so-khong, cot2]
 breakpoints: [mobile-360, mobile-414, desktop-1024, desktop-1440]
 themes: [light, dark]
-patched: 9
+patched: 10
 deferred: 3
 ---
 # design-pass — lien-he-tren-luoi
@@ -21,7 +21,8 @@ Màn Liên hệ dựng thật bằng mã của hàng (lưới chung, ngăn hồ 
 với dữ liệu mẫu của sàn MAU (40 chủ bán, 10 người mua, số `0900 000 0xx`). Mọi việc ghi đi qua cửa mẫu giữ đúng luật máy
 chủ sẽ giữ: một số một liên hệ, so phiên bản khi sửa, không xoá liên hệ đang là chủ nhà. Vai giả bằng `?role=`. Mục
 «Liên hệ» trên thanh bên chưa có trong mã (`src/app/(app)/nav.ts` thuộc dãy I, phán quyết G-0712-5): hai lối chỗ đặt
-vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng chỗ, cùng dữ liệu.
+vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng chỗ, cùng dữ liệu. Cột thứ hai (lối A, chủ kho duyệt cả gói
+07/12) cũng vẽ thêm như vậy; còn lọc theo loại thì màn chạy thật qua `?loai=`, nên ảnh «Người mua» là màn thật.
 
 ## Ma trận capture
 
@@ -50,6 +51,11 @@ vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng ch�
 | con-chu-nha (Hỏi-4 lối C) | 360, 1440 | light | anh/con-chu-nha-360.jpg, anh/con-chu-nha-1440.jpg |
 | xoa-hoi | 360, 1440 | light | anh/xoa-hoi-360.jpg, anh/xoa-hoi-1440.jpg |
 | dau-khach (hồ sơ, Hỏi-2 lối R1) | 1440 | light | anh/dau-khach-1440.jpg |
+| nhap-du (hồ sơ nháp đủ trường: Email liên hệ, Nguồn khách, Ghi chú liên hệ) | 360, 1440 | light | anh/nhap-du-360.jpg, anh/nhap-du-1440.jpg |
+| sua-truong-nhom (Trưởng nhóm đổi Người phụ trách) | 360, 1440 | light | anh/sua-truong-nhom-360.jpg, anh/sua-truong-nhom-1440.jpg |
+| tra-so (gõ trọn số ở bộ lọc cột Số liên hệ) | 360, 1440 | light | anh/tra-so-360.jpg, anh/tra-so-1440.jpg |
+| tra-so-khong (số không thuộc liên hệ nào) | 1440 | light | anh/tra-so-khong-1440.jpg |
+| cot2 lối A (Tất cả liên hệ + Theo loại, có vệt đường dẫn) | 1440 | light | anh/cot2-a-1440.jpg, anh/cot2-a-nguoi-mua-1440.jpg |
 | chỗ đặt lối A (sau «Đã gửi») | 360, 1440 | light | anh/cho-dat-a-360.jpg, anh/cho-dat-a-1440.jpg |
 | chỗ đặt lối B (trước «Đã gửi») | 360, 1440 | light | anh/cho-dat-b-360.jpg, anh/cho-dat-b-1440.jpg |
 
@@ -69,6 +75,7 @@ vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng ch�
 - Tiêu đề hộp gộp dài đè lên nút đóng ở 360 — tiêu đề còn «Gộp liên hệ», tên người chuyển vào câu mô tả.
 - Bốn nhãn cột trùng chữ đã viết ở màn khác («Tên», «Loại», «Số điện thoại», «Người tạo») — đổi thành «Tên liên hệ», «Loại liên hệ», «Số liên hệ», «Người thêm»; ảnh chụp lại.
 - Hộp chặn khi xoá liên hệ còn là chủ nhà dựng riêng một hộp thoại, trái luật «màn không dựng lại hành vi» — nay là lời báo chung ở góc màn (`anh/con-chu-nha-*.jpg`).
+- Cột «Người thêm» chiếm chỗ của cột «Người phụ trách» (chủ kho duyệt cả gói): «Người thêm» chuyển vào hồ sơ, lưới giữ bảy cột ở 1440.
 - Bản bấm được chuyển từ `/contacts` sang `/proto/lien-he-tren-luoi`: kho chặn trang `/contacts` khi màn còn «dự kiến» và các việc của liên hệ còn «dự kiến»; màn thật vào cùng cửa ghi ở S3.
 
 ### Nhóm 2 — đòi-đổi-DS/component (chờ Gate 1)

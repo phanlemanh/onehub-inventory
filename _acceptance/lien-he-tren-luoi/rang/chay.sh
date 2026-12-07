@@ -27,5 +27,7 @@ case "${1:-}" in
   E9) $PW tests/e2e/lien-he.spec.ts --grep "bốn khổ|axe" && python3 tools/proof_gate/check.py --root . ;;
   E10) make ontology && $V tests/lien-he-mo-hinh.test.ts src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts tests/boundaries.test.ts \
       && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts && $VDB tests/db/so-chu-nha.db.test.ts ;;
-  *) echo "usage: chay.sh E1..E10" >&2; exit 2 ;;
+  E12) $V src/modules/contacts/contacts-http.test.ts -t "tra số" && $VDB tests/db/lien-he.db.test.ts -t "tra số" \
+      && $V tests/contacts-screen-ui.test.tsx -t "whole number" && $PWDB tests/e2e-db/lien-he.spec.ts --grep "tra số" ;;
+  *) echo "usage: chay.sh E1..E12" >&2; exit 2 ;;
 esac

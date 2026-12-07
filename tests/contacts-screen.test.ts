@@ -61,6 +61,28 @@ describe("contactInputProblems", () => {
     ]);
   });
 
+  it("checks the e-mail, the source and the note, each at its field; empty ones are fine", () => {
+    expect(contactInputProblems({ ...ok, email: "", leadSource: null, notes: "" })).toEqual([]);
+    expect(
+      contactInputProblems({ ...ok, email: "lien-he@example.com", leadSource: "Referral" }),
+    ).toEqual([]);
+    expect(
+      contactInputProblems({
+        ...ok,
+        email: "khong co a cong",
+        leadSource: "Somewhere",
+        notes: "x".repeat(1001),
+      }),
+    ).toEqual([
+      { field: "email", why: "invalid" },
+      { field: "leadSource", why: "invalid" },
+      { field: "notes", why: "too-long" },
+    ]);
+    expect(contactInputProblems({ ...ok, email: `${"x".repeat(250)}@a.vn` })).toEqual([
+      { field: "email", why: "too-long" },
+    ]);
+  });
+
   it("phoneDigits keeps the valid numbers as digits, in order", () => {
     expect(phoneDigits(["0900 000 001", "", "abc", "0900.000.002"])).toEqual([
       "0900000001",
@@ -95,6 +117,20 @@ describe("sampleContactRows", () => {
     expect(rows[0]).toMatchObject({ mine: true, createdBy: SAMPLE_VIEWER, canReveal: true });
     expect(rows[1]).toMatchObject({ mine: false, canReveal: false });
     expect(rows[1]!.createdBy).not.toBe(SAMPLE_VIEWER);
+  });
+
+  it("mine follows the member in charge, not who added it: a handed-over contact is no longer the viewer's", () => {
+    const { rows } = sampleContactRows({
+      data: data(),
+      unitOf,
+      scope: "own",
+      seesOwnerPhones: false,
+    });
+    const handed = rows.find(
+      (r) => r.createdBy === SAMPLE_VIEWER && r.ownerMember !== SAMPLE_VIEWER,
+    )!;
+    expect(handed).toMatchObject({ mine: false, canReveal: false });
+    for (const r of rows) expect(r.mine).toBe(r.ownerMember === SAMPLE_VIEWER);
   });
 
   it("viewOwnerPhone reveals an owner someone else made; the company scope reveals all", () => {
@@ -174,6 +210,33 @@ describe("sampleContactsDoor", () => {
     expect(await d.remove(free.id)).toEqual({ kind: "removed" });
     expect(d.rows().some((r) => r.id === free.id)).toBe(false);
     expect(await d.remove(free.id)).toEqual({ kind: "refused", why: "not-found" });
+  });
+
+  it("an edit keeps the member in charge unless one is sent, and moves mine with it", async () => {
+    const { door: d, seed } = door("company");
+    const row = seed.rows[0]!;
+    const numbers = seed.phones[row.id]!;
+    const kept = await d.update(row.id, 1, { ...ok, phones: numbers, email: "a@example.com" });
+    expect(kept).toMatchObject({
+      kind: "saved",
+      row: { ownerMember: row.ownerMember, email: "a@example.com" },
+    });
+    const moved = await d.update(row.id, 2, {
+      ...ok,
+      phones: numbers,
+      ownerMember: "[Tên] Đồng nghiệp 03",
+    });
+    expect(moved).toMatchObject({
+      kind: "saved",
+      row: { ownerMember: "[Tên] Đồng nghiệp 03", mine: false },
+    });
+  });
+
+  it("lookup finds the contact that keeps a whole number, by id only", async () => {
+    const { door: d, seed } = door();
+    const row = seed.rows[2]!;
+    expect(await d.lookup(seed.phones[row.id]![0]!)).toEqual({ kind: "found", id: row.id });
+    expect(await d.lookup("0911111111")).toEqual({ kind: "none" });
   });
 
   it("reveal is refused where the viewer may not see the numbers", async () => {

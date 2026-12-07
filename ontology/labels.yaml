@@ -880,3 +880,53 @@ concepts:
     own: true
     pref: Gộp với…
     en: Merge with…
+  ContactEmail:
+    kind: field
+    reso: Email
+    pref: Email liên hệ
+    en: Email
+  LeadSource:
+    kind: field
+    reso: LeadSource
+    pref: Nguồn khách
+    en: Lead source
+  ContactNotes:
+    kind: field
+    reso: Notes
+    pref: Ghi chú liên hệ
+    en: Notes
+  ContactOwnerMember:
+    kind: field
+    reso: OwnerMemberKey
+    pref: Người phụ trách
+    en: Assigned member
+  LeadSourceReferral:
+    kind: value
+    own: true
+    pref: Người giới thiệu
+    en: Referral
+  LeadSourceSocialZalo:
+    kind: value
+    own: true
+    pref: Zalo
+    en: Zalo
+  LeadSourceSocialFacebook:
+    kind: value
+    own: true
+    pref: Facebook
+    en: Facebook
+  LeadSourcePortal:
+    kind: value
+    own: true
+    pref: Trang tin đăng
+    en: Listing portal
+  LeadSourceCanvass:
+    kind: value
+    own: true
+    pref: Đi tuyến
+    en: Canvassing
+  LeadSourceOther:
+    kind: value
+    own: true
+    pref: Khác
+    en: Other

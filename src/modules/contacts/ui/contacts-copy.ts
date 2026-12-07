@@ -14,7 +14,9 @@ export const CONTACTS_COPY = {
   ownsMore: (first: string, more: number) => (more > 0 ? `${first} +${more}` : first),
   /** Beside a masked number when the contact keeps more than one. */
   morePhones: (n: number) => `+${n} số`,
-  phoneHidden: `Số đủ chỉ hiện cho người thêm, ${LABELS.TeamLead.pref} và người được xem số chủ nhà của căn.`,
+  phoneHidden: `Số đủ chỉ hiện cho ${LABELS.ContactOwnerMember.pref.toLocaleLowerCase("vi")}, ${LABELS.TeamLead.pref} và người được xem số chủ nhà của căn.`,
+  /** A field of the record with nothing in it. */
+  none: "—",
   phonePlaceholder: "0900 000 000",
   addPhone: "Thêm số",
   removePhone: (n: number) => `Bỏ số thứ ${n}`,
@@ -25,6 +27,11 @@ export const CONTACTS_COPY = {
   phonesTooMany: "Mỗi liên hệ giữ tối đa năm số.",
   phoneInvalid: "Số cần 10 chữ số, bắt đầu bằng 0.",
   phoneRepeated: "Số này đã gõ ở trên.",
+  emailInvalid: `${LABELS.ContactEmail.pref} cần dạng ten@mien.vn.`,
+  emailTooLong: `${LABELS.ContactEmail.pref} dài quá 254 ký tự.`,
+  leadSourceInvalid: `Chọn ${LABELS.LeadSource.pref.toLocaleLowerCase("vi")} trong danh sách.`,
+  leadSourceNone: "Chưa rõ",
+  notesTooLong: `${LABELS.ContactNotes.pref} dài quá 1000 ký tự.`,
   numberTaken: (name: string) => `Số này đã là của ${name}.`,
   openTaken: (name: string) => `Mở ${name}`,
   saving: "Đang lưu…",
