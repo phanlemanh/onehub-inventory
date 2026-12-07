@@ -52,7 +52,7 @@ sửa ngay ở S3; năm tệp chung chỉ sửa khi giám sát nhắn «mở t�
 | `listing-details-edit.tsx` | thêm đọc lại trạng thái đã lưu (`useListingStatus`), như `useListingPrice` đã có | hồ sơ hôm nay không đọc lại trạng thái sau khi lưu |
 | `use-listing-cell-edit.tsx` | `writeListing` vá giá và trạng thái vào dòng của danh sách thẻ | thẻ điện thoại hôm nay không nhận giá trị mới |
 | `record-showcase.tsx` | khe 3d ở trang thử thôi là phần đứng thay | trang thử `/proto/ho-so-can` |
-| `design/screens/inventory.yaml` | thêm hai trạng thái của màn | bảng trạng thái của màn |
+| `design/screens/inventory.yaml` | thêm ba trạng thái của màn (`sua-nhanh-gia`, `sua-nhanh-trang-thai`, `sua-nhanh-loi`) | bảng trạng thái của màn |
 
 Lối khác (không chạm tệp chung): khe 3d vẽ hai nút viền «Đổi giá» và «Đổi trạng thái» cuối phần Tóm tắt, và tải lại
 hồ sơ sau khi lưu. Lối này lệch lời Cổng Đáng («chạm khối giá và huy hiệu») và không cho thẻ danh sách đọc giá trị mới
@@ -99,12 +99,16 @@ khi chưa tải lại — nêu ở Hỏi-1 để chủ kho chọn.
 ### 4. Hành vi
 
 - Chỉ dưới 768 px. Từ 768 khối giá và huy hiệu giữ chữ đọc như hôm nay (sửa ở ô của lưới).
-- Khối giá và huy hiệu là nút khi người xem có quyền `updateListing` qua bộ nút theo quyền của hàng 9e; tên đọc «Đổi giá,
-  đang 3,2 tỷ», «Đổi trạng thái, đang Đang bán»; vùng chạm cao ít nhất 44 px; một dấu bút chì nhỏ cạnh chữ nói «chạm để
+- Khối giá và huy hiệu là nút khi người xem có quyền `updateListing` qua bộ nút theo quyền của hàng 9e; tên đọc «Đổi giá
+  3,2 tỷ», «Đổi trạng thái Đang bán»; vùng chạm cao ít nhất 44 px; một dấu bút chì nhỏ cạnh chữ nói «chạm để
   sửa». Không quyền: không nút, không dấu.
 - Ngăn là `Sheet side="bottom"` của kho (đang dùng cho ngăn «Lọc» của danh sách thẻ); chuyển động của bộ kit, không thêm
   chuyển động riêng. Mở ngăn: tiêu điểm vào ô giá (giá) hay nấc đầu (trạng thái); đóng: tiêu điểm về khối vừa chạm.
-- Chọn một nấc không đòi thêm: lưu ngay (như ô của hàng 4). Nấc đòi thêm: ngăn đóng, hộp `StatusNeedsDialog` của hàng 4 mở.
+- Chọn một nấc không đòi thêm: lưu ngay (như ô của hàng 4). Nấc đòi thêm: theo Hỏi-2 — khuyến nghị ngăn đóng, hộp
+  `StatusNeedsDialog` của hàng 4 mở giữa màn như ở lưới; lối khác: các trường ấy hiện trong ngăn.
+- Không chữ mới: tên đọc của hai nút là `CELL_EDIT_COPY.changePrice` / `changeStatus` nối với giá hay nhãn đang hiện;
+  tiêu đề ngăn, «Thôi», câu lỗi, câu khoá đều là câu có sẵn của hàng 4 và bảng nhãn. Chữ nào thiếu thì báo giám sát.
+- Đóng ngăn bằng «Thôi», Esc hay chạm nền: không lưu gì. `Sheet` của kho không có cử chỉ vuốt.
 - «Đang bán» chỉ có trong danh sách khi vai có `activateListing` (như ô của hàng 4).
 - Sau khi lưu: thông báo của hàng 4 với «Hoàn tác»; hồ sơ và thẻ danh sách đọc giá trị mới.
 

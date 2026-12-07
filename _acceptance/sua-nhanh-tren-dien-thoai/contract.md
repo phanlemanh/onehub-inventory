@@ -31,7 +31,7 @@ Source input: hàng 3d của `docs/plan/lo-trinh.json` · `opportunity.md` · `d
   tắt, Then một ngăn trượt lên từ đáy màn với tiêu đề «Đổi giá», ô giá có sẵn giá hiện tại đúng tới đồng, dòng «Hiểu
   là: …» đọc theo luật đọc giá của hàng 4 và đổi theo chữ gõ, tiêu điểm ở ô giá; When gõ một giá đổi không quá 20% rồi
   «Lưu», Then ngăn đóng, khối giá đọc giá mới, thông báo «Đã lưu» của hàng 4 có «Hoàn tác», tiêu điểm về khối giá; When
-  «Thôi» hay vuốt đóng, Then không lưu gì.
+  đóng ngăn bằng «Thôi», Esc hay chạm nền ngoài ngăn, Then không lưu gì.
 - **AC-2** — Given ngăn «Đổi giá», When gõ một giá đổi quá 20% so với giá đang lưu rồi «Lưu», Then chưa lưu gì; ngăn hiện
   khối hỏi lại của hàng 4 với giá cũ → giá mới; When xác nhận, Then lưu như AC-1; When «Thôi», Then về ô giá với chữ đã
   gõ, không lưu. Ngưỡng là `PRICE_SWING_ASK` của hàng 4 — đổi ngưỡng ấy thì cả ô của lưới và ngăn này cùng đổi. Chữ không
@@ -41,13 +41,14 @@ Source input: hàng 3d của `docs/plan/lo-trinh.json` · `opportunity.md` · `d
   tại không có trong danh sách; «Đang bán» chỉ có khi vai có quyền `activateListing` (Đầu khách không thấy nó); When chọn
   một nấc không đòi thêm (ví dụ «Tạm ngừng»), Then lưu ngay, huy hiệu đọc nấc mới, thông báo có «Hoàn tác»; Given căn ở
   nấc cuối (Đã bán, Ngừng hẳn), Then chạm huy hiệu mở ngăn chỉ có câu `lockedFinal` của hàng 4, không nấc nào.
-- **AC-4** — Given ngăn «Đổi trạng thái», When chọn «Đã bán», Then hộp hỏi thêm của hàng 4 (`StatusNeedsDialog`) mở, đòi giá
+- **AC-4** `[cross-layer]` — Given ngăn «Đổi trạng thái», When chọn «Đã bán», Then hộp hỏi thêm của hàng 4 (`StatusNeedsDialog`;
+  chỗ của nó theo Hỏi-2) mở, đòi giá
   chốt và ngày bán, không lưu được khi thiếu (câu `missing`); When chọn «Ngừng hẳn», Then hộp đòi lý do trong
   `WITHDRAWN_REASONS`; When điền đủ rồi lưu, Then huy hiệu đọc nấc mới và lưu một lần qua cửa lưu của hàng 4 với đúng giá
-  chốt, ngày, lý do đã điền.
+  chốt, ngày, lý do đã điền — thân ấy qua được handler thật của `PATCH /api/v1/listings/[id]`.
 - **AC-5** — Given căn Đã bán, When chạm khối giá ở 360 hay 414, Then ngăn mở chỉ có câu `lockedClosed` của hàng 4 (giá giữ
   như lúc bán), không ô giá, không nút «Lưu»; không cách nào trong ngăn gửi một lần lưu giá.
-- **AC-6** — Given cửa lưu trả một trong năm kết cục không lưu (mất mạng, căn vừa đổi, bị từ chối, phiên hết hạn, máy chủ
+- **AC-6** `[cross-layer]` — Given cửa lưu trả một trong năm kết cục không lưu (mất mạng, căn vừa đổi, bị từ chối, phiên hết hạn, máy chủ
   lỗi), Then ngăn giữ chữ đã gõ hay nấc đã chọn và hiện đúng câu `saveFailed` của hàng 4 cho kết cục ấy; When bấm «Hoàn tác»
   của thông báo, Then giá hay trạng thái về giá trị trước qua cùng cửa lưu, thông báo `undone`; hoàn tác lỗi thì câu
   `undoFailed`. Mã của khe 3d không chứa ngưỡng giá, bảng nấc trạng thái hay câu lỗi riêng: nó gọi `edit-rules.ts` và
@@ -55,12 +56,12 @@ Source input: hàng 3d của `docs/plan/lo-trinh.json` · `opportunity.md` · `d
 - **AC-7** — Given vai không có quyền `updateListing` (Quản trị sàn), Then ở 360 và 414 khối giá và huy hiệu là chữ đọc,
   không là nút, không dấu «chạm để sửa», chạm vào không mở ngăn; Given Đầu chủ, Đầu khách, Trưởng nhóm, Then hai khối là
   nút. Quyền đọc qua bộ nút theo quyền của hàng 9e, không danh sách vai viết tay.
-- **AC-8** — Given đã lưu một giá hay một trạng thái từ hồ sơ trên điện thoại, Then hồ sơ đọc giá trị mới ngay, và When
+- **AC-8** `[cross-layer]` — Given đã lưu một giá hay một trạng thái từ hồ sơ trên điện thoại, Then hồ sơ đọc giá trị mới ngay, và When
   đóng hồ sơ, Then thẻ của căn ấy trên danh sách đọc cùng giá trị mới, không tải lại trang; When hoàn tác, Then cả hai về
   giá trị cũ.
 - **AC-9** — Given hồ sơ mở ở 768, 1024 hay 1440, Then khối giá và huy hiệu giữ như hôm nay (chữ đọc, không nút, không
-  ngăn) — sửa ở ô của lưới; Given 360 và 414, Then hai nút có tên đọc «Đổi giá, đang <giá>» và «Đổi trạng thái, đang
-  <nấc>», vùng chạm cao ít nhất 44 px; ngăn đang mở ở 360 sáng và tối không có lỗi trợ năng tự động.
+  ngăn) — sửa ở ô của lưới; Given 360 và 414, Then hai nút có tên đọc bắt đầu bằng chữ «Đổi giá», «Đổi trạng thái» có sẵn của hàng 4 và
+  chứa giá hay nhãn nấc đang hiện, vùng chạm cao ít nhất 44 px; ngăn đang mở ở 360 sáng và tối không có lỗi trợ năng tự động.
 
 ## Coverage
 
@@ -104,7 +105,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - **OOS-2** — Sửa nhanh ngay trên thẻ của danh sách, không mở hồ sơ: Quỹ hàng sửa từ hồ sơ; thẻ giữ việc mở hồ sơ.
 - **OOS-3** — Sửa nhiều căn một lúc trên điện thoại.
 - **OOS-4** — Lối sửa thứ hai trên máy tính (từ 768): ô của lưới (hàng 4) là lối duy nhất ở đó.
-- **OOS-5** — Đổi luật sửa (ngưỡng 20%, bảng nấc, nấc đòi thêm) hay câu chữ của hàng 4: hàng này chỉ gọi chúng.
+- **OOS-5** — Đổi luật sửa (ngưỡng 20%, bảng nấc, nấc đòi thêm) hay câu chữ của hàng 4: hàng này chỉ gọi chúng; chữ nào
+  thiếu thì báo giám sát, không viết trong khe.
 
 ## Notes
 
@@ -112,6 +114,9 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Hỏi-1 (chỉ chủ kho quyết, dễ đảo trước S3): cách chạm và hộp sửa — (A, khuyến nghị) khối giá và huy hiệu thành nút mở
   ngăn đáy `Sheet` của kho; (B) hai nút viền «Đổi giá», «Đổi trạng thái» cuối phần Tóm tắt, không chạm tệp dùng chung, lệch
   lời Cổng Đáng và thẻ danh sách chỉ đọc giá trị mới sau khi tải lại (AC-8 phải viết lại).
+- Hỏi-2 (chỉ chủ kho quyết, dễ đảo): chọn «Đã bán» hay «Ngừng hẳn» — (A, khuyến nghị) ngăn đóng, hộp hỏi thêm của hàng 4
+  mở giữa màn như ở lưới; (B) các trường của hộp ấy hiện ngay trong ngăn đáy, phải mở rộng `StatusNeedsDialog` của hàng 4
+  (tệp ngoài vùng, hỏi giám sát) và đo lại hộp ở lưới.
 - Vùng hàng nới bảy tệp theo quyết định giám sát U-5 (chờ chủ kho chuẩn y). S3 phần tệp dùng chung
   (`listing-record-full.tsx`, `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `record-showcase.tsx`,
   `design/screens/inventory.yaml`) chờ #204, #207, #208 vào main.
