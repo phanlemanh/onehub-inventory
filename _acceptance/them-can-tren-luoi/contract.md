@@ -85,12 +85,11 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
 
 ## Vai × Màn
 
-| Vai          | Dòng trống | Dán thêm căn | Nút «Thêm căn» |
-| ------------ | ---------- | ------------ | -------------- |
-| Đầu chủ      | có         | có           | có             |
-| Trưởng nhóm  | có         | có (chọn giữ) | có            |
-| Đầu khách    | không      | không        | không          |
-| Quản trị sàn | không      | không        | không          |
+Dòng trống, dán thêm căn và nút «Thêm căn» theo vai (AC-1, AC-7, AC-8, AC-9):
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| inventory | được — dòng trống, dán thêm căn, nút «Thêm căn»; căn mới do mình giữ | chặn — không dòng trống, không dán thêm căn, cửa thêm trả 403 | được — dòng trống (Enter mở bản nháp có ô chọn Đầu chủ), dán thêm căn có ô chọn Đầu chủ, nút «Thêm căn» | chặn — không dòng trống, không dán thêm căn, cửa thêm trả 403 |
 
 ## Đường đo
 
