@@ -1,21 +1,21 @@
 {
-  "feature_plain": "Mọi cài đặt về một chỗ: dải biểu tượng chỉ còn Hôm nay, Bảng hàng, Đã gửi và một mục Cài đặt cuối dải; mở ra là nhóm của chính người dùng (Giao diện) và nhóm của sàn (Thành viên, sáu phần Tuỳ chỉnh của sàn, Nạp tệp).",
+  "feature_plain": "Mọi cài đặt về một chỗ: dải biểu tượng chỉ còn Hôm nay, Bảng hàng, Đã gửi và một mục Cài đặt cuối dải; mở ra là nhóm «Cá nhân» (Giao diện) và nhóm «Sàn» (Thành viên, sáu phần Tuỳ chỉnh của sàn, Nạp tệp); đầu trang đọc «Cài đặt › ‹chỗ›».",
   "will_do": [
     { "id": "AC-1", "p": "Sẽ để dải biểu tượng của mọi vai đúng bốn mục: Hôm nay, Bảng hàng, Đã gửi, Cài đặt (bánh răng, cuối dải); thanh đáy điện thoại giữ nguyên." },
-    { "id": "AC-2", "p": "Sẽ mở Cài đặt vào trang Giao diện, cột thứ hai có hai nhóm: nhóm đầu mang tên người, nhóm sau mang tên sàn; mọi mục cùng một kiểu, không số." },
+    { "id": "AC-2", "p": "Sẽ mở Cài đặt vào trang Giao diện, cột thứ hai có hai nhóm: nhóm đầu «Cá nhân», nhóm sau «Sàn» — chữ cố định, không lấy tên người hay tên sàn; mọi mục cùng một kiểu, không số." },
     { "id": "AC-3", "p": "Sẽ chỉ hiện mỗi mục với vai có quyền: Thành viên cho Quản trị sàn, Nạp tệp cho Đầu chủ và Trưởng nhóm (ngay trên Mẫu nhập); gõ thẳng địa chỉ không có quyền thì thấy «Không đủ quyền» mà cột vẫn còn." },
-    { "id": "AC-4", "p": "Sẽ cho mỗi chỗ một địa chỉ dưới /settings; mở chỗ nào thì mục Cài đặt và đúng mục ấy sáng, kể cả Nạp tệp ở địa chỉ cũ /nhap-tep." },
+    { "id": "AC-4", "p": "Sẽ cho mỗi chỗ một địa chỉ dưới /settings; mở chỗ nào thì mục Cài đặt và đúng mục ấy sáng, kể cả Nạp tệp ở địa chỉ cũ /nhap-tep; đầu trang đọc «Cài đặt › ‹tên mục vừa bấm›», thẻ trình duyệt mang tên mục, không còn tiêu đề «Tuỳ chỉnh của sàn»." },
     { "id": "AC-5", "p": "Sẽ chuyển liên kết cũ (/members, /company-layer, có hay không ?part=) tới địa chỉ mới ngay ở phản hồi đầu tiên; người chưa đăng nhập đăng nhập xong về đúng chỗ mới." },
-    { "id": "AC-6", "p": "Sẽ thêm mục «Cài đặt» vào menu tài khoản, dẫn vào Giao diện; menu vẫn giữ hàng Giao diện và Đăng xuất." },
-    { "id": "AC-7", "p": "Sẽ có trang Giao diện với ba lựa chọn Sáng, Tối, Theo thiết bị; chọn là đổi ngay, giữ qua tải lại, Theo thiết bị thì đi theo máy." },
-    { "id": "AC-8", "p": "Sẽ lấy chữ «Cài đặt» từ bảng nhãn (khái niệm mới), không gõ cứng, và không nơi nào hiện «Cài đặt sàn»." },
-    { "id": "AC-9", "p": "Sẽ giữ Giao diện, Thành viên, Nhãn riêng không lỗi truy cập nặng ở cả sáng và tối, không cuộn ngang trên điện thoại, tên dài không đè mục." }
+    { "id": "AC-6", "p": "Sẽ thêm mục «Cài đặt» vào menu tài khoản, dẫn vào Giao diện; menu vẫn giữ hàng chọn sáng tối, nay tên «Chế độ màu», và Đăng xuất." },
+    { "id": "AC-7", "p": "Sẽ có trang Giao diện, đầu trang «Cài đặt › Giao diện», một hàng «Chế độ màu» với ba lựa chọn Sáng, Tối, Theo thiết bị; chọn là đổi ngay, giữ qua tải lại, Theo thiết bị thì đi theo máy." },
+    { "id": "AC-8", "p": "Sẽ lấy chữ «Cài đặt», «Cá nhân», «Giao diện», «Chế độ màu» từ bảng nhãn (khái niệm mới), không gõ cứng, và không nơi nào hiện «Cài đặt sàn»." },
+    { "id": "AC-9", "p": "Sẽ giữ Giao diện, Thành viên, Nhãn riêng không lỗi truy cập nặng ở cả sáng và tối, không cuộn ngang trên điện thoại, người hay sàn có tên dài thì đầu nhóm vẫn là «Cá nhân», «Sàn»." }
   ],
   "wont_do": [
-    { "id": "OOS-1", "p": "Chưa làm Hồ sơ cá nhân, Các sàn của tôi và đổi sàn trong nhóm tên người — để hàng IA-2." },
-    { "id": "OOS-2", "p": "Chưa làm Thông báo trong nhóm tên người — sau MVP." },
+    { "id": "OOS-1", "p": "Chưa làm Hồ sơ cá nhân, Các sàn của tôi và đổi sàn trong nhóm «Cá nhân» — để hàng IA-2." },
+    { "id": "OOS-2", "p": "Chưa làm Thông báo trong nhóm «Cá nhân» — sau MVP." },
     { "id": "OOS-3", "p": "Không đụng cột thứ hai của Bảng hàng, dải thẻ trạng thái, nút «Góc nhìn» — hàng IA-3." },
-    { "id": "OOS-4", "p": "Không đổi địa chỉ Nạp tệp và không đổi bên trong các màn Thành viên, Tuỳ chỉnh của sàn, Thuế phí, Nạp tệp — chỉ đổi chỗ vào." },
+    { "id": "OOS-4", "p": "Không đổi địa chỉ Nạp tệp và không đổi bên trong các màn Thành viên, Tuỳ chỉnh của sàn, Thuế phí, Nạp tệp — chỉ đổi chỗ vào và đầu trang «Cài đặt › ‹chỗ›»." },
     { "id": "OOS-5", "p": "Chưa có Hồ sơ sàn — chờ hàng H4." }
   ],
   "scope_plain": "Hàng này chỉ dời lối vào và địa chỉ; nội dung từng màn giữ nguyên.",

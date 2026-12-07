@@ -1,6 +1,7 @@
 id: company-layer
+# Row IA-1: the head reads «Cài đặt › <part>» (design/ia.md rule T-3), so the register names the entry.
 route: /settings/company-layer
-title: CompanyLayer
+title: Settings
 family: grid
 audience: staff
 status: built

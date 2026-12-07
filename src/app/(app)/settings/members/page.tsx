@@ -23,6 +23,7 @@ export default async function Page() {
   return (
     <MembersScreen
       labels={{
+        screen: label("Settings"),
         title: label("Member"),
         company: session.company.name,
         invite: label("Invite"),

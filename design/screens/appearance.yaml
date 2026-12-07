@@ -1,6 +1,6 @@
 # Row IA-1: the look of the app (light, dark, following the device), the first place of the person's group of the
-# settings entry; /settings opens it. Its heading is the account menu's own word «Giao diện»; the register names the
-# entry it belongs to.
+# settings entry; /settings opens it. Its head reads «Cài đặt › Giao diện» like every place of the entry (design/ia.md
+# rule T-3), so the register names the entry; the row on it is «Chế độ màu».
 id: appearance
 route: /settings/appearance
 title: Settings

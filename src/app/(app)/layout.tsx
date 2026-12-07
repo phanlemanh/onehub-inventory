@@ -43,9 +43,6 @@ export default async function FrameLayout({ children }: { children: React.ReactN
           empty: `Chưa có ${label("Unit").toLocaleLowerCase("vi")} nào trên ${label("Inventory")}.`,
         })
       : null,
-    // The settings entry's two groups are headed by the person's name and the company's name (row IA-1).
-    person: session?.name ?? null,
-    company: session?.company?.name ?? null,
   });
   const account = session
     ? {

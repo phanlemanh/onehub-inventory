@@ -21,18 +21,14 @@ const COPY = FRAME_COPY.secondColumn;
 /**
  * The App Shell's entries for one person: the inventory's second column gains one group per project of the places
  * the grid holds (row 2d) after the status shortcuts, then their saved views (row 2c) when their roles can list them;
- * the settings entry's two groups are headed by the person's name and the company's name (row IA-1).
+ * the settings entry keeps its two groups (row IA-1).
  */
 export function navFor({
   savedViews,
   geography,
-  person,
-  company,
 }: {
   savedViews?: NavSection | null;
   geography?: readonly NavSection[] | null;
-  person?: string | null;
-  company?: string | null;
 } = {}): NavItem[] {
   return NAV.map((item) => {
     if (item.href === "/inventory") {
@@ -45,8 +41,6 @@ export function navFor({
         ],
       };
     }
-    if (item.href === SETTINGS_ROUTE)
-      return { ...item, sections: settingsSections(person, company) };
     return item;
   });
 }
@@ -103,7 +97,7 @@ const IMPORT_LINK: NavLink = {
 };
 
 /** The person's own group (row IA-1): what each person sets for themselves. */
-const PERSON_LINKS: readonly NavLink[] = [{ href: APPEARANCE_HREF, title: FRAME_COPY.theme.row }];
+const PERSON_LINKS: readonly NavLink[] = [{ href: APPEARANCE_HREF, title: label("Appearance") }];
 
 /**
  * The company's group (row IA-1): the members (row 9b), then every part of the company layer (row 7e) with the import
@@ -119,14 +113,14 @@ const COMPANY_LINKS: readonly NavLink[] = [
 ];
 
 /**
- * The settings entry's second column (row IA-1): two groups, one kind of entry and no counts — the person's own group
- * headed by their name, then the company's headed by its name. Without names (no session) each group is headed by the
- * entry's own title.
+ * The settings entry's second column (row IA-1): two groups, one kind of entry and no counts, each headed by fixed
+ * words naming whose settings they are — the person's, then the company's (PersonalSettings, Company) — never by a
+ * person's or a company's name (the owner, 2026-12-07; design/ia.md, rule T-2).
  */
-export function settingsSections(person?: string | null, company?: string | null): NavSection[] {
+export function settingsSections(): NavSection[] {
   return [
-    { ...(person ? { title: person } : {}), items: PERSON_LINKS },
-    { ...(company ? { title: company } : {}), items: COMPANY_LINKS },
+    { title: label("PersonalSettings"), items: PERSON_LINKS },
+    { title: label("Company"), items: COMPANY_LINKS },
   ];
 }
 

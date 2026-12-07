@@ -9,15 +9,19 @@ import {
   FeePart,
   forcedStateFrom,
   layerPartFrom,
+  PART_TITLE,
 } from "@/modules/company-config/ui";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 
 import { settingsPartHref } from "../routes";
 
-export const metadata: Metadata = { title: label("CompanyLayer") };
-
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The tab names the part open, as the second column and the head do (row IA-1, design/ia.md rule T-3). */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return { title: label(PART_TITLE[layerPartFrom(await searchParams)]) };
+}
 
 /**
  * the company layer screen (row 7e): whoever the permission table gives readCompanyLayer sees the company's own layer, one
@@ -36,7 +40,7 @@ export default async function Page({ searchParams }: Props) {
   }
   // The fee part (row 19) is a framed list, not a grid; its API answers by readFeeSchedule, which every role that
   // opens this screen holds.
-  if (part === "fee-schedule") return <FeePart screenTitle={label("CompanyLayer")} />;
+  if (part === "fee-schedule") return <FeePart screenTitle={label("Settings")} />;
   return (
     <CompanyLayerScreen
       key={part}

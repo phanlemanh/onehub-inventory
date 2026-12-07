@@ -13,8 +13,8 @@ của trang Kiến trúc thông tin («Duyệt cả theo khuyên»).
 
 - Dải biểu tượng: Hôm nay, Bảng hàng, Đã gửi, rồi **Cài đặt** ở cuối dải (biểu tượng bánh răng) — mọi vai bốn mục.
 - Cột thứ hai của Cài đặt có hai nhóm, một kiểu mục, không số:
-  - nhóm đầu là **tên người**: Giao diện (trang mới; Hồ sơ và Các sàn của tôi thuộc IA-2);
-  - nhóm sau là **tên sàn**: Thành viên, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Nạp tệp, Mẫu nhập, Thuế phí.
+  - nhóm đầu **Cá nhân**: Giao diện (trang mới; Hồ sơ và Các sàn của tôi thuộc IA-2);
+  - nhóm sau **Sàn**: Thành viên, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Nạp tệp, Mẫu nhập, Thuế phí.
 - Mỗi mục hiện theo quyền của chính nó: Thành viên theo `listMembers` (Quản trị sàn), Nạp tệp theo `importListings` (Đầu
   chủ, Trưởng nhóm), sáu phần của Tuỳ chỉnh của sàn theo `readCompanyLayer` (mọi vai). Nhóm không còn mục nào thì không vẽ.
 - Một gốc địa chỉ `/settings`: `/settings/appearance`, `/settings/members`, `/settings/<phần>` (labels, fields, aliases,
@@ -27,7 +27,18 @@ của trang Kiến trúc thông tin («Duyệt cả theo khuyên»).
 - Điện thoại (360, 414): thanh đáy giữ Hôm nay, Bảng hàng, Đã gửi, Tài khoản (Hỏi-1 của ap-0312); Cài đặt vào qua ngăn ☰
   như mọi mục dải khác, ngăn hiện cả hai nhóm.
 - Tên mục chung lấy từ bảng nhãn: thêm khái niệm `Settings` «Cài đặt» (en Settings) — đổi nghĩa nghiệp vụ, nêu ở PR.
-  «Tuỳ chỉnh của sàn» giữ tên cho sáu phần và vẫn là tiêu đề màn của chúng; không dùng «Cài đặt sàn».
+  «Tuỳ chỉnh của sàn» không còn là tiêu đề màn (xem dưới); không dùng «Cài đặt sàn».
+
+Chủ kho đổi cách đặt tên ở lần trình Cổng Phạm vi đầu (2026-12-07, «Đồng ý» gói bốn điểm), ghi thành luật ở
+[`design/ia.md`](../../design/ia.md):
+
+- Đầu nhóm là chữ cố định của bảng nhãn, **Cá nhân** (`PersonalSettings`) và **Sàn** (`Company`), không phải tên người hay
+  tên sàn (T-2): tên đổi theo người đăng nhập thì người dùng không biết nhóm ấy chứa gì, tên dài phải cắt.
+- Đầu trang mọi chỗ dưới `/settings` đọc «Cài đặt › ‹tên mục vừa bấm›»; thẻ trình duyệt mang tên mục (T-3). Nạp tệp là
+  Luồng nhiều bước nên giữ đầu trang của nó.
+- Chỗ là **Giao diện** (`Appearance`), hàng chọn sáng, tối, theo thiết bị là **Chế độ màu** (`ColorMode`), cả ở trang và
+  menu tài khoản (T-4).
+- Giữ lựa chọn ở cả menu tài khoản (đổi nhanh) và trang (C-8); hai nơi dùng chung một lựa chọn.
 
 Giữ nguyên: khuôn App Shell của 1y (dải gập, menu tài khoản đáy dải), lối A của 7e (mỗi phần một bảng riêng), hành vi mọi
 màn đã có. Lật hai điều ghi 2026-11-17 ở 1y: P3 (nhóm có tiêu đề ở cột thứ hai) và phần «không lấy hồ sơ» của A4; và vì
@@ -43,8 +54,8 @@ khách (SP-4). Màn Thành viên và Tuỳ chỉnh của sàn giữ đúng cửa
 
 ### 1. Luồng
 
-- Suôn sẻ: dải biểu tượng → bấm Cài đặt → mở Giao diện, cột thứ hai hiện nhóm tên người và nhóm tên sàn → bấm một mục của
-  nhóm sàn → màn của mục ấy mở ở địa chỉ riêng, mục sáng (điểm ra: bất kỳ màn làm việc nào trên dải).
+- Suôn sẻ: dải biểu tượng → bấm Cài đặt → mở Giao diện, cột thứ hai hiện nhóm «Cá nhân» và nhóm «Sàn» → bấm một mục của
+  nhóm «Sàn» → màn của mục ấy mở ở địa chỉ riêng, mục sáng (điểm ra: bất kỳ màn làm việc nào trên dải).
 - Lối tắt: menu tài khoản → «Cài đặt» → Giao diện.
 - Biên: Đầu khách không thấy Thành viên và Nạp tệp; người chỉ có vai không mục nào của nhóm sàn thì nhóm ấy không vẽ (hôm
   nay không vai nào như vậy vì mọi vai đọc được Tuỳ chỉnh của sàn).
@@ -57,19 +68,19 @@ khách (SP-4). Màn Thành viên và Tuỳ chỉnh của sàn giữ đúng cửa
 | Màn | MỘT việc của màn | Vào từ / ra tới |
 |---|---|---|
 | appearance (mới) | Chọn giao diện sáng, tối hay theo thiết bị | mục Cài đặt, menu tài khoản / mọi màn |
-| members | Xem và mời thành viên của sàn (giữ nguyên) | nhóm tên sàn, `/members` cũ / mọi màn |
-| company-layer | Xem và sửa một phần của Tuỳ chỉnh của sàn (giữ nguyên) | nhóm tên sàn, `/company-layer` cũ / mọi màn |
-| nhap-tep | Nạp tệp (giữ nguyên, địa chỉ giữ nguyên) | nhóm tên sàn, Bảng hàng trống / Bảng hàng |
+| members | Xem và mời thành viên của sàn (giữ nguyên) | nhóm «Sàn», `/members` cũ / mọi màn |
+| company-layer | Xem và sửa một phần của Tuỳ chỉnh của sàn (giữ nguyên) | nhóm «Sàn», `/company-layer` cũ / mọi màn |
+| nhap-tep | Nạp tệp (giữ nguyên, địa chỉ giữ nguyên) | nhóm «Sàn», Bảng hàng trống / Bảng hàng |
 
 ### 3. Bảng trạng thái
 
 <!-- <<<UX-STATE-TABLE -->
 | Trạng thái | Màn | Hiển thị gì | Người làm gì tiếp |
 |---|---|---|---|
-| ST-appearance-ready | appearance | Đầu trang «Cài đặt» (tên mục, như sổ màn khai); một hàng «Giao diện» kèm câu «Chọn sáng, tối hay theo thiết bị. Lựa chọn lưu trên máy này.» và ba nút Sáng, Tối, Theo thiết bị, nút đang chọn đậm | bấm một lựa chọn |
+| ST-appearance-ready | appearance | Đầu trang «Cài đặt › Giao diện» (sổ màn khai «Cài đặt», chỗ theo mục vừa bấm), thẻ trình duyệt «Giao diện»; một hàng «Chế độ màu» kèm câu «Chọn sáng, tối hay theo thiết bị. Lựa chọn lưu trên máy này.» và ba nút Sáng, Tối, Theo thiết bị, nút đang chọn đậm | bấm một lựa chọn |
 | ST-appearance-pre-hydrate | appearance | Ba nút, chưa nút nào đậm (máy chủ không biết lựa chọn trên máy) | chờ trang sống |
 | ST-appearance-signed-out | appearance | Chuyển tới đăng nhập, sau đó về `/settings/appearance` | đăng nhập |
-| ST-settings-column | mọi màn của Cài đặt | Cột thứ hai: nhóm tên người (Giao diện), nhóm tên sàn (các mục theo quyền), mục đang mở sáng | bấm mục khác |
+| ST-settings-column | mọi màn của Cài đặt | Cột thứ hai: nhóm «Cá nhân» (Giao diện), nhóm «Sàn» (các mục theo quyền); đầu trang «Cài đặt › ‹mục›», mục đang mở sáng | bấm mục khác |
 | ST-settings-forbidden | members, company-layer | «Không đủ quyền» như hôm nay, cột thứ hai vẫn còn | chọn mục khác |
 | ST-settings-not-found | `/settings/<lạ>` | Trang «Không thấy trang» | về Hôm nay |
 <!-- UX-STATE-TABLE>>> -->

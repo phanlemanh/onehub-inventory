@@ -104,10 +104,10 @@ describe("mot-cho-cai-dat", () => {
     );
   });
 
-  it("groups: the person's group then the company's, headed by their names", () => {
-    const nav = navFor({ person: "[Tên] Quản trị MAU", company: "[Sàn MAU]" });
-    const groups = groupsOf(nav, "CompanyAdmin");
-    expect(groups.map((g) => g.title)).toEqual(["[Tên] Quản trị MAU", "[Sàn MAU]"]);
+  it("groups: the person's group then the company's, headed by fixed words, never by names", () => {
+    const groups = groupsOf(navFor(), "CompanyAdmin");
+    expect(groups.map((g) => g.title)).toEqual(["Cá nhân", "Sàn"]);
+    expect(groups.map((g) => g.title)).toEqual([label("PersonalSettings"), label("Company")]);
     expect(groups[0]!.items).toEqual(["Giao diện"]);
     expect(groups[1]!.items).toEqual([
       "Thành viên",
@@ -221,14 +221,14 @@ describe("mot-cho-cai-dat", () => {
     const shown = (sections: readonly NavSection[]) =>
       visibleSections(sections, () => false).map((g) => g.title);
     const groups: NavSection[] = [
-      { title: "[Tên] MAU", items: [{ href: APPEARANCE_HREF, title: "Giao diện" }] },
+      { title: "Cá nhân", items: [{ href: APPEARANCE_HREF, title: "Giao diện" }] },
       {
-        title: "[Sàn MAU]",
+        title: "Sàn",
         items: [{ href: MEMBERS_HREF, title: "Thành viên", action: "listMembers" }],
       },
       { title: "Góc nhìn", items: [], empty: "Chưa có góc nhìn nào." },
     ];
-    expect(shown(groups), "empty group drawn").toEqual(["[Tên] MAU", "Góc nhìn"]);
+    expect(shown(groups), "empty group drawn").toEqual(["Cá nhân", "Góc nhìn"]);
   });
 
   it("label: the settings entry is named by the label table", () => {

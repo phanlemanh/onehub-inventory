@@ -24,6 +24,9 @@ export interface Member {
 }
 
 export interface MembersLabels {
+  /** The settings entry's name, the head of every place of it (row IA-1, design/ia.md rule T-3). */
+  screen: string;
+  /** The members' own name, on their framed list and after «›» in the head. */
   title: string;
   /** The company being worked in: whom an invitation lets in. */
   company: string;
@@ -62,7 +65,7 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
 
   const header = (
     <PageHeader
-      title={labels.title}
+      title={labels.screen}
       action={
         <PermittedAction action="inviteMember">
           <InviteDialog

@@ -430,7 +430,11 @@ test.describe("vp13", () => {
     await content.getByRole("link", { name: FRAME_COPY.goHome }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/settings/members");
-    await expect(page.locator("h1").first()).toHaveText(label("Member"));
+    // Row IA-1 (the owner, 2026-12-07; design/ia.md T-3): the head reads «Cài đặt › Thành viên».
+    await expect(page.locator("h1").first()).toHaveText(label("Settings"));
+    await expect(page.locator('[data-slot="page-header-place"]').first()).toHaveText(
+      label("Member"),
+    );
     // Not signed in: the same 404 and the same words, never the internal frame (product invariant 3).
     const outside = await browser.newPage();
     const answer = await outside.goto("/khong-co-trang-vp13");

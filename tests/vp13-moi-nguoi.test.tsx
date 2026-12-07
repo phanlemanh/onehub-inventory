@@ -12,6 +12,7 @@ import { label } from "@/modules/company-config";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const LABELS: MembersLabels = {
+  screen: label("Settings"),
   title: label("Member"),
   company: "[Sàn thử]",
   invite: label("Invite"),

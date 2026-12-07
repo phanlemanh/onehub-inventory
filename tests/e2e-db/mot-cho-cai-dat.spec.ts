@@ -1,8 +1,9 @@
 // Row IA-1 «one place for every setting» on a signed-in App Shell, at the four widths: the rail holds the working
 // screens and the settings entry at its end; the entry's second column has the person's group and the company's group,
-// headed by their names, one kind of entry and no counts; each place shows by the person's roles; the old addresses lead
-// to the new ones; the account menu leads into the person's group and keeps the look. With MOT_CHO_ANH=<folder> it also
-// photographs each state, light and dark, for the Scope Gate (sample data, MAU).
+// headed «Cá nhân» and «Sàn» (design/ia.md T-2), one kind of entry and no counts; each place heads «Cài đặt › <place>»
+// (T-3) and shows by the person's roles; the old addresses lead to the new ones; the account menu leads into the
+// person's group and keeps the look. With MOT_CHO_ANH=<folder> it also photographs each state, light and dark, for
+// the Scope Gate (sample data, MAU).
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -111,6 +112,13 @@ async function lookOf(page: Page, scheme: "light" | "dark") {
   const html = page.locator("html");
   if (scheme === "dark") await expect(html).toHaveClass(/\bdark\b/);
   else await expect(html).not.toHaveClass(/\bdark\b/);
+  // The colours ease into the new look (transition-colors); a contrast read mid-way belongs to neither look.
+  await page.evaluate(async () => {
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await frames();
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    await frames();
+  });
 }
 
 async function photograph(page: Page, info: TestInfo, name: string) {
@@ -149,7 +157,7 @@ test.describe("mot-cho-cai-dat", () => {
   );
 
   test(
-    "AC-2 · two groups headed by the person's and the company's names, by role",
+    "AC-2 · two groups headed «Cá nhân» and «Sàn», by role",
     { tag: "@cho" },
     async ({ page }, info) => {
       const admin = await person(info, "CompanyAdmin");
@@ -157,7 +165,7 @@ test.describe("mot-cho-cai-dat", () => {
       await page.goto("/settings");
       await expect(page).toHaveURL(/\/settings\/appearance$/);
       const groups = await settingsGroups(page);
-      expect(groups.map((g) => g.heading)).toEqual([admin.name, admin.company]);
+      expect(groups.map((g) => g.heading)).toEqual(["Cá nhân", "Sàn"]);
       expect(groups[0]!.items.map((i) => i.title)).toEqual(["Giao diện"]);
       expect(groups[1]!.items.map((i) => i.title)).toEqual(COMPANY_ADMIN_ITEMS);
       // One kind of entry, no counts: no entry's text carries a digit.
@@ -174,7 +182,7 @@ test.describe("mot-cho-cai-dat", () => {
       await signInWithCode(page, agent.email);
       await page.goto("/settings/labels");
       const groups = await settingsGroups(page);
-      expect(groups.map((g) => g.heading)).toEqual([agent.name, agent.company]);
+      expect(groups.map((g) => g.heading)).toEqual(["Cá nhân", "Sàn"]);
       expect(groups[1]!.items.map((i) => i.title)).toEqual(
         COMPANY_ADMIN_ITEMS.filter((t) => t !== "Thành viên"),
       );
@@ -230,6 +238,14 @@ test.describe("mot-cho-cai-dat", () => {
         // On a phone both reads happen in the same open sheet; the next address opens a fresh page.
         expect(await settingsLit(page), href).toBe(true);
         await expectColumnLit(page, [title], href);
+        // The head reads «Cài đặt › <place>», the place in the words just clicked (design/ia.md T-3); the import flow
+        // names its task (the rule's one exception).
+        const head = page.locator('[data-slot="page-header"]').first();
+        if (href === "/nhap-tep") await expect(head.locator("h1"), href).toHaveText(title);
+        else {
+          await expect(head.locator("h1"), href).toHaveText("Cài đặt");
+          await expect(head.locator('[data-slot="page-header-place"]'), href).toHaveText(title);
+        }
         checked++;
       }
       expect(checked).toBe(9);
@@ -263,7 +279,11 @@ test.describe("mot-cho-cai-dat", () => {
       expect(new URL(page.url()).pathname + new URL(page.url()).search, from).toBe(to);
     }
     await page.goto("/settings/fields");
-    await expect(page.locator("h1").first()).toHaveText("Tuỳ chỉnh của sàn");
+    await expect(page.locator("h1").first()).toHaveText("Cài đặt");
+    await expect(page.locator('[data-slot="page-header-place"]').first()).toHaveText(
+      "Trường riêng",
+    );
+    await expect(page.getByText("Tuỳ chỉnh của sàn")).toHaveCount(0);
     const res = await page.goto("/settings/nope");
     expect(res?.status()).toBe(404);
   });
@@ -296,7 +316,13 @@ test.describe("mot-cho-cai-dat", () => {
     await signInWithCode(page, admin.email);
     await page.goto("/settings/appearance");
     await expect(page.locator("h1").first()).toHaveText("Cài đặt");
-    await expect(page.locator('[data-slot="appearance-row"]')).toContainText("Giao diện");
+    await expect(page.locator('[data-slot="page-header-place"]').first()).toHaveText("Giao diện");
+    // The place and the row it holds have two names (design/ia.md T-4): «Giao diện» once on the screen, the row
+    // «Chế độ màu».
+    await expect(page.locator('[data-slot="appearance-row"]')).toContainText("Chế độ màu");
+    await expect(
+      page.locator('[data-slot="app-shell-content"]').getByText("Giao diện", { exact: true }),
+    ).toHaveCount(1);
     const group = page.locator('[data-slot="appearance-choice"]');
     await expect(group, "appearance choice is not one radiogroup").toHaveAttribute(
       "role",
@@ -320,7 +346,7 @@ test.describe("mot-cho-cai-dat", () => {
   });
 
   test(
-    "AC-9 · no serious issue light and dark, no sideways scroll, long names kept in their heading",
+    "AC-9 · no serious issue light and dark, no sideways scroll, a long name never reaches a group heading",
     { tag: "@cho" },
     async ({ page }, info) => {
       const admin = await person(info, "CompanyAdmin");
@@ -358,8 +384,9 @@ test.describe("mot-cho-cai-dat", () => {
         .first()
         .locator('[data-slot="sidebar-group-label"]')
         .first();
+      await expect(label, "a person's name heads a group").toHaveText("Cá nhân");
       const box = await label.boundingBox();
-      expect(box!.height, "long name wraps in its heading").toBeLessThanOrEqual(40);
+      expect(box!.height, "group heading wraps").toBeLessThanOrEqual(40);
     },
   );
 });

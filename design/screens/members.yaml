@@ -1,7 +1,8 @@
 id: members
-# Row IA-1: a place of the settings entry; /members answers 308 to it.
+# Row IA-1: a place of the settings entry; /members answers 308 to it. Its head reads «Cài đặt › Thành viên»
+# (design/ia.md rule T-3), so the register names the entry.
 route: /settings/members
-title: Member
+title: Settings
 family: list-frame
 audience: staff
 status: built

@@ -366,7 +366,12 @@ test.describe("thue phi", () => {
     const admin = await as(browser, "a-CompanyAdmin", info);
     await openPart(admin);
     await expect(admin.locator('[data-slot="fee-frame"]')).toBeVisible();
-    await expect(admin.getByRole("heading", { name: label("CompanyLayer") })).toBeVisible();
+    // Row IA-1 (the owner, 2026-12-07; design/ia.md T-3): the head reads «Cài đặt › Thuế phí».
+    const pageHead = admin.locator('[data-slot="page-header"]').first();
+    await expect(pageHead.locator("h1")).toHaveText(label("Settings"));
+    await expect(pageHead.locator('[data-slot="page-header-place"]')).toHaveText(
+      label("FeeSchedule"),
+    );
     expect(
       await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
