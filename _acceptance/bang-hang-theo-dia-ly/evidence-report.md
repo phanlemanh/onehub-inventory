@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e00877f1136c9bf2053baa4af86d2d238659ec7b
+verified_commit: d6412375a264f20b0b5ce1e6cb499afad31a59c4
 human_signoff: Manh Phan 2026-11-16
 ---
 
@@ -234,3 +234,7 @@ sha: 038f0756f995c1fef3b8028b48d689a3280ddade · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 4 — 2026-11-16, do VP5: dia chi muc noi mang cac loc dang co (sua-sau-ky)
 run_id: repin-20261116T115228Z-11669
 sha: e00877f1136c9bf2053baa4af86d2d238659ec7b · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E14 · diff chạm vật đo ngoài làn máy: E14 — chưa chứng lại, đi vòng S4 delta
+
+### Re-pin lần 5 — 2026-12-07, do chuan-hoa-he-design-3 (VP11-3 «Lọc», PR #211) đổi khối lưới dùng chung mà các hồ sơ này đo
+run_id: repin-20261207T074805Z-44303
+sha: d6412375a264f20b0b5ce1e6cb499afad31a59c4 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E14 · diff chạm vật đo ngoài làn máy: E14 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -543,7 +543,8 @@ test.describe("sheet tab stops", () => {
         checkPhoneStops(
           stops,
           typed
-            ? ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá lọc"]
+            ? // Row VP11-3 (AC-1, AC-4): the chip row is the «Đang lọc» strip, cleared by its «Xoá tất cả».
+              ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá tất cả"]
             : ["Lọc", "Nhóm theo Toà"],
           cards,
         );

@@ -56,6 +56,8 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
+import { openingFilters, readFilterAddress } from "./filter-address";
+import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
@@ -93,6 +95,7 @@ export function InventoryGrid({
   reloadLabel,
   emptyLink,
   filters,
+  addressFilters,
   staleLinkNote,
   savedViews,
   openView,
@@ -127,6 +130,11 @@ export function InventoryGrid({
   emptyLink?: { lead: string; word: string; href: string };
   /** Column filters the grid opens with (a status shortcut, or the top-bar search of row 3f). */
   filters?: ColumnFilters;
+  /**
+   * The address's `filter=` values (row VP11-3, AC-7, AC-8), read once on this grid's own columns over `filters`; empty
+   * while a saved view is open.
+   */
+  addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
   /** The person's saved views (row 2c); null when their roles cannot save one. */
@@ -238,6 +246,23 @@ export function InventoryGrid({
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
   const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
+  // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
+  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [unapplied, setUnapplied] = useState(fromAddress.dropped);
+  const [openedAt] = useState(place.reopened);
+  const [fromAddressFilters] = useState(() =>
+    openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
+  );
+  const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
+  const writeAddress = useFilterAddress({
+    columns,
+    view,
+    opening: initialFilters ?? {},
+    place: geo.place,
+    active: !openView,
+    held: geo.held,
+  });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
@@ -415,10 +440,21 @@ export function InventoryGrid({
           onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
           record={record}
           emptyWhy={emptyWhy}
-          initialFilters={filters}
+          initialFilters={initialFilters}
           initialView={geo.view ?? saved}
           hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
           onViewChange={setView}
+          unappliedFromAddress={
+            unapplied > 0
+              ? {
+                  count: unapplied,
+                  onRemove: () => {
+                    setUnapplied(0);
+                    writeAddress();
+                  },
+                }
+              : undefined
+          }
           action={
             savedViews && copy
               ? {

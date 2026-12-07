@@ -5,7 +5,7 @@
 // buttons — filter (with the number of active filters), group, and «…» for the region's own action (save view). The
 // filter sheet opens from the bottom with «Sắp theo» first, then every column's filter box; active filters show as
 // chips. Filters, sort, grouping, the record and the states stay the region's: this is the same table, drawn as cards.
-import { ListTreeIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { ListTreeIcon, SlidersHorizontalIcon } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -153,14 +153,14 @@ export function PhoneList<Row extends PhoneRow>({
   columns,
   column,
   options,
-  activeFields,
+  strip,
+  filterCount,
   count,
   group,
   more,
   rowAction,
   sort,
   onOpen,
-  onClear,
   noMatch,
 }: {
   list: RegionPhoneList<Row>;
@@ -168,8 +168,13 @@ export function PhoneList<Row extends PhoneRow>({
   columns: readonly TypedColumn[];
   column: ColumnOf<Row>;
   options: ReadonlyMap<string, readonly FilterOption[]>;
-  /** Columns with a filter on. */
-  activeFields: readonly string[];
+  /**
+   * The region's «Đang lọc» strip (row VP11-3): the same chips, in the same words, as on a computer; null when no
+   * filter is on.
+   */
+  strip: ReactNode;
+  /** How many columns are filtered: «Lọc» counts them. */
+  filterCount: number;
   /** «60 dòng» or «24 / 60 dòng». */
   count: string;
   group?: { label: string; on: boolean; toggle: () => void };
@@ -182,15 +187,13 @@ export function PhoneList<Row extends PhoneRow>({
   rowAction?: (row: Row) => ReactNode;
   sort?: PhoneSort;
   onOpen?: (id: string) => void;
-  onClear: () => void;
   noMatch: ReactNode;
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
   // The card carries the same address as the grid's unit code (VP11-2, AC-2): the page with the record open.
   const recordHref = useRecordHref();
-  const active = columns.filter((c) => activeFields.includes(c.field));
   const filterName =
-    active.length > 0 ? GRID_COPY.sheet.filterOn(active.length) : GRID_COPY.sheet.filter;
+    filterCount > 0 ? GRID_COPY.sheet.filterOn(filterCount) : GRID_COPY.sheet.filter;
   const open = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     // A plain click opens the record in place (the record keeps its own address); a modified click opens a new tab.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -230,7 +233,7 @@ export function PhoneList<Row extends PhoneRow>({
           {/* «Lọc» says its name and how many columns are filtered (L5; row 2b's «Lọc (kèm số ô đang lọc)»). */}
           <IconButton
             label={filterName}
-            pressed={active.length > 0}
+            pressed={filterCount > 0}
             slot="phone-filter-button"
             onClick={() => setSheet("filters")}
             words
@@ -255,26 +258,9 @@ export function PhoneList<Row extends PhoneRow>({
           ) : null}
         </div>
       </div>
-      {active.length > 0 ? (
-        <div
-          data-slot="phone-filter-chips"
-          className="flex flex-wrap items-center gap-2 border-b px-4 py-2"
-        >
-          {active.map((c) => (
-            <Button
-              key={c.field}
-              variant="secondary"
-              size="sm"
-              aria-label={GRID_COPY.phone.removeFilter(c.header)}
-              onClick={() => column(c.field)?.setFilterValue(undefined)}
-            >
-              {c.header}
-              <XIcon aria-hidden="true" />
-            </Button>
-          ))}
-          <Button variant="ghost" size="sm" data-slot="clear-filters" onClick={onClear}>
-            {GRID_COPY.sheet.clearFilters}
-          </Button>
+      {strip ? (
+        <div data-slot="phone-filter-chips" className="border-b px-4 py-2">
+          {strip}
         </div>
       ) : null}
       {data.length === 0 ? (
