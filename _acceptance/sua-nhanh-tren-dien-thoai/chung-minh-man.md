@@ -18,7 +18,7 @@ trạng thái dưới 768 px mở ngăn đáy của kho. Không thêm màn. Ma t
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| grid | màn mẫu mới | Bảng hàng là màn mẫu của họ Lưới; hàng 3d thêm lối sửa thứ hai trong hồ sơ của màn ấy, dưới 768 px, bằng `Sheet` và `StatusNeedsDialog` có sẵn |
+| grid | màn mẫu mới | Bảng hàng là màn mẫu của họ Lưới; hàng 3d thêm lối sửa thứ hai trong hồ sơ của màn ấy, dưới 768 px, bằng ngăn đáy `BottomSheet` (bọc `Sheet` của bộ kit) và `StatusNeedsDialog` có sẵn |
 
 ### Ứng viên ReUI
 
@@ -39,6 +39,22 @@ Khối `BottomSheet` không chọn ứng viên nào (bậc `ve-tay`): `c-sheet-3
 thứ bộ kit đã cài, `BottomSheet` bọc nó mà không thêm gì; `sheet-8` là ngăn bên phải với biểu mẫu hai phần, không mở từ đáy;
 `c-drawer-1` là `Drawer` (gói `vaul`), luật canh hành vi cấm màn nhập thẳng. Luật canh hành vi (`tests/behavior-guard.test.ts`)
 cấm tệp của module nhập `ui/sheet`, nên ngăn đáy vào `src/components/candidate/` (giám sát duyệt lối A, 2026-12-08, luật 31).
+
+### Ma trận trạng thái
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | không áp | Ngăn mở trên hồ sơ đã tải xong và không tải thêm gì; nút chạm chỉ có khi hồ sơ đã có dữ liệu |
+| Trống | không áp | Ngăn sửa một căn đã có, không có danh sách để trống |
+| Không có dòng nào khớp | không áp | Ngăn không có danh sách lọc |
+| Lỗi | đạt | tests/sua-nhanh-tren-dien-thoai.test.tsx (AC-6 fault: giữ ngăn và chữ đã gõ, câu của hàng 4) |
+| Một phần hỏng | không áp | Mỗi lần lưu là một lần ghi qua cửa lưu của hàng 4, kể cả Đã bán (giá chốt và ngày đi cùng một lần ghi): không có phần nào hỏng riêng |
+| Chữ dài | đạt | tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts (AC-9 chữ dài: chuỗi không dấu cách người gõ không tràn khỏi ngăn ở 360 và 414) |
+| Không đủ quyền | đạt | tests/sua-nhanh-tren-dien-thoai.test.tsx (AC-7 vai được phép; AC-6 refused); tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts (AC-3 bên mua không thấy Active; AC-7 CompanyAdmin chỉ đọc) |
+| Xung đột khi lưu | đạt | tests/sua-nhanh-tren-dien-thoai.test.tsx (AC-6 conflict: giữ ngăn, giữ lựa chọn, câu của hàng 4) |
+| Phiên hết hạn | không áp | Của khung (App Shell), không của ngăn; ngăn giữ phần đang nhập khi cửa lưu trả expired (tests/sua-nhanh-tren-dien-thoai.test.tsx, AC-6 expired) |
+| Mất mạng khi lưu | đạt | tests/sua-nhanh-tren-dien-thoai.test.tsx (AC-6 offline: ngăn ở lại với chữ đã gõ, câu của hàng 4, «Lưu» thử lại; Hoàn tác hỏng nói undoFailed) |
+| Link hết hạn | không áp | Trạng thái của trang khách; hồ sơ căn là màn nội bộ |
 
 ### Khối
 

@@ -113,6 +113,21 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
     expect(await saves(page), "AC-1: đóng ngăn mà ghi").toEqual([]);
   });
 
+  test("AC-9 · a long word that is no price stays inside the sheet", async ({ page }) => {
+    phoneOnly();
+    await openRecord(page, "Active");
+    const { input } = await openPriceSheet(page);
+    // The sheet repeats what was typed when it is no price: one long run without a space is the longest text it shows.
+    await input.fill("x".repeat(100));
+    const read = sheet(page).locator('[data-slot="quick-edit-price-read"]');
+    await expect(read).toContainText("x".repeat(90));
+    const width = page.viewportSize()!.width;
+    const right = await read.evaluate((el) => el.getBoundingClientRect().right);
+    expect(right, "chữ dài: dòng đọc lại tràn khỏi màn").toBeLessThanOrEqual(width);
+    const sideways = await sheet(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(sideways, "chữ dài: ngăn cuộn ngang").toBeLessThanOrEqual(0);
+  });
+
   test("AC-2 · a change over the threshold asks again before saving", async ({ page }) => {
     phoneOnly();
     await openRecord(page, "Active");
