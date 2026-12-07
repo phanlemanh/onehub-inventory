@@ -19,7 +19,11 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { postgresPhotoStore } from "@/modules/listings/photo-store";
+import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 
 import {
   doorScope,
@@ -40,9 +44,12 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 13's four owner doors
-// (two of viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles.
-const API_CELLS = 104;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
+// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles; plus row 13's four owner doors (two of
+// viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
+// declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
+// removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
+const API_CELLS = 140;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -85,6 +92,16 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  // Row 12: the add door of createListing.
+  const adds = createAddListingHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the unit search door of readCatalog.
+  const units = createUnitSearchHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
   // Row 11: the import doors. Each handler opens its door before it reads the body, so an empty body answers 403 when
   // refused and 400 (or 404 for an import that does not exist) when allowed — nothing is written either way.
@@ -101,6 +118,14 @@ async function apiWorld(suffix: string) {
   });
   const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
+  // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
+  // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
+  const photos = createPhotoHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+  });
+  const NO_PHOTO = "00000000-0000-4000-8000-0000000000fc";
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -226,6 +251,27 @@ async function apiWorld(suffix: string) {
           ),
           NO_LISTING,
         );
+      case "GET /api/v1/listings/[id]/photos":
+        return photos.list(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "POST /api/v1/listings/[id]/photos":
+        return photos.add(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "POST", {}, cookie),
+          NO_LISTING,
+        );
+      case "PATCH /api/v1/listing-photos/[photoId]":
+        return photos.change(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}`, "PATCH", { action: "cover" }, cookie),
+          NO_PHOTO,
+        );
+      case "GET /api/v1/listing-photos/[photoId]/[variant]":
+        return photos.bytes(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}/full`, "GET", undefined, cookie),
+          NO_PHOTO,
+          "full",
+        );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
       case "POST /api/v1/imports":
@@ -245,6 +291,16 @@ async function apiWorld(suffix: string) {
         return imports.undo(
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
+        );
+      // Row 12: a code nobody has — every role may search, so every role answers 200.
+      case "GET /api/v1/catalog/units":
+        return units.search(
+          req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
+        );
+      // Row 12: a unit the catalog does not have — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/listings":
+        return adds.add(
+          req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: `KHONG-CO-${n}` } }, cookie),
         );
       case "GET /api/v1/listings/[id]/owners":
         return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);

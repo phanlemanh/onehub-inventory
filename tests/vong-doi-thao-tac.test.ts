@@ -65,6 +65,7 @@ const PARTS = [
   "docs/plan/lo-trinh.json",
   "_acceptance/kiem-vong-doi-thao-tac/decisions.jsonl",
   "_acceptance/nhap-excel/decisions.jsonl",
+  "_acceptance/them-can/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -145,7 +146,7 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "SavedView", "Unit"],
       today: [],
-      inventory: ["ImportRun", "Listing", "ListingOwner", "SavedView", "Unit"],
+      inventory: ["ImportRun", "Listing", "ListingOwner", "ListingPhoto", "SavedView", "Unit"],
       sent: ["ShareLink"],
       contacts: ["Contact"],
       "company-layer": [
@@ -498,7 +499,8 @@ describe("bang-da-duyet", () => {
       sua: "hang 18b",
       go: "removeListingOwner",
     },
-    Unit: { them: "hang 12", xem: "readCatalog", sua: "khong", go: "khong" },
+    // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
+    Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
     Contact: {
       them: "createContact·13a",
@@ -533,7 +535,7 @@ describe("bang-da-duyet", () => {
       go: "retireCompanyLayer",
     },
     PendingUnit: {
-      them: "hang 12",
+      them: "addCompanyLayer",
       xem: "readCompanyLayer",
       sua: "editCompanyLayer",
       go: "retireCompanyLayer",
@@ -546,6 +548,14 @@ describe("bang-da-duyet", () => {
       xem: "viewImports",
       sua: "continueImport",
       go: "undoImport",
+    },
+    // Row 15 (anh-va-san-sang-ban): photos are added, seen, changed and removed on the unit record; the three photo
+    // actions come from one, split by the supervisor on 05/12. The owner sees these four cells at row 15's evidence gate.
+    ListingPhoto: {
+      them: "addListingPhoto",
+      xem: "viewListings",
+      sua: "updateListingPhoto",
+      go: "removeListingPhoto",
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
@@ -590,7 +600,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(64);
+    expect(cells).toBe(68); // row 15 adds the four cells of ListingPhoto
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -634,10 +644,12 @@ describe("bang-da-duyet", () => {
       expect(line?.stage, ref).toBe("gate1");
       expect(line?.decided_by, ref).toBeTruthy();
     }
-    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports.
+    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports; row 12's scope
+    // gate of 29/11 holds the catalog unit that no company adds.
     expect(refs.filter((r) => r === GATE)).toHaveLength(5);
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
-    expect(refs).toHaveLength(7);
+    expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
+    expect(refs).toHaveLength(8);
   });
 });
 

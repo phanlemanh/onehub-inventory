@@ -34,6 +34,8 @@ import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-at
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { samplePhotoSource } from "./photos/sample-source";
+import { PhotoSourceProvider } from "./photos/source";
 import type { SavedView } from "../saved-view";
 
 import {
@@ -56,6 +58,8 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
+import { openingFilters, readFilterAddress } from "./filter-address";
+import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
@@ -93,6 +97,7 @@ export function InventoryGrid({
   reloadLabel,
   emptyLink,
   filters,
+  addressFilters,
   staleLinkNote,
   savedViews,
   openView,
@@ -127,6 +132,11 @@ export function InventoryGrid({
   emptyLink?: { lead: string; word: string; href: string };
   /** Column filters the grid opens with (a status shortcut, or the top-bar search of row 3f). */
   filters?: ColumnFilters;
+  /**
+   * The address's `filter=` values (row VP11-3, AC-7, AC-8), read once on this grid's own columns over `filters`; empty
+   * while a saved view is open.
+   */
+  addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
   /** The person's saved views (row 2c); null when their roles cannot save one. */
@@ -176,6 +186,8 @@ export function InventoryGrid({
     setCurrent(state);
   }
   const [realDoor] = useState(() => (live && !door ? httpSaveDoor() : undefined));
+  // Row 15: the record's photos come from /api/v1 when live, from the sample photos on the sample company.
+  const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
   const place = usePlaceChange();
   const [view, setView] = useState<GridView | null>(null);
   const saved = useMemo(() => (openView ? gridView(openView.view) : undefined), [openView]);
@@ -238,6 +250,23 @@ export function InventoryGrid({
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
   const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
+  // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
+  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [unapplied, setUnapplied] = useState(fromAddress.dropped);
+  const [openedAt] = useState(place.reopened);
+  const [fromAddressFilters] = useState(() =>
+    openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
+  );
+  const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
+  const writeAddress = useFilterAddress({
+    columns,
+    view,
+    opening: initialFilters ?? {},
+    place: geo.place,
+    active: !openView,
+    held: geo.held,
+  });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
@@ -403,65 +432,78 @@ export function InventoryGrid({
     current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
   return (
     <MarkLookProvider value={look}>
-      <DetailsEditProvider api={detailsApi}>
-        {edit.dialogs}
-        <DataRegion
-          // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-          key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
-          title={title}
-          columns={columns}
-          rows={shown}
-          status={status}
-          onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
-          record={record}
-          emptyWhy={emptyWhy}
-          initialFilters={filters}
-          initialView={geo.view ?? saved}
-          hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-          onViewChange={setView}
-          action={
-            savedViews && copy
-              ? {
-                  allowed: true,
-                  node: (
-                    <SaveViewButtons
-                      current={view}
-                      open={openView ?? null}
-                      changed={changed}
-                      taken={savedViews.map((v) => v.name)}
-                      copy={copy}
-                    />
-                  ),
-                }
-              : undefined
-          }
-          groupBy={INVENTORY_GROUP_BY}
-          emptyAction={
-            // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
-            emptyLink && permitted("importListings") ? (
-              <PermittedAction action="importListings">
-                <p data-slot="empty-link" className="text-sm text-muted-foreground">
-                  {emptyLink.lead}{" "}
-                  <Link
-                    href={emptyLink.href}
-                    className="font-medium text-foreground underline underline-offset-4"
-                  >
-                    {emptyLink.word}
-                  </Link>
-                  .
-                </p>
-              </PermittedAction>
-            ) : (
-              <Button variant="outline" onClick={() => router.refresh()}>
-                {reloadLabel}
-              </Button>
-            )
-          }
-          cellEdit={edit.cellEdit}
-          phoneList={phoneList}
-          cellMark={unitAttributes ? cellMark : undefined}
-        />
-      </DetailsEditProvider>
+      <PhotoSourceProvider source={photoSource}>
+        <DetailsEditProvider api={detailsApi}>
+          {edit.dialogs}
+          <DataRegion
+            // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
+            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+            title={title}
+            columns={columns}
+            rows={shown}
+            status={status}
+            onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
+            record={record}
+            emptyWhy={emptyWhy}
+            initialFilters={initialFilters}
+            initialView={geo.view ?? saved}
+            hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
+            onViewChange={setView}
+            unappliedFromAddress={
+              unapplied > 0
+                ? {
+                    count: unapplied,
+                    onRemove: () => {
+                      setUnapplied(0);
+                      writeAddress();
+                    },
+                  }
+                : undefined
+            }
+            action={
+              savedViews && copy
+                ? {
+                    allowed: true,
+                    node: (
+                      <SaveViewButtons
+                        current={view}
+                        open={openView ?? null}
+                        changed={changed}
+                        taken={savedViews.map((v) => v.name)}
+                        copy={copy}
+                      />
+                    ),
+                  }
+                : undefined
+            }
+            groupBy={INVENTORY_GROUP_BY}
+            emptyAction={
+              // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
+              emptyLink && permitted("importListings") ? (
+                <PermittedAction action="importListings">
+                  <p data-slot="empty-link" className="text-sm text-muted-foreground">
+                    {emptyLink.lead}{" "}
+                    <Link
+                      href={emptyLink.href}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      {emptyLink.word}
+                    </Link>
+                    .
+                  </p>
+                </PermittedAction>
+              ) : (
+                <Button variant="outline" onClick={() => router.refresh()}>
+                  {reloadLabel}
+                </Button>
+              )
+            }
+            cellEdit={edit.cellEdit}
+            phoneList={phoneList}
+            cellMark={unitAttributes ? cellMark : undefined}
+          />
+        </DetailsEditProvider>
+      </PhotoSourceProvider>
     </MarkLookProvider>
   );
 }

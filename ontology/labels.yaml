@@ -347,13 +347,75 @@ concepts:
     own: true
     pref: Trang khách
     en: Customer page
+  # Row 15 (Hỏi-9): «Sẵn sàng bán» names a state, so it is a status label, not a button; the button is MoveToStatus
+  # followed by the label of StatusActive («Đưa lên Đang bán», lease «Đưa lên Đang cho thuê»).
   ReadyToList:
-    kind: action
+    kind: status
     own: true
     pref: Sẵn sàng bán
     lease: Sẵn sàng cho thuê
     en: Ready to list
     avoid: [Duyệt]
+  NotReadyToList:
+    kind: status
+    own: true
+    pref: Chưa sẵn sàng bán
+    lease: Chưa thể cho thuê
+    en: Not ready to list
+  # The first words of a button that names a status label after them; the screen joins the two labels, so a company's
+  # own word for the status reaches the button too. One label of its own would capitalise a word mid-label.
+  MoveToStatus:
+    kind: action
+    own: true
+    pref: Đưa lên
+    en: Move to
+  # Photos of a listing (row 15, RESO Media). The two tabs follow RESO Media.Permission.
+  ListingPhoto:
+    kind: entity
+    reso: Media
+    pref: Ảnh của căn
+    en: Listing photo
+  PhotosSection:
+    kind: surface
+    own: true
+    pref: Hình ảnh
+    en: Photos
+  PhotoPublic:
+    kind: value
+    reso: Permission.Public
+    pref: Gửi được
+    en: Shareable
+  PhotoPrivate:
+    kind: value
+    reso: Permission.Private
+    pref: Nội bộ
+    en: Internal
+  CoverPhoto:
+    kind: value
+    reso: PreferredPhotoYN
+    pref: Bìa
+    en: Cover
+  AddPhotos:
+    kind: action
+    own: true
+    pref: Thêm ảnh
+    en: Add photos
+  SetCoverPhoto:
+    kind: action
+    own: true
+    pref: Đặt làm ảnh bìa
+    en: Set as cover
+  # «Chuyển sang Nội bộ» and «Chuyển sang Gửi được»: the screen joins this label with PhotoPrivate or PhotoPublic.
+  MovePhotoToTab:
+    kind: action
+    own: true
+    pref: Chuyển sang
+    en: Move to
+  RemovePhoto:
+    kind: action
+    own: true
+    pref: Xoá ảnh
+    en: Remove photo
   ListPrice:
     kind: field
     reso: ListPrice

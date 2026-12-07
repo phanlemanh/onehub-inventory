@@ -1,0 +1,9 @@
+ten: FilterStrip
+tep: src/components/candidate/filter-strip.tsx
+nguon: tao-tay
+nhu_cau: dai-dang-loc
+mo_ta: Dải «Đang lọc» dưới thanh công cụ của lưới và trên danh sách điện thoại — mỗi bộ lọc một chip đọc bằng lời thường có nút bỏ riêng, «Xoá tất cả» ở cuối; ghép Badge và Button của bộ kit vì FilterChip của ReUI sửa toán tử và giá trị trong ngữ cảnh Filters riêng, còn ở đây ô lọc dưới tiêu đề vẫn là chỗ sửa; design.md (Xuất xứ component) đã kê FilterStrip là «tạo» ở hợp đồng chủ kho duyệt 07/12
+ho_so: chuan-hoa-he-design-3
+duyet: 2026-12-07
+searched: active filter chips strip remove clear all
+nearest: FilterChip

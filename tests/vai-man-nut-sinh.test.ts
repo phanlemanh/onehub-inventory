@@ -59,25 +59,30 @@ function edit(dir: string, rel: string, change: (text: string) => string): void 
 const STRAY = '\nexport const strayButton = { action: "manageCompanyCodes" };\n';
 
 describe("doc-giao-dien-mo-dun", () => {
-  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11) and Thêm căn (VP10-4) found in the code, other listing buttons declared ahead", () => {
+  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11), Thêm căn (VP10-4) and the photo buttons (row 15) found in the code, other listing buttons declared ahead", () => {
     const inv = section(ROOT, "inventory");
     // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
     // code has the button and it is no longer «dự kiến».
     // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
-    // in the code and viewOwnerPhone is no longer «dự kiến».
+    // in the code and viewOwnerPhone is no longer «dự kiến». Row 15: the «Hình ảnh» part draws «Thêm ảnh»
+    // (addListingPhoto) and each photo's «…» (updateListingPhoto, removeListingPhoto); seeing the internal tab
+    // (viewInternalPhotos) is a view, not a button, so it stays declared ahead.
     expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
       "addListingOwner",
+      "addListingPhoto",
       "createListing",
       "editView",
       "importListings",
       "readCatalog",
       "removeListingOwner",
+      "removeListingPhoto",
       "saveView",
       "updateListing",
+      "updateListingPhoto",
       "viewListings",
       "viewOwnerPhone",
     ]);
-    expect(inv.planned).toEqual(["activateListing", "removeListing"]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewInternalPhotos"]);
   });
 });
 

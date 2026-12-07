@@ -1,12 +1,14 @@
 # Components
 
-Written from the design ledgers at 859e2a20fd97. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 738023a8963d. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress
+- **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
+- **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
 - **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, askBeforeDiscard
@@ -14,7 +16,7 @@ Written from the design ledgers at 859e2a20fd97. Do not change it here: change a
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
-- **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, activeFields, count, group, more, rowAction, sort, onOpen, onClear, noMatch
+- **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, strip, filterCount, count, group, more, rowAction, sort, onOpen, noMatch
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
 - **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
@@ -24,7 +26,7 @@ Written from the design ledgers at 859e2a20fd97. Do not change it here: change a
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
 - **RegionLoading** (molecule), `src/components/candidate/region-state.tsx`: columns, rows, onCancel
 - **RegionEmpty** (molecule), `src/components/candidate/region-state.tsx`: why, action
-- **RegionNoMatch** (molecule), `src/components/candidate/region-state.tsx`: onClear
+- **RegionNoMatch** (molecule), `src/components/candidate/region-state.tsx`: onClear, filters
 - **RegionError** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
@@ -202,6 +204,21 @@ Written from the design ledgers at 859e2a20fd97. Do not change it here: change a
 - **ButtonGroupText** (molecule), `src/components/ui/button-group.tsx`: render
 - **Button** (atom), `src/components/ui/button.tsx`
 - **Checkbox** (atom), `src/components/ui/checkbox.tsx`
+- **Combobox** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxInput** (organism), `src/components/ui/combobox.tsx`: disabled, showTrigger, showClear
+- **ComboboxContent** (organism), `src/components/ui/combobox.tsx`: side, sideOffset, align, alignOffset, anchor
+- **ComboboxList** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxItem** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxGroup** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxLabel** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxCollection** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxEmpty** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxSeparator** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxChips** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxChip** (organism), `src/components/ui/combobox.tsx`: showRemove
+- **ComboboxChipsInput** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxTrigger** (organism), `src/components/ui/combobox.tsx`
+- **ComboboxValue** (organism), `src/components/ui/combobox.tsx`
 - **Command** (organism), `src/components/ui/command.tsx`
 - **CommandDialog** (organism), `src/components/ui/command.tsx`: title, description, showCloseButton
 - **CommandInput** (organism), `src/components/ui/command.tsx`
@@ -332,6 +349,10 @@ Written from the design ledgers at 859e2a20fd97. Do not change it here: change a
 - **Toaster** (atom), `src/components/ui/sonner.tsx`
 - **Spinner** (atom), `src/components/ui/spinner.tsx`
 - **Switch** (atom), `src/components/ui/switch.tsx`: size
+- **Tabs** (atom), `src/components/ui/tabs.tsx`: orientation
+- **TabsList** (atom), `src/components/ui/tabs.tsx`
+- **TabsTrigger** (atom), `src/components/ui/tabs.tsx`
+- **TabsContent** (atom), `src/components/ui/tabs.tsx`
 - **Textarea** (atom), `src/components/ui/textarea.tsx`
 - **Tooltip** (atom), `src/components/ui/tooltip.tsx`
 - **TooltipTrigger** (atom), `src/components/ui/tooltip.tsx`

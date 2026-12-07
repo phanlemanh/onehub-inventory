@@ -47,6 +47,9 @@ export function daysSince(value: unknown, now: number): number | null {
 /** Prices are typed in billions («<=5» means at most 5 tỷ), as on the owner's sheet. */
 export const MONEY_FILTER_UNIT = 1_000_000_000;
 
+/** A rent is typed in millions a month («<=30» means at most 30 triệu), the unit its own sheet uses (L5). */
+export const RENT_FILTER_UNIT = 1_000_000;
+
 /** A column's filter: words for text columns, chosen values for value columns, a rule for number columns. */
 export type ColumnFilter = string | readonly string[];
 export type ColumnFilters = Partial<Record<FieldKey, ColumnFilter>>;
@@ -84,56 +87,94 @@ export function cellText(
 
 type NumberTest = (n: number) => boolean;
 
+/** One clause of a number rule: both ends of a range, or a comparison with one number. */
+export type NumberClause =
+  | { op: "range"; low: number; high: number }
+  | { op: ">" | ">=" | "<" | "<=" | "!=" | "="; value: number };
+
+/**
+ * A number rule as read: clauses joined by «hoặc» (any of the groups), each group joined by «và» (all of it). The one
+ * grammar of number rules: the filter test and the filter's words (filter-words.ts) both read it.
+ */
+export type NumberRule = readonly (readonly NumberClause[])[];
+
 function parseNumber(text: string): number | null {
   const cleaned = text.trim().replace(/\s/g, "").replace(",", ".");
   if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
   return Number(cleaned);
 }
 
-/**
- * A number rule as a test, or null when the rule is not one: «5» (equal), «>5», «>=5», «<5», «<=5», «!=5», «2-5»
- * or «2..5» (both ends included), several rules joined by «và» (all) or «hoặc» (any). A decimal comma is read as a point.
- */
-export function parseNumberRule(rule: string): NumberTest | null {
-  const text = rule.trim();
-  if (text === "") return null;
-  const any = text.split(/\s+hoặc\s+|\s*\|\s*/i);
-  if (any.length > 1) {
-    const tests = any.map(parseNumberRule);
-    return tests.every((t): t is NumberTest => t !== null) ? (n) => tests.some((t) => t(n)) : null;
-  }
-  const all = text.split(/\s+và\s+|\s*&\s*/i);
-  if (all.length > 1) {
-    const tests = all.map(parseNumberRule);
-    return tests.every((t): t is NumberTest => t !== null) ? (n) => tests.every((t) => t(n)) : null;
-  }
+const COMPARE_OP: Readonly<Record<string, Exclude<NumberClause["op"], "range">>> = {
+  ">": ">",
+  ">=": ">=",
+  "<": "<",
+  "<=": "<=",
+  "!=": "!=",
+  "<>": "!=",
+  "=": "=",
+};
+
+function readClause(text: string): NumberClause | null {
   const range = /^(-?\d+(?:[.,]\d+)?)\s*(?:-|\.\.|đến)\s*(-?\d+(?:[.,]\d+)?)$/i.exec(text);
   if (range) {
     const low = parseNumber(range[1] ?? "");
     const high = parseNumber(range[2] ?? "");
     if (low === null || high === null) return null;
-    const [a, b] = low <= high ? [low, high] : [high, low];
-    return (n) => n >= a && n <= b;
+    return low <= high ? { op: "range", low, high } : { op: "range", low: high, high: low };
   }
   const compare = /^(>=|<=|!=|<>|>|<|=)?\s*(-?\d+(?:[.,]\d+)?)$/.exec(text);
   if (!compare) return null;
   const value = parseNumber(compare[2] ?? "");
   if (value === null) return null;
-  switch (compare[1]) {
-    case ">":
-      return (n) => n > value;
-    case ">=":
-      return (n) => n >= value;
-    case "<":
-      return (n) => n < value;
-    case "<=":
-      return (n) => n <= value;
-    case "!=":
-    case "<>":
-      return (n) => n !== value;
-    default:
-      return (n) => n === value;
+  return { op: COMPARE_OP[compare[1] ?? "="] ?? "=", value };
+}
+
+/**
+ * A number rule read into its clauses, or null when the rule is not one: «5» (equal), «>5», «>=5», «<5», «<=5», «!=5»,
+ * «2-5», «2..5» or «2 đến 5» (both ends included), several rules joined by «và» (all) or «hoặc» (any). A decimal comma
+ * is read as a point.
+ */
+export function readNumberRule(rule: string): NumberRule | null {
+  const text = rule.trim();
+  if (text === "") return null;
+  const groups: NumberClause[][] = [];
+  for (const anyPart of text.split(/\s+hoặc\s+|\s*\|\s*/i)) {
+    const group: NumberClause[] = [];
+    for (const allPart of anyPart.trim().split(/\s+và\s+|\s*&\s*/i)) {
+      const clause = readClause(allPart.trim());
+      if (clause === null) return null;
+      group.push(clause);
+    }
+    groups.push(group);
   }
+  return groups;
+}
+
+function clauseTest(clause: NumberClause): NumberTest {
+  switch (clause.op) {
+    case "range":
+      return (n) => n >= clause.low && n <= clause.high;
+    case ">":
+      return (n) => n > clause.value;
+    case ">=":
+      return (n) => n >= clause.value;
+    case "<":
+      return (n) => n < clause.value;
+    case "<=":
+      return (n) => n <= clause.value;
+    case "!=":
+      return (n) => n !== clause.value;
+    default:
+      return (n) => n === clause.value;
+  }
+}
+
+/** A number rule as a test, or null when the rule is not one (readNumberRule says which rules are). */
+export function parseNumberRule(rule: string): NumberTest | null {
+  const read = readNumberRule(rule);
+  if (read === null) return null;
+  const groups = read.map((group) => group.map(clauseTest));
+  return (n) => groups.some((group) => group.every((test) => test(n)));
 }
 
 /** True when a filter holds nothing to filter by. */
@@ -183,7 +224,8 @@ function columnMatches(
       return days !== null && test(days);
     }
     if (typeof value !== "number" || Number.isNaN(value)) return false;
-    return test(column.kind === "money" ? value / MONEY_FILTER_UNIT : value);
+    if (column.kind !== "money") return test(value);
+    return test(value / (row.transaction === "lease" ? RENT_FILTER_UNIT : MONEY_FILTER_UNIT));
   }
   return foldText(cellText(column.kind, value, row.transaction)).includes(foldText(filter.trim()));
 }
@@ -201,6 +243,26 @@ export function filterRows<R extends ViewRow>(
       columnMatches(row, column, filters[column.field] as ColumnFilter, now),
     ),
   );
+}
+
+/**
+ * The filters «Xoá tất cả» leaves (L4): only a list of whole names on a words column, which comes from picking a place in
+ * the second column, not from typing. Typed words, number rules, chosen values and statuses go. A new object.
+ */
+export function clearedFilters(
+  filters: ColumnFilters,
+  columns: readonly TypedColumn[],
+): ColumnFilters {
+  return Object.fromEntries(
+    columns
+      .filter((column) => filterModeFor(column.kind) === "text")
+      .flatMap((column) => {
+        const filter = filters[column.field];
+        return filter !== undefined && typeof filter !== "string" && filter.length > 0
+          ? [[column.field, [...filter]] as const]
+          : [];
+      }),
+  ) as ColumnFilters;
 }
 
 export type SortDirection = "asc" | "desc";

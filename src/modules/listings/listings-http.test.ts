@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DbClient } from "@/modules/identity/server";
 
 import { actionOf, createListingsHandlers } from "./listings-http";
+import { OPEN_STATUSES } from "./sample";
 import { httpSaveDoor } from "./ui/http-save-door";
 
 // The read imports the catalog's server door; outside Next.js its "server-only" guard has nothing to guard.
@@ -137,7 +138,9 @@ describe("listings-http", () => {
     subdivision_name: "[MAU] P1",
     complex_name: null,
   };
-  const moving = (opts: { taken?: boolean; known?: boolean; from?: string } = {}) =>
+  const moving = (
+    opts: { taken?: boolean; known?: boolean; from?: string; markedRows?: number } = {},
+  ) =>
     handlers({
       found: row({ ...OWN_COLUMNS, upi: opts.from ?? "u" }),
       answer: (text) =>
@@ -145,7 +148,9 @@ describe("listings-http", () => {
           ? { rows: opts.known === false ? [] : [UNIT], rowCount: opts.known === false ? 0 : 1 }
           : text.includes("from listing_units where upi")
             ? { rows: opts.taken ? [{}] : [], rowCount: opts.taken ? 1 : 0 }
-            : undefined,
+            : text.includes("update listing_pending_units")
+              ? { rows: [], rowCount: opts.markedRows ?? 1 }
+              : undefined,
     });
   const move = { version: 1, change: { field: "unit", upi: "u2" } };
   const moved = (t: { queries: string[]; params: unknown[][] }) =>
@@ -157,20 +162,36 @@ describe("listings-http", () => {
     expect(moved(t)).toEqual([ID, "u2"]);
   });
 
-  it("refuses a unit with an open listing (named), an unknown unit, the same unit and a pending unit", async () => {
+  it("refuses a unit with an open listing (named), an unknown unit and the same unit", async () => {
     const taken = moving({ taken: true });
     const res = await taken.patch(move);
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).toContain("B-02");
     expect(moved(taken)).toBeUndefined();
-    for (const t of [
-      moving({ known: false }),
-      moving({ from: "u2" }),
-      moving({ from: "pending:p-1" }),
-    ]) {
+    for (const t of [moving({ known: false }), moving({ from: "u2" })]) {
       expect((await t.patch(move)).status).toBe(400);
       expect(moved(t)).toBeUndefined();
     }
+  });
+
+  // Row 12 (AC-8, migration 025): a listing on a pending unit moves too — its pending link is marked moved and closed,
+  // then it gets a catalog link; the catalog link of a listing never on one is not «updated».
+  it("moves a listing off its pending unit: marks the pending link, then adds the catalog link", async () => {
+    const t = moving({ from: "pending:p-1" });
+    expect((await t.patch(move)).status).toBe(200);
+    const mark = t.queries.findIndex((q) => q.startsWith("update listing_pending_units"));
+    const link = t.queries.findIndex((q) => q.startsWith("insert into listing_units"));
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(link).toBeGreaterThan(mark);
+    // Open by the one list of open statuses, passed to the query rather than written into it.
+    expect(t.params[link]).toEqual([ID, "u2", [...OPEN_STATUSES]]);
+    expect(moved(t)).toBeUndefined();
+  });
+
+  it("refuses the move when the pending link cannot be marked, and adds no catalog link", async () => {
+    const t = moving({ from: "pending:p-1", markedRows: 0 });
+    expect((await t.patch(move)).status).toBe(400);
+    expect(t.queries.some((q) => q.startsWith("insert into listing_units"))).toBe(false);
   });
 
   it("writes the own unit values with the source Typed and keeps the others as they were", async () => {

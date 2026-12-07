@@ -21,7 +21,7 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Hành động nguy hiểm:** Câu xác nhận nói rõ việc sẽ xảy ra, nút mang đúng động từ đó
 - **Phím trong lưới:** Bấm ô là chọn ô; mũi tên, Tab, Home, End, Ctrl+Home/End, PageUp/Down đi ô, Shift mở rộng vùng, Esc bỏ vùng; Enter trên ô sửa được mở sửa, trên ô khác mở hồ sơ của dòng, màn không có hồ sơ thì đi xuống; phím cách mở hồ sơ của dòng ở mọi ô, đang sửa thì gõ dấu cách (như Airtable; chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1, thay luật của hàng 2a và 4); F2 hay gõ mở sửa ô sửa được, đóng khung thì tiêu điểm về ô vừa sửa (hàng 4)
 - **Chép vùng:** Ctrl+C (Cmd+C) chép chữ đang hiện của vùng ô, tách tab, không tiêu đề, không cột số dòng
-- **Lọc từng cột:** Hàng ô lọc luôn hiện dưới mỗi tiêu đề theo kiểu cột (hàng 2e, không nút bật tắt): chữ chứa không dấu, giá trị chọn nhiều, số theo luật (`<=5`, `2-5`, hoặc, và; giá theo tỷ), ngày theo số ngày đã qua; các ô cộng dồn; luật sai báo ở ô, không lọc
+- **Lọc từng cột:** Hàng ô lọc luôn hiện dưới mỗi tiêu đề theo kiểu cột (hàng 2e, không nút bật tắt): chữ chứa không dấu, giá trị chọn nhiều, số theo luật (`<=5`, `2-5`, hoặc, và; giá theo tỷ với tin bán, theo triệu với tin thuê, tính cả hai đầu), ngày theo số ngày đã qua; các ô cộng dồn; luật sai báo ở ô, không lọc. Bộ lọc đang bật hiện ở dải «Đang lọc:» dưới thanh công cụ, mỗi bộ lọc một chip «<Tên cột>: <lời>» bỏ được, «Xoá tất cả» ở cuối; tiêu đề cột đang lọc có dấu phễu nhỏ màu chính; «Xoá tất cả» (và «Xoá lọc» của khung không khớp) xoá ô lọc và trạng thái, giữ nơi đang chọn ở cột thứ hai, góc nhìn, sắp xếp, nhóm, cột ẩn; trên Bảng hàng mọi bộ lọc vào đường dẫn tại chỗ (`status=`, `place=`, `filter=<trường>:<giá trị>`), trừ khi đang mở góc nhìn đã lưu, và lọc cột kiểu người không bao giờ vào đường dẫn (hàng VP11-3)
 - **Sắp xếp:** Bấm tiêu đề mở menu Tăng dần, Giảm dần, Ghim; một cột một lúc; ô trống luôn cuối; trạng thái theo thứ tự trạng thái
 - **Nhóm dòng:** Màn khai trường được nhóm; nút «Nhóm theo …» bật tắt, dòng nhóm có nút gập, tên, số dòng; số dòng đếm liền qua nhóm
 - **Ẩn hiện cột:** Nút «Cột» tắt bật từng cột, trừ cột đầu
@@ -99,6 +99,7 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   theo yêu cầu». «Xoá» là gỡ khỏi danh sách và giữ dấu vết ai xoá, lúc nào (quyết định 0016, sửa ngày 2026-11-12).
 - Việc xoá luôn qua hộp xác nhận ngắn (X1) của `useChange`: tiêu đề hỏi đúng việc, một câu nói việc sẽ xảy ra, tiêu điểm đầu ở
   nút huỷ, Esc là huỷ, nút xác nhận mang đúng động từ và danh từ; huỷ không gửi gì.
+- Ngoại lệ: «Xoá ảnh» của phần «Hình ảnh» làm ngay kèm «Hoàn tác», byte giữ 30 ngày (Hỏi-8 hàng 15).
 - Phạm vi «của tôi» trên bản ghi của người khác: ẩn nút (O1). Vai không có ô: không thấy nút. Không có nút mờ.
 - Máy chủ trả 403 cho một việc người đã bấm (bảng quyền hay vai vừa đổi): câu riêng «Không đủ quyền làm việc này. Tải lại
   trang để thấy đúng các nút.», khác câu lỗi chung; đóng hộp thì trang làm mới để bộ nút theo bảng quyền mới.
