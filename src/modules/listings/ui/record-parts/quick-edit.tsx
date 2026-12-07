@@ -73,7 +73,7 @@ function OnPhone({ tap, shown }: { tap: ReactNode; shown: ReactNode }): ReactNod
 }
 
 /** The quick edit of one listing's price and status in its record (row 3d). */
-export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): QuickEdit {
+export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProps): QuickEdit {
   // The grid's write as the record borrows it, with row 4's words: without them the record stays read-only.
   const api = useContext(DetailsEditContext);
   const permitted = usePermitted();
@@ -190,13 +190,16 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
   };
 
   const tapButton = (kind: "price" | "status", shown: ReactNode, name: string) => (
-    // The 44 px target is the holder's, as on the phone list (design/behaviors.md): the Button keeps its own look.
-    <span className="inline-flex [&>button]:min-h-11">
+    // The 44 px target is the holder's, as on the phone list (design/behaviors.md): the Button keeps its own look. The
+    // holder is the button keeper's place «sua-nhanh» (design/patterns/ho-so-can.md), and the button names the action
+    // the permission table gives it, so the role × screen × button walk reads both.
+    <span data-slot="record-quick-edit" className="inline-flex [&>button]:min-h-11">
       <Button
         ref={kind === "price" ? priceTap : statusTap}
         type="button"
         variant="ghost"
         data-slot={`quick-edit-${kind}-tap`}
+        data-action="updateListing"
         aria-label={name}
         aria-haspopup="dialog"
         aria-expanded={open === kind}
@@ -212,7 +215,12 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
     </span>
   );
 
-  const canActivate = permitted("activateListing");
+  // Own scope of activateListing is the unit one keeps or one nobody keeps, as the record's ready button reads it
+  // (ready.tsx) and the grid's status cell (inventory/page.tsx `noActivate`): elsewhere «Đang bán» is not offered.
+  const canActivate = permitted(
+    "activateListing",
+    keeper === undefined || keeper === null || keeper.kind === "viewer",
+  );
   return {
     price: (shown) => (
       <OnPhone

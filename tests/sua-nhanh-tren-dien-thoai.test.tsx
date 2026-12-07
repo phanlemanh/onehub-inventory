@@ -82,7 +82,13 @@ const LABELS = cellEditLabels((concept, transaction) => label(concept, { transac
 type Tx = "sale" | "lease";
 
 function props(
-  over: { status?: ListingStandardStatus; price?: number | null; tx?: Tx; newest?: boolean } = {},
+  over: {
+    status?: ListingStandardStatus;
+    price?: number | null;
+    tx?: Tx;
+    newest?: boolean;
+    keeper?: RecordPartProps["keeper"];
+  } = {},
 ): RecordPartProps {
   return {
     view: {},
@@ -95,6 +101,7 @@ function props(
     },
     isNewest: over.newest ?? true,
     open: true,
+    ...(over.keeper === undefined ? {} : { keeper: over.keeper }),
   } as unknown as RecordPartProps;
 }
 
@@ -310,6 +317,25 @@ describe("status steps", () => {
           );
           expect(options()).not.toContain(from);
         });
+
+  // activateListing is own for ListAgent and company for TeamLead (ontology/actions.yaml): «Đang bán» follows who keeps
+  // the unit, as the grid's status cell does. Written before the run: role × keeper → whether Active is offered.
+  const KEPT = [
+    ["ListAgent", { kind: "viewer" }, true],
+    ["ListAgent", null, true],
+    ["ListAgent", { kind: "other", name: "[Tên] 01" }, false],
+    ["TeamLead", { kind: "other", name: "[Tên] 01" }, true],
+    ["BuyerAgent", { kind: "viewer" }, false],
+  ] as const;
+  for (const [role, keeper, offered] of KEPT)
+    it(`AC-3 · ${role}, unit kept by ${keeper?.kind ?? "nobody"}: «Đang bán» ${offered ? "offered" : "not offered"}`, async () => {
+      mount(props({ status: "Hold", keeper }), fakeApi().api, role);
+      await click(statusButton());
+      expect(
+        options().includes("Active"),
+        `role ${role} on a unit kept by ${keeper?.kind ?? "nobody"}: Active ${options().includes("Active")}, own scope says ${offered}`,
+      ).toBe(offered);
+    });
 
   it("AC-3 · the sale/lease axis is not idle: a step row 4 names per side reads differently on each", () => {
     const named = STATUSES.filter((s) => statusLabel(s, "sale") !== statusLabel(s, "lease"));

@@ -3,11 +3,17 @@
 // the price block and the status badge of the record's summary open a sheet from the bottom at 360 and 414, and stay
 // read-only from 768. The sample company stands in for the database and ?role=<role> for the session's role outside
 // production. Case titles start with «AC-n · », the filter of rang/chay.sh; each criterion has its negative control.
+//   KHUON_ANH=sau writes E11's after frames to evidence/sau/; KHUON_ANH=truoc, with this file copied onto main before
+//   this round, writes the same records to evidence/truoc/ without a tap (main has no quick edit to open).
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { isPhone, regionHydrated, rowsShown } from "./phone-list";
-import { themKieu } from "./sua-trang";
+import { chupAnh, themKieu } from "./sua-trang";
 
 import { label } from "../../src/modules/company-config";
 
@@ -191,7 +197,15 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
         .filter({ hasText: /^Đã đổi/ })
         .getByRole("button", { name: "Hoàn tác" }),
     ).toHaveCount(1);
-    // From Hold, Active is a step back to selling: the list agent may take it (activateListing).
+  });
+
+  test("AC-3 · from Tạm ngừng the team lead may go back to Đang bán (activateListing, company)", async ({
+    page,
+  }) => {
+    phoneOnly();
+    // activateListing is company for TeamLead and own for ListAgent (ontology/actions.yaml); the unit test measures
+    // ListAgent against who keeps the unit, the sample here does not say who keeps it.
+    await openRecord(page, "Hold", "TeamLead");
     await statusTap(page).click();
     await expect(sheet(page).locator('[data-status-option="Active"]')).toHaveCount(1);
   });
@@ -359,5 +373,88 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
       await expect(priceTap(page), `AC-9: nút ở ${width}`).toHaveCount(0);
       await expect(statusTap(page), `AC-9: nút ở ${width}`).toHaveCount(0);
     }
+  });
+});
+
+/** E11's frames (ui-check): which side of the round KHUON_ANH asks for, or null when it asks for none. */
+const FRAMES = process.env["KHUON_ANH"];
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** One frame of the record or its sheet, light and — when asked — dark, under evidence/<side>/. */
+async function frame(page: Page, file: string, dark = false): Promise<void> {
+  const dir = join(ROOT, `_acceptance/sua-nhanh-tren-dien-thoai/evidence/${FRAMES}`);
+  mkdirSync(dir, { recursive: true });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(400);
+  await chupAnh(page, { path: join(dir, `${file}-sang.png`) });
+  if (!dark) return;
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  await chupAnh(page, { path: join(dir, `${file}-toi.png`) });
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test.describe("E11 frames", () => {
+  test.beforeEach(() => {
+    test.skip(FRAMES !== "sau" && FRAMES !== "truoc", "chỉ chụp khi KHUON_ANH=sau|truoc");
+  });
+  const at = (width: string) =>
+    test.skip(test.info().project.name !== width, `khung này chụp ở ${width}`);
+  /** On main before this round there is no sheet to open: the before frame is the same record, untouched. */
+  const after = FRAMES === "sau";
+
+  test("ho-so and ngan-gia at 360", async ({ page }) => {
+    at("360");
+    await openRecord(page, "Active");
+    await frame(page, "ho-so-360");
+    if (after) await openPriceSheet(page);
+    await frame(page, "ngan-gia-360", true);
+  });
+
+  test("hoi-lai at 360: the price doubled", async ({ page }) => {
+    at("360");
+    await openRecord(page, "Active");
+    if (after) {
+      const { input, was } = await openPriceSheet(page);
+      await input.fill(money(was * 2));
+      await sheet(page).getByRole("button", { name: "Lưu" }).click();
+      await expect(sheet(page).locator('[data-slot="quick-edit-ask"]')).toBeVisible();
+    }
+    await frame(page, "hoi-lai-360");
+  });
+
+  test("ngan-trang-thai at 414", async ({ page }) => {
+    at("414");
+    await openRecord(page, "Active");
+    if (after) await statusTap(page).click();
+    await frame(page, "ngan-trang-thai-414");
+  });
+
+  test("khoa-da-ban at 360: a sold listing's price tapped", async ({ page }) => {
+    at("360");
+    await openRecord(page, "Closed");
+    if (after) await priceTap(page).click();
+    await frame(page, "khoa-da-ban-360");
+  });
+
+  for (const [file, to] of [
+    ["hoi-them-da-ban-360", "Closed"],
+    ["hoi-them-ngung-han-360", "Withdrawn"],
+  ] as const)
+    test(`${file}: ${to} chosen`, async ({ page }) => {
+      at("360");
+      await openRecord(page, "Active");
+      if (after) {
+        await statusTap(page).click();
+        await sheet(page).locator(`[data-status-option="${to}"]`).click();
+        await expect(statusDialog(page)).toBeVisible();
+      }
+      await frame(page, file);
+    });
+
+  test("ho-so-quan-tri at 360: CompanyAdmin", async ({ page }) => {
+    at("360");
+    await openRecord(page, "Active", "CompanyAdmin");
+    await frame(page, "ho-so-quan-tri-360");
   });
 });
