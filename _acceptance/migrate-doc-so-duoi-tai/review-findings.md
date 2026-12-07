@@ -1,59 +1,38 @@
-# Review findings: migrate-doc-so-duoi-tai (round 2)
+# Review findings: migrate-doc-so-duoi-tai (round 3)
 
 ## Trong hợp đồng
 
-Không có finding nào.
+(không có finding nào map được vào AC)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The E8 ledger-read test hardcodes the lane container and skips the PSQL/pgClient pattern, so it fails under `make ci-db`**
-  Người dùng thấy gì: Phép kiểm chống áp lại migration có thể báo đỏ sai khi chạy trên máy chủ kiểm tự động, nên bảo vệ này chưa thực sự canh gác ở nơi cần nhất.
-  Căn cứ: Không mất dữ liệu của người dùng, chỉ làm bước kiểm tự động đỏ sai nên người làm thử lại hoặc sửa được, nhưng nên sửa trong một hàng riêng vì phải đụng cách kiểm chạy trên CI.
+- **Default per-run pid label means a hard-killed untagged run's scratch databases are never reclaimed, which contradicts the contract's own assumption**
+  Người dùng thấy gì: Nếu một lượt kiểm tra bị tắt cưỡng bức giữa chừng, các cơ sở dữ liệu nháp của nó nằm lại trên máy chủ kiểm thử và không lượt sau nào dọn. Chúng chiếm chỗ dần nhưng không ảnh hưởng kết quả kiểm tra.
+  Căn cứ: Chỉ làm đầy dần máy chủ kiểm thử dùng chung, không mất dữ liệu thật và người vận hành xoá tay được; hiếm xảy ra nên chưa đáng sửa trong vòng này.
+  file: `db/scripts/cach-ly.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **migrate-so-thieu test mixes two default Postgres ports: its own (5581) and the one scratchDb uses (5563)**
+  Người dùng thấy gì: Khi chạy bài kiểm tra này tay mà không đặt cổng, hai ca trong cùng tệp có thể nói chuyện với hai máy chủ dữ liệu khác nhau và cho kết quả sai. Trên CI và khi chạy qua bộ chạy chuẩn thì không gặp.
+  Căn cứ: Chỉ ảnh hưởng người chạy thủ công thiếu cấu hình, tự thấy ngay và chạy lại được; không chạm dữ liệu người dùng.
   file: `tests/db/migrate-so-thieu.db.test.ts`
-  severity: high
-  Đề xuất: new-contract
-
-- **The so-phien-khong-doc-duoc case in cach-ly-hai-luot also hardcodes the lane container in its psql wrapper**
-  Người dùng thấy gì: Một ca kiểm về việc không đọc được số phiên có thể đỏ hoặc xanh vì lý do sai khi chạy trên máy chủ kiểm tự động, không ảnh hưởng người dùng cuối.
-  Căn cứ: Chỉ ảnh hưởng độ tin cậy của một phép kiểm nội bộ, không chạm dữ liệu hay màn hình người dùng, và có thể ghi nhận rồi sửa sau với chi phí thấp.
-  file: `tests/db/cach-ly-hai-luot.db.test.ts`
-  severity: high
-  Đề xuất: known-limits
-
-- **The new DB tests default to the author's lane (c/5581), not the shared defaults, and migrate-so-thieu mixes two clusters**
-  Người dùng thấy gì: Nếu người chạy quên đặt dãy và cổng, một phép kiểm có thể nói chuyện với hai cơ sở dữ liệu khác nhau và cho kết quả khó hiểu.
-  Căn cứ: Chỉ gặp khi chạy tay thiếu cấu hình, không ảnh hưởng người dùng cuối, và người chạy tự khắc phục được bằng cách đặt biến rồi chạy lại.
-  file: `tests/db/migrate-so-thieu.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 5 (full matrix written in advance, assert count = element count, P105): the counts `rows` (E2) and `passed` (E3) can never fail**
-  Người dùng thấy gì: Hai con số đếm trong phép kiểm trông như bằng chứng nhưng không bao giờ đỏ, nên chúng không chứng minh thêm điều gì cho người dùng.
-  Căn cứ: Các khẳng định thật bên cạnh vẫn bắt lỗi, nên rủi ro cho người dùng gần như không có và công sửa không đáng so với lợi ích.
-  file: `tests/db/cach-ly-hai-luot.db.test.ts`
-  severity: medium
-  Đề xuất: wont-fix
-
-- **Shape 4 (negative-only assertion, no positive control): AC-5 checks that the literal here-string `<<<"$done_list"` is absent, with no planted case**
-  Người dùng thấy gì: Phép kiểm phạm vi chỉ bắt đúng một cách viết cũ, nên một cách viết tương đương có thể lọt qua mà không bị phát hiện.
-  Căn cứ: Rủi ro nhỏ và chỉ xảy ra nếu ai đó cố viết lại theo cách khác; ghi nhận làm hạn chế đã biết là đủ, không mất dữ liệu.
-  file: `_acceptance/migrate-doc-so-duoi-tai/rang/pham-vi.mjs`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 5 (claims a sweep over a class but tests one point): the output claims four guarded blocks, but the planted control covers only CA_SQL**
-  Người dùng thấy gì: Phép kiểm chỉ chứng minh đã bắt được thay đổi ở một trong bốn vùng được bảo vệ, nên lời khẳng định bảo vệ cả bốn vùng chưa được chứng minh đủ.
-  Căn cứ: Hậu quả nhẹ, chỉ là độ chắc của một phép kiểm phạm vi nội bộ, người dùng không gặp gì và có thể bổ sung sau.
-  file: `_acceptance/migrate-doc-so-duoi-tai/rang/pham-vi.mjs`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 2 (fixture hand-written to fit the reader): the fake psql in deploy.test.ts re-creates the '#het N' reply by hand to match migrate.sh's doc_tron**
-  Người dùng thấy gì: Phép kiểm triển khai dùng một câu trả lời giả viết tay, nên nếu câu hỏi thật đổi định dạng thì phép kiểm này không tự phát hiện.
-  Căn cứ: Các phép kiểm chạy trên cơ sở dữ liệu thật đã bắt trường hợp này, nên rủi ro cho người dùng thấp và sửa thêm không đáng công.
-  file: `tools/deploy/deploy.test.ts`
+- **Scratch databases left by a killed untagged run are never reclaimed, so the contract's SIGKILL assumption is false and the leaks build up unseen**
+  Người dùng thấy gì: Các lượt kiểm tra bị dừng đột ngột hoặc dọn không thành công để lại cơ sở dữ liệu nháp trên máy chủ kiểm thử, và việc này không báo lỗi nên khó nhận ra. Chúng tích tụ dần nhưng không làm sai kết quả kiểm tra.
+  Căn cứ: Hậu quả nhẹ, chỉ tốn chỗ trên máy chủ kiểm thử và dọn tay được; sửa cho trọn cần thêm cơ chế nhận biết lượt đã chết nên nên ghi lại thành hạn chế đã biết.
+  file: `db/scripts/cach-ly.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (ma trận viết trước / số assert = số phần tử, mẫu P105): bộ đếm hàng của E2 tăng vô điều kiện nên `expect(rows).toBe(3)` luôn đúng**
+  Người dùng thấy gì: Phép đếm số hàng trong bài kiểm tra này luôn cho kết quả đúng nên không chứng minh được gì thêm. Từng hàng vẫn được kiểm riêng nên không có lỗi nào bị bỏ sót hiện nay.
+  Căn cứ: Không ảnh hưởng người dùng và không làm lọt lỗi hiện tại; chỉ là một phép kiểm thừa, sửa tốn công hơn lợi ích.
+  file: `tests/db/cach-ly-hai-luot.db.test.ts`
   severity: low
   Đề xuất: wont-fix
 

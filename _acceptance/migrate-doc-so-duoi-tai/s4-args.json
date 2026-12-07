@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-07T13:50:08Z",
-  "generated_sha": "6ab001f5826a8c3df7562afdb4783b2ad40446eb",
+  "generated_at": "2026-12-07T15:15:11Z",
+  "generated_sha": "711d2f66cba5c94f2819ae0342dc31f7bff9086d",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "migrate-doc-so-duoi-tai",
-  "round": 2,
+  "round": 3,
   "riskTier": "T3",
   "evals": [
     {
@@ -237,8 +237,8 @@
   "templatePath": "/Users/manh-macmini/.claude/plugins/cache/delivery-loop/acceptance-gate/3.6.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/cranky-mendel-69f83b/_acceptance/migrate-doc-so-duoi-tai/contract.md",
-  "invokedAt": "2026-12-07T13:50:08Z",
-  "invokedSha": "6ab001f5826a8c3df7562afdb4783b2ad40446eb",
+  "invokedAt": "2026-12-07T15:15:11Z",
+  "invokedSha": "711d2f66cba5c94f2819ae0342dc31f7bff9086d",
   "vungVat": [
     "_acceptance/migrate-doc-so-duoi-tai/card-plain.json",
     "_acceptance/migrate-doc-so-duoi-tai/card.html",
@@ -247,6 +247,7 @@
     "_acceptance/migrate-doc-so-duoi-tai/design-floor.json",
     "_acceptance/migrate-doc-so-duoi-tai/duong-nen.md",
     "_acceptance/migrate-doc-so-duoi-tai/evals.yaml",
+    "_acceptance/migrate-doc-so-duoi-tai/evidence-page.html",
     "_acceptance/migrate-doc-so-duoi-tai/evidence-report.md",
     "_acceptance/migrate-doc-so-duoi-tai/gap-probe.md",
     "_acceptance/migrate-doc-so-duoi-tai/luat-cham.json",
@@ -292,6 +293,7 @@
     "_acceptance/migrate-doc-so-duoi-tai/design-floor.json",
     "_acceptance/migrate-doc-so-duoi-tai/duong-nen.md",
     "_acceptance/migrate-doc-so-duoi-tai/evals.yaml",
+    "_acceptance/migrate-doc-so-duoi-tai/evidence-page.html",
     "_acceptance/migrate-doc-so-duoi-tai/evidence-report.md",
     "_acceptance/migrate-doc-so-duoi-tai/gap-probe.md",
     "_acceptance/migrate-doc-so-duoi-tai/luat-cham.json",
@@ -318,6 +320,7 @@
     "_acceptance/migrate-doc-so-duoi-tai/design-floor.json",
     "_acceptance/migrate-doc-so-duoi-tai/duong-nen.md",
     "_acceptance/migrate-doc-so-duoi-tai/evals.yaml",
+    "_acceptance/migrate-doc-so-duoi-tai/evidence-page.html",
     "_acceptance/migrate-doc-so-duoi-tai/evidence-report.md",
     "_acceptance/migrate-doc-so-duoi-tai/gap-probe.md",
     "_acceptance/migrate-doc-so-duoi-tai/luat-cham.json",
@@ -344,6 +347,7 @@
     "_acceptance/migrate-doc-so-duoi-tai/design-floor.json",
     "_acceptance/migrate-doc-so-duoi-tai/duong-nen.md",
     "_acceptance/migrate-doc-so-duoi-tai/evals.yaml",
+    "_acceptance/migrate-doc-so-duoi-tai/evidence-page.html",
     "_acceptance/migrate-doc-so-duoi-tai/evidence-report.md",
     "_acceptance/migrate-doc-so-duoi-tai/gap-probe.md",
     "_acceptance/migrate-doc-so-duoi-tai/luat-cham.json",
@@ -366,9 +370,9 @@
   "evalsHash": "f93db9ee112bc3ea3db6feac6aa879f89500d4240fde41e85b61089576385337",
   "runBaseline": true,
   "thuocChup": {
-    "sha": "6ab001f5826a8c3df7562afdb4783b2ad40446eb",
+    "sha": "711d2f66cba5c94f2819ae0342dc31f7bff9086d",
     "n": 421,
-    "digest": "b33ba8c803b1fe6ea37c25b985b7fc1c6f1b7510d28470b741b9c05f28b72f8d",
+    "digest": "01f0dbeefe1b39fe2b8cdee174567154d14b84ff8b392350420356cd85eb3b52",
     "tep": {
       "_acceptance/config.yaml": "c2576e84cdf349c58c1efa0d75c1f824dea6d95a2c3dd4311a98be10fc6260e5",
       "_acceptance/migrate-doc-so-duoi-tai/evals.yaml": "f93db9ee112bc3ea3db6feac6aa879f89500d4240fde41e85b61089576385337",
@@ -472,7 +476,7 @@
       "tests/db/bang-quyen-world.ts": "9f50c8d31521209b42a8b05faf7990313973914b0e13eb48893b589bc90a046d",
       "tests/db/bang-quyen.db.test.ts": "0cabddd306a38633b0977fedd28e2e215a68ef1c97aacf50c6f1c59091cc9c9c",
       "tests/db/cach-ly-dich.db.test.ts": "a3465880a173d112aac29d2562307c63b6fee27ed78f2d80642ef364f9be6254",
-      "tests/db/cach-ly-hai-luot.db.test.ts": "ccc3e6139ac781d3a69af483b7a668395464c05dd0e6de4b68241ffd247fb121",
+      "tests/db/cach-ly-hai-luot.db.test.ts": "527cc66b1d72e57ca060060b792c4e602888dcd2e83d2e4829317329db00cba6",
       "tests/db/cach-ly.db.test.ts": "329f958391118c5d02341c33533750e3d384d8496924b908bada8cede1d375b8",
       "tests/db/can-mau.ts": "cd4bf3567dd4e278d3ac8e6b90a394ea4c588178f1a8c8d978f53b2c3e55440f",
       "tests/db/chu-khong-sieu-cap.db.test.ts": "4775f13abd31778fa837793a964e310f546fd95700df3ef7a0d187975d8106d0",
@@ -483,7 +487,7 @@
       "tests/db/lop-rieng.db.test.ts": "b6aeba8b5903c8f360d8ccfbfabd71df9bfb0d62ea1f836eb6f924723da73859",
       "tests/db/mat-khau-vai-dang-nhap.db.test.ts": "0ceea0db0b68f551490161454f002c60cdeae95acc13d90bade69b4670d9b228",
       "tests/db/may-khach-pg.ts": "b2e7e256a140e85f29c6bca424a1b1053f0356d3f41d4d3eee9b9c57aeefe487",
-      "tests/db/migrate-so-thieu.db.test.ts": "b0d4ec87bf2d37562317599a598458bbcbe685c7d493399ee8c941fcee6a09ee",
+      "tests/db/migrate-so-thieu.db.test.ts": "e6f9f7c4b1437321861c34198cfa963c0737f1418bb2a77b1b0f18953d4e675d",
       "tests/db/moi-nguoi.db.test.ts": "885875a950d7fcd803f0399a105584b6c45f983d559dbcf421a2b21510424b12",
       "tests/db/nap-mau-dev.db.test.ts": "f589c9a1dc4fa20b19af73b3d930c453c041b0444bd86c7fdfd5f64c3da62943",
       "tests/db/nhap-excel.db.test.ts": "7816f098128d632d944df7ce0dfa3b085ee1e2764a6c5e0930038a395b3a9397",
@@ -794,7 +798,7 @@
     }
   },
   "cayChup": {
-    "sha": "6ab001f5826a8c3df7562afdb4783b2ad40446eb",
+    "sha": "711d2f66cba5c94f2819ae0342dc31f7bff9086d",
     "ban": {},
     "chuaTheoDoi": []
   },
