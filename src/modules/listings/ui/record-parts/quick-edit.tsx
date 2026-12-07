@@ -59,12 +59,6 @@ export interface QuickEdit {
   layer: ReactNode;
 }
 
-/**
- * The grid's write as the record borrows it, with row 4's words. `editLabels` reaches the record only through the grid
- * (the listings module reads no label table itself); a record without it stays read-only.
- */
-type QuickEditApi = DetailsEditApi & { editLabels?: CellEditLabels };
-
 type Failure = Exclude<WriteOutcome, "saved">;
 type Open = "price" | "status" | null;
 
@@ -72,7 +66,8 @@ const AS_IS = (shown: ReactNode): ReactNode => shown;
 
 /** The quick edit of one listing's price and status in its record (row 3d). */
 export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): QuickEdit {
-  const api = useContext(DetailsEditContext) as QuickEditApi | null;
+  // The grid's write as the record borrows it, with row 4's words: without them the record stays read-only.
+  const api = useContext(DetailsEditContext);
   const phone = usePhoneLayout();
   const permitted = usePermitted();
   const [open, setOpen] = useState<Open>(null);

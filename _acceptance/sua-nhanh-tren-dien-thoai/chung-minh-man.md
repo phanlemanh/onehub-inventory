@@ -11,7 +11,7 @@ trạng thái dưới 768 px mở ngăn đáy của kho. Không thêm màn. Ma t
 
 | Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
 | --- | --- | --- | --- | --- |
-| onehub-quy-hang: docs/product/tham-chieu.md | «điện thoại dùng nút kết quả gọi và màn sửa nhanh» (dòng 139); câu giao hàng 3d: chạm khối giá và huy hiệu trạng thái trong hồ sơ mở ngăn sửa từ đáy màn | chạm vào chính khối đang đọc; ngăn từ đáy | màn sửa nhanh riêng (trang mới) | khuôn hồ sơ của kho cấm thêm phần, thêm nút chính; ngăn đáy giữ người ở trong hồ sơ |
+| docs/tri-thuc/wiki/chu-de/ho-so-can.md | Quỹ hàng `docs/product/tham-chieu.md` dòng 139: «điện thoại dùng nút kết quả gọi và màn sửa nhanh»; câu giao hàng 3d: chạm khối giá và huy hiệu trạng thái trong hồ sơ mở ngăn sửa từ đáy màn | chạm vào chính khối đang đọc; ngăn từ đáy | màn sửa nhanh riêng (trang mới) | khuôn hồ sơ của kho cấm thêm phần, thêm nút chính; ngăn đáy giữ người ở trong hồ sơ |
 | docs/tri-thuc/wiki/chu-de/sua-tren-o-va-dan-excel.md | giá đổi quá 20% hỏi lại cũ → mới; Đã bán hỏi giá chốt và ngày; chỉ bước hợp lệ | cả ba luật, qua `edit-rules.ts` của hàng 4 | — | luật đã có một nguồn ở hàng 4 |
 
 ### Họ
