@@ -10,8 +10,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const MEMBERS_PAGE = "src/app/(app)/members/page.tsx";
-const MEMBERS_SCREEN = "src/app/(app)/members/members-screen.tsx";
+const MEMBERS_PAGE = "src/app/(app)/settings/members/page.tsx";
+const MEMBERS_SCREEN = "src/app/(app)/settings/members/members-screen.tsx";
 const ONTOLOGY = "src/generated/ontology.ts";
 const ADMIN_ONLY = (name) =>
   new RegExp(`(name: "${name}",[\\s\\S]*?scope: \\{\\n)(      CompanyAdmin: "company",\\n)`);
