@@ -1,0 +1,1 @@
+E12: capture driven by Playwright spec (chup them can); no browser-tool network reader; n-a (driver)
