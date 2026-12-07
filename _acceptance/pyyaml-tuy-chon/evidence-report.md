@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 19d567a362b48f90b812ad8afe2423376fe79c8c
+verified_commit: 334391f8ab9b771686c276bedfe91f7da1e80ce2
 human_signoff: Phan Le Manh 2026-12-07
 ---
 
@@ -152,3 +152,7 @@ none — every multi-run eval is uniform
 
 Round 1: bộ đọc dự phòng gặp khoá flow-map trần; AC-9 được mở lại cho khoá có nháy.
 Round 2: E1..E9 và ba lệnh suite đều qua trên commit 19d567a362b48f90b812ad8afe2423376fe79c8c.
+
+### Re-pin lần 1 — 2026-12-07, do hoá cũ do gộp main sau chữ ký và khai vùng E7; lượt trước treo ở E7
+run_id: repin-20261207T042334Z-58030
+sha: 334391f8ab9b771686c276bedfe91f7da1e80ce2 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
