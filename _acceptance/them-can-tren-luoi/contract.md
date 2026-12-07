@@ -46,14 +46,15 @@ ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp t
   trống, Then bước xem trước mở và chưa ghi gì: liệt từng dòng sẽ thêm và từng dòng bị chặn kèm lý do — mã không có
   trong danh mục, mã có ở nhiều toà, căn đã có tin rao, mã lặp trong khối dán, giá trị sai ở một cột — cùng số dòng
   mỗi loại; dòng có mã không có trong danh mục không thành căn chờ.
-- AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» thành tin rao mới (giá,
-  tình trạng và các cột lưới bên phải cột mã đã dán được ghi theo cột) qua đường Nạp tệp của hàng 11, và chúng hiện
-  trên Bảng hàng; When bấm huỷ thay vì áp, Then không gì được ghi; và When bấm hoàn tác sau khi áp, Then mọi tin rao của
-  lượt dán ấy biến khỏi Bảng hàng.
+- AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» thành tin rao mới qua
+  đường Nạp tệp của hàng 11, và chúng hiện trên Bảng hàng; các cột đã dán ghép theo cột lưới đang hiện (kể cả khi người
+  đã đổi thứ tự cột) theo Hỏi-5: tình trạng, giá và cột riêng của sàn được ghi; toà, dự án, diện tích, phòng ngủ (lấy
+  từ danh mục) và lần xác nhận (của máy) bỏ qua, mỗi cột một câu báo trên bước xem trước; When bấm huỷ thay vì áp, Then
+  không gì được ghi; và When bấm hoàn tác sau khi áp, Then mọi tin rao của lượt dán ấy biến khỏi Bảng hàng.
 - AC-7: Given Đầu chủ dán một khối bắt đầu ở các dòng có sẵn mà tràn xuống dưới đáy bảng, When dán, Then các ô có sẵn
   đi bước xem trước của hàng 5 như cũ, phần tràn chỉ được đếm và câu đếm chỉ lối dán vào dòng trống để thêm căn; và
   Given Đầu khách dán một khối ở đáy bảng, Then không có bước xem trước thêm căn nào và không gì được ghi.
-- AC-8 (cross-layer): Given Trưởng nhóm ở dòng trống, When gõ mã khớp đúng một căn rồi Enter, Then bản nháp hàng 12 mở
+- AC-8 (cross-layer, theo Hỏi-4): Given Trưởng nhóm ở dòng trống, When gõ mã khớp đúng một căn rồi Enter, Then bản nháp hàng 12 mở
   với mã điền sẵn và ô chọn Đầu chủ giữ căn, chưa ghi gì; When Trưởng nhóm dán một khối vào dòng trống, Then bước xem
   trước có ô chọn Đầu chủ như Nạp tệp, và các tin rao áp xong do Đầu chủ đã chọn giữ.
 - AC-9: Given Bảng hàng ở khổ 360 và 414 (danh sách thẻ), When Đầu chủ mở trang, Then không có dòng trống và không có
@@ -61,6 +62,11 @@ ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp t
 - AC-10 (cross-layer): Given bản nháp hàng 12 của một căn có lần chào cũ mang giá, When Đầu chủ tick «Lấy lại thông
   tin», xoá trống ô giá rồi lưu, Then tin rao mới không có giá (sửa AC-5 của hàng 12); và When tick mà giữ nguyên giá
   điền sẵn rồi lưu, Then tin rao mới mang đúng giá của lần chào cũ.
+- AC-11: Given Đầu chủ ở Bảng hàng khổ 1440, Then bốn nhánh biên của dòng trống giữ lời thiết kế: (a) sàn chưa có tin
+  rao nào — câu trống như cũ và dòng trống vẫn ở dưới; (b) Enter khi lời ghi hỏng mạng — dòng trống nói không thêm
+  được, mã đã gõ giữ nguyên, Enter lại thì thêm; (c) thêm xong mà bộ lọc đang bật giấu căn ấy — thông báo nói đã thêm
+  và đang bị lọc ẩn; (d) dán khối hơn 200 dòng — bước xem trước nhận 200 dòng đầu và báo số dòng vượt, không cắt lặng
+  lẽ.
 
 ## Coverage
 
@@ -72,6 +78,7 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
   AC-5) · gần đúng (AC-2) · lặp trong khối (AC-5).
 - Vai: Đầu chủ (AC-1, AC-3–AC-7) · Trưởng nhóm (AC-1, AC-8) · Đầu khách và Quản trị sàn (AC-1, AC-7).
 - Khổ: 1024 và 1440 (AC-1–AC-8) · 360 và 414 (AC-9).
+- Nhánh biên của thiết kế: bảng trống, lỗi mạng, bị lọc ẩn, quá 200 dòng (AC-11).
 - Thước CE: mỗi ô của bảng Lối vào × Kết quả tra mã mà hợp đồng hứa có ít nhất một tiêu chí; ô Later/Never ở Out of
   scope.
 
@@ -88,8 +95,10 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
 
 - Câu hỏi của ô cơ hội «đã đạt … chưa?» trả bằng chính bộ tiêu chí: mỗi vế của câu «Kết quả nào là SỐNG» là một
   tiêu chí (Enter thêm và xuống dòng → AC-3; mã không có → AC-4; dán qua xem trước → AC-5, AC-6; vai không quyền →
-  AC-1, AC-7; lối điện thoại → AC-9). Số căn thêm bằng dòng trống và bằng dán đọc từ `listings` (`import_run_id` có hay
-  không) trên dữ liệu thật — không cần mã đo mới.
+  AC-1, AC-7; lối điện thoại → AC-9).
+- Số đọc từ dữ liệu thật KHÔNG tách được nguồn: `listings.import_run_id` null gộp dòng trống với nút «Thêm căn» và bản
+  nháp, `import_run_id` có giá trị gộp dán với Nạp tệp. Vòng này không ghi dấu nguồn; câu «lối dòng trống có được
+  dùng không» trả ở phiên nghiệm thu (Cổng Giá trị), không bằng số đọc từ bảng.
 
 ## Out of scope
 
@@ -99,5 +108,6 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
 - Phần tràn khi dán từ dòng có sẵn thành căn mới (theo Hỏi-2).
 - Vế «bấm một mục thiếu để sửa» của AC-13 hàng 12 (theo Hỏi-3).
 - Thêm căn bằng gõ vào cột khác cột mã của dòng trống.
+- Dấu nguồn (dòng trống / dán / tệp / bản nháp) trên tin rao để đếm từng lối — đo lối dòng trống bằng phiên nghiệm thu.
 
 ## Notes

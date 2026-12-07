@@ -93,7 +93,7 @@ evals:
     long_running: 90
     layer: backend-effect
     paths: [src/modules/listings/ui/**, src/modules/imports/**, "src/app/api/v1/imports/**", "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
-    expected: "exit 0; ca 'ap huy hoan tac' ở 1440: (a) dán khối E7, bấm huỷ → số tin rao và số lượt nạp không đổi; (b) dán lại, bấm áp → đúng 2 tin rao mới, cùng import_run_id, giá của dòng có giá bằng số đã dán, tình trạng theo cột đã dán; hai dòng hiện trên Bảng hàng; (c) bấm hoàn tác → hai tin rao ấy không còn trên Bảng hàng và đọc lại bằng vai quản trị không còn tin mở; ca phá trong bài: áp ghi cả dòng chặn → khẳng định 'blocked row written: <mã>'"
+    expected: "exit 0; ca 'ap huy hoan tac' ở 1440: (a) dán khối E7, bấm huỷ → số tin rao và số lượt nạp không đổi; (b) dán lại, bấm áp → đúng 2 tin rao mới, cùng import_run_id; hai dòng hiện trên Bảng hàng; (c) bấm hoàn tác → hai tin rao ấy không còn trên Bảng hàng và đọc lại bằng vai quản trị không còn tin mở; ca 'cot dan' (theo Hỏi-5), bảng cột viết trước 9 phần tử theo thứ tự mặc định của lưới, sàn mẫu có một cột riêng kiểu chữ: mã căn → khoá; toà → bỏ qua, câu báo; dự án → bỏ qua, câu báo; tình trạng → ghi standard_status; giá → ghi list_price; diện tích → bỏ qua, câu báo; phòng ngủ → bỏ qua, câu báo; lần xác nhận → bỏ qua, câu báo; cột riêng → ghi theo mã cột; dán một dòng đủ 9 cột, áp, đọc lại bằng vai quản trị → số khẳng định = 9, bước xem trước có đúng 5 câu bỏ qua; lặp lại sau khi người kéo cột giá lên trước cột tình trạng → giá vẫn vào list_price và tình trạng vào standard_status; ca phá trong bài: ghép cột theo vị trí cố định thay vì cột đang hiện → khẳng định 'pasted column <tiêu đề> wrote <trường>'; ca phá thứ hai: áp ghi cả dòng chặn → khẳng định 'blocked row written: <mã>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
@@ -133,7 +133,17 @@ evals:
     long_running: 60
     layer: backend-effect
     paths: [src/modules/listings/create.ts, src/modules/listings/add-listing*.ts, src/modules/listings/ui/record-parts/draft-*, tests/db/them-can-tren-luoi.db.test.ts, tests/them-can-tren-luoi.test.ts]
-    expected: "exit 0; tests/them-can-tren-luoi.test.ts khối 'lay lai xoa gia': requestOf của bản nháp có reuse và ô giá trống → thân gửi nói rõ không có giá; tests/db/them-can-tren-luoi.db.test.ts khối 'lay lai gia': căn có lần chào cũ giá 4 650 000 000 đã đóng; POST /api/v1/listings qua route handler thật với reuse và giá để trống → list_price null; với reuse và giá giữ nguyên → list_price = 4650000000 (đối chứng dương); ca phá trong bài: trả lại coalesce giá cũ → khẳng định 'cleared price came back: 4650000000'"
+    expected: "exit 0; tests/db/them-can-tren-luoi.db.test.ts khối 'lay lai gia' đo khứ hồi: căn có lần chào cũ giá 4 650 000 000 đã đóng; thân lời gửi lấy từ chính requestOf của bản nháp (src/modules/listings/ui/record-parts/draft-submit.ts) với reuse bật và ô giá trống, bài không tự viết thân; POST thân ấy qua route handler thật của /api/v1/listings → list_price null; cùng đường với reuse và giá giữ nguyên → list_price = 4650000000 (đối chứng dương); ca phá trong bài: trả lại coalesce giá cũ → khẳng định 'cleared price came back: 4650000000'; ca phá thứ hai: requestOf bỏ trường giá khi ô trống → cùng câu ghim"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/them-can-tren-luoi/rang/chay.sh E17
+    long_running: 120
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/modules/imports/**, src/components/candidate/data-region*, "src/app/(app)/inventory/**", tests/e2e-db/them-can-tren-luoi.spec.ts]
+    expected: "exit 0; ca 'nhanh bien' ở 1440, bảng ca viết trước 4 ca hằng 4: (a) sàn mẫu thứ hai chưa có tin rao, Đầu chủ mở Bảng hàng → câu trống như cũ và đúng một [data-slot=\"grid-add-row\"] dưới nó; gõ mã một căn, Enter → một tin rao mới; (b) bài chặn POST /api/v1/listings bằng page.route (lỗi mạng), Enter → dòng trống có câu không thêm được, ô mã vẫn đúng chữ đã gõ, 0 tin rao mới; bỏ chặn, Enter lại → đúng một tin rao mới; (c) bật lọc tình trạng chỉ còn Active, gõ mã một căn, Enter → tin rao mới (Chưa đủ để rao) không hiện trong lưới và thông báo nói đã thêm và đang bị lọc ẩn; (d) dán khối 205 dòng mã hợp lệ → bước xem trước nhận 200 dòng và báo 5 dòng vượt, 0 lời ghi trước khi áp; số ca chạy = 4; ca phá trong bài: xoá ô mã khi lời ghi hỏng → khẳng định 'typed code lost after a failed add'; ca phá thứ hai: cắt khối ở 200 không báo → khẳng định 'rows over 200 dropped silently'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14
@@ -160,8 +170,8 @@ evals:
     paths: [src/modules/listings/ui/**, src/modules/imports/ui/**, src/components/candidate/**, "src/app/(app)/inventory/**"]
     steps:
       - "From the repository root, with the lane A Postgres up (make db-up DB_LANE=a DB_PORT=5583 if it is not): bash _acceptance/them-can-tren-luoi/rang/chay.sh E16-chup — it waits for the record's one database lock, and saves into _acceptance/them-can-tren-luoi/evidence/ui them-can-tren-luoi-<trạng thái>-<khổ>.png for every state of the design doc's state table"
-      - "Check that the files of the written-ahead list exist and are not empty: them-can-tren-luoi-<state>-1440.png for the 9 states dong-trong, dang-go, nhieu-toa, vua-them, khong-co, da-co-tin, xem-truoc-dan, da-ap, tran-day, and them-can-tren-luoi-dien-thoai-360.png; report 'anh: <n>/10'"
+      - "Check that the files of the written-ahead list exist and are not empty: them-can-tren-luoi-<state>-1440.png for the 13 states empty, no-results, dong-trong, dang-go, nhieu-toa, vua-them, khong-co, da-co-tin, xem-truoc-dan, da-ap, tran-day, loi, and the filtered-hidden notice as no-results-da-them, and them-can-tren-luoi-dien-thoai-360.png; report 'anh: <n>/14'. The two states loading and error of the table are the existing grid's, unchanged by this record (no add row in either), and are not captured"
       - "Open every saved them-can-tren-luoi-*.png and look at it"
-    question: "Có đủ 10/10 ảnh không; dòng trống có nằm dưới nhóm toà cuối và trông như một dòng của lưới (không phải nút rời) không; ảnh nhiều toà có đủ ba toà mà không dòng nào chọn sẵn không; ảnh vừa thêm có dòng mới trong nhóm toà của nó và dòng trống trống lại không; ảnh không có có bản nháp với mã điền sẵn đúng chữ đã gõ không; ảnh xem trước dán có số dòng thêm/chặn và lý do từng dòng chặn bằng chữ không; ảnh tràn đáy có câu chỉ dán vào dòng trống không; ảnh 360 có không dòng trống không? Nêu ảnh nào lệch."
-    expected: "Mỗi trạng thái của bảng trạng thái hiện đúng chữ; 10/10 ảnh. Ảnh evidence/ui/them-can-tren-luoi-<trang-thai>-<kho>.png"
+    question: "Có đủ 14/14 ảnh không; dòng trống có nằm dưới nhóm toà cuối và trông như một dòng của lưới (không phải nút rời) không; ảnh bảng trống và ảnh lọc không ra có dòng trống ở dưới câu trống không; ảnh nhiều toà có đủ ba toà mà không dòng nào chọn sẵn không; ảnh vừa thêm có dòng mới trong nhóm toà của nó và dòng trống trống lại không; ảnh lọc ẩn có thông báo đã thêm và đang bị lọc không; ảnh không có có bản nháp với mã điền sẵn đúng chữ đã gõ không; ảnh xem trước dán có số dòng thêm/chặn và lý do từng dòng chặn bằng chữ không; ảnh tràn đáy có câu chỉ dán vào dòng trống không; ảnh lỗi có câu lỗi mà mã vẫn còn trong ô không; ảnh 360 có không dòng trống không? Nêu ảnh nào lệch."
+    expected: "Mỗi trạng thái của bảng trạng thái mà vòng này đổi hiện đúng chữ; 14/14 ảnh (loading và error của lưới có sẵn không chụp, đã nêu lý do). Ảnh evidence/ui/them-can-tren-luoi-<trang-thai>-<kho>.png"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
