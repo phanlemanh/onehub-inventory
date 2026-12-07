@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-07
 design_doc: _acceptance/chuan-hoa-he-design-3/design.md
@@ -149,3 +149,12 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   bài màn (`tools/e2e_templates/recipes.ts`); nó và «Xoá tất cả» của dải chạy cùng một luật xoá.
 - Các hồ sơ đã ký có bài đổi kỳ vọng vì nút «Xoá lọc» của thanh công cụ thành «Xoá tất cả» của dải, chip điện thoại đổi
   chữ và mục trạng thái không còn mở lại lưới: danh sách đúng ở kế hoạch thi công; mỗi hồ sơ một dòng «sửa sau ký» và ghim lại trước khi gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - Ngoài-1: Ai tự sửa tay đường dẫn nhắm vào cột Trạng thái với một trạng thái lạ thì lưới mở ra trống với chip «Trạng thái: …» thay vì bỏ qua.
+  - Ngoài-3: Sau khi bấm «Tất cả hàng», dải có thể còn ghi «1 bộ lọc trong đường dẫn không áp được» dù đường dẫn đã sạch.
+  - Ngoài-4: Mở một nơi ở cột thứ hai bằng thẻ mới, hay bấm trước khi trang sẵn sàng, khi đang gõ lọc dự án hay toà có thể ra lưới lọc theo chữ đã gõ.
+  - Ngoài-6: Bài kiểm đơn vị của dải trên điện thoại dựng danh sách bằng tay nên có thể vẫn xanh khi giao diện thật đổi.
+  - Ngoài-7: Ô «trạng thái lạ không bị đếm vào chip» trong bảng kiểm là hằng, không đo, nên đếm nhầm về sau không làm bài đỏ.
+  - Ngoài-8: Bài kiểm «Xoá tất cả» trên góc nhìn đã lưu không chứng minh bộ lọc thật sự bị xoá.
+- Việc tách ra ở Cổng Bằng chứng (Ngoài-5, mở hợp đồng mới): chuyển sang đăng nhập chỉ giữ `filter=` đầu tiên, nên đường
+  dẫn nhiều bộ lọc mở sau đăng nhập mất các bộ lọc còn lại.
