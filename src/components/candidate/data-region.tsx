@@ -244,6 +244,20 @@ const ROW_ACTIONS_CH = 6;
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
 const PINNED_SHARE = 0.7;
 
+/**
+ * The widest the first frozen column may be on a narrow region with row actions, in ch of the grid's text: the row
+ * numbers, the first column and the «…» stay within the frozen share, so the columns sliding under them keep room to be
+ * read (row 13a, a contact's long name filled a phone). Never below the column's own floor; its text is cut with «…».
+ * `roomCh` is the region's width in the same ch.
+ */
+export function frozenFirstColumnCapCh(
+  roomCh: number,
+  rowNumberCh: number,
+  floorCh: number,
+): number {
+  return Math.max(floorCh, roomCh * PINNED_SHARE - rowNumberCh - ROW_ACTIONS_CH);
+}
+
 /** What one row offers in its «…»: the actions by permission-table name, whether the row is the viewer's own. */
 export interface RegionRowActions {
   actions: readonly RecordAction[];
@@ -962,6 +976,17 @@ export function DataRegion({
     groupColumn,
   ]);
 
+  // On a narrow region with row actions the two pinned sides would cover each other (a phone): only the row numbers and
+  // the first column stay frozen there (below), and that first column is held to the rest of the frozen share.
+  const pinnedCh =
+    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
+  const pinnedTooWide =
+    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
+  const firstCapCh =
+    pinnedTooWide && widthCh !== null
+      ? frozenFirstColumnCapCh((widthCh * baseChPx) / chPx, rowNumberCh, floorCh(0, chPx))
+      : null;
+
   // Header cells, kept apart from the widths: a header renderer is a component to the table, so a new one each time the
   // widths move (a scroll bar coming or going as rows filter out) would draw the filter boxes again and drop the focus
   // of the box being typed in (row 2c, Ngoài-4 of 2a).
@@ -1153,7 +1178,11 @@ export function DataRegion({
         helper.accessor((row: TableRow) => row[column.field], {
           id: column.field,
           header: headers[index],
-          size: Math.floor((widths[index] ?? column.widthCh) * chPx),
+          size: Math.floor(
+            (index === 0 && firstCapCh !== null
+              ? Math.min(widths[index] ?? column.widthCh, firstCapCh)
+              : (widths[index] ?? column.widthCh)) * chPx,
+          ),
           // The first column names the row (the unit code) and always stays; any other may be hidden.
           enableHiding: index !== 0,
           // Filters are the region's own rules (grid-view.ts); the table runs none of its own.
@@ -1301,6 +1330,7 @@ export function DataRegion({
       editable,
       opensRecord,
       widths,
+      firstCapCh,
       rowNumberCh,
       headers,
       groupLabelField,
@@ -1317,10 +1347,6 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
-  const pinnedCh =
-    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
-  const pinnedTooWide =
-    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
   const shownPinning: ColumnPinningState = {
     start: pinnedTooWide
       ? (columnPinning.start ?? []).filter((id) => id === ROW_NUMBER_ID || id === firstField)
