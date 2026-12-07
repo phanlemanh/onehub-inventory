@@ -347,7 +347,7 @@ test.describe("lien-he (Postgres của dãy)", () => {
     await page.getByRole("menuitem", { name: W.mergeWith }).click();
     const box = page.getByRole("dialog").filter({ hasText: C.merge.description(L.name) });
     await box.getByPlaceholder(C.merge.search).fill(M.name);
-    await box.getByRole("option", { name: new RegExp(M.name.replace(/[[\]]/g, "\\$&")) }).click();
+    await box.getByRole("option", { name: M.name }).click();
     await box.getByRole("button", { name: W.merge }).click();
     await expect(box).toBeHidden();
     await nameFilter(page).fill("");

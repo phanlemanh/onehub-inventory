@@ -72,6 +72,11 @@ beforeAll(async () => {
       "update company_members set name = $1 where company_id = $2 and user_id = $3",
       [`[Tên] ${k}`, w.A, w.id[k]],
     );
+  // Y is a team lead of company B for the cases that knock from another company; each case runs on its own too.
+  await w.db.owner.query(
+    "update company_members set roles = '{CompanyAdmin,TeamLead}' where company_id = $1 and user_id = $2",
+    [w.B, w.id.Y],
+  );
   h = createContactsHandlers({ door, withCompany, now: () => clock });
 }, 120_000);
 
@@ -128,12 +133,14 @@ describe("lien-he — the contact commands on the database", () => {
   });
 
   it("danh sách: one GET gives every active contact with three digits only, names of who is in charge", async () => {
+    await add("BA", base("[Tên] Danh sách 01", "0900000061"));
+    await add("LA", base("[Tên] Danh sách 02", "0900000062"));
     const res = await h.list(call("X", "GET", ""));
     expect(res.status).toBe(200);
     const list = await json<ContactList>(res);
     expect(list.contacts.length).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(list)).not.toMatch(/\d{9,}/);
-    const k01 = list.contacts.find((c) => c.fullName === "[Tên] Khách 01")!;
+    const k01 = list.contacts.find((c) => c.fullName === "[Tên] Danh sách 01")!;
     expect(k01.ownerMember).toBe("[Tên] BA");
     expect(k01.mine || k01.canEdit || k01.canReveal).toBe(false);
     expect(list.team).toBeUndefined();

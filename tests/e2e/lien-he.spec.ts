@@ -352,9 +352,7 @@ test.describe("lien-he", () => {
     await box
       .getByPlaceholder(C.merge.search)
       .fill(OTHERS.name.slice(0, -SAMPLE_NAME_SUFFIX.length));
-    await box
-      .getByRole("option", { name: new RegExp(OTHERS.name.replace(/[[\]]/g, "\\$&")) })
-      .click();
+    await box.getByRole("option", { name: OTHERS.name }).click();
     const preview = box.locator('[data-slot="contact-merge-preview"]');
     await expect(preview).toContainText(OWN_OWNER.name);
     await expect(preview).toContainText(W.seller);
