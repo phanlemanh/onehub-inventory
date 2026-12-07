@@ -24,6 +24,10 @@ export const GRID_COPY = {
   noMatch: {
     title: "Không có dòng nào khớp",
     why: "Chữ bạn gõ ở ô lọc đầu cột không có trong dòng nào của vùng này.",
+    /** The sentence that names the filters on, in the words of their chips (row VP11-3, AC-9). */
+    naming: (words: string) => `Đang lọc: ${words}. Bạn bỏ bớt một bộ lọc hoặc bấm «Xoá lọc».`,
+    /** Joins the chip words in that sentence. */
+    namingJoin: "; ",
   },
   /**
    * The «…» of a row or a record (row 9e): its button's name and hover hint, by the «…» rule of design/behaviors.md
@@ -32,6 +36,43 @@ export const GRID_COPY = {
   rowActions: {
     more: (title: string) => `Việc với ${title}`,
     column: "Việc",
+  },
+  /**
+   * One filter in plain words (row VP11-3, design.md «Lời của một bộ lọc»): what follows «<Tên cột>: » in the
+   * «Đang lọc» strip, the phone chips and the no-match sentence. filter-words.ts puts them together.
+   */
+  filterWords: {
+    contains: (text: string) => `chứa “${text}”`,
+    or: " hoặc ",
+    and: " và ",
+    between: (low: string, high: string) => `từ ${low} đến ${high}`,
+    upTo: (n: string) => `đến ${n}`,
+    under: (n: string) => `dưới ${n}`,
+    from: (n: string) => `từ ${n}`,
+    over: (n: string) => `trên ${n}`,
+    equal: (n: string) => `bằng ${n}`,
+    notEqual: (n: string) => `khác ${n}`,
+    /** A date is filtered by the whole days gone since it. */
+    daysBetween: (low: string, high: string) => `từ ${low} đến ${high} ngày trước`,
+    daysOver: (n: string) => `hơn ${n} ngày trước`,
+    daysAtLeast: (n: string) => `ít nhất ${n} ngày trước`,
+    daysWithin: (n: string) => `trong ${n} ngày qua`,
+    daysUnder: (n: string) => `chưa tới ${n} ngày trước`,
+    daysEqual: (n: string) => `đúng ${n} ngày trước`,
+    daysNotEqual: (n: string) => `khác ${n} ngày trước`,
+    unread: (text: string) => `chưa đọc được “${text}”`,
+    units: { billion: "tỷ", million: "triệu", m2: "m²" },
+    /** Said once after a price rule when the region holds sales and rents (L5). */
+    leaseNote: "(tin thuê: triệu)",
+  },
+  /** The «Đang lọc» strip under the toolbar and the mark on a filtered column's header (row VP11-3). */
+  strip: {
+    filtering: "Đang lọc:",
+    clearAll: "Xoá tất cả",
+    /** Said to a screen reader after the title of a filtered column. */
+    filteredMark: "đang lọc",
+    unapplied: (count: number) => `${count} bộ lọc trong đường dẫn không áp được ở đây`,
+    removeUnapplied: (count: number) => `Bỏ lời báo ${count} bộ lọc không áp được`,
   },
   /** The grid as a list of cards below 768 px (row 2b): toolbar, filter sheet, sort. */
   phone: {
@@ -47,7 +88,6 @@ export const GRID_COPY = {
     leaveFullScreen: "Thoát toàn màn hình",
     columnsMenu: "Hiện cột",
     groupBy: (header: string) => `Nhóm theo ${header}`,
-    clearFilters: "Xoá lọc",
     filterLabel: (header: string) => `Lọc cột ${header}`,
     textPlaceholder: "Chứa…",
     numberPlaceholder: "<=5, 2-5",
