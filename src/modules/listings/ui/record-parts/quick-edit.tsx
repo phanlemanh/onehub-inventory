@@ -97,21 +97,31 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
   const close = () => setOpen(null);
 
-  /** Writes one change; «saved» says so with «Hoàn tác», anything else is handed back to the sheet. */
+  /**
+   * Writes one change; «saved» says so with «Hoàn tác». A failure goes back to the open sheet, which says it in place;
+   * `sheetClosed` (row 4's dialog asked for more and the sheet is gone) lets the door say it instead, as on the grid.
+   */
   const save = async (
     change: PriceOrStatusChange,
     undo: PriceOrStatusChange | null,
     now: string,
     was: string,
     concept: "ListPrice" | "StandardStatus",
+    sheetClosed = false,
   ): Promise<Failure | null> => {
-    const outcome = await writeSafely(api, listing.id, change);
-    api.changed();
-    if (outcome !== "saved") return outcome;
-    await runDoorChange({
+    const write = async (): Promise<WriteOutcome> => {
+      const outcome = await writeSafely(api, listing.id, change);
+      api.changed();
+      return outcome;
+    };
+    if (!sheetClosed) {
+      const outcome = await write();
+      if (outcome !== "saved") return outcome;
+    }
+    const outcome = await runDoorChange({
       done: COPY.done(what(concept, now), undo !== null),
       undone: COPY.undone(what(concept, was)),
-      write: () => Promise.resolve("saved"),
+      write: sheetClosed ? write : () => Promise.resolve("saved"),
       undo: undo
         ? async () => {
             const result = await writeSafely(api, listing.id, undo);
@@ -122,7 +132,7 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
       failed: (why) => COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why),
       undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
     });
-    return null;
+    return outcome === "saved" ? null : outcome;
   };
 
   const failedSentence = (why: Failure, now: string, concept: "ListPrice" | "StandardStatus") =>
@@ -163,6 +173,7 @@ export function useQuickEdit({ data, listing, isNewest }: RecordPartProps): Quic
       statusLabel(to, tx),
       statusLabel(status, tx),
       "StandardStatus",
+      edit !== undefined,
     );
     if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
     close();

@@ -34,8 +34,9 @@ import { RECORD_COPY } from "../src/modules/listings/ui/record-copy";
 
 vi.mock("server-only", () => ({}));
 const toastMock = vi.hoisted(() => vi.fn());
+const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({
-  toast: Object.assign(toastMock, { error: vi.fn(), success: vi.fn() }),
+  toast: Object.assign(toastMock, { error: toastErrorMock, success: vi.fn() }),
 }));
 
 /** Whether the test's screen is a phone (below 768 px): usePhoneLayout reads it through matchMedia. */
@@ -65,6 +66,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   toastMock.mockReset();
+  toastErrorMock.mockReset();
 });
 
 const ID = "22222222-2222-4222-8222-222222222222";
@@ -473,6 +475,24 @@ describe("row 4 rules", () => {
         document.querySelector('[data-status-option="Hold"]')?.getAttribute("aria-pressed"),
       ).toBe("true");
       expect(slot("quick-edit-error")?.textContent).toBe(failedSentence(whatStatus("Hold"), why));
+    });
+
+    it(`AC-6 · Đã bán through row 4's dialog: a save that answers «${why}» says row 4's sentence though the sheet is gone`, async () => {
+      const { api, writes } = fakeApi([why]);
+      mount(props({ status: "Active" }), api);
+      await click(statusButton());
+      await click(document.querySelector('[data-status-option="Closed"]'));
+      const dialog = slot("status-dialog");
+      const [closePrice] = [...dialog!.querySelectorAll<HTMLInputElement>("input")];
+      await act(async () => {
+        fireEvent.change(closePrice!, { target: { value: "3,1 tỷ" } });
+      });
+      await click(dialog!.querySelector('button[type="submit"]'));
+      await flush();
+      expect(writes).toHaveLength(1);
+      expect(slot("quick-edit-status"), "the sheet stays closed").toBeNull();
+      expect(toastErrorMock).toHaveBeenCalledWith(failedSentence(whatStatus("Closed"), why));
+      expect(toastMock, "no «Đã đổi» for a save that failed").not.toHaveBeenCalled();
     });
   }
 
