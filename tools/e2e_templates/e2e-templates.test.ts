@@ -382,7 +382,7 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * Written before the code: the built staff and public screens on main after row 9. Row 1r: members is listed
        * too — it needs a session, so the signed-out run hands it over by name at run time (64 became 80). Row 7e adds
        * the company layer screen (80 became 96). Row 11 adds the import screen (96 became 112). Row VP13 adds the not-found
-       * page inside the App Shell (112 became 128).
+       * page inside the App Shell (112 became 128). Row 13a builds the Contacts screen (128 became 144).
        */
       const SCREENS = [
         "today",
@@ -393,17 +393,18 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "company-layer",
         "nhap-tep",
         "not-found",
+        "contacts",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(128);
+      expect(expected).toHaveLength(144);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(128);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(144);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -422,11 +423,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(144);
+      expect(frameCases(added.lines, "khung")).toHaveLength(160);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(128);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(144);
     },
     SLOW * 3,
   );
@@ -436,8 +437,14 @@ describe("màn bị bỏ có tên", () => {
   it(
     "planned and dev screens get no suite and a named skip line",
     () => {
-      const r = list(copyRegister());
-      expect(r.status).toBe(0);
+      // Row 13a built the last planned screen: the copy declares it planned again.
+      const root = copyRegister();
+      edit(root, "design/screens.yaml", (t) =>
+        t.replace(/(- id: contacts\n(?: {4}.*\n)*?) {4}status: built\n/, "$1    status: planned\n"),
+      );
+      rmSync(join(root, "src/app/contacts"), { recursive: true });
+      const r = list(root);
+      expect(r.status, r.out.slice(-400)).toBe(0);
       expect(r.lines).toContain("bo qua: contacts — planned");
       expect(r.lines).toContain("bo qua: proto — dev");
       expect(r.lines.some((l) => / › man (contacts|proto) › /.test(l))).toBe(false);
@@ -463,7 +470,6 @@ describe("màn cần đăng nhập không còn danh sách bỏ qua", () => {
       expect(r.status).toBe(0);
       expect(r.lines.some((l) => / › man members › khung tieu-de$/.test(l.trimEnd()))).toBe(true);
       expect(r.lines.filter((l) => l.startsWith("bo qua: "))).toEqual([
-        "bo qua: contacts — planned",
         "bo qua: proto — dev",
         "bo qua: proto-permitted-actions — dev",
       ]);

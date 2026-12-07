@@ -108,6 +108,12 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   viewImports: { ListAgent: "company", TeamLead: "company" },
   continueImport: { ListAgent: "own", TeamLead: "company" },
   undoImport: { ListAgent: "own", TeamLead: "company" },
+  // Row 13a (lien-he-tren-luoi, owner's scope approval 2026-12-07): five of row 9e's draft rows go live, cells unchanged.
+  viewContacts: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+  createContact: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+  updateContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+  removeContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+  mergeContacts: { TeamLead: "company" },
 };
 // Row 9e (bo-nut-theo-quyen): the seven draft rows the owner chose at the scope gate, written before the table.
 const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
@@ -152,6 +158,14 @@ const API_DOORS = [
   "POST /api/v1/listings/[id]/owners",
   "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
   "DELETE /api/v1/listings/[id]/owners/[ownerId]",
+  // Row 13a: the company's contacts.
+  "GET /api/v1/contacts",
+  "POST /api/v1/contacts",
+  "POST /api/v1/contacts/lookup",
+  "PATCH /api/v1/contacts/[id]",
+  "DELETE /api/v1/contacts/[id]",
+  "POST /api/v1/contacts/[id]/reveal",
+  "POST /api/v1/contacts/[id]/merge",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -202,10 +216,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 32 × 15 = 480 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3)", () => {
+  it("every live action × every set of roles gets the widest scope: 37 × 15 = 555 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 13a: +5)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(480);
+    expect(r.count).toBe(555);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {
@@ -216,12 +230,26 @@ describe("cong-quyen-15-to-hop", () => {
 });
 
 describe("dong-nhap-9e", () => {
-  it("the seven draft rows of row 9e are the hand-written cells, planned, without doors", () => {
+  it("the seven draft rows of row 9e keep the hand-written cells; planned ones have no doors", () => {
+    // Row 13a took five of them live with their doors and the same cells; two stay planned.
+    const live13a = [
+      "viewContacts",
+      "createContact",
+      "updateContact",
+      "removeContact",
+      "mergeContacts",
+    ];
     for (const [name, cells] of Object.entries(DRAFT_CELLS_9E)) {
       const spec = ACTIONS.find((a) => a.name === name);
-      expect(spec?.status, name).toBe("planned");
       expect(spec?.scope, name).toEqual(cells);
-      expect([...(spec?.doors.api ?? []), ...(spec?.doors.db ?? [])], name).toEqual([]);
+      const doors = [...(spec?.doors.api ?? []), ...(spec?.doors.db ?? [])];
+      if (live13a.includes(name)) {
+        expect(spec?.status, name).toBe("live");
+        expect(doors.length, name).toBeGreaterThan(0);
+      } else {
+        expect(spec?.status, name).toBe("planned");
+        expect(doors, name).toEqual([]);
+      }
     }
   });
 

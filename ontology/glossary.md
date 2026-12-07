@@ -49,4 +49,5 @@ defines the concept; anything else is marked as our own. Every display label and
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
 
 | `OwnerPhoneReveal` | Dấu một người mở số chủ nhà của một lần chào: ai, lần chào nào, liên hệ nào, lúc nào; không mang số hay tên. | Liên hệ (Contact) — nơi số được lưu | Dấu mở số |
+| `ContactPhoneReveal` | Dấu một người mở số đủ của một liên hệ trên màn Liên hệ: ai, liên hệ nào, lúc nào; không mang số hay tên. | Dấu mở số (OwnerPhoneReveal) — mở từ phần Chủ nhà của hồ sơ căn | Dấu mở số liên hệ |
 <!-- Add your terms above. Keep definitions to one sentence. -->

@@ -145,7 +145,8 @@ describe("may-thay-man-hien", () => {
       today: [],
       inventory: ["ImportRun", "Listing", "ListingOwner", "SavedView", "Unit"],
       sent: ["ShareLink"],
-      contacts: ["Contact"],
+      // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
+      contacts: ["Contact", "ListingOwner"],
       "company-layer": [
         "CompanyLabel",
         "CompanyValueAlias",
@@ -226,9 +227,7 @@ describe("du-bon-o", () => {
 
   it("an empty own cell is red", () => {
     const dir = copy();
-    breakFile(dir, ent("Contact"), (t) =>
-      t.replace('gop: { co: mergeContacts, hang: "13a" }', "gop: {}"),
-    );
+    breakFile(dir, ent("Contact"), (t) => t.replace("gop: { co: mergeContacts }", "gop: {}"));
     expectRed(dir, "Contact.gop: o phai la co, hang hoac khong");
   });
 
@@ -496,12 +495,13 @@ describe("bang-da-duyet", () => {
     },
     Unit: { them: "hang 12", xem: "readCatalog", sua: "khong", go: "khong" },
     ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
+    // Row 13a built the five cells it was approved for: they now point at live actions.
     Contact: {
-      them: "createContact·13a",
-      xem: "viewContacts·13a",
-      sua: "updateContact·13a",
-      go: "removeContact·13a",
-      gop: "mergeContacts·13a",
+      them: "createContact",
+      xem: "viewContacts",
+      sua: "updateContact",
+      go: "removeContact",
+      gop: "mergeContacts",
       xoa_du_lieu_ca_nhan: "eraseContactPersonalData·18b",
     },
     CompanyLabel: {
@@ -599,8 +599,9 @@ describe("bang-da-duyet", () => {
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
     expect(life("Listing").rieng.nhan.hang).toBe("18a");
     expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18a");
-    expect(life("Contact").xem.hang).toBe("13a");
-    expect(life("Contact").rieng.gop.hang).toBe("13a");
+    // Row 13a closed these two gaps: the cells now point at the live actions.
+    expect(life("Contact").xem.co).toBe("viewContacts");
+    expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
     expect(life("ShareLink").go.hang).toBe("18");
     // Row 13 closed this gap: the cell now points at the live action.
     expect(life("ListingOwner").go.co).toBe("removeListingOwner");

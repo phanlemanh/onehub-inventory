@@ -87,21 +87,24 @@ describe("tap-cap-bang-tich", () => {
     "company-layer",
     "nhap-tep",
     "not-found",
+    // Row 13a (lien-he-tren-luoi).
+    "contacts",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("32 pairs, and every other screen of the register with its reason", () => {
+  it("36 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
     expect(got).toEqual(want);
     expect(outside).toEqual({
-      contacts: "planned",
       proto: "dev",
       "proto-permitted-actions": "dev",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
     expect(blocked.sort()).toEqual([
+      // Row 13a, Hỏi-6: the company admin holds no viewContacts.
+      "contacts×CompanyAdmin",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",
@@ -126,10 +129,10 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(36);
+    expect(all).toHaveLength(40);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 32.
-    expect(pairs(ROOT).pairs).toHaveLength(32);
+    // Đối chứng: the same reader on the real register gives 36.
+    expect(pairs(ROOT).pairs).toHaveLength(36);
   });
 });
 
@@ -193,6 +196,7 @@ describe("thanh-ben-khop-so-man", () => {
     expect(linked.sort()).toEqual([
       "/",
       "/company-layer",
+      "/contacts",
       "/inventory",
       "/members",
       "/nhap-tep",

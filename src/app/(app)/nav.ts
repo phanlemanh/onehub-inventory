@@ -1,5 +1,6 @@
 import {
   CalendarCheckIcon,
+  ContactIcon,
   LayoutGridIcon,
   SendIcon,
   SlidersHorizontalIcon,
@@ -19,6 +20,8 @@ import {
   layerPartHref,
   PART_TITLE,
 } from "@/modules/company-config/ui";
+import { CONTACT_TYPES } from "@/modules/contacts";
+import { CONTACTS_COPY, contactsTypeHref } from "@/modules/contacts/ui";
 import { inventoryStatusHref } from "@/modules/listings/ui";
 
 import type { Role } from "@/generated/ontology";
@@ -130,6 +133,25 @@ export const NAV: NavItem[] = [
     title: label("Sent"),
     icon: icon(SendIcon),
     sections: [{ items: [{ href: "/sent", title: COPY.allLinks }] }],
+  },
+  // Row 13a (Hỏi-3 lối A, P-3): the company's contacts, after the Sent entry; the second column holds every contact, then one
+  // entry per contact type. Shows when the permission table gives the session viewContacts.
+  {
+    href: "/contacts",
+    title: label("Contact"),
+    icon: icon(ContactIcon),
+    action: "viewContacts",
+    sections: [
+      {
+        items: [
+          { href: "/contacts", title: `${COPY.all} ${label("Contact").toLocaleLowerCase("vi")}` },
+        ],
+      },
+      {
+        title: CONTACTS_COPY.byType,
+        items: CONTACT_TYPES.map((t) => ({ href: contactsTypeHref(t), title: label(t) })),
+      },
+    ],
   },
   // Shows when the permission table gives the session listMembers (row 9e), not by a role's name.
   { href: "/members", title: label("Member"), icon: icon(UsersIcon), action: "listMembers" },

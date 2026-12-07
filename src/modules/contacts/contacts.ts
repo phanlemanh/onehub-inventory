@@ -43,6 +43,8 @@ export interface ContactRow {
   createdAt: string;
   /** The member in charge of the contact (RESO OwnerMemberKey); the one who added it until someone hands it over. */
   ownerMember: string;
+  /** Who that is, as the server knows them: a member id (on the sample company, the name again). */
+  ownerMemberId: string;
   /** Empty when none was typed. */
   email: string;
   leadSource: LeadSource | null;
@@ -55,6 +57,37 @@ export interface ContactRow {
   version: number;
 }
 
+/**
+ * One contact as GET /api/v1/contacts gives it: the list row with the listings it owns by id (the page names their
+ * units), the member in charge by id and by name, and whether the viewer may edit it.
+ */
+export interface ContactListItem extends Omit<ContactRow, "ownerOf"> {
+  /** The listings the contact is the owner of now, by id; only those whose owners the viewer may read. */
+  ownerListings: string[];
+  /** The viewer may edit the contact: updateContact for the company, or for their own and they are in charge. */
+  canEdit: boolean;
+}
+
+/** A member of the company as the Contacts screen names them: in a column, or in the team lead's choice of who is in charge. */
+export interface ContactMember {
+  id: string;
+  name: string;
+}
+
+/** The answer of GET /api/v1/contacts. */
+export interface ContactList {
+  contacts: ContactListItem[];
+  /** The members a team lead may put in charge; absent for anyone without updateContact for the company. */
+  team?: ContactMember[];
+  /** What the viewer may do besides reading. */
+  may: {
+    add: boolean;
+    edit: "own" | "company" | null;
+    remove: "own" | "company" | null;
+    merge: boolean;
+  };
+}
+
 /** What adding or editing a contact sends. */
 export interface ContactInput {
   fullName: string;
@@ -63,7 +96,10 @@ export interface ContactInput {
   email?: string;
   leadSource?: string | null;
   notes?: string;
-  /** Only a viewer with the company scope of updateContact sends it; otherwise the member in charge stays. */
+  /**
+   * The member to put in charge, by id. Only a viewer with the company scope of updateContact sends it; otherwise the
+   * member in charge stays.
+   */
   ownerMember?: string;
 }
 

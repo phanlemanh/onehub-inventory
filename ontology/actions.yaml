@@ -381,8 +381,7 @@ actions:
     doors:
       api:
         ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"]
-      db:
-        ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"]
+      db: ["table listing_owners select", "table owner_phone_reveals insert"]
 
   - name: addListingOwner
     description: Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).
@@ -424,36 +423,82 @@ actions:
     description: See the contacts of the company.
     entity: Contact
     kind: query
-    status: planned
+    status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
+    # Row 13a (lien-he-tren-luoi): the list gives the last three digits only (Hỏi-1 lối D) — every column but phones and
+    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11).
+    doors:
+      api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"]
+      db:
+        [
+          "table contacts select (id)",
+          "table contacts select (company_id)",
+          "table contacts select (full_name)",
+          "table contacts select (contact_types)",
+          "table contacts select (created_by)",
+          "table contacts select (created_at)",
+          "table contacts select (version)",
+          "table contacts select (updated_at)",
+          "table contacts select (updated_by)",
+          "table contacts select (removed_at)",
+          "table contacts select (removed_by)",
+          "table contacts select (merged_into)",
+          "table contacts select (phone_tail)",
+          "table contacts select (phone_count)",
+          "table contacts select (owner_member)",
+          "table contacts select (email)",
+          "table contacts select (lead_source)",
+          "table contacts select (notes)",
+          "function app.contact_for_phone(text)",
+          "function app.contact_members()",
+        ]
 
   - name: createContact
     description: Add a contact.
     entity: Contact
     kind: create
-    status: planned
+    status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
+    doors:
+      api: ["POST /api/v1/contacts"]
+      db: ["table contacts insert"]
 
   - name: updateContact
-    description: Change a contact's details (own scope is a contact one created).
+    description: Change a contact's details (own scope is a contact one is in charge of).
     entity: Contact
     kind: update
-    status: planned
+    status: live
     scope: { ListAgent: own, BuyerAgent: own, TeamLead: company }
+    # Own scope is the member in charge (owner_member, RESO OwnerMemberKey). The full numbers go out through reveal, which
+    # writes a ContactPhoneReveal in the same transaction (Hỏi-2 lối R1 with its guard: app.contact_phones).
+    doors:
+      api: ["PATCH /api/v1/contacts/[id]", "POST /api/v1/contacts/[id]/reveal"]
+      db:
+        [
+          "table contacts update",
+          "function app.contact_phones(uuid)",
+          "table contact_phone_reveals insert",
+        ]
 
   - name: removeContact
-    description: Remove a contact from the list; who removed it and when is kept (own scope is a contact one created).
+    description: Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of).
     entity: Contact
     kind: delete
-    status: planned
+    status: live
     scope: { ListAgent: own, BuyerAgent: own, TeamLead: company }
+    doors:
+      api: ["DELETE /api/v1/contacts/[id]"]
+      db: ["table contacts update"]
 
   - name: mergeContacts
     description: Merge two records of the same contact into one.
     entity: Contact
     kind: command
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/contacts/[id]/merge"]
+      db: ["table contacts update"]
 
   - name: eraseContactPersonalData
     description: Erase a contact's name and phone number at that person's request; the rest of the history is kept.

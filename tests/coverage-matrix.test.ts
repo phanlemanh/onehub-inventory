@@ -196,6 +196,8 @@ describe("screens", () => {
         "/nhap-tep",
         // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell, from the root not-found file.
         "/_not-found",
+        // Row 13a (lien-he-tren-luoi): the Contacts screen.
+        "/contacts",
       ]),
     );
   });
@@ -213,7 +215,8 @@ describe("screens", () => {
   const REGISTER_ERRORS: [string, (root: string) => void, string][] = [
     [
       "built without a page",
-      (r) => setScreen(r, "contacts", "status", "built"),
+      // Row 13a built the last planned screen: the break takes its page away instead.
+      (r) => rmSync(join(r, "src/app/(app)/contacts/page.tsx")),
       "screen 'contacts' is built but has no page",
     ],
     [
@@ -276,11 +279,11 @@ describe("screens", () => {
     return { route: m[1], title: m[2], status: m[4] };
   }
 
-  it("contacts is declared ahead in the grid family", () => {
+  it("contacts is built in the grid family (row 13a)", () => {
     expect(contactsInGrid(REPO)).toEqual({
       route: "/contacts",
       title: "Contact",
-      status: "planned",
+      status: "built",
     });
     const register = readFileSync(join(REPO, "design/screens.yaml"), "utf8");
     for (const id of ["inventory", "sent"]) {
@@ -288,7 +291,7 @@ describe("screens", () => {
     }
     expect(
       pagesUnder(join(REPO, "src/app")).filter((p) => /\/contacts\/page\.\w+$/.test(p)),
-    ).toEqual([]);
+    ).toEqual(["src/app/(app)/contacts/page.tsx"]);
     const root = copyRepo();
     setScreen(root, "contacts", "family", "null");
     expect(() => contactsInGrid(root)).toThrow("contacts must be in grid");

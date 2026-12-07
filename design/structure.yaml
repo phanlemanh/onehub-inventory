@@ -69,3 +69,51 @@ rows:
     screen: inventory
     pattern: ho-so-can
     decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: Contact
+    task: view
+    actions:
+      - viewContacts
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: create
+    actions:
+      - createContact
+    surface: panel
+    mode: draft
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: edit
+    actions:
+      - updateContact
+    surface: panel
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: remove
+    actions:
+      - removeContact
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: merge
+    actions:
+      - mergeContacts
+    surface: dialog
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"

@@ -6,6 +6,7 @@ import {
   phoneDigits,
   type ContactInput,
   type ContactInputProblem,
+  type ContactListItem,
   type ContactRefusal,
   type ContactRow,
   type ContactType,
@@ -52,6 +53,13 @@ const offline = () => typeof navigator !== "undefined" && navigator.onLine === f
 
 /** The sample company's door, in memory; `newId` makes the id of an added contact. */
 export function sampleContactsDoor(seed: SampleContactRows, newId: () => string): ContactsDoor {
+  // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
+  // path only, never what was typed (window.__sampleContactCalls, sample page only).
+  const asked = (method: string, path: string) => {
+    if (typeof window === "undefined") return;
+    const log = window as unknown as { __sampleContactCalls?: string[] };
+    (log.__sampleContactCalls ??= []).push(`${method} /api/v1/contacts${path}`);
+  };
   const rows = new Map(seed.rows.map((r) => [r.id, { ...r }]));
   const phones = new Map(Object.entries(seed.phones).map(([id, p]) => [id, [...p]]));
   const owner = (digits: string, except?: string) =>
@@ -83,13 +91,16 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       email: (input.email ?? "").trim(),
       leadSource: (input.leadSource || null) as LeadSource | null,
       notes: (input.notes ?? "").trim(),
+      // On the sample company a member's id is their name.
       ownerMember: input.ownerMember ?? row.ownerMember,
+      ownerMemberId: input.ownerMember ?? row.ownerMemberId,
     };
   };
   return {
     rows: () => [...rows.values()],
     async add(input) {
       if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", "");
       const refused = write(null, input);
       if (refused) return refused;
       const id = newId();
@@ -104,6 +115,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
           createdBy: SAMPLE_VIEWER,
           createdAt: new Date().toISOString(),
           ownerMember: SAMPLE_VIEWER,
+          ownerMemberId: SAMPLE_VIEWER,
           email: "",
           leadSource: null,
           notes: "",
@@ -122,6 +134,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
     },
     async update(id, version, input) {
       if (offline()) return { kind: "refused", why: "offline" };
+      asked("PATCH", `/${id}`);
       const current = rows.get(id);
       if (!current) return { kind: "refused", why: "not-found" };
       if (current.version !== version)
@@ -131,7 +144,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       const shaped = shape(current, input);
       const row = {
         ...shaped,
-        mine: shaped.ownerMember === SAMPLE_VIEWER,
+        mine: shaped.ownerMemberId === SAMPLE_VIEWER,
         version: current.version + 1,
       };
       rows.set(id, row);
@@ -139,6 +152,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
     },
     async remove(id) {
       if (offline()) return { kind: "refused", why: "offline" };
+      asked("DELETE", `/${id}`);
       const current = rows.get(id);
       if (!current) return { kind: "refused", why: "not-found" };
       if (current.ownerOf.length > 0)
@@ -148,6 +162,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
     },
     async reveal(id) {
       if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${id}/reveal`);
       const current = rows.get(id);
       if (!current) return { kind: "refused", why: "not-found" };
       if (!current.canReveal) return { kind: "refused", why: "forbidden" };
@@ -155,6 +170,7 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
     },
     async merge(keepId, goneId) {
       if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${keepId}/merge`);
       const keep = rows.get(keepId);
       const gone = rows.get(goneId);
       if (!keep || !gone || keepId === goneId) return { kind: "refused", why: "not-found" };
@@ -176,8 +192,126 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       return { kind: "saved", row };
     },
     async lookup(digits) {
+      asked("POST", "/lookup");
       const id = owner(digits);
       return id ? { kind: "found", id } : { kind: "none" };
+    },
+  };
+}
+
+/** An answer of /api/v1/contacts that refused: the screen's refusal, from the status and the error code. */
+function refusalOf(status: number, body: { error?: string }): ContactRefusal {
+  if (status === 400) return "invalid";
+  if (status === 401) return "expired";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not-found";
+  if (status === 409 && body.error === "number-taken") return "number-taken";
+  if (status === 409 && body.error === "conflict") return "conflict";
+  if (status === 409 && body.error === "still-owner") return "still-owner";
+  return "fault";
+}
+
+/**
+ * The real door, over /api/v1/contacts. It starts from the list the page read on the server and keeps it as each write
+ * answers, so `rows()` stays synchronous; the listings a contact owns come by id and `unitOf` names their units. Offline,
+ * nothing is sent (AGENTS.md: no writes while offline). A typed number goes in a POST body only, never in an address.
+ */
+export function httpContactsDoor(
+  initial: readonly ContactListItem[],
+  unitOf: (listingId: string) => string,
+  deps: { fetch?: typeof fetch; online?: () => boolean } = {},
+): ContactsDoor {
+  const call = deps.fetch ?? ((input, init) => fetch(input, init));
+  const online =
+    deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
+  const rowOf = ({ ownerListings, canEdit: _canEdit, ...item }: ContactListItem): ContactRow => ({
+    ...item,
+    ownerOf: ownerListings.map(unitOf),
+  });
+  const rows = new Map(initial.map((c) => [c.id, rowOf(c)]));
+  const BASE = "/api/v1/contacts";
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const send = async (
+    url: string,
+    init: RequestInit,
+  ): Promise<
+    | { ok: true; status: number; body: Record<string, unknown> }
+    | { ok: false; why: ContactRefusal; body: Record<string, unknown> }
+  > => {
+    if (!online()) return { ok: false, why: "offline", body: {} };
+    try {
+      const res = await call(url, init);
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return res.ok
+        ? { ok: true, status: res.status, body }
+        : { ok: false, why: refusalOf(res.status, body), body };
+    } catch {
+      return { ok: false, why: "fault", body: {} };
+    }
+  };
+  const refusedWrite = (why: ContactRefusal, body: Record<string, unknown>): ContactWrite => ({
+    kind: "refused",
+    why,
+    ...(Array.isArray(body.problems) ? { problems: body.problems as ContactInputProblem[] } : {}),
+    ...(body.taken ? { taken: body.taken as { id: string; fullName: string; index: number } } : {}),
+    ...(body.latest ? { latest: rowOf(body.latest as ContactListItem) } : {}),
+    ...(typeof body.by === "string" ? { by: body.by } : {}),
+  });
+  const saved = (item: ContactListItem, first = false): ContactWrite => {
+    const row = rowOf(item);
+    if (first) {
+      // Newest first: the added contact heads the list.
+      const rest = [...rows];
+      rows.clear();
+      rows.set(row.id, row);
+      for (const [k, v] of rest) rows.set(k, v);
+    } else rows.set(row.id, row);
+    return { kind: "saved", row };
+  };
+  const at = (id: string, tail = "") => `${BASE}/${encodeURIComponent(id)}${tail}`;
+  return {
+    rows: () => [...rows.values()],
+    async add(input) {
+      const r = await send(BASE, json("POST", input));
+      return r.ok ? saved(r.body as unknown as ContactListItem, true) : refusedWrite(r.why, r.body);
+    },
+    async update(id, version, input) {
+      const r = await send(at(id), json("PATCH", { ...input, version }));
+      return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
+    },
+    async remove(id) {
+      const r = await send(at(id), json("DELETE"));
+      if (!r.ok)
+        return {
+          kind: "refused",
+          why: r.why,
+          ...(typeof r.body.units === "number" ? { units: r.body.units } : {}),
+        };
+      rows.delete(id);
+      return { kind: "removed" };
+    },
+    async reveal(id) {
+      const r = await send(at(id, "/reveal"), json("POST"));
+      return r.ok
+        ? { kind: "shown", phones: (r.body.phones as string[]) ?? [] }
+        : { kind: "refused", why: r.why };
+    },
+    async merge(keepId, goneId) {
+      const version = rows.get(keepId)?.version ?? 1;
+      const r = await send(at(keepId, "/merge"), json("POST", { from: goneId, version }));
+      if (!r.ok) return refusedWrite(r.why, r.body);
+      rows.delete(goneId);
+      return saved(r.body as unknown as ContactListItem);
+    },
+    async lookup(digits) {
+      const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));
+      const id = r.ok ? r.body.id : null;
+      return typeof id === "string" ? { kind: "found", id } : { kind: "none" };
     },
   };
 }

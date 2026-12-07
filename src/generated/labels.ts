@@ -7,6 +7,7 @@ export const LABELS = {
   Agreement: {"pref": "Thoả thuận"},
   ListingOwner: {"pref": "Chủ của hàng"},
   OwnerPhoneReveal: {"pref": "Dấu mở số"},
+  ContactPhoneReveal: {"pref": "Dấu mở số liên hệ"},
   ListingUnit: {"pref": "Căn của hàng"},
   Subdivision: {"pref": "Dự án"},
   Building: {"pref": "Toà"},

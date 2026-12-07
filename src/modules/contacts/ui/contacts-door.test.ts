@@ -1,0 +1,165 @@
+// Row 13a (lien-he-tren-luoi): the browser door over /api/v1/contacts with a stand-in fetch. It keeps the list the
+// page read and every answer of a write; refusals become the screen's refusals; a typed number travels in a POST body
+// only, never in an address or the browser's storage; offline nothing is sent.
+import { describe, expect, it } from "vitest";
+
+import type { ContactListItem } from "../contacts";
+
+import { httpContactsDoor } from "./contacts-door";
+
+const item = (id: string, over: Partial<ContactListItem> = {}): ContactListItem => ({
+  id,
+  fullName: `[Tên] ${id}`,
+  contactTypes: ["Buyer"],
+  phoneTail: "012",
+  phoneCount: 1,
+  ownerListings: [],
+  createdBy: "[Tên] LA",
+  createdAt: "2026-12-07T00:00:00.000Z",
+  ownerMember: "[Tên] LA",
+  ownerMemberId: "m-la",
+  email: "",
+  leadSource: null,
+  notes: "",
+  mine: true,
+  canReveal: true,
+  canEdit: true,
+  version: 1,
+  ...over,
+});
+
+type Sent = { url: string; method: string; body: unknown };
+
+function fakeFetch(answer: (s: Sent) => { status: number; body?: unknown }) {
+  const sent: Sent[] = [];
+  const f = (async (url: string, init?: RequestInit) => {
+    const s = {
+      url: String(url),
+      method: init?.method ?? "GET",
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    };
+    sent.push(s);
+    const a = answer(s);
+    return new Response(a.body === undefined ? null : JSON.stringify(a.body), { status: a.status });
+  }) as unknown as typeof fetch;
+  return { f, sent };
+}
+
+const units = (id: string) => `unit-${id}`;
+
+describe("httpContactsDoor", () => {
+  it("starts from the page's list, names the units of the listings a contact owns", () => {
+    const door = httpContactsDoor([item("a", { ownerListings: ["l1", "l2"] })], units, {
+      fetch: fakeFetch(() => ({ status: 200 })).f,
+    });
+    expect(door.rows()[0]!.ownerOf).toEqual(["unit-l1", "unit-l2"]);
+  });
+
+  it("whole number: the lookup posts the number in the body, never in the address or storage", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 200, body: { id: "a" } }));
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    expect(await door.lookup("0900000012")).toEqual({ kind: "found", id: "a" });
+    expect(sent).toEqual([
+      { url: "/api/v1/contacts/lookup", method: "POST", body: { phone: "0900000012" } },
+    ]);
+    expect(globalThis.location?.href ?? "").not.toContain("900000012");
+    for (const store of [globalThis.localStorage, globalThis.sessionStorage].filter(Boolean))
+      for (let i = 0; i < store.length; i += 1)
+        expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
+  });
+
+  it("whole number: an unknown number or a refused lookup is no match", async () => {
+    const none = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null } })).f,
+    });
+    expect(await none.lookup("0900000013")).toEqual({ kind: "none" });
+    const limited = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 429, body: {} })).f,
+    });
+    expect(await limited.lookup("0900000013")).toEqual({ kind: "none" });
+  });
+
+  it("an added contact heads the list; an edit sends the version it started from", async () => {
+    const { f, sent } = fakeFetch((s) =>
+      s.method === "POST"
+        ? { status: 201, body: item("b") }
+        : { status: 200, body: item("a", { fullName: "[Tên] Đổi", version: 2 }) },
+    );
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    await door.add({ fullName: "[Tên] b", contactTypes: ["Buyer"], phones: ["0900000014"] });
+    expect(door.rows().map((r) => r.id)).toEqual(["b", "a"]);
+    const r = await door.update("a", 1, {
+      fullName: "[Tên] Đổi",
+      contactTypes: ["Buyer"],
+      phones: ["0900000012"],
+    });
+    expect(r.kind).toBe("saved");
+    expect(sent[1]).toMatchObject({
+      url: "/api/v1/contacts/a",
+      method: "PATCH",
+      body: { version: 1 },
+    });
+    expect(door.rows().find((x) => x.id === "a")?.version).toBe(2);
+  });
+
+  it("refusals: number taken, conflict with who saved, still owner, expired session", async () => {
+    const answers: Record<string, { status: number; body: unknown }> = {
+      POST: {
+        status: 409,
+        body: { error: "number-taken", taken: { id: "a", fullName: "[Tên] a", index: 0 } },
+      },
+      PATCH: {
+        status: 409,
+        body: { error: "conflict", latest: item("a", { version: 3 }), by: "[Tên] TL" },
+      },
+      DELETE: { status: 409, body: { error: "still-owner", units: 2 } },
+    };
+    const door = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch((s) => answers[s.method]!).f,
+    });
+    const taken = await door.add({
+      fullName: "[Tên] c",
+      contactTypes: ["Buyer"],
+      phones: ["0900000012"],
+    });
+    expect(taken).toMatchObject({
+      kind: "refused",
+      why: "number-taken",
+      taken: { id: "a", index: 0 },
+    });
+    const stale = await door.update("a", 1, {
+      fullName: "[Tên] a",
+      contactTypes: ["Buyer"],
+      phones: [],
+    });
+    expect(stale).toMatchObject({
+      kind: "refused",
+      why: "conflict",
+      by: "[Tên] TL",
+      latest: { version: 3 },
+    });
+    expect(await door.remove("a")).toEqual({ kind: "refused", why: "still-owner", units: 2 });
+    const expired = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch(() => ({ status: 401, body: {} })).f,
+    });
+    expect(await expired.reveal("a")).toEqual({ kind: "refused", why: "expired" });
+  });
+
+  it("offline: nothing is sent", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 200 }));
+    const door = httpContactsDoor([item("a")], units, { fetch: f, online: () => false });
+    expect(await door.remove("a")).toEqual({ kind: "refused", why: "offline" });
+    expect(sent).toEqual([]);
+  });
+
+  it("a merge posts the kept contact's version and drops the other from the list", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 200, body: item("a", { version: 2 }) }));
+    const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+    expect((await door.merge("a", "b")).kind).toBe("saved");
+    expect(sent[0]).toMatchObject({
+      url: "/api/v1/contacts/a/merge",
+      body: { from: "b", version: 1 },
+    });
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+  });
+});

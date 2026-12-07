@@ -54,7 +54,7 @@ function client(user: string): DbClient {
             contact_id: c.id,
             full_name: c.full_name,
             contact_type: o.contact_type,
-            phone_key: c.phone_key,
+            phone_tail: c.phone_key.slice(-3),
           };
         });
       return { rows, rowCount: rows.length };
@@ -105,14 +105,21 @@ function client(user: string): DbClient {
       });
       return { rows: [], rowCount: 1 };
     }
-    if (t.startsWith("select full_name, phone_key from contacts")) {
+    // Row 13a: the API role reads the last three digits (phone_tail), never phones or phone_key.
+    if (t.startsWith("select full_name, phone_tail from contacts")) {
       const c = world.contacts.find((x) => x.id === p[0]);
-      return { rows: c ? [c] : [], rowCount: c ? 1 : 0 };
+      return {
+        rows: c ? [{ full_name: c.full_name, phone_tail: c.phone_key.slice(-3) }] : [],
+        rowCount: c ? 1 : 0,
+      };
     }
-    if (t.startsWith("select lo.contact_id, c.phones")) {
+    if (t.startsWith("select lo.contact_id from listing_owners")) {
       const o = world.owners.find((x) => x.id === p[0] && x.listing_id === p[1] && !x.removed_at);
-      const c = o && world.contacts.find((x) => x.id === o.contact_id);
-      return { rows: c ? [{ contact_id: c.id, phones: c.phones }] : [], rowCount: c ? 1 : 0 };
+      return { rows: o ? [{ contact_id: o.contact_id }] : [], rowCount: o ? 1 : 0 };
+    }
+    if (t.startsWith("select app.contact_phones")) {
+      const c = world.contacts.find((x) => x.id === p[0]);
+      return { rows: [{ phones: c ? c.phones.split(", ") : [] }], rowCount: 1 };
     }
     if (t.startsWith("insert into owner_phone_reveals")) {
       if (world.failMark) throw Object.assign(new Error("mark refused"), { code: "XX000" });

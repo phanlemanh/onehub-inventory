@@ -12,6 +12,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
@@ -41,8 +42,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
 // importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 13's four owner doors
-// (two of viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles.
-const API_CELLS = 104;
+// (two of viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 13a's seven contact
+// doors (two of viewContacts, one of createContact, two of updateContact, one each of removeContact and mergeContacts)
+// × 4 roles.
+const API_CELLS = 132;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -100,6 +103,14 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
+  // Row 13a: the company's contacts, a contact that does not exist. Refused answers 403; allowed answers 200 (the list),
+  // 400 (an empty body) or 404 — nothing is written either way.
+  const contacts = createContactsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
+  const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
@@ -261,6 +272,32 @@ async function apiWorld(suffix: string) {
           req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
           NO_LISTING,
           NO_OWNER,
+        );
+      case "GET /api/v1/contacts":
+        return contacts.list(req(contactsAt, "GET", undefined, cookie));
+      case "POST /api/v1/contacts/lookup":
+        return contacts.lookup(req(`${contactsAt}/lookup`, "POST", {}, cookie));
+      case "POST /api/v1/contacts":
+        return contacts.create(req(contactsAt, "POST", {}, cookie));
+      case "PATCH /api/v1/contacts/[id]":
+        return contacts.update(
+          req(`${contactsAt}/${NO_CONTACT}`, "PATCH", { version: 1 }, cookie),
+          NO_CONTACT,
+        );
+      case "POST /api/v1/contacts/[id]/reveal":
+        return contacts.reveal(
+          req(`${contactsAt}/${NO_CONTACT}/reveal`, "POST", undefined, cookie),
+          NO_CONTACT,
+        );
+      case "DELETE /api/v1/contacts/[id]":
+        return contacts.remove(
+          req(`${contactsAt}/${NO_CONTACT}`, "DELETE", undefined, cookie),
+          NO_CONTACT,
+        );
+      case "POST /api/v1/contacts/[id]/merge":
+        return contacts.merge(
+          req(`${contactsAt}/${NO_CONTACT}/merge`, "POST", {}, cookie),
+          NO_CONTACT,
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);

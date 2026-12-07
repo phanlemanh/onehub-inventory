@@ -68,6 +68,8 @@ import {
   contactInputProblems,
   type ContactInput,
   type ContactInputProblem,
+  type ContactListItem,
+  type ContactMember,
   type ContactRow,
   type ContactType,
   type LeadSource,
@@ -77,7 +79,12 @@ import { maskedPhone, readPhone, showPhone } from "../phone";
 import { SAMPLE_ID_PREFIX } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
-import { sampleContactsDoor, type ContactWrite, type ContactsDoor } from "./contacts-door";
+import {
+  httpContactsDoor,
+  sampleContactsDoor,
+  type ContactWrite,
+  type ContactsDoor,
+} from "./contacts-door";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -203,7 +210,7 @@ function ContactFields({
   problems: readonly ContactInputProblem[];
   taken: { id: string; fullName: string; index: number } | null;
   /** The members a team lead may put in charge; absent for anyone else, who keeps the member in charge as it is. */
-  team?: readonly string[];
+  team?: readonly ContactMember[];
 }) {
   const id = useId();
   const of = (field: ContactInputProblem["field"], index?: number) =>
@@ -392,15 +399,15 @@ function ContactFields({
           <Select
             value={draft.ownerMember}
             onValueChange={(value) => set({ ...draft, ownerMember: String(value ?? "") })}
-            items={team.map((m) => ({ value: m, label: m }))}
+            items={team.map((m) => ({ value: m.id, label: m.name }))}
           >
             <SelectTrigger id={`${id}-owner`} data-edit-field="ownerMember">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {team.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {m}
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -429,7 +436,7 @@ function ContactFields({
   );
 }
 
-const inputOf = (d: ContactDraft, team?: readonly string[]): ContactInput => ({
+const inputOf = (d: ContactDraft, team?: readonly ContactMember[]): ContactInput => ({
   fullName: d.fullName,
   contactTypes: d.contactTypes,
   phones: d.phones,
@@ -447,7 +454,7 @@ const inputOf = (d: ContactDraft, team?: readonly string[]): ContactInput => ({
 function useContactSave(
   send: (input: ContactInput) => Promise<ContactWrite>,
   onSaved: (row: ContactRow) => void,
-  team?: readonly string[],
+  team?: readonly ContactMember[],
 ) {
   const [problems, setProblems] = useState<ContactInputProblem[]>([]);
   const [taken, setTaken] = useState<{ id: string; fullName: string; index: number } | null>(null);
@@ -582,7 +589,7 @@ function ContactRecordBody({
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
-  team?: readonly string[];
+  team?: readonly ContactMember[];
 }) {
   const [shown, setShown] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -594,7 +601,7 @@ function ContactRecordBody({
     email: r.email,
     leadSource: r.leadSource ?? "",
     notes: r.notes,
-    ownerMember: r.ownerMember,
+    ownerMember: r.ownerMemberId,
   });
   const [editing, setEditing] = useState(false);
   const [base, setBase] = useState(row);
@@ -935,7 +942,7 @@ export function ContactsGrid({
   /** A line under the page head (the scope gate's placement pictures only). */
   headNote?: ReactNode;
   /** The members a team lead may put in charge of a contact; absent for anyone else. */
-  team?: readonly string[];
+  team?: readonly ContactMember[];
   /** The second column's «Theo loại» entry: the list opens filtered to this type. */
   contactType?: ContactType;
 }) {
@@ -1114,4 +1121,21 @@ export function SampleContactsScreen({
       <ContactsGrid door={door} {...props} />
     </SessionRoles>
   );
+}
+
+/**
+ * The Contacts screen on the signed-in company (row 13a): the list the page read on the server, then every write over
+ * /api/v1/contacts. The session's own roles decide the buttons (the App Shell provides them); `unitNames` names the
+ * unit of each listing a contact owns.
+ */
+export function LiveContactsScreen({
+  initial,
+  unitNames,
+  ...props
+}: { initial: readonly ContactListItem[]; unitNames: Record<string, string> } & Omit<
+  Parameters<typeof ContactsGrid>[0],
+  "door"
+>) {
+  const [door] = useState(() => httpContactsDoor(initial, (id) => unitNames[id] ?? id));
+  return <ContactsGrid door={door} {...props} />;
 }

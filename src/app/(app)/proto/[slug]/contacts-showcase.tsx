@@ -4,20 +4,15 @@ import { PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
 import {
   CONTACT_TYPES,
-  LEAD_SOURCES,
   SAMPLE_TEAM,
   buildSampleContacts,
   sampleContactRows,
   type ContactType,
-  type LeadSource,
 } from "@/modules/contacts";
-import {
-  SampleContactsScreen,
-  type ContactsState,
-  type ContactsWords,
-} from "@/modules/contacts/ui";
+import { SampleContactsScreen, type ContactsState } from "@/modules/contacts/ui";
 import { allowedScope } from "@/modules/identity";
 
+import { CONTACTS_WORDS as WORDS } from "../../contacts/contacts-words";
 import { inventorySource, standInRole } from "../../inventory-source";
 
 const STATES: readonly ContactsState[] = [
@@ -28,37 +23,6 @@ const STATES: readonly ContactsState[] = [
   "forbidden",
   "empty",
 ];
-
-/** The screen's words, from the label table. */
-const WORDS: ContactsWords = {
-  contact: label("Contact"),
-  newContact: label("NewContact"),
-  draftBadge: label("DraftBadge"),
-  discardDraftQuestion: label("DiscardDraftQuestion"),
-  discardDraft: label("DiscardDraft"),
-  create: label("CreateContact"),
-  save: label("SaveContact"),
-  edit: label("Edit"),
-  remove: label("RemoveContact"),
-  merge: label("MergeContacts"),
-  mergeWith: label("MergeContactWith"),
-  reveal: label("RevealOwnerPhone"),
-  fullName: label("ContactFullName"),
-  contactTypes: label("ContactTypes"),
-  phones: label("ContactPhones"),
-  ownerOf: label("OwnerOfUnits"),
-  createdBy: label("CreatedByMember"),
-  createdAt: label("OriginalEntryTimestamp"),
-  ownerMember: label("ContactOwnerMember"),
-  email: label("ContactEmail"),
-  leadSource: label("LeadSource"),
-  notes: label("ContactNotes"),
-  types: Object.fromEntries(CONTACT_TYPES.map((t) => [t, label(t)])) as Record<ContactType, string>,
-  leadSources: Object.fromEntries(LEAD_SOURCES.map((s) => [s, label(`LeadSource${s}`)])) as Record<
-    LeadSource,
-    string
-  >,
-};
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

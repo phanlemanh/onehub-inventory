@@ -1,7 +1,13 @@
 // The sample company's contacts as the Contacts screen lists them (row 13a): the MAU contacts of ./sample.ts with the
 // units each owns, a made-up creator and creation date, and whether the stand-in viewer may edit or reveal each one.
 // The full numbers stay in a separate map the sample door alone reads, so a row never carries one. Safe in the browser.
-import { CONTACT_TYPES, LEAD_SOURCES, type ContactRow, type ContactType } from "./contacts";
+import {
+  CONTACT_TYPES,
+  LEAD_SOURCES,
+  type ContactMember,
+  type ContactRow,
+  type ContactType,
+} from "./contacts";
 import { phoneTail, readPhone } from "./phone";
 import { contactTypesOf, phoneList, type SampleContacts } from "./sample";
 
@@ -9,7 +15,12 @@ import { contactTypesOf, phoneList, type SampleContacts } from "./sample";
 export const SAMPLE_VIEWER = "[Tên] Bạn";
 const SAMPLE_MEMBERS = ["[Tên] Đồng nghiệp 02", "[Tên] Đồng nghiệp 03"];
 /** Everyone the sample company has, for the member-in-charge choice of a team lead. */
-export const SAMPLE_TEAM = [SAMPLE_VIEWER, ...SAMPLE_MEMBERS] as const;
+export const SAMPLE_TEAM: readonly ContactMember[] = [SAMPLE_VIEWER, ...SAMPLE_MEMBERS].map(
+  (name) => ({
+    id: name,
+    name,
+  }),
+);
 /** A note some sample contacts keep. */
 const SAMPLE_NOTE = "Gọi sau 18 giờ; muốn bán trước Tết.";
 
@@ -63,6 +74,7 @@ export function sampleContactRows(input: {
       createdBy,
       createdAt: new Date(SAMPLE_DAY - i * DAY_MS).toISOString(),
       ownerMember,
+      ownerMemberId: ownerMember,
       email: i % 4 === 0 ? `lien-he-${String(i + 1).padStart(2, "0")}@example.com` : "",
       leadSource: i % 7 === 6 ? null : LEAD_SOURCES[i % LEAD_SOURCES.length]!,
       notes: i % 6 === 0 ? SAMPLE_NOTE : "",
