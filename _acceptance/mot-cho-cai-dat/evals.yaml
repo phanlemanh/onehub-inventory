@@ -10,7 +10,7 @@ evals:
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
-    criterion: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
+    criterion: AC-3, AC-1, AC-2, AC-4, AC-5, AC-6
     executor: script
     cmd: bash _acceptance/mot-cho-cai-dat/rang/chay.sh E2
     layer: backend-effect
