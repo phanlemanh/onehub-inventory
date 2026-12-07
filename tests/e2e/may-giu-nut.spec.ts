@@ -186,7 +186,7 @@ test.describe("may giu nut: lan khong phien", () => {
         const cols = document.querySelector('[data-slot="columns-toggle"]');
         cols?.setAttribute("aria-label", "Close");
         const head = document.querySelector(
-          '[data-slot="page-header-action"] :is(button, a[data-slot="button"])',
+          '[data-slot="page-header-action"] :is(button, [role="button"], a[data-slot="button"]):not([data-slot="select-trigger"], [role="combobox"])',
         ) as HTMLElement | null;
         if (head) {
           const solid = (b: HTMLElement) => {

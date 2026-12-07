@@ -1,0 +1,1 @@
+them-can: add one unit by hand from the inventory — draft in the record panel, «Có phải căn này?», reuse of the previous listing, «Gắn sang căn khác» on the real screen — https://github.com/phanlemanh/onehub-inventory/pull/207

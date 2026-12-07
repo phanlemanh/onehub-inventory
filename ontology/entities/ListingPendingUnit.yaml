@@ -1,7 +1,8 @@
 name: ListingPendingUnit
 description: >-
   The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit
-  yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both.
+  yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A
+  listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved.
 reso: none (our own)
 
 properties:
@@ -9,13 +10,16 @@ properties:
   companyId: { type: ref, target: Company, required: true }
   listingId: { type: ref, target: Listing, required: true }
   pendingUnitId: { type: ref, target: PendingUnit, required: true }
+  # Row 12 (them-can, AC-8): when the listing was moved off this pending unit to a catalog unit; set once, by the
+  # listing's «Gắn sang căn khác» (updateListing), never cleared. A moved link is closed.
+  movedAt: { type: datetime, display: none }
 
 rules:
   - id: one-unit-link-per-listing
     description: >-
-      A listing has exactly one unit link, catalog or pending, of the same company; one open listing per pending unit per
-      company.
-    implemented_in: db/migrations/018_nhap_excel_can_cho_theo_san.sql
+      A listing has exactly one unit link in use, catalog or pending, of the same company; one open listing per pending
+      unit per company. A pending link marked moved is closed and no longer counts; it is never moved back.
+    implemented_in: db/migrations/025_gan_tin_can_cho_sang_can.sql
 
 code:
   model: src/modules/listings/
