@@ -31,6 +31,11 @@ export interface NewListing {
   /** The owner confirmation date the file gave (YYYY-MM-DD), else null: an import is not a fresh confirmation. */
   lastConfirmedAt: string | null;
   /**
+   * Row 12b (AC-10): the request carried a price, even an empty one. createListingFrom takes the earlier listing's price
+   * only when no price was given; absent, as for the listings of an import, none was.
+   */
+  priceGiven?: boolean;
+  /**
    * Row 3h: what the file said of the unit's five attributes, read; each becomes an own value from a file (source
    * «File»). A value outside the attribute's rule is left out, never written: the import keeps its cell as written.
    */
@@ -188,7 +193,7 @@ export async function removeImportListings(
 export type ListingUnitRef = { upi: string } | { pendingUnitId: string };
 
 /**
- * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is typed, the
+ * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is given, the
  * four details of row 3g, its custom values and its own unit values of row 3h with their sources. Written in one
  * insert from the earlier row, so a list agent who may not change listings still adds it; the earlier listing is
  * read, never changed. Nothing of its status, fees, keeper, confirmation or import comes along.
@@ -204,10 +209,10 @@ export async function createListingFrom(
        occupant_type, custom_fields, list_agent_user_id, list_agent_full_name, living_area, living_area_source,
        floor, floor_source, bedrooms_total, bedrooms_total_source, direction_faces, direction_faces_source,
        property_sub_type, property_sub_type_source)
-     select $1, $2, $3, coalesce($4, o.list_price), o.legal_status, o.furnished, o.financing, o.occupant_type,
-            o.custom_fields, $5, $6, o.living_area, o.living_area_source, o.floor, o.floor_source, o.bedrooms_total,
-            o.bedrooms_total_source, o.direction_faces, o.direction_faces_source, o.property_sub_type,
-            o.property_sub_type_source
+     select $1, $2, $3, coalesce($4, case when $9::boolean then null else o.list_price end), o.legal_status,
+            o.furnished, o.financing, o.occupant_type, o.custom_fields, $5, $6, o.living_area, o.living_area_source,
+            o.floor, o.floor_source, o.bedrooms_total, o.bedrooms_total_source, o.direction_faces,
+            o.direction_faces_source, o.property_sub_type, o.property_sub_type_source
        from listings o where o.id = $7 and o.standard_status = any($8::text[])`,
     [
       l.id,
@@ -218,6 +223,7 @@ export async function createListingFrom(
       l.listAgentFullName,
       previousId,
       [...REUSABLE_STATUSES],
+      l.priceGiven === true,
     ],
   );
   if (r.rowCount !== 1) throw new Error(`createListingFrom: no closed listing ${previousId}`);
