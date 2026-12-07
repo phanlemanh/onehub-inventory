@@ -2009,6 +2009,7 @@ export {
   RecordFoot,
   draftHref,
   openDraftAddress,
+  openRecordAddress,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,

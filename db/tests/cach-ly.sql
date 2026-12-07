@@ -1,4 +1,4 @@
--- Company isolation suite (SP-1): 31 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 3 of row 13), run by db/scripts/cach-ly.sh on a scratch database that has the
+-- Company isolation suite (SP-1): 32 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13), run by db/scripts/cach-ly.sh on a scratch database that has the
 -- migrations applied. Each case builds companies A and B as the table owner inside one transaction, switches to the
 -- API role with the door's own statements (src/modules/identity/with-company.ts), checks reads and writes, and
 -- rolls back. A passing case prints `ok <case>`; a failing one raises `HỎNG <case>: <table or reason>`.
@@ -132,10 +132,14 @@ insert into luat_thu_hep values
   ('listings', 'listings_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
   ('listing_units', 'listing_units_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
+  -- 025_gan_tin_can_cho_sang_can.sql (hàng 12) replaces 019's rule: as before, or updateListing company-wide on a
+  -- listing whose pending link was just moved.
   ('listing_units', 'listing_units_insert_by_permission',
    '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND (EXISTS ( SELECT
    FROM listings l
-  WHERE ((l.id = listing_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))))'),
+  WHERE ((l.id = listing_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
+   FROM listing_pending_units p
+  WHERE ((p.listing_id = listing_units.listing_id) AND (p.moved_at IS NOT NULL))))))'),
   ('listing_units', 'listing_units_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
   -- 015_nhap_excel.sql (hàng 11): createListing adds a listing (own scope: one the person keeps); a listing is deleted only
   -- when undoImport allows it, it belongs to an import not undone and nobody changed it since (version 1); imports are
@@ -1546,7 +1550,93 @@ begin
 end $$;
 rollback;
 
--- 32. Photos of a listing (row 15, hồ sơ anh-va-san-sang-ban, AC-8): company B — even a team lead with every photo
+-- 32. A listing moves off a pending unit of its own company only (row 12, AC-8, migration 025; G-2911-134): B's listing
+--     agent neither marks A's pending link moved nor gives A's listing a catalog link; A's company admin, who has no
+--     updateListing, does neither; a unit that already has an open listing of A refuses the new link (one open listing
+--     per unit); positive control: A's listing agent moves the listing — pending link closed and marked, pending unit
+--     kept, one catalog link open.
+begin;
+select pg_temp.dung_hai_san();
+insert into catalog_nodes (slug, node_type, name) values ('mau-du-an', 'project', '[MAU] Dự án');
+insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+  values ('bld_00000000000000000000000001', 'mau-du-an', '[MAU] Toà', 'upi-mau-toa');
+insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number, property_type,
+                           property_sub_type, living_area) values
+  ('unt_00000000000000000000000001', 'upi-mau-1', 'mau-du-an', 'bld_00000000000000000000000001', '[MAU] Toà', 'A-01',
+   'Residential', 'Condominium', 70),
+  ('unt_00000000000000000000000002', 'upi-mau-2', 'mau-du-an', 'bld_00000000000000000000000001', '[MAU] Toà', 'A-02',
+   'Residential', 'Condominium', 80);
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'chuyen-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a5', 'chuyen-qt@example.test', '[Tên] QT'),
+  ('00000000-0000-4000-8000-0000000000b2', 'chuyen-b@example.test', '[Tên] B');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a5', '[Tên] QT', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên] B', '{ListAgent}');
+insert into company_pending_units (id, company_id, raw_code) values
+  ('00000000-0000-4000-8000-0000000d0111', '00000000-0000-4000-8000-00000000000a', 'SA-29.01');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-00000000000a', 'Incomplete',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000d0102', '00000000-0000-4000-8000-00000000000a', 'Active',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values
+  ('00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000d0111', true);
+insert into listing_units (listing_id, company_id, upi, open) values
+  ('00000000-0000-4000-8000-0000000d0102', '00000000-0000-4000-8000-00000000000a', 'upi-mau-2', true);
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  -- B's listing agent, in B: A's pending link is not there to mark, A's listing takes no link from B.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  update listing_pending_units set moved_at = now(), open = false
+   where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG gan-tu-can-cho-theo-san: sàn B đánh dấu được % liên kết căn chờ của A', n; end if;
+  perform pg_temp.phai_loi('gan-tu-can-cho-theo-san',
+    'insert into listing_units (listing_id, company_id, upi, open) values '
+    '(''00000000-0000-4000-8000-0000000d0101'', ''00000000-0000-4000-8000-00000000000a'', ''upi-mau-1'', true)',
+    'row-level security');
+  -- A's company admin: no updateListing — neither statement writes.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a5', true);
+  update listing_pending_units set moved_at = now(), open = false
+   where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG gan-tu-can-cho-theo-san: quản trị sàn đánh dấu được % liên kết căn chờ', n; end if;
+  -- A's listing agent moves it. Onto a unit with an open listing of A: refused, nothing kept.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  begin
+    update listing_pending_units set moved_at = now(), open = false
+     where listing_id = '00000000-0000-4000-8000-0000000d0101';
+    insert into listing_units (listing_id, company_id, upi, open) values
+      ('00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-00000000000a', 'upi-mau-2', true);
+    raise exception 'HỎNG gan-tu-can-cho-theo-san: gắn được sang căn đã có lần chào mở';
+  exception when unique_violation then
+    null;
+  end;
+  select count(*) into n from listing_pending_units
+   where listing_id = '00000000-0000-4000-8000-0000000d0101' and open and moved_at is null;
+  if n <> 1 then raise exception 'HỎNG gan-tu-can-cho-theo-san: liên kết căn chờ đổi sau lần gắn bị chặn'; end if;
+  -- Positive control: onto a free unit.
+  update listing_pending_units set moved_at = now(), open = false
+   where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG gan-tu-can-cho-theo-san: đối chứng — đầu chủ đánh dấu được % dòng', n; end if;
+  insert into listing_units (listing_id, company_id, upi, open) values
+    ('00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-00000000000a', 'upi-mau-1', true);
+  select count(*) into n from company_pending_units
+   where id = '00000000-0000-4000-8000-0000000d0111' and retired_at is null;
+  if n <> 1 then raise exception 'HỎNG gan-tu-can-cho-theo-san: căn chờ không còn nguyên'; end if;
+  raise notice 'ok gan-tu-can-cho-theo-san — chỉ người có updateListing của chính sàn gắn được tin căn chờ sang căn';
+end $$;
+rollback;
+
+-- 33. Photos of a listing (row 15, hồ sơ anh-va-san-sang-ban, AC-8): company B — even a team lead with every photo
 --     action — neither reads, changes nor removes A's photo rows or photo bytes, by photo id or by listing id; it cannot
 --     write a photo row or bytes in A's name, nor hang its own photo or bytes on A's listing or A's photo. Positive
 --     control: A's keeper reads both rows and both bytes. Break file: db/tests/pha-thu/anh-can-khong-ep.sql.
@@ -1645,7 +1735,7 @@ begin
 end $$;
 rollback;
 
--- 33. Private photos by role (row 15, AC-7): in company A a buyer agent and a list agent who does not keep the unit see
+-- 34. Private photos by role (row 15, AC-7): in company A a buyer agent and a list agent who does not keep the unit see
 --     the Public photo and its bytes but neither the Private photo nor its bytes, and change no photo of that listing;
 --     the keeper and a team lead see the Private photo (positive controls), and the keeper changes its photos.
 begin;
@@ -1723,7 +1813,7 @@ begin
 end $$;
 rollback;
 
--- 34. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
+-- 35. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
 --     to nobody else; B's admin cannot add a version in A's name; the API role cannot change or delete a version; B
 --     cannot read the price-set time of A's listing. Positive control: A's admin reads A's versions and adds one.
 begin;

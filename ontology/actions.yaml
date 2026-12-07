@@ -86,6 +86,7 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      api: ["GET /api/v1/catalog/units"]
       db:
         [
           "table catalog_nodes select",
@@ -302,6 +303,7 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     doors:
+      api: ["POST /api/v1/listings"]
       db:
         [
           "table listings insert",
@@ -319,13 +321,14 @@ actions:
       api: ["PATCH /api/v1/listings/[id]"]
       # Row 9f: the column grants of the listing's unit links. upi is «Gắn sang căn khác» (migration 020); the two open
       # columns are kept by the trigger listing_open_sync, which runs as the caller (013, 015). The update rule of both
-      # tables asks updateListing.
+      # tables asks updateListing. Row 12: moved_at marks a pending link closed by «Gắn sang căn khác» (migration 025).
       db:
         [
           "table listings update",
           "table listing_units update (upi)",
           "table listing_units update (open)",
           "table listing_pending_units update (open)",
+          "table listing_pending_units update (moved_at)",
         ]
 
   - name: activateListing

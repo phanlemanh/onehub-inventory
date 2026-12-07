@@ -1,0 +1,191 @@
+schema_version: 1
+feature_slug: them-can
+# Lệnh riêng của hồ sơ (khối LENH-HO-SO): bash _acceptance/them-can/rang/chay.sh <E> — tệp viết ở S3, mỗi ca gọi đúng một
+# bài: vitest đơn vị, vitest DB (tests/db/them-can.db.test.ts), playwright DB (tests/e2e-db/them-can.spec.ts). Bài DB luôn
+# đặt DB_LANE=a và DB_PORT=5583 (dãy A của đợt studio) và chạy lần lượt dưới một khoá chung (eval khai long_running). Mỗi phép đo mới có cặp hai chiều trên cùng dữ liệu thử: đối chứng dương xanh, ca
+# phá trong bài đỏ với câu ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E1
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/catalog/**, "src/app/api/v1/listings/**", "src/app/api/v1/catalog/**", tests/db/them-can.db.test.ts]
+    expected: "exit 0; tests/db/them-can.db.test.ts khối 'them mot can': POST /api/v1/listings qua route handler thật, phiên Đầu chủ sàn A, upi một căn của danh mục mẫu, giá '4,65 tỷ' → 201; đọc lại bằng vai quản trị của bài: đúng một lần chào mới standard_status='Incomplete', list_agent_user_id = Đầu chủ, list_price = 4650000000, import_run_id null, một listing_units (upi, open=true); md5 của catalog_units trước và sau bằng nhau; dữ liệu trang khách dựng từ luật che của mô-đun sharing không có lần chào mới (đối chứng dương: lần chào Active cùng sàn có mặt); ca phá trong bài: bỏ ghi giá → khẳng định 'list price not written: null != 4650000000'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E2
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", "src/app/api/v1/listings/**", tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; tests/e2e-db/them-can.spec.ts ca 'them can tren man' ở 1440: Đầu chủ bấm «Thêm căn», gõ mã một căn của danh mục mẫu → ngăn hồ sơ ở dạng bản nháp hiện tóm tắt «dự án · loại hình» và các dòng đọc toà, tầng, diện tích, Loại hình đúng như danh mục dưới ô mã; điền giá, «Lưu căn» → cùng ngăn thành hồ sơ của căn (ngăn không đổi chỗ), Bảng hàng (chờ regionReady) có thêm đúng một dòng mã ấy trạng thái «Chưa đủ để rao»; đối chứng: trước khi bấm «Lưu căn» số dòng chưa đổi; rồi trên dòng mới (căn Danh mục và một căn chờ): sửa giá bằng ô của hàng 4 và một trường pháp lý bằng hồ sơ của hàng 3g, đọc lại giá trị đã đổi; ca phá trong bài: chặn lời gọi POST → khẳng định 'row appeared without a write'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E3
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/catalog/**, "src/app/api/v1/catalog/**", tests/db/them-can.db.test.ts]
+    expected: "exit 0; khối 'o tim ma can': GET /api/v1/catalog/units?code= qua route handler thật, bảng mã viết trước 7 mã hằng 7 — mã gốc một căn; mã căn ở ba toà → ba căn, không căn nào đánh dấu chọn sẵn; mã riêng của sàn A → căn của mã riêng; mã viết khác dạng bộ đọc ra một căn; mã là căn chờ đang dùng của A → căn chờ ấy (kind 'pending'); mã không có → 0 căn; mã của căn đã có tin mở → căn ấy mang openListingId; mỗi mã so từng phần tử với resolveUnitCode (luật màn nhập dùng) trên cùng cơ sở dữ liệu; ca phá trong bài: ô tìm bỏ nguồn mã riêng → khẳng định 'search differs from resolveUnitCode for <mã>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E4
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, "src/app/api/v1/listings/**", tests/db/them-can.db.test.ts]
+    expected: "exit 0; khối 'da co tin mo': căn có lần chào Active của sàn A → POST trả 409 thân nêu mã căn; căn chờ có lần chào mở → 409; hai POST cùng lúc cho một căn chưa có tin → đúng một 201 và một 409; đếm listings của A trước và sau chỉ tăng đúng 1 ở ca cùng lúc, 0 ở hai ca kia; ca đua cho căn tay: hai POST cùng mã mới 'ZZ-RACE' và hai POST cùng căn chờ đang có tin mở, mỗi ca 20 vòng, hai lời gọi thả cùng lúc sau một rào chung — mỗi vòng đúng một 201 và một 409, không vòng nào 500, đúng một dòng company_pending_units cho 'ZZ-RACE'; đối chứng: căn có lần chào Closed → 201; ca phá trong bài: bỏ kiểm tin mở → khẳng định 'second open listing created for <mã>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E5
+    long_running: 60
+    paths: [src/modules/listings/ui/**, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; ca 'da co tin tren man' ở 1440: gõ mã căn đã có tin mở → câu «<mã> đã có tin đang mở» dưới ô mã; bấm «Lưu căn» (nút vẫn bấm được) → không yêu cầu POST nào đi, con trỏ về ô mã, số lần chào của sàn không đổi; «Mở hồ sơ» mở đúng hồ sơ tin ấy; đối chứng: mã căn chưa có tin → không câu, lưu được; ca phá trong bài: bỏ câu → khẳng định 'already-listed message missing'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E6
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/company-config/**, "src/app/api/v1/listings/**", tests/db/them-can.db.test.ts]
+    expected: "exit 0; khối 'can tay': POST mã '  ZZ-12.08 ' toà 'Toà của sàn' căn '12.08' → một company_pending_units (A, raw_code 'ZZ-12.08', building_text, unit_text đúng chữ), một listing_pending_units (open=true) trỏ nó, một lần chào Incomplete, cùng một giao dịch (ca phá giữa hai lệnh ghi → 0 dòng ở cả ba bảng); md5 catalog_units, catalog_aliases trước và sau bằng nhau; POST lần hai mã 'ZZ-12.08' sau khi tin đầu Withdrawn → dùng lại căn chờ (vẫn một dòng company_pending_units); toà 81 ký tự → 400; ca phá trong bài: tạo căn chờ mới mỗi lần → khẳng định 'pending unit duplicated for ZZ-12.08'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E7
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/listings/ui/**, "src/app/api/v1/listings/**", tests/e2e-db/them-can.spec.ts, tests/fixtures/them-can/ma-tran.json]
+    expected: "exit 0; ca 'ma tran gia tri' ở 1440: đọc tests/fixtures/them-can/ma-tran.json viết trước (8 giá trị × các ca: căn Danh mục có giá, không giá, căn chờ mới đủ ba ô, căn chờ chỉ mã, căn chờ dùng lại, Trưởng nhóm chọn Đầu chủ khác) hằng số ô = số dòng của ma trận; mỗi ca đi qua màn thật, rồi đọc lại bằng vai quản trị và so từng giá trị với cột 'ghi vào' hoặc đúng lý do của cột 'giữ'; in 'ma tran: <n>/<n> o dung'; ca phá trong bài: màn bỏ ô toà khỏi thân gửi → khẳng định 'building_text lost: Toà của sàn != null'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E8
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/catalog/**, "src/app/api/v1/listings/**", "src/app/api/v1/catalog/**", tests/db/them-can.db.test.ts, db/tests/**]
+    expected: "exit 0; khối 'quyen va cach ly': trước hết đọc pg_policies và quyền cấp của listings, listing_units, listing_pending_units, company_pending_units cho vai ứng dụng và in ra (căn cứ của «không migration»); bảng viết trước 4 vai × 4 lệnh (tìm, thêm căn Danh mục cho mình, thêm căn tay cho mình, thêm cho người khác) hằng 16, gọi qua route thật bằng phiên của từng vai — Đầu chủ: 200, 201, 201, 403; Trưởng nhóm: 200, 201, 201, 201; Đầu khách: 200, 403, 403, 403; Quản trị sàn: 200, 403, 403, 403; mỗi 201 đọc lại đúng các dòng đã ghi; sàn B: tìm không thấy căn chờ của A, POST trỏ pending_unit_id của A → 404, PATCH gắn tin của A → 404, select listing_pending_units của A → 0 dòng; DB_LANE=a DB_PORT=5583 bash db/scripts/cach-ly.sh xanh; ca phá trong bài: bỏ withCompany ở cửa tìm → khẳng định 'company B saw pending unit of A'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E9
+    long_running: 60
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; ca 'nut theo vai' ở 1440: Đầu chủ và Trưởng nhóm thấy «Thêm căn», Đầu khách và Quản trị sàn không; bản nháp của Trưởng nhóm có ô chọn Đầu chủ ở dòng «Đầu chủ»; chưa chọn mà bấm «Lưu căn» → câu thiếu Đầu chủ dưới dòng ấy, con trỏ tới ô chọn, không yêu cầu POST nào đi; bản nháp của Đầu chủ ghi người giữ là chính mình như chữ đọc kèm một dòng mô tả, không có ô chọn; ca phá trong bài: hiện nút cho mọi vai → khẳng định 'add button shown to BuyerAgent'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E10
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/listings/ui/**, tests/them-can-kiem.test.ts, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; tests/them-can-kiem.test.ts bảng viết trước 9 ca hằng 9 (mã rỗng, mã 81 ký tự, toà 81, căn 81, giá 'abc', giá '4ty65', giá '950tr', giá trống, mã có khoảng trắng hai đầu) → (hợp lệ hay mã lỗi, câu) với câu giá lấy từ tệp chữ của hàng 4; tests/e2e-db/them-can.spec.ts ca 'loi va mat mang': lưu khi máy chủ trả 500 → câu lỗi + «Thử lại», mọi ô giữ nguyên, Thử lại thành công thêm đúng một lần chào; context.setOffline(true) → «Cần mạng để thêm căn», bấm «Lưu căn» thì 0 yêu cầu POST đi; ca phá trong bài: xoá ô khi lỗi → khẳng định 'typed values lost after error'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E11
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, src/modules/listings/ui/**, "src/app/api/v1/listings/**", tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; ở 1440 và 360 trong hồ sơ căn: 'Gắn sang căn khác' mở ô tìm mã căn của hàng 12, chọn căn Y → hồ sơ hiện mã căn Y, Diện tích riêng còn, dấu tính theo Y; chọn căn đã có tin mở → câu lỗi nêu mã căn, hồ sơ không đổi; ảnh evidence/E10b-1440.png, E10b-360.png; thêm ca 'gan-sang-can-khac-tu-can-cho' trên Postgres có đăng nhập: tin trên căn chờ ZZ-12.08 gắn sang một căn Danh mục → đọc lại listing_pending_units.open=false, listing_units (upi Y, open=true), company_pending_units còn nguyên dòng; ô của lưới không có lệnh này; ca phá trong bài: không đóng liên kết căn chờ → khẳng định 'listing still open on pending unit after move'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-9
+    executor: ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**"]
+    steps:
+      - "From the repository root, with the lane A Postgres up (make db-up DB_LANE=a DB_PORT=5583 if it is not): bash _acceptance/them-can/rang/chay.sh E12-chup — it waits for the record's one database lock (no other measure runs while it captures), and saves into _acceptance/them-can/evidence/ui them-can-<trạng thái>-<khổ>.png for every state of the design doc's state table"
+      - "Check that the 30 files of the written-ahead list exist and are not empty: them-can-<state>-<1440|360>.png for the 15 states trong, dang-tim, mot-can, nhieu-can, da-co-tin, khong-thay, gan-dung, lan-truoc, can-tay, dang-luu, loi, can-mang, bo-nhap, gan-can-chon, gan-can-tu-choi; report 'anh: <n>/30'"
+      - "Open every saved them-can-*.png and look at it"
+    question: "Có đủ 30/30 ảnh không; mỗi ảnh có đúng chữ của trạng thái trong bảng trạng thái của design doc không; ở 360 bản nháp có mở toàn màn như hồ sơ không; ảnh nhiều căn có đủ các toà mà không căn nào chọn sẵn không; ảnh căn tay có mã điền sẵn đúng chữ đã gõ không; ảnh gần đúng có nhóm «Có phải căn này?» trong danh sách gợi ý và dòng tạo căn tay không; ảnh lần trước có phần «Các lần chào» với lần đã đóng và ô «Lấy lại…» không; ảnh bỏ nháp có hộp X1 «Bỏ bản nháp này?» không? Nêu ảnh nào lệch."
+    expected: "Mỗi trạng thái của bảng trạng thái hiện đúng chữ ở 1440 và 360; 30/30 ảnh, ở 360 bản nháp mở toàn màn. Ảnh evidence/ui/them-can-<trang-thai>-<kho>.png"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E13
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E13
+    long_running: 60
+    paths: [src/modules/listings/ui/**, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; ca 'ban phim' ở 1440: Tab tới «Thêm căn», Enter mở, con trỏ ở ô mã; gõ mã ba toà, ↓↓ Enter chọn căn thứ hai; Esc khi đã gõ mở hộp X1 «Bỏ bản nháp này?», «Bỏ bản nháp» đóng và con trỏ về «Thêm căn»; axe 0 vi phạm nghiêm trọng trên bản nháp mở; ở 360 với hasTouch: chạm mở, chạm chọn căn, chạm «Lưu căn»; thu khung nhìn còn 360×420 (chỗ còn lại khi bàn phím mềm mở) rồi khẳng định nút «Lưu căn» nằm trọn trong khung nhìn; ca phá trong bài: bỏ trả con trỏ → khẳng định 'focus not returned to add button'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", "src/app/(app)/proto/**"]
+    expected: "exit 0; không hex thô nào trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E16
+    paths: [ontology/**, src/generated/**, wiki/**, src/modules/listings/**, src/modules/catalog/**]
+    expected: "exit 0; make ontology xanh; ontology/actions.yaml createListing có cửa api 'POST /api/v1/listings'; ontology/glossary/Catalog.md tồn tại và ontology/glossary.md có mục Catalog — Danh mục; lưới vòng đời: PendingUnit.vong_doi.them.co = addCompanyLayer, Unit.vong_doi.them theo lời chủ kho ở câu hỏi về vòng đời của Căn; make check xanh (bao gồm bộ dò chữ viết cứng); ca phá trong bài: bản chép xoá mục glossary Catalog → make ontology đỏ với câu ghim của bộ kiểm nhãn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E17
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/catalog/**, "src/app/api/v1/catalog/**", tests/them-can-gan-dung.test.ts, tests/db/them-can.db.test.ts]
+    expected: "exit 0; tests/them-can-gan-dung.test.ts bảng viết trước hằng GAN_DUNG: mỗi mã gốc (ba mã Danh mục mẫu, một mã căn chờ ZZ-12.08) × biến thể cách một ký tự (thêm, bớt, thay, đổi chỗ hai ký tự liền nhau) → đúng mã gốc ấy có trong gợi ý; biến thể cách hai ký tự → 0 gợi ý; tối đa 5 gợi ý; tests/db/them-can.db.test.ts khối 'gan dung' qua GET /api/v1/catalog/units?code= thật: phiên sàn A gõ biến thể của căn chờ sàn B → không gợi ý căn chờ sàn B (đối chứng dương: biến thể căn chờ sàn A có gợi ý); tests/e2e-db/them-can.spec.ts ca 'gan dung': nhóm «Có phải căn này?» là một nhóm có tiêu đề trong danh sách gợi ý của ô mã, không có hộp riêng; chọn gợi ý rồi lưu → một lần chào trên đúng căn ấy; «Không phải — tạo căn tay» → căn chờ mới như E7; ca phá trong bài: nới ngưỡng lên hai ký tự → khẳng định 'near match beyond one edit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-12
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E18
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/**, "src/app/api/v1/listings/**", tests/db/them-can.db.test.ts, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; tests/db/them-can.db.test.ts khối 'lan chao truoc': căn Danh mục có hai lần chào đã đóng của sàn A (Withdrawn cũ, Closed mới hơn, mang giá, pháp lý, nội thất, tài chính, tình trạng sử dụng, một giá trị trường riêng và diện tích riêng) và một lần đã đóng của sàn B; POST với lay_lai=true → lần chào mới mang đúng từng giá trị của lần Closed của sàn A, so bằng giá trị đọc lại theo bảng viết trước; md5 hai lần đã đóng trước và sau bằng nhau; không giá trị nào của sàn B; POST với lay_lai=false → lần chào mới không mang giá trị nào ngoài giá gõ tay; căn chờ có lần đã đóng cũng lấy được; tests/e2e-db/them-can.spec.ts ca 'lan truoc': chọn căn ấy trong bản nháp → phần «Các lần chào» hiện lần đã đóng «Đã bán · <ngày> · <giá>», ô «Lấy lại thông tin lần chào trước» TẮT sẵn, ô giá trống; căn khác có lần «Ngừng hẳn» → ô BẬT sẵn, ô giá điền sẵn; khối DB 'mac dinh lay lai': mặc định theo trạng thái lần đã đóng gần nhất (Closed → tắt, Withdrawn → bật); ca phá trong bài: lấy lần đã đóng cũ nhất → khẳng định 'copied from an older closed listing'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-13
+    executor: script
+    cmd: bash _acceptance/them-can/rang/chay.sh E19
+    long_running: 60
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/modules/listings/ready.ts, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; thêm căn có «Lấy lại thông tin» (giá, pháp lý, hiện trạng lấy từ lần chào đã rút) và thêm căn chỉ gõ giá → hồ sơ mở; nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán · thiếu …» nằm trong phần thứ tư của khuôn hồ sơ căn (listing-confirmation, đọc từ RECORD_PARTS của order.ts); mục thiếu trùng từng mục với readyToList của hàng 15 gọi trên lần chào đọc lại từ cơ sở dữ liệu bằng vai chủ (mã căn của căn đang mở, giá, pháp lý, hiện trạng); lần chỉ có giá phải chưa sẵn sàng; grep mã hàng 12 không có bản sao luật Sẵn sàng bán, khuôn vẫn mười phần và không phần nào của hàng 12; ca phá trong bài: bỏ một mục khỏi danh sách luật → khẳng định 'missing list differs from readiness rule'. Vế «bấm một mục dùng hành vi 3h đã có» của AC-13 KHÔNG được đo: nhãn của hàng 15 in mục thiếu thành chữ, không phải nút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

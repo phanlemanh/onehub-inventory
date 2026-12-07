@@ -65,6 +65,7 @@ const PARTS = [
   "docs/plan/lo-trinh.json",
   "_acceptance/kiem-vong-doi-thao-tac/decisions.jsonl",
   "_acceptance/nhap-excel/decisions.jsonl",
+  "_acceptance/them-can/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -494,7 +495,8 @@ describe("bang-da-duyet", () => {
       sua: "hang 18b",
       go: "removeListingOwner",
     },
-    Unit: { them: "hang 12", xem: "readCatalog", sua: "khong", go: "khong" },
+    // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
+    Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
     Contact: {
       them: "createContact·13a",
@@ -529,7 +531,7 @@ describe("bang-da-duyet", () => {
       go: "retireCompanyLayer",
     },
     PendingUnit: {
-      them: "hang 12",
+      them: "addCompanyLayer",
       xem: "readCompanyLayer",
       sua: "editCompanyLayer",
       go: "retireCompanyLayer",
@@ -638,10 +640,12 @@ describe("bang-da-duyet", () => {
       expect(line?.stage, ref).toBe("gate1");
       expect(line?.decided_by, ref).toBeTruthy();
     }
-    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports.
+    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports; row 12's scope
+    // gate of 29/11 holds the catalog unit that no company adds.
     expect(refs.filter((r) => r === GATE)).toHaveLength(5);
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
-    expect(refs).toHaveLength(7);
+    expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
+    expect(refs).toHaveLength(8);
   });
 });
 

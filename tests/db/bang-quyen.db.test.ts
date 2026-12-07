@@ -45,8 +45,9 @@ type Seen = "company" | "own" | null;
 // listings of undoImport (10 doors) × 4 roles — 40; plus row 13's owners of a listing: listing_owners and contacts read
 // and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
 // addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
+// row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles
 // Row 19b: the fee schedule versions read by readFeeSchedule and added by setFeeSchedule (2 doors) × 4 roles — 8.
-const DB_CELLS = 320; // row 9f: + 3 column doors of updateListing × 4 roles; row 15: + 10 photo doors × 4 roles
+const DB_CELLS = 324;
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -692,6 +693,17 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         columnWrite(c, "update listing_pending_units set open = open where company_id = $1", [A]),
       );
     }
+    // Row 12: moved_at marks a pending link that «Gắn sang căn khác» closed (migration 025); set to itself here.
+    case "table listing_pending_units update (moved_at)": {
+      await importFixture(w);
+      return asPerson(w, who, A, async (c) =>
+        columnWrite(
+          c,
+          "update listing_pending_units set moved_at = moved_at where company_id = $1",
+          [A],
+        ),
+      );
+    }
     // Row 11: listings added (by an import or by hand) and linked to their unit; imports opened, read, written on and
     // undone; the listings of an undone import removed; the list agents a company-wide importer picks from.
     case "table listings insert":
@@ -1171,11 +1183,12 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the three column doors of updateListing", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
     ).toEqual([
+      "table listing_pending_units update (moved_at)",
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
       "table listing_units update (upi)",

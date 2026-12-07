@@ -74,7 +74,7 @@ export const LISTING_COLUMNS = `${OWN_COLUMNS},
 export const LISTING_FROM = `
   listings l
   left join listing_units u on u.listing_id = l.id
-  left join listing_pending_units lp on lp.listing_id = l.id
+  left join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
   left join company_pending_units cpu on cpu.id = lp.pending_unit_id`;
 
 /**
@@ -91,7 +91,7 @@ const READ_LISTINGS = `
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key
-      from listings l join listing_pending_units lp on lp.listing_id = l.id
+      from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
    order by r.original_entry_timestamp desc, r.id`;

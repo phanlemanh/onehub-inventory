@@ -25,7 +25,7 @@ import {
 } from "./inventory-read";
 import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
-import { STANDARD_STATUSES } from "./sample";
+import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
@@ -182,7 +182,9 @@ export const actionOf = (change: ListingChange): ActionName =>
 /**
  * Moves the listing's unit link (row 3h, AC-10), or says why not: the unit is not in the catalog or is the same one, or
  * the company already has an open listing on it, on the catalog link or on a pending unit matched to it (named by its unit
- * number). The unique index of 013 still guards a race on the catalog link.
+ * number). The unique index of 013 still guards a race on the catalog link. A listing on a pending unit of the company
+ * (row 12, AC-8, migration 025) moves too: its pending link is closed and marked moved, the pending unit stays as it is,
+ * and the listing gets a catalog link.
  */
 async function moveUnit(
   c: DbClient,
@@ -190,8 +192,7 @@ async function moveUnit(
   from: string,
   to: string,
 ): Promise<Invalid | null> {
-  // A listing on a pending unit (row 11) has no catalog link to move: the pending unit is matched instead.
-  if (to === from || from.startsWith(PENDING_UNIT)) return { rule: "unit" };
+  if (to === from) return { rule: "unit" };
   const [unit] = await readCatalogUnits(c, [to]);
   if (!unit) return { rule: "unit" };
   // A pending unit matched to the catalog since keeps its open listing on the pending link: it counts for that catalog
@@ -207,7 +208,24 @@ async function moveUnit(
     [to, id],
   );
   if ((taken.rowCount ?? 0) > 0) return { rule: "unit-open", unitNumber: unit.unitNumber };
-  await c.query("update listing_units set upi = $2 where listing_id = $1", [id, to]);
+  if (!from.startsWith(PENDING_UNIT)) {
+    await c.query("update listing_units set upi = $2 where listing_id = $1", [id, to]);
+    return null;
+  }
+  // Row 12: off the pending unit, onto the catalog unit, in the caller's transaction (migration 025).
+  const moved = await c.query(
+    `update listing_pending_units set moved_at = now(), open = false
+      where listing_id = $1 and moved_at is null`,
+    [id],
+  );
+  if (moved.rowCount !== 1) return { rule: "unit" };
+  // Open by the one list of open statuses (sample.ts), not a copy of it written into the query.
+  await c.query(
+    `insert into listing_units (listing_id, company_id, upi, open)
+     select l.id, l.company_id, $2, l.standard_status = any($3::text[])
+       from listings l where l.id = $1`,
+    [id, to, [...OPEN_STATUSES]],
+  );
   return null;
 }
 
