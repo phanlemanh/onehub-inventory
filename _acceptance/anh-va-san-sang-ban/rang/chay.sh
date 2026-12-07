@@ -10,7 +10,8 @@ vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 vtdb() { DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 # The browser runs of CI have no database. A blank value (a space, which Next keeps and the config reads as absent)
 # makes a local run match CI: the record reads the sample photos.
-pw() { DATABASE_URL=" " npx playwright test "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list; }
+# Two workers: a grading round runs evals side by side, and more browsers at once starve the dev server (batch rule).
+pw() { DATABASE_URL=" " npx playwright test "$@" --project=360 --project=414 --project=1024 --project=1440 --workers=2 --reporter=list; }
 pwdb() {
   DB_LANE="${DB_LANE:-anh}" DB_PORT="${DB_PORT:-5633}" \
     npx playwright test -c playwright.db.config.ts "$@" --project=360 --project=414 --project=1024 --project=1440 --reporter=list
