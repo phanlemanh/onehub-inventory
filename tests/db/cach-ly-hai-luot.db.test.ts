@@ -367,17 +367,30 @@ describe.skipIf(RED)("fresh_db edge cases", () => {
       await admin((c) => c.query(`create database ${db}`));
       const dir = tempDir("psql-boc-");
       try {
-        const wrap = join(dir, "psql");
-        writeFileSync(
-          wrap,
-          [
-            "#!/usr/bin/env bash",
-            'for a in "$@"; do case "$a" in *pg_stat_activity*) exit 0 ;; esac; done',
-            `exec docker exec -i onehub-inventory-db-${LANE} psql -U postgres "$@"`,
-            "",
-          ].join("\n"),
-        );
-        const r = run({ CACH_LY_NHAN: tag, PSQL: `bash ${wrap}`, PSQL_LOGIN: `bash ${wrap}` });
+        // Each wrapper forwards to the command db/scripts/psql.sh would run for its role: PSQL / PSQL_LOGIN when set
+        // (`make ci-db`, CI: the job's own Postgres, not named after a lane), otherwise the lane's container.
+        const wrapper = (name: string, real: string) => {
+          const path = join(dir, name);
+          writeFileSync(
+            path,
+            [
+              "#!/usr/bin/env bash",
+              'for a in "$@"; do case "$a" in *pg_stat_activity*) exit 0 ;; esac; done',
+              `exec ${real} "$@"`,
+              "",
+            ].join("\n"),
+          );
+          return `bash ${path}`;
+        };
+        const container = `docker exec -i onehub-inventory-db-${LANE} psql`;
+        const r = run({
+          CACH_LY_NHAN: tag,
+          PSQL: wrapper("psql", process.env["PSQL"] || `${container} -U postgres`),
+          PSQL_LOGIN: wrapper(
+            "psql-login",
+            process.env["PSQL_LOGIN"] || `${container} -U quy_hang_login`,
+          ),
+        });
         const code = await finish(r, 60_000);
         expect(code, r.out()).toBe(2);
         expect(r.out()).toContain(`từ chối: không đọc được số phiên trên cơ sở nháp ${db}`);

@@ -33,15 +33,22 @@ const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan", "so-dai"] as
 const PAD_LINES = 5000;
 const PAD_TAIL = "x".repeat(80);
 type Kind = (typeof KINDS)[number];
+/**
+ * The psql command db/scripts/psql.sh would run here, so the wrapper reaches the same Postgres as the script under test:
+ * PSQL when set (`make ci-db`, CI: the job's own Postgres, whose container is not named after a lane), otherwise the
+ * lane's container.
+ */
+const REAL_PSQL =
+  process.env["PSQL"] || `docker exec -i onehub-inventory-db-${LANE} psql -U postgres`;
 
 /** The wrapper: counts every ledger read in $WRAP_DOC, every changed reply in $WRAP_DEM, keeps the reply in $WRAP_TRA. */
 const WRAPPER = `#!/usr/bin/env bash
-psql_that() { docker exec -i onehub-inventory-db-${LANE} psql -U postgres "$@"; }
+psql_that() { ${REAL_PSQL} "$@"; }
 la_so=0
 for a in "$@"; do
   if printf '%s' "$a" | tr '\\n' ' ' | grep -qiE 'select[^;]*from public\\.schema_migrations'; then la_so=1; fi
 done
-[ "$la_so" = 1 ] || exec docker exec -i onehub-inventory-db-${LANE} psql -U postgres "$@"
+[ "$la_so" = 1 ] || exec ${REAL_PSQL} "$@"
 echo . >>"$WRAP_DOC"
 case "$WRAP_KIEU" in
   rong) echo . >>"$WRAP_DEM"; exit 0 ;;
@@ -58,7 +65,7 @@ case "$WRAP_KIEU" in
     esac
     exit 0 ;;
 esac
-exec docker exec -i onehub-inventory-db-${LANE} psql -U postgres "$@"
+exec ${REAL_PSQL} "$@"
 `;
 
 const lines = (file: string) =>
