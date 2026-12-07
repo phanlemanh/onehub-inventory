@@ -189,7 +189,7 @@ function handOverCases(): void {
         breaks: [],
       };
       const base: Base = { screen: "gia", title: null, mode: "khong-phien" };
-      const outcome = await runMain(page, "/members", probe, base);
+      const outcome = await runMain(page, "/settings/members", probe, base);
       expect(new URL(page.url()).pathname).toBe("/login");
       expect(outcome).toBe("giao");
       expect(ran).toBe(false);

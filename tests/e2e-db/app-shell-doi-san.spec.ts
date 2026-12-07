@@ -89,7 +89,7 @@ async function assertWorksIn(
   company: { name: string; only: string },
   other: { only: string },
 ) {
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
   const bar = page.locator('[data-slot="app-shell-top-bar"]');
   const named = (await bar.locator('[data-slot="company-name"]').textContent()) ?? "";
