@@ -821,12 +821,28 @@ describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
     );
 
     // 7. nhap-lai: the same file again, same Giá chào. Its unit is already listed, so the import door writes nothing on
-    // the listing (it has no upsert: a listed row is only marked «already-listed»).
+    // the listing (it has no upsert: a listed row is only marked «already-listed»). This lane never reaches the trigger:
+    // it proves the door reads the row and leaves it alone (fate «listed», the row's xmin unchanged). The trigger's own
+    // hold, on a write that sends price_set_at along without a new price, is the case gui-kem-cot.
+    const xmin = async (id: string) =>
+      (
+        await w.db.owner.query<{ x: string }>(
+          "select xmin::text as x from listings where id = $1",
+          [id],
+        )
+      ).rows[0]!.x;
+    const xminBefore = await xmin(priced);
     await keeps("nhap-lai", priced, async () => {
       const r = await importFile("LA", headers, rows, choices);
-      expect(r.preview.createCount).toBe(0);
+      const seen = r.preview as unknown as { createCount: number; rows: { fate: string }[] };
+      expect(seen.createCount, "lua-ghi-10-o: nhap-lai không tạo tin").toBe(0);
+      expect(
+        seen.rows.some((x) => x.fate === "listed"),
+        "lua-ghi-10-o: nhap-lai — cửa nhập thấy tin đã có",
+      ).toBe(true);
       expect(r.id).toBeNull();
     });
+    expect(await xmin(priced), "lua-ghi-10-o: nhap-lai không ghi lên dòng").toBe(xminBefore);
     // 8. dien-tich: the listing's own Diện tích.
     await keeps("dien-tich", priced, () =>
       patch("LA", priced, { field: "unitAttributes", livingArea: 72.5 }),
@@ -855,7 +871,7 @@ describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
     expect(confirmedAfter.getTime()).toBeGreaterThan(confirmedBefore.getTime());
 
     expect(count).toBe(10);
-    console.log("lua-ghi-10-o: 10 lối");
+    console.log("lua-ghi-10-o: 10 lối (nhap-lai: cửa nhập không ghi lên dòng)");
   }, 120_000);
 });
 

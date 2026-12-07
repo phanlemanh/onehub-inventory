@@ -20,7 +20,7 @@ feature_slug: lich-su-muc-thue-phi
 #   pha-thu-luu-khong-doi (ghi mức cả khi Lưu không đổi gì)                     → «luu-6-lan: khong-doi 4 mức»
 #   pha-thu-sua-muc (UPDATE mức cũ tại chỗ thay vì thêm)                         → «luu-6-lan: muc-cu-giu-nguyen»
 #   pha-thu-trigger-moi-cot (trigger đặt price_set_at cả khi sửa diện tích)     → «lua-ghi-10-o: dien-tich»
-#   pha-thu-bo-ep-old (trigger không ép giữ cột khi giá không đổi)             → «lua-ghi-10-o: nhap-lai»
+#   pha-thu-bo-ep-old (trigger không ép giữ cột khi giá không đổi)             → «lua-ghi-10-o: gui-kem-cot»
 #   pha-thu-gio-truoc-khoa (valid_from lấy trước khi giữ khoá)                 → «luu-song-song: thu-tu»
 #   pha-thu-hang-mac-dinh (đổi hằng mặc định của lõi sau migration)           → không đỏ: «chuyen-doi-hang-doi» phải xanh
 #   pha-thu-bo-ep-rls (bỏ force row level security ở bản sao)                    → «cach-ly: muc-thue-phi»
@@ -52,7 +52,7 @@ evals:
     cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3
     long_running: 60
     paths: [db/migrations/**, src/modules/listings/**, src/app/api/v1/listings/**]
-    expected: "exit 0; ca 'lua-ghi-10-o' duyệt đủ 10 lối (in «10 lối»), mỗi lối ghi qua cửa thật của nó (API sửa ô, API trang chi tiết, cửa nhập tệp, cửa tạo tin): sáu lối đổi giá hay điều kiện (kể cả rỗng thành có giá, nhập tệp tin mới) đặt price_set_at bằng clock_timestamp của lần ghi; nhập lại tệp cùng giá, đổi diện tích, đổi trạng thái, xác nhận giữ nguyên. Chiều đỏ: pha-thu-trigger-moi-cot đỏ với «lua-ghi-10-o: dien-tich»; pha-thu-bo-ep-old đỏ với «lua-ghi-10-o: nhap-lai»"
+    expected: "exit 0; ca 'lua-ghi-10-o' duyệt đủ 10 lối (in «10 lối»), mỗi lối ghi qua cửa thật của nó (API sửa ô, API trang chi tiết, cửa nhập tệp, cửa tạo tin): sáu lối đổi giá hay điều kiện (kể cả rỗng thành có giá, nhập tệp tin mới) đặt price_set_at bằng clock_timestamp của lần ghi; nhập lại tệp cùng giá, đổi diện tích, đổi trạng thái, xác nhận giữ nguyên. Chiều đỏ: pha-thu-trigger-moi-cot đỏ với «lua-ghi-10-o: dien-tich»; pha-thu-bo-ep-old đỏ với «lua-ghi-10-o: gui-kem-cot»; nhập lại tệp không ghi lên dòng (cửa nhập đánh dấu «listed», xmin của dòng không đổi)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
