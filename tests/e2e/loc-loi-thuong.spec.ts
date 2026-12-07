@@ -925,7 +925,9 @@ test.describe("AC-8 · a filter that cannot apply", () => {
     await openAt(page, `?filter=${encodeURIComponent(STRANGE)}`);
     await checkTold(page);
     await suaTrang(page, () =>
-      document.querySelectorAll('[data-slot="filter-strip"] li').forEach((li) => li.remove()),
+      document
+        .querySelectorAll('[data-slot="filter-strip"] [role="listitem"]')
+        .forEach((li) => li.remove()),
     );
     await expect(checkTold(page)).rejects.toThrow("a dropped filter is not told");
   });

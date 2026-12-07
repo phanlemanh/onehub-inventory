@@ -48,8 +48,13 @@ function Chip({
   field?: string;
 }) {
   return (
-    // A long chip wraps onto a second line, never cut (design.md §4).
-    <li {...(field === undefined ? {} : { [CHIP_FIELD]: field })} className="flex max-w-full">
+    // A long chip wraps onto a second line, never cut (design.md §4). A list item by role, not an <li>: on a phone the
+    // strip sits inside the phone list, whose cards are its `ul > li` (tools/e2e_templates/recipes.ts, PHONE_ITEMS_JS).
+    <div
+      role="listitem"
+      {...(field === undefined ? {} : { [CHIP_FIELD]: field })}
+      className="flex max-w-full"
+    >
       <Badge
         variant="secondary"
         size="xl"
@@ -64,7 +69,7 @@ function Chip({
           </Button>
         </TouchTarget>
       </Badge>
-    </li>
+    </div>
   );
 }
 
@@ -85,7 +90,7 @@ export function FilterStrip({
   note?: StripNote;
   onEmptied?: (field: string) => void;
 }): ReactNode {
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   if (chips.length === 0 && note === undefined) return null;
   const remove = (index: number) => {
     const chip = chips[index]!;
@@ -108,7 +113,7 @@ export function FilterStrip({
       className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm"
     >
       <span className="text-muted-foreground">{GRID_COPY.strip.filtering}</span>
-      <ul ref={listRef} className="contents">
+      <div role="list" ref={listRef} className="contents">
         {chips.map((chip, index) => (
           <Chip
             key={chip.field}
@@ -121,7 +126,7 @@ export function FilterStrip({
         {note ? (
           <Chip text={note.text} removeLabel={note.removeLabel} onRemove={note.onRemove} />
         ) : null}
-      </ul>
+      </div>
       {onClearAll ? (
         <TouchTarget phoneOnly>
           <Button variant="ghost" size="sm" data-slot="clear-all" onClick={onClearAll}>
