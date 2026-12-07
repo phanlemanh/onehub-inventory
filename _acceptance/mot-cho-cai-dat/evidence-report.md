@@ -6,7 +6,7 @@ failed_evals: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0a84a7ec94afc37f29d7f728f5febdca434b8082
+verified_commit: 916fad2ec8f0ab877c2ead718d645632f13dbfbd
 human_signoff:
 ---
 
@@ -104,3 +104,7 @@ none — every multi-run eval is uniform
 
 Round 1: E5 rejected — khung ảnh vòng 1 chưa đạt (dải biểu tượng/cột thứ hai); returned to implementation.
 Round 2: E1-E5 và ba lệnh suite xanh tại 0a84a7ec; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-07, do ghim lần 4: VP13 + IA-1 sau sửa bài App Shell, phép kiểm lộ tên và sổ màn đo (916fad2e)
+run_id: repin-20261207T150347Z-56846
+sha: 916fad2ec8f0ab877c2ead718d645632f13dbfbd · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · ngoài làn máy: E5 · AC không có chốt máy: AC-2, AC-6, AC-7, AC-9 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ea41488b70b25f411a0535401c50206d9b6f332d
+verified_commit: 916fad2ec8f0ab877c2ead718d645632f13dbfbd
 human_signoff: Manh Phan 2026-12-05
 ---
 
@@ -196,3 +196,7 @@ Round 3: PASS — E1-E10 chay lai xanh, make check, npm run build va DATABASE_UR
 ### Re-pin lần 1 — 2026-12-05, do bài kiểm ô tệp chờ trang nhận xong trước khi làm vỡ (CI e2e-db eea1220f: 2 cảnh báo hydration)
 run_id: repin-20261205T141423Z-37032
 sha: ea41488b70b25f411a0535401c50206d9b6f332d · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-07, do ghim lần 4: VP13 + IA-1 sau sửa bài App Shell, phép kiểm lộ tên và sổ màn đo (916fad2e)
+run_id: repin-20261207T150347Z-56846
+sha: 916fad2ec8f0ab877c2ead718d645632f13dbfbd · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
