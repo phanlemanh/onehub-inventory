@@ -35,9 +35,20 @@ khách là của hàng 17, 18.
 
 ## Where in the code
 
-`src/modules/sharing/sample.ts` — dữ liệu mẫu và bộ kiểm luật; `src/modules/sharing/ui/` — màn Đã gửi trên Lưới.
+- `db/migrations/029_lan_gui.sql` — hai bảng `share_link`, `share_link_listing`, ép cách ly theo dòng và luật đọc theo người gửi.
+- `src/modules/sharing/send.ts` — giới hạn một lần gửi và lời nhắn mặc định; `src/modules/sharing/code.ts` — mã link.
+- `src/modules/sharing/pick.ts` — luật chọn căn trên Bảng hàng: thứ tự tích, căn không gửi được kèm lý do, trần 30 căn.
+- `src/modules/sharing/create-share-link.ts`, `src/modules/sharing/list-share-links.ts` — cửa ghi và cửa đọc
+  (`/api/v1/share-links`), nối ở `src/modules/sharing/server.ts`.
+- `src/modules/sharing/ui/send-panel.tsx`, `src/modules/sharing/ui/send-flow.ts` — ngăn «Gửi cho khách»: tạo link một lần,
+  mở bảng chia sẻ của máy ngay trong lần bấm.
+- `src/modules/sharing/sample.ts` — dữ liệu mẫu và bộ kiểm luật; `src/modules/sharing/ui/` — màn Đã gửi trên Lưới.
 
 ## History
 
 Thêm cùng màn Đã gửi trên Lưới với dữ liệu mẫu, 13/11/2026 (hàng lộ trình 6, `_acceptance/da-gui-tren-luoi/`), giám sát
 đợt duyệt mở ranh giới, chủ kho soi ở Cổng Phạm vi.
+
+Hàng 16 (`_acceptance/gui-link/`, 08/12/2026): link thành dữ liệu thật — bảng, quyền, cửa ghi và cửa đọc; Đã gửi đọc link
+thật trong phạm vi của người xem; ngăn «Gửi cho khách». Chủ kho duyệt Cổng Phạm vi và kế hoạch; chọn căn trên Bảng hàng
+làm sau khi lưới nhận luật ghim mới.

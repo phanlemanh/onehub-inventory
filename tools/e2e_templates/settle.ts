@@ -120,4 +120,6 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   "tests/e2e/thanh-duoi.spec.ts": [
     "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
   ],
+  // Row 16 (gui-link): the five states of Sent waited on and scanned in light and dark (E7).
+  "tests/e2e/gui-link.spec.ts": ["trang thai"],
 };

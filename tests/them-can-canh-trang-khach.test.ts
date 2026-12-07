@@ -29,6 +29,12 @@ const PINNED: readonly string[] = [
   "shareLinkHandlers",
   "checkSendDraft",
   "defaultSendMessage",
+  // The pick on Inventory before a send (row 16, pick.ts): which ticked units may go, never what a customer sees.
+  "dropFromPick",
+  "notSendableWhy",
+  "readPick",
+  "togglePick",
+  "togglePickVisible",
 ];
 
 const WATCH_MESSAGE =
