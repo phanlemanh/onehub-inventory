@@ -22,8 +22,9 @@ must_run() {
     return 1
   fi
 }
-pw() { must_run npx playwright test "$@" --reporter=list; }
-pwdb() { must_run env DB_LANE="$LANE" DB_PORT="$PORT" npx playwright test -c playwright.db.config.ts "$@" --reporter=list; }
+# Two browser workers per run: a grading round starts ten of these runs at once (S4 round 1 ran under memory pressure).
+pw() { must_run npx playwright test "$@" --workers=2 --reporter=list; }
+pwdb() { must_run env DB_LANE="$LANE" DB_PORT="$PORT" npx playwright test -c playwright.db.config.ts "$@" --workers=2 --reporter=list; }
 vt() { must_run npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 
 UNIT=tests/loc-loi-thuong.test.ts
