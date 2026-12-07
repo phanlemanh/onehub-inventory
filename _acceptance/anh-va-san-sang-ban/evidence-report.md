@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f76152c861d73949820f4b4bce212b9a92ca442c
-human_signoff:
+human_signoff: Manh Phan 2026-12-07
 ---
 
 # Evidence Report: anh-va-san-sang-ban

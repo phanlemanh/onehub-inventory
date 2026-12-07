@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-05
 design_doc: _acceptance/anh-va-san-sang-ban/design.md
@@ -110,3 +110,20 @@ chép đúng AC-7 và AC-10 theo màn (chép lại sau Cổng Phạm vi cho bộ
 - Ảnh chờ trên máy khi mất mạng (ngoại tuyến sau MVP); số ảnh tối thiểu theo sàn.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-07:
+  - SP-1: tệp phá thử `db/tests/pha-thu/anh-can-khong-ep.sql` cố ý tắt cách ly ép buộc của bảng ảnh để chứng minh bộ kiểm cách ly bắt được lỗi; chủ kho chấp nhận có tên.
+  - Ngoài-1: Khi nhiều bài kiểm chạy cùng lúc, hai lần chạy cơ sở dữ liệu có thể đè lên nhau và làm một bài kiểm đỏ giả.
+  - Ngoài-3: Hai lượt kiểm cơ sở dữ liệu có thể chạy đè nhau và làm bài kiểm đỏ giả theo kiểu lỗi cũ.
+  - Ngoài-4: Nếu một lượt chấm bị ngắt giữa chừng, các lượt sau có thể chờ mãi hoặc chạy trên bản chép thiếu thành phần.
+  - Ngoài-5: Công việc dọn ảnh đã xoá lâu ngày chạy xuyên qua mọi sàn bằng quyền cao hơn bình thường; chủ kho chấp nhận ngoại lệ này ở Cổng Bằng chứng.
+  - Ngoài-6: Phần dọn ảnh tự tra danh sách thành viên và quyền của sàn thay vì hỏi qua cửa chính thức.
+  - Ngoài-7: Luật căn phải đủ mã căn, giá, pháp lý, hiện trạng mới lên Đang bán đã chạy đúng, nhưng chưa được ghi trong bản mô tả nghiệp vụ chung.
+  - Ngoài-8: Điều kiện khi nào hiện nút Đưa lên Đang bán được viết ở ba chỗ.
+  - Ngoài-9: Sàn nào đã đổi tên gọi như Giá chào hay Pháp lý sẽ thấy dòng Còn thiếu và thông báo từ chối vẫn dùng tên mặc định, lệch với phần còn lại của hồ sơ.
+  - Ngoài-10: Dữ liệu ảnh dùng tên trường riêng thay vì tên chuẩn của mô hình nghiệp vụ, kể cả ở giao diện lập trình công khai.
+  - Ngoài-15: Hiếm khi một lần tải ảnh hỏng, tệp tạm có thể nằm lại trong kho mà không ai biết.
+  - Ngoài-16: Hiếm khi ảnh đã lưu xong mà đọc lại danh sách bị lỗi mạng, ảnh vừa thêm biến mất khỏi màn mà không báo lỗi; người dùng có thể tải lại ảnh và tạo ảnh trùng.
+  - Ngoài-18: Bài kiểm việc dọn sạch sau lần tải ảnh hỏng không thật sự thử được phía máy chủ, nên chưa có bằng chứng máy chủ không để lại tệp thừa.
+  - Ngoài-19: Bài kiểm ảnh không bị lưu trên máy người dùng bỏ sót trường hợp ảnh vừa thêm rồi xoá, nên chưa chắc chắn hoàn toàn ảnh ấy không để lại dấu vết trong trình duyệt.
+  - Ngoài-21: Bài kiểm chỉ xác nhận ảnh bìa đứng đầu, không kiểm các ảnh còn lại có xếp theo lúc thêm hay không, nên thứ tự sai sẽ không bị phát hiện.
