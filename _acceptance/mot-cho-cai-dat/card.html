@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px"><section style="font-family:system-ui,-apple-system,sans-serif;max-width:880px;margin:0 auto 24px;padding:16px 20px;border:1px solid #d0d7de;border-radius:10px;line-height:1.5">
 <h2 style="margin:0 0 8px;font-size:18px">Đọc trước khi ký — hàng IA-1 «Mọi cài đặt về một chỗ»</h2>
 
-<p style="margin:12px 0 4px;font-weight:600">Còn một việc máy phải làm trước khi gộp</p>
+<p style="margin:12px 0 4px;font-weight:600">Máy đã làm xong trước khi trình</p>
 <ul style="margin:0;padding-left:20px">
-<li><b>Ghim lại bằng chứng lần 4 còn chờ máy, phải xong trước khi gộp.</b> Lượt này ghim chung hai hồ sơ: hồ sơ VP13 (mời thành viên, có bài bị hàng này đổi đường dẫn) và chính hàng IA-1 (vì phép kiểm lộ tên vừa được khôi phục sau lượt chấm). Ký bây giờ không làm việc gộp nhanh hơn: máy chỉ gộp khi lượt ghim xanh và CI xanh.</li>
+<li><b>Đã ghim lại bằng chứng lần 4, xanh (27c1c747).</b> Một lượt máy ghim chung hai hồ sơ: hồ sơ VP13 (mời thành viên, có bài bị hàng này đổi đường dẫn) và chính hàng IA-1, tại bản 916fad2e; 19 lệnh, 41 phút, không lệnh nào chập chờn. Trên bản ấy, kiểm tra chung, kiểm tra nhanh và bộ bài trình duyệt có cơ sở dữ liệu ở bốn khổ đều xanh trên GitHub; chỉ ô «gate» còn đỏ vì chờ chữ ký của anh.</li>
 </ul>
 
 <p style="margin:12px 0 4px;font-weight:600">Những điều giám sát đã cho trong lúc làm — anh không phải quyết lại</p>
@@ -23,6 +23,7 @@
 <li>Ba nút Sáng, Tối, Theo thiết bị (e0d464ee): đứng ở chỗ nút cuối hàng như mọi hàng cài đặt khác.</li>
 <li>Danh sách tiêu chí của phép đo E2 (0c495145): đưa AC-3 lên đầu, vì lưới trước khi gộp chỉ đọc mã đầu; lỗi của bộ công cụ đã được giám sát ghi lại.</li>
 <li>Sau lượt chấm 2 (6e0d6d6b): phép kiểm «không lộ tên và email người khác» ở màn Không đủ quyền đọc lại cả vùng chính, gồm cột thứ hai và thanh trên. Đây là Ngoài-3 và Ngoài-4 trong bảng dưới: đã sửa, ghi «Known limits» ở hai ô ấy chỉ còn là ghi nhận.</li>
+<li>Danh sách màn mà bộ kiểm trạng thái đo khi đã đăng nhập (916fad2e): thêm màn «Giao diện» mới của hàng; bộ bài trình duyệt có cơ sở dữ liệu đỏ ở bốn khổ chỉ vì danh sách viết trước chưa có màn ấy.</li>
 <li>Lượt chấm 1 trả lại vì ảnh khổ điện thoại chụp lúc ngăn còn mở, email và tên sàn mẫu bị cắt «…», và bốn chỗ bài kiểm hứa hơn đo. Lượt 2 chỉ sửa bài và cách chụp ảnh (a40d46ad, d6b72d84), không sửa sản phẩm.</li>
 </ul>
 
