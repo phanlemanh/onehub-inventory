@@ -483,6 +483,28 @@ test.describe("lien-he", () => {
     await save("luoi-toi");
     await page.emulateMedia({ colorScheme: "light" });
     await open(page, "TeamLead");
+    // At 360 the grid scrolls sideways past the frozen name: the frame shows the number column, the point E9U reads
+    // there (round 4 of row 13a, d-20261207T222224Z-58). At 1440 every column is in view already.
+    await page
+      .locator('td[data-col-id="custom.phone"]')
+      .first()
+      .evaluate((td) => {
+        // Bring the cell's last three digits just past the frozen name column, so the frame shows them.
+        let box: HTMLElement | null = td.parentElement;
+        while (box && box.scrollWidth <= box.clientWidth) box = box.parentElement;
+        const name = td.parentElement?.querySelector("td[data-pinned=start][data-last-col=start]");
+        const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const at = (node.textContent ?? "").search(/\d{3}/);
+          if (at < 0 || !box || !name) continue;
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + 3);
+          box.scrollLeft +=
+            range.getBoundingClientRect().left - name.getBoundingClientRect().right - 4;
+          return;
+        }
+      });
     await save("luoi");
     await open(page, "TeamLead", `&record=${OWN_OWNER.id}`);
     await expect(record(page)).toHaveAttribute("data-record-mode", "read");
