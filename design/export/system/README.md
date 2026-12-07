@@ -1,6 +1,6 @@
 # onehub-inventory
 
-Written from the design ledgers at 23d5519715d3. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 32172770d70c. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - `tokens.json`: colours with a value for the light theme and the dark, the families and the steps of the type scale, spacing and corner radius; each token with its use.
 - `components.md`: the components of the product, from its component manifest, listed and not drawn.
