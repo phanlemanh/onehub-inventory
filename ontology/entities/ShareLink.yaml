@@ -5,6 +5,8 @@ own: "Our own concept. RESO ContactListings is one listing sent to one contact; 
 properties:
   id: { type: uuid, required: true, unique: true }
   companyId: { type: ref, target: Company, required: true }
+  senderId: { type: uuid, required: true, display: none }
+  code: { type: string, required: true, unique: true, display: none }
   recipientName: { type: string, pii: true, display: person }
   listingCount: { type: integer, min: 1, required: true, display: count }
   sentAt: { type: datetime, required: true, display: datetime }
@@ -21,6 +23,18 @@ rules:
   - id: interest-once-per-listing
     description: The customer marks interest at most once per listing of a link, so interestCount never exceeds listingCount.
     implemented_in: src/modules/sharing/sample.ts
+  - id: sender-is-the-signed-in-person
+    description: The sender of a link is the person of the session; no request can name another sender.
+    implemented_in: db/migrations/029_lan_gui.sql
+  - id: up-to-30-ready-units
+    description: A link carries 1 to 30 distinct units of its company, each Active and ready to list at the moment it is made.
+  - id: code-is-random
+    description: The code in the link is 22 characters from 16 random bytes, unique, and never derived from an id.
+  - id: listings-keep-picked-order
+    description: The units of a link keep the order the sender picked them in.
+    implemented_in: db/migrations/029_lan_gui.sql
+  - id: message-is-not-stored
+    description: The message that goes with the link in the share sheet is never sent to the server nor stored.
   - id: never-opened-has-no-time
     description: A link opened zero times has no lastOpenedAt; one opened at least once has one, not earlier than sentAt.
     implemented_in: src/modules/sharing/sample.ts
@@ -34,8 +48,13 @@ wiki: wiki/entities/share-link.md
 # co = an action of ontology/actions.yaml (a planned one names the row that opens it), hang = a roadmap row will do it,
 # khong = deliberately absent, with the owner's gate line in duyet. Cells as approved at the 1t scope gate.
 vong_doi:
-  them: { hang: "16", ly_do: "Row 16 creates and sends the link." }
-  xem: { hang: "16", ly_do: "There is no read permission for sent links yet; row 16 adds it." }
+  them: { co: createShareLink }
+  xem:
+    co: listShareLinks
+    chan:
+      CompanyAdmin:
+        khong: "The company admin neither sends links nor reads them; Sent shows «Không đủ quyền»."
+        duyet: "gui-link#d-20261207T214626Z-39"
   sua:
     khong: "A sent link is not edited."
     duyet: "kiem-vong-doi-thao-tac#d-20261115T042837Z-14"

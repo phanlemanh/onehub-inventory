@@ -53,7 +53,8 @@ describe("so-man-du-cua-vao", () => {
     });
     const members = t.screens.find((s) => s.id === "members")!;
     expect(members.mo_san).toEqual(["inviteMember", "changeMemberRoles"]);
-    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual([]);
+    // Row 16 (gui-link): «Gửi căn» on Sent opens Inventory, where the units are picked.
+    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual(["createShareLink"]);
   });
 
   it("pha: a missing entry rule, an unknown action, a built screen gated by a planned action", () => {

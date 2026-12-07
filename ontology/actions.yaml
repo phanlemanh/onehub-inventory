@@ -470,6 +470,28 @@ actions:
       api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"]
       db: ["table listing_owners update"]
 
+  # Row 16 (gui-link): a member sends units to a customer as one link. Cells approved at the row's scope gate (Hỏi-1,
+  # 2026-12-08): the sender is always the signed-in person; a team lead reads every link of the company, the others
+  # only their own; the company admin neither sends nor reads. Doors: migration 029; the API doors come with
+  # src/modules/sharing/server.ts (plan tasks 5 and 6).
+  - name: createShareLink
+    description: Create a link that carries up to 30 ready units for one customer (own scope is the links one sends).
+    entity: ShareLink
+    kind: create
+    status: live
+    scope: { BuyerAgent: own, ListAgent: own, TeamLead: own }
+    doors:
+      db: ["table share_link insert", "table share_link_listing insert"]
+
+  - name: listShareLinks
+    description: See the links sent to customers (own scope is the links one sent).
+    entity: ShareLink
+    kind: query
+    status: live
+    scope: { BuyerAgent: own, ListAgent: own, TeamLead: company }
+    doors:
+      db: ["table share_link select", "table share_link_listing select"]
+
   # Draft rows of row 9e (bo-nut-theo-quyen), cells chosen by the owner at its scope gate on 2026-11-12: «Xoá» means the
   # row leaves the list and who removed it and when is kept (decision 0016, amended in the same change); contacts follow
   # common CRM practice — everyone reads, the creator and the team lead change and remove, only the team lead merges and

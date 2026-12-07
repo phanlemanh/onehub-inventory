@@ -33,7 +33,8 @@ modules:
   - name: sharing
     description: Share links, the public customer page and redaction
     owns: [ShareLink]
-    depends_on: []
+    # Row 16 (decision 0072): the write door asks identity for the permission door and listings for the ready rule.
+    depends_on: [identity, listings]
   - name: imports
     description: Data import, including the AI-assisted planning call
     owns: [ImportRun]

@@ -92,8 +92,8 @@ Quét không gian bằng `morphological-scan` (preset entity-feature):
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 |---|---|---|---|---|
-| inventory | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | xem Bảng hàng như hôm nay, không có ô chọn để gửi — không quyền tạo lần gửi |
-| sent | được — Lần gửi của mình, nút «Gửi căn» | được — Lần gửi của mình, nút «Gửi căn» | được — Lần gửi cả sàn, nút «Gửi căn» | không — không quyền xem lần gửi |
+| inventory | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | được — tích căn, «Gửi cho khách», gửi, đứng tên mình | chặn — xem Bảng hàng như hôm nay, không có ô chọn để gửi; không quyền tạo lần gửi |
+| sent | được — Lần gửi của mình, nút «Gửi căn» | được — Lần gửi của mình, nút «Gửi căn» | được — Lần gửi cả sàn, nút «Gửi căn» | chặn — không quyền xem lần gửi |
 
 ## Đường đo
 

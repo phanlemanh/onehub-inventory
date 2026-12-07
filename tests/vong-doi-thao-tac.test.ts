@@ -66,6 +66,7 @@ const PARTS = [
   "_acceptance/kiem-vong-doi-thao-tac/decisions.jsonl",
   "_acceptance/nhap-excel/decisions.jsonl",
   "_acceptance/them-can/decisions.jsonl",
+  "_acceptance/gui-link/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -144,7 +145,16 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "SavedView", "Unit"],
       today: [],
-      inventory: ["ImportRun", "Listing", "ListingOwner", "ListingPhoto", "SavedView", "Unit"],
+      // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
+      inventory: [
+        "ImportRun",
+        "Listing",
+        "ListingOwner",
+        "ListingPhoto",
+        "SavedView",
+        "ShareLink",
+        "Unit",
+      ],
       sent: ["ShareLink"],
       contacts: ["Contact"],
       "company-layer": [
@@ -299,8 +309,8 @@ describe("o-co-tro-nut-that", () => {
     const dir = copy();
     breakFile(dir, ent("ShareLink"), (t) =>
       t.replace(
-        'xem: { hang: "16", ly_do: "There is no read permission for sent links yet; row 16 adds it." }',
-        'xem:\n    hang: "16"\n    ly_do: "x"\n    chan:\n      TeamLead: { hang: "16", ly_do: "x" }',
+        / {2}xem:\n {4}co: listShareLinks\n(?: {4}.*\n)+?(?= {2}sua:)/,
+        '  xem:\n    hang: "16"\n    ly_do: "x"\n    chan:\n      TeamLead: { hang: "16", ly_do: "x" }\n',
       ),
     );
     expectRed(dir, "ShareLink.xem: chan chi co hieu luc o o xem co thao tac");
@@ -385,18 +395,14 @@ describe("o-hang-va-khong-co-can-cu", () => {
 
   it("an unknown row is red", () => {
     const dir = copy();
-    share(dir, 'them: { hang: "16"', 'them: { hang: "99z"');
-    expectRed(dir, "ShareLink.them: hang 99z khong co trong lo trinh");
+    share(dir, 'go: { hang: "18"', 'go: { hang: "99z"');
+    expectRed(dir, "ShareLink.go: hang 99z khong co trong lo trinh");
   });
 
   it("a row without a reason is red", () => {
     const dir = copy();
-    share(
-      dir,
-      'them: { hang: "16", ly_do: "Row 16 creates and sends the link." }',
-      'them: { hang: "16" }',
-    );
-    expectRed(dir, "ShareLink.them: hang 16 thieu ly_do");
+    share(dir, 'go: { hang: "18", ly_do: "Turning a sent link off." }', 'go: { hang: "18" }');
+    expectRed(dir, "ShareLink.go: hang 18 thieu ly_do");
   });
 
   it("khong without a reason is red", () => {
@@ -497,7 +503,8 @@ describe("bang-da-duyet", () => {
     },
     // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
     Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
-    ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
+    // Row 16 (gui-link) built the two cells it was approved for: they now point at live actions.
+    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "hang 18" },
     Contact: {
       them: "createContact·13a",
       xem: "viewContacts·13a",
@@ -641,11 +648,13 @@ describe("bang-da-duyet", () => {
       expect(line?.decided_by, ref).toBeTruthy();
     }
     // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports; row 12's scope
-    // gate of 29/11 holds the catalog unit that no company adds.
+    // gate of 29/11 holds the catalog unit that no company adds; row 16's scope gate of 08/12 (Hỏi-1) holds the company
+    // admin who does not read share links.
     expect(refs.filter((r) => r === GATE)).toHaveLength(5);
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
     expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
-    expect(refs).toHaveLength(8);
+    expect(refs.filter((r) => r === "gui-link#d-20261207T214626Z-39")).toHaveLength(1);
+    expect(refs).toHaveLength(9);
   });
 });
 

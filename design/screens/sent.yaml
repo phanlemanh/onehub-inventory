@@ -5,7 +5,7 @@ family: grid
 audience: staff
 status: built
 vao: null
-nut: []
+nut: [createShareLink]
 nut_chung: [Lọc, Cột, Toàn màn hình, Ghim]
 hien: [ShareLink]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;

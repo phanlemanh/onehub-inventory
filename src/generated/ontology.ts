@@ -403,6 +403,8 @@ export interface ShareLink {
   id: string;
   /** id of Company */
   companyId: string;
+  senderId: string;
+  code: string;
   recipientName?: string;
   listingCount: number;
   /** ISO datetime */
@@ -579,6 +581,12 @@ export interface AddListingOwnerInput {
 export interface RemoveListingOwnerInput {
 }
 
+export interface CreateShareLinkInput {
+}
+
+export interface ListShareLinksInput {
+}
+
 export interface RemoveListingInput {
 }
 
@@ -674,6 +682,10 @@ export interface ActionHandlers {
   addListingOwner(input: AddListingOwnerInput, ctx: ActionContext): Promise<void>;
   /** Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps). */
   removeListingOwner(input: RemoveListingOwnerInput, ctx: ActionContext): Promise<void>;
+  /** Create a link that carries up to 30 ready units for one customer (own scope is the links one sends). */
+  createShareLink(input: CreateShareLinkInput, ctx: ActionContext): Promise<void>;
+  /** See the links sent to customers (own scope is the links one sent). */
+  listShareLinks(input: ListShareLinksInput, ctx: ActionContext): Promise<void>;
   /** Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps). */
   removeListing(input: RemoveListingInput, ctx: ActionContext): Promise<void>;
   /** See the contacts of the company. */
@@ -1634,6 +1646,58 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"],
       db: ["table listing_owners update"],
+    },
+  },
+  {
+    name: "createShareLink",
+    description: "Create a link that carries up to 30 ready units for one customer (own scope is the links one sends).",
+    entity: "ShareLink",
+    kind: "create",
+    roles: ["BuyerAgent", "ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      ListAgent: "own",
+      TeamLead: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["table share_link insert", "table share_link_listing insert"],
+    },
+  },
+  {
+    name: "listShareLinks",
+    description: "See the links sent to customers (own scope is the links one sent).",
+    entity: "ShareLink",
+    kind: "query",
+    roles: ["BuyerAgent", "ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["table share_link select", "table share_link_listing select"],
     },
   },
   {

@@ -46,7 +46,8 @@ type Seen = "company" | "own" | null;
 // and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
 // addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
 // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles
-const DB_CELLS = 316;
+// row 16: + 4 share link doors (two tables read by listShareLinks, added to by createShareLink) × 4 roles
+const DB_CELLS = 332;
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -465,6 +466,57 @@ function viewFixture(w: World): Promise<Record<string, string>> {
       return ids;
     })();
     views.set(w, p);
+  }
+  return p;
+}
+
+// Row 16: one share link per person of A (X too) and one of Y in B, each with one listing at position 0, plus one more
+// listing of A to add to a link — loaded once per world by the owner.
+interface ShareRows {
+  link: Record<string, string>;
+  extra: string;
+}
+const shares = new WeakMap<World, Promise<ShareRows>>();
+function shareFixture(w: World): Promise<ShareRows> {
+  let p = shares.get(w);
+  if (!p) {
+    p = (async () => {
+      const q = (sql: string, v: unknown[]) => w.db.owner.query<{ id: string }>(sql, v);
+      const listingOf = async (company: string, keeper: string) =>
+        (
+          await q(
+            `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+             values ($1, $2, 'Active', $3, '[Tên]') returning id`,
+            [crypto.randomUUID(), company, keeper],
+          )
+        ).rows[0]!.id;
+      const link: Record<string, string> = {};
+      let n = 0;
+      for (const [who, company] of [
+        ["LA", w.A],
+        ["BA", w.A],
+        ["TL", w.A],
+        ["CA", w.A],
+        ["X", w.A],
+        ["Y", w.B],
+      ] as const) {
+        const listing = await listingOf(company, w.id[who]);
+        const code = `MAU${who}${String(n++)}`.padEnd(22, "x");
+        const id = (
+          await q(
+            `insert into share_link (company_id, sender_id, code) values ($1, $2, $3) returning id`,
+            [company, w.id[who], code],
+          )
+        ).rows[0]!.id;
+        await q(
+          `insert into share_link_listing (share_link_id, listing_id, company_id, position) values ($1, $2, $3, 0)`,
+          [id, listing, company],
+        );
+        link[who] = id;
+      }
+      return { link, extra: await listingOf(w.A, w.id.X) };
+    })();
+    shares.set(w, p);
   }
   return p;
 }
@@ -918,6 +970,58 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, target) =>
           (await c.query("delete from photo_bytes where photo_id = $1", [f.photo[target]]))
             .rowCount ?? 0,
+      );
+    }
+    // Row 16: share links and their units. Reads count A's links (one per person of A); writes add a link in one's own
+    // name and in another person's, and a unit to one's own link and to another person's.
+    case "table share_link select": {
+      await shareFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select sender_id, company_id from share_link");
+        const r = rows as { sender_id: string; company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        if (r.length === 5) return "company" as Seen;
+        if (r.length === 1 && r[0]!.sender_id === w.id[who]) return "own" as Seen;
+        return (r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    case "table share_link_listing select": {
+      const f = await shareFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select share_link_id, company_id from share_link_listing");
+        const r = rows as { share_link_id: string; company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        if (r.length === 5) return "company" as Seen;
+        if (r.length === 1 && r[0]!.share_link_id === f.link[who]) return "own" as Seen;
+        return (r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    case "table share_link insert":
+      await shareFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              "insert into share_link (company_id, sender_id, code) values ($1, $2, $3)",
+              [A, w.id[target], crypto.randomUUID().replaceAll("-", "").slice(0, 22)],
+            )
+          ).rowCount ?? 0,
+      );
+    case "table share_link_listing insert": {
+      const f = await shareFixture(w);
+      return ownOrCompany(
+        w,
+        who,
+        async (c, target) =>
+          (
+            await c.query(
+              `insert into share_link_listing (share_link_id, listing_id, company_id, position)
+               values ($1, $2, $3, 1)`,
+              [f.link[target], f.extra, A],
+            )
+          ).rowCount ?? 0,
       );
     }
     // Row 2c: the saved view table; each person keeps to their own views.

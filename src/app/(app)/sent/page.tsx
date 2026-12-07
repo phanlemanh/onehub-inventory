@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { PageHeader } from "@/components/templates/page-header";
+import { Button } from "@/components/ui/button";
 import { sampleUnits, subdivisionNameOf } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
 import { SAMPLE_COMPANY, buildSampleListings } from "@/modules/listings";
 import {
+  SEND_COPY,
   SentGrid,
   buildSampleShareLinks,
   sentRows,
@@ -31,7 +35,9 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  * same shared grid as Inventory. Modules meet here by ids: listings give the listing ids, sharing builds the links.
  */
 export default async function Page({ searchParams }: Props) {
-  const { state } = await searchParams;
+  const { state, copied } = await searchParams;
+  const unitWord = label("Unit").toLocaleLowerCase("vi");
+  const sendLabel = SEND_COPY.title(unitWord);
   const units = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
   const { listings } = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units });
   const { links, includes } = buildSampleShareLinks({
@@ -50,17 +56,27 @@ export default async function Page({ searchParams }: Props) {
   );
   return (
     <>
-      <PageHeader title={label("Sent")} />
+      <PageHeader
+        title={label("Sent")}
+        action={
+          // Where a send starts (row 16, lối C2, AC-8): units are picked on Inventory, where the person filters them.
+          <Button nativeButton={false} render={<Link href="/inventory" />}>
+            {sendLabel}
+          </Button>
+        }
+      />
       <SentGrid
         title={label("ShareLink")}
         headers={HEADERS}
         rows={sentRows(links)}
         state={sentStateFrom(typeof state === "string" ? state : undefined, process.env.NODE_ENV)}
-        emptyWhy={`Bạn chưa gửi link nào cho khách. Chọn ${label("Unit").toLocaleLowerCase("vi")} để gửi ở ${label("Inventory")}.`}
-        emptyActionLabel={`Mở ${label("Inventory")}`}
+        emptyWhy="Bạn chưa gửi link nào cho khách."
+        emptyActionLabel={sendLabel}
         emptyActionHref="/inventory"
         unitsByLink={unitsByLink}
         unitsHeading={`${label("Unit")} trong link`}
+        sampleSends
+        notice={copied === "1" ? SEND_COPY.copied : undefined}
       />
     </>
   );

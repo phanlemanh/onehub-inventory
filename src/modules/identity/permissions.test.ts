@@ -114,6 +114,9 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   updateListingPhoto: { ListAgent: "own", TeamLead: "company" },
   removeListingPhoto: { ListAgent: "own", TeamLead: "company" },
   viewInternalPhotos: { ListAgent: "own", TeamLead: "company" },
+  // Row 16 (gui-link), Hỏi-1 at the scope gate of 08/12: each sender keeps to their own links; the team lead reads all.
+  createShareLink: { BuyerAgent: "own", ListAgent: "own", TeamLead: "own" },
+  listShareLinks: { BuyerAgent: "own", ListAgent: "own", TeamLead: "company" },
 };
 // Row 9e (bo-nut-theo-quyen): the seven draft rows the owner chose at the scope gate, written before the table.
 const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
@@ -216,10 +219,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 36 × 15 = 540 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4)", () => {
+  it("every live action × every set of roles gets the widest scope: 38 × 15 = 570 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 16: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(540);
+    expect(r.count).toBe(570);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

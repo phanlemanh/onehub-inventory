@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
 import { Button } from "@/components/ui/button";
 
+import { useSampleSends } from "./sample-sends";
 import { sentRecord } from "./sent-record";
 import { sentColumns, type SentField, type SentState } from "./sent-rows";
 
@@ -26,6 +27,8 @@ export function SentGrid({
   emptyActionHref,
   unitsByLink,
   unitsHeading,
+  sampleSends,
+  notice,
 }: {
   title: string;
   headers: Readonly<Record<SentField, string>>;
@@ -38,30 +41,58 @@ export function SentGrid({
   /** The units each link carries, as text, by link id: what the record panel lists. */
   unitsByLink: Readonly<Record<string, readonly string[]>>;
   unitsHeading: string;
+  /** Sample company only: put the sends made in this tab (src/modules/sharing/ui/sample-sends.ts) on top. */
+  sampleSends?: boolean;
+  /** One line above the grid, such as «copied, paste it in Zalo» after a send through the clipboard. */
+  notice?: string;
 }) {
   const [current, setCurrent] = useState<SentState>(state);
-  const record = useMemo(
-    () => sentRecord(headers, (id) => unitsByLink[id] ?? [], unitsHeading),
-    [headers, unitsByLink, unitsHeading],
+  // The server has no tab storage: the hook gives nothing there and on the first paint, then the tab's sends.
+  const mine = useSampleSends(sampleSends ?? false);
+  const allRows = useMemo<GridRow[]>(
+    () => [
+      ...mine.map((m) => ({
+        id: m.id,
+        "ShareLink.recipientName": m.recipientName || null,
+        "ShareLink.listingCount": m.units.length,
+        "ShareLink.sentAt": m.sentAt,
+        "ShareLink.openCount": 0,
+        "ShareLink.interestCount": 0,
+        "ShareLink.lastOpenedAt": null,
+      })),
+      ...rows,
+    ],
+    [mine, rows],
   );
+  const record = useMemo(() => {
+    const own = new Map(mine.map((m) => [m.id, m.units]));
+    return sentRecord(headers, (id) => own.get(id) ?? unitsByLink[id] ?? [], unitsHeading);
+  }, [headers, unitsByLink, unitsHeading, mine]);
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
-    current === "empty" ? [] : current === "partial" ? rows.slice(0, PARTIAL_ROWS) : rows;
+    current === "empty" ? [] : current === "partial" ? allRows.slice(0, PARTIAL_ROWS) : allRows;
   return (
-    <DataRegion
-      title={title}
-      columns={sentColumns(headers)}
-      rows={shown}
-      status={status}
-      onRetry={() => setCurrent("ready")}
-      record={record}
-      emptyWhy={emptyWhy}
-      emptyAction={
-        // A button that goes to Inventory: the empty state's next step is a button on every grid (design/states.md).
-        <Button variant="outline" nativeButton={false} render={<Link href={emptyActionHref} />}>
-          {emptyActionLabel}
-        </Button>
-      }
-    />
+    <>
+      {notice ? (
+        <p role="status" data-slot="sent-notice" className="text-sm">
+          {notice}
+        </p>
+      ) : null}
+      <DataRegion
+        title={title}
+        columns={sentColumns(headers)}
+        rows={shown}
+        status={status}
+        onRetry={() => setCurrent("ready")}
+        record={record}
+        emptyWhy={emptyWhy}
+        emptyAction={
+          // A button that goes to Inventory: the empty state's next step is a button on every grid (design/states.md).
+          <Button variant="outline" nativeButton={false} render={<Link href={emptyActionHref} />}>
+            {emptyActionLabel}
+          </Button>
+        }
+      />
+    </>
   );
 }

@@ -24,7 +24,14 @@ căn của một link, nên số quan tâm không vượt số căn. Link chưa 
 không sớm hơn lúc gửi.
 
 Người nhận hiện chỉ là tên hiển thị, đánh dấu dữ liệu cá nhân; nối hay không sang [Contact](contact.md) do hàng 18 (lưu
-khách) quyết. Mã link, hạn link và bản che của trang khách là của hàng 16, 17, chưa khai.
+khách) quyết.
+
+Từ hàng 16: người gửi luôn là người đang đăng nhập. Một link gồm 1–30 căn của sàn, mỗi căn đang bán và Sẵn sàng bán lúc
+tạo, giữ đúng thứ tự người gửi chọn. Mã link dài 22 ký tự, lấy từ 16 byte ngẫu nhiên, không suy từ mã nào khác. Lời nhắn đi
+kèm link trong bảng chia sẻ của máy không gửi lên máy chủ và không lưu. Quyền: tạo link là của Đầu khách, Đầu chủ và Trưởng
+nhóm, mỗi người cho link của mình; xem link đã gửi thì Trưởng nhóm thấy cả sàn, hai vai kia thấy của mình, Quản trị sàn
+không có cả hai (quyết định [0072](../decisions/0072-goi-dua-vao-quyen-va-tin-can.md)). Hạn link và bản che của trang
+khách là của hàng 17, 18.
 
 ## Where in the code
 

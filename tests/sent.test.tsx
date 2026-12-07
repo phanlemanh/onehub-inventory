@@ -221,10 +221,10 @@ describe("sent grid (E2)", () => {
     expect(() => checkGrid(container)).toThrow("sent column order: 2");
   });
 
-  it("says why it is empty and offers the inventory, with the page's own words", async () => {
+  it("says why it is empty and offers to send units, with the page's own words (row 16, AC-8)", async () => {
     const { container } = render(await pageGrid("empty"));
-    expect(container.textContent).toContain("chưa gửi link");
-    const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Mở Bảng hàng");
+    expect(container.textContent).toContain("Bạn chưa gửi link nào cho khách");
+    const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Gửi căn");
     expect(link?.getAttribute("href")).toBe("/inventory");
   });
 });

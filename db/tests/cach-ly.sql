@@ -1,4 +1,4 @@
--- Company isolation suite (SP-1): 32 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13), run by db/scripts/cach-ly.sh on a scratch database that has the
+-- Company isolation suite (SP-1): 35 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13, 2 of row 15, 1 of row 16), run by db/scripts/cach-ly.sh on a scratch database that has the
 -- migrations applied. Each case builds companies A and B as the table owner inside one transaction, switches to the
 -- API role with the door's own statements (src/modules/identity/with-company.ts), checks reads and writes, and
 -- rolls back. A passing case prints `ok <case>`; a failing one raises `HỎNG <case>: <table or reason>`.
@@ -202,7 +202,22 @@ insert into luat_thu_hep values
   ('photo_bytes', 'photo_bytes_delete_by_permission',
    '(EXISTS ( SELECT
    FROM listing_photos p
-  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))');
+  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))'),
+  -- 029_lan_gui.sql (hàng 16): share links are read with listShareLinks (own scope: the links one sent) and added with
+  -- createShareLink in one's own name only; the units of a link follow their link: read when the link is, added to a
+  -- link one sent.
+  ('share_link', 'share_link_read_by_permission',
+   '((app.allowed(''listShareLinks''::text) = ''company''::text) OR ((app.allowed(''listShareLinks''::text) = ''own''::text) AND ((sender_id)::text = current_setting(''app.user_id''::text, true))))'),
+  ('share_link', 'share_link_insert_by_permission',
+   '((app.allowed(''createShareLink''::text) IS NOT NULL) AND ((sender_id)::text = current_setting(''app.user_id''::text, true)))'),
+  ('share_link_listing', 'share_link_listing_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM share_link l
+  WHERE (l.id = share_link_listing.share_link_id)))'),
+  ('share_link_listing', 'share_link_listing_insert_by_permission',
+   '((app.allowed(''createShareLink''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   FROM share_link l
+  WHERE ((l.id = share_link_listing.share_link_id) AND ((l.sender_id)::text = current_setting(''app.user_id''::text, true))))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -1807,5 +1822,116 @@ begin
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'HỎNG anh-noi-bo-theo-vai: đối chứng — người giữ căn gỡ được % ảnh của mình', n; end if;
   raise notice 'ok anh-noi-bo-theo-vai — đầu khách và đầu chủ không giữ căn không thấy ảnh Nội bộ, người giữ căn và trưởng nhóm thấy';
+end $$;
+rollback;
+
+-- 35. Share links (row 16, hồ sơ gui-link, AC-4, AC-5): company B — even a team lead who reads every link of B — neither
+--     reads A's links nor the units in them, by link id, by code or by listing id; it cannot write a link in A's name, nor
+--     put B's listing in A's link or A's listing in B's link. Inside A, a buyer agent sees only the link it sent and the
+--     units of that link, cannot send in another person's name nor add units to another person's link; the company admin
+--     neither sends nor reads. Positive controls: A's team lead reads both links of A; the buyer agent sends a link with
+--     one unit and reads it back. Break file: db/tests/pha-thu/gui-link-khong-ep.sql.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'gui-dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a4', 'gui-truong-nhom-a@example.test', '[Tên] TL'),
+  ('00000000-0000-4000-8000-0000000000a6', 'gui-dau-khach-a@example.test', '[Tên] ĐK'),
+  ('00000000-0000-4000-8000-0000000000b2', 'gui-truong-nhom-b@example.test', '[Tên] B');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] TL', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên] ĐK', '{BuyerAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên] B', '{BuyerAgent,TeamLead}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000f0001', '00000000-0000-4000-8000-00000000000a', 'Active',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000f0002', '00000000-0000-4000-8000-00000000000b', 'Active',
+   '00000000-0000-4000-8000-0000000000b2', '[Tên] B');
+insert into share_link (id, company_id, sender_id, recipient_name, code) values
+  ('00000000-0000-4000-8000-00000000ff01', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000000a6', '[Tên]', 'AAAAAAAAAAAAAAAAAAAAAA'),
+  ('00000000-0000-4000-8000-00000000ff02', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000000a2', null, 'BBBBBBBBBBBBBBBBBBBBBB'),
+  ('00000000-0000-4000-8000-00000000ff03', '00000000-0000-4000-8000-00000000000b',
+   '00000000-0000-4000-8000-0000000000b2', null, 'CCCCCCCCCCCCCCCCCCCCCC');
+insert into share_link_listing (share_link_id, listing_id, company_id, position) values
+  ('00000000-0000-4000-8000-00000000ff01', '00000000-0000-4000-8000-0000000f0001',
+   '00000000-0000-4000-8000-00000000000a', 0),
+  ('00000000-0000-4000-8000-00000000ff02', '00000000-0000-4000-8000-0000000f0001',
+   '00000000-0000-4000-8000-00000000000a', 0),
+  ('00000000-0000-4000-8000-00000000ff03', '00000000-0000-4000-8000-0000000f0002',
+   '00000000-0000-4000-8000-00000000000b', 0);
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  -- Positive control: A's team lead reads both links of A and both rows of units.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from share_link;
+  if n <> 2 then raise exception 'HỎNG gui-link-cach-ly: đối chứng — trưởng nhóm sàn A thấy % link', n; end if;
+  select count(*) into n from share_link_listing;
+  if n <> 2 then raise exception 'HỎNG gui-link-cach-ly: đối chứng — trưởng nhóm sàn A thấy % dòng căn trong link', n; end if;
+  -- Company B's team lead: by link id, by code, by listing id — nothing.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from share_link
+   where id in ('00000000-0000-4000-8000-00000000ff01', '00000000-0000-4000-8000-00000000ff02');
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: sàn B thấy % link của A theo mã link', n; end if;
+  select count(*) into n from share_link where code = 'AAAAAAAAAAAAAAAAAAAAAA';
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: sàn B thấy link của A theo mã trong link'; end if;
+  select count(*) into n from share_link_listing where listing_id = '00000000-0000-4000-8000-0000000f0001';
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: sàn B thấy % dòng căn của A theo mã lần chào', n; end if;
+  -- Writes in A's name, and units across companies: refused.
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link (company_id, sender_id, code) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000000b2'', ''DDDDDDDDDDDDDDDDDDDDDD'')', 'row-level security');
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link_listing (share_link_id, listing_id, company_id, position) values '
+    '(''00000000-0000-4000-8000-00000000ff01'', ''00000000-0000-4000-8000-0000000f0002'', '
+    '''00000000-0000-4000-8000-00000000000b'', 1)', 'row-level security');
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link_listing (share_link_id, listing_id, company_id, position) values '
+    '(''00000000-0000-4000-8000-00000000ff03'', ''00000000-0000-4000-8000-0000000f0001'', '
+    '''00000000-0000-4000-8000-00000000000b'', 1)', 'share_link_listing_listing');
+  -- Inside A, the buyer agent: only its own link and its units.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from share_link;
+  if n <> 1 then raise exception 'HỎNG gui-link-cach-ly: đầu khách thấy % link (phải 1, của mình)', n; end if;
+  select count(*) into n from share_link where id = '00000000-0000-4000-8000-00000000ff02';
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: đầu khách thấy link người khác gửi'; end if;
+  select count(*) into n from share_link_listing;
+  if n <> 1 then raise exception 'HỎNG gui-link-cach-ly: đầu khách thấy % dòng căn (phải 1)', n; end if;
+  -- Another sender's name, and units added to another person's link: refused.
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link (company_id, sender_id, code) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''EEEEEEEEEEEEEEEEEEEEEE'')', 'share_link_insert_by_permission');
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link_listing (share_link_id, listing_id, company_id, position) values '
+    '(''00000000-0000-4000-8000-00000000ff02'', ''00000000-0000-4000-8000-0000000f0001'', '
+    '''00000000-0000-4000-8000-00000000000a'', 1)', 'share_link_listing_insert_by_permission');
+  -- Positive control: the buyer agent sends one link with one unit and reads it back.
+  insert into share_link (id, company_id, sender_id, code) values ('00000000-0000-4000-8000-00000000ff04',
+    '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', 'FFFFFFFFFFFFFFFFFFFFFF');
+  insert into share_link_listing (share_link_id, listing_id, company_id, position) values
+    ('00000000-0000-4000-8000-00000000ff04', '00000000-0000-4000-8000-0000000f0001',
+     '00000000-0000-4000-8000-00000000000a', 0);
+  select count(*) into n from share_link;
+  if n <> 2 then raise exception 'HỎNG gui-link-cach-ly: đối chứng — đầu khách gửi rồi thấy % link', n; end if;
+  -- The company admin neither sends nor reads.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  select count(*) into n from share_link;
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: quản trị sàn thấy % link', n; end if;
+  perform pg_temp.phai_loi('gui-link-cach-ly',
+    'insert into share_link (company_id, sender_id, code) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000000a1'', ''GGGGGGGGGGGGGGGGGGGGGG'')', 'share_link_insert_by_permission');
+  -- No company chosen: nothing.
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from share_link;
+  if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: phiên chưa chọn sàn thấy % link', n; end if;
+  raise notice 'ok gui-link-cach-ly — sàn B không đọc ghi link của A, đầu khách chỉ thấy link mình, quản trị sàn không gửi không xem';
 end $$;
 rollback;

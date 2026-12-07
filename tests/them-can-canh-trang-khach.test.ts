@@ -14,8 +14,18 @@ import { tempDir } from "./support/temp-dir";
 
 const SHARING = join(__dirname, "..", "src", "modules", "sharing");
 
-/** The exports of the sharing module's index.ts and server.ts on 2026-11-29: none. */
-const PINNED: readonly string[] = [];
+/**
+ * The exports of the sharing module's index.ts and server.ts: none on 2026-11-29. Row 16 (gui-link) adds the send rules
+ * and the share link doors; none of them builds customer-page data (that is row 17), so they are pinned here.
+ */
+const PINNED: readonly string[] = [
+  "RECIPIENT_NAME_MAX",
+  "SEND_MAX_LISTINGS",
+  "SEND_MESSAGE_MAX",
+  "SHARE_CODE_PATTERN",
+  "checkSendDraft",
+  "defaultSendMessage",
+];
 
 const WATCH_MESSAGE =
   "thêm phép đo ý trang khách của them-can E1 (AC-1): dữ liệu trang khách không có lần chào mới «Chưa đủ để rao»";

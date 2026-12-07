@@ -66,11 +66,29 @@ một lần gửi có tới 30 căn. `profile-6` chỉ có thẻ chép link, đ�
 
 ## Màn inventory
 
+### Từ Quỹ hàng
+
+| Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
+| --- | --- | --- | --- | --- |
+| docs/tri-thuc/wiki/chu-de/bang-hang.md | lưới `@reui/data-grid`, khối đích `data-grid-editing-6`; dưới khổ `md` thành thẻ `product-grid-4`; gửi khách là một trong bốn việc trên điện thoại | lưới chung của kho, thẻ căn trên điện thoại, bấm ô là chọn ô (04/12) | chọn nhiều căn ở màn Gửi riêng của Quỹ hàng (`wishlist-1`, docs/tri-thuc/wiki/chu-de/gui.md) | chủ kho chọn lối C2 ngày 08/12: chọn căn ngay trên Bảng hàng nơi đang lọc, thêm ô chọn ở cột # và dải lệnh, không mở màn mới |
+
 ### Họ
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| grid | theo mẫu | Bảng hàng là màn mẫu của họ Lưới (design/patterns/luoi.md); lối C2 thêm chọn dòng tắt sẵn ở lưới chung và một ngăn theo vỏ ngăn hồ sơ (design/patterns/ho-so-can.md), không đổi khuôn lưới |
+| grid | màn mẫu mới | Bảng hàng là màn mẫu của họ Lưới (design/patterns/luoi.md ghi `Màn: inventory`), nên lối máy suy là màn mẫu mới; lối C2 thêm chọn dòng tắt sẵn ở lưới chung và một ngăn theo vỏ ngăn hồ sơ (design/patterns/ho-so-can.md), không đổi khuôn lưới |
+
+### Ứng viên ReUI
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| màn | data-grid-virtualization-1 | evidence/ung-vien-data-grid-virtualization-1.png | ✓ |
+| màn | data-grid-filtering-3 | evidence/ung-vien-data-grid-filtering-3.png | |
+| màn | wishlist-1 | evidence/ung-vien-wishlist-1.png | |
+
+Chọn `data-grid-virtualization-1`: ô chọn ở cột đầu, ô chọn tất cả ở đầu cột, lệnh theo số dòng đã chọn — đúng dải chọn
+lối Y đã duyệt ở Hỏi-2. `data-grid-filtering-3` cùng cách chọn nhưng lệnh hàng loạt là đổi chủ và giai đoạn, không hợp việc
+gửi. `wishlist-1` là danh sách chọn ở màn riêng — lối A, chủ kho không chọn.
 
 ## Màn sent
 
