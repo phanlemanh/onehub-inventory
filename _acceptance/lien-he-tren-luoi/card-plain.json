@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ hiện mọi liên hệ còn dùng của sàn trên Lưới, bảy cột: tên, loại, ba số cuối, căn đang làm chủ nhà, người phụ trách, nguồn khách, ngày tạo; cột thứ hai có «Tất cả liên hệ» và nhóm «Theo loại», bấm một loại thì lưới lọc đúng loại ấy."
+      "p": "Sẽ hiện mọi liên hệ còn dùng của sàn trên Lưới, bảy cột: tên, loại, ba số cuối, căn đang làm chủ nhà, người phụ trách, nguồn liên hệ, ngày tạo; cột thứ hai có «Tất cả liên hệ» và nhóm «Theo loại», bấm một loại thì lưới lọc đúng loại ấy."
     },
     {
       "id": "AC-2",
@@ -11,7 +11,7 @@
     },
     {
       "id": "AC-3",
-      "p": "Sẽ cho thêm liên hệ bằng hồ sơ nháp trong ngăn, có thêm email, nguồn khách và ghi chú (để trống được); số đã thuộc liên hệ khác thì báo tên người ấy và đưa đường mở."
+      "p": "Sẽ cho thêm liên hệ bằng hồ sơ nháp trong ngăn, có thêm email, nguồn liên hệ và ghi chú (để trống được); số đã thuộc liên hệ khác thì báo tên người ấy và đưa đường mở."
     },
     {
       "id": "AC-4",
@@ -96,7 +96,7 @@
     },
     {
       "i": 4,
-      "p": "Đủ các trường chuẩn của một liên hệ theo RESO và Follow Up Boss: tên, loại, số, email, nguồn khách, ghi chú, người phụ trách (AC-3, AC-4); trạng thái, địa chỉ, ngày sinh để ngoài."
+      "p": "Đủ các trường chuẩn của một liên hệ theo RESO và Follow Up Boss: tên, loại, số, email, nguồn liên hệ, ghi chú, người phụ trách (AC-3, AC-4); trạng thái, địa chỉ, ngày sinh để ngoài."
     },
     {
       "i": 5,

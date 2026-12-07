@@ -868,12 +868,12 @@ concepts:
   OwnerOfUnits:
     kind: field
     own: true
-    pref: Chủ nhà của
+    pref: Chủ nhà căn
     en: Owner of
   CreatedByMember:
     kind: field
     own: true
-    pref: Người thêm
+    pref: Người tạo
     en: Created by
   MergeContactWith:
     kind: action
@@ -888,7 +888,7 @@ concepts:
   LeadSource:
     kind: field
     reso: LeadSource
-    pref: Nguồn khách
+    pref: Nguồn liên hệ
     en: Lead source
   ContactNotes:
     kind: field
@@ -903,7 +903,7 @@ concepts:
   LeadSourceReferral:
     kind: value
     own: true
-    pref: Người giới thiệu
+    pref: Được giới thiệu
     en: Referral
   LeadSourceSocialZalo:
     kind: value

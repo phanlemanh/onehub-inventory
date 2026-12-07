@@ -22,7 +22,7 @@ của hàng 9e), thêm migration `028` (cột gỡ, gộp, phiên bản của `c
 Thiết kế: `_acceptance/lien-he-tren-luoi/design.md`. Luật sản phẩm chạm: SP-1 (cột, bảng, hàm mới của sàn), SP-4 (số và tên
 của liên hệ không ra trang khách).
 
-«Của mình» = liên hệ người ấy phụ trách (`owner_member`, RESO OwnerMemberKey; mặc định là người thêm, chủ kho duyệt 07/12
+«Của mình» = liên hệ người ấy phụ trách (`owner_member`, RESO OwnerMemberKey; mặc định là người tạo, chủ kho duyệt 07/12
 «Duyệt cả gói», sổ d-25). «Được thấy số» = theo Hỏi-1, Hỏi-2 (khuyến nghị D, R1): người được sửa liên hệ ấy, hoặc được xem
 số chủ nhà của một căn đang gắn liên hệ ấy.
 
@@ -30,7 +30,7 @@ số chủ nhà của một căn đang gắn liên hệ ấy.
 
 - **AC-1 — Danh sách liên hệ của sàn trên Lưới.** (cross-layer) Given sàn có 12 liên hệ, trong đó một đã gỡ và một đã bị
   gộp · When Đầu chủ, Đầu khách, Trưởng nhóm mở `/contacts` · Then đúng một lệnh GET `/api/v1/contacts`; lưới «Liên hệ»
-  có 10 dòng, cột Tên liên hệ, Loại liên hệ, Số liên hệ, Chủ nhà của, Người phụ trách, Nguồn khách, Ngày tạo; ô Số chỉ
+  có 10 dòng, cột Tên liên hệ, Loại liên hệ, Số liên hệ, Chủ nhà căn, Người phụ trách, Nguồn liên hệ, Ngày tạo; ô Số chỉ
   «•••• ••• 0xx»; liên hệ đã gỡ hay đã gộp không có dòng; gõ «nguyen» vào ô lọc dưới «Tên liên hệ» giữ đúng các dòng có
   «Nguyễn»; vùng không có ô tìm riêng; chân bảng ghi số dòng. Cột thứ hai của App Shell có «Tất cả liên hệ» rồi nhóm «Theo
   loại» (Chủ bán, Chủ cho thuê, Người mua, Người thuê), một kiểu mục, không số; bấm «Người mua» mở lưới đã lọc đúng các dòng
@@ -46,7 +46,7 @@ số chủ nhà của một căn đang gắn liên hệ ấy.
   còn «Hiện số», «Sửa» không mở ô số, gọi thẳng `…/reveal` và PATCH có `phones` trả 403), ở cả ba lớp.
 - **AC-3 — Thêm liên hệ.** (cross-layer) Given Đầu khách ở màn Liên hệ · When «Thêm liên hệ» → hồ sơ nháp → gõ «[Tên]
   Khách 01», chọn Người mua, gõ «0900 000 031» và một số thứ hai «+84 900 000 032», «Email liên hệ» «khach01@example.com»,
-  «Nguồn khách» Người giới thiệu, «Ghi chú liên hệ» một dòng → «Lưu» · Then đúng một POST; một liên hệ mới của sàn với hai
+  «Nguồn liên hệ» Được giới thiệu, «Ghi chú liên hệ» một dòng → «Lưu» · Then đúng một POST; một liên hệ mới của sàn với hai
   số chuẩn hoá, email, nguồn, ghi chú như đã gõ, `created_by` và `owner_member` là Đầu khách; để trống email, nguồn, ghi
   chú cũng lưu được; email «khong co a cong» báo lỗi dưới ô email, ghi chú quá 1000 ký tự báo lỗi dưới ô ghi chú; dòng mới hiện trong lưới, hồ sơ của nó mở ở dạng đọc,
   thông báo «Đã thêm [Tên] Khách 01.»; gõ số «090» hay để trống tên thì lỗi dưới đúng ô, không lệnh
@@ -114,7 +114,7 @@ Quét bằng morphological-scan (preset entity-feature, rồi test-matrix cho qu
 - Trục vai × việc: 5 người (P, Q, K, T, S) × 7 lệnh × 3 lớp (màn, API, dữ liệu) → AC-7, AC-11.
 - Trục của mình / người khác: dòng mình phụ trách | dòng người khác phụ trách | dòng mình thêm mà người khác phụ trách →
   AC-7, AC-4.
-- Trục trường của liên hệ (RESO Contacts, Follow Up Boss): tên | loại | số | email | nguồn khách | ghi chú | người phụ trách
+- Trục trường của liên hệ (RESO Contacts, Follow Up Boss): tên | loại | số | email | nguồn liên hệ | ghi chú | người phụ trách
   → AC-3, AC-4 (mỗi trường); trạng thái, địa chỉ, ngày sinh, người giới thiệu → Out of scope.
 - Trục tìm một người: theo tên | theo ba số cuối | theo số đủ | theo loại (cột thứ hai) → AC-1 | AC-1 | AC-11 | AC-1.
 - Trục lớp: màn | API | cơ sở dữ liệu | mô hình → AC-1–AC-6, AC-9 | AC-1–AC-8 | AC-2–AC-8 | AC-10.

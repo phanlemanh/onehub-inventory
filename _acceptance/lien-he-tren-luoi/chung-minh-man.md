@@ -11,7 +11,7 @@ một lưới chung cho mọi liên hệ của sàn, hồ sơ liên hệ trong n
 | Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
 | --- | --- | --- | --- | --- |
 | docs/tri-thuc/wiki/chu-de/lien-he.md | nhà Liên hệ danh sách → chi tiết (lưới `solution-crm-3`, hồ sơ người `solution-crm-4`); số che ba số cuối, «Hiện số» mỗi lần một sự kiện, không lưu trên máy, không vào địa chỉ (ADR-0021 của Quỹ hàng) | danh sách → hồ sơ cạnh bảng; số che ba số cuối; «Hiện số» để một dấu; số đủ không vào địa chỉ hay bộ nhớ máy; nhiều loại và nhiều số trên một người | hai khối CRM riêng của Quỹ hàng; Đầu khách không đọc liên hệ; Cơ hội và Dòng thời gian trong hồ sơ người | kho này đã có họ Lưới và hồ sơ trong ngăn (luoi.md), dùng lại thay khối CRM; ô quyền là Hỏi-6 của hàng 9e (cả ba vai xem cả sàn); Cơ hội, lead và dòng thời gian không có trong MVP |
-| docs/tri-thuc/wiki/chu-de/ho-so-can.md | chủ nhà là liên hệ gắn với căn | cột «Chủ nhà của» liệt căn; liên hệ còn là chủ nhà thì không xoá được (Hỏi-4 lối C) | sửa chủ nhà từ màn Liên hệ | ghi và gỡ chủ nhà ở hồ sơ căn là của hàng 13; màn này chỉ đọc |
+| docs/tri-thuc/wiki/chu-de/ho-so-can.md | chủ nhà là liên hệ gắn với căn | cột «Chủ nhà căn» liệt căn; liên hệ còn là chủ nhà thì không xoá được (Hỏi-4 lối C) | sửa chủ nhà từ màn Liên hệ | ghi và gỡ chủ nhà ở hồ sơ căn là của hàng 13; màn này chỉ đọc |
 
 ### Họ
 

@@ -29,7 +29,7 @@ Từ `bat_khi` của hàng và các cổng đã ký:
 | `removeContact` — gỡ | của mình | của mình | cả sàn | — |
 | `mergeContacts` — gộp | — | — | cả sàn | — |
 
-«Của mình» = liên hệ người ấy phụ trách (`owner_member`, RESO OwnerMemberKey). Người phụ trách mặc định là người thêm;
+«Của mình» = liên hệ người ấy phụ trách (`owner_member`, RESO OwnerMemberKey). Người phụ trách mặc định là người tạo;
 Trưởng nhóm đổi được trong «Sửa»; đổi hàng loạt khi bàn giao là của hàng 18a. Liên hệ do hàng 13 tạo khi ghi chủ nhà do
 người ghi phụ trách. Chủ kho duyệt 07/12 («Duyệt cả gói», sổ d-25) sau rà sót bốn chiều so với RESO Contacts, Follow Up
 Boss và Luật 91/2025.
@@ -74,7 +74,7 @@ ghi thao tác, người, mã liên hệ, kết quả — không tên, không s�
 | Lệnh | Thao tác | Trả |
 |---|---|---|
 | `POST /api/v1/contacts/lookup` | `viewContacts` | thân `{ phone }`; mã liên hệ đang dùng giữ số ấy, hoặc rỗng; không số nào trong câu trả lời; quá 30 lần một phút của một người → 429 |
-| `GET /api/v1/contacts` | `viewContacts` | liên hệ chưa gỡ: mã, tên, loại, ba số cuối, người tạo, người phụ trách, email, nguồn khách, ghi chú, ngày tạo, `mine`, `canReveal` (người đọc được hiện số theo Hỏi-2), `canEdit`, `version`, số căn đang là chủ nhà |
+| `GET /api/v1/contacts` | `viewContacts` | liên hệ chưa gỡ: mã, tên, loại, ba số cuối, người tạo, người phụ trách, email, nguồn liên hệ, ghi chú, ngày tạo, `mine`, `canReveal` (người đọc được hiện số theo Hỏi-2), `canEdit`, `version`, số căn đang là chủ nhà |
 | `POST /api/v1/contacts` | `createContact` | 201 liên hệ mới; số đã thuộc liên hệ đang dùng → 409 `number-taken` kèm mã và tên liên hệ ấy |
 | `PATCH /api/v1/contacts/[id]` | `updateContact` | 200 liên hệ đã sửa; không gửi `phones` thì số giữ nguyên; `ownerMember` chỉ nhận từ người có `updateContact` cả sàn, người khác → 403; `version` cũ → 409 `conflict` kèm bản hiện tại và tên người sửa sau cùng (`updated_by` đọc qua cửa thành viên); số trùng → 409 `number-taken` |
 | `POST /api/v1/contacts/[id]/reveal` | (hàm `app.contact_phones`) | các số đủ, ghi một dấu trong cùng giao dịch |
@@ -90,7 +90,7 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 
 - `ontology/actions.yaml`: năm thao tác liên hệ `planned` → `live`, thêm `doors` api và db; ô giữ nguyên.
 - `ontology/entities/Contact.yaml`: thuộc tính mới `phoneTail`, `version`, `removedAt`, `removedBy`, `mergedInto`,
-  `email` (RESO Email), `leadSource` (RESO LeadSource, sáu giá trị của sàn mình: Người giới thiệu, Zalo, Facebook, Trang
+  `email` (RESO Email), `leadSource` (RESO LeadSource, sáu giá trị của sàn mình: Được giới thiệu, Zalo, Facebook, Trang
   tin đăng, Đi tuyến, Khác), `notes` (RESO Notes); `ownerMemberKey` có sẵn thành người phụ trách;
   luật mới «gỡ giữ dòng», «gộp trỏ liên hệ giữ lại»; luật `one-number-one-contact` sửa thành «trong các liên hệ đang dùng».
   Thực thể mới `ContactPhoneReveal`.
@@ -102,18 +102,18 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 
 - Khung: `PageHeader` «Liên hệ» với «Thêm liên hệ» (nút chính, đầu màn, theo bảng «Bộ nút theo quyền»), rồi một
   `DataRegion`. Không khai thẻ điện thoại: thân vùng là bảng ở mọi khổ (luoi.md).
-- Cột: Tên liên hệ (chữ mở hồ sơ) · Loại liên hệ · Số liên hệ (`•••• ••• 012`) · Chủ nhà của (số căn) · Người phụ trách ·
-  Nguồn khách · Ngày tạo. Lọc ở ô dưới tiêu đề, theo kiểu cột. Ô lọc của «Số liên hệ» nhận thêm số đủ: gõ đủ mười số (mọi
+- Cột: Tên liên hệ (chữ mở hồ sơ) · Loại liên hệ · Số liên hệ (`•••• ••• 012`) · Chủ nhà căn (số căn) · Người phụ trách ·
+  Nguồn liên hệ · Ngày tạo. Lọc ở ô dưới tiêu đề, theo kiểu cột. Ô lọc của «Số liên hệ» nhận thêm số đủ: gõ đủ mười số (mọi
   dạng `phone.ts` đọc được) thì màn hỏi `POST …/lookup`, giữ dòng của liên hệ giữ số ấy và ô Số của dòng ấy hiện đúng chữ
   vừa gõ; gõ ít hơn thì lọc ba số cuối như cũ (AC-11).
 - Cột thứ hai của App Shell (lối A, chủ kho duyệt 07/12): «Tất cả liên hệ», rồi nhóm «Theo loại» bốn mục; mục loại mở
   `/contacts?loai=<loại>`, màn mở lưới đã lọc cột Loại và dòng đường dẫn «Liên hệ › <loại>». Dòng `nav.ts` và chữ của cột
   thứ hai đi qua `cham-tep`; ảnh `anh/cot2-*.jpg` vẽ thêm cột thứ hai trên màn thật.
 - Hồ sơ liên hệ (ngăn cạnh bảng, toàn màn trên điện thoại): tên, loại, số che với «Hiện số» khi được, các căn đang là chủ
-  nhà (đường mở về Bảng hàng), email, người phụ trách, nguồn khách, ghi chú, người thêm, ngày tạo. Một «Sửa» cho cả hồ sơ, «Thôi / Lưu» ở đáy (lối A của hồ sơ căn).
+  nhà (đường mở về Bảng hàng), email, người phụ trách, nguồn liên hệ, ghi chú, người tạo, ngày tạo. Một «Sửa» cho cả hồ sơ, «Thôi / Lưu» ở đáy (lối A của hồ sơ căn).
 - «…» của dòng và của hồ sơ: «Sửa», «Gộp với…» (Trưởng nhóm), rồi «Xoá liên hệ» cuối, chữ đỏ, qua hộp xác nhận chung.
 - Thêm: hồ sơ nháp mở trong ngăn (`?them=1`, như thêm căn): Tên, Loại, Số (thêm được số thứ hai) bắt buộc; Email liên hệ,
-  Nguồn khách, Ghi chú liên hệ không bắt buộc. «Sửa» của Trưởng nhóm thêm ô Người phụ trách (chọn một thành viên của sàn).
+  Nguồn liên hệ, Ghi chú liên hệ không bắt buộc. «Sửa» của Trưởng nhóm thêm ô Người phụ trách (chọn một thành viên của sàn).
 - Gộp: «Gộp với…» mở hộp chọn liên hệ kia (gõ tên hay ba số cuối), rồi xem trước kết quả, nút «Gộp liên hệ».
 - Nguồn dữ liệu: có cơ sở dữ liệu thì đọc qua cửa máy chủ của mô-đun; không có (dev, trang mẫu) thì dữ liệu mẫu `MAU`
   của `src/modules/contacts/sample.ts`, `?role=` chỉ trên sàn mẫu — như Bảng hàng.
@@ -151,7 +151,7 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 | ST-contacts-forbidden | contacts | «Không đủ quyền» của khung, không dòng, không số đếm | về Hôm nay |
 | ST-contacts-partial | contacts | dòng đọc được vẫn dùng; một dòng nói phần nào chưa đọc được | thử lại phần hỏng |
 | ST-contacts-long-text | contacts | tên dài cắt «…» trong ô, đọc đủ khi rê và trong hồ sơ | mở hồ sơ |
-| ST-contacts-record-draft | contacts | hồ sơ nháp trong ngăn: Tên, Loại, Số, Email liên hệ, Nguồn khách, Ghi chú liên hệ; «Thôi / Lưu» ở đáy | lưu hoặc thôi |
+| ST-contacts-record-draft | contacts | hồ sơ nháp trong ngăn: Tên, Loại, Số, Email liên hệ, Nguồn liên hệ, Ghi chú liên hệ; «Thôi / Lưu» ở đáy | lưu hoặc thôi |
 | ST-contacts-record-edit | contacts | hồ sơ đang sửa: các trường mở ô (Trưởng nhóm thêm Người phụ trách), lỗi dưới ô | lưu hoặc thôi |
 | ST-contacts-conflict | contacts | «[Tên người] vừa sửa liên hệ này.» kèm bản mới và hai lối «Giữ bản của tôi», «Dùng bản mới» | chọn lối |
 | ST-contacts-offline | contacts | băng «Chưa lưu được — mất mạng.» có «Thử lại», phần đang nhập giữ nguyên | thử lại |
@@ -164,7 +164,7 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 - Tên bắt buộc, tối đa 100 ký tự («Cần tên liên hệ.»). Loại: chọn ít nhất một trong Chủ bán, Chủ cho thuê, Người mua,
   Người thuê. Số: luật của `phone.ts` (khoảng trắng, chấm, gạch, `+84`), ít nhất một số, tối đa năm; lỗi «Số cần 10 chữ
   số, bắt đầu bằng 0.»; số trùng: «Số này đã là của [Tên].» với đường mở liên hệ ấy. Email liên hệ: rỗng được, có thì dạng
-  `ten@mien.vn`, tối đa 254. Nguồn khách: rỗng («Chưa rõ») hoặc một trong sáu. Ghi chú liên hệ: tối đa 1000 ký tự.
+  `ten@mien.vn`, tối đa 254. Nguồn liên hệ: rỗng («Chưa rõ») hoặc một trong sáu. Ghi chú liên hệ: tối đa 1000 ký tự.
 - Sửa tên trên ô theo luật «Sửa dữ liệu» (từ 768 px, Enter ghi, Esc huỷ, có «Hoàn tác»); loại và số sửa trong hồ sơ.
 - Lưu đảo được thì làm ngay (thêm, sửa); xoá và gộp hỏi trước (luật «Lưu» và «Bộ nút theo quyền»).
 - Vào trạng thái sửa thì hiện số trước, để một dấu như «Hiện số»: số được sửa phải thấy được (design-pass, phát hiện 2).

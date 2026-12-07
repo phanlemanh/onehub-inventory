@@ -51,7 +51,7 @@ vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng ch�
 | con-chu-nha (Hỏi-4 lối C) | 360, 1440 | light | anh/con-chu-nha-360.jpg, anh/con-chu-nha-1440.jpg |
 | xoa-hoi | 360, 1440 | light | anh/xoa-hoi-360.jpg, anh/xoa-hoi-1440.jpg |
 | dau-khach (hồ sơ, Hỏi-2 lối R1) | 1440 | light | anh/dau-khach-1440.jpg |
-| nhap-du (hồ sơ nháp đủ trường: Email liên hệ, Nguồn khách, Ghi chú liên hệ) | 360, 1440 | light | anh/nhap-du-360.jpg, anh/nhap-du-1440.jpg |
+| nhap-du (hồ sơ nháp đủ trường: Email liên hệ, Nguồn liên hệ, Ghi chú liên hệ) | 360, 1440 | light | anh/nhap-du-360.jpg, anh/nhap-du-1440.jpg |
 | sua-truong-nhom (Trưởng nhóm đổi Người phụ trách) | 360, 1440 | light | anh/sua-truong-nhom-360.jpg, anh/sua-truong-nhom-1440.jpg |
 | tra-so (gõ trọn số ở bộ lọc cột Số liên hệ) | 360, 1440 | light | anh/tra-so-360.jpg, anh/tra-so-1440.jpg |
 | tra-so-khong (số không thuộc liên hệ nào) | 1440 | light | anh/tra-so-khong-1440.jpg |
@@ -69,13 +69,16 @@ vẽ thêm vào trang đang chạy bằng kịch bản chụp để so cùng ch�
 
 - Lỗi «số này đã là của …» đứng dưới ô số thứ nhất dù số trùng là số thứ hai — cửa trả thêm vị trí số, lỗi đứng đúng ô.
 - «Sửa» khi chưa «Hiện số» mở ô số rỗng, lưu sẽ xoá số — vào trạng thái sửa nay hiện số trước (để một dấu như «Hiện số»).
-- Dấu chấm vàng «thiếu» trước «Chủ nhà của» với người mua — bỏ: không là chủ nhà không phải thiếu thông tin.
+- Dấu chấm vàng «thiếu» trước «Chủ nhà căn» với người mua — bỏ: không là chủ nhà không phải thiếu thông tin.
 - Bốn ô chọn loại không có tên cho trình đọc màn hình — thêm tên theo nhãn loại.
 - Hộp gộp hiện hai dấu chọn trên dòng đã chọn — bỏ dấu của màn, giữ dấu của khối lệnh.
 - Tiêu đề hộp gộp dài đè lên nút đóng ở 360 — tiêu đề còn «Gộp liên hệ», tên người chuyển vào câu mô tả.
 - Bốn nhãn cột trùng chữ đã viết ở màn khác («Tên», «Loại», «Số điện thoại», «Người tạo») — đổi thành «Tên liên hệ», «Loại liên hệ», «Số liên hệ», «Người thêm»; ảnh chụp lại.
 - Hộp chặn khi xoá liên hệ còn là chủ nhà dựng riêng một hộp thoại, trái luật «màn không dựng lại hành vi» — nay là lời báo chung ở góc màn (`anh/con-chu-nha-*.jpg`).
 - Cột «Người thêm» chiếm chỗ của cột «Người phụ trách» (chủ kho duyệt cả gói): «Người thêm» chuyển vào hồ sơ, lưới giữ bảy cột ở 1440.
+- Rà chữ 07/12, chủ kho chốt «Đổi cả bốn»: «Nguồn khách» → «Nguồn liên hệ» (liên hệ gồm cả chủ nhà), giá trị «Người giới thiệu» →
+  «Được giới thiệu» (tránh trùng trường người giới thiệu của hàng sau), cột «Chủ nhà của» → «Chủ nhà căn», «Người thêm» → «Người tạo»
+  (đi cặp với «Ngày tạo»).
 - Bản bấm được chuyển từ `/contacts` sang `/proto/lien-he-tren-luoi`: kho chặn trang `/contacts` khi màn còn «dự kiến» và các việc của liên hệ còn «dự kiến»; màn thật vào cùng cửa ghi ở S3.
 
 ### Nhóm 2 — đòi-đổi-DS/component (chờ Gate 1)
