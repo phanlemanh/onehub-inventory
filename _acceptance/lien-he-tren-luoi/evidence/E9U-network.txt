@@ -1,1 +1,1 @@
-driver: playwright test runner; no browser network reader used (n-a (driver)). Run: 2 passed, 2 skipped (414/1024), gac-hydration 0, gac-bien-dich 0.
+driver: playwright test (own webServer on :3866); dev_server 3470 not listening (curl 000). No browser-tool network read. gac-hydration: 0 warnings; gac-bien-dich: 0 lines.

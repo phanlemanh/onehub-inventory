@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "103b0a91f2b9268fdadcbfa36a2858cbc25e033b",
-  "base": "b5afa60322e3f350128110db5d3d855591c98af1",
+  "den": "20991f7aea3d1576833cddd5563a75dc3d4fcb82",
+  "base": "e27c630122cb88479fd15d98a45a8ec95bf19372",
   "ghim": {
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
     "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
@@ -23,7 +23,7 @@
   ],
   "no_cu": [],
   "khong_do": [],
-  "ngoai_ban_do": 17,
+  "ngoai_ban_do": 20,
   "nhom": [
     "dang-nhap",
     "danh-sach-khung",

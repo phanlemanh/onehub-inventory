@@ -1,10 +1,17 @@
 {
  "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
  "base": "b5afa60322e3f350128110db5d3d855591c98af1",
- "den": "103b0a91f2b9268fdadcbfa36a2858cbc25e033b",
+ "den": "20991f7aea3d1576833cddd5563a75dc3d4fcb82",
  "sua_tep_luat": {
   "may": [],
   "nguoi": []
  },
- "cham": []
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/anh-can-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table listing_photos no force row level security;"
+  }
+ ]
 }
