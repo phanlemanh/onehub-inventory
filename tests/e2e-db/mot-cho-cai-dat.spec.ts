@@ -287,6 +287,9 @@ test.describe("mot-cho-cai-dat", () => {
       await page.goto(from);
       expect(new URL(page.url()).pathname + new URL(page.url()).search, from).toBe(to);
     }
+    // After the move the tab names the part, as the second column does (design/ia.md T-3).
+    await page.goto("/company-layer?part=fields");
+    expect(await page.title(), "tab after an old address").toMatch(/^Trường riêng/);
     await page.goto("/settings/fields");
     await expect(page.locator("h1").first()).toHaveText("Cài đặt");
     await expect(page.locator('[data-slot="page-header-place"]').first()).toHaveText(
