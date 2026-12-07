@@ -7,6 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { isPhone, regionHydrated, rowsShown } from "./phone-list";
+import { themKieu } from "./sua-trang";
 
 import { label } from "../../src/modules/company-config";
 
@@ -38,6 +39,8 @@ async function openInventory(page: Page, role = "ListAgent"): Promise<void> {
   await rowsShown(page);
   await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
   await regionHydrated(page);
+  // The dev server's own indicator sits at the bottom right, over the sheet's «Lưu»; a production build has none.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
 }
 
 /** The opener of the first listing of a status, and its id. */
@@ -80,8 +83,15 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
     const { input, was } = await openPriceSheet(page);
     await expect(sheet(page).getByRole("heading", { name: "Đổi giá" })).toBeVisible();
     // The sheet stands on the bottom edge of the screen.
-    const box = await sheet(page).boundingBox();
-    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(page.viewportSize()!.height);
+    await expect
+      .poll(
+        async () => {
+          const box = await sheet(page).boundingBox();
+          return Math.round((box?.y ?? 0) + (box?.height ?? 0));
+        },
+        { message: "AC-1: ngăn đứng trên mép dưới màn" },
+      )
+      .toBe(page.viewportSize()!.height);
     expect(was).toBeGreaterThan(0);
     await expect(input).toHaveValue(money(was));
     const now = was + 100_000_000;
@@ -134,9 +144,11 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
     const { input, was } = await openPriceSheet(page);
     await input.fill("abc");
     await sheet(page).getByRole("button", { name: "Lưu" }).click();
-    await expect(sheet(page).locator('[data-slot="quick-edit-error"]')).toContainText(
-      "Chưa hiểu «abc»",
-    );
+    // Words that are no price: the read-back line says so, as an alert once «Lưu» was pressed, and nothing is sent.
+    const read = sheet(page).locator('[data-slot="quick-edit-price-read"]');
+    await expect(read).toContainText("Chưa hiểu «abc»");
+    await expect(read).toHaveAttribute("role", "alert");
+    expect(await saves(page), "AC-2: chữ không phải giá mà đã ghi").toEqual([]);
     const big = was * 2;
     await input.fill(money(big));
     await sheet(page).getByRole("button", { name: "Lưu" }).click();

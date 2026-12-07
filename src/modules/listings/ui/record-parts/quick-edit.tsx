@@ -359,7 +359,11 @@ function PriceSheet({
           id="quick-edit-price-read"
           data-slot="quick-edit-price-read"
           role={tried && !read.ok ? "alert" : undefined}
-          className={wrong ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+          className={
+            wrong
+              ? "text-sm wrap-anywhere text-destructive"
+              : "text-sm wrap-anywhere text-muted-foreground"
+          }
         >
           {read.ok
             ? COPY.readAs(read.value)
