@@ -1,12 +1,12 @@
 # Components
 
-Written from the design ledgers at 738023a8963d. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at af3a0682c0de. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, addRow
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
