@@ -1670,7 +1670,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/share-links"],
       db: ["table share_link insert", "table share_link_listing insert"],
     },
   },

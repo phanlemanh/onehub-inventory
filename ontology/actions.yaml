@@ -481,6 +481,7 @@ actions:
     status: live
     scope: { BuyerAgent: own, ListAgent: own, TeamLead: own }
     doors:
+      api: ["POST /api/v1/share-links"]
       db: ["table share_link insert", "table share_link_listing insert"]
 
   - name: listShareLinks

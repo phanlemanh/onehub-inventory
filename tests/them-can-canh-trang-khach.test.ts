@@ -23,6 +23,8 @@ const PINNED: readonly string[] = [
   "SEND_MAX_LISTINGS",
   "SEND_MESSAGE_MAX",
   "SHARE_CODE_PATTERN",
+  "createShareLinksHandlers",
+  "shareLinkHandlers",
   "checkSendDraft",
   "defaultSendMessage",
 ];

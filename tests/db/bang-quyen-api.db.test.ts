@@ -24,6 +24,9 @@ import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { checkSendable } from "@/modules/listings/send-check";
+import { newShareCode } from "@/modules/sharing/code";
+import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 
 import {
   doorScope,
@@ -49,7 +52,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
 // declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
 // removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
-const API_CELLS = 140;
+// row 16: + 1 door (POST /api/v1/share-links) × 4 roles
+const API_CELLS = 144;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -126,6 +130,14 @@ async function apiWorld(suffix: string) {
     store: postgresPhotoStore,
   });
   const NO_PHOTO = "00000000-0000-4000-8000-0000000000fc";
+  // Row 16: the share link door. It opens its door before it reads the body, so an empty pick answers 403 when refused
+  // and 422 (no_listings) when allowed — nothing is written either way.
+  const shares = createShareLinksHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    checkSendable,
+    newCode: () => newShareCode(),
+  });
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -317,6 +329,10 @@ async function apiWorld(suffix: string) {
           req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
           NO_LISTING,
           NO_OWNER,
+        );
+      case "POST /api/v1/share-links":
+        return shares.create(
+          req(`${ORIGIN}/api/v1/share-links`, "POST", { listingIds: [] }, cookie),
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
