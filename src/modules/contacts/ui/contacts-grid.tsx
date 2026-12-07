@@ -25,11 +25,14 @@ import {
   openDraftAddress,
   useRecordAsk,
   useRecordLeave,
+  type CellEditSession,
   type GridRow,
   type RecordView,
+  type RegionCellEdit,
   type RegionRecord,
   type RegionStatus,
 } from "@/components/candidate/data-region";
+import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -74,13 +77,14 @@ import {
   type ContactType,
   type LeadSource,
 } from "../contacts";
-import type { SampleContactRows } from "../contact-rows";
+import { sampleContactRows, type SampleContactRows } from "../contact-rows";
 import { maskedPhone, readPhone, showPhone } from "../phone";
-import { SAMPLE_ID_PREFIX } from "../sample";
+import { SAMPLE_ID_PREFIX, buildSampleContacts } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
 import {
   httpContactsDoor,
+  nameProblems,
   sampleContactsDoor,
   type ContactWrite,
   type ContactsDoor,
@@ -726,7 +730,7 @@ function ContactRecordBody({
     );
   return (
     <div data-slot="contact-record" data-record-mode="read" className="flex flex-col gap-4">
-      <PermittedAction action="updateContact" mine={row.mine}>
+      <PermittedAction action="updateContact" mine={row.mine && row.canReveal}>
         <div>
           <Button
             variant="outline"
@@ -751,9 +755,15 @@ function ContactRecordBody({
           <div className="flex flex-col items-start gap-1">
             {shown ? (
               shown.map((p) => (
-                <span key={p} data-slot="contact-phone" className="tabular-nums">
+                // A shown number is a call (AC-2): the phone dials it, as the owner part of the unit record does.
+                <a
+                  key={p}
+                  href={`tel:${p}`}
+                  data-slot="contact-phone"
+                  className="tabular-nums underline-offset-4 hover:underline"
+                >
                   {showPhone(p)}
-                </span>
+                </a>
               ))
             ) : (
               <span data-slot="contact-phone-masked" className="tabular-nums">
@@ -859,7 +869,8 @@ function MergeDialog({
                 onSelect={() => setPicked(o)}
               >
                 <span className="flex-1 truncate">{o.fullName}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                {/* On the highlighted item's muted ground the tail turns to the foreground, as the shortcut of an item does. */}
+                <span className="text-xs text-muted-foreground tabular-nums group-data-selected/command-item:text-foreground">
                   {maskedPhone(o.phoneTail)}
                 </span>
               </CommandItem>
@@ -921,6 +932,103 @@ function CreateContactButton({ w }: { w: ContactsWords }) {
         {w.create}
       </Button>
     </PermittedAction>
+  );
+}
+
+/** The field of the name column, the one cell edited in place (AC-4; design §5: the rest is edited in the record). */
+const NAME_FIELD = "Contact.fullName" as const;
+
+/**
+ * The name typed in its cell (the edit-data rule of design/behaviors.md, from 768 px): Enter or a click away saves, Esc gives up. A saved
+ * name says so with «Hoàn tác», which puts the old name back the same way; a refusal stays under the input, the words
+ * kept.
+ */
+function ContactNameEditor({
+  session,
+  row,
+  door,
+  onSaved,
+  label,
+}: {
+  session: CellEditSession;
+  /** The name of the input: the column's header. */
+  label: string;
+  row: ContactRow;
+  door: ContactsDoor;
+  onSaved: () => void;
+}) {
+  const [text, setText] = useState(session.initialText ?? row.fullName);
+  const [why, setWhy] = useState<string | null>(null);
+  const busy = useRef(false);
+  const submit = async () => {
+    if (busy.current) return;
+    const name = text.trim();
+    if (name === row.fullName) {
+      session.close();
+      return;
+    }
+    const problem = nameProblems(name)[0];
+    if (problem) {
+      setWhy(problem.why === "missing" ? C.nameMissing : C.nameTooLong);
+      return;
+    }
+    busy.current = true;
+    const result = await door.rename(row.id, row.version, name);
+    busy.current = false;
+    if (result.kind === "saved") {
+      onSaved();
+      session.close();
+      const was = row.fullName;
+      const saved = result.row;
+      notifyResult({
+        message: C.saved(saved.fullName),
+        undo: () =>
+          void door.rename(saved.id, saved.version, was).then((back) => {
+            if (back.kind === "saved") onSaved();
+            else notifyResult({ message: FRAME_COPY.refusedAction });
+          }),
+      });
+      return;
+    }
+    if (result.why === "invalid") setWhy(C.nameMissing);
+    else if (result.why === "conflict") {
+      onSaved();
+      session.close();
+      notifyResult({ message: C.conflict.why(result.by ?? "") });
+    } else
+      setWhy(
+        result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
+      );
+  };
+  useSaveOnAway(() => void submit());
+  return (
+    <div className="flex flex-col gap-1">
+      <Input
+        autoFocus
+        aria-label={label}
+        aria-invalid={why ? true : undefined}
+        value={text}
+        maxLength={200}
+        onChange={(e) => {
+          setText(e.target.value);
+          setWhy(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void submit();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            session.close();
+          }
+        }}
+      />
+      {why ? (
+        <p role="alert" data-slot="contact-name-error" className="text-xs text-destructive">
+          {why}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -987,16 +1095,23 @@ export function ContactsGrid({
         ? rows.slice(0, PARTIAL_ROWS)
         : rows;
 
+  // Editing goes with the numbers' right (Hỏi-2): one's own contact that owns a unit someone else keeps is read only.
   const actionsOf = (c: ContactRow): RecordAction[] => [
-    {
-      action: "updateContact",
-      label: w.edit,
-      onSelect: () => {
-        editNext.current = c.id;
-        // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
-        document.querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)?.click();
-      },
-    },
+    ...(c.canReveal
+      ? ([
+          {
+            action: "updateContact",
+            label: w.edit,
+            onSelect: () => {
+              editNext.current = c.id;
+              // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
+              document
+                .querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)
+                ?.click();
+            },
+          },
+        ] satisfies RecordAction[])
+      : []),
     { action: "mergeContacts", label: w.mergeWith, onSelect: () => setMerging(c) },
     c.ownerOf.length > 0
       ? { action: "removeContact", label: w.remove, onSelect: () => refuseStillOwner(c) }
@@ -1004,7 +1119,8 @@ export function ContactsGrid({
           action: "removeContact",
           label: w.remove,
           remove: {
-            verb: `${w.remove} ${c.fullName}`,
+            // «Bạn chắc muốn xoá liên hệ?» (AC-5): the question lowers its verb, so the name stays out of it.
+            verb: w.remove,
             what: C.removeWhat,
             done: C.removed(c.fullName),
             apply: async () => {
@@ -1015,6 +1131,29 @@ export function ContactsGrid({
           },
         },
   ];
+
+  const cellEdit: RegionCellEdit = {
+    action: "updateContact",
+    fields: [NAME_FIELD],
+    // The name changes with the numbers' right (Hỏi-2): one's own contact that owns a unit someone else keeps is not.
+    mine: (gridRow) => {
+      const c = byId.get(gridRow.id);
+      return (c?.mine ?? false) && (c?.canReveal ?? false);
+    },
+    label: (gridRow) => `${w.fullName}: ${byId.get(gridRow.id)?.fullName ?? ""}`,
+    render: (session) => {
+      const c = byId.get(session.row.id);
+      return c ? (
+        <ContactNameEditor
+          session={session}
+          label={w.fullName}
+          row={c}
+          door={door}
+          onSaved={refresh}
+        />
+      ) : null;
+    },
+  };
 
   const record: RegionRecord = {
     render: (gridRow) => {
@@ -1079,6 +1218,7 @@ export function ContactsGrid({
           return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
+        cellEdit={cellEdit}
         initialFilters={initialFilters}
         onViewChange={onViewChange}
       />
@@ -1099,19 +1239,46 @@ export function ContactsGrid({
   );
 }
 
+/**
+ * What the sample company's contacts are made from. The page sends these, never the contacts: the sample numbers are made
+ * in the browser, so the page itself carries no full number (AC-2), as the sample owner door does (row 13).
+ */
+export interface SampleContactsInput {
+  companyId: string;
+  listingIds: readonly string[];
+  /** The unit of each listing, by listing id. */
+  unitNames: Record<string, string>;
+  /** The viewer's scope of updateContact. */
+  scope: "own" | "company" | null;
+  /** The viewer holds viewOwnerPhone. */
+  seesOwnerPhones: boolean;
+}
+
 /** The screen on the sample company: the door over the sample contacts lives in the browser, made once. */
 export function SampleContactsScreen({
   seed,
+  sample,
   roles,
   ...props
-}: { seed: SampleContactRows; roles: readonly Role[] } & Omit<
+}: { seed?: SampleContactRows; sample?: SampleContactsInput; roles: readonly Role[] } & Omit<
   Parameters<typeof ContactsGrid>[0],
   "door"
 >) {
   const [door] = useState(() => {
     let n = 0;
+    const rows =
+      seed ??
+      sampleContactRows({
+        data: buildSampleContacts({
+          companyId: sample?.companyId ?? "",
+          listingIds: sample?.listingIds ?? [],
+        }),
+        unitOf: (id) => sample?.unitNames[id] ?? id,
+        scope: sample?.scope ?? null,
+        seesOwnerPhones: sample?.seesOwnerPhones ?? false,
+      });
     return sampleContactsDoor(
-      seed,
+      rows,
       () => `${SAMPLE_ID_PREFIX}0005-4000-8000-${String(++n).padStart(12, "0")}`,
     );
   });

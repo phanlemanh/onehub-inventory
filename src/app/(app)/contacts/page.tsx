@@ -2,13 +2,7 @@ import { redirect } from "next/navigation";
 
 import { PageState, loginHref } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
-import {
-  CONTACT_TYPES,
-  SAMPLE_TEAM,
-  buildSampleContacts,
-  sampleContactRows,
-  type ContactType,
-} from "@/modules/contacts";
+import { CONTACT_TYPES, SAMPLE_TEAM, type ContactType } from "@/modules/contacts";
 import { myContacts } from "@/modules/contacts/server";
 import { LiveContactsScreen, SampleContactsScreen } from "@/modules/contacts/ui";
 import { allowedScope } from "@/modules/identity";
@@ -77,19 +71,18 @@ export default async function ContactsPage({ searchParams }: Props) {
   if (allowedScope(roles, "viewContacts") === null)
     return <PageState kind="forbidden" homeHref="/" />;
   const scope = allowedScope(roles, "updateContact");
-  const seed = sampleContactRows({
-    data: buildSampleContacts({
-      companyId: listings[0]?.companyId ?? "",
-      listingIds: listings.map((l) => l.id),
-    }),
-    unitOf: (id) => unitNames[id] ?? id,
+  // The sample contacts are made in the browser from these: the page carries no number.
+  const sample = {
+    companyId: listings[0]?.companyId ?? "",
+    listingIds: listings.map((l) => l.id),
+    unitNames,
     scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
-  });
+  };
   return (
     <SampleContactsScreen
       key={`${role ?? ""}-${contactType ?? ""}`}
-      seed={seed}
+      sample={sample}
       roles={roles}
       {...common}
       {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}

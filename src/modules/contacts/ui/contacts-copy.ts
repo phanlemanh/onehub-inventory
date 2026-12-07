@@ -7,7 +7,6 @@ const company = LABELS.Company.pref.toLocaleLowerCase("vi");
 
 export const CONTACTS_COPY = {
   emptyWhy: `${LABELS.Company.pref} chưa có ${contact} nào. ${LABELS.Contact.pref} là người ${company} làm việc cùng: chủ nhà, khách mua, khách thuê.`,
-  partial: `Một phần danh sách ${contact} chưa đọc được; các dòng dưới đây vẫn dùng được.`,
   /** The units column when the contact owns none. */
   ownsNone: "—",
   /** The second column's group of type entries (Hỏi-3 lối A). */

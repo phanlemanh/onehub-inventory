@@ -37,6 +37,8 @@ export interface ContactsDoor {
   rows(): ContactRow[];
   add(input: ContactInput): Promise<ContactWrite>;
   update(id: string, version: number, input: ContactInput): Promise<ContactWrite>;
+  /** The name alone, from the grid's cell (AC-4): the numbers and the rest stay as they are, and are not sent. */
+  rename(id: string, version: number, fullName: string): Promise<ContactWrite>;
   remove(id: string): Promise<ContactRemoved>;
   reveal(id: string): Promise<ContactRevealed>;
   /** `goneId` folds into `keepId`: its numbers, types and units move over, it leaves the list. Not undone. */
@@ -47,6 +49,15 @@ export interface ContactsDoor {
    * number never reaches an address or a log.
    */
   lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
+}
+
+/** What is wrong with a typed name alone: the check of the whole contact, its name part. */
+export function nameProblems(fullName: string): ContactInputProblem[] {
+  return contactInputProblems({
+    fullName,
+    contactTypes: ["Seller"],
+    phones: ["0900000000"],
+  }).filter((p) => p.field === "fullName");
 }
 
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
@@ -147,6 +158,19 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
         mine: shaped.ownerMemberId === SAMPLE_VIEWER,
         version: current.version + 1,
       };
+      rows.set(id, row);
+      return { kind: "saved", row };
+    },
+    async rename(id, version, fullName) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("PATCH", `/${id}`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.version !== version)
+        return { kind: "refused", why: "conflict", latest: current, by: "[Tên] Đồng nghiệp 02" };
+      const problems = nameProblems(fullName);
+      if (problems.length > 0) return { kind: "refused", why: "invalid", problems };
+      const row = { ...current, fullName: fullName.trim(), version: current.version + 1 };
       rows.set(id, row);
       return { kind: "saved", row };
     },
@@ -282,6 +306,10 @@ export function httpContactsDoor(
     },
     async update(id, version, input) {
       const r = await send(at(id), json("PATCH", { ...input, version }));
+      return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
+    },
+    async rename(id, version, fullName) {
+      const r = await send(at(id), json("PATCH", { fullName, version }));
       return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
     },
     async remove(id) {

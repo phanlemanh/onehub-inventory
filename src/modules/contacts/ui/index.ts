@@ -17,6 +17,7 @@ export {
   SampleContactsScreen,
   type ContactsState,
   type ContactsWords,
+  type SampleContactsInput,
 } from "./contacts-grid";
 export { httpContactsDoor, sampleContactsDoor, type ContactsDoor } from "./contacts-door";
 export { CONTACTS_COPY } from "./contacts-copy";

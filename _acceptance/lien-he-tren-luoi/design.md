@@ -163,11 +163,13 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 
 - Tên bắt buộc, tối đa 100 ký tự («Cần tên liên hệ.»). Loại: chọn ít nhất một trong Chủ bán, Chủ cho thuê, Người mua,
   Người thuê. Số: luật của `phone.ts` (khoảng trắng, chấm, gạch, `+84`), ít nhất một số, tối đa năm; lỗi «Số cần 10 chữ
-  số, bắt đầu bằng 0.»; số trùng: «Số này đã là của [Tên].» với đường mở liên hệ ấy. Email liên hệ: rỗng được, có thì dạng
+  số, bắt đầu bằng 0 hoặc +84.»; số trùng: «Số này đã là của [Tên].» với đường mở liên hệ ấy. Email liên hệ: rỗng được, có thì dạng
   `ten@mien.vn`, tối đa 254. Nguồn liên hệ: rỗng («Chưa rõ») hoặc một trong sáu. Ghi chú liên hệ: tối đa 1000 ký tự.
 - Sửa tên trên ô theo luật «Sửa dữ liệu» (từ 768 px, Enter ghi, Esc huỷ, có «Hoàn tác»); loại và số sửa trong hồ sơ.
 - Lưu đảo được thì làm ngay (thêm, sửa); xoá và gộp hỏi trước (luật «Lưu» và «Bộ nút theo quyền»).
 - Vào trạng thái sửa thì hiện số trước, để một dấu như «Hiện số»: số được sửa phải thấy được (design-pass, phát hiện 2).
+- Ai không được xem số của một liên hệ thì cũng không thấy lối sửa nó (ô tên, «Sửa» trong hồ sơ và trong «…»): người phụ
+  trách liên hệ đang là chủ căn người khác giữ chỉ đọc (Hỏi-2; máy chủ vẫn chặn đổi tên và số).
 - Số đủ không vào địa chỉ, `localStorage`, `sessionStorage`; đóng rồi mở lại hồ sơ thì số che lại.
 - Dưới 768 px: hồ sơ toàn màn; nút 44 px; «…» luôn thấy ở mép phải.
 

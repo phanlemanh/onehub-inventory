@@ -2,13 +2,7 @@ import { notFound } from "next/navigation";
 
 import { PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
-import {
-  CONTACT_TYPES,
-  SAMPLE_TEAM,
-  buildSampleContacts,
-  sampleContactRows,
-  type ContactType,
-} from "@/modules/contacts";
+import { CONTACT_TYPES, SAMPLE_TEAM, type ContactType } from "@/modules/contacts";
 import { SampleContactsScreen, type ContactsState } from "@/modules/contacts/ui";
 import { allowedScope } from "@/modules/identity";
 
@@ -44,16 +38,14 @@ export async function ContactsShowcase({ searchParams }: Props) {
     return <PageState kind="forbidden" homeHref="/" />;
   const listings = source.data.current;
   const scope = allowedScope(roles, "updateContact");
-  const unitOf = new Map(listings.map((l) => [l.id, l.unitNumber ?? l.id]));
-  const seed = sampleContactRows({
-    data: buildSampleContacts({
-      companyId: listings[0]?.companyId ?? "",
-      listingIds: listings.map((l) => l.id),
-    }),
-    unitOf: (id) => unitOf.get(id) ?? id,
+  // The sample contacts are made in the browser from these: the page carries no number.
+  const sample = {
+    companyId: listings[0]?.companyId ?? "",
+    listingIds: listings.map((l) => l.id),
+    unitNames: Object.fromEntries(listings.map((l) => [l.id, l.unitNumber ?? l.id])),
     scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
-  });
+  };
   const state = first(query.state);
   // The second column's «Theo loại» entries open the list at `?loai=<type>`.
   const type = first(query.loai);
@@ -63,7 +55,7 @@ export async function ContactsShowcase({ searchParams }: Props) {
   return (
     <SampleContactsScreen
       key={`${role ?? ""}-${contactType ?? ""}`}
-      seed={seed}
+      sample={sample}
       words={WORDS}
       state={STATES.includes(state as ContactsState) ? (state as ContactsState) : "ready"}
       title={label("Contact")}
