@@ -5,7 +5,7 @@
 // database owner. Owner decisions over older wording: the draft's foot button is label SaveListing (06/12); submit
 // buttons are never disabled except while busy, so «nút tắt» is measured by expectSaveRefused (them-can-ban-nhap.ts).
 // Pictures: THEM_CAN_CHUP=<dir> writes the 30 state pictures of «chup them can»; THEM_CAN_ANH=<dir> writes E10b-<w>.png.
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -14,10 +14,11 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { formatArea, formatDate, formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
-import { sampleId } from "../../src/modules/listings";
+import { READY_CONDITIONS, readyToList, sampleId } from "../../src/modules/listings";
 import { openListingRefusal } from "../../src/modules/listings/messages";
 import { readPrice } from "../../src/modules/listings/edit-rules";
 import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
+import { READY_COPY } from "../../src/modules/listings/ui/photos/copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { DRAFT_COPY } from "../../src/modules/listings/ui/record-parts/draft-copy";
 
@@ -941,23 +942,175 @@ test("lan truoc", async ({ browser }, info) => {
 
 // ---- E19 · con thieu sau khi luu ----------------------------------------------------------------------------------
 
-/** Row 15 («Sẵn sàng bán») is on this branch once it has filled its slot of the record (record-parts/ready.tsx). */
-function rowFifteenIn(): boolean {
-  const slot = join(process.cwd(), "src/modules/listings/ui/record-parts/ready.tsx");
-  return existsSync(slot) && !readFileSync(slot, "utf8").includes("Empty until row 15 fills it");
+// AC-13 joins row 15 («whichever row comes later joins»): after «Lưu căn» the record's ready-to-list label says what row
+// 15's rule (readyToList) says of the listing as the database keeps it, read back as the owner, item by item.
+
+type Readiness = ReturnType<typeof readyToList>;
+
+/** The record's parts, top to bottom, as record-parts/order.ts lists them (read as text: it imports client parts). */
+const RECORD_PARTS: { slot: string; row: string | null }[] = (() => {
+  const text = readFileSync(
+    join(process.cwd(), "src/modules/listings/ui/record-parts/order.ts"),
+    "utf8",
+  );
+  const block = text.slice(
+    text.indexOf("export const RECORD_PARTS"),
+    text.indexOf("];", text.indexOf("export const RECORD_PARTS")),
+  );
+  return [
+    ...block.matchAll(/\{ slot: "([^"]+)", owner: "(?:frame|slot)"(?:, row: "([^"]+)")?/g),
+  ].map((m) => ({
+    slot: m[1]!,
+    row: m[2] ?? null,
+  }));
+})();
+
+/** Row 15's rule on the saved listing, read from the database: its open unit's number, price, legal status, occupant. */
+async function savedReadiness(id: string): Promise<Readiness> {
+  const r = (
+    await rows<{
+      unit_number: string | null;
+      list_price: string | null;
+      legal_status: string | null;
+      occupant_type: string | null;
+    }>(
+      `select u.unit_number, l.list_price::text, l.legal_status, l.occupant_type
+         from listings l
+         left join listing_units lu on lu.listing_id = l.id and lu.open
+         left join catalog_units u on u.upi = lu.upi
+        where l.id = $1`,
+      [id],
+    )
+  )[0]!;
+  return readyToList({
+    unitNumber: r.unit_number ?? undefined,
+    listPrice: r.list_price === null ? undefined : Number(r.list_price),
+    legalStatus: r.legal_status ?? undefined,
+    occupantType: (r.occupant_type ?? undefined) as Parameters<
+      typeof readyToList
+    >[0]["occupantType"],
+  });
 }
 
-test("con thieu sau khi luu", ({ browserName }, info) => {
-  void browserName;
+/** What the record shows: ready, or the «thiếu …» line it names; null when it shows no label at all. */
+async function shownReadiness(page: Page): Promise<{ ready: boolean; missing: string } | null> {
+  const label = panel(page).locator('[data-slot="record-ready-label"]');
+  if ((await label.count()) === 0) return null;
+  const ready = (await label.getAttribute("data-ready")) !== null;
+  const missing = ready
+    ? ""
+    : ((await label.locator('[data-slot="record-ready-missing"]').textContent()) ?? "").trim();
+  return { ready, missing };
+}
+
+/** Says how the record's label differs from the rule, or nothing when they agree item by item. */
+function readinessProblem(
+  shown: { ready: boolean; missing: string } | null,
+  rule: Readiness,
+): string | null {
+  if (!shown) return "no ready-to-list label after saving";
+  if (shown.ready !== rule.ready) return "missing list differs from readiness rule";
+  if (!rule.ready && shown.missing !== READY_COPY.lacking(rule.missing))
+    return "missing list differs from readiness rule";
+  return null;
+}
+
+/** The files of row 12 (its zone in the dispatch table), read for a copy of the rule. */
+function rowTwelveFiles(): string[] {
+  const at = (dir: string, starts: readonly string[]) =>
+    readdirSync(join(process.cwd(), dir), { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && starts.some((s) => f.split("/").pop()!.startsWith(s)))
+      .map((f) => join(dir, f));
+  return [
+    ...at("src/modules/listings", ["add-listing", "reuse", "unit-search"]),
+    ...at("src/modules/listings/ui/record-parts", ["more", "draft-", "reuse"]),
+    ...at("src/modules/catalog", [""]),
+  ];
+}
+
+/** Says where row 12 copies the ready-to-list rule or adds a part to the record, or nothing. */
+function ruleCopyProblems(files: readonly string[]): string[] {
+  const found = files.flatMap((f) => {
+    const text = readFileSync(join(process.cwd(), f), "utf8");
+    const listsAll = READY_CONDITIONS.every((c) => text.includes(`"${c}"`));
+    const defines =
+      /\bfunction\s+\w*[Rr]eady\w*\s*[(<]|\bconst\s+\w*[Rr]eady\w*\s*=\s*(\([^)]*\)|\w+)\s*=>/.test(
+        text,
+      );
+    return listsAll || defines ? [`${f}: copy of the ready-to-list rule`] : [];
+  });
+  const added = RECORD_PARTS.filter((p) => p.row === "12");
+  return [...found, ...added.map((p) => `record part added by row 12: ${p.slot}`)];
+}
+
+test("con thieu sau khi luu", async ({ browser }, info) => {
   only(info, ["1440"]);
-  if (!rowFifteenIn()) {
-    // AC-13 «chờ nối»: row 15 joins this measure when it lands (the rule «whichever row comes later joins»).
-    process.stdout.write("cho noi hang 15\n");
-    info.annotations.push({ type: "AC-13", description: "cho noi hang 15" });
-    return;
-  }
-  // Row 15 has landed: this canary turns red until the joining measure is written here (evals.yaml E19).
-  throw new Error("hang 15 da vao: viet bai noi E19 (Sẵn sàng bán / Còn thiếu sau khi luu)");
+  // Row 12 holds no copy of the rule and adds no part: the label is row 15's, in part 4 of the template.
+  const files = rowTwelveFiles();
+  expect(files.length, "row 12 files found").toBeGreaterThan(5);
+  expect(RECORD_PARTS, "the template's ten parts").toHaveLength(10);
+  expect(ruleCopyProblems(files)).toEqual([]);
+  expect(
+    ruleCopyProblems(["src/modules/listings/ready.ts"]),
+    "the grep finds the rule",
+  ).not.toEqual([]);
+
+  const w = await makeWorld(info, "e19", ["ListAgent"]);
+  const [reused, plain] = await freeUnits(w, 2);
+  await closedListing(w, { upi: reused!.upi }, WITHDRAWN);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  await openInventory(page);
+  const before = await listingIds(w);
+  const fourth = RECORD_PARTS[3]!.slot;
+
+  // With «Lấy lại thông tin»: price, legal status and occupant come from the withdrawn listing.
+  await openDraft(page);
+  await chooseSole(page, reused!.code);
+  await expect(previousPart(page).getByRole("checkbox", { name: DRAFT_COPY.reuse })).toBeChecked();
+  await saveButton(page).click();
+  await expect(recordPanel(page)).toBeVisible();
+  const first = (await newListings(w, before))[0]!;
+  const line = panel(page).locator('[data-slot="record-ready-line"]');
+  await expect(line.locator('[data-slot="record-ready-label"]')).toBeVisible();
+  expect(
+    await line.evaluate(
+      (el, slots) =>
+        el.closest(slots.map((s) => `[data-slot="${s}"]`).join(","))?.getAttribute("data-slot"),
+      RECORD_PARTS.map((p) => p.slot),
+    ),
+    "the label sits in part 4 of the record",
+  ).toBe(fourth);
+  const firstRule = await savedReadiness(first);
+  const firstShown = await shownReadiness(page);
+  info.annotations.push({
+    type: "E19 lay lai",
+    description: JSON.stringify({ firstRule, firstShown }),
+  });
+  expect(readinessProblem(firstShown, firstRule)).toBeNull();
+  await closePanel(page);
+
+  // Without a previous listing: only the price typed, so the rule names legal status and occupant.
+  await openDraft(page);
+  await chooseSole(page, plain!.code);
+  await priceInput(page).fill("4 tỷ");
+  await saveButton(page).click();
+  await expect(recordPanel(page)).toBeVisible();
+  const second = (await newListings(w, [...before, first]))[0]!;
+  await expect(panel(page).locator('[data-slot="record-ready-missing"]')).toBeVisible();
+  const secondRule = await savedReadiness(second);
+  const secondShown = await shownReadiness(page);
+  info.annotations.push({
+    type: "E19 moi",
+    description: JSON.stringify({ secondRule, secondShown }),
+  });
+  expect(secondRule.ready, "a new listing with only a price is not ready").toBe(false);
+  expect(readinessProblem(secondShown, secondRule)).toBeNull();
+  // Break case: one item dropped from the rule's list must be caught.
+  if (!secondRule.ready)
+    expect(
+      readinessProblem(secondShown, { ready: false, missing: secondRule.missing.slice(1) }),
+    ).toBe("missing list differs from readiness rule");
+  await context.close();
 });
 
 // ---- B3 · ten can 360, lan chao dang xem, chua co lan chao ---------------------------------------------------------

@@ -185,6 +185,7 @@ evals:
     executor: script
     cmd: bash _acceptance/them-can/rang/chay.sh E19
     long_running: 60
-    paths: [src/modules/listings/ui/**, tests/e2e-db/them-can.spec.ts]
-    expected: "exit 0; bài kiểm nối: khi luật Sẵn sàng bán của hàng 15 chưa có trên nhánh (đối chiếu bằng git merge-base với main), bài in 'cho noi hang 15' và thoát 0 — AC-13 ghi «chờ nối», hàng 15 nối khi vào; khi có: thêm căn (có lấy lại lần chào trước) → hồ sơ mở, phần «Sẵn sàng bán / Còn thiếu» ở đúng vị trí thứ tư của khuôn hồ sơ căn, các mục trùng từng mục với hàm luật của hàng 15 gọi trên cùng lần chào; grep mã của hàng 12 không có bản sao luật Sẵn sàng bán và không thêm vùng nào vào khuôn; ca phá trong bài: bỏ một mục khỏi danh sách → khẳng định 'missing list differs from readiness rule'"
+    layer: backend-effect
+    paths: [src/modules/listings/ui/**, src/modules/listings/ready.ts, tests/e2e-db/them-can.spec.ts]
+    expected: "exit 0; thêm căn có «Lấy lại thông tin» (giá, pháp lý, hiện trạng lấy từ lần chào đã rút) và thêm căn chỉ gõ giá → hồ sơ mở; nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán · thiếu …» nằm trong phần thứ tư của khuôn hồ sơ căn (listing-confirmation, đọc từ RECORD_PARTS của order.ts); mục thiếu trùng từng mục với readyToList của hàng 15 gọi trên lần chào đọc lại từ cơ sở dữ liệu bằng vai chủ (mã căn của căn đang mở, giá, pháp lý, hiện trạng); lần chỉ có giá phải chưa sẵn sàng; grep mã hàng 12 không có bản sao luật Sẵn sàng bán, khuôn vẫn mười phần và không phần nào của hàng 12; ca phá trong bài: bỏ một mục khỏi danh sách luật → khẳng định 'missing list differs from readiness rule'. Vế «bấm một mục dùng hành vi 3h đã có» của AC-13 KHÔNG được đo: nhãn của hàng 15 in mục thiếu thành chữ, không phải nút."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

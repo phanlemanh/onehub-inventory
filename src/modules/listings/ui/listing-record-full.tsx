@@ -42,7 +42,6 @@ import {
 } from "../unit-attributes";
 
 import { useListingDetails, useListingPrice, useListingStatus } from "./listing-details-edit";
-import type { Keeper } from "../inventory-data";
 
 import type { ListingView } from "./listing-record";
 import { useRecordEdit, type EditKey } from "./listing-record-edit";

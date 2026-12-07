@@ -9,7 +9,8 @@
 //   moved off it to a catalog unit (row 12, AC-8, migration 025) — someone decides whether they follow then too
 //   (supervisor's order G-2911-134, point 4a);
 // - row 15's ready-to-list rule (`readyToList`, src/modules/listings/ready.ts): after adding a unit, the record's part
-//   «Sẵn sàng bán / Còn thiếu» lists exactly what that rule says is missing (plan B4, AC-13, E19).
+//   «Sẵn sàng bán / Còn thiếu» lists exactly what that rule says is missing (plan B4, AC-13, E19). Row 15 is on main
+//   since #204, and E19 now measures it: that watch is paid.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -100,7 +101,12 @@ describe("canh noi (them-can A5, A6, A7)", () => {
     expect(watchReady(dir)).toEqual([`hàng 15 đã vào — ${READY_OWE}`]);
   });
 
-  it("green today: the listings module has no ready-to-list rule of row 15", () => {
-    expect(watchReady(LISTINGS)).toEqual([]);
+  it("paid: row 15's readyToList is in and E19 measures the saved listing against it", () => {
+    // Row 15 reached main (#204): the watch names the join, and the E19 test is the join, no longer a «chờ nối» note.
+    expect(watchReady(LISTINGS)).toEqual([`hàng 15 đã vào — ${READY_OWE}`]);
+    const e19 = readFileSync(join(__dirname, "e2e-db", "them-can.spec.ts"), "utf8");
+    const body = e19.slice(e19.indexOf('test("con thieu sau khi luu"'));
+    expect(body.slice(0, body.indexOf("\n});"))).toMatch(/savedReadiness\(/);
+    expect(e19).not.toMatch(/cho noi hang 15/);
   });
 });
