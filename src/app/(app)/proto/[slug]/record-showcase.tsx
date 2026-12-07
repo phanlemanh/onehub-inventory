@@ -193,8 +193,8 @@ const EMPTY_BROKEN: RecordStandIns = {
   ...EMPTY,
   parts: {
     ...EMPTY.parts,
-    "record-photo-manager": () => (
-      <StandInSection slot="record-photo-manager" title="Khe rỗng vẽ tiêu đề">
+    "record-net": () => (
+      <StandInSection slot="record-net" title="Khe rỗng vẽ tiêu đề">
         {null}
       </StandInSection>
     ),
