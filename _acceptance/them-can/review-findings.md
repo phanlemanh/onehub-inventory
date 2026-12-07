@@ -1,54 +1,73 @@
-# Review findings: them-can (round 1)
-
 ## Trong hợp đồng
 
-- **Migration 025 grants UPDATE (moved_at) to the API role, but no action door in ontology/actions.yaml declares it** — `db/migrations/025_gan_tin_can_cho_sang_can.sql:58` · high · AC: AC-10
-  The repo requires every table or column privilege of quy_hang_app to be a declared door of a live action in ontology/actions.yaml (or an exempt entry). This rule is checked in tests/db/bang-quyen.db.test.ts by checkPrivileges, apiRolePrivileges and 'quyen-csdl-ngoai-bang'. Migration 025 adds `grant update (moved_at) on listing_pending_units to quy_hang_app`. The table-wide UPDATE is not granted, so apiRolePrivileges reports the column door `table listing_pending_units update (moved_at)`. That door is not declared: updateListing's db doors (ontology/actions.yaml:314-318) still list only `listing_units update (upi)`, `listing_units update (open)` and `listing_pending_units update (open)`. src/generated/ontology.ts:1293 matches that list, and no exempt entry mentions moved_at. Two tests in bang-quyen.db.test.ts should go red: 'every function and table privilege of the API role is in the table or exempt' and 'the column privileges of the API role are exactly the three column doors of updateListing' (around line 1044), which expects exactly three column doors. No test file in the diff updates either one. The fix is to declare `table listing_pending_units update (moved_at)` under updateListing, run `make gen`, and update DB_CELLS and the column-door test.
-- **Adding a listing (POST /api/v1/listings) and the unit search ignore open listings on matched pending units, so a unit can get a second open listing** — `src/modules/listings/add-listing.ts:95` · high · AC: AC-3
-  The repo already enforces one open listing per unit (Listing rule one-open-listing-per-unit) in two places. Both count the open listing of a company pending unit that has since been matched to a catalog unit (cpu.unit_key) against that catalog unit: src/modules/imports/store.ts:141-146 (comment 'so the unit never gets a second open listing (Listing rule one-open-listing; S4-r2 t4)') and moveUnit in src/modules/listings/listings-http.ts:186-194 (join company_pending_units cpu -> catalog_units u where u.upi = $1 and p.open). The new door does not. openListingOn only checks `listing_units where open and upi = $1` for a catalog target, or `listing_pending_units where open and pending_unit_id = $1` for a pending target. The database does not catch the cross-table case either: listing_units_one_open covers only (company_id, upi) and listing_pending_units_one_open covers only pending_unit_id. Example: someone types the catalog code (lookupInCompany checks the company code and the catalog code before pending units) or posts {unit:{upi}} for a unit whose matched pending unit already has an open listing. The draft does not show a warning and the server creates a second open listing on the same physical unit. The reverse case is the same: posting {pendingUnitId} for a matched pending unit whose catalog unit already has an open listing_units row. The search has the same gap: openListings in src/modules/listings/unit-search.ts:52 only uses fromPending when the code resolved through the pending source, so the draft's openListingId is missing too. This breaks the pattern the codebase already uses, and the rule now lives in three variants. No test in the diff (add-listing.test.ts, tests/db/them-can.db.test.ts) covers a pending unit matched to a catalog unit.
-- **POST /api/v1/listings can create a second open listing on a catalog unit when the open listing sits on a pending unit matched to it** — `src/modules/listings/add-listing.ts:95` · high · AC: AC-3
-  For a `{upi}` target, `openListingOn` checks only `listing_units where open and upi = $1`. An open listing that sits on a company pending unit whose `company_pending_units.unit_key` was later matched to this catalog unit is never counted. Both partial unique indexes are per table (`listing_units_one_open`, `listing_pending_units_one_open`), so the database does not block it either. The result is two open listings on one physical unit, which breaks Listing rule `one-open-listing-per-unit`. The rest of the code counts these matched pending links explicitly: `moveUnit` in `listings-http.ts` ("A pending unit matched to the catalog since keeps its open listing on the pending link: it counts for that catalog unit too") and the import in `imports/store.ts` around line 141. Steps: import a listing on pending code P, run `matchPendingUnits` so P is linked to unit U, then add a listing by hand by typing U's catalog code. `searchUnits` returns no `openListingId` (see the next finding), and the server accepts `{upi: U}` with 201. Even when the search does flag the unit (typing P's raw code returns kind "unit" with `openListingId` from the pending link), the server check is still missing, so a direct API call or a race gets through.
-- **Unit search reports no open listing on a catalog unit whose open listing sits on a matched pending unit** — `src/modules/listings/unit-search.ts:52` · high · AC: AC-3
-  `openListings` looks up catalog units only through `listing_units.upi`. When the typed code resolves through the company code, the catalog original code or the shared reader (not through the pending code), `fromPending` is undefined. An open listing on a pending unit matched to that unit (`cpu.unit_key = unit_key`) is then never surfaced as `openListingId`, and the near-code branch has the same gap. As a result, `requestOf` in `draft-submit.ts` does not block the save, the draft shows no «đã có tin đang mở» line, and the server accepts the add (previous finding). This is the client half of the same one-open-listing-per-unit break. `moveUnit` and `imports/store.ts` include `listing_pending_units p join company_pending_units cpu ... where p.open and cpu.unit_key ...` for this case.
-- **«Lấy lại thông tin lần chào trước» is silently ignored when the previous listing came from the matched pending unit** — `src/modules/listings/add-listing.ts:173` · medium · AC: AC-12
-  `withPrevious` in `unit-search.ts` (line 83) gives a kind "unit" result the latest closed listing of its upi, or failing that of its matched `pendingId`. The draft then shows the previous line and the reuse box (on by default when that listing was Withdrawn), and `requestOf` posts `{unit: {upi, code}, reuse: true}`. On the server, `addListing` calls `latestClosedListing(c, listing.unit)` with `{upi}` only. That returns null, so the code falls through to plain `createListings` with no error. The new listing is saved without the four details, custom values and own unit values the person asked to take back (only the price comes along, because the client already copied it into the input). Nothing tells the user that the reuse did nothing.
-- **Hình dạng 4 (assertion âm tính đứng một mình): phần cách ly sàn B của E8 không có đối chứng dương và có thể qua mà không đo gì** — `tests/db/them-can.db.test.ts:537` · medium · AC: AC-6
-  Khối 'vai va san' tạo tin bằng `const onA = await e.add({ unit: { pendingUnitId: e.pendingA } })` rồi lấy id qua `const { id: listingA } = await onA.json()`, nhưng không kiểm `onA.status` là 201. Sau đó chỉ có hai khẳng định âm tính: `expect(patch.status).toBe(404)` (PATCH bằng phiên Y của sàn B) và `expect(rowsInB).toBe(0)` (select listing_pending_units bằng phiên B). Nếu lệnh thêm của A thất bại thì listingA là undefined. Khi đó PATCH đi tới /api/v1/listings/undefined vẫn ra 404, còn `where listing_id = $1` với tham số undefined (thành null) vẫn ra 0 dòng. Cả hai khẳng định vì thế xanh mà không đo được tường cách ly. Bài cũng thiếu đối chứng dương trên cùng dữ liệu: không có PATCH của chính A trả 200, không có select của A thấy 1 dòng. Kết quả là lời hứa «PATCH gắn tin của A → 404, select listing_pending_units của A → 0 dòng» trong E8 không phân biệt được hai trường hợp: tường RLS chặn thật, hay không có tin nào để chặn.
-- **Hình dạng 4 (assertion âm tính đứng một mình): «ô của lưới không có lệnh này» của E11 có thể qua mà không kiểm gì** — `tests/e2e-db/them-can.spec.ts:708` · medium · AC: AC-8
-  Lời hứa của E11 «ô của lưới không có lệnh này» được đo bằng hai thứ. Thứ nhất là `expect(page.locator('[data-slot="data-region-body"]').getByText(moveWords)).toHaveCount(0)`, chạy lúc chưa có menu nào mở, nên chữ «Gắn sang căn khác» vốn không thể có trong DOM và khẳng định này luôn xanh. Thứ hai là `if ((await rowMore.count()) > 0) { ... toHaveCount(0) }`: nếu dòng `gridRow(page, id)` không được vẽ (chính tệp này ở dòng 100 ghi rằng lưới chỉ vẽ các dòng trong khung nhìn, và ca E2 phải mở INCOMPLETE_VIEW mới thấy dòng), hoặc dòng không có `row-actions`, thì cả khối bị bỏ qua mà không báo gì. Ở đây không có đối chứng dương nào ghim rằng dòng hiện ra và menu «…» của dòng đã mở (khác với ca 'lan chao dang xem' và 'chua co lan chao', nơi menu mở được ghim bằng mục addAnotherUnit trước khi đọc sự vắng mặt).
-- **Hình dạng 4 (assertion âm tính đứng một mình): «không căn nào đánh dấu chọn sẵn» của E3 kiểm một khoá do bài tự đặt tên, nên luôn xanh** — `tests/db/them-can.db.test.ts:235` · low · AC: AC-2
-  Lời hứa của E3 «không căn nào đánh dấu chọn sẵn» được đo bằng `for (const u of got.units) expect(Object.keys(u)).not.toContain("selected")`. Kiểu FoundUnit (src/modules/listings/unit-search-types.ts) không có trường `selected`. Nếu cửa tìm đánh dấu chọn sẵn bằng bất kỳ tên nào khác (`chosen`, `preselected`, `default`, ...) hoặc bằng thứ tự, khẳng định vẫn xanh. Bài không có đối chứng dương chứng minh phép kiểm này bắt được một bản đánh dấu thật, cũng không ghim câu nào. Vì vậy trên đường API, đây là một assertion âm tính không thể đỏ.
+- **«Gắn sang căn khác» refuses a listing on a matched pending unit because the listing counts as its own blocker** — `src/modules/listings/ui/record-parts/draft-move.tsx:104` · medium · AC: AC-8
+  Setup: listing L sits on pending unit P, and P has since been matched to catalog unit U (cpu.unit_key set). The search (unit-search.ts → openListingsOf in unit-search-place.ts) counts the open pending link of a matched pending unit as an open listing on U, so U comes back with openListingId = L. In MoveBody, `const taken = chosen?.openListingId ? openListingRefusal(codeOf(chosen)) : null` does not compare that id with `at.listingId`. So `taken` is set, `missing()` returns an error, and submit is blocked with «<U> đã có tin đang mở.» — the listing that blocks the move is the one being moved. The server allows this exact move: moveUnit's taken query excludes the listing itself (`p.listing_id <> $2` / `listing_id <> $2`), and migration 025 exists to support it. The result is that the most natural AC-8 move, a listing on a matched pending unit onto its own catalog unit, cannot be done from the UI. The e2e case 'gan-sang-can-khac-tren-man' only covers an unmatched pending unit (ZZ-…-GAN), so this path is not tested. Fix: count `taken` only when `chosen.openListingId !== at.listingId`.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **updateListing can now INSERT into listing_units (policy changed in 025), but its doors do not declare that path**
-  Người dùng thấy gì: The model of allowed actions leaves out one thing the move-to-another-unit command can do. Users see no difference in the product, but the permission list is less complete than the real behaviour.
-  Căn cứ: Nothing breaks for users and no data is lost; it is a gap in the written record that is cheap to fix later.
-  file: `ontology/actions.yaml`
+- **The new copy hard-codes the word «tin», which the label table lists as a word to avoid for Listing**
+  Người dùng thấy gì: Một vài câu báo trên màn thêm căn và gắn căn vẫn dùng chữ «tin», trong khi bảng từ ngữ của sản phẩm muốn gọi là «Hàng». Nếu một sàn đổi tên khái niệm này thì mấy câu đó sẽ không đổi theo.
+  Căn cứ: Chỉ là lệch chữ trên vài câu báo, không mất dữ liệu và không làm sai thao tác; câu này đúng nguyên văn hợp đồng nên chủ kho cần chọn chữ nào thắng, sửa sau không đắt.
+  file: `src/modules/listings/messages.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **New handlers turn every unexpected error into 500 and log nothing**
-  Người dùng thấy gì: When something unexpected fails while adding a unit or searching, the person sees a generic error and the team has no trace of the cause. Finding the reason for a failure takes longer.
-  Căn cứ: Users lose no data and can retry; the harm is slower diagnosis for the team, and adding the trace later is cheap.
-  file: `src/modules/listings/add-listing.ts`
+- **latestClosedListing is dead code and a second copy of the rule in latestClosedOnPlace, with different behaviour**
+  Người dùng thấy gì: Trong mã còn một hàm thừa không ai dùng, người dùng không thấy gì khác. Rủi ro chỉ là sau này người viết mã lấy nhầm bản thừa và lần chào cũ lấy lại sai.
+  Căn cứ: Hiện không ảnh hưởng người dùng nào vì không có chỗ nào gọi hàm thừa; chỉ là nợ dọn dẹp, dọn sau rẻ và không mất dữ liệu.
+  file: `src/modules/listings/create.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 1 (đo chỉ dẫn thay vì đầu ra): canary E19 nhận biết hàng 15 bằng một chuỗi chú thích trong tệp khe**
-  Người dùng thấy gì: The automatic check that tells when the Ready-to-sell part has arrived could keep saying it is still waiting after that part has landed. Nobody would notice the link-up was not tested.
-  Căn cứ: Users see no effect now; it only delays noticing a missing link-up between two features, and a person will see it when the other feature merges.
+- **moveUnit re-hard-codes the list of open statuses instead of reading the OPEN constant**
+  Người dùng thấy gì: Danh sách trạng thái được coi là «đang mở» được chép ở thêm một chỗ khi gắn sang căn khác. Hôm nay vẫn đúng, nhưng nếu sau này đổi danh sách mà sót chỗ này thì việc gắn căn có thể xử lý lệch.
+  Căn cứ: Hiện chưa gây sai lệch nào cho người dùng, chỉ có nguy cơ khi danh sách trạng thái đổi; sửa sau rẻ.
+  file: `src/modules/listings/listings-http.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Comment still says listings does not depend on company-config, but modules.yaml now allows it**
+  Người dùng thấy gì: Một dòng ghi chú trong mã mô tả sai cách các phần của sản phẩm phụ thuộc nhau. Người dùng không thấy và không bị ảnh hưởng.
+  Căn cứ: Chỉ là ghi chú cũ, không đổi hành vi nào và không mất dữ liệu; chi phí theo dõi vượt hậu quả.
+  file: `src/modules/listings/listings-http.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Shape 1 (đo chỉ dẫn thay vì đầu ra): E19 quyết 'chờ nối' bằng một dòng chú thích JSDoc trong ready.tsx**
+  Người dùng thấy gì: Phép kiểm xem hàng «Sẵn sàng bán» đã nối vào chưa đang dựa vào một dòng ghi chú trong mã, nên có thể báo «chờ nối» sai. Người dùng không thấy lỗi nào từ đây, chỉ là kết quả nghiệm thu kém tin cậy.
+  Căn cứ: Không ảnh hưởng người dùng cuối hay dữ liệu; chỉ làm một phép đo nghiệm thu yếu, và sẽ được hàng 15 đo lại khi nối vào.
   file: `tests/e2e-db/them-can.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 4 (khẳng định âm tính đứng một mình): 'chua co lan chao' có thể xanh mà không bao giờ mở menu «…»**
+  Người dùng thấy gì: Một bài kiểm có thể báo đạt mà thực ra chưa mở menu «…» để xem lệnh gắn có bị ẩn đúng không. Người dùng chưa gặp lỗi gì, chỉ là bài kiểm này đo chưa chắc.
+  Căn cứ: Chỉ là bài kiểm yếu, không ảnh hưởng người dùng hay dữ liệu; thêm đối chứng sau rất rẻ.
+  file: `tests/e2e-db/them-can.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 1 (đo chỉ dẫn thay vì đầu ra): ý trang khách của E1 được thay bằng regex trên danh sách export của mô-đun sharing**
+  Người dùng thấy gì: Chưa có bài kiểm nào đo trực tiếp rằng lần chào mới «Chưa đủ để rao» không lộ ra trang khách; bài hiện có chỉ canh tên các phần mã. Nếu có lỗi lộ thông tin thì bài này chưa chắc bắt được.
+  Căn cứ: Việc lộ sang trang khách là rủi ro thật nhưng mã thêm căn không đụng tới phần dựng trang khách, nên khả năng xảy ra thấp; sửa sau bằng một bài đo dữ liệu thật không đắt.
+  file: `tests/them-can-canh-trang-khach.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 1 (đo cấu trúc mã thay vì đầu ra): ý trang khách của E1 được thay bằng phép dò các tên sharing export, trong khi lệnh E1 không đo ý này**
-  Người dùng thấy gì: The check that a new unmarked listing stays off the customer page is only weakly measured. A newly added listing that is not ready to sell could in theory show to customers without the tests catching it.
-  Căn cứ: The risk is that internal data reaches customers, but the existing redaction path is unchanged by this feature and the check can be strengthened later.
-  file: `_acceptance/them-can/evals.yaml`
+- **Shape 2 (fixture viết tay đúng khuôn bên đọc): draft-focus.test dựng tay markup của record-field**
+  Người dùng thấy gì: Một bài kiểm nhỏ về việc đưa con trỏ tới ô lỗi đầu tiên dựng giả dữ liệu thay vì dùng thành phần thật. Người dùng không bị ảnh hưởng vì bài kiểm trên trình duyệt đã đo vòng thật.
+  Căn cứ: Đã có bài kiểm trên trình duyệt phủ đúng việc này nên rủi ro bỏ sót thấp; sửa tốn công mà thêm ít giá trị.
+  file: `src/modules/listings/ui/record-parts/draft-focus.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Shape 4 (khẳng định âm tính đứng một mình): 'company B saw pending unit of A' không có đối chứng dương cho cửa tìm trong cùng khối**
+  Người dùng thấy gì: Bài kiểm xem sàn B không thấy căn chờ của sàn A chưa chứng minh được rằng ô tìm vẫn trả kết quả khi được phép. Nếu ô tìm hỏng hẳn thì bài này vẫn báo đạt.
+  Căn cứ: Không có lỗi thật nào được chỉ ra và phép đối chứng đã có ở khối khác; thêm đối chứng sau rẻ, không mất dữ liệu.
+  file: `tests/db/them-can.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/12 lỗi rơi vào file không bộ đo nào phủ (db/migrations/025_gan_tin_can_cho_sang_can.sql, _acceptance/them-can/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

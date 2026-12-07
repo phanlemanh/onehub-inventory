@@ -7,13 +7,13 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 78edef245de64450a1cce09609a399794301bdb2
+verified_commit: 2cbf62223eee5cedb96c75c98e4a5acb80947f09
 human_signoff:
 ---
 
 # Evidence Report: them-can
 
-Lưu ý: hai lệnh suite `make check` và `DATABASE_URL= make e2e` đỏ (mã thoát 2) và không gắn eval nào, nên `failed_evals` để trống. Chi tiết ở mục Lệnh suite và Iterations.
+Round 2. REJECT vì lệnh suite `DATABASE_URL= make e2e` đỏ (5 ca trong tests/e2e/may-giu-nut.spec.ts), lệnh này không gắn eval nào; và còn một finding trong hợp đồng (AC-8) ở review-findings.md. Cả 19 eval của hợp đồng đều đạt.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -40,228 +40,219 @@ Lưu ý: hai lệnh suite `make check` và `DATABASE_URL= make e2e` đỏ (mã t
 ## Evidence
 
 - eval: E1
-  run_id: r1-l1-1-20261207001716
+  run_id: r2-l1-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E2
-  run_id: minted-them-can-E2-r1
+  run_id: r2-l2-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (29.8s)
-    __EXIT=0
+    1 passed (43.6s)
 
 - eval: E3
-  run_id: minted-them-can-E3-r1
+  run_id: r2-l3-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E4
-  run_id: r1-l4-1-20261207001716
+  run_id: minted-them-can-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E5
-  run_id: r1-l5-1-20261207001716
+  run_id: r2-l5-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (15.0s)
-    __EXIT=0
+    1 passed (18.5s)
 
 - eval: E6
-  run_id: minted-them-can-E6-r1
+  run_id: bv5u6gyre
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E7
-  run_id: r1-l7-1-20261207001716
+  run_id: minted-them-can-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (27.5s)
-    __EXIT=0
+    1 passed (39.8s)
 
 - eval: E8
-  run_id: minted-them-can-E8-r1
+  run_id: r2-l8-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
     cach-ly: 48 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
-    __EXIT=0
 
 - eval: E9
-  run_id: minted-them-can-E9-r1
+  run_id: minted-them-can-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (17.3s)
-    __EXIT=0
+    1 passed (31.6s)
 
 - eval: E10
-  run_id: r1-l10-1-20261207001716
+  run_id: r2-l10-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (25.2s)
-    __EXIT=0
+    1 passed (15.8s)
 
 - eval: E11
-  run_id: r1-l11-1-20261207001716
+  run_id: bdc3b90xg
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    2 passed (19.5s)
-    __EXIT=0
+    2 passed (24.3s)
 
 - eval: E12
-  run_id: minted-them-can-E12-r1
+  run_id: minted-them-can-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   screenshot: evidence/E12-step1.png
   observed: |
-    I opened all 30 frames, and each shows the text its state needs.
-    At 1440 the draft opens as a right panel beside the table. At 360 the draft fills the whole screen (header "Căn mới", the "Bản nháp" badge, and the "Lưu căn" button pinned to the bottom).
-    - trong: empty "Mã căn" field with a grey placeholder; "Lần chào đang mở" shows owner "[Tên] ListAgent 1" and price 4,65 tỷ with "Không bắt buộc".
-    - dang-tim: code "C1-1306" with a dropdown "Đang tìm...".
-    - mot-can: one unit matched. Fields Toà "[MAU] Toà C1", Tầng 13, Diện tích 110,4 m², Loại hình "Căn hộ"; header "Vinhomes Ocean Park 3 – The Crown · Căn hộ".
-    - nhieu-can: dropdown lists 3 units (1406 · S1.02, 1206 · S1.03, 0801 · [MAU] Toà E1).
-    - da-co-tin: red field with the message "S1.02-1406 đã có tin đang mở." and a "Mở hồ sơ" link.
-    - khong-thay: "Danh mục chưa có căn KHONG-CO-..." and the action "Tạo căn tay".
-    - gan-dung: "Có phải căn này?", "0904 · S1.01 · The Sapphire 1", "Không phải — tạo căn tay".
-    - lan-truoc: "Các lần chào: Ngừng hẳn · 15/11/2026 · 3,5 tỷ" and a ticked "Lấy lại thông tin lần chào trước".
-    - can-tay: editable "Toà của sàn" and "Căn" fields, and "950tr" in the price field, with the header showing 950 triệu.
-    - dang-luu: all fields greyed and the button reads "Đang lưu...".
-    - loi: red text "Chưa lưu được — máy chủ báo lỗi. Chữ đã gõ còn nguyên; bấm «Thử lại»." with a "Thử lại" button.
-    - can-mang: 1440 has an orange banner "Mất kết nối mạng..." and red "Cần mạng để thêm căn". At 360 only the red line is visible; no banner shows in that frame.
-    - bo-nhap: a dialog "Bỏ bản nháp này?" with "Bỏ bản nháp" (red) and "Ở lại" over a blurred background. At 1440 the buttons sit side by side; at 360 they are stacked.
-    - gan-can-chon: a dialog "Gắn sang căn khác" with "Mã căn S1.02-1006" and "Thôi" / "Gắn sang căn khác" buttons.
-    - gan-can-tu-choi: the same dialog with a red field and the text "1406 đã có tin đang mở."
-    No frame contradicts the Expected line, so the assertion passes: every state shows its text at 1440 and 360, 30/30 frames, and at 360 the draft opens full screen.
+    All 30 frames were opened and read.
+    trong: "Căn mới / Bản nháp" panel, an empty "Mã căn" field with a greyed S1.05-1260 hint, "Lần chào đang mở" with the agent [Tên] ListAgent 1 and "Giá chào 4,65 tỷ / Không bắt buộc", and a "Lưu căn" button.
+    dang-tim: Mã căn "C1-1306" with a dropdown reading "Đang tìm...".
+    mot-can: The unit is filled in (Vinhomes Ocean Park 3 – The Crown · Căn hộ; Toà [MAU] Toà C1, Tầng 13, Diện tích 110,4 m², Loại hình Căn hộ).
+    nhieu-can: Dropdown with 3 candidates (1406 · S1.02 · The Sapphire 1; 1206 · S1.03; 0801 · [MAU] Toà E1 · Vinhomes Ocean Park 2).
+    da-co-tin: Red field with the message "S1.02-1406 đã có tin đang mở." and a link "Mở hồ sơ".
+    khong-thay: Dropdown "Danh mục chưa có căn KHONG-CO-… / Tạo căn tay".
+    gan-dung: Dropdown "Có phải căn này? 0904 · S1.01 · The Sapphire 1 / Không phải — tạo căn tay".
+    lan-truoc: Section "Các lần chào" with "Ngừng hẳn · 15/11/2026 · 3,5 tỷ" and a ticked "Lấy lại thông tin lần chào trước"; price 3,5 tỷ.
+    can-tay: Free fields Mã căn, Toà "Toà của sàn", Căn, and Giá chào "950tr"; the header shows "950 triệu".
+    dang-luu: All fields greyed out and the button reads "Đang lưu...".
+    loi: Red text "Chưa lưu được — máy chủ báo lỗi. Chữ đã gõ còn nguyên; bấm «Thử lại»." with a "Thử lại" button.
+    can-mang: Orange banner "Mất kết nối mạng..." (1440) and red text "Cần mạng để thêm căn" under the price field.
+    bo-nhap: Blurred background with the dialog "Bỏ bản nháp này? Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên." and the buttons "Bỏ bản nháp" and "Ở lại".
+    gan-can-chon: Dialog "Gắn sang căn khác" ("Tin này đang ở căn 1303...") with Mã căn S1.02-1006 and the buttons "Thôi" and "Gắn sang căn khác".
+    gan-can-tu-choi: The same dialog with a red field and "1406 đã có tin đang mở."
+    At 360 the same texts show, and the draft opens full-screen as a single column; the dialogs stack their buttons vertically. No state contradicts the Expected line.
   network_observed: n-a (driver)
   output: |
-    Step 3: opened and looked at all 30 files.
-    Frames: E12-step1.png is a copy of them-can-trong-1440.png. The 30 files are _acceptance/them-can/evidence/ui/them-can-<state>-<1440|360>.png.
-    Network: the driver is a Playwright spec, so it cannot read network or console. E12-network.txt notes this.
+    Step3: opened all 30 PNGs.
+    Assertions: 30/30 files non-empty PASS; each state shows its text at 1440 and 360 PASS; at 360 the draft fills the whole screen (no table or sidebar visible) PASS; at 1440 it is a right-hand panel over the table PASS.
+    Extra frame copy: E12-step1.png (copy of trong-1440), E12-network.txt (n-a (driver)).
 
 - eval: E13
-  run_id: minted-them-can-E13-r1
+  run_id: r2-l12-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (15.5s)
-    __EXIT=0
+    1 passed (26.4s)
 
 - eval: E14
-  run_id: minted-them-can-E14-r1
+  run_id: minted-them-can-E14-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E15
-  run_id: minted-them-can-E15-r1
+  run_id: minted-them-can-E15-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
     35 tệp giao diện ngoài bản đồ
-    __EXIT=0
 
 - eval: E16
-  run_id: minted-them-can-E16-r1
+  run_id: minted-them-can-E16-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E17
-  run_id: r1-l16-1-20261207001716
+  run_id: r2-l16-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    __EXIT=0
+    (không có dòng tóm tắt; lệnh kết thúc sạch)
 
 - eval: E18
-  run_id: r1-l17-1-20261207001716
+  run_id: minted-them-can-E18-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (15.4s)
-    __EXIT=0
+    1 passed (29.5s)
 
 - eval: E19
-  run_id: minted-them-can-E19-r1
+  run_id: r2-l18-1-20261207024802
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/them-can/rang/chay.sh
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
   output: |
-    1 passed (13.1s)
-    __EXIT=0
+    1 passed (8.1s)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-them-can-SUITE-make_check-r1
-  exit_code: 2
-  verified_at: 2026-12-07T00:17:16Z
-  # Đỏ: 4 tệp test hỏng (8 test), gồm tools/proof_gate/proof-gate.test.ts "lưới xanh trên chính kho" (proof-gate báo 12 lỗi) và ca "thêm vòng implemented khai Bảng hàng mà thiếu chứng minh thì đỏ". Không gắn eval nào.
+  run_id: minted-them-can-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-07T02:48:02Z
 
 - cmd: npm run build
-  run_id: minted-them-can-SUITE-build-r1
+  run_id: minted-them-can-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-07T00:17:16Z
+  verified_at: 2026-12-07T02:48:02Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-them-can-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-them-can-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 2
-  verified_at: 2026-12-07T00:17:16Z
-  # Đỏ: 15 ca hỏng, 1828 qua, 1629 bỏ qua. Ca hỏng thuộc khuon-tao-moi.spec.ts (Thêm căn ở đầu màn, Hỏi-2 save slot empty), may-giu-nut.spec.ts, them-can-ho-so.spec.ts (ten can 360), ho-so-can-khuon.spec.ts (E5 no action for the viewer). Không gắn eval nào.
+  verified_at: 2026-12-07T02:48:02Z
+  output: |
+    5 ca đỏ, 1838 đạt, 1629 bỏ qua (19.0m). Tất cả nằm trong tests/e2e/may-giu-nut.spec.ts:
+    - [360] và [414], dòng 98, inventory × ListAgent và inventory × TeamLead (4 ca).
+    - [1440] dòng 182, ca phá trên trang thật «pha: ten 'Close', hai nut chinh o dau man». Dòng 208 đòi thông điệp khớp /^hai nut chinh: /, nhưng chỉ nhận được các thông điệp «ngoai cho: ...» và «chu tieng Anh: Close».
+    gac-hydration: 0 cảnh báo; gac-bien-dich: 0 dòng biên dịch, 0 dòng tải lại trong pha bài.
 
 ## Known limits
 
@@ -269,11 +260,13 @@ Lưu ý: hai lệnh suite `make check` và `DATABASE_URL= make e2e` đỏ (mã t
 
 ## Analyst
 
-Eval không-phân-biệt (xanh cả trên HEAD lẫn baseline, chứng minh harness chứ không phải tính năng): E14, E15. Cả hai là cổng thiết kế dùng chung (design floor, khuôn); coi là regression-guard có chủ ý, hoặc viết lại để khẳng định hành vi mới.
+Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải tính năng):
+- E14: `design-floor-s4.mjs`, cổng sàn thiết kế; xanh cả hai phía. Cần xác nhận đây là regression-guard có chủ ý hoặc viết lại để khẳng định hành vi mới.
+- E15: `design-floor-khuon.mjs --kiem`, bước chấm khuôn; xanh cả hai phía. Cùng yêu cầu như E14.
 
-Lệnh suite đỏ không gắn eval: `make check` và `DATABASE_URL= make e2e` (xem mục Lệnh suite). Verdict REJECT đến từ hai lệnh này, không từ eval nào.
+Lệnh fail không gắn eval: `DATABASE_URL= make e2e` (5 ca ở tests/e2e/may-giu-nut.spec.ts, xem khối suite). Đây là lý do REJECT của vòng này, cùng finding AC-8 trong review-findings.md.
 
-Baseline không đo:
+Baseline khong do
 - bash _acceptance/them-can/rang/chay.sh E1: bo qua baseline: tep _acceptance/them-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/them-can/rang/chay.sh E2: bo qua baseline: tep _acceptance/them-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/them-can/rang/chay.sh E3: bo qua baseline: tep _acceptance/them-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9539bd77a47fee7d99cce4ff469d4fc2909f7d76 — eval moi, chay tren code cu khong phan biet gi
@@ -297,4 +290,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: mọi eval E1 đến E19 xanh, nhưng hai lệnh suite `make check` (proof-gate và 3 tệp test khác đỏ) và `DATABASE_URL= make e2e` (15 ca đỏ) đỏ và không gắn eval nào. Verdict REJECT, trả về cho bước triển khai.
+Round 1: REJECT — suite và finding trong hợp đồng chưa đạt. Returned to implementation (commit 2cbf6222 sửa các finding vòng 1).
+Round 2: REJECT — mọi eval đạt, nhưng lệnh suite `DATABASE_URL= make e2e` đỏ ở 5 ca của tests/e2e/may-giu-nut.spec.ts và còn finding AC-8 (gắn sang căn khác từ căn chờ đã khớp bị chặn ở giao diện). Returned to implementation.
