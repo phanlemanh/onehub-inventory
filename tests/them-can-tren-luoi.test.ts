@@ -1,9 +1,16 @@
+// @vitest-environment jsdom
 // Roadmap row 12b (them-can-tren-luoi): the pure rules and the components of adding units on the inventory grid. One
 // describe block per task of the plan (docs/superpowers/plans/2026-12-08-them-can-tren-luoi.md), named as its verify
 // command filters it. Every new measure has its two-way pair on the same fixture: a positive control that passes and a
 // break case (a small variant made in the test) that fails with the sentence pinned in
 // _acceptance/them-can-tren-luoi/evals.yaml.
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { createElement, type ComponentProps } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { ActionPermissionProvider } from "@/components/candidate/action-permission";
+import { typedColumn } from "@/components/candidate/column-kind";
+import { DataRegion, type AddRowContext, type GridRow } from "@/components/candidate/data-region";
 
 import { nearCodes } from "@/modules/catalog";
 import { nearInCompany, type RunAs } from "@/modules/company-config/server";
@@ -28,6 +35,8 @@ import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-p
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
+
+import { tallGridViewport } from "./virtual-viewport";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/candidate/data-region", async (actual) => ({
@@ -299,5 +308,130 @@ describe("paste add", () => {
     );
     // The apply leaves every blocked row out, and only those.
     expect(applyChoices(NO_CHOICES, verdicts).skipRows).toEqual([2, 3, 4]);
+  });
+});
+
+describe("add row slot", () => {
+  beforeAll(() => {
+    tallGridViewport();
+    Element.prototype.getAnimations ??= () => [];
+    Element.prototype.scrollIntoView ??= () => {};
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    window.matchMedia ??= ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => cleanup());
+
+  const CODE = "Listing.unitNumber";
+  const TOWER = "Listing.buildingName";
+  const PRICE = "Listing.listPrice";
+  const COLUMNS = [
+    typedColumn({ field: CODE, header: "[mã]" }),
+    typedColumn({ field: TOWER, header: "[toà]" }),
+    typedColumn({ field: PRICE, header: "[giá]" }),
+  ];
+  const ROWS: GridRow[] = [
+    { id: "a", [CODE]: "1101", [TOWER]: "S1", [PRICE]: 2_710_000_000 },
+    { id: "b", [CODE]: "0606", [TOWER]: "S2", [PRICE]: 6_730_000_000 },
+    { id: "c", [CODE]: "0707", [TOWER]: "S2", [PRICE]: 5_100_000_000 },
+  ];
+  const slots = () => document.querySelectorAll('[data-slot="grid-add-row"]');
+  /** Every action permitted; the provider's children are given as createElement's arguments. */
+  const ALLOW = { permitted: () => true } as Omit<
+    ComponentProps<typeof ActionPermissionProvider>,
+    "children"
+  > as ComponentProps<typeof ActionPermissionProvider>;
+
+  /** Draws the region with an add row; returns the last context the slot was given. */
+  function show(props: Partial<Parameters<typeof DataRegion>[0]> = {}) {
+    const seen: { ctx: AddRowContext | null } = { ctx: null };
+    render(
+      createElement(
+        ActionPermissionProvider,
+        ALLOW,
+        createElement(DataRegion, {
+          title: "[vùng]",
+          columns: COLUMNS,
+          rows: ROWS,
+          groupBy: TOWER,
+          addRow: (ctx: AddRowContext) => {
+            seen.ctx = ctx;
+            return createElement("input", { "aria-label": "[dòng trống]" });
+          },
+          ...props,
+        }),
+      ),
+    );
+    return seen;
+  }
+  /** E2's check on one state: one add row where rows can be added, none while loading or failed. */
+  const expectSlots = (status: string, count: number) =>
+    expect(
+      count,
+      status === "loading" ? "add row shown while loading" : `add row count in ${status}`,
+    ).toBe(status === "loading" || status === "error" ? 0 : 1);
+
+  it("one add row after the last row of the last tower group, in ready, empty and no-results", () => {
+    show({ initialView: { filters: {}, sort: [], grouped: true, hidden: [] } });
+    expectSlots("ready", slots().length);
+    const drawn = document.querySelectorAll("tbody tr[data-row-id]");
+    const last = drawn[drawn.length - 1]!;
+    expect(last.getAttribute("data-row-id")).toBe("c");
+    expect(
+      last.compareDocumentPosition(slots()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    cleanup();
+    show({ rows: [] });
+    expectSlots("empty", slots().length);
+    cleanup();
+    show({ initialFilters: { [CODE]: "zzzz" } });
+    expectSlots("no-results", slots().length);
+  });
+
+  it("no add row while loading or after an error", () => {
+    show({ status: "loading" });
+    expectSlots("loading", slots().length);
+    cleanup();
+    show({ status: "error", onRetry: () => {} });
+    expectSlots("error", slots().length);
+  });
+
+  it("the context names the columns shown, in order, and the rows the filters leave", () => {
+    const all = show();
+    expect(all.ctx?.visibleFields).toEqual([CODE, TOWER, PRICE]);
+    expect([...(all.ctx?.shownIds ?? [])].sort()).toEqual(["a", "b", "c"]);
+    cleanup();
+    const narrowed = show({ hiddenAtFirst: [TOWER], initialFilters: { [CODE]: "1101" } });
+    expect(narrowed.ctx?.visibleFields).toEqual([CODE, PRICE]);
+    expect([...(narrowed.ctx?.shownIds ?? [])]).toEqual(["a"]);
+  });
+
+  it("break case: a region that draws the add row while loading fails with the pinned sentence", () => {
+    render(
+      createElement(
+        ActionPermissionProvider,
+        ALLOW,
+        createElement(DataRegion, {
+          title: "[vùng]",
+          columns: COLUMNS,
+          rows: ROWS,
+          status: "loading",
+        }),
+        createElement("div", { "data-slot": "grid-add-row" }),
+      ),
+    );
+    expect(() => expectSlots("loading", slots().length)).toThrow("add row shown while loading");
   });
 });
