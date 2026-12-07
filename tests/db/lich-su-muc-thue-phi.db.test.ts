@@ -27,6 +27,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { NO_CHOICES } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { listingIdOf } from "@/modules/imports/server";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createListings } from "@/modules/listings/server";
 
@@ -591,6 +592,7 @@ async function listingWorld(suffix: string) {
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const listings = createListingsHandlers({ door, withCompany });
   const imports = createImportsHandlers({ door, withCompany });
+  const adds = createAddListingHandlers({ door, withCompany });
   const send = (url: string, method: string, body: unknown, c?: string) =>
     new Request(url, {
       method,
@@ -634,6 +636,12 @@ async function listingWorld(suffix: string) {
       id,
     );
     expect(res.status, `PATCH ${JSON.stringify(change)}`).toBe(200);
+  };
+  /** POST /api/v1/listings: the hand-made add of row 12, with the body its form sends. Returns the new listing's id. */
+  const add = async (who: Person, body: unknown): Promise<string> => {
+    const res = await adds.add(send(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who)));
+    expect(res.status, `POST /api/v1/listings ${JSON.stringify(body)}`).toBe(201);
+    return ((await res.json()) as { id: string }).id;
   };
   /** One import through the real door of row 11: preview, open, then one batch when the preview lets it apply. */
   const importFile = async (who: Person, headers: string[], rows: string[][], choices: unknown) => {
@@ -686,7 +694,7 @@ async function listingWorld(suffix: string) {
     const t = r.rows[0]?.t;
     return t === undefined || t === null ? null : BigInt(t);
   };
-  return { w, patch, importFile, clock, stamp };
+  return { w, patch, add, importFile, clock, stamp };
 }
 
 describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
@@ -872,6 +880,40 @@ describe("lối ghi giữ hay đặt lúc đặt giá (AC-1)", () => {
 
     expect(count).toBe(10);
     console.log("lua-ghi-10-o: 10 lối (nhap-lai: cửa nhập không ghi lên dòng)");
+  }, 120_000);
+
+  // Row 12's join (tests/them-can-canh-noi.test.ts, them-can A7): the hand-made add, POST /api/v1/listings, is a create
+  // like tao-tin, so it sets price_set_at to the database time of the write — with a price, and without one, since
+  // AC-3 counts «tạo tin» among the paths that set it and the trigger stamps every insert.
+  it("lua-ghi-tao-tin-tay: the hand-made add sets price_set_at to the time of the write, with or without a price", async () => {
+    const { w, add, clock, stamp } = await listingWorld("tao_tay");
+    const units = (
+      await w.db.owner.query<{ upi: string }>("select upi from catalog_units order by upi limit 2")
+    ).rows;
+    const ids: Record<string, string> = {};
+    for (const [key, body] of [
+      ["co-gia", { unit: { upi: units[0]!.upi }, listPrice: "2,9 tỷ" }],
+      ["khong-gia", { unit: { upi: units[1]!.upi } }],
+    ] as const) {
+      const t0 = await clock();
+      const id = await add("LA", body);
+      const t1 = await clock();
+      const after = await stamp(id);
+      expect(after !== null && after >= t0 && after <= t1, `lua-ghi-tao-tin-tay: ${key}`).toBe(
+        true,
+      );
+      ids[key] = id;
+    }
+    const prices = (
+      await w.db.owner.query<{ id: string; p: string | null }>(
+        "select id::text, list_price::text as p from listings where id = any($1::uuid[])",
+        [Object.values(ids)],
+      )
+    ).rows;
+    expect(Object.fromEntries(prices.map((r) => [r.id, r.p]))).toEqual({
+      [ids["co-gia"]!]: "2900000000",
+      [ids["khong-gia"]!]: null,
+    });
   }, 120_000);
 });
 
