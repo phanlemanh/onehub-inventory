@@ -53,9 +53,9 @@ done
 applied=0
 for path in $(find "$dir" -maxdepth 1 -name '[0-9][0-9][0-9]_*.sql' | sort); do
   file="$(basename "$path")"
-  if printf '%s\n' "$done_list" | grep -qxF "$file"; then
-    continue
-  fi
+  # A match inside bash, with no pipe: `printf | grep -q` under pipefail reads «applied» as «not applied» when grep
+  # stops at the match and printf dies of SIGPIPE writing the rest (E8, round 1).
+  case $'\n'"$done_list"$'\n' in *$'\n'"$file"$'\n'*) continue ;; esac
   if ! { cat "$path"; printf "\ninsert into public.schema_migrations (name) values ('%s');\n" "$file"; } |
     pg_sql "$db" -1 -f - >/dev/null; then
     echo "lỗi khi áp $file — giao dịch đã huỷ, sổ không ghi tệp này" >&2

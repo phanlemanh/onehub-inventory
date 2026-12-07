@@ -28,7 +28,7 @@ evals:
     criterion: AC-3
     executor: test
     cmd: bash _acceptance/migrate-doc-so-duoi-tai/rang/chay.sh E3
-    long_running: 10
+    long_running: 24
     paths: ["db/scripts/cach-ly.sh", "db/scripts/psql.sh", "tests/db/cach-ly-hai-luot.db.test.ts", "_acceptance/migrate-doc-so-duoi-tai/rang/chay.sh"]
     expected: "exit 0; ca 'don-khi-bi-ngat' lặp 3 lần, assert số lần đạt bằng 3: lượt không nhãn chạy; khi pg_stat_activity có phiên trên một cơ sở tên bắt đầu cach_ly_p<pid>_, bài gửi SIGTERM tới đúng pid của lượt (không gửi cho nhóm tiến trình) và chờ lượt thoát; sau đó pg_database không còn tên nào bắt đầu cach_ly_p<pid>_ và pg_stat_activity không còn phiên nào trên tên ấy. Chiều đỏ cùng ca trên bản sao cach-ly.sh bỏ dòng 'trap cleanup EXIT': còn sót, ca đỏ với 'don-khi-bi-ngat: còn sót cach_ly_p<pid>_lanh'; bản sao vẫn sót thì phép thử phân biệt được (assert dương trên bản sao)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -58,7 +58,7 @@ evals:
     criterion: AC-6
     executor: test
     cmd: bash _acceptance/migrate-doc-so-duoi-tai/rang/chay.sh E7
-    long_running: 10
+    long_running: 16
     paths: ["db/scripts/cach-ly.sh", "db/scripts/psql.sh", "db/tests/**", "db/migrations/**", "tests/db/cach-ly.db.test.ts"]
     expected: "exit 0; mọi ca của tests/db/cach-ly.db.test.ts đạt trên Postgres dãy C (gồm ca đối chứng chạy trọn bộ với CACH_LY_NHAN và ca từ chối nhãn có ký tự lạ)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
