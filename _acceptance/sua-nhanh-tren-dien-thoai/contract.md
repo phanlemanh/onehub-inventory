@@ -97,7 +97,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 |---|---|---|---|---|
-| inventory | được — đổi giá, đổi trạng thái từ hồ sơ trên điện thoại (AC-1…9) | được — như Đầu chủ, trừ nấc «Đang bán» (AC-3) | được — như Đầu chủ (AC-1…9) | không — giá và trạng thái chỉ đọc (AC-7) |
+| inventory | được — đổi giá, đổi trạng thái từ hồ sơ trên điện thoại (AC-1…9) | được — như Đầu chủ, trừ nấc «Đang bán» (AC-3) | được — như Đầu chủ (AC-1…9) | chặn — giá và trạng thái chỉ đọc, không nút sửa (AC-7) |
 
 ## Out of scope
 
