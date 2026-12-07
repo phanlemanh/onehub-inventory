@@ -4,9 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 V="npx vitest run --coverage.enabled=false --reporter=verbose"
 VDB="npx vitest run -c vitest.db.config.ts --reporter=verbose"
-PW="npx playwright test"
+# Browser specs without a database run as CI does: DATABASE_URL empty, two workers (batch rule).
+PW="env DATABASE_URL= npx playwright test --workers=2"
 PWDB="npx playwright test -c playwright.db.config.ts"
-export DB_LANE="${DB_LANE:-p}" DB_PORT="${DB_PORT:-5595}"
+export DB_LANE="${DB_LANE:-p}" DB_PORT="${DB_PORT:-5573}"
 case "${1:-}" in
   E1) $V src/modules/contacts/contacts-http.test.ts -t "danh sách" && $VDB tests/db/lien-he.db.test.ts -t "danh sách" \
       && $PW tests/e2e/lien-he.spec.ts --grep "danh sách" && $PWDB tests/e2e-db/lien-he.spec.ts --grep "danh sách" ;;
