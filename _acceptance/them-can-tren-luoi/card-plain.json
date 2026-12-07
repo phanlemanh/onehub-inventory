@@ -1,0 +1,41 @@
+{
+  "feature_plain": "Đầu chủ thêm căn ngay cuối Bảng hàng như gõ Sheet: gõ mã vào dòng trống rồi Enter là có căn, hoặc dán cả khối từ Sheet và xem trước rồi mới ghi.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ hiện một dòng trống cuối Bảng hàng cho Đầu chủ và Trưởng nhóm; Đầu khách và Quản trị sàn không thấy, và máy chủ cũng từ chối nếu họ gọi thẳng." },
+    { "id": "AC-2", "p": "Sẽ gợi ý đúng các căn mà ô tìm mã của hàng 12 trả; mã có ở nhiều toà thì mỗi toà một dòng, không dòng nào chọn sẵn; một căn không hiện hai lần (sửa lỗi hàng 12)." },
+    { "id": "AC-3", "p": "Sẽ thêm căn ngay khi Enter với mã khớp đúng một căn, dòng mới vào đúng nhóm toà, con trỏ về dòng trống để gõ căn kế." },
+    { "id": "AC-4", "p": "Sẽ KHÔNG tạo căn lặng lẽ: mã không có hay nhiều toà chưa chọn thì mở bản nháp với mã điền sẵn; căn đã có tin thì báo kèm lối mở hồ sơ." },
+    { "id": "AC-5", "p": "Sẽ mở bước xem trước khi dán khối vào dòng trống, nói từng dòng sẽ thêm và từng dòng bị chặn kèm lý do, chưa ghi gì." },
+    { "id": "AC-6", "p": "Sẽ ghi chỉ các dòng hợp lệ khi bấm áp, mang theo tình trạng, giá và cột riêng của sàn (theo Hỏi-5); huỷ thì không ghi; hoàn tác thì gỡ cả lượt." },
+    { "id": "AC-7", "p": "Sẽ giữ cách dán sửa ô của hàng 5 khi khối dán bắt đầu ở dòng có sẵn, phần tràn chỉ được đếm và chỉ lối dán vào dòng trống." },
+    { "id": "AC-8", "p": "Sẽ cho Trưởng nhóm chọn Đầu chủ giữ căn: Enter mở bản nháp có ô chọn người giữ, dán thì chọn ở bước xem trước (theo Hỏi-4)." },
+    { "id": "AC-10", "p": "Sẽ sửa lỗi hàng 12: tick «Lấy lại thông tin» rồi xoá giá thì căn mới không còn giá cũ." },
+    { "id": "AC-11", "p": "Sẽ giữ bốn chỗ biên: sàn chưa có tin vẫn có dòng trống, mất mạng không mất mã đã gõ, căn bị lọc ẩn có thông báo, dán quá 200 dòng báo phần vượt." }
+  ],
+  "wont_do": [
+    { "id": "AC-9", "p": "Sẽ KHÔNG có dòng trống hay dán thêm căn trên điện thoại; nút «Thêm căn» ở đầu trang vẫn dùng được (theo Hỏi-1)." },
+    { "id": "OOS-1", "p": "Không sửa giá trị ngay trên bước xem trước — huỷ, sửa trong Sheet rồi dán lại." },
+    { "id": "OOS-2", "p": "Không hoàn tác từng căn vừa thêm bằng Enter — chỉ lượt dán có hoàn tác." },
+    { "id": "OOS-3", "p": "Không có dòng trống hay dán thêm căn trên điện thoại (theo Hỏi-1)." },
+    { "id": "OOS-4", "p": "Phần tràn khi dán từ dòng có sẵn không thành căn mới (theo Hỏi-2)." },
+    { "id": "OOS-5", "p": "Không làm «bấm mục còn thiếu để điền» của hàng 12 ở đây (theo Hỏi-3)." },
+    { "id": "OOS-6", "p": "Không thêm căn bằng gõ vào cột khác cột mã." },
+    { "id": "OOS-7", "p": "Không ghi căn được thêm từ lối nào; đo lối dòng trống bằng phiên nghiệm thu." }
+  ],
+  "scope_plain": "Phần cắt hay hoãn, mỗi mục một dòng:",
+  "coverage_plain": [
+    { "i": 0, "p": "Ba lối vào đều có tiêu chí: gõ từng mã (AC-2–AC-4), dán khối vào dòng trống (AC-5, AC-6), dán tràn từ dòng có sẵn (AC-7); nút «Thêm căn» cũ vẫn chạy (AC-9)." },
+    { "i": 1, "p": "Mọi kết quả tra mã đều có tiêu chí: đúng một căn, nhiều toà, không có, đã có tin, gần đúng, lặp trong khối." },
+    { "i": 2, "p": "Bốn vai đều đo: Đầu chủ, Trưởng nhóm có quyền thêm; Đầu khách và Quản trị sàn bị chặn cả trên màn lẫn máy chủ." },
+    { "i": 3, "p": "Khổ máy tính 1024 và 1440 cho mọi tiêu chí lưới; khổ điện thoại 360 và 414 cho AC-9." },
+    { "i": 4, "p": "Bốn chỗ biên thiết kế đã hứa có tiêu chí riêng (AC-11)." },
+    { "i": 5, "p": "Thước đủ: mỗi ô lối vào × kết quả tra mã mà hợp đồng hứa có ít nhất một tiêu chí; ô bỏ đã ghi ở phạm vi bỏ ngoài." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Hai lựa chọn máy đã tự quyết mà căn cứ không đủ (Trưởng nhóm Enter thì mở bản nháp; dán thì ghi cả các cột) — đã hạ thành Hỏi-4 và Hỏi-5 để anh chọn." },
+    { "i": 1, "p": "Phép đo dán chỉ kiểm giá và tình trạng trong khi hứa mọi cột — đã thêm bảng 9 cột viết trước và ca người đổi thứ tự cột." },
+    { "i": 2, "p": "Bốn chỗ biên thiết kế hứa mà chưa tiêu chí nào nhận — đã thêm AC-11 và bộ ảnh đủ 14 trạng thái." },
+    { "i": 3, "p": "Phép đo lỗi giá cũ của hàng 12 đo hai nửa rời nhau nên có thể lọt lỗi — đã đổi thành đo đi một vòng từ bản nháp tới máy chủ." },
+    { "i": 4, "p": "Câu «đếm được số căn thêm bằng dòng trống từ dữ liệu» sai vì không tách được nguồn — đã sửa lời, đo bằng phiên nghiệm thu." }
+  ]
+}

@@ -24,8 +24,8 @@ chủ ở đó).
 **Dán vào dòng trống.** `onPasteCapture` của `DataRegion` đã biết khối dán; khi ô đích là ô mã của dòng trống, khối
 không đi `planPaste` của hàng 5 mà đi khe «dán thêm» do trang Bảng hàng truyền vào. Trang `src/app/(app)/inventory/page.tsx`
 nối khe ấy với giao diện xem trước của mô-đun Nạp tệp (`src/modules/imports`): tiêu đề cột lấy từ các cột lưới bắt đầu ở
-cột mã, khối dán là các dòng; `POST /api/v1/imports/preview` → `markTable` đánh dấu từng dòng; dòng «unit-missing» bị
-chặn với lý do (không thành căn chờ ở lối này); áp → `POST /api/v1/imports` + `/batches`; hoàn tác → `/undo`. Bảng hàng
+cột mã, khối dán là các dòng; `POST /api/v1/imports/preview` → `markTable` đánh dấu từng dòng theo đúng luật Nạp tệp
+(theo Hỏi-6): mã không có trong danh mục hiện là «sẽ tạo căn chờ», đếm riêng, không luật mới; áp → `POST /api/v1/imports` + `/batches`; hoàn tác → `/undo`. Bảng hàng
 không import Nạp tệp, nên `architecture/modules.yaml` không đổi.
 
 **Dán tràn từ dòng có sẵn.** Giữ hàng 5; câu đếm `PASTE_COPY.beyondRows` thêm lời chỉ dán vào dòng trống (chỉ với vai
@@ -73,7 +73,7 @@ Câu hỏi cho chủ kho: Hỏi-1 lối điện thoại, Hỏi-2 dán tràn, H�
 | ST-inventory-vua-them      | inventory | dòng mới trong nhóm toà, nháy nền một lần; dòng trống trống lại                                                                         | gõ mã kế                     |
 | ST-inventory-khong-co      | inventory | bản nháp hàng 12 mở trong ngăn hồ sơ, ô mã có chữ đã gõ                                                                                 | điền bản nháp hay đóng       |
 | ST-inventory-da-co-tin     | inventory | câu «Căn này đã có trên Bảng hàng» + liên kết «Mở hồ sơ» trong dòng trống                                                               | mở hồ sơ hay gõ mã khác      |
-| ST-inventory-xem-truoc-dan | inventory | hộp xem trước: số dòng sẽ thêm, số dòng chặn, từng dòng chặn kèm lý do                                                                  | Áp hay Huỷ                   |
+| ST-inventory-xem-truoc-dan | inventory | hộp xem trước: số dòng sẽ thêm, số dòng sẽ tạo căn chờ, số dòng chặn, từng dòng chặn kèm lý do                                          | Áp hay Huỷ                   |
 | ST-inventory-da-ap         | inventory | các dòng mới trên Bảng hàng, thông báo «Đã thêm N căn» với Hoàn tác                                                                     | tiếp tục hay hoàn tác        |
 | ST-inventory-tran-day      | inventory | xem trước hàng 5 với câu «N dòng thừa dưới đáy bảng — dán vào dòng trống cuối bảng để thêm căn»                                         | áp phần sửa ô                |
 | ST-inventory-loi           | inventory | câu lỗi trong dòng trống, mã giữ nguyên                                                                                                 | Enter lại                    |
@@ -85,7 +85,7 @@ Câu hỏi cho chủ kho: Hỏi-1 lối điện thoại, Hỏi-2 dán tràn, H�
 
 - Enter ở ô mã dòng trống: thêm (một căn) hay mở bản nháp (không có, nhiều toà, Trưởng nhóm); mũi tên lên/xuống đi trong
   gợi ý; Esc đóng gợi ý rồi xoá ô; Tab rời dòng trống như rời một ô.
-- Dán vào ô mã dòng trống: luôn qua xem trước, kể cả một dòng; tối đa 200 dòng một lần (gói của Nạp tệp), quá thì xem
+- Dán vào ô mã dòng trống: luôn qua xem trước, kể cả một dòng; tối đa 5000 dòng như Nạp tệp (ghi theo gói 200), quá thì xem
   trước báo phần vượt.
 - Khổ từ 768 px mới có dòng trống; dưới đó lưới là danh sách thẻ.
 - Dòng trống không vào sắp xếp, lọc hay nhóm; luôn ở cuối.

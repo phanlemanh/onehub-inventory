@@ -42,11 +42,12 @@ ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp t
   chọn, Then không lời ghi nào tới máy chủ và số dòng của Bảng hàng không đổi; bản nháp của hàng 12 mở trong ngăn hồ sơ
   với mã đã gõ điền sẵn ở ô mã; và When Enter với căn đã có tin rao đang mở, Then dòng trống nói căn ấy đã có trên
   Bảng hàng kèm lối mở hồ sơ của nó, không tin rao thứ hai nào được ghi.
-- AC-5 (cross-layer): Given Đầu chủ có một khối nhiều dòng trong Sheet (cột đầu là mã), When dán vào ô mã của dòng
-  trống, Then bước xem trước mở và chưa ghi gì: liệt từng dòng sẽ thêm và từng dòng bị chặn kèm lý do — mã không có
-  trong danh mục, mã có ở nhiều toà, căn đã có tin rao, mã lặp trong khối dán, giá trị sai ở một cột — cùng số dòng
-  mỗi loại; dòng có mã không có trong danh mục không thành căn chờ.
-- AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» thành tin rao mới qua
+- AC-5 (cross-layer, theo Hỏi-6): Given Đầu chủ có một khối nhiều dòng trong Sheet (cột đầu là mã), When dán vào ô mã
+  của dòng trống, Then bước xem trước mở và chưa ghi gì: liệt từng dòng sẽ thêm, từng dòng sẽ tạo căn chờ (mã không có
+  trong danh mục, đếm riêng, nói rõ trên màn) và từng dòng bị chặn kèm lý do — mã có ở nhiều toà, căn đã có tin rao,
+  mã lặp trong khối dán, giá trị sai ở một cột — cùng số dòng mỗi loại; luật đánh dấu là luật Nạp tệp của hàng 11, không
+  luật mới.
+- AC-6 (cross-layer): Given bước xem trước của AC-5, When bấm áp, Then chỉ các dòng «sẽ thêm» và «sẽ tạo căn chờ» thành tin rao mới qua
   đường Nạp tệp của hàng 11, và chúng hiện trên Bảng hàng; các cột đã dán ghép theo cột lưới đang hiện (kể cả khi người
   đã đổi thứ tự cột) theo Hỏi-5: tình trạng, giá và cột riêng của sàn được ghi; toà, dự án, diện tích, phòng ngủ (lấy
   từ danh mục) và lần xác nhận (của máy) bỏ qua, mỗi cột một câu báo trên bước xem trước; When bấm huỷ thay vì áp, Then
@@ -65,8 +66,8 @@ ranh giới mô-đun — lối dán do trang Bảng hàng nối mô-đun Nạp t
 - AC-11: Given Đầu chủ ở Bảng hàng khổ 1440, Then bốn nhánh biên của dòng trống giữ lời thiết kế: (a) sàn chưa có tin
   rao nào — câu trống như cũ và dòng trống vẫn ở dưới; (b) Enter khi lời ghi hỏng mạng — dòng trống nói không thêm
   được, mã đã gõ giữ nguyên, Enter lại thì thêm; (c) thêm xong mà bộ lọc đang bật giấu căn ấy — thông báo nói đã thêm
-  và đang bị lọc ẩn; (d) dán khối hơn 200 dòng — bước xem trước nhận 200 dòng đầu và báo số dòng vượt, không cắt lặng
-  lẽ.
+  và đang bị lọc ẩn; (d) dán khối vượt trần dòng của Nạp tệp (5000) — bước xem trước báo số dòng vượt, không cắt lặng
+  lẽ (theo Hỏi-6).
 
 ## Coverage
 
@@ -78,7 +79,7 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
   AC-5) · gần đúng (AC-2) · lặp trong khối (AC-5).
 - Vai: Đầu chủ (AC-1, AC-3–AC-7) · Trưởng nhóm (AC-1, AC-8) · Đầu khách và Quản trị sàn (AC-1, AC-7).
 - Khổ: 1024 và 1440 (AC-1–AC-8) · 360 và 414 (AC-9).
-- Nhánh biên của thiết kế: bảng trống, lỗi mạng, bị lọc ẩn, quá 200 dòng (AC-11).
+- Nhánh biên của thiết kế: bảng trống, lỗi mạng, bị lọc ẩn, vượt trần dòng (AC-11).
 - Thước CE: mỗi ô của bảng Lối vào × Kết quả tra mã mà hợp đồng hứa có ít nhất một tiêu chí; ô Later/Never ở Out of
   scope.
 
@@ -106,6 +107,7 @@ Quét không gian tiêu chí theo bốn trục (máy quét tay ở bước thi�
 - Hoàn tác từng căn vừa thêm bằng Enter — chỉ lượt dán có hoàn tác cả lượt.
 - Dòng trống hay dán thêm căn trên điện thoại (theo Hỏi-1).
 - Phần tràn khi dán từ dòng có sẵn thành căn mới (theo Hỏi-2).
+- Luật riêng cho lối dán khác Nạp tệp (chặn mã lạ, trần dòng thấp hơn) — theo Hỏi-6, đổi thì việc lên T3.
 - Vế «bấm một mục thiếu để sửa» của AC-13 hàng 12 (theo Hỏi-3).
 - Thêm căn bằng gõ vào cột khác cột mã của dòng trống.
 - Dấu nguồn (dòng trống / dán / tệp / bản nháp) trên tin rao để đếm từng lối — đo lối dòng trống bằng phiên nghiệm thu.
