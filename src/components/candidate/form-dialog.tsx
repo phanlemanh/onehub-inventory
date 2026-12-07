@@ -64,6 +64,9 @@ export function FieldMissing({ field }: { field: string }) {
 export function InDialog({ value, children }: { value: boolean; children: ReactNode }) {
   return <InDialogContext.Provider value={value}>{children}</InDialogContext.Provider>;
 }
+export function useInDialog(): boolean {
+  return useContext(InDialogContext);
+}
 
 /**
  * A short form in a dialog (row 9, the one way a screen asks for a few fields): title, one sentence of what happens,

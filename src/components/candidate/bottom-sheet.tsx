@@ -5,7 +5,10 @@
 // reader, a body and a foot; Esc and a tap on the backdrop close it, and the focus goes back where the caller says.
 import type { ReactNode } from "react";
 
+import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
+import { useInDialog } from "./form-dialog";
 
 /** Where the focus goes when the sheet closes: an element, or false to leave it where it is (a dialog opens next). */
 export type BottomSheetReturn = () => HTMLElement | null | false;
@@ -22,8 +25,17 @@ export interface BottomSheetProps {
 }
 
 export function BottomSheet({ open, onClose, title, children, returnFocus }: BottomSheetProps) {
+  // Inside an open dialog (the record on a phone) the sheet is nested, and a nested Base UI dialog draws no backdrop:
+  // nothing would take the tap outside. It draws the kit's dialog backdrop anyway (the
+  // kit's Sheet keeps its own unexported, and both sit on the same Base UI dialog), as FormDialog does (row 3g).
+  const nested = useInDialog();
   return (
     <Sheet open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      {nested ? (
+        <DialogPortal>
+          <DialogOverlay forceRender data-slot="bottom-sheet-backdrop" />
+        </DialogPortal>
+      ) : null}
       <SheetContent side="bottom" showCloseButton={false} finalFocus={returnFocus ?? true}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>

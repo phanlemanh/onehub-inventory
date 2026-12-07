@@ -117,7 +117,12 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
       await input.fill(money(was + 50_000_000));
       if (way === "Thôi") await sheet(page).getByRole("button", { name: "Thôi" }).click();
       else if (way === "Escape") await page.keyboard.press("Escape");
-      else await page.mouse.click(10, 10);
+      else {
+        // The sheet is nested in the record's dialog: its own backdrop takes the tap above it.
+        const backdrop = page.locator('[data-slot="bottom-sheet-backdrop"]');
+        await expect(backdrop, "AC-1: ngăn lồng trong hồ sơ không có nền").toBeVisible();
+        await page.mouse.click(10, 10);
+      }
       await expect(sheet(page), `AC-1: ${way} để ngăn mở`).toHaveCount(0);
     }
     expect(await saves(page), "AC-1: đóng ngăn mà ghi").toEqual([]);
