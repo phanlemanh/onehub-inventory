@@ -2,15 +2,33 @@ import { redirect } from "next/navigation";
 
 import { PageState, loginHref } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
-import { CONTACT_TYPES, SAMPLE_TEAM, type ContactType } from "@/modules/contacts";
+import {
+  CONTACT_TYPES,
+  SAMPLE_TEAM,
+  SAMPLE_VIEWER_ROLE,
+  type ContactType,
+} from "@/modules/contacts";
 import { myContacts } from "@/modules/contacts/server";
-import { LiveContactsScreen, SampleContactsScreen } from "@/modules/contacts/ui";
+import {
+  LiveContactsScreen,
+  SampleContactsScreen,
+  type ContactsState,
+} from "@/modules/contacts/ui";
 import { allowedScope } from "@/modules/identity";
 
 import { inventorySource, standInRole } from "../inventory-source";
 import { CONTACTS_WORDS } from "./contacts-words";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The region states `?state=` may open on the sample company, as on the Grid's other sample screens. */
+const SAMPLE_STATES: readonly ContactsState[] = [
+  "loading",
+  "error",
+  "partial",
+  "forbidden",
+  "empty",
+];
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -65,8 +83,10 @@ export default async function ContactsPage({ searchParams }: Props) {
     );
   }
 
-  // The sample company (no database, off production): `?role=` stands in for the session's role.
-  const role = standInRole(source, first(query.role), process.env.NODE_ENV);
+  // The sample company (no database, off production): `?role=` stands in for the session's role. Without one, the
+  // sample's viewer is a list agent, the role the sample contacts are written for: the screen opens like the Grid's
+  // other sample screens instead of «not allowed» (row 13a, round 1 of the gate).
+  const role = standInRole(source, first(query.role) ?? SAMPLE_VIEWER_ROLE, process.env.NODE_ENV);
   const roles = role ? [role] : [];
   if (allowedScope(roles, "viewContacts") === null)
     return <PageState kind="forbidden" homeHref="/" />;
@@ -79,12 +99,19 @@ export default async function ContactsPage({ searchParams }: Props) {
     scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
   };
+  // Off production, `?state=` opens a state of the region, as /inventory does (the register's region cases open it).
+  const asked = first(query.state);
+  const state =
+    process.env.NODE_ENV !== "production" && SAMPLE_STATES.includes(asked as ContactsState)
+      ? (asked as ContactsState)
+      : "ready";
   return (
     <SampleContactsScreen
       key={`${role ?? ""}-${contactType ?? ""}`}
       sample={sample}
       roles={roles}
       {...common}
+      state={state}
       {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
     />
   );

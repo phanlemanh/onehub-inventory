@@ -3,6 +3,9 @@
 // (method and path, never what was typed). The list (E1), the reveal (E2), adding (E3), editing (E4), removing (E5),
 // merging (E6), the four widths (E9) and axe, light and dark (E9). What needs a server — the GET, two sessions, who may
 // do what with real roles, the lookup of a number — is tests/e2e-db/lien-he.spec.ts.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -19,7 +22,7 @@ import {
 import { CONTACTS_COPY as C } from "../../src/modules/contacts/ui/contacts-copy";
 import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
-import { pageReady, themKieu } from "./sua-trang";
+import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
 const W = {
   contact: label("Contact"),
@@ -160,6 +163,17 @@ test.describe("lien-he", () => {
       .locator('td[data-col-id="Contact.fullName"]')
       .evaluateAll((tds) => tds.map((td) => (td.textContent ?? "").trim()));
     expect(new Set(names)).toEqual(new Set(want));
+  });
+
+  test("danh sách: with no role in the address the sample company opens as a list agent", async ({
+    page,
+  }, info) => {
+    test.skip(!TWO.has(info.project.name), "1440 and 360");
+    await page.goto("/contacts");
+    await regionReady(page);
+    await expect(page.getByRole("heading", { name: FRAME_COPY.forbidden.title })).toHaveCount(0);
+    expect(await headers(page)).toEqual(HEADERS);
+    await expect(row(page, OWN_OWNER.id)).toHaveCount(1);
   });
 
   test("danh sách: ?loai=Buyer opens the list at the buyers and the crumb says so", async ({
@@ -450,4 +464,48 @@ test.describe("lien-he", () => {
         "hop-gop",
       ).toEqual([]);
     });
+
+  // SHOTS_DIR=<dir> saves the frames E9U looks at, and the Evidence Gate shows, at 360 and 1440: the grid light and
+  // dark, the record read and being edited, the draft, the merge and remove dialogs, and a role that may not see it.
+  test("ảnh cổng: the eight states of the Contacts screen, saved when SHOTS_DIR is set", async ({
+    page,
+  }, info) => {
+    const dir = process.env["SHOTS_DIR"];
+    test.skip(!dir, "only with SHOTS_DIR");
+    test.skip(!TWO.has(info.project.name), "1440 and 360");
+    mkdirSync(dir!, { recursive: true });
+    const save = async (state: string) => {
+      await dungYen(page);
+      await chupAnh(page, { path: join(dir!, `E9U-${state}-${info.project.name}.png`) });
+    };
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page, "TeamLead");
+    await save("luoi-toi");
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "TeamLead");
+    await save("luoi");
+    await open(page, "TeamLead", `&record=${OWN_OWNER.id}`);
+    await expect(record(page)).toHaveAttribute("data-record-mode", "read");
+    await save("ho-so");
+    await record(page).getByRole("button", { name: W.edit }).click();
+    await expect(record(page)).toHaveAttribute("data-record-mode", "edit");
+    await save("ho-so-sua");
+    await open(page, "TeamLead", "&them=1");
+    await expect(record(page)).toHaveAttribute("data-record-mode", "draft");
+    await save("nhap");
+    await open(page, "TeamLead");
+    await openMenu(page, OWN_OWNER.name);
+    await page.getByRole("menuitem", { name: W.mergeWith }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await save("hop-gop");
+    await open(page, "TeamLead");
+    await openMenu(page, REMOVABLE.name);
+    await page.getByRole("menuitem", { name: W.remove }).click();
+    await expect(askBox(page)).toBeVisible();
+    await save("hop-xoa");
+    await page.goto("/contacts?role=CompanyAdmin");
+    await pageReady(page);
+    await expect(page.getByRole("heading", { name: FRAME_COPY.forbidden.title })).toBeVisible();
+    await save("khong-quyen");
+  });
 });

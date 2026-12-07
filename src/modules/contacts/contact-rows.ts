@@ -8,11 +8,15 @@ import {
   type ContactRow,
   type ContactType,
 } from "./contacts";
+import type { Role } from "@/generated/ontology";
+
 import { phoneTail, readPhone } from "./phone";
 import { contactTypesOf, phoneList, type SampleContacts } from "./sample";
 
 /** The stand-in viewer of the sample company, and the other members who made the rest of the contacts. */
 export const SAMPLE_VIEWER = "[Tên] Bạn";
+/** The stand-in viewer's role when the address names none: the role these sample contacts are written for. */
+export const SAMPLE_VIEWER_ROLE: Role = "ListAgent";
 const SAMPLE_MEMBERS = ["[Tên] Đồng nghiệp 02", "[Tên] Đồng nghiệp 03"];
 /** Everyone the sample company has, for the member-in-charge choice of a team lead. */
 export const SAMPLE_TEAM: readonly ContactMember[] = [SAMPLE_VIEWER, ...SAMPLE_MEMBERS].map(
