@@ -33,12 +33,12 @@ một lưới chung cho mọi liên hệ của sàn, hồ sơ liên hệ trong n
 | Mặt | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Khung và bố cục | khác — có lý do | `tests/e2e-db/lien-he.spec.ts`: trang mẫu không đăng nhập nên mục «Liên hệ» (gắn quyền xem liên hệ) và cột thứ hai không hiện; đăng nhập thì có, ca «danh sách» kiểm mục ấy và bốn dòng theo loại; phần còn lại như ảnh 1440: App Shell, đầu màn, khung vùng có tên, thanh công cụ, lưới, chân bảng ở cùng chỗ như Bảng hàng |
-| Cột chính và góc nhìn | khác — có lý do | `_acceptance/lien-he-tren-luoi/design.md`: cột đầu là Tên liên hệ, bảy cột của liên hệ; không nhóm theo toà và không «Thêm góc nhìn» vì liên hệ không có trường nhóm và góc nhìn để sau MVP |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột đầu là Tên liên hệ, bảy cột của liên hệ; không nhóm theo toà và không «Thêm góc nhìn» vì liên hệ không có trường nhóm và góc nhìn để sau MVP |
 | Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: số dòng, Cột, Toàn màn hình; hàng lọc dưới mỗi đầu cột, mũi tên sắp xếp ở mọi đầu cột như Bảng hàng |
 | Bảng | giống | ảnh 1440: cột số dòng ghim, cột đầu ghim, kẻ dọc giữa cột, mật độ dòng và «…» cuối dòng như Bảng hàng |
 | Mở chi tiết cạnh bảng | giống | ảnh 1440: chữ cột đầu là nút mở; hồ sơ trong ngăn cạnh bảng với ghim, trước, sau, đóng như Bảng hàng (evidence/contacts-ho-so-1440.png) |
 | Trạng thái tải, trống, lỗi | giống | ảnh 1440: vùng dùng chung trạng thái của `design/states.md`; ca «bốn khổ» của `tests/e2e/lien-he.spec.ts` mở trống, một phần và không đủ quyền |
-| Ghi và báo đã lưu | khác — có lý do | `_acceptance/lien-he-tren-luoi/design.md`: sửa tên trên ô có «Hoàn tác»; loại và số sửa trong hồ sơ bằng một «Sửa»; xoá và gộp hỏi trước và không hoàn tác |
+| Ghi và báo đã lưu | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: sửa tên trên ô có «Hoàn tác»; loại và số sửa trong hồ sơ bằng một «Sửa»; xoá và gộp hỏi trước và không hoàn tác |
 | Phím tắt | giống | ảnh 1440: cùng lưới nên cùng phím của `design/behaviors.md`; F2 mở ô tên, Enter ghi, Esc huỷ (ca «sửa» của `tests/e2e/lien-he.spec.ts`) |
 | Điện thoại | giống | ảnh 360: lưới cuộn ngang trong vùng, cột số dòng và cột đầu đứng yên, «…» trong khổ, trang không cuộn ngang như Bảng hàng |
 | Tốc độ mở màn | giống | ảnh 1024: trang đọc danh sách ở máy chủ, không gọi `/api/v1/contacts` lúc mở (ca «danh sách» của `tests/e2e-db/lien-he.spec.ts`); 50 dòng ít hơn 60 dòng của màn mẫu |
