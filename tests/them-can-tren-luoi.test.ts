@@ -10,7 +10,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ActionPermissionProvider } from "@/components/candidate/action-permission";
 import { typedColumn } from "@/components/candidate/column-kind";
-import { DataRegion, type AddRowContext, type GridRow } from "@/components/candidate/data-region";
+import {
+  DataRegion,
+  DRAFT_SEED_PARAM,
+  draftHref,
+  seededDraftHref,
+  type AddRowContext,
+  type GridRow,
+} from "@/components/candidate/data-region";
 
 import { nearCodes } from "@/modules/catalog";
 import { nearInCompany, type RunAs } from "@/modules/company-config/server";
@@ -32,7 +39,10 @@ import {
 } from "@/modules/imports/ui/paste-add-plan";
 import type { DbClient } from "@/modules/identity/server";
 import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-parts/draft-rules";
+import { readDraft, resetDraft } from "@/modules/listings/ui/record-parts/draft-state";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
+import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/draft-unit";
+import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 
@@ -433,5 +443,97 @@ describe("add row slot", () => {
       ),
     );
     expect(() => expectSlots("loading", slots().length)).toThrow("add row shown while loading");
+  });
+});
+
+describe("draft seed", () => {
+  const LABELS = {
+    unit: "[căn]",
+    building: "[toà]",
+    floor: "[tầng]",
+    livingArea: "[diện tích]",
+    propertyType: "[loại]",
+    propertyTypeValues: {},
+  } as unknown as RecordLabels;
+  const THREE = "T3-0808";
+  const tower = (n: number): FoundUnit => ({
+    kind: "unit",
+    unitKey: `unt_${n}`,
+    upi: `UPI-${n}`,
+    unitNumber: THREE,
+    buildingName: `S${n}`,
+    subdivisionName: "P1",
+    propertySubType: "Condominium",
+  });
+  const answerWith = (units: FoundUnit[]) =>
+    vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify({
+            code: new URL(url, "http://x").searchParams.get("code"),
+            units,
+            near: [],
+          }),
+        ),
+    );
+  /** E4's check: a code in several towers leaves the choice to the person. */
+  const expectNoneChosen = (chosen: FoundUnit | null) =>
+    expect(chosen, "suggestion preselected for a many-tower code").toBeNull();
+
+  afterEach(() => {
+    cleanup();
+    resetDraft();
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row", () => {
+    const plain = new URL(draftHref("/inventory", "?loc=1&ma=OLD"), "http://x").searchParams;
+    expect(plain.get("them")).toBe("1");
+    expect(plain.get("loc")).toBe("1");
+    expect(plain.has(DRAFT_SEED_PARAM)).toBe(false);
+    const seeded = new URL(seededDraftHref("/inventory", "?loc=1", "12A-05"), "http://x")
+      .searchParams;
+    expect(DRAFT_SEED_PARAM).toBe("ma");
+    expect(seeded.get("them")).toBe("1");
+    expect(seeded.get(DRAFT_SEED_PARAM)).toBe("12A-05");
+    expect(seeded.get("loc")).toBe("1");
+    // No seed: the same address as draftHref.
+    expect(seededDraftHref("/inventory", "?loc=1", "")).toBe(draftHref("/inventory", "?loc=1"));
+  });
+
+  it("the draft opened with a code shows it and searches it; a code in three towers chooses none", async () => {
+    const fetch = answerWith([tower(1), tower(2), tower(3)]);
+    vi.stubGlobal("fetch", fetch);
+    window.history.replaceState(null, "", seededDraftHref("/inventory", "", THREE));
+    render(createElement(DraftUnit, { labels: LABELS }));
+    const input = document.getElementById(DRAFT_INPUT_IDS.code) as HTMLInputElement;
+    expect(input.value).toBe(THREE);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(String(fetch.mock.calls[0]![0])).toBe(`/api/v1/catalog/units?code=${THREE}`);
+    // Let the answer land before reading what it chose.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(readDraft().code).toBe(THREE);
+    expectNoneChosen(readDraft().chosen);
+    expect(document.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+    // Break case: the first tower chosen for the person fails with the pinned sentence.
+    const preselected = chooseUnit(readDraft(), tower(1), THREE).chosen;
+    expect(() => expectNoneChosen(preselected)).toThrow(
+      "suggestion preselected for a many-tower code",
+    );
+  });
+
+  it("positive control: a code of one unit is chosen by itself, as when the person types it", async () => {
+    vi.stubGlobal("fetch", answerWith([tower(7)]));
+    window.history.replaceState(null, "", seededDraftHref("/inventory", "", THREE));
+    render(createElement(DraftUnit, { labels: LABELS }));
+    await vi.waitFor(() => expect(readDraft().chosen).toMatchObject({ upi: "UPI-7" }));
+  });
+
+  it("the draft opened without a code starts empty", () => {
+    vi.stubGlobal("fetch", answerWith([]));
+    window.history.replaceState(null, "", draftHref("/inventory", ""));
+    render(createElement(DraftUnit, { labels: LABELS }));
+    expect((document.getElementById(DRAFT_INPUT_IDS.code) as HTMLInputElement).value).toBe("");
   });
 });

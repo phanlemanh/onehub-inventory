@@ -2064,9 +2064,12 @@ export { GRID_COPY };
 // before leaving a record with something typed, and a state's own foot. Screens reach the panel through this door only.
 export {
   RecordFoot,
+  DRAFT_SEED_PARAM,
   draftHref,
   openDraftAddress,
   openRecordAddress,
+  openSeededDraftAddress,
+  seededDraftHref,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,
