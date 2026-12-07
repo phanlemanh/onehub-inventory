@@ -493,6 +493,13 @@ test.describe("lien-he", () => {
         let box: HTMLElement | null = td.parentElement;
         while (box && box.scrollWidth <= box.clientWidth) box = box.parentElement;
         const name = td.parentElement?.querySelector("td[data-pinned=start][data-last-col=start]");
+        // A cell already in full view past the frozen name is left alone (1440): scrolling it would slide the
+        // column's head under the frozen name (round 4 of row 13a, E9U at 1440).
+        if (box && name) {
+          const cell = td.getBoundingClientRect();
+          const room = box.getBoundingClientRect();
+          if (cell.left >= name.getBoundingClientRect().right && cell.right <= room.right) return;
+        }
         const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const at = (node.textContent ?? "").search(/\d{3}/);
