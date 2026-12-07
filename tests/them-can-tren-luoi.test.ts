@@ -4,7 +4,7 @@
 // command filters it. Every new measure has its two-way pair on the same fixture: a positive control that passes and a
 // break case (a small variant made in the test) that fails with the sentence pinned in
 // _acceptance/them-can-tren-luoi/evals.yaml.
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { createElement, type ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -34,10 +34,13 @@ import {
   pasteBlockOf,
   pasteTable,
   pasteVerdicts,
-  type PasteColumn,
+  withoutBlankEnd,
   type PasteVerdict,
 } from "@/modules/imports/ui/paste-add-plan";
+import { IMPORT_COPY, PASTE_ADD_COPY } from "@/modules/imports/ui/copy";
+import { PasteAddDialog, type PasteColumn } from "@/modules/imports/ui";
 import type { DbClient } from "@/modules/identity/server";
+import { SessionRoles } from "@/modules/identity/ui";
 import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { readDraft, resetDraft } from "@/modules/listings/ui/record-parts/draft-state";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
@@ -48,10 +51,19 @@ import type { FoundUnit } from "@/modules/listings/unit-search-types";
 
 import { tallGridViewport } from "./virtual-viewport";
 
+const { notified, refreshed } = vi.hoisted(() => ({ notified: vi.fn(), refreshed: vi.fn() }));
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/candidate/data-region", async (actual) => ({
   ...(await actual<object>()),
   openRecordAddress: vi.fn(),
+  openSeededDraftAddress: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshed }) }));
+// Results are reported in a toast; the tests read what was reported instead.
+vi.mock("@/components/templates/notify", async (actual) => ({
+  ...(await actual<object>()),
+  notifyResult: notified,
 }));
 
 /** A catalog unit whose latest closed listing asked 4 650 000 000 (E13). */
@@ -318,6 +330,224 @@ describe("paste add", () => {
     );
     // The apply leaves every blocked row out, and only those.
     expect(applyChoices(NO_CHOICES, verdicts).skipRows).toEqual([2, 3, 4]);
+  });
+
+  it("withoutBlankEnd drops the blank rows at the end of a block handed over already split", () => {
+    expect(withoutBlankEnd([["A1", "x"], [""], ["", " "]])).toEqual([["A1", "x"]]);
+    expect(withoutBlankEnd([[""], ["A1"]])).toEqual([[""], ["A1"]]);
+  });
+});
+
+describe("paste add dialog", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    notified.mockClear();
+  });
+
+  /** Three grid columns from the code on; the tower column is dropped (Hỏi-5). */
+  const COLS: PasteColumn[] = [
+    { field: "Listing.unitNumber", header: "[mã]" },
+    { field: "Listing.buildingName", header: "[toà]" },
+    { field: "Listing.listPrice", header: "[giá]" },
+  ];
+  /** One unit of the catalog, one code the catalog lacks, one code in three towers. */
+  const BLOCK = [
+    ["A-01", "[T1]", "2 tỷ"],
+    ["KHONG-CO", "[T2]", ""],
+    ["T3-0808", "", ""],
+  ];
+  const keep = (why: string) => ({ mark: "keep" as const, value: null, why });
+  const columnsOf = (headers: readonly string[]) =>
+    headers.map((header, index) => ({
+      index,
+      header,
+      target: [{ standard: "unitCode" }, { skip: true }, { standard: "Listing.listPrice" }][
+        index
+      ] as Target,
+      mark: "fixed" as const,
+      why: "chosen" as const,
+      learnLabel: null,
+    }));
+  /** The server's preview of BLOCK: as marked, then with the blocked row left out (the apply's own choices). */
+  function previewOf(headers: string[], rows: string[][], skipRows: readonly number[]) {
+    const cells = rows.map((_, r) =>
+      skipRows.includes(r)
+        ? [keep("row-skipped"), keep("row-skipped"), keep("row-skipped")]
+        : [
+            r === 0
+              ? { mark: "keep" as const, value: "unt_1", why: "catalog" }
+              : r === 1
+                ? { mark: "ask" as const, value: null, why: "not-in-catalog" }
+                : { mark: "ask" as const, value: null, why: "many-units" },
+            keep("column-skipped"),
+            keep("empty"),
+          ],
+    );
+    const fates = rows.map((_, r): MarkedTable["rows"][number] =>
+      skipRows.includes(r)
+        ? { fate: "skipped", unit: null }
+        : r === 0
+          ? { fate: "create", unit: { unitKey: "unt_1" } }
+          : r === 1
+            ? { fate: "create", unit: { newPending: "KHONG-CO" } }
+            : { fate: "blocked", unit: null },
+    );
+    const counts = { keep: 0, fixed: 0, ask: 0, block: 0 };
+    for (const row of cells) for (const c of row) counts[c.mark] += 1;
+    const table: MarkedTable = {
+      columns: columnsOf(headers),
+      cells,
+      rows: fates,
+      counts,
+      createCount: fates.filter((f) => f.fate === "create").length,
+      keptCount: 0,
+      notCreatedCount: 0,
+      canApply: counts.block === 0,
+      questions: [],
+    };
+    return table;
+  }
+  /** The import routes, answered as the server would; every call is kept. */
+  function serve() {
+    const calls: { url: string; body: unknown }[] = [];
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+      calls.push({ url, body });
+      const json = (value: unknown, status = 200) =>
+        new Response(JSON.stringify(value), { status });
+      if (url === "/api/v1/imports/preview") {
+        const b = body as { headers: string[]; rows: string[][]; choices: Choices };
+        return json(previewOf(b.headers, b.rows, b.choices.skipRows ?? []));
+      }
+      if (url === "/api/v1/imports/list-agents")
+        return json([{ userId: "00000000-0000-4000-8000-000000000001", name: "[Tên]" }]);
+      if (url === "/api/v1/imports") return json({ id: "run-1" }, 201);
+      if (url === "/api/v1/imports/run-1/batches") return json({ created: 2 });
+      if (url === "/api/v1/imports/run-1/undo") return json({ keptCodes: [] });
+      return json({ error: "not-found" }, 404);
+    });
+    vi.stubGlobal("fetch", fetch);
+    return calls;
+  }
+  const WRITES = /^\/api\/v1\/imports(\/[^/]+\/batches)?$/;
+  /** E8's check: the preview writes nothing before the person presses apply. */
+  const expectNoWrite = (urls: readonly string[]) =>
+    expect(
+      urls.filter((u) => WRITES.test(u)),
+      "paste wrote before apply",
+    ).toEqual([]);
+
+  function open(props: Partial<ComponentProps<typeof PasteAddDialog>> = {}) {
+    const applied = vi.fn();
+    const closed = vi.fn();
+    render(
+      createElement(
+        SessionRoles,
+        { roles: ["ListAgent"] } as unknown as ComponentProps<typeof SessionRoles>,
+        createElement(PasteAddDialog, {
+          open: true,
+          columns: COLS,
+          block: BLOCK,
+          pickAgent: false,
+          onApplied: applied,
+          onClose: closed,
+          ...props,
+        }),
+      ),
+    );
+    return { applied, closed };
+  }
+  const dialog = () => document.querySelector('[data-slot="them-can-xem-truoc-dan"]')!;
+  const applyButton = () =>
+    [...dialog().querySelectorAll("button")].find((b) =>
+      b.textContent?.startsWith(IMPORT_COPY.apply(2, 0).split(" ")[0]!),
+    )!;
+
+  it("previews the block, counts each kind, names the dropped column with its text, and writes nothing", async () => {
+    const calls = serve();
+    open();
+    await waitFor(() => expect(dialog().querySelector('[data-mark="add"]')?.textContent).toBe("1"));
+    expect(dialog().querySelector('[data-mark="pending"]')?.textContent).toBe("1");
+    expect(dialog().querySelector('[data-mark="blocked"]')?.textContent).toBe("1");
+    const text = dialog().textContent ?? "";
+    expect(text).toContain(PASTE_ADD_COPY.why["many-units"]);
+    expect(text).toContain(
+      PASTE_ADD_COPY.skipped([{ header: "[toà]", samples: ["[T1]", "[T2]"] }]),
+    );
+    // No row past the limit: no line for it.
+    expect(dialog().querySelector('[data-state="vuot-tran"]')).toBeNull();
+    // The first preview reads the block as pasted; the second the apply's own choices, the blocked row left out.
+    const previews = calls.filter((c) => c.url === "/api/v1/imports/preview");
+    expect(previews.map((c) => (c.body as { choices: Choices }).choices.skipRows ?? [])).toEqual([
+      [],
+      [2],
+    ]);
+    expectNoWrite(calls.map((c) => c.url));
+  });
+
+  it("break case: a preview that writes as it opens fails with the pinned sentence", () => {
+    expect(() => expectNoWrite(["/api/v1/imports/preview", "/api/v1/imports"])).toThrow(
+      "paste wrote before apply",
+    );
+  });
+
+  it("apply writes the rows the preview showed, reports with an undo, and the undo takes them back", async () => {
+    const calls = serve();
+    const { applied } = open();
+    await waitFor(() => expect(applyButton()).toBeDefined());
+    await waitFor(() =>
+      expect(
+        calls.filter((c) => c.url === "/api/v1/imports/preview").length,
+        "second preview",
+      ).toBe(2),
+    );
+    fireEvent.click(applyButton());
+    await waitFor(() => expect(applied).toHaveBeenCalledWith("run-1", 2));
+    const opened = calls.find((c) => c.url === "/api/v1/imports")!.body as {
+      choices: Choices;
+      expected: Record<string, number>;
+      fileName: string;
+    };
+    expect(opened.choices.skipRows).toEqual([2]);
+    // The counts the server checks are those of the apply's own choices (the blocked row left out).
+    expect(opened.expected).toEqual({ keep: 8, fixed: 0, ask: 1, block: 0, createCount: 2 });
+    expect(opened.fileName).toBe(PASTE_ADD_COPY.fileName);
+    expect(calls.filter((c) => c.url === "/api/v1/imports/run-1/batches")).toHaveLength(1);
+    expect(notified).toHaveBeenCalledTimes(1);
+    const report = notified.mock.calls[0]![0] as { message: string; undo?: () => void };
+    expect(report.message).toBe(PASTE_ADD_COPY.applied(2));
+    expect(report.undo).toBeTypeOf("function");
+    report.undo!();
+    await waitFor(() => expect(notified).toHaveBeenCalledTimes(2));
+    expect(calls.some((c) => c.url === "/api/v1/imports/run-1/undo")).toBe(true);
+    expect((notified.mock.calls[1]![0] as { message: string }).message).toBe(IMPORT_COPY.undone);
+    // The rows taken back leave the grid: the page reads its rows again.
+    expect(refreshed).toHaveBeenCalled();
+  });
+
+  it("a block over the row limit says how many rows are past it, at the top of the dialog", async () => {
+    serve();
+    const big = Array.from({ length: ROW_LIMIT + 5 }, (_, i) => [`M-${i}`, "", ""]);
+    open({ block: big });
+    const line = await waitFor(() => {
+      const found = dialog().querySelector('[data-state="vuot-tran"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(line.textContent).toBe(PASTE_ADD_COPY.over(5));
+  });
+
+  it("a team lead picks the list agent: apply without one writes nothing and says so at the picker", async () => {
+    const calls = serve();
+    open({ pickAgent: true });
+    await waitFor(() => expect(document.getElementById("chon-dau-chu")).not.toBeNull());
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url === "/api/v1/imports/preview").length).toBe(2),
+    );
+    fireEvent.click(applyButton());
+    expect(dialog().textContent).toContain(IMPORT_COPY.chooseAgentFirst);
+    expectNoWrite(calls.map((c) => c.url));
   });
 });
 

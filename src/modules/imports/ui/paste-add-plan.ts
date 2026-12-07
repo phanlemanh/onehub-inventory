@@ -28,12 +28,16 @@ const SAMPLE_LIMIT = 3;
 
 const blankRow = (row: readonly string[]) => row.every((cell) => cell.trim() === "");
 
-/** The rows of a pasted text, split as the grid splits a paste; blank lines at the end of the copy are not rows. */
-export function pasteBlockOf(text: string): string[][] {
-  const rows = parseDataGridClipboardText(text);
+/** A block without the blank rows at its end (a sheet's copy ends with a line break), for a block already split. */
+export function withoutBlankEnd<T extends readonly string[]>(rows: readonly T[]): T[] {
   let end = rows.length;
   while (end > 0 && blankRow(rows[end - 1]!)) end -= 1;
   return rows.slice(0, end);
+}
+
+/** The rows of a pasted text, split as the grid splits a paste; blank lines at the end of the copy are not rows. */
+export function pasteBlockOf(text: string): string[][] {
+  return withoutBlankEnd(parseDataGridClipboardText(text));
 }
 
 /** A paste that is a block (a tab or a line break, even one row) opens the preview; a single code fills the input. */
