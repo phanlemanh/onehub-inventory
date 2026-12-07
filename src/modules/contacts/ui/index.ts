@@ -10,3 +10,12 @@ export {
 } from "./owner-door";
 export { OWNER_COPY, type OwnerWords } from "./owner-copy";
 export { useOwnerPart, type OwnerPart } from "./owner-part";
+// Row 13a (`lien-he-tren-luoi`): the Contacts screen's grid and the door it writes through.
+export {
+  ContactsGrid,
+  SampleContactsScreen,
+  type ContactsState,
+  type ContactsWords,
+} from "./contacts-grid";
+export { sampleContactsDoor, type ContactsDoor } from "./contacts-door";
+export { CONTACTS_COPY } from "./contacts-copy";

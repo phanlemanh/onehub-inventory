@@ -8,3 +8,19 @@ vao: viewContacts
 nut: [createContact, updateContact, removeContact, mergeContacts, eraseContactPersonalData]
 nut_chung: []
 hien: [Contact]
+# The data region's states, then the contact record's and the screen's own states (row 13a, the state table of
+# _acceptance/lien-he-tren-luoi/design.md).
+states:
+  - loading
+  - empty
+  - error
+  - no-results
+  - forbidden
+  - partial
+  - long-text
+  - record-draft
+  - record-edit
+  - conflict
+  - offline
+  - merge
+  - still-owner

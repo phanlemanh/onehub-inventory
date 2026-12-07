@@ -1,0 +1,914 @@
+"use client";
+
+// The Contacts screen's grid (row 13a, design.md §5): the shared data region of the grid family, one row per contact of
+// the company, the record beside it (read, one edit button, «Thôi / Lưu» at the foot), a draft at `?them=1`, the «…» of a row
+// and of the record (edit, merge, remove), the merge dialog, and the refusal when a contact still owns units (Hỏi-4).
+// Every write goes through a ContactsDoor; a row never carries a full number.
+import { PencilIcon, PlusIcon, XIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+
+import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+import {
+  DataRegion,
+  RecordFoot,
+  draftHref,
+  openDraftAddress,
+  useRecordAsk,
+  useRecordLeave,
+  type GridRow,
+  type RecordView,
+  type RegionRecord,
+  type RegionStatus,
+} from "@/components/candidate/data-region";
+import { FormDialog } from "@/components/candidate/form-dialog";
+import { RecordField } from "@/components/candidate/record-field";
+import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
+import { PageHeader } from "@/components/templates/page-header";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
+import type { Role } from "@/generated/ontology";
+
+import {
+  CONTACT_TYPES,
+  PHONES_MAX,
+  contactInputProblems,
+  type ContactInput,
+  type ContactInputProblem,
+  type ContactRow,
+  type ContactType,
+} from "../contacts";
+import type { SampleContactRows } from "../contact-rows";
+import { maskedPhone, showPhone } from "../phone";
+import { SAMPLE_ID_PREFIX } from "../sample";
+
+import { CONTACTS_COPY as C } from "./contacts-copy";
+import { sampleContactsDoor, type ContactWrite, type ContactsDoor } from "./contacts-door";
+
+/** The screen's words from the label table, given by the page (the module does not read company-config). */
+export interface ContactsWords {
+  contact: string;
+  newContact: string;
+  draftBadge: string;
+  discardDraftQuestion: string;
+  discardDraft: string;
+  create: string;
+  save: string;
+  edit: string;
+  remove: string;
+  merge: string;
+  mergeWith: string;
+  reveal: string;
+  fullName: string;
+  contactTypes: string;
+  phones: string;
+  ownerOf: string;
+  createdBy: string;
+  createdAt: string;
+  types: Record<ContactType, string>;
+}
+
+/** The screen's states a development address may open (`?state=`), as the other grids do. */
+export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidden" | "empty";
+
+const PARTIAL_ROWS = 12;
+
+function columnsOf(w: ContactsWords): TypedColumn[] {
+  return [
+    typedColumn({ field: "Contact.fullName", header: w.fullName }),
+    customColumn({ code: "contactTypes", header: w.contactTypes, kind: "text" }),
+    customColumn({ code: "phone", header: w.phones, kind: "text" }),
+    customColumn({ code: "ownerOf", header: w.ownerOf, kind: "text" }),
+    customColumn({ code: "createdBy", header: w.createdBy, kind: "person" }),
+    customColumn({ code: "createdAt", header: w.createdAt, kind: "date" }),
+  ];
+}
+
+const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
+  types.map((t) => w.types[t]).join(", ");
+
+function gridRowOf(w: ContactsWords, c: ContactRow): GridRow {
+  return {
+    id: c.id,
+    "Contact.fullName": c.fullName,
+    "custom.contactTypes": typesText(w, c.contactTypes),
+    "custom.phone":
+      c.phoneCount > 1
+        ? `${maskedPhone(c.phoneTail)} ${C.morePhones(c.phoneCount - 1)}`
+        : maskedPhone(c.phoneTail),
+    "custom.ownerOf":
+      c.ownerOf.length === 0 ? C.ownsNone : C.ownsMore(c.ownerOf[0]!, c.ownerOf.length - 1),
+    "custom.createdBy": c.createdBy,
+    "custom.createdAt": c.createdAt,
+  };
+}
+
+/** What a draft or an edit holds while typed: the phones as typed, one input each. */
+interface ContactDraft {
+  fullName: string;
+  contactTypes: ContactType[];
+  phones: string[];
+}
+
+const emptyDraft = (): ContactDraft => ({ fullName: "", contactTypes: [], phones: [""] });
+
+function problemText(p: ContactInputProblem): string {
+  if (p.field === "fullName") return p.why === "missing" ? C.nameMissing : C.nameTooLong;
+  if (p.field === "contactTypes") return C.typesMissing;
+  if (p.why === "missing") return C.phonesMissing;
+  if (p.why === "too-many") return C.phonesTooMany;
+  return p.why === "invalid" ? C.phoneInvalid : C.phoneRepeated;
+}
+
+/** The three fields of a draft or an edit, with the errors the last «Lưu» found. */
+function ContactFields({
+  w,
+  mode,
+  draft,
+  set,
+  problems,
+  taken,
+}: {
+  w: ContactsWords;
+  mode: "draft" | "edit";
+  draft: ContactDraft;
+  set: (next: ContactDraft) => void;
+  problems: readonly ContactInputProblem[];
+  taken: { id: string; fullName: string; index: number } | null;
+}) {
+  const id = useId();
+  const of = (field: ContactInputProblem["field"], index?: number) =>
+    problems.find(
+      (p) => p.field === field && ("index" in p ? p.index === index : index === undefined),
+    );
+  const nameError = of("fullName");
+  const typesError = of("contactTypes");
+  const phonesError = of("phones");
+  return (
+    <div className="flex flex-col gap-3">
+      <RecordField
+        label={w.fullName}
+        mode={mode}
+        field="Contact.fullName"
+        htmlFor={`${id}-name`}
+        error={nameError ? problemText(nameError) : null}
+      >
+        <Input
+          id={`${id}-name`}
+          data-edit-field="fullName"
+          value={draft.fullName}
+          maxLength={120}
+          aria-invalid={nameError ? true : undefined}
+          onChange={(e) => set({ ...draft, fullName: e.target.value })}
+        />
+      </RecordField>
+      <RecordField
+        label={w.contactTypes}
+        mode={mode}
+        field="Contact.contactTypes"
+        error={typesError ? problemText(typesError) : null}
+      >
+        <div role="group" aria-label={w.contactTypes} className="grid grid-cols-2 gap-2">
+          {CONTACT_TYPES.map((t) => (
+            <label key={t} className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+              <Checkbox
+                aria-label={w.types[t]}
+                checked={draft.contactTypes.includes(t)}
+                onCheckedChange={(on) =>
+                  set({
+                    ...draft,
+                    contactTypes: on
+                      ? [...draft.contactTypes, t]
+                      : draft.contactTypes.filter((x) => x !== t),
+                  })
+                }
+              />
+              {w.types[t]}
+            </label>
+          ))}
+        </div>
+      </RecordField>
+      {draft.phones.map((phone, index) => {
+        const own = of("phones", index);
+        const takenHere = taken?.index === index ? taken : null;
+        const error = own
+          ? problemText(own)
+          : takenHere
+            ? C.numberTaken(takenHere.fullName)
+            : index === 0 && phonesError
+              ? problemText(phonesError)
+              : null;
+        return (
+          <RecordField
+            key={index}
+            label={index === 0 ? w.phones : ""}
+            mode={mode}
+            field="Contact.phones"
+            htmlFor={`${id}-phone-${index}`}
+            error={error}
+          >
+            <div className="flex items-center gap-1">
+              <Input
+                id={`${id}-phone-${index}`}
+                data-edit-field={`phone-${index}`}
+                inputMode="tel"
+                value={phone}
+                placeholder={C.phonePlaceholder}
+                aria-invalid={error ? true : undefined}
+                onChange={(e) =>
+                  set({
+                    ...draft,
+                    phones: draft.phones.map((p, i) => (i === index ? e.target.value : p)),
+                  })
+                }
+              />
+              {draft.phones.length > 1 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={C.removePhone(index + 1)}
+                  onClick={() =>
+                    set({ ...draft, phones: draft.phones.filter((_, i) => i !== index) })
+                  }
+                >
+                  <XIcon aria-hidden />
+                </Button>
+              ) : null}
+            </div>
+            {takenHere ? (
+              <Button
+                variant="link"
+                size="sm"
+                className="self-start"
+                nativeButton={false}
+                render={<Link href={`?record=${takenHere.id}`} />}
+              >
+                {C.openTaken(takenHere.fullName)}
+              </Button>
+            ) : null}
+          </RecordField>
+        );
+      })}
+      {draft.phones.length < PHONES_MAX ? (
+        <div className="flex md:ps-32">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-slot="contact-add-phone"
+            onClick={() => set({ ...draft, phones: [...draft.phones, ""] })}
+          >
+            <PlusIcon aria-hidden />
+            {C.addPhone}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const inputOf = (d: ContactDraft): ContactInput => ({
+  fullName: d.fullName,
+  contactTypes: d.contactTypes,
+  phones: d.phones,
+});
+
+/**
+ * Saving a draft or an edit: the browser's check first, then the door; a refusal tied to a field shows under it, any
+ * other on one line above the foot's buttons. Every field keeps what was typed.
+ */
+function useContactSave(
+  send: (input: ContactInput) => Promise<ContactWrite>,
+  onSaved: (row: ContactRow) => void,
+) {
+  const [problems, setProblems] = useState<ContactInputProblem[]>([]);
+  const [taken, setTaken] = useState<{ id: string; fullName: string; index: number } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{ latest: ContactRow; by: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async (draft: ContactDraft) => {
+    const input = inputOf(draft);
+    const found = contactInputProblems(input);
+    setProblems(found);
+    setTaken(null);
+    setFailed(null);
+    if (found.length > 0) return;
+    setBusy(true);
+    const result = await send(input);
+    setBusy(false);
+    if (result.kind === "saved") return onSaved(result.row);
+    if (result.why === "invalid") setProblems(result.problems ?? []);
+    else if (result.why === "number-taken" && result.taken) setTaken(result.taken);
+    else if (result.why === "conflict" && result.latest)
+      setConflict({ latest: result.latest, by: result.by ?? "" });
+    else if (result.why === "offline") setFailed(FRAME_COPY.saveFailedOffline.title);
+    else if (result.why === "forbidden") setFailed(FRAME_COPY.refusedAction);
+    else setFailed(C.editFailed);
+  };
+  return { problems, taken, failed, conflict, setConflict, busy, save };
+}
+
+function SaveFoot({
+  failed,
+  busy,
+  saveLabel,
+  onCancel,
+  onSave,
+}: {
+  failed: string | null;
+  busy: boolean;
+  saveLabel: string;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <RecordFoot>
+      <div data-slot="record-edit-foot" className="flex flex-col gap-2 border-t bg-background p-4">
+        {failed ? (
+          <p role="alert" data-slot="record-edit-error" className="text-sm text-destructive">
+            {failed}
+          </p>
+        ) : null}
+        <div className="flex items-center gap-2 md:justify-end">
+          <Button type="button" variant="outline" data-slot="record-edit-cancel" onClick={onCancel}>
+            {FRAME_COPY.confirm.cancel}
+          </Button>
+          <div className="max-md:flex-1">
+            <Button
+              type="button"
+              data-slot="record-edit-save"
+              disabled={busy}
+              className="w-full"
+              onClick={onSave}
+            >
+              {busy ? C.saving : saveLabel}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </RecordFoot>
+  );
+}
+
+function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The draft of a new contact in the record panel (`?them=1`). */
+function ContactDraftBody({
+  w,
+  door,
+  onAdded,
+  close,
+}: {
+  w: ContactsWords;
+  door: ContactsDoor;
+  onAdded: (row: ContactRow) => void;
+  close: () => void;
+}) {
+  const [draft, setDraft] = useState<ContactDraft>(emptyDraft);
+  const leave = {
+    dirty: !sameDraft(draft, emptyDraft()),
+    question: w.discardDraftQuestion,
+    why: FRAME_COPY.discard.why,
+    confirm: w.discardDraft,
+    stay: FRAME_COPY.discard.stay,
+  };
+  useRecordLeave(leave);
+  const { ask, dialog } = useRecordAsk();
+  const s = useContactSave((input) => door.add(input), onAdded);
+  return (
+    <div data-slot="contact-record" data-record-mode="draft" className="flex flex-col gap-4">
+      <ContactFields
+        w={w}
+        mode="draft"
+        draft={draft}
+        set={setDraft}
+        problems={s.problems}
+        taken={s.taken}
+      />
+      <SaveFoot
+        failed={s.failed}
+        busy={s.busy}
+        saveLabel={w.save}
+        onCancel={() => ask(close, leave)}
+        onSave={() => void s.save(draft)}
+      />
+      {dialog}
+    </div>
+  );
+}
+
+/** One contact in the record panel: read, or edited in place after the one edit button (lối A of the unit record). */
+function ContactRecordBody({
+  w,
+  row,
+  door,
+  editAtOpen,
+  onSaved,
+}: {
+  w: ContactsWords;
+  row: ContactRow;
+  door: ContactsDoor;
+  editAtOpen: boolean;
+  onSaved: (row: ContactRow) => void;
+}) {
+  const [shown, setShown] = useState<string[] | null>(null);
+  const [revealing, setRevealing] = useState(false);
+  const startOf = (r: ContactRow, numbers: readonly string[] | null): ContactDraft => ({
+    fullName: r.fullName,
+    contactTypes: [...r.contactTypes],
+    // The numbers are not in the row: an edit starts from the revealed numbers.
+    phones: numbers && numbers.length > 0 ? numbers.map(showPhone) : [""],
+  });
+  const [editing, setEditing] = useState(false);
+  const [base, setBase] = useState(row);
+  const [start, setStart] = useState<ContactDraft>(() => startOf(row, null));
+  const [draft, setDraft] = useState<ContactDraft>(start);
+  const s = useContactSave(
+    (input) => door.update(row.id, base.version, input),
+    (saved) => {
+      setEditing(false);
+      setShown(null);
+      onSaved(saved);
+      notifyResult({ message: C.saved(saved.fullName) });
+    },
+  );
+  const leave = editing
+    ? {
+        dirty: !sameDraft(draft, start),
+        question: FRAME_COPY.discard.title,
+        why: FRAME_COPY.discard.why,
+        confirm: FRAME_COPY.discard.discard,
+        stay: FRAME_COPY.discard.stay,
+        onLeave: () => setEditing(false),
+      }
+    : null;
+  useRecordLeave(leave);
+  const { ask, dialog } = useRecordAsk();
+  const begin = async () => {
+    // The numbers are edited as they are: entering the edit state reveals them, with its mark, as the reveal does.
+    let numbers = shown;
+    if (!numbers && row.phoneCount > 0) {
+      const result = await door.reveal(row.id);
+      if (result.kind !== "shown") {
+        notifyResult({
+          message:
+            result.why === "offline"
+              ? FRAME_COPY.saveFailedOffline.title
+              : FRAME_COPY.refusedAction,
+        });
+        return;
+      }
+      numbers = result.phones;
+      setShown(numbers);
+    }
+    const next = startOf(row, numbers);
+    setBase(row);
+    setStart(next);
+    setDraft(next);
+    setEditing(true);
+  };
+  // The edit item in a row's «…» opens the record straight into its edit state.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!editAtOpen || opened.current) return;
+    opened.current = true;
+    void begin();
+  });
+  const reveal = async () => {
+    setRevealing(true);
+    const result = await door.reveal(row.id);
+    setRevealing(false);
+    if (result.kind === "shown") setShown(result.phones);
+    else
+      notifyResult({
+        message:
+          result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
+      });
+  };
+  if (editing)
+    return (
+      <div data-slot="contact-record" data-record-mode="edit" className="flex flex-col gap-4">
+        {s.conflict ? (
+          <div
+            data-slot="contact-conflict"
+            role="alert"
+            className="flex flex-col gap-2 rounded-md border p-3 text-sm"
+          >
+            <p>{C.conflict.why(s.conflict.by)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setBase(s.conflict!.latest);
+                  s.setConflict(null);
+                }}
+              >
+                {C.conflict.keepMine}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  const latest = s.conflict!.latest;
+                  s.setConflict(null);
+                  setEditing(false);
+                  onSaved(latest);
+                }}
+              >
+                {C.conflict.useTheirs}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        <ContactFields
+          w={w}
+          mode="edit"
+          draft={draft}
+          set={setDraft}
+          problems={s.problems}
+          taken={s.taken}
+        />
+        <SaveFoot
+          failed={s.failed}
+          busy={s.busy}
+          saveLabel={w.save}
+          onCancel={() => ask(() => setEditing(false), leave)}
+          onSave={() => void s.save(draft)}
+        />
+        {dialog}
+      </div>
+    );
+  return (
+    <div data-slot="contact-record" data-record-mode="read" className="flex flex-col gap-4">
+      <PermittedAction action="updateContact" mine={row.mine}>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            data-action="updateContact"
+            data-slot="record-edit"
+            onClick={() => void begin()}
+          >
+            <PencilIcon aria-hidden />
+            {w.edit}
+          </Button>
+        </div>
+      </PermittedAction>
+      <div className="flex flex-col gap-2">
+        <RecordField label={w.fullName} mode="read" field="Contact.fullName">
+          {row.fullName}
+        </RecordField>
+        <RecordField label={w.contactTypes} mode="read" field="Contact.contactTypes">
+          {typesText(w, row.contactTypes)}
+        </RecordField>
+        <RecordField label={w.phones} mode="read" field="Contact.phones">
+          <div className="flex flex-col items-start gap-1">
+            {shown ? (
+              shown.map((p) => (
+                <span key={p} data-slot="contact-phone" className="tabular-nums">
+                  {showPhone(p)}
+                </span>
+              ))
+            ) : (
+              <span data-slot="contact-phone-masked" className="tabular-nums">
+                {maskedPhone(row.phoneTail)}
+                {row.phoneCount > 1 ? ` ${C.morePhones(row.phoneCount - 1)}` : ""}
+              </span>
+            )}
+            {shown ? null : row.canReveal ? (
+              <Button
+                size="sm"
+                variant="outline"
+                data-slot="contact-reveal"
+                disabled={revealing}
+                onClick={() => void reveal()}
+              >
+                {w.reveal}
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+            )}
+          </div>
+        </RecordField>
+        <RecordField label={w.ownerOf} mode="read" field="Contact.ownerOf">
+          {row.ownerOf.length === 0 ? C.ownsNone : row.ownerOf.join(", ")}
+        </RecordField>
+        <RecordField label={w.createdBy} mode="read" field="Contact.createdBy">
+          {row.createdBy}
+        </RecordField>
+        <RecordField label={w.createdAt} mode="read" field="Contact.createdAt">
+          {new Date(row.createdAt).toLocaleDateString("vi-VN")}
+        </RecordField>
+      </div>
+    </div>
+  );
+}
+
+/** Merge with another: pick the duplicate, see what stays, then merge (not undone, so it asks first by its own words). */
+function MergeDialog({
+  w,
+  keep,
+  others,
+  door,
+  onClose,
+  onMerged,
+}: {
+  w: ContactsWords;
+  keep: ContactRow;
+  others: readonly ContactRow[];
+  door: ContactsDoor;
+  onClose: () => void;
+  onMerged: (row: ContactRow, goneId: string) => void;
+}) {
+  const [picked, setPicked] = useState<ContactRow | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const submit = async () => {
+    if (!picked) return;
+    setBusy(true);
+    const result = await door.merge(keep.id, picked.id);
+    setBusy(false);
+    if (result.kind === "saved") {
+      onMerged(result.row, picked.id);
+      notifyResult({ message: C.merge.done(result.row.fullName) });
+    } else setError(result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : C.editFailed);
+  };
+  return (
+    <FormDialog
+      title={w.merge}
+      description={C.merge.description(keep.fullName)}
+      submitLabel={w.merge}
+      busyLabel={C.merge.busy}
+      busy={busy}
+      open
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      onSubmit={() => void submit()}
+      formError={error}
+      slot="contact-merge"
+      askBeforeDiscard={false}
+      missing={() => (picked ? [] : [{ message: C.merge.pick }])}
+    >
+      <div className="rounded-md border" data-slot="contact-merge-pick">
+        <Command>
+          <CommandInput placeholder={C.merge.search} />
+          <CommandList>
+            <CommandEmpty>{C.merge.none}</CommandEmpty>
+            {others.map((o) => (
+              <CommandItem
+                key={o.id}
+                value={`${o.fullName} ${o.phoneTail}`}
+                data-checked={picked?.id === o.id ? true : undefined}
+                onSelect={() => setPicked(o)}
+              >
+                <span className="flex-1 truncate">{o.fullName}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {maskedPhone(o.phoneTail)}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </div>
+      {picked ? (
+        <dl
+          data-slot="contact-merge-preview"
+          className="grid grid-cols-3 gap-x-3 gap-y-1 rounded-md bg-muted p-3 text-sm"
+        >
+          <dt className="col-span-3 font-medium">{C.merge.preview}</dt>
+          <dt className="text-muted-foreground">{C.merge.keeps}</dt>
+          <dd className="col-span-2">{keep.fullName}</dd>
+          <dt className="text-muted-foreground">{w.contactTypes}</dt>
+          <dd className="col-span-2">
+            {typesText(w, [...new Set([...keep.contactTypes, ...picked.contactTypes])])}
+          </dd>
+          <dt className="text-muted-foreground">{w.phones}</dt>
+          <dd className="col-span-2 tabular-nums">
+            {[maskedPhone(keep.phoneTail), maskedPhone(picked.phoneTail)].join(", ")}
+          </dd>
+          <dt className="text-muted-foreground">{w.ownerOf}</dt>
+          <dd className="col-span-2">
+            {[...new Set([...keep.ownerOf, ...picked.ownerOf])].join(", ") || C.ownsNone}
+          </dd>
+        </dl>
+      ) : null}
+    </FormDialog>
+  );
+}
+
+/** The refusal in place of the remove confirmation when the contact still owns units (Hỏi-4, lối C). */
+function refuseStillOwner(row: ContactRow): void {
+  notifyResult({ message: C.stillOwner.why(row.fullName, row.ownerOf.length) });
+}
+
+/** The add button of the page head: opens the draft in the record panel at `?them=1`. */
+function CreateContactButton({ w }: { w: ContactsWords }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    openDraftAddress();
+  };
+  return (
+    <PermittedAction action="createContact">
+      <Button
+        size="sm"
+        nativeButton={false}
+        data-record-new=""
+        data-slot="create-contact"
+        render={<Link href={draftHref(pathname, search?.toString() ?? "")} onClick={open} />}
+      >
+        <PlusIcon aria-hidden data-icon="inline-start" />
+        {w.create}
+      </Button>
+    </PermittedAction>
+  );
+}
+
+export function ContactsGrid({
+  words: w,
+  door,
+  state,
+  title,
+  pageTitle,
+  headNote,
+}: {
+  words: ContactsWords;
+  door: ContactsDoor;
+  state: ContactsState;
+  title: string;
+  pageTitle: string;
+  /** A line under the page head (the scope gate's placement pictures only). */
+  headNote?: ReactNode;
+}) {
+  const [contacts, setContacts] = useState<ContactRow[]>(() => door.rows());
+  const [current, setCurrent] = useState<ContactsState>(state);
+  const [merging, setMerging] = useState<ContactRow | null>(null);
+  const editNext = useRef<string | null>(null);
+  const refresh = () => setContacts(door.rows());
+  const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
+  const rows = useMemo(() => contacts.map((c) => gridRowOf(w, c)), [contacts, w]);
+  const status: RegionStatus = current === "empty" ? "ready" : current;
+  const shown =
+    current === "empty" || current === "forbidden"
+      ? []
+      : current === "partial"
+        ? rows.slice(0, PARTIAL_ROWS)
+        : rows;
+
+  const actionsOf = (c: ContactRow): RecordAction[] => [
+    {
+      action: "updateContact",
+      label: w.edit,
+      onSelect: () => {
+        editNext.current = c.id;
+        // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
+        document.querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)?.click();
+      },
+    },
+    { action: "mergeContacts", label: w.mergeWith, onSelect: () => setMerging(c) },
+    c.ownerOf.length > 0
+      ? { action: "removeContact", label: w.remove, onSelect: () => refuseStillOwner(c) }
+      : {
+          action: "removeContact",
+          label: w.remove,
+          remove: {
+            verb: `${w.remove} ${c.fullName}`,
+            what: C.removeWhat,
+            done: C.removed(c.fullName),
+            apply: async () => {
+              const result = await door.remove(c.id);
+              if (result.kind === "removed") refresh();
+              else if (result.why === "still-owner") refuseStillOwner(c);
+            },
+          },
+        },
+  ];
+
+  const record: RegionRecord = {
+    render: (gridRow) => {
+      const c = byId.get(gridRow.id);
+      if (!c) return { title: "", body: null };
+      const editAtOpen = editNext.current === c.id;
+      if (editAtOpen) editNext.current = null;
+      return {
+        title: c.fullName,
+        body: (
+          <ContactRecordBody
+            key={`${c.id}-${c.version}`}
+            w={w}
+            row={c}
+            door={door}
+            editAtOpen={editAtOpen}
+            onSaved={refresh}
+          />
+        ),
+        actions: <RowActions actions={actionsOf(c).slice(1)} mine={c.mine} title={c.fullName} />,
+      };
+    },
+    draft: (): RecordView => ({
+      title: w.newContact,
+      badge: w.draftBadge,
+      mode: "draft",
+      body: (
+        <ContactDraftBody
+          w={w}
+          door={door}
+          close={() => window.history.back()}
+          onAdded={(row) => {
+            refresh();
+            notifyResult({ message: C.added(row.fullName) });
+            window.history.replaceState(null, "", `?record=${row.id}`);
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }}
+        />
+      ),
+    }),
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={pageTitle}
+        action={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
+      />
+      {headNote}
+      <DataRegion
+        title={title}
+        columns={columnsOf(w)}
+        rows={shown}
+        status={status}
+        onRetry={() => setCurrent("ready")}
+        emptyWhy={C.emptyWhy}
+        emptyAction={<CreateContactButton w={w} />}
+        headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
+        rowActions={(gridRow) => {
+          const c = byId.get(gridRow.id);
+          return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
+        }}
+        record={record}
+      />
+      {merging ? (
+        <MergeDialog
+          w={w}
+          keep={merging}
+          others={contacts.filter((o) => o.id !== merging.id)}
+          door={door}
+          onClose={() => setMerging(null)}
+          onMerged={() => {
+            setMerging(null);
+            refresh();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The screen on the sample company: the door over the sample contacts lives in the browser, made once. */
+export function SampleContactsScreen({
+  seed,
+  roles,
+  ...props
+}: { seed: SampleContactRows; roles: readonly Role[] } & Omit<
+  Parameters<typeof ContactsGrid>[0],
+  "door"
+>) {
+  const [door] = useState(() => {
+    let n = 0;
+    return sampleContactsDoor(
+      seed,
+      () => `${SAMPLE_ID_PREFIX}0005-4000-8000-${String(++n).padStart(12, "0")}`,
+    );
+  });
+  // The sample company's stand-in role decides every button, as ?role= does on Inventory.
+  return (
+    <SessionRoles roles={roles}>
+      <ContactsGrid door={door} {...props} />
+    </SessionRoles>
+  );
+}

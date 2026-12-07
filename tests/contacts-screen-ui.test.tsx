@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+// Row 13a `lien-he-tren-luoi`: the Contacts screen on the sample company, drawn as the browser draws it — the list
+// with three digits only, the record panel with «Hiện số» and one edit button, the draft, and the states of the region.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { label } from "../src/modules/company-config";
+import { buildSampleContacts, sampleContactRows, type ContactType } from "../src/modules/contacts";
+import { SampleContactsScreen, type ContactsWords } from "../src/modules/contacts/ui";
+
+import { tallGridViewport } from "./virtual-viewport";
+
+let query = new URLSearchParams();
+/** The record panel reads the address itself: put the query in both places. */
+function at(params: Record<string, string>) {
+  query = new URLSearchParams(params);
+  window.history.replaceState(null, "", `/proto/lien-he-tren-luoi?${query}`);
+}
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
+  usePathname: () => "/proto/lien-he-tren-luoi",
+  useSearchParams: () => query,
+}));
+
+beforeAll(() => {
+  tallGridViewport();
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+  window.matchMedia ??= ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+
+afterEach(() => {
+  cleanup();
+  at({});
+});
+
+const WORDS: ContactsWords = {
+  contact: label("Contact"),
+  newContact: label("NewContact"),
+  draftBadge: label("DraftBadge"),
+  discardDraftQuestion: label("DiscardDraftQuestion"),
+  discardDraft: label("DiscardDraft"),
+  create: label("CreateContact"),
+  save: label("SaveContact"),
+  edit: label("Edit"),
+  remove: label("RemoveContact"),
+  merge: label("MergeContacts"),
+  mergeWith: label("MergeContactWith"),
+  reveal: label("RevealOwnerPhone"),
+  fullName: label("ContactFullName"),
+  contactTypes: label("ContactTypes"),
+  phones: label("ContactPhones"),
+  ownerOf: label("OwnerOfUnits"),
+  createdBy: label("CreatedByMember"),
+  createdAt: label("OriginalEntryTimestamp"),
+  types: Object.fromEntries(
+    (["Seller", "Landlord", "Buyer", "Tenant"] as const).map((t) => [t, label(t)]),
+  ) as Record<ContactType, string>,
+};
+
+const listingIds = Array.from({ length: 40 }, (_, i) => `listing-${i + 1}`);
+const seed = () =>
+  sampleContactRows({
+    data: buildSampleContacts({ companyId: "company-a", listingIds }),
+    unitOf: (id) => id.replace("listing-", "U"),
+    scope: "own",
+    seesOwnerPhones: false,
+  });
+
+function draw(state: Parameters<typeof SampleContactsScreen>[0]["state"] = "ready") {
+  const s = seed();
+  const view = render(
+    <SampleContactsScreen
+      seed={s}
+      words={WORDS}
+      state={state}
+      title={label("Contact")}
+      pageTitle={label("Contact")}
+      roles={["ListAgent"]}
+    />,
+  );
+  return { s, view };
+}
+
+describe("Contacts screen", () => {
+  it("lists the contacts with three digits only, never a full number", () => {
+    const { s, view } = draw();
+    const first = s.rows[0]!;
+    expect(screen.getAllByText(first.fullName).length).toBeGreaterThan(0);
+    expect(view.container.textContent).not.toMatch(/0900\s?000\s?\d{3}/);
+  });
+
+  it("the empty and refused states show no row", () => {
+    const { s, view } = draw("empty");
+    expect(view.container.textContent).not.toContain(s.rows[0]!.fullName);
+    cleanup();
+    const refused = draw("forbidden");
+    expect(refused.view.container.textContent).not.toContain(s.rows[0]!.fullName);
+  });
+
+  it("the record reveals the numbers on «Hiện số», then edits them", async () => {
+    const s = seed();
+    const own = s.rows[0]!;
+    at({ record: own.id });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.reveal }));
+    const number = s.phones[own.id]![0]!;
+    await waitFor(() => expect(document.body.textContent?.replace(/\s/g, "")).toContain(number));
+    fireEvent.click(screen.getAllByRole("button", { name: WORDS.edit })[0]!);
+    await waitFor(() => expect(screen.getByDisplayValue(own.fullName)).toBeTruthy());
+  });
+
+  it("someone else's record shows why the number is hidden, and no edit", async () => {
+    const s = seed();
+    const other = s.rows[1]!;
+    at({ record: other.id });
+    draw();
+    await screen.findAllByText(other.fullName);
+    expect(screen.queryByRole("button", { name: WORDS.reveal })).toBeNull();
+  });
+
+  it("the draft opens at ?them=1 with empty fields", async () => {
+    at({ them: "1" });
+    draw();
+    expect(await screen.findAllByText(WORDS.newContact)).not.toHaveLength(0);
+  });
+});

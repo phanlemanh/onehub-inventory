@@ -840,3 +840,43 @@ concepts:
     own: true
     pref: Đổi tên mẫu
     en: Rename
+  NewContact:
+    kind: surface
+    own: true
+    pref: Liên hệ mới
+    en: New contact
+  SaveContact:
+    kind: action
+    own: true
+    pref: Lưu liên hệ
+    en: Save contact
+  ContactFullName:
+    kind: field
+    own: true
+    pref: Tên liên hệ
+    en: Name
+  ContactTypes:
+    kind: field
+    own: true
+    pref: Loại liên hệ
+    en: Type
+  ContactPhones:
+    kind: field
+    own: true
+    pref: Số liên hệ
+    en: Phone numbers
+  OwnerOfUnits:
+    kind: field
+    own: true
+    pref: Chủ nhà của
+    en: Owner of
+  CreatedByMember:
+    kind: field
+    own: true
+    pref: Người thêm
+    en: Created by
+  MergeContactWith:
+    kind: action
+    own: true
+    pref: Gộp với…
+    en: Merge with…

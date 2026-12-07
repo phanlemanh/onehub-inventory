@@ -1,0 +1,146 @@
+---
+schema_version: 1
+feature: Đầu chủ và Đầu khách mở màn Liên hệ và thấy liên hệ của sàn trên Lưới, thêm, sửa, gỡ được liên hệ và gộp được hai liên hệ trùng, theo quyền của vai
+slug: lien-he-tren-luoi
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [ui, api, db]
+screens: [contacts]
+status: draft
+design_doc: _acceptance/lien-he-tren-luoi/design.md
+---
+
+# Acceptance Contract: lien-he-tren-luoi
+
+## Context
+
+Hàng 13a của lộ trình (nhóm giữ tươi, đợt MVP 1). Hàng dựng màn Liên hệ (`/contacts`) theo khuôn Lưới, mở năm thao tác
+liên hệ của bảng quyền (`viewContacts`, `createContact`, `updateContact`, `removeContact`, `mergeContacts`, ô theo Hỏi-6
+của hàng 9e), thêm migration `028` (cột gỡ, gộp, phiên bản của `contacts`; bảng dấu mở số trên màn Liên hệ; hàm đặc quyền
+`app.contact_phones`) và sáu lệnh `/api/v1/contacts`. Hàng có migration mới và đổi mô hình dữ liệu (phán quyết G-0712-5).
+
+Thiết kế: `_acceptance/lien-he-tren-luoi/design.md`. Luật sản phẩm chạm: SP-1 (cột, bảng, hàm mới của sàn), SP-4 (số và tên
+của liên hệ không ra trang khách).
+
+«Của mình» = liên hệ người ấy tạo. «Được thấy số» = theo Hỏi-1, Hỏi-2 (khuyến nghị D, R1): người được sửa liên hệ ấy, hoặc
+được xem số chủ nhà của một căn đang gắn liên hệ ấy.
+
+## Criteria
+
+- **AC-1 — Danh sách liên hệ của sàn trên Lưới.** (cross-layer) Given sàn có 12 liên hệ, trong đó một đã gỡ và một đã bị
+  gộp · When Đầu chủ, Đầu khách, Trưởng nhóm mở `/contacts` · Then đúng một lệnh GET `/api/v1/contacts`; lưới «Liên hệ»
+  có 10 dòng, cột Tên, Loại, Số, Chủ nhà của, Người tạo, Ngày tạo; ô Số chỉ «•••• ••• 0xx»; liên hệ đã gỡ hay đã gộp không
+  có dòng; gõ «nguyen» vào ô lọc dưới «Tên liên hệ» giữ đúng các dòng có «Nguyễn»; vùng không có ô tìm riêng; chân bảng ghi số dòng.
+- **AC-2 — Số đủ chỉ tới người được thấy.** (cross-layer) Given liên hệ L do Đầu chủ P tạo, gắn chủ nhà căn X do P giữ ·
+  When P, Trưởng nhóm, Đầu chủ Q, Đầu khách mở hồ sơ L, và mỗi người đọc `contacts` dưới vai API · Then câu trả lời của GET
+  và trang chỉ có ba số cuối; P và Trưởng nhóm thấy «Hiện số», bấm thì đúng một POST `…/reveal`, số đủ là đường gọi
+  `tel:`, `contact_phone_reveals` thêm một dòng không mang số; Q và Đầu khách không có «Hiện số», gọi thẳng `…/reveal` trả
+  403; dưới vai API không ai đọc được cột `phones`, `phone_key`; số đủ không vào địa chỉ, `localStorage`,
+  `sessionStorage`, nhật ký máy chủ; đóng rồi mở lại hồ sơ thì số che lại. Thêm hai người: R là Đầu chủ giữ căn X
+  nhưng không tạo L — R thấy «Hiện số» (cờ `canReveal` của GET), bấm thì đúng một POST `…/reveal` và nhận số; liên hệ M do
+  Đầu khách K tạo rồi được ghi làm chủ nhà căn Y do Đầu chủ khác giữ — K theo lời chủ kho ở Hỏi-2 (lối khuyên: K không
+  còn «Hiện số», «Sửa» không mở ô số, gọi thẳng `…/reveal` và PATCH có `phones` trả 403), ở cả ba lớp.
+- **AC-3 — Thêm liên hệ.** (cross-layer) Given Đầu khách ở màn Liên hệ · When «Thêm liên hệ» → hồ sơ nháp → gõ «[Tên]
+  Khách 01», chọn Người mua, gõ «0900 000 031» và một số thứ hai «+84 900 000 032» → «Lưu» · Then đúng một POST; một liên
+  hệ mới của sàn với hai số chuẩn hoá, `created_by` là Đầu khách; dòng mới hiện trong lưới, hồ sơ của nó mở ở dạng đọc,
+  thông báo «Đã thêm [Tên] Khách 01.»; gõ số «090» hay để trống tên thì lỗi dưới đúng ô, không lệnh
+  nào gửi, chữ giữ nguyên; số đã thuộc liên hệ đang dùng của sàn thì 409 và dưới ô số «Số này đã là của <tên>.» với đường
+  mở liên hệ ấy, không liên hệ nào thêm.
+- **AC-4 — Sửa liên hệ.** (cross-layer) Given liên hệ L của P đang gắn chủ nhà căn X · When P đổi tên L trên ô của lưới
+  (1440 px), rồi mở hồ sơ → «Sửa» → thêm loại Chủ cho thuê, đổi số đầu → «Lưu»; và Trưởng nhóm sửa L cùng lúc từ một bản
+  cũ · Then mỗi lần lưu đúng một PATCH mang `version`; sửa tên mà không đụng ô số thì PATCH không mang `phones` và số trong cột không đổi; `version` tăng 1, `updated_by`, `updated_at` đặt; tên mới hiện ở lưới
+  và ở phần «Chủ nhà» của hồ sơ căn X; «Hoàn tác» trả giá trị cũ; lần lưu từ bản cũ trả 409 và màn hiện «<tên người> vừa
+  sửa liên hệ này.» với «Giữ bản của tôi», «Dùng bản mới»; số trùng với liên hệ khác trả 409 `number-taken`; ghi chủ nhà
+  căn khác với số mới gắn đúng L.
+- **AC-5 — Gỡ liên hệ.** (cross-layer) Given liên hệ L của P không là chủ nhà căn nào, và liên hệ M của P đang là chủ nhà
+  hai căn · When P «…» của L → «Xoá liên hệ» (cuối, chữ đỏ; với M là mục cuối không đỏ vì mở lời báo chặn) → hộp xác nhận chung «Bạn chắc muốn xoá liên hệ?» nêu «[Tên]
+  rời danh sách Liên hệ; sàn vẫn ghi ai xoá và lúc nào.» → «Xoá liên hệ»; rồi làm y vậy với M · Then L: đúng một DELETE,
+  dòng rời lưới, tiêu điểm sang dòng kế, `removed_at`, `removed_by` đặt, dòng ở lại trong bảng; ghi lại
+  số của L ở hồ sơ căn tạo liên hệ mới. M: hộp thay bằng «[Tên] đang là chủ nhà của 2 căn. Gỡ khỏi căn ở hồ sơ căn trước.»
+  không có nút xoá, gọi thẳng DELETE trả 409 `still-owner`, M còn nguyên; «Thôi» không gửi gì.
+- **AC-6 — Gộp hai liên hệ trùng.** (cross-layer) Given A «[Tên] Chủ 01» (số 0900000041, chủ nhà căn X, Chủ bán) và B
+  «[Tên] Chủ 01 cũ» (số 0900000042, chủ nhà căn Y, Người mua) · When Trưởng nhóm «…» của A → «Gộp với…» → chọn B → xem
+  trước → «Gộp liên hệ» · Then đúng một POST `…/A/merge`; còn một dòng A với tên của A, số 0900000041 rồi 0900000042, loại
+  Chủ bán và Người mua, chủ nhà của X và Y; B mang `merged_into = A`, `removed_at`, `removed_by`; dòng chủ nhà cũ của Y
+  mang lúc gỡ, dòng mới trỏ A; ghi chủ nhà căn Z với số 0900000042 gắn A; gộp A với chính nó, với liên hệ đã gỡ hay khác
+  sàn bị từ chối, không dòng nào đổi; hộp xem trước nói «Không hoàn tác được».
+- **AC-7 — Ai làm được gì, ở cả ba lớp.** (cross-layer) Given năm người: Đầu chủ P, Đầu chủ Q, Đầu khách K, Trưởng nhóm T,
+  Quản trị sàn S; liên hệ của P và của K · When mỗi người mở màn, mở «…» của từng dòng, gọi sáu lệnh qua API và ghi
+  `contacts` dưới vai API · Then khớp ô Hỏi-6 của 9e: P, Q, K, T thấy lưới và «Thêm liên hệ»; «Sửa», «Xoá liên hệ» chỉ ở
+  dòng của mình với P, Q, K, ở mọi dòng với T; «Gộp với…» chỉ T; S thấy «Không đủ quyền», không dòng, không số đếm, sáu
+  lệnh trả 403, đọc `contacts` 0 dòng; lệnh ngoài ô trả 403 và không dòng nào đổi; bảng vai × màn × nút sinh lại khớp.
+- **AC-8 — Sàn khác không chạm được, công khai không có quyền (SP-1, SP-4).** (cross-layer) Given sàn A và sàn B · When người
+  của B đọc, thêm, sửa `contacts`, `contact_phone_reveals` của A dưới vai API, gọi sáu lệnh với mã liên hệ của A, gọi
+  `app.contact_phones` với mã của A; và quét trang khách · Then 0 dòng đọc được, không dòng nào đổi, API trả 404, hàm trả
+  rỗng; bộ cách ly có ca mới đạt, bản phá thử bỏ điều kiện sàn ở luật đọc `contact_phone_reveals` làm ca đỏ nêu tên bảng;
+  `anon`, `authenticated`, `service_role` không có quyền nào trên bảng và hàm mới; không tệp nào ở `src/app/s/**`,
+  `src/modules/sharing/**` nhập mô-đun liên hệ.
+- **AC-9 — Màn đúng khuôn Lưới ở bốn khổ.** Given `/contacts` ở 360, 414, 1024, 1440, sáng và tối · When màn ở các trạng
+  thái của bảng trạng thái (đang tải, trống, lỗi, không khớp lọc, không đủ quyền, một phần hỏng, chữ dài, hồ sơ nháp, đang
+  sửa, xung đột, mất mạng, hộp gộp, hộp xoá) · Then mỗi trạng thái hiện đúng câu của bảng; «Thêm liên hệ» ở đầu màn cạnh
+  tiêu đề; «…» ghim cột cuối; hồ sơ là ngăn từ 768 px, toàn màn dưới 768 px; nút 44 px dưới 768 px; axe không vi phạm ở
+  sáng và tối; bước chấm khuôn không in dòng lệch cho `src/app/(app)/contacts/**`; tệp chứng minh màn đạt mặt so với màn
+  mẫu Bảng hàng; mọi chữ lấy từ bảng nhãn.
+- **AC-10 — Mô hình, bảng quyền và sổ màn khai đủ.** Given `ontology/`, `design/` · When `make ontology`, `make gen`, các
+  bài bảng quyền và bài sổ màn chạy · Then năm thao tác liên hệ là `live` với cửa api và db, ô giữ nguyên; `Contact` có
+  `phoneTail`, `version`, `removedAt`, `removedBy`, `mergedInto` và luật một số một liên hệ đang dùng; `ContactPhoneReveal`
+  có trong mô hình; ô cơ sở dữ liệu của bảng quyền khớp từng dòng; màn `contacts` là `built`; năm dòng Liên hệ × việc của
+  `design/structure.yaml` mang lời chủ kho ở Hỏi-3; `eraseContactPersonalData` vẫn `planned`.
+
+## Coverage
+
+Quét bằng morphological-scan (preset entity-feature, rồi test-matrix cho quyền).
+
+- Trục vòng đời của liên hệ: xem | thêm | sửa | gỡ | gộp | xoá dữ liệu cá nhân [thước CE: `vong_doi` của
+  `ontology/entities/Contact.yaml`] → AC-1 | AC-3 | AC-4 | AC-5 | AC-6 | Never (18b).
+- Trục số: hiện ba số cuối | hiện số đủ | ghi mới | ghi trùng | sai khuôn | sau gộp → AC-1 | AC-2 | AC-3 | AC-3, AC-4 |
+  AC-3 | AC-6.
+- Trục vai × việc: 5 người (P, Q, K, T, S) × 6 lệnh × 3 lớp (màn, API, dữ liệu) → AC-7.
+- Trục của mình / người khác: dòng mình tạo | dòng người khác tạo → AC-7.
+- Trục lớp: màn | API | cơ sở dữ liệu | mô hình → AC-1–AC-6, AC-9 | AC-1–AC-8 | AC-2–AC-8 | AC-10.
+- Trục liên hệ đang dùng ở chỗ khác: là chủ nhà của căn | không → AC-4 (tên hiện ở hồ sơ căn), AC-5 (chặn gỡ), AC-6 (chủ
+  nhà chuyển) | AC-5.
+- Trục đồng thời: hai người sửa | hai người thêm cùng số → AC-4 | AC-3 (ràng buộc duy nhất).
+- Trục đường ra của số: trang | địa chỉ | bộ nhớ máy | nhật ký | trang khách | vai công khai → AC-2 | AC-2 | AC-2 | AC-2 |
+  AC-8 | AC-8.
+- Trục khổ × trạng thái: 4 khổ × 13 trạng thái × sáng/tối → AC-9.
+- Trục sàn: cùng sàn | sàn khác → AC-7 | AC-8.
+
+## Đường đo
+
+Ngưỡng của ô cơ hội là câu `bat_khi`: «mở được cho vai có quyền xem, vai khác thấy Không đủ quyền» → AC-7; «Lưới chung,
+lọc ở ô dưới tiêu đề cột» → AC-1, AC-9; «xem, thêm, sửa, gỡ, gộp» → AC-1, AC-3, AC-4, AC-5, AC-6; «nút đi qua bộ nút theo
+quyền, đúng ô bảng quyền» → AC-7, AC-10; «gỡ thì rời danh sách, còn ghi ai gỡ và lúc nào» → AC-5; «xoá dữ liệu cá nhân để
+18b» → Out of scope; «đủ bốn khổ» → AC-9.
+
+## Vai × Màn
+
+Chép ô Hỏi-6 của hàng 9e (chủ kho duyệt 12/11); không đổi tiêu chí nào.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| contacts | được — xem, thêm cả sàn; sửa, xoá liên hệ mình tạo; «Hiện số» liên hệ mình tạo hay chủ nhà căn mình giữ (AC-1–AC-5, AC-7) | được — xem, thêm cả sàn; sửa, xoá liên hệ mình tạo; «Hiện số» liên hệ mình tạo (AC-1–AC-5, AC-7) | được — xem, thêm, sửa, xoá, gộp mọi liên hệ; «Hiện số» mọi liên hệ (AC-1–AC-7) | chặn — «Không đủ quyền» (AC-7) |
+
+## Out of scope
+
+- Xoá tên và số theo yêu cầu (hàng 18b); lưu khách từ màn Đã gửi (hàng 18); số liên hệ từ tệp (hàng 11b).
+- Luật «một chủ một đầu chủ», Cơ hội, Lead, Dòng thời gian của Quỹ hàng (cắt ở MVP).
+- Màn đọc nhật ký mở số; tách lại một lần gộp.
+- Danh sách thẻ điện thoại của màn Liên hệ (màn chưa khai thẻ giữ bảng ở mọi khổ).
+- Mục «Liên hệ» ở thanh bên: chỗ do chủ kho chọn ở Hỏi-3, dòng trong `src/app/(app)/nav.ts` đi qua yêu cầu `cham-tep` của
+  đợt (G-0712-5); tới khi dòng ấy vào, màn mở bằng địa chỉ.
+
+> Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
+
+## Notes
+
+- Hàng có migration mới (`028`) và đổi mô hình dữ liệu — chủ kho soi ở PR: năm thao tác liên hệ thành `live`, năm thuộc
+  tính mới của `Contact`, thực thể mới `ContactPhoneReveal`, luật «một số một liên hệ» chỉ trên liên hệ đang dùng, hàm đặc
+  quyền thứ 13 `app.contact_phones`.
+- Tệp ngoài vùng `src/modules/contacts/**`, `src/app/(app)/contacts/**` (G-0712-5): `db/migrations/028_*`, bộ cách ly
+  (`db/tests/cach-ly.sql` qua yêu cầu `cham-tep` nếu ca mới phải nằm ở đó), `tests/db/**`, `src/app/api/v1/contacts/**`,
+  `ontology/actions.yaml` (năm dòng), `ontology/entities/Contact.yaml`, `ontology/entities/ContactPhoneReveal.yaml`,
+  `design/screens.yaml` (dòng `contacts`), `design/structure.yaml`, tệp trục luật 25, các bài bảng quyền đang ghim số thao
+  tác và hàm đặc quyền, `src/generated/**` (sinh lại).
+- Hàng 13 đổi theo: lệnh «Hiện số» và danh sách chủ nhà đọc số qua `app.contact_phones` và `phone_tail`; bộ bài của hàng 13
+  phải còn xanh.

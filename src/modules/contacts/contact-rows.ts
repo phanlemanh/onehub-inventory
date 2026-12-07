@@ -1,0 +1,62 @@
+// The sample company's contacts as the Contacts screen lists them (row 13a): the MAU contacts of ./sample.ts with the
+// units each owns, a made-up creator and creation date, and whether the stand-in viewer may edit or reveal each one.
+// The full numbers stay in a separate map the sample door alone reads, so a row never carries one. Safe in the browser.
+import { CONTACT_TYPES, type ContactRow, type ContactType } from "./contacts";
+import { phoneTail, readPhone } from "./phone";
+import { contactTypesOf, phoneList, type SampleContacts } from "./sample";
+
+/** The stand-in viewer of the sample company, and the other members who made the rest of the contacts. */
+export const SAMPLE_VIEWER = "[Tên] Bạn";
+const SAMPLE_MEMBERS = ["[Tên] Đồng nghiệp 02", "[Tên] Đồng nghiệp 03"];
+
+/** Day one of the sample: creation dates walk back one day per contact from here. */
+const SAMPLE_DAY = Date.UTC(2026, 10, 30, 2, 0, 0);
+const DAY_MS = 86_400_000;
+
+export interface SampleContactRows {
+  rows: ContactRow[];
+  /** Full numbers by contact id, as digits: what the reveal shows on the sample company. */
+  phones: Record<string, string[]>;
+}
+
+const isContactType = (t: string): t is ContactType =>
+  (CONTACT_TYPES as readonly string[]).includes(t);
+
+/**
+ * The rows of the Contacts screen on the sample company. Every third contact is someone else's; `scope` is the viewer's
+ * scope of updateContact (company for a team lead), `seesOwnerPhones` whether they hold viewOwnerPhone.
+ */
+export function sampleContactRows(input: {
+  data: SampleContacts;
+  unitOf: (listingId: string) => string;
+  scope: "own" | "company" | null;
+  seesOwnerPhones: boolean;
+}): SampleContactRows {
+  const phones: Record<string, string[]> = {};
+  const rows = input.data.contacts.map((c, i): ContactRow => {
+    const digits = phoneList(c).flatMap((p) => {
+      const read = readPhone(p);
+      return read.ok ? [read.digits] : [];
+    });
+    phones[c.id] = digits;
+    const ownerOf = input.data.owners
+      .filter((o) => o.contactId === c.id)
+      .map((o) => input.unitOf(o.listingId));
+    const mine = i % 3 !== 1;
+    const mayEdit = input.scope === "company" || (input.scope === "own" && mine);
+    return {
+      id: c.id,
+      fullName: c.fullName ?? "",
+      contactTypes: contactTypesOf(c).filter(isContactType),
+      phoneTail: phoneTail(digits[0] ?? ""),
+      phoneCount: digits.length,
+      ownerOf,
+      createdBy: mine ? SAMPLE_VIEWER : SAMPLE_MEMBERS[i % SAMPLE_MEMBERS.length]!,
+      createdAt: new Date(SAMPLE_DAY - i * DAY_MS).toISOString(),
+      mine,
+      canReveal: mayEdit || (input.seesOwnerPhones && ownerOf.length > 0),
+      version: 1,
+    };
+  });
+  return { rows, phones };
+}

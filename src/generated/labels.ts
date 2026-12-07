@@ -158,6 +158,14 @@ export const LABELS = {
   MatchPendingUnits: {"pref": "Khớp với danh mục"},
   RetireItem: {"pref": "Ngừng dùng"},
   RenameTemplate: {"pref": "Đổi tên mẫu"},
+  NewContact: {"pref": "Liên hệ mới"},
+  SaveContact: {"pref": "Lưu liên hệ"},
+  ContactFullName: {"pref": "Tên liên hệ"},
+  ContactTypes: {"pref": "Loại liên hệ"},
+  ContactPhones: {"pref": "Số liên hệ"},
+  OwnerOfUnits: {"pref": "Chủ nhà của"},
+  CreatedByMember: {"pref": "Người thêm"},
+  MergeContactWith: {"pref": "Gộp với…"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

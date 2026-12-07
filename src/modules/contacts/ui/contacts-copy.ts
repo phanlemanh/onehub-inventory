@@ -1,0 +1,56 @@
+// Every sentence of the Contacts screen (row 13a, design.md §5 and the state table), in one file for the reviewer
+// (design/language.md). Names of things come from the label table; the sentences around them live here.
+import { LABELS } from "@/generated/labels";
+
+const contact = LABELS.Contact.pref.toLocaleLowerCase("vi");
+const company = LABELS.Company.pref.toLocaleLowerCase("vi");
+
+export const CONTACTS_COPY = {
+  emptyWhy: `${LABELS.Company.pref} chưa có ${contact} nào. ${LABELS.Contact.pref} là người ${company} làm việc cùng: chủ nhà, khách mua, khách thuê.`,
+  partial: `Một phần danh sách ${contact} chưa đọc được; các dòng dưới đây vẫn dùng được.`,
+  /** The units column when the contact owns none. */
+  ownsNone: "—",
+  /** The units column: the first unit and how many more. */
+  ownsMore: (first: string, more: number) => (more > 0 ? `${first} +${more}` : first),
+  /** Beside a masked number when the contact keeps more than one. */
+  morePhones: (n: number) => `+${n} số`,
+  phoneHidden: `Số đủ chỉ hiện cho người thêm, ${LABELS.TeamLead.pref} và người được xem số chủ nhà của căn.`,
+  phonePlaceholder: "0900 000 000",
+  addPhone: "Thêm số",
+  removePhone: (n: number) => `Bỏ số thứ ${n}`,
+  nameMissing: `Cần tên ${contact}.`,
+  nameTooLong: "Tên dài quá 100 ký tự.",
+  typesMissing: "Chọn ít nhất một loại.",
+  phonesMissing: "Cần ít nhất một số.",
+  phonesTooMany: "Mỗi liên hệ giữ tối đa năm số.",
+  phoneInvalid: "Số cần 10 chữ số, bắt đầu bằng 0.",
+  phoneRepeated: "Số này đã gõ ở trên.",
+  numberTaken: (name: string) => `Số này đã là của ${name}.`,
+  openTaken: (name: string) => `Mở ${name}`,
+  saving: "Đang lưu…",
+  saved: (name: string) => `Đã lưu ${name}.`,
+  added: (name: string) => `Đã thêm ${name}.`,
+  removed: (name: string) => `Đã xoá ${name}.`,
+  removeWhat: `${LABELS.Contact.pref} rời danh sách của ${company}; các căn từng ghi người này là chủ nhà vẫn giữ lịch sử.`,
+  stillOwner: {
+    why: (name: string, units: number) =>
+      `Chưa xoá được ${name}: đang là chủ nhà của ${units} căn. Gỡ người này ở hồ sơ từng căn trước, rồi xoá ${contact}.`,
+  },
+  conflict: {
+    why: (who: string) => `${who} vừa sửa ${contact} này.`,
+    keepMine: "Giữ bản của tôi",
+    useTheirs: "Dùng bản mới",
+  },
+  editFailed: "Chưa lưu được. Phần bạn gõ vẫn còn; bấm «Lưu» lần nữa.",
+  merge: {
+    description: (name: string) =>
+      `Chọn ${contact} trùng với ${name}. Sau khi gộp còn một ${contact} giữ đủ số, loại và các căn của cả hai; việc gộp không hoàn tác được.`,
+    search: "Gõ tên hoặc ba số cuối",
+    none: `Không có ${contact} nào khớp.`,
+    pick: `Chọn một ${contact} để gộp.`,
+    preview: "Sau khi gộp",
+    keeps: "Giữ tên",
+    busy: "Đang gộp…",
+    done: (name: string) => `Đã gộp vào ${name}.`,
+  },
+} as const;
