@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 180f895954d3e81d06662f7ae6c6294b47796462
+verified_commit: 02bc5fbe7b327ad1d2d76e6e20487740694e8a16
 human_signoff: Manh Phan 2026-11-16
 ---
 
@@ -315,3 +315,7 @@ sha: 2d814a8e2c6485c90d50ada24b850f92755ba800 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 3 — 2026-11-29, do 3h (PR #137) ghim lại sau lượt 4, làn mới: 4 hồ sơ cổng nêu + 9 hồ sơ có dòng sửa-sau-ký của 3h (G-2811-62, G-2911-16)
 run_id: repin-20261129T053900Z-74159
 sha: 180f895954d3e81d06662f7ae6c6294b47796462 · suites: 3 lệnh exit 0 · evals: 21/21 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E8-ui · diff chạm vật đo ngoài làn máy: E2-ui, E8-ui — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3
+
+### Re-pin lần 4 — 2026-12-07, do gộp main b5afa603 sau chữ ký Cổng 2; sửa vùng tệp evals (d-20261207T105252Z-84); E4 không ghi vào hồ sơ đã ký (d-20261207T122941Z-85)
+run_id: repin-20261207T123109Z-19609
+sha: 02bc5fbe7b327ad1d2d76e6e20487740694e8a16 · suites: 3 lệnh exit 0 · evals: 21/21 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E8-ui · diff chạm vật đo ngoài làn máy: E2-ui, E8-ui — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -6,7 +6,7 @@ failed_evals: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8065534478c32150a7d9dd28607e01744ce7b4b6
+verified_commit: 02bc5fbe7b327ad1d2d76e6e20487740694e8a16
 human_signoff: Phan Le Manh 2026-12-07
 ---
 
@@ -240,3 +240,7 @@ none — mọi eval nhiều lần chạy đều đồng nhất (mọi eval chạ
 
 Round 7: bị từ chối ở AC-3 vì ca nhập lại tệp chưa đo được gì (t6); đã sửa ở commit 80655344.
 Round 8: mọi eval máy xanh, 17 eval cộng 2 lệnh suite, verdict PASS.
+
+### Re-pin lần 1 — 2026-12-07, do gộp main b5afa603 sau chữ ký Cổng 2; sửa vùng tệp evals (d-20261207T105252Z-84); E4 không ghi vào hồ sơ đã ký (d-20261207T122941Z-85)
+run_id: repin-20261207T123109Z-19609
+sha: 02bc5fbe7b327ad1d2d76e6e20487740694e8a16 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E4-ui, E5-ui, E6-ui · diff chạm vật đo ngoài làn máy: E4-ui, E5-ui — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
