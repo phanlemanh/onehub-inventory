@@ -9,6 +9,9 @@ import { cleanup, render } from "@testing-library/react";
 import { cloneElement, type ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+// The page reads the inventory source and the sharing module's server door; neither runs without a database here.
+vi.mock("server-only", () => ({}));
+
 import SentPage from "../src/app/(app)/sent/page";
 import type { GridRow } from "../src/components/candidate/data-region";
 import type { ShareLink } from "../src/generated/ontology";
