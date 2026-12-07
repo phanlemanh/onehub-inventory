@@ -25,9 +25,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/psql.sh"
 tests="${TESTS_DIR:-$here/../tests}"
 migrations="${MIGRATIONS_DIR:-$here/../migrations}"
-nhan="${CACH_LY_NHAN:-}"
+# Every run has its own label, so two runs on one lane never share a scratch database: CACH_LY_NHAN when set, else
+# p<pid of this run>.
+nhan="${CACH_LY_NHAN:-p$$}"
 case "$nhan" in *[!a-z0-9]*) echo "từ chối: CACH_LY_NHAN chỉ gồm chữ thường và số, không phải $nhan" >&2; exit 2 ;; esac
-lanh="cach_ly_${nhan:+${nhan}_}lanh"
+lanh="cach_ly_${nhan}_lanh"
 
 CA_SQL=(
   doi-chung-vai-chu-thay-du
@@ -172,15 +174,41 @@ cleanup() {
   done
 }
 trap cleanup EXIT
+# A stopped run still drops its own scratch databases: exit through the EXIT trap on TERM and INT.
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+# Postgres cuts a name at 63 bytes; two names cut to the same prefix would be one database.
+TEN_TOI_DA=63
 
 fresh_db() {
   case "$1" in cach_ly_*) ;; *) echo "từ chối: chỉ tạo cơ sở nháp cach_ly_*, không phải $1" >&2; exit 2 ;; esac
-  # A run that was killed may have left this scratch database behind.
-  if [ "$(pg_cmd postgres "select 1 from pg_database where datname = '$1'")" = "1" ]; then
-    pg_cmd postgres "drop database $1 with (force)" >/dev/null || exit 2
+  if [ "${#1}" -gt "$TEN_TOI_DA" ]; then
+    echo "từ chối: tên cơ sở nháp quá $TEN_TOI_DA ký tự: $1" >&2
+    exit 2
   fi
-  pg_cmd postgres "create database $1" >/dev/null || exit 2
+  # A run that was killed may have left this scratch database behind. Drop it only when no session uses it: a
+  # session on it belongs to another run, and cutting it would fail that run.
+  if [ "$(pg_cmd postgres "select 1 from pg_database where datname = '$1'")" = "1" ]; then
+    local n
+    n=$(pg_cmd postgres "select count(*) from pg_stat_activity where datname = '$1'") || n=""
+    if ! [[ "$n" =~ ^[0-9]+$ ]]; then
+      echo "từ chối: không đọc được số phiên trên cơ sở nháp $1" >&2
+      exit 2
+    fi
+    if [ "$n" -gt 0 ]; then
+      echo "từ chối: cơ sở nháp $1 đang có $n phiên khác nối" >&2
+      exit 2
+    fi
+    pg_cmd postgres "drop database $1" >/dev/null || exit 2
+  fi
+  # Recorded before it exists, so a run stopped during create still drops it on exit. A create that failed made
+  # nothing of ours: take the name off the list so cleanup never drops a database of that name it did not make.
   created+=("$1")
+  if ! pg_cmd postgres "create database $1" >/dev/null; then
+    created=("${created[@]:0:${#created[@]}-1}")
+    exit 2
+  fi
 }
 
 # Run cach-ly.sql on one database. Prints its ok/HỎNG lines; returns 0 only when every SQL case printed ok exactly
