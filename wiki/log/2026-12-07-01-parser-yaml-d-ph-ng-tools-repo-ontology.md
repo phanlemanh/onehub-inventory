@@ -1,0 +1,1 @@
+Parser YAML dự phòng (tools/repo_ontology.py) đọc khoá có nháy trong flow map tới nháy đóng: khoá chứa dấu phẩy, ngoặc nhọn hay hai chấm ({ 'a,b': 1 }) không còn bị cắt ngắn — 225 dạng khoá đọc giống PyYAML (AC-9, PR #199)
