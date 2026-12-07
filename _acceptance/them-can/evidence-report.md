@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6bcf5468246ffb406c119f0a7ecca6565945d2aa
+verified_commit: f0831b89e55864b356b6c46ff0981cde1f3c4452
 human_signoff: Phan Le Manh 2026-12-07
 ---
 
@@ -238,3 +238,7 @@ none — every multi-run eval is uniform (mọi eval chạy một lần, xác đ
 
 Round 3: REJECT chỉ ở E2, do người chấm chạy nhầm «chay.sh E» thay vì «chay.sh E2»; điều phối cấp round 4.
 Round 4: toàn bộ 19 eval và 3 lệnh suite đạt trên commit đã ghim; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-07, do ghim lan hai: sau chu ky lay main (#211, #204), sua E19, E15 (A-16), ca pha E3, ca nhap-excel, phep do E8 loi-vao-ho-so
+run_id: repin-20261207T182047Z-18617
+sha: f0831b89e55864b356b6c46ff0981cde1f3c4452 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E12 · diff chạm vật đo ngoài làn máy: E12 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
