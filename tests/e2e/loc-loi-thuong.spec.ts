@@ -322,6 +322,17 @@ async function checkMarks(
     });
     if ((await named.count()) === 0)
       throw new Error(`the header of «${column.header}» does not read «đang lọc»`);
+    // The text of the header's first child stays the column's name with the mark on: the shared cell finders read a
+    // column's name there (tests/e2e/support/mo-sua-o.ts, tests/e2e-db/column-headers.ts). S4 round 1 found the mark's
+    // hidden words in that text.
+    const first = await page
+      .locator(`th[data-col-id="${column.field}"] [data-slot="sheet-header"]`)
+      .first()
+      .evaluate((header) => header.firstElementChild?.textContent?.trim() ?? "");
+    if (first !== column.header)
+      throw new Error(
+        `the header of «${column.header}» no longer reads its name alone («${first}»)`,
+      );
   }
   for (const column of others)
     if (fields.includes(column.field))
@@ -406,6 +417,23 @@ test.describe("AC-5 · header mark", () => {
     );
     await expect(checkMarks(page, [PRICE], [TOWER])).rejects.toThrow(
       "column «Giá chào» is filtered but its header carries no mark",
+    );
+  });
+
+  test("AC-5 · red: the mark's words in the title's text", async ({ page }) => {
+    await atWidth(page, 1440);
+    await typeFilter(page, "Giá chào", "<=5");
+    await suaTrang(page, () => {
+      const mark = document.querySelector(
+        'th[data-col-id="Listing.listPrice"] [data-slot="filter-mark"]',
+      );
+      const words = document.createElement("span");
+      words.className = "sr-only";
+      words.textContent = mark?.getAttribute("aria-label") ?? "";
+      mark?.append(words);
+    });
+    await expect(checkMarks(page, [PRICE], [TOWER])).rejects.toThrow(
+      "the header of «Giá chào» no longer reads its name alone",
     );
   });
 

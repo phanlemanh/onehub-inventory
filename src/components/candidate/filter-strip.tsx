@@ -174,9 +174,16 @@ export function stripChips(
 export function FilterMark({ column }: { column: { getFilterValue: () => unknown } }): ReactNode {
   if (filterIsEmpty(column.getFilterValue() as ColumnFilter | undefined)) return null;
   return (
-    <span data-slot="filter-mark" className="inline-flex shrink-0 items-center text-primary">
+    // Named by aria-label, not by hidden text: the header still reads «… đang lọc», while the text of the title block
+    // stays the column's name, which is how the shared cell finders read it (tests/e2e/support/mo-sua-o.ts,
+    // tests/e2e-db/column-headers.ts).
+    <span
+      data-slot="filter-mark"
+      role="img"
+      aria-label={GRID_COPY.strip.filteredMark}
+      className="inline-flex shrink-0 items-center text-primary"
+    >
       <ListFilterIcon aria-hidden="true" className="size-3" />
-      <span className="sr-only">{GRID_COPY.strip.filteredMark}</span>
     </span>
   );
 }
