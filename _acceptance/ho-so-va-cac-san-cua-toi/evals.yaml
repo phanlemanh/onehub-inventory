@@ -1,0 +1,55 @@
+schema_version: 1
+feature_slug: ho-so-va-cac-san-cua-toi
+evals:
+  - id: E1
+    criterion: AC-1, AC-2, AC-4, AC-6, AC-7, AC-9
+    executor: test
+    cmd: bash _acceptance/ho-so-va-cac-san-cua-toi/rang/chay.sh E1
+    paths: ["src/app/(app)/nav.ts", "src/app/(app)/settings/**", "src/app/(app)/company-switch.tsx", "src/app/(app)/layout.tsx", src/components/candidate/settings-row.tsx, next.config.ts, tests/ho-so-va-cac-san-cua-toi.test.tsx]
+    expected: "exit 0; tests/ho-so-va-cac-san-cua-toi.test.tsx: settingsSections() cho nhóm label('PersonalSettings') đúng ba mục theo thứ tự [/settings/profile Hồ sơ của tôi, /settings/appearance Giao diện, /settings/companies Các sàn của tôi], không action (mọi vai), currentEntry của cả ba địa chỉ trả mục Cài đặt với mỗi vai trong bốn vai (12 khẳng định viết trước); luật chuyển hướng của next.config đưa /settings tới /settings/profile và lối tắt của layout trỏ PROFILE_HREF; bảng hàng sàn (MyCompaniesList, kết xuất bằng testing-library với cửa đổi sàn giả) cho bốn ca viết trước: hai sàn đang làm A → A «Đang làm» không nút, B nút tên truy cập «Đổi sang [Sàn B]»; một sàn → một hàng «Đang làm», 0 nút; chưa chọn sàn → mọi hàng có nút, 0 «Đang làm»; rỗng → câu «Bạn chưa thuộc sàn nào. Nhờ quản trị sàn mời bạn.»; bấm nút gọi cửa đổi sàn đúng mã sàn một lần và mọi nút tắt tới khi cửa trả lời; cửa trả hỏng → hàng giữ nguyên, «Đang làm» không đổi, câu theo lý do (máy chủ lỗi «Chưa đổi được sàn — máy chủ báo lỗi. Bạn thử lại sau ít phút.», không còn thuộc «… bạn không còn thuộc [Sàn B]. Tải lại trang để thấy danh sách mới.», phiên hết «… phiên đăng nhập đã hết. Bạn đăng nhập lại rồi đổi lại.», mất mạng «… mất kết nối mạng. Có mạng lại thì bấm «Đổi sang» lần nữa.»); useSwitchCompany trả server/not-member/signed-out cho 500/403/401, offline khi mạng hỏng, done khi được, và chỉ gọi refresh khi được; ba trang Hồ sơ của tôi, Giao diện, Các sàn của tôi kết xuất hàng bằng SettingsRow (data-slot settings-row). Chiều đỏ cùng bài: đổi thứ tự hai mục cho 'person group order'; bỏ disabled lúc chờ cho 'buttons stay live while switching'; nuốt lỗi cửa đổi sàn cho 'switch failure is silent'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-5, AC-1, AC-2, AC-3, AC-4, AC-6, AC-7
+    executor: script
+    cmd: bash _acceptance/ho-so-va-cac-san-cua-toi/rang/chay.sh E2
+    layer: backend-effect
+    paths: ["src/app/(app)/**", src/components/candidate/settings-row.tsx, src/components/templates/**, src/modules/identity/**, next.config.ts, tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts]
+    expected: "exit 0; tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts trên bản thật với Postgres của dãy (người mẫu [Tên] Hai Sàn: Quản trị sàn ở [Sàn A], Đầu khách ở [Sàn B]; [Tên] Một Sàn chỉ ở [Sàn A]), bốn khổ: AC-1 nhóm «Cá nhân» (ở 360, 414 trong ngăn) có Hồ sơ của tôi, Giao diện, Các sàn của tôi theo thứ tự; AC-2 /settings dừng ở /settings/profile, mục «Cài đặt» của menu tài khoản dẫn tới /settings/profile, mục Hồ sơ của tôi mang aria-current; AC-3 /settings/profile có h1 «Cài đặt», chỗ «Hồ sơ của tôi», title «Hồ sơ của tôi», hàng Tên mang tên người mẫu, hàng Email mang email đăng nhập, không ô input nào trong vùng nội dung; chưa đăng nhập mở /settings/profile và /settings/companies thì qua đăng nhập về đúng địa chỉ; AC-4 hai hàng đúng thứ tự danh sách ở thanh trên, [Sàn A] «Đang làm», [Sàn B] nút «Đổi sang [Sàn B]»; AC-5 bấm nút: GET phiên trên máy chủ (api/v1/auth/session) trả sàn [Sàn B], URL vẫn /settings/companies, «Đang làm» ở hàng [Sàn B], thanh trên mang [Sàn B], nhóm «Sàn» không còn Thành viên và Nạp tệp, mở thẳng /settings/members nhận «Không đủ quyền»; chuyển lại [Sàn A] thì Thành viên trở lại; AC-6 [Tên] Một Sàn: một hàng «Đang làm», 0 nút «Đổi sang», mục Các sàn của tôi vẫn trong nhóm; [Tên] Hai Sàn đăng nhập mà chưa chọn sàn (phiên không có sàn) mở thẳng /settings/companies: hai hàng đều có nút «Đổi sang», 0 «Đang làm»; người chưa chọn sàn rồi bị gỡ khỏi mọi sàn (xoá dòng thành viên khi phiên còn sống) mở /settings/companies: câu «Bạn chưa thuộc sàn nào. Nhờ quản trị sàn mời bạn.», 0 hàng; AC-7 chặn PUT session/company bằng page.route trả 500: «Đang làm» không đổi, câu «Chưa đổi được sàn — máy chủ báo lỗi. Bạn thử lại sau ít phút.» hiện, phiên trên máy chủ vẫn [Sàn A]. Chiều đỏ: bỏ router.refresh sau khi đổi cho 'switch did not reach the screen'; hiện nút ở người một sàn cho 'single-company sees a switch'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/ho-so-va-cac-san-cua-toi/rang/chay.sh E3
+    paths: [ontology/labels.yaml, src/generated/labels.ts, "src/app/(app)/**", tests/language.test.ts, tests/ia-dat-ten.test.ts, tests/ho-so-va-cac-san-cua-toi.test.tsx]
+    expected: "exit 0; tests/language.test.ts xanh (không nhãn gõ cứng trong src, gồm «Hồ sơ của tôi», «Các sàn của tôi»); tests/ia-dat-ten.test.ts T-1..T-5 xanh trên ba mục mới của nhóm (tên từ bảng nhãn, ≤17 ký tự, một thứ một tên ở cột, đầu trang, thẻ trình duyệt); tests/ho-so-va-cac-san-cua-toi.test.tsx «label»: label('Profile') = «Hồ sơ của tôi», label('MyCompanies') = «Các sàn của tôi» đọc từ ontology/labels.yaml và là tiêu đề hai mục của nhóm và metadata.title của hai trang; mọi câu của hai trang lấy từ SETTINGS_COPY. Chiều đỏ: gõ cứng «Hồ sơ của tôi» trong nav.ts cho language.test 'hard-coded label'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-9, AC-10
+    executor: script
+    cmd: bash _acceptance/ho-so-va-cac-san-cua-toi/rang/chay.sh E4
+    paths: ["src/app/(app)/settings/**", src/components/candidate/settings-row.tsx, tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts, tests/e2e-db/mot-cho-cai-dat.spec.ts]
+    expected: "exit 0; AC-10: axe (wcag2a, wcag2aa) không lỗi serious hay critical ở Hồ sơ của tôi và Các sàn của tôi, sáng và tối, bốn khổ; ở 360 và 414 scrollWidth không lớn hơn clientWidth; tên người và tên sàn dài 60 ký tự: phần tử chữ không bị cắt (scrollWidth ≤ clientWidth, không text-overflow ellipsis); nút «Đổi sang» cao ≥ 44 px ở 360, 414; AC-9: mỗi hàng của ba trang mang data-slot settings-row; bài AC-7 của tests/e2e-db/mot-cho-cai-dat.spec.ts (Giao diện của IA-1) vẫn xanh trên khối mới. Chiều đỏ: thêm truncate vào giá trị hàng cho 'long name cut'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-1, AC-3, AC-4, AC-5, AC-6, AC-10
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/nav.ts", "src/app/(app)/settings/**", src/components/candidate/settings-row.tsx, "src/app/(app)/company-switch.tsx"]
+    steps:
+      - "Run HO_SO_ANH=.acceptance-runs/ho-so-va-cac-san-cua-toi/e5u bash _acceptance/ho-so-va-cac-san-cua-toi/rang/chay.sh E2, then the same with E4 (Postgres của dãy); E2 saves <state>-<360|414|1024|1440>-<light|dark>.png there for ho-so, giao-dien, cac-san-hai, cac-san-sau-chuyen, cac-san-mot, ngan-ca-nhan; E4 saves ten-dai-ho-so and ten-dai-cac-san (tên người và tên sàn dài 60 ký tự); the main loop copies the frames into _acceptance/ho-so-va-cac-san-cua-toi/evidence/e5u/ with the evidence package."
+      - "Open the frames of 360 and 1440, light and dark, and answer every point of the question with yes or no, naming the frame."
+    question: "Trên ảnh ở 360 và 1440, sáng và tối: nhóm «Cá nhân» (ở 360 trong ngăn) có Hồ sơ của tôi, Giao diện, Các sàn của tôi theo thứ tự, cùng kiểu, không số; trang Hồ sơ của tôi có đầu trang «Cài đặt › Hồ sơ của tôi», hàng Tên và hàng Email, không ô sửa; trang Các sàn của tôi của người hai sàn có hai hàng, một hàng «Đang làm», hàng kia nút «Đổi sang»; sau khi chuyển, «Đang làm» ở hàng kia và thanh trên mang tên sàn mới; người một sàn thấy một hàng «Đang làm», không nút; ba trang Hồ sơ của tôi, Giao diện, Các sàn của tôi cùng một dáng hàng (so ho-so, giao-dien, cac-san-hai); chữ đọc rõ ở cả sáng và tối, không tràn; tên dài 60 ký tự xuống dòng, không bị cắt ở 360 (ten-dai-ho-so, ten-dai-cac-san)? Mỗi điểm ghi tên ảnh làm căn cứ."
+    expected: "Ảnh chụp từ bản chạy ở hai khổ, hai giao diện cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
+    evidence_required: [screenshot, observed]
+
+  - id: E6
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-cai-dat.md", "src/app/(app)/settings/profile/page.tsx", "src/app/(app)/settings/companies/my-companies-list.tsx", "src/app/(app)/settings/appearance/appearance-choice.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-cai-dat"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

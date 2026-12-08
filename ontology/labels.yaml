@@ -441,6 +441,16 @@ concepts:
     own: true
     pref: Về tay
     en: Net to seller
+  FeeScheduleVersion:
+    kind: entity
+    own: true
+    pref: Mức thuế phí
+    en: Fee schedule version
+  PriceSetAt:
+    kind: field
+    own: true
+    pref: Lúc đặt giá
+    en: Price set at
   StandardStatus:
     kind: field
     reso: StandardStatus
@@ -866,6 +876,16 @@ concepts:
     own: true
     pref: Giao diện
     en: Appearance
+  Profile:
+    kind: surface
+    own: true
+    pref: Hồ sơ của tôi
+    en: Profile
+  MyCompanies:
+    kind: surface
+    own: true
+    pref: Các sàn của tôi
+    en: My companies
   ColorMode:
     kind: field
     own: true

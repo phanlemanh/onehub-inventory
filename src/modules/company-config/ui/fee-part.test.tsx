@@ -26,6 +26,7 @@ vi.mock("@/components/templates/notify", () => ({
 const AT = "2026-11-14T03:00:00.000Z";
 const defaults = (rate: number, name: string) => ({ rateBasisPoints: rate, included: true, name });
 const VIEW: FeeScheduleView = {
+  versions: [],
   items: [
     {
       code: "pit",
@@ -66,6 +67,7 @@ const VIEW: FeeScheduleView = {
   ],
 };
 const DEFAULT_VIEW: FeeScheduleView = {
+  versions: [],
   items: VIEW.items.slice(0, 3).map((i) => ({
     ...i,
     rateBasisPoints: i.defaults!.rateBasisPoints,
@@ -111,7 +113,9 @@ async function show(role: Role, view: FeeScheduleView = VIEW) {
   );
   await waitFor(() => expect(document.querySelector('[data-state="ready"]')).not.toBeNull());
 }
-const rows = () => screen.getAllByRole("listitem");
+// The items frame only: row 19b adds «Các mức đã áp» below it, a second list on the page.
+const rows = () =>
+  within(document.querySelector('[data-slot="fee-frame"]') as HTMLElement).getAllByRole("listitem");
 const rowOf = (code: string) => document.querySelector(`[data-fee="${code}"]`) as HTMLElement;
 const example = () => document.querySelector('[data-slot="fee-example"]')?.textContent;
 const save = () => document.querySelector('[data-slot="fee-save"]') as HTMLButtonElement | null;
@@ -247,6 +251,7 @@ describe("tra-ve-mac-dinh", () => {
   });
   it("a renamed default item sends its default name when reset, so the save brings the name back", async () => {
     const renamed: FeeScheduleView = {
+      versions: [],
       items: VIEW.items.map((i) => (i.code === "brokerage" ? { ...i, name: "Hoa hồng" } : i)),
     };
     await show("CompanyAdmin", renamed);
@@ -270,6 +275,7 @@ describe("ten-qua-mot-lan-luu-tren-man", () => {
   ] as const) {
     it(`${start} · tra-ve-mac-dinh`, async () => {
       const view: FeeScheduleView = {
+        versions: [],
         items: VIEW.items.map((i) =>
           i.code === "brokerage"
             ? {

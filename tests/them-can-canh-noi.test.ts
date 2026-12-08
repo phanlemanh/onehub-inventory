@@ -2,8 +2,10 @@
 // G-2911-129: a «join later» note does not count as closed, a machine holds it). Each watch reads the committed
 // migrations and stays green while the other row's table or column is not there; the day it arrives, the watch turns
 // red and says what row 12 owes:
-// - row 19b's `price_set_at`: its ten-way test of writing price_set_at gains one cell, «tạo tin tay», calling the add
-//   door of row 12 (POST /api/v1/listings) and checking price_set_at is set when a price is given;
+// - row 19b's `price_set_at`: its tests of writing price_set_at gain one cell, «tạo tin tay», calling the add door of
+//   row 12 (POST /api/v1/listings) and checking price_set_at is set when a price is given. Row 19b is on main with its
+//   migration 024, and the cell lua-ghi-tao-tin-tay of tests/db/lich-su-muc-thue-phi.db.test.ts now measures it: that
+//   watch is paid;
 // - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it;
 // - row 15's `unit_photos`: its photos follow a pending unit when the pending unit is matched, not when one listing is
 //   moved off it to a catalog unit (row 12, AC-8, migration 025) — someone decides whether they follow then too
@@ -31,12 +33,27 @@ function watchReady(dir: string): string[] {
     : [];
 }
 
+const PRICE_SET_AT_OWE =
+  "thêm ô «tạo tin tay» của them-can (A7) vào bài mười lối ghi price_set_at của 19b: gọi POST /api/v1/listings có giá và khẳng định price_set_at được đặt";
+const FEE_TEST = join(__dirname, "db", "lich-su-muc-thue-phi.db.test.ts");
+
+/** The committed migrations as one text, in file order. */
+function migrationsText(dir: string): string {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(join(dir, f), "utf8"))
+    .join("\n");
+}
+
+/** What the watch says of a migrations folder: one line when row 19b's price_set_at is there. */
+function watchPriceSetAt(dir: string): string[] {
+  return /\bprice_set_at\b/.test(migrationsText(dir))
+    ? [`hàng 19b đã vào — ${PRICE_SET_AT_OWE}`]
+    : [];
+}
+
 const JOINS = [
-  {
-    row: "19b",
-    found: /\bprice_set_at\b/,
-    owe: "thêm ô «tạo tin tay» của them-can (A7) vào bài mười lối ghi price_set_at của 19b: gọi POST /api/v1/listings có giá và khẳng định price_set_at được đặt",
-  },
   {
     row: "3c",
     found: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?listing_events\b/i,
@@ -51,11 +68,7 @@ const JOINS = [
 
 /** What the watches say of a migrations folder: one line per join whose other row has arrived. */
 function watchJoins(dir: string): string[] {
-  const text = readdirSync(dir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .map((f) => readFileSync(join(dir, f), "utf8"))
-    .join("\n");
+  const text = migrationsText(dir);
   return JOINS.filter((j) => j.found.test(text)).map((j) => `hàng ${j.row} đã vào — ${j.owe}`);
 }
 
@@ -67,7 +80,7 @@ describe("canh noi (them-can A5, A6, A7)", () => {
       join(dir, "099_gia_dat_luc.sql"),
       "alter table listings add column price_set_at timestamptz;\n",
     );
-    expect(watchJoins(dir)).toEqual([`hàng 19b đã vào — ${JOINS[0].owe}`]);
+    expect(watchPriceSetAt(dir)).toEqual([`hàng 19b đã vào — ${PRICE_SET_AT_OWE}`]);
   });
 
   it("red on a copy: row 3c's listing_events names the events row 12 owes", () => {
@@ -77,18 +90,30 @@ describe("canh noi (them-can A5, A6, A7)", () => {
       join(dir, "099_lich_su.sql"),
       "create table listing_events (id uuid primary key);\n",
     );
-    expect(watchJoins(dir)).toEqual([`hàng 3c đã vào — ${JOINS[1].owe}`]);
+    expect(watchJoins(dir)).toEqual([`hàng 3c đã vào — ${JOINS[0].owe}`]);
   });
 
   it("red on a copy: row 15's unit_photos asks whether photos follow a moved listing", () => {
     const dir = tempDir("canh-noi-15-");
     cpSync(MIGRATIONS, dir, { recursive: true });
     writeFileSync(join(dir, "099_anh.sql"), "create table unit_photos (id uuid primary key);\n");
-    expect(watchJoins(dir)).toEqual([`hàng 15 đã vào — ${JOINS[2].owe}`]);
+    expect(watchJoins(dir)).toEqual([`hàng 15 đã vào — ${JOINS[1].owe}`]);
   });
 
-  it("green today: none of the three rows is in the committed migrations", () => {
+  it("green today: neither row 3c nor row 15's unit_photos is in the committed migrations", () => {
     expect(watchJoins(MIGRATIONS)).toEqual([]);
+  });
+
+  it("paid: row 19b's price_set_at is in and lua-ghi-tao-tin-tay measures the hand-made add against it", () => {
+    // Row 19b reached main with migration 024: the watch names the join, and the cell is the join, no longer a note.
+    expect(watchPriceSetAt(MIGRATIONS)).toEqual([`hàng 19b đã vào — ${PRICE_SET_AT_OWE}`]);
+    const fee = readFileSync(FEE_TEST, "utf8");
+    expect(fee).toMatch(/adds\.add\(send\(`\$\{ORIGIN\}\/api\/v1\/listings`, "POST"/);
+    const start = fee.indexOf('it("lua-ghi-tao-tin-tay');
+    expect(start, "the cell lua-ghi-tao-tin-tay is in the 19b test").toBeGreaterThan(-1);
+    const body = fee.slice(start, fee.indexOf("}, 120_000);", start));
+    expect(body).toMatch(/await add\("LA", body\)/);
+    expect(body).toMatch(/after >= t0 && after <= t1/);
   });
 
   it("red on a copy: row 15's readyToList names the «Còn thiếu» join row 12 owes", () => {
