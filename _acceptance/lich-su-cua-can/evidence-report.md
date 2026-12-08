@@ -2,18 +2,16 @@
 schema_version: 2
 feature_slug: lich-su-cua-can
 verdict: REJECT
-failed_evals: ["E7e"]
+failed_evals: [E7e]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 18594f770d2750434679f60cbc25a03a26466f25
+verified_commit: cfc939f58dea63b942d11f720d43204dc114284d
 human_signoff:
 ---
 
 # Evidence Report: lich-su-cua-can
-
-Round 1. Verdict REJECT: một eval hỏng (E7e, bài đầu cuối trên cơ sở dữ liệu thật ở bốn khổ). Mọi eval khác xanh.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -36,192 +34,196 @@ Round 1. Verdict REJECT: một eval hỏng (E7e, bài đầu cuối trên cơ s�
 | E12 | AC-7 | script | PASS |
 | E13 | AC-7 | script | PASS |
 
+Không có eval judgment nào trong hợp đồng này, nên không có panel judge nào được chấm và không có mục chờ human_override.
+
 ## Evidence
 
 - eval: E1
-  run_id: minted-lich-su-cua-can-E1-r1
+  run_id: minted-lich-su-cua-can-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db (chung voi E2, E3, E4, E5, E6, E10) xanh
 
 - eval: E1b
-  run_id: minted-lich-su-cua-can-E1b-r1
+  run_id: minted-lich-su-cua-can-E1b-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    cach-ly: 46 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
+    cach-ly: 53 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
 
 - eval: E2
-  run_id: minted-lich-su-cua-can-E2-r1
+  run_id: minted-lich-su-cua-can-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E3
-  run_id: minted-lich-su-cua-can-E3-r1
+  run_id: minted-lich-su-cua-can-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E3u
-  run_id: minted-lich-su-cua-can-E3u-r1
+  run_id: minted-lich-su-cua-can-E3u-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh unit: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh unit (chung voi E6u, E7, E8, E9) xanh
 
 - eval: E4
-  run_id: minted-lich-su-cua-can-E4-r1
+  run_id: minted-lich-su-cua-can-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E5
-  run_id: minted-lich-su-cua-can-E5-r1
+  run_id: minted-lich-su-cua-can-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E6
-  run_id: minted-lich-su-cua-can-E6-r1
+  run_id: minted-lich-su-cua-can-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E6u
-  run_id: minted-lich-su-cua-can-E6u-r1
+  run_id: minted-lich-su-cua-can-E6u-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh unit: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh unit xanh
 
 - eval: E7
-  run_id: minted-lich-su-cua-can-E7-r1
+  run_id: minted-lich-su-cua-can-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh unit: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh unit xanh
 
 - eval: E7e
-  run_id: minted-lich-su-cua-can-E7e-r1
+  run_id: minted-lich-su-cua-can-E7e-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    6 failed, 6 skipped, 12 passed (3.0m); 1 error outside any test.
-    Ca hoi-dau-chu-khi-loi hỏng ở cả bốn khổ (360, 414, 1024, 1440): sau khi hiện [data-history=failed],
-    nút «Hỏi đầu chủ» không tìm thấy (toBeEnabled, hết 20000ms, "element(s) not found").
-    Ca doi-gia-hien-lich-su hỏng ở 1024 và 1440.
-    Lệnh: bash _acceptance/lich-su-cua-can/rang/chay.sh e2e-db
+    bash _acceptance/lich-su-cua-can/rang/chay.sh e2e-db: 2 failed, 6 skipped, 16 passed (4.3m)
+    Hai ca hong: [1024] va [1440] tests/e2e-db/lich-su-cua-can.spec.ts:141 «doi-gia-hien-lich-su»
+    Test timeout of 90000ms exceeded tai typePriceOnCell (spec.ts:127):
+    locator.scrollIntoViewIfNeeded cho ô td[data-col-id="Listing.listPrice"] cua hang co ma 1604 khong tim thay
+    1 error was not a part of any test
 
 - eval: E7-ui
-  run_id: minted-lich-su-cua-can-E7-ui-r1
+  run_id: minted-lich-su-cua-can-E7-ui-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   screenshot: evidence/E7-ui-step1.png
   observed: |
-    E7-1440-sang.png (480x420 crop): small-caps heading «LỊCH SỬ», then a vertical blue timeline with five round icon nodes, newest first. The order is Xác nhận với chủ nhà (Bạn · 11:02 30/11/2026), Đổi trạng thái (Chưa đủ để rao → Đang bán, Bạn · 12:02 28/11/2026), Đổi giá (2,1 tỷ → 2,05 tỷ, Bạn · 12:02 26/11/2026), Đổi thông tin (Đã đổi: Nội thất, Diện tích, Bạn · 12:02 21/11/2026), Tạo lần chào (Bạn · 12:02 18/11/2026). Each row reads as việc, then cũ → mới, then vai, then lúc. The «Xác nhận với chủ nhà» and «Tạo lần chào» rows carry no cũ → mới line because those kinds have no change detail. The role shows as «Bạn», and no person's name appears. The Next.js dev badge overlaps the bottom right corner.
-    E7-1440-toi.png: the same five rows and text in the same order on a dark ground, with a lighter blue timeline. The text is legible, contrast is fine, and nothing is broken.
-    E7-360-sang.png (about 330 wide): «LỊCH SỬ», then exactly three rows (Xác nhận với chủ nhà, Đổi trạng thái, Đổi giá), each with its detail and the «Bạn · lúc» line. The «Xem cả 5 việc» button sits under the three rows.
-    E7-360-mo.png: all five rows are shown, with a «Thu gọn» button under them.
-    Against Expected: the phone shows three rows plus «Xem cả N việc» as required, and the rows are newest first with no person name. The cũ → mới part is absent on the two rows whose kind has no change detail (Created, OwnerConfirmed), which I treat as correct rather than a defect. The page position of the section cannot be judged from the crops.
+    Four frames opened with Read. The history section is the only thing cropped in each frame, so its place in the record is not visible. I confirmed placement from source: the record-parts order list puts «listing-history» last of the ten parts.
+    E7-1440-sang.png (light, 1440): heading «LỊCH SỬ». A vertical timeline with five rows, newest on top: «Xác nhận với chủ nhà» (Bạn · 11:26 08/12/2026), «Đổi trạng thái» (Chưa đủ để rao → Đang bán, Bạn · 12:26 06/12/2026), «Đổi giá» (2,1 tỷ → 2,05 tỷ, Bạn · 12:26 04/12/2026), «Đổi thông tin» (Đã đổi: Nội thất, Diện tích, Bạn · 12:26 29/11/2026), «Tạo lần chào» (Bạn · 12:26 26/11/2026). Each row has an icon node, a title, old → new where the kind has one, and a line with role and time. No person name. The Created and OwnerConfirmed rows have no old → new line, which is correct because they carry no change.
+    E7-1440-toi.png (dark, 1440): same five rows, same order and text. Dark background, light text, blue nodes and rail, all readable.
+    E7-360-sang.png (360, collapsed): heading, exactly three rows (Xác nhận với chủ nhà, Đổi trạng thái, Đổi giá), the rail fades out at the bottom, and a button «Xem cả 5 việc» sits below.
+    E7-360-mo.png (360, expanded): all five rows and a «Thu gọn» button in place of «Xem cả 5 việc».
+    The frames match the expected result. The «Đúng chỗ» part rests on the source check, not on the pixels.
   network_observed: n-a (driver)
 
 - eval: E8
-  run_id: minted-lich-su-cua-can-E8-r1
+  run_id: minted-lich-su-cua-can-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh unit: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh unit xanh
 
 - eval: E9
-  run_id: minted-lich-su-cua-can-E9-r1
+  run_id: minted-lich-su-cua-can-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh unit: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh unit xanh
 
 - eval: E10
-  run_id: minted-lich-su-cua-can-E10-r1
+  run_id: minted-lich-su-cua-can-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lich-su-cua-can/rang/chay.sh
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    bash _acceptance/lich-su-cua-can/rang/chay.sh db: chạy xong, mã thoát 0
+    bash _acceptance/lich-su-cua-can/rang/chay.sh db xanh
 
 - eval: E11
-  run_id: minted-lich-su-cua-can-E11-r1
+  run_id: minted-lich-su-cua-can-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
     make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E12
-  run_id: minted-lich-su-cua-can-E12-r1
+  run_id: minted-lich-su-cua-can-E12-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    10 tệp giao diện ngoài bản đồ
+    11 tệp giao diện ngoài bản đồ
 
 - eval: E13
-  run_id: minted-lich-su-cua-can-E13-r1
+  run_id: minted-lich-su-cua-can-E13-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
   output: |
-    10 tệp giao diện ngoài bản đồ
+    11 tệp giao diện ngoài bản đồ
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-lich-su-cua-can-SUITE-build-r1
+  run_id: minted-lich-su-cua-can-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-11-30T05:00:41Z
+  verified_at: 2026-12-08T05:25:12Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-lich-su-cua-can-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 2
-  verified_at: 2026-11-30T05:00:41Z
-  note: lệnh này không gắn eval nào và hỏng. 1 ca hỏng, 1489 ca xanh (10,9 phút). Ca hỏng là tests/e2e/ho-so-du-thong-tin.spec.ts:249 («E8 · the record only reads») ở khổ 1440, báo "unexpected button: Thử lại" trong hồ sơ khi mở bản ba lần chào. Cần người xem ca này có phải hệ quả của khối Lịch sử mới (nút «Thử lại» của trạng thái lỗi) hay không.
+  run_id: bx5crz9ai
+  exit_code: 0
+  verified_at: 2026-12-08T05:25:12Z
+
+Lệnh fail không gắn eval: không có. Lệnh `bash _acceptance/lich-su-cua-can/rang/chay.sh e2e-db` thuộc E7e (đã nêu ở trên).
 
 ## Known limits
 
@@ -229,20 +231,19 @@ Round 1. Verdict REJECT: một eval hỏng (E7e, bài đầu cuối trên cơ s�
 
 ## Analyst
 
-Eval không phân biệt (xanh ở cả HEAD lẫn baseline), chứng minh bộ đo chứ không phải tính năng; nên viết lại để khẳng định hành vi mới, hoặc xác nhận là lưới hồi quy có chủ ý:
-- E12, E13 (lệnh khuôn thiết kế): baseline green. Hai eval này bảo vệ khuôn của nhóm luoi và ho-so-can, không đo hành vi Lịch sử.
+Eval không-phân-biệt (xanh trên cả HEAD lẫn baseline): E12, E13 (lệnh `R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`). Đây là bước chấm khuôn dùng chung; cần viết lại để khẳng định hành vi mới hoặc xác nhận là regression-guard có chủ ý.
 
-Baseline khong do
+Baseline khong do:
+- bash _acceptance/lich-su-cua-can/rang/chay.sh db: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 0218d39d030e226a0c30ad453d6f7e8d32d17e7a — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/lich-su-cua-can/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 0218d39d030e226a0c30ad453d6f7e8d32d17e7a — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/lich-su-cua-can/rang/chay.sh unit: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 0218d39d030e226a0c30ad453d6f7e8d32d17e7a — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/lich-su-cua-can/rang/chay.sh e2e-db: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 0218d39d030e226a0c30ad453d6f7e8d32d17e7a — eval moi, chay tren code cu khong phan biet gi
 - make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
-- bash _acceptance/lich-su-cua-can/rang/chay.sh db: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6038c5d405d961bacbd0e390783566b454bea13a — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lich-su-cua-can/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6038c5d405d961bacbd0e390783566b454bea13a — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lich-su-cua-can/rang/chay.sh unit: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6038c5d405d961bacbd0e390783566b454bea13a — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lich-su-cua-can/rang/chay.sh e2e-db: bo qua baseline: tep _acceptance/lich-su-cua-can/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6038c5d405d961bacbd0e390783566b454bea13a — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — every multi-run eval is uniform (mọi eval chạy một lần, không có phương sai)
 
 ## Iterations
 
-Round 1: E7e failed — ca hoi-dau-chu-khi-loi (cả bốn khổ) không thấy nút «Hỏi đầu chủ» sau khi lịch sử báo lỗi, và ca doi-gia-hien-lich-su hỏng ở 1024 và 1440. Lệnh suite DATABASE_URL= make e2e cũng có một ca hỏng ngoài eval. Returned to implementation.
+Round 2: E7e failed — hai khổ 1024 và 1440 của ca «doi-gia-hien-lich-su» hết 90 giây khi tìm ô giá của hàng mã 1604 (scrollIntoViewIfNeeded không thấy ô). Returned to implementation. Lịch sử round 1 xem trong run-log.jsonl.
