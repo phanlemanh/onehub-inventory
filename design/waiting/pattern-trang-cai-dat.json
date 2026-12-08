@@ -1,0 +1,12 @@
+{
+  "id": "pattern-trang-cai-dat",
+  "question": "Giữ họ màn mới «Trang cài đặt» (Hồ sơ của tôi là màn mẫu; Giao diện và Các sàn của tôi theo mẫu) như hàng IA-2 đã dựng?",
+  "recommendation": "Giữ",
+  "basis": "Chủ kho chốt 07/12 «Để tới trang thứ hai» cho họ hàng cài đặt, và IA-2 là trang cài đặt thứ hai; Cổng Phạm vi IA-2 ngày 2026-12-08 duyệt ba trang cùng khối hàng cài đặt (AC-9); năm họ đang có không nhận một trang chỉ gồm hàng cài đặt",
+  "hard_to_undo": false,
+  "item": "pattern:trang-cai-dat",
+  "asked_on": "2026-12-08",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-08"
+}

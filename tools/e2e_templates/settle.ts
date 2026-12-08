@@ -128,4 +128,10 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
     "AC-9 · no serious issue light and dark, no sideways scroll, a long name never reaches a group heading",
   ],
+  // Row IA-2: the person's group of the settings entry, read in the phone sheet.
+  "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts": [
+    "AC-1 AC-2 · the person's group holds three places and the entry opens Profile",
+    "AC-4 AC-5 · My companies lists both and moves the session to the other, with its role",
+    "AC-6 · one company: the page and no switch; no company chosen: a switch on every row",
+  ],
 };

@@ -383,7 +383,7 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * too — it needs a session, so the signed-out run hands it over by name at run time (64 became 80). Row 7e adds
        * the company layer screen (80 became 96). Row 11 adds the import screen (96 became 112). Row VP13 adds the not-found
        * page inside the App Shell (112 became 128). Row IA-1 adds the look of the app, the settings entry's first place
-       * (128 became 144).
+       * (128 became 144). Row IA-2 adds the person's profile and companies (144 became 176).
        */
       const SCREENS = [
         "today",
@@ -395,17 +395,19 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "nhap-tep",
         "not-found",
         "appearance",
+        "profile",
+        "my-companies",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(144);
+      expect(expected).toHaveLength(176);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(144);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(176);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -424,11 +426,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(160);
+      expect(frameCases(added.lines, "khung")).toHaveLength(192);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(144);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(176);
     },
     SLOW * 3,
   );
