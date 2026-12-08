@@ -4,6 +4,7 @@
 // never a group, never a batch. SP-4: the text is built from the customer page's redaction rule, not hidden in the UI.
 // Development only; nothing leaves the machine.
 import { CheckIcon, ImageIcon, LinkIcon, SendHorizontalIcon, UserPlusIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Frame, FramePanel } from "@/components/reui/frame";
@@ -107,17 +108,6 @@ export function SendPanel() {
     <Frame data-slot="zalo-send">
       <FramePanel className="flex flex-col gap-6 md:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <h2 className="text-sm font-medium">{C.picked(n)}</h2>
-          <ul className="flex flex-col gap-2 text-sm">
-            {PICKED_UNITS.map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-2 border-b pb-2">
-                <span className="tabular-nums">
-                  {label("Building")} {u.building} · {u.area} · {u.price}
-                </span>
-                <span className="text-xs text-muted-foreground">{C.photos(u.photos)}</span>
-              </li>
-            ))}
-          </ul>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-muted-foreground">{C.to}</span>
             <Select
@@ -140,6 +130,17 @@ export function SendPanel() {
               </SelectContent>
             </Select>
           </div>
+          <h2 className="text-sm font-medium">{C.picked(n)}</h2>
+          <ul className="flex flex-col gap-2 text-sm">
+            {PICKED_UNITS.map((u) => (
+              <li key={u.id} className="flex items-center justify-between gap-2 border-b pb-2">
+                <span className="tabular-nums">
+                  {label("Building")} {u.building} · {u.area} · {u.price}
+                </span>
+                <span className="text-xs text-muted-foreground">{C.photos(u.photos)}</span>
+              </li>
+            ))}
+          </ul>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-muted-foreground">{C.mode}</span>
             <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
@@ -160,8 +161,13 @@ export function SendPanel() {
                 <CheckIcon className="size-4" aria-hidden />
                 {C.done(to.name, n)}
               </p>
-              <Button variant="outline" size="sm" onClick={() => setSent(false)}>
-                {C.again}
+              <Button
+                variant="outline"
+                size="sm"
+                render={<Link href="/sent" />}
+                nativeButton={false}
+              >
+                {C.viewSent}
               </Button>
             </div>
           ) : to.friend ? (

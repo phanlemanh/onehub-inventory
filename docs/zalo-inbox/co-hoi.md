@@ -111,3 +111,36 @@ iPhone (lần trước «link + tin» mất tin) và không có trên máy tính
 Gửi khách qua **số của sàn** thì cuộc trò chuyện với khách cũng vào hộp thư chung, tức là mở phía khách mà lời «Chủ nhà
 trước» để sau. Máy khuyên: lấy **«Ảnh, tin và link»** làm cách gửi mặc định của Bảng hàng; làm sau Z1 + Z2, cùng lúc mở
 hộp thư cho khách; trong lúc chờ, thử đường bảng chia sẻ có ảnh vì nó không cần nối Zalo.
+
+## 6. Đối chiếu với hàng 16 «Gửi link cho khách» (PR #238), 09:55
+
+Chủ kho hỏi PR #238 có đồng nhất trải nghiệm với các quyết định Zalo mới nhất không. Máy đọc hợp đồng, mã ngăn «Gửi cho
+khách» và ảnh pha B của nhánh `claude/gui-link-07f9ff` (bản 7eb649a6).
+
+**Không lệch quyết định nào.** Hàng 16 ghi rõ «gửi qua hộp thư Zalo trong sản phẩm, gửi nhóm» là ngoài phạm vi; nó gửi bằng
+bảng chia sẻ của máy, qua Zalo của chính người gửi.
+
+| Quyết định Zalo                               | PR #238                                                                             | Đồng nhất |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- | --------- |
+| Chủ nhà trước, phía khách để sau              | Gửi khách bằng Zalo của người, không qua số của sàn                                 | Có        |
+| Người bấm gửi, một người nhận, không gửi nhóm | «Gửi» mở bảng chia sẻ trong cú bấm; không gửi nhóm                                  | Có        |
+| Tên người gửi chỉ trong sổ                    | Lần gửi đứng tên người gửi ở Đã gửi; tin không ký tên                               | Có        |
+| Ảnh chủ gửi vào nhóm Nội bộ trước             | Link mở trang khách (hàng 17), chỉ ảnh «Gửi được»: ảnh Zalo chưa duyệt không lọt ra | Có        |
+| Thông tin ra ngoài dựng từ luật che           | Lời nhắn không mang mã căn, giá, số chủ (AC-10)                                     | Có        |
+| Chọn căn trên Bảng hàng (lối C2)              | Tích dòng ở cột #, dải chọn, ngăn «Gửi cho khách»                                   | Có        |
+
+**Chỗ lệch nằm ở mẫu Zalo của phiên này, không ở PR #238:**
+
+1. **Một nhu cầu, hai chỗ.** Mẫu vẽ «Gửi căn qua Zalo» thành một màn riêng; hàng 16 đã là chủ của nhu cầu «gửi căn đã chọn
+   cho một người» bằng ngăn «Gửi cho khách». Khi làm thật, gửi qua Zalo của sàn nên là **một cách gửi trong chính ngăn ấy**
+   (cạnh «bảng chia sẻ của máy»), cùng nút «Gửi», cùng Lần gửi, cùng Đã gửi — không phải màn thứ hai.
+2. **Chữ.** Mẫu viết «Đã chuyển … ; lần gửi vào Đã gửi», hàng 16 viết «Đã gửi 3 căn cho [Tên]» kèm «Xem ở Đã gửi», và nhãn
+   «Gửi cho ai». **Đã sửa mẫu theo hàng 16** (ảnh `gui-can-*` chụp lại 09:55).
+3. **Người nhận.** Hàng 16 gõ tên tự do, không bắt buộc (chỉ để nhận ra ở Đã gửi). Gửi qua Zalo của sàn cần một người có
+   Zalo thật: ô ấy sẽ thành chọn từ liên hệ. Đây là việc của hàng làm Zalo, không phải sửa hàng 16.
+4. **Giới hạn.** Hàng 16 cho tối đa 30 căn một link. Gửi kèm ảnh qua một số Zalo, 30 căn là hơn 100 ảnh một lần: cần trần
+   thấp hơn cho cách có ảnh (máy đề xuất khoảng 10 căn, chưa ai duyệt số này).
+5. **Quyền.** Hàng 16 không cho Quản trị sàn tạo Lần gửi. Gửi qua Zalo của sàn nên dùng lại đúng dòng quyền ấy, không mở
+   quyền mới.
+
+PR #238 không cần đổi gì vì các điểm trên; nó đang chạy lượt nặng, phiên này không chạm nhánh ấy.

@@ -25,8 +25,8 @@ export const ZALO_COPY = {
   now: "Vừa xong",
   sendUnits: {
     title: `Gửi căn qua Zalo của sàn`,
-    picked: (n: number) => `${n} ${lower(label("Unit"))} chọn từ ${label("Inventory")}`,
-    to: "Gửi cho",
+    picked: (n: number) => `${label("Unit")} sẽ gửi (${n})`,
+    to: "Gửi cho ai",
     mode: "Cách gửi",
     modes: { both: "Ảnh, tin và link", content: "Ảnh và tin", link: "Chỉ link" },
     modeHint: {
@@ -42,9 +42,8 @@ export const ZALO_COPY = {
     notFriend: "Số này chưa là bạn Zalo của sàn. Kết bạn trước rồi mới gửi được.",
     befriend: "Kết bạn",
     action: (n: number) => `Gửi ${n} ${lower(label("Unit"))}`,
-    done: (name: string, n: number) =>
-      `Đã chuyển ${n} ${lower(label("Unit"))} cho ${name}; lần gửi vào ${label("Sent")}.`,
-    again: "Gửi cho người khác",
+    done: (name: string, n: number) => `${label("Sent")} ${n} ${lower(label("Unit"))} cho ${name}`,
+    viewSent: `Xem ở ${label("Sent")}`,
     rule: "Một lần bấm Gửi cho một người nhận. Không gửi nhóm, không gửi hàng loạt.",
     photos: (n: number) => `${n} ảnh`,
   },
