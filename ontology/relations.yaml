@@ -197,3 +197,11 @@ relations:
     to: Listing
     cardinality: many-to-many
     description: A link carries one or more listings of its company; a listing can go out in several links.
+  - from: Listing
+    name: has_events
+    to: ListingEvent
+    cardinality: one-to-many
+    description: >-
+      A listing's history: what people did on it, in order (row 3c). An event belongs to its listing from the moment it
+      is written and leaves only with it.
+    lifecycle: { via: ListingEvent }

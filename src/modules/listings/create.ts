@@ -5,6 +5,8 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
+import { createdEvent, type CreatedSource } from "./events";
+import { recordListingEvents } from "./record-events";
 import { REUSABLE_STATUSES } from "./reuse";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
@@ -109,6 +111,11 @@ export async function createListings(
       ],
     );
     await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
+    // Row 3c: each new listing's history starts with its one «Tạo lần chào», in the same transaction.
+    // A listing added by hand (row 12) carries no import run, so its source is «Typed».
+    const source: CreatedSource =
+      importRunId === null ? { kind: "Typed" } : { kind: "File", importRunId };
+    await recordListingEvents(c, l.id, [createdEvent(source)]);
     created.push(l.id);
   }
   return { created };

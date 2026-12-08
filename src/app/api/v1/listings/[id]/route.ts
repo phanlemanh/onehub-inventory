@@ -11,7 +11,12 @@ export async function PATCH(
   const { id } = await ctx.params;
   // Listings does not depend on company-config: the route joins them (row 3g). An unreadable layer throws inside the
   // handler's guard, which answers 500.
+  // Read once per request, only when a custom value is changed: the value rule and the kinds (row 3c) share it.
+  let layer: ReturnType<typeof myCompanyLayer> | undefined;
+  const fields = async () => (await (layer ??= myCompanyLayer()))?.fields ?? null;
   return listingsHandlers().change(req, id, {
-    customCheck: async () => customCheckOf((await myCompanyLayer())?.fields ?? null),
+    customCheck: async () => customCheckOf(await fields()),
+    customKinds: async () =>
+      Object.fromEntries(((await fields()) ?? []).map((f) => [f.code, f.kind])),
   });
 }

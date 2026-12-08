@@ -57,6 +57,7 @@ import {
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
+import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
 import { useAttributeRevert, useOwnAttributes } from "./unit-attributes-edit";
 
@@ -286,14 +287,20 @@ export function ListingRecordFull({
   labels,
   report,
   keeper,
+  words: slotWords,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
+  /** The slots' words (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
-  /** Who keeps the listing, as the viewer sees it (row 15: the own scope of the photo and ready buttons). */
-  keeper?: Keeper;
+  /**
+   * Who keeps the listing, as the viewer sees it (the server's keepers): null when no one keeps it; row 15 reads it as the
+   * own scope of the photo and ready buttons. Absent on a sample screen.
+   */
+  keeper?: Keeper | null;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
@@ -435,7 +442,8 @@ export function ListingRecordFull({
     listing: picked,
     isNewest,
     open,
-    ...(keeper === undefined ? {} : { keeper }),
+    ...(keeper !== undefined ? { keeper } : {}),
+    ...(slotWords !== undefined ? { words: slotWords } : {}),
   };
   const frame: Record<string, ReactNode> = {};
   // Row 3d wraps the status and the price in its quick edit on a phone, and adds its sheet (QuickEditSummary).

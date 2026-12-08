@@ -49,8 +49,10 @@ type Seen = "company" | "own" | null;
 // names the company's members (20 doors), createContact adds, updateContact changes, reveals and marks (3), removeContact
 // and mergeContacts change (1 each) — 26 doors × 4 roles — +104.
 // Row 19b: the fee schedule versions read by readFeeSchedule and added by setFeeSchedule (2 doors) × 4 roles — 8.
-// Merge of 08/12 (supervisor's rule, ticket #233): the value on main (324, with row 19b) plus row 13a's +100 (−4 + 104).
-const DB_CELLS = 424; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100
+// Row 3c: the history read by viewListings and added to by updateListing and createListing (3 doors) × 4 roles — 12.
+// Merge of 08/12 (supervisor's rule, ticket #233): the value on main (324, with row 19b) plus row 13a's +100 (−4 + 104)
+// plus row 3c's +12.
+const DB_CELLS = 436; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -162,6 +164,27 @@ function listingFixture(w: World): Promise<string> {
       return idOfA;
     })();
     listingsOf.set(w, p);
+  }
+  return p;
+}
+
+// Row 3c: one event on A's listing and one on B's, loaded once per world by the owner.
+const eventsOf = new WeakMap<World, Promise<string>>();
+function eventFixture(w: World): Promise<string> {
+  let p = eventsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const idOfA = await listingFixture(w);
+      await w.db.owner.query(
+        `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+         select company_id, id, 'Created', $1::uuid, '{ListAgent}'::text[] from listings where id = $2
+         union all
+         (select company_id, id, 'Created', $1::uuid, '{ListAgent}'::text[] from listings where company_id = $3 limit 1)`,
+        [w.id.LA, idOfA, w.B],
+      );
+      return idOfA;
+    })();
+    eventsOf.set(w, p);
   }
   return p;
 }
@@ -704,6 +727,31 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         const r = rows as { company_id: string }[];
         if (r.some((x) => x.company_id !== A)) return "?" as Seen;
         return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    }
+    // Row 3c: the history of a listing is read like the listing and written by whoever may change one.
+    case "table listing_events select":
+      await eventFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select company_id from listing_events");
+        const r = rows as { company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    case "table listing_events insert": {
+      const id = await listingFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(
+            `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+             values ($1, $2, 'OwnerConfirmed', $3, '{ListAgent}')`,
+            [A, id, w.id[who]],
+          );
+          return (r.rowCount === 1 ? "company" : "?") as Seen;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
       });
     }
     case "table listings update": {
