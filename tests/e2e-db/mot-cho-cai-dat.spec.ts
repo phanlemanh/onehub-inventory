@@ -212,10 +212,15 @@ test.describe("mot-cho-cai-dat", () => {
       const admin = await person(info, "CompanyAdmin");
       await signInWithCode(page, admin.email);
       await page.goto("/settings");
-      await expect(page).toHaveURL(/\/settings\/appearance$/);
+      // Row IA-2: the entry opens Profile, first of the person's group (owner, 2026-12-08, Hỏi-1 lối A).
+      await expect(page).toHaveURL(/\/settings\/profile$/);
       const groups = await settingsGroups(page);
       expect(groups.map((g) => g.heading)).toEqual(["Cá nhân", "Sàn"]);
-      expect(groups[0]!.items.map((i) => i.title)).toEqual(["Giao diện"]);
+      expect(groups[0]!.items.map((i) => i.title)).toEqual([
+        "Hồ sơ của tôi",
+        "Giao diện",
+        "Các sàn của tôi",
+      ]);
       expect(groups[1]!.items.map((i) => i.title)).toEqual(COMPANY_ADMIN_ITEMS);
       // One kind of entry, no counts: no entry's text carries a digit.
       for (const g of groups) for (const i of g.items) expect(i.title).not.toMatch(/\d/);
@@ -315,7 +320,7 @@ test.describe("mot-cho-cai-dat", () => {
     await signInWithCode(page, admin.email);
     const root = await page.request.get("/settings", { maxRedirects: 0 });
     expect(root.status()).toBe(307);
-    expect(root.headers()["location"]).toMatch(/\/settings\/appearance$/);
+    expect(root.headers()["location"]).toMatch(/\/settings\/profile$/);
     const moves: [string, string][] = [
       ["/members", "/settings/members"],
       ["/company-layer", "/settings/labels"],
@@ -369,8 +374,8 @@ test.describe("mot-cho-cai-dat", () => {
     await expect(menu.locator('[data-slot="account-theme"]')).toBeVisible();
     await photograph(page, info, "menu-tai-khoan", { keepSheet: true });
     await menu.getByRole("menuitem", { name: "Cài đặt" }).click();
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
-    await expect(page.locator('[data-slot="appearance-choice"] [role="radio"]')).toHaveCount(3);
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+    await expect(page.locator('[data-slot="settings-row"]')).toHaveCount(2);
   });
 
   test("AC-7 · the look page: three choices, dark kept, following the device", async ({

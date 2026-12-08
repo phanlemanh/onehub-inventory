@@ -130,4 +130,10 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   // Row 16 (gui-link): the five states of Sent waited on and scanned in light and dark (E7).
   "tests/e2e/gui-link.spec.ts": ["trang thai"],
+  // Row IA-2: the person's group of the settings entry, read in the phone sheet.
+  "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts": [
+    "AC-1 AC-2 · the person's group holds three places and the entry opens Profile",
+    "AC-4 AC-5 · My companies lists both and moves the session to the other, with its role",
+    "AC-6 · one company: the page and no switch; no company chosen: a switch on every row",
+  ],
 };
