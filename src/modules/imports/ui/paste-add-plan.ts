@@ -51,13 +51,46 @@ const targetOf = (column: PasteColumn): Target => {
   return standard ? { standard } : { skip: true };
 };
 
-/** The table the import reads from a pasted block, its column choices, the dropped columns and the rows past the limit. */
+/** The table the import reads from a pasted block, its column choices and the rows past the limit. */
 export interface PastePlan {
   headers: string[];
   rows: string[][];
   choices: Choices;
-  skipped: { header: string; samples: string[] }[];
   over: number;
+}
+
+/** A pasted column the import drops: where it sits, its header, and a few of the texts pasted into it. */
+export interface SkippedColumn {
+  index: number;
+  header: string;
+  samples: string[];
+}
+
+/**
+ * The columns the import drops, read from the columns the server answered (AC-6): the preview names what will not be
+ * written from the same answer the apply writes by, never from what the browser planned to send.
+ */
+export function skippedColumns(
+  plan: Pick<PastePlan, "headers" | "rows">,
+  columns: MarkedTable["columns"],
+): SkippedColumn[] {
+  return columns.flatMap((column) =>
+    column.target && "skip" in column.target
+      ? [
+          {
+            index: column.index,
+            header: plan.headers[column.index] ?? column.header,
+            samples: [
+              ...new Set(
+                plan.rows
+                  .map((row) => (row[column.index] ?? "").trim())
+                  .filter((text) => text !== ""),
+              ),
+            ].slice(0, SAMPLE_LIMIT),
+          },
+        ]
+      : [],
+  );
 }
 
 /**
@@ -78,23 +111,10 @@ export function pasteTable(
     values: {},
     units: {},
   };
-  const skipped = columns.flatMap((column, i) =>
-    "skip" in targets[i]!
-      ? [
-          {
-            header: column.header,
-            samples: [
-              ...new Set(rows.map((row) => row[i]!.trim()).filter((text) => text !== "")),
-            ].slice(0, SAMPLE_LIMIT),
-          },
-        ]
-      : [],
-  );
   return {
     headers: columns.map((c) => c.header),
     rows,
     choices,
-    skipped,
     over: Math.max(0, block.length - ROW_LIMIT),
   };
 }

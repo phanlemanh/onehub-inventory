@@ -38,9 +38,11 @@ import { LABELS } from "@/generated/labels";
 import { nearCodes } from "@/modules/catalog";
 import { nearInCompany, type RunAs } from "@/modules/company-config/server";
 import {
+  matchColumns,
   NO_CHOICES,
   ROW_LIMIT,
   type Choices,
+  type LayerView,
   type MarkedTable,
   type Target,
 } from "@/modules/imports";
@@ -50,6 +52,7 @@ import {
   pasteBlockOf,
   pasteTable,
   pasteVerdicts,
+  skippedColumns,
   withoutBlankEnd,
   type PasteVerdict,
 } from "@/modules/imports/ui/paste-add-plan";
@@ -255,12 +258,20 @@ describe("paste add", () => {
     expect(plan.headers).toEqual(COLUMNS.map((c) => c.header));
     expect(plan.rows).toEqual([ROW]);
     expectWrites(COLUMNS, plan.choices);
-    expect(plan.skipped).toEqual([
-      { header: "[Listing.buildingName]", samples: ["[Toà]"] },
-      { header: "[Listing.subdivisionName]", samples: ["[Dự án]"] },
-      { header: "[Unit.livingArea]", samples: ["75"] },
-      { header: "[Unit.bedroomsTotal]", samples: ["2"] },
-      { header: "[Listing.lastConfirmedAt]", samples: ["01/12/2026"] },
+    // The dropped columns are read from what the import's own column rule answers for these choices (AC-6), here with
+    // no template in the company; src/modules/imports/mark.test.ts holds the case of a template with the same headers.
+    const layer: LayerView = {
+      labels: [],
+      fields: [{ code: "ghi_chu", name: "[ghi chú]", kind: "text", options: [] }],
+      aliases: [],
+      templates: [],
+    };
+    expect(skippedColumns(plan, matchColumns(plan.headers, layer, plan.choices))).toEqual([
+      { index: 1, header: "[Listing.buildingName]", samples: ["[Toà]"] },
+      { index: 2, header: "[Listing.subdivisionName]", samples: ["[Dự án]"] },
+      { index: 5, header: "[Unit.livingArea]", samples: ["75"] },
+      { index: 6, header: "[Unit.bedroomsTotal]", samples: ["2"] },
+      { index: 7, header: "[Listing.lastConfirmedAt]", samples: ["01/12/2026"] },
     ]);
     // No header is learned as the company's word for a concept: the headers are the grid's own.
     for (const c of Object.values(plan.choices.columns)) expect(c.learnLabel).toBe(false);
@@ -839,7 +850,8 @@ describe("draft seed", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(readDraft().code).toBe(THREE);
     expectNoneChosen(readDraft().chosen);
-    expect(document.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+    // The pin is the draft's own state above; the list is read too, by the mark Base UI's Autocomplete emits.
+    expect(document.querySelectorAll('[data-highlighted], [aria-selected="true"]')).toHaveLength(0);
     // Break case: the first tower chosen for the person fails with the pinned sentence.
     const preselected = chooseUnit(readDraft(), tower(1), THREE).chosen;
     expect(() => expectNoneChosen(preselected)).toThrow(

@@ -14,17 +14,19 @@ vi.mock("@/components/candidate/data-region", async (actual) => ({
 
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { nearCodes, sampleCatalog } from "@/modules/catalog";
+import { templateSignature } from "@/modules/company-config";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
-import type { MarkedTable } from "@/modules/imports";
+import { NO_CHOICES, type MarkedTable } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import {
   pasteTable,
   pasteVerdicts,
+  skippedColumns,
   type PasteColumn,
   type PastePlan,
   type PasteVerdict,
@@ -518,6 +520,79 @@ describe("xem truoc dan", () => {
     expect(() => expectPending(counted)).toThrow(
       "unknown code row not marked as a new pending unit",
     );
+  });
+});
+
+describe("xem truoc dan, san co mau trung dau cot", () => {
+  const CODE = "P12B-MAU";
+  /** What a file with the grid's own header row taught the company: it writes the tower, the area and the bedrooms. */
+  const LEARNED: Record<string, { standard: string } | { skip: true }> = {
+    "Listing.unitNumber": { standard: "Unit.unitNumber" },
+    "Listing.buildingName": { standard: "Unit.buildingName" },
+    "Listing.subdivisionName": { skip: true },
+    "Listing.standardStatus": { standard: "Listing.standardStatus" },
+    "Listing.listPrice": { standard: "Listing.listPrice" },
+    "Unit.livingArea": { standard: "Unit.livingArea" },
+    "Unit.bedroomsTotal": { standard: "Unit.bedroomsTotal" },
+    "Listing.lastConfirmedAt": { skip: true },
+  };
+  const DROPPED = [
+    "Listing.buildingName",
+    "Listing.subdivisionName",
+    "Unit.livingArea",
+    "Unit.bedroomsTotal",
+    "Listing.lastConfirmedAt",
+  ].map((field) => `[${field}]`);
+
+  it("a template learned from a file with the grid's header row answers a file import, never a paste (AC-6)", async () => {
+    const e = await addWorld("xem_truoc_dan_mau");
+    const u = e.freeUnit();
+    await e.o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)`,
+      [e.w.A, u.unit_key, CODE],
+    );
+    await e.o.query(
+      `insert into company_import_templates (company_id, name, signature, columns) values ($1, $2, $3, $4::jsonb)`,
+      [
+        e.w.A,
+        "Mẫu tệp chép từ Bảng hàng",
+        templateSignature(GRID.map((c) => c.header)),
+        JSON.stringify(GRID.map((c) => LEARNED[c.field])),
+      ],
+    );
+    const plan = pasteTable(GRID, [[CODE, "[Toà khác]", "", "", "4,65 tỷ", "88", "3", ""]]);
+    const read = async (choices: PastePlan["choices"]) => {
+      const res = await e.preview({ ...plan, choices });
+      expect(res.status).toBe(200);
+      return (await res.json()) as MarkedTable;
+    };
+
+    // Control: the template is live and matches this header row — the same table sent as a file import, with no column
+    // chosen, is answered by it and would write the tower, the area and the bedrooms.
+    const asFile = await read(NO_CHOICES);
+    expect(asFile.columns.map((c) => c.why)).toEqual(GRID.map(() => "template"));
+    expect(skippedColumns(plan, asFile.columns).map((c) => c.header)).toEqual([
+      "[Listing.subdivisionName]",
+      "[Listing.lastConfirmedAt]",
+    ]);
+
+    // The paste: every column is answered by the choice the preview sent, so what the preview names as dropped is what
+    // the server drops, and the row is still added.
+    const asPaste = await read(plan.choices);
+    expect(asPaste.columns.map((c) => c.why)).toEqual(GRID.map(() => "chosen"));
+    const dropped = skippedColumns(plan, asPaste.columns);
+    expect(dropped.map((c) => c.header)).toEqual(DROPPED);
+    expect(dropped.find((c) => c.header === "[Unit.livingArea]")?.samples).toEqual(["88"]);
+    expect(pasteVerdicts(asPaste)).toEqual([{ kind: "add" }]);
+
+    // The pinned check, and its break case: the file import's answer read as the paste's names the written columns.
+    const expectDropped = (marked: MarkedTable) =>
+      expect(
+        skippedColumns(plan, marked.columns).map((c) => c.header),
+        "paste wrote a column its preview says it drops",
+      ).toEqual(DROPPED);
+    expectDropped(asPaste);
+    expect(() => expectDropped(asFile)).toThrow("paste wrote a column its preview says it drops");
   });
 });
 

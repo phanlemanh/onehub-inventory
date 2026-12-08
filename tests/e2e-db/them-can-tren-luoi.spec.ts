@@ -96,6 +96,9 @@ const regionState = (page: Page) =>
   page.locator('[data-slot="region-state"]').filter({ visible: true });
 const unitSuggestions = (page: Page) =>
   suggestions(page).and(page.locator('[data-suggestion="unit"]'));
+// A suggestion the list has marked as the one Enter would take. Base UI's Autocomplete marks it with data-highlighted
+// and never emits aria-selected (round 3 of S4: counting aria-selected alone always read zero); both are read.
+const MARKED_SUGGESTION = '[data-highlighted], [aria-selected="true"]';
 
 /** Types a code into the add row and waits for the code search of exactly that code to answer. */
 async function typeCode(page: Page, code: string): Promise<void> {
@@ -299,9 +302,16 @@ test("goi y o dong trong", async ({ browser }, info) => {
       shown.filter((s) => s.includes(t.buildingName)),
       `tower ${t.buildingName} listed once`,
     ).toHaveLength(1);
-  const selected = await unitSuggestions(page).and(page.locator('[aria-selected="true"]')).count();
-  expect(preselectedProblems(selected)).toEqual([]);
+  const marked = () => unitSuggestions(page).and(page.locator(MARKED_SUGGESTION)).count();
+  expect(preselectedProblems(await marked())).toEqual([]);
   expect(preselectedProblems(1)).toEqual(["suggestion preselected for a many-tower code"]);
+  // Positive control: one ArrowDown marks exactly one row, so the zero above is a reading of this list and not a
+  // selector that matches nothing. The same reading then fails with the pinned sentence.
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(marked, "ArrowDown marks one suggestion").toBe(1);
+  expect(preselectedProblems(await marked())).toEqual([
+    "suggestion preselected for a many-tower code",
+  ]);
   // The same units the code search answers for the code, in the same session.
   const api = (await (
     await page.request.get(`/api/v1/catalog/units?code=${encodeURIComponent(`G${tag}-0303`)}`)

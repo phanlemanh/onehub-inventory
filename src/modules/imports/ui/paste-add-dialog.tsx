@@ -29,6 +29,7 @@ import {
   applyChoices,
   pasteTable,
   pasteVerdicts,
+  skippedColumns,
   withoutBlankEnd,
   type PasteColumn,
   type PasteVerdict,
@@ -221,11 +222,9 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
     const verdict = read?.verdicts[i];
     return i < SHOWN_ROWS || verdict?.kind === "blocked" ? [{ row, i, verdict }] : [];
   });
-  const skippedAt = new Set(
-    Object.entries(plan.choices.columns)
-      .filter(([, c]) => "skip" in c.target)
-      .map(([i]) => Number(i)),
-  );
+  // The dropped columns come from the server's answer, the one the apply writes by (AC-6): nothing is named before it.
+  const skipped = read ? skippedColumns(plan, read.applied.columns) : [];
+  const skippedAt = new Set(skipped.map((column) => column.index));
 
   return (
     <FormDialog
@@ -252,9 +251,9 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
             {P.over(plan.over)}
           </p>
         ) : null}
-        {plan.skipped.length > 0 ? (
+        {skipped.length > 0 ? (
           <p className="text-muted-foreground text-sm wrap-break-word" data-state="cot-bo-qua">
-            {P.skipped(plan.skipped)}
+            {P.skipped(skipped)}
           </p>
         ) : null}
         {banner ? (
