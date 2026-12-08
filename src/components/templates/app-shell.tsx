@@ -45,6 +45,7 @@ export function AppShell({
   barAccount,
   search,
   columnOpen,
+  columnWidth,
   children,
 }: {
   nav: readonly NavItem[];
@@ -60,6 +61,8 @@ export function AppShell({
   search?: ReactNode;
   /** Whether the person left the second column open, read from its cookie on the server; absent means open. */
   columnOpen?: boolean;
+  /** The width the person dragged the second column to, read from its cookie on the server (row IA-3). */
+  columnWidth?: number;
   children?: ReactNode;
 }) {
   return (
@@ -137,7 +140,12 @@ export function AppShell({
           </HiddenInFocus>
           <div className="flex flex-1 flex-col md:flex-row">
             <HiddenInFocus>
-              <SecondColumn items={nav} roles={roles} initialOpen={columnOpen ?? true} />
+              <SecondColumn
+                items={nav}
+                roles={roles}
+                initialOpen={columnOpen ?? true}
+                {...(columnWidth === undefined ? {} : { initialWidth: columnWidth })}
+              />
             </HiddenInFocus>
             <div className="flex min-w-0 flex-1 flex-col">
               <ConnectionWatcher />

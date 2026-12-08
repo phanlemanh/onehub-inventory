@@ -4,7 +4,9 @@ import { AppShell } from "@/components/templates/app-shell";
 import { PlaceChangeProvider } from "@/components/templates/app-shell/place-change";
 import {
   COLUMN_COOKIE,
+  COLUMN_WIDTH_COOKIE,
   columnOpenFromCookie,
+  columnWidthFromCookie,
 } from "@/components/templates/app-shell/column-cookie";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
@@ -22,7 +24,9 @@ import { PROFILE_HREF } from "./settings/routes";
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
 export default async function FrameLayout({ children }: { children: React.ReactNode }) {
   const session = await currentSession();
-  const columnOpen = columnOpenFromCookie((await cookies()).get(COLUMN_COOKIE)?.value);
+  const jar = await cookies();
+  const columnOpen = columnOpenFromCookie(jar.get(COLUMN_COOKIE)?.value);
+  const columnWidth = columnWidthFromCookie(jar.get(COLUMN_WIDTH_COOKIE)?.value);
   // The same read as the inventory page in this render (React cache): the search and the tree show only its rows.
   const source = await inventorySource();
   const data = source.kind === "ready" ? source.data : null;
@@ -56,6 +60,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
           nav={nav}
           roles={roles}
           columnOpen={columnOpen}
+          columnWidth={columnWidth}
           search={
             canSearch ? (
               <UnitJump

@@ -33,7 +33,8 @@ const STATUS_NAMES = [
 const ALL_LISTINGS = `Tất cả ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
 const SECOND_COLUMN: Record<string, readonly string[]> = {
   "/": [],
-  "/inventory": [ALL_LISTINGS, ...STATUS_NAMES],
+  // Places only (row IA-3, AC-1): the statuses moved to the chips above the grid.
+  "/inventory": [ALL_LISTINGS],
   "/sent": ["Tất cả link"],
 };
 const NO_SUB_ITEMS = "Màn này chưa có mục con.";
@@ -104,24 +105,28 @@ type Geometry = {
   edge: { x: number; y: number; width: number; height: number };
   fold: { x: number; y: number; width: number; height: number };
   content: { x: number };
+  column: { y: number; height: number };
 };
 
 async function shellGeometry(page: Page): Promise<Geometry> {
   const edge = (await page.locator('[data-slot="app-shell-second-column-edge"]').boundingBox())!;
-  const fold = (await page.locator('[data-slot="second-column-rail"]').boundingBox())!;
+  // The fold's 28 × 48 target (row IA-3, AC-6), not the smaller button inside it.
+  const fold = (await page.locator('[data-slot="second-column-rail-target"]').boundingBox())!;
   const content = (await page.locator('[data-slot="app-shell-content"]').boundingBox())!;
-  return { edge, fold, content: { x: content.x } };
+  const column = (await page.locator('[data-slot="app-shell-second-column"]').boundingBox())!;
+  return { edge, fold, content: { x: content.x }, column: { y: column.y, height: column.height } };
 }
 
-/** The edge runs the window's height, the fold sits on it mid-window, and the screen starts right after it. */
+/** The edge runs the window's height, the fold is centred on it at the column's middle (the Verve template, row IA-3
+ * AC-6; until IA-3 its left side stood on the edge mid-window), and the screen starts right after it. */
 function assertOnEdge(g: Geometry, windowHeight: number): void {
   if (g.edge.height < windowHeight - 80) throw new Error("second column edge stops short");
   const right = g.edge.x + g.edge.width;
   if (
-    Math.abs(g.fold.x - right) > 2 ||
-    Math.abs(g.fold.y + g.fold.height / 2 - windowHeight / 2) > 2
+    Math.abs(g.fold.x + g.fold.width / 2 - right) > 2 ||
+    Math.abs(g.fold.y + g.fold.height / 2 - (g.column.y + g.column.height / 2)) > 2
   )
-    throw new Error("fold not on the column edge mid-window");
+    throw new Error("fold not on the column edge at the column's middle");
   if (g.content.x - right > 2) throw new Error("a gutter stands between the column and the screen");
 }
 
@@ -342,7 +347,7 @@ test.describe("App Shell on a computer", () => {
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   });
 
-  test("the second column's edge runs the whole height on every screen, its fold on that edge mid-window", async ({
+  test("the second column's edge runs the whole height on every screen, its fold on that edge at the column's middle", async ({
     page,
   }) => {
     const height = page.viewportSize()!.height;
@@ -359,15 +364,16 @@ test.describe("App Shell on a computer", () => {
   test("the edge check fails on a short edge, a fold off the edge and a gutter before the screen", async () => {
     const good: Geometry = {
       edge: { x: 72, y: 56, width: 225, height: 835 },
-      fold: { x: 296, y: 435, width: 28, height: 28 },
+      fold: { x: 283, y: 441, width: 28, height: 48 },
       content: { x: 297 },
+      column: { y: 48, height: 835 },
     };
     expect(() => assertOnEdge(good, 899)).not.toThrow();
     expect(() => assertOnEdge({ ...good, edge: { ...good.edge, height: 240 } }, 899)).toThrow(
       "second column edge stops short",
     );
     expect(() => assertOnEdge({ ...good, fold: { ...good.fold, y: 150 } }, 899)).toThrow(
-      "fold not on the column edge mid-window",
+      "fold not on the column edge at the column's middle",
     );
     expect(() => assertOnEdge({ ...good, content: { x: 321 } }, 899)).toThrow(
       "a gutter stands between the column and the screen",
@@ -390,12 +396,13 @@ test.describe("App Shell on a computer", () => {
     const open = page.getByRole("button", { name: "Mở cột thứ hai" });
     await expect(open).toBeFocused();
     await expect.poll(() => strokeTurns(open.locator("span span"))).toEqual(["-40deg", "40deg"]);
-    // Folded, the fold stands on the screen's left edge, mid-window.
-    const height = page.viewportSize()!.height;
+    // Folded, the fold is centred on the screen's left edge, at the column's middle (row IA-3, AC-6; until IA-3 its
+    // left side stood on that edge, mid-window).
     const at = (await open.boundingBox())!;
     const content = (await page.locator('[data-slot="app-shell-content"]').boundingBox())!;
-    expect(Math.abs(at.x - content.x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(at.y + at.height / 2 - height / 2)).toBeLessThanOrEqual(2);
+    const folded = (await column(page).boundingBox())!;
+    expect(Math.abs(at.x + at.width / 2 - content.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(at.y + at.height / 2 - (folded.y + folded.height / 2))).toBeLessThanOrEqual(2);
   });
 
   test("the fold's strokes bend when the mouse rests on it", async ({ page }) => {

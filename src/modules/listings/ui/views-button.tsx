@@ -1,0 +1,132 @@
+"use client";
+
+import { LayersIcon } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+
+import { useInPhoneToolbar } from "@/components/candidate/phone-list";
+import { Badge } from "@/components/reui/badge";
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { PermittedAction } from "@/modules/identity/ui";
+
+import type { SavedView } from "../saved-view";
+import { savedViewHref } from "./saved-view-api";
+import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
+import { SavedViewMenu } from "./saved-view-menu";
+
+/** The open view's name on the button is cut after this many characters (row IA-3, Hỏi-1). */
+export const VIEW_NAME_ON_BUTTON_MAX = 24;
+
+/** The button's words: «Góc nhìn», or «Góc nhìn: <tên>» while a view is open (Hỏi-1), the name cut with «…». */
+export function viewsButtonLabel(view: string, open: SavedView | null): string {
+  if (!open) return view;
+  const name =
+    open.name.length > VIEW_NAME_ON_BUTTON_MAX
+      ? `${open.name.slice(0, VIEW_NAME_ON_BUTTON_MAX - 1)}…`
+      : open.name;
+  return `${view}: ${name}`;
+}
+
+/**
+ * The «Góc nhìn» button of the inventory's toolbar (row IA-3, AC-5): the person's saved views moved here from the
+ * second column, with the same behaviour (row 2c): one line per view, the open one lit and marked «đã đổi» while the
+ * grid differs from what was saved, its «…» to rename or remove, a sentence while there is none. Pressing the open view
+ * again opens it afresh.
+ */
+export function ViewsButton({
+  views,
+  open,
+  changed,
+  labels,
+}: {
+  /** The person's views, or "unreadable" when they could not be read (row 2c says so in the list). */
+  views: readonly SavedView[] | "unreadable";
+  /** The view the grid opened, if any. */
+  open: SavedView | null;
+  changed: boolean;
+  labels: SavedViewLabels;
+}) {
+  const [shown, setShown] = useState(false);
+  const place = usePlaceChange();
+  // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc».
+  const inToolbar = useInPhoneToolbar();
+  const copy = savedViewCopy(labels);
+  const list = views === "unreadable" ? [] : views;
+  const names = list.map((v) => v.name);
+  const words = viewsButtonLabel(labels.view, open);
+  return (
+    <Popover open={shown} onOpenChange={setShown}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant={inToolbar ? "ghost" : "outline"}
+            size={inToolbar ? "lg" : "sm"}
+            data-slot="views-button"
+            title={open ? words : undefined}
+          />
+        }
+      >
+        <LayersIcon aria-hidden="true" />
+        {/* Icon only while the record is open beside the grid, as «Lưu góc nhìn» does (Hỏi-7 of the BH session). */}
+        <span className="in-data-record-beside:sr-only">{words}</span>
+      </PopoverTrigger>
+      <PopoverContent align="end" data-slot="views-list">
+        <nav aria-label={copy.mine} className="flex flex-col gap-0.5">
+          {list.length === 0 ? (
+            <p data-slot="views-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
+              {views === "unreadable" ? copy.unreadable : copy.empty}
+            </p>
+          ) : null}
+          {list.map((v) => {
+            const active = open?.id === v.id;
+            return (
+              <div
+                key={v.id}
+                data-slot="views-item"
+                className="group/view flex min-w-0 items-center gap-1"
+              >
+                <Link
+                  href={savedViewHref(v.id)}
+                  aria-current={active ? "true" : undefined}
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                    active && "bg-accent font-medium",
+                  )}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+                      return;
+                    // Pressing the open view again opens it afresh, unsaved changes dropped (row 2c).
+                    if (active) place.reopen();
+                    setShown(false);
+                  }}
+                >
+                  <span className="truncate">{v.name}</span>
+                  {active && changed ? (
+                    <Badge
+                      data-slot="place-changed"
+                      variant="warning-light"
+                      className="ml-auto shrink-0"
+                    >
+                      {copy.changed}
+                    </Badge>
+                  ) : null}
+                </Link>
+                <PermittedAction action="removeView">
+                  <SavedViewMenu
+                    id={v.id}
+                    name={v.name}
+                    taken={names.filter((n) => n !== v.name)}
+                    labels={labels}
+                  />
+                </PermittedAction>
+              </div>
+            );
+          })}
+        </nav>
+      </PopoverContent>
+    </Popover>
+  );
+}

@@ -3,11 +3,12 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -21,7 +22,16 @@ import type { Role } from "@/generated/ontology";
 import { cn } from "@/lib/utils";
 
 import { FRAME_COPY } from "../frame-copy";
-import { COLUMN_COOKIE, COLUMN_COOKIE_MAX_AGE, columnOpenFromCookie } from "./column-cookie";
+import {
+  clampColumnWidth,
+  COLUMN_COOKIE,
+  COLUMN_COOKIE_MAX_AGE,
+  COLUMN_WIDTH,
+  COLUMN_WIDTH_COOKIE,
+  columnOpenFromCookie,
+  columnWidthCookie,
+  columnWidthFromCookie,
+} from "./column-cookie";
 import {
   currentEntry,
   flattenLinks,
@@ -36,7 +46,12 @@ import { usePlaceChange } from "./place-change";
  * The column's longest run: the screen less the top bar (3rem) and the inset's 8 px margin above and below, so the
  * column never makes the page taller than the screen (owner, BH session 2026-11-27: the inventory grid at the right height).
  */
-const COLUMN_HEIGHT = { "--second-column-height": "calc(100svh - 4rem)" } as CSSProperties;
+const COLUMN_HEIGHT = {
+  "--second-column-height": "calc(100svh - 4rem)",
+  // The column's middle from the window's top: the inset's 8 px margin and the top bar, then half the column (row IA-3,
+  // AC-6). The column sticks at that same 3.5rem, so the middle holds when the page scrolls.
+  "--second-column-middle": "calc(3.5rem + (100svh - 4rem) / 2)",
+} as CSSProperties;
 
 const COPY = FRAME_COPY.secondColumn;
 
@@ -60,6 +75,23 @@ export function useColumnOpen(initial = true): [boolean, (open: boolean) => void
     for (const listener of listeners) listener();
   }, []);
   return [open, setOpen];
+}
+
+function readWidth(): number {
+  const pair = document.cookie.split("; ").find((c) => c.startsWith(`${COLUMN_WIDTH_COOKIE}=`));
+  return columnWidthFromCookie(pair?.slice(COLUMN_WIDTH_COOKIE.length + 1));
+}
+
+/** The width the person dragged the column to; it survives a reload (row IA-3, Hỏi-2). */
+export function useColumnWidth(
+  initial: number = COLUMN_WIDTH.initial,
+): [number, (width: number) => void] {
+  const width = useSyncExternalStore(subscribe, readWidth, () => initial);
+  const setWidth = useCallback((next: number) => {
+    document.cookie = columnWidthCookie(next);
+    for (const listener of listeners) listener();
+  }, []);
+  return [width, setWidth];
 }
 
 /**
@@ -192,31 +224,139 @@ export function SecondColumnNav({
   );
 }
 
+/** A press on the edge that moves less than this is a press, not a drag: it folds the column (row IA-3, AC-8 L1). */
+const DRAG_THRESHOLD_PX = 3;
+
+/** The two strokes of the fold that bend into an arrow pointing the way the column will go (the Verve template). */
+function FoldStrokes({ open }: { open: boolean }) {
+  const stroke =
+    "block h-2 w-0.5 rounded-full bg-foreground/40 transition-transform duration-100 ease-linear group-hover/button:bg-foreground/60 group-hover/edge:bg-foreground/60 group-focus-visible/button:bg-foreground/60";
+  return (
+    <span aria-hidden className="flex flex-col items-center">
+      <span
+        className={cn(
+          stroke,
+          "origin-bottom rounded-b-none",
+          open
+            ? "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40"
+            : "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40",
+        )}
+      />
+      <span
+        className={cn(
+          stroke,
+          "origin-top rounded-t-none",
+          open
+            ? "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40"
+            : "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40",
+        )}
+      />
+    </span>
+  );
+}
+
 /**
- * Desktop second column beside the screen. Its edge runs the whole height of the screen, and its fold handle is a rail
- * on that edge, in the middle of the window, that takes no room of its own: two strokes that bend into an arrow
- * pointing the way the column will go when hovered or focused (the arrangement of the ReUI Verve template). Hidden on
- * the phone (the column rides in the sheet).
+ * The column's edge as one control (row IA-3, the Verve template): a press anywhere on it folds the column, a drag
+ * changes its width, the arrow keys change it by one step. Shown while the column is open.
+ */
+function ColumnEdge({
+  width,
+  onWidth,
+  onFold,
+}: {
+  width: number;
+  /** A new width while dragging (`done` false) and once the drag or key ends (`done` true). */
+  onWidth: (width: number, done: boolean) => void;
+  onFold: () => void;
+}) {
+  const drag = useRef<{ x: number; width: number; moved: boolean } | null>(null);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={COPY.resize}
+      aria-valuemin={COLUMN_WIDTH.min}
+      aria-valuemax={COLUMN_WIDTH.max}
+      aria-valuenow={width}
+      tabIndex={0}
+      data-slot="second-column-edge-hover"
+      className="absolute inset-y-0 -left-1.5 w-3 cursor-col-resize touch-none outline-none focus-visible:bg-ring/50"
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, width, moved: false };
+      }}
+      onPointerMove={(event) => {
+        const start = drag.current;
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        if (!start.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+        start.moved = true;
+        onWidth(clampColumnWidth(start.width + dx), false);
+      }}
+      onPointerUp={(event) => {
+        const start = drag.current;
+        drag.current = null;
+        if (!start) return;
+        if (start.moved) onWidth(clampColumnWidth(start.width + event.clientX - start.x), true);
+        else onFold();
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+      onKeyDown={(event) => {
+        const next =
+          event.key === "ArrowLeft"
+            ? width - COLUMN_WIDTH.step
+            : event.key === "ArrowRight"
+              ? width + COLUMN_WIDTH.step
+              : event.key === "Home"
+                ? COLUMN_WIDTH.min
+                : event.key === "End"
+                  ? COLUMN_WIDTH.max
+                  : null;
+        if (next === null) return;
+        event.preventDefault();
+        onWidth(clampColumnWidth(next), true);
+      }}
+    />
+  );
+}
+
+/**
+ * Desktop second column beside the screen. Its edge runs the whole height of the screen and is one control: a press
+ * folds the column, a drag or the arrow keys change its width (row IA-3). The fold handle sits on that edge at the
+ * column's middle, a 28 × 48 button whose hint shows at once, and its two strokes bend into an arrow pointing the way
+ * the column will go (the arrangement of the ReUI Verve template). Hidden on the phone (the column rides in the sheet).
  */
 export function SecondColumn({
   items,
   roles,
   initialOpen = true,
+  initialWidth = COLUMN_WIDTH.initial,
 }: {
   items: readonly NavItem[];
   roles?: readonly Role[];
   /** The remembered choice read on the server, so the first paint already matches it. */
   initialOpen?: boolean;
+  /** The remembered width read on the server (Hỏi-2). */
+  initialWidth?: number;
 }) {
   const [open, setOpen] = useColumnOpen(initialOpen);
+  const [width, setWidth] = useColumnWidth(initialWidth);
+  // The width while a drag runs, written to the cookie only when it ends.
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
   const pathname = usePathname();
   const permitted = useActionPermission();
   const entry = currentEntry(items, roles, pathname, permitted);
   // The column lists places only (IA-3): a screen with none has no column and no fold, its content takes the width.
   if (!entry || (entry.sections ?? []).length === 0) return null;
+  const shownWidth = dragWidth ?? width;
+  const hint = open ? COPY.collapse : COPY.expand;
   return (
     <div
       data-slot="app-shell-second-column-edge"
+      style={{ ...COLUMN_HEIGHT, "--second-column-width": `${shownWidth}px` } as CSSProperties}
       className={cn(
         "hidden shrink-0 self-stretch transition-colors md:flex",
         open &&
@@ -225,62 +365,67 @@ export function SecondColumn({
     >
       <aside
         data-slot="app-shell-second-column"
-        style={COLUMN_HEIGHT}
         data-state={open ? "open" : "closed"}
         className={cn(
           // Ends at the work area's bottom (screen less the top bar and the inset's two 8 px margins), so the column never makes
-          // the page taller than the screen (owner, BH session 2026-11-27: the inventory grid at the right height).
-          "sticky top-12 max-h-(--second-column-height) self-start overflow-x-hidden overflow-y-auto pb-4",
-          open ? "w-56" : "w-0",
+          // the page taller than the screen (owner, BH session 2026-11-27: the inventory grid at the right height). Its
+          // height is fixed, so the fold handle's middle is the column's middle (row IA-3, AC-6).
+          "sticky top-14 h-(--second-column-height) self-start overflow-x-hidden overflow-y-auto pb-4",
+          open ? "w-(--second-column-width)" : "w-0",
         )}
       >
-        <div className="w-56">
+        <div className="w-(--second-column-width)">
           <SecondColumnNav items={items} roles={roles} />
         </div>
       </aside>
-      {/* Fixed with no horizontal offset inside a zero-width block after the column: it stays on the column's edge, at
-          the middle of the window (a fixed child of the flex row itself would sit at the row's start). The pointer on
-          the column's edge, anywhere along it, shows the handle plainly as a button with its hint (owner, BH session
-          2026-11-27, «Duyệt cả sáu điểm», L6), instead of two faint strokes floating mid-column. */}
+      {/* Zero-width block after the column: the edge control and the fold stand on the column's edge. */}
       <div className="group/edge relative w-0 self-stretch">
+        {open ? (
+          <ColumnEdge
+            width={shownWidth}
+            onFold={() => setOpen(false)}
+            onWidth={(next, done) => {
+              if (!done) return setDragWidth(next);
+              setDragWidth(null);
+              setWidth(next);
+            }}
+          />
+        ) : null}
+        {/* A 28 × 48 target to press at the column's middle (the Verve template): the fold keeps the supplier's own
+            size, and a press on the target's empty part is handed to it, as TouchTarget does (row IA-3, AC-6). */}
         <div
-          aria-hidden
-          data-slot="second-column-edge-hover"
-          className="absolute inset-y-0 -left-1.5 w-3"
-        />
-        {/* The frame the edge shows sits on this wrapper: the kit's button keeps its own look. */}
-        <div
-          data-slot="second-column-rail-frame"
-          className="fixed top-1/2 z-30 -translate-y-1/2 rounded-md group-hover/edge:bg-background group-hover/edge:shadow-sm group-hover/edge:ring-1 group-hover/edge:ring-border"
+          data-slot="second-column-rail-target"
+          className="fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+          onClick={(event) => {
+            if (event.target !== event.currentTarget) return;
+            event.currentTarget.querySelector<HTMLElement>("button")?.click();
+          }}
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            data-slot="second-column-rail"
-            aria-label={open ? COPY.collapse : COPY.expand}
-            title={open ? COPY.collapse : COPY.expand}
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
+          {/* The frame the edge lights sits on this wrapper, a flex box exactly the fold's size (row IA-3, AC-8 L2). */}
+          <div
+            data-slot="second-column-rail-frame"
+            className="flex rounded-md group-hover/edge:bg-background group-hover/edge:shadow-sm group-hover/edge:ring-1 group-hover/edge:ring-border"
           >
-            <span aria-hidden className="flex flex-col items-center">
-              <span
-                className={cn(
-                  "block h-2 w-0.5 origin-bottom rounded-t-full bg-foreground/40 transition-transform duration-100 ease-linear group-hover/button:bg-foreground/60 group-hover/edge:bg-foreground/60 group-focus-visible/button:bg-foreground/60",
-                  open
-                    ? "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40"
-                    : "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40",
-                )}
-              />
-              <span
-                className={cn(
-                  "block h-2 w-0.5 origin-top rounded-b-full bg-foreground/40 transition-transform duration-100 ease-linear group-hover/button:bg-foreground/60 group-hover/edge:bg-foreground/60 group-focus-visible/button:bg-foreground/60",
-                  open
-                    ? "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40"
-                    : "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40",
-                )}
-              />
-            </span>
-          </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    data-slot="second-column-rail"
+                    aria-label={hint}
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                  />
+                }
+              >
+                <FoldStrokes open={open} />
+              </TooltipTrigger>
+              <TooltipContent side="right" role="tooltip">
+                {hint}
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
     </div>

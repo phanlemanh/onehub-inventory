@@ -53,6 +53,7 @@ import { ListingCard, listingRecord, listingView, type FullRecordInput } from ".
 import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
+import { ViewsButton } from "./views-button";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
@@ -140,8 +141,8 @@ export function InventoryGrid({
   addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
-  /** The person's saved views (row 2c); null when their roles cannot save one. */
-  savedViews?: readonly SavedView[] | null;
+  /** The person's saved views (row 2c); null when their roles cannot save one, "unreadable" when they could not be read. */
+  savedViews?: readonly SavedView[] | "unreadable" | null;
   /** The saved view the address opens; the grid opens with its arrangement. */
   openView?: SavedView | null;
   /** Words of the saved views, from the label table (needed with `savedViews`). */
@@ -467,13 +468,22 @@ export function InventoryGrid({
                 ? {
                     allowed: true,
                     node: (
-                      <SaveViewButtons
-                        current={view}
-                        open={openView ?? null}
-                        changed={changed}
-                        taken={savedViews.map((v) => v.name)}
-                        copy={copy}
-                      />
+                      <>
+                        {/* Row IA-3: the saved views left the second column for this button. */}
+                        <ViewsButton
+                          views={savedViews}
+                          open={openView ?? null}
+                          changed={changed}
+                          labels={copy.labels}
+                        />
+                        <SaveViewButtons
+                          current={view}
+                          open={openView ?? null}
+                          changed={changed}
+                          taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
+                          copy={copy}
+                        />
+                      </>
                     ),
                   }
                 : undefined
