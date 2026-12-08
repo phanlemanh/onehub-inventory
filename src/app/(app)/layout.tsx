@@ -19,7 +19,7 @@ import { inventorySource } from "./inventory-source";
 import { placesOf, rowsOf, searchRowsOf } from "./inventory-view";
 import { navFor, searchShownFor } from "./nav";
 import { savedViewLabels } from "./saved-view-labels";
-import { APPEARANCE_HREF } from "./settings/routes";
+import { PROFILE_HREF } from "./settings/routes";
 
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
 export default async function FrameLayout({ children }: { children: React.ReactNode }) {
@@ -53,9 +53,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
       }
     : null;
   const roles = session?.roles ?? [];
-  const settingsShortcut = account
-    ? { title: label("Settings"), href: APPEARANCE_HREF }
-    : undefined;
+  const settingsShortcut = account ? { title: label("Settings"), href: PROFILE_HREF } : undefined;
   const canSearch = searchShownFor(nav, roles);
   // Every action button and the App Shell's entries read the session's roles from here (PermittedAction, row 9e).
   return (
