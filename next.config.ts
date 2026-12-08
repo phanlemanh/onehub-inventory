@@ -20,9 +20,10 @@ const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The account menu sits at the foot of the App Shell's rail, bottom left: the dev-only indicator goes the other side.
   devIndicators: { position: "bottom-right" },
-  // The settings entry's root opens the first place of the person's group (row IA-1), before any page streams.
+  // The settings entry's root opens the first place of the person's group, before any page streams: Profile since row
+  // IA-2 (owner, 2026-12-08, Hỏi-1 lối A), Appearance before it (row IA-1).
   async redirects() {
-    return [{ source: "/settings", destination: "/settings/appearance", permanent: false }];
+    return [{ source: "/settings", destination: "/settings/profile", permanent: false }];
   },
   // Each part of the company layer has its own address under the settings entry (row IA-1); one page draws them all,
   // reading the part from the query. The list is the company layer's shown parts, held equal by tests/mot-cho-cai-dat.

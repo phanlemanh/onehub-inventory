@@ -48,6 +48,12 @@ export function trangThaiHang(root = ROOT): TrangThaiHang {
   return (ma) => rows[ma] ?? null;
 }
 
+/** A roadmap row that is not done yet, for cases that need a drift on an open row; null when every row is done. */
+export function hangConMo(root = ROOT): string | null {
+  const rows = docSo(root).hang;
+  return Object.keys(rows).find((ma) => rows[ma] === "chua") ?? null;
+}
+
 /** Write a file under the repository, making its folder. */
 export function ghiTep(rel: string, text: string, root = ROOT): void {
   mkdirSync(dirname(join(root, rel)), { recursive: true });

@@ -151,8 +151,11 @@ describe("giu-moi-man", () => {
       "contacts",
       "inventory",
       "members",
+      // Row IA-2: the person's companies and profile, in the person's group of the settings entry.
+      "my-companies",
       "nhap-tep",
       "not-found",
+      "profile",
       "proto",
       "proto-permitted-actions",
       "sent",
@@ -164,10 +167,10 @@ describe("giu-moi-man", () => {
 
 describe("bang-du-muc", () => {
   // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
-  it("the generated file: 13 sections, 4 columns, 4 role rows each", () => {
+  it("the generated file: 15 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(13);
+    expect(heads).toHaveLength(15);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
