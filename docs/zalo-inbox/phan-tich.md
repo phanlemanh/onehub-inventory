@@ -197,7 +197,7 @@ Mỗi lượt hỏi một câu, theo thứ tự:
 1. ~~Lối giao diện~~: chủ kho chọn lối A.
 2. ~~Ai đọc cuộc trò chuyện của người khác~~: chủ kho chọn hộp thư chung, quyền theo khuyến nghị (§4).
 3. ~~Kênh của tài khoản chung~~: chủ kho chọn số Zalo của sàn, nối bằng quét mã (§3).
-4. Tin đi có kèm chữ ký người gửi cho chủ nhà thấy («— [Tên], sàn …»)? Máy khuyên không: tên chỉ nằm trong sổ của sàn.
+4. ~~Chữ ký người gửi cho chủ nhà thấy~~: chủ kho chọn không, tên chỉ nằm trong sổ của sàn.
 5. Ảnh chủ gửi qua Zalo: kéo vào phần Hình ảnh của hồ sơ căn bằng một lần bấm?
 6. Chỗ chạy dịch vụ giữ kết nối (§3): hạ tầng mới, chủ kho chọn nơi và chi phí.
 7. Câu chữ của SP-3 (§1): chủ kho sửa khi hàng dựng thật tới.
