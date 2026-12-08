@@ -8,13 +8,3 @@ vao: null
 nut: []
 nut_chung: []
 hien: []
-# The Today queue's states (row 14 hom-nay, the state table of docs/superpowers/specs/2026-12-08-hom-nay-design.md).
-states:
-  - loading
-  - empty
-  - error
-  - khong-quyen
-  - ngan-ket-qua
-  - luu-loi
-  - chua-co-so
-  - mat-mang-goi
