@@ -13,3 +13,4 @@ export {
   type GridPart,
   type ShownPart,
 } from "./copy";
+export { FEE_VERSIONS_COPY, feeItemName, includedItemsLine } from "./fee-copy";

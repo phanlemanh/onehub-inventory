@@ -46,7 +46,8 @@ type Seen = "company" | "own" | null;
 // and the reveal mark added by viewOwnerPhone, listing_owners and contacts added and the number looked up by
 // addListingOwner, listing_owners changed by removeListingOwner (7 doors) × 4 roles — 28.
 // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles
-const DB_CELLS = 316;
+// Row 19b: the fee schedule versions read by readFeeSchedule and added by setFeeSchedule (2 doors) × 4 roles — 8.
+const DB_CELLS = 324;
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -382,6 +383,13 @@ const LAYER_ROWS: Record<string, { insert: string; update: string }> = {
       "insert into company_fee_items (company_id, code, kind, name, rate_bp, included, position, changed_by, changed_by_name) values ($1, 'k' || floor(random() * 1e6)::int, 'Own', 'Phí ' || floor(random() * 1e6)::int, 10, true, 1, '00000000-0000-4000-8000-0000000000ff', '[Tên]') returning id::text",
     update: "update company_fee_items set rate_bp = 20 where id::text = $1",
   },
+  // Row 19b: one fee schedule version of A and one of B (the trigger stamps valid_from). The table has no update
+  // door: the app role may only read and add, so the update below is never measured.
+  company_fee_schedule_versions: {
+    insert:
+      'insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name) values ($1, \'[{"code":"brokerage","rateBp":100,"included":true}]\'::jsonb, \'00000000-0000-4000-8000-0000000000ff\', \'[Tên]\') returning id::text',
+    update: "update company_fee_schedule_versions set items = items where id::text = $1",
+  },
 };
 const layers = new WeakMap<World, Promise<Record<string, string>>>();
 function layerFixture(w: World): Promise<Record<string, string>> {
@@ -636,6 +644,12 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "table company_fee_items select": // row 19: the fee items
     case "table company_fee_items insert":
     case "table company_fee_items update": {
+      const [, table, cmd] = door.split(" ");
+      return layerDoor(w, who, table!, cmd!);
+    }
+    // Row 19b: the versions of the fee schedule, read with readFeeSchedule and added by setFeeSchedule.
+    case "table company_fee_schedule_versions select":
+    case "table company_fee_schedule_versions insert": {
       const [, table, cmd] = door.split(" ");
       return layerDoor(w, who, table!, cmd!);
     }
