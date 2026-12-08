@@ -2,7 +2,7 @@
 
 So với `main` lúc hàng mở (`870dec6d`). Đếm bằng đúng hai hàm `count_cases` / `count_expects` của
 `rang/chay.sh` (E9). Chỉ đổi chỗ đo, không bỏ ca, không bớt `expect` — giám sát duyệt từng tệp (G-0812-5, G-0812-9,
-G-0812-10).
+G-0812-10, G-0812-17).
 
 | Tệp | Ca (main → nhánh) | `expect` (main → nhánh) | Đổi chỗ đo |
 | --- | --- | --- | --- |
@@ -19,6 +19,9 @@ G-0812-10).
 | `tests/second-column-views.test.tsx` | 12 → 16 | 39 → 53 | Đo nút «Góc nhìn» thay vì nhóm góc nhìn trong cột; thêm ca cắt tên 24 ký tự (Hỏi-1), ca lưu vẫn mở khi danh sách không đọc được (dòng 215 của `page.tsx`) |
 | `tests/e2e-db/goc-nhin.spec.ts` | 9 → 9 | 81 → 83 | Mở, đổi tên, xoá góc nhìn qua nút «Góc nhìn» |
 | `tests/ap-0312/tieu-diem-sau-go.test.tsx` | 4 → 4 | 10 → 10 | Danh sách góc nhìn đo trong `Popover` của nút «Góc nhìn» (mở nút trước) thay vì nhóm trong cột thứ hai; 3 chỗ × 3 danh sách giữ nguyên |
+| `tests/vong-doi-thao-tac.test.ts` | 46 → 46 | 51 → 51 | Bảng «màn hiện gì» viết trước: dòng `khung` bỏ `SavedView` vì khung không còn nút góc nhìn (`_shared.yaml`, G-0812-5); dòng `inventory` giữ `SavedView` (G-0812-17) |
+| `tools/e2e_templates/settle.ts` (sổ `CHO_TESTS`) | — | — | Ca `phone sheet` của `goc-nhin.spec.ts` đổi tên thành `phone toolbar` theo ca đã đo lại; thêm AC-1 của `cot-thu-hai-chi-noi-chon.spec.ts` (gọi hàm chờ chung, mang `@cho`); không bớt ca nào (G-0812-17) |
+| `tests/column-cookie.test.ts` (mới) | 0 → 7 | 0 → 16 | Bài kiểm cookie độ rộng 192–320 và nếp gập cột thứ hai (Hỏi-2); ghi nhận vào vùng (G-0812-17) |
 
 ## Đỏ sẵn, ngoài hợp đồng
 

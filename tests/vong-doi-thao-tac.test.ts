@@ -147,7 +147,7 @@ describe("may-thay-man-hien", () => {
   cleanedGroup();
   it("what each screen shows, read from the code and the button table, is the table written beforehand", () => {
     const want: Record<string, string[]> = {
-      khung: ["Listing", "SavedView", "Unit"],
+      khung: ["Listing", "Unit"],
       today: [],
       inventory: ["ImportRun", "Listing", "ListingOwner", "ListingPhoto", "SavedView", "Unit"],
       sent: ["ShareLink"],
