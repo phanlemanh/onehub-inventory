@@ -1,131 +1,109 @@
-# Review findings: them-can-tren-luoi (round 3)
+# Review findings: them-can-tren-luoi (round 4)
 
 ## Trong hợp đồng
 
-- **Mẫu nạp tệp đã học thắng đích cột mà hộp dán tưởng đã ghim: bước xem trước nói «Không ghi các cột» nhưng máy chủ vẫn ghi** — `src/modules/imports/ui/paste-add-plan.ts:76` · medium · AC: AC-6
-  `pasteTable` gửi `choices.columns` với đích từng cột (Toà, Dự án, Diện tích, Phòng ngủ là `skip`) và chú thích nói đích «pinned». Nhưng `matchColumns` (`src/modules/imports/mark.ts:178`) xét mẫu của sàn trước `chosen`: khi sàn có mẫu trùng chữ ký đầu cột, đích lấy từ mẫu và lựa chọn của hộp dán bị bỏ qua. Đã chạy thử `matchColumns` với đầu cột «Mã căn, Toà, Diện tích, Giá», một mẫu trùng chữ ký và `choices` của `pasteTable`: máy trả `Unit.buildingName` và `Unit.livingArea` với `why: "template"`, trong khi `plan.skipped` vẫn liệt «Toà» và «Diện tích» là cột không ghi. Điều kiện xảy ra: sàn từng nạp một tệp có hàng đầu cột trùng dãy cột lưới đang hiện từ cột mã trở đi; mọi lượt nạp đủ đích đều tự học mẫu (`learnAtEnd`). Khi đó bước áp ghi diện tích và phòng ngủ thành giá trị riêng của tin rao và giữ chữ toà, trái AC-6/Hỏi-5, còn dòng «Không ghi các cột…» nói ngược lại vì nó tính từ `plan.choices` ở trình duyệt chứ không từ `columns` máy chủ trả. Đây là chiều ngược của finding đã ghi «lượt dán dạy sàn một mẫu».
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Dòng thêm căn tự đọc mã trạng thái của POST /api/v1/listings thay vì dùng luật đọc kết cục ghi duy nhất (failureOfStatus)**
-  Người dùng thấy gì: Khi phiên đăng nhập hết hạn hoặc không đủ quyền, dòng trống vẫn báo chung chung là máy chủ lỗi và bảo bấm Enter thử lại, dù thử lại không bao giờ được.
-  Căn cứ: Người dùng không mất dữ liệu, chỉ nhận lời báo kém chính xác ở tình huống hiếm, và tự đăng nhập lại hay tải lại trang là xử lý được.
-  file: `src/modules/listings/ui/add-row.tsx`
+- **Mỗi lần áp khối dán lại dạy cho sàn một ImportTemplate «Dán vào Bảng hàng», và mẫu ấy sau đó trả lời tệp nạp cùng hàng đầu cột**
+  Người dùng thấy gì: Sau khi dán thêm căn, hệ thống âm thầm nhớ một mẫu nạp tệp cho sàn. Lần nạp tệp sau có cùng hàng tiêu đề có thể bị bỏ các cột toà, diện tích, phòng ngủ mà không ai báo.
+  Căn cứ: Dữ liệu có thể bị bỏ sót lặng lẽ ở lần nạp tệp sau nhưng chỉ khi tiêu đề trùng, và quản trị gỡ được mẫu; sửa cần quyết định về luật học mẫu nên đáng làm thành việc riêng.
+  file: `src/modules/imports/ui/paste-add-plan.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Mũi tên lên trong danh sách gợi ý của dòng trống đẩy tiêu điểm ra lưới và đóng gợi ý**
+  Người dùng thấy gì: Khi mã có ở nhiều toà, bấm mũi tên lên trong danh sách gợi ý sẽ làm mất danh sách và rời khỏi ô mã. Người dùng phải gõ lại hoặc bấm lại vào ô.
+  Căn cứ: Chỉ gây bất tiện nhỏ cho người dùng bàn phím, không mất dữ liệu, và người dùng tự khắc phục được bằng cách gõ lại mã hoặc chọn bằng chuột.
+  file: `src/components/candidate/data-region.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Luật «dán có tab hay xuống dòng là một khối» nằm ở hai nơi; bản được test (isBlock, pasteBlockOf) không chạy trong sản phẩm**
-  Người dùng thấy gì: Người dùng hiện không thấy gì sai; nguy cơ là sau này sửa một chỗ mà quên chỗ kia thì cách nhận biết lần dán sẽ lệch nhau.
-  Căn cứ: Không ảnh hưởng người dùng hôm nay, chỉ là rủi ro bảo trì về sau và đã được ghi nhận có chủ ý.
-  file: `src/modules/listings/ui/add-row.tsx`
-  severity: low
-  Đề xuất: known-limits
-
-- **PasteAddDialog dùng prop `refused` của FormDialog (nghĩa: máy chủ trả 403) như công tắc giấu nút gửi**
-  Người dùng thấy gì: Hộp xem trước khi dán hoạt động đúng với người dùng; chỉ là mã bên trong mượn một công tắc có nghĩa khác nên sau này sửa khung dùng chung có thể làm hộp này hiện sai.
-  Căn cứ: Người dùng không bị ảnh hưởng hiện tại và việc này chỉ là nợ kỹ thuật nhẹ đã được chủ kho chấp nhận trước đó.
+- **Mỗi lượt dán áp xong vẫn lặng lẽ dạy sàn một mẫu nạp tệp bỏ các cột toà, dự án, diện tích, phòng ngủ**
+  Người dùng thấy gì: Mỗi lần dán xong, sàn có thêm một mẫu nạp tệp ẩn mà người dùng không được báo. Lần nạp tệp sau trùng tiêu đề có thể mất các cột toà, diện tích, phòng ngủ.
+  Căn cứ: Gây sai lệch âm thầm ở lần nạp sau nhưng hẹp và gỡ được bằng cách xoá mẫu; sửa đụng tới luật học mẫu của cả sàn nên cần việc riêng.
   file: `src/modules/imports/ui/paste-add-dialog.tsx`
-  severity: low
-  Đề xuất: known-limits
+  severity: medium
+  Đề xuất: new-contract
 
-- **Chữ khái niệm «căn» viết cứng trong tệp lời của lưới dùng chung, trái lời đầu tệp và luật không viết cứng nhãn**
-  Người dùng thấy gì: Sàn đã đặt tên khác cho khái niệm căn vẫn thấy chữ «căn» trong một câu hướng dẫn dán vào dòng trống.
-  Căn cứ: Chỉ là một câu hướng dẫn dùng sai tên gọi, không mất dữ liệu và không cản trở thao tác nào.
-  file: `src/components/candidate/paste-copy.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **Chú thích hợp đồng thân POST /api/v1/listings lệch với nghĩa mới của listPrice khi reuse bật**
-  Người dùng thấy gì: Người viết tích hợp gọi cửa thêm căn có thể hiểu sai việc bỏ trống giá so với không gửi giá khi lấy lại thông tin cũ; người dùng trên màn hình không gặp gì.
-  Căn cứ: Chỉ ảnh hưởng người viết tích hợp đọc tài liệu, không làm sai dữ liệu của người dùng thường, và sửa lời mô tả sau này rất rẻ.
-  file: `src/modules/listings/add-listing-body.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **Mã gõ trong lúc lời thêm trước chưa về bị xoá lặng lẽ khỏi dòng trống**
-  Người dùng thấy gì: Nếu gõ mã kế tiếp ngay khi căn trước chưa thêm xong, mã vừa gõ có thể biến mất mà không có báo gì, và người dùng phải gõ lại.
-  Căn cứ: Chỉ xảy ra khi mạng chậm, không mất dữ liệu đã lưu và người dùng gõ lại là xong.
-  file: `src/modules/listings/ui/add-row.tsx`
+- **Hình dạng 3 — assert chuỗi có mặt thay cho QUAN HỆ: E17(d) chạy câu ghim 'rows over the limit dropped silently' trên toàn hằng số**
+  Người dùng thấy gì: Bài kiểm tra trên trình duyệt cho trường hợp dán vượt 5000 dòng chỉ xem câu báo có hiện, không so với số dòng thật vào bảng xem trước. Nếu sau này có lỗi cắt bớt dòng, bài này có thể không bắt được.
+  Căn cứ: Người dùng hiện không gặp lỗi gì, chỉ là lưới an toàn kiểm thử mỏng hơn; phần số học đã được kiểm ở tầng khác nên rủi ro thấp.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Đóng hộp xem trước sau khi một gói ghi hỏng: căn đã ghi nằm lại mà lưới không đọc lại, không có thông báo hay Hoàn tác**
-  Người dùng thấy gì: Khi việc thêm hàng loạt hỏng giữa chừng rồi đóng hộp, một số căn đã được thêm nhưng bảng không báo gì và không có nút hoàn tác cho tới khi tải lại trang.
-  Căn cứ: Chỉ xảy ra khi lỗi mạng giữa lượt nạp, dữ liệu không mất và tải lại trang là thấy đủ.
-  file: `src/modules/imports/ui/paste-add-dialog.tsx`
-  severity: low
+- **Hình dạng 4 — assertion âm tính một mình: E9 'blocked row written' đọc raw_code, cột chỉ có ở căn chờ**
+  Người dùng thấy gì: Một bài kiểm tra có thể vẫn xanh dù bước áp ghi nhầm vài dòng đáng ra bị chặn. Người dùng hiện không gặp lỗi.
+  Căn cứ: Đã được ghi nhận từ trước là giới hạn đã biết; chỉ làm kiểm thử yếu đi, không ảnh hưởng dữ liệu người dùng hiện tại.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
+  severity: medium
   Đề xuất: known-limits
 
-- **«Mở hồ sơ» ở dòng trống thay mục lịch sử của Bảng hàng thay vì thêm mục mới**
-  Người dùng thấy gì: Sau khi mở hồ sơ từ dòng trống, bấm nút Back của trình duyệt có thể rời hẳn Bảng hàng thay vì chỉ đóng hồ sơ.
-  Căn cứ: Chỉ là bất tiện nhỏ khi điều hướng, không mất dữ liệu và người dùng quay lại trang được ngay.
-  file: `src/modules/listings/ui/add-row.tsx`
+- **Hình dạng 5 — tuyên ma trận 9 phần tử nhưng chỉ 5 phần tử có assert: E9 'cot dan' đếm độ dài bảng thay cho số khẳng định**
+  Người dùng thấy gì: Bài kiểm tra ghi là kiểm chín cột nhưng thực chất chỉ đọc lại năm cột. Nếu bốn cột còn lại ghi sai thì bài vẫn xanh.
+  Căn cứ: Người dùng chưa gặp lỗi nào; chỉ là phần kiểm thử chưa phủ hết, đã được ghi nhận trước đó.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 — assertion âm tính một mình: E10(b) và E12 khẳng định «không hộp xem trước, 0 lời gọi» sau một lần dán không được chứng là đã tới trang**
+  Người dùng thấy gì: Bài kiểm tra việc Đầu khách và điện thoại không dán thêm căn được có thể xanh dù cú dán chưa hề tới bảng. Người dùng không bị ảnh hưởng ngay.
+  Căn cứ: Không có lỗi người dùng thấy được; chỉ làm bài kiểm kém tin cậy hơn và đã được ghi nhận từ trước.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 2 — fixture viết tay đúng khuôn bên đọc: mẫu tệp «đã học» được INSERT thẳng, không qua saveTemplate**
+  Người dùng thấy gì: Bài kiểm tra tự viết sẵn một mẫu nạp tệp thay vì để hệ thống tự học từ một lần nạp thật. Nếu cách hệ thống lưu mẫu đổi đi, bài vẫn có thể xanh.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại, chỉ làm lưới kiểm thử kém chặt; không mất dữ liệu.
+  file: `tests/db/them-can-tren-luoi.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 2 — fixture viết tay đúng khuôn bên đọc: ảnh của tin được INSERT tay thay vì qua addPhoto**
+  Người dùng thấy gì: Bài kiểm tra ảnh đi theo tin tự chèn ảnh bằng tay thay vì dùng cửa thêm ảnh thật. Người dùng không gặp gì khác đi.
+  Căn cứ: Rủi ro rất thấp, chỉ liên quan độ chặt của kiểm thử và nằm ngoài tính năng đang xét; sửa tốn công hơn lợi ích.
+  file: `tests/db/them-can-anh-theo-tin.db.test.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Hình dạng 4 (âm-tính-một-mình): E4 đếm [aria-selected="true"] trên danh sách gợi ý mà sản phẩm không bao giờ phát thuộc tính ấy**
-  Người dùng thấy gì: Một bài kiểm tự động về việc danh sách gợi ý không tự chọn sẵn dòng nào không thể báo đỏ, nên nếu sau này có lỗi tự chọn sẵn thì bài kiểm sẽ không bắt được.
-  Căn cứ: Người dùng không gặp lỗi hiện tại, chỉ là lưới an toàn kiểm thử yếu và có thể gia cố ở một việc riêng.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: high
-  Đề xuất: known-limits
-
-- **Hình dạng 5 (tuyên quét lớp, chỉ điểm-case): bảng «chín khẳng định» của ca 'cot dan' có 4 phần tử trơ**
-  Người dùng thấy gì: Bài kiểm ghi là kiểm chín cột nhưng chỉ đọc lại năm cột, nên nếu bốn cột còn lại bị ghi sai thì bài vẫn xanh.
-  Căn cứ: Người dùng không bị ảnh hưởng hiện tại, chỉ là bài kiểm bỏ sót vài cột và đã được ghi nhận.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 4 (âm-tính-một-mình): 'blocked row written' so mã dán với raw_code, thứ chỉ có ở căn chờ**
-  Người dùng thấy gì: Một bài kiểm có thể vẫn xanh dù bước áp ghi nhầm vài dòng đáng ra bị chặn.
-  Căn cứ: Người dùng không gặp lỗi hiện tại, chỉ là lỗi tương lai có thể lọt qua bài kiểm và đã được ghi nhận.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 3 (chuỗi có mặt thay cho quan hệ): E17d kiểm 'rows over the limit dropped silently' trên ba hằng số viết tay**
-  Người dùng thấy gì: Bài kiểm về dán vượt 5000 dòng không đếm số dòng xem trước thật, nên một hộp cắt thiếu dòng mà vẫn in đúng câu báo sẽ lọt qua.
-  Căn cứ: Người dùng không gặp lỗi hiện tại, chỉ là bài kiểm chưa chặt ở một nhánh hiếm.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 4 (âm-tính-một-mình): E10(b) và E12 chỉ khẳng định «không có gì xảy ra» sau 500 ms, không có dấu hiệu lời dán đã tới lưới**
-  Người dùng thấy gì: Bài kiểm việc Đầu khách và điện thoại không dán thêm căn được có thể xanh dù cú dán chưa hề tới bảng.
-  Căn cứ: Người dùng không bị ảnh hưởng ngay, chỉ là bài kiểm có thể xanh giả.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 4 (âm-tính-một-mình): bộ nghe isImportWrite chỉ từng được khẳng định bằng 0**
-  Người dùng thấy gì: Bài kiểm xác nhận chưa ghi gì trước khi áp chưa từng được thấy bộ nghe bắt được một lời ghi thật, nên nếu bộ nghe hỏng thì bài vẫn xanh.
-  Căn cứ: Người dùng không gặp lỗi và đối chiếu tay đã cho thấy bộ nghe đúng, nên rủi ro rất thấp.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 3 (chuỗi có mặt thay cho quan hệ): E17(c) chỉ khẳng định chữ của thông báo, không khẳng định tin rao mới vắng khỏi lưới**
-  Người dùng thấy gì: Bài kiểm chỉ tìm cụm «đang bị lọc ẩn» nên không phát hiện được khi thông báo này hiện nhầm lúc dòng vẫn đang hiện.
-  Căn cứ: Người dùng không bị ảnh hưởng hiện tại, chỉ là bài kiểm chưa chặt và đã được ghi nhận.
-  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 1 (đo chỉ dẫn thay vì đầu ra): ô «paid: row 15» grep chữ của tệp bài kiểm ảnh**
-  Người dùng thấy gì: Việc ảnh đi theo tin rao được kiểm bằng cách đọc chữ trong tệp bài kiểm thay vì chạy thật, nên có thể xanh dù ảnh không đi theo.
-  Căn cứ: Không ảnh hưởng người dùng hiện tại và thuộc phần kiểm thử của tính năng khác.
+- **Hình dạng 1 — đo chỉ dẫn thay vì đầu ra: ô «paid» của canh nối grep mã nguồn của bài «anh theo tin»**
+  Người dùng thấy gì: Một bài kiểm tra chỉ tìm chữ trong tệp kiểm khác thay vì chạy thật. Người dùng không bị ảnh hưởng.
+  Căn cứ: Không tác động gì tới người dùng, chỉ là kiểm thử gián tiếp; sửa tốn công mà lợi ích thấp.
   file: `tests/them-can-canh-noi.test.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): writePhoto chèn thẳng photo_bytes và listing_photos thay vì đi qua cửa ghi ảnh**
-  Người dùng thấy gì: Bài kiểm ảnh tự viết dữ liệu ảnh thay vì đi qua cửa ghi thật nên có thể bỏ sót lệch giữa hai bên.
-  Căn cứ: Người dùng không gặp lỗi hiện tại, chỉ là bài kiểm chưa sát thực tế và gia cố sau cũng không đắt.
-  file: `tests/db/them-can-anh-theo-tin.db.test.ts`
+- **Hình dạng 3 — assert chuỗi có mặt thay cho QUAN HỆ: E8 tìm bốn lý do chặn ở bất kỳ đâu trong hộp, không gắn với dòng**
+  Người dùng thấy gì: Bài kiểm tra màn xem trước chỉ xem bốn lý do chặn có hiện đâu đó trong hộp, không xem đúng dòng. Nếu lý do bị đặt nhầm dòng, bài vẫn xanh.
+  Căn cứ: Người dùng hiện không gặp lỗi; quan hệ dòng với lý do đã được kiểm ở tầng khác nên rủi ro thấp.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/18 lỗi rơi vào file không bộ đo nào phủ (tests/them-can-canh-noi.test.ts, tests/db/them-can-anh-theo-tin.db.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+- **Hình dạng 3 — assert chuỗi có mặt thay cho QUAN HỆ: E17(c) chỉ tìm «đang bị lọc ẩn» trong thông báo, không đo dòng mới vắng trên lưới**
+  Người dùng thấy gì: Bài kiểm tra chỉ tìm cụm «đang bị lọc ẩn» nên không phát hiện được khi thông báo này hiện nhầm lúc dòng vẫn đang hiện.
+  Căn cứ: Đã được ghi nhận từ trước; không có lỗi người dùng thấy, chỉ là kiểm thử chưa chặt.
+  file: `tests/e2e-db/them-can-tren-luoi.spec.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 — assertion âm tính một mình: bài đơn vị đếm 0 gợi ý được đánh dấu mà không chứng danh sách gợi ý có trong DOM**
+  Người dùng thấy gì: Bài kiểm tra nhỏ kiểm không gợi ý nào được chọn sẵn nhưng không chứng minh danh sách gợi ý đã hiện. Có thể xanh dù danh sách không vẽ ra.
+  Căn cứ: Người dùng không bị ảnh hưởng và bài trình duyệt đã bù phần này; chỉ là lưới kiểm thử mỏng ở một tầng.
+  file: `tests/them-can-tren-luoi.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 — assertion âm tính một mình: «footprint không đổi» chưa từng được chứng là có đổi khi có ghi**
+  Người dùng thấy gì: Bài kiểm tra việc không có gì được ghi khi vai không có quyền chưa chứng minh bộ đếm thật sự tăng khi có ghi. Nếu bộ đếm hỏng, bài vẫn có thể xanh.
+  Căn cứ: Người dùng không gặp lỗi gì; chỉ là phép kiểm thiếu đối chứng, rủi ro thấp.
+  file: `tests/db/them-can-tren-luoi.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+⚠ Cụm ngoài vùng phủ: 2/14 lỗi rơi vào file không bộ đo nào phủ (tests/db/them-can-anh-theo-tin.db.test.ts, tests/them-can-canh-noi.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
