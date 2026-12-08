@@ -19,6 +19,7 @@ import { withCompany, type DbClient, type DbPool } from "@/modules/identity/with
 import { NO_CHOICES, valueKey } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { listingIdOf } from "@/modules/imports/server";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers, type ListingsDeps } from "@/modules/listings/listings-http";
 import { createEventsHandlers, HISTORY_LIMIT } from "@/modules/listings/server";
 import { setFileValues } from "@/modules/listings/server";
@@ -206,8 +207,9 @@ async function apiWorld(suffix: string) {
       headers: { "content-type": "application/json", ...(c ? { cookie: c } : {}) },
       body: JSON.stringify(body),
     });
-  const cookie = async (who: Person): Promise<string> => {
-    const have = cookies.get(who);
+  /** A signed-in session of `who` with `company` chosen (A unless a cell reads as company B). */
+  const cookie = async (who: Person, company = w.A): Promise<string> => {
+    const have = cookies.get(`${who}@${company}`);
     if (have) return have;
     const email = w.email[who];
     await auth.requestCode(send(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
@@ -221,13 +223,13 @@ async function apiWorld(suffix: string) {
     if (!res.ok) throw new Error(`đăng nhập ${who} trả ${res.status}`);
     const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
     const json = (await res.json()) as { company: { id: string } | null };
-    if (json.company?.id !== w.A) {
+    if (json.company?.id !== company) {
       const chosen = await auth.chooseCompany(
-        send(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: w.A }, c),
+        send(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: company }, c),
       );
       if (!chosen.ok) throw new Error(`chọn sàn của ${who} trả ${chosen.status}`);
     }
-    cookies.set(who, c);
+    cookies.set(`${who}@${company}`, c);
     return c;
   };
   const patch = async (who: Person, id: string, body: unknown, through = h) =>
@@ -291,16 +293,23 @@ async function apiWorld(suffix: string) {
     return { status: res.status, body: (await res.json()) as Record<string, unknown> };
   };
   const history = createEventsHandlers({ door, withCompany });
-  const read = async (who: Person, id: string) => {
+  const read = async (who: Person, id: string, company = w.A) => {
     const res = await history.read(
       new Request(`${ORIGIN}/api/v1/listings/${id}/events`, {
-        headers: { cookie: await cookie(who) },
+        headers: { cookie: await cookie(who, company) },
       }),
       id,
     );
     return { status: res.status, body: (await res.json()) as Record<string, unknown> };
   };
-  return { w, patch, falling, listing, freeUpi, events, version, importAs, read };
+  const adds = createAddListingHandlers({ door, withCompany });
+  /** POST /api/v1/listings: the hand-made add of row 12, with the body its form sends. Returns the new listing's id. */
+  const add = async (who: Person, body: unknown): Promise<string> => {
+    const res = await adds.add(send(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who)));
+    expect(res.status, `POST /api/v1/listings ${JSON.stringify(body)}`).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+  return { w, patch, falling, listing, freeUpi, events, version, importAs, read, add };
 }
 
 type Want = { kind: string; key: string; trace: Record<string, unknown> };
@@ -648,6 +657,18 @@ describe("nhap-tao-n-viec, hoan-tac-van-go-duoc, hoan-tac-nhap-xoa-day-chuyen", 
   }, 120_000);
 });
 
+// Row 12's join (tests/them-can-canh-noi.test.ts, them-can A6): a listing added by hand has no import run, so its one
+// «Tạo lần chào» says it was typed, and goes through the same history write as every other path.
+describe("tao-tin-tay-mot-viec", () => {
+  it("a hand-made add (POST /api/v1/listings) writes one «Tạo lần chào», typed, with the adder's role", async () => {
+    const e = await apiWorld("tao_tay");
+    const id = await e.add("LA", { unit: { upi: e.freeUpi() } });
+    expect(
+      (await e.events(id)).map((x) => [x.kind, x.change, x.actor_user_id, x.actor_roles]),
+    ).toEqual([["Created", { source: "Typed" }, e.w.id.LA, ["ListAgent"]]]);
+  }, 60_000);
+});
+
 // ---- Read path (E10): GET /api/v1/listings/{id}/events.
 
 const BODY_KEYS = ["events", "startedOn", "truncated"];
@@ -667,6 +688,26 @@ describe("cua-doc-3-ca", () => {
     const none = await e.read("LA", crypto.randomUUID());
     expect([own.status, other.status, none.status]).toEqual([200, 404, 404]);
     expect(other.body).toEqual(none.body);
+  }, 60_000);
+
+  // Both ways (d-20261207T230140Z-58): company B's admin, who may read listings, reads its own and meets A's listing as
+  // the unknown id; the positive control keeps the 404 from coming from a refused role.
+  it("cua-doc-hai-chieu: B reads its own (200) and A's listing answers B the same 404 as an unknown id", async () => {
+    const e = await apiWorld("hai_chieu");
+    const ofA = await e.listing();
+    const ofB = crypto.randomUUID();
+    await e.w.db.owner.query(
+      "insert into listings (id, company_id, standard_status) values ($1, $2, 'Incomplete')",
+      [ofB, e.w.B],
+    );
+    const aReadsB = await e.read("LA", ofB);
+    const bOwn = await e.read("Y", ofB, e.w.B);
+    const bReadsA = await e.read("Y", ofA.id, e.w.B);
+    const bNone = await e.read("Y", crypto.randomUUID(), e.w.B);
+    expect([aReadsB.status, bOwn.status, bReadsA.status, bNone.status]).toEqual([
+      404, 200, 404, 404,
+    ]);
+    expect(bReadsA.body).toEqual(bNone.body);
   }, 60_000);
 });
 
