@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0b8e7f145112cfd86ec34a0eb39bceb5d2c26bdf
+verified_commit: d1c44d7347daae33a73fb2b2041053dd3a3f2881
 human_signoff: Manh Phan 2026-12-08
 ---
 
@@ -127,3 +127,7 @@ Khong co judgment item o round nay; khong co panel nao can cham.
 
 Round 1: REJECT — hai bo kiem dung chung (shared suites) khong qua; tra ve de sua.
 Round 2: PASS — E1..E6 giu nguyen tu round 1 (delta khong cham paths cua eval); ba lenh suite (make check, npm run build, DATABASE_URL= make e2e) xanh.
+
+### Re-pin lần 1 — 2026-12-08, do main 0218d39d (#208) đổi tệp nhãn dùng chung và màn Bảng hàng
+run_id: repin-20261208T045450Z-13752
+sha: d1c44d7347daae33a73fb2b2041053dd3a3f2881 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E5 · AC không có chốt máy: AC-1, AC-3, AC-4, AC-5, AC-6, AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
