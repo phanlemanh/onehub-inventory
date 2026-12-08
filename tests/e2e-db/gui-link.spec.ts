@@ -18,7 +18,16 @@ import { notSendableWhy } from "../../src/modules/sharing";
 import { SAMPLE_SENDER_ID } from "../../src/modules/sharing/sample";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
-import { panelOf, seen, shownCodes, standInDevice, stripOf, tickOf } from "../e2e/gui-link-chon";
+import {
+  PICK_PREFIX,
+  panelOf,
+  seen,
+  shownCodes,
+  standInDevice,
+  stripOf,
+  tickOf,
+} from "../e2e/gui-link-chon";
+import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 
@@ -387,17 +396,29 @@ test.describe("gui-link · Inventory on the database", () => {
     const size = info.project.name;
     const phone = Number(size) < 768;
     const w = await world(info, "trang-thai");
-    // Every unit of this company may go, so more than 30 can be ticked (the sample has 16).
-    await owner.query(
+    // More than 30 units of this company may go, so 31 can be ticked (the sample has 16). A unit keeps one open listing
+    // (listing_units_one_open): per unit, the listing already open, or else the first, is put on sale.
+    const { rowCount } = await owner.query(
       `update listings set standard_status = 'Active', withdrawn_reason = null, close_price = null, close_date = null,
          list_price = coalesce(list_price, 2000000000), legal_status = coalesce(legal_status, 'Sổ hồng'),
          occupant_type = coalesce(occupant_type, 'Vacant')
-       where company_id = $1`,
+       where company_id = $1 and id in (
+         select l.id from listings l left join listing_units u on u.listing_id = l.id
+           where l.company_id = $1 and u.listing_id is null
+         union all
+         (select distinct on (u.upi) u.listing_id from listing_units u
+           where u.company_id = $1 order by u.upi, u.open desc, u.listing_id)
+       )`,
       [w.company],
     );
+    expect(rowCount, "units that may go on this company").toBeGreaterThan(30);
     const page = await signedIn(browser, info, w.people.BuyerAgent.email);
     const found: Record<string, string[]> = {};
+    // Each state is measured at rest: its entrances finished (a toast fades in), the pointer off the button just
+    // pressed (a button drawn where it was shows its hover colour) — except the hover state itself.
     const at = async (id: string, colorScheme: string) => {
+      if (id !== "inventory-hover") await page.mouse.move(0, 0);
+      await dungYen(page);
       const ids = await seriousViolations(page);
       if (ids.length > 0) found[`${id} ${colorScheme}`] = ids;
       if (CHUP && CHUP_AT.has(size) && colorScheme === "light")
@@ -408,24 +429,23 @@ test.describe("gui-link · Inventory on the database", () => {
       await openInventory(page);
 
       // ST-inv-limit: 31 units that may go are ticked; the button says it is unavailable and the strip says why.
-      let ticked = 0;
-      for (let round = 0; round < 30 && ticked < 31; round++) {
-        for (const code of await shownCodes(page)) {
-          if (ticked >= 31) break;
-          const box = tickOf(page, code).first();
-          if ((await box.getAttribute("aria-checked")) === "true") continue;
-          await box.click();
-          ticked++;
-        }
-        await page.mouse.wheel(0, 600);
-      }
+      // The first box not ticked on the page, found afresh each time: codes repeat across buildings, and the grid drops
+      // rows that scroll far away.
       const strip = stripOf(page, phone);
       const send = strip.getByRole("button", { name: SEND_COPY.sendToCustomer(31) });
-      await expect(send).toHaveAttribute("aria-disabled", "true");
+      const nextBox = page
+        .getByRole("checkbox", { name: new RegExp(`^${PICK_PREFIX}`), checked: false })
+        .filter({ visible: true })
+        .first();
+      for (let i = 0; i < 90 && (await send.count()) === 0; i++) await nextBox.click();
+      await expect(send).toBeDisabled();
+      // It looks unavailable as the store's disabled buttons do.
+      await expect(send).toHaveCSS("opacity", "0.5");
       await expect(strip.locator('[data-slot="send-strip-limit"]')).toHaveText(
         SEND_COPY.limit(30, 1, UNIT),
       );
-      await send.click();
+      // A press on it does nothing (forced: Playwright waits for a disabled button to be enabled).
+      await send.click({ force: true });
       await expect(panelOf(page)).toHaveCount(0);
       await at("inventory-limit", colorScheme);
 
@@ -449,14 +469,15 @@ test.describe("gui-link · Inventory on the database", () => {
         await route.fulfill({ status: 500, body: "{}" });
       });
       await page.getByRole("button", { name: SEND_COPY.create }).click();
-      await expect(panel.getByRole("button", { name: SEND_COPY.creating })).toBeVisible();
+      // The main button sits in the panel's footer, outside its body.
+      await expect(page.getByRole("button", { name: SEND_COPY.creating })).toBeVisible();
       await at("send-creating", colorScheme);
 
       // ST-send-create-error: the server failed; the sentence above the main button, the choice kept.
       release();
       await expect(panel.locator('[data-slot="send-notice"]')).toHaveText(SEND_COPY.createError);
       await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
-      await expect(panel.getByRole("button", { name: SEND_COPY.create })).toBeVisible();
+      await expect(page.getByRole("button", { name: SEND_COPY.create })).toBeVisible();
       await at("send-create-error", colorScheme);
       await page.unroute("**/api/v1/share-links");
     }

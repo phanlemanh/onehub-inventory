@@ -17,7 +17,17 @@ import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { label } from "../../src/modules/company-config";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
-import { answer, panelOf, seen, shownCodes, standInDevice, stripOf, tickOf } from "./gui-link-chon";
+import {
+  PICK_PREFIX,
+  answer,
+  panelOf,
+  seen,
+  shownCodes,
+  standInDevice,
+  stripOf,
+  tickOf,
+} from "./gui-link-chon";
+import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady } from "./sua-trang";
 
@@ -89,7 +99,7 @@ async function seriousViolations(page: Page): Promise<string[]> {
     .analyze();
   return violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => v.id);
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
 test.describe("gui-link · states on the sample company", () => {
@@ -169,7 +179,11 @@ test.describe("gui-link · Inventory on the sample company", () => {
     const phone = Number(size) < 768;
     await standInDevice(page);
     const found: Record<string, string[]> = {};
+    // Each state is measured at rest: its entrances finished (a toast fades in), the pointer off the button just
+    // pressed (a button drawn where it was shows its hover colour) — except the hover state itself.
     const at = async (id: string, colorScheme: string) => {
+      if (id !== "inventory-hover") await page.mouse.move(0, 0);
+      await dungYen(page);
       const ids = await seriousViolations(page);
       if (ids.length > 0) found[`${id} ${colorScheme}`] = ids;
       if (CHUP && CHUP_AT.has(size) && colorScheme === "light")
@@ -180,7 +194,11 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await openInventory(page);
       const shown = await shownCodes(page);
       const go = shown.filter((c) => CAN_GO.has(c)).slice(0, 2);
-      const stay = shown.find((c) => CANNOT_GO.has(c));
+      // The unit that may not go is taken near the second one: ticking that one scrolls it into view, and the grid
+      // drops rows far above it.
+      const second = shown.indexOf(go[1] ?? "");
+      const stay =
+        shown.slice(second).find((c) => CANNOT_GO.has(c)) ?? shown.find((c) => CANNOT_GO.has(c));
       expect(go, "two units that may go are shown").toHaveLength(2);
       expect(stay, "a unit that may not go is shown").toBeDefined();
       const [a, b] = go as [string, string];
@@ -198,7 +216,8 @@ test.describe("gui-link · Inventory on the sample company", () => {
       // ST-inv-hover (computer): the hovered row shows its box where its number was.
       if (!phone) {
         const row = page.locator("tr[data-row-id]").filter({ has: tickOf(page, a) });
-        await row.locator('[data-slot="row-number"]').hover();
+        // The pointer rests on the code cell, pinned so nothing scrolls: the row's open button covers its number (VP11-2).
+        await row.locator("td").nth(1).hover();
         await expect.poll(() => tickOpacity(page, a)).toBe("1");
         await expect(row.locator('[data-slot="row-number"]')).toHaveCSS("visibility", "hidden");
         await at("inventory-hover", colorScheme);
@@ -213,8 +232,17 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await expect(strip.getByRole("button", { name: SEND_COPY.clear })).toBeVisible();
       await expect(tickOf(page, a)).toHaveAttribute("aria-checked", "true");
       if (!phone) {
+        // Any row not ticked shows its box now (ticking may have scrolled the first rows away).
         await page.mouse.move(0, 0);
-        expect(await tickOpacity(page, stay!)).toBe("1");
+        const unticked = page
+          .getByRole("checkbox", { name: new RegExp(`^${PICK_PREFIX}`), checked: false })
+          .filter({ visible: true })
+          .first();
+        expect(
+          await unticked.evaluate(
+            (el) => getComputedStyle(el.closest('[data-slot="row-tick"]')!).opacity,
+          ),
+        ).toBe("1");
       } else {
         expect(await phoneProblems(page, a)).toEqual([]);
       }
@@ -258,16 +286,17 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await at("send-copied", colorScheme);
 
       // ST-inv-sent: sent from the share sheet; the panel closes, no tick is left, the toast leads to Sent.
+      const url = await link.inputValue();
       await answer(page, "share");
-      await panel.locator('[data-slot="send-share"]').click();
+      // «Gửi» sits in the panel's footer, outside its body.
+      await page.locator('[data-slot="send-share"]').filter({ visible: true }).click();
       await expect(panel).toHaveCount(0);
       await expect(page.getByText(SEND_COPY.sent(SENT, 2, UNIT, "[Tên]"))).toBeVisible();
       await expect(page.getByRole("button", { name: SEND_COPY.viewSent(SENT) })).toBeVisible();
       await expect(page.locator('[data-slot="send-strip"]')).toHaveCount(0);
-      const url = await link.inputValue().catch(() => null);
       const shares = (await seen(page)).filter((s) => s.kind === "share");
       expect(shares.length).toBeGreaterThanOrEqual(2);
-      expect(new Set(shares.map((s) => s.url)).size, url ?? "one link shared").toBe(1);
+      expect([...new Set(shares.map((s) => s.url))], "one link shared").toEqual([url]);
       await at("inventory-sent", colorScheme);
     }
     expect(found).toEqual({});

@@ -6,7 +6,7 @@ import { label } from "../../src/modules/company-config";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
 const UNIT = label("Unit").toLocaleLowerCase("vi");
-const PICK_PREFIX = SEND_COPY.pickLabel("", UNIT);
+export const PICK_PREFIX = SEND_COPY.pickLabel("", UNIT);
 
 /** How the stand-in device answers «Gửi»: its share sheet sends, is closed, or there is none (the clipboard copies). */
 export type DeviceAnswer = "share" | "cancel" | "copy";
