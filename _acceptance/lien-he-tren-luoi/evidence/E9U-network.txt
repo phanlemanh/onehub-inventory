@@ -1,1 +1,1 @@
-n-a (driver): playwright run; webserver log: lam-nong 0 loi, gac-hydration 0 canh bao, exit 0
+driver: playwright test (khong co read_network_requests). Log: gac-hydration 0 canh bao; gac-bien-dich 0 dong. n-a (driver)
