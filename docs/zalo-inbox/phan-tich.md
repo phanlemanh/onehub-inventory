@@ -29,8 +29,8 @@ Bốn lời chủ kho đã gõ trong phiên này định hình phần còn lại
 
 Câu «Vì sao» của SP-3 viết theo mô hình trước: «người dùng được nối tài khoản Zalo **của chính mình**». Hộp thư chung
 dùng **tài khoản của sàn**. Lõi của luật giữ nguyên (một người bấm gửi, có tên trong sổ, không tự trả lời, không đăng
-nhóm), nhưng câu chữ không còn tả đúng cách làm. Thêm nữa, dấu hiệu máy dò của SP-3 bắt địa chỉ API của Zalo OA: nếu
-chọn lối OA (§3), mã thật sẽ chạm dấu hiệu ấy. Tệp luật chỉ chủ kho sửa; hàng dựng hộp thư thật cần câu chữ mới trước
+nhóm), nhưng câu chữ không còn tả đúng cách làm. Dấu hiệu máy dò của SP-3 bắt địa chỉ API của Zalo OA; lối chủ kho
+chọn (§3) không chạm dấu hiệu ấy. Tệp luật chỉ chủ kho sửa; hàng dựng hộp thư thật cần câu chữ mới trước
 Cổng Bằng chứng.
 
 ## 2. Đánh giá: hộp thư chung so với Zalo riêng của từng người
@@ -75,8 +75,8 @@ Hai hệ quả kỹ thuật, đúng với cả lối 1 và lối 2:
 - **Kênh là một khái niệm riêng** (loại: Zalo cá nhân, Zalo OA). Màn hộp thư không biết kênh nào ở dưới; thêm OA sau không
   đổi màn.
 
-**Khuyến nghị của máy:** bản đầu dùng lối 1 (chủ nhà ở Việt Nam nhắn số điện thoại, ít ai quan tâm OA của một sàn; lối 2
-không nhắn chủ động được ngoài tin mẫu), giữ kênh tách để thêm OA sau. Đây là câu hỏi kế cho chủ kho (§8).
+**Chủ kho chọn lối 1** (08:32, «Số Zalo của sàn»): một số Zalo cá nhân của sàn, nối bằng quét mã. Kênh vẫn là một khái niệm
+riêng để thêm OA sau không đổi màn.
 
 ## 4. Mô hình hộp thư chung
 
@@ -196,8 +196,7 @@ Mỗi lượt hỏi một câu, theo thứ tự:
 
 1. ~~Lối giao diện~~: chủ kho chọn lối A.
 2. ~~Ai đọc cuộc trò chuyện của người khác~~: chủ kho chọn hộp thư chung, quyền theo khuyến nghị (§4).
-3. **Kênh của tài khoản chung:** một số Zalo cá nhân của sàn nối bằng quét mã, hay Zalo OA (§3). Máy khuyên số cá nhân
-   cho bản đầu, giữ kênh tách để thêm OA sau.
+3. ~~Kênh của tài khoản chung~~: chủ kho chọn số Zalo của sàn, nối bằng quét mã (§3).
 4. Tin đi có kèm chữ ký người gửi cho chủ nhà thấy («— [Tên], sàn …»)? Máy khuyên không: tên chỉ nằm trong sổ của sàn.
 5. Ảnh chủ gửi qua Zalo: kéo vào phần Hình ảnh của hồ sơ căn bằng một lần bấm?
 6. Chỗ chạy dịch vụ giữ kết nối (§3): hạ tầng mới, chủ kho chọn nơi và chi phí.
