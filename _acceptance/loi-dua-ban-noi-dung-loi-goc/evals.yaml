@@ -2,6 +2,10 @@ schema_version: 1
 feature_slug: loi-dua-ban-noi-dung-loi-goc
 # Kế hoạch đo.
 #
+# Đổi sau Cổng Phạm vi (S4 lượt 1, G-0812-79): E1–E6 chạy cả bộ tools/deploy qua khoá có sẵn deploy_kiem, ca ghim gọi
+# bằng tên «E<n> · …» trong expected; E2 thôi chạy health.test.ts mà đo ca dòng đỏ thật của deploy.test.ts (lượt 1 bỏ
+# sót ca ấy — dương tính giả).
+#
 # Tên ca: mỗi ca mới mang tiền tố mã eval («E3 · staging · …»). Ca máy giả nằm trong khối
 # «loi-dua-ban-noi-dung-loi-goc · …» của tools/deploy/deploy.test.ts; ca khớp sổ tay nằm ở tools/deploy/so-tay-loi-goc.test.ts.
 #
@@ -16,7 +20,7 @@ feature_slug: loi-dua-ban-noi-dung-loi-goc
 #   E1 (AC-1)  cửa từ chối vai × staging, production → kiem-nhanh đỏ ở lần đọc đầu, đúng 1 lần đọc; dòng đỏ khớp đúng một
 #              hàng sổ tay; hàng ấy có «SP-1», «không đưa bản», «người giữ kho mã»; không có «Đợi», «chạy lại», «xoay».
 #   E2 (AC-2)  tập VAI_LY_DO của health.ts + lý do của cửa + lý do rỗng × một lượt make deploy mỗi lý do → dòng đỏ thật
-#              khớp đúng một hàng; chỉ hàng «không nối được» có câu dặn; health.test đòi mọi lý do nằm trong tập.
+#              khớp đúng một hàng; chỉ hàng «không nối được» có câu dặn; mỗi lý do healthOf trả nằm trong tập xuất.
 #   E3 (AC-3)  28P01 × staging, production → stderr đúng dòng «… vai chưa đăng nhập được bằng mật khẩu này», 1 alter.
 #   E4 (AC-4)  ECONNREFUSED · hết giờ · mã bộ gom khác (XX000) × staging, production, thông điệp chứa mật khẩu và chuỗi nối
 #              → stderr «… đăng nhập thử lỗi khác mật khẩu: <lý do>» có «***», không có giá trị; 1 alter; chờ như cũ.
@@ -39,7 +43,7 @@ evals:
   - id: E1
     criterion: AC-1
     executor: test
-    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts tools/deploy/deploy.test.ts -t "E1 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts"]
     expected: >-
@@ -51,19 +55,21 @@ evals:
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts src/modules/identity/health.test.ts -t "E2 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
-    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts", "src/modules/identity/health.test.ts"]
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts"]
     expected: >-
-      exit 0. Mỗi lý do trong tập VAI_LY_DO mà health.ts xuất, cộng lý do của cửa (LoginRoleError) và một lý do rỗng →
-      một lượt make deploy với máy giả; dòng đỏ kiem-nhanh đọc từ đầu ra thật của lượt khớp đúng một hàng; chỉ hàng của
-      «không nối được cơ sở dữ liệu» có câu dặn (đợi · chạy lại · xoay theo mệnh đề, không phân biệt hoa thường). Ca
-      «E2 · …» của health.test.ts: mọi lý do healthOf trả khi ok khác true thuộc tập xuất. Chiều đỏ: hàng đợi khớp lại
-      «sức khoẻ ok khác true» chung → ca đỏ «khớp hai hàng»; healthOf trả một chữ ngoài tập → ca health đỏ.
+      exit 0 (cả bộ tools/deploy). Ca «E2 · mỗi lý do sức khoẻ …» của deploy.test.ts: mỗi lý do healthOf trả với bốn kho
+      giả (cửa từ chối vai, kết nối hỏng, không cấu hình, cấu hình hỏng) cộng một lý do rỗng → một lượt make deploy với máy
+      giả; lý do khác rỗng thuộc tập VAI_LY_DO mà health.ts xuất hoặc mở đầu bằng VAI_CUA_TU_CHOI; mọi lý do của tập đều
+      được chạy qua; dòng đỏ kiem-nhanh đọc từ đầu ra thật của lượt khớp đúng một hàng; chỉ hàng của «không nối được cơ
+      sở dữ liệu» có câu dặn (đợi · chạy lại · xoay theo mệnh đề, không phân biệt hoa thường; ca «E2 · câu dặn đo theo
+      mệnh đề» của so-tay-loi-goc.test.ts). Chiều đỏ: hàng đợi khớp lại «sức khoẻ ok khác true» chung → ca «E2 · mỗi lý
+      do sức khoẻ» đỏ «khớp hai hàng».
   - id: E3
     criterion: AC-3
     executor: test
-    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E3 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
     expected: >-
@@ -73,7 +79,7 @@ evals:
   - id: E4
     criterion: AC-4
     executor: test
-    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E4 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
     expected: >-
@@ -84,7 +90,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: test
-    cmd: npx vitest run tools/deploy/deploy.test.ts tools/deploy/so-tay-loi-goc.test.ts -t "E5 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md"]
     expected: >-
@@ -96,7 +102,7 @@ evals:
   - id: E6
     criterion: AC-6
     executor: test
-    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E6 ·" --coverage.enabled=false --reporter=verbose
+    cmd: config:executors.test.deploy_kiem
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
     expected: >-

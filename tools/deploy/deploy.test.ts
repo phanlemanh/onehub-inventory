@@ -20,7 +20,12 @@ import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { healthOf, VAI_KHONG_NOI, VAI_LY_DO } from "../../src/modules/identity/health";
+import {
+  healthOf,
+  VAI_CUA_TU_CHOI,
+  VAI_KHONG_NOI,
+  VAI_LY_DO,
+} from "../../src/modules/identity/health";
 import {
   CHECK_LOGIN_ROLE_SQL,
   type DbClient,
@@ -2049,6 +2054,13 @@ describe("loi-dua-ban-noi-dung-loi-goc · dòng đỏ kiem-nhanh khớp đúng m
       ctx.env["KIEM_NHANH_LAN"] = "2";
       const h = await c.health(ctx);
       seen.push(String(h["vai"]));
+      // Every reason healthOf gives here is one the health module exports, or the door's own refusal.
+      if (c.name !== "lý do rỗng") {
+        expect(
+          VAI_LY_DO.includes(String(h["vai"])) || String(h["vai"]).startsWith(VAI_CUA_TU_CHOI),
+          `${c.name}: lý do ngoài tập xuất «${h["vai"]}»`,
+        ).toBe(true);
+      }
       ctx.health["/ban-moi"] = h;
       const r = await deploy(ctx, "production");
       const red = r.lines.filter((l) => l.startsWith("deploy production: kiem-nhanh ĐỎ — "));

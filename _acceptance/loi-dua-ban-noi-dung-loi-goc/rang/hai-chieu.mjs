@@ -14,8 +14,8 @@ import { dirname, join } from "node:path";
 const ROOT = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout.trim();
 const VITEST = "npx vitest run --coverage.enabled=false --reporter=verbose";
 const DEPLOY = "tools/deploy/deploy.test.ts";
-const SO_TAY_TEST = "tools/deploy/so-tay-loi-goc.test.ts";
-const HEALTH_TEST = "src/modules/identity/health.test.ts";
+// E1–E6 run what evals.yaml runs: config executors.test.deploy_kiem, the whole tools/deploy suite.
+const DEPLOY_KIEM = `${VITEST} tools/deploy`;
 const RUNBOOK = "docs/van-hanh/dua-ban-len.md";
 const LEN_BAN = "tools/deploy/len-ban.mjs";
 const HEALTH = "src/modules/identity/health.ts";
@@ -26,14 +26,14 @@ const rowOf = (text, start) =>
 
 const EVALS = {
   E1: {
-    cmd: `${VITEST} ${SO_TAY_TEST} ${DEPLOY} -t "E1 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "sổ tay bỏ hàng cửa cách ly",
     file: RUNBOOK,
     broken: (t) => t.replace(`${rowOf(t, "`sức khoẻ ok khác true \\(vai: cửa từ chối")}\n`, ""),
     ghim: "E1 · staging: cửa từ chối vai",
   },
   E2: {
-    cmd: `${VITEST} ${SO_TAY_TEST} ${HEALTH_TEST} ${DEPLOY} -t "E2 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "hàng đợi nới về mọi «sức khoẻ ok khác true»",
     file: RUNBOOK,
     broken: (t) => {
@@ -46,28 +46,28 @@ const EVALS = {
     ghim: "E2 · mỗi lý do sức khoẻ",
   },
   E3: {
-    cmd: `${VITEST} ${DEPLOY} -t "E3 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "hàm phân loại không nhận 28P01 là mật khẩu",
     file: LEN_BAN,
     broken: (t) => t.replace('if (code === "28P01") {', 'if (code === "28P01-hong") {'),
     ghim: "E3 · phân loại 28P01",
   },
   E4: {
-    cmd: `${VITEST} ${DEPLOY} -t "E4 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "dòng stderr bỏ lý do",
     file: LEN_BAN,
     broken: (t) => t.replace("đăng nhập thử lỗi khác mật khẩu: ${probe.lyDo}", "đăng nhập thử lỗi khác mật khẩu"),
     ghim: "E4 · staging: đăng nhập thử lỗi ECONNREFUSED",
   },
   E5: {
-    cmd: `${VITEST} ${DEPLOY} ${SO_TAY_TEST} -t "E5 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "dòng đỏ bỏ «— lỗi cuối»",
     file: LEN_BAN,
     broken: (t) => t.replace(" — lỗi cuối: ${waited.lyDo}", ""),
     ghim: "E5 · staging: mãi không đăng nhập được, lỗi cuối khác mật khẩu",
   },
   E6: {
-    cmd: `${VITEST} ${DEPLOY} -t "E6 ·"`,
+    cmd: DEPLOY_KIEM,
     pha: "lý do không qua redact",
     file: LEN_BAN,
     broken: (t) =>
@@ -124,11 +124,14 @@ for (const id of ids) if (!EVALS[id]) {
 }
 
 const problems = [];
+/** Green on the object, once per command: E1–E6 share one. */
+const greenOf = new Map();
 const copy = copyTree();
 try {
   for (const id of ids) {
     const e = EVALS[id];
-    const green = sh(e.cmd, ROOT);
+    if (!greenOf.has(e.cmd)) greenOf.set(e.cmd, sh(e.cmd, ROOT));
+    const green = greenOf.get(e.cmd);
     if (green.code !== 0) {
       problems.push(`${id}: đỏ trên vật (mã ${green.code})`);
       continue;
