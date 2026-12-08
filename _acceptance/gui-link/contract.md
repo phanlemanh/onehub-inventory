@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory, sent]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-gui-link-design.md
@@ -118,3 +118,20 @@ Quét không gian bằng `morphological-scan` (preset entity-feature):
   màn; bài kiểm của hàng 13a và 15 trên lưới giữ nguyên lời; ngăn gửi không đổi hành vi ngăn của màn khác, không chạm chốt
   04/12 «một Sửa, sửa trong ngăn». Thứ tự: migration 029, ontology, mô-đun chia sẻ, cửa ghi, ngăn trước; lưới chung, Bảng
   hàng và thẻ điện thoại chỉ sửa sau khi #221 và #235 vào nhánh chính. Thêm bài kiểm cho hai khối dùng chung; mốc 18/12 giữ được.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: Bài kiểm trên điện thoại có thể bỏ lọt trường hợp một thẻ căn có hai ô chọn còn thẻ khác không có, hoặc ô chọn mang nhầm mã căn.
+  - Ngoài-2: Khi máy chủ từ chối căn cuối cùng, bài kiểm chỉ chắc rằng ngăn nêu đúng mã căn, chưa chắc nêu đúng lý do.
+  - Ngoài-3: Nếu máy chủ đổi dạng câu trả lời khi từ chối căn, bài kiểm giao diện vẫn xanh trong khi ngăn thực tế có thể không còn bỏ căn bị từ chối đúng cách.
+  - Ngoài-4: Khi gửi căn cho thuê, tin soạn sẵn vẫn ghi là «đang bán».
+  - Ngoài-5: Với căn cho thuê chưa sẵn sàng, lý do hiện bằng chữ của căn bán («chưa sẵn sàng bán»).
+  - Ngoài-6: Luật «căn nào gửi được» nằm ở hai chỗ, nên sau này đổi luật mà sót một chỗ thì màn hình và máy chủ có thể không khớp.
+  - Ngoài-8: Nút chép link có thể không chép được trên một số trình duyệt mà không báo gì, người dùng tưởng đã chép rồi dán nhầm.
+  - Ngoài-9: Khi link bị từ chối vì lý do không thử lại được (quá 30 căn, trùng căn), ngăn lại bảo «kiểm tra mạng rồi thử lại», làm người dùng mất công đoán.
+  - Ngoài-10: Màn Đã gửi vẫn có thể hiện sai số căn của lần gửi mà bài kiểm vẫn báo xanh.
+  - Ngoài-11: Bài kiểm vai có thể xanh dù lưới của Quản trị sàn trống hoặc lỗi.
+  - Ngoài-12: Bài kiểm «không gọi ra ngoài» chạy trên sàn mẫu nên không chứng minh được đường ghi thật không gửi dữ liệu ra ngoài.
+  - Ngoài-13: Bài kiểm chưa chứng minh được là sẽ đỏ nếu người gửi bị lấy từ yêu cầu thay vì từ người đăng nhập.
+  - Ngoài-14: Bài kiểm «nhật ký không chứa tên người nhận» có thể xanh dù nhật ký không được đọc đúng chỗ.
+  - Ngoài-15: Bài kiểm trang Đã gửi chưa chứng minh trang hiện đủ các link mà hệ thống trả về.
+  - SP-1: tệp phá thử của bài kiểm cách ly cố ý tắt ép luật theo dòng của bảng gửi link, để chứng minh bài kiểm đỏ; chủ kho chấp nhận có tên.
+- Mở hợp đồng mới (Cổng Bằng chứng 2026-12-08), Ngoài-7: gỡ một lần nhập lỗi khi trong lần nhập ấy có căn đã gửi link cho khách.
