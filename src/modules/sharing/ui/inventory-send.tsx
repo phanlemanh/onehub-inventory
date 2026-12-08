@@ -186,7 +186,10 @@ function SendSession({
     label: (code) => SEND_COPY.pickLabel(code, u),
     labelAll: SEND_COPY.pickAllLabel(u),
     strip: <SendStrip pick={pick} unitWord={u} onSend={startSend} onClear={clear} />,
-    draft: open && pick.picked > 0 ? view : null,
+    // Opened from the strip in this visit, the panel stays while the address holds it, also once its last unit has
+    // left it (taken out, or refused by the server): the line saying why is still read, and «Tạo link» is off with no
+    // unit (AC-3, S4 round 1 finding t4). Opened by the address alone with nothing ticked, the effect above closes it.
+    draft: open && (pick.picked > 0 || opening > 0) ? view : null,
   };
   return (
     <RowPickProvider value={value}>

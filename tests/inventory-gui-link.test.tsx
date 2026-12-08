@@ -4,7 +4,7 @@
 // again after a link was made starts afresh at «Tạo link». Review Focus 5: the sample company makes a sample link and
 // sends no request. A ticked unit that cannot go is named and left out of the link's listings. A company admin (no
 // createShareLink) gets the grid alone: no tick, no strip. A break pair: a send that writes through /api/v1 on the sample
-// company is named.
+// company is named. AC-3 (S4 round 1, t4): the panel stays, with the line saying why, when its last unit leaves it.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -194,6 +194,37 @@ describe("«Gửi cho khách» on Inventory", () => {
     expect(document.querySelector("[data-slot=panel]")).not.toBeNull();
     expect(document.querySelector("[data-slot=send-notice]")?.textContent).toBe(SEND_COPY.copied);
     expect(strip().getByRole("status").textContent).toContain("2 căn đã chọn");
+  });
+
+  it("the server refuses the last unit: the panel stays and says why (AC-3, S4 round 1 finding t4)", async () => {
+    fetchSpy.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ refused: [{ id: "a", why: "listing_not_ready" }] }), {
+          status: 422,
+        }),
+    );
+    render(<Page live />);
+    tick("1101");
+    await pressStrip(SEND_COPY.sendToCustomer(1));
+    await press(SEND_COPY.create);
+    expect(
+      document.querySelector("[data-slot=panel]"),
+      "the panel left with its last unit",
+    ).not.toBeNull();
+    expect(document.querySelector("[data-slot=send-refused]")?.textContent ?? "").toContain("1101");
+    expect(screen.getByRole("button", { name: SEND_COPY.create })).toHaveProperty("disabled", true);
+  });
+
+  it("the person takes the last unit out: the panel stays until they close it (AC-3)", async () => {
+    render(<Page live />);
+    tick("1101");
+    await pressStrip(SEND_COPY.sendToCustomer(1));
+    await press(SEND_COPY.removeLabel("1101", u));
+    expect(
+      document.querySelector("[data-slot=panel]"),
+      "the panel left with its last unit",
+    ).not.toBeNull();
+    expect(screen.getByRole("button", { name: SEND_COPY.create })).toHaveProperty("disabled", true);
   });
 
   it("a company admin gets the grid alone: no tick, no strip", () => {
