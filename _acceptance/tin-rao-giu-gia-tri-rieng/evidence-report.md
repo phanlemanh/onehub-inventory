@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: c4420828f94444399f317567eaed1f78aa9cb623
+verified_commit: 4b6751b5c2906fe9ce2ce6ec7b11cc5838d4686a
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -338,3 +338,7 @@ sha: 020740214d759089f0402cad33329ffb74079dcd · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-08, do axe-cho-dung-yen: axe chờ trang đứng yên trong tin-rao-gia-tri-rieng.spec.ts
 run_id: repin-20261208T181031Z-26564
 sha: c4420828f94444399f317567eaed1f78aa9cb623 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-08, do axe-cho-dung-yen: ảnh căn đã bán chờ trang đứng yên trong tin-rao-gia-tri-rieng.spec.ts
+run_id: repin-20261208T221351Z-74478
+sha: 4b6751b5c2906fe9ce2ce6ec7b11cc5838d4686a · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
