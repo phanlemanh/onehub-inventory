@@ -154,7 +154,7 @@ evals:
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
-  - id: E17
+  - id: E18
     criterion: AC-5
     executor: script
     cmd: config:executors.design.khuon
