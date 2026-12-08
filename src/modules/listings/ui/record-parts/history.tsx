@@ -23,6 +23,7 @@ import { formatDate, formatDateTime, formatMoney, statusLabel } from "@/lib/form
 import { HISTORY_COPY as C, type Word } from "../history-copy";
 import { DetailsEditContext } from "../listing-details-edit";
 
+import { useOnline } from "./draft-offer";
 import type { RecordPartProps, RecordWords } from "./types";
 
 /** One event as GET /api/v1/listings/{id}/events answers it (events-http.ts). */
@@ -137,8 +138,6 @@ function Shell({ w, children }: { w: Word; children: ReactNode }) {
   );
 }
 
-const offlineNow = () => typeof navigator !== "undefined" && navigator.onLine === false;
-
 /** A word getter over the page's words table. */
 export const wordsOf =
   (words: RecordWords): Word =>
@@ -153,10 +152,12 @@ function useHistory(
 ): [Load, () => void] {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [again, setAgain] = useState(0);
+  // The network is a dependency of the read: offline nothing is read, and when the network comes back the read runs.
+  const online = useOnline();
   useEffect(() => {
     let live = true;
     // Offline the part says so from the render below; nothing is read (no copy of company data kept on the device).
-    if (!reads || offlineNow()) return;
+    if (!reads || !online) return;
     fetch(`/api/v1/listings/${listingId}/events`, { headers: { accept: "application/json" } })
       .then(async (res) => {
         if (!live) return;
@@ -173,12 +174,12 @@ function useHistory(
     return () => {
       live = false;
     };
-  }, [listingId, tick, again, reads]);
+  }, [listingId, tick, again, reads, online]);
   const retry = useCallback(() => {
     setLoad({ state: "loading" });
     setAgain((n) => n + 1);
   }, []);
-  if (reads && offlineNow()) return [{ state: "offline" }, retry];
+  if (reads && !online) return [{ state: "offline" }, retry];
   return [load, retry];
 }
 

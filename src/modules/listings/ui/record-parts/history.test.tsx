@@ -184,6 +184,21 @@ describe("RecordHistory", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("offline then back online, it reads the history once and leaves «Đang tải…»", async () => {
+    const fetch = answer({ events: [], startedOn: null, truncated: false });
+    const net = { onLine: false };
+    vi.stubGlobal("navigator", net);
+    const { container } = render(<RecordHistory {...props()} />);
+    await waitFor(() => expect(container.querySelector("[data-history=offline]")).not.toBeNull());
+    net.onLine = true;
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(container.querySelector("[data-history=empty]")).not.toBeNull());
+    expect(container.querySelector("[data-history=loading]")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("control: a timeline asked to hide nothing hides nothing on a phone", () => {
     const { container } = render(
       <HistoryTimeline
