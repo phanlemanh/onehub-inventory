@@ -241,6 +241,22 @@ export const ROW_ACTIONS_ID = "row-actions";
 /** Width of the row-actions column, in ch: the «…» button and its padding. */
 const ROW_ACTIONS_CH = 6;
 
+/**
+ * The width the columns share, in ch of the grid's text: the region's width less the row numbers, the «…» column when
+ * the rows have actions, and the divider. Null until the width is read. Row 13a, round 5: without the «…» kept out, the
+ * spare width filled the region and the last column slid under the pinned «…» at 1440.
+ */
+export function columnRoomCh(
+  widthCh: number | null,
+  baseChPx: number,
+  chPx: number,
+  rowNumberCh: number,
+  hasRowActions: boolean,
+): number | null {
+  if (widthCh === null) return null;
+  return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? ROW_ACTIONS_CH : 0) - 1;
+}
+
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
 const PINNED_SHARE = 0.7;
 
@@ -927,9 +943,10 @@ export function DataRegion({
   const chPx = density === "dense" ? denseChPx : baseChPx;
   // Spare room on a wide screen goes to columns that cut their text (a long project name), never below the fit.
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
+  const hasRowActions = rowActions !== undefined;
   const widths = useMemo(() => {
     const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
-    const room = widthCh === null ? null : (widthCh * baseChPx) / chPx - rowNumberCh - 1;
+    const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
     // When the floors push the columns past the room (dense text still too wide, as on a font a little wider than
     // here), the columns that already cut their text — a long project name — give the difference back first, never
     // below their own floor; columns that show their text whole keep it (row 2e: eight columns at 1440 on CI).
@@ -970,6 +987,7 @@ export function DataRegion({
     baseChPx,
     chPx,
     rowNumberCh,
+    hasRowActions,
     floorCh,
     isGrouped,
     columns,

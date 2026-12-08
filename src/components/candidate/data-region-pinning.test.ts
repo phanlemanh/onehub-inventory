@@ -2,7 +2,7 @@
 // share, so the columns sliding under it keep room to be read; a wide region or a narrow first column is not touched.
 import { describe, expect, it } from "vitest";
 
-import { frozenFirstColumnCapCh } from "./data-region";
+import { columnRoomCh, frozenFirstColumnCapCh } from "./data-region";
 
 describe("frozenFirstColumnCapCh", () => {
   it("a phone: the row numbers, the first column and the «…» take at most 70% of the width", () => {
@@ -19,5 +19,27 @@ describe("frozenFirstColumnCapCh", () => {
   it("a wide region leaves a first column of ordinary width as it is", () => {
     // 180 ch at 1440: the cap is far above a long name's fitted width.
     expect(frozenFirstColumnCapCh(180, 5, 8.3)).toBeGreaterThan(100);
+  });
+});
+
+// Row 13a, round 5 (E9U at 1440): the spare width shared out to the columns leaves the «…» column its own room, so the
+// last column is never drawn under it.
+describe("columnRoomCh", () => {
+  it("with row actions the columns share the width less the row numbers, the «…» and the divider", () => {
+    // 160 ch wide at the same ch, row numbers 5 ch, «…» 6 ch: 160 − 5 − 6 − 1 = 148 ch for the columns.
+    expect(columnRoomCh(160, 8, 8, 5, true)).toBe(148);
+  });
+
+  it("without row actions only the row numbers and the divider are kept", () => {
+    expect(columnRoomCh(160, 8, 8, 5, false)).toBe(154);
+  });
+
+  it("dense text: the width counts in the dense ch", () => {
+    // 160 normal ch at 8 px is 1280 px, 200 dense ch at 6.4 px.
+    expect(columnRoomCh(160, 8, 6.4, 5, true)).toBeCloseTo(188);
+  });
+
+  it("the width not read yet gives no room", () => {
+    expect(columnRoomCh(null, 8, 8, 5, true)).toBeNull();
   });
 });
