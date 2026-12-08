@@ -274,6 +274,9 @@ describe("touch target that spills past its edge", () => {
     for (const c of ["before:absolute", "before:h-11", "before:top-1/2", "md:before:hidden"])
       expect(classes).toContain(c);
     expect(classes).toContain("min-w-11");
+    // The control is drawn above the spill, so a press on the control itself lands on the control (mini, b63c0e98:
+    // the spill drew over the chip and a click on it waited for the pointer until the test timed out).
+    for (const c of ["*:relative", "*:z-[1]"]) expect(classes).toContain(c);
   });
 
   it("a tap on the spilled edge presses the control inside", () => {

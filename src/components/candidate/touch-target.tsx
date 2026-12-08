@@ -13,9 +13,11 @@ const KIND_CLASS = {
   phoneOnly:
     "relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center md:min-h-0 md:min-w-0",
   // The layout box keeps the control's own height; a 44 px box centred on it takes the finger. The edge it spills past
-  // has no control of its own under it, so a tap there is the same tap.
+  // has no control of its own under it, so a tap there is the same tap. The control stands above that box (`*:z-[1]`):
+  // a positioned box is otherwise painted over its in-flow sibling, and a press on the control itself would land on the
+  // wrapper — no hover, no focus ring, and a browser test that waits for the control to take the pointer never ends.
   spill:
-    "relative inline-flex min-w-11 shrink-0 items-center justify-center md:min-w-0 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 md:before:hidden",
+    "relative inline-flex min-w-11 shrink-0 items-center justify-center md:min-w-0 *:relative *:z-[1] before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 md:before:hidden",
 } as const;
 
 export function TouchTarget({

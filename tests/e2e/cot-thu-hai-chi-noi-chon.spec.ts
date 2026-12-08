@@ -13,6 +13,7 @@ import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { isPhone, phoneCards, regionHydrated, rowsShown } from "./phone-list";
+import { suaTrang, themKieu } from "./sua-trang";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -474,7 +475,8 @@ async function probeStrip(page: Page): Promise<{
       return {
         status: (b.textContent ?? "").trim(),
         above: answers(host, x, y - reach),
-        centre: answers(host, x, y),
+        // At its centre the chip answers itself, not the spill drawn over it: a press there must reach the button.
+        centre: answers(b, x, y),
         below: answers(host, x, y + reach),
       };
     });
@@ -728,14 +730,19 @@ test.describe("IA-3 · the column and the chips", () => {
       if (!probed.neighbours.some((n) => n.name === "first card"))
         throw new Error(`no card below the strip to probe at ${width}`);
       // Break: the strip as a plain scroll box, which clips the spill — the finger must then miss.
-      const unclipped = await page.addStyleTag({
-        content: '[data-slot="status-strip"]{padding-block:0!important;margin-block:0!important}',
-      });
+      const UNCLIPPED =
+        '[data-slot="status-strip"]{padding-block:0!important;margin-block:0!important}';
+      await themKieu(page, { content: UNCLIPPED });
       const clipped = await probeStrip(page);
       expect(() => clipped.probes.forEach((p) => assertFingerReach(p, width))).toThrow(
         /takes no tap/,
       );
-      await unclipped.evaluate((tag) => (tag as HTMLElement).remove());
+      await suaTrang(
+        page,
+        (css) =>
+          [...document.querySelectorAll("style")].find((t) => t.textContent === css)?.remove(),
+        UNCLIPPED,
+      );
       const page_ = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
