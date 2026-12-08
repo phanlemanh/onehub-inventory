@@ -23,6 +23,20 @@ function prodEnv(): string {
   return text.slice(start, text.indexOf("\n}", start));
 }
 
+/** The command that starts the positive control's `next dev`, from `env -i` to the line that keeps its pid. */
+function devControl(): string {
+  const text = readFileSync(SCRIPT, "utf8");
+  const section = text.indexOf("positive control on a dev server");
+  expect(section, "thu-ban-dung.sh has a positive control on a dev server").toBeGreaterThan(-1);
+  const start = text.indexOf("env -i ", section);
+  const end = text.indexOf("DEV_PID=$!", start);
+  expect(
+    [start, end].every((i) => i > section),
+    "the control starts next dev from env -i",
+  ).toBe(true);
+  return text.slice(start, end);
+}
+
 /** What a fresh process sees of one variable of a folder's .env.local after @next/env loads it as `next build` does. */
 function loadedFrom(dir: string, flag: boolean): string {
   // As prod_env: NODE_ENV=production, so @next/env picks the production files (.env.local among them).
@@ -41,6 +55,12 @@ describe("thu-ban-dung reads no .env file", () => {
     const body = prodEnv();
     expect(body).toMatch(/^\s*prod_env\(\) \{\n\s*env -i /);
     expect(body).toContain(`${FLAG}=true`);
+  });
+
+  it("the dev positive control also reads no .env file, so it runs on the sample company as on CI", () => {
+    const cmd = devControl();
+    expect(cmd).toContain(`${FLAG}=true`);
+    expect(cmd).toContain(" dev -p ");
   });
 
   it("@next/env loads a folder's .env.local without the flag, and nothing with it", () => {

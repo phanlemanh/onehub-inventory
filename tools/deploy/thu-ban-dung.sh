@@ -361,10 +361,12 @@ do_ "vai-chu-bang-suc-khoe-ok-false-ly-do-cua"
 
 # ---------------------------------------------------------------- 7. positive control on a dev server
 # Same tree, `next dev`, no database: the sample company, where the switches exist. At least one ?role= and one
-# /proto/<slug> must have an effect, else the checks above prove nothing.
+# /proto/<slug> must have an effect, else the checks above prove nothing. __NEXT_PROCESSED_ENV as in prod_env: without
+# it `next dev` reads the checkout's .env* files, and on a machine whose development settings name a database it leaves
+# the sample company and sends every ?role= to /login. On CI there is no .env* file: nothing changes.
 DPORT="$(free_port)"
 DBASE="http://127.0.0.1:$DPORT"
-env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" NEXT_TELEMETRY_DISABLED=1 \
+env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" NEXT_TELEMETRY_DISABLED=1 __NEXT_PROCESSED_ENV=true \
   NEXT_DIST_DIR="$WORK/dev" NEXT_TSCONFIG="$WORK/tsconfig.json" \
   node "$NEXT_BIN" dev -p "$DPORT" -H 127.0.0.1 >"$TMP/dev.log" 2>&1 &
 DEV_PID=$!
