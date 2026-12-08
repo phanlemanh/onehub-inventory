@@ -442,7 +442,7 @@ test.describe("IA-3 · the column and the chips", () => {
     );
   });
 
-  test("AC-1 · column holds places only", async ({ page }) => {
+  test("AC-1 · column holds places only", { tag: "@cho" }, async ({ page }) => {
     let measured = 0;
     for (const width of [1024, 1440]) {
       for (const colorScheme of ["light", "dark"] as const) {

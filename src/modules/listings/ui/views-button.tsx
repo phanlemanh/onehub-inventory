@@ -20,7 +20,7 @@ import { SavedViewMenu } from "./saved-view-menu";
 /** The open view's name on the button is cut after this many characters (row IA-3, Hỏi-1). */
 export const VIEW_NAME_ON_BUTTON_MAX = 24;
 
-/** The button's words: «Góc nhìn», or «Góc nhìn: <tên>» while a view is open (Hỏi-1), the name cut with «…». */
+/** The button's words: the views label, or «<label>: <tên>» while a view is open (Hỏi-1), the name cut with «…». */
 export function viewsButtonLabel(view: string, open: SavedView | null): string {
   if (!open) return view;
   const name =
@@ -31,7 +31,7 @@ export function viewsButtonLabel(view: string, open: SavedView | null): string {
 }
 
 /**
- * The «Góc nhìn» button of the inventory's toolbar (row IA-3, AC-5): the person's saved views moved here from the
+ * The views button of the inventory's toolbar (row IA-3, AC-5): the person's saved views moved here from the
  * second column, with the same behaviour (row 2c): one line per view, the open one lit and marked «đã đổi» while the
  * grid differs from what was saved, its «…» to rename or remove, a sentence while there is none. Pressing the open view
  * again opens it afresh.
@@ -71,7 +71,7 @@ export function ViewsButton({
         }
       >
         <LayersIcon aria-hidden="true" />
-        {/* Icon only while the record is open beside the grid, as «Lưu góc nhìn» does (Hỏi-7 of the BH session). */}
+        {/* Icon only while the record is open beside the grid, as the save-view button does (Hỏi-7 of the BH session). */}
         <span className="in-data-record-beside:sr-only">{words}</span>
       </PopoverTrigger>
       <PopoverContent align="end" data-slot="views-list">

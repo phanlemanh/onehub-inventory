@@ -34,7 +34,7 @@ const COPY = FRAME_COPY.secondColumn;
 /**
  * The App Shell's entries for one person: the inventory's second column lists places only (row IA-3) — «Tất cả hàng»,
  * then one group per project of the places the grid holds (row 2d); the status shortcuts moved to the chip strip above
- * the grid and the saved views to the toolbar's «Góc nhìn» button. The settings entry keeps its two groups (row IA-1).
+ * the grid and the saved views to the toolbar's views button. The settings entry keeps its two groups (row IA-1).
  */
 export function navFor({
   geography,
