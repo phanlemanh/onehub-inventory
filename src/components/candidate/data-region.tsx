@@ -257,6 +257,19 @@ export function columnRoomCh(
   return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? ROW_ACTIONS_CH : 0) - 1;
 }
 
+/**
+ * The narrowest the grid can be drawn in normal text, in ch: the row numbers and the columns at their floors, plus the
+ * «…» column and the divider when the rows have actions, the same parts `columnRoomCh` keeps out. Row 13a, round 6:
+ * measured without them, a grid a few ch too wide stayed in normal text and its last column slid under the «…».
+ */
+export function minimumGridCh(
+  rowNumberCh: number,
+  columnsCh: number,
+  hasRowActions: boolean,
+): number {
+  return rowNumberCh + columnsCh + (hasRowActions ? ROW_ACTIONS_CH + 1 : 0);
+}
+
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
 const PINNED_SHARE = 0.7;
 
@@ -930,8 +943,12 @@ export function DataRegion({
     },
     [columns, baseChPx],
   );
-  const totalMinCh =
-    rowNumberCh + fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0);
+  const hasRowActions = rowActions !== undefined;
+  const totalMinCh = minimumGridCh(
+    rowNumberCh,
+    fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0),
+    hasRowActions,
+  );
   // Full screen is for seeing the most rows, as on a sheet: rows stay dense there whatever the width.
   const density = fullScreen
     ? "dense"
@@ -943,7 +960,6 @@ export function DataRegion({
   const chPx = density === "dense" ? denseChPx : baseChPx;
   // Spare room on a wide screen goes to columns that cut their text (a long project name), never below the fit.
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
-  const hasRowActions = rowActions !== undefined;
   const widths = useMemo(() => {
     const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
     const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
