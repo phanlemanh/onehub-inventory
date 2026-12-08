@@ -436,4 +436,23 @@ describe("views button · views that could not be read", () => {
     expect(within(column()).getByRole("link", { name: ALL_TITLE })).toBeTruthy();
     expect(screen.getByRole("button", { name: LABELS.add })).toBeTruthy();
   });
+
+  it("saving stays open: a name the unread list may hold goes to the server, which checks it again", async () => {
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 500 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    shell("unreadable");
+    fireEvent.click(screen.getByRole("button", { name: LABELS.add }));
+    const dialog = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-slot="view-name-dialog"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const box = within(dialog).getByLabelText(COPY.nameLabel) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: G1!.name } });
+    await act(async () => {
+      fireEvent.submit(box.closest("form")!);
+    });
+    expect(within(dialog).queryByText(COPY.nameErrors["name-taken"])).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

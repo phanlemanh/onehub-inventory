@@ -211,8 +211,9 @@ export default async function Page({ searchParams }: Props) {
     ...(fieldOf.get(c.code)?.kind === "text" ? { limit: TEXT_VALUE_LIMIT } : {}),
   }));
   const missing = viewId !== undefined && openView === null;
-  // Views that could not be read still leave saving open; the server checks names again.
-  const savedViews = listed === "unreadable" ? [] : listed;
+  // Views that could not be read still leave saving open (the server checks names again), and the «Góc nhìn» button
+  // says they could not be read (row IA-3).
+  const savedViews = listed;
   const viewLabels = savedViewLabels();
   const viewCopy = savedViewCopy(viewLabels);
   const listings = data?.current ?? [];
