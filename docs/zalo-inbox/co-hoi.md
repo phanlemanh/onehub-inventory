@@ -160,5 +160,8 @@ Cùng ngăn, gửi qua bảng chia sẻ như hàng 16: [ngan-may-1440-sang.png](
 [ngan-zalo-da-gui-1440-sang.png](anh/ngan-zalo-da-gui-1440-sang.png). Tối: [ngan-zalo-1440-toi.png](anh/ngan-zalo-1440-toi.png).
 Điện thoại: [sáng](anh/ngan-zalo-360-sang.png), [tối](anh/ngan-zalo-360-toi.png).
 
+**Mặc định** (chủ kho, 10:11, «Mở sẵn như vậy»): khi sàn đã nối Zalo, ngăn mở sẵn ở «Zalo của sàn · Ảnh, tin và link»;
+bảng chia sẻ của máy vẫn ở ngay cạnh.
+
 Khi làm thật, việc này là một hàng mới sau hộp thư, sửa ngăn của hàng 16 trong mô-đun chia sẻ; không đụng tới bản đang chạy
 của PR #238. Trần «tối đa 10 căn khi gửi kèm ảnh» trong mẫu là đề xuất của máy, chưa ai duyệt.
