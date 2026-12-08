@@ -52,7 +52,7 @@ import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/d
 import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types";
-import { AddRow } from "@/modules/listings/ui";
+import { AddRow, InventoryGrid } from "@/modules/listings/ui";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
 import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
@@ -668,6 +668,25 @@ describe("add row slot", () => {
     expect([...(narrowed.ctx?.shownIds ?? [])]).toEqual(["a"]);
   });
 
+  it("no add row under the empty words on a phone width (AC-9)", () => {
+    const wide = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...wide(query),
+      matches: true,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      show({ rows: [] });
+      const onPhone = slots().length;
+      expect(onPhone, "add row on a phone width").toBe(0);
+      // Break case: the same check fails with its pinned sentence when a slot is drawn.
+      expect(() => expect(onPhone + 1, "add row on a phone width").toBe(0)).toThrow(
+        "add row on a phone width",
+      );
+    } finally {
+      window.matchMedia = wide;
+    }
+  });
+
   it("break case: a region that draws the add row while loading fails with the pinned sentence", () => {
     render(
       createElement(
@@ -683,6 +702,55 @@ describe("add row slot", () => {
       ),
     );
     expect(() => expectSlots("loading", slots().length)).toThrow("add row shown while loading");
+  });
+
+  // AC-1: the inventory grid draws the add row only for a session that may create a listing (createListing: ListAgent
+  // own, TeamLead company); a buyer agent and a company admin see none.
+  describe("by role", () => {
+    const HEADERS = Object.fromEntries(
+      INVENTORY_FIELDS.map((f) => [f, `[${f}]`]),
+    ) as ComponentProps<typeof InventoryGrid>["headers"];
+    function addRowsFor(role: string): number {
+      render(
+        createElement(
+          SessionRoles,
+          { roles: [role] } as unknown as ComponentProps<typeof SessionRoles>,
+          createElement(InventoryGrid, {
+            title: "[bảng]",
+            headers: HEADERS,
+            rows: ROWS.map((r) => ({ ...r, "Listing.standardStatus": "Active" })),
+            state: "ready",
+            emptyWhy: "[trống]",
+            reloadLabel: "[tải lại]",
+            addRow: true,
+          }),
+        ),
+      );
+      const n = slots().length;
+      cleanup();
+      return n;
+    }
+    function roleProblems(seen: Record<string, number>): string[] {
+      return Object.entries(seen).flatMap(([role, n]) => {
+        const want = role === "ListAgent" || role === "TeamLead" ? 1 : 0;
+        return n === want
+          ? []
+          : [want === 0 ? `add row shown to ${role}` : `add row missing for ${role}`];
+      });
+    }
+
+    it("shows the add row to a list agent and a team lead only", () => {
+      const seen = Object.fromEntries(
+        ["ListAgent", "TeamLead", "BuyerAgent", "CompanyAdmin"].map((r) => [r, addRowsFor(r)]),
+      );
+      expect(roleProblems(seen)).toEqual([]);
+    });
+
+    it("break case: an add row shown to a buyer agent fails with the pinned sentence", () => {
+      expect(roleProblems({ ListAgent: 1, BuyerAgent: 1 })).toEqual([
+        "add row shown to BuyerAgent",
+      ]);
+    });
   });
 });
 

@@ -100,6 +100,8 @@ export const PASTE_ADD_COPY = {
   willAdd: "Sẽ thêm",
   willPend: `Sẽ tạo ${word("PendingUnit")}`,
   blocked: "Bị chặn",
+  /** The name of the region the pasted rows scroll in. */
+  rowsRegion: "Các dòng đã dán",
   /** The rows past the import's limit (AC-11d): counted at the top, never cut silently. */
   over: (n: number) =>
     `${n} dòng cuối vượt trần ${ROW_LIMIT.toLocaleString("vi")} dòng — không xem và không ghi; dán phần ấy lần sau.`,

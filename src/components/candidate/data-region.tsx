@@ -1834,8 +1834,9 @@ export function DataRegion({
     body = (
       <>
         <RegionEmpty why={emptyWhy} action={emptyAction} />
-        {addRow ? (
-          <div data-slot={ADD_ROW_SLOT} className="border-t px-3 py-2">
+        {/* Never on a phone width (AC-9); before the width is known, CSS keeps it under 768px hidden. */}
+        {addRow && !isPhone ? (
+          <div data-slot={ADD_ROW_SLOT} className="hidden border-t px-3 py-2 md:block">
             {addRowContent}
           </div>
         ) : null}

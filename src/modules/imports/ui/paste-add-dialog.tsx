@@ -292,9 +292,16 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
             ))}
           </div>
         ) : null}
-        {/* Width 0, at least the full row: the rows scroll inside the list instead of widening the dialog. */}
-        <div className="max-h-80 overflow-y-auto">
-          <div role="list" className="w-0 min-w-full overflow-x-auto rounded-xl border text-sm">
+        {/* Width 0, at least the full row: the rows scroll inside one region instead of widening the dialog. The region
+            takes focus so a keyboard can scroll it (WCAG 2.1.1). */}
+        <div
+          role="region"
+          aria-label={P.rowsRegion}
+          tabIndex={0}
+          data-slot="them-can-dong-dan"
+          className="focus-visible:ring-ring max-h-80 w-0 min-w-full overflow-auto rounded-xl border text-sm outline-none focus-visible:ring-2"
+        >
+          <div role="list">
             <div className="text-muted-foreground flex w-max min-w-full border-b">
               <span className="w-28 shrink-0 px-3 py-2" />
               {plan.headers.map((header, j) => (

@@ -192,6 +192,8 @@ export function InventoryGrid({
 }) {
   const router = useRouter();
   const permitted = usePermitted();
+  // Row 12b (AC-1): the add row, and paste past the bottom into it, only for a session that may create a listing.
+  const canAdd = addRow && permitted("createListing");
   const roles = useSessionRoles();
   const openPasteAdd = usePasteAdd();
   const [current, setCurrent] = useState<InventoryState>(state);
@@ -356,7 +358,7 @@ export function InventoryGrid({
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
     onSaved: () => setDetailsTick((n) => n + 1),
     attributes: attributeEdit,
-    canAdd: addRow && permitted("createListing"),
+    canAdd,
   });
   // Row 12b: the add row under the grid. A session that adds for the whole company (createListing at company scope, a
   // team lead) always goes through the draft, where the list agent is chosen (Hỏi-4); a pasted block is read against
@@ -366,7 +368,7 @@ export function InventoryGrid({
     () => new Set((customColumns ?? []).filter((c) => c.fieldKind).map((c) => c.code)),
     [customColumns],
   );
-  const addRowOf = addRow
+  const addRowOf = canAdd
     ? (ctx: AddRowContext) => (
         <AddRow
           ctx={ctx}
