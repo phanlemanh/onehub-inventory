@@ -103,7 +103,7 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | Khung và bố cục | giống | ảnh 1440: một khung viền tròn giữa vùng nội dung, rộng như khung Hồ sơ của tôi |
 | Hàng: tên trái, giá trị hay điều khiển cuối hàng | giống | ảnh 1024: tên sàn bên trái, «Đang làm» hay «Đổi sang» ở cuối hàng |
 | Chữ dài xuống dòng | giống | ảnh 360: tên sàn dài xuống dòng, nút vẫn trong màn |
-| Trạng thái chờ, lỗi, không đủ quyền | khác — có lý do | _acceptance/ho-so-va-cac-san-cua-toi/design.md (bảng trạng thái: đang chuyển tắt mọi nút, chuyển hỏng có dòng báo dưới danh sách) |
+| Trạng thái chờ, lỗi, không đủ quyền | khác — có lý do | tests/ho-so-va-cac-san-cua-toi.test.tsx (đang chuyển tắt mọi nút; chuyển hỏng có một câu báo dưới danh sách theo bốn lý do) |
 | Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Các sàn của tôi» như «Cài đặt › Hồ sơ của tôi» |
 | Điện thoại | giống | ảnh 360: cùng khung một cột, nút «Đổi sang» đủ vùng chạm 44 px |
 
