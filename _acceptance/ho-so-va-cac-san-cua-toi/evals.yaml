@@ -45,3 +45,11 @@ evals:
     question: "Trên ảnh ở 360 và 1440, sáng và tối: nhóm «Cá nhân» (ở 360 trong ngăn) có Hồ sơ của tôi, Giao diện, Các sàn của tôi theo thứ tự, cùng kiểu, không số; trang Hồ sơ của tôi có đầu trang «Cài đặt › Hồ sơ của tôi», hàng Tên và hàng Email, không ô sửa; trang Các sàn của tôi của người hai sàn có hai hàng, một hàng «Đang làm», hàng kia nút «Đổi sang»; sau khi chuyển, «Đang làm» ở hàng kia và thanh trên mang tên sàn mới; người một sàn thấy một hàng «Đang làm», không nút; ba trang Hồ sơ của tôi, Giao diện, Các sàn của tôi cùng một dáng hàng (so ho-so, giao-dien, cac-san-hai); chữ đọc rõ ở cả sáng và tối, không tràn; tên dài 60 ký tự xuống dòng, không bị cắt ở 360 (ten-dai-ho-so, ten-dai-cac-san)? Mỗi điểm ghi tên ảnh làm căn cứ."
     expected: "Ảnh chụp từ bản chạy ở hai khổ, hai giao diện cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
     evidence_required: [screenshot, observed]
+
+  - id: E6
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-cai-dat.md", "src/app/(app)/settings/profile/page.tsx", "src/app/(app)/settings/companies/my-companies-list.tsx", "src/app/(app)/settings/appearance/appearance-choice.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-cai-dat"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
