@@ -309,6 +309,20 @@ describe("the send panel (E2, E7)", () => {
     expect(button(SEND_COPY.create)).toBeTruthy();
   });
 
+  it("the network lost while writing says so and keeps «Tạo link» (Mất mạng khi lưu)", async () => {
+    render(
+      <Harness
+        createLink={async () => {
+          throw new TypeError("Failed to fetch");
+        }}
+      />,
+    );
+    fireEvent.click(button(SEND_COPY.create));
+    await flush();
+    expect(screen.getByText(SEND_COPY.createError)).toBeTruthy();
+    expect(button(SEND_COPY.create)).toBeTruthy();
+  });
+
   it("over 30 units names how many to drop and does not write", async () => {
     const many = Array.from({ length: 32 }, (_, i) => ({
       ...UNITS[0]!,

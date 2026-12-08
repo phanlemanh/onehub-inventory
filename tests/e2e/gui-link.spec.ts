@@ -315,6 +315,26 @@ test.describe("gui-link · Inventory on the sample company", () => {
   });
 });
 
+// The proof of the Sent screen sets it beside its reference screen, Inventory, at the grid family's widths, on the same
+// sample data (design/patterns/luoi.md, «Khổ so»). Taken only with the capture flag.
+test.describe("gui-link · Sent beside its reference screen", () => {
+  test("anh canh man mau", async ({ page }, info) => {
+    test.skip(!CHUP, "pictures are taken with GUI_LINK_CHUP");
+    const size = info.project.name;
+    for (const [id, path] of [
+      ["sent", "/sent?role=BuyerAgent"],
+      ["inventory", "/inventory?role=BuyerAgent"],
+    ] as const) {
+      await page.goto(path);
+      await pageReady(page);
+      await regionReady(page);
+      await page.mouse.move(0, 0);
+      await dungYen(page);
+      await chupAnh(page, { path: join(CHUP!, `${id}-${size}.png`), fullPage: false });
+    }
+  });
+});
+
 test.describe("gui-link · nothing leaves the page", () => {
   test("khong gui ra ngoai", async ({ page }, info) => {
     test.skip(info.project.name !== "360", "measured at 360");
