@@ -411,9 +411,101 @@ function assertReloadLit(lit: string | null, wanted: string): void {
   if (lit !== wanted) throw new Error(`reload lit ${lit}, expected ${wanted}`);
 }
 
-/** AC-4: a chip is a touch target on a phone. */
-function assertChipTall(status: string, height: number, width: number): void {
-  if (height < 44) throw new Error(`chip ${status} is ${Math.round(height)} px tall at ${width}`);
+/**
+ * AC-4, measured since the supervisor's ruling G-0812-30: the chip lays out at 28 px and its finger area spills past the
+ * edges, so the chip's own box no longer says how tall the target is. A finger is probed instead — the point the page
+ * answers at the chip's centre and 21 px above and below it must be the chip (or its touch target, which hands the tap
+ * on): a target 42 px or taller, the 44 px area less one pixel of rounding at each edge.
+ */
+const FINGER_REACH = 21;
+
+/** What a probe saw for one chip: its words and whether each point answered with the chip. */
+interface FingerProbe {
+  status: string;
+  above: boolean;
+  centre: boolean;
+  below: boolean;
+}
+
+/** AC-4: each probed point of a chip answers with the chip itself. */
+function assertFingerReach(probe: FingerProbe, width: number): void {
+  for (const where of ["above", "centre", "below"] as const)
+    if (!probe[where])
+      throw new Error(
+        `chip ${probe.status} takes no tap ${where === "centre" ? "at its centre" : `${FINGER_REACH} px ${where} it`} at ${width}`,
+      );
+}
+
+/** AC-4: the spill covers no neighbour — each neighbour's centre answers with itself, and two chips do not overlap. */
+function assertNeighboursFree(
+  neighbours: { name: string; free: boolean }[],
+  chips: { status: string; left: number; right: number }[],
+  width: number,
+): void {
+  for (const n of neighbours)
+    if (!n.free) throw new Error(`the strip covers the ${n.name} at ${width}`);
+  for (const [a, b] of chips.slice(1).map((c, i) => [chips[i]!, c] as const))
+    if (a.right > b.left) throw new Error(`chips ${a.status} and ${b.status} overlap at ${width}`);
+}
+
+/**
+ * Probes every chip of the strip with a finger (each chip scrolled into view first: the strip scrolls sideways), and
+ * the neighbours the spill could cover: the nearest control above the strip, the nearest below it, the first card.
+ */
+async function probeStrip(page: Page): Promise<{
+  probes: FingerProbe[];
+  neighbours: { name: string; free: boolean }[];
+  chips: { status: string; left: number; right: number }[];
+}> {
+  return page.evaluate((reach) => {
+    const strip = document.querySelector<HTMLElement>('[data-slot="status-strip"]');
+    if (!strip || strip.getClientRects().length === 0) throw new Error("no strip shown");
+    const answers = (host: Element, x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && host.contains(hit);
+    };
+    const buttons = [...strip.querySelectorAll<HTMLElement>("button")];
+    const probes = buttons.map((b) => {
+      b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const host = b.closest('[data-slot="touch-target"]') ?? b;
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      return {
+        status: (b.textContent ?? "").trim(),
+        above: answers(host, x, y - reach),
+        centre: answers(host, x, y),
+        below: answers(host, x, y + reach),
+      };
+    });
+    const chips = buttons.map((b) => {
+      const r = (b.closest('[data-slot="touch-target"]') ?? b).getBoundingClientRect();
+      return { status: (b.textContent ?? "").trim(), left: r.left, right: r.right };
+    });
+    strip.scrollLeft = 0;
+    const top = buttons[0]!.getBoundingClientRect().top;
+    const bottom = buttons[0]!.getBoundingClientRect().bottom;
+    const shown = [
+      ...document.querySelectorAll<HTMLElement>("button, a, [data-slot=phone-card]"),
+    ].filter((e) => !strip.contains(e) && e.getClientRects().length > 0);
+    const rect = (e: Element) => e.getBoundingClientRect();
+    const freeAt = (e: Element) => {
+      const r = rect(e);
+      return answers(e, r.left + r.width / 2, r.top + r.height / 2);
+    };
+    const neighbours: { name: string; free: boolean }[] = [];
+    const above = shown
+      .filter((e) => rect(e).bottom <= top && rect(e).bottom > 0)
+      .sort((a, b) => rect(b).bottom - rect(a).bottom)[0];
+    if (above) neighbours.push({ name: "control above", free: freeAt(above) });
+    const below = shown
+      .filter((e) => e.matches("button, a") && rect(e).top >= bottom)
+      .sort((a, b) => rect(a).top - rect(b).top)[0];
+    if (below) neighbours.push({ name: "control below", free: freeAt(below) });
+    const card = shown.find((e) => e.matches("[data-slot=phone-card]") && rect(e).top >= bottom);
+    if (card) neighbours.push({ name: "first card", free: freeAt(card) });
+    return { probes, neighbours, chips };
+  }, FINGER_REACH);
 }
 
 /** AC-4: the page never scrolls sideways. */
@@ -617,13 +709,22 @@ test.describe("IA-3 · the column and the chips", () => {
       if (!stripBox || !firstCard) throw new Error(`no strip or no card at ${width}`);
       if (stripBox.y + stripBox.height > firstCard.y)
         throw new Error(`the strip overlaps the cards at ${width}`);
-      for (const b of await strip(page).locator("button").all()) {
-        // The chip's tap area: the touch target around it (row 2b), else the button itself.
-        const r = await b.evaluate(
-          (e) => (e.closest('[data-slot="touch-target"]') ?? e).getBoundingClientRect().height,
-        );
-        assertChipTall((await b.innerText()).trim(), r, width);
-      }
+      // The chip's tap area, probed with a finger (G-0812-30: the target spills past the chip's 28 px box).
+      const probed = await probeStrip(page);
+      assertCount(probed.probes.length, STATUS_ORDER.length + 1);
+      for (const probe of probed.probes) assertFingerReach(probe, width);
+      assertNeighboursFree(probed.neighbours, probed.chips, width);
+      if (!probed.neighbours.some((n) => n.name === "first card"))
+        throw new Error(`no card below the strip to probe at ${width}`);
+      // Break: the strip as a plain scroll box, which clips the spill — the finger must then miss.
+      const unclipped = await page.addStyleTag({
+        content: '[data-slot="status-strip"]{padding-block:0!important;margin-block:0!important}',
+      });
+      const clipped = await probeStrip(page);
+      expect(() => clipped.probes.forEach((p) => assertFingerReach(p, width))).toThrow(
+        /takes no tap/,
+      );
+      await unclipped.evaluate((tag) => (tag as HTMLElement).remove());
       const page_ = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
@@ -643,7 +744,26 @@ test.describe("IA-3 · the column and the chips", () => {
   });
 
   test("AC-4 · the phone checks fail on a short chip and a page wider than the screen", async () => {
-    expect(() => assertChipTall("Đang bán", 32, 360)).toThrow("chip Đang bán is 32 px tall at 360");
     expect(() => assertNoOverflow(380, 360, 360)).toThrow("page overflows by 20 px at 360");
+    const probe = { status: "Đang bán", above: true, centre: true, below: true };
+    expect(() => assertFingerReach({ ...probe, above: false }, 414)).toThrow(
+      "chip Đang bán takes no tap 21 px above it at 414",
+    );
+    expect(() => assertFingerReach({ ...probe, centre: false }, 360)).toThrow(
+      "chip Đang bán takes no tap at its centre at 360",
+    );
+    expect(() => assertNeighboursFree([{ name: "first card", free: false }], [], 360)).toThrow(
+      "the strip covers the first card at 360",
+    );
+    expect(() =>
+      assertNeighboursFree(
+        [],
+        [
+          { status: "A", left: 0, right: 50 },
+          { status: "B", left: 48, right: 90 },
+        ],
+        414,
+      ),
+    ).toThrow("chips A and B overlap at 414");
   });
 });

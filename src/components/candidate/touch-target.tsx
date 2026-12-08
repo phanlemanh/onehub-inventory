@@ -7,9 +7,21 @@ import type { MouseEvent, ReactElement } from "react";
  * supplier's own size, and a tap on the wrapper's empty edge is handed to the control inside. Two targets side by side
  * touch without overlapping. Used below 768 px, where a finger, not a pointer, presses.
  */
+/** The kinds' classes: the two first kinds are row 2b's and VP13's, unchanged since. */
+const KIND_CLASS = {
+  fixed: "relative inline-flex size-11 shrink-0 items-center justify-center",
+  phoneOnly:
+    "relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center md:min-h-0 md:min-w-0",
+  // The layout box keeps the control's own height; a 44 px box centred on it takes the finger. The edge it spills past
+  // has no control of its own under it, so a tap there is the same tap.
+  spill:
+    "relative inline-flex min-w-11 shrink-0 items-center justify-center md:min-w-0 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 md:before:hidden",
+} as const;
+
 export function TouchTarget({
   children,
   phoneOnly = false,
+  spill = false,
 }: {
   children: ReactElement;
   /**
@@ -17,7 +29,14 @@ export function TouchTarget({
    * button, row VP13): the target is at least 44 × 44 below 768 px and adds nothing above it.
    */
   phoneOnly?: boolean;
+  /**
+   * Phone only, for a row of short controls that must not cost the screen 44 px of height (the inventory's status chips,
+   * supervisor's ruling G-0812-30): the target lays out at the control's own height and its 44 px finger area spills
+   * past the top and bottom edges. The row it stands in must leave that spill unclipped and free of other controls.
+   */
+  spill?: boolean;
 }) {
+  const kind = spill ? "spill" : phoneOnly ? "phoneOnly" : "fixed";
   const forward = (event: MouseEvent<HTMLSpanElement>) => {
     if (event.target !== event.currentTarget) return;
     // Only an unambiguous tap is handed on: with two controls inside, the edge belongs to neither.
@@ -28,11 +47,8 @@ export function TouchTarget({
     // The wrapper is not a control of its own: the control inside keeps the focus, the name and the keys.
     <span
       data-slot="touch-target"
-      className={
-        phoneOnly
-          ? "relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center md:min-h-0 md:min-w-0"
-          : "relative inline-flex size-11 shrink-0 items-center justify-center"
-      }
+      data-spill={spill ? "" : undefined}
+      className={KIND_CLASS[kind]}
       onClick={forward}
     >
       {children}

@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NAV, navFor } from "../src/app/(app)/nav";
+import { TouchTarget } from "../src/components/candidate/touch-target";
 import type { NavSection } from "../src/components/templates/app-shell";
 import { flattenLinks } from "../src/components/templates/nav-items";
 import {
@@ -235,5 +236,57 @@ describe("status strip", () => {
     expect(() =>
       assertViewKept("Đang bán", open, { ...open, filters: { [STATUS]: ["Active"] } }),
     ).toThrow("chip Đang bán dropped the open view");
+  });
+});
+
+// Supervisor's ruling G-0812-30: the status chips stand in a touch target whose 44 px finger area spills past a 28 px
+// layout box, so the strip costs the phone list 16 px less. The old two kinds must not change by one class.
+describe("touch target that spills past its edge", () => {
+  const OLD = {
+    fixed: "relative inline-flex size-11 shrink-0 items-center justify-center",
+    phoneOnly:
+      "relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center md:min-h-0 md:min-w-0",
+  };
+  const target = (props: { phoneOnly?: boolean; spill?: boolean }, onClick = vi.fn()) => {
+    const { container } = render(
+      <TouchTarget {...props}>
+        <button type="button" onClick={onClick}>
+          x
+        </button>
+      </TouchTarget>,
+    );
+    return container.querySelector<HTMLElement>('[data-slot="touch-target"]')!;
+  };
+
+  it("the two old kinds keep their exact classes and no new mark", () => {
+    expect(target({}).className).toBe(OLD.fixed);
+    expect(target({ phoneOnly: true }).className).toBe(OLD.phoneOnly);
+    expect(target({}).hasAttribute("data-spill")).toBe(false);
+  });
+
+  it("the spilling kind keeps the control's height and reaches 44 px on a phone only", () => {
+    const span = target({ spill: true });
+    const classes = span.className.split(/\s+/);
+    expect(span.getAttribute("data-spill")).toBe("");
+    // The layout box is the control's own height: no 44 px minimum height and no fixed size.
+    expect(classes.some((c) => /^(min-h-11|size-11|h-11)$/.test(c))).toBe(false);
+    // The finger area: a 44 px box centred on the control, drawn on a phone only.
+    for (const c of ["before:absolute", "before:h-11", "before:top-1/2", "md:before:hidden"])
+      expect(classes).toContain(c);
+    expect(classes).toContain("min-w-11");
+  });
+
+  it("a tap on the spilled edge presses the control inside", () => {
+    const pressed = vi.fn();
+    fireEvent.click(target({ spill: true }, pressed));
+    expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it("every status chip stands in the spilling kind", () => {
+    render(<StatusStrip lit={null} onPick={() => {}} />);
+    const chips = screen.getAllByRole("button");
+    expect(chips.length).toBe(STATUS_ORDER.length + 1);
+    for (const chip of chips)
+      expect(chip.closest('[data-slot="touch-target"]')?.hasAttribute("data-spill")).toBe(true);
   });
 });

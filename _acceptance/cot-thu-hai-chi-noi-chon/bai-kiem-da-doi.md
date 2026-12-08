@@ -2,7 +2,7 @@
 
 So với `main` lúc hàng mở (`870dec6d`). Đếm bằng đúng hai hàm `count_cases` / `count_expects` của
 `rang/chay.sh` (E9). Chỉ đổi chỗ đo, không bỏ ca, không bớt `expect` — giám sát duyệt từng tệp (G-0812-5, G-0812-9,
-G-0812-10, G-0812-17).
+G-0812-10, G-0812-17, G-0812-25, G-0812-28, G-0812-30).
 
 | Tệp | Ca (main → nhánh) | `expect` (main → nhánh) | Đổi chỗ đo |
 | --- | --- | --- | --- |
@@ -16,12 +16,31 @@ G-0812-10, G-0812-17).
 | `tests/e2e-db/chuan-hoa-mo-can.spec.ts` | 1 → 1 | 2 → 2 | Như trên |
 | `tests/e2e/khung-luoi-nut.spec.ts` | 18 → 18 | 29 → 29 | L6 rê lên tay gập và đọc chú thích `[role="tooltip"]` thay vì `title` |
 | `tests/vai-man-nut-sinh.test.ts` | 11 → 11 | 25 → 25 | Màn inventory thêm `removeView`; khung không còn nút góc nhìn (`[]`) |
-| `tests/second-column-views.test.tsx` | 12 → 16 | 39 → 53 | Đo nút «Góc nhìn» thay vì nhóm góc nhìn trong cột; thêm ca cắt tên 24 ký tự (Hỏi-1), ca lưu vẫn mở khi danh sách không đọc được (dòng 215 của `page.tsx`) |
-| `tests/e2e-db/goc-nhin.spec.ts` | 9 → 9 | 81 → 83 | Mở, đổi tên, xoá góc nhìn qua nút «Góc nhìn» |
+| `tests/second-column-views.test.tsx` | 12 → 16 | 39 → 56 | Đo nút «Góc nhìn» thay vì nhóm góc nhìn trong cột; thêm ca cắt tên 24 ký tự (Hỏi-1), ca lưu vẫn mở khi danh sách không đọc được (dòng 215 của `page.tsx`); ca vẽ lần đầu đọc chữ ở nút máy tính, nút điện thoại kiểm chữ trống, `aria-label` và `title` (G-0812-28) |
+| `tests/e2e-db/goc-nhin.spec.ts` | 9 → 11 | 81 → 87 | Mở, đổi tên, xoá góc nhìn qua nút «Góc nhìn»; thêm ca bề ngang thanh công cụ điện thoại với góc nhìn tên dài đã đổi chưa lưu (360, 414; đỏ 222 px trước khi sửa) và ca phá «một nút rộng hơn điện thoại thì bắt được» (G-0812-28) |
+| `tests/e2e-db/ap-0312.spec.ts` | 6 → 6 | 38 → 38 | Danh sách nút của «hàng công cụ điện thoại» thêm «Góc nhìn» đứng trước các nút lưu; độ chặt của ca giữ nguyên (G-0812-28) |
 | `tests/ap-0312/tieu-diem-sau-go.test.tsx` | 4 → 4 | 10 → 10 | Danh sách góc nhìn đo trong `Popover` của nút «Góc nhìn» (mở nút trước) thay vì nhóm trong cột thứ hai; 3 chỗ × 3 danh sách giữ nguyên |
 | `tests/vong-doi-thao-tac.test.ts` | 46 → 46 | 51 → 51 | Bảng «màn hiện gì» viết trước: dòng `khung` bỏ `SavedView` vì khung không còn nút góc nhìn (`_shared.yaml`, G-0812-5); dòng `inventory` giữ `SavedView` (G-0812-17) |
 | `tools/e2e_templates/settle.ts` (sổ `CHO_TESTS`) | — | — | Ca `phone sheet` của `goc-nhin.spec.ts` đổi tên thành `phone toolbar` theo ca đã đo lại; thêm AC-1 của `cot-thu-hai-chi-noi-chon.spec.ts` (gọi hàm chờ chung, mang `@cho`); không bớt ca nào (G-0812-17) |
 | `tests/column-cookie.test.ts` (mới) | 0 → 7 | 0 → 16 | Bài kiểm cookie độ rộng 192–320 và nếp gập cột thứ hai (Hỏi-2); ghi nhận vào vùng (G-0812-17) |
+
+## Bài kiểm của chính hàng đổi cách đo
+
+- AC-4 (`tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`, ca «AC-4 · phone strip»): đổi cách đo, chữ AC-4 và `evals.yaml`
+  giữ nguyên (G-0812-30). Trước: chiều cao hộp `touch-target` quanh thẻ ≥ 44 px. Nay thẻ bày 28 px và vùng nhận
+  ngón tay 44 px tràn mép trên dưới, nên đo bằng ngón tay: `elementFromPoint` ở tâm thẻ và cách tâm 21 px lên, xuống
+  phải trả về chính thẻ (hay hộp chạm của nó), ở 360 và 414; tâm nút gần nhất phía trên, phía dưới và thẻ căn đầu
+  tiên phải trả về chính chúng; hai thẻ kề không chồng. Ca chạy cùng một lượt phá: bỏ phần đệm của dải (dải cắt vùng
+  tràn) thì phép đo phải đỏ. Ca đôi thay `assertChipTall` bằng `assertFingerReach` và `assertNeighboursFree`.
+
+## Mười tệp e2e đo chiều cao lưới (G-0812-25)
+
+Thanh công cụ được đo vào `--strip-height`, phần cố định đổi 282 → 246 px (toàn màn hình 160 → 124 px). Các tệp phải
+xanh trên đúng đầu nhánh: `tests/e2e/khung-luoi-nut.spec.ts`, `tests/e2e/sheet.spec.ts`,
+`tests/e2e/behavior.spec.ts`, `tests/e2e/thanh-duoi.spec.ts`, `tests/e2e/ghim-ngan.spec.ts`,
+`tests/e2e/ho-so-can.spec.ts`, `tests/e2e/so-chu-nha.spec.ts`, `tests/e2e/bo-nut.spec.ts`,
+`tests/e2e/app-shell.spec.ts`, `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`. #238 thêm một dải cùng vùng: PR gộp sau
+lấy `main` và chạy lại các ca chiều cao.
 
 ## Đỏ sẵn, ngoài hợp đồng
 
@@ -31,3 +50,4 @@ G-0812-10, G-0812-17).
   này.
 - CI e2e của `main` đang đỏ ở may-giu-nut, chuan-hoa-mau, loc-dau-cot-an-dong; hàng e2e-main-het-gio (#217) sửa
   (G-0812-9).
+- `tests/e2e/may-giu-nut.spec.ts:108` đỏ ở cả bốn vai (16 ca) trên `main` — cùng hàng #217, không do IA-3.
