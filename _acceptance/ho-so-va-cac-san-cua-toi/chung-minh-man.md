@@ -30,6 +30,9 @@ chọn bằng ô Select từng hàng; settings-4 là danh sách nhóm theo khung
 | màn | settings-3 | evidence/reui/settings-3.png | x |
 | màn | settings-9 | evidence/reui/settings-9.png | |
 | màn | settings-4 | evidence/reui/settings-4.png | |
+| settings-3 | settings-3 | evidence/reui/settings-3.png | x |
+| settings-3 | settings-2 | evidence/reui/settings-2.png | |
+| settings-3 | settings-4 | evidence/reui/settings-4.png | |
 
 ### Ma trận trạng thái
 
@@ -59,14 +62,6 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | settings-3 | reui | hàng cài đặt (`settings row`, `preferences list`, `account settings`) | settings-2 | settings-2 là cả một khung có đầu và chân lưu chung; trang cài đặt của kho lưu từng điều khiển tại chỗ | ghép từ thành phần |
 | PageHeader | trong-kho | | | | |
 | Item | trong-kho | | | | |
-
-### Ứng viên ReUI của khối
-
-| Cho | Ứng viên | Ảnh | Chọn |
-| --- | --- | --- | --- |
-| settings-3 | settings-3 | evidence/reui/settings-3.png | x |
-| settings-3 | settings-2 | evidence/reui/settings-2.png | |
-| settings-3 | settings-4 | evidence/reui/settings-4.png | |
 
 ### Vùng
 
@@ -112,6 +107,16 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Các sàn của tôi» như «Cài đặt › Hồ sơ của tôi» |
 | Điện thoại | giống | ảnh 360: cùng khung một cột, nút «Đổi sang» đủ vùng chạm 44 px |
 
+### Ứng viên ReUI
+
+Khối «hàng cài đặt» nhập ở màn profile; cùng nhóm ứng viên.
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| settings-3 | settings-3 | evidence/reui/settings-3.png | x |
+| settings-3 | settings-2 | evidence/reui/settings-2.png | |
+| settings-3 | settings-4 | evidence/reui/settings-4.png | |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
@@ -121,6 +126,16 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | Badge | trong-kho | | | | |
 | Button | trong-kho | | | | |
 | TouchTarget | trong-kho | | | | |
+
+### Vùng
+
+| Khối | Vùng | Xử lý | Lý do |
+| --- | --- | --- | --- |
+| settings-3 | hàng: tên và câu mô tả bên trái, điều khiển cuối hàng | lấy | đúng việc của trang cài đặt; dựng bằng Item của kho |
+| settings-3 | khung chung, đường kẻ giữa các hàng | lấy | các hàng của một chỗ đọc thành một nhóm (chủ kho thấy hai lối ở Cổng Phạm vi) |
+| settings-3 | đầu khung (tiêu đề và câu của nhóm) | bỏ | đầu trang «Cài đặt › <chỗ>» đã nói tên chỗ (design/ia.md T-3) |
+| settings-3 | chân khung «Reset» và «Save changes» | bỏ | mỗi điều khiển lưu ngay tại chỗ, không có nút lưu chung |
+| settings-3 | huy hiệu cạnh tên hàng («Required», «Upgrade to Pro») | bỏ | không hàng nào của nhóm Cá nhân cần; huy hiệu «Đang làm» đứng ở cuối hàng như điều khiển |
 
 ## Màn appearance
 
@@ -156,6 +171,16 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Giao diện» |
 | Điện thoại | giống | ảnh 360: cùng khung một cột như Hồ sơ của tôi |
 
+### Ứng viên ReUI
+
+Khối «hàng cài đặt» nhập ở màn profile; cùng nhóm ứng viên.
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| settings-3 | settings-3 | evidence/reui/settings-3.png | x |
+| settings-3 | settings-2 | evidence/reui/settings-2.png | |
+| settings-3 | settings-4 | evidence/reui/settings-4.png | |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
@@ -163,3 +188,13 @@ Khối «hàng cài đặt» mới của hàng này (luật 32 của đợt, G-0
 | settings-3 | reui | hàng cài đặt (khối nhập ở màn profile) | settings-2 | như ở màn profile | ghép từ thành phần |
 | PageHeader | trong-kho | | | | |
 | ButtonGroup | trong-kho | | | | |
+
+### Vùng
+
+| Khối | Vùng | Xử lý | Lý do |
+| --- | --- | --- | --- |
+| settings-3 | hàng: tên và câu mô tả bên trái, điều khiển cuối hàng | lấy | đúng việc của trang cài đặt; dựng bằng Item của kho |
+| settings-3 | khung chung, đường kẻ giữa các hàng | lấy | các hàng của một chỗ đọc thành một nhóm (chủ kho thấy hai lối ở Cổng Phạm vi) |
+| settings-3 | đầu khung (tiêu đề và câu của nhóm) | bỏ | đầu trang «Cài đặt › <chỗ>» đã nói tên chỗ (design/ia.md T-3) |
+| settings-3 | chân khung «Reset» và «Save changes» | bỏ | mỗi điều khiển lưu ngay tại chỗ, không có nút lưu chung |
+| settings-3 | huy hiệu cạnh tên hàng («Required», «Upgrade to Pro») | bỏ | không hàng nào của nhóm Cá nhân cần; huy hiệu «Đang làm» đứng ở cuối hàng như điều khiển |
