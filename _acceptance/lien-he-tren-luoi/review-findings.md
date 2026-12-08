@@ -1,80 +1,101 @@
-# Review findings: lien-he-tren-luoi (round 8)
+# Review findings — lien-he-tren-luoi (round 9)
 
 ## Trong hợp đồng
 
-(không có)
+Không có finding nào map vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **New Vietnamese query key `?loai=` on /contacts, against the English identifier rule the english-route-names row enforced**
-  Người dùng thấy gì: Dia chi loc theo loai lien he dung chu tieng Viet, trong khi cac man khac da doi sang tieng Anh. Nguoi dung khong thay khac biet, chi la dia chi khong dong nhat.
-  Căn cứ: Khong anh huong chuc nang hay du lieu, nguoi dung khong nhin thay, va doi ten sau nay re neu chu kho muon.
-  file: `src/modules/contacts/ui/index.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **mergeContacts declares only `table contacts update`, but the merge also reads and writes listing_owners and calls app.contact_phones**
-  Người dùng thấy gì: Bang quyen khai thieu mot so bang ma thao tac gop lien he cung cham toi. Hien tai moi vai co quyen deu gop duoc binh thuong.
-  Căn cứ: Chua gay loi cho ai; chi co the gay loi khi sau nay chia quyen gop cho vai khac, va luc do se thay ngay va sua duoc.
-  file: `ontology/actions.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **Merging two contacts with long notes always fails with an unexplained 400**
-  Người dùng thấy gì: Khi gop hai lien he ma ghi chu cong lai dai qua 1000 ky tu, viec gop that bai va man chi bao loi chung chung, khong noi vi sao.
-  Căn cứ: Chi xay ra voi ghi chu rat dai, khong mat du lieu, nguoi dung tu go duoc bang cach rut ngan ghi chu roi gop lai.
+- **Merging two contacts can leave one contact with more than five numbers, which breaks the limit the module itself sets**
+  Người dùng thấy gì: Gộp hai liên hệ mỗi bên đã có năm số có thể cho ra một liên hệ mười số. Sau đó người dùng không lưu được chỉnh sửa nào cho liên hệ ấy cho tới khi tự xoá bớt số.
+  Căn cứ: Hiếm gặp, không mất dữ liệu, người dùng tự gỡ được bằng cách bớt số trong hồ sơ, nên chấp nhận và ghi lại là hạn chế đã biết.
   file: `src/modules/contacts/contacts-http.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Merge ignores the 5-number limit, so the merged contact cannot be saved from its record**
-  Người dùng thấy gì: Gop hai lien he co the tao ra lien he co hon 5 so; sau do muon sua email hay ghi chu cung bi tu choi cho den khi xoa bot so.
-  Căn cứ: Chi gap voi cac cap lien he nhieu so, khong mat du lieu, nguoi dung go duoc bang cach xoa bot so thua.
+- **The 30-per-minute phone lookup limit can be bypassed: adding or editing a contact answers the same question with no limit, and also gives the contact's name**
+  Người dùng thấy gì: Một người có quyền thêm liên hệ có thể dò từng số điện thoại qua màn thêm hay sửa mà không bị giới hạn, và biết luôn tên người giữ số đó. Như vậy có thể đọc dần danh bạ của sàn mà không bị chặn.
+  Căn cứ: Hậu quả có thể lộ danh bạ của sàn mà người dùng không tự gỡ được sau khi đã lộ, nhưng cần quyết định sản phẩm về cách tính lượt nên nên đăng thành một việc riêng.
   file: `src/modules/contacts/contacts-http.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **A merged contact's old numbers keep pointing at the kept contact after it drops them**
-  Người dùng thấy gì: Sau khi gop, neu nguoi giu lai bo di mot so cu, so do van bi coi la cua nguoi nay: khong the gan cho ai khac va co the gan nham chu nha.
-  Căn cứ: Co the gay gan nham nguoi that nhung chi o truong hop hiem (gop roi bo so), can sua o co so du lieu nen khong tu go duoc.
-  file: `db/migrations/028_lien_he_tren_luoi.sql`
   severity: medium
   Đề xuất: new-contract
 
-- **Number lookup reports a rate limit, network failure or server error as 'no contact'**
-  Người dùng thấy gì: Khi tra cuu so gap loi mang hay bi gioi han luot tra, man hien nhu khong co lien he nao co so do, du that ra co. Nguoi dung co the them lien he trung.
-  Căn cứ: De dan toi quyet dinh sai (them trung) ma khong duoc bao, nhung tai lai hay thu lai la thay dung.
+- **Merging two contacts whose notes together exceed 1000 characters fails with a bare 'invalid' and no explanation**
+  Người dùng thấy gì: Hai liên hệ có ghi chú cộng lại quá 1000 ký tự không gộp được và màn chỉ báo lỗi chung chung, không nói lý do.
+  Căn cứ: Không mất dữ liệu vì thao tác bị huỷ nguyên vẹn, người dùng tự rút gọn ghi chú rồi gộp lại được, nên chấp nhận tạm.
+  file: `src/modules/contacts/contacts-http.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **After a failed read, «Thử lại» shows an empty contact list instead of reading again**
+  Người dùng thấy gì: Khi tải danh sách liên hệ bị lỗi, bấm Thử lại sẽ hiện danh sách trống như thể sàn không có liên hệ nào, thay vì tải lại.
+  Căn cứ: Dễ gây hiểu nhầm là mất liên hệ nhưng không mất dữ liệu thật, tải lại trang là xem lại được, và sửa không đắt nên đáng làm ở một việc riêng.
+  file: `src/modules/contacts/ui/contacts-grid.tsx`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Number lookup treats rate-limit, offline and server errors as «no contact has this number», and never asks again**
+  Người dùng thấy gì: Khi tra số bị lỗi hoặc bị giới hạn lượt, màn vẫn báo là không có liên hệ nào khớp. Người dùng tưởng số chưa ai có và có thể thêm một liên hệ trùng.
+  Căn cứ: Gây kết luận sai mà người dùng khó nhận ra, nhưng không mất dữ liệu và tải lại trang là tra lại được, nên làm sau ở một việc riêng.
   file: `src/modules/contacts/ui/contacts-door.ts`
   severity: medium
   Đề xuất: new-contract
 
-- **Hình dạng 2 — Fixture viết tay đúng khuôn bên đọc: thân 409 mà cửa HTTP của trình duyệt đọc chưa bao giờ lấy từ bộ xử lý thật**
-  Người dùng thấy gì: Neu may chu doi cach bao loi trung so, cac bai kiem tra van xanh nhung man co the mat cau "So nay da la cua ...".
-  Căn cứ: Khong anh huong nguoi dung hom nay; chi la luoi bao ve yeu, loi neu co se hien ra ngay khi dung that.
+- **Merge fails with a check-constraint error when the two contacts' notes together exceed 1000 characters**
+  Người dùng thấy gì: Hai liên hệ trùng có ghi chú dài cộng lại quá giới hạn sẽ không bao giờ gộp được từ màn hình, và không có lời giải thích.
+  Căn cứ: Thao tác bị huỷ nguyên vẹn không mất dữ liệu, người dùng rút gọn ghi chú tay rồi gộp lại được, nên ghi lại là hạn chế đã biết.
+  file: `src/modules/contacts/contacts-http.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **An 'invalid' refusal with no field problems makes Save do nothing, with no message**
+  Người dùng thấy gì: Trong ca hiếm như giao liên hệ cho người đã rời sàn, bấm Lưu không có phản ứng và không báo lý do, người dùng không biết vì sao không lưu được.
+  Căn cứ: Rất hiếm, không mất dữ liệu, người dùng chọn lại người khác là xong, nên chấp nhận và ghi lại.
+  file: `src/modules/contacts/ui/contacts-grid.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 2: hand-written fixture in the reader's shape. The 409 bodies are typed by hand, never taken from what the server writes**
+  Người dùng thấy gì: Một bài kiểm thử dùng câu trả lời viết tay nên có thể không bắt được lỗi nếu máy chủ đổi dạng câu trả lời xung đột. Người dùng chưa thấy tác động nào ngay.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại, chỉ làm giảm khả năng bắt lỗi về sau, có thể bổ sung khi chạm tới phần này.
   file: `src/modules/contacts/ui/contacts-door.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 — Assertion âm tính một mình: tiêu đề hứa «cho biết vì sao số bị ẩn, và không có Sửa» nhưng chỉ kiểm nút Hiện số vắng**
-  Người dùng thấy gì: Bai kiem tra chua bat duoc truong hop man bo loi giai thich vi sao so bi an hoac van hien nut Sua cho ho so cua nguoi khac.
-  Căn cứ: Tac dong nhe, chi la bai kiem tra long; sua sau re nhung khong dang mo viec rieng.
+- **Shape 4: negative assertion alone. «a contact that still owns units is refused instead» only checks that no dialog is present, checks it right after the click, and never pins the refusal sentence**
+  Người dùng thấy gì: Bài kiểm thử cho liên hệ còn là chủ nhà của căn chưa kiểm câu báo chặn, nên nếu câu ấy mất đi thì bài vẫn xanh.
+  Căn cứ: Người dùng chưa gặp lỗi nào, rủi ro chỉ là lỗi tương lai lọt qua, sửa bài kiểm thử rẻ khi có dịp.
+  file: `tests/contacts-screen-ui.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 4: negative assertion alone. «someone else's record shows why the number is hidden, and no edit» checks neither the reason nor the missing edit**
+  Người dùng thấy gì: Bài kiểm thử hồ sơ của người khác không kiểm có nút Sửa hay không, nên nếu nút này hiện nhầm thì bài vẫn xanh.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại, các lớp kiểm khác vẫn chặn quyền sửa, có thể làm chặt bài khi chạm tới.
   file: `tests/contacts-screen-ui.test.tsx`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **Hình dạng 1 — Đo mã nguồn thay vì đầu ra: «ghep-framed-list» grep dòng import thay vì soát khung đã dựng**
-  Người dùng thấy gì: Bai kiem tra khung danh sach phi chi doc chu trong tep nguon, nen co the xanh du khung ve khong dung kieu.
-  Căn cứ: Chi la bai kiem tra long, khong anh huong du lieu hay nguoi dung, nguoi xem se thay ngay neu khung sai.
-  file: `src/modules/company-config/ui/fee-versions-part.test.tsx`
+- **Shape 4: negative assertion alone. The forbidden state only checks that one name is missing, with nothing showing the forbidden state actually drew**
+  Người dùng thấy gì: Bài kiểm thử trạng thái không đủ quyền chỉ xem một tên vắng mặt, nên một màn trắng cũng qua được.
+  Căn cứ: Không có hậu quả cho người dùng hiện tại, chỉ giảm khả năng bắt lỗi, sửa rẻ khi có dịp.
+  file: `tests/contacts-screen-ui.test.tsx`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **Hình dạng 4 — Trần 429 chỉ kiểm phía bị chặn, không kiểm lần thứ 30 còn được trả lời**
-  Người dùng thấy gì: Bai kiem tra gioi han tra cuu chi xac nhan luot thu 31 bi chan, khong xac nhan 30 luot dau van duoc tra loi.
-  Căn cứ: Bai don vi da kiem dung ranh gioi nen nguy co thap, sua chi ton cong kiem tra va khong dang mo viec.
-  file: `tests/db/lien-he.db.test.ts`
+- **Shape 5: the title claims the whole class («shows no other») but one point is checked. Only rows[0] is confirmed missing**
+  Người dùng thấy gì: Bài kiểm thử lọc theo số đủ chỉ xác nhận một dòng khác biến mất, nên lọc sót dòng khác vẫn có thể lọt.
+  Căn cứ: Người dùng chưa gặp lỗi nào, chỉ là bài kiểm thử chưa chặt, nên ghi lại và làm chặt khi có dịp.
+  file: `tests/contacts-screen-ui.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 3: footer row count checked as "a string is present", while the promise is the relation between the footer and the number of rows**
+  Người dùng thấy gì: Bài kiểm thử chân bảng chỉ xác nhận có một con số, nên nếu số dòng ghi sai thì bài vẫn có thể xanh.
+  Căn cứ: Rủi ro thấp, người dùng nhìn thấy và tự nhận ra số sai ngay, chi phí chặt bài lớn hơn hậu quả nên chấp nhận.
+  file: `tests/e2e/lien-he.spec.ts`
   severity: low
   Đề xuất: wont-fix
 
