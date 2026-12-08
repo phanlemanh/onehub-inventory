@@ -76,7 +76,7 @@ red_first() {
     echo "AC-8 test landed with the fix" >&2
     return 1
   fi
-  local log="_acceptance/$SLUG/rang/ac8-do.log"
+  local log="_acceptance/$SLUG/rang/ac8-do.txt"
   grep -Eq '(^|[^0-9])4 failed' "$log" || { echo "no red run on main recorded" >&2; return 1; }
   grep -q 'but a click there did not fold' "$log" || { echo "AC-8 L1 never seen red" >&2; return 1; }
   grep -q 'off the button' "$log" || { echo "AC-8 L2 never seen red" >&2; return 1; }
