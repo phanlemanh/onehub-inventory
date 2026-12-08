@@ -7,7 +7,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { writeFetch } from "@/lib/write-failure";
 
-import { runDoorChange, type DoorChange, type WriteOutcome } from "./use-change";
+import { act, renderHook } from "@testing-library/react";
+
+import {
+  ChangeRefused,
+  runDoorChange,
+  useChange,
+  type DoorChange,
+  type WriteOutcome,
+} from "./use-change";
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -180,5 +188,45 @@ describe("tu-choi-403-cau-rieng", () => {
       "Đã đổi trạng thái căn 1101: nấc cuối. Không hoàn tác được.",
     );
     expect(toast.mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe("thay-doi-bi-tu-choi", () => {
+  it("thay-doi-bi-tu-choi: a change the screen refused answers false, says no «done» and throws nothing", async () => {
+    const { result } = renderHook(() => useChange());
+    let ran: boolean | undefined;
+    await act(async () => {
+      ran = await result.current.run({
+        verb: "Đổi",
+        what: "",
+        done: "Đã đổi.",
+        reversible: true,
+        undo: () => {},
+        apply: () => {
+          throw new ChangeRefused("forbidden");
+        },
+      });
+    });
+    expect(ran).toBe(false);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("thay-doi-bi-tu-choi — đối chứng: any other thrown error still reaches the caller", async () => {
+    const { result } = renderHook(() => useChange());
+    await act(async () => {
+      await expect(
+        result.current.run({
+          verb: "Đổi",
+          what: "",
+          done: "Đã đổi.",
+          reversible: true,
+          undo: () => {},
+          apply: () => {
+            throw new Error("bug");
+          },
+        }),
+      ).rejects.toThrow("bug");
+    });
+    expect(toast).not.toHaveBeenCalled();
   });
 });

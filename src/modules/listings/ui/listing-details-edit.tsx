@@ -9,6 +9,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
 
+import type { CellEditLabels } from "./cell-edit-copy";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
@@ -42,6 +43,8 @@ export interface DetailsEditApi {
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */
   tick: number;
+  /** Row 4's words of the grid's cells, for the record's quick edit on a phone (row 3d); without them it stays read-only. */
+  editLabels?: CellEditLabels;
 }
 
 /** The grid's write lent to its records (row 3g); row 3h's unit attributes edit through it too. */

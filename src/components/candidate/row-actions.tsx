@@ -86,6 +86,7 @@ export function RowActions({
     // Focus after a remove (ledger row focus-after-action): the next row, same column, once the list read again; a
     // cancelled or refused remove puts focus back on this «…».
     const memo = rememberFocus(trigger.current);
+    // The confirm keeps the default look: `danger` waits until the red button reads 4.5:1 (G-0712-43, row 13a).
     void start({ ...a.remove, reversible: false }).then(
       (removed) => {
         if (removed && memo) void restoreFocus(memo, focusCell ? { focusCell } : {});

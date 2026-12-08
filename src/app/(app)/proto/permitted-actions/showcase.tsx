@@ -168,7 +168,7 @@ function Sample({ choice }: { choice: Choice }) {
     : [
         typedColumn({ field: "Contact.fullName", header: noun }),
         typedColumn({ field: "Contact.phones", header: C.phone }),
-        typedColumn({ field: "Listing.subdivisionName", header: C.creator }),
+        typedColumn({ field: "Listing.subdivisionName", header: label("CreatedByMember") }),
       ];
 
   const record: RegionRecord = {

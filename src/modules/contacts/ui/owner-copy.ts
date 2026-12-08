@@ -32,7 +32,7 @@ export const OWNER_COPY = {
   nameMissing: "Cần tên chủ nhà.",
   nameTooLong: (max: number) => `Tên dài quá ${max} ký tự.`,
   /** Under the number's input; `phone` is the field's label word. */
-  phoneInvalid: (phone: string) => `${phone} cần 10 chữ số, bắt đầu bằng 0.`,
+  phoneInvalid: (phone: string) => `${phone} cần 10 chữ số, bắt đầu bằng 0 hoặc +84.`,
   /** The «…» of one owner, by the «…» rule: «Việc với <tên>». */
   moreOn: (name: string) => `Việc với ${name}`,
   /** A number that a contact of the company already has: the unit is linked to that contact, by its saved name. */

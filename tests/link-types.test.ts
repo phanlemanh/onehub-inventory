@@ -304,7 +304,9 @@ describe("AC-4 an owner link carries an owner role", () => {
 // ——— AC-5: the sample data is unchanged ——————————————————————————————————————————————————————————
 
 // Row 3b: re-pinned after the offer details and creation time joined every sample listing (ids, statuses, prices unchanged).
-const ROW_1_DIGEST = "e97a72da56f940a36ebc0501f782f8188ea754a1d406edd47429c0d6cce94623";
+// Row 13a: re-pinned after the last sample seller took a long full name (the Contacts grid's long-text state); ids,
+// roles, units and numbers unchanged.
+const ROW_1_DIGEST = "8f29356cc31c0e49452eb1efcd4cb909aec0e90614cfd096cd3538fca09822c4";
 const digest = (s: Sample) => createHash("sha256").update(JSON.stringify(s)).digest("hex");
 
 describe("AC-5 the sample data is byte-identical to the signed sample-data row", () => {

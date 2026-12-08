@@ -424,6 +424,7 @@ export function InventoryGrid({
             refusal: refusalOf,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
+            editLabels,
           }
         : null,
     [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],

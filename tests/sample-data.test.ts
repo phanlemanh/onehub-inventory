@@ -28,7 +28,8 @@ type Sample = ReturnType<typeof buildSample>;
 const clone = (s: Sample): Sample => structuredClone(s);
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 // Row 3b added the offer details and creation time to every sample listing; ids, statuses and prices are unchanged.
-const PINNED_DIGEST = "e97a72da56f940a36ebc0501f782f8188ea754a1d406edd47429c0d6cce94623";
+// Row 13a: re-pinned after the last sample seller took a long full name (the Contacts grid's long-text state).
+const PINNED_DIGEST = "8f29356cc31c0e49452eb1efcd4cb909aec0e90614cfd096cd3538fca09822c4";
 
 function scanGroups(s: Sample): contacts.ScanGroup[] {
   return [

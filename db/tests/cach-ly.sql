@@ -1,4 +1,4 @@
--- Company isolation suite (SP-1): 32 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13) and the later ones each name their row, run by db/scripts/cach-ly.sh on a scratch database that has the
+-- Company isolation suite (SP-1): 34 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13, 2 of row 13a) and the later ones each name their row, run by db/scripts/cach-ly.sh on a scratch database that has the
 -- migrations applied. Each case builds companies A and B as the table owner inside one transaction, switches to the
 -- API role with the door's own statements (src/modules/identity/with-company.ts), checks reads and writes, and
 -- rolls back. A passing case prints `ok <case>`; a failing one raises `HỎNG <case>: <table or reason>`.
@@ -176,12 +176,24 @@ insert into luat_thu_hep values
    '((removed_at IS NULL) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
   ('listing_owners', 'listing_owners_update_by_permission',
    '((removed_at IS NOT NULL) AND ((removed_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+  -- 028_lien_he_tren_luoi.sql (hàng 13a, lien-he-tren-luoi) replaces the two contact rules of 022: a contact is read
+  -- with viewContacts, or under row 13's rule; it is added by a person allowed to add a contact or record an owner, who
+  -- is its creator and its member in charge; a contact not removed is changed by a person allowed to edit, remove or
+  -- merge contacts, and the change names the person of the session (the trigger app.contact_change_guard decides which
+  -- action and «own»). A reveal mark of the contacts screen names the person who reveals and a contact whose numbers
+  -- app.contact_phones gives that person.
   ('contacts', 'contacts_read_by_permission',
-   '((app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   '((app.allowed(''viewContacts''::text) IS NOT NULL) OR ((app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
-  WHERE ((o.contact_id = contacts.id) AND (o.removed_at IS NULL)))))'),
+  WHERE ((o.contact_id = contacts.id) AND (o.removed_at IS NULL))))))'),
   ('contacts', 'contacts_insert_by_permission',
-   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''addListingOwner''::text) IS NOT NULL))'),
+   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND ((owner_member)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''createContact''::text) IS NOT NULL) OR (app.allowed(''addListingOwner''::text) IS NOT NULL)))'),
+  ('contacts', 'contacts_update_by_permission',
+   '((removed_at IS NULL) AND ((app.allowed(''updateContact''::text) IS NOT NULL) OR (app.allowed(''removeContact''::text) IS NOT NULL) OR (app.allowed(''mergeContacts''::text) IS NOT NULL)))'),
+  ('contacts', 'contacts_update_by_permission',
+   '(((updated_by)::text = current_setting(''app.user_id''::text, true)) AND ((removed_at IS NULL) OR ((removed_by)::text = current_setting(''app.user_id''::text, true))))'),
+  ('contact_phone_reveals', 'contact_phone_reveals_insert_by_permission',
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (cardinality(app.contact_phones(contact_id)) > 0))'),
   ('owner_phone_reveals', 'owner_phone_reveals_insert_by_permission',
    '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
@@ -666,9 +678,10 @@ end $$;
 --     the API role can call — directly or through PUBLIC, which every new function gets by default — or that a trigger
 --     on a table the role can write calls, must be listed here with its owner and a pinned search_path. The list is the
 --     identity exception the owner approved: row 8 (dang-nhap-ma-email#d-20261111T052230Z-14), row 9
---     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63) and row 13
---     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20). A 13th function
---     needs the owner's word first.
+--     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63), row 13
+--     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20) and row 13a
+--     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names). A 15th function needs the
+--     owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -685,7 +698,14 @@ insert into ham_cho_phep values
   ('app.import_list_agents', 'quy_hang_identity', 'nhap-excel#d-20261117T064233Z-63'),
   -- 022_chu_nha_cua_can.sql (hàng 13): the id of the company's contact for one number, nothing else; refused unless the
   -- caller may record an owner (Hỏi-3, the owner's word at the scope gate, 2026-12-05).
-  ('app.contact_for_phone', 'quy_hang_identity', 'so-chu-nha#d-20261204T233728Z-10');
+  ('app.contact_for_phone', 'quy_hang_identity', 'so-chu-nha#d-20261204T233728Z-10'),
+  -- 028_lien_he_tren_luoi.sql (hàng 13a): the numbers of one contact, for a person who may see them (Hỏi-1 lối D and
+  -- Hỏi-2 lối R1 with its guard, the owner's word at the scope gate, 2026-12-07).
+  ('app.contact_phones', 'quy_hang_identity', 'lien-he-tren-luoi#d-20261207T063929Z-32'),
+  -- 028_lien_he_tren_luoi.sql (hàng 13a): ids and names of the caller's own company members, for a person who may view
+  -- contacts. Allowed for now by the supervisor (G-0712-17); the owner's word is asked at the evidence gate. Without it
+  -- a new migration drops the function and this line goes.
+  ('app.contact_members', 'quy_hang_identity', 'lien-he-tren-luoi#d-20261207T072248Z-38');
 do $$
 declare r record; k int := 0;
 begin
@@ -1442,12 +1462,15 @@ begin
 end $$;
 rollback;
 
--- 30. Contacts of the company (contacts): P reads the contact linked to X; Q reads none but the narrow privileged
---     function names that contact's id for its number (one person one contact, Hỏi-3), and refuses a buyer agent; B's
---     team lead reads none of A's contacts, gets B's own contact for the same number, adds none in A's name, and no role
---     changes a contact. Break file: db/tests/pha-thu/lien-he-khong-dieu-kien-san.sql (the read rule without the company).
+-- 30. Contacts of the company (contacts; row 13, widened by row 13a, migration 028): P and Q read the company's
+--     contacts but never their numbers (no SELECT on phones, phone_key); the narrow privileged function names a contact's
+--     id for one of its numbers, for a buyer agent too since viewContacts, and refuses the company admin; B's team lead
+--     reads none of A's contacts, gets B's own contact for the same number, adds none in A's name and changes none of
+--     A's; Q cannot change P's contact; nobody deletes. Break file: db/tests/pha-thu/lien-he-khong-dieu-kien-san.sql (the
+--     read rule without the company).
 begin;
 select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
 select pg_temp.dung_chu_nha();
 set local role quy_hang_app;
 do $$
@@ -1456,7 +1479,14 @@ begin
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
   select count(*) into n from contacts;
-  if n <> 1 then raise exception 'HỎNG lien-he-theo-san: đối chứng — P đọc % liên hệ, cần 1 (liên hệ gắn căn mình giữ)', n; end if;
+  if n <> 2 then raise exception 'HỎNG lien-he-theo-san: đối chứng — P đọc % liên hệ của sàn, cần 2', n; end if;
+  perform pg_temp.phai_loi('lien-he-theo-san', 'select phones from contacts', 'permission denied for table contacts');
+  perform pg_temp.phai_loi('lien-he-theo-san', 'select phone_key from contacts', 'permission denied for table contacts');
+  -- Member names (14th function, app.contact_members): P gets A's members, none of B's.
+  select count(*) into n from app.contact_members();
+  if n < 2 then raise exception 'HỎNG lien-he-theo-san: đối chứng — P thấy % tên thành viên của sàn', n; end if;
+  select count(*) into n from app.contact_members() where user_id::text like '00000000-0000-4000-8000-0000000000b%';
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: P thấy % tên thành viên của sàn B', n; end if;
   -- Positive control: P adds a contact of A.
   insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values
     ('00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 04', '{Seller}', '0900000014', '0900000014',
@@ -1466,27 +1496,37 @@ begin
     '(''00000000-0000-4000-8000-00000000000a'', ''[Tên] Chủ 05'', ''{Seller}'', ''0900000012'', ''0900000012'', '
     '''00000000-0000-4000-8000-0000000000a2'')', 'contacts_one_number_one_contact');
   perform pg_temp.phai_loi('lien-he-theo-san',
-    'update contacts set full_name = ''[Tên] Đổi'' where id = ''00000000-0000-4000-8000-0000000d0301''',
-    'permission denied for table contacts');
-  perform pg_temp.phai_loi('lien-he-theo-san',
     'delete from contacts where id = ''00000000-0000-4000-8000-0000000d0301''', 'permission denied for table contacts');
-  -- Q: reads nothing, yet the number names the same contact.
+  -- Q, same company: reads the contacts, the number names the same contact, but Q cannot change P's contact.
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
   select count(*) into n from contacts;
-  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: Q đọc được % liên hệ gắn căn P giữ', n; end if;
+  if n <> 3 then raise exception 'HỎNG lien-he-theo-san: đối chứng — Q đọc % liên hệ của sàn, cần 3', n; end if;
   v := app.contact_for_phone('0900000012');
   if v is distinct from '00000000-0000-4000-8000-0000000d0301' then
     raise exception 'HỎNG lien-he-theo-san: đối chứng — số đã có trả %, cần liên hệ của A', v;
   end if;
-  -- A buyer agent may not record an owner: the function refuses.
+  perform pg_temp.phai_loi('lien-he-theo-san',
+    'update contacts set full_name = ''[Tên] Đổi'', version = version + 1 where id = ''00000000-0000-4000-8000-0000000d0301''',
+    'updateContact does not allow');
+  -- A buyer agent looks a number up (viewContacts); the company admin may not, and reads no contact.
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  if app.contact_for_phone('0900000012') is distinct from '00000000-0000-4000-8000-0000000d0301' then
+    raise exception 'HỎNG lien-he-theo-san: đầu khách không tra được số của liên hệ đang dùng';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
   perform pg_temp.phai_loi('lien-he-theo-san', 'select app.contact_for_phone(''0900000012'')',
     'addListingOwner does not allow');
+  select count(*) into n from contacts;
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: quản trị sàn đọc được % liên hệ', n; end if;
+  select count(*) into n from app.contact_members();
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: quản trị sàn (không xem liên hệ) thấy % tên thành viên', n; end if;
   -- B's team lead.
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
   select count(*) into n from contacts where company_id = '00000000-0000-4000-8000-00000000000a';
   if n <> 0 then raise exception 'HỎNG lien-he-theo-san: sàn B thấy % liên hệ của A', n; end if;
+  select count(*) into n from app.contact_members() where user_id::text like '00000000-0000-4000-8000-0000000000a%';
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: sàn B thấy % tên thành viên của A', n; end if;
   v := app.contact_for_phone('0900000012');
   if v is distinct from '00000000-0000-4000-8000-0000000d0302' then
     raise exception 'HỎNG lien-he-theo-san: sàn B tra số ra %, cần liên hệ của chính B', v;
@@ -1494,11 +1534,15 @@ begin
   if app.contact_for_phone('0900000013') is not null then
     raise exception 'HỎNG lien-he-theo-san: sàn B tra được mã liên hệ của A';
   end if;
+  update contacts set full_name = '[Tên] Đổi', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0301';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG lien-he-theo-san: sàn B sửa được % liên hệ của A', n; end if;
   perform pg_temp.phai_loi('lien-he-theo-san',
     'insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values '
     '(''00000000-0000-4000-8000-00000000000a'', ''[Tên] Chủ 06'', ''{Seller}'', ''0900000016'', ''0900000016'', '
     '''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
-  raise notice 'ok lien-he-theo-san — đọc qua chủ nhà, một số một liên hệ, hàm hẹp, sàn khác, không sửa không xoá';
+  raise notice 'ok lien-he-theo-san — đọc theo sàn không có số, tên thành viên theo sàn, một số một liên hệ, hàm hẹp, sàn khác, không xoá';
 end $$;
 rollback;
 
@@ -1818,7 +1862,133 @@ begin
 end $$;
 rollback;
 
--- 35. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
+-- Row 13a (hồ sơ lien-he-tren-luoi, migration 028). Cases 34–35 reuse the setup of row 13.
+-- 34. Reveal marks of the contacts screen (contact_phone_reveals): P adds a mark for its own contact (positive control);
+--     nobody reads the marks; a mark names the person of the session and a contact whose numbers that person may see;
+--     the numbers of a contact never cross companies (app.contact_phones gives B nothing of A); B adds none for A's
+--     contact. Break file: db/tests/pha-thu/lien-he-dau-mo-so-khong-dieu-kien-san.sql (the read rule without the company).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  if app.contact_phones('00000000-0000-4000-8000-0000000d0301') is distinct from '{0900000012}'::text[] then
+    raise exception 'HỎNG lien-he-dau-mo-so-theo-san: đối chứng — P không thấy số liên hệ gắn căn mình giữ';
+  end if;
+  insert into contact_phone_reveals (company_id, contact_id, user_id) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a2');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG lien-he-dau-mo-so-theo-san: đối chứng — P thêm được % dấu mở số', n; end if;
+  perform pg_temp.phai_loi('lien-he-dau-mo-so-theo-san', 'select count(*) from contact_phone_reveals',
+    'permission denied for table contact_phone_reveals');
+  perform pg_temp.phai_loi('lien-he-dau-mo-so-theo-san',
+    'insert into contact_phone_reveals (company_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0301'', '
+    '''00000000-0000-4000-8000-0000000000a3'')', 'row-level security');
+  -- Q may not see the numbers of P's contacts, so Q leaves no mark.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  if cardinality(app.contact_phones('00000000-0000-4000-8000-0000000d0301')) <> 0 then
+    raise exception 'HỎNG lien-he-dau-mo-so-theo-san: Q thấy số liên hệ P phụ trách';
+  end if;
+  perform pg_temp.phai_loi('lien-he-dau-mo-so-theo-san',
+    'insert into contact_phone_reveals (company_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0301'', '
+    '''00000000-0000-4000-8000-0000000000a3'')', 'row-level security');
+  -- B's team lead: company scope in B, nothing of A.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  if cardinality(app.contact_phones('00000000-0000-4000-8000-0000000d0301')) <> 0 then
+    raise exception 'HỎNG lien-he-dau-mo-so-theo-san: sàn B đọc được số liên hệ của A';
+  end if;
+  if app.contact_phones('00000000-0000-4000-8000-0000000d0302') is distinct from '{0900000012}'::text[] then
+    raise exception 'HỎNG lien-he-dau-mo-so-theo-san: đối chứng — trưởng nhóm B không thấy số liên hệ của B';
+  end if;
+  perform pg_temp.phai_loi('lien-he-dau-mo-so-theo-san',
+    'insert into contact_phone_reveals (company_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000d0301'', '
+    '''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  perform pg_temp.phai_loi('lien-he-dau-mo-so-theo-san',
+    'insert into contact_phone_reveals (company_id, contact_id, user_id) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000d0301'', '
+    '''00000000-0000-4000-8000-0000000000b2'')', 'row-level security');
+  raise notice 'ok lien-he-dau-mo-so-theo-san — chỉ thêm, chính người mở, số người ấy được thấy, sàn khác';
+end $$;
+rollback;
+
+-- 35. Lifecycle of a contact in one company: the buyer agent edits its own contact (positive control, version grows
+--     by one, editor recorded); a stale version is refused; the creator never changes; a contact is handed over only
+--     with company-wide updateContact and merged only with mergeContacts; once P records the buyer agent's contact as
+--     the owner of X, the buyer agent loses its numbers and its name and number edits (Hỏi-2 guard); P removes its own
+--     contact once, a removed contact never changes, and its number is recorded again as a new contact.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000d0304', '00000000-0000-4000-8000-00000000000a', '[Tên] Khách 01', '{Buyer}',
+   '0900000031', '0900000031', '00000000-0000-4000-8000-0000000000a6');
+set local role quy_hang_app;
+do $$
+declare n int; v int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  if app.contact_phones('00000000-0000-4000-8000-0000000d0304') is distinct from '{0900000031}'::text[] then
+    raise exception 'HỎNG lien-he-vong-doi: đối chứng — đầu khách không thấy số liên hệ mình phụ trách';
+  end if;
+  update contacts set full_name = '[Tên] Khách 01 Sửa', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0304';
+  select version into v from contacts where id = '00000000-0000-4000-8000-0000000d0304';
+  if v <> 2 then raise exception 'HỎNG lien-he-vong-doi: đối chứng — sửa xong version %, cần 2', v; end if;
+  select count(*) into n from contacts
+   where id = '00000000-0000-4000-8000-0000000d0304' and updated_by = '00000000-0000-4000-8000-0000000000a6'
+     and updated_at is not null;
+  if n <> 1 then raise exception 'HỎNG lien-he-vong-doi: lần sửa không ghi người sửa và lúc sửa'; end if;
+  perform pg_temp.phai_loi('lien-he-vong-doi',
+    'update contacts set notes = ''cũ'', version = version where id = ''00000000-0000-4000-8000-0000000d0304''',
+    'version must grow by one');
+  perform pg_temp.phai_loi('lien-he-vong-doi',
+    'update contacts set created_by = ''00000000-0000-4000-8000-0000000000a2'', version = version + 1 '
+    'where id = ''00000000-0000-4000-8000-0000000d0304''', 'never change');
+  perform pg_temp.phai_loi('lien-he-vong-doi',
+    'update contacts set owner_member = ''00000000-0000-4000-8000-0000000000a2'', version = version + 1 '
+    'where id = ''00000000-0000-4000-8000-0000000d0304''', 'hands a contact over');
+  perform pg_temp.phai_loi('lien-he-vong-doi',
+    'update contacts set merged_into = ''00000000-0000-4000-8000-0000000d0301'', removed_at = now(), '
+    'removed_by = ''00000000-0000-4000-8000-0000000000a6'', version = version + 1 '
+    'where id = ''00000000-0000-4000-8000-0000000d0304''', 'mergeContacts does not allow');
+  -- P records the buyer agent's contact as the owner of X: the guard holds.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0304',
+     '00000000-0000-4000-8000-0000000d0101', 'Seller', '00000000-0000-4000-8000-0000000000a2');
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  if cardinality(app.contact_phones('00000000-0000-4000-8000-0000000d0304')) <> 0 then
+    raise exception 'HỎNG lien-he-vong-doi: đầu khách vẫn thấy số của liên hệ nay là chủ nhà căn người khác giữ';
+  end if;
+  perform pg_temp.phai_loi('lien-he-vong-doi',
+    'update contacts set full_name = ''[Tên] Khách 01 Lại'', version = version + 1 '
+    'where id = ''00000000-0000-4000-8000-0000000d0304''', 'may not change the name or numbers');
+  -- P removes its own contact d0303 once; the removed contact never changes; its number is free again.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  update contacts set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a2', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0303';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG lien-he-vong-doi: đối chứng — P gỡ được % liên hệ của mình', n; end if;
+  update contacts set notes = 'sau khi gỡ', version = version + 1 where id = '00000000-0000-4000-8000-0000000d0303';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG lien-he-vong-doi: sửa được % liên hệ đã gỡ', n; end if;
+  insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values
+    ('00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 03 Mới', '{Seller}', '0900000013', '0900000013',
+     '00000000-0000-4000-8000-0000000000a2');
+  raise notice 'ok lien-he-vong-doi — sửa đánh số, gỡ một lần, không trao, không gộp, chốt Hỏi-2, số gỡ ghi lại được';
+end $$;
+rollback;
+
+-- 36. Applied fee schedules and price-set time (row 19b, hồ sơ lich-su-muc-thue-phi): A's versions show to A's people and
 --     to nobody else; B's admin cannot add a version in A's name; the API role cannot change or delete a version; B
 --     cannot read the price-set time of A's listing. Positive control: A's admin reads A's versions and adds one.
 begin;
