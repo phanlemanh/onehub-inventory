@@ -85,6 +85,20 @@ describe("data region lead", () => {
     expect(el.querySelector('[data-slot="region-lead"]')?.textContent).toBe("[Tên]");
   });
 
+  it("a toolbar that wraps onto a second row is taken off the grid too", () => {
+    // Row IA-3: the views button made the inventory's toolbar wrap at 1024, and the page scrolled 36 px (Q2).
+    HEIGHTS["toolbar-box"] = 64;
+    try {
+      const el = region();
+      expect(
+        el.querySelector('[data-slot="toolbar-box"] [data-slot="region-toolbar"]'),
+      ).not.toBeNull();
+      expect(el.style.getPropertyValue("--strip-height")).toBe("104px");
+    } finally {
+      delete HEIGHTS["toolbar-box"];
+    }
+  });
+
   it("the lead check fails when the lead is not measured", () => {
     const el = region();
     expect(() => assertLeadMeasured(el)).toThrow("no lead row above the toolbar");

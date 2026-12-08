@@ -199,8 +199,10 @@ const REGION_HEIGHTS = {
   // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
   // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
   // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
-  "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
+  // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
+  // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
+  "--region-height": "calc(100dvh - 15.375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 7.75rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -1952,7 +1954,9 @@ export function DataRegion({
               {lead}
             </div>
           ) : null}
-          {toolbar(sheetTools)}
+          <div ref={stripBoxRef} data-slot="toolbar-box" className="empty:hidden">
+            {toolbar(sheetTools)}
+          </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
           </div>
