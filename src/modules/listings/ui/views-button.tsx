@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { PermittedAction } from "@/modules/identity/ui";
 
 import type { SavedView } from "../saved-view";
+import { PhoneSquare } from "./save-view-buttons";
 import { savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import { SavedViewMenu } from "./saved-view-menu";
@@ -58,84 +59,89 @@ export function ViewsButton({
   const names = list.map((v) => v.name);
   const words = viewsButtonLabel(labels.view, open);
   return (
-    <Popover open={shown} onOpenChange={setShown}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant={inToolbar ? "ghost" : "outline"}
-            size={inToolbar ? "lg" : "sm"}
-            data-slot="views-button"
-            // The whole name on hover, and the hint of the icon alone while a record is open beside the grid (Hỏi-7).
-            title={open ? `${labels.view}: ${open.name}` : labels.view}
-          />
-        }
-      >
-        <LayersIcon aria-hidden="true" />
-        {/* Icon only while the record is open beside the grid, as the save-view button does (Hỏi-7 of the BH session). */}
-        <span className="in-data-record-beside:sr-only">{words}</span>
-      </PopoverTrigger>
-      <PopoverContent align="end" data-slot="views-list">
-        {/* The list's heading: where the keyboard goes once its last view is removed (ledger row focus-after-action). */}
-        <div className="px-2">
-          <PopoverTitle>{copy.mine}</PopoverTitle>
-        </div>
-        <nav aria-label={copy.mine}>
-          {list.length === 0 ? (
-            <p data-slot="views-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
-              {views === "unreadable" ? copy.unreadable : copy.empty}
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-0.5">
-            {list.map((v) => {
-              const active = open?.id === v.id;
-              return (
-                <li
-                  key={v.id}
-                  data-slot="views-item"
-                  className="group/view flex min-w-0 items-center gap-1"
-                >
-                  <Link
-                    href={savedViewHref(v.id)}
-                    aria-current={active ? "true" : undefined}
-                    // A name cut on one line shows whole on hover, as in the second column of 2c.
-                    title={v.name}
-                    className={cn(
-                      "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
-                      active && "bg-accent font-medium",
-                    )}
-                    onClick={(event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-                        return;
-                      // Pressing the open view again opens it afresh, unsaved changes dropped (row 2c).
-                      if (active) place.reopen();
-                      setShown(false);
-                    }}
+    <PhoneSquare>
+      <Popover open={shown} onOpenChange={setShown}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant={inToolbar ? "ghost" : "outline"}
+              size={inToolbar ? "icon-lg" : "sm"}
+              data-slot="views-button"
+              // In the phone toolbar the icon alone, named by the views label (row IA-3, G-0812-28): the open view shows lit
+              // in the list, not on the button.
+              aria-label={inToolbar ? labels.view : undefined}
+              // The whole name on hover, and the hint of the icon alone while a record is open beside the grid (Hỏi-7).
+              title={open ? `${labels.view}: ${open.name}` : labels.view}
+            />
+          }
+        >
+          <LayersIcon aria-hidden="true" />
+          {/* Icon only while the record is open beside the grid, as the save-view button does (Hỏi-7 of the BH session). */}
+          {inToolbar ? null : <span className="in-data-record-beside:sr-only">{words}</span>}
+        </PopoverTrigger>
+        <PopoverContent align="end" data-slot="views-list">
+          {/* The list's heading: where the keyboard goes once its last view is removed (ledger row focus-after-action). */}
+          <div className="px-2">
+            <PopoverTitle>{copy.mine}</PopoverTitle>
+          </div>
+          <nav aria-label={copy.mine}>
+            {list.length === 0 ? (
+              <p data-slot="views-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
+                {views === "unreadable" ? copy.unreadable : copy.empty}
+              </p>
+            ) : null}
+            <ul className="flex flex-col gap-0.5">
+              {list.map((v) => {
+                const active = open?.id === v.id;
+                return (
+                  <li
+                    key={v.id}
+                    data-slot="views-item"
+                    className="group/view flex min-w-0 items-center gap-1"
                   >
-                    <span className="truncate">{v.name}</span>
-                    {active && changed ? (
-                      <Badge
-                        data-slot="place-changed"
-                        variant="warning-light"
-                        className="ml-auto shrink-0"
-                      >
-                        {copy.changed}
-                      </Badge>
-                    ) : null}
-                  </Link>
-                  <PermittedAction action="removeView">
-                    <SavedViewMenu
-                      id={v.id}
-                      name={v.name}
-                      taken={names.filter((n) => n !== v.name)}
-                      labels={labels}
-                    />
-                  </PermittedAction>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </PopoverContent>
-    </Popover>
+                    <Link
+                      href={savedViewHref(v.id)}
+                      aria-current={active ? "true" : undefined}
+                      // A name cut on one line shows whole on hover, as in the second column of 2c.
+                      title={v.name}
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                        active && "bg-accent font-medium",
+                      )}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+                          return;
+                        // Pressing the open view again opens it afresh, unsaved changes dropped (row 2c).
+                        if (active) place.reopen();
+                        setShown(false);
+                      }}
+                    >
+                      <span className="truncate">{v.name}</span>
+                      {active && changed ? (
+                        <Badge
+                          data-slot="place-changed"
+                          variant="warning-light"
+                          className="ml-auto shrink-0"
+                        >
+                          {copy.changed}
+                        </Badge>
+                      ) : null}
+                    </Link>
+                    <PermittedAction action="removeView">
+                      <SavedViewMenu
+                        id={v.id}
+                        name={v.name}
+                        taken={names.filter((n) => n !== v.name)}
+                        labels={labels}
+                      />
+                    </PermittedAction>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </PopoverContent>
+      </Popover>
+    </PhoneSquare>
   );
 }

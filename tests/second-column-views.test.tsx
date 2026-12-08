@@ -423,8 +423,15 @@ describe("views button · comes with the first paint", () => {
       checkColumnClean(place.textContent!, VIEWS);
       expect(place.querySelector('[data-sidebar="menu-skeleton"]')).toBeNull();
     }
-    const opener = doc.querySelector('[data-slot="views-button"]')!;
-    checkButtonWords(opener.textContent!.trim(), G1!);
+    const openers = [...doc.querySelectorAll('[data-slot="views-button"]')];
+    // The computer's toolbar shows the words; the phone's cards toolbar the icon alone, named by the views label and
+    // titled with the open view (row IA-3, G-0812-28).
+    const wide = openers.find((b) => !b.closest('[data-slot="phone-toolbar"]'))!;
+    checkButtonWords(wide.textContent!.trim(), G1!);
+    const phone = openers.find((b) => b.closest('[data-slot="phone-toolbar"]'))!;
+    expect(phone.textContent!.trim()).toBe("");
+    expect(phone.getAttribute("aria-label")).toBe(LABELS.view);
+    expect(phone.getAttribute("title")).toBe(`${LABELS.view}: ${G1!.name}`);
   });
 });
 

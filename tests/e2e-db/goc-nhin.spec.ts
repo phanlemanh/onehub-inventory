@@ -28,7 +28,7 @@ import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings"
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
-import { chupAnh, suaTrang } from "../e2e/sua-trang";
+import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 
 // The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
 const SAVE = label("AddSavedView");
@@ -596,6 +596,78 @@ test("phone toolbar", { tag: "@cho" }, async ({ page }, info) => {
   await expect(viewsList(page)).toBeHidden();
   await page.waitForURL((u) => u.searchParams.has("view"));
   expect((await snapshot(page)).units).toEqual(wide.units);
+});
+
+// ---- the cards' toolbar fits a phone (row IA-3, G-0812-28 d) ---------------------------------------------------------
+// A long-named view open and changed, not saved: the cards' toolbar holds «Lọc», the grouping, «Góc nhìn» and the two
+// saves of row 2c, and still neither wraps nor pushes the page sideways at 360 and 414.
+
+const LONG_NAME = "[MAU] Toà S1.01 đang bán, giá giảm dần";
+
+type ToolbarFit = { sideways: number; height: number; right: number; width: number };
+
+async function toolbarFit(page: Page): Promise<ToolbarFit> {
+  return page.evaluate(() => {
+    const bar = [...document.querySelectorAll<HTMLElement>('[data-slot="phone-toolbar"]')].find(
+      (el) => el.getBoundingClientRect().width > 0,
+    )!;
+    const right = Math.max(
+      ...[...bar.querySelectorAll("button")].map((b) => b.getBoundingClientRect().right),
+    );
+    const scroller = document.scrollingElement!;
+    return {
+      sideways: scroller.scrollWidth - scroller.clientWidth,
+      height: bar.getBoundingClientRect().height,
+      right,
+      width: scroller.clientWidth,
+    };
+  });
+}
+
+function assertToolbarFits(fit: ToolbarFit): void {
+  if (fit.sideways > 0) throw new Error(`page scrolls ${fit.sideways}px sideways at ${fit.width}`);
+  if (fit.right > fit.width) throw new Error(`toolbar ends at ${fit.right}, past ${fit.width}`);
+  if (fit.height > 60) throw new Error(`toolbar wraps at ${fit.width}: ${fit.height}px`);
+}
+
+async function longViewChanged(page: Page, info: TestInfo): Promise<void> {
+  const me = await person(info, "rong");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, me.email);
+  await page.goto("/inventory");
+  await settled(page);
+  await saveAs(page, LONG_NAME);
+  await page.waitForURL((u) => u.searchParams.has("view"));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await settled(page);
+  await page.locator('[data-slot="group-toggle"]').filter({ visible: true }).click();
+  await expect(
+    page.locator('[data-slot="save-view-changes"]').filter({ visible: true }),
+  ).toBeVisible();
+}
+
+test("phone toolbar width: a long-named view changed and not saved fits 360 and 414", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "360", "sets its own widths; runs once");
+  await longViewChanged(page, info);
+  for (const width of [360, 414]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(async () => assertToolbarFits(await toolbarFit(page))).toPass({ timeout: 3000 });
+  }
+});
+
+test("phone toolbar width: break, a toolbar button wider than the phone is caught", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "360", "sets its own widths; runs once");
+  await longViewChanged(page, info);
+  expect(() => assertToolbarFits({ sideways: 0, height: 72, right: 300, width: 360 })).toThrow(
+    "toolbar wraps at 360",
+  );
+  await themKieu(page, { content: '[data-slot="views-button"] { min-width: 320px !important; }' });
+  const fit = await toolbarFit(page);
+  expect(() => assertToolbarFits(fit)).toThrow(/scrolls|past 360/);
 });
 
 // ---- E16 --------------------------------------------------------------------------------------------------------------
