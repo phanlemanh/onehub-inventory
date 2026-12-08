@@ -29,21 +29,36 @@ export function envOf(env: Record<string, string | undefined>): string {
   return env["APP_ENV"]?.trim() || "development";
 }
 
+/** Reason: the database could not be reached as the connection role (the only reason make deploy reads again). */
+export const VAI_KHONG_NOI = "không nối được cơ sở dữ liệu";
+/** Reason: this server has no database configured. */
+export const VAI_CHUA_CAU_HINH = "chưa cấu hình cơ sở dữ liệu";
+/** Reason: the database configuration of this server cannot be read. */
+export const VAI_KHONG_DOC_CAU_HINH = "không đọc được cấu hình";
+/** Every fixed reason `vai` takes when `ok` is not true; the door's own reason starts with VAI_CUA_TU_CHOI. */
+export const VAI_LY_DO: readonly string[] = [
+  VAI_KHONG_NOI,
+  VAI_CHUA_CAU_HINH,
+  VAI_KHONG_DOC_CAU_HINH,
+];
+/** How the door's refusal of the connection role starts (LoginRoleError, SP-1). */
+export const VAI_CUA_TU_CHOI = "cửa từ chối vai nối ";
+
 async function vaiOf(getPool: () => DbPool | null): Promise<string> {
   let pool: DbPool | null;
   try {
     pool = getPool();
   } catch {
-    return "không đọc được cấu hình";
+    return VAI_KHONG_DOC_CAU_HINH;
   }
-  if (!pool) return "chưa cấu hình cơ sở dữ liệu";
+  if (!pool) return VAI_CHUA_CAU_HINH;
   try {
     await withCompany(pool, { userId: "", companyId: null }, async () => undefined);
     return "dat";
   } catch (err) {
     // The door's own reason names the role and why; it never holds the address.
     if (err instanceof LoginRoleError) return err.message;
-    return "không nối được cơ sở dữ liệu";
+    return VAI_KHONG_NOI;
   }
 }
 
