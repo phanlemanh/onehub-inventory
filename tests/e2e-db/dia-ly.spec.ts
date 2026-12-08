@@ -475,6 +475,44 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
   expect(() => checkLit([ALL], "The Sapphire 1")).toThrow("nut khong sang");
 });
 
+// Row IA-3 (ruling G-0812-10): the saved view of a place opens from the «Góc nhìn» button and is the one lit there. Its
+// own case, so it is measured on any database: E9 compares the building names in the database's row order first.
+test("IA-3 · a saved place opens from the «Góc nhìn» button, lit there", async ({ page }, info) => {
+  atWidth(info, "1440");
+  await signIn(page, await person(info, "ia3"));
+  await place(column(page), P1, "The Sapphire 1").click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("place"))
+    .toBe(nodeOf("The Sapphire 1").key);
+  await region(page)
+    .getByRole("button", { name: label("AddSavedView") })
+    .click();
+  const dialog = page.locator('[data-slot="view-name-dialog"]');
+  await dialog.getByLabel("Tên").fill("Sapphire");
+  await dialog.getByLabel("Tên").press("Enter");
+  await page.waitForURL((u) => u.searchParams.has("view"));
+  await column(page).getByRole("link", { name: ALL }).click();
+  await expect.poll(() => footerCount(page)).toBe(60);
+
+  const views = page.locator('[data-slot="views-list"]');
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await views.getByRole("link", { name: /^Sapphire/ }).click();
+  await expect.poll(() => footerCount(page)).toBe(36);
+  // The view's buildings, whatever order the database gave them in.
+  const buildings = (await region(page).getByLabel("Lọc cột Toà").inputValue()).split(", ").sort();
+  expect(buildings).toEqual(["S1.01", "S1.02", "S1.03", "S1.05"]);
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await expect(views).toBeVisible();
+  checkLit(await litNames(views), "Sapphire");
+  await page.keyboard.press("Escape");
+  // The column keeps places only: no saved view among its entries.
+  expect(
+    await column(page)
+      .getByRole("link", { name: /^Sapphire/ })
+      .count(),
+  ).toBe(0);
+});
+
 // ---- E11 -----------------------------------------------------------------------------------------------------------
 
 test("E11 phone sheet closes on a pick", { tag: "@cho" }, async ({ page }, info) => {
