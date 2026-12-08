@@ -29,6 +29,10 @@ properties:
   # Whether the list price already holds the company's fee items (row 19, thue-phi): Included (Bao phí) or Excluded
   # (Không bao phí). Our own; RESO 2.1 has no such field. Stored on the listings table from row 10.
   feeInclusion: { type: enum, values: [Included, Excluded], display: select }
+  # When the list price or the fee inclusion last changed (row 19b, _acceptance/lich-su-muc-thue-phi): Về tay is worked
+  # out under the fee schedule version in force at this moment. Set by the database (trigger listings_price_set_at), never
+  # by a write path; other edits keep it. Our own; RESO PriceChangeTimestamp covers the price only.
+  priceSetAt: { type: datetime, display: none }
   legalStatus: { type: string, display: text }
   financing: { type: string, display: text }
   # Who keeps the listing (row 10): the user id of a Member of the same company, empty when nobody keeps it yet. The name

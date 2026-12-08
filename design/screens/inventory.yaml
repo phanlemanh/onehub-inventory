@@ -5,6 +5,8 @@ family: grid
 audience: staff
 status: built
 vao: null
+# Row 19b: part 3 of the unit record (slot record-net) shows the line «Về tay … · theo mức từ <ngày>: …», with «mức cũ»
+# when the schedule it used is no longer in force; composed by the page from the company's fee schedule versions.
 nut:
   - saveView
   - editView

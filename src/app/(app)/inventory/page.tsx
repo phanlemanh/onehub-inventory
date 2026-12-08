@@ -225,6 +225,7 @@ export default async function Page({ searchParams }: Props) {
     ],
     listings,
     fees?.items ?? null,
+    fees?.versions,
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
   // through the record's own address (row 3), so the back button and «Chép đường dẫn» work as usual.

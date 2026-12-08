@@ -1,0 +1,2 @@
+E5-ui: driver = Playwright e2e-db (chay.sh E4), no browser-tool network reader. n-a (driver). Run: 15 passed, 9 skipped, exit 0; gac-hydration 0 canh bao.
+WebServer log: only idle db connection closed notices (admin command at teardown).
