@@ -41,6 +41,7 @@
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-row-open: var(--row-open);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -89,6 +90,10 @@
   --muted-foreground: var(--onehub-neutral-600);
   --accent: var(--onehub-blue-tint);
   --accent-foreground: var(--onehub-neutral-950);
+  /* The open row of a grid (design/decisions.yaml row-open-tint): the secondary blue laid 60 % over the background, solid
+     so frozen cells cover what scrolls under them. Declared once: under :root.dark it follows the dark secondary and
+     background, and every status badge on it reads 4.5:1 in both modes, where full secondary fell to 4.26 in dark. */
+  --row-open: color-mix(in oklch, var(--secondary) 60%, var(--background));
   --destructive: var(--onehub-red-600);
   --destructive-foreground: var(--onehub-red-700);
   --success: var(--onehub-green-600);

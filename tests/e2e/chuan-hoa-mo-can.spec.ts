@@ -603,7 +603,7 @@ test.describe("AC-5 · unsaved typing asks before following", () => {
 // ---- AC-6 · open row is tinted and the selection follows ----------------------------------------------------------------
 
 // The owner 08/12 15:32 «Làm dấu rõ hơn»: the edge is 4 px and the tint stands apart from a ticked row's (muted), which
-// on the dark card was the same grey as the old tint.
+// on the dark card was the same grey as the old tint. The tint is the row-open token (decision:row-open-tint).
 type Tint = { tinted: string[]; edge: boolean; differs: boolean; apart: boolean };
 
 async function tintOf(page: Page): Promise<Tint> {

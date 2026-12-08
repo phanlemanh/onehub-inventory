@@ -433,12 +433,14 @@ function OpenRowMark({ id }: { id: string }) {
 }
 
 /**
- * The open row's tint (VP11-2, AC-6): the secondary token, a solid blue tint in light and dark, so frozen cells still
- * cover what scrolls under them and the row reads apart from a ticked row (muted) and a hovered one. The owner 08/12
- * found the accent tint all but invisible on the dark card, where accent and muted are one grey («Làm dấu rõ hơn»).
- * The row's left edge is the open-row mark itself, 4 px of the primary colour, drawn in the row-number cell.
+ * The open row's tint (VP11-2, AC-6): the row-open token, the secondary blue laid 60 % over the background, a solid tint
+ * in light and dark, so frozen cells still cover what scrolls under them and the row reads apart from a ticked row (muted)
+ * and a hovered one. The owner 08/12 found the accent tint all but invisible on the dark card, where accent and muted
+ * are one grey («Làm dấu rõ hơn»). Full secondary took the status badges of that row under 4.5:1 (4.26 at the least, in
+ * dark; S4 round 1 of gui-link), so the token keeps every badge on it at 4.5:1. The row's left edge is the open-row mark
+ * itself, 4 px of the primary colour, drawn in the row-number cell.
  */
-const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-secondary";
+const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-row-open";
 
 // ---- Row 16 (gui-link): ticking rows in the number column, only for a region given `rowSelection` ------------------
 

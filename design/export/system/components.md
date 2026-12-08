@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 2d495e7bbc69. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 6e17dd425a17. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
