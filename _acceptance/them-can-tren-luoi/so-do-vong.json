@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "them-can-tren-luoi",
-  "ghi_luc": "2026-12-08T20:08:21Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-08T21:50:47Z",
+  "vong_cham": 3,
   "luot": [
     {
       "vong": 1,
@@ -14,6 +14,11 @@
     },
     {
       "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
       "verdict": "PASS",
       "tang": []
     }
@@ -54,8 +59,8 @@
     "nhat": 0
   },
   "gio_may": {
-    "gio_may": 38.39,
+    "gio_may": 40.31,
     "gio_cho": 14.34,
-    "phan_tram_tuan": 66.65
+    "phan_tram_tuan": 72.25
   }
 }
