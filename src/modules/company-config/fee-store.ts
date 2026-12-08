@@ -1,7 +1,9 @@
 // Fees and taxes on the server (row 19, thue-phi): read a company's fee schedule and save it in one go. Every statement
 // runs through the identity module's door, withCompany, under the API role: migration 012's row rules keep each company
 // to its own rows and the permission table to readFeeSchedule and setFeeSchedule. The table keeps only what a company
-// changed or added; nothing is deleted — resetting an item or removing one records who and when.
+// changed or added; nothing is deleted — resetting an item or removing one records who and when. Row 19b: a save that
+// changes the schedule also adds one row to company_fee_schedule_versions (migration 024), the whole schedule with the
+// moment it started; the read returns those versions, newest first.
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
 
 import { label } from "./index";
@@ -12,7 +14,9 @@ import {
   defaultFeeSchedule,
   type FeeItemDraft,
   type FeeItemKind,
+  type FeeItemValue,
   type FeeProblem,
+  type FeeScheduleVersion,
 } from "./fee-schedule";
 import type { RunAs } from "./store";
 
@@ -36,6 +40,11 @@ export interface FeeItemView {
 
 export interface FeeScheduleView {
   items: FeeItemView[];
+  /**
+   * Every version the company applied, newest first (row 19b); empty for a company that has none yet. The read always
+   * fills it; a view built by hand without the history (a screen test) may leave it out, and readers take it as empty.
+   */
+  versions?: FeeScheduleVersion[];
 }
 
 interface Row {
@@ -124,9 +133,76 @@ function viewOf(rows: readonly Row[]): FeeItemView[] {
   return [...law, ...own.map((o) => o.view)];
 }
 
-/** The fee schedule of the company of the session: defaults for every item it has not changed. */
+/**
+ * The schedule as a version holds it: each item's code, kind, rate and switch, and the name only when the company gave
+ * one — the same shape migration 024 writes with app.fee_schedule_of.
+ */
+function scheduleOf(rows: readonly Row[]): FeeItemValue[] {
+  const named = new Map(rows.filter((r) => r.name !== null).map((r) => [r.code, r.name!]));
+  return viewOf(rows).map((i) => ({
+    code: i.code,
+    kind: i.kind,
+    ...(i.kind === "Own" && named.has(i.code) ? { name: named.get(i.code)! } : {}),
+    rateBasisPoints: i.rateBasisPoints,
+    included: i.included,
+  }));
+}
+
+/** One canonical text per schedule, so two saves are compared item by item, field by field. */
+const sameSchedule = (a: readonly FeeItemValue[], b: readonly FeeItemValue[]): boolean => {
+  const key = (items: readonly FeeItemValue[]) =>
+    JSON.stringify(
+      items.map((i) => [i.code, i.kind, i.name ?? null, i.rateBasisPoints, i.included]),
+    );
+  return key(a) === key(b);
+};
+
+interface VersionRow {
+  id: string;
+  valid_from: Date | null;
+  items: FeeItemValue[];
+  changed_by_name: string | null;
+}
+
+/** The company's versions, newest first: dated ones by start, then the «from before» one. */
+async function versionsOf(client: DbClient): Promise<FeeScheduleVersion[]> {
+  const r = await rowsOf<VersionRow>(
+    client,
+    `select id::text, valid_from, items, changed_by_name from company_fee_schedule_versions
+      order by valid_from desc nulls last, id desc`,
+  );
+  return r.rows.map((v) => ({
+    id: Number(v.id),
+    validFrom: v.valid_from ? v.valid_from.toISOString() : null,
+    items: v.items,
+    changedByName: v.changed_by_name,
+  }));
+}
+
+async function addVersion(
+  client: DbClient,
+  items: readonly FeeItemValue[],
+  name: string,
+): Promise<void> {
+  // valid_from is the database clock at the insert (trigger of migration 024), taken after the company's lock.
+  await client.query(
+    `insert into company_fee_schedule_versions (company_id, items, changed_by, changed_by_name)
+     values (current_setting('app.company_id', true)::uuid, $1::jsonb, current_setting('app.user_id', true)::uuid, $2)`,
+    [JSON.stringify(items), name],
+  );
+}
+
+/** The items in force only, as row 19 read them — what the net to seller of a new price is worked out with. */
+export async function readFeeItems(run: RunAs): Promise<FeeItemView[]> {
+  return run(async (client) => viewOf(await liveRows(client)));
+}
+
+/** The fee schedule of the company of the session: defaults for every item it has not changed, and its versions. */
 export async function readFeeSchedule(run: RunAs): Promise<FeeScheduleView> {
-  return run(async (client) => ({ items: viewOf(await liveRows(client)) }));
+  return run(async (client) => ({
+    items: viewOf(await liveRows(client)),
+    versions: await versionsOf(client),
+  }));
 }
 
 export type FeeSaveResult =
@@ -283,7 +359,23 @@ export async function saveFeeSchedule(
         );
       }
     }
-    return { ok: true, schedule: { items: viewOf(await liveRows(client)) } };
+    // A save that changes the schedule adds one version (renaming an own item counts); one that changes nothing adds
+    // none. A company created after migration 024 has no version yet: its schedule before this save goes in first, so
+    // prices set before it keep their net to seller (feeVersionAt reads a moment before every version as the oldest one).
+    const after = await liveRows(client);
+    const newItems = scheduleOf(after);
+    const versions = await versionsOf(client);
+    const latest = versions[0];
+    if (latest === undefined) {
+      const priorItems = scheduleOf(rows);
+      if (!sameSchedule(priorItems, newItems)) {
+        await addVersion(client, priorItems, myName);
+        await addVersion(client, newItems, myName);
+      }
+    } else if (!sameSchedule(latest.items, newItems)) {
+      await addVersion(client, newItems, myName);
+    }
+    return { ok: true, schedule: { items: viewOf(after), versions: await versionsOf(client) } };
   });
 }
 

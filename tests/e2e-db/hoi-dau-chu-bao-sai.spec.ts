@@ -306,6 +306,11 @@ test("E8 · no write request and no change through every branch", async ({ page 
   const row = rowKept("other");
   await openRecord(page, row.id);
   await page.waitForLoadState("networkidle");
+  // Row 15's photo part reads its list after hydration and draws its count and empty lines then; «before» is the record
+  // once that read is done, or a cold server catches it mid-read and the comparison below sees the photos arrive.
+  const photos = page.locator('[data-slot="record-photo-manager"]');
+  await expect(photos).toBeVisible();
+  await expect(photos.locator('[data-slot="photo-loading"]')).toHaveCount(0);
   const before = await recordText(page);
   const writes = watchRequests(page);
   await page.locator('[data-slot="ask-list-agent"]').click();

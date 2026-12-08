@@ -114,12 +114,21 @@ export function visibleLinks(
     );
 }
 
-/** The groups of a second column with only the entries a person sees (`visibleLinks`). */
+/**
+ * The groups of a second column with only the entries a person sees (`visibleLinks`). A group that held entries and
+ * has none left for this person, with no sentence for being empty, is dropped (row IA-1: the company's group of the
+ * settings entry); a group declared empty with its sentence (row 2c) stays.
+ */
 export function visibleSections(
   sections: readonly NavSection[],
   permitted: ActionPermission = DENY_ALL,
 ): NavSection[] {
-  return sections.map((section) => ({ ...section, items: visibleLinks(section.items, permitted) }));
+  return sections
+    .map((section) => ({ ...section, items: visibleLinks(section.items, permitted) }))
+    .filter(
+      (section, i) =>
+        section.items.length > 0 || section.empty !== undefined || sections[i]!.items.length === 0,
+    );
 }
 
 /** The path of an entry's address, without its parameters. */

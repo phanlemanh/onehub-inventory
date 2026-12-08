@@ -209,7 +209,7 @@ test("AC-4 · on Tuỳ chỉnh của sàn Enter selects the cell below", async (
     const r = await page.request.post("/api/v1/company-layer/labels", { data: { concept, label } });
     expect(r.ok(), `label ${concept}: ${r.status()}`).toBe(true);
   }
-  await page.goto("/company-layer?part=labels");
+  await page.goto("/settings/labels");
   await expect(page.locator('[data-part="labels"][data-state="ready"]')).toBeVisible();
   const rows = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]');
   expect(await rows.count(), "fewer than two rows: nothing to move to").toBeGreaterThan(1);

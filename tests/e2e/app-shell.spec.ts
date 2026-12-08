@@ -18,6 +18,8 @@ const SCREENS = [
   { href: "/inventory", title: LABELS.Inventory.pref },
   { href: "/sent", title: LABELS.Sent.pref },
 ] as const;
+/** The rail: the working screens, then the settings entry at its end for every role (row IA-1, AC-1). */
+const RAIL = [...SCREENS.map((x) => x.href), "/settings"];
 
 /** Written first: the second column of each screen (status names from ontology/labels.yaml). */
 const STATUS_NAMES = [
@@ -201,7 +203,7 @@ test.describe("App Shell on a computer", () => {
         await page.goto(s.href);
         await expect(page.locator("h1")).toHaveText(s.title);
         const state = await railState(page);
-        expect(state.map((e) => e.href)).toEqual(SCREENS.map((x) => x.href));
+        expect(state.map((e) => e.href)).toEqual(RAIL);
         expect(state.every((e) => e.name.length > 0)).toBe(true);
         assertCurrent(state, s.href);
         // A screen with no places has no second column (owner, row VP13 Hỏi-1, lối A).

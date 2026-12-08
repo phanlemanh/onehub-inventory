@@ -8,3 +8,5 @@ design/screens/proto-permitted-actions.yaml	proto-bo-nut	khoá old_ids của s�
 design/screens/company-layer.yaml	tuy-chinh-san	khoá old_ids của sổ màn: hồ sơ đã ký còn khai mã cũ
 tests/e2e-db/thue-phi.spec.ts	"tuy-chinh-san"	tên khung ảnh mà _acceptance/thue-phi/chung-minh-man.md trích
 tests/screen-old-ids.test.ts	tuy-chinh-san	ca old-ids dựng hồ sơ khai mã cũ để chứng khoá old_ids (AC-7)
+tests/mot-cho-cai-dat.test.ts	?phan=	ca chuyển hướng lối cũ (#219) chứng /company-layer?phan= còn dẫn tới /settings/<phần>
+tests/ci-yml-patch.test.ts	matrix\.phan	khuôn job e2e-db của hàng 1w — khoá ma trận, không phải khoá phần

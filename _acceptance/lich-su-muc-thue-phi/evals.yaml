@@ -1,0 +1,214 @@
+schema_version: 1
+feature_slug: lich-su-muc-thue-phi
+# Ma trận viết trước (số assert = số ô; mỗi bài in số ô đã duyệt và so với hằng):
+#   AC-1: 3 bộ mức (không mức · một mức «từ trước» · ba mức) × 6 lúc đặt giá (rỗng, trước mức 2, đúng lúc mức 2, giữa,
+#         đúng lúc mức 3, sau mức 3) = 18 ô chọn mức + 18 ô Về tay của 3 tỷ Bao phí, số đồng viết tay; hằng 36 ghim.
+#   AC-2: 6 lần Lưu (đầu · đổi lại · không đổi · sai · đổi tên · gọi thẳng sửa/xoá) × (số mức sau · nội dung từng mức cũ) =
+#         12 assert; nội dung so trọn danh sách khoản, không đếm; thêm 2 ca đua (hai lần Lưu song song · đổi giá giữa lần Lưu).
+#   AC-3: 10 lối ghi × 1 assert price_set_at (đổi giá trên ô · đổi giá ở trang chi tiết · đổi điều kiện · tạo tin · nhập tệp
+#         tin mới · rỗng thành có giá · nhập lại tệp cùng giá · đổi diện tích · đổi trạng thái · xác nhận) = 10 ô; hằng 10 ghim.
+#   AC-4: 5 tin (X, Y, Z Không bao phí, W thiếu giá, tin của B) × 3 thời điểm (trước đổi mức · sau đổi mức · sau đặt lại X) =
+#         15 ô số tiền viết tay; × 4 khổ ở bài trình duyệt.
+#   AC-5: 5 tin (X mức cũ, Y đang áp, V từ trước, Z Không bao phí, W thiếu giá) × chuỗi dòng viết tay = 5 ô.
+#   AC-6: 4 vai × 3 sàn (A ba mức, C chưa đổi, D 12 mức) = 12 ô; mỗi ô so số dòng và chữ dòng đầu.
+#   AC-7: mọi tin của bộ mẫu + bảng ca (2 sàn đã đổi, 1 sàn mặc định × 4 loại tin) — so Về tay từng tin trước/sau.
+#   AC-8: 2 sàn × 4 lối (API đọc, truy vấn thẳng, chèn mang company_id khác, đọc price_set_at) = 8 ô.
+#   AC-9: 4 vai × 2 thao tác (đọc, thêm mức) ở API và cơ sở dữ liệu = 16 ô; trang khách 4 chuỗi cấm.
+# Cặp phá thử (bản sao; ca phải đỏ với thông điệp ghim):
+#   pha-thu-bien-mo (lúc đặt giá bằng lúc bắt đầu thuộc mức cũ: < thay <=)      → «chon-muc-18-o: dung-luc-muc-2»
+#   pha-thu-muc-dang-ap (Bảng hàng dùng mức đang áp thay mức lúc đặt giá)        → «ve-tay-giu-sau-doi-muc: X 2,91 tỷ»
+#   pha-thu-luu-khong-doi (ghi mức cả khi Lưu không đổi gì)                     → «luu-6-lan: khong-doi 4 mức»
+#   pha-thu-sua-muc (UPDATE mức cũ tại chỗ thay vì thêm)                         → «luu-6-lan: muc-cu-giu-nguyen»
+#   pha-thu-trigger-moi-cot (trigger đặt price_set_at cả khi sửa diện tích)     → «lua-ghi-10-o: dien-tich»
+#   pha-thu-bo-ep-old (trigger không ép giữ cột khi giá không đổi)             → «lua-ghi-10-o: gui-kem-cot»
+#   pha-thu-gio-truoc-khoa (valid_from lấy trước khi giữ khoá)                 → «luu-song-song: thu-tu»
+#   pha-thu-hang-mac-dinh (đổi hằng mặc định của lõi sau migration)           → không đỏ: «chuyen-doi-hang-doi» phải xanh
+#   pha-thu-bo-ep-rls (bỏ force row level security ở bản sao)                    → «cach-ly: muc-thue-phi»
+#   pha-thu-chuyen-doi-bo-tu-truoc (migration không ghi mức «từ trước»)          → «chuyen-doi-ve-tay-bang: <mã tin>»
+#   pha-thu-khach-thay-ve-tay (dữ liệu gửi khách mang price_set_at)              → «ranh-gioi-khach: price_set_at»
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E1
+    paths: [src/modules/company-config/fee-schedule.ts, src/modules/company-config/fee-version*.ts]
+    expected: "exit 0; ca 'chon-muc-18-o' duyệt đủ 18 ô (in «18 ô»), mỗi ô đúng mức viết tay, lúc bằng lúc bắt đầu thuộc mức mới, lúc rỗng thuộc mức cũ nhất, không mức nào thì mặc định; ca 've-tay-18-o' đúng số đồng viết tay mỗi ô (mặc định 2.895.000.000). Chiều đỏ: pha-thu-bien-mo đỏ với «chon-muc-18-o: dung-luc-muc-2»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E2
+    long_running: 60
+    paths: [src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**, db/migrations/**]
+    expected: "exit 0; ca 'luu-6-lan' có mặt và ok trên Postgres dãy V: sau lần đầu 2 mức (từ trước = mặc định, mới = môi giới 200) mang người và lúc; sau lần hai 3 mức, hai mức trước so trọn danh sách khoản bằng bản chụp trước; Lưu không đổi gì và gửi sai (400) giữ 3 mức; đổi tên khoản riêng thêm 1 mức; vai ứng dụng UPDATE và DELETE một mức bị từ chối; ca 'luu-song-song' (hai lần Lưu song song, lần đầu giữ khoá bằng pg_sleep) cho valid_from tăng theo thứ tự ghi và mức mới nhất bằng trọn mức đang áp; ca 'dua-gia-va-luu' ghi giá giữa lần Lưu chưa commit và assert tin ấy thuộc mức cũ (hành vi đã khai). Chiều đỏ: pha-thu-gio-truoc-khoa đỏ với «luu-song-song: thu-tu»; pha-thu-luu-khong-doi đỏ với «luu-6-lan: khong-doi 4 mức»; pha-thu-sua-muc đỏ với «luu-6-lan: muc-cu-giu-nguyen»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E3
+    long_running: 60
+    paths: [db/migrations/**, src/modules/listings/**, src/app/api/v1/listings/**]
+    expected: "exit 0; ca 'lua-ghi-10-o' duyệt đủ 10 lối (in «10 lối»), mỗi lối ghi qua cửa thật của nó (API sửa ô, API trang chi tiết, cửa nhập tệp, cửa tạo tin): sáu lối đổi giá hay điều kiện (kể cả rỗng thành có giá, nhập tệp tin mới) đặt price_set_at bằng clock_timestamp của lần ghi; nhập lại tệp cùng giá, đổi diện tích, đổi trạng thái, xác nhận giữ nguyên. Chiều đỏ: pha-thu-trigger-moi-cot đỏ với «lua-ghi-10-o: dien-tich»; pha-thu-bo-ep-old đỏ với «lua-ghi-10-o: gui-kem-cot»; nhập lại tệp không ghi lên dòng (cửa nhập đánh dấu «listed», xmin của dòng không đổi)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
+    long_running: 90
+    paths: [src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, src/modules/listings/**, src/modules/company-config/**, tests/e2e-db/lich-su-muc-thue-phi.spec.ts]
+    expected: "exit 0 ở bốn khổ 360, 414, 1024, 1440; ca 've-tay-giu-sau-doi-muc' so 15 ô số tiền viết tay: X 2,88 tỷ trước và sau đổi mức, 2,91 tỷ sau đặt lại; Y 2,91 tỷ; Z bằng Giá chào; W trống; tin của B 2,895 tỷ suốt; ca 'dong-ve-tay-tren-db' mở ngăn chi tiết của X, Y, V, Z, W trên Postgres thật và so chuỗi dòng viết tay của cả 5 (dữ liệu do cửa ghi thật tạo, không viết tay theo dáng bên đọc). Chiều đỏ: pha-thu-muc-dang-ap đỏ với «ve-tay-giu-sau-doi-muc: X 2,91 tỷ»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4-ui
+    criterion: AC-4
+    executor: ui-check
+    layer: ui-observed
+    target: http://127.0.0.1:3489/inventory
+    paths: [src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, src/modules/listings/ui/**]
+    steps:
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — the spec makes its own sample companies, signs each role in through the shared sign-in door, and saves the frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "Open E4-truoc-1440.png, E4-sau-1440.png, E4-dat-lai-1440.png and E4-sau-360.png"
+    question: "Ở Bảng hàng của sàn A, cột Về tay của tin X có giữ 2,88 tỷ sau khi Quản trị sàn đổi Phí môi giới về 1% (khung sau) và chỉ đổi thành 2,91 tỷ sau khi X được đặt giá lại (khung đặt lại), trong khi tin Y đặt sau lần đổi hiện 2,91 tỷ? Ở 360 thẻ điện thoại có cùng số? Nêu khung nào lệch."
+    expected: "Mọi khung khớp"
+    evidence_required: [run_id, screenshot, observed, verdict]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E5
+    paths: [src/modules/listings/ui/**, src/modules/company-config/**, ontology/labels.yaml]
+    expected: "exit 0; ca 'dong-ve-tay-5-tin' so chuỗi dòng viết tay của X (kèm «mức cũ»), Y (không «mức cũ»), Y' (mức chỉ khác tên khoản: không «mức cũ»), V («theo mức từ trước»), Z («Về tay bằng Giá chào (Không bao phí)»), W (không có dòng); dòng chỉ kê khoản đang bật; ca 'chu-tu-bang-nhan' không có chữ viết cứng ngoài bảng nhãn và tệp chữ. Chiều đỏ: kê cả khoản đang tắt ở bản sao → 'dong-ve-tay-5-tin' đỏ nêu «Lệ phí trước bạ»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5-ui
+    criterion: AC-5
+    executor: ui-check
+    layer: ui-observed
+    target: http://127.0.0.1:3489/inventory
+    paths: [src/modules/listings/ui/**]
+    steps:
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the detail-panel frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "Open E5-X-1440-sang.png, E5-X-1440-toi.png, E5-Y-1440-sang.png, E5-V-1440-sang.png, E5-Z-1440-sang.png, E5-W-1440-sang.png and E5-X-360-sang.png"
+    question: "Trong ngăn chi tiết của tin X, dưới Giá chào có dòng «Về tay 2,88 tỷ · theo mức từ <ngày>: Thuế TNCN 2% · Phí môi giới 2%» kèm chữ «mức cũ», đọc được ở nền sáng và tối, và ở 360 dòng xuống hàng mà không cắt chữ? Tin Y có dòng tương tự với Phí môi giới 1% và KHÔNG có «mức cũ»; tin V ghi «theo mức từ trước»; tin Z có dòng «Về tay bằng giá chào (Không bao phí)»; tin W không có dòng Về tay? Nêu khung nào lệch."
+    expected: "Mọi khung khớp"
+    evidence_required: [run_id, screenshot, observed, verdict]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E6
+    paths: [src/modules/company-config/ui/**]
+    expected: "exit 0; ca 'cac-muc-12-o' duyệt 4 vai × 3 sàn (in «12 ô»): A 3 dòng, dòng đầu «Đang áp», dòng cuối «từ trước»; C «Sàn chưa đổi mức lần nào»; D 10 dòng + «Xem thêm» mở thêm 2; không ô sửa, không «…» trong khung; ca 'ghep-framed-list' khung dựng bằng FramedList. Chiều đỏ: sắp mức cũ trên đầu ở bản sao → 'cac-muc-12-o' đỏ nêu «Đang áp»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6-ui
+    criterion: AC-6
+    executor: ui-check
+    layer: ui-observed
+    target: http://127.0.0.1:3489/company-layer?part=fee-schedule
+    paths: [src/modules/company-config/ui/**]
+    steps:
+      - "From the repo root, with lane L Postgres up (DB_PORT 5585), run: LSMTP_HO_SO_ANH=1 bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4 — it also saves the fee part frames below in _acceptance/lich-su-muc-thue-phi/evidence/"
+      - "Open E6-A-1440-sang.png, E6-A-1440-toi.png, E6-A-360-sang.png and E6-C-1440-sang.png"
+    question: "Dưới khung các khoản của phần Thuế phí có khung «Các mức đã áp» cùng dáng khung các khoản (lề, bo góc, cỡ chữ), mức mới nhất trên đầu ghi «Đang áp», mỗi dòng có khoảng ngày, người đổi và các khoản đang bật; sàn C ghi «Sàn chưa đổi mức lần nào»? Nêu khổ và chế độ màu nào lệch."
+    expected: "Mọi khung khớp"
+    evidence_required: [run_id, screenshot, observed, verdict]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E7
+    long_running: 60
+    paths: [db/migrations/**, src/modules/company-config/fee-schedule.ts]
+    expected: "exit 0; ca 'chuyen-doi-ve-tay-bang' chạy nhánh chính trước migration, chụp Về tay từng tin, chạy migration, so lại từng tin (in số tin = số tin của bộ mẫu + bảng ca); ca 'chuyen-doi-tu-truoc' mỗi sàn đúng một mức «từ trước» bằng trọn mức đang áp; ca 'chuyen-doi-luc-dat-gia' price_set_at = updated_at cũ và updated_at không đổi; mọi sàn (kể cả sàn mặc định) đúng một mức «từ trước»; ca 'chuyen-doi-hang-doi' đổi hằng mặc định của lõi ở bản sao sau migration và Về tay của tin ở sàn mặc định giữ nguyên; ca 'mac-dinh-sql-bang-loi' so hằng của hàm SQL với defaultFeeSchedule(). Chiều đỏ: pha-thu-chuyen-doi-bo-tu-truoc đỏ với «chuyen-doi-ve-tay-bang: <mã tin>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E8
+    long_running: 60
+    paths: [db/migrations/**, db/tests/**, db/scripts/cach-ly.sh]
+    expected: "exit 0 trên Postgres dãy V; dòng 'ok muc-thue-phi' có mặt; ca mới duyệt 8 ô (B không thấy, không chèn mức của A, không đọc price_set_at của tin A); bảng có company_id, row level security bật và ép buộc, vai ứng dụng chỉ select, insert. Chiều đỏ: tệp phá thử pha-thu-bo-ep-rls làm bộ kiểm đỏ với «cach-ly: muc-thue-phi»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9-db
+    criterion: AC-9
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9-db
+    long_running: 60
+    paths: [db/migrations/**, src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**]
+    expected: "exit 0; ca 'vai-16-o' duyệt 4 vai × 2 thao tác ở API và cơ sở dữ liệu (in «16 ô»): bốn vai đọc được các mức; chỉ Quản trị sàn thêm mức qua Lưu; ba vai còn lại 403 ở API và bị chặn chèn thẳng dưới vai ứng dụng. Chiều đỏ: mở chèn mức cho TeamLead ở bản sao → 'vai-16-o' đỏ nêu «TeamLead thêm»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E9
+    paths: [src/modules/sharing/**, src/app/(app)/sent/**]
+    expected: "exit 0; ca 'ranh-gioi-khach' quét các tệp thuộc phạm vi trang khách của SP-4 và không thấy price_set_at, Về tay, mã khoản và tỉ lệ, chữ «theo mức» (4 nhóm chữ cấm, mỗi nhóm một assert); ca đối chứng dương: cùng phép quét thấy đủ 4 nhóm trong tệp nội bộ; ca 'noi-hang-16' xanh khi chưa có trang khách và đỏ kèm lời dặn khi có. Chiều đỏ: pha-thu-khach-thay-ve-tay (một tệp trang khách mang priceSetAt) bị bắt với «price_set_at» (thu phạm vi 30/11, chủ kho duyệt)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E10
+    paths: [ontology/**, src/generated/**, wiki/**, design/screens/**]
+    expected: "exit 0; ca 'mo-hinh-co-muc' FeeScheduleVersion và Listing.priceSetAt có trong mã sinh, khai riêng của ta, có nhãn trong labels.yaml và mục glossary; ca 'luat-ve-tay-theo-luc-dat' luật fee-net-to-seller nhắc mức lúc đặt giá; ca 'so-man-co-khung' sổ màn có «Các mức đã áp» và dòng Về tay; ca 'dinh-chinh-hang-10' sổ bang-hang-du-lieu-that có dòng đính chính trỏ lich-su-muc-thue-phi. Chiều đỏ: bỏ nhãn FeeScheduleVersion ở bản sao → 'mo-hinh-co-muc' đỏ nêu «FeeScheduleVersion»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10-check
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.script.check
+    paths:
+      - "src/modules/company-config/**"
+      - "src/app/api/v1/company/fee-schedule/**"
+      - "db/migrations/**"
+      - "src/modules/listings/**"
+      - "src/app/api/v1/listings/**"
+      - "src/app/(app)/inventory/**"
+      - "src/app/(app)/inventory-fees.ts"
+      - "src/app/(app)/inventory-sample-data.ts"
+      - "src/app/(app)/inventory-sample-rows.ts"
+      - "src/app/(app)/inventory-source.ts"
+      - "src/app/(app)/inventory-view.ts"
+      - "tests/e2e-db/lich-su-muc-thue-phi.spec.ts"
+      - "ontology/**"
+      - "db/tests/**"
+      - "db/scripts/cach-ly.sh"
+      - "src/modules/sharing/**"
+      - "src/app/(app)/sent/**"
+      - "src/generated/**"
+      - "wiki/**"
+      - "design/screens/**"
+      - "design/patterns/danh-sach-khung.md"
+    expected: "exit 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6-khuon
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/danh-sach-khung.md", "src/modules/company-config/ui/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm danh-sach-khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5-db
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/lich-su-muc-thue-phi/rang/chay.sh E4
+    long_running: 90
+    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/inventory-fees.ts, src/app/(app)/inventory-sample-data.ts, src/app/(app)/inventory-sample-rows.ts, src/app/(app)/inventory-source.ts, src/app/(app)/inventory-view.ts, db/migrations/**]
+    expected: "exit 0; ca 'dong-ve-tay-tren-db' trên Postgres dãy V: tin X, Y, V, Z, W do cửa ghi thật tạo; chuỗi dòng ở ngăn chi tiết của cả 5 khớp chuỗi viết tay (X «mức cũ», Y không, V «theo mức từ trước», Z Không bao phí, W không dòng). Chiều đỏ: đọc mức đang áp thay mức lúc đặt giá ở bản sao → đỏ với «dong-ve-tay-tren-db: Y mức cũ»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

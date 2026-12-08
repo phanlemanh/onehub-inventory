@@ -534,8 +534,11 @@ test("than-ho-so: status and price on one line, a fixed label column, two even l
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
       expect(labels.length, "label column measured").toBeGreaterThan(0);
       const want = width >= 768 ? 120 : 104;
+      // Rounded to the browser's layout unit (1/64 px): getBoundingClientRect adds float noise (2^-14 px) at a fractional x.
       for (const lw of labels)
-        expect(Math.abs(lw - want), `cột nhãn ${width}`).toBeLessThanOrEqual(8);
+        expect(Math.abs(Math.round(lw * 64) / 64 - want), `cột nhãn ${width}`).toBeLessThanOrEqual(
+          8,
+        );
       // (D) under 360 each listing takes two even lines.
       const items = await r.locator('[data-slot="listings-of-unit"] li').evaluateAll((els) =>
         els.map((el) => {
