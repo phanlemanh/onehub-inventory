@@ -68,7 +68,7 @@ human_signoff:
   run_id: 20261208012433
   exit_code: 0
   baseline: n-a
-  verifier: ui-check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-08T01:24:33Z
   carried_from_round: 1
   screenshot: evidence/E5-step2.png
