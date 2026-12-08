@@ -5,9 +5,9 @@ slug: loi-dua-ban-noi-dung-loi-goc
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-08
 design_doc: _acceptance/loi-dua-ban-noi-dung-loi-goc/design.md
 ---
 
