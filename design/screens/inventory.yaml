@@ -20,6 +20,8 @@ nut:
   - readCatalog
   - viewListings
   - importListings
+  - continueImport
+  - undoImport
   - addListingPhoto
   - updateListingPhoto
   - removeListingPhoto
