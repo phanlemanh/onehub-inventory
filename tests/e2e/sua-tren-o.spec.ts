@@ -235,14 +235,19 @@ test.describe("sua-tren-o", () => {
   test("dien-thoai-khong-sua", async ({ page }) => {
     test.skip(WIDE.has(width()), "phones only");
     // Row 2b: on a phone the region is a list of listing cards with no cell at all; nothing on a card edits, and
-    // tapping the card of 1101 opens its record, never an editor.
+    // tapping the card of 1101 opens its record, never an editor. Row 16 (AC-7 lối P2, the owner at its scope gate
+    // 08/12): the tick box at the card's top left, beside the card's link, is the one control a card has.
     await page.goto(`/inventory?role=ListAgent`);
     await rowsShown(page);
     await assertCardsNotTable(page, "dien-thoai-khong-sua");
     const controls = await page
       .locator('[data-slot="phone-list"] ul')
-      .locator("input, select, textarea, button, [role=combobox]")
-      .count();
+      .evaluate(
+        (ul) =>
+          [...ul.querySelectorAll("input, select, textarea, button, [role=combobox]")].filter(
+            (el) => el.closest('[data-slot="phone-card-select"]') === null,
+          ).length,
+      );
     expect(controls, "dien-thoai-khong-sua: an edit control on a card").toBe(0);
     await page
       .locator('[data-slot="phone-card"]')
