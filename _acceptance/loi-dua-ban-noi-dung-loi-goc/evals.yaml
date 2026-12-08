@@ -1,0 +1,123 @@
+schema_version: 1
+feature_slug: loi-dua-ban-noi-dung-loi-goc
+# Kế hoạch đo.
+#
+# Tên ca: mỗi ca mới mang tiền tố mã eval («E3 · staging · …»). Ca máy giả nằm trong khối
+# «loi-dua-ban-noi-dung-loi-goc · …» của tools/deploy/deploy.test.ts; ca khớp sổ tay nằm ở tools/deploy/so-tay-loi-goc.test.ts.
+#
+# Nguồn chữ: mọi lý do `vai` của trang sức khoẻ trong E1, E2, E7 lấy từ chính healthOf (src/modules/identity/health.ts)
+# với một kho giả — cửa từ chối vai, kết nối hỏng, không cấu hình, cấu hình hỏng — không gõ tay.
+#
+# Lỗi đăng nhập thử: lệnh giả bin/thu-dang-nhap (LOGIN_CHECK_CMD) in một dòng «<mã> <thông điệp>» khi ca đặt tệp
+# `thu-loi` của máy giả; dòng ấy đi qua đúng hàm phân loại mà lỗi của trình điều khiển pg đi qua. E8 đo hàm ấy trên
+# Postgres thật của dãy V (DB_PORT 5593), một cổng đóng và một máy nghe mà không trả lời.
+#
+# Ma trận ô:
+#   E1 (AC-1)  cửa từ chối vai × staging, production → kiem-nhanh đỏ ở lần đọc đầu, đúng 1 lần đọc; dòng đỏ khớp đúng một
+#              hàng sổ tay; hàng ấy có «SP-1», «không đưa bản», «người giữ kho mã»; không có «Đợi», «chạy lại», «xoay».
+#   E2 (AC-2)  bốn lý do của healthOf × dòng đỏ kiem-nhanh → mỗi dòng khớp đúng một hàng; chỉ hàng «không nối được» có lời
+#              dặn đợi, chạy lại, xoay; mọi dòng đỏ kiem-nhanh mà len-ban.mjs có thể in cho ok khác true đều có hàng.
+#   E3 (AC-3)  28P01 × staging, production → stderr đúng dòng «… vai chưa đăng nhập được bằng mật khẩu này», 1 alter.
+#   E4 (AC-4)  ECONNREFUSED · hết giờ · mã bộ gom khác (XX000) × staging, production, thông điệp chứa mật khẩu và chuỗi nối
+#              → stderr «… đăng nhập thử lỗi khác mật khẩu: <lý do>» có «***», không có giá trị; 1 alter; chờ như cũ.
+#   E5 (AC-5)  mãi không đăng nhập được, lỗi cuối là lỗi khác mật khẩu × staging, production → dòng đỏ đuôi «— lỗi cuối:
+#              <lý do>»; dòng cuối DỪNG giữ nguyên; không cach-ly, không vercel; lỗi cuối 28P01 → đuôi «mật khẩu chưa
+#              khớp»; hàng sổ tay của dòng đỏ ấy có hai ca và ca «lỗi khác» không có «xoay».
+#   E6 (AC-6)  mọi ca E3–E5: stdout, stderr và nhật ký cuộc gọi của máy giả không chứa LOGIN_DB_PASSWORD, MIGRATE_DATABASE_URL,
+#              LOGIN_DATABASE_URL.
+#   E7 (AC-7)  healthOf với kết nối hỏng, hai lần rồi đạt → kiem-nhanh đọc 3 lần và đạt; hai chiều bằng rang/hai-chieu.mjs.
+#   E8 (AC-8)  Postgres thật: mật khẩu sai → matKhau true, mã 28P01; cổng đóng → matKhau false, lý do «từ chối nối»;
+#              máy nghe không trả lời → matKhau false, lý do «hết giờ»; không lý do nào chứa mật khẩu.
+#
+# Chiều đỏ (rang/hai-chieu.mjs, mỗi bản sao một chỗ phá, mỗi bản phải đỏ với đúng tên ca ghim):
+#   - E1/E2: bản sao sổ tay bỏ hàng cửa cách ly → ca E1 đỏ «không hàng nào khớp»; nới hàng đợi về «sức khoẻ ok khác true»
+#     → ca E2 đỏ «khớp hai hàng».
+#   - E3–E6: bản sao len-ban.mjs bỏ lý do khỏi dòng stderr → ca E4 đỏ; bỏ «— lỗi cuối» → ca E5 đỏ; bỏ redact → ca E6 đỏ.
+#   - E7: bản sao health.ts đổi chữ hằng, len-ban.mjs giữ nguyên → ca E7 đỏ.
+#   - E8: bản sao hàm phân loại coi mọi lỗi là mật khẩu → ca E8 đỏ.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts tools/deploy/deploy.test.ts -t "E1 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts"]
+    expected: >-
+      exit 0. Ca «E1 · staging» và «E1 · production»: kiem-nhanh ĐỎ ở lần đọc đầu với lý do sinh từ healthOf khi cửa từ
+      chối vai, đúng 1 lần đọc sức khoẻ bản mới; dòng đỏ khớp đúng một hàng bảng «Đỏ thì làm gì»; hàng ấy chứa «SP-1»,
+      «không đưa bản», «người giữ kho mã» và không chứa «Đợi», «chạy lại», «xoay». Chiều đỏ: sổ tay bỏ hàng ấy → ca đỏ
+      với «không hàng nào khớp».
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts -t "E2 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts"]
+    expected: >-
+      exit 0. Bốn lý do của healthOf (không nối được · cửa từ chối vai · chưa cấu hình · không đọc được cấu hình) → bốn
+      dòng đỏ kiem-nhanh, mỗi dòng khớp đúng một hàng; chỉ hàng của «không nối được cơ sở dữ liệu» chứa «Đợi», «chạy
+      lại», «xoay». Chiều đỏ: hàng đợi khớp lại «sức khoẻ ok khác true» chung → ca đỏ «khớp hai hàng».
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E3 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Ca «E3 · <ENV>: đăng nhập thử lỗi 28P01 …» × staging, production: stderr đúng dòng «deploy <ENV>:
+      vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này», đúng 1 «psql vai». Các ca E3 của hàng
+      trước (bản mới đọc lại khi vai không nối) giữ xanh.
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E4 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Ba lỗi (ECONNREFUSED · hết giờ · XX000 của bộ gom) × staging, production, thông điệp chứa mật khẩu và chuỗi
+      nối: stderr có dòng «deploy <ENV>: vai-dang-nhap đặt mật khẩu — đăng nhập thử lỗi khác mật khẩu: <lý do>», lý do
+      gọi tên loại lỗi và có «***»; đúng 1 «psql vai»; bước chờ rồi đi tiếp khi vai vào được. Các ca E4 của hàng trước giữ
+      xanh. Chiều đỏ: dòng stderr không mang lý do → ca đỏ.
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: npx vitest run tools/deploy/deploy.test.ts tools/deploy/so-tay-loi-goc.test.ts -t "E5 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md"]
+    expected: >-
+      exit 0. Mãi không đăng nhập được, KIEM_NHANH_LAN=3, × staging, production: dòng «deploy <ENV>: vai-dang-nhap ĐỎ —
+      đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây — lỗi cuối: <lý do>» (lỗi khác: lý do có «***»;
+      28P01: «mật khẩu chưa khớp»); dòng cuối «DỪNG ở vai-dang-nhap — tên miền không đổi»; không cach-ly, không vercel.
+      Hàng sổ tay của dòng đỏ ấy có ca «mật khẩu chưa khớp» và ca «lỗi khác», ca sau không chứa «xoay». Chiều đỏ: bỏ
+      «— lỗi cuối» → ca đỏ.
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: npx vitest run tools/deploy/deploy.test.ts -t "E6 ·" --coverage.enabled=false --reporter=verbose
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Mỗi lỗi của E3–E5 với thông điệp chứa cả ba giá trị: stdout, stderr và nhật ký cuộc gọi của máy giả (dòng
+      lệnh mọi tiến trình con) không chứa LOGIN_DB_PASSWORD, MIGRATE_DATABASE_URL, LOGIN_DATABASE_URL. Chiều đỏ: bỏ redact
+      khỏi lý do → ca đỏ gọi tên giá trị lộ.
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/loi-dua-ban-noi-dung-loi-goc/rang/hai-chieu.mjs E7
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts", "src/modules/identity/health.ts", "src/modules/identity/health.test.ts", "_acceptance/loi-dua-ban-noi-dung-loi-goc/rang/**"]
+    expected: >-
+      exit 0. Chiều xanh: ca «E7 · …» của deploy.test.ts dựng sức khoẻ bản mới bằng healthOf với kết nối hỏng hai lần rồi
+      đạt → kiem-nhanh đạt ở lần đọc thứ ba. Chiều đỏ: trên bản sao kho mà hằng chữ trong health.ts đổi (len-ban.mjs giữ
+      nguyên), cùng ca ấy đỏ và tên ca «E7 ·» có trong đầu ra. Script in «E7 hai chiều: xanh trên vật, đỏ trên bản sao».
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: DB_LANE=${DB_LANE:-v} DB_PORT=${DB_PORT:-5593} node _acceptance/loi-dua-ban-noi-dung-loi-goc/rang/thu-that.mjs
+    layer: backend-effect
+    paths: ["tools/deploy/len-ban.mjs", "_acceptance/loi-dua-ban-noi-dung-loi-goc/rang/**"]
+    expected: >-
+      exit 0. Trên Postgres thật của dãy (DB_PORT): đăng nhập bằng mật khẩu sai → loginProbe trả ok false, matKhau true,
+      lý do mang 28P01; tới một cổng đóng → matKhau false, lý do «từ chối nối»; tới một máy nghe mà không trả lời →
+      matKhau false, lý do «hết giờ»; không lý do nào chứa mật khẩu đã dùng. Chiều đỏ: script chạy cùng ba ca với một
+      bộ phân loại hỏng (coi mọi lỗi là mật khẩu) và phải thấy hai ca đỏ.
