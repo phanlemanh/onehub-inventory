@@ -57,6 +57,7 @@ import {
   listingView,
   type FullRecordInput,
 } from "./listing-record";
+import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
@@ -215,7 +216,7 @@ export function InventoryGrid({
   const pick = useRowPick();
   const pickDraft = pick?.draft ?? null;
   const record = useMemo(() => {
-    const opened = listingRecord(headers, fullRecord, askWords);
+    const opened = listingRecord(headers, recordInputFor(fullRecord, live), askWords);
     const words = fullRecord?.draft;
     const listingDraft =
       draftFilled && fullRecord && words
@@ -223,7 +224,7 @@ export function InventoryGrid({
         : undefined;
     if (pickDraft) return { ...opened, draft: () => pickDraft };
     return listingDraft ? { ...opened, draft: listingDraft } : opened;
-  }, [headers, fullRecord, askWords, draftFilled, pickDraft]);
+  }, [headers, fullRecord, live, askWords, draftFilled, pickDraft]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);
   useEffect(() => {

@@ -635,6 +635,16 @@ concepts:
     own: true
     pref: Các lần chào
     en: Listings of the unit
+  ListingEvent:
+    kind: entity
+    own: true
+    pref: Việc đã ghi
+    en: Recorded event
+  ListingHistory:
+    kind: surface
+    own: true
+    pref: Lịch sử
+    en: History
   WithdrawnReason:
     kind: field
     own: true

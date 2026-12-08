@@ -12,6 +12,7 @@ import {
 
 import type { InventoryData } from "./inventory-data";
 import { readInventory } from "./inventory-read";
+import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
 import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
@@ -34,6 +35,16 @@ export {
 } from "./saved-views-http";
 
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
+// The one writer of a listing's history (row 3c): rows 12 and 15 call it, never a second insert.
+export { recordListingEvents } from "./record-events";
+export {
+  createEventsHandlers,
+  HISTORY_LIMIT,
+  type EventView,
+  type EventsDeps,
+  type EventsHandlers,
+  type HistoryBody,
+} from "./events-http";
 
 // Row 12 (them-can): searching a unit by its code for adding a unit, with the open listing on it.
 export {
@@ -117,6 +128,14 @@ export function unitSearchHandlers(): UnitSearchHandlers {
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let historyHandlers: EventsHandlers | undefined;
+
+/** The handler behind GET /api/v1/listings/{id}/events (row 3c): a unit's history. */
+export function eventsHandlers(): EventsHandlers {
+  historyHandlers ??= createEventsHandlers({ door: actionDoor, withCompany });
+  return historyHandlers;
 }
 
 let photoHandlersCache: PhotoHandlers | undefined;

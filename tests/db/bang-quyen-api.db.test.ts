@@ -17,6 +17,7 @@ import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createEventsHandlers } from "@/modules/listings/events-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
@@ -55,9 +56,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
 // removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles; plus row 13a's
 // seven contact doors (two of viewContacts, one of createContact, two of updateContact, one each of removeContact and
-// mergeContacts) × 4 roles; row 16: + 2 doors (POST and GET /api/v1/share-links) × 4 roles. Merge of 08/12
-// (supervisor's rule): the 140 on main plus row 13a's +28 plus row 16's +8.
-const API_CELLS = 176;
+// mergeContacts) × 4 roles; plus row 3c's history door of viewListings × 4 roles; row 16: + 2 doors (POST and GET
+// /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
+// plus row 16's +8.
+const API_CELLS = 180;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -111,6 +113,11 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
+  // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
+  const history = createEventsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   // Row 11: the import doors. Each handler opens its door before it reads the body, so an empty body answers 403 when
   // refused and 400 (or 404 for an import that does not exist) when allowed — nothing is written either way.
   const imports = createImportsHandlers({
@@ -277,6 +284,11 @@ async function apiWorld(suffix: string) {
             { version: 1, change: { field: "listPrice", listPrice: 2_800_000_000 } },
             cookie,
           ),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/events":
+        return history.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/events`, "GET", undefined, cookie),
           NO_LISTING,
         );
       case "GET /api/v1/listings/[id]/photos":

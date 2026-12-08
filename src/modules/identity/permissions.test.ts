@@ -165,6 +165,8 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 3c: a unit's history, read like the listing.
+  "GET /api/v1/listings/[id]/events",
   // Row 12: searching a unit by its code for adding a unit.
   "GET /api/v1/catalog/units",
   "POST /api/v1/listings",

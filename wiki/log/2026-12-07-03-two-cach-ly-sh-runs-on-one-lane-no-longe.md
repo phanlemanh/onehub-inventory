@@ -1,0 +1,1 @@
+Two cach-ly.sh runs on one lane no longer drop each other's scratch databases (each run labels them with its pid; fresh_db refuses a leftover database another session still uses, and a name over 63 characters), and migrate.sh stops on a short ledger read instead of applying 001 again: the real root of the ap-hai-lan reds of row 19b — PR #216
