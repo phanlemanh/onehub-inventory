@@ -148,7 +148,14 @@ async function handleOnEdge(page: Page): Promise<{ framed: boolean; hint: string
   const on = await columnLuminance(page, sides);
   const side = [0, 1, 2, 3, on.length - 4, on.length - 3, on.length - 2, on.length - 1];
   const change = Math.max(...side.map((c) => Math.abs((on[c] ?? 0) - (away[c] ?? 0))));
-  const hint = await page.locator('[data-slot="second-column-rail"]').getAttribute("title");
+  // Row IA-3: the hint is a tooltip shown at once on the handle (like the Verve template), no longer a title.
+  await page.locator('[data-slot="second-column-rail"]').hover();
+  const tip = page.locator('[role="tooltip"]').filter({ visible: true }).first();
+  const shown = await tip
+    .waitFor({ timeout: 2000 })
+    .then(() => true)
+    .catch(() => false);
+  const hint = shown ? ((await tip.textContent()) ?? "").trim() : null;
   return { framed: change >= 8, hint };
 }
 
