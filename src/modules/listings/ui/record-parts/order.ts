@@ -5,6 +5,11 @@
 import type { ComponentType } from "react";
 
 import { useConfirmAction } from "./confirm";
+import { DraftOffer } from "./draft-offer";
+import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
+import { useDraftSummary, type DraftSummary } from "./draft-summary";
+import { forgetPickedListing, setPickedListing } from "./more-in-view";
+import { DraftUnit } from "./draft-unit";
 import { RecordHistory } from "./history";
 import { useMoreActions } from "./more";
 import { RecordNet } from "./net";
@@ -12,8 +17,9 @@ import { RecordOwner } from "./owner";
 import { RecordPhotoManager } from "./photo-manager";
 import { RecordPhotos } from "./photos";
 import { RecordQuickEdit } from "./quick-edit";
-import { useReadyAction } from "./ready";
-import type { RecordAction, RecordPartProps } from "./types";
+import { RecordReadyLabel, useReadyAction } from "./ready";
+import { RecordReuse } from "./reuse";
+import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
 
 /** A part the frame draws itself (the summary, the unit, the listings): rows add to it only through a button slot. */
 export interface FramePart {
@@ -48,7 +54,7 @@ export const RECORD_PARTS: readonly RecordPart[] = [
 
 /** The button slots: where a row asks the frame for a button, and which row fills each. */
 export const RECORD_BUTTON_SLOTS = {
-  /** At the head of the freshness and completeness part (row 15: the ready-to-list button). */
+  /** At the end of the freshness and completeness part, beside its label (row 15: the move-to-Active button). */
   ready: { slot: "record-ready", row: "15", use: useReadyAction },
   /** At the head of the open listing part, before the edit button (row 3c: the confirmed-with-owner button). */
   confirm: { slot: "record-confirm", row: "3c", use: useConfirmAction },
@@ -56,6 +62,13 @@ export const RECORD_BUTTON_SLOTS = {
   string,
   { slot: string; row: string; use: (props: RecordPartProps) => RecordAction | null }
 >;
+
+/** At the end of the freshness and completeness part (row 15, Hỏi-9): the ready-to-list label of a listing not on sale. */
+export const RECORD_READY_LABEL: {
+  slot: string;
+  row: string;
+  Component: ComponentType<RecordPartProps>;
+} = { slot: "record-ready-label", row: "15", Component: RecordReadyLabel };
 
 /** The record head's «…» (row 12: «Gắn sang căn khác»). */
 export const RECORD_MORE: {
@@ -70,3 +83,45 @@ export const RECORD_QUICK_EDIT: {
   row: string;
   Component: ComponentType<RecordPartProps>;
 } = { slot: "record-quick-edit", row: "3d", Component: RecordQuickEdit };
+
+/**
+ * A draft slot of a new record (VP10-4, design/patterns/ho-so-can.md, draft state): its rows stand inside one of the
+ * frame's parts, which shows only while the slot gives something.
+ */
+export interface DraftSlot {
+  slot: string;
+  /** The frame part (a row of «Thứ tự phần») whose rows the slot gives. */
+  part: string;
+  row: string;
+  Component: ComponentType<DraftPartProps>;
+}
+
+/** The draft slots, top to bottom, in the order of the read record's parts. */
+export const RECORD_DRAFT_PARTS: readonly DraftSlot[] = [
+  { slot: "draft-unit", part: "listing-unit", row: "12", Component: DraftUnit },
+  { slot: "draft-offer", part: "listing-offer", row: "12", Component: DraftOffer },
+  { slot: "record-reuse", part: "listings-of-unit", row: "12", Component: RecordReuse },
+];
+
+/** The one button at the foot of the draft (row 12: label SaveListing), drawn by the frame as the record's primary button. */
+export const RECORD_DRAFT_SAVE: {
+  slot: string;
+  row: string;
+  filled: boolean;
+  use: (props: DraftPartProps) => RecordAction | null;
+} = { slot: "draft-save", row: "12", filled: DRAFT_SAVE_FILLED, use: useDraftSave };
+
+/** Inside the draft's summary (row 12): «project · kind of property» of the chosen unit and the typed price (AC-1). */
+export const RECORD_DRAFT_SUMMARY: {
+  slot: string;
+  row: string;
+  use: (props: DraftPartProps) => DraftSummary | null;
+} = { slot: "draft-summary", row: "12", use: useDraftSummary };
+
+/** Row 12: the body writes the listing in view here, so the head's «…» acts on it (more-in-view.ts, decision -54). */
+export const RECORD_MORE_IN_VIEW: {
+  slot: string;
+  row: string;
+  pick: (viewId: string, listingId: string) => void;
+  forget: (viewId: string) => void;
+} = { slot: "record-more", row: "12", pick: setPickedListing, forget: forgetPickedListing };

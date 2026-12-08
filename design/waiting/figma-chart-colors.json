@@ -1,0 +1,11 @@
+{
+  "id": "figma-chart-colors",
+  "question": "Lấy năm màu biểu đồ của Figma (#0246ff, #823b00, #004356, #e54abb, #a5795f; có bản tối riêng) thay năm màu OneHub hiện tại (xanh, lục lam, mơ, hồng, ngọc)?",
+  "recommendation": "lấy theo Figma",
+  "basis": "chủ kho chốt 02/12 Figma là chuẩn màu; chưa màn nào của kho vẽ biểu đồ, nên đổi lúc này không chạm màn nào; Figma có sẵn bản tối cho cả năm màu, kho hiện không có",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
+}

@@ -30,11 +30,12 @@ import {
   attributeOfColumn,
 } from "./attribute-cells";
 import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribute-differs-mark";
-import { EditOneProvider } from "./unit-attributes-edit";
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { samplePhotoSource } from "./photos/sample-source";
+import { PhotoSourceProvider } from "./photos/source";
 import type { SavedView } from "../saved-view";
 
 import {
@@ -50,6 +51,7 @@ import {
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
 import { recordInputFor } from "./sample-record";
+import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
@@ -57,6 +59,8 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
+import { openingFilters, readFilterAddress } from "./filter-address";
+import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
@@ -94,6 +98,7 @@ export function InventoryGrid({
   reloadLabel,
   emptyLink,
   filters,
+  addressFilters,
   staleLinkNote,
   savedViews,
   openView,
@@ -128,6 +133,11 @@ export function InventoryGrid({
   emptyLink?: { lead: string; word: string; href: string };
   /** Column filters the grid opens with (a status shortcut, or the top-bar search of row 3f). */
   filters?: ColumnFilters;
+  /**
+   * The address's `filter=` values (row VP11-3, AC-7, AC-8), read once on this grid's own columns over `filters`; empty
+   * while a saved view is open.
+   */
+  addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
   /** The person's saved views (row 2c); null when their roles cannot save one. */
@@ -165,8 +175,6 @@ export function InventoryGrid({
     catalog: Readonly<Record<string, CatalogAttributes>>;
     look?: MarkLook;
     more?: boolean;
-    /** Variant (b) of the record's edit button (`?edit=one`): one edit button for the unit and the listing together. */
-    editOne?: boolean;
   };
 }) {
   const router = useRouter();
@@ -179,6 +187,8 @@ export function InventoryGrid({
     setCurrent(state);
   }
   const [realDoor] = useState(() => (live && !door ? httpSaveDoor() : undefined));
+  // Row 15: the record's photos come from /api/v1 when live, from the sample photos on the sample company.
+  const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
   const place = usePlaceChange();
   const [view, setView] = useState<GridView | null>(null);
   const saved = useMemo(() => (openView ? gridView(openView.view) : undefined), [openView]);
@@ -192,10 +202,15 @@ export function InventoryGrid({
     setChanged(changed && openHref ? { href: openHref, mark: copy?.changed ?? "" } : null);
   }, [changed, openHref, setChanged, copy]);
   useEffect(() => () => setChanged(null), [setChanged]);
-  const record = useMemo(
-    () => listingRecord(headers, recordInputFor(fullRecord, live), askWords),
-    [headers, fullRecord, live, askWords],
-  );
+  // A new record opens as a draft in the same panel only once its save slot is filled (VP10-4, Hỏi-2).
+  const draftFilled = useDraftSaveFilled();
+  const record = useMemo(() => {
+    const opened = listingRecord(headers, recordInputFor(fullRecord, live), askWords);
+    const words = fullRecord?.draft;
+    return draftFilled && fullRecord && words
+      ? { ...opened, draft: () => listingDraftView(fullRecord.labels, words) }
+      : opened;
+  }, [headers, fullRecord, live, askWords, draftFilled]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);
   useEffect(() => {
@@ -236,6 +251,23 @@ export function InventoryGrid({
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
   const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
+  // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
+  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [unapplied, setUnapplied] = useState(fromAddress.dropped);
+  const [openedAt] = useState(place.reopened);
+  const [fromAddressFilters] = useState(() =>
+    openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
+  );
+  const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
+  const writeAddress = useFilterAddress({
+    columns,
+    view,
+    opening: initialFilters ?? {},
+    place: geo.place,
+    active: !openView,
+    held: geo.held,
+  });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
@@ -311,7 +343,7 @@ export function InventoryGrid({
     attributes: attributeEdit,
   });
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, revertAttribute } = edit;
+  const { writeListing, savedListing, refusalOf, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -389,18 +421,19 @@ export function InventoryGrid({
         ? {
             write: writeListing,
             saved: savedListing,
+            refusal: refusalOf,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, detailsTick],
+    [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
     current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
   return (
     <MarkLookProvider value={look}>
-      <EditOneProvider value={unitAttributes?.editOne === true}>
+      <PhotoSourceProvider source={photoSource}>
         <DetailsEditProvider api={detailsApi}>
           {edit.dialogs}
           <DataRegion
@@ -413,10 +446,21 @@ export function InventoryGrid({
             onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
             record={record}
             emptyWhy={emptyWhy}
-            initialFilters={filters}
+            initialFilters={initialFilters}
             initialView={geo.view ?? saved}
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
+            unappliedFromAddress={
+              unapplied > 0
+                ? {
+                    count: unapplied,
+                    onRemove: () => {
+                      setUnapplied(0);
+                      writeAddress();
+                    },
+                  }
+                : undefined
+            }
             action={
               savedViews && copy
                 ? {
@@ -460,7 +504,7 @@ export function InventoryGrid({
             cellMark={unitAttributes ? cellMark : undefined}
           />
         </DetailsEditProvider>
-      </EditOneProvider>
+      </PhotoSourceProvider>
     </MarkLookProvider>
   );
 }

@@ -1,0 +1,63 @@
+schema_version: 1
+feature_slug: e2e-main-only
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Nền của PR: merge-base origin/main HEAD (hôm nay 5884faa1, merge của PR 153).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/sim.py e1
+    paths: [".github/workflows/ci.yml", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; ba dòng 'sim: pr: … e2e=skip …', 'sim: pr-draft: … e2e=skip …', 'sim: push-main: … e2e=run …' và dòng 'E1 ok: e2e skips on a pull request and a draft, runs on a push to main after quick; push triggers on main only'; trên workflow của nền đỏ với 'E1 HONG: e2e chay tren pull_request (pr)' (should-NOT-fire trên HEAD)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/sim.py e2
+    paths: [".github/workflows/ci.yml", "tools/ci_verdict.py", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; sáu dòng 'verdict: <sự kiện>, quick green: exit 0' / 'quick red: exit 1 — quick: failure — failed' cho pr, pr-draft, push-main, và dòng 'E2 ok: check waits for quick only; …'; trên bản ghép needs cũ đỏ với 'E2 HONG: check do tren pr khi quick xanh: e2e: skipped'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/same.py
+    paths: [".github/workflows/ci.yml", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; dòng 'same: base <8 hex>; code lines added 2, removed 2' với hai dòng + là \"if: github.event_name == 'push'\" và 'needs: [quick]', và dòng 'E3 ok: only e2e.if and check.needs changed; …'; không khoá nào khác của workflow đổi (should-NOT-fire)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/rules.py
+    paths: ["_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; dòng 'rules: main (active, default branch): ['check', 'gate']', một dòng cho mỗi ruleset khác không chứa e2e, và dòng 'E4 ok: ruleset main requires exactly check and gate; no active ruleset on main requires e2e or e2e-db; no classic protection'; đọc GitHub, chỉ đọc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/suite.py
+    paths: ["_acceptance/config.yaml", "Makefile", "mk/**", "package.json", "playwright.config.ts", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; dòng 'suite: npm run test:e2e = 'playwright test'' 'suite: playwright.config.ts filters: none' và 'E5 ok: each grading round runs executors.script.e2e (make e2e: the whole Playwright suite, no filter)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/e2e-main-only/rang/e6.sh
+    paths: ["tests/ci-yml-patch.test.ts", ".github/workflows/ci.yml", "_acceptance/ci-co-postgres/ci-yml.patch", "db/scripts/ci-thu.sh", "_acceptance/e2e-main-only/rang/e6.sh"]
+    expected: "exit 0; danh sách bài có '✓ … job e2e chi chay tren main sau khi gop, khong chay tren PR (chu kho 2026-12-01)', không bài nào 'failed' hay 'skipped'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/ci_run.py --wait 25
+    long_running: 30
+    paths: [".github/workflows/ci.yml", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; dòng 'ci-run: run <id> (…), event pull_request, head <8 hex của HEAD>', các dòng 'quick: completed/success', 'e2e: completed/skipped', 'check: completed/success', và dòng 'E7 ok: on this pull request's CI run quick succeeded, e2e was skipped and check succeeded without it'; commit được chấm phải đã đẩy lên PR"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: python3 _acceptance/e2e-main-only/rang/two_way.py
+    long_running: 30
+    paths: [".github/workflows/ci.yml", "tools/ci_verdict.py", "_acceptance/config.yaml", "_acceptance/e2e-main-only/rang/**"]
+    expected: "exit 0; dòng cuối 'two-way: 18/18 cases as expected'; mọi dòng bắt đầu 'ok  ', không dòng 'FAIL'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

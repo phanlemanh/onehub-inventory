@@ -13,15 +13,28 @@ nut:
   - activateListing
   - removeListing
   - viewOwnerPhone
+  - addListingOwner
+  - removeListingOwner
   - readCatalog
   - viewListings
   - importListings
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
+  - viewInternalPhotos
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
-hien: [Listing, Unit, ListingOwner, SavedView, ImportRun]
+hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto]
+# The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
+# no-results is the region's «no-match» (a filter that leaves no row).
 # The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of
-# _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md).
+# _acceptance/khung-luoi-va-ngan-chi-tiet-2/design.md); the draft and edit states (VP10-4, the state table of
+# _acceptance/khuon-tao-moi-va-luat-truong/design.md).
 states:
+  - loading
+  - empty
+  - error
+  - no-results
   - ho-so-dang-tai
   - ho-so-khe-rong
   - ho-so-khe-da-dien
@@ -29,3 +42,25 @@ states:
   - ho-so-khong-quyen
   - ho-so-khoa
   - ho-so-hai-nut-dien-thoai
+  - ho-so-ban-nhap
+  - ho-so-bo-ban-nhap
+  - ho-so-dang-sua
+  - ho-so-sua-loi
+  - ho-so-bo-thay-doi
+  - dang-loc
+  - loc-khong-ap-duoc
+# Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
+# A name ending in * is a prefix: the mark carries its value in its name.
+nut_ngoai_le:
+  - nut: "Khác danh mục: *"
+    kho: "1024,1440"
+    lan: khong-phien
+    ly_do: "Dấu «khác danh mục» trong ô (hàng 3h, tin rao giữ giá trị riêng): dấu của một giá trị, không phải nút việc; sổ thiết kế chưa có chỗ cho dấu trong ô"
+  - nut: Lấy lại danh mục
+    vai: "ListAgent,BuyerAgent,TeamLead"
+    kho: "1024,1440"
+    lan: khong-phien
+    ly_do: "Nút trong ô nổi của dấu «khác danh mục» (hàng 3h): đi theo dấu ở trên"
+  - nut: "Lần *"
+    lan: khong-phien
+    ly_do: "Dòng mở một lần chào khác trong phần «Các lần chào của căn» của hồ sơ căn (hàng 3b): đường mở như chữ mở trong ô, không phải nút việc; chỉ bảng mẫu có căn nhiều lần chào nên ngoại lệ chỉ áp ở làn không phiên"

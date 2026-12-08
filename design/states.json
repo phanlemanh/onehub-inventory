@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "required": ["loading", "empty", "error", "no-results"],
+  "exempt": {
+    "/": "the Today page shows only its title for now: no view of data yet",
+    "/login": "the sign-in form: no view of data",
+    "/members": "the list always holds at least the company admin who opens it and has no filter or search, so empty and no-results cannot be reached; its loading and error states are its own (data-state on the screen)",
+    "/nhap-tep": "a flow of steps: while it reads a file it shows a waiting table, and a file it cannot read is said on the step; it holds no list that can be empty or filtered",
+    "/proto/[slug]": "a development showcase (audience dev), never shown to a person who works",
+    "/proto/permitted-actions": "a development showcase (audience dev), never shown to a person who works"
+  }
+}

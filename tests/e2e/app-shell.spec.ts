@@ -18,6 +18,8 @@ const SCREENS = [
   { href: "/inventory", title: LABELS.Inventory.pref },
   { href: "/sent", title: LABELS.Sent.pref },
 ] as const;
+/** The rail: the working screens, then the settings entry at its end for every role (row IA-1, AC-1). */
+const RAIL = [...SCREENS.map((x) => x.href), "/settings"];
 
 /** Written first: the second column of each screen (status names from ontology/labels.yaml). */
 const STATUS_NAMES = [
@@ -201,10 +203,12 @@ test.describe("App Shell on a computer", () => {
         await page.goto(s.href);
         await expect(page.locator("h1")).toHaveText(s.title);
         const state = await railState(page);
-        expect(state.map((e) => e.href)).toEqual(SCREENS.map((x) => x.href));
+        expect(state.map((e) => e.href)).toEqual(RAIL);
         expect(state.every((e) => e.name.length > 0)).toBe(true);
         assertCurrent(state, s.href);
-        await expect(column(page)).toBeVisible();
+        // A screen with no places has no second column (owner, row VP13 Hỏi-1, lối A).
+        if (SECOND_COLUMN[s.href]!.length) await expect(column(page)).toBeVisible();
+        else await expect(column(page)).toHaveCount(0);
         await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
         if (s.href === "/inventory" && page.viewportSize()?.width === 1440)
           await shot(page, `inventory-1440-${colorScheme}`);
@@ -229,15 +233,22 @@ test.describe("App Shell on a computer", () => {
   test("the second column holds the places of each screen", async ({ page }) => {
     for (const s of SCREENS) {
       await page.goto(s.href);
+      await expect(page.locator("h1")).toHaveText(s.title);
       const names = await column(page).locator("a").allTextContents();
       expect(names.map((n) => n.trim())).toEqual(SECOND_COLUMN[s.href]);
       expect(names.some((n) => /\d/.test(n))).toBe(false);
-      if (SECOND_COLUMN[s.href]!.length === 0)
-        await expect(column(page)).toContainText(NO_SUB_ITEMS);
+      // No column at all where there are no places, so no «no sub-items» sentence either (row VP13 Hỏi-1, lối A).
+      if (SECOND_COLUMN[s.href]!.length === 0) {
+        await expect(column(page)).toHaveCount(0);
+        await expect(page.getByText(NO_SUB_ITEMS)).toHaveCount(0);
+      }
     }
     await page.goto("/inventory");
     await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    await expect(page).toHaveURL(/\/inventory$/);
+    // A status of the second column opens the inventory filtered on it. Written out, not built from the source's own
+    // link maker, so the test does not read back what it checks. Until VP11-2 (12-06) this line wanted the address
+    // without the status, already true before the click: it passed only when read before the page moved.
+    await expect(page).toHaveURL(/\/inventory\?status=Active$/);
   });
 
   test("the second column folds, stays folded after a reload, and opens again", async ({
@@ -335,7 +346,10 @@ test.describe("App Shell on a computer", () => {
     page,
   }) => {
     const height = page.viewportSize()!.height;
-    for (const s of SCREENS) {
+    // Every screen that has a second column; one with no places has none (row VP13 Hỏi-1, lối A).
+    const withColumn = SCREENS.filter((x) => SECOND_COLUMN[x.href]!.length > 0);
+    expect(withColumn.length, "no screen with a second column to measure").toBeGreaterThan(1);
+    for (const s of withColumn) {
       await page.goto(s.href);
       await expect(page.locator("h1")).toHaveText(s.title);
       assertOnEdge(await shellGeometry(page), height);

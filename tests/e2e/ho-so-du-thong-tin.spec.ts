@@ -224,8 +224,9 @@ test.describe("E7 · every listing of the unit, newest first", () => {
 // ---- E8 · read-only ------------------------------------------------------------------------------------------------
 
 // Ghim thành cột and Bỏ ghim change only how the record stands beside the grid, never the data (row 3a).
+// The two photo tabs, with their count, only switch which photos are shown (row 15).
 const ALLOWED_BUTTONS =
-  /^(Trước|Sau|Đóng|Chép đường dẫn|Ghim thành cột|Bỏ ghim|Về lần mới nhất|Lần \d+)$/;
+  /^(Trước|Sau|Đóng|Chép đường dẫn|Ghim thành cột|Bỏ ghim|Về lần mới nhất|Lần \d+|Gửi được\s*\d*|Nội bộ\s*\d*)$/;
 
 async function readOnlyErrors(page: Page): Promise<string[]> {
   const found = await panel(page).evaluate((el) => ({
@@ -312,6 +313,10 @@ test.describe("E8 · the record only reads", () => {
 // ---- E9 · accessibility of the full record --------------------------------------------------------------------------
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .options({

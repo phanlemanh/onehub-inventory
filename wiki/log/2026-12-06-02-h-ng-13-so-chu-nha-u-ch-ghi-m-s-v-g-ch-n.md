@@ -1,0 +1,1 @@
+Hàng 13 so-chu-nha: Đầu chủ ghi, mở số và gỡ chủ nhà trên hồ sơ căn — bảng contacts, listing_owners, owner_phone_reveals (migration 022), bốn cửa /api/v1/listings/[id]/owners, phần chủ nhà của hồ sơ căn — PR #187

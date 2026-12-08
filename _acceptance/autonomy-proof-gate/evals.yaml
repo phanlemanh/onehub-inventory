@@ -1,0 +1,61 @@
+schema_version: 1
+feature_slug: autonomy-proof-gate
+# Ma trận viết trước (dữ liệu ở rang/matrix.mjs, mọi phép đo đọc nó).
+#   Nền của PR: 5884faa1 (merge của PR 153). Commit của chủ kho: cc4c9a11.
+#   Luật ở HEAD: default low, proof.check "gate"; CODEOWNERS không còn dòng "*  @phanlemanh".
+#   15 đường: 6 low, 9 high; bài kiểm: xoá medium, tắt medium, thêm low; dependabot: patch low, minor medium, major high.
+#   GitHub (chỉ đọc): PR dependabot 150, 112 và PR 154 có gate báo; luật nhánh đòi 5 bước kiểm, gate trong đó.
+#   Hồ sơ T3 đã ký để thử chữ ký: vai-dang-nhap-khong-dat-lai, merge cbd19b5a (PR 143).
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# Lệnh chung của kho (make check, build, e2e) chạy ở mỗi lượt chấm qua feature_loop.suite_keys.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/tiers.mjs
+    paths: ["tools/autonomy.py", "tools/repo_ontology.py", "governance/autonomy.yaml", "src/modules/listings/edit-rules.test.ts"]
+    expected: "exit 0; dòng 'tiers: under the policy at HEAD (proof gate) 6 paths are low and 9 high as written; a deleted or disabled test is medium, an added one low; dependabot patch low, minor medium, major high'; không đường nào lệch bậc (should-NOT-fire). Chiều đỏ (E7): bỏ tools/** khỏi high → 'tools/x.py is low, expected high'; test_deletions_raise_to: low → 'a deleted test (...) is low, expected medium'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/codeowners.mjs
+    paths: [".github/CODEOWNERS", "governance/autonomy.yaml", "tools/autonomy.py", "tools/repo_ontology.py"]
+    expected: "exit 0; dòng 'codeowners: --check-codeowners passes, the file is what --write-codeowners writes, no line owns every path, and @phanlemanh owns all 29 high globs'. Chiều đỏ (E7): dòng '*  @phanlemanh' quay lại → 'a line gives every path an owner: \"*  @phanlemanh\"'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/gate-every-pr.mjs
+    paths: [".github/workflows/ci.yml"]
+    expected: "exit 0; dòng bắt đầu 'gate-every-pr: ci.yml runs on every pull request and the gate job has no if:, no needs and reads no policy; gate reported on #150 dependabot' và có '#112 dependabot' và '#154'; mỗi PR một kết luận success hoặc failure, không skipped (should-NOT-fire). Chiều đỏ (E7): if: né dependabot → 'the gate job has an if: ...'; bước đọc luật bậc trong việc gate → 'the gate job reads the policy: ...'; gate skipped → '#150 has no reported gate (gate runs: completed/skipped)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/signoff-still.mjs
+    long_running: 5
+    paths: [".github/workflows/ci.yml", "_acceptance/config.yaml", "tools/kit-root.mjs", "tools/autonomy.py", "governance/autonomy.yaml"]
+    expected: "exit 0; dòng 'signoff-still: kit v3.3.0 reads no policy (<n> files), config asks T3 a signature, identity code is T3 there and low in the policy; the signed record of #143 is clean and blocked with \"human_signoff is empty (Gate 2 pending)\" once the signature is blanked'. Chiều đỏ (E7): kit đọc governance/autonomy.yaml → 'the gate reads the policy: lib/evidence-core.cjs'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/ruleset.mjs
+    expected: "exit 0; dòng 'ruleset: \"repo-setup: protect default branch\" is active on the default branch and requires check, secret-scan, conventional-title, conventional-commits, gate; rebase merges are off; production still requires @phanlemanh and keeps its branch rule; the rule asks <n> approvals and <a|no> code owner review, so medium and high are kept by word' (hôm nay 0 và no — nói ra, không ghim); chỉ đọc qua gh api (không paths: GitHub đổi ngoài cây, nên luôn chạy lại). Chiều đỏ (E7): luật nhánh thôi đòi gate → 'the rule does not require gate'; production mất người duyệt → 'production no longer requires @phanlemanh to approve'; production mất luật nhánh → 'production lost its branch rule'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/autonomy-proof-gate/rang/change-set.mjs
+    paths: ["**"]
+    expected: "exit 0; dòng bắt đầu 'change-set: <n> files changed: the owner's two policy lines, the one CODEOWNERS line, and only this record, its design doc and wiki log otherwise; the base ranks it high; it merges into origin/main; <k> commits pass the base's rule'; không tệp ngoài danh sách (should-NOT-fire). Chiều đỏ (E7): chạm ci.yml → 'the pull request changes .github/workflows/ci.yml (M)'; dòng luật thứ ba → 'governance/autonomy.yaml changes more than the two lines'; commit sai luật → 'does not pass the base's commit rule'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node --test _acceptance/autonomy-proof-gate/rang/two-way.mjs
+    long_running: 10
+    paths: ["_acceptance/autonomy-proof-gate/rang/**"]
+    expected: "exit 0; node --test báo 'tests 19', 'pass 19', 'fail 0': sáu phép đo xanh trên cây và mười ba bài phá đỏ đúng lời"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

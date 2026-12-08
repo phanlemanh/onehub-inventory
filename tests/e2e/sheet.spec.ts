@@ -1,3 +1,4 @@
+// decision:focus-not-obscured
 // Inventory used by hand like a sheet (roadmap row 2a, _acceptance/bang-hang-dung-tay-nhu-sheet), in a real browser
 // at the four widths: keys, copy, frozen columns, status shortcuts, accessibility and full screen.
 // E1, E2, E9, E11, E14, E18 of the contract.
@@ -5,6 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { formatMoney, statusLabel } from "../../src/lib/format";
+import { label } from "../../src/modules/company-config";
 import {
   closePhoneSheet,
   isPhone,
@@ -203,7 +205,9 @@ test.describe("sheet copy", () => {
       await page.keyboard.press(copyKey);
       const a = await texts(page, [3, 4, 5], ["Listing.unitNumber", "Listing.buildingName"]);
       checkCopied(await copiedNow(page, a), a);
-      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).not.toThrow;
+      expect(() => checkCopied(`#\tCăn\tToà\r\n${a}`, a)).toThrow(
+        "copied text differs from the selected cells",
+      );
       expect(() => checkCopied(`Căn\tToà\r\n${a}`, a)).toThrow(
         "copied text differs from the selected cells",
       );
@@ -534,12 +538,13 @@ test.describe("sheet tab stops", () => {
         // gone (owner, BH session 2026-11-27, L1).
         const stops = await phoneTabStops(page);
         expect(stops).not.toContain("Thêm");
-        expect(stops).not.toContain("Lưu góc nhìn");
+        expect(stops).not.toContain(label("AddSavedView"));
         const cards = await page.locator('[data-slot="phone-card"]').count();
         checkPhoneStops(
           stops,
           typed
-            ? ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá lọc"]
+            ? // Row VP11-3 (AC-1, AC-4): the chip row is the «Đang lọc» strip, cleared by its «Xoá tất cả».
+              ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá tất cả"]
             : ["Lọc", "Nhóm theo Toà"],
           cards,
         );
@@ -799,17 +804,22 @@ test.describe("no match keeps filters", () => {
 test.describe("leaving full screen restores the shell", () => {
   test.skip(() => width() !== "1440", "measured at 1440");
 
-  async function checkShell(page: Page): Promise<void> {
-    const parts = await page.evaluate(() =>
+  /** Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). */
+  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": true, "/inventory": true };
+
+  async function checkShell(page: Page, withColumn: boolean): Promise<void> {
+    const parts = await page.evaluate(
+      (sels) =>
+        sels.map((sel) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          return !!el && el.getClientRects().length > 0;
+        }),
       [
         '[data-sidebar="sidebar"]',
         '[data-slot="app-shell-top-bar"]',
-        '[data-slot="app-shell-second-column"]',
         '[data-slot="page-header"]',
-      ].map((sel) => {
-        const el = document.querySelector<HTMLElement>(sel);
-        return !!el && el.getClientRects().length > 0;
-      }),
+        ...(withColumn ? ['[data-slot="app-shell-second-column"]'] : []),
+      ],
     );
     if (parts.some((p) => !p)) throw new Error("shell still hidden after leaving full screen");
   }
@@ -845,13 +855,13 @@ test.describe("leaving full screen restores the shell", () => {
       await page.getByRole("button", { name: "Toàn màn hình" }).click();
       await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
       await expect(page.locator('[data-slot="app-shell-top-bar"]')).toHaveCount(0);
-      await expect(checkShell(page)).rejects.toThrow(
+      await expect(checkShell(page, true)).rejects.toThrow(
         "shell still hidden after leaving full screen",
       );
       await leave(page);
       await page.waitForURL((u) => u.pathname !== "/inventory");
       await expect(page.locator('[data-slot="page-header"]')).toBeVisible();
-      await checkShell(page);
+      await checkShell(page, HAS_COLUMN[new URL(page.url()).pathname] ?? true);
       expect(loads).toBe(loadsBefore);
       await page.goto("/inventory");
       await expect(table(page)).toHaveAttribute("tabindex", "0");

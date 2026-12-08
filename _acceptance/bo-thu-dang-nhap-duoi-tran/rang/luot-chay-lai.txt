@@ -1,0 +1,7 @@
+# The rerun trial of AC-7 (row 1w), read by rang/chay-lai.mjs and rang/bai-do-that.sh.
+# run: the CI run whose attempt 1 had one part red by a temporary commit, and whose failed jobs were run again.
+# dau: a text of that temporary commit; it must be gone from the tree at HEAD.
+# bai: the test it made red, as make bai-do names it under tests/e2e-db.
+run: 47540196920
+dau: 1W-7 luot thu: do o lan chay 1
+bai: dang-nhap-bao-thieu-ma.spec.ts:125

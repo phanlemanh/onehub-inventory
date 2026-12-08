@@ -134,8 +134,19 @@ def _lint_permission_row(
         if not re.fullmatch(r"(GET|POST|PUT|PATCH|DELETE) /api/v1/\S+", door):
             error(apath, f"{label}: api door '{door}' must be '<METHOD> /api/v1/...'")
     for door in doors["db"]:
-        if not re.fullmatch(r"(function [a-z_]+\.[a-z_]+\([a-z_\[\], ]*\)|table [a-z_.]+ (select|insert|update|delete))", door):
-            error(apath, f"{label}: db door '{door}' must be 'function <schema>.<name>(<types>)' or 'table <name> <privilege>'")
+        # A column door (row 9f): one column of a table, for the privileges Postgres grants per column that the repo
+        # uses — select, insert, update.
+        if not re.fullmatch(
+            r"(function [a-z_]+\.[a-z_]+\([a-z_\[\], ]*\)"
+            r"|table [a-z_.]+ (select|insert|update|delete)"
+            r"|table [a-z_.]+ (select|insert|update) \([a-z_][a-z0-9_]*\))",
+            door,
+        ):
+            error(
+                apath,
+                f"{label}: db door '{door}' must be 'function <schema>.<name>(<types>)', 'table <name> <privilege>'"
+                " or 'table <name> <select|insert|update> (<column>)'",
+            )
 
 
 # ----------------------------------------------------------------------------- lint

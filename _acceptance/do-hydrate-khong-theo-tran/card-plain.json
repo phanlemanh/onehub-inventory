@@ -1,0 +1,26 @@
+{
+  "feature_plain": "Bài kiểm tự động của màn Đã gửi thôi báo đỏ oan trên máy Linux: nó nhận ra trang đã sẵn sàng bằng một dấu không phụ thuộc việc danh sách có dài hơn khung hay không. Màn hình người dùng không đổi gì.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ làm bốn bài kiểm Đã gửi đang đỏ trên main chạy xanh trên Linux như máy kiểm tự động, cùng mọi bài dùng chung phép dò ấy ở bốn khổ màn; và chứng rằng trên bản main cũ chúng đỏ đúng như trước." },
+    { "id": "AC-2", "p": "Sẽ cho phép dò nhận trang đã sẵn sàng bằng dấu của chính bảng lưới, nên khi danh sách vừa khít khung bài vẫn chạy đúng." },
+    { "id": "AC-3", "p": "Sẽ giữ phép dò đỏ khi trang chưa sẵn sàng thật (trang không chạy phần tương tác), để bài không qua oan." },
+    { "id": "AC-4", "p": "Sẽ không xoá hay nới bài kiểm nào: chỉ đúng phép dò cũ được thay, máy canh điều đó." },
+    { "id": "AC-5", "p": "Sẽ để toàn bộ kiểm tra của kho và toàn bộ bài trình duyệt xanh." },
+    { "id": "AC-6", "p": "Sẽ ghi một dòng vào sổ lỗi lọt: bài chạy trên máy Mac lúc chấm thì xanh, máy Linux sau khi gộp thì đỏ, và tầng nào đáng ra phải chặn." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG sửa cuộc va giữa công cụ thiết kế và thư mục kết quả kiểm thử — đề nghị đã ghi để gửi cho người làm công cụ." },
+    { "id": "OOS-2", "p": "KHÔNG đưa bài trình duyệt trở lại kiểm trên từng pull request — quyết định chỉ chạy trên main giữ nguyên." },
+    { "id": "OOS-3", "p": "KHÔNG đổi cách màn hình nhận bàn phím — sản phẩm đang đúng, chỉ bài kiểm đọc sai dấu." }
+  ],
+  "coverage_plain": [
+    { "i": 0, "p": "Không quét thêm không gian tiêu chí: lỗi nằm ở một phép dò, sáu tiêu chí đã phủ dựng lại lỗi, sửa, hai chiều của phép dò mới, không nới bài, kiểm tra kho và sổ lỗi lọt." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Lý do chọn sửa bài kiểm thay vì sửa sản phẩm từng trích sổ của một việc khác — đã sửa: ghi rõ vì sao sửa sản phẩm không đi được (linh kiện nhà cung cấp không được sửa, và sản phẩm vẫn nhận bàn phím đúng)." },
+    { "i": 1, "p": "Việc viết mã sửa trước khi có hồ sơ được ghi như máy tự quyết — đã sửa: thành câu hỏi cho anh (Hỏi-1)." },
+    { "i": 2, "p": "Trên Linux mới chạy bốn bài ở một khổ, trong khi phép dò dùng chung cho nhiều bài — đã sửa: chạy trên Linux mọi bài dùng phép dò ấy ở cả bốn khổ." },
+    { "i": 3, "p": "Bài mới có thể qua mà không đo gì — đã sửa: đòi đúng tình huống làm bài cũ trượt, và kiểm bảng có mặt trước khi chứng phép dò đỏ." },
+    { "i": 4, "p": "Phép canh không nới bài chưa chốt số dòng và so với main đang trôi; phép đo sổ lỗi lọt chưa kiểm cột «tầng nào đáng chặn» — đã sửa cả hai." }
+  ]
+}

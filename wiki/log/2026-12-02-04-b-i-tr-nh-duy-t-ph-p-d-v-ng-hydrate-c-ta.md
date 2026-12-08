@@ -1,0 +1,1 @@
+Bài trình duyệt: phép dò «vùng đã hydrate» đọc tabindex của bảng lưới, không đọc vùng cuộn (Base UI chỉ cho 0 khi tràn); bốn bài Đã gửi đỏ trên main sau #161 nay xanh trên Linux — hồ sơ do-hydrate-khong-theo-tran

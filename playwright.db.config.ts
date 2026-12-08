@@ -9,7 +9,8 @@ import { join } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { chonCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { giuCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 
 const SIZES = [
   { name: "360", width: 360, height: 800 },
@@ -24,9 +25,10 @@ const SIZES = [
 process.env["E2E_DB_RUN"] ??= `${process.pid}`;
 const RUN = process.env["E2E_DB_RUN"];
 const digest = createHash("sha1").update(`${process.cwd()}:db:${RUN}`).digest();
-const PORT = Number(
-  process.env["E2E_DB_PORT"] ?? chonCong(digest, KHOANG_E2E_DB.first, KHOANG_E2E_DB.size),
-);
+// The port is claimed by the main process, so two runs started at once never share it; workers inherit it. A port set
+// in the environment wins and is not claimed (tests/e2e/cong-chay.ts, giuCong).
+process.env["E2E_DB_PORT"] ??= String(giuCong(digest, KHOANG_E2E_DB));
+const PORT = Number(process.env["E2E_DB_PORT"]);
 const URL = `http://127.0.0.1:${PORT}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
 // Outside .next: `next build` empties .next when it starts, so a build running beside these tests (a gate round runs
@@ -67,7 +69,8 @@ const SUITE = /screens\.spec\.ts$/;
 const SIGN_IN_ONCE = /phien\.setup\.ts$/;
 // The role × screen suite (row 9b): the shared role door signs each role in once (`vai`), then one project per width.
 const ROLE_DOOR = /vai\.setup\.ts$/;
-const ROLE_SUITE = /vai-man\.spec\.ts$/;
+// Row VP12: the button keeper's signed-in lane walks the same role sessions.
+const ROLE_SUITE = /(vai-man|may-giu-nut)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e-db",
@@ -83,6 +86,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 20_000 },
   globalSetup: "./tests/e2e-db/setup.ts",
+  // This run's own results folder, outside test-results/: Playwright empties its output folder when a run starts (VP11-2,
+  // S4 round 7; tests/e2e/thu-muc-ket-qua.ts).
+  outputDir: thuMucKetQua("e2e-db", RUN),
   globalTeardown: "./tests/e2e-db/teardown.ts",
   use: { baseURL: URL },
   projects: [

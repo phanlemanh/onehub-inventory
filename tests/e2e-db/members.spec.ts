@@ -111,13 +111,14 @@ const mobile = (info: TestInfo) => Number(info.project.name) < 768;
 
 /** The «Thành viên» entries of the sidebar; on a phone the sidebar sheet is opened first. */
 async function navMembers(page: Page, info: TestInfo) {
+  await page.goto("/settings");
   await shellReady(page);
   if (mobile(info)) await openSheet(page);
   return page.getByRole("link", { name: MEMBER, exact: true });
 }
 
 async function openMembers(page: Page) {
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
 }
 
@@ -241,12 +242,12 @@ test("khong-du-quyen", { tag: "@cho" }, async ({ page }, info) => {
     R: { roles: ["BuyerAgent"] },
   });
   await page.context().clearCookies();
-  await page.goto("/members");
-  await expect(page).toHaveURL(/\/login\?next=%2Fmembers$/);
+  await page.goto("/settings/members");
+  await expect(page).toHaveURL(/\/login\?next=%2Fsettings%2Fmembers$/);
 
   await signIn(page, people["LA"]!.email);
   await expect(await navMembers(page, info)).toHaveCount(0);
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: FORBIDDEN })).toBeVisible();
   const text = await page.locator("main").innerText();
   for (const p of Object.values(people)) {
@@ -278,7 +279,7 @@ test("loi-va-thu-lai", async ({ page }, info) => {
     await held;
     await route.fallback();
   });
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();
   await shot(page, info, "ST-members-loading");
   await axeClean(page, "ST-members-loading");
@@ -315,8 +316,8 @@ test("loi-va-thu-lai", async ({ page }, info) => {
   // Invalid fields, already a member, a failed send that keeps what was typed.
   await page.getByRole("button", { name: INVITE }).click();
   const dialog = page.locator('[data-slot="invite-dialog"]');
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
-  await expect(dialog.getByText("Email chưa đúng khuôn, ví dụ ten@congty.vn.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
+  await expect(dialog.getByText(/^Chưa gõ email\./)).toBeVisible();
   await expect(dialog.getByText("Gõ tên người này như sàn vẫn gọi.")).toBeVisible();
   await expect(dialog.getByText("Chọn ít nhất một vai.")).toBeVisible();
   await shot(page, info, "ST-invite-invalid");
@@ -324,7 +325,7 @@ test("loi-va-thu-lai", async ({ page }, info) => {
   await dialog.getByLabel("Email").fill(people["L"]!.email);
   await dialog.getByLabel("Tên trong sàn").fill("[Tên] Trùng");
   await dialog.getByRole("checkbox", { name: "Đầu chủ", exact: true }).check();
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog.getByText("Email này đã ở trong sàn.")).toBeVisible();
   await shot(page, info, "ST-invite-already");
   await axeClean(page, "ST-invite-already");
@@ -334,7 +335,7 @@ test("loi-va-thu-lai", async ({ page }, info) => {
       : route.fallback(),
   );
   await dialog.getByLabel("Email").fill("khac@example.test");
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog.locator('[data-slot="form-error"]')).toContainText("Chưa lưu được.");
   await expect(dialog.getByLabel("Email")).toHaveValue("khac@example.test");
   await expect(dialog.getByLabel("Tên trong sàn")).toHaveValue("[Tên] Trùng");
@@ -389,7 +390,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await expect(dialog).toBeVisible();
   await axeClean(page, "invite-open");
   await shotBoth(page, info, "members-invite-open");
-  await dialog.getByRole("button", { name: "Mời", exact: true }).click();
+  await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog.getByText("Chọn ít nhất một vai.")).toBeVisible();
   await axeClean(page, "invite-invalid");
   await page.keyboard.press("Escape");
@@ -400,7 +401,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await axeClean(page, "roles-open");
   await page.keyboard.press("Escape");
   await signIn(page, people["LA"]!.email, "/");
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: FORBIDDEN })).toBeVisible();
   await axeClean(page, "forbidden");
 });

@@ -37,7 +37,6 @@
       "Bash(git push origin HEAD:main:*)"
     ],
     "ask": [
-      "Bash(gh pr merge *--auto*)",
       "Bash(gh pr merge *--admin*)",
       "Bash(gh pr merge *--squash*)",
       "Bash(gh pr merge *--rebase*)",
@@ -93,14 +92,28 @@
     "diagram-design@acceptance-gate-kit": false,
     "dieu-phoi@acceptance-gate-kit": false,
     "road-map@acceptance-gate-kit": false,
-    "tri-thuc@acceptance-gate-kit": false
+    "tri-thuc@acceptance-gate-kit": false,
+    "design-assembly@design-assembly": true,
+    "design@knowledge-work-plugins": true
   },
   "extraKnownMarketplaces": {
     "delivery-loop": {
       "source": {
         "source": "github",
         "repo": "phanlemanh/delivery-loop",
-        "ref": "v3.3.0"
+        "ref": "v3.6.0"
+      }
+    },
+    "design-assembly": {
+      "source": {
+        "source": "github",
+        "repo": "phanlemanh/design-assembly"
+      }
+    },
+    "knowledge-work-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/knowledge-work-plugins"
       }
     }
   }

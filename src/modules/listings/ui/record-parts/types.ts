@@ -9,9 +9,8 @@ import type { ReactNode } from "react";
 import type { PermissionAction } from "@/components/candidate/action-permission";
 
 import type { Keeper } from "../../inventory-data";
-
 import type { ListingView } from "../listing-record";
-import type { ListingRecordData, RecordListing } from "../listing-record-full";
+import type { ListingRecordData, RecordLabels, RecordListing } from "../listing-record-full";
 
 /**
  * The words a slot shows, by concept code (ontology/labels.yaml), as the page built them with label() — the company's
@@ -32,7 +31,11 @@ export interface RecordPartProps {
   isNewest: boolean;
   /** Whether the listing in view is still open (not sold, not withdrawn). */
   open: boolean;
-  /** Who keeps the listing in view, as the viewer sees it: null when no one keeps it, absent on a sample screen. */
+  /**
+   * Who keeps the listing in view, as the viewer sees it: null when no one keeps it. Row 15 reads it as the own scope of
+   * the photo and ready buttons. Absent where the page does not say (a sample screen, a check's sample props), which
+   * reads as kept by nobody.
+   */
   keeper?: Keeper | null;
   /** The words of the slots, from the page; absent on a sample screen, where a slot that needs words draws nothing. */
   words?: RecordWords;
@@ -59,4 +62,12 @@ export interface RecordAction {
   busy?: boolean;
   /** A removal: last in a menu, in red, behind a confirmation (the «…» rule). */
   destructive?: boolean;
+}
+
+/**
+ * What the frame hands every draft slot of a new record (VP10-4, the draft state): the record's words. A draft has no unit
+ * and no listing yet; row 12, which fills the draft slots, reads what it needs through its module's public door.
+ */
+export interface DraftPartProps {
+  labels: RecordLabels;
 }

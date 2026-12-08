@@ -14,6 +14,7 @@ sources:
     _acceptance/moi-nguoi-gan-vai/contract.md,
     _acceptance/bang-quyen-theo-vai/contract.md,
     wiki/decisions/0016-permission-model.md,
+    wiki/decisions/0062-member-thuoc-identity.md,
   ]
 summary: người làm việc trong một sàn, với vai sàn giao
 ---

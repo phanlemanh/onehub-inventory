@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DbClient } from "@/modules/identity/server";
 
 import { actionOf, createListingsHandlers } from "./listings-http";
+import { OPEN_STATUSES } from "./sample";
 import { httpSaveDoor } from "./ui/http-save-door";
 
 // The read imports the catalog's server door; outside Next.js its "server-only" guard has nothing to guard.
@@ -137,7 +138,9 @@ describe("listings-http", () => {
     subdivision_name: "[MAU] P1",
     complex_name: null,
   };
-  const moving = (opts: { taken?: boolean; known?: boolean; from?: string } = {}) =>
+  const moving = (
+    opts: { taken?: boolean; known?: boolean; from?: string; markedRows?: number } = {},
+  ) =>
     handlers({
       found: row({ ...OWN_COLUMNS, upi: opts.from ?? "u" }),
       answer: (text) =>
@@ -145,7 +148,9 @@ describe("listings-http", () => {
           ? { rows: opts.known === false ? [] : [UNIT], rowCount: opts.known === false ? 0 : 1 }
           : text.includes("from listing_units where upi")
             ? { rows: opts.taken ? [{}] : [], rowCount: opts.taken ? 1 : 0 }
-            : undefined,
+            : text.includes("update listing_pending_units")
+              ? { rows: [], rowCount: opts.markedRows ?? 1 }
+              : undefined,
     });
   const move = { version: 1, change: { field: "unit", upi: "u2" } };
   const moved = (t: { queries: string[]; params: unknown[][] }) =>
@@ -157,20 +162,36 @@ describe("listings-http", () => {
     expect(moved(t)).toEqual([ID, "u2"]);
   });
 
-  it("refuses a unit with an open listing (named), an unknown unit, the same unit and a pending unit", async () => {
+  it("refuses a unit with an open listing (named), an unknown unit and the same unit", async () => {
     const taken = moving({ taken: true });
     const res = await taken.patch(move);
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).toContain("B-02");
     expect(moved(taken)).toBeUndefined();
-    for (const t of [
-      moving({ known: false }),
-      moving({ from: "u2" }),
-      moving({ from: "pending:p-1" }),
-    ]) {
+    for (const t of [moving({ known: false }), moving({ from: "u2" })]) {
       expect((await t.patch(move)).status).toBe(400);
       expect(moved(t)).toBeUndefined();
     }
+  });
+
+  // Row 12 (AC-8, migration 025): a listing on a pending unit moves too — its pending link is marked moved and closed,
+  // then it gets a catalog link; the catalog link of a listing never on one is not «updated».
+  it("moves a listing off its pending unit: marks the pending link, then adds the catalog link", async () => {
+    const t = moving({ from: "pending:p-1" });
+    expect((await t.patch(move)).status).toBe(200);
+    const mark = t.queries.findIndex((q) => q.startsWith("update listing_pending_units"));
+    const link = t.queries.findIndex((q) => q.startsWith("insert into listing_units"));
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(link).toBeGreaterThan(mark);
+    // Open by the one list of open statuses, passed to the query rather than written into it.
+    expect(t.params[link]).toEqual([ID, "u2", [...OPEN_STATUSES]]);
+    expect(moved(t)).toBeUndefined();
+  });
+
+  it("refuses the move when the pending link cannot be marked, and adds no catalog link", async () => {
+    const t = moving({ from: "pending:p-1", markedRows: 0 });
+    expect((await t.patch(move)).status).toBe(400);
+    expect(t.queries.some((q) => q.startsWith("insert into listing_units"))).toBe(false);
   });
 
   it("writes the own unit values with the source Typed and keeps the others as they were", async () => {
@@ -337,6 +358,66 @@ describe("listings-http", () => {
       change: { field: "feeInclusion", feeInclusion: "Excluded" },
     });
     expect(res.status).toBe(403);
+  });
+
+  // VP10-4 (E6): one «Lưu» of the record in edit is one PATCH with a record change — price, unit values and details.
+  const record = {
+    field: "record",
+    listPrice: 2_800_000_000,
+    unitAttributes: { livingArea: 72.5 },
+    details: { legalStatus: "Sổ hồng", furnished: "Furnished" },
+  };
+
+  it("a record change opens updateListing and writes its three parts in one update, version +1", async () => {
+    expect(actionOf(record as never)).toBe("updateListing");
+    const t = handlers({ found: row(OWN_COLUMNS) });
+    const res = await t.patch({ version: 1, change: record });
+    expect(res.status).toBe(200);
+    expect(t.seen).toEqual(["updateListing"]);
+    expect(t.queries.filter((q) => /^\s*update/.test(q))).toHaveLength(1);
+    const update = t.params[t.queries.findIndex((q) => /^\s*update listings/.test(q))]!;
+    expect(update.slice(0, 3)).toEqual([ID, 1, 2_800_000_000]);
+    expect(update.slice(9, 11)).toEqual(["Sổ hồng", "Furnished"]);
+    expect(written(t).slice(0, 2)).toEqual([72.5, "Typed"]);
+    const body = (await res.json()) as { listing: Record<string, unknown> };
+    expect(body.listing).toMatchObject({
+      version: 2,
+      listPrice: 2_800_000_000,
+      livingArea: 72.5,
+      legalStatus: "Sổ hồng",
+      furnished: "Furnished",
+      lastConfirmedAt: NOW.toISOString(),
+    });
+  });
+
+  it("a record change with one part out of its rule is refused with that part and nothing is written", async () => {
+    const t = handlers({ found: row(OWN_COLUMNS) });
+    const res = await t.patch({
+      version: 1,
+      change: { ...record, unitAttributes: { bedroomsTotal: -1 } },
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { why: unknown }).why).toEqual({
+      rule: "record",
+      part: "unitAttributes",
+      why: { rule: "attributes" },
+    });
+    expect(t.queries.some((q) => /^\s*update/.test(q))).toBe(false);
+  });
+
+  it("a record change with an unknown key inside a part, or naming no part, is no request at all", async () => {
+    for (const change of [
+      { ...record, details: { legalStatus: "Sổ hồng", color: "đỏ" } },
+      { ...record, unitAttributes: { livingArea: 72.5, unitKind: "x" } },
+      { ...record, customFields: {} },
+      { field: "record" },
+    ]) {
+      const t = handlers({ found: row(OWN_COLUMNS) });
+      const res = await t.patch({ version: 1, change });
+      expect(res.status, JSON.stringify(change)).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toBe("bad-request");
+      expect(t.seen).toEqual([]);
+    }
   });
 });
 

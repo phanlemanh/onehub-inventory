@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
+import { useInPhoneToolbar } from "@/components/candidate/phone-list";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,8 @@ function SaveViewDialog({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc» (AC-11).
+  const inToolbar = useInPhoneToolbar();
   return (
     <ViewNameDialog
       open={open}
@@ -37,10 +40,10 @@ function SaveViewDialog({
       trigger={{
         render: (
           <Button
-            variant="outline"
-            size="sm"
+            variant={inToolbar ? "ghost" : "outline"}
+            size={inToolbar ? "lg" : "sm"}
             data-slot={asNew ? "save-view-as-new" : "save-view"}
-            title={asNew ? undefined : copy.labels.save}
+            title={asNew ? undefined : copy.labels.add}
           />
         ),
         label: asNew ? (
@@ -49,11 +52,13 @@ function SaveViewDialog({
           <>
             <BookmarkIcon aria-hidden="true" />
             {/* Icon only while the record is open beside the grid, floating or pinned (BH session 2026-11-27, Hỏi-7). */}
-            <span className="in-data-record-beside:sr-only">{copy.labels.save}</span>
+            <span className="in-data-record-beside:sr-only">{copy.labels.add}</span>
           </>
         ),
       }}
-      title={asNew ? copy.labels.saveAsNew : copy.labels.save}
+      title={asNew ? copy.labels.saveAsNew : copy.labels.add}
+      // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
+      {...(asNew ? {} : { submitLabel: copy.labels.save })}
       description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
       taken={taken}
       send={(name) =>
@@ -91,10 +96,11 @@ function SaveChangesButton({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const inToolbar = useInPhoneToolbar();
   return (
     <>
       <Button
-        size="sm"
+        size={inToolbar ? "lg" : "sm"}
         data-slot="save-view-changes"
         disabled={busy || !view}
         onClick={async () => {

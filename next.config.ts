@@ -6,10 +6,34 @@ import type { NextConfig } from "next";
 // there instead of rewriting the repository's tsconfig.json.
 const distDir = process.env["NEXT_DIST_DIR"];
 
+/** The company layer's parts with an address of their own under /settings (row IA-1), in the column's order. */
+export const LAYER_PART_ADDRESSES = [
+  "labels",
+  "fields",
+  "aliases",
+  "pending-units",
+  "templates",
+  "fee-schedule",
+] as const;
+
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The account menu sits at the foot of the App Shell's rail, bottom left: the dev-only indicator goes the other side.
   devIndicators: { position: "bottom-right" },
+  // The settings entry's root opens the first place of the person's group (row IA-1), before any page streams.
+  async redirects() {
+    return [{ source: "/settings", destination: "/settings/appearance", permanent: false }];
+  },
+  // Each part of the company layer has its own address under the settings entry (row IA-1); one page draws them all,
+  // reading the part from the query. The list is the company layer's shown parts, held equal by tests/mot-cho-cai-dat.
+  async rewrites() {
+    return [
+      {
+        source: `/settings/:part(${LAYER_PART_ADDRESSES.join("|")})`,
+        destination: "/settings/company-layer?part=:part",
+      },
+    ];
+  },
   ...(distDir
     ? {
         distDir,

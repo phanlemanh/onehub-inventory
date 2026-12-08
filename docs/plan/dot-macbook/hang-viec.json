@@ -1,0 +1,92 @@
+{
+  "dot": "macbook",
+  "muc_tieu": "Chạy trên MacBook Pro song song với Mac Studio các việc nằm ngoài module Bảng hàng: mục cài đặt và hồ sơ của nhân viên sàn, lỗi gốc khi đưa bản lên, luật chấm thành trang quyết định; rồi nhận chuỗi gửi link cho khách khi Mac Studio gộp xong các việc đứng trên",
+  "day": [
+    {
+      "id": "I",
+      "worktree": "/CHUA-CO-WORKTREE/I",
+      "link": ""
+    },
+    {
+      "id": "V",
+      "worktree": "/CHUA-CO-WORKTREE/V",
+      "link": ""
+    },
+    {
+      "id": "P",
+      "worktree": "/CHUA-CO-WORKTREE/P",
+      "link": ""
+    }
+  ],
+  "hang": [
+    {
+      "ma": "IA-1",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "mot-cho-cai-dat",
+      "day": "I",
+      "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/mot-cho-cai-dat/**",
+        "src/app/(app)/nav.ts",
+        "src/app/(app)/account-menu.tsx",
+        "src/app/(app)/layout.tsx",
+        "src/app/(app)/members/**",
+        "src/app/(app)/company-layer/**",
+        "src/components/templates/app-shell/**",
+        "src/components/templates/app-shell.tsx",
+        "src/components/templates/nav-items.ts",
+        "src/components/templates/nav-menu.tsx",
+        "src/modules/company-config/ui/layer-*"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "IA-2",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "ho-so-va-cac-san-cua-toi",
+      "day": "I",
+      "uu_tien": 1,
+      "ranh_gioi": [
+        "_acceptance/ho-so-va-cac-san-cua-toi/**",
+        "src/modules/identity/ui/**",
+        "src/app/(app)/account-menu.tsx",
+        "src/app/(app)/company-switch.tsx"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "22a",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "loi-dua-ban-noi-dung-loi-goc",
+      "day": "V",
+      "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/loi-dua-ban-noi-dung-loi-goc/**",
+        "tools/deploy/**",
+        "docs/van-hanh/**",
+        "src/modules/identity/health.ts",
+        "src/modules/identity/health.test.ts"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "V-2",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "luat-cham-va-bai-do-hong",
+      "day": "V",
+      "uu_tien": 1,
+      "ranh_gioi": [
+        "_acceptance/luat-cham-va-bai-do-hong/**",
+        "AGENTS.md",
+        "tests/db/helpers.ts",
+        "tests/db-helpers-lane.test.ts",
+        "tests/db/chu-khong-sieu-cap.db.test.ts",
+        "tests/e2e/chuan-hoa-mau.spec.ts",
+        "tests/e2e/chuan-hoa-sua-o.spec.ts",
+        "docs/plan/dot-nen/giu-quyen.txt"
+      ],
+      "s4": "local"
+    }
+  ],
+  "ngoai_hang_merge": []
+}

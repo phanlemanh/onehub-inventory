@@ -94,7 +94,7 @@ async function as(browser: Browser, who: string, info: TestInfo): Promise<Page> 
 }
 
 async function openPart(page: Page) {
-  await page.goto("/company-layer?part=fee-schedule");
+  await page.goto("/settings/fee-schedule");
   await expect(page.locator('[data-part="fee-schedule"][data-state="ready"]')).toBeVisible();
 }
 const row = (page: Page, code: string) => page.locator(`[data-fee="${code}"]`);
@@ -114,11 +114,15 @@ async function setSchedule(page: Page, brokerage: string, registrationOn: boolea
   await row(page, "brokerage").getByRole("textbox").fill(brokerage);
   const sw = row(page, "registration").getByRole("switch");
   if ((await sw.getAttribute("aria-checked")) !== String(registrationOn)) await sw.click();
-  // Already at this schedule (another width set it first): nothing to save.
-  const save = page.locator('[data-slot="fee-save"]');
-  if (await save.isDisabled()) return;
-  await save.click();
-  await expect(page.getByText(FEE_COPY.saved).first()).toBeVisible();
+  // Already at this schedule (another width set it first): Lưu stays pressable (ledger row submit-not-disabled) and
+  // says there is nothing to save.
+  await page.locator('[data-slot="fee-save"]').click();
+  await expect(
+    page
+      .getByText(FEE_COPY.saved)
+      .first()
+      .or(page.getByText(FEE_COPY.nothingToSave, { exact: true })),
+  ).toBeVisible();
 }
 
 async function axeClean(page: Page, where: string) {
@@ -362,13 +366,18 @@ test.describe("thue phi", () => {
     const admin = await as(browser, "a-CompanyAdmin", info);
     await openPart(admin);
     await expect(admin.locator('[data-slot="fee-frame"]')).toBeVisible();
-    await expect(admin.getByRole("heading", { name: label("CompanyLayer") })).toBeVisible();
+    // Row IA-1 (the owner, 2026-12-07; design/ia.md T-3): the head reads «Cài đặt › Thuế phí».
+    const pageHead = admin.locator('[data-slot="page-header"]').first();
+    await expect(pageHead.locator("h1")).toHaveText(label("Settings"));
+    await expect(pageHead.locator('[data-slot="page-header-place"]')).toHaveText(
+      label("FeeSchedule"),
+    );
     expect(
       await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await proof(admin, info, "tuy-chinh-san");
     const members = await as(browser, "a-CompanyAdmin", info);
-    await members.goto("/members");
+    await members.goto("/settings/members");
     await expect(members.locator('[data-state="ready"]')).toBeVisible();
     await proof(members, info, "members");
     const agent = await as(browser, "a-ListAgent", info);
@@ -600,7 +609,7 @@ test.describe("thue phi", () => {
       await openPart(admin);
       await frame(admin, `E9-thue-phi-${size}`);
       const members = await as(browser, "a-CompanyAdmin", info);
-      await members.goto("/members");
+      await members.goto("/settings/members");
       await expect(members.locator('[data-state="ready"]')).toBeVisible();
       await frame(members, `E9-thanh-vien-${size}`);
     }

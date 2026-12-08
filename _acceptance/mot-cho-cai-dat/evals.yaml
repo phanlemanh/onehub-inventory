@@ -1,0 +1,47 @@
+schema_version: 1
+feature_slug: mot-cho-cai-dat
+evals:
+  - id: E1
+    criterion: AC-1, AC-2, AC-3, AC-4, AC-5
+    executor: test
+    cmd: bash _acceptance/mot-cho-cai-dat/rang/chay.sh E1
+    paths: ["src/app/(app)/nav.ts", "src/app/(app)/settings/**", src/app/members/**, src/app/company-layer/**, src/components/templates/nav-items.ts, tests/mot-cho-cai-dat.test.ts]
+    expected: "exit 0; tests/mot-cho-cai-dat.test.ts trên NAV thật và bảng quyền thật (allowedScope): dải của từng vai trong bốn vai giữ Hôm nay, Bảng hàng, Đã gửi theo thứ tự, không có Thành viên, Tuỳ chỉnh của sàn, Nạp tệp, mục cuối Cài đặt href /settings (không khoá số mục: thêm một màn như Liên hệ của 13a vẫn xanh, dời Cài đặt khỏi cuối thì đỏ); navFor() cho mục Cài đặt hai nhóm tiêu đề «Cá nhân», «Sàn» (label PersonalSettings, Company); ma trận 4 vai × 9 mục (Giao diện, Thành viên, 6 phần, Nạp tệp) viết trước, mỗi ô có/không khớp bảng quyền (36 khẳng định); Nạp tệp ngay trên Mẫu nhập với vai nạp tệp; currentEntry cho mỗi địa chỉ của cột (gồm /nhap-tep) trả mục Cài đặt; luật viết lại của next.config nhận đúng sáu phần (LAYER_PART_ADDRESSES = LAYER_PARTS_SHOWN), từ chối members, appearance, company-layer và chữ lạ; hai route handler địa chỉ cũ trả 308 với Location đúng; oldLayerTarget cho mọi phần, phần lặp, phần lạ; second-column không vẽ nhóm rỗng không câu trống. Chiều đỏ cùng bài: thêm lại mục Thành viên vào dải cho 'rail keeps only the working screens and settings'; bỏ action của Thành viên cho 'members shows to a role without listMembers'; vẽ nhóm rỗng cho 'empty group drawn'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3, AC-1, AC-2, AC-4, AC-5, AC-6
+    executor: script
+    cmd: bash _acceptance/mot-cho-cai-dat/rang/chay.sh E2
+    layer: backend-effect
+    paths: ["src/app/(app)/**", src/components/templates/**, src/modules/company-config/ui/layer-screen.tsx, tests/e2e-db/mot-cho-cai-dat.spec.ts]
+    expected: "exit 0; tests/e2e-db/mot-cho-cai-dat.spec.ts trên bản thật với Postgres của dãy, bốn khổ: AC-1 dải (trong ngăn khi ở điện thoại) có Hôm nay, Bảng hàng, Đã gửi theo thứ tự, không có Thành viên, Tuỳ chỉnh của sàn, Nạp tệp, mục cuối Cài đặt, và thanh đáy giữ đúng ba màn làm việc; AC-2 Quản trị sàn mở /settings về /settings/appearance, hai nhóm tiêu đề «Cá nhân» và «Sàn» với cả Quản trị sàn và Đầu khách, mục đúng thứ tự, không mục nào mang chữ số; AC-3 Đầu khách không thấy Thành viên, Nạp tệp, và mở thẳng /settings/members nhận «Không đủ quyền» từ máy chủ trong khi cột thứ hai vẫn có Giao diện và Nhãn riêng, không mục nào mang aria-current; Trưởng nhóm thấy Nạp tệp ngay trên Mẫu nhập; AC-4 cho từng địa chỉ trong chín địa chỉ (Giao diện, Thành viên, sáu phần, /nhap-tep; danh sách viết trước, chín lần khẳng định) mục Cài đặt trên dải mang aria-current và cột thứ hai (ngăn ở điện thoại) có đúng một mục mang aria-current, đúng mục của địa chỉ; mỗi địa chỉ dưới /settings có h1 «Cài đặt» và chỗ (page-header-place) đúng tên mục vừa bấm, /nhap-tep giữ h1 của nó; /settings/<chữ lạ> trả 404, /settings/fields không còn chữ «Tuỳ chỉnh của sàn»; AC-5 tám địa chỉ cũ: phản hồi HTTP đầu tiên (request không theo chuyển tiếp) mang mã 308 và Location đúng địa chỉ mới, không còn ?part=, rồi trình duyệt dừng ở đó; đối chứng: /settings trả 307 về /settings/appearance; chưa đăng nhập mở /company-layer?part=fields thì qua đăng nhập về /settings/fields; AC-6 menu tài khoản có «Cài đặt» dẫn tới /settings/appearance và vẫn có hàng «Chế độ màu». Chiều đỏ: bỏ chuyển tiếp /members cho 'old address /members did not move'; giữ ?part= cho 'query kept after move'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/mot-cho-cai-dat/rang/chay.sh E3
+    paths: [ontology/labels.yaml, src/generated/labels.ts, "src/app/(app)/**", src/components/templates/**, tests/language.test.ts]
+    expected: "exit 0; tests/language.test.ts xanh (không nhãn nào gõ cứng trong src, gồm «Cài đặt» mới); tests/mot-cho-cai-dat.test.ts «label»: label('Settings') = «Cài đặt» đọc từ ontology/labels.yaml và là tiêu đề mục cuối của NAV; grep không thấy «Cài đặt sàn» trong src. Chiều đỏ: gõ cứng «Cài đặt» trong nav.ts cho language.test 'hard-coded label'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-7, AC-9
+    executor: script
+    cmd: bash _acceptance/mot-cho-cai-dat/rang/chay.sh E4
+    paths: ["src/app/(app)/settings/**", "src/app/(app)/account-menu.tsx", src/components/templates/**, tests/e2e-db/mot-cho-cai-dat.spec.ts]
+    expected: "exit 0; AC-7: /settings/appearance có đầu trang «Cài đặt» với chỗ «Giao diện», chữ «Giao diện» chỉ một lần trong vùng nội dung, hàng «Chế độ màu», nhóm radiogroup ba radio Sáng, Tối, Theo thiết bị; bấm Tối thì html mang lớp dark, aria-checked của Tối là true, giữ qua tải lại, mở menu tài khoản thấy Tối được chọn; giả lập thiết bị tối rồi bấm Theo thiết bị: html mang lớp dark, aria-checked của Theo thiết bị là true; đổi thiết bị sang sáng thì lớp dark mất mà không bấm gì; AC-9: axe (wcag2a, wcag2aa) không lỗi serious hay critical ở Giao diện, Thành viên, Nhãn riêng, sáng và tối, bốn khổ; ở 360 và 414 scrollWidth không lớn hơn clientWidth; người và sàn tên dài 60 ký tự: đầu nhóm vẫn là «Cá nhân», tên dài không vào đầu nhóm. Chiều đỏ: bỏ role radiogroup cho 'appearance choice is not one radiogroup'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-2, AC-6, AC-7, AC-9
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/nav.ts", "src/app/(app)/settings/**", "src/app/(app)/account-menu.tsx", src/components/templates/app-shell/**, src/components/templates/frame-copy.ts]
+    steps:
+      - "Run MOT_CHO_ANH=.acceptance-runs/mot-cho-cai-dat/e5u bash _acceptance/mot-cho-cai-dat/rang/chay.sh E2 (Postgres của dãy); it saves <state>-<360|414|1024|1440>-<light|dark>.png there for day-bieu-tuong, cai-dat-quan-tri, cai-dat-dau-khach, menu-tai-khoan; the main loop copies the frames into _acceptance/mot-cho-cai-dat/evidence/e5u/ with the evidence package."
+      - "Open the frames of 360 and 1440, light and dark, and answer every point of the question with yes or no, naming the frame."
+    question: "Trên ảnh ở 360 và 1440, sáng và tối: dải biểu tượng có Hôm nay, Bảng hàng, Đã gửi, bánh răng Cài đặt ở cuối, không có Thành viên hay Tuỳ chỉnh của sàn; cột thứ hai (ở 360 trong ngăn) có hai nhóm, đầu nhóm «Cá nhân» rồi «Sàn», đầu trang «Cài đặt › ‹mục›», các mục cùng một kiểu, không số, mục đang mở sáng; Đầu khách không có Thành viên, Nạp tệp; menu tài khoản có mục «Cài đặt» và hàng «Chế độ màu»; trang Giao diện có một hàng «Chế độ màu» với ba lựa chọn đọc rõ ở cả sáng và tối; chữ không tràn, không bị cắt ở 360?"
+    expected: "Ảnh chụp từ bản chạy ở hai khổ, hai giao diện cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
+    evidence_required: [screenshot, observed]

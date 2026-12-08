@@ -211,7 +211,7 @@ describe("changed mark and save buttons", () => {
     const mark = () => column().querySelectorAll('[data-slot="place-changed"]');
     expect(mark()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: LABELS.saveChanges })).toBeNull();
-    expect(screen.getByRole("button", { name: LABELS.save })).toBeTruthy();
+    expect(screen.getByRole("button", { name: LABELS.add })).toBeTruthy();
 
     // Row 2e: the region has no search box (owner 2026-11-13); text typed in a column filter is part of the view.
     expect(screen.queryAllByRole("searchbox")).toHaveLength(0);
@@ -239,7 +239,7 @@ describe("naming dialog", () => {
   const dialog = () => document.querySelector<HTMLElement>('[data-slot="view-name-dialog"]');
   const nameBox = () => within(dialog()!).getByLabelText(COPY.nameLabel) as HTMLInputElement;
   async function openSave() {
-    fireEvent.click(screen.getByRole("button", { name: LABELS.save }));
+    fireEvent.click(screen.getByRole("button", { name: LABELS.add }));
     await waitFor(() => expect(dialog()).not.toBeNull());
   }
   async function submit() {

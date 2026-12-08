@@ -8,7 +8,7 @@
 
 /** Tokens that change the DOM when they run inside a page callback. */
 export const MUTATION =
-  /\.style\.[\w-]+\s*=(?!=)|\.style\.setProperty\(|\.style\.cssText\s*=|classList\.(?:add|remove|toggle|replace)\(|\.remove\(\)|\.appendChild\(|\.append\(|\.prepend\(|\.insertAdjacent\w*\(|\.insertBefore\(|\.replaceWith\(|\.replaceChildren\(|\.(?:set|remove|toggle)Attribute\(|\.innerHTML\s*=(?!=)|\.outerHTML\s*=(?!=)|\.textContent\s*=(?!=)/;
+  /\.style\.[\w-]+\s*=(?!=)|\.style\.setProperty\(|\.style\.cssText\s*=|classList\.(?:add|remove|toggle|replace)\(|\.remove\(\)|\.appendChild\(|\.append\(|\.prepend\(|\.insertAdjacent\w*\(|\.insertBefore\(|\.replaceWith\(|\.replaceChildren\(|\.(?:set|remove|toggle)Attribute\(|\.className\s*=(?!=)|\.innerHTML\s*=(?!=)|\.outerHTML\s*=(?!=)|\.textContent\s*=(?!=)/;
 
 /** The door itself: the only file allowed to call the raw page APIs. */
 export const DOOR = "tests/e2e/sua-trang.ts";

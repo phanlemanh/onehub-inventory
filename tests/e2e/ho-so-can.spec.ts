@@ -10,6 +10,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
 import { regionHydrated, rowsShown } from "./phone-list";
 import { chupAnh, suaTrang, themKieu } from "./sua-trang";
 
@@ -255,6 +256,8 @@ async function assertGridReachable(page: Page): Promise<void> {
 
 /** Data columns fully inside the grid's viewport and left of the record's edge. */
 async function columnsInView(page: Page): Promise<{ texts: string[]; full: number }> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   return page.evaluate(() => {
     const viewport = document
       .querySelector('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]')!
@@ -362,6 +365,10 @@ async function assertPhoneFullScreen(page: Page): Promise<void> {
 }
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Measured once the record has finished appearing: a fading record reads as pale text (VP11-2 added the fade).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     // A record is a dialog: it must carry a name. axe files that rule under best practice, outside the WCAG tags.
@@ -923,7 +930,8 @@ test.describe("BH 2026-11-27 · the record's buttons are 44 px to press on a pho
   test("every head, section head and foot button fits the size of its screen", async ({
     page,
   }, info) => {
-    // A listing agent's record: its sections carry «Báo sai thông tin» and «Sửa», so their heads have buttons to measure.
+    // A listing agent's record: its unit section carries «Báo sai thông tin», so a section head has a button to measure
+    // (VP10-4: «Sửa» stands at the head of the body).
     await openInventory(page, "?role=ListAgent");
     await openAsked(page);
     const sizes = await recordButtonSizes(page);

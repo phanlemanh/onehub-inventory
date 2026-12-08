@@ -15,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 import { RecordSlotAction } from "../record-slot-action";
 
-import { RECORD_PARTS } from "./order";
+import { RECORD_DRAFT_PARTS, RECORD_DRAFT_SAVE, RECORD_PARTS } from "./order";
 import type { RecordAction, RecordPartProps } from "./types";
 
 afterEach(cleanup);
@@ -89,6 +89,7 @@ const FRAME_FILES = [
   "src/modules/listings/ui/listing-record-full.tsx",
   "src/modules/listings/ui/listing-record.tsx",
   "src/modules/listings/ui/record-slot-action.tsx",
+  "src/modules/listings/ui/listing-record-draft.tsx",
 ];
 /** Every slot the template names a row for, with the file that row fills. */
 const SLOT_FILES: Record<string, { file: string; row: string }> = {
@@ -312,5 +313,75 @@ describe("E15 · the showcase's stand-ins stay out of the product", () => {
       [`${SLOT_DIR}/more.tsx`]: `import { RecordStandInProvider } from "./stand-ins";`,
     };
     expect(standInsLeak(proto, leaky)).toBe("stand-in imported by product code: more.tsx");
+  });
+});
+
+// ---- E3 (VP10-4) · the draft state: four draft slots, one file each, read through order.ts (its head: tests/khuon-tao-moi-ban-nhap.test.tsx)
+
+/** Each draft slot the template declares, with the file row 12 fills. */
+const DRAFT_SLOTS: Record<string, string> = {
+  "draft-unit": "draft-unit.tsx",
+  "draft-offer": "draft-offer.tsx",
+  "record-reuse": "reuse.tsx",
+  "draft-save": "draft-save.tsx",
+};
+
+/** Says how the template, the slot files or the order list leave the draft state, or nothing when they agree. */
+function draftSlotsWrong(
+  template: string,
+  slots: Record<string, string>,
+  text: (file: string) => string,
+  order: string,
+): string | null {
+  const section = template.split("## Nháp")[1]?.split("\n## ")[0];
+  if (!section) return "template declares no draft state";
+  for (const [slot, file] of Object.entries(slots)) {
+    if (!section.includes(`\`${slot}\``)) return `template does not declare draft slot ${slot}`;
+    const source = text(file);
+    if (!source.includes("hàng 12") || !source.includes("Filled by row 12 "))
+      return `${file} does not say row 12 fills it`;
+    if (!order.includes(`from "./${file.replace(/\.tsx$/, "")}"`))
+      return `order.ts does not read ${file}`;
+  }
+  return null;
+}
+
+describe("E3 · khe nháp", () => {
+  const template = read("design/patterns/ho-so-can.md");
+  const order = read(`${SLOT_DIR}/order.ts`);
+  const slotText = (file: string) => read(`${SLOT_DIR}/${file}`);
+
+  it("the template declares the draft state and its four slots; each is one file of row 12, read through order.ts", () => {
+    expect(draftSlotsWrong(template, DRAFT_SLOTS, slotText, order)).toBeNull();
+    expect([...RECORD_DRAFT_PARTS.map((p) => p.slot), RECORD_DRAFT_SAVE.slot].sort()).toEqual(
+      Object.keys(DRAFT_SLOTS).sort(),
+    );
+    // Each draft slot gives its rows inside a part of the template's table.
+    const parts = templateOrder(template);
+    for (const p of RECORD_DRAFT_PARTS) expect(parts, p.slot).toContain(p.part);
+  });
+
+  it("break: a template without a draft slot, or a slot file that does not name row 12, is named", () => {
+    expect(
+      draftSlotsWrong(template.replaceAll("`draft-offer`", "`x`"), DRAFT_SLOTS, slotText, order),
+    ).toBe("template does not declare draft slot draft-offer");
+    expect(
+      draftSlotsWrong(template, DRAFT_SLOTS, (f) => (f === "reuse.tsx" ? "" : slotText(f)), order),
+    ).toBe("reuse.tsx does not say row 12 fills it");
+    expect(draftSlotsWrong("# x", DRAFT_SLOTS, slotText, order)).toBe(
+      "template declares no draft state",
+    );
+  });
+
+  it("break: the frame importing a draft slot outside order.ts is named", () => {
+    const frames = Object.fromEntries(FRAME_FILES.map((f) => [f, read(f)]));
+    expect(frameReachesPast(frames)).toBeNull();
+    const broken = {
+      ...frames,
+      [FRAME_FILES[0]!]: `${frames[FRAME_FILES[0]!]}\nimport { DraftOffer } from "./record-parts/draft-offer";`,
+    };
+    expect(frameReachesPast(broken)).toBe(
+      "frame imports a slot outside order.ts: draft-offer (listing-record-full.tsx)",
+    );
   });
 });

@@ -32,6 +32,7 @@ import { waitReady } from "../../tools/e2e_templates/runner";
 import { openSheet, shown } from "../../tools/e2e_templates/settle";
 
 import { seedSampleInventory } from "../db/can-mau";
+import { escapeAndDiscard } from "./bo-thay-doi";
 import { readHeaders } from "./column-headers";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { chupAnh } from "../e2e/sua-trang";
@@ -226,7 +227,7 @@ test.describe("lop rieng tren bang hang", () => {
       await field.getByLabel("Tên trường").fill(name);
       await pick(page, field, "Kiểu", kind);
       if (options !== undefined) await field.getByLabel(/^Lựa chọn/).fill(options);
-      await field.getByRole("button", { name: "Thêm", exact: true }).click();
+      await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     };
     await addField("Hướng view", "Chọn một", "Hồ\nPhố\nCông viên\nBiển");
     await expect(field).toBeHidden();
@@ -247,7 +248,7 @@ test.describe("lop rieng tren bang hang", () => {
       .click();
     await pick(page, labelForm, "Khái niệm chuẩn", label("Building"));
     await labelForm.getByLabel("Chữ của sàn").fill("Block");
-    await labelForm.getByRole("button", { name: "Thêm", exact: true }).click();
+    await labelForm.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
     await expect(labelForm).toBeHidden();
 
     await openPart(page, "aliases");
@@ -259,7 +260,7 @@ test.describe("lop rieng tren bang hang", () => {
     await pick(page, alias, "Trường", label("DirectionFaces"));
     await alias.getByLabel("Chữ sàn viết").fill("ĐN");
     await pick(page, alias, "Giá trị chuẩn", "Đông Nam");
-    await alias.getByRole("button", { name: "Thêm", exact: true }).click();
+    await alias.getByRole("button", { name: label("SaveValueAlias"), exact: true }).click();
     await expect(alias).toBeHidden();
     expect((await layerOf(api)).labels.map((l) => [l.concept, l.label])).toEqual([
       ["Building", "Block"],
@@ -276,7 +277,7 @@ test.describe("lop rieng tren bang hang", () => {
     await addField("ghi chu", "Chữ");
     await expect(errorUnder(field, "name")).toHaveText(PROBLEM_COPY["name-taken"]!.text);
     await expect(field.getByLabel("Tên trường")).toHaveValue("ghi chu");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     await addField(
       "Nhiều lựa chọn",
       "Chọn một",
@@ -284,7 +285,7 @@ test.describe("lop rieng tren bang hang", () => {
     );
     await expect(errorUnder(field, "options")).toHaveText(PROBLEM_COPY["options-count"]!.text);
     await expect(field.getByLabel("Tên trường")).toHaveValue("Nhiều lựa chọn");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     const filler: string[] = [];
     for (let i = 1; i <= 20 - fieldsBefore; i += 1)
       filler.push(await post(api, "fields", { name: `Tạm ${i}`, kind: "text" }));
@@ -294,7 +295,7 @@ test.describe("lop rieng tren bang hang", () => {
       PROBLEM_COPY["field-limit"]!.text,
     );
     await expect(field.getByLabel("Tên trường")).toHaveValue("Thứ hai mốt");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     for (const code of filler)
       expect((await api.post(`/api/v1/company-layer/fields/${code}/retire`)).status()).toBe(200);
     expect(await liveFields()).toBe(fieldsBefore);
@@ -314,10 +315,10 @@ test.describe("lop rieng tren bang hang", () => {
         })
       ).status(),
     ).toBe(200);
-    await alias.getByRole("button", { name: "Thêm", exact: true }).click();
+    await alias.getByRole("button", { name: label("SaveValueAlias"), exact: true }).click();
     await expect(errorUnder(alias, "value")).toHaveText(PROBLEM_COPY["value-not-in-set"]!.text);
     await expect(alias.getByLabel("Chữ sàn viết")).toHaveValue("bien");
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
     expect((await layerOf(api)).aliases).toHaveLength(1);
     expect(await liveFields()).toBe(fieldsBefore);
 
@@ -332,7 +333,7 @@ test.describe("lop rieng tren bang hang", () => {
       throw new Error("field kind changed on edit");
     await field.getByLabel("Tên trường").fill("Hướng nhìn");
     await field.getByLabel(/^Lựa chọn/).fill("Hồ\nPhố\nCông viên\nNội khu");
-    await field.getByRole("button", { name: "Lưu", exact: true }).click();
+    await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     await expect(field).toBeHidden();
     const edited = (await layerOf(api)).fields.find((f) => f.code === "huong_view")!;
     expect([edited.name, edited.kind, edited.options]).toEqual([
@@ -347,7 +348,7 @@ test.describe("lop rieng tren bang hang", () => {
     ).toBe(400);
     await edit();
     await field.getByLabel("Tên trường").fill("Hướng view");
-    await field.getByRole("button", { name: "Lưu", exact: true }).click();
+    await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
     await expect(field).toBeHidden();
 
     // Retire keeps the row: gone from the screen, still in the table with the time it stopped.
@@ -451,7 +452,7 @@ test.describe("lop rieng tren bang hang", () => {
         const tail = scheme === "dark" ? "-toi" : "";
         await snap(
           page,
-          "/company-layer?part=fields",
+          "/settings/fields",
           `tuy-chinh-san-${width}${tail}`,
           '[data-part="fields"][data-state="ready"] tbody tr',
         );
@@ -479,7 +480,7 @@ test.describe("lop rieng tren bang hang", () => {
           await chupAnh(page, { path: `${OUT}/inventory-1440-cuoi${tail}.png` });
           await snap(
             page,
-            "/company-layer?part=templates",
+            "/settings/templates",
             `tuy-chinh-san-mau-1440${tail}`,
             '[data-part="templates"][data-state="ready"]',
           );
@@ -509,7 +510,7 @@ test.describe("lop rieng tren bang hang", () => {
     const rp = await reader.newPage();
     await snap(
       rp,
-      "/company-layer?part=fields",
+      "/settings/fields",
       "tuy-chinh-san-chi-doc-1440",
       '[data-part="fields"][data-state="ready"] tbody tr',
     );
@@ -593,7 +594,7 @@ test.describe("lop rieng tren bang hang", () => {
     await page.getByRole("menuitem", { name: label("Edit") }).click();
     const labelForm = dialogOf(page, "label-dialog");
     await labelForm.getByLabel("Chữ của sàn").fill("Lô");
-    await labelForm.getByRole("button", { name: "Lưu", exact: true }).click();
+    await labelForm.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
     await expect(labelForm).toBeHidden();
     await page.reload();
     await expect(page.locator("tbody")).toContainText("Lô");
@@ -645,11 +646,13 @@ test.describe("lop rieng tren bang hang", () => {
       );
     await setRoles(["BuyerAgent"]);
     try {
-      await form.getByRole("button", { name: "Thêm", exact: true }).click();
+      await form.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
       await expect(form.locator('[data-slot="form-error"]')).toContainText(
         "Không đủ quyền làm việc này",
       );
-      await expect(form.getByRole("button", { name: "Thêm", exact: true })).toHaveCount(0);
+      await expect(
+        form.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }),
+      ).toHaveCount(0);
     } finally {
       await setRoles(["TeamLead"]);
     }
@@ -671,10 +674,10 @@ test.describe("lop rieng tren bang hang", () => {
 
     const anon = await browser.newContext();
     const signedOut = await anon.newPage();
-    await signedOut.goto("/company-layer");
+    await signedOut.goto("/settings/labels");
     await expect(signedOut, "chua-dang-nhap: ve dang nhap").toHaveURL(/\/login\?next=/);
     expect(new URL(signedOut.url()).searchParams.get("next"), "chua-dang-nhap: next").toBe(
-      "/company-layer",
+      "/settings/labels",
     );
     await anon.close();
   });

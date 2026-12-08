@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NAV } from "@/app/(app)/nav";
 import { label } from "@/modules/company-config";
-import { layerPartFrom, layerPartHref, PART_TITLE } from "@/modules/company-config/ui";
+import { layerPartFrom, PART_TITLE } from "@/modules/company-config/ui";
+import { settingsPartHref } from "@/app/(app)/settings/routes";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 
 describe("doc-phan", () => {
@@ -34,27 +35,47 @@ describe("doc-phan", () => {
 });
 
 describe("cot-hai", () => {
-  const entry = NAV.find((i) => i.href === "/company-layer");
-  const items = entry?.sections?.[0]?.items ?? [];
+  // Row IA-1: the six parts left the company layer's rail entry for the company's group of the settings entry, each at
+  // its own address under /settings; the members open the group, gated by their own action.
+  const entry = NAV.find((i) => i.href === "/settings");
+  const items = entry?.sections?.at(-1)?.items ?? [];
   const WRITTEN = [
-    ["/company-layer", "labels"],
-    ["/company-layer?part=fields", "fields"],
-    ["/company-layer?part=aliases", "aliases"],
-    ["/company-layer?part=pending-units", "pending-units"],
-    ["/company-layer?part=templates", "templates"],
-    ["/company-layer?part=fee-schedule", "fee-schedule"],
+    ["/settings/labels", "labels"],
+    ["/settings/fields", "fields"],
+    ["/settings/aliases", "aliases"],
+    ["/settings/pending-units", "pending-units"],
+    ["/settings/templates", "templates"],
+    ["/settings/fee-schedule", "fee-schedule"],
   ] as const;
 
-  it("cot-hai: the sidebar entry is /company-layer, gated by readCompanyLayer", () => {
-    expect(entry?.action).toBe("readCompanyLayer");
+  it("cot-hai: no rail entry is /company-layer; each part is gated by readCompanyLayer", () => {
+    expect(NAV.some((i) => i.href === "/company-layer")).toBe(false);
+    const parts = items.filter(
+      (i) => i.href.startsWith("/settings/") && i.href !== "/settings/members",
+    );
+    expect(parts.map((i) => i.action)).toEqual(WRITTEN.map(() => "readCompanyLayer"));
   });
-  it("cot-hai: six items, in order, each at its address and titled by the label table", () => {
-    expect(items).toHaveLength(6);
-    expect(items.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
-    expect(items.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
+  // VP10-4 (AC-2): the import screen sits right above the import templates, gated by its own action; the six parts keep
+  // their order around it.
+  it("cot-hai: six parts, in order, each at its address and titled by the label table, and the import screen above templates", () => {
+    const parts = items.filter((i) => i.href !== "/nhap-tep" && i.href !== "/settings/members");
+    expect(parts).toHaveLength(6);
+    expect(parts.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
+    expect(parts.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
+    expect(items.map((i) => i.href)).toEqual([
+      "/settings/members",
+      "/settings/labels",
+      "/settings/fields",
+      "/settings/aliases",
+      "/settings/pending-units",
+      "/nhap-tep",
+      "/settings/templates",
+      "/settings/fee-schedule",
+    ]);
+    expect(items[5]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
   });
   it("cot-hai: the address helper agrees with the written list", () => {
-    for (const [href, part] of WRITTEN) expect(layerPartHref(part)).toBe(href);
+    for (const [href, part] of WRITTEN) expect(settingsPartHref(part)).toBe(href);
   });
 });
 
@@ -97,7 +118,8 @@ describe("vai-khong-quyen", () => {
         createElement("div", { "data-layer-part": part }),
       FeePart: () => createElement("div", { "data-layer-part": "fee-schedule" }),
     }));
-    const { default: Page } = await import("@/app/(app)/company-layer/page");
+    // Row IA-1: the company layer's parts live at /settings/<part>, rewritten to this one page with ?part=.
+    const { default: Page } = await import("@/app/(app)/settings/company-layer/page");
     return render(await Page({ searchParams: Promise.resolve({}) })).container;
   }
 

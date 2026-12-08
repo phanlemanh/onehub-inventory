@@ -6,7 +6,9 @@
 //   pasted, asked once for all targets:  VERCEL_TOKEN
 //   pasted, per environment:             MIGRATE_DATABASE_URL (Supabase › Connect › Session pooler; when the string
 //                                        still says [YOUR-PASSWORD] the command asks the password and puts it in),
-//                                        RESEND_API_KEY, VERCEL_AUTOMATION_BYPASS_SECRET (optional)
+//                                        RESEND_API_KEY, PHOTO_STORE_KEY (Supabase › API Keys › a «Secret key»,
+//                                        sb_secret_…; row 15, decision 0064), VERCEL_AUTOMATION_BYPASS_SECRET
+//                                        (optional)
 //   generated when absent, or with --xoay: AUTH_SECRET (48 random bytes, base64url), LOGIN_DB_PASSWORD (40 letters
 //                                        and digits)
 //
@@ -20,9 +22,11 @@ import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { photoStoreKeyProblem } from "./kiem-nhanh.mjs";
+
 export const ENVS = ["staging", "production"];
 export const SHARED = ["VERCEL_TOKEN"];
-export const PER_ENV = ["MIGRATE_DATABASE_URL", "RESEND_API_KEY"];
+export const PER_ENV = ["MIGRATE_DATABASE_URL", "RESEND_API_KEY", "PHOTO_STORE_KEY"];
 export const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET"];
 export const GENERATED = ["AUTH_SECRET", "LOGIN_DB_PASSWORD"];
 const PLACEHOLDER = "[YOUR-PASSWORD]";
@@ -48,6 +52,10 @@ export function problem(name, value) {
   if (name === "VERCEL_TOKEN") return /\s/.test(value) ? "VERCEL_TOKEN: có khoảng trắng" : null;
   if (name === "RESEND_API_KEY")
     return value.startsWith("re_") ? null : "RESEND_API_KEY: không bắt đầu bằng re_";
+  if (name === "PHOTO_STORE_KEY") {
+    // One rule with the deploy check (kiem-nhanh.mjs), written in this file's `NAME: reason` style.
+    return photoStoreKeyProblem(value)?.replace(/^PHOTO_STORE_KEY /, "PHOTO_STORE_KEY: ") ?? null;
+  }
   if (name === "MIGRATE_DATABASE_URL") {
     let u;
     try {
@@ -188,6 +196,14 @@ export async function datKhoa(
       }
       take(env, "MIGRATE_DATABASE_URL", url, true);
       take(env, "RESEND_API_KEY", await ask(`${env} · RESEND_API_KEY (để trống thì giữ): `), true);
+      take(
+        env,
+        "PHOTO_STORE_KEY",
+        await ask(
+          `${env} · PHOTO_STORE_KEY («Secret key» của kho ảnh Supabase; để trống thì giữ): `,
+        ),
+        true,
+      );
       take(
         env,
         "VERCEL_AUTOMATION_BYPASS_SECRET",

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "padding_ch": 2,
+  "types": {
+    "money": { "base": "number", "sample": 9 },
+    "area": { "base": "number", "sample": 11 },
+    "count": { "base": "number", "sample": 6 },
+    "date": { "base": "date", "sample": 10 },
+    "datetime": { "base": "datetime", "sample": 16 },
+    "person": { "base": "text", "sample": 20 },
+    "phone": { "base": "text", "sample": 12 },
+    "status": { "base": "select", "sample": 14 },
+    "text": { "base": "text", "sample": 16 },
+    "boolean": { "base": "boolean", "sample": 5 },
+    "select": { "base": "select", "sample": 14 },
+    "none": { "base": "text", "sample": 1, "column": false }
+  }
+}

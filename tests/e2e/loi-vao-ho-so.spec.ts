@@ -15,6 +15,7 @@ import {
   phoneFilterBox,
   regionReady,
 } from "./phone-list";
+import { dungYen } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
 const INVENTORY = "/inventory";
@@ -240,6 +241,8 @@ test.describe("E8 · accessibility with the copy button", () => {
         document.documentElement.clientWidth,
       ]);
       expect(width[0], "record head scrolls sideways").toBeLessThanOrEqual(width[1]!);
+      // Measured once the panel has finished fading in (200 ms on a phone): a fading panel reads as pale text.
+      await dungYen(page);
       const result = await new AxeBuilder({ page }).include('[data-slot="record-panel"]').analyze();
       const bad = result.violations.filter(
         (v) => v.impact === "serious" || v.impact === "critical",
@@ -515,6 +518,8 @@ test.describe("E7 · an unknown code typed in the box", () => {
 
 /** E8: no sideways scroll and no serious or critical axe issue inside `scope`. */
 async function checkReadable(page: Page, scope: string): Promise<void> {
+  // The panel slides in as it opens: read where things stand once it has stopped.
+  await dungYen(page);
   const width = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.clientWidth,

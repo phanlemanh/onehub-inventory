@@ -1,16 +1,9 @@
 // @vitest-environment jsdom
 // Row 3h (_acceptance/tin-rao-giu-gia-tri-rieng), screen side of the clickable prototype: the grid rows read the
-// effective attributes, the unit section of the record shows the source and the catalog mark, «Sửa» sends one
-// unitAttributes change, «Lấy lại» clears an own value with undo, and an attribute cell reads by its own reader.
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  within,
-} from "@testing-library/react";
+// effective attributes, the unit section of the record shows the source and the catalog mark, the record's one «Sửa»
+// edits the attributes in place and one «Lưu» sends them in one record change (VP10-4), «Lấy lại» clears an own value
+// with undo, and an attribute cell reads by its own reader.
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -215,7 +208,8 @@ function Record({
 const unitRow = (field: string) =>
   document.querySelector(`[data-slot="listing-unit"] [data-field="${field}"] dd`);
 const marks = () => [...document.querySelectorAll('[data-slot="attribute-differs"]')];
-const editButton = () => document.querySelector('[data-slot="unit-attributes-edit-open"]');
+// VP10-4: the record's one «Sửa», at the head of its body (it was the unit section's own button).
+const editButton = () => document.querySelector('[data-slot="record-edit"]');
 
 describe("doc-hieu-luc", () => {
   it("the grid row shows the own value where there is one, the catalog's otherwise", () => {
@@ -265,21 +259,26 @@ describe("ho-so-can", () => {
     const { api, writes } = fakeApi();
     render(<Record id={PLAIN} api={api} />);
     await act(async () => fireEvent.click(editButton()!));
-    const dialog = await screen.findByRole("dialog");
     const input = (f: string) =>
-      dialog.querySelector(`input[data-attribute="${f}"]`) as HTMLInputElement;
+      document.querySelector(`input[data-edit-field="${f}"]`) as HTMLInputElement;
     await act(async () => fireEvent.change(input("floor"), { target: { value: "07" } }));
     await act(async () => fireEvent.change(input("livingArea"), { target: { value: "56,5 m2" } }));
     const save = () =>
       act(async () =>
-        fireEvent.click(within(dialog).getByRole("button", { name: RECORD_COPY.detailsSubmit })),
+        fireEvent.click(screen.getByRole("button", { name: RECORD_COPY.detailsSubmit })),
       );
     await save();
     expect(writes).toEqual([]);
-    expect(dialog.textContent).toContain(UNIT_ATTRIBUTE_COPY.problem("floor", "not-a-floor", "07"));
+    // The reason stands right under the floor's input (T8).
+    expect(
+      document.querySelector('[data-field="Unit.floor"] [data-slot="record-field-error"]')
+        ?.textContent,
+    ).toBe(UNIT_ATTRIBUTE_COPY.problem("floor", "not-a-floor", "07"));
     await act(async () => fireEvent.change(input("floor"), { target: { value: "15A" } }));
     await save();
-    expect(writes).toEqual([{ field: "unitAttributes", livingArea: 56.5, floor: "15A" }]);
+    expect(writes).toEqual([
+      { field: "record", unitAttributes: { livingArea: 56.5, floor: "15A" } },
+    ]);
   });
 
   it("lay-lai: the mark's command clears the own value and nothing else", async () => {
@@ -435,7 +434,8 @@ const ASK_WORDS = {
   unit: label("Unit"),
   listAgent: label("ListAgent"),
 };
-const sectionLock = () => document.querySelector('[data-slot="section-locked-reason"]');
+// VP10-4: the lock line stands where the record's one «Sửa» would, at the head of the body.
+const sectionLock = () => document.querySelector('[data-slot="record-edit-locked"]');
 const askLine = () => document.querySelector('[data-slot="ask-locked-reason"]');
 const askButtonOf = () => document.querySelector('[data-slot="ask-list-agent"]');
 const buttonsNamed = (name: string) => screen.queryAllByRole("button", { name });
@@ -470,7 +470,7 @@ describe("khoa-ba-trang-thai (E14)", () => {
   ] as const;
 
   for (const row of MATRIX)
-    it(`${row.status}: «Sửa» or its lock line in the unit section, «Hỏi đầu chủ» or its reason line at the foot`, () => {
+    it(`${row.status}: «Sửa» or its lock line at the head of the record, «Hỏi đầu chủ» or its reason line at the foot`, () => {
       const record = render(<Record id={row.id} api={fakeApi().api} />);
       expect(listingOf(row.id).standardStatus === "Closed" || row.status !== "Closed").toBe(true);
       expect(Boolean(editButton()), "nút Sửa").toBe(row.edit);
@@ -646,7 +646,7 @@ describe("than-ho-so (E15)", () => {
     expect(body().querySelectorAll('[data-slot="missing-part"]')).toHaveLength(0);
   });
 
-  it("B: a listing missing two parts keeps the bar and count; each missing part is a button that opens «Sửa» on its field", async () => {
+  it("B: a listing missing two parts keeps the bar and count; each missing part is a button that opens the edit state on its field", async () => {
     const data = lacking();
     render(<Record id={ID} api={fakeApi().api} data={data} />);
     expect(bodyErrors(data)).toEqual([]);
@@ -668,8 +668,11 @@ describe("than-ho-so (E15)", () => {
       "missing-dot",
     );
     await act(async () => fireEvent.click(parts[1]!));
-    const dialog = await screen.findByRole("dialog");
-    const field = within(dialog).getByLabelText(LABELS.parts.occupantType);
+    // VP10-4: the record turns to its edit state in place (no dialog), the pressed part's input holding the focus.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(body().getAttribute("data-record-mode")).toBe("edit");
+    const field = screen.getByLabelText(LABELS.parts.occupantType);
+    expect(field.getAttribute("data-edit-field")).toBe("occupantType");
     expect(document.activeElement, "the pressed part takes the focus").toBe(field);
   });
 

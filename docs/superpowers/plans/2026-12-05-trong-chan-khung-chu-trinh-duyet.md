@@ -1,0 +1,19 @@
+# VP13 — trống, chân khung, chữ trình duyệt: kế hoạch thi công
+
+Hồ sơ: `_acceptance/trong-chan-khung-chu-trinh-duyet/` (chủ kho duyệt Cổng Phạm vi 05/12, cả bốn câu theo lối A).
+Các task chạy tuần tự trong phiên dãy. Không task nào chạy song song, vì nhiều task chạm cùng bài đo `tests/e2e-db/vp13.spec.ts`.
+
+| #   | Người dùng thấy gì khác                                                | Đụng đâu                                                                                                                | Phục vụ | Kiểm từng task                                                   | independent |
+| --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------- | ----------- |
+| T1  | Vùng trống của Tuỳ chỉnh của sàn nói vì sao trống, không còn «Tải lại» | `company-config/ui/layer-screen.tsx`, `copy.ts`, `tests/vp13-trong.test.tsx`                                            | E1      | `npx vitest run tests/vp13-trong.test.tsx`                       | false       |
+| T2  | Thuế phí không báo lỗi trước «Lưu»; câu lỗi gắn vào ô                  | `company-config/ui/fee-part.tsx`, `candidate/framed-list.tsx` (id câu ghi chú), `fee-part.test.tsx`                     | E3      | `npx vitest run src/modules/company-config/ui/fee-part.test.tsx` | false       |
+| T3  | Nút lưu ở cuối khung bên phải ở mọi khổ                                | `candidate/framed-list.tsx`                                                                                             | E2      | e2e «chân khung»                                                 | false       |
+| T4  | Hộp mời: «Gửi lời mời», ô trống báo «Chưa gõ email…», câu lỗi gắn ô    | `ontology/labels.yaml` (SendInvite), `app/(app)/members/**`, `tests/vp13-moi-nguoi.test.tsx`                            | E5      | `npx vitest run tests/vp13-moi-nguoi.test.tsx`                   | false       |
+| T5  | Vùng thông báo đọc «Thông báo»                                         | `ontology/labels.yaml` (Notifications), `app/layout.tsx`                                                                | E6      | e2e «vùng thông báo»                                             | false       |
+| T6  | Địa chỉ lạ hiện trang không tìm thấy trong App Shell                   | `app/(app)/[...missing]/page.tsx`                                                                                       | E9      | e2e «không tìm thấy»                                             | false       |
+| T7  | Màn không có mục con không còn cột thứ hai trống                       | `templates/app-shell/second-column.tsx`                                                                                 | E8      | e2e «cột thứ hai»                                                | false       |
+| T8  | Nút trình đơn, nút tìm, nút đầu màn có vùng chạm 44 px trên điện thoại | `candidate/touch-target.tsx`, `templates/app-shell.tsx`, `templates/page-header.tsx`, `tests/e2e/may-giu-nut.lech.json` | E7      | máy giữ nút hai làn                                              | false       |
+| T9  | Sổ thiết kế trỏ bài đo của hàng                                        | `design/decisions.yaml`, `tests/vp13-so-thiet-ke.test.ts`                                                               | E10     | `make check`                                                     | false       |
+| T10 | Nạp tệp không còn chữ trình duyệt (chờ #184 gộp)                       | `imports/ui/import-wizard.tsx`                                                                                          | E4      | e2e «ô tệp»                                                      | false       |
+
+Mỗi phép đo mới đi kèm một lần phá thử trên cùng bài: vật lành thì xanh, phá thì đỏ với đúng thông điệp ghi ở `evals.yaml`.

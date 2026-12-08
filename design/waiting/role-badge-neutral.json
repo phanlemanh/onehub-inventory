@@ -1,0 +1,8 @@
+{
+  "id": "role-badge-neutral",
+  "question": "Nhãn vai ở màn Thành viên dùng kiểu nào? Hàng VP11-2 đã đổi primary-light sang outline (kế hoạch ghi secondary, nhưng secondary của bộ màu có nền xanh). Có thêm dòng sổ role-badge-neutral (patterns, closed) chốt bằng e2e:tests/e2e-db/chuan-hoa-vai.spec.ts không?",
+  "recommendation": "outline, và thêm dòng sổ role-badge-neutral chốt bằng E12 của chuan-hoa-he-design-2 (chữ và nền nhãn vai độ bão hoà ≤ 8, cách màu chính và màu trạng thái ≥ ΔE2000 12)",
+  "basis": "Nhãn vai là phân loại, không phải trạng thái; màu chỉ dành cho trạng thái căn (ghi chú dòng attribute-differs-mark-colour: since VP11 every badge tone is a status's). Chưa có dòng sổ nào giữ điều này cho nhãn vai.",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-05"
+}

@@ -1,0 +1,128 @@
+{
+  "feature_plain": "Máy bật gộp tự động cho PR nó mở mà không dừng chờ anh bấm cho phép; các kiểu gộp trái nếp, lệnh duyệt PR và lệnh phát hành vẫn hỏi anh như cũ.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ để máy bật gộp tự động theo nếp của kho (gộp thường, `--auto --merge`) mà không hiện hộp xin phép, ở cả 3 cách viết lệnh."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ vẫn hỏi anh khi máy gộp ép một commit, đè lịch commit hay vượt luật bảo vệ — 14 lệnh viết sẵn, có và không có gộp tự động."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ vẫn hỏi anh trước khi máy duyệt một PR hay tạo bản phát hành."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ nguyên danh sách việc bị cấm và việc được làm sẵn, và danh sách việc phải hỏi chỉ bớt đúng một dòng (gộp tự động)."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ bộ kiểm quyền của kho ở đúng 47 ca, nên lệnh chấm cũ dùng lại được, không sửa."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chứng minh mỗi phép đo biết đỏ: trên 15 bản sao bị phá đúng một chỗ, phép đo báo đỏ và gọi tên chỗ hỏng; bản lành xanh."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ kiểm hai câu đã sửa trong lời dặn cho máy (AGENTS.md) có mặt, hai câu cũ đã bỏ, và mục bậc tự chủ có đúng các câu chúng dựa vào."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ kiểm cách gộp của kho vẫn là gộp thường, để lệnh gộp tự động mà lời dặn bảo chạy đúng là lệnh không bị hỏi."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Sẽ KHÔNG đổi ba tệp của PR (cấu hình quyền, lời dặn cho máy, bộ kiểm quyền) — vòng này chỉ đo."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Sẽ KHÔNG đổi cài đặt GitHub: luật bảo vệ nhánh, check bắt buộc, gộp tự động của kho."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG bật gộp tự động cho PR #195 và không gộp nó — PR ở bậc cao, anh gộp."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Sẽ KHÔNG đổi chính sách bậc tự chủ hay cách check `autonomy` tắt gộp tự động."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Sẽ KHÔNG đo cách Claude Code thật so luật với lệnh — bộ kiểm dùng bộ so khớp tự viết."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Sẽ KHÔNG đo cờ viết tắt `-s`, `-r` — máy luôn viết cờ đầy đủ, như hạn chế đã nhận ở vòng «gỡ hỏi khi gộp»."
+    }
+  ],
+  "scope_plain": "Những việc vòng này cố ý không làm:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Có và không có gộp tự động: lệnh không có đi AC-2 (12 lệnh), lệnh có đi AC-1 và AC-2 (2 lệnh)."
+    },
+    {
+      "i": 1,
+      "p": "Bốn cách gộp viết đầy đủ — gộp thường, ép một commit, đè lịch commit, vượt luật bảo vệ — đều có lệnh được đo."
+    },
+    {
+      "i": 2,
+      "p": "Cờ viết tắt không có tiêu chí; ghi ở phần không làm và phần ghi chú."
+    },
+    {
+      "i": 3,
+      "p": "Cả ba danh sách quyền — phải hỏi, bị cấm, được làm sẵn — đều có phép đo (AC-1 đến AC-4)."
+    },
+    {
+      "i": 4,
+      "p": "Lời dặn cho máy: hai câu đã sửa (AC-7, AC-8), danh sách điều cấm (AC-8), chỗ nối với cách gộp của kho (AC-9)."
+    },
+    {
+      "i": 5,
+      "p": "Gộp tự động kèm vượt luật bảo vệ không có lệnh riêng: cùng luật với lệnh vượt luật bảo vệ đã đo ở AC-2."
+    },
+    {
+      "i": 6,
+      "p": "Gộp tự động kèm ép commit hay đè lịch chỉ có một cách viết: bộ kiểm đo đúng thế, vòng này không đổi bộ kiểm."
+    },
+    {
+      "i": 7,
+      "p": "Gộp tự động không ghi cách gộp không có tiêu chí: không bị hỏi, như gộp thường không cờ đã đo ở vòng trước."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Sổ ghi máy tự quyết việc đảo một tiêu chí anh đã ký ở vòng «gỡ hỏi khi gộp», trong khi chính việc ấy đang được hỏi anh. Đã gộp hai dòng thành Hỏi-1 cho anh quyết."
+    },
+    {
+      "i": 1,
+      "p": "Sổ ghi «chỉ có một cách đo hai chiều» trong khi còn cách viết bộ so khớp riêng. Đã chuyển thành Hỏi-3 cho anh chọn; dòng về việc chấm trên commit có sẵn được ghi lại với ràng buộc thật."
+    },
+    {
+      "i": 2,
+      "p": "Không phép đo nào khẳng định danh sách việc phải hỏi chỉ bớt đúng dòng gộp tự động. Đã thêm phép đo so cả ba danh sách với bản trước PR, kèm ba bản phá biết đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Ma trận lệnh của AC-2 chưa viết ra, và cờ viết tắt chưa ai quyết. Đã liệt kê đủ 14 lệnh; cờ viết tắt ghi vào phần không làm, kèm giải thích vì sao không mở kiểu gộp mới."
+    },
+    {
+      "i": 4,
+      "p": "Câu hỏi cho người chấm chưa chỉ tới danh sách điều cấm, nơi có câu «không bao giờ gộp thay đổi ở workflow». Đã thêm vào câu hỏi, và đưa thành Hỏi-2 cho anh quyết."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "E8",
+      "q": "Câu cấm gộp PR đổi workflow chỉ cấm máy tự gộp, không cấm bật auto-merge?",
+      "why": "AGENTS.md dòng 204 cấm «merge a change to .github/workflows/», còn dòng 188–189 cho PR chỉ thêm job tự gộp. Gate 1 anh đã chọn nghĩa hẹp; người chấm tươi còn thấy dòng 158–159 (gộp khi có lời người) va với dòng 204 ở PR workflow bậc high. Cả hai chỗ mờ đã ghi ở Known limits, PR này không sửa chúng."
+    }
+  ],
+  "analyst_plain": "E4 xanh cả trước lẫn sau PR là đúng: nó canh để hai danh sách cấm và cho phép không đổi. Chiều đỏ của nó nằm ở các bản hỏng trong E6 và E10. Mọi eval máy khác đều đỏ trên bản trước PR, nên chúng đo đúng thay đổi."
+}

@@ -24,6 +24,7 @@ import { formatMoney, statusLabel } from "@/lib/format";
 
 import {
   sampleSaveDoor,
+  type Invalid,
   type ListingChange,
   type ListingSaveDoor,
   type SaveRequest,
@@ -166,9 +167,16 @@ export function useListingCellEdit({
   cellEdit: RegionCellEdit | undefined;
   dialogs: ReactNode;
   /** One write of a listing through the same door and versions (row 3g: the record's details). */
-  writeListing: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
+  writeListing: (
+    id: string,
+    change: ListingChange,
+    at: string,
+    via?: "record-ready",
+  ) => Promise<WriteOutcome>;
   /** The listing as the door last saved it, when it did (row 3g: the record shows it). */
   savedListing: (id: string) => Listing | undefined;
+  /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
+  refusalOf: (id: string) => Invalid | null;
   /** Row 3h: takes the catalog's value again for one attribute cell of a row, with «Hoàn tác» (the mark's command). */
   revertAttribute: (id: string, key: FieldKey) => void;
 } {
@@ -219,6 +227,8 @@ export function useListingCellEdit({
   );
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
   const lastKind = useRef<string>("");
+  /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
+  const refusals = useRef(new Map<string, Invalid>());
   const customs = useMemo(
     () => new Map<FieldKey, CustomCellField>(typedFields.map((f) => [cellKeyOf(f) as FieldKey, f])),
     [typedFields],
@@ -266,9 +276,22 @@ export function useListingCellEdit({
 
   /** One write through the door; the row's version moves on when it saves. */
   const write = useCallback(
-    async (id: string, change: ListingChange, at: string): Promise<WriteOutcome> => {
-      const outcome = await door.save({ id, version: versions.get(id) ?? 1, change, at });
+    async (
+      id: string,
+      change: ListingChange,
+      at: string,
+      via?: "record-ready",
+    ): Promise<WriteOutcome> => {
+      const outcome = await door.save({
+        id,
+        version: versions.get(id) ?? 1,
+        change,
+        at,
+        ...(via ? { via } : {}),
+      });
       lastKind.current = outcome.kind;
+      if (outcome.kind === "invalid") refusals.current.set(id, outcome.why);
+      else refusals.current.delete(id);
       if (outcome.kind === "saved") {
         versions.set(id, outcome.listing.version);
         saved.set(id, outcome.listing);
@@ -708,8 +731,8 @@ export function useListingCellEdit({
   const savedListing = useCallback((id: string) => saved.get(id), [saved]);
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
-    async (id: string, change: ListingChange, at: string) => {
-      const written = await write(id, change, at);
+    async (id: string, change: ListingChange, at: string, via?: "record-ready") => {
+      const written = await write(id, change, at, via);
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       const outcome = written === "refused" && lastKind.current === "invalid" ? "fault" : written;
       const now = saved.get(id);
@@ -720,10 +743,25 @@ export function useListingCellEdit({
           ...(now && detailWords ? detailCells(now, detailWords) : {}),
           // And its unit attributes (row 3h).
           ...(now ? attributeCellsOf(now) : {}),
+          // And the asking price the record's one «Lưu» changed (VP10-4).
+          ...(now && change.field === "record" && change.listPrice !== undefined
+            ? { [PRICE]: now.listPrice ?? null }
+            : {}),
+          // And the status the record's move-to-Active button changed (row 15).
+          ...(now && change.field === "standardStatus" ? { [STATUS]: now.standardStatus } : {}),
         });
       return outcome;
     },
     [write, patch, saved, detailWords, attributeCellsOf],
   );
-  return { rows: data, cellEdit, dialogs, writeListing, savedListing, revertAttribute };
+  const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
+  return {
+    rows: data,
+    cellEdit,
+    dialogs,
+    writeListing,
+    savedListing,
+    refusalOf,
+    revertAttribute,
+  };
 }

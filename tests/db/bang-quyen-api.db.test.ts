@@ -12,12 +12,19 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createEventsHandlers } from "@/modules/listings/events-http";
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { postgresPhotoStore } from "@/modules/listings/photo-store";
+import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 
 import {
   doorScope,
@@ -38,9 +45,13 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Written before the code (evals.yaml): 3 API doors × 4 roles; plus row 2c's 4 saved-view doors × 4 roles; plus row
 // 7e's 5 company-layer doors × 4 roles; plus row 19's 2 fee-schedule doors × 4 roles; plus row 10's one listing door,
 // declared by updateListing and by activateListing, × 4 roles each; plus row 11's six import doors (three of
-// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 3c's history door of
-// viewListings × 4 roles.
-const API_CELLS = 92;
+// importListings, one each of viewImports, continueImport and undoImport) × 4 roles; plus row 12's unit search door of
+// readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles; plus row 13's four owner doors (two of
+// viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
+// declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
+// removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles; plus row 3c's
+// history door of viewListings × 4 roles.
+const API_CELLS = 144;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -83,6 +94,16 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  // Row 12: the add door of createListing.
+  const adds = createAddListingHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 12: the unit search door of readCatalog.
+  const units = createUnitSearchHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
   // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
   const history = createEventsHandlers({
@@ -96,6 +117,22 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
+  // Row 13: the owners of a listing that does not exist. Each handler opens its door first, so refused answers 403 and
+  // allowed answers 404 (or 400 for an empty body) — nothing is written either way.
+  const owners = createOwnersHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
+  const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
+  // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
+  // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
+  const photos = createPhotoHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+  });
+  const NO_PHOTO = "00000000-0000-4000-8000-0000000000fc";
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -226,6 +263,27 @@ async function apiWorld(suffix: string) {
           req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/events`, "GET", undefined, cookie),
           NO_LISTING,
         );
+      case "GET /api/v1/listings/[id]/photos":
+        return photos.list(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "POST /api/v1/listings/[id]/photos":
+        return photos.add(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/photos`, "POST", {}, cookie),
+          NO_LISTING,
+        );
+      case "PATCH /api/v1/listing-photos/[photoId]":
+        return photos.change(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}`, "PATCH", { action: "cover" }, cookie),
+          NO_PHOTO,
+        );
+      case "GET /api/v1/listing-photos/[photoId]/[variant]":
+        return photos.bytes(
+          req(`${ORIGIN}/api/v1/listing-photos/${NO_PHOTO}/full`, "GET", undefined, cookie),
+          NO_PHOTO,
+          "full",
+        );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
       case "POST /api/v1/imports":
@@ -246,11 +304,37 @@ async function apiWorld(suffix: string) {
           req(`${ORIGIN}/api/v1/imports/${NO_IMPORT}/undo`, "POST", undefined, cookie),
           NO_IMPORT,
         );
+      // Row 12: a code nobody has — every role may search, so every role answers 200.
+      case "GET /api/v1/catalog/units":
+        return units.search(
+          req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
+        );
+      // Row 12: a unit the catalog does not have — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/listings":
+        return adds.add(
+          req(`${ORIGIN}/api/v1/listings`, "POST", { unit: { upi: `KHONG-CO-${n}` } }, cookie),
+        );
+      case "GET /api/v1/listings/[id]/owners":
+        return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners":
+        return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
+      case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":
+        return owners.reveal(
+          req(`${ownersOf}/${NO_OWNER}/reveal`, "POST", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
+        );
+      case "DELETE /api/v1/listings/[id]/owners/[ownerId]":
+        return owners.remove(
+          req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
+          NO_LISTING,
+          NO_OWNER,
+        );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }
   };
-  return { w, signIn, call };
+  return { w, signIn, call, listings };
 }
 
 type Seen = "allowed" | "forbidden";
@@ -318,5 +402,104 @@ describe("api-theo-bang", () => {
     expect((await checkApiCells(changed)).failures).toEqual([
       "api-theo-bang: inviteMember × TeamLead",
     ]);
+  });
+});
+
+// ---- api-doi-can (row 9f): «Gắn sang căn khác» through the API follows the cells of updateListing, and a person of
+// another company cannot move the unit of A's listing.
+
+async function relinkWorld(suffix: string) {
+  const api = await apiWorld(suffix);
+  const { w } = api;
+  const cat = sampleCatalog();
+  for (const s of catalogLoadStatements(cat)) await w.db.owner.query(s.text, s.values);
+  const units = cat.units.map((u) => u.upi);
+  let next = 0;
+  const listingOn = async (company: string) => {
+    const id = crypto.randomUUID();
+    await w.db.owner.query(
+      "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Incomplete', 3000000000)",
+      [id, company],
+    );
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [id, company, units[next++]],
+    );
+    return id;
+  };
+  const upiOf = async (id: string) =>
+    (
+      await w.db.owner.query<{ upi: string }>(
+        "select upi from listing_units where listing_id = $1",
+        [id],
+      )
+    ).rows[0]!.upi;
+  const relink = async (cookie: string, id: string) => {
+    const to = units[next++]!;
+    const res = await api.listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${id}`,
+        "PATCH",
+        { version: 1, change: { field: "unit", upi: to } },
+        cookie,
+      ),
+      id,
+    );
+    return { res, to };
+  };
+  return { ...api, listingOn, upiOf, relink };
+}
+
+async function checkRelink(table: readonly ActionSpec[]): Promise<string[]> {
+  const r = await relinkWorld("doi_can");
+  const failures: string[] = [];
+  for (const who of ["LA", "BA", "TL", "CA"] as const) {
+    const id = await r.listingOn(r.w.A);
+    const before = await r.upiOf(id);
+    const { res, to } = await r.relink(await r.signIn(who, r.w.A), id);
+    const after = await r.upiOf(id);
+    const allowed =
+      doorScope(table, "table listing_units update (upi)", ROLE_OF[who], "db") !== null;
+    const moved = res.status >= 200 && res.status < 300 && after === to;
+    const refused =
+      res.status === 403 && (await res.text()) === '{"error":"forbidden"}' && after === before;
+    if (allowed ? !moved : !refused)
+      failures.push(`api-doi-can: updateListing × ${ROLE_OF[who]} (trả ${res.status})`);
+  }
+  return failures;
+}
+
+describe("api-doi-can", () => {
+  it("«Gắn sang căn khác» moves the unit for the three working roles and refuses the company admin", async () => {
+    expect(await checkRelink(ACTIONS)).toEqual([]);
+  });
+
+  it("break pha-thu-doi-can-api: a copy of the table giving the company admin updateListing names it", async () => {
+    const copy = ACTIONS.map((a) =>
+      a.name === "updateListing"
+        ? { ...a, scope: { ...a.scope, CompanyAdmin: "company" as const } }
+        : a,
+    );
+    expect((await checkRelink(copy)).map((f) => f.split(" (")[0])).toEqual([
+      "api-doi-can: updateListing × CompanyAdmin",
+    ]);
+  });
+
+  it("cot-san-khac: Y moves a unit of B through the API, and gets 404 on a listing of A that stays put", async () => {
+    const r = await relinkWorld("doi_can_san_khac");
+    await r.w.db.owner.query(
+      "update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2",
+      [r.w.B, r.w.id.Y],
+    );
+    const cookie = await r.signIn("Y", r.w.B);
+    const ofB = await r.listingOn(r.w.B);
+    const own = await r.relink(cookie, ofB);
+    expect(own.res.status).toBe(200);
+    expect(await r.upiOf(ofB)).toBe(own.to);
+    const ofA = await r.listingOn(r.w.A);
+    const before = await r.upiOf(ofA);
+    const other = await r.relink(cookie, ofA);
+    expect(other.res.status).toBe(404);
+    expect(await r.upiOf(ofA)).toBe(before);
   });
 });

@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Khi một màn cần khối mới, máy tìm trong danh mục ReUI ngay sau kho riêng, trước bộ khởi đầu của plugin; người dùng sản phẩm không thấy gì khác.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ giữ toàn bộ kiểm tra của kho xanh; cổng thiết kế in đúng dòng như main, không thêm quyết định hay phép kiểm nào."},
+    {"id": "AC-2", "p": "Sẽ đưa khối ReUI lên đầu khi cả ReUI lẫn bộ khởi đầu cùng đáp một nhu cầu, ở cả bước tìm khối lẫn bước nhận khối; dòng cài dùng đúng sổ @reui của kho."},
+    {"id": "AC-3", "p": "Sẽ đọc được nguồn ReUI với 1969 khối, bản chụp khớp mã băm đã ghim; đổi một byte bản chụp thì nguồn thành không đọc được."},
+    {"id": "AC-4", "p": "Sẽ cho bảng bộ cắm nói ReUI là nguồn đã khoá, đứng ở bậc hai của thang nhận khối."},
+    {"id": "AC-5", "p": "Sẽ giữ nhánh chỉ đổi đúng 7 tệp đã kê cùng hồ sơ này."}
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài vòng này:",
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không ghi giấy phép của ReUI: lời của người."},
+    {"id": "OOS-2", "p": "Không khai thư mục cài cho nguồn, để cổng không đòi hồ sơ cho các khối ReUI đã có."},
+    {"id": "OOS-3", "p": "Không nhận khối ReUI mới nào vào kho."},
+    {"id": "OOS-4", "p": "Không làm mới danh mục hay bản chụp ReUI."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Phủ theo từng nơi đọc dòng nguồn: cổng và bản xuất (AC-1), bước tìm và nhận khối (AC-2),"},
+    {"i": 1, "p": "bộ đọc sổ nguồn (AC-3), bảng bộ cắm (AC-4), danh sách tệp (AC-5). Không quét không gian tiêu chí (Hỏi-1)."},
+    {"i": 2, "p": "Bảng dưới: mỗi tệp hay nơi đọc và tiêu chí đo nó."},
+    {"i": 3, "p": "Dòng nguồn ReUI: AC-2, AC-3, AC-4, AC-5."},
+    {"i": 4, "p": "Bản xuất hệ thiết kế (5 tệp): AC-1, AC-5."},
+    {"i": 5, "p": "Dòng nhật ký wiki: AC-5."},
+    {"i": 6, "p": "Bước tìm khối: AC-2, với nhu cầu cả hai nguồn cùng đáp."},
+    {"i": 7, "p": "Bước nhận khối, phần xem trước không ghi gì: AC-2."},
+    {"i": 8, "p": "Sổ @reui trong components.json: AC-2."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Căn cứ cho việc đặt ReUI trước bộ khởi đầu trích chưa đúng một dòng. Đã thay bằng dòng 55 của quyết định 0023."},
+    {"i": 1, "p": "Bước nhận khối chưa có phép đo và lựa chọn bỏ quét ghi sai loại. Đã thêm phép đo bản xem trước, và chuyển lựa chọn thành câu hỏi (Hỏi-1)."},
+    {"i": 2, "p": "Phép đo chỉ xét thứ tự tìm, chưa xét khi hai nguồn cùng đáp. Đã đổi sang nhu cầu app shell mà cả hai đáp, kèm ca đỏ."},
+    {"i": 3, "p": "Kết quả phụ thuộc plugin trên máy. Đã đòi plugin cùng phiên bản với công cụ của kho, kèm ca đỏ."},
+    {"i": 4, "p": "Chưa kiểm dòng cài dùng đúng sổ ReUI của kho. Đã thêm, kèm ca đỏ."}
+  ]
+}

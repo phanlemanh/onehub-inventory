@@ -50,7 +50,7 @@ async function openInventory(page: Page, role = "ListAgent"): Promise<void> {
 const cellOf = (page: Page, unit: string, field: string) =>
   page
     .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({ has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
+    .filter({ has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
     .locator(`td[data-col-id="${field}"]`)
     .first();
 

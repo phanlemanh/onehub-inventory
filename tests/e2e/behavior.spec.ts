@@ -6,6 +6,7 @@
 // decision:no-sideways-scroll
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { dungYen } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
 const PROTO = "/proto/hanh-vi-trong-luoi-khung";
@@ -46,18 +47,9 @@ async function seriousViolations(page: Page): Promise<string[]> {
 
 /**
  * Waits until nothing on the page is moving: a dialog that is still fading in has see-through text, and axe would
- * measure that half-drawn colour instead of the real one.
+ * measure that half-drawn colour instead of the real one. The shared wait (dung-yen.ts).
  */
-async function settled(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
-}
+const settled = dungYen;
 
 // ---- checks shared by a case and its break --------------------------------------------------------------------
 
@@ -91,6 +83,8 @@ test.describe("behavior", () => {
     await openProto(page);
     await openRow(page, 1);
     await expect(page).toHaveURL(/record=can-2/);
+    // Measured once the record has finished sliding in (VP11-2 added the motion).
+    await settled(page);
     const box = await recordPanel(page).boundingBox();
     const width = page.viewportSize()!.width;
     expect(box).not.toBeNull();
@@ -155,9 +149,12 @@ test.describe("behavior", () => {
   test("next and previous keep the frame", async ({ page }) => {
     await openProto(page);
     await openRow(page, 0);
+    // Frames are measured once the record has finished sliding in (VP11-2 added the motion).
+    await settled(page);
     const first = await recordPanel(page).boundingBox();
     await page.getByRole("button", { name: "Sau" }).click();
     await expect(recordPanel(page)).toHaveAttribute("data-record-id", "can-2");
+    await settled(page);
     expect(await recordPanel(page).boundingBox()).toEqual(first);
     await page.keyboard.press("Escape");
     await expect(recordPanel(page)).toHaveCount(0);
@@ -165,6 +162,7 @@ test.describe("behavior", () => {
     await expect(region(page).locator("h2")).toHaveText("Người mẫu");
     await openRow(page, 0);
     await expect(recordPanel(page)).toHaveAttribute("data-record-id", "nguoi-1");
+    await settled(page);
     expect(await recordPanel(page).boundingBox()).toEqual(first);
   });
 

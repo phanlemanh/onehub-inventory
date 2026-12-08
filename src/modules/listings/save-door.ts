@@ -23,6 +23,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
+import { readyToList, type ReadyCondition } from "./ready";
 import {
   SOURCE_OF,
   UNIT_ATTRIBUTE_FIELDS,
@@ -86,13 +87,29 @@ export type ListingChange =
   | CustomFieldChange
   | UnitAttributesChange
   | UnitMoveChange
-  | OwnerConfirmedChange;
+  | OwnerConfirmedChange
+  | RecordChange;
 
 /**
  * «Đã xác nhận với chủ nhà» (row 3c, AC-6): the person confirmed the listing with the owner just now. No value changes:
  * lastConfirmedAt becomes now and the history gets one event. Same permission as any edit (Gate 1.5, point a).
  */
 export type OwnerConfirmedChange = { field: "ownerConfirmed" };
+
+/** The parts of a listing one record change saves together, in the order they are applied. */
+export const RECORD_PARTS = ["listPrice", "unitAttributes", "details"] as const;
+export type RecordPart = (typeof RECORD_PARTS)[number];
+
+/**
+ * One «Lưu» of the record in edit (VP10-4, AC-6): the price, the unit attributes and the details the person changed, sent
+ * and saved together — all of them or none. At least one part is named; each part keeps the rules of its own change.
+ */
+export type RecordChange = {
+  field: "record";
+  listPrice?: number;
+  unitAttributes?: Omit<UnitAttributesChange, "field">;
+  details?: Omit<DetailsChange, "field">;
+};
 
 /**
  * «Gắn sang căn khác» (row 3h, AC-10): the listing points at another unit of the shared catalog. Its own values stay; the
@@ -115,7 +132,13 @@ export type Invalid =
   /** The unit to move to already has an open listing of the company, named by its unit number (row 3h). */
   | { rule: "unit-open"; unitNumber: string }
   /** The unit to move to is not in the shared catalog, or is the unit the listing already points at (row 3h). */
-  | { rule: "unit" };
+  | { rule: "unit" }
+  /** A part of a record change breaks its own rule (VP10-4): the first such part, and why; no part is saved. */
+  | { rule: "record"; part: RecordPart; why: Invalid }
+  /** A record change that names no part. */
+  | { rule: "record-empty" }
+  /** The record's move-to-Active button (row 15, via "record-ready") on a listing that misses these, in order. */
+  | { rule: "not-ready"; missing: ReadyCondition[] };
 
 export type SaveOutcome =
   | { kind: "saved"; listing: Listing }
@@ -162,6 +185,8 @@ export interface SaveRequest {
   change: ListingChange;
   /** When the edit happened: an edit of price or status counts as confirmed with the owner now. */
   at: string;
+  /** Row 15: the record's move-to-Active button, whose move the door checks with readyToList (AC-10). */
+  via?: "record-ready";
 }
 
 export interface ListingSaveDoor {
@@ -175,6 +200,7 @@ export function applyChange(
   at: string,
   custom?: CustomCheck,
 ): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
+  if (change.field === "record") return applyRecord(listing, change, at);
   const confirmed = { ...listing, version: listing.version + 1, lastConfirmedAt: at };
   if (change.field === "details") {
     if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
@@ -258,6 +284,76 @@ export function applyChange(
   };
 }
 
+/** The change of one part of a record change, as that part's own change kind. */
+function partChange(change: RecordChange, part: RecordPart): ListingChange | undefined {
+  if (part === "listPrice")
+    return change.listPrice === undefined
+      ? undefined
+      : { field: "listPrice", listPrice: change.listPrice };
+  const value = change[part];
+  return value === undefined ? undefined : ({ ...value, field: part } as ListingChange);
+}
+
+/**
+ * A record change: its parts in the order of RECORD_PARTS, each by the rules of its own kind, on one copy. The first part
+ * that breaks its rule stops it and nothing is applied; a locked part makes the whole change locked. The version rises by
+ * one and the edit counts as confirmed once, however many parts it names.
+ */
+function applyRecord(
+  listing: Listing,
+  change: RecordChange,
+  at: string,
+): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
+  let next = listing;
+  let named = 0;
+  for (const part of RECORD_PARTS) {
+    const one = partChange(change, part);
+    if (one === undefined) continue;
+    named += 1;
+    const out = applyChange(next, one, at);
+    if (!out.ok)
+      return {
+        ok: false,
+        why: out.why.rule === "locked" ? out.why : { rule: "record", part, why: out.why },
+      };
+    next = out.listing;
+  }
+  if (named === 0) return { ok: false, why: { rule: "record-empty" } };
+  return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
+}
+
+/**
+ * The record change that puts back what `change` replaced (VP10-4, «Hoàn tác»): every named part's old value, an
+ * attribute with the source it had, `null` where the listing had none. Pure.
+ */
+export function undoRecord(before: Listing, change: RecordChange): RecordChange {
+  const back: RecordChange = { field: "record" };
+  // A price is changed, never cleared: a listing that had none keeps the new one.
+  if (change.listPrice !== undefined && before.listPrice !== undefined)
+    back.listPrice = before.listPrice;
+  if (change.unitAttributes !== undefined) {
+    const attributes: Omit<UnitAttributesChange, "field"> = {};
+    const sources: NonNullable<UnitAttributesChange["sources"]> = {};
+    for (const f of UNIT_ATTRIBUTE_FIELDS) {
+      if (change.unitAttributes[f] === undefined) continue;
+      const value = before[f];
+      (attributes as Record<string, unknown>)[f] = value ?? null;
+      if (value !== undefined && before[SOURCE_OF[f]] === "File") sources[f] = "File";
+    }
+    back.unitAttributes = Object.keys(sources).length > 0 ? { ...attributes, sources } : attributes;
+  }
+  if (change.details !== undefined) {
+    const details: Omit<DetailsChange, "field"> = {};
+    if (change.details.legalStatus !== undefined) details.legalStatus = before.legalStatus ?? null;
+    if (change.details.furnished !== undefined) details.furnished = before.furnished ?? null;
+    if (change.details.financing !== undefined) details.financing = before.financing ?? null;
+    if (change.details.occupantType !== undefined)
+      details.occupantType = before.occupantType ?? null;
+    back.details = details;
+  }
+  return back;
+}
+
 /** The outcome a failed call to the real write path means; one rule, shared with the screens' write door. */
 export { writeFailure as failureOutcome } from "../../lib/write-failure";
 
@@ -283,6 +379,17 @@ export function sampleSaveDoor(
       const listing = store.get(id);
       if (!listing) return { kind: "conflict" };
       if (listing.version !== version) return { kind: "conflict", current: listing };
+      // Row 15: the record's button moves to Active only a listing the rule finds ready, as the server does.
+      if (
+        request.via === "record-ready" &&
+        change.field === "standardStatus" &&
+        change.standardStatus === "Active" &&
+        (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+      ) {
+        const ready = readyToList(listing);
+        if (!ready.ready)
+          return { kind: "invalid", why: { rule: "not-ready", missing: ready.missing } };
+      }
       const next = applyChange(listing, change, at);
       if (!next.ok) return { kind: "invalid", why: next.why };
       store.set(id, next.listing);

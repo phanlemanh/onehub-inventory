@@ -11,6 +11,8 @@ export * from "./edit-rules";
 export * from "./save-door";
 // Reading one pasted cell (row 5, _acceptance/dan-tu-excel): a pasted word on a price or a status, by the row 4 rules.
 export * from "./paste-rules";
+// Row 12: taking back an earlier listing's details, and whether that starts ticked.
+export * from "./reuse";
 // Saved views (row 2c): what a view holds and the one name rule, shared by the naming dialog and the API.
 export {
   checkViewName,
@@ -35,6 +37,8 @@ export {
   type UnitErrorReport,
 } from "./messages";
 export * from "./custom-rules";
+// The inventory head's one button (VP10-4, Hỏi-2): import until the draft save slot is filled, then add a unit.
+export { pageHeadAction, type PageHeadAction } from "./page-head";
 // A listing's own values of five unit attributes (row 3h): which value wins over the catalog, and the readers.
 export * from "./unit-attributes";
 // A listing's history (row 3c): the one rule of which events a change writes; rows 12 and 15 build theirs here too.
@@ -49,3 +53,7 @@ export {
   type FieldTrace,
   type ListingEventDraft,
 } from "./events";
+// Photos of a listing (row 15): the limits, what a file is by its first bytes, which files of one pick go in.
+export { checkPick, PHOTO_LIMITS, type PhotoRejectReason, sniffImage } from "./photos";
+// Ready to list (row 15, AC-10): the one rule of the record's move-to-Active button, checked again by the server.
+export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";

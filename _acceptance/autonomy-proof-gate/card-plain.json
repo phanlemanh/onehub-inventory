@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Thay đổi không chạm luật chơi nay được gộp khi bước kiểm gate xanh, không chờ chủ kho duyệt; hồ sơ này đo rằng luật mới làm đúng như thế và không nới chỗ nào khác.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ chứng mã sản phẩm, tài liệu, bài kiểm thêm xếp bậc tự gộp; luật chơi (công cụ, quy trình CI, luật kho, mô hình nghiệp vụ, migration) xếp bậc chủ kho; xoá hay tắt bài kiểm bị nâng bậc."},
+    {"id": "AC-2", "p": "Sẽ chứng tệp chủ sở hữu mã khớp luật: không còn dòng giao mọi tệp cho chủ kho, chủ kho vẫn là chủ của mọi đường luật chơi."},
+    {"id": "AC-3", "p": "Sẽ chứng bước kiểm gate chạy và báo kết quả trên mọi PR, kể cả PR nâng phụ thuộc của dependabot."},
+    {"id": "AC-4", "p": "Sẽ chứng việc chạm vùng T3 (ví dụ đăng nhập) vẫn cần chữ ký Cổng 2 của anh, dù bậc tự gộp."},
+    {"id": "AC-5", "p": "Sẽ chứng luật nhánh trên GitHub đòi gate cùng bốn bước kiểm khác, gộp kiểu rebase đã tắt, và bản thật vẫn cần anh duyệt."},
+    {"id": "AC-6", "p": "Sẽ chứng PR chỉ đổi đúng hai dòng luật anh sửa và một dòng chủ sở hữu, ngoài ra chỉ thêm hồ sơ này."},
+    {"id": "AC-7", "p": "Sẽ chứng mỗi phép đo trên đỏ được: 19 bài, mỗi cách phá cho đúng lời báo của nó."}
+  ],
+  "scope_plain": "Hồ sơ chỉ đo, không đổi luật nào:",
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG sửa luật tự chủ, quy trình CI hay cấu hình nghiệm thu — thư mục của anh."},
+    {"id": "OOS-2", "p": "KHÔNG chạy lệnh áp cài đặt GitHub trọn gói, vì nó gỡ luật nhánh của bản thật."},
+    {"id": "OOS-3", "p": "KHÔNG mở đường cho PR dependabot qua gate — hôm nay chúng bị chặn vì thiếu hồ sơ; đó là việc riêng."},
+    {"id": "OOS-4", "p": "KHÔNG bật máy tự gộp PR bậc thấp; bậc chỉ bỏ yêu cầu người duyệt."}
+  ],
+  "coverage_plain": [
+    {"i": 3, "p": "Bậc của từng loại tệp: 15 đường mẫu — AC-1 (xếp bậc)."},
+    {"i": 4, "p": "Xoá hay tắt bài kiểm bị nâng, thêm bài thì không — AC-1."},
+    {"i": 5, "p": "Nâng phụ thuộc: bản vá tự gộp, bản nhỏ cần người, bản lớn của chủ kho — AC-1."},
+    {"i": 6, "p": "Tệp chủ sở hữu mã khớp luật, đúng bản máy sinh — AC-2."},
+    {"i": 7, "p": "Gate báo trên mọi PR, đọc thật ba PR trên GitHub — AC-3."},
+    {"i": 8, "p": "Vùng T3 vẫn cần chữ ký: thử có/không chữ ký trên PR #143 — AC-4."},
+    {"i": 9, "p": "Luật nhánh đòi đủ năm bước kiểm, bản thật vẫn cần anh duyệt — AC-5."},
+    {"i": 10, "p": "Bậc cần người và bậc chủ kho: GitHub không chặn (0 người duyệt), giữ bằng lời như trước PR — AC-5 nói ra, không chốt máy."},
+    {"i": 11, "p": "PR chỉ đổi điều đã nói — AC-6."},
+    {"i": 12, "p": "Phép đo đỏ được — AC-7."},
+    {"i": 13, "p": "Cả kho: kiểm toàn bộ, dựng bản, thử trên trình duyệt — chạy ở lượt chấm."},
+    {"i": 14, "p": "Tự gộp khi xanh: không đo, kho chưa bật máy tự gộp."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Hồ sơ hứa «luật chơi vẫn của chủ kho» mà không đo được: GitHub đòi 0 người duyệt và không đòi chủ sở hữu mã, từ trước PR. Đã sửa lời hứa thành sự thật — giữ bằng lời — và phép đo luật nhánh nói ra hai con số ấy ở mỗi lượt."},
+    {"i": 1, "p": "Hồ sơ nói xoá bài kiểm «cần người gộp» trong khi GitHub không chặn. Đã sửa cùng điểm trên."},
+    {"i": 2, "p": "Chưa có bài phá cho người duyệt và luật nhánh của bản thật. Đã thêm hai bài."},
+    {"i": 3, "p": "Bậc có thể chen vào gate qua chính quy trình CI mà phép quét kit không thấy. Đã thêm phép kiểm và một bài phá."}
+  ]
+}

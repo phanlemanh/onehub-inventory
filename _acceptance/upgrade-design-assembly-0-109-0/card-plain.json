@@ -1,0 +1,156 @@
+{
+  "feature_plain": "Kho dùng bản 0.109.0 của bộ công cụ hệ thiết kế: có thêm một luật máy giữ (hành động mới của mô hình phải khai cấu trúc trước khi dựng — màn mới và nút mới thêm vào màn thì chưa được giữ), bộ biểu tượng lucide được ghi vào sổ nguồn; người dùng sản phẩm không thấy gì khác.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ giữ toàn bộ kiểm tra của kho xanh: cổng thiết kế giữ 27 quyết định bằng 42 phép kiểm, cùng số bài như cây hiện tại."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ giữ độ tất định 65/77; bỏ một phép kiểm khỏi bản chép thì phép đo đỏ."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ thư mục công cụ đúng từng byte với bản 0.109.0 đã phát hành, bước cổng không đổi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ trạng thái của cả 76 quyết định cũ như trước khi nâng; quyết định mới duy nhất là luật khai cấu trúc, có máy giữ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ lần kiểm tra của plugin ở 53 trên 71 quyết định cốt lõi, như trước khi nâng."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ ghi luật khai cấu trúc đúng một dòng sổ và một phép kiểm; bỏ phép kiểm ấy thì cổng đếm thiếu."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ ghim lucide đúng phiên bản lockfile và giấy phép của gói, cùng lời «giữ» của chủ kho; mất lời ấy thì cổng đỏ."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ cho luật mới chạy thật trên bản sao nông của CI: một màn mới thiếu khai cấu trúc làm cổng đỏ ngay trên bản sao ấy."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ nhánh chỉ đổi đúng 41 + 2 tệp đã kê cùng hồ sơ này, không gì khác."
+    }
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài vòng này:",
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không sửa cách các lệnh của plugin chạy, không sửa kho design-assembly."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa tay thư mục công cụ: lỗi tìm ra là việc của plugin."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không trả lời 7 câu hỏi đang chờ (bộ cắm, vai màu), không viết dòng phông chữ, không đóng dòng sổ lỗi lọt 28/11."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không gồm việc khoá ReUI làm nguồn khối (PR #160)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không đổi tên tầng cũ của 20 dòng sổ."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Không đổi giao diện, mã sản phẩm, mô hình dữ liệu hay luật sản phẩm."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Phủ theo từng tệp hai commit đổi, không quét không gian tiêu chí (Hỏi-2)."
+    },
+    {
+      "i": 1,
+      "p": "Danh sách tệp kê đủ tên trước khi duyệt: commit nâng 41 tệp, commit lời giữ 2 tệp."
+    },
+    {
+      "i": 2,
+      "p": "Commit lời giữ: câu hỏi bộ biểu tượng và một dòng nhật ký wiki."
+    },
+    {
+      "i": 3,
+      "p": "Bảng dưới: mỗi nhóm tệp và tiêu chí đo nó."
+    },
+    {
+      "i": 4,
+      "p": "26 tệp công cụ: AC-3 đúng bản phát hành, AC-1/AC-2 cổng xanh, AC-4 không quyết định cũ nào đổi, AC-9."
+    },
+    {
+      "i": 5,
+      "p": "Dấu phiên bản: AC-3, AC-9."
+    },
+    {
+      "i": 6,
+      "p": "Dòng sổ và phép kiểm của luật khai cấu trúc: AC-6, AC-4, AC-2."
+    },
+    {
+      "i": 7,
+      "p": "Dòng nguồn bộ biểu tượng: AC-7, AC-9."
+    },
+    {
+      "i": 8,
+      "p": "Bốn câu hỏi chờ (bộ biểu tượng, ba bộ cắm): AC-7, AC-9; ba câu bộ cắm vẫn chờ chủ kho."
+    },
+    {
+      "i": 9,
+      "p": "Bản xuất hệ thiết kế: AC-1 (cổng đỏ khi bản xuất cũ hơn sổ), AC-9."
+    },
+    {
+      "i": 10,
+      "p": "Bài bản sao nông: AC-8 (xanh, chạy thật trên bản sao nông, đối chứng, chiều đỏ), AC-1."
+    },
+    {
+      "i": 11,
+      "p": "Quy tắc cho tác tử: AC-9."
+    },
+    {
+      "i": 12,
+      "p": "Bước cổng (không đổi): AC-3, AC-1."
+    },
+    {
+      "i": 13,
+      "p": "Lần kiểm tra của plugin: AC-5."
+    },
+    {
+      "i": 14,
+      "p": "CI trên đúng bản đã chấm: thẻ Cổng Bằng chứng chỉ trình khi CI xanh; gộp chỉ khi CI xanh."
+    },
+    {
+      "i": 15,
+      "p": "Cách lệnh adopt chạy: ngoài vòng, thuộc kho plugin."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Hai lựa chọn máy tự quyết dựa vào câu của hồ sơ 0.76.0, câu ấy không quyết cho vòng này. Đã chuyển thành câu hỏi cho chủ kho (Hỏi-2, Hỏi-3)."
+    },
+    {
+      "i": 1,
+      "p": "Việc tách PR #160 ghi là chỉ một lối, nhưng lối gộp vẫn được, chỉ đắt hơn. Đã chuyển thành câu hỏi (Hỏi-4)."
+    },
+    {
+      "i": 2,
+      "p": "Phép đo bản sao nông có thể xanh oan nếu luật mới không tìm được gốc nhánh. Đã thêm khẳng định bản sao nông và ca màn mới làm cổng đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Phép so trạng thái quyết định ghim số trên một sổ, đo trên sổ khác. Đã sửa: mỗi bên đọc đúng bản sao của nó."
+    },
+    {
+      "i": 4,
+      "p": "Danh sách 41 tệp chưa kê. Đã kê đủ tên trong hồ sơ."
+    }
+  ]
+}

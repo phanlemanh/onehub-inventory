@@ -1,0 +1,1 @@
+Vệ sinh bài đo, lát 1: hai phép nặng của làn ghim (E14 bo-kiem-chung-khi-dang-nhap, E15 khung-luoi-va-ngan-chi-tiet) đọc kết quả bộ trình duyệt có đăng nhập của CI trên đúng commit; khai vùng tệp cho 11 hồ sơ đã ký, 49 hồ sơ vào danh sách nợ; phép kiểm vùng tệp — _acceptance/ve-sinh-bai-do-va-luat-cham

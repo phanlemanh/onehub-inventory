@@ -243,8 +243,9 @@ export function LabelDialog({
       setOpen={set}
       title={title}
       description={C.labelWhy(label("Inventory"))}
-      submitLabel={editing ? C.save : C.add}
-      busyLabel={editing ? C.saving : C.adding}
+      // The opener adds, the commit saves: their first words differ (Gate 1 Hỏi-3, ledger row button-verbs-by-task).
+      submitLabel={label("SaveCompanyLabel")}
+      busyLabel={C.saving}
       errors={f.errors}
       busy={f.busy}
       refused={f.refused}
@@ -314,8 +315,9 @@ export function FieldDialog({
       setOpen={set}
       title={editing ? `${label("Edit")} ${editing.name}` : label("AddCustomField")}
       description={editing ? C.fieldEditWhy : C.fieldWhy(label("Inventory"))}
-      submitLabel={editing ? C.save : C.add}
-      busyLabel={editing ? C.saving : C.adding}
+      // The opener adds, the commit saves: their first words differ (Gate 1 Hỏi-3, ledger row button-verbs-by-task).
+      submitLabel={label("SaveCustomField")}
+      busyLabel={C.saving}
       errors={f.errors}
       busy={f.busy}
       refused={f.refused}
@@ -419,8 +421,9 @@ export function AliasDialog({
       setOpen={set}
       title={editing ? `${label("Edit")} ${editing.raw}` : label("AddValueAlias")}
       description={C.aliasWhy}
-      submitLabel={editing ? C.save : C.add}
-      busyLabel={editing ? C.saving : C.adding}
+      // The opener adds, the commit saves: their first words differ (Gate 1 Hỏi-3, ledger row button-verbs-by-task).
+      submitLabel={label("SaveValueAlias")}
+      busyLabel={C.saving}
       errors={f.errors}
       busy={f.busy}
       refused={f.refused}

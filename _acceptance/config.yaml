@@ -44,6 +44,7 @@ executors:
     nk30_kit_root: "npx vitest run tests/kit-root.test.ts --coverage.enabled=false --reporter=verbose"   # nang-kit-3-0: kit-root reads only the delivery-loop install
     da071_two_tests: "npx vitest run tests/ci-ban-sao-nong.test.ts tests/design-check.test.ts --coverage.enabled=false --reporter=verbose"   # upgrade-design-assembly-0-7-1: the shallow-clone test and the ledger test, the fixtures built from TAG
     nhap_excel_unit: "npx vitest run src/modules/imports tests/nhap-excel --coverage.enabled=false --reporter=verbose"   # nhap-excel (row 11): file reader, column/value/unit marks, no cell lost on the dirty set, ontology
+    sp3_luat: "npx vitest run tests/product-invariants.test.ts tests/hoi-dau-chu-bao-sai-luat.test.ts --coverage.enabled=false"   # sp-3-viet-lai E7: the two invariant tests stay green after SP-3 is rewritten
   script:
     check: "make check"              # suy từ: Makefile, .github/workflows/ci.yml
     build: "npm run build"           # suy từ: package.json, ci.yml
@@ -303,15 +304,17 @@ design_pass:
   dev_cmd: "npm run dev"
 feature_loop:
   ui_standards_skill: inventory-ui
-  ngoai_n_tu_dinh_tuyen: true   # same as onehub-quy-hang: the machine routes out-of-contract items on clean T2 records
-  gop_theo_loi_ky: true    # the evidence gate card carries «gộp: khi CI xanh»; the owner's signature line is the merge word (owner, 2026-11-26: «Bật»)
-  do_san_tren_nen: true    # a repin that meets the same red already recorded on main is labelled, not blocked (owner, 2026-11-26)
+  route_out_of_contract: true   # same as onehub-quy-hang: the machine routes out-of-contract items on clean T2 records
+  merge_on_signoff: true   # the evidence gate card carries «gộp: khi CI xanh»; the owner's signature line is the merge word (owner, 2026-11-26: «Bật»)
+  red_on_base: true        # a repin that meets the same red already recorded on main is labelled, not blocked (owner, 2026-11-26)
   repin_retry: 1           # a red command of a re-pin lane is run once more, alone, and the flaky case is named; never a model eval (owner, 2026-11-28: «Bật»)
   suite_keys:
     - executors.script.check
     - executors.script.build
     - executors.script.e2e
   model_evals: ["upgrade-design-assembly-0-7-1/E14"]
+  repin_budget_min: 140     # a re-pin lane that runs past 140 minutes stops and says «vượt trần»; the longest good lane measured 120 (owner, 2026-11-30: «Mở và dọn»)
+  repin_ci_blank_env: [ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL]   # suites run with the variables this machine has and CI does not set empty, as on CI; no test reads them today (owner, 2026-11-30: «Mở và dọn»)
 dev_server:
   start: "npm run dev"
   url: "http://127.0.0.1:3470"
@@ -323,6 +326,9 @@ tri_thuc:
   noi: docs/tri-thuc   # in this repo; public since 2026-11-10 and the owner chose to keep raw sources here
 lo_trinh:
   tep: docs/plan/lo-trinh.json
+ban_do:
+  ngoai_git: true         # PRODUCT-MAP.md and LO-TRINH.html are drawn where they are read, not kept in git — owner, 2026-11-30: «Bật»
 tro_ly_quyet_dinh:
   mac_ky: true             # mặc-ký có phủ quyết cho hàng backend — chủ kho ký 2026-11-22 (LUAT đợt nen)
+  thang_cap: [chon-cach-lam, thu-tu-lam]   # the machine decides these two kinds itself, off the card; the count of 95 records: followed 10/10 and 6/6, no veto; one veto demotes the kind (owner, 2026-11-30: «Mở và dọn»)
   nguoi_quyet: "Manh Phan"

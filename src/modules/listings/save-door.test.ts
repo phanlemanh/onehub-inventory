@@ -4,7 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "../../generated/ontology";
 import { writeFetch } from "../../lib/write-failure";
-import { applyChange, failureOutcome, sampleSaveDoor } from "./index";
+import {
+  applyChange,
+  failureOutcome,
+  sampleSaveDoor,
+  undoRecord,
+  type ListingChange,
+  type RecordChange,
+} from "./index";
 
 const AT = "2026-11-13T09:00:00.000Z";
 
@@ -204,5 +211,129 @@ describe("khuon-loi-that", () => {
     expect(await answering(async () => new Response("{}", { status: 200 }))).toBe("saved");
     expect(failureOutcome(new Error("boom"))).toBeNull();
     expect(failureOutcome(undefined)).toBeNull();
+  });
+});
+
+// VP10-4 (khuon-tao-moi-va-luat-truong) eval E6, door layer: one «Lưu» of the record in edit is one record change —
+// price, unit attributes and details applied together, or none of them. The checks run on an apply handed in, so the
+// break pair runs them on a copy that keeps the parts before the one that breaks (the partial write AC-6 forbids).
+describe("record change", () => {
+  type Apply = typeof applyChange;
+  const before = listing({
+    livingArea: 70,
+    livingAreaSource: "File",
+    legalStatus: "Sổ hồng",
+    version: 4,
+  });
+  const whole: RecordChange = {
+    field: "record",
+    listPrice: 2_800_000_000,
+    unitAttributes: { livingArea: 72.5, floor: "15A" },
+    details: { legalStatus: "Hợp đồng mua bán", furnished: "Furnished" },
+  };
+  const badAttributes: RecordChange = { ...whole, unitAttributes: { bedroomsTotal: -1 } };
+
+  /** What is wrong with one apply of the record change, as pinned messages; none when it is right. */
+  function recordFailures(apply: Apply): string[] {
+    const out: string[] = [];
+    const saved = apply(before, whole, AT);
+    if (!saved.ok) out.push(`a whole record change was refused: ${JSON.stringify(saved.why)}`);
+    else {
+      const l = saved.listing;
+      if (l.listPrice !== 2_800_000_000) out.push("record change: listPrice not applied");
+      if (l.livingArea !== 72.5 || l.livingAreaSource !== "Typed" || l.floor !== "15A")
+        out.push("record change: attributes not applied");
+      if (l.legalStatus !== "Hợp đồng mua bán" || l.furnished !== "Furnished")
+        out.push("record change: details not applied");
+      if (l.version !== before.version + 1)
+        out.push(`version rose by ${l.version - before.version}, wants 1`);
+      if (l.lastConfirmedAt !== AT) out.push("record change: not confirmed at the edit");
+    }
+    const refused = apply(before, badAttributes, AT);
+    if (refused.ok) {
+      if (refused.listing.listPrice !== before.listPrice)
+        out.push("partial write: listPrice changed while attributes invalid");
+      else out.push("an invalid record change was saved");
+    } else if (
+      JSON.stringify(refused.why) !==
+      JSON.stringify({ rule: "record", part: "unitAttributes", why: { rule: "attributes" } })
+    )
+      out.push(`an invalid record change answered ${JSON.stringify(refused.why)}`);
+    return out;
+  }
+
+  /** The break: each part applied on its own, keeping the parts before one that breaks. */
+  const oneByOne: Apply = (l, change, at, custom) => {
+    if (change.field !== "record") return applyChange(l, change, at, custom);
+    let next = l;
+    const parts: ListingChange[] = [];
+    if (change.listPrice !== undefined)
+      parts.push({ field: "listPrice", listPrice: change.listPrice });
+    if (change.unitAttributes) parts.push({ field: "unitAttributes", ...change.unitAttributes });
+    if (change.details) parts.push({ field: "details", ...change.details });
+    for (const part of parts) {
+      const one = applyChange(next, part, at);
+      if (one.ok) next = one.listing;
+    }
+    return { ok: true, listing: { ...next, version: l.version + 1, lastConfirmedAt: at } };
+  };
+
+  it("record change: price, attributes and details are applied together and the version rises by one", () => {
+    expect(recordFailures(applyChange)).toEqual([]);
+  });
+
+  it("record change: break pair — parts applied one by one is a partial write", () => {
+    expect(recordFailures(oneByOne)).toEqual([
+      "partial write: listPrice changed while attributes invalid",
+    ]);
+  });
+
+  it("record change: one invalid part answers that part's invalid and nothing is applied", () => {
+    const copy = structuredClone(before);
+    expect(applyChange(before, { ...whole, listPrice: 4.5 }, AT)).toEqual({
+      ok: false,
+      why: { rule: "record", part: "listPrice", why: { rule: "price" } },
+    });
+    expect(applyChange(before, badAttributes, AT)).toEqual({
+      ok: false,
+      why: { rule: "record", part: "unitAttributes", why: { rule: "attributes" } },
+    });
+    expect(applyChange(before, { ...whole, details: { furnished: "Gold" as never } }, AT)).toEqual({
+      ok: false,
+      why: { rule: "record", part: "details", why: { rule: "details" } },
+    });
+    expect(before).toEqual(copy);
+  });
+
+  it("record change: a locked listing is locked; a record naming no part is refused", () => {
+    expect(applyChange(listing({ standardStatus: "Closed" }), whole, AT)).toEqual({
+      ok: false,
+      why: { rule: "locked" },
+    });
+    // A withdrawn listing's price may change but its attributes and details may not: the whole change is locked.
+    const withdrawn = listing({ standardStatus: "Withdrawn", withdrawnReason: "unreachable" });
+    expect(applyChange(withdrawn, whole, AT)).toEqual({ ok: false, why: { rule: "locked" } });
+    expect(applyChange(before, { field: "record" }, AT)).toEqual({
+      ok: false,
+      why: { rule: "record-empty" },
+    });
+  });
+
+  it("record change: its undo is one record change that puts back all three parts", () => {
+    const undo = undoRecord(before, whole);
+    expect(undo).toEqual({
+      field: "record",
+      listPrice: 2_710_000_000,
+      unitAttributes: { livingArea: 70, floor: null, sources: { livingArea: "File" } },
+      details: { legalStatus: "Sổ hồng", furnished: null },
+    });
+    const saved = applyChange(before, whole, AT);
+    if (!saved.ok) throw new Error("a whole record change was refused");
+    const back = applyChange(saved.listing, undo, AT);
+    expect(back).toMatchObject({ ok: true, listing: { version: before.version + 2 } });
+    if (!back.ok) return;
+    const { version: _v, lastConfirmedAt: _c, ...restored } = back.listing;
+    const { version: _bv, ...was } = before;
+    expect(restored).toEqual(was);
   });
 });

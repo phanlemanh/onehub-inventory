@@ -1,0 +1,49 @@
+{
+  "feature_plain": "Phiên làm việc và CI của kho cùng chạy bộ luật nghiệm thu mốc 3.5.0 (thay 3.4.0), ba tính năng mới của mốc vẫn tắt.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ đổi đúng một dòng: phiên mở trong kho nạp bộ luật nghiệm thu bản 3.5.0, sáu gói vẫn bật như cũ."},
+    {"id": "AC-2", "p": "Sẽ chứng mốc 3.5.0 đã phát hành thật trên GitHub, đúng commit và đúng số phiên bản từng gói."},
+    {"id": "AC-3", "p": "Sẽ cho CI chạy luật 3.5.0 bằng bản vá một dòng — chỉ khi anh cho (Hỏi-1)."},
+    {"id": "AC-4", "p": "Sẽ chứng một bản cài sạch của mốc qua đủ 8 mục tự kiểm của kit."},
+    {"id": "AC-5", "p": "Sẽ chứng mọi chỗ kho dựa vào kit vẫn còn ở bản mới, và kho không phải chép tay tệp nào."},
+    {"id": "AC-6", "p": "Sẽ chứng cổng trước-gộp phán 112 hồ sơ cũ giống hệt nhau dưới hai bản luật."},
+    {"id": "AC-7", "p": "Sẽ chứng 110 thẻ đã ký giữ nguyên từng chữ, 2 thẻ chỉ thêm khối «Nền hạ tầng» báo nền đỏ có sẵn."},
+    {"id": "AC-8", "p": "Sẽ chứng cổng của CI chạy luật 3.5.0 trên chính nhánh này và xanh."},
+    {"id": "AC-9", "p": "Sẽ giữ bộ kiểm đầy đủ của kho xanh."},
+    {"id": "AC-10", "p": "Sẽ chứng mỗi phép đo biết đỏ đúng chỗ khi vật bị phá (45 bài hai chiều)."},
+    {"id": "AC-11", "p": "Sẽ chứng ba tính năng mới của 3.5.0 đều tắt và không hồ sơ nào dùng tính năng «mang kết quả cũ sang» đang có lỗ."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không cài hay gỡ gói trên máy — việc của anh sau khi gộp."},
+    {"id": "OOS-2", "p": "Không bật ba tính năng mới của 3.5.0; lợi ích của chúng ghi thành hạt giống cho một vòng riêng."},
+    {"id": "OOS-3", "p": "Không vẽ lại thẻ đã ký, không sửa kit, không đụng các PR đang mở của kho."},
+    {"id": "OOS-4", "p": "Không tự gộp PR — anh gộp vì PR chạm cấu hình phiên và CI."}
+  ],
+  "scope_plain": "Vòng chỉ đổi hai dòng ghim phiên bản; mọi việc khác để vòng sau hoặc việc của anh.",
+  "coverage_plain": [
+    {"i": 0, "p": "Phủ theo từng chỗ kit đổi mà kho có người đọc; không quét thêm (máy đi theo khuyến nghị, phủ quyết được)."},
+    {"i": 2, "p": "Dòng ghim phiên — AC-1 (đúng một dòng đổi)."},
+    {"i": 3, "p": "Mốc phát hành thật — AC-2 (thẻ và số phiên bản)."},
+    {"i": 4, "p": "Dòng ghim CI — AC-3 (bản vá) và AC-8 (CI chạy thật)."},
+    {"i": 5, "p": "Bản cài sạch — AC-4 (8 mục tự kiểm)."},
+    {"i": 6, "p": "Tệp kit mà CI cần — AC-5 (không phải chép tay)."},
+    {"i": 7, "p": "Bốn lệnh kiểm của kho dựa vào kit — AC-5."},
+    {"i": 8, "p": "Cổng trước-gộp trên mọi hồ sơ — AC-6 (phán giống nhau)."},
+    {"i": 9, "p": "Thẻ đã ký — AC-7 (110 giữ nguyên, 2 thêm khối nền)."},
+    {"i": 10, "p": "Thẻ Cổng Phạm vi báo «Nền: đang đo» — ngoài tiêu chí; thẻ này dựng từ bản cài 3.5.0 nhưng không bài nào ghi lại điều ấy (hạn chế đã biết 6)."},
+    {"i": 11, "p": "Ba tính năng mới và lỗ «mang kết quả cũ sang» — AC-11 (đều tắt)."},
+    {"i": 12, "p": "Lượt chấm của kit khi kho không bật gì — ngoài tiêu chí; kit tự chứng giống bản trước (hạn chế đã biết 6)."},
+    {"i": 13, "p": "Cổng CI trên nhánh này — AC-8."},
+    {"i": 14, "p": "Bộ kiểm của kho — AC-9."},
+    {"i": 15, "p": "Phép đo của hồ sơ — AC-10."},
+    {"i": 16, "p": "Bộ tìm bản kit của kho ở thư mục làm việc này trỏ bản cũ 3.3.0 — ngoài phạm vi, nằm ở sổ cài của máy (hạn chế đã biết 1)."},
+    {"i": 17, "p": "Sổ cài gói của máy — ngoài phạm vi, việc của anh sau khi gộp."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Căn cứ «giữ 11 tiêu chí» và «đo ba tính năng tắt» tự trích chính hợp đồng và viện một lời giao không có trong tệp — đã thay bằng căn cứ «lối khác chết vì sao»."},
+    {"i": 1, "p": "Lý do bỏ quét độ phủ tự mâu thuẫn, và bảng phủ sót bộ tìm bản kit của thư mục này — đã đổi thành câu máy khuyên không quét, thêm hàng vào bảng phủ."},
+    {"i": 2, "p": "Hai hàng phủ dựa vào tiền đề «vòng này chạy bằng 3.5.0» mà không bài nào ghi lại — đã nói rõ bản đã chạy và ghi thành hạn chế đã biết 6."},
+    {"i": 3, "p": "Bài kiểm bản cài đếm ba mà kê bốn chiều đỏ — chiều thứ tư nằm trong bài đầu, nay ghi rõ và ghim thông điệp."},
+    {"i": 4, "p": "Hai phép đo thiếu chiều đỏ cho tập gói và cho «cổng chạy luật» — hoãn, vì vòng không đổi tập gói và bộ đo đã qua hai lượt chấm."}
+  ]
+}

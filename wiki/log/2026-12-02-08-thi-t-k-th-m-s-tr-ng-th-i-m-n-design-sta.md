@@ -1,0 +1,1 @@
+Thiết kế: thêm sổ trạng thái màn (design/states.json, bốn trạng thái bắt buộc, sáu màn miễn kèm lý do) và sổ kiểu cột (design/column-types.json); mẫu độ dài và cách canh cột của lưới giờ sinh từ sổ kiểu cột qua make gen — PR #168
