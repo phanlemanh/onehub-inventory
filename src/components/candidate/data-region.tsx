@@ -404,7 +404,11 @@ const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-accent";
 
 // ---- Row 16 (gui-link): ticking rows in the number column, only for a region given `rowSelection` ------------------
 
-/** The room the tick box takes beside the row number, in ch of the grid's text (16 px box and its gap). */
+/**
+ * The room the tick box adds to the number column, in ch of the grid's text (16 px box and its gap). The box takes the
+ * number's place, never sits beside it (AC-7, the owner 08/12); the room is for the row under the pointer of a grid that
+ * opens records, where the box and the open button show together. The column keeps one width in every state.
+ */
 const TICK_ROOM_CH = 3;
 
 /** A ticked row's tint: the muted token, solid, so frozen cells still cover what scrolls under them. */
@@ -423,8 +427,9 @@ const shiftSpace = (event: KeyboardEvent<HTMLElement>) =>
   event.key === " " && event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
 
 /**
- * One row's tick box, before its number: shown on the row under the pointer, on a touch device, while it has the
- * keyboard, and on every row once any row is ticked. Never a Tab stop: Shift+Space ticks the selected cell's row.
+ * One row's tick box, in its number's place: shown on the row under the pointer, on a touch device, while it has the
+ * keyboard, and on every row once any row is ticked — and the number is not shown then (RowNumberText). Never a Tab
+ * stop: Shift+Space ticks the selected cell's row.
  */
 function RowTick({ id, code }: { id: string; code: string }) {
   const pick = useRowPick();
@@ -452,6 +457,71 @@ function RowTick({ id, code }: { id: string; code: string }) {
           ticks.tick(id, event.shiftKey);
         }}
       />
+    </span>
+  );
+}
+
+/**
+ * A row's number, where its tick box is not shown: hidden on the row under the pointer, on a touch device and while the
+ * cell has the keyboard when the grid has ticks, and gone from every row once any row is ticked (AC-7: the box takes the
+ * number's place). On a grid that opens records the open button also takes its place on the hovered row (VP11-2).
+ */
+function RowNumberText({
+  n,
+  opensRecord,
+  selectable,
+}: {
+  n: number | undefined;
+  opensRecord: boolean;
+  selectable: boolean;
+}) {
+  const around = useRowPick();
+  const pick = selectable ? around : null;
+  if (pick && pick.count > 0) return null;
+  return (
+    <span
+      data-slot="row-number"
+      data-row-number={n}
+      className={cn(
+        "text-muted-foreground tabular-nums",
+        pick &&
+          "in-[tr:hover]:invisible pointer-coarse:invisible in-[td:has(:focus-visible)]:invisible",
+        // The open button takes the number's place on the row under the pointer (VP11-2, AC-3).
+        opensRecord &&
+          "in-[tr:hover]:invisible pointer-coarse:in-[tr:has([data-cell-focused])]:invisible",
+      )}
+    >
+      {n}
+    </span>
+  );
+}
+
+/**
+ * The number column's header on a grid with ticks: «#», and the box for the rows shown in its place on the pointer, on a
+ * touch device, while it has the keyboard and once any row is ticked.
+ */
+function RowNumberHeader() {
+  const pick = useRowPick();
+  const anyTicked = (pick?.count ?? 0) > 0;
+  return (
+    <span className="flex items-center justify-between gap-1">
+      <span
+        className={cn(
+          "flex items-center",
+          !anyTicked &&
+            "opacity-0 in-[th:hover]:opacity-100 pointer-coarse:opacity-100 has-focus-visible:opacity-100",
+        )}
+      >
+        <AllRowsTick />
+      </span>
+      {anyTicked ? null : (
+        <span
+          data-slot="row-number-sign"
+          className="in-[th:hover]:invisible pointer-coarse:invisible in-[th:has(:focus-visible)]:invisible"
+        >
+          {GRID_COPY.rowNumberHeader}
+        </span>
+      )}
     </span>
   );
 }
@@ -1223,15 +1293,8 @@ export function DataRegion({
     () => [
       helper.display({
         id: ROW_NUMBER_ID,
-        // Row 16: a region with rows to tick has the box for the rows shown before the column's sign.
-        header: selectable
-          ? () => (
-              <span className="flex items-center justify-between gap-1">
-                <AllRowsTick />
-                <span>{GRID_COPY.rowNumberHeader}</span>
-              </span>
-            )
-          : GRID_COPY.rowNumberHeader,
+        // Row 16: a region with rows to tick has the box for the rows shown in the place of the column's sign.
+        header: selectable ? () => <RowNumberHeader /> : GRID_COPY.rowNumberHeader,
         size: Math.floor(rowNumberCh * chPx),
         enableHiding: false,
         enableSorting: false,
@@ -1239,28 +1302,15 @@ export function DataRegion({
         cell: (info) => {
           if (isGroup(info.row.original)) return null;
           const n = info.row.original.rowNumber;
-          // Row 16: the tick box at the cell's left, named by the row's first column (its code); the number keeps
-          // its place on the right.
+          // Row 16: the tick box at the cell's left, named by the row's first column (its code); the number is not
+          // shown while the box is (RowNumberText).
           const tick = selectable ? (
             <RowTick
               id={info.row.original.id}
               code={firstField ? String(info.row.original[firstField] ?? "") : ""}
             />
           ) : null;
-          const number = (
-            <span
-              data-slot="row-number"
-              data-row-number={n}
-              className={cn(
-                "text-muted-foreground tabular-nums",
-                // The open button takes the number's place on the row under the pointer (VP11-2, AC-3).
-                opensRecord &&
-                  "in-[tr:hover]:invisible pointer-coarse:in-[tr:has([data-cell-focused])]:invisible",
-              )}
-            >
-              {n}
-            </span>
-          );
+          const number = <RowNumberText n={n} opensRecord={opensRecord} selectable={selectable} />;
           if (!opensRecord)
             return tick ? (
               <>

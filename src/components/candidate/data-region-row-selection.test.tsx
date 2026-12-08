@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // Row 16 (gui-link) E7, region layer: ticking rows in the number column, only for a region given `rowSelection`. The
-// tick box sits before the row number, named «Chọn căn <mã>»; the header box ticks the rows shown and leaves a ticked
+// tick box takes the row number's place, never beside it (AC-7; the owner on the picture of 31 ticked units, 08/12: «ô
+// check và số trung một cột dẫn đến vỡ hết bố cục»): once a row is ticked every row shows its box and no number, the
+// header its box and no «#». Each box is named «Chọn căn <mã>»; the header box ticks the rows shown and leaves a ticked
 // row a filter hides as it is (Review Focus 1); Shift+Space ticks the selected cell's row while Space alone still opens
 // the record; Shift+click ticks every shown row from the last one ticked; the screen's strip shows under the toolbar.
-// A break pair: a region that draws ticks without being asked is named.
+// Break pairs: a region that draws ticks without being asked is named; a row showing its box and its number is named.
 // decision:row-selection-on-ask
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
@@ -120,6 +122,25 @@ function untouchedProblems(): string[] {
   return problems;
 }
 
+/**
+ * What is wrong with the number column once a row is ticked: every row shows its box in the number's place, the header
+ * its box in the place of «#». Empty when no number and no «#» is left beside a box.
+ */
+function sharedPlaceProblems(): string[] {
+  const problems: string[] = [];
+  for (const tr of document.querySelectorAll("tbody tr[data-row-id]")) {
+    const id = tr.getAttribute("data-row-id");
+    if (!tr.querySelector('[data-slot="row-tick"]')) problems.push(`row ${id} shows no box`);
+    if (tr.querySelector('[data-slot="row-number"]'))
+      problems.push(`row ${id} shows its box and its number together`);
+  }
+  const head = document.querySelector('[data-slot="row-tick-all"]')?.closest("th");
+  if (!head) problems.push("the header shows no box");
+  else if (head.querySelector('[data-slot="row-number-sign"]'))
+    problems.push("the header shows its box and «#» together");
+  return problems;
+}
+
 describe("ticking rows in the number column (E7)", () => {
   it("a region that does not ask for ticks draws none", () => {
     render(<Harness ask={false} />);
@@ -131,16 +152,34 @@ describe("ticking rows in the number column (E7)", () => {
     expect(untouchedProblems()).toEqual(["row selection showed on a grid that did not ask for it"]);
   });
 
-  it("each row has its box before its number, named by its code; a click ticks it", () => {
+  it("break: a ticked region that still draws a number and «#» beside the boxes is named", () => {
+    render(<Harness start={["a"]} />);
+    // The column as it was drawn before the fix: the number kept beside the box.
+    const number = document.createElement("span");
+    number.setAttribute("data-slot", "row-number");
+    document.querySelector('tr[data-row-id="b"] [data-slot="row-tick"]')!.after(number);
+    const sign = document.createElement("span");
+    sign.setAttribute("data-slot", "row-number-sign");
+    document.querySelector('[data-slot="row-tick-all"]')!.after(sign);
+    expect(sharedPlaceProblems()).toEqual([
+      "row b shows its box and its number together",
+      "the header shows its box and «#» together",
+    ]);
+  });
+
+  it("the box takes the number's place: numbers and «#» until a row is ticked, then boxes alone", () => {
     navigate = vi.fn();
     render(<Harness />);
+    // Nothing ticked: each row has its number, the header its «#»; the box waits in the same cell for the pointer.
     for (const row of rows) {
       const cell = box(String(row[CODE])).closest("td");
       expect(cell?.querySelector('[data-slot="row-number"]')?.textContent).not.toBe("");
     }
+    expect(document.querySelector('[data-slot="row-number-sign"]')?.textContent).toBe("#");
     act(() => {
       fireEvent.click(box("1102"));
     });
+    expect(sharedPlaceProblems()).toEqual([]);
     expect(ticked()).toBe("b");
     expect(box("1102").getAttribute("aria-checked")).toBe("true");
     expect(document.querySelector("[data-slot=test-strip]")?.textContent).toBe("1 căn đã chọn");
