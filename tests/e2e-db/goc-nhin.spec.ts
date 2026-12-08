@@ -655,7 +655,7 @@ async function longViewChanged(page: Page, info: TestInfo): Promise<void> {
 test("phone toolbar width: a long-named view changed and not saved fits 360 and 414", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "360", "sets its own widths; runs once");
+  // Sets its own widths, so it measures the same 360 and 414 under every project (G-0812-70: no gate, nothing skipped).
   await longViewChanged(page, info);
   for (const width of [360, 414]) {
     await page.setViewportSize({ width, height: 800 });
@@ -666,7 +666,7 @@ test("phone toolbar width: a long-named view changed and not saved fits 360 and 
 test("phone toolbar width: break, a toolbar button wider than the phone is caught", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "360", "sets its own widths; runs once");
+  // Sets its own widths, so it measures the same 360 and 414 under every project (G-0812-70: no gate, nothing skipped).
   await longViewChanged(page, info);
   expect(() => assertToolbarFits({ sideways: 0, height: 72, right: 300, width: 360 })).toThrow(
     "toolbar wraps at 360",
