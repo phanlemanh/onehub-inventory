@@ -10,22 +10,36 @@ import { Frame, FramePanel } from "@/components/reui/frame";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { label } from "@/modules/company-config";
 import { RecordStandInProvider, type RecordStandIns } from "@/modules/listings/ui";
 
+import type { Role } from "@/generated/ontology";
+
 import { ZALO_COPY } from "./copy";
-import { ChatThread, ConnectCard, ConversationList } from "./parts";
-import { CONVERSATIONS } from "./sample";
+import {
+  ChatThread,
+  ConnectCard,
+  ConversationList,
+  inView,
+  viewsFor,
+  ViewTabs,
+  type View,
+} from "./parts";
+import { CONVERSATIONS, ROLES, viewerFor } from "./sample";
 
 const C = ZALO_COPY;
 export type Layout = "a" | "b" | "c";
+const DEFAULT_VIEWER = viewerFor("ListAgent");
 
-/** The prototype's own board: the three layouts and the connect state. Hidden for screenshots with board=hidden. */
+/** The prototype's own board: layouts, the viewer's role, the connect state. Hidden for screenshots with board=hidden. */
 export function Board({
   layout,
+  role,
   connected,
   query,
 }: {
   layout: Layout;
+  role: Role;
   connected: boolean;
   query: string;
 }) {
@@ -34,6 +48,8 @@ export function Board({
     for (const [k, v] of Object.entries(next)) q.set(k, v);
     return `?${q}`;
   };
+  const choice =
+    "text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground";
   return (
     <div
       data-slot="proto-board"
@@ -45,9 +61,20 @@ export function Board({
           key={key}
           href={href({ loi: key })}
           aria-current={key === layout ? "page" : undefined}
-          className="text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          className={choice}
         >
           {C.board.options[key]}
+        </Link>
+      ))}
+      <span className="text-muted-foreground">{C.board.role}:</span>
+      {ROLES.map((r) => (
+        <Link
+          key={r}
+          href={href({ role: r })}
+          aria-current={r === role ? "page" : undefined}
+          className={choice}
+        >
+          {label(r)}
         </Link>
       ))}
       <Link
@@ -61,17 +88,24 @@ export function Board({
   );
 }
 
-/** Layout A: an inbox screen of its own — list, thread, and the owner's units beside it on a wide screen. */
-export function InboxScreen({ connected: initial }: { connected: boolean }) {
+/**
+ * Layout A, the shared inbox: the views the role may open, the list, the open conversation, and the owner's units beside
+ * it on a wide screen. On a phone the list and the conversation take the screen in turn.
+ */
+export function InboxScreen({ connected: initial, role }: { connected: boolean; role: Role }) {
+  const viewer = viewerFor(role);
+  const views = viewsFor(viewer);
   const [connected, setConnected] = useState(initial);
-  const [activeId, setActiveId] = useState<string | undefined>(CONVERSATIONS[0]?.id);
+  const [view, setView] = useState<View>(views.includes("all") ? "all" : "mine");
+  const listed = CONVERSATIONS.filter((c) => inView(c, view, viewer));
+  const [activeId, setActiveId] = useState<string | undefined>(listed[0]?.id);
   const [phoneThread, setPhoneThread] = useState(false);
-  const active = CONVERSATIONS.find((c) => c.id === activeId);
+  const active = listed.find((c) => c.id === activeId) ?? listed[0];
   if (!connected) {
     return (
       <Frame>
         <FramePanel>
-          <ConnectCard onConnected={() => setConnected(true)} />
+          <ConnectCard viewer={viewer} onConnected={() => setConnected(true)} />
         </FramePanel>
       </Frame>
     );
@@ -83,10 +117,12 @@ export function InboxScreen({ connected: initial }: { connected: boolean }) {
           data-phone-thread={phoneThread || undefined}
           className="flex w-full min-w-0 flex-col gap-2 border-e p-2 data-[phone-thread]:hidden md:w-80 md:shrink-0 md:data-[phone-thread]:flex"
         >
+          <span className="px-1 text-xs text-muted-foreground">{C.companyAccount}</span>
+          <ViewTabs views={views} value={view} onChange={setView} />
           <Input placeholder={C.search} aria-label={C.search} />
           <ConversationList
-            conversations={CONVERSATIONS}
-            activeId={activeId}
+            conversations={listed}
+            activeId={active?.id}
             onOpen={(id) => {
               setActiveId(id);
               setPhoneThread(true);
@@ -100,13 +136,17 @@ export function InboxScreen({ connected: initial }: { connected: boolean }) {
           >
             <div className="min-w-0 flex-1">
               <ChatThread
-                key={active.id}
+                key={`${active.id}-${role}`}
                 conversation={active}
+                viewer={viewer}
                 onBack={phoneThread ? () => setPhoneThread(false) : undefined}
               />
             </div>
             <aside className="hidden w-64 shrink-0 flex-col gap-3 border-s p-3 xl:flex">
               <h3 className="text-xs font-medium text-muted-foreground">{C.unitsOfOwner}</h3>
+              {active.units.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{C.noUnits}</p>
+              ) : null}
               {active.units.map((u) => (
                 <Link
                   key={u.code}
@@ -150,7 +190,11 @@ export function RecordChat({ connected, children }: { connected: boolean; childr
           </div>
           <Frame dense className="h-96">
             <FramePanel className="h-full p-0">
-              {connected ? <ChatThread conversation={owner} dense /> : <ConnectCard />}
+              {connected ? (
+                <ChatThread conversation={owner} viewer={DEFAULT_VIEWER} dense />
+              ) : (
+                <ConnectCard viewer={DEFAULT_VIEWER} />
+              )}
             </FramePanel>
           </Frame>
           <p className="text-xs text-muted-foreground">{C.keptByCompany}</p>
@@ -200,12 +244,13 @@ export function FloatingInbox({
                       <XIcon />
                     </Button>
                   </div>
-                  <ConnectCard onConnected={() => setConnected(true)} />
+                  <ConnectCard viewer={DEFAULT_VIEWER} onConnected={() => setConnected(true)} />
                 </>
               ) : active ? (
                 <ChatThread
                   key={active.id}
                   conversation={active}
+                  viewer={DEFAULT_VIEWER}
                   dense
                   onBack={() => setActiveId(undefined)}
                   headerAction={

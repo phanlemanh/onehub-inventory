@@ -5,7 +5,10 @@ import { PageHeader } from "@/components/templates/page-header";
 
 import InventoryPage from "../../inventory/page";
 import { ZALO_COPY } from "./copy";
+import { ROLES } from "./sample";
 import { Board, FloatingInbox, InboxScreen, RecordChat, type Layout } from "./showcase";
+
+import type { Role } from "@/generated/ontology";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -13,7 +16,7 @@ export const metadata: Metadata = { title: ZALO_COPY.title };
 
 /**
  * Development-only clickable prototype of the Zalo inbox (docs/zalo-inbox/phan-tich.md). Query parameters fix the
- * options for screenshots: loi=a|b|c (the layout), noi=chua|roi (connected or not), mo=1 (layout C opens its panel),
+ * options for screenshots: loi=a|b|c (the layout), role=ListAgent|TeamLead|CompanyAdmin (who looks), noi=chua|roi (connected or not), mo=1 (layout C opens its panel),
  * board=hidden hides the prototype's board; layout B opens a unit record with the inventory's own ?record=<id>.
  */
 export default async function ZaloInboxProtoPage({ searchParams }: Props) {
@@ -21,18 +24,21 @@ export default async function ZaloInboxProtoPage({ searchParams }: Props) {
   const q = await searchParams;
   const layout: Layout = q.loi === "b" || q.loi === "c" ? q.loi : "a";
   const connected = q.noi !== "chua";
+  const role: Role = ROLES.find((r) => r === q.role) ?? "ListAgent";
   const query = new URLSearchParams(
     Object.entries(q).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
   ).toString();
   const board =
-    q.board === "hidden" ? null : <Board layout={layout} connected={connected} query={query} />;
+    q.board === "hidden" ? null : (
+      <Board layout={layout} role={role} connected={connected} query={query} />
+    );
 
   if (layout === "a") {
     return (
       <>
         {board}
         <PageHeader title={ZALO_COPY.inbox} />
-        <InboxScreen connected={connected} />
+        <InboxScreen key={role} connected={connected} role={role} />
       </>
     );
   }

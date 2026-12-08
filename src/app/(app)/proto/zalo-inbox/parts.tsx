@@ -1,8 +1,20 @@
 "use client";
 // Shared pieces of the Zalo inbox prototype: the conversation list, one thread with its composer, and the connect card.
+// One Zalo account of the company, shared by its members as in a support team's shared inbox (owner, 2026-12-08).
 // Development only; no product file imports this one. Nothing leaves the machine: «Gửi» appends to local state.
-// SP-3: every message goes out on one press of «Gửi» (or Enter) by the person; nothing is sent on a timer or a rule.
-import { ArrowLeftIcon, LinkIcon, QrCodeIcon, SendHorizontalIcon } from "lucide-react";
+// SP-3: every message goes out on one press of «Gửi» (or Enter) by a named person; nothing is sent on a timer or a rule.
+// SP-4: an internal note is stored apart from messages and has no path out; «Kèm căn» carries shareable fields only.
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  EyeIcon,
+  LinkIcon,
+  QrCodeIcon,
+  RotateCcwIcon,
+  SendHorizontalIcon,
+  StickyNoteIcon,
+  UserPlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
@@ -24,7 +36,13 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Message, MessageContent, MessageFooter, MessageGroup } from "@/components/ui/message";
+import {
+  Message,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -33,17 +51,46 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ZALO_COPY } from "./copy";
-import { shareableCard, type ChatMessage, type Conversation, type SharedUnitCard } from "./sample";
+import {
+  MEMBERS,
+  memberName,
+  shareableCard,
+  type ChatMessage,
+  type Conversation,
+  type Member,
+  type SharedUnitCard,
+} from "./sample";
 
 const C = ZALO_COPY;
 
-function initials(name: string): string {
-  return name.replace(/[[\]]/g, "").trim().slice(-1).toUpperCase();
+/** What the viewer may do with conversations, from their role (docs/zalo-inbox/phan-tich.md §Quyền). */
+export function rightsOf(viewer: Member) {
+  const lead = viewer.role === "TeamLead" || viewer.role === "CompanyAdmin";
+  return {
+    seesAll: lead,
+    assigns: lead,
+    connects: viewer.role === "CompanyAdmin",
+    replies: (c: Conversation) => lead || c.assigneeId === viewer.id,
+  };
 }
 
-export function OwnerAvatar({ name, size }: { name: string; size?: "sm" | "default" | "lg" }) {
+const titleOf = (c: Conversation) => c.owner ?? c.phone;
+
+function initials(name: string): string {
+  return name.replace(/[[\]]/g, "").trim().slice(-1).toUpperCase() || "?";
+}
+
+export function PersonAvatar({ name, size }: { name: string; size?: "sm" | "default" | "lg" }) {
   return (
     <Avatar size={size}>
       <AvatarFallback>{initials(name)}</AvatarFallback>
@@ -51,7 +98,43 @@ export function OwnerAvatar({ name, size }: { name: string; size?: "sm" | "defau
   );
 }
 
-/** The conversations of the person, one row each: owner, last line, time, unread count. */
+export type View = "mine" | "unassigned" | "all";
+
+/** The views of the shared inbox the viewer may open (in the product: places of the second column, IA C-2). */
+export function viewsFor(viewer: Member): View[] {
+  return rightsOf(viewer).seesAll ? ["mine", "unassigned", "all"] : ["mine"];
+}
+
+export function inView(c: Conversation, view: View, viewer: Member): boolean {
+  if (view === "mine") return c.assigneeId === viewer.id;
+  if (view === "unassigned") return c.assigneeId === null;
+  return true;
+}
+
+export function ViewTabs({
+  views,
+  value,
+  onChange,
+}: {
+  views: readonly View[];
+  value: View;
+  onChange: (v: View) => void;
+}) {
+  if (views.length < 2) return null;
+  return (
+    <Tabs value={value} onValueChange={(v) => onChange(v as View)}>
+      <TabsList>
+        {views.map((v) => (
+          <TabsTrigger key={v} value={v}>
+            {C.views[v]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/** The conversations of the view, one row each: owner or number, units, last line, assignee, time, unread. */
 export function ConversationList({
   conversations,
   activeId,
@@ -61,12 +144,17 @@ export function ConversationList({
   activeId?: string;
   onOpen: (id: string) => void;
 }) {
+  if (conversations.length === 0) {
+    return <p className="p-4 text-center text-sm text-muted-foreground">{C.emptyView}</p>;
+  }
   return (
     <ItemGroup data-slot="zalo-conversations">
       {conversations.map((c) => {
-        const last = c.messages.at(-1);
+        const last = c.messages.filter((m) => m.kind !== "note").at(-1);
         const line =
           last?.text ?? (last?.unit ? `${C.sendUnit}: ${last.unit.code}` : C.emptyThread);
+        const where = c.owner ? c.units.map((u) => u.code).join(" · ") : C.unknown;
+        const who = memberName(c.assigneeId) ?? C.unassigned;
         return (
           <Item
             key={c.id}
@@ -84,13 +172,21 @@ export function ConversationList({
             aria-current={c.id === activeId ? "true" : undefined}
           >
             <ItemMedia>
-              <OwnerAvatar name={c.owner} />
+              <PersonAvatar name={titleOf(c)} />
             </ItemMedia>
             <ItemContent>
-              <ItemTitle>{c.owner}</ItemTitle>
+              <ItemTitle>{titleOf(c)}</ItemTitle>
               <ItemDescription>
-                {c.units.map((u) => u.code).join(" · ")} — {line}
+                {where} — {line}
               </ItemDescription>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {who}
+                {c.state === "done" ? (
+                  <Badge variant="success-light" size="sm">
+                    {C.stateDone}
+                  </Badge>
+                ) : null}
+              </span>
             </ItemContent>
             <ItemActions>
               <span className="flex flex-col items-end gap-1 text-xs text-muted-foreground tabular-nums">
@@ -128,16 +224,27 @@ function UnitCard({ unit }: { unit: SharedUnitCard }) {
 }
 
 function Turn({ m }: { m: ChatMessage }) {
-  const mine = m.from === "me";
+  const ours = m.kind !== "owner";
+  const author = memberName(m.authorId);
+  const variant = m.kind === "note" ? "outline" : ours ? "default" : "muted";
   return (
-    <Message align={mine ? "end" : "start"}>
+    <Message align={ours ? "end" : "start"} data-kind={m.kind}>
       <MessageContent>
-        <Bubble variant={mine ? "default" : "muted"} align={mine ? "end" : "start"}>
+        {m.kind === "note" ? (
+          <MessageHeader>
+            <span className="flex items-center gap-1.5">
+              <StickyNoteIcon className="size-3.5" aria-hidden />
+              {C.note} · {author}
+            </span>
+          </MessageHeader>
+        ) : null}
+        <Bubble variant={variant} align={ours ? "end" : "start"}>
           <BubbleContent>{m.unit ? <UnitCard unit={m.unit} /> : m.text}</BubbleContent>
         </Bubble>
         <MessageFooter>
+          {m.kind === "message" && author ? `${author} · ` : null}
           {m.at}
-          {mine && m.status ? ` · ${m.status === "seen" ? C.seen : C.sent}` : null}
+          {m.kind === "message" && m.status ? ` · ${m.status === "seen" ? C.seen : C.sent}` : null}
         </MessageFooter>
       </MessageContent>
     </Message>
@@ -145,32 +252,54 @@ function Turn({ m }: { m: ChatMessage }) {
 }
 
 /**
- * One conversation: its header (owner, number, units), the transcript and the composer. `onBack` draws the phone's
- * back arrow; `dense` trims the header for the record panel and the floating panel.
+ * One conversation of the shared inbox: its header (owner or unknown number, assignee, done), the transcript with
+ * messages and internal notes, and the composer with its two modes. `onBack` draws the phone's back arrow; `dense`
+ * trims the header for the record panel and the floating panel.
  */
 export function ChatThread({
   conversation,
+  viewer,
   onBack,
   dense = false,
   headerAction,
 }: {
   conversation: Conversation;
+  viewer: Member;
   onBack?: () => void;
   dense?: boolean;
   headerAction?: React.ReactNode;
 }) {
+  const rights = rightsOf(viewer);
   const [messages, setMessages] = useState<ChatMessage[]>(conversation.messages);
+  const [assigneeId, setAssigneeId] = useState<string | null>(conversation.assigneeId);
+  const [state, setState] = useState(conversation.state);
+  const [mode, setMode] = useState<"reply" | "note">("reply");
   const [draft, setDraft] = useState("");
   const [card, setCard] = useState<SharedUnitCard | null>(null);
-  const canSend = draft.trim().length > 0 || card !== null;
+  const canReply = rights.replies({ ...conversation, assigneeId });
+  const canSend = draft.trim().length > 0 || (mode === "reply" && card !== null);
+  const viewing =
+    conversation.viewingId !== viewer.id ? memberName(conversation.viewingId) : undefined;
 
   function send() {
     if (!canSend) return;
     const at = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
     const next: ChatMessage[] = [];
-    if (card) next.push({ id: `u${Date.now()}`, from: "me", at, unit: card, status: "sent" });
-    if (draft.trim())
-      next.push({ id: `t${Date.now()}`, from: "me", at, text: draft.trim(), status: "sent" });
+    const base = { at, authorId: viewer.id };
+    if (mode === "note") {
+      next.push({ ...base, id: `n${Date.now()}`, kind: "note", text: draft.trim() });
+    } else {
+      if (card)
+        next.push({ ...base, id: `u${Date.now()}`, kind: "message", unit: card, status: "sent" });
+      if (draft.trim())
+        next.push({
+          ...base,
+          id: `t${Date.now()}`,
+          kind: "message",
+          text: draft.trim(),
+          status: "sent",
+        });
+    }
     setMessages((all) => [...all, ...next]);
     setDraft("");
     setCard(null);
@@ -178,27 +307,73 @@ export function ChatThread({
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-slot="zalo-thread">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         {onBack ? (
           <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label={C.back}>
             <ArrowLeftIcon />
           </Button>
         ) : null}
-        <OwnerAvatar name={conversation.owner} size={dense ? "sm" : "default"} />
+        <PersonAvatar name={titleOf(conversation)} size={dense ? "sm" : "default"} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-sm font-medium">{conversation.owner}</span>
+          <span className="truncate text-sm font-medium">{titleOf(conversation)}</span>
           {dense ? null : (
             <span className="truncate text-xs text-muted-foreground tabular-nums">
-              {conversation.phone} · {conversation.units.map((u) => u.code).join(" · ")}
+              {conversation.owner
+                ? `${conversation.phone} · ${conversation.units.map((u) => u.code).join(" · ")}`
+                : C.unknown}
             </span>
           )}
         </div>
-        <Badge variant="info-light" size="sm">
-          {C.zalo}
-        </Badge>
         {headerAction}
+        <div className="flex w-full items-center gap-2 md:w-auto" data-slot="zalo-thread-actions">
+          {rights.assigns ? (
+            <Select
+              value={assigneeId ?? ""}
+              onValueChange={(v) => setAssigneeId(v ? String(v) : null)}
+              items={[
+                { value: "", label: C.unassigned },
+                ...MEMBERS.map((m) => ({ value: m.id, label: m.name })),
+              ]}
+            >
+              <SelectTrigger size="sm" aria-label={C.assignee}>
+                <UserPlusIcon aria-hidden />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{C.unassigned}</SelectItem>
+                {MEMBERS.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Badge variant="outline" size="sm">
+              {C.assignedTo(memberName(assigneeId) ?? C.unassigned)}
+            </Badge>
+          )}
+          {conversation.owner === null && canReply ? (
+            <Button variant="outline" size="sm">
+              {C.saveContact}
+            </Button>
+          ) : null}
+          {canReply ? (
+            state === "open" ? (
+              <Button variant="outline" size="sm" onClick={() => setState("done")}>
+                <CheckIcon aria-hidden />
+                {C.done}
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => setState("open")}>
+                <RotateCcwIcon aria-hidden />
+                {C.reopen}
+              </Button>
+            )
+          ) : null}
+        </div>
       </div>
-      <div className="relative min-h-0 flex-1 px-3">
+      <div className="relative min-h-0 flex-1 px-3 md:max-h-96">
         <MessageScrollerProvider>
           <MessageScroller>
             <MessageScrollerViewport>
@@ -222,61 +397,106 @@ export function ChatThread({
           </MessageScroller>
         </MessageScrollerProvider>
       </div>
-      <div className="flex flex-col gap-1.5 border-t p-3">
-        <InputGroup>
-          {card ? (
-            <InputGroupAddon align="block-start">
-              <Badge variant="outline" size="sm">
-                {C.sendUnit}: {card.code} · {card.area} · {card.price}
-              </Badge>
-              <InputGroupButton size="xs" onClick={() => setCard(null)}>
-                {C.close}
-              </InputGroupButton>
-            </InputGroupAddon>
-          ) : null}
-          <InputGroupTextarea
-            aria-label={C.composer}
-            placeholder={C.composer}
-            value={draft}
-            rows={dense ? 1 : 2}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-          />
-          <InputGroupAddon align="block-end">
-            <InputGroupButton
-              size="xs"
-              title={C.sendUnitHint}
-              onClick={() => conversation.units[0] && setCard(shareableCard(conversation.units[0]))}
-            >
-              <LinkIcon aria-hidden />
-              {C.sendUnit}
-            </InputGroupButton>
-            <span aria-hidden className="flex-1" />
-            <InputGroupButton size="xs" variant="default" disabled={!canSend} onClick={send}>
-              <SendHorizontalIcon aria-hidden />
-              {C.send}
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-        <p className="text-xs text-muted-foreground">{C.sendRule}</p>
+      <div className="flex flex-col gap-2 border-t p-3">
+        {viewing ? (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <EyeIcon className="size-3.5" aria-hidden />
+            {C.viewing(viewing)}
+          </p>
+        ) : null}
+        {canReply ? (
+          <>
+            <Tabs value={mode} onValueChange={(v) => setMode(v as "reply" | "note")}>
+              <TabsList variant="line">
+                <TabsTrigger value="reply">{C.reply}</TabsTrigger>
+                <TabsTrigger value="note">
+                  <StickyNoteIcon aria-hidden />
+                  {C.note}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <InputGroup data-mode={mode}>
+              {card && mode === "reply" ? (
+                <InputGroupAddon align="block-start">
+                  <Badge variant="outline" size="sm">
+                    {C.sendUnit}: {card.code} · {card.area} · {card.price}
+                  </Badge>
+                  <InputGroupButton size="xs" onClick={() => setCard(null)}>
+                    {C.close}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              ) : null}
+              <InputGroupTextarea
+                aria-label={mode === "note" ? C.note : C.composer}
+                placeholder={mode === "note" ? C.notePlaceholder : C.composer}
+                value={draft}
+                rows={dense ? 1 : 2}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+              />
+              <InputGroupAddon align="block-end">
+                {mode === "reply" && conversation.units[0] ? (
+                  <InputGroupButton
+                    size="xs"
+                    title={C.sendUnitHint}
+                    onClick={() => setCard(shareableCard(conversation.units[0]!))}
+                  >
+                    <LinkIcon aria-hidden />
+                    {C.sendUnit}
+                  </InputGroupButton>
+                ) : null}
+                <span aria-hidden className="flex-1" />
+                <InputGroupButton
+                  size="xs"
+                  variant={mode === "note" ? "secondary" : "default"}
+                  disabled={!canSend}
+                  onClick={send}
+                >
+                  {mode === "note" ? (
+                    <StickyNoteIcon aria-hidden />
+                  ) : (
+                    <SendHorizontalIcon aria-hidden />
+                  )}
+                  {mode === "note" ? C.saveNote : C.send}
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+            <p className="text-xs text-muted-foreground">
+              {mode === "note" ? C.noteRule : C.sendRule}
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">{C.readOnly}</p>
+        )}
       </div>
     </div>
   );
 }
 
-/** Before the person connects: what is kept, what happens when they leave, the platform risk, then the code. */
-export function ConnectCard({ onConnected }: { onConnected?: () => void }) {
+/**
+ * Before the company connects its account: the company admin reads what is kept, who sees what and the platform risk,
+ * then the code; anyone else reads that the admin has not connected yet.
+ */
+export function ConnectCard({ viewer, onConnected }: { viewer: Member; onConnected?: () => void }) {
   const [shown, setShown] = useState(false);
+  if (!rightsOf(viewer).connects) {
+    return (
+      <div className="flex flex-col items-center gap-2 p-6 text-center" data-slot="zalo-connect">
+        <QrCodeIcon className="size-8 text-muted-foreground" aria-hidden />
+        <p className="max-w-sm text-sm text-muted-foreground">{C.connect.waiting}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-4 p-6 text-center" data-slot="zalo-connect">
       <div className="flex flex-col gap-0.5">
         <h2 className="text-base font-semibold tracking-tight">{C.connect.title}</h2>
-        <p className="text-sm text-muted-foreground">{C.connect.lead}</p>
+        <p className="max-w-md text-sm text-muted-foreground">{C.connect.lead}</p>
       </div>
       {shown ? (
         <div className="flex flex-col items-center gap-3">
@@ -289,7 +509,7 @@ export function ConnectCard({ onConnected }: { onConnected?: () => void }) {
           </Button>
         </div>
       ) : (
-        <ul className="flex max-w-sm flex-col gap-2 text-left text-sm">
+        <ul className="flex max-w-md flex-col gap-2 text-left text-sm">
           {C.connect.points.map((p) => (
             <li key={p} className="flex gap-2">
               <span aria-hidden className="text-muted-foreground">

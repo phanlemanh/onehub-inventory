@@ -1,23 +1,42 @@
 import { label } from "@/modules/company-config";
 
 // Words of the Zalo inbox prototype only (docs/zalo-inbox/phan-tich.md). Concept names come from ontology/labels.yaml
-// through label() and are passed in; the words below are prototype controls and sentences that have no concept in the
-// label table yet. The proposed labels are listed in docs/zalo-inbox/phan-tich.md, not added to the table.
+// through label(); the words below are prototype controls and sentences that have no concept in the label table yet.
+// The proposed labels are listed in docs/zalo-inbox/phan-tich.md, not added to the table.
+
+const lower = (noun: string) => noun.toLocaleLowerCase("vi");
 
 export const ZALO_COPY = {
   title: "Bản mẫu hộp thư Zalo",
   board: {
     heading: "Bảng chọn của bản mẫu",
-    note: "Bảng này chỉ có ở bản mẫu. Chọn một lối rồi bấm thử; không tin nào rời máy.",
-    options: { a: "Lối A · Hộp thư riêng", b: "Lối B · Trong hồ sơ căn", c: "Lối C · Hộp thư nổi" },
+    note: "Bảng này chỉ có ở bản mẫu. Chọn vai hay lối rồi bấm thử; không tin nào rời máy.",
+    options: { a: "Lối A · Hộp thư chung", b: "Lối B · Trong hồ sơ căn", c: "Lối C · Hộp thư nổi" },
+    role: "Xem dưới vai",
     connected: "Đã nối Zalo",
     notConnected: "Chưa nối Zalo",
   },
   inbox: "Hộp thư",
   zalo: "Zalo",
-  search: "Tìm theo tên hay mã căn",
+  companyAccount: "Zalo của sàn · 0900 000 000",
+  views: { mine: "Của tôi", unassigned: "Chưa giao", all: "Tất cả" },
+  search: "Tìm theo tên, số hay mã căn",
+  unknown: "Số chưa có trong sàn",
   unread: "chưa đọc",
+  done: "Xong",
+  reopen: "Mở lại",
+  stateDone: "Đã xong",
+  assignee: "Giao cho",
+  unassigned: "Chưa giao",
+  assignedTo: (name: string) => `Đang giao: ${name}`,
+  viewing: (name: string) => `${name} cũng đang mở cuộc trò chuyện này`,
+  saveContact: `Lưu thành ${lower(label("Contact"))}`,
+  reply: "Trả lời",
+  note: "Ghi chú nội bộ",
+  noteRule: "Ghi chú chỉ người trong sàn thấy, không bao giờ gửi đi.",
+  saveNote: "Lưu ghi chú",
   composer: "Nhắn cho chủ nhà…",
+  notePlaceholder: "Ghi chú cho đồng nghiệp…",
   send: "Gửi",
   sendUnit: "Kèm căn",
   sendUnitHint: "Kèm thẻ căn: chỉ phần gửi được, không giá chốt, không ghi chú nội bộ",
@@ -25,25 +44,29 @@ export const ZALO_COPY = {
   close: "Đóng",
   open: "Mở hộp thư",
   unitsOfOwner: `${label("Unit")} của chủ này`,
-  viaZalo: (who: string) => `Nhắn qua Zalo của ${who}`,
+  noUnits: "Chưa gắn căn nào.",
   me: "Tôi",
   sent: "Đã chuyển",
   seen: "Đã xem",
+  readOnly: "Bạn chỉ đọc cuộc trò chuyện này; người được giao mới trả lời.",
   // SP-3: the product never sends on its own; the line under the composer says so in plain words.
-  sendRule: "Mỗi tin chỉ đi khi bạn bấm Gửi. Không gửi nhóm, không trả lời tự động.",
-  keptByCompany: "Cuộc trò chuyện này gắn với chủ nhà của sàn, người nhận bàn giao căn đọc được.",
+  sendRule:
+    "Mỗi tin chỉ đi khi bạn bấm Gửi, từ Zalo của sàn, kèm tên bạn trong sổ. Không gửi nhóm, không trả lời tự động.",
+  keptByCompany: "Cuộc trò chuyện thuộc sàn: đổi người giữ căn thì giao lại, lịch sử còn nguyên.",
   emptyThread: "Chưa có tin nào với chủ nhà này. Tin đầu tiên do bạn bấm gửi.",
+  emptyView: "Không có cuộc trò chuyện nào ở đây.",
   connect: {
-    title: "Nối Zalo của bạn",
-    lead: "Quét mã bằng ứng dụng Zalo trên điện thoại để nhắn chủ nhà ngay tại đây.",
+    title: "Nối Zalo của sàn",
+    lead: `${label("CompanyAdmin")} quét mã bằng điện thoại giữ số Zalo chung của sàn. Từ đó mọi người được giao nhắn chủ nhà ngay tại đây.`,
     points: [
-      "Chỉ cuộc trò chuyện với chủ nhà đã có trong sàn được lưu; chat riêng khác không vào.",
-      "Khi bạn rời sàn, Zalo được ngắt; cuộc trò chuyện với chủ nhà ở lại cho người nhận căn.",
-      "Zalo không chính thức hỗ trợ cách nối này: tài khoản có thể bị Zalo hạn chế.",
+      "Một số Zalo cho cả sàn; không ai phải đăng nhập Zalo đó trên máy riêng.",
+      `Ai được giao cuộc trò chuyện nào thì đọc và trả lời cuộc ấy; ${lower(label("TeamLead"))} và ${lower(label("CompanyAdmin"))} thấy tất cả.`,
+      "Zalo không chính thức hỗ trợ cách nối này: số của sàn có thể bị Zalo hạn chế, khi ấy hộp thư dừng cho cả sàn.",
     ],
     action: "Tôi đã hiểu, hiện mã",
     scanned: "Đã quét (bản mẫu)",
     qrNote: "Mã mẫu — không quét được",
+    waiting: `${label("CompanyAdmin")} chưa nối Zalo của sàn. Trong lúc chờ, bạn vẫn mở Zalo trên máy như hôm nay.`,
     fallback: "Hoặc mở Zalo trên máy như hôm nay",
   },
   record: {

@@ -1,12 +1,42 @@
 import { label } from "@/modules/company-config";
 
-// Sample conversations of the Zalo inbox prototype. No real person: names are [Tên], numbers 0900 000 0xx
+import type { Role } from "@/generated/ontology";
+
+// Sample conversations of the Zalo inbox prototype: one Zalo account of the company, shared by its members (the owner's
+// word of 2026-12-08, docs/zalo-inbox/quyet-dinh.md). No real person: names are [Tên], numbers 0900 000 0xx
 // (.claude/rules/personal-data.md). Unit codes follow the sample inventory of the development machine.
+
+export interface Member {
+  id: string;
+  name: string;
+  role: Role;
+}
+
+/** The roles the prototype can look through. */
+export const ROLES: Role[] = ["ListAgent", "TeamLead", "CompanyAdmin"];
+
+export const MEMBERS: Member[] = [
+  { id: "d", name: "[Tên] D", role: "ListAgent" },
+  { id: "e", name: "[Tên] E", role: "ListAgent" },
+  { id: "g", name: "[Tên] G", role: "TeamLead" },
+  { id: "h", name: "[Tên] H", role: "CompanyAdmin" },
+];
+
+/** Who looks at the prototype, by role: the first member of that role. */
+export function viewerFor(role: Role): Member {
+  return MEMBERS.find((m) => m.role === role) ?? MEMBERS[0]!;
+}
+
+export const memberName = (id: string | null | undefined): string | undefined =>
+  MEMBERS.find((m) => m.id === id)?.name;
 
 export interface ChatMessage {
   id: string;
-  from: "me" | "owner";
+  /** owner: the other side; message: sent from the company's account; note: internal, never sent (SP-4). */
+  kind: "owner" | "message" | "note";
   at: string;
+  /** The member who pressed «Gửi» or wrote the note (SP-3: every outgoing message has one). */
+  authorId?: string;
   text?: string;
   /** A unit card sent with «Kèm căn»: only the shareable fields (SP-4), built from the redaction rule. */
   unit?: SharedUnitCard;
@@ -28,11 +58,16 @@ export interface OwnedUnit {
 
 export interface Conversation {
   id: string;
-  owner: string;
+  /** The contact of the company; null for a number the company does not know yet (the «Chưa giao» queue). */
+  owner: string | null;
   phone: string;
   units: OwnedUnit[];
+  assigneeId: string | null;
+  state: "open" | "done";
   unread: number;
   lastAt: string;
+  /** Another member who has this conversation open right now (collision notice). */
+  viewingId?: string;
   messages: ChatMessage[];
 }
 
@@ -45,31 +80,66 @@ export const CONVERSATIONS: Conversation[] = [
       { code: "S1.01-0905", building: "S1.01", status: "Đang chào" },
       { code: "S1.01-1101", building: "S1.01", status: "Tạm giữ" },
     ],
+    assigneeId: "d",
+    state: "open",
     unread: 2,
     lastAt: "08:12",
+    viewingId: "g",
     messages: [
       {
         id: "m1",
-        from: "me",
+        kind: "message",
+        authorId: "d",
         at: "Hôm qua 16:40",
         text: "Chào anh, căn 0905 tuần này còn giữ giá chào cũ không ạ?",
         status: "seen",
       },
       {
         id: "m2",
-        from: "owner",
+        kind: "owner",
         at: "Hôm qua 17:05",
         text: "Vẫn giữ em nhé. Nếu khách chốt trong tháng thì anh bớt thêm chút.",
       },
       {
         id: "m3",
-        from: "me",
-        at: "Hôm qua 17:06",
+        kind: "note",
+        authorId: "g",
+        at: "Hôm qua 17:20",
+        text: "Chủ này hay đổi giá cuối tháng, khi chốt nhớ xin xác nhận bằng tin nhắn.",
+      },
+      {
+        id: "m4",
+        kind: "message",
+        authorId: "d",
+        at: "Hôm qua 17:26",
         text: "Dạ em ghi nhận. Anh gửi giúp em vài ảnh phòng khách mới nhất ạ.",
         status: "seen",
       },
-      { id: "m4", from: "owner", at: "08:10", text: "Ảnh anh gửi sau giờ trưa nhé." },
-      { id: "m5", from: "owner", at: "08:12", text: "Còn 1101 thì anh tạm chưa bán, em giữ giúp." },
+      { id: "m5", kind: "owner", at: "08:10", text: "Ảnh anh gửi sau giờ trưa nhé." },
+      {
+        id: "m6",
+        kind: "owner",
+        at: "08:12",
+        text: "Còn 1101 thì anh tạm chưa bán, em giữ giúp.",
+      },
+    ],
+  },
+  {
+    id: "c4",
+    owner: null,
+    phone: "0900 000 009",
+    units: [],
+    assigneeId: null,
+    state: "open",
+    unread: 1,
+    lastAt: "07:55",
+    messages: [
+      {
+        id: "m1",
+        kind: "owner",
+        at: "07:55",
+        text: "Chào sàn, nhà tôi ở S1.02 muốn gửi bán căn hai phòng ngủ, ai phụ trách giúp tôi?",
+      },
     ],
   },
   {
@@ -77,24 +147,28 @@ export const CONVERSATIONS: Conversation[] = [
     owner: "[Tên] B",
     phone: "0900 000 002",
     units: [{ code: "S1.02-0601", building: "S1.02", status: "Đang chào" }],
+    assigneeId: "e",
+    state: "done",
     unread: 0,
     lastAt: "Hôm qua",
     messages: [
       {
         id: "m1",
-        from: "me",
+        kind: "message",
+        authorId: "e",
         at: "Hôm qua 09:30",
         unit: { code: "S1.02-0601", building: "S1.02", area: "69 m²", price: "3,2 tỷ" },
         status: "seen",
       },
       {
         id: "m2",
-        from: "me",
+        kind: "message",
+        authorId: "e",
         at: "Hôm qua 09:31",
         text: "Anh xem giúp em thông tin căn trên sàn đã đúng chưa ạ.",
         status: "seen",
       },
-      { id: "m3", from: "owner", at: "Hôm qua 10:02", text: "Đúng rồi em." },
+      { id: "m3", kind: "owner", at: "Hôm qua 10:02", text: "Đúng rồi em." },
     ],
   },
   {
@@ -102,6 +176,8 @@ export const CONVERSATIONS: Conversation[] = [
     owner: "[Tên] C",
     phone: "0900 000 003",
     units: [{ code: "S1.03-0601", building: "S1.03", status: label("StatusIncomplete") }],
+    assigneeId: "d",
+    state: "open",
     unread: 0,
     lastAt: "Thứ Hai",
     messages: [],
