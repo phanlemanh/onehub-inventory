@@ -76,6 +76,8 @@ describe("doc-giao-dien-mo-dun", () => {
       "readCatalog",
       "removeListingOwner",
       "removeListingPhoto",
+      // Row IA-3: the saved views' «…» (rename, remove) moved from the frame's second column to the «Góc nhìn» button.
+      "removeView",
       "saveView",
       "updateListing",
       "updateListingPhoto",
@@ -87,9 +89,10 @@ describe("doc-giao-dien-mo-dun", () => {
 });
 
 describe("khong-gan-ca-mo-dun", () => {
-  it("today names no listing action; the frame has the saved-view menu", () => {
+  it("today names no listing action; the frame holds no saved-view menu, the inventory screen does", () => {
     expect(section(ROOT, "today").actions).toEqual([]);
-    expect(section(ROOT, "khung").actions.sort()).toEqual(["editView", "removeView"]);
+    // Row IA-3: the second column lists places only; the saved-view menu is on the inventory's «Góc nhìn» button.
+    expect(section(ROOT, "khung").actions.sort()).toEqual([]);
   });
 
   it("the real tree passes --check", () => {
