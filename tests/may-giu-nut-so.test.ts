@@ -14,6 +14,7 @@ import {
   docLech,
   docNgoaiLe,
   ghiTep,
+  hangConMo,
   manDaDi,
   ROOT,
   TEP_MAU,
@@ -37,8 +38,14 @@ describe("AC-8 ngoai le va danh sach lech", () => {
 
   const finding = FOUND[0]!;
   const exception: NgoaiLe = { man: finding.man, nut: finding.ten, ly_do: "ly do" };
-  // A drift on a row still open: VP13 was that row until its signature closed it.
-  const drift: Lech = { man: finding.man, ten: finding.ten, luat: finding.luat, hang: "IA-2" };
+  // A drift on a row still open, read from the roadmap: a fixed row (VP13, then IA-2) closed with its signature.
+  const OPEN = hangConMo();
+  const drift: Lech = { man: finding.man, ten: finding.ten, luat: finding.luat, hang: OPEN ?? "" };
+
+  it("the roadmap still has an open row for the drift cases", () => {
+    expect(OPEN).not.toBeNull();
+    expect(STATE(OPEN!)).toBe("chua");
+  });
 
   it("break: an exception with an empty reason", () => {
     expect(phanXu([finding], [{ ...exception, ly_do: " " }], [], STATE, PHAM).so).toContain(
