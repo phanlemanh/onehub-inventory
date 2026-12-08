@@ -198,7 +198,10 @@ describe("san-sang-ban · the button's write door", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { listing: { standardStatus: string } };
     expect(body.listing.standardStatus).toBe("Active");
-    expect(t.updates).toHaveLength(1);
+    // One write of the listing and one «Đổi trạng thái» of row 3c's history, in the same transaction; nothing else.
+    expect(t.updates).toHaveLength(2);
+    expect(t.updates.filter((q) => /update listings/.test(q))).toHaveLength(1);
+    expect(t.updates.filter((q) => /insert into listing_events/.test(q))).toHaveLength(1);
   });
 
   it("via record-ready from Hold and ready → 200 Active", async () => {
@@ -210,7 +213,10 @@ describe("san-sang-ban · the button's write door", () => {
     const t = handlers(row({ legal_status: null, occupant_type: null }));
     const res = await t.toActive();
     expect(res.status).toBe(200);
-    expect(t.updates).toHaveLength(1);
+    // One write of the listing and one «Đổi trạng thái» of row 3c's history, in the same transaction; nothing else.
+    expect(t.updates).toHaveLength(2);
+    expect(t.updates.filter((q) => /update listings/.test(q))).toHaveLength(1);
+    expect(t.updates.filter((q) => /insert into listing_events/.test(q))).toHaveLength(1);
   });
 
   it("a via other than record-ready is a bad request", async () => {

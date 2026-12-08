@@ -6,7 +6,10 @@
 //   row 12 (POST /api/v1/listings) and checking price_set_at is set when a price is given. Row 19b is on main with its
 //   migration 024, and the cell lua-ghi-tao-tin-tay of tests/db/lich-su-muc-thue-phi.db.test.ts now measures it: that
 //   watch is paid;
-// - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it;
+// - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it. Row 3c brings
+//   its migration 030, and two cells of tests/db/lich-su-cua-can.db.test.ts now measure it — tao-tin-tay-mot-viec (the
+//   hand-made add writes one typed «Tạo lần chào») and the `unit` path of duong-ghi-102-o (moving to another unit
+//   writes «Đổi thông tin» on the unit): that watch is paid;
 // - row 15's photos: they were to be `unit_photos`, and arrived as `listing_photos` (migration 026), keyed by the
 //   listing. Whether they follow a listing moved off a pending unit onto a catalog unit (row 12, AC-8, migration 025;
 //   supervisor's order G-2911-134, point 4a) was decided «yes» at 20:40Z for row 12b, and the cell «anh theo tin» of
@@ -38,6 +41,7 @@ const PRICE_SET_AT_OWE =
   "thêm ô «tạo tin tay» của them-can (A7) vào bài mười lối ghi price_set_at của 19b: gọi POST /api/v1/listings có giá và khẳng định price_set_at được đặt";
 const FEE_TEST = join(__dirname, "db", "lich-su-muc-thue-phi.db.test.ts");
 const PHOTO_TEST = join(__dirname, "db", "them-can-anh-theo-tin.db.test.ts");
+const HISTORY_TEST = join(__dirname, "db", "lich-su-cua-can.db.test.ts");
 
 /** The committed migrations as one text, in file order. */
 function migrationsText(dir: string): string {
@@ -104,13 +108,9 @@ describe("canh noi (them-can A5, A6, A7)", () => {
     expect(watchJoins(dir)).toEqual([`hàng 15 đã vào — ${JOINS[1].owe}`]);
   });
 
-  it("green today: row 3c's listing_events is not in the committed migrations", () => {
-    expect(watchJoins(MIGRATIONS).filter((line) => line.startsWith("hàng 3c"))).toEqual([]);
-  });
-
   it("paid: row 15's listing_photos is in and «anh theo tin» measures the photos following a moved listing", () => {
     // Row 15 reached main with migration 026: the watch names the join, and the DB cell is the join, no longer a note.
-    expect(watchJoins(MIGRATIONS)).toEqual([`hàng 15 đã vào — ${JOINS[1].owe}`]);
+    expect(watchJoins(MIGRATIONS)).toContain(`hàng 15 đã vào — ${JOINS[1].owe}`);
     expect(existsSync(PHOTO_TEST), "tests/db/them-can-anh-theo-tin.db.test.ts is there").toBe(true);
     const cell = readFileSync(PHOTO_TEST, "utf8");
     const start = cell.indexOf('describe("anh theo tin"');
@@ -124,6 +124,22 @@ describe("canh noi (them-can A5, A6, A7)", () => {
     expect(body).toMatch(/await expectFollow\(\{ upi: e\.target\.upi \}\)/);
     expect(body).toMatch(
       /await expect\(expectFollow\(\{ pendingId: e\.pendingId \}\)\)\.rejects\.toThrow\(FOLLOW_FAIL\)/,
+    );
+  });
+
+  it("paid: row 3c's listing_events is in and two cells measure the add and the move against it", () => {
+    // Row 3c reached the tree with migration 030: the watch names the join, and the cells are the join, not a note.
+    // Both joins are in the committed migrations now (026 and 030): the watch names the two, and nothing else.
+    expect(watchJoins(MIGRATIONS)).toEqual(JOINS.map((j) => `hàng ${j.row} đã vào — ${j.owe}`));
+    const history = readFileSync(HISTORY_TEST, "utf8");
+    const start = history.indexOf('describe("tao-tin-tay-mot-viec"');
+    expect(start, "the cell tao-tin-tay-mot-viec is in the 3c test").toBeGreaterThan(-1);
+    const add = history.slice(start, history.indexOf("\n});", start));
+    expect(add).toMatch(/await e\.add\("LA", /);
+    expect(add).toMatch(/\["Created", \{ source: "Typed" \}, e\.w\.id\.LA, \["ListAgent"\]\]/);
+    const unit = history.slice(history.indexOf('path: "unit"'));
+    expect(unit, "the unit path of duong-ghi-102-o").toMatch(
+      /^path: "unit",[\s\S]*?want: \(l, c\) => \(\{ kind: "DetailsChanged", key: "unit"/,
     );
   });
 

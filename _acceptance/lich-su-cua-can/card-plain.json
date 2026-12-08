@@ -1,0 +1,99 @@
+{
+  "feature_plain": "Hồ sơ căn có thêm mục «Lịch sử»: ai (theo vai) đã tạo lần chào, đổi giá, đổi trạng thái, đổi thông tin hay xác nhận với chủ nhà, vào lúc nào.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ giữ lịch sử của mỗi sàn riêng: sàn khác không đọc, không thêm được; không ai sửa hay xoá được một việc đã ghi."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ ghi «Tạo lần chào» cho mỗi lần chào nhập từ tệp Excel; hoàn tác lần nhập vẫn gỡ được như trước."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ ghi «Đổi giá» kèm giá cũ → giá mới mỗi lần giá hay điều kiện phí đổi; lần sửa bị từ chối hay không đổi gì thì không ghi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ ghi «Đổi trạng thái» kèm nấc cũ → nấc mới, có giá chốt khi bán và lý do khi rút."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ ghi «Đổi thông tin» nêu từng trường đã đổi (cả năm giá trị riêng của hàng 3h); chữ gõ tự do chỉ ghi tên trường, không giữ chữ."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ có nút «Đã xác nhận với chủ nhà» cho vai được sửa căn; bấm thì ghi việc và cập nhật «Xác nhận lúc»."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ hiện mục «Lịch sử» cuối hồ sơ căn: mới nhất trên, mỗi dòng có việc, cũ → mới, vai người làm («Bạn» nếu là mình), lúc làm; không tên người, không số điện thoại."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ gọn còn ba việc gần nhất trên điện thoại, có «Xem cả N việc» và «Thu gọn»."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ báo rõ khi lịch sử đang tải, cần mạng hay không tải được (kèm «Thử lại»), mà phần còn lại của hồ sơ vẫn dùng được."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ chỉ cho người trong sàn đọc lịch sử; trang gửi khách không bao giờ có lịch sử."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG đổi cách Bảng hàng lưu giá trị: lịch sử là sổ ghi thêm bên cạnh."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG ghi việc mở, xem hồ sơ, chép liên kết, nhắn đầu chủ, báo sai, ảnh, liên hệ chủ nhà, người đứng tin, hay lần sửa không thành."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG giữ chữ gõ tự do trong sổ, nên việc xoá dữ liệu cá nhân sau này không phải đụng tới sổ."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG lọc, tìm hay xuất lịch sử; KHÔNG thêm cột lịch sử trên Bảng hàng."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG làm nút «Gắn sang căn khác» và tạo căn tay — hàng 12 làm và ghi vào cùng sổ."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Đã quét đủ: mọi đường ghi (nhập tệp, giá, phí, trạng thái, thông tin, trường riêng, năm giá trị 3h, xác nhận) × mọi kết cục (lưu, bị từ chối, không đổi gì) × bốn vai × hai sàn × bốn khổ màn × trạng thái tải; bảng 96 ô viết trước (AC-3…AC-5)."
+    },
+    {
+      "i": 1,
+      "p": "Hai giả định máy chọn: tối đa 500 việc một lần đọc, và dòng hiện vai đầu tiên theo thứ tự Đầu chủ, Trưởng nhóm, Đầu khách, Quản trị sàn."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Máy từng tự chọn lịch sử theo từng lần chào, trong khi việc giao nói «lịch sử của căn» — đã đổi sang theo căn, căn cứ chính câu giao."
+    },
+    {
+      "i": 1,
+      "p": "Chữ gõ tự do (Pháp lý, Tài chính) có thể chứa tên, số điện thoại mà sổ không xoá được — đã quyết không đưa chữ vào sổ (để hàng 18b xoá được), thêm bài thử có «[Tên]» trong Pháp lý."
+    },
+    {
+      "i": 2,
+      "p": "Máy từng xếp đổi phí vào «Đổi giá» mà căn cứ yếu — nay dựa trên bảng thuật ngữ: điều kiện phí là một phần của giá chào."
+    },
+    {
+      "i": 3,
+      "p": "Bài đo thiếu từng trường riêng lẻ — đã mở thành bảng 96 ô, mỗi trường một dòng, bỏ một trường thì bài đỏ."
+    },
+    {
+      "i": 4,
+      "p": "Một câu hỏi thừa về «màn mới» — đã gỡ: Lịch sử là một mục trong hồ sơ căn có sẵn."
+    }
+  ]
+}
