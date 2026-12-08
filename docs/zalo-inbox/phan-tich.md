@@ -1,6 +1,6 @@
 # Hộp thư Zalo — phân tích và mẫu
 
-Phiên thảo luận ngày 2026-12-08, ngoài đợt macbook. Trang này là phân tích của máy; lời chủ kho đã gõ nằm riêng ở
+Phiên thảo luận ngày 2026-12-08, ngoài đợt macbook. Các cơ hội nối thêm Inventory với Zalo: [co-hoi.md](co-hoi.md). Trang này là phân tích của máy; lời chủ kho đã gõ nằm riêng ở
 [quyet-dinh.md](quyet-dinh.md). Chưa có hàng lộ trình, chưa sửa mô hình nghiệp vụ hay bảng nhãn.
 
 ## 1. Bài toán
