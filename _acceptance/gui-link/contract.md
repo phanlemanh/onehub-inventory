@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory, sent]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-gui-link-design.md
