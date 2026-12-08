@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: _acceptance/sua-nhanh-tren-dien-thoai/design.md
@@ -120,3 +120,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Vùng hàng nới bảy tệp theo quyết định giám sát U-5 (chờ chủ kho chuẩn y). S3 phần tệp dùng chung
   (`listing-record-full.tsx`, `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `record-showcase.tsx`,
   `design/screens/inventory.yaml`) chờ #204, #207, #208 vào main.
+- Ngoài-1 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra việc mở ngăn đổi giá có thể vẫn xanh dù bị bớt một khổ màn hình hay một bước. Hành vi thật cho người dùng không sai, chỉ là lưới an toàn thưa hơn đã hứa. — `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts`
+- Ngoài-2 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra việc hồ sơ trên máy tính giữ nguyên có thể không báo nếu bị bỏ sót một khổ màn hình. Người dùng vẫn thấy hồ sơ đúng như hôm nay. — `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts`
+- Ngoài-3 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra danh sách trạng thái được phép đi tới có thể vẫn xanh nếu ai đó bớt một nấc hay một trường hợp. Người dùng hiện tại vẫn thấy đúng các nấc. — `tests/sua-nhanh-tren-dien-thoai.test.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Với thay đổi giá nhỏ, bài kiểm tra chỉ xác nhận không có câu hỏi lại, chưa xác nhận giá đã thật sự được lưu. Nếu sau này nút Lưu âm thầm không lưu, bài này có thể không phát hiện. — `tests/sua-nhanh-tren-dien-thoai.test.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra căn Đã bán bị khóa giá có thể xanh ngay cả khi trang không còn ghi nhận lần lưu nào. Người dùng vẫn không sửa được giá căn đã bán như mong muốn. — `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts`
