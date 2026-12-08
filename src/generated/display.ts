@@ -60,6 +60,8 @@ export const FIELD_DISPLAY = {
   "Listing.subdivisionName": "text",
   "Listing.unitNumber": "text",
   "Listing.withdrawnReason": "select",
+  "ListingEvent.kind": "status",
+  "ListingEvent.occurredAt": "datetime",
   "ListingOwner.createdAt": "datetime",
   "ListingOwner.removedAt": "datetime",
   "ListingPhoto.addedAt": "datetime",

@@ -1,4 +1,4 @@
--- Company isolation suite (SP-1): 34 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13, 2 of row 13a), run by db/scripts/cach-ly.sh on a scratch database that has the
+-- Company isolation suite (SP-1): 34 SQL cases (14 of row 7, 5 of row 7a, 1 of row 7b, 1 of row 7e, 1 of row 19, 1 of row 10, 3 of row 11, 2 of row 3h, 1 of row 12, 3 of row 13, 2 of row 13a) and the later ones each name their row, run by db/scripts/cach-ly.sh on a scratch database that has the
 -- migrations applied. Each case builds companies A and B as the table owner inside one transaction, switches to the
 -- API role with the door's own statements (src/modules/identity/with-company.ts), checks reads and writes, and
 -- rolls back. A passing case prints `ok <case>`; a failing one raises `HỎNG <case>: <table or reason>`.
@@ -217,7 +217,12 @@ insert into luat_thu_hep values
   ('photo_bytes', 'photo_bytes_delete_by_permission',
    '(EXISTS ( SELECT
    FROM listing_photos p
-  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))');
+  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))'),
+  -- 030_lich_su_tin_rao.sql (hàng 3c): the history is read with viewListings; an event is added only under the person's
+  -- own id, by a role that may change or create listings.
+  ('listing_events', 'listing_events_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  ('listing_events', 'listing_events_insert_by_permission',
+   '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''updateListing''::text) IS NOT NULL) OR (app.allowed(''createListing''::text) IS NOT NULL)))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -2033,5 +2038,90 @@ begin
   select count(*) into n from company_fee_schedule_versions;
   if n <> 0 then raise exception 'HỎNG muc-thue-phi: phiên chưa chọn sàn thấy % mức', n; end if;
   raise notice 'ok muc-thue-phi — đọc, thêm, không sửa, không xoá, sàn khác, lúc đặt giá';
+end $$;
+rollback;
+
+-- 36. A listing's history (row 3c, hồ sơ lich-su-cua-can; migration 030): A's events show to A's people and to nobody
+--     else; an event is added only on a listing of the same company and only under the person's own id, by a role
+--     that may change or create listings; the API role cannot change or delete one, and the owner of the table cannot
+--     either (append-only); an event leaves only with its listing (undoing an import). Positive control: A's listing
+--     agent adds one event and reads it back.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a4', 'quan-tri-a@example.test', '[Tên] 04'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] 04', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Incomplete'),
+  ('00000000-0000-4000-8000-0000000b0001', '00000000-0000-4000-8000-00000000000b', 'Incomplete');
+insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000b0001', 'Created',
+   '00000000-0000-4000-8000-0000000000b2', '{ListAgent}');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into listing_events (company_id, listing_id, kind, change, actor_user_id, actor_roles) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001', 'PriceChanged',
+     '{"listPrice": {"from": 3000000000, "to": 2800000000}}', '00000000-0000-4000-8000-0000000000a2', '{ListAgent}');
+  select count(*) into n from listing_events;
+  if n <> 1 then raise exception 'HỎNG lich-su-theo-san: đối chứng — đầu chủ sàn A thấy % việc', n; end if;
+  -- Under another person's id, on B's company, on B's listing: refused.
+  perform pg_temp.phai_loi('lich-su-theo-san',
+    'insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''Created'', '
+    '''00000000-0000-4000-8000-0000000000a4'', ''{ListAgent}'')', 'listing_events_insert_by_permission');
+  perform pg_temp.phai_loi('lich-su-theo-san',
+    'insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000b0001'', ''Created'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'')', 'for table "listing_events"');
+  perform pg_temp.phai_loi('lich-su-theo-san',
+    'insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000b0001'', ''Created'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'')', 'listing_events_listing');
+  -- Never changed, never deleted under the API role.
+  perform pg_temp.phai_loi('lich-su-theo-san', 'update listing_events set kind = ''Created''',
+    'permission denied for table listing_events');
+  perform pg_temp.phai_loi('lich-su-theo-san', 'delete from listing_events',
+    'permission denied for table listing_events');
+  -- A company admin reads the history but writes none (no updateListing, no createListing).
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  select count(*) into n from listing_events;
+  if n <> 1 then raise exception 'HỎNG lich-su-theo-san: quản trị sàn A thấy % việc', n; end if;
+  perform pg_temp.phai_loi('lich-su-theo-san',
+    'insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''OwnerConfirmed'', '
+    '''00000000-0000-4000-8000-0000000000a4'', ''{CompanyAdmin}'')', 'listing_events_insert_by_permission');
+  -- Company B: sees its own event only.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from listing_events where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG lich-su-theo-san: sàn B thấy % việc của A', n; end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from listing_events;
+  if n <> 0 then raise exception 'HỎNG lich-su-theo-san: phiên chưa chọn sàn thấy % việc', n; end if;
+end $$;
+reset role;
+-- The owner of the table: refused too; the cascade of the listing is the only way out.
+do $$
+declare n int;
+begin
+  perform pg_temp.phai_loi('lich-su-theo-san', 'update listing_events set kind = ''Created''',
+    'listing_events_append_only');
+  perform pg_temp.phai_loi('lich-su-theo-san', 'delete from listing_events', 'listing_events_append_only');
+  perform pg_temp.phai_loi('lich-su-theo-san', 'truncate listing_events', 'listing_events_append_only');
+  delete from listings where id = '00000000-0000-4000-8000-0000000a0001';
+  select count(*) into n from listing_events where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG lich-su-theo-san: còn % việc sau khi lần chào bị gỡ', n; end if;
+  select count(*) into n from listing_events;
+  if n <> 1 then raise exception 'HỎNG lich-su-theo-san: xoá dây chuyền kéo theo % việc của sàn B', 1 - n; end if;
+  raise notice 'ok lich-su-theo-san — đọc, thêm dưới mã mình, không sửa không xoá, chỉ thêm cả với chủ bảng, dây chuyền';
 end $$;
 rollback;

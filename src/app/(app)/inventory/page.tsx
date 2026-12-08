@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
+import { LABELS, type ConceptCode } from "@/generated/labels";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
@@ -91,6 +92,20 @@ const OWNER_WORDS: OwnerWords = {
 };
 
 /** Labels of the full unit record (row 3b), from the label table. */
+/**
+ * The words of the record's slots: every concept's label as this company shows it, and its lease variant under
+ * `lease:<code>` when the label table has one (record-parts/types.ts, RecordWords). Plain data for the client record.
+ */
+function recordWords(overrides: Partial<Record<ConceptCode, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const code of Object.keys(LABELS) as ConceptCode[]) {
+    out[code] = label(code, { overrides });
+    if ((LABELS[code] as { lease?: string }).lease)
+      out[`lease:${code}`] = label(code, { overrides, transaction: "lease" });
+  }
+  return out;
+}
+
 const RECORD_LABELS: RecordLabels = {
   unit: label("Unit"),
   unitKind: label("UnitKind"),
@@ -185,7 +200,8 @@ export default async function Page({ searchParams }: Props) {
     myFeeSchedule(),
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.
-  const headers = headersFor({ overrides: labelOverrides(layer?.labels ?? []) });
+  const overrides = labelOverrides(layer?.labels ?? []);
+  const headers = headersFor({ overrides });
   // Each own column carries its field's kind and choices, so its cell edits and takes a paste by kind (row 3g).
   const fieldOf = new Map((layer?.fields ?? []).map((f) => [f.code, f]));
   const customColumns = customColumnsOf(layer?.fields ?? []).map((c) => ({
@@ -332,6 +348,8 @@ export default async function Page({ searchParams }: Props) {
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},
           labels: RECORD_LABELS,
+          // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
+          ...(data ? { words: recordWords(overrides) } : {}),
           keepers: data?.keepers,
           draft: DRAFT_WORDS,
         }}

@@ -282,9 +282,14 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
-      # Row 15 (Task 5): the photo list and the bytes of a photo open this door; Private ones also need
-      # viewInternalPhotos.
-      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"]
+      # Row 3c: a unit's history is read like the listing. Row 15 (Task 5): the photo list and the bytes of a photo open
+      # this door; Private ones also need viewInternalPhotos.
+      api:
+        [
+          "GET /api/v1/listings/[id]/events",
+          "GET /api/v1/listings/[id]/photos",
+          "GET /api/v1/listing-photos/[photoId]/[variant]",
+        ]
       # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
       # viewInternalPhotos.
       db:
@@ -292,6 +297,7 @@ actions:
           "table listings select",
           "table listing_units select",
           "table listing_pending_units select",
+          "table listing_events select",
           "table listing_photos select",
           "table photo_bytes select",
         ]
@@ -309,6 +315,7 @@ actions:
           "table listings insert",
           "table listing_units insert",
           "table listing_pending_units insert",
+          "table listing_events insert",
         ]
 
   - name: updateListing
@@ -329,6 +336,7 @@ actions:
           "table listing_units update (open)",
           "table listing_pending_units update (open)",
           "table listing_pending_units update (moved_at)",
+          "table listing_events insert",
         ]
 
   - name: activateListing
