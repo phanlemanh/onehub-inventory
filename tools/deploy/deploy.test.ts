@@ -20,11 +20,23 @@ import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { healthOf, VAI_KHONG_NOI, VAI_LY_DO } from "../../src/modules/identity/health";
+import {
+  CHECK_LOGIN_ROLE_SQL,
+  type DbClient,
+  type DbPool,
+} from "../../src/modules/identity/with-company";
 import { tempDir } from "../../tests/support/temp-dir";
 import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
-import { confirmedKeys, refusedItems, STEPS as STEPS_CODE } from "./len-ban.mjs";
+import {
+  confirmedKeys,
+  phanLoaiLoiDangNhap,
+  refusedItems,
+  STEPS as STEPS_CODE,
+} from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
+import { cauDan, hangKhop, hangSoTay } from "./so-tay.mjs";
 
 const HERE = resolve(__dirname);
 const LEN_BAN = join(HERE, "len-ban.mjs");
@@ -148,22 +160,39 @@ fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " psql ap " + m[1] +
 // been set (the fake psql wrote vai.sql), or when the case says it is already set (vai-dang-nhap-duoc). It records the
 // login user, its argument count, and only sha256 digests of the password and the connection string it was handed — no
 // value of the environment is written to disk (G-2811-111).
+// Row loi-dua-ban-noi-dung-loi-goc: a refusal prints one line `<code> <message>`, as the driver's error would carry —
+// the content of thu-loi with {PW}, {PW_ENC}, {URL}, {MIG} replaced by the values it was handed (so a case can put a
+// secret in the message), else Postgres's own wrong-password error.
 const FAKE_THU_DANG_NHAP = `#!/usr/bin/env node
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const dir = process.env.FAKE_DIR, raw = process.env.LOGIN_DATABASE_URL || "", u = new URL(raw || "postgres://x@y/z");
 const h = (v) => crypto.createHash("sha256").update(v).digest("hex");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " thu-dang-nhap " + decodeURIComponent(u.username) + " " + process.argv.slice(2).length + "\\n");
 fs.writeFileSync(path.join(dir, "thu.sha"), h(decodeURIComponent(u.password)) + " " + h(raw));
+const refuse = () => {
+  const f = path.join(dir, "thu-loi");
+  const pw = process.env.LOGIN_DB_PASSWORD || "";
+  const line = fs.existsSync(f)
+    ? fs.readFileSync(f, "utf8").trim()
+        .split("{PW_ENC}").join(encodeURIComponent(pw))
+        .split("{PW}").join(pw)
+        .split("{URL}").join(raw)
+        .split("{MIG}").join(process.env.MIGRATE_DATABASE_URL || "")
+    : '28P01 password authentication failed for user "quy_hang_login"';
+  console.log(line);
+  process.exit(1);
+};
 // The pooler of 28–29/11: after a set it can refuse the role a few more times (vai-tu-choi-sau-dat holds how many), or
 // for good (vai-khong-bao-gio).
 const set = fs.existsSync(path.join(dir, "vai.sql"));
-const refuse = path.join(dir, "vai-tu-choi-sau-dat");
-if (set && fs.existsSync(path.join(dir, "vai-khong-bao-gio"))) process.exit(1);
-if (set && fs.existsSync(refuse)) {
-  const left = Number(fs.readFileSync(refuse, "utf8"));
-  if (left > 0) { fs.writeFileSync(refuse, String(left - 1)); process.exit(1); }
+const left = path.join(dir, "vai-tu-choi-sau-dat");
+if (set && fs.existsSync(path.join(dir, "vai-khong-bao-gio"))) refuse();
+if (set && fs.existsSync(left)) {
+  const n = Number(fs.readFileSync(left, "utf8"));
+  if (n > 0) { fs.writeFileSync(left, String(n - 1)); refuse(); }
 }
-process.exit(fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) || set ? 0 : 1);
+if (fs.existsSync(path.join(dir, "vai-dang-nhap-duoc")) || set) process.exit(0);
+refuse();
 `;
 
 const FAKE_CACH_LY = `#!/usr/bin/env node
@@ -1697,7 +1726,7 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       const r = await deploy(ctx, appEnv);
       expect(r.code).not.toBe(0);
       expect(r.lines).toContain(
-        `deploy ${appEnv}: vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây`,
+        `deploy ${appEnv}: vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây — lỗi cuối: mật khẩu chưa khớp (28P01)`,
       );
       expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở vai-dang-nhap — tên miền không đổi`);
       // One check before the set, three after it (the ceiling), one set, and nothing after: no isolation, no vercel.
@@ -1763,6 +1792,276 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       expect(banMoiReads(ctx)).toHaveLength(1);
     });
   }
+});
+
+// Row loi-dua-ban-noi-dung-loi-goc (22a): a failed sign-in check says why. One classifier for the pg driver and the
+// LOGIN_CHECK_CMD seam; its reason never carries a secret, raw or percent-encoded.
+describe("loi-dua-ban-noi-dung-loi-goc · phân loại lỗi đăng nhập thử", () => {
+  // Not a letters-and-digits password on purpose: its percent-encoded form differs from the raw one.
+  const pw = "Moc+Bi/Mat=Login%Pw#0123456789";
+  const enc = encodeURIComponent(pw);
+  const mig = "postgresql://postgres.x:moc-bi-mat-MIGRATE@pooler.example.test:5432/postgres";
+  const login = `postgresql://quy_hang_login.x:${enc}@pooler.example.test:5432/postgres`;
+  const env = { LOGIN_DB_PASSWORD: pw, MIGRATE_DATABASE_URL: mig, LOGIN_DATABASE_URL: login };
+
+  it("E3 · phân loại 28P01 là mật khẩu chưa khớp", () => {
+    const r = phanLoaiLoiDangNhap(
+      { code: "28P01", message: 'password authentication failed for user "quy_hang_login"' },
+      env,
+    );
+    expect(r).toEqual({ matKhau: true, lyDo: "mật khẩu chưa khớp (28P01)" });
+  });
+
+  it("E4 · phân loại ECONNREFUSED · hết giờ · XX000 là lỗi khác mật khẩu, lý do gọi tên loại lỗi", () => {
+    expect(
+      phanLoaiLoiDangNhap(
+        { code: "ECONNREFUSED", message: "connect ECONNREFUSED 127.0.0.1:1" },
+        env,
+      ),
+    ).toEqual({ matKhau: false, lyDo: "từ chối nối (ECONNREFUSED)" });
+    expect(phanLoaiLoiDangNhap({ code: "ETIMEDOUT", message: "x" }, env)).toEqual({
+      matKhau: false,
+      lyDo: "hết giờ",
+    });
+    // The pg driver's own timeout has no code, only a message.
+    expect(
+      phanLoaiLoiDangNhap({ message: "Connection terminated due to connection timeout" }, env),
+    ).toEqual({
+      matKhau: false,
+      lyDo: "hết giờ",
+    });
+    expect(
+      phanLoaiLoiDangNhap({ code: "XX000", message: "Tenant or user not found" }, env),
+    ).toEqual({ matKhau: false, lyDo: "XX000: Tenant or user not found" });
+    expect(phanLoaiLoiDangNhap({ message: "mã 7" }, env)).toEqual({ matKhau: false, lyDo: "mã 7" });
+    expect(phanLoaiLoiDangNhap({}, env)).toEqual({ matKhau: false, lyDo: "lỗi không rõ" });
+  });
+
+  it("E6 · lý do che mật khẩu thô, mật khẩu mã hoá phần trăm và hai chuỗi nối", () => {
+    const message = `XX000 bad ${pw} ${enc} ${mig} ${login}`;
+    // Positive control: the raw message carries every value, so a missing redaction would show.
+    for (const v of [pw, enc, mig, login]) expect(message).toContain(v);
+    const { lyDo } = phanLoaiLoiDangNhap({ code: "XX000", message }, env);
+    for (const v of [pw, enc, mig, login]) expect(lyDo).not.toContain(v);
+    expect(lyDo).toContain("***");
+  });
+});
+
+describe("loi-dua-ban-noi-dung-loi-goc · bước vai-dang-nhap nói lý do đăng nhập thử hỏng", () => {
+  // Each message carries secrets the way a driver error can: the connection string, the password, raw and encoded.
+  const otherReasons = [
+    {
+      name: "ECONNREFUSED",
+      line: "ECONNREFUSED connect ECONNREFUSED {URL} {PW}",
+      lyDo: "từ chối nối (ECONNREFUSED)",
+    },
+    { name: "hết giờ", line: "ETIMEDOUT connect ETIMEDOUT {URL}", lyDo: "hết giờ" },
+    {
+      name: "XX000",
+      line: "XX000 Tenant or user not found {MIG} {PW_ENC} {URL}",
+      lyDo: "XX000: Tenant or user not found *** *** ***",
+    },
+  ];
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E3 · ${appEnv}: đăng nhập thử lỗi 28P01 → dòng «vai chưa đăng nhập được bằng mật khẩu này», đặt một lần, chờ như trước`, async () => {
+      const ctx = await fresh(appEnv);
+      const r = await deploy(ctx, appEnv);
+      expect(r.code, r.stdout + r.stderr).toBe(0);
+      expect(r.stderr).toContain(
+        `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`,
+      );
+      expect(r.stderr).not.toContain("lỗi khác mật khẩu");
+      expect(vaiCalls(r)).toBe(1);
+      expectNoMarker(ctx, r);
+    });
+
+    for (const c of otherReasons) {
+      it(`E4 · ${appEnv}: đăng nhập thử lỗi ${c.name} → dòng «lỗi khác mật khẩu: <lý do>» đã che khoá, vẫn đặt một lần rồi chờ`, async () => {
+        const ctx = await fresh(appEnv);
+        writeFileSync(join(ctx.fake, "thu-loi"), c.line);
+        writeFileSync(join(ctx.fake, "vai-tu-choi-sau-dat"), "1");
+        const r = await deploy(ctx, appEnv);
+        expect(r.code, r.stdout + r.stderr).toBe(0);
+        expect(r.stderr).toContain(
+          `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — đăng nhập thử lỗi khác mật khẩu: ${c.lyDo}\n`,
+        );
+        expect(r.stderr).not.toContain("vai chưa đăng nhập được bằng mật khẩu này");
+        expect(vaiCalls(r)).toBe(1);
+        // Waited as before: one check before the set, then refused once more, then signed in.
+        expect(r.calls.filter((x) => x.startsWith("thu-dang-nhap "))).toHaveLength(3);
+        expect(r.lines).toContain(`deploy ${appEnv}: vai-dang-nhap đạt`);
+        expectNoMarker(ctx, r);
+      });
+    }
+
+    it(`E5 · ${appEnv}: mãi không đăng nhập được, lỗi cuối khác mật khẩu → dòng đỏ đuôi «— lỗi cuối: <lý do>», DỪNG giữ nguyên`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["KIEM_NHANH_LAN"] = "3";
+      writeFileSync(join(ctx.fake, "thu-loi"), otherReasons[2]!.line);
+      writeFileSync(join(ctx.fake, "vai-khong-bao-gio"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      expect(r.lines).toContain(
+        `deploy ${appEnv}: vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây — lỗi cuối: ${otherReasons[2]!.lyDo}`,
+      );
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở vai-dang-nhap — tên miền không đổi`);
+      expect(vaiCalls(r)).toBe(1);
+      expect(r.calls.some((x) => x.startsWith("cach-ly"))).toBe(false);
+      expect(r.vercel).toEqual([]);
+      expectNoMarker(ctx, r);
+    });
+
+    it(`E5 · ${appEnv}: mãi không đăng nhập được, lỗi cuối 28P01 → đuôi «— lỗi cuối: mật khẩu chưa khớp (28P01)»`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["KIEM_NHANH_LAN"] = "2";
+      writeFileSync(join(ctx.fake, "vai-khong-bao-gio"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      expect(r.lines).toContain(
+        `deploy ${appEnv}: vai-dang-nhap ĐỎ — đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây — lỗi cuối: mật khẩu chưa khớp (28P01)`,
+      );
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở vai-dang-nhap — tên miền không đổi`);
+    });
+
+    it(`E6 · ${appEnv}: không khoá nào lên đầu ra hay nhật ký cuộc gọi khi lời lỗi chép khoá`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["KIEM_NHANH_LAN"] = "2";
+      const line = "XX000 leak {PW} {PW_ENC} {URL} {MIG}";
+      writeFileSync(join(ctx.fake, "thu-loi"), line);
+      // Positive control: handed the same values, the fake prints every secret, so a missing redaction would show.
+      const loginUrl = `postgresql://quy_hang_login.abcdefghijklmnopqrst:${LOGIN_PW}@pooler.example.test:5432/postgres`;
+      const raw = spawnSync(join(ctx.bin, "thu-dang-nhap"), [], {
+        env: { ...ctx.env, LOGIN_DATABASE_URL: loginUrl },
+        encoding: "utf8",
+      }).stdout;
+      for (const v of [LOGIN_PW, encodeURIComponent(LOGIN_PW), loginUrl, MIGRATE_URL])
+        expect(raw).toContain(v);
+      rmSync(join(ctx.fake, "calls.log"), { force: true });
+      // Every way the step can print a reason: the first check, and the last one on the red line.
+      writeFileSync(join(ctx.fake, "vai-khong-bao-gio"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      expect(r.stderr).toContain("đăng nhập thử lỗi khác mật khẩu: XX000: leak ***");
+      expect(r.lines.some((l) => l.includes("— lỗi cuối: XX000: leak ***"))).toBe(true);
+      const text = runText(r);
+      for (const v of [LOGIN_PW, encodeURIComponent(LOGIN_PW), loginUrl, MIGRATE_URL])
+        expect(text).not.toContain(v);
+      expectNoMarker(ctx, r);
+    });
+  }
+});
+
+// Row loi-dua-ban-noi-dung-loi-goc: the new deployment's health comes from healthOf itself, never typed by hand, and the
+// red line make deploy really prints is matched to the runbook.
+/** A pool whose door check answers `role`, as health.test.ts builds it. */
+function doorPool(role: unknown[]): DbPool {
+  const client: DbClient = {
+    async query(text) {
+      if (text === CHECK_LOGIN_ROLE_SQL) return { rows: role, rowCount: role.length };
+      return { rows: [], rowCount: 0 };
+    },
+    release() {},
+  };
+  return { connect: async () => client };
+}
+const brokenPool: DbPool = {
+  connect: async () => {
+    throw new Error("connect ECONNREFUSED");
+  },
+};
+/** The four kinds of pool that make healthOf report not ok: refused by the door, unreachable, none, unreadable. */
+const sickPools: { name: string; pool: () => DbPool | null }[] = [
+  {
+    name: "cửa từ chối vai",
+    pool: () => doorPool([{ vai: "postgres", loi: "về được vai chủ postgres" }]),
+  },
+  { name: "không nối được", pool: () => brokenPool },
+  { name: "chưa cấu hình", pool: () => null },
+  {
+    name: "không đọc được cấu hình",
+    pool: () => {
+      throw new Error("bad config");
+    },
+  },
+];
+
+async function sickHealth(ctx: Ctx, appEnv: Env, pool: () => DbPool | null): Promise<Health> {
+  const h = await healthOf({ env: { COMMIT_SHA: ctx.head, APP_ENV: appEnv }, pool });
+  return { ...h };
+}
+
+describe("loi-dua-ban-noi-dung-loi-goc · dòng đỏ kiem-nhanh khớp đúng một hàng sổ tay", () => {
+  const rows = hangSoTay();
+
+  it("E7 · healthOf với kết nối hỏng hai lần rồi đạt → kiem-nhanh đọc lại, đạt ở lần đọc thứ ba", async () => {
+    const ctx = await fresh("production");
+    // The reason the command reads again is the health module's own text, not a copy typed here.
+    const broken = await sickHealth(ctx, "production", () => brokenPool);
+    expect(broken["vai"]).toBe(VAI_KHONG_NOI);
+    const sound = await sickHealth(ctx, "production", () =>
+      doorPool([{ vai: "quy_hang_login", loi: null }]),
+    );
+    expect(sound["ok"]).toBe(true);
+    ctx.newSeq = [broken, broken, sound];
+    const r = await deploy(ctx, "production");
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(r.lines).toContain("deploy production: kiem-nhanh đạt");
+    expect(banMoiReads(ctx)).toHaveLength(3);
+  });
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E1 · ${appEnv}: cửa từ chối vai → đỏ ở lần đọc đầu, dòng đỏ khớp đúng hàng SP-1, hàng ấy không dặn đợi, chạy lại hay xoay`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.health["/ban-moi"] = await sickHealth(ctx, appEnv, sickPools[0]!.pool);
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      const red = r.lines.filter((l) => l.startsWith(`deploy ${appEnv}: kiem-nhanh ĐỎ — `));
+      expect(red).toHaveLength(1);
+      expect(red[0]).toContain("cửa từ chối vai nối postgres");
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở kiem-nhanh — tên miền không đổi`);
+      expect(banMoiReads(ctx)).toHaveLength(1);
+      const match = hangKhop(red[0]!, rows);
+      expect(match, `số hàng sổ tay khớp «${red[0]}»`).toHaveLength(1);
+      const viec = match[0]!.viec;
+      expect(viec).toContain("SP-1");
+      expect(viec).toContain("Không đưa bản lên");
+      expect(viec).toContain("không tự sửa trên cơ sở dữ liệu");
+      expect(viec).toContain("người giữ kho mã");
+      expect(cauDan(viec)).toEqual([]);
+    });
+  }
+
+  it("E2 · mỗi lý do sức khoẻ (rút từ healthOf, cộng lý do rỗng) → dòng đỏ thật khớp đúng một hàng; chỉ hàng «không nối được» có câu dặn", async () => {
+    const reasons: { name: string; health: (ctx: Ctx) => Promise<Health> }[] = [
+      ...sickPools.map((p) => ({
+        name: p.name,
+        health: (ctx: Ctx) => sickHealth(ctx, "production", p.pool),
+      })),
+      {
+        name: "lý do rỗng",
+        health: async (ctx: Ctx) => ({ ok: false, commit: ctx.head, env: "production", vai: "" }),
+      },
+    ];
+    const seen: string[] = [];
+    for (const c of reasons) {
+      const ctx = await fresh("production");
+      ctx.env["KIEM_NHANH_LAN"] = "2";
+      const h = await c.health(ctx);
+      seen.push(String(h["vai"]));
+      ctx.health["/ban-moi"] = h;
+      const r = await deploy(ctx, "production");
+      const red = r.lines.filter((l) => l.startsWith("deploy production: kiem-nhanh ĐỎ — "));
+      expect(red, c.name).toHaveLength(1);
+      const match = hangKhop(red[0]!, rows);
+      expect(match, `${c.name}: số hàng sổ tay khớp «${red[0]}»`).toHaveLength(1);
+      const dan = cauDan(match[0]!.viec);
+      if (h["vai"] === VAI_KHONG_NOI) expect(dan.length, c.name).toBeGreaterThan(0);
+      else expect(dan, c.name).toEqual([]);
+    }
+    // The set the health module exports is the set this case ran through.
+    for (const v of VAI_LY_DO) expect(seen).toContain(v);
+  });
 });
 
 describe("E5 · tám biến đẩy sang dự án Vercel trước khi dựng", () => {
