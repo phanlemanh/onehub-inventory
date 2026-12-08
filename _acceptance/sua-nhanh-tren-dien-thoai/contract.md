@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: _acceptance/sua-nhanh-tren-dien-thoai/design.md
@@ -125,3 +125,9 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Ngoài-3 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra danh sách trạng thái được phép đi tới có thể vẫn xanh nếu ai đó bớt một nấc hay một trường hợp. Người dùng hiện tại vẫn thấy đúng các nấc. — `tests/sua-nhanh-tren-dien-thoai.test.tsx`
 - Ngoài-4 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Với thay đổi giá nhỏ, bài kiểm tra chỉ xác nhận không có câu hỏi lại, chưa xác nhận giá đã thật sự được lưu. Nếu sau này nút Lưu âm thầm không lưu, bài này có thể không phát hiện. — `tests/sua-nhanh-tren-dien-thoai.test.tsx`
 - Ngoài-5 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra căn Đã bán bị khóa giá có thể xanh ngay cả khi trang không còn ghi nhận lần lưu nào. Người dùng vẫn không sửa được giá căn đã bán như mong muốn. — `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: bài kiểm việc mở ngăn đổi giá chưa đếm đủ hai khổ điện thoại và năm bước, nên bớt một ca vẫn có thể xanh.
+  - Ngoài-2: bài kiểm hồ sơ trên máy tính giữ nguyên chưa đếm đủ năm khổ, nên sót một khổ vẫn có thể xanh.
+  - Ngoài-3: bài kiểm các trạng thái được phép đi tới chưa đếm đủ 24 ca, nên bớt một nấc vẫn có thể xanh.
+  - Ngoài-4: với thay đổi giá nhỏ, bài kiểm chỉ xác nhận không hỏi lại, chưa xác nhận giá đã thật sự được lưu.
+  - Ngoài-5: bài kiểm căn Đã bán bị khóa giá chưa có đối chứng dương, nên vẫn có thể xanh khi trang thôi ghi lần lưu.

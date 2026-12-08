@@ -7,8 +7,8 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b7a5163ae027d9a99a351853787116c481eb738e
-human_signoff:
+verified_commit: bfdafaf519b1ca7f4ec25950a680892c5912203c
+human_signoff: Phan Le Manh 2026-12-08
 ---
 
 # Evidence Report: sua-nhanh-tren-dien-thoai
@@ -171,3 +171,7 @@ none — every multi-run eval is uniform
 Round 2: BLOCKED — `make e2e` hit the tool time limit before its summary line; re-run with a longer limit.
 Round 3: REJECT on AC-8 status case (card did not agree with the record at 360/414); returned to implementation.
 Round 4: all 12 evals PASS on b7a5163a, make check and npm run build green.
+
+### Re-pin lần 1 — 2026-12-08, do ghim trước gộp sau main e10a3a84, cùng lượt là làn trước chữ ký; làn mới sau lượt đỏ 070827Z
+run_id: repin-20261208T084014Z-68684
+sha: bfdafaf519b1ca7f4ec25950a680892c5912203c · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
