@@ -141,7 +141,7 @@ function SendSession({
     onRemove: (id) => setOrder((o) => dropFromPick(o, [id])),
     createLink,
     onShared: ({ how, recipientName, count }) => {
-      // Copied with no share sheet: nothing has gone out yet. The panel stays, saying to paste it into Zalo
+      // Copied with no share sheet: nothing has gone out yet. The panel stays, saying to paste it into the chat app
       // (ST-send-copied); the ticks stay until the person closes it or sends from the share sheet.
       if (how === "da-chep") return;
       if (!live)

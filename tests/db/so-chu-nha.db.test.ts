@@ -156,19 +156,19 @@ async function reveal(
   company: string,
   ownerId: string,
 ): Promise<string | null> {
+  // Row 13a (migration 028): the API role reads no number; the numbers come only through app.contact_phones.
   const { rows } = await c.query(
-    `select c.phones, o.listing_id, o.contact_id from listing_owners o
-       join contacts c on c.id = o.contact_id and c.company_id = o.company_id
+    `select o.listing_id, o.contact_id, app.contact_phones(o.contact_id) as phones from listing_owners o
       where o.id = $1 and o.removed_at is null`,
     [ownerId],
   );
-  const r = rows[0] as { phones: string; listing_id: string; contact_id: string } | undefined;
-  if (!r) return null;
+  const r = rows[0] as { phones: string[]; listing_id: string; contact_id: string } | undefined;
+  if (!r || r.phones.length === 0) return null;
   await c.query(
     "insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values ($1, $2, $3, $4)",
     [company, r.listing_id, r.contact_id, w.id[who]],
   );
-  return r.phones;
+  return r.phones.join(", ");
 }
 
 /** «Gỡ khỏi căn»: one owner not yet removed gets its removal; the number of rows changed. */
@@ -186,7 +186,7 @@ async function list(
   listingId: string,
 ): Promise<{ id: string; name: string; tail: string }[]> {
   const { rows } = await c.query(
-    `select o.id, c.full_name as name, right(c.phone_key, 3) as tail from listing_owners o
+    `select o.id, c.full_name as name, c.phone_tail as tail from listing_owners o
        join contacts c on c.id = o.contact_id and c.company_id = o.company_id
       where o.listing_id = $1 and o.removed_at is null order by o.created_at`,
     [listingId],
@@ -321,7 +321,7 @@ describe("ghi chủ nhà", () => {
 });
 
 describe("một người một liên hệ", () => {
-  it("một người một liên hệ: Q links Y to the contact of X it cannot read; P again on X is refused; B gets its own contact", async () => {
+  it("một người một liên hệ: Q links Y to the contact of X whose number it cannot read; P again on X is refused; B gets its own contact", async () => {
     const { w, X, Y, Z } = await make("mot_nguoi");
     const first = await as(w, "LA", w.A, (c) => record(c, w, "LA", w.A, X, OWNER_01));
     const contactsOfA = () =>
@@ -329,14 +329,17 @@ describe("một người một liên hệ", () => {
     const linksOfA = () =>
       n(w, "select count(*) as n from listing_owners where company_id = $1", [w.A]);
     const count = await contactsOfA();
-    // Q does not read the contact of X…
+    // Q does not read the number of X's owner (row 13a: the contact row is on the contacts list, its numbers are not)…
     expect(
       await asPerson(
         w,
         "X",
         w.A,
         async (c) =>
-          (await c.query("select id from contacts where id = $1", [first.contactId])).rows.length,
+          (
+            (await c.query("select cardinality(app.contact_phones($1)) as n", [first.contactId]))
+              .rows[0] as { n: number }
+          ).n,
       ),
     ).toBe(0);
     // …and «+84 900 000 012» read by the phone rule is the same number: Y links the same contact.
@@ -488,11 +491,14 @@ const MAY_NOT = {
   contacts: "0 dòng",
   owner_phone_reveals: "không có quyền",
 } as const;
+// Row 13a (lien-he-tren-luoi): everyone who may view contacts reads the contact row — never its number (the API role
+// has no SELECT on phones or phone_key), so «mở số» stays the cell of Hỏi-1.
+const MAY_NOT_BUT_LISTS = { ...MAY_NOT, contacts: "1 dòng" } as const;
 const MATRIX: Record<Who, Record<Column, string>> = {
   P: MAY,
   TL: MAY,
-  Q: MAY_NOT,
-  BA: MAY_NOT,
+  Q: MAY_NOT_BUT_LISTS,
+  BA: MAY_NOT_BUT_LISTS,
   CA: MAY_NOT,
 };
 

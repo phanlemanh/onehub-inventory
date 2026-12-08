@@ -236,8 +236,51 @@ export const ROW_ACTIONS_ID = "row-actions";
 /** Width of the row-actions column, in ch: the «…» button and its padding. */
 const ROW_ACTIONS_CH = 6;
 
+/**
+ * The width the columns share, in ch of the grid's text: the region's width less the row numbers, the «…» column when
+ * the rows have actions, and the divider. Null until the width is read. Row 13a, round 5: without the «…» kept out, the
+ * spare width filled the region and the last column slid under the pinned «…» at 1440.
+ */
+export function columnRoomCh(
+  widthCh: number | null,
+  baseChPx: number,
+  chPx: number,
+  rowNumberCh: number,
+  hasRowActions: boolean,
+): number | null {
+  if (widthCh === null) return null;
+  return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? ROW_ACTIONS_CH : 0) - 1;
+}
+
+/**
+ * The narrowest the grid can be drawn in normal text, in ch: the row numbers and the columns at their floors, plus the
+ * «…» column and the divider when the rows have actions, the same parts `columnRoomCh` keeps out. Row 13a, round 6:
+ * measured without them, a grid a few ch too wide stayed in normal text and its last column slid under the «…».
+ */
+export function minimumGridCh(
+  rowNumberCh: number,
+  columnsCh: number,
+  hasRowActions: boolean,
+): number {
+  return rowNumberCh + columnsCh + (hasRowActions ? ROW_ACTIONS_CH + 1 : 0);
+}
+
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
 const PINNED_SHARE = 0.7;
+
+/**
+ * The widest the first frozen column may be on a narrow region with row actions, in ch of the grid's text: the row
+ * numbers, the first column and the «…» stay within the frozen share, so the columns sliding under them keep room to be
+ * read (row 13a, a contact's long name filled a phone). Never below the column's own floor; its text is cut with «…».
+ * `roomCh` is the region's width in the same ch.
+ */
+export function frozenFirstColumnCapCh(
+  roomCh: number,
+  rowNumberCh: number,
+  floorCh: number,
+): number {
+  return Math.max(floorCh, roomCh * PINNED_SHARE - rowNumberCh - ROW_ACTIONS_CH);
+}
 
 /** What one row offers in its «…»: the actions by permission-table name, whether the row is the viewer's own. */
 export interface RegionRowActions {
@@ -1009,8 +1052,12 @@ export function DataRegion({
     },
     [columns, baseChPx],
   );
-  const totalMinCh =
-    rowNumberCh + fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0);
+  const hasRowActions = rowActions !== undefined;
+  const totalMinCh = minimumGridCh(
+    rowNumberCh,
+    fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0),
+    hasRowActions,
+  );
   // Full screen is for seeing the most rows, as on a sheet: rows stay dense there whatever the width.
   const density = fullScreen
     ? "dense"
@@ -1024,7 +1071,7 @@ export function DataRegion({
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
   const widths = useMemo(() => {
     const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
-    const room = widthCh === null ? null : (widthCh * baseChPx) / chPx - rowNumberCh - 1;
+    const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
     // When the floors push the columns past the room (dense text still too wide, as on a font a little wider than
     // here), the columns that already cut their text — a long project name — give the difference back first, never
     // below their own floor; columns that show their text whole keep it (row 2e: eight columns at 1440 on CI).
@@ -1065,11 +1112,23 @@ export function DataRegion({
     baseChPx,
     chPx,
     rowNumberCh,
+    hasRowActions,
     floorCh,
     isGrouped,
     columns,
     groupColumn,
   ]);
+
+  // On a narrow region with row actions the two pinned sides would cover each other (a phone): only the row numbers and
+  // the first column stay frozen there (below), and that first column is held to the rest of the frozen share.
+  const pinnedCh =
+    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
+  const pinnedTooWide =
+    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
+  const firstCapCh =
+    pinnedTooWide && widthCh !== null
+      ? frozenFirstColumnCapCh((widthCh * baseChPx) / chPx, rowNumberCh, floorCh(0, chPx))
+      : null;
 
   // Header cells, kept apart from the widths: a header renderer is a component to the table, so a new one each time the
   // widths move (a scroll bar coming or going as rows filter out) would draw the filter boxes again and drop the focus
@@ -1288,7 +1347,11 @@ export function DataRegion({
         helper.accessor((row: TableRow) => row[column.field], {
           id: column.field,
           header: headers[index],
-          size: Math.floor((widths[index] ?? column.widthCh) * chPx),
+          size: Math.floor(
+            (index === 0 && firstCapCh !== null
+              ? Math.min(widths[index] ?? column.widthCh, firstCapCh)
+              : (widths[index] ?? column.widthCh)) * chPx,
+          ),
           // The first column names the row (the unit code) and always stays; any other may be hidden.
           enableHiding: index !== 0,
           // Filters are the region's own rules (grid-view.ts); the table runs none of its own.
@@ -1436,6 +1499,7 @@ export function DataRegion({
       editable,
       opensRecord,
       widths,
+      firstCapCh,
       rowNumberCh,
       headers,
       groupLabelField,
@@ -1453,10 +1517,6 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
-  const pinnedCh =
-    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
-  const pinnedTooWide =
-    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
   const shownPinning: ColumnPinningState = {
     start: pinnedTooWide
       ? (columnPinning.start ?? []).filter((id) => id === ROW_NUMBER_ID || id === firstField)

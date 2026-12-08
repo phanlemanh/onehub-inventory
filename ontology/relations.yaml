@@ -63,6 +63,16 @@ relations:
     cardinality: one-to-many
     description: The reveals of one contact's number.
   - from: Company
+    name: holds_contact_phone_reveal
+    to: ContactPhoneReveal
+    cardinality: one-to-many
+    description: A company holds the reveal marks made on its Contacts screen (row 13a).
+  - from: Contact
+    name: revealed_on_contacts_screen
+    to: ContactPhoneReveal
+    cardinality: one-to-many
+    description: The reveals of one contact's numbers from the Contacts screen.
+  - from: Company
     name: holds_unit_link
     to: ListingUnit
     cardinality: one-to-many
