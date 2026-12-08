@@ -383,6 +383,8 @@ test("khoa-ba-trang-thai: sold and withdrawn keep «Sửa» and «Hỏi đầu c
       const foot = page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true });
       await expect(foot).toHaveCount(1);
       await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+      // A picture taken while the record fades in shows the panel over the grid.
+      await dungYen(page);
       if (locked === SOLD)
         await chupAnh(page, {
           path: `${ANH}/E14b-${info.project.name}-${theme}.png`,
