@@ -493,15 +493,26 @@ async function probeStrip(page: Page): Promise<{
       const r = rect(e);
       return answers(e, r.left + r.width / 2, r.top + r.height / 2);
     };
+    // The spill's 44 px around the chips' middle line, and a neighbour's own touch box: the two must not meet.
+    const middle = (top + bottom) / 2;
+    const touchBox = (e: Element) => rect(e.closest('[data-slot="touch-target"]') ?? e);
     const neighbours: { name: string; free: boolean }[] = [];
     const above = shown
       .filter((e) => rect(e).bottom <= top && rect(e).bottom > 0)
       .sort((a, b) => rect(b).bottom - rect(a).bottom)[0];
-    if (above) neighbours.push({ name: "control above", free: freeAt(above) });
+    if (above)
+      neighbours.push({
+        name: "control above",
+        free: freeAt(above) && touchBox(above).bottom <= middle - 22 + 0.5,
+      });
     const below = shown
       .filter((e) => e.matches("button, a") && rect(e).top >= bottom)
       .sort((a, b) => rect(a).top - rect(b).top)[0];
-    if (below) neighbours.push({ name: "control below", free: freeAt(below) });
+    if (below)
+      neighbours.push({
+        name: "control below",
+        free: freeAt(below) && touchBox(below).top >= middle + 22 - 0.5,
+      });
     const card = shown.find((e) => e.matches("[data-slot=phone-card]") && rect(e).top >= bottom);
     if (card) neighbours.push({ name: "first card", free: freeAt(card) });
     return { probes, neighbours, chips };

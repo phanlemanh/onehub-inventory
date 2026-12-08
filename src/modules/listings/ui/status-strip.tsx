@@ -67,7 +67,8 @@ function allWords(): string {
  * (`aria-pressed`), reached with Tab and pressed with Enter or Space; on a phone it stands in a 44 px touch target and
  * the row scrolls sideways instead of wrapping (AC-4). The target spills past the chip's 28 px (G-0812-30): the row is a
  * scroll box, which clips what passes its padding, so on a phone it carries 8 px of padding above and below and gives
- * them back with a negative margin — the finger area is whole and the row still takes 28 px of the screen.
+ * them back with a negative margin — the finger area is whole and the row takes 24 px of the screen: it also rises 4 px
+ * into the empty gap under the page head, whose action ends where that gap starts, so the list gains a little room.
  */
 export function StatusStrip({
   lit,
@@ -85,7 +86,7 @@ export function StatusStrip({
       role="group"
       aria-label={label("StandardStatus")}
       data-slot="status-strip"
-      className="-mx-1 -my-2 flex items-center gap-1 overflow-x-auto px-1 py-2 md:my-0 md:py-0"
+      className="-mx-1 -mt-3 -mb-2 flex items-center gap-1 overflow-x-auto px-1 py-2 md:my-0 md:py-0"
     >
       {chips.map(({ status, words }) => {
         const pressed = lit === status;
