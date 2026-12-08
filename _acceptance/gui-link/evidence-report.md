@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1893b5fde7c01d1ce6d239408eeed4cb652731a7
+verified_commit: 01c77471384473ec538c095e8461ebf08dd7fcae
 human_signoff: Manh Phan 2026-12-08
 ---
 
@@ -187,3 +187,7 @@ none — khong eval nao chay nhieu lan.
 
 Round 1: make e2e do tren 11 bai luoi, va mot loi trong AC-3 (xoa can cuoi khoi ngan gui). Returned to implementation.
 Round 2: toan bo eval va lenh suite xanh tren commit 1893b5fd; E6 mang tu round 1 vi delta khong cham paths cua eval.
+
+### Re-pin lần 1 — 2026-12-08, do gộp origin/main 870dec6d (hàng 3c lịch sử căn) vào nhánh sau chữ ký Cổng 2; chỉ .claude/launch.json cục bộ chưa commit
+run_id: repin-20261208T144734Z-61272
+sha: 01c77471384473ec538c095e8461ebf08dd7fcae · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · ngoài làn máy: E7 · diff chạm vật đo ngoài làn máy: E7 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
