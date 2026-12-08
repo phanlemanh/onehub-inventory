@@ -1,0 +1,345 @@
+// The door the Contacts screen writes through (row 13a, design.md §3): the same answers whether it goes over /api/v1
+// (S3) or, on the sample company, over the sample contacts kept in memory. The sample door keeps the rules the server
+// keeps — one number one contact, the version check, no removing an owner — so the screen meets every answer here.
+import {
+  contactInputProblems,
+  phoneDigits,
+  type ContactInput,
+  type ContactInputProblem,
+  type ContactListItem,
+  type ContactRefusal,
+  type ContactRow,
+  type ContactType,
+  type LeadSource,
+} from "../contacts";
+import { SAMPLE_VIEWER, type SampleContactRows } from "../contact-rows";
+import { phoneTail } from "../phone";
+
+export type ContactWrite =
+  | { kind: "saved"; row: ContactRow }
+  | {
+      kind: "refused";
+      why: ContactRefusal;
+      problems?: ContactInputProblem[];
+      /** number-taken: the contact the number already belongs to, and which typed number it is. */
+      taken?: { id: string; fullName: string; index: number };
+      /** conflict: the version saved meanwhile, and who saved it. */
+      latest?: ContactRow;
+      by?: string;
+    };
+
+export type ContactRevealed =
+  { kind: "shown"; phones: string[] } | { kind: "refused"; why: ContactRefusal };
+export type ContactRemoved =
+  { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
+
+export interface ContactsDoor {
+  rows(): ContactRow[];
+  add(input: ContactInput): Promise<ContactWrite>;
+  update(id: string, version: number, input: ContactInput): Promise<ContactWrite>;
+  /** The name alone, from the grid's cell (AC-4): the numbers and the rest stay as they are, and are not sent. */
+  rename(id: string, version: number, fullName: string): Promise<ContactWrite>;
+  remove(id: string): Promise<ContactRemoved>;
+  reveal(id: string): Promise<ContactRevealed>;
+  /** `goneId` folds into `keepId`: its numbers, types and units move over, it leaves the list. Not undone. */
+  merge(keepId: string, goneId: string): Promise<ContactWrite>;
+  /**
+   * The contact that keeps a full number the viewer typed, or none (the filter of the number column). It answers
+   * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
+   * number never reaches an address or a log.
+   */
+  lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
+}
+
+/** What is wrong with a typed name alone: the check of the whole contact, its name part. */
+export function nameProblems(fullName: string): ContactInputProblem[] {
+  return contactInputProblems({
+    fullName,
+    contactTypes: ["Seller"],
+    phones: ["0900000000"],
+  }).filter((p) => p.field === "fullName");
+}
+
+const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+/** The sample company's door, in memory; `newId` makes the id of an added contact. */
+export function sampleContactsDoor(seed: SampleContactRows, newId: () => string): ContactsDoor {
+  // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
+  // path only, never what was typed (window.__sampleContactCalls, sample page only).
+  const asked = (method: string, path: string) => {
+    if (typeof window === "undefined") return;
+    const log = window as unknown as { __sampleContactCalls?: string[] };
+    (log.__sampleContactCalls ??= []).push(`${method} /api/v1/contacts${path}`);
+  };
+  const rows = new Map(seed.rows.map((r) => [r.id, { ...r }]));
+  const phones = new Map(Object.entries(seed.phones).map(([id, p]) => [id, [...p]]));
+  const owner = (digits: string, except?: string) =>
+    [...phones].find(([id, list]) => id !== except && rows.has(id) && list.includes(digits))?.[0];
+  const write = (id: string | null, input: ContactInput): ContactWrite | null => {
+    const problems = contactInputProblems(input);
+    if (problems.length > 0) return { kind: "refused", why: "invalid", problems };
+    for (const [index, typed] of input.phones.entries()) {
+      const [d] = phoneDigits([typed]);
+      const taken = d ? owner(d, id ?? undefined) : undefined;
+      if (taken)
+        return {
+          kind: "refused",
+          why: "number-taken",
+          taken: { id: taken, fullName: rows.get(taken)!.fullName, index },
+        };
+    }
+    return null;
+  };
+  const shape = (row: ContactRow, input: ContactInput): ContactRow => {
+    const digits = phoneDigits(input.phones);
+    phones.set(row.id, digits);
+    return {
+      ...row,
+      fullName: input.fullName.trim(),
+      contactTypes: input.contactTypes as ContactType[],
+      phoneTail: phoneTail(digits[0] ?? ""),
+      phoneCount: digits.length,
+      email: (input.email ?? "").trim(),
+      leadSource: (input.leadSource || null) as LeadSource | null,
+      notes: (input.notes ?? "").trim(),
+      // On the sample company a member's id is their name.
+      ownerMember: input.ownerMember ?? row.ownerMember,
+      ownerMemberId: input.ownerMember ?? row.ownerMemberId,
+    };
+  };
+  return {
+    rows: () => [...rows.values()],
+    async add(input) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", "");
+      const refused = write(null, input);
+      if (refused) return refused;
+      const id = newId();
+      const row = shape(
+        {
+          id,
+          fullName: "",
+          contactTypes: [],
+          phoneTail: "",
+          phoneCount: 0,
+          ownerOf: [],
+          createdBy: SAMPLE_VIEWER,
+          createdAt: new Date().toISOString(),
+          ownerMember: SAMPLE_VIEWER,
+          ownerMemberId: SAMPLE_VIEWER,
+          email: "",
+          leadSource: null,
+          notes: "",
+          mine: true,
+          canReveal: true,
+          version: 1,
+        },
+        input,
+      );
+      // Newest first: the added contact heads the list.
+      const rest = [...rows];
+      rows.clear();
+      rows.set(id, row);
+      for (const [k, v] of rest) rows.set(k, v);
+      return { kind: "saved", row };
+    },
+    async update(id, version, input) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("PATCH", `/${id}`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.version !== version)
+        return { kind: "refused", why: "conflict", latest: current, by: "[Tên] Đồng nghiệp 02" };
+      const refused = write(id, input);
+      if (refused) return refused;
+      const shaped = shape(current, input);
+      const row = {
+        ...shaped,
+        mine: shaped.ownerMemberId === SAMPLE_VIEWER,
+        version: current.version + 1,
+      };
+      rows.set(id, row);
+      return { kind: "saved", row };
+    },
+    async rename(id, version, fullName) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("PATCH", `/${id}`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.version !== version)
+        return { kind: "refused", why: "conflict", latest: current, by: "[Tên] Đồng nghiệp 02" };
+      const problems = nameProblems(fullName);
+      if (problems.length > 0) return { kind: "refused", why: "invalid", problems };
+      const row = { ...current, fullName: fullName.trim(), version: current.version + 1 };
+      rows.set(id, row);
+      return { kind: "saved", row };
+    },
+    async remove(id) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("DELETE", `/${id}`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.ownerOf.length > 0)
+        return { kind: "refused", why: "still-owner", units: current.ownerOf.length };
+      rows.delete(id);
+      return { kind: "removed" };
+    },
+    async reveal(id) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${id}/reveal`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (!current.canReveal) return { kind: "refused", why: "forbidden" };
+      return { kind: "shown", phones: [...(phones.get(id) ?? [])] };
+    },
+    async merge(keepId, goneId) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${keepId}/merge`);
+      const keep = rows.get(keepId);
+      const gone = rows.get(goneId);
+      if (!keep || !gone || keepId === goneId) return { kind: "refused", why: "not-found" };
+      const numbers = [...new Set([...(phones.get(keepId) ?? []), ...(phones.get(goneId) ?? [])])];
+      phones.set(keepId, numbers);
+      const row: ContactRow = {
+        ...keep,
+        contactTypes: [...new Set([...keep.contactTypes, ...gone.contactTypes])],
+        phoneCount: numbers.length,
+        ownerOf: [...new Set([...keep.ownerOf, ...gone.ownerOf])],
+        canReveal: keep.canReveal || gone.canReveal,
+        email: keep.email || gone.email,
+        leadSource: keep.leadSource ?? gone.leadSource,
+        notes: [keep.notes, gone.notes].filter(Boolean).join("\n"),
+        version: keep.version + 1,
+      };
+      rows.set(keepId, row);
+      rows.delete(goneId);
+      return { kind: "saved", row };
+    },
+    async lookup(digits) {
+      asked("POST", "/lookup");
+      const id = owner(digits);
+      return id ? { kind: "found", id } : { kind: "none" };
+    },
+  };
+}
+
+/** An answer of /api/v1/contacts that refused: the screen's refusal, from the status and the error code. */
+function refusalOf(status: number, body: { error?: string }): ContactRefusal {
+  if (status === 400) return "invalid";
+  if (status === 401) return "expired";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not-found";
+  if (status === 409 && body.error === "number-taken") return "number-taken";
+  if (status === 409 && body.error === "conflict") return "conflict";
+  if (status === 409 && body.error === "still-owner") return "still-owner";
+  return "fault";
+}
+
+/**
+ * The real door, over /api/v1/contacts. It starts from the list the page read on the server and keeps it as each write
+ * answers, so `rows()` stays synchronous; the listings a contact owns come by id and `unitOf` names their units. Offline,
+ * nothing is sent (AGENTS.md: no writes while offline). A typed number goes in a POST body only, never in an address.
+ */
+export function httpContactsDoor(
+  initial: readonly ContactListItem[],
+  unitOf: (listingId: string) => string,
+  deps: { fetch?: typeof fetch; online?: () => boolean } = {},
+): ContactsDoor {
+  const call = deps.fetch ?? ((input, init) => fetch(input, init));
+  const online =
+    deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
+  const rowOf = ({ ownerListings, canEdit: _canEdit, ...item }: ContactListItem): ContactRow => ({
+    ...item,
+    ownerOf: ownerListings.map(unitOf),
+  });
+  const rows = new Map(initial.map((c) => [c.id, rowOf(c)]));
+  const BASE = "/api/v1/contacts";
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const send = async (
+    url: string,
+    init: RequestInit,
+  ): Promise<
+    | { ok: true; status: number; body: Record<string, unknown> }
+    | { ok: false; why: ContactRefusal; body: Record<string, unknown> }
+  > => {
+    if (!online()) return { ok: false, why: "offline", body: {} };
+    try {
+      const res = await call(url, init);
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return res.ok
+        ? { ok: true, status: res.status, body }
+        : { ok: false, why: refusalOf(res.status, body), body };
+    } catch {
+      return { ok: false, why: "fault", body: {} };
+    }
+  };
+  const refusedWrite = (why: ContactRefusal, body: Record<string, unknown>): ContactWrite => ({
+    kind: "refused",
+    why,
+    ...(Array.isArray(body.problems) ? { problems: body.problems as ContactInputProblem[] } : {}),
+    ...(body.taken ? { taken: body.taken as { id: string; fullName: string; index: number } } : {}),
+    ...(body.latest ? { latest: rowOf(body.latest as ContactListItem) } : {}),
+    ...(typeof body.by === "string" ? { by: body.by } : {}),
+  });
+  const saved = (item: ContactListItem, first = false): ContactWrite => {
+    const row = rowOf(item);
+    if (first) {
+      // Newest first: the added contact heads the list.
+      const rest = [...rows];
+      rows.clear();
+      rows.set(row.id, row);
+      for (const [k, v] of rest) rows.set(k, v);
+    } else rows.set(row.id, row);
+    return { kind: "saved", row };
+  };
+  const at = (id: string, tail = "") => `${BASE}/${encodeURIComponent(id)}${tail}`;
+  return {
+    rows: () => [...rows.values()],
+    async add(input) {
+      const r = await send(BASE, json("POST", input));
+      return r.ok ? saved(r.body as unknown as ContactListItem, true) : refusedWrite(r.why, r.body);
+    },
+    async update(id, version, input) {
+      const r = await send(at(id), json("PATCH", { ...input, version }));
+      return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
+    },
+    async rename(id, version, fullName) {
+      const r = await send(at(id), json("PATCH", { fullName, version }));
+      return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
+    },
+    async remove(id) {
+      const r = await send(at(id), json("DELETE"));
+      if (!r.ok)
+        return {
+          kind: "refused",
+          why: r.why,
+          ...(typeof r.body.units === "number" ? { units: r.body.units } : {}),
+        };
+      rows.delete(id);
+      return { kind: "removed" };
+    },
+    async reveal(id) {
+      const r = await send(at(id, "/reveal"), json("POST"));
+      return r.ok
+        ? { kind: "shown", phones: (r.body.phones as string[]) ?? [] }
+        : { kind: "refused", why: r.why };
+    },
+    async merge(keepId, goneId) {
+      const version = rows.get(keepId)?.version ?? 1;
+      const r = await send(at(keepId, "/merge"), json("POST", { from: goneId, version }));
+      if (!r.ok) return refusedWrite(r.why, r.body);
+      rows.delete(goneId);
+      return saved(r.body as unknown as ContactListItem);
+    },
+    async lookup(digits) {
+      const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));
+      const id = r.ok ? r.body.id : null;
+      return typeof id === "string" ? { kind: "found", id } : { kind: "none" };
+    },
+  };
+}

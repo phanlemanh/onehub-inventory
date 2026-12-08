@@ -111,6 +111,8 @@ export interface Complex {
   subdivisionSlug: string;
 }
 
+export type ContactLeadSource = "Referral" | "SocialZalo" | "SocialFacebook" | "Portal" | "Canvass" | "Other";
+
 /** One person a company works with; owner, buyer, tenant and landlord are types of contact, not separate records. */
 export interface Contact {
   id: string;
@@ -119,7 +121,36 @@ export interface Contact {
   fullName?: string;
   contactTypes: string;
   phones?: string;
+  /** The member in charge; the adder until a team lead hands it over */
   ownerMemberKey?: string;
+  /** Last three digits of the first number, the only part a list carries */
+  phoneTail?: string;
+  /** How many numbers the contact keeps */
+  phoneCount?: number;
+  email?: string;
+  leadSource?: ContactLeadSource;
+  notes?: string;
+  version?: number;
+  createdBy?: string;
+  /** ISO datetime */
+  createdAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
+  /** id of Contact */
+  mergedInto?: string;
+}
+
+/** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
+export interface ContactPhoneReveal {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Contact */
+  contactId: string;
+  userId: string;
+  /** ISO datetime */
+  revealedAt: string;
 }
 
 export type CustomFieldKind = "text" | "number" | "date" | "single_select" | "boolean";
@@ -694,9 +725,9 @@ export interface ActionHandlers {
   viewContacts(input: ViewContactsInput, ctx: ActionContext): Promise<void>;
   /** Add a contact. */
   createContact(input: CreateContactInput, ctx: ActionContext): Promise<void>;
-  /** Change a contact's details (own scope is a contact one created). */
+  /** Change a contact's details (own scope is a contact one is in charge of). */
   updateContact(input: UpdateContactInput, ctx: ActionContext): Promise<void>;
-  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one created). */
+  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of). */
   removeContact(input: RemoveContactInput, ctx: ActionContext): Promise<void>;
   /** Merge two records of the same contact into one. */
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
@@ -1597,7 +1628,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
-      db: ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert"],
     },
   },
   {
@@ -1694,11 +1725,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"],
+      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "function app.contact_for_phone(text)", "function app.contact_members()"],
     },
   },
   {
@@ -1720,16 +1751,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts"],
+      db: ["table contacts insert"],
     },
   },
   {
     name: "updateContact",
-    description: "Change a contact's details (own scope is a contact one created).",
+    description: "Change a contact's details (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "update",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1746,16 +1777,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["PATCH /api/v1/contacts/[id]", "POST /api/v1/contacts/[id]/reveal"],
+      db: ["table contacts update", "function app.contact_phones(uuid)", "table contact_phone_reveals insert"],
     },
   },
   {
     name: "removeContact",
-    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one created).",
+    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "delete",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1772,11 +1803,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["DELETE /api/v1/contacts/[id]"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1796,11 +1827,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts/[id]/merge"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1924,7 +1955,7 @@ export function can(role: Role, action: ActionSpec): boolean {
 
 /** Personal-data properties per entity (`pii: true` in the ontology). */
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  Contact: ["fullName", "phones"],
+  Contact: ["fullName", "phones", "email", "notes"],
   FeeItem: ["changedByName"],
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],

@@ -13,7 +13,6 @@ export const PROTO_COPY = {
   },
   me: "Tôi",
   phone: "Số điện thoại",
-  creator: "Người tạo",
   /** Menu words around a label, in the owner's H1 wording for merging and for erasing on request. */
   mergeWith: (noun: string) => `Gộp với ${lower(noun)} khác…`,
   eraseOnRequest: (verb: string) => `${verb} theo yêu cầu`,
