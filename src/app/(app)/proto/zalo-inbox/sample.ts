@@ -41,6 +41,8 @@ export interface ChatMessage {
   /** A unit card sent with «Kèm căn»: only the shareable fields (SP-4), built from the redaction rule. */
   unit?: SharedUnitCard;
   status?: "sent" | "seen";
+  /** Photos the owner sent: placeholders in the prototype, real images from the channel later. */
+  photos?: number;
 }
 
 export interface SharedUnitCard {
@@ -115,7 +117,8 @@ export const CONVERSATIONS: Conversation[] = [
         text: "Dạ em ghi nhận. Anh gửi giúp em vài ảnh phòng khách mới nhất ạ.",
         status: "seen",
       },
-      { id: "m5", kind: "owner", at: "08:10", text: "Ảnh anh gửi sau giờ trưa nhé." },
+      { id: "m5", kind: "owner", at: "08:10", text: "Ảnh phòng khách anh chụp sáng nay đây em." },
+      { id: "m5b", kind: "owner", at: "08:10", photos: 3 },
       {
         id: "m6",
         kind: "owner",

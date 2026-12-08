@@ -8,6 +8,8 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   EyeIcon,
+  ImageIcon,
+  ImagePlusIcon,
   LinkIcon,
   QrCodeIcon,
   RotateCcwIcon,
@@ -68,6 +70,7 @@ import {
   type ChatMessage,
   type Conversation,
   type Member,
+  type OwnedUnit,
   type SharedUnitCard,
 } from "./sample";
 
@@ -223,7 +226,76 @@ function UnitCard({ unit }: { unit: SharedUnitCard }) {
   );
 }
 
-function Turn({ m }: { m: ChatMessage }) {
+/**
+ * Photos the owner sent, with one press to take them into the unit's photos. They land in the private group first
+ * (owner, 2026-12-08): nothing reaches the customer page before a person moves them (SP-4).
+ */
+function OwnerPhotos({
+  count,
+  units,
+  canAct,
+}: {
+  count: number;
+  units: OwnedUnit[];
+  canAct: boolean;
+}) {
+  const [unitCode, setUnitCode] = useState(units[0]?.code ?? "");
+  const [added, setAdded] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-1">
+        {Array.from({ length: count }, (_, i) => (
+          <div
+            key={i}
+            role="img"
+            aria-label={C.photo.alt(i + 1)}
+            className="flex aspect-square w-20 items-center justify-center rounded-md bg-muted text-muted-foreground"
+          >
+            <ImageIcon className="size-5" aria-hidden />
+          </div>
+        ))}
+      </div>
+      {added ? (
+        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          <CheckIcon className="size-3.5" aria-hidden />
+          {C.photo.added(added)}
+        </p>
+      ) : canAct && units.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {units.length > 1 ? (
+            <Select
+              value={unitCode}
+              onValueChange={(v) => setUnitCode(String(v))}
+              items={units.map((u) => ({ value: u.code, label: u.code }))}
+            >
+              <SelectTrigger size="sm" aria-label={C.photo.unit}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {units.map((u) => (
+                  <SelectItem key={u.code} value={u.code}>
+                    {u.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAdded(unitCode)}
+            title={C.photo.rule}
+          >
+            <ImagePlusIcon aria-hidden />
+            {C.photo.add}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Turn({ m, units, canAct }: { m: ChatMessage; units: OwnedUnit[]; canAct: boolean }) {
   const ours = m.kind !== "owner";
   const author = memberName(m.authorId);
   const variant = m.kind === "note" ? "outline" : ours ? "default" : "muted";
@@ -238,9 +310,13 @@ function Turn({ m }: { m: ChatMessage }) {
             </span>
           </MessageHeader>
         ) : null}
-        <Bubble variant={variant} align={ours ? "end" : "start"}>
-          <BubbleContent>{m.unit ? <UnitCard unit={m.unit} /> : m.text}</BubbleContent>
-        </Bubble>
+        {m.photos ? (
+          <OwnerPhotos count={m.photos} units={units} canAct={canAct} />
+        ) : (
+          <Bubble variant={variant} align={ours ? "end" : "start"}>
+            <BubbleContent>{m.unit ? <UnitCard unit={m.unit} /> : m.text}</BubbleContent>
+          </Bubble>
+        )}
         <MessageFooter>
           {m.kind === "message" && author ? `${author} · ` : null}
           {m.at}
@@ -386,7 +462,7 @@ export function ChatThread({
                   messages.map((m) => (
                     <MessageScrollerItem key={m.id}>
                       <MessageGroup>
-                        <Turn m={m} />
+                        <Turn m={m} units={conversation.units} canAct={canReply} />
                       </MessageGroup>
                     </MessageScrollerItem>
                   ))

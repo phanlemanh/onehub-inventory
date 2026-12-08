@@ -43,6 +43,13 @@ export const ZALO_COPY = {
   back: "Quay lại",
   close: "Đóng",
   open: "Mở hộp thư",
+  photo: {
+    add: `Thêm vào ${label("ListingPhoto").toLowerCase()}`,
+    unit: label("Unit"),
+    added: (unit: string) => `Đã thêm vào nhóm ${label("PhotoPrivate")} của ${unit}`,
+    rule: `Ảnh vào nhóm ${label("PhotoPrivate")} trước; người phụ trách chuyển sang ${label("PhotoPublic")} khi đã xem.`,
+    alt: (n: number) => `Ảnh chủ nhà gửi, ${n}`,
+  },
   unitsOfOwner: `${label("Unit")} của chủ này`,
   noUnits: "Chưa gắn căn nào.",
   me: "Tôi",

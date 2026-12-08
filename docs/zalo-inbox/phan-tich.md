@@ -82,19 +82,20 @@ riêng để thêm OA sau không đổi màn.
 
 Mượn từ các công cụ hộp thư chung (Front, Help Scout, Zendesk, Chatwoot), lọc qua luật của kho:
 
-| Tính năng                                             | Trong mẫu | Ghi chú                                                                              |
-| ----------------------------------------------------- | --------- | ------------------------------------------------------------------------------------ |
-| Một tài khoản Zalo cho cả sàn                         | Có        | Quản trị sàn nối bằng quét mã; không ai đăng nhập số ấy trên máy riêng               |
-| Giao cuộc trò chuyện cho một người                    | Có        | Mặc định: người đang giữ căn của chủ nhà ấy; giao lại bằng tay                       |
-| Trạng thái Mở / Xong                                  | Có        | «Xong» không gửi gì cho chủ nhà; chủ nhắn lại thì cuộc tự mở lại                     |
-| Ghi chú nội bộ                                        | Có        | Viền, không nền, nhãn «Ghi chú nội bộ · tên»; nút là «Lưu ghi chú», không phải «Gửi» |
-| Tên người bấm gửi trên từng tin                       | Có        | Bằng chứng của SP-3, chỉ người trong sàn thấy                                        |
-| Báo người khác đang mở                                | Có        | «[Tên] G cũng đang mở cuộc trò chuyện này», tránh hai người cùng trả lời             |
-| Số lạ nhắn tới                                        | Có        | Vào «Chưa giao»; Trưởng nhóm giao, hay «Lưu thành liên hệ»                           |
-| Kèm thẻ căn                                           | Có        | Chỉ phần gửi được (SP-4)                                                             |
-| Câu mẫu soạn sẵn                                      | Chưa      | Được, nếu chỉ chèn vào ô soạn; người vẫn bấm gửi                                     |
-| Hoãn tới giờ                                          | Chưa      | Chỉ nhắc người, không gửi gì                                                         |
-| Tự giao theo luật, tự trả lời, gửi hàng loạt, chatbot | **Không** | SP-3, và ADR-0018 không cho máy luật chung                                           |
+| Tính năng                                             | Trong mẫu | Ghi chú                                                                                           |
+| ----------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| Một tài khoản Zalo cho cả sàn                         | Có        | Quản trị sàn nối bằng quét mã; không ai đăng nhập số ấy trên máy riêng                            |
+| Giao cuộc trò chuyện cho một người                    | Có        | Mặc định: người đang giữ căn của chủ nhà ấy; giao lại bằng tay                                    |
+| Trạng thái Mở / Xong                                  | Có        | «Xong» không gửi gì cho chủ nhà; chủ nhắn lại thì cuộc tự mở lại                                  |
+| Ghi chú nội bộ                                        | Có        | Viền, không nền, nhãn «Ghi chú nội bộ · tên»; nút là «Lưu ghi chú», không phải «Gửi»              |
+| Tên người bấm gửi trên từng tin                       | Có        | Bằng chứng của SP-3, chỉ người trong sàn thấy                                                     |
+| Báo người khác đang mở                                | Có        | «[Tên] G cũng đang mở cuộc trò chuyện này», tránh hai người cùng trả lời                          |
+| Số lạ nhắn tới                                        | Có        | Vào «Chưa giao»; Trưởng nhóm giao, hay «Lưu thành liên hệ»                                        |
+| Kèm thẻ căn                                           | Có        | Chỉ phần gửi được (SP-4)                                                                          |
+| Ảnh chủ gửi vào ảnh của căn                           | Có        | Một lần bấm; vào nhóm «Nội bộ» trước, người phụ trách chuyển sang «Gửi được» (chủ kho chốt 08:37) |
+| Câu mẫu soạn sẵn                                      | Chưa      | Được, nếu chỉ chèn vào ô soạn; người vẫn bấm gửi                                                  |
+| Hoãn tới giờ                                          | Chưa      | Chỉ nhắc người, không gửi gì                                                                      |
+| Tự giao theo luật, tự trả lời, gửi hàng loạt, chatbot | **Không** | SP-3, và ADR-0018 không cho máy luật chung                                                        |
 
 ### Quyền (khuyến nghị đã áp vào mẫu)
 
@@ -135,6 +136,15 @@ Tối, 1440: [chung-truong-nhom-1440-toi.png](anh/chung-truong-nhom-1440-toi.png
 Chưa nối: Quản trị sàn thấy ba dòng lời thường rồi mới hiện mã; người khác chỉ thấy lời chờ Quản trị sàn nối.
 
 ![Chưa nối, hai vai](anh/chung-chua-noi-1440-sang.png)
+
+Ảnh chủ nhà gửi qua Zalo: chọn căn (khi chủ có nhiều căn), bấm «Thêm vào ảnh của căn»; ảnh vào nhóm «Nội bộ» của căn ấy,
+chưa ra trang khách.
+
+![Ảnh chủ gửi, trước khi thêm, 1440 sáng](anh/anh-chu-gui-1440-sang.png)
+
+Sau khi thêm, điện thoại tối: [anh-chu-gui-360-toi-da-them.png](anh/anh-chu-gui-360-toi-da-them.png). Thêm:
+[1440 sáng đã thêm](anh/anh-chu-gui-1440-sang-da-them.png), [1440 tối](anh/anh-chu-gui-1440-toi.png),
+[360 sáng](anh/anh-chu-gui-360-sang.png).
 
 ### Ba lối đã so (trước khi chủ kho chọn A)
 
@@ -198,6 +208,6 @@ Mỗi lượt hỏi một câu, theo thứ tự:
 2. ~~Ai đọc cuộc trò chuyện của người khác~~: chủ kho chọn hộp thư chung, quyền theo khuyến nghị (§4).
 3. ~~Kênh của tài khoản chung~~: chủ kho chọn số Zalo của sàn, nối bằng quét mã (§3).
 4. ~~Chữ ký người gửi cho chủ nhà thấy~~: chủ kho chọn không, tên chỉ nằm trong sổ của sàn.
-5. Ảnh chủ gửi qua Zalo: kéo vào phần Hình ảnh của hồ sơ căn bằng một lần bấm?
+5. ~~Ảnh chủ gửi qua Zalo~~: chủ kho chọn có, ảnh vào nhóm «Nội bộ» trước (§4, §5).
 6. Chỗ chạy dịch vụ giữ kết nối (§3): hạ tầng mới, chủ kho chọn nơi và chi phí.
 7. Câu chữ của SP-3 (§1): chủ kho sửa khi hàng dựng thật tới.
