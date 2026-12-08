@@ -930,7 +930,7 @@ describe("sổ khối", () => {
     expect(text).toMatch(/^khoi:/m);
     const r = run(ROOT);
     expect(r.stdout).not.toContain("intake.yaml · -");
-  });
+  }, 90_000);
 });
 
 // ---------------------------------------------------------------- AC-6

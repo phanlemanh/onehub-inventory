@@ -1,0 +1,56 @@
+{
+  "feature_plain": "Ca kiểm đọc sổ chứng minh của cả kho được chờ tới 90 giây, nên nhánh chính thôi đỏ ngẫu nhiên khi CI chạy chậm.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho đúng một ca kiểm «sổ của kho thật đọc được» hạn chờ riêng 90 giây, bằng một dòng đổi; ép hạn chung xuống 100 ms thì ca ấy vẫn xanh, còn bản chưa sửa hết hạn — không ca nào khác có hạn riêng mới."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ đổi đúng tệp kiểm ấy ngoài hồ sơ: hạn chung của bộ kiểm, công cụ lưới chứng minh và mọi khẳng định của tệp giữ nguyên."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ chạy cả tệp kiểm trên đầu nhánh và thấy 75 bài xanh, kể cả ca vừa được nới hạn."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không làm công cụ lưới chứng minh chạy nhanh hơn — đó là một việc riêng."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi hạn chung của bộ kiểm hay hạn của ca nào khác."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đo lại thời gian ca ấy trên CI sau khi gộp, ngoài lượt CI của chính PR #246."
+    }
+  ],
+  "scope_plain": "Ba việc liên quan nhưng để ngoài lần này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Việc một chiều nên không quét không gian tiêu chí. Bốn trục được đo: dòng hạn và ca nhận hạn, không tệp nào khác đổi, cả tệp xanh, và phép thử hạn chung 100 ms tách được bản sửa với bản chưa sửa — mỗi trục có chiều đỏ ghim sẵn."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Chưa có phép đo nào phân biệt bản đã sửa với bản chưa sửa, vì tại máy ca chỉ chạy nửa giây — đã thêm phép thử ép hạn chung xuống 100 ms: bản sửa xanh, bản chưa sửa hết hạn; đã thử tại máy, đúng cả hai chiều."
+    },
+    {
+      "i": 1,
+      "p": "Tiêu chí viết sẵn theo lối máy khuyên trong khi Hỏi-1 còn chờ anh — đã ghi vào hợp đồng bộ tiêu chí thay thế cho lối nâng hạn chung, anh chọn lối ấy thì máy soạn lại và trình lại cổng này."
+    },
+    {
+      "i": 2,
+      "p": "Mốc so sánh cố định sẽ đỏ oan khi nhánh lấy main mới về — đã đổi mốc thành điểm chung của nhánh với main."
+    },
+    {
+      "i": 3,
+      "p": "Không phép đo nào đọc lượt CI của chính PR — để Cổng Bằng chứng đọc thẳng job quick trên đúng đầu nhánh."
+    }
+  ]
+}

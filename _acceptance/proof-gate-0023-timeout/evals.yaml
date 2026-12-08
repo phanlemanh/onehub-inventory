@@ -1,0 +1,38 @@
+schema_version: 1
+feature_slug: proof-gate-0023-timeout
+# Mốc là điểm chung của nhánh với main (`git merge-base HEAD origin/main`), nên gộp main vào nhánh không làm diff rộng ra.
+# E2 đo cây, E3 đo chiều đỏ của chính các phép trong E2 trên bản phá dựng trong bộ nhớ (không đụng cây). E4 là phép đo
+# phân biệt: hạn chung ép xuống 100 ms, ca ở đầu nhánh xanh nhờ hạn riêng, cùng ca ở bản mốc hết hạn.
+evals:
+  - id: E1
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/proof-gate-0023-timeout/rang/chay.sh E1
+    layer: backend-effect
+    paths: ["tools/proof_gate/**", "vitest.config.ts", "_acceptance/proof-gate-0023-timeout/rang/**"]
+    expected: "exit 0; dòng 'Tests  75 passed (75)' và dòng ca '✓ … sổ của kho thật đọc được'; đỏ khi một bài của tệp đỏ (Vitest exit 1, tên ca đỏ)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1, AC-2
+    executor: script
+    cmd: bash _acceptance/proof-gate-0023-timeout/rang/chay.sh E2
+    layer: backend-effect
+    paths: ["tools/proof_gate/**", "vitest.config.ts", "_acceptance/proof-gate-0023-timeout/rang/**"]
+    expected: "exit 0; dòng 'do: only tools/proof_gate/proof-gate-0023.test.ts changed outside _acceptance/; its one changed line gives «sổ của kho thật đọc được» }, 90_000);'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-1, AC-2
+    executor: script
+    cmd: bash _acceptance/proof-gate-0023-timeout/rang/chay.sh E3
+    layer: backend-effect
+    paths: ["tools/proof_gate/**", "vitest.config.ts", "_acceptance/proof-gate-0023-timeout/rang/**"]
+    expected: "exit 0; 'ok intact: green'; đỏ đúng thông điệp ở bốn bản phá — no-budget: 'the case has no budget of its own'; other-case: 'budget on a case other than'; assertion: 'more than the budget line changed'; other-file: 'changed outside the test file: vitest.config.ts'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/proof-gate-0023-timeout/rang/chay.sh E4
+    layer: backend-effect
+    paths: ["tools/proof_gate/**", "vitest.config.ts", "_acceptance/proof-gate-0023-timeout/rang/**"]
+    expected: "exit 0; 'e4: head green under a 100 ms shared limit' và 'e4: base red: Test timed out in 100ms' — cùng ca, cùng hạn chung 100 ms, chỉ khác dòng hạn riêng; đỏ khi đầu nhánh hết hạn hoặc bản mốc không hết hạn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
