@@ -1,19 +1,17 @@
 ---
 schema_version: 2
 feature_slug: gui-link
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7af28842c5247cfa5d4a19c1b954198ab56e9466
+verified_commit: 1893b5fde7c01d1ce6d239408eeed4cb652731a7
 human_signoff:
 ---
 
 # Evidence Report: gui-link
-
-Vòng 1. Mọi eval của hợp đồng (E1 đến E11) đều xanh, nhưng lệnh suite `DATABASE_URL= make e2e` không gắn eval nào đã đỏ (11 bài e2e đỏ), nên verdict tổng là REJECT.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -22,7 +20,7 @@ Vòng 1. Mọi eval của hợp đồng (E1 đến E11) đều xanh, nhưng lệ
 | E3 | AC-3 | test | PASS |
 | E4 | AC-4 | test | PASS |
 | E5 | AC-5 | test | PASS |
-| E6 | AC-6 | script | PASS |
+| E6 | AC-6 | script | PASS (mang từ vòng 1) |
 | E7 | AC-7 | ui-check | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | test | PASS |
@@ -32,49 +30,49 @@ Vòng 1. Mọi eval của hợp đồng (E1 đến E11) đều xanh, nhưng lệ
 ## Evidence
 
 - eval: E1
-  run_id: minted-gui-link-E1-r1
+  run_id: minted-gui-link-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    2 passed (26.8s)
+    2 passed (23.5s)
 
 - eval: E2
-  run_id: minted-gui-link-E2-r1
+  run_id: minted-gui-link-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    1 passed (11.2s)
+    1 passed (11.6s)
 
 - eval: E3
-  run_id: minted-gui-link-E3-r1
+  run_id: minted-gui-link-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    1 passed (15.0s)
+    1 passed (11.9s)
 
 - eval: E4
-  run_id: minted-gui-link-E4-r1
+  run_id: minted-gui-link-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    1 passed (24.0s)
+    1 passed (17.3s)
 
 - eval: E5
-  run_id: minted-gui-link-E5-r1
+  run_id: minted-gui-link-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    1 passed (29.3s)
+    1 passed (12.4s)
 
 - eval: E6
   run_id: minted-gui-link-E6-r1
@@ -82,74 +80,87 @@ Vòng 1. Mọi eval của hợp đồng (E1 đến E11) đều xanh, nhưng lệ
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
   verified_at: 2026-12-08T11:46:57Z
+  carried_from_round: 1
   output: |
-    cach-ly: 54 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
-  run_id: minted-gui-link-E7-r1
+  run_id: 20261208130344
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
-  screenshot: evidence/E7-step1-e7-inventory-none-360.png
+  verified_at: 2026-12-08T13:03:44Z
+  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/.acceptance-runs/gui-link/s4-ui/20261208130344/pics/e7-inventory-none-1440.png
   observed: |
-    none-1440: # column shows numbers 1..16, no checkboxes, no selection strip. hover-1440: only row 2 (1101) shows a checkbox in place of the number, others still numbers. not-sendable-1440: header checkbox, strip «3 căn đã chọn · 1 căn không gửi được», blue button «Gửi cho khách (2)» and «Bỏ chọn»; all rows show checkboxes, 0703 and 0704 checked. limit-1440 and limit-360: strip «31 căn đã chọn», red text «Một link tối đa 30 căn — bỏ bớt 1 căn.», «Gửi cho khách (31)» button is faded/disabled. selecting-360: card list with select box at each card's top-left over the S1.0x thumbnail, strip «2 căn đã chọn» + «Gửi cho khách (2)» + «Bỏ chọn» sitting above the bottom nav (Hôm nay/Bảng hàng/Đã gửi/Tài khoản), not overlapping it. send-creating-360: panel «Gửi cho khách · 2 căn», fields disabled, button «Đang tạo link…». send-create-error-1440: message «Chưa tạo được link. Kiểm tra mạng rồi bấm «Tạo link» lần nữa.» with button «Tạo link». send-created-1440: «Link cho khách» with URL + copy icon, «Gửi cho ai» [Tên], «Căn sẽ gửi (2)», note «0704 không gửi được vì chưa sẵn sàng bán.», «Lời nhắn», button «Gửi». send-copied-360: «Đã chép tin và link — dán vào Zalo để gửi.» send-cancelled-1440: link shown, button «Gửi lại». inventory-sent-360: toast «Đã gửi 2 căn cho [Tên]» with «Xem ở Đã gửi» above/near bottom bar, checkboxes cleared. sent-denied-360: «Bạn chưa có quyền xem vùng này» (Quản trị sàn role), no row selection boxes. sent-empty-1440: «Chưa có dữ liệu ở đây — Bạn chưa gửi link nào cho khách.» with «Gửi căn», no selection column. All match Expected text and states; I did not open every one of the 52 files (e.g. 414/1024, hover/axe pixel checks, 44px hit area, keyboard Shift+Space, cell-click rule rely on the passing Playwright assertions).
+    I opened 8 frames and found no contradiction with Expected.
+    - inventory-none-1440: the # column shows numbers 1..16 and no select boxes. "60 dòng" shows. The grid has no strip.
+    - inventory-hover-1440: only row 2 shows a select box in place of its number; the other rows keep numbers.
+    - inventory-not-sendable-1440: strip reads "3 căn đã chọn · 1 căn không gửi được". The button reads "Gửi cho khách (2)" and "Bỏ chọn" is present. Every row shows a box (header box is checked). The two selected rows are highlighted.
+    - inventory-limit-1440: strip reads "31 căn đã chọn" and in red "Một link tối đa 30 căn — bỏ bớt 1 căn." The button "Gửi cho khách (31)" is faded, i.e. disabled.
+    - inventory-selecting-360: card phone view. The select box sits at the top left of each card (one is checked). The action bar "2 căn đã chọn / Gửi cho khách (2) / Bỏ chọn" sits above the bottom nav bar (Hôm nay, Bảng hàng, Đã gửi, Tài khoản). I did not measure pixel heights.
+    - send-created-1440: the "Gửi cho khách · 2 căn" panel shows the link with a copy icon, a "Gửi cho ai" field with "[Tên]", the list of 2 units, "0704 không gửi được vì chưa sẵn sàng bán.", the "Lời nhắn" text and a "Gửi" button.
+    - send-create-error-360: the message "Chưa tạo được link. Kiểm tra mạng rồi bấm «Tạo link» lần nữa." shows with a "Tạo link" button.
+    - sent-denied-360: Đã gửi page shows "Bạn chưa có quyền xem vùng này".
+    - Danh bạ has no select box (not seen in a frame; the test passed).
+    Axe, keyboard (Shift+Space, accessible name «Chọn căn <mã>», status text) and the 44 px touch targets rest on the green Playwright tests, not on my own look at the frames.
   network_observed: n-a (driver)
   output: |
-    bash _acceptance/gui-link/rang/chay.sh E7 chạy xong, nhật ký .acceptance-runs/gui-link/s4-ui/20261208114657/E7-run.log. Bài «trạng thái» tests/e2e 4/4 ở 360/414/1024/1440; tests/e2e (Inventory, sàn mẫu) 4/4; tests/e2e-db (Inventory trên DB) 4/4. Chưa chạy riêng chiều đỏ (31 căn / chọn dòng mặc định bật).
+    Frames: I re-took them at 360 and 1440 with the capture flag into .acceptance-runs/gui-link/s4-ui/20261208130344/pics/ (34 png: e7-inventory-{none,hover,selecting,not-sendable,limit,open,sent}, e7-send-{creating,create-error,created,ready,copied,cancelled}, e7-sent-{loading,empty,no-results,error,denied}). I opened 6 of them with Read: inventory-none-1440, inventory-hover-1440, inventory-not-sendable-1440, inventory-limit-1440, inventory-selecting-360, send-created-1440, sent-denied-360, send-create-error-360. I did not open the others. The 1024 and 414 frames and the pre-existing files in _acceptance/gui-link/evidence/ were not opened.
+    Not run: the red direction (31 units; default row selection on every grid). Browser tool network reading was not used (Playwright tests), so network is n-a (driver).
+    Luu y: khung chua vao evidence/ cua ho so — con o cho tam .acceptance-runs/gui-link/s4-ui/20261208130344
 
 - eval: E8
-  run_id: minted-gui-link-E8-r1
+  run_id: minted-gui-link-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    2 passed (38.7s)
+    2 passed (19.9s)
 
 - eval: E9
-  run_id: minted-gui-link-E9-r1
+  run_id: minted-gui-link-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    (không có dòng tóm tắt; lệnh kết thúc sạch)
+    chay.sh E9 xong, khong loi
 
 - eval: E10
-  run_id: minted-gui-link-E10-r1
+  run_id: minted-gui-link-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-link/rang/chay.sh
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    (không có dòng tóm tắt; lệnh kết thúc sạch)
+    chay.sh E10 xong, khong loi
 
 - eval: E11
-  run_id: minted-gui-link-E11-r1
+  run_id: minted-gui-link-E11-r2
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
   output: |
-    17 tệp giao diện ngoài bản đồ
+    18 tệp giao diện ngoài bản đồ
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-gui-link-SUITE-make_check-r1
+  run_id: minted-gui-link-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
 
 - cmd: npm run build
-  run_id: minted-gui-link-SUITE-build-r1
+  run_id: minted-gui-link-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-08T11:46:57Z
+  verified_at: 2026-12-08T13:03:44Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-gui-link-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 2
-  verified_at: 2026-12-08T11:46:57Z
+  run_id: minted-gui-link-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-08T13:03:44Z
 
 ## Known limits
 
@@ -157,34 +168,15 @@ Vòng 1. Mọi eval của hợp đồng (E1 đến E11) đều xanh, nhưng lệ
 
 ## Analyst
 
-Lệnh fail không gắn eval: `DATABASE_URL= make e2e` thoát với mã 2. Playwright báo 11 bài đỏ, 2128 bài bỏ qua, 2157 bài đạt (24.7 phút). Bài đỏ:
+carried tu round 1 — baseline khong do lai round nay
 
-- [360] tests/e2e/sua-tren-o.spec.ts:235 sua-tren-o › dien-thoai-khong-sua
-- [360] tests/e2e/the-dien-thoai.spec.ts:58 nguong (E2) › 360, 414 và 767 shows cards (3 bài)
-- [360] tests/e2e/the-dien-thoai.spec.ts:196 vai (E9) › TeamLead, ListAgent và BuyerAgent reads cards and edits nothing on them (3 bài)
-- [360] tests/e2e/the-dien-thoai.spec.ts:231 tiep-can (E9): names, size, Tab order and Enter
-- [414] tests/e2e/sua-tren-o.spec.ts:235 sua-tren-o › dien-thoai-khong-sua
-- [1440] tests/e2e/ghim-ngan.spec.ts:600 E8 · accessibility and Esc › scans pinned (light)
-- [1440] tests/e2e/ho-so-du-thong-tin.spec.ts:340 E9 · the full record passes the accessibility scan › eight scans (đỏ ở phép quét trợ năng của hồ sơ, dòng 353, lượt «newest»)
-
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh khung chứ không chứng minh tính năng): E11 (lệnh chấm khuôn design-floor-khuon). Nên viết lại để khẳng định hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
-
-Baseline khong do:
-
-- bash _acceptance/gui-link/rang/chay.sh E1: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E2: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E3: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E4: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E5: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E6: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E8: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E9: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/gui-link/rang/chay.sh E10: bo qua baseline: tep _acceptance/gui-link/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bf066f8c4331f86ea48173759729765d1ecad995 — eval moi, chay tren code cu khong phan biet gi
+Eval khong-phan-biet (xanh tren ca code moi lan baseline): E11 (lenh chay khuon thiet ke). Day la regression-guard co chu y cho nhom luoi, khong phai bang chung rieng cua feature.
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — khong eval nao chay nhieu lan.
 
 ## Iterations
 
-Round 1: mọi eval E1 đến E11 xanh; lệnh suite `DATABASE_URL= make e2e` (không gắn eval) đỏ 11 bài e2e. Trả về cho khâu cài đặt.
+Round 1: make e2e do tren 11 bai luoi, va mot loi trong AC-3 (xoa can cuoi khoi ngan gui). Returned to implementation.
+Round 2: toan bo eval va lenh suite xanh tren commit 1893b5fd; E6 mang tu round 1 vi delta khong cham paths cua eval.
