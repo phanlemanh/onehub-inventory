@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at e63ed6e2a17f. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 0564c0b923ea. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -39,7 +39,7 @@ Written from the design ledgers at e63ed6e2a17f. Do not change it here: change a
 - **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row
 - **SettingsGroup** (organism), `src/components/candidate/settings-row.tsx`: label
 - **SettingsValue** (organism), `src/components/candidate/settings-row.tsx`
-- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly
+- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly, spill
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
 - **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
