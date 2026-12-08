@@ -118,3 +118,40 @@ wall: 1675s
 - **claude-opus-5-5**: 3 agent · 62 calls · out 38,475 · in 132 · cache_read 4,735,721 · cache_create 320,147
 - **claude-sonnet-5-5**: 5 agent · 18 calls · out 29,453 · in 36 · cache_read 1,028,835 · cache_create 310,110
 - **claude-haiku-5-5**: 8 agent · 26 calls · out 19,918 · in 52 · cache_read 615,946 · cache_create 309,842
+### S4 round 4 — wf_b20f8c3f-f39 (16 agent, 78,417 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:conventions | claude-opus-5-5 | 29 | 12,382 | 60 | 2,121,797 | 185 |
+| review:measurement | claude-opus-5-5 | 14 | 11,845 | 34 | 1,095,804 | 131 |
+| review:bugs | claude-opus-5-5 | 22 | 9,732 | 48 | 1,494,829 | 139 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 9,238 | 4 | 45,490 | 53 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 13 | 7,081 | 26 | 442,723 | 1401 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 5,585 | 6 | 80,683 | 215 |
+| ui:E7-ui | claude-sonnet-5-5 | 10 | 4,834 | 20 | 943,497 | 209 |
+| triage | claude-sonnet-5-5 | 2 | 4,177 | 4 | 33,891 | 29 |
+| machine:bash _acceptance/lich-su-cua-can/rang/ch | claude-haiku-5-5 | 2 | 3,236 | 4 | 32,173 | 16 |
+| machine:bash _acceptance/lich-su-cua-can/rang/ch | claude-haiku-5-5 | 2 | 2,976 | 4 | 32,176 | 216 |
+| machine:bash _acceptance/lich-su-cua-can/rang/ch | claude-haiku-5-5 | 2 | 2,323 | 4 | 32,172 | 111 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,644 | 4 | 28,516 | 298 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,176 | 4 | 32,420 | 12 |
+| machine:bash _acceptance/lich-su-cua-can/rang/ch | claude-haiku-5-5 | 2 | 981 | 4 | 32,176 | 118 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 858 | 4 | 32,223 | 8 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 349 | 4 | 27,598 | 5 |
+
+
+wall: 1799s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 5,585 | 80,683 | 215 | 08:08:10 | 08:11:45 |
+| review | 3 | 33,959 | 4,712,430 | 185 | 08:08:10 | 08:11:15 |
+| machine | 8 | 20,275 | 664,579 | 1711 | 08:08:10 | 08:36:41 |
+| ui | 1 | 4,834 | 943,497 | 209 | 08:08:10 | 08:11:39 |
+| triage | 1 | 4,177 | 33,891 | 29 | 08:36:41 | 08:37:10 |
+| capture | 1 | 349 | 27,598 | 5 | 08:37:10 | 08:37:15 |
+| synthesize | 1 | 9,238 | 45,490 | 53 | 08:37:15 | 08:38:08 |
+
+- **claude-opus-5-5**: 3 agent · 65 calls · out 33,959 · in 142 · cache_read 4,712,430 · cache_create 332,244
+- **claude-sonnet-5-5**: 5 agent · 19 calls · out 24,183 · in 38 · cache_read 1,131,159 · cache_create 300,868
+- **claude-haiku-5-5**: 8 agent · 27 calls · out 20,275 · in 54 · cache_read 664,579 · cache_create 311,492
