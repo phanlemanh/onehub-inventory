@@ -5,7 +5,9 @@ slug: axe-cho-dung-yen
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: draft
+status: approved
+veto_state: mo
+veto_opened_at: 2026-12-08
 approved_by:
 approved_at:
 design_doc: docs/superpowers/specs/2026-12-08-axe-cho-dung-yen-design.md
@@ -48,7 +50,14 @@ Hai tệp trong vùng hàng có cùng mẫu: `tests/e2e-db/tin-rao-gia-tri-rieng
 - **AC-5** — hai hồ sơ cũ được ghim lại
   - Given: hồ sơ `so-chu-nha` và `tin-rao-giu-gia-tri-rieng` có eval đo hai tệp này.
   - When: hàng sửa hai tệp.
-  - Then: mỗi hồ sơ mang một dòng repin trên commit chứa sửa đổi. Bằng chứng của chúng còn mới ở HEAD của nhánh.
+  - Then: mỗi hồ sơ mang một dòng repin trên commit chứa sửa đổi, từ một lượt làn ghim cho cả hai, chạy mọi eval máy
+    có `paths` khớp hai tệp. Bằng chứng của chúng còn mới ở HEAD của nhánh.
+- **AC-6** — eval ui-check chạm tệp được chấm lại
+  - Given: bảy eval `ui-check` của `tin-rao-giu-gia-tri-rieng` (E2b, E3, E4, E5, E8, E14b, E15b) có `paths` gồm
+    `tin-rao-gia-tri-rieng.spec.ts`. Làn ghim không chạy được chúng.
+  - When: lượt chấm của hàng chạy trên bản đã sửa.
+  - Then: từng eval được chấm lại riêng, theo đúng `steps` và `expected` của nó trong hồ sơ ấy. `paths` và `verifier`
+    của hồ sơ ấy không đổi. `so-chu-nha` không có eval ui-check hay judgment nào chạm tệp này.
 
 ## Coverage
 
@@ -69,11 +78,14 @@ chuyển động hữu hạn đứng ngay trước hay là ca đối chứng.
 
 ## Out of scope
 
-- `tests/e2e-db/them-can.spec.ts:789` (ca «ban phim»): cùng loại rủi ro nhưng ngoài vùng hàng. Hỏi-1 ở Cổng Phạm vi.
+- `tests/e2e-db/them-can.spec.ts:789` (ca «ban phim»): cùng loại rủi ro nhưng ngoài vùng hàng. Đề xuất hàng sau: giám
+  sát trả lời Hỏi-1 (C-8) như vậy, vì dãy A đang chấm và ghim lại hồ sơ them-can; giám sát đề xuất hàng ấy sau khi #235
+  gộp.
 - 37 chỗ chờ cố định 250–300 ms ở các bài khác: dài hơn các hoạt ảnh hữu hạn đã kê trong design doc (150–200 ms của
   khung hồ sơ). Hàng không đo độ dài mọi hoạt ảnh của `src/`.
 - Đổi hoạt ảnh của `record-panel.tsx`, hay tắt hoạt ảnh bằng `reducedMotion`.
-- Chụp lại ảnh bằng chứng `ui-check` của hai hồ sơ cũ: hàng không đổi gì người dùng thấy.
+- Ghi ảnh mới vào `_acceptance/tin-rao-giu-gia-tri-rieng/evidence/`: E6 chấm lại trên ảnh ở
+  `.acceptance-runs/tin-rao-giu-gia-tri-rieng/evidence/` (không đặt `TIN_RAO_ANH=1`), nên hồ sơ đã ký không bị chạm.
 
 ## Notes
 

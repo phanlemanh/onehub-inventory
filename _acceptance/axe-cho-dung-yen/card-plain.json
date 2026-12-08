@@ -1,30 +1,91 @@
 {
   "feature_plain": "Hai bài kiểm thử tự động thôi đọc màu chữ lúc khung hồ sơ còn đang hiện dần, nên không còn báo nhầm thiếu tương phản rồi đỏ lúc có lúc không.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ cho bài kiểm tin rao (ca đánh dấu giá trị khác và ca thân hồ sơ) chờ trang đứng yên rồi mới quét trợ năng."},
-    {"id": "AC-2", "p": "Sẽ cho bài kiểm sổ chủ nhà (ca bốn khổ) chờ trang đứng yên rồi mới quét trợ năng, ở cả lúc có chủ nhà và lúc đang ghi."},
-    {"id": "AC-4", "p": "Sẽ chạy lại chính các ca ấy ba lần ở mỗi khổ màn, không cho thử lại, và đòi xanh hết."},
-    {"id": "AC-5", "p": "Sẽ ghim lại bằng chứng của hai hồ sơ cũ (sổ chủ nhà, tin rao giữ giá trị riêng) trên bản có sửa đổi, để lưới trước khi gộp không chặn."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho bài kiểm tin rao (ca đánh dấu giá trị khác và ca thân hồ sơ) chờ trang đứng yên rồi mới quét trợ năng."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ cho bài kiểm sổ chủ nhà (ca bốn khổ) chờ trang đứng yên rồi mới quét trợ năng, ở cả lúc có chủ nhà và lúc đang ghi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chạy lại chính các ca ấy ba lần ở mỗi khổ màn, không cho thử lại, và đòi xanh hết."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ ghim lại bằng chứng của hai hồ sơ cũ (sổ chủ nhà, tin rao giữ giá trị riêng) trên bản có sửa đổi, để lưới trước khi gộp không chặn."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chấm lại riêng bảy phép nhìn màn hình của hồ sơ tin rao chạm bài này, trên bản đã sửa, không đổi cách chấm của hồ sơ ấy."
+    }
   ],
   "wont_do": [
-    {"id": "AC-3", "p": "Sẽ KHÔNG đổi gì khác trong hai bài: không bỏ luật trợ năng nào, không thu hẹp vùng quét, không nới kỳ vọng."},
-    {"id": "OOS-1", "p": "Không sửa bài thêm căn (ca bàn phím) dù cùng loại rủi ro — tệp ngoài vùng hàng; anh quyết ở Hỏi-1."},
-    {"id": "OOS-2", "p": "Không đụng 37 chỗ đang chờ cố định 0,25–0,3 giây ở bài khác — dài hơn các hoạt ảnh đã kê."},
-    {"id": "OOS-3", "p": "Không đổi hay tắt hoạt ảnh của khung hồ sơ — người dùng vẫn thấy đúng như cũ."},
-    {"id": "OOS-4", "p": "Không chụp lại ảnh bằng chứng của hai hồ sơ cũ — màn hình không đổi."}
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG đổi gì khác trong hai bài: không bỏ luật trợ năng nào, không thu hẹp vùng quét, không nới kỳ vọng."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa bài thêm căn (ca bàn phím) dù cùng loại rủi ro — giám sát quyết để hàng sau, vì dãy A đang ghim lại hồ sơ ấy."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đụng 37 chỗ đang chờ cố định 0,25–0,3 giây ở bài khác — dài hơn các hoạt ảnh đã kê."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đổi hay tắt hoạt ảnh của khung hồ sơ — người dùng vẫn thấy đúng như cũ."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không ghi ảnh mới vào hồ sơ tin rao đã ký — ảnh chấm lại nằm ngoài hồ sơ."
+    }
   ],
   "coverage_plain": [
-    {"i": 0, "p": "Một trục: mọi chỗ quét trợ năng trong hai tệp; bộ đếm của hàng tự đếm mọi lần quét, nên chỗ quét thêm sau này cũng bị đo."},
-    {"i": 1, "p": "(tiếp câu trên)"},
-    {"i": 7, "p": "Ngoài vùng hàng: bản quét đầu vào xếp đủ 82 chỗ quét trợ năng của mọi bài vào ba nhóm — 20 đã chờ, 37 chờ cố định, 25 không chờ."},
-    {"i": 8, "p": "(tiếp câu trên)"},
-    {"i": 9, "p": "Trong 25 chỗ không chờ: 4 thuộc hàng này, 1 cùng rủi ro ngoài vùng (Hỏi-1), còn lại không có chuyển động ngay trước hoặc là ca đối chứng."},
-    {"i": 10, "p": "(tiếp câu trên)"}
+    {
+      "i": 0,
+      "p": "Một trục: mọi chỗ quét trợ năng trong hai tệp; bộ đếm của hàng tự đếm mọi lần quét, nên chỗ quét thêm sau này cũng bị đo."
+    },
+    {
+      "i": 1,
+      "p": "(tiếp câu trên)"
+    },
+    {
+      "i": 7,
+      "p": "Ngoài vùng hàng: bản quét đầu vào xếp đủ 82 chỗ quét trợ năng của mọi bài vào ba nhóm — 20 đã chờ, 37 chờ cố định, 25 không chờ."
+    },
+    {
+      "i": 8,
+      "p": "(tiếp câu trên)"
+    },
+    {
+      "i": 9,
+      "p": "Trong 25 chỗ không chờ: 4 thuộc hàng này, 1 cùng rủi ro ngoài vùng (Hỏi-1), còn lại không có chuyển động ngay trước hoặc là ca đối chứng."
+    },
+    {
+      "i": 10,
+      "p": "(tiếp câu trên)"
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Bước chạy bài tin rao lẽ ra phải dùng cơ sở dữ liệu dùng-một-lần nhưng lại mặc định dãy C còn rác — đã sửa: phải chỉ rõ cơ sở, và dừng nếu còn rác."},
-    {"i": 1, "p": "Hợp đồng nói đã xếp loại mọi chỗ quét khác nhưng thiếu bảng — đã thêm bảng 25 chỗ không chờ vào thiết kế, câu về 37 chỗ chờ cố định được thu hẹp."},
-    {"i": 2, "p": "Bộ đếm chỉ kiểm có dòng chờ trong tệp, chưa kiểm nó nằm đúng hàm — đã thêm hai phép phá thử: bản trước khi sửa và bản dời dòng chờ ra ngoài hàm, cả hai phải đỏ."},
-    {"i": 3, "p": "Lượt chạy lại chưa đếm theo từng khổ màn — đã ghim từng khổ và đếm riêng; sáng/tối do chính ca chạy và được giữ nguyên nhờ phép AC-3."}
+    {
+      "i": 0,
+      "p": "Bước chạy bài tin rao lẽ ra phải dùng cơ sở dữ liệu dùng-một-lần nhưng lại mặc định dãy C còn rác — đã sửa: phải chỉ rõ cơ sở, và dừng nếu còn rác."
+    },
+    {
+      "i": 1,
+      "p": "Hợp đồng nói đã xếp loại mọi chỗ quét khác nhưng thiếu bảng — đã thêm bảng 25 chỗ không chờ vào thiết kế, câu về 37 chỗ chờ cố định được thu hẹp."
+    },
+    {
+      "i": 2,
+      "p": "Bộ đếm chỉ kiểm có dòng chờ trong tệp, chưa kiểm nó nằm đúng hàm — đã thêm hai phép phá thử: bản trước khi sửa và bản dời dòng chờ ra ngoài hàm, cả hai phải đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Lượt chạy lại chưa đếm theo từng khổ màn — đã ghim từng khổ và đếm riêng; sáng/tối do chính ca chạy và được giữ nguyên nhờ phép AC-3."
+    }
   ]
 }
