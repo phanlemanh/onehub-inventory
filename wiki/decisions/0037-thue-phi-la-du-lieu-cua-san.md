@@ -48,3 +48,6 @@ tính riêng. Chủ kho muốn sàn tự thêm khoản (phí dịch vụ hồ s�
 - Cột Về tay của Bảng hàng tính từ Giá chào và Điều kiện phí của từng hàng; ô tiền làm tròn hai số lẻ như mọi ô tiền
   (2.895.000.000 hiện «2,9 tỷ», làm tròn nửa lên); dòng ví dụ của phần Thuế phí hiện ba số lẻ.
 - Dấu định nghĩa lúc tính trên từng giá chờ hàng 10, khi giá thật vào cơ sở dữ liệu.
+- Sửa đổi 2026-11-29 (hàng 19b, [0058](0058-lich-su-muc-thue-phi.md)): Về tay của một giá tính theo mức đang áp lúc đặt
+  giá, không theo mức đang áp lúc đọc; các mức đã áp được giữ, chỉ thêm. «Dấu định nghĩa lúc tính trên từng giá» ở trên
+  thành lúc đặt giá trên từng tin cùng các mức có thời hạn.

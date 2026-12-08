@@ -17,6 +17,8 @@ trong_khong_buoc:
 vao: readCompanyLayer
 # Parts (/settings/<part>): the grid parts labels, fields, aliases, pending-units, templates hold the CompanyLayer buttons; the
 # Thuế phí part (/settings/fee-schedule, row 19) has one button, setFeeSchedule.
+# Row 19b: under its items frame, the read-only frame «Các mức đã áp» lists every FeeScheduleVersion, newest first; it is
+# read with readFeeSchedule, the action of FeeItem, so the lifecycle check sees the part through FeeItem.
 nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, matchPendingUnits, setFeeSchedule]
 mo_san: [addCompanyLayer]
 nut_chung: [Lọc, Cột, Toàn màn hình]

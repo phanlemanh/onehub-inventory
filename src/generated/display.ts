@@ -26,6 +26,8 @@ export const FIELD_DISPLAY = {
   "FeeItem.included": "boolean",
   "FeeItem.name": "text",
   "FeeItem.rateBasisPoints": "count",
+  "FeeScheduleVersion.changedByName": "person",
+  "FeeScheduleVersion.validFrom": "datetime",
   "ImportRun.createdAt": "datetime",
   "ImportRun.createdCount": "count",
   "ImportRun.fileName": "text",

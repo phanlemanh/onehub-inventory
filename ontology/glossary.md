@@ -50,6 +50,8 @@ defines the concept; anything else is marked as our own. Every display label and
 | `AttributeSource` | Ai ghi giá trị riêng của sàn cho một thuộc tính căn trên hàng: Typed là sàn gõ, File là nhập từ tệp; không có giá trị riêng thì theo danh mục. Riêng của ta. | RESO LivingAreaSource (nguồn đo diện tích: chủ đầu tư, thẩm định…) | Nguồn giá trị |
 | `ListingPhoto` | Một ảnh của lần chào trong một sàn, ở ngăn Gửi được (Public) hay Nội bộ (Private). RESO `Media`. | `Listing` (lần chào mà ảnh thuộc về); ảnh bìa là một ảnh Gửi được, không phải khái niệm riêng | Ảnh của căn |
 
+| `FeeScheduleVersion` | Một mức thuế phí sàn đã áp, giữ trọn các khoản cùng lúc bắt đầu áp; Lưu làm đổi mức thì thêm một mức, không sửa, không xoá; mức đầu «từ trước». Riêng của ta. | Khoản phí (`FeeItem`), một khoản của mức đang áp | Mức thuế phí |
+| `PriceSetAt` | Lúc Giá chào hay Điều kiện phí của một lần chào đổi lần cuối; Về tay tính theo mức thuế phí đang áp lúc ấy. Cơ sở dữ liệu đặt, không lối ghi nào đặt tay. Riêng của ta. | Lúc đổi giá của RESO (`PriceChangeTimestamp`), chỉ tính đổi Giá chào | Lúc đặt giá |
 | `OwnerPhoneReveal` | Dấu một người mở số chủ nhà của một lần chào: ai, lần chào nào, liên hệ nào, lúc nào; không mang số hay tên. | Liên hệ (Contact) — nơi số được lưu | Dấu mở số |
 | `ContactPhoneReveal` | Dấu một người mở số đủ của một liên hệ trên màn Liên hệ: ai, liên hệ nào, lúc nào; không mang số hay tên. | Dấu mở số (OwnerPhoneReveal) — mở từ phần Chủ nhà của hồ sơ căn | Dấu mở số liên hệ |
 <!-- Add your terms above. Keep definitions to one sentence. -->
