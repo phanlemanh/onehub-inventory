@@ -77,8 +77,19 @@ export function useGeoPlace({
   // write would cut that navigation short.
   const leaving = useRef<string | null>(null);
   const reopenedNow = useRef(reopened);
+  // A chip pressed before the region reported its arrangement (just after the page opened): kept, and taken as soon
+  // as the arrangement arrives, so the press is not lost.
+  const waiting = useRef<{ status: ListingStandardStatus | null } | null>(null);
   useEffect(() => {
     latest.current = view;
+    if (view === null || waiting.current === null) return;
+    const { status } = waiting.current;
+    waiting.current = null;
+    setState((s) => ({
+      picked: s.picked + 1,
+      view: { ...view, filters: filtersWithStatus(view.filters, status) },
+      at: reopenedNow.current,
+    }));
   }, [view]);
   useEffect(() => {
     reopenedNow.current = reopened;
@@ -146,7 +157,10 @@ export function useGeoPlace({
 
   const pickStatus = useCallback((status: ListingStandardStatus | null) => {
     const current = latest.current;
-    if (current === null) return;
+    if (current === null) {
+      waiting.current = { status };
+      return;
+    }
     setState((s) => ({
       picked: s.picked + 1,
       view: { ...current, filters: filtersWithStatus(current.filters, status) },

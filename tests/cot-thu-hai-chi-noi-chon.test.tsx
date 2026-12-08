@@ -209,6 +209,20 @@ describe("status strip", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("a chip pressed before the grid has reported its arrangement is taken once it has", () => {
+    // Pressed right after the page opened, the press was dropped: the address kept no status (three e2e cases).
+    const { result, rerender } = renderHook(
+      ({ view }: { view: GridView | null }) =>
+        useGeoPlace({ tree: undefined, rows: [], columns: [], view, active: false }),
+      { initialProps: { view: null as GridView | null } },
+    );
+    act(() => result.current.pickStatus("Active"));
+    const opened: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
+    rerender({ view: opened });
+    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
+    assertPlaceKept("Active", opened.filters, result.current.view?.filters ?? {});
+  });
+
   it("the checks fail on a count, a dropped place", () => {
     expect(() => assertNoCount([ALL, "Đang bán 12"])).toThrow("chip Đang bán 12 shows a count");
     expect(() =>
