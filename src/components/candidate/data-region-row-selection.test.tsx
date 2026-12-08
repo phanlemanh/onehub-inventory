@@ -4,6 +4,7 @@
 // row a filter hides as it is (Review Focus 1); Shift+Space ticks the selected cell's row while Space alone still opens
 // the record; Shift+click ticks every shown row from the last one ticked; the screen's strip shows under the toolbar.
 // A break pair: a region that draws ticks without being asked is named.
+// decision:row-selection-on-ask
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
