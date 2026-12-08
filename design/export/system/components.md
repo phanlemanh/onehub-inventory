@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 45aae06026c2. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at b581a41ec462. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -35,6 +35,9 @@ Written from the design ledgers at 45aae06026c2. Do not change it here: change a
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
+- **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row
+- **SettingsGroup** (organism), `src/components/candidate/settings-row.tsx`: label
+- **SettingsValue** (organism), `src/components/candidate/settings-row.tsx`
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
