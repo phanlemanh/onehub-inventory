@@ -128,6 +128,11 @@ relations:
     cardinality: one-to-many
     description: A company holds the fee items it changed or added; an item with no row is at its default.
   - from: Company
+    name: applied_fees_as
+    to: FeeScheduleVersion
+    cardinality: one-to-many
+    description: A company keeps every fee schedule it applied, each with the moment it started (row 19b).
+  - from: Company
     name: keeps_custom_fields
     to: CustomField
     cardinality: one-to-many

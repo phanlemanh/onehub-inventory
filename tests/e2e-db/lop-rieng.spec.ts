@@ -452,7 +452,7 @@ test.describe("lop rieng tren bang hang", () => {
         const tail = scheme === "dark" ? "-toi" : "";
         await snap(
           page,
-          "/company-layer?part=fields",
+          "/settings/fields",
           `tuy-chinh-san-${width}${tail}`,
           '[data-part="fields"][data-state="ready"] tbody tr',
         );
@@ -480,7 +480,7 @@ test.describe("lop rieng tren bang hang", () => {
           await chupAnh(page, { path: `${OUT}/inventory-1440-cuoi${tail}.png` });
           await snap(
             page,
-            "/company-layer?part=templates",
+            "/settings/templates",
             `tuy-chinh-san-mau-1440${tail}`,
             '[data-part="templates"][data-state="ready"]',
           );
@@ -510,7 +510,7 @@ test.describe("lop rieng tren bang hang", () => {
     const rp = await reader.newPage();
     await snap(
       rp,
-      "/company-layer?part=fields",
+      "/settings/fields",
       "tuy-chinh-san-chi-doc-1440",
       '[data-part="fields"][data-state="ready"] tbody tr',
     );
@@ -674,10 +674,10 @@ test.describe("lop rieng tren bang hang", () => {
 
     const anon = await browser.newContext();
     const signedOut = await anon.newPage();
-    await signedOut.goto("/company-layer");
+    await signedOut.goto("/settings/labels");
     await expect(signedOut, "chua-dang-nhap: ve dang nhap").toHaveURL(/\/login\?next=/);
     expect(new URL(signedOut.url()).searchParams.get("next"), "chua-dang-nhap: next").toBe(
-      "/company-layer",
+      "/settings/labels",
     );
     await anon.close();
   });

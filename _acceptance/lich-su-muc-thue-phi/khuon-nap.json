@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "luoi": "6b8c84c46ff2e9199b817ee1eb7dc640af232340",
+    "luong-nhieu-buoc": "8f3bb7cbf62780db17f98d5260f44690cf7ead2b"
+  },
+  "tep": {
+    "dang-nhap": "design/patterns/dang-nhap.md",
+    "danh-sach-khung": "design/patterns/danh-sach-khung.md",
+    "luoi": "design/patterns/luoi.md",
+    "luong-nhieu-buoc": "design/patterns/luong-nhieu-buoc.md"
+  },
+  "chon": {
+    "nhom": "danh-sach-khung",
+    "tep": "design/patterns/danh-sach-khung.md",
+    "mau": {
+      "tep": "src/components/candidate/framed-list.tsx",
+      "bam": "ad6b58e4719cb21892fb4f5dad12658459632ba6"
+    }
+  }
+}

@@ -115,6 +115,11 @@ describe("man-khai-hien", () => {
         "sign-in",
         "today",
         "company-layer",
+        // Row IA-1: the look of the app.
+        "appearance",
+        // Row IA-2: the person's profile and companies.
+        "profile",
+        "my-companies",
       ].sort(),
     );
   });
@@ -162,9 +167,14 @@ describe("may-thay-man-hien", () => {
       "nhap-tep": ["ImportRun"],
       // Row VP13: the not-found page shows no record.
       "not-found": [],
+      // Row IA-1: the look of the app shows no record.
+      appearance: [],
+      // Row IA-2: the profile and the companies read the session, no record of a company table.
+      profile: [],
+      "my-companies": [],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(10);
+    expect(Object.keys(screens).length).toBe(13);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });

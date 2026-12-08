@@ -14,11 +14,14 @@ import { registerSuite } from "../../tools/e2e_templates/suite";
  * order of their ids — the order the ledger of screens is read in since design-assembly 0.7.0 (one file per screen).
  */
 const MEASURED = [
+  "appearance",
   "company-layer",
   "inventory",
   "members",
+  "my-companies",
   "nhap-tep",
   "not-found",
+  "profile",
   "sent",
   "today",
 ];

@@ -37,7 +37,7 @@ evals:
     criterion: AC-5
     executor: script
     cmd: bash _acceptance/trong-chan-khung-chu-trinh-duyet/rang/chay.sh E5
-    paths: [src/app/(app)/members/**, src/components/candidate/form-dialog.tsx, src/components/ui/field.tsx, ontology/labels.yaml, tests/vp13-moi-nguoi.test.tsx, tests/e2e-db/vp13.spec.ts]
+    paths: [src/app/(app)/settings/members/**, src/components/candidate/form-dialog.tsx, src/components/ui/field.tsx, ontology/labels.yaml, tests/vp13-moi-nguoi.test.tsx, tests/e2e-db/vp13.spec.ts]
     expected: "exit 0; tests/vp13-moi-nguoi.test.tsx: label('SendInvite') là «Gửi lời mời», label('Invite') là «Mời người»; nút gửi của hộp mời có tên «Gửi lời mời» và không bắt đầu bằng «Mời»; gửi khi Email trống thì câu dưới ô bắt đầu «Chưa gõ email»; gửi với «abc» thì câu là câu sai khuôn; hai câu khác nhau; ô Email có aria-describedby trỏ id của câu. tests/e2e-db/vp13.spec.ts «hộp mời» ở 1024 và 360 trên màn thật: nút mở «Mời người», nút gửi «Gửi lời mời»; bấm gửi khi ô trống thì câu «Chưa gõ email…» hiện và validationMessage của ô Email rỗng (form noValidate, không bong bóng trình duyệt); gõ «abc» rồi gửi thì câu sai khuôn hiện. Chiều đỏ: dùng emailInvalid cho ô trống cho 'empty email reads as malformed'; đặt lại «Mời» cho 'submit starts with Mời'; thêm required vào ô Email và bỏ noValidate cho 'browser validation bubble replaces Chưa gõ email'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -90,7 +90,7 @@ evals:
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/nhan-rieng-trong-360.png, nhan-rieng-trong-360-toi.png, nhan-rieng-trong-1440.png, nhan-rieng-trong-1440-toi.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/nhan-rieng-trong-1440.png: read the empty region's words and count its buttons"
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/thue-phi-360.png and thue-phi-them-khoan-1024.png beside _acceptance/trong-chan-khung-chu-trinh-duyet/figures/truoc/thue-phi-360.png: where «Lưu» sits in the frame foot; whether the new row is red before «Lưu»"
       - "Open _acceptance/trong-chan-khung-chu-trinh-duyet/evidence/sau/hop-moi-1024.png, thanh-vien-1440.png, thanh-vien-360.png, khong-tim-thay-1440.png, khong-tim-thay-360.png: read the invite dialog's buttons, the second column, the not-found page's frame, and the top bar buttons at 360"
-    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/app/layout.tsx, src/app/not-found.tsx]
+    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/settings/members/**, src/app/layout.tsx, src/app/not-found.tsx]
     expected: "Ảnh ở các khổ nêu, sáng và tối: vùng trống của Nhãn riêng nói vì sao trống và bảo bấm «Thêm nhãn riêng» ở đầu màn, không nút trong vùng; Thuế phí ở 360 có «Lưu» ở cuối bên phải chân khung; dòng mới sau «Thêm khoản» không đỏ; hộp mời có «Mời người» mở và «Gửi lời mời» gửi; Thành viên ở 1440 theo lối Hỏi-1; địa chỉ lạ theo lối Hỏi-2; ở 360 nút trình đơn, nút tìm và nút đầu màn có vùng chạm đủ ngón tay; không chữ đè, không nút tràn"
     evidence_required: [screenshot, observed, verifier, verified_at]
 
@@ -98,7 +98,7 @@ evals:
     criterion: AC-2
     executor: script
     cmd: config:executors.design.khuon
-    paths: [src/components/candidate/framed-list.tsx, src/app/(app)/members/**, design/patterns/danh-sach-khung.md]
+    paths: [src/components/candidate/framed-list.tsx, src/app/(app)/settings/members/**, design/patterns/danh-sach-khung.md]
     expected: "exit 0; bản đồ khuôn nhóm danh-sach-khung: các tệp nhận diện vẫn theo khuôn FramedList, không lệch mới. Chiều đỏ: nhập DataGrid vào members-list.tsx cho lệch khuôn nhóm danh-sach-khung"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -106,6 +106,6 @@ evals:
     criterion: AC-10
     executor: script
     cmd: config:executors.design.floor
-    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/members/**, src/modules/imports/ui/**]
+    paths: [src/modules/company-config/ui/**, src/components/candidate/**, src/components/templates/**, src/app/(app)/settings/members/**, src/modules/imports/ui/**]
     expected: "exit 0; sàn thiết kế bậc M2: không mã màu hex thô trên tệp giao diện hàng này chạm. Chiều đỏ: thêm text-[#ff0000] vào fee-part.tsx cho hex thô"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
