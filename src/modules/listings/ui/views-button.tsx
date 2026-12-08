@@ -65,7 +65,8 @@ export function ViewsButton({
             variant={inToolbar ? "ghost" : "outline"}
             size={inToolbar ? "lg" : "sm"}
             data-slot="views-button"
-            title={open ? words : undefined}
+            // The whole name on hover, and the hint of the icon alone while a record is open beside the grid (Hỏi-7).
+            title={open ? `${labels.view}: ${open.name}` : labels.view}
           />
         }
       >
