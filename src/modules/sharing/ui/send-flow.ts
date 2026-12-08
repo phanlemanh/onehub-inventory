@@ -15,7 +15,9 @@ export type SendEvent =
   | { type: "create-start" }
   | { type: "create-ok"; url: string; key: string }
   | { type: "create-failed" }
-  | { type: "shared"; outcome: ShareOutcome };
+  | { type: "shared"; outcome: ShareOutcome }
+  /** The panel opened again: a fresh start at «Tạo link» (Review Focus 4); the link made before stays in Sent. */
+  | { type: "reset" };
 
 export const SEND_FLOW_START: SendFlow = { link: null, busy: false, outcome: null };
 
@@ -29,6 +31,8 @@ export function sendFlow(state: SendFlow, event: SendEvent): SendFlow {
       return { ...state, busy: false };
     case "shared":
       return { ...state, outcome: event.outcome };
+    case "reset":
+      return SEND_FLOW_START;
   }
 }
 

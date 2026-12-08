@@ -13,7 +13,7 @@ import {
   SAMPLE_ID_KIND,
 } from "../src/modules/listings";
 import { InventoryGrid } from "../src/modules/listings/ui";
-import { mapPageParts, pageParts } from "./support/page-tree";
+import { findPart, mapPageParts, mapPart, pageParts } from "./support/page-tree";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 // Saved views (row 2c) are read from the database behind the session; this page test has neither.
@@ -49,7 +49,7 @@ async function gridProps(page: PageFn, param: string, env: string): Promise<Grid
   vi.stubEnv("NODE_ENV", env);
   const tree = await page({ searchParams: Promise.resolve({ state: param }) });
   const children = pageParts(tree);
-  const grid = children.find((child) => child.type === InventoryGrid);
+  const grid = findPart(children, (child) => child.type === InventoryGrid);
   if (!grid) throw new Error("page has no inventory grid");
   return grid.props as GridProps;
 }
@@ -106,16 +106,18 @@ describe("inventory page (E12)", () => {
       const tree = await (Page as unknown as PageFn)(props);
       const asked = (await props.searchParams).state || "ready";
       return mapPageParts(tree, (parts) =>
-        parts.map((child) =>
-          child.type === InventoryGrid
-            ? {
-                ...child,
-                props: {
-                  ...(child.props as object),
-                  state: asked,
-                },
-              }
-            : child,
+        parts.map((part) =>
+          mapPart(
+            part,
+            (child) => child.type === InventoryGrid,
+            (child) => ({
+              ...child,
+              props: {
+                ...(child.props as object),
+                state: asked,
+              },
+            }),
+          ),
         ),
       );
     };
@@ -133,7 +135,7 @@ describe("status shortcuts open the page filtered (row 2a, E10)", () => {
       searchParams: Promise.resolve({ status } as unknown as Record<string, string>),
     });
     const children = pageParts(tree);
-    const grid = children.find((child) => child.type === InventoryGrid);
+    const grid = findPart(children, (child) => child.type === InventoryGrid);
     if (!grid) throw new Error("page has no inventory grid");
     return (grid.props as FilterProps).filters;
   }
@@ -184,7 +186,7 @@ describe("record-moi (row 1v, E4)", () => {
     vi.stubEnv("NODE_ENV", "development");
     const tree = await (Page as unknown as PageFn)({ searchParams: Promise.resolve(query) });
     const children = pageParts(tree);
-    const grid = children.find((child) => child.type === InventoryGrid);
+    const grid = findPart(children, (child) => child.type === InventoryGrid);
     if (!grid) throw new Error("page has no inventory grid");
     return grid.props as StaleProps;
   }

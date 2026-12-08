@@ -74,6 +74,8 @@ export interface SendPanelProps {
   device?: ShareDevice;
   /** The share step itself; tests pass a broken one to show the measure turns red. */
   share?: (message: ShareMessage, device: ShareDevice) => Promise<ShareOutcome>;
+  /** Counts the times the panel was opened: a new count starts it afresh — no link, no name, the default message. */
+  opening?: number;
 }
 
 /** The panel as the record frame shows it: title, body and the one button at its foot. */
@@ -86,6 +88,16 @@ export function useSendPanel(props: SendPanelProps): RecordView {
   const [refusedLine, setRefusedLine] = useState<string | null>(null);
   // One «Tạo link» at a time, even on a double press inside one frame (Review Focus 2).
   const writing = useRef(false);
+  // Opened again after a link was made: start at «Tạo link» with nothing typed (Review Focus 4).
+  const [openedAt, setOpenedAt] = useState(props.opening ?? 0);
+  if (openedAt !== (props.opening ?? 0)) {
+    setOpenedAt(props.opening ?? 0);
+    dispatch({ type: "reset" });
+    setRecipientName("");
+    setMessage(null);
+    setNotice(null);
+    setRefusedLine(null);
+  }
 
   const ids = useMemo(() => units.map((x) => x.id), [units]);
   const key = pickKey(ids);

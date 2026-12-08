@@ -26,3 +26,5 @@ export {
   type SendRefusal,
   type SendUnit,
 } from "./send-panel";
+export { SendStrip, type SendStripProps } from "./send-strip";
+export { InventorySend, sampleLinkUrl, type InventorySendProps } from "./inventory-send";

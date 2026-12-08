@@ -90,6 +90,15 @@ Chọn `data-grid-virtualization-1`: ô chọn ở cột đầu, ô chọn tất
 lối Y đã duyệt ở Hỏi-2. `data-grid-filtering-3` cùng cách chọn nhưng lệnh hàng loạt là đổi chủ và giai đoạn, không hợp việc
 gửi. `wishlist-1` là danh sách chọn ở màn riêng — lối A, chủ kho không chọn.
 
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| SendStrip | reui | tools/reui_catalog «data grid row selection bulk action bar» | data-grid-virtualization-1 | | chọn khối |
+| RowPickProvider | ve-tay | tools/reui_catalog «data grid row selection bulk action bar» | data-grid-virtualization-1 | khối giữ dấu chọn trong bảng TanStack của riêng nó; lưới của kho là DataRegion, nên dấu chọn đi qua một ngữ cảnh không có hình, do màn quanh lưới nắm | |
+| Checkbox | trong-kho | | | | |
+| Button | trong-kho | | | | |
+
 ## Màn sent
 
 ### Từ Quỹ hàng

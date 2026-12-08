@@ -90,6 +90,12 @@ export const RECORD_PARAM = "record";
  */
 export const DRAFT_PARAM = "them";
 
+/**
+ * Row 16 (gui-link): with DRAFT_PARAM, the address of the send panel — a second kind of draft in the same panel, «Gửi
+ * cho khách» for the units ticked on the grid. Every other address of the panel drops it: one panel at a time.
+ */
+export const SEND_PARAM = "gui";
+
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
@@ -97,8 +103,22 @@ const ADDRESS_EVENT = "record-address";
 export function draftHref(pathname: string, search: string): string {
   const next = new URLSearchParams(search);
   next.delete(RECORD_PARAM);
+  next.delete(SEND_PARAM);
   next.set(DRAFT_PARAM, "1");
   return `${pathname}?${next}`;
+}
+
+/** Row 16: the address of the same page with the send panel open (a draft of the second kind). */
+export function sendHref(pathname: string, search: string): string {
+  const next = new URLSearchParams(draftHref(pathname, search).slice(pathname.length));
+  next.set(SEND_PARAM, "1");
+  return `${pathname}?${next}`;
+}
+
+/** Row 16: whether the open draft of `search` is the send panel. */
+export function sendOpenIn(search: string): boolean {
+  const next = new URLSearchParams(search);
+  return next.get(DRAFT_PARAM) === "1" && next.get(SEND_PARAM) === "1";
 }
 
 /**
@@ -109,6 +129,7 @@ export function draftHref(pathname: string, search: string): string {
 export function recordHref(pathname: string, search: string, id: string): string {
   const next = new URLSearchParams(search);
   next.delete(DRAFT_PARAM);
+  next.delete(SEND_PARAM);
   next.set(RECORD_PARAM, id);
   return `${pathname}?${next}`;
 }
@@ -151,6 +172,41 @@ export function openDraftAddress(): void {
     `${draftHref(window.location.pathname, window.location.search)}${window.location.hash}`,
   );
   window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/** Row 16: opens the send panel in place, a new history entry, so the browser's back closes it. */
+export function openSendAddress(): void {
+  window.history.pushState(
+    window.history.state,
+    "",
+    `${sendHref(window.location.pathname, window.location.search)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/**
+ * Row 16: closes the send panel once its message left, or when the address opens it with nothing ticked (a reload):
+ * the entry becomes the page without the panel, so the browser's back does not open the finished send again.
+ */
+export function closeSendAddress(): void {
+  const next = new URLSearchParams(window.location.search);
+  next.delete(DRAFT_PARAM);
+  next.delete(SEND_PARAM);
+  const query = next.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+const sendOpenNow = () => sendOpenIn(window.location.search);
+const sendClosedOnServer = () => false;
+
+/** Row 16: whether the address has the send panel open, read again on every move of the page's address. */
+export function useSendOpen(): boolean {
+  return useSyncExternalStore(subscribeAddress, sendOpenNow, sendClosedOnServer);
 }
 
 /**
@@ -392,6 +448,7 @@ export function useRecordAddress(
       onMove?.(id, false);
       write((next) => {
         next.delete(DRAFT_PARAM);
+        next.delete(SEND_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
       }, how?.replace);
@@ -400,7 +457,10 @@ export function useRecordAddress(
   );
   const closeDraft = useCallback(() => {
     setDraftOpen(false);
-    write((next) => next.delete(DRAFT_PARAM));
+    write((next) => {
+      next.delete(DRAFT_PARAM);
+      next.delete(SEND_PARAM);
+    });
   }, [write]);
   return { openId, navigate, draftOpen, closeDraft };
 }
