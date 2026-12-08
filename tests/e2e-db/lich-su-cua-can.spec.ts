@@ -114,16 +114,12 @@ async function openRecord(page: Page, listing: string) {
 const history = (page: Page) => page.locator('[data-slot="listing-history"]').first();
 const firstLine = (page: Page) => history(page).locator("[data-history-item]").first();
 
-async function typePriceOnCell(page: Page, text: string) {
-  const cell = page
-    .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({
-      has: page.locator("button[data-record-open]", {
-        hasText: new RegExp(`^${UNIT.unitNumber}$`),
-      }),
-    })
-    .locator('td[data-col-id="Listing.listPrice"]')
-    .first();
+async function typePriceOnCell(page: Page, listing: string, text: string) {
+  // The listing's own row (its id), whose record door shows the unit's code: the door is a link since the grid's
+  // unit code became one (c98f4bcf), so the row is not found by a button.
+  const row = page.locator(`[data-slot="data-region-body"] tbody tr[data-row-id="${listing}"]`);
+  await expect(row.locator("[data-record-open]")).toHaveText(UNIT.unitNumber);
+  const cell = row.locator('td[data-col-id="Listing.listPrice"]');
   await cell.scrollIntoViewIfNeeded();
   await cell.click({ position: { x: 3, y: 3 } });
   await page.keyboard.type(text.slice(0, 1));
@@ -160,7 +156,7 @@ test("doi-gia-hien-lich-su: a price changed on the cell is the record's first hi
   }
   await regionReady(page);
   await pageReady(page);
-  await typePriceOnCell(page, "2,8 tỷ");
+  await typePriceOnCell(page, w.listing, "2,8 tỷ");
   await expect
     .poll(async () =>
       Number(
