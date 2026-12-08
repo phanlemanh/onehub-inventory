@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 020740214d759089f0402cad33329ffb74079dcd
+verified_commit: c4420828f94444399f317567eaed1f78aa9cb623
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -334,3 +334,7 @@ Round 4: code đổi sau round 3 (bộ liệt kê chỉ đọc, ca đối chứn
 ### Re-pin lần 1 — 2026-11-29, do #142: ảnh của bài trình duyệt ra ngoài hồ sơ trừ khi TIN_RAO_ANH=1; làn chứng 0 tệp bị chạm (G-2911-82)
 run_id: repin-20261129T103531Z-74985
 sha: 020740214d759089f0402cad33329ffb74079dcd · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5
+
+### Re-pin lần 2 — 2026-12-08, do axe-cho-dung-yen: axe chờ trang đứng yên trong tin-rao-gia-tri-rieng.spec.ts
+run_id: repin-20261208T181031Z-26564
+sha: c4420828f94444399f317567eaed1f78aa9cb623 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
