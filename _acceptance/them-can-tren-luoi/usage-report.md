@@ -52,3 +52,49 @@ wall: 2342s
 - **claude-fable-5-2**: 3 agent · 86 calls · out 78,196 · in 184 · cache_read 10,068,630 · cache_create 479,400
 - **claude-sonnet-5-5**: 8 agent · 43 calls · out 45,870 · in 86 · cache_read 2,785,999 · cache_create 487,261
 - **claude-haiku-5-5**: 19 agent · 81 calls · out 60,567 · in 162 · cache_read 2,300,064 · cache_create 739,967
+### S4 round 2 — wf_35eecd84-f30 (26 agent, 189,594 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-fable-5-2 | 41 | 43,863 | 88 | 6,044,657 | 552 |
+| review:measurement | claude-fable-5-2 | 15 | 29,818 | 32 | 1,480,472 | 315 |
+| review:conventions | claude-fable-5-2 | 38 | 28,865 | 78 | 4,421,769 | 358 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 11,101 | 4 | 59,377 | 64 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 17 | 7,308 | 34 | 646,767 | 1871 |
+| triage | claude-sonnet-5-5 | 2 | 7,262 | 4 | 40,397 | 49 |
+| ui:E16 | claude-sonnet-5-5 | 7 | 5,812 | 14 | 625,930 | 270 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 6 | 5,712 | 12 | 194,635 | 347 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 5 | 5,119 | 10 | 153,180 | 331 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 5 | 4,760 | 10 | 153,072 | 254 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 5 | 4,638 | 10 | 152,625 | 268 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 5 | 4,571 | 10 | 152,924 | 317 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 4 | 3,734 | 8 | 111,938 | 187 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 4 | 3,603 | 8 | 112,293 | 137 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 4 | 3,586 | 8 | 112,105 | 189 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 4 | 3,364 | 8 | 112,047 | 171 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,803 | 6 | 72,526 | 110 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,757 | 6 | 72,555 | 61 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,750 | 6 | 72,515 | 39 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,629 | 6 | 72,614 | 57 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,364 | 6 | 72,525 | 32 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,053 | 4 | 32,788 | 16 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 743 | 4 | 32,266 | 7 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 586 | 4 | 32,261 | 6 |
+| machine:make check | claude-haiku-5-5 | 2 | 450 | 4 | 28,559 | 267 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 343 | 4 | 27,964 | 6 |
+
+
+wall: 2274s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 19 | 62,530 | 2,390,195 | 2155 | 18:41:35 | 19:17:30 |
+| ui | 1 | 5,812 | 625,930 | 270 | 18:41:35 | 18:46:06 |
+| review | 3 | 102,546 | 11,946,898 | 573 | 18:44:07 | 18:53:40 |
+| triage | 1 | 7,262 | 40,397 | 49 | 19:17:30 | 19:18:19 |
+| capture | 1 | 343 | 27,964 | 6 | 19:18:19 | 19:18:25 |
+| synthesize | 1 | 11,101 | 59,377 | 64 | 19:18:25 | 19:19:29 |
+
+- **claude-fable-5-2**: 3 agent · 94 calls · out 102,546 · in 198 · cache_read 11,946,898 · cache_create 529,059
+- **claude-sonnet-5-5**: 4 agent · 13 calls · out 24,518 · in 26 · cache_read 753,668 · cache_create 293,312
+- **claude-haiku-5-5**: 19 agent · 82 calls · out 62,530 · in 164 · cache_read 2,390,195 · cache_create 743,433
