@@ -1,4 +1,4 @@
-# Review findings: lien-he-tren-luoi (round 5)
+# Review findings: lien-he-tren-luoi (round 6)
 
 ## Trong hợp đồng
 
@@ -6,7 +6,14 @@
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **E9U step omits the menu-mo frame that point 4 of the question needs, and names a folder the evidence does not use**
+- **The fix only half-applies: the normal/dense text choice still ignores the «…» column, so the last column can still sit under «…» in a 7 ch band of widths**
+  Người dùng thấy gì: Ở một dải khổ rộng hẹp, cột cuối của lưới có thể bị nút «…» ghim đè lên khi chưa cuộn. Người dùng vẫn cuộn ngang hoặc đổi khổ cửa sổ để xem được cột đó.
+  Căn cứ: Lỗi nhẹ, chỉ hiện ở một dải khổ hẹp, không mất hay lộ dữ liệu, người dùng tự gỡ được bằng cách cuộn hoặc đổi khổ; sửa rẻ nhưng nằm ngoài các tiêu chí đã duyệt.
+  file: `src/components/candidate/data-region.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **E9U step omits the menu-mo frame that point 4 of the question needs, and names a folder the evidence does not use (r5)**
   Người dùng thấy gì: Nguoi dung cuoi khong bi anh huong, man Lien he van chay dung. Chi la huong dan cham bang chung co the khien nguoi cham khong thay anh cua menu va bao do nham.
   Căn cứ: Hau qua nhe: chi co the lam buoc cham thu cong bao do nham, khong mat hay lo du lieu cua nguoi dung, nguoi cham chay lai la go duoc va sua rat re.
   file: `_acceptance/lien-he-tren-luoi/evals.yaml`
@@ -181,7 +188,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (class claimed, only point cases): E9 promises every state of the state table and every button at least 44 px, but the test checks 2 states and 1 button (r2 · tệp đã đổi)**
+- **Shape 5 (class claimed, only point cases): E9 promises every state of the state table and every button at least 44 px, but the test checks 2 states and 1 button (r2)**
   Người dùng thấy gì: Chỉ vài trạng thái và một nút được kiểm trên các khổ màn, nên một trạng thái hay nút khác có thể bị lệch mà không ai biết.
   Căn cứ: Lỗi hiển thị nếu có chỉ là thẩm mỹ, tự thấy được bằng mắt và sửa được.
   file: `tests/e2e/lien-he.spec.ts`

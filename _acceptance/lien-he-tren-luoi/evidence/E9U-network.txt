@@ -1,1 +1,1 @@
-n-a (driver): playwright CLI, no network dump
+n-a (driver): playwright run; webserver log: lam-nong 0 loi, gac-hydration 0 canh bao, exit 0

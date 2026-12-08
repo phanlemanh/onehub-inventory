@@ -7,31 +7,95 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ce8521438b63f73d0e7c21c793cdcfc9419c0003
+verified_commit: 762d27944f66bc149657528a8a22f154741ef2ce
 human_signoff:
 ---
 
 # Evidence Report: lien-he-tren-luoi
 
-Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục Iterations.
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS |
-| E3 | AC-3 | script | PASS |
-| E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | PASS |
-| E6 | AC-6 | script | PASS |
+| E1 | AC-1 | script | PASS (mang từ vòng 5) |
+| E2 | AC-2 | script | PASS (mang từ vòng 5) |
+| E3 | AC-3 | script | PASS (mang từ vòng 5) |
+| E4 | AC-4 | script | PASS (mang từ vòng 5) |
+| E5 | AC-5 | script | PASS (mang từ vòng 5) |
+| E6 | AC-6 | script | PASS (mang từ vòng 5) |
 | E7 | AC-7 | script | PASS (mang từ vòng 3) |
 | E8 | AC-8 | script | PASS (mang từ vòng 3) |
-| E9 | AC-9 | script | PASS |
-| E9U | AC-9 | ui-check | REJECT |
+| E9 | AC-9 | script | PASS (mang từ vòng 5) |
+| E9U | AC-9 | ui-check | FAIL |
 | E10 | AC-10 | script | PASS (mang từ vòng 4) |
-| E11 | AC-9 | script | REJECT |
-| E12 | AC-11 | script | PASS |
+| E11 | AC-9 | script | FAIL |
+| E12 | AC-11 | script | PASS (mang từ vòng 5) |
 
 ## Evidence
+
+### Eval chạy lại ở round 6
+
+- eval: E11
+  run_id: minted-lien-he-tren-luoi-E11-r6
+  baseline: n-a
+  verifier: config:executors.design.khuon
+  verified_at: 2026-12-08T00:41:55Z
+  result: không đạt (lệnh chấm khuôn trả mã lỗi, không phải exit 0)
+  output: |
+    bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
+    lệch: src/app/(app)/contacts/page.tsx · khuôn DataRegion · nhóm luoi
+    22 tệp giao diện ngoài bản đồ
+  note: bước chấm khuôn in dòng «lệch:» cho một tệp thuộc nhóm luoi, trái với điều kiện của eval.
+
+- eval: E9U
+  run_id: 20261208004155
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-08T00:41:55Z
+  result: không đạt (điểm 11 của câu hỏi trả lời KHÔNG)
+  screenshot: evidence/E9U-step1.png
+  network_observed: n-a (driver)
+  observed: |
+    I opened all 18 frames with Read.
+
+    luoi-1440 (light): Breadcrumb "Liên hệ > Tất cả liên hệ" and the blue "Thêm liên hệ" at top right. Below it a card titled "Liên hệ", a toolbar with "50 dòng / Cột / Toàn màn hình", and a header row with a filter row under it. The number column reads "•••• ••• 001 +1 số". The "…" column is on the right and the footer reads "50 dòng". No text is cut.
+
+    luoi-360: The Tên column is pinned with "[Tên] Chủ bán…" cut by "…". The Số column is a narrow strip showing "ệ" and "001 +1 s" (last digits visible). The "…" button is on the right.
+
+    luoi-toi-1440 and luoi-toi-360 (dark): Same layout in dark mode. At 360 the strip shows "Loại liên…" and "Chủ bán" cut, which is the allowed strip. The Số column is not scrolled into view there.
+
+    menu-mo-1440 and menu-mo-360: The row menu shows Sửa, Gộp với…, a separator, then "Xoá liên hệ" in red, last. The filter chip is "Tên liên hệ: chứa…". At 360 the pinned filter input text is clipped.
+
+    ho-so-1440 and ho-so-360: The read-only record has "Sửa" and "Hiện số", and the number is masked as "•••• ••• 001 +1 số". At 360 the title is "[Tên] Chủ bá…", cut by "…" in the panel header.
+
+    ho-so-sua-1440 and ho-so-sua-360: The edit form has "Thôi" and "Lưu liên hệ" at the bottom. At 360 the title is again cut as "[Tên] Chủ bá…".
+
+    nhap-1440 and nhap-360: The panel "Liên hệ mới" has a "Bản nháp" badge, empty fields, and "Thôi / Lưu liên hệ" at the bottom.
+
+    hop-gop-1440 and hop-gop-360: The "Gộp liên hệ" dialog states the result after merging and says it cannot be undone. It has a search box, a candidate list with masked numbers, and "Thôi / Gộp liên hệ". Nothing is cut.
+
+    hop-xoa-1440 and hop-xoa-360: The dialog "Bạn chắc muốn xoá liên hệ?" has the confirm "Xoá liên hệ" in the default blue style, next to "Thôi".
+
+    khong-quyen-1440 and khong-quyen-360: Only the "Không đủ quyền" message and the "Về trang đầu" button. No rows or counts. At 360 the Next dev badge "N" sits over the "Tài khoản" tab label.
+  output: |
+    Step 1: the playwright "ảnh cổng" run finished clean (2 passed at 360 and 1440, 2 skipped at 414 and 1024). The log showed lam-nong 0 errors and gac-hydration 0 warnings. It saved 9 states x 2 sizes = 18 PNGs, the 8 states in the task plus the extra state menu-mo. Frames copied to /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/_acceptance/lien-he-tren-luoi/evidence/: E9U-step1.png (= luoi-1440) and E9U-{luoi,luoi-toi,menu-mo,ho-so,ho-so-sua,nhap,hop-gop,hop-xoa,khong-quyen}-{360,1440}.png, plus E9U-network.txt.
+
+    Step 2, one answer per point of the question:
+    1. Grid is the same family as Bảng hàng (header, toolbar, filter row under title, footer): YES in luoi-1440 and luoi-360. There is no Bảng hàng frame in the set, so this is judged by structure only.
+    2. Số column shows only the last three digits: YES in luoi-1440 ("•••• ••• 001 +1 số"). At 360 the light frame luoi-360 shows "001 +1 s", and the dark frame luoi-toi-360 does not scroll to that column.
+    3. "Thêm liên hệ" is the only primary button, at the top of the screen: YES in luoi-1440, luoi-360 and luoi-toi-1440/360.
+    4. "Xoá liên hệ" is red and last in the "…" menu: YES in menu-mo-1440 and menu-mo-360 (below a separator).
+    5. The confirm button in the delete dialog keeps the default style: YES in hop-xoa-1440 and hop-xoa-360.
+    6. Draft and edit panels have Thôi / Lưu at the bottom: YES in nhap-1440, nhap-360, ho-so-sua-1440 and ho-so-sua-360.
+    7. The merge dialog states the result and that it cannot be undone: YES in hop-gop-1440 and hop-gop-360.
+    8. "Không đủ quyền" shows no rows or counts: YES in khong-quyen-1440 and khong-quyen-360.
+    9. Text does not overflow its cell: YES in all frames.
+    10. At 1440 no text is cut: YES in all 9 frames.
+    11. At 360, text is cut only in the pinned Tên column and the narrow strip: NO.
+       - ho-so-360 and ho-so-sua-360: the panel title "[Tên] Chủ bá…" is cut with "…" in the panel header. That is neither the pinned Tên column nor the strip.
+       - khong-quyen-360: the Next dev badge "N" covers the bottom tab label "Tài khoản". This is a dev-overlay artifact.
+
+    The panel-title cut makes point 11 NO, so the eval FAILS. This is a verifier judgment: the question's exception names only two places, and it does not name the panel header.
+
+### Eval mang từ round trước (carry-forward)
 
 - eval: E1
   run_id: minted-lien-he-tren-luoi-E1-r5
@@ -39,8 +103,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-hydration: 0 canh bao
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-lien-he-tren-luoi-E2-r5
@@ -48,8 +112,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-hydration: 0 canh bao
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-lien-he-tren-luoi-E3-r5
@@ -57,8 +121,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E4
   run_id: minted-lien-he-tren-luoi-E4-r5
@@ -66,8 +130,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-hydration: 0 canh bao
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-lien-he-tren-luoi-E5-r5
@@ -75,8 +139,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E6
   run_id: minted-lien-he-tren-luoi-E6-r5
@@ -84,12 +148,13 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-hydration: 0 canh bao
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E7
   run_id: minted-lien-he-tren-luoi-E7-r3
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T20:57:44Z
   carried_from_round: 3
@@ -98,6 +163,7 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
 - eval: E8
   run_id: minted-lien-he-tren-luoi-E8-r3
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T20:57:44Z
   carried_from_round: 3
@@ -109,63 +175,8 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    proof-gate: mọi màn đang mở đã chứng minh đúng lối
-
-- eval: E9U
-  run_id: minted-lien-he-tren-luoi-E9U-r5
-  exit_code: 1
-  baseline: n-a
-  verifier: ui-check
-  verified_at: 2026-12-07T23:34:40Z
-  screenshot: evidence/E9U-luoi-1440.png
-  observed: |
-    I opened all 18 frames with Read.
-
-    luoi-1440 (light): a "Liên hệ" card with a toolbar ("50 dòng", "Cột", "Toàn màn hình") and a filter row of "Chứa…" under the headings. The footer reads "50 dòng". Số liên hệ shows "•••• ••• 001 +1 số". One blue "Thêm liên hệ" button sits at the top right. The "Ngày tạo" column is clipped at the right edge ("30/11/202", "Ngày >1").
-
-    luoi-360 (light): Tên is pinned and cut with "…" ("[Tên] Chủ bán…"). Only a sliver of the next column is visible ("ệ", "001 +1 s"). "Thêm liên hệ" is at the top and the footer is present.
-
-    luoi-toi-1440 and luoi-toi-360 (dark): same layout as light. The 360 frame shows the Loại liên hệ strip. Contrast is fine. The Ngày tạo clipping is the same as in light.
-
-    menu-mo-1440 and menu-mo-360: the "…" menu lists Sửa, Gộp với…, a separator, then "Xoá liên hệ" in red.
-
-    ho-so-1440 and ho-so-360: a read-only profile with "Sửa", "Hiện số" and the number masked as "•••• ••• 001 +1 số". At 360 it is full width with no overflow.
-
-    ho-so-sua-1440 and ho-so-sua-360: form fields and a footer with "Thôi" and a blue "Lưu liên hệ".
-
-    nhap-1440 and nhap-360: "Liên hệ mới" with a "Bản nháp" badge, empty form, footer "Thôi / Lưu liên hệ".
-
-    hop-gop-1440 and hop-gop-360: the dialog states the outcome after merging and that the merge cannot be undone. Rows show masked numbers. Buttons are "Thôi" and a blue "Gộp liên hệ".
-
-    hop-xoa-1440 and hop-xoa-360: "Bạn chắc muốn xoá liên hệ?" with "Thôi" and "Xoá liên hệ" in the default blue, not red.
-
-    khong-quyen-1440 and khong-quyen-360: "Không đủ quyền", an explanation sentence and "Về trang đầu". No rows and no counts. The Next dev badge overlaps the 360 tab bar.
-  network_observed: n-a (driver)
-  output: |
-    Playwright "ảnh cổng" test: 2 passed (360, 1440), 2 skipped (other projects). 18 frames saved and copied to _acceptance/lien-he-tren-luoi/evidence/ (E9U-{luoi,luoi-toi,ho-so,ho-so-sua,nhap,hop-gop,hop-xoa,khong-quyen,menu-mo}-{360,1440}.png).
-    Câu trả lời theo điểm: các điểm 1-9 và 11 là CÓ; điểm 10 là KHÔNG.
-    Điểm 10: ở 1440, cột "Ngày tạo" bị cột "…" cắt ở mép phải (luoi-1440, luoi-toi-1440, menu-mo-1440). Giá trị đọc "30/11/202…", "29/11/202…", ô lọc đọc "Ngày >1…"; các dòng 10 đến 16 đọc "21/11/2026" với chữ số cuối chạm mép.
-    Nếu chủ kho chấp nhận việc cột cuối bị cắt do cuộn ngang là không "cắt chữ", mười điểm còn lại đều đạt.
-
-- eval: E10
-  run_id: minted-lien-he-tren-luoi-E10-r4
-  exit_code: 0
-  verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-07T22:43:49Z
-  carried_from_round: 4
-  note: carry-forward tu round 4 — delta khong cham paths cua eval
-
-- eval: E11
-  run_id: minted-lien-he-tren-luoi-E11-r5
-  exit_code: 1
-  baseline: green
-  verifier: config:executors.design.khuon
-  verified_at: 2026-12-07T23:34:40Z
-  output: |
-    bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
-    lệch: src/app/(app)/contacts/page.tsx · khuôn DataRegion · nhóm luoi
-    22 tệp giao diện ngoài bản đồ
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E12
   run_id: minted-lien-he-tren-luoi-E12-r5
@@ -173,29 +184,34 @@ Round 5. Nội dung này thay toàn bộ round cũ; lịch sử nằm ở mục 
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
   verified_at: 2026-12-07T23:34:40Z
-  output: |
-    gac-hydration: 0 canh bao
+  carried_from_round: 5
+  note: carry-forward tu round 5 — delta khong cham paths cua eval
+
+- eval: E10
+  run_id: minted-lien-he-tren-luoi-E10-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
+  verified_at: 2026-12-07T22:43:49Z
+  carried_from_round: 4
+  note: carry-forward tu round 4 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-lien-he-tren-luoi-SUITE-make_check-r5
+  run_id: minted-lien-he-tren-luoi-SUITE-make_check-r6
   exit_code: 0
-  verified_at: 2026-12-07T23:34:40Z
+  verified_at: 2026-12-08T00:41:55Z
 
 - cmd: npm run build
-  run_id: minted-lien-he-tren-luoi-SUITE-build-r5
+  run_id: minted-lien-he-tren-luoi-SUITE-build-r6
   exit_code: 0
-  verified_at: 2026-12-07T23:34:40Z
+  verified_at: 2026-12-08T00:41:55Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-lien-he-tren-luoi-SUITE-DATABASE_URL_make_e2e-r5
+  run_id: minted-lien-he-tren-luoi-SUITE-DATABASE_URL_make_e2e-r6
   exit_code: 0
-  verified_at: 2026-12-07T23:34:40Z
-
-### Lệnh fail không gắn eval
-
-Không có lệnh fail nào không gắn eval. Hai lệnh fail đều gắn eval: bước chấm khuôn (design-floor-khuon --kiem) gắn E11, và ui-check E9U gắn E9U.
+  verified_at: 2026-12-08T00:41:55Z
 
 ## Known limits
 
@@ -203,19 +219,11 @@ Không có lệnh fail nào không gắn eval. Hai lệnh fail đều gắn eval
 
 ## Analyst
 
-none — moi eval feature deu red tren baseline (co phan biet)
+carried tu round 5 — baseline khong do lai round nay
 
-Ghi chú: E11 có baseline green (đạt trên mã cũ), nhưng nó đỏ ở bản đang chấm nên không thuộc nhóm "xanh cả hai phía".
+none — baseline round này không đo lại; mọi eval ghi baseline n-a, không có eval nào được xếp là không-phân-biệt.
 
-Baseline khong do
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E1: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E2: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E3: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E4: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E5: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E6: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E9: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/lien-he-tren-luoi/rang/chay.sh E12: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
+Lệnh fail không gắn eval: không có. Hai lệnh không đạt (chấm khuôn và ui-check E9U) đều đã gắn vào E11 và E9U ở trên.
 
 ## Variance
 
@@ -223,6 +231,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: các eval script chạy xong nhưng lệnh suite e2e (DATABASE_URL= make e2e) chưa đạt. Trả về triển khai.
-Round 4: bằng chứng giao diện S4 bị chặn ở bản a51bb184 (BLOCKED). E10 được chấm lại và đạt ở round này.
-Round 5: E11 và E9U không đạt. E11: bước chấm khuôn báo trang contacts (src/app/(app)/contacts/page.tsx) lệch khuôn DataRegion của nhóm luoi. E9U: điểm 10 của câu hỏi, cột "Ngày tạo" ở 1440 bị cột "…" cắt chữ. Trả về triển khai.
+Round 5: E9U không đạt — bằng chứng S4 round 5 bị từ chối trên bản ce852143; bản sửa d186ae6d giữ cột hành động «…» ra khỏi bề rộng chia cho các cột.
+Round 6: E11, E9U không đạt — E11: bước chấm khuôn báo lệch ở src/app/(app)/contacts/page.tsx (nhóm luoi) vì bản đồ nhóm ho-so-can đổi sau khi ghim; E9U: tiêu đề ngăn hồ sơ bị cắt «…» ở khổ 360 (điểm 11 của câu hỏi). Returned to implementation.
