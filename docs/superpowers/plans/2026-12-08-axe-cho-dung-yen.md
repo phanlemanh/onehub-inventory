@@ -61,6 +61,11 @@ Serves E5. `independent: false` (needs Task 1's commit).
 Two lanes, one record each, so the s4 lock is released every ~70 minutes (supervisor, changes Hỏi-2). Between the
 two lanes, a queued s4 request of another lane goes first.
 
+Done on the Mac mini (ledger d-…-22, ADR 0073), with the same commands and `DATABASE_URL=` blank: so-chu-nha
+`repin-20261208T173253Z-22732` on 5e62b460 (one flaky case, E6, passed on rerun), then tin-rao-giu-gia-tri-rieng
+`repin-20261208T181031Z-26564` on c4420828. Branch C took the two commits as a fast-forward (c5daa29d), and the kit's
+pre-merge check on the Studio passes both records. The steps below were the Studio plan.
+
 - [ ] **Step 1:** `xin s4 --uoc-phut 70`, and wait for the lock in the background.
 - [ ] **Step 2:** `make db-up DB_LANE=c2 DB_PORT=5591`, if it is not up. Check that 0 `cach_ly_%` databases exist.
 - [ ] **Step 3:** Run the lane under `giu-nhip`, with `--slug so-chu-nha --write`:
