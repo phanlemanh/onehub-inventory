@@ -162,6 +162,18 @@ export interface FeeItem {
   retiredAt?: string;
 }
 
+/** One fee schedule a company has applied, kept whole (every item: code, kind, name, rate, switched on or off) with the moment it started to apply. A save that changes the schedule adds one; none is ever edited or removed, and a version ends when the next one starts. The first version of each company starts «from before» (no start), holding the schedule in force when row 19b came in. Về tay of a listing is worked out under the version in force when its price was set (Listing.priceSetAt). Internal; the customer page never reads it (SP-4). */
+export interface FeeScheduleVersion {
+  id: number;
+  /** id of Company */
+  companyId: string;
+  items: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  validFrom?: string;
+  changedBy?: string;
+  changedByName?: string;
+}
+
 export type ImportRunStatus = "open" | "done" | "undone";
 
 /** One time a person brought a sheet file into the company's inventory: who imported it, for which list agent, the shape of the file, how many listings it added, what the company learned from the person's choices, which cells were kept as written, and whether it was undone. Not the file itself — the file never reaches the server. */
@@ -253,6 +265,8 @@ export interface Listing {
   furnished?: ListingFurnished;
   occupantType?: ListingOccupantType;
   feeInclusion?: ListingFeeInclusion;
+  /** ISO datetime */
+  priceSetAt?: string;
   legalStatus?: string;
   financing?: string;
   listAgentKey?: string;
@@ -1205,7 +1219,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items select"],
+      db: ["table company_fee_items select", "table company_fee_schedule_versions select"],
     },
   },
   {
@@ -1229,7 +1243,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PUT /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items insert", "table company_fee_items update"],
+      db: ["table company_fee_items insert", "table company_fee_items update", "table company_fee_schedule_versions insert"],
     },
   },
   {
@@ -1912,6 +1926,7 @@ export function can(role: Role, action: ActionSpec): boolean {
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   Contact: ["fullName", "phones"],
   FeeItem: ["changedByName"],
+  FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
   ShareLink: ["recipientName"],
