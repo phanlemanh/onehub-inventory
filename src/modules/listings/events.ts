@@ -41,6 +41,8 @@ export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   withdrawnReason: "value",
   // Stamped by every save; the confirmation itself is its own event.
   lastConfirmedAt: "not-an-event",
+  // Row 19b: stamped by the database when the list price or the fee condition changes; «Đổi giá» already tells it.
+  priceSetAt: "not-an-event",
   originalEntryTimestamp: "not-an-event",
   furnished: "value",
   occupantType: "value",
