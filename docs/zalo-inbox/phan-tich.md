@@ -78,6 +78,11 @@ Hai hệ quả kỹ thuật, đúng với cả lối 1 và lối 2:
 **Chủ kho chọn lối 1** (08:32, «Số Zalo của sàn»): một số Zalo cá nhân của sàn, nối bằng quét mã. Kênh vẫn là một khái niệm
 riêng để thêm OA sau không đổi màn.
 
+**Chỗ chạy** (chủ kho chốt 08:43): chạy thử trên môi trường hiện nay; khi lên quy mô nhiều sàn, hạ tầng máy chủ hoàn toàn ở
+Việt Nam. Máy đọc «môi trường hiện nay» là: giao diện và dữ liệu ở Vercel, Supabase như hôm nay; riêng dịch vụ giữ kết nối
+chạy thử trên một máy của sàn (hàm của Vercel không giữ kết nối lâu). Thư viện ứng viên cho lối 1:
+[`zca-js`](https://github.com/RFS-ADRENO/zca-js) (MIT, không chính thức, bản 2.4.0, cập nhật 23/11/2026).
+
 ## 4. Mô hình hộp thư chung
 
 Mượn từ các công cụ hộp thư chung (Front, Help Scout, Zendesk, Chatwoot), lọc qua luật của kho:
@@ -209,5 +214,5 @@ Mỗi lượt hỏi một câu, theo thứ tự:
 3. ~~Kênh của tài khoản chung~~: chủ kho chọn số Zalo của sàn, nối bằng quét mã (§3).
 4. ~~Chữ ký người gửi cho chủ nhà thấy~~: chủ kho chọn không, tên chỉ nằm trong sổ của sàn.
 5. ~~Ảnh chủ gửi qua Zalo~~: chủ kho chọn có, ảnh vào nhóm «Nội bộ» trước (§4, §5).
-6. Chỗ chạy dịch vụ giữ kết nối (§3): hạ tầng mới, chủ kho chọn nơi và chi phí.
+6. ~~Chỗ chạy dịch vụ giữ kết nối~~: chạy thử trên môi trường hiện nay; nhiều sàn thì máy chủ ở Việt Nam (§3).
 7. Câu chữ của SP-3 (§1): chủ kho sửa khi hàng dựng thật tới.
