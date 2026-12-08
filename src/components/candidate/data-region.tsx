@@ -677,6 +677,7 @@ export function DataRegion({
   emptyAction,
   action,
   headAction,
+  lead,
   rowActions,
   record,
   editable = false,
@@ -707,6 +708,12 @@ export function DataRegion({
    * so the region shows the same button in its toolbar there — one button, two places by mode (ruling V-1211-6).
    */
   headAction?: ReactNode;
+  /**
+   * A row drawn above the toolbar, such as the inventory's status chips (row IA-3, AC-2); on a phone, above the cards.
+   * Its height is taken off the grid's viewport with the «Đang lọc» strip's (`--strip-height`). Without it the region
+   * draws and measures as before.
+   */
+  lead?: ReactNode;
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /** Rows open in the record panel. */
@@ -1650,18 +1657,30 @@ export function DataRegion({
   const regionRef = useRef<HTMLElement>(null);
   // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
   // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
+  // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
+  // and gap, and a region with the strip alone measures exactly as before.
+  const measuredBoxes = useRef(new Set<HTMLElement>());
   const stripBoxRef = useCallback((box: HTMLDivElement | null) => {
     if (!box || typeof ResizeObserver === "undefined") return;
     const region = box.closest<HTMLElement>('[data-slot="data-region"]');
-    const observer = new ResizeObserver(() => {
-      const height = box.getBoundingClientRect().height;
-      const gap = parseFloat(getComputedStyle(box.parentElement ?? box).rowGap) || 0;
-      region?.style.setProperty("--strip-height", `${height > 0 ? height + gap : 0}px`);
-    });
+    const boxes = measuredBoxes.current;
+    boxes.add(box);
+    const measure = () => {
+      let total = 0;
+      for (const each of boxes) {
+        const height = each.getBoundingClientRect().height;
+        const gap = parseFloat(getComputedStyle(each.parentElement ?? each).rowGap) || 0;
+        total += height > 0 ? height + gap : 0;
+      }
+      region?.style.setProperty("--strip-height", `${total}px`);
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(box);
     return () => {
       observer.disconnect();
-      region?.style.removeProperty("--strip-height");
+      boxes.delete(box);
+      if (boxes.size === 0) region?.style.removeProperty("--strip-height");
+      else measure();
     };
   }, []);
   /** Focus on a column's filter control: its box under the header, or on a phone the «Lọc» button. */
@@ -1796,6 +1815,11 @@ export function DataRegion({
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
+      {lead ? (
+        <div data-slot="region-lead" className="min-w-0 px-4 pb-2">
+          {lead}
+        </div>
+      ) : null}
       <PhoneList
         list={list as RegionPhoneList<TableRow>}
         data={data}
@@ -1923,6 +1947,11 @@ export function DataRegion({
             })()
           : null}
         <div className="flex flex-col gap-2 p-3 empty:hidden">
+          {lead ? (
+            <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
+              {lead}
+            </div>
+          ) : null}
           {toolbar(sheetTools)}
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}

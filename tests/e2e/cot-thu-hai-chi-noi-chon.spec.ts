@@ -4,7 +4,15 @@
 // feeds it a wrong reading and must fail with the pinned message, so a check that never runs cannot pass silently.
 import { type Page } from "@playwright/test";
 
+import { STATUS_ORDER } from "../../src/components/candidate/grid-view";
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { LABELS } from "../../src/generated/labels";
+import type { ListingStandardStatus } from "../../src/generated/ontology";
+import { statusLabel } from "../../src/lib/format";
+import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { expect, test } from "../../tools/e2e_templates/fixture";
+import { openSheet } from "../../tools/e2e_templates/settle";
+import { isPhone, phoneCards, regionHydrated, rowsShown } from "./phone-list";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -254,5 +262,388 @@ test.describe("IA-3 on a computer", () => {
       "off the button",
     );
     expect(() => assertFrameOnButton(button, button)).not.toThrow();
+  });
+});
+
+// ── AC-1 to AC-4: the column holds places only, the status chips stand above the grid ──────────────────────────────
+
+const ALL_LISTINGS = `${FRAME_COPY.secondColumn.all} ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
+const STRIP = '[data-slot="status-strip"]';
+const STATUS_FIELD = "Listing.standardStatus";
+
+/** The column's entries on the sample company: «Tất cả hàng», then per project «Tất cả», its complex and buildings. */
+const SAMPLE_PLACES: readonly string[] = [
+  ALL_LISTINGS,
+  ...SAMPLE_SUBDIVISIONS.flatMap((s) => [
+    FRAME_COPY.secondColumn.all,
+    ...(s.complex ? [s.complex.name] : []),
+    ...s.buildings.map((b) => b.name),
+  ]),
+];
+
+type Entry = { slot: string | null; text: string; href: string | null; numbers: string[] };
+type ColumnReading = { groups: string[]; entries: Entry[] };
+
+/** The second column's group titles and entries, inside `scope` (the column, or the phone's navigation sheet). */
+async function readColumn(page: Page, scope: string): Promise<ColumnReading> {
+  return page
+    .locator(scope)
+    .first()
+    .evaluate((el) => ({
+      groups: [...el.querySelectorAll('[data-slot="sidebar-group-label"]')].map((n) =>
+        (n.textContent ?? "").trim(),
+      ),
+      entries: [...el.querySelectorAll("a[data-slot^='sidebar-menu-sub']")].map((a) => ({
+        slot: a.getAttribute("data-slot"),
+        text: (a.textContent ?? "").trim(),
+        href: a.getAttribute("href"),
+        // A count would stand as its own element (a badge, a span) holding only digits.
+        numbers: [...a.querySelectorAll("*")]
+          .filter((n) => n.children.length === 0 && /^\d+$/.test((n.textContent ?? "").trim()))
+          .map((n) => (n.textContent ?? "").trim()),
+      })),
+    }));
+}
+
+/** AC-1: the column lists the sample's places and nothing else — no status group, no saved view, no count. */
+function assertPlacesOnly(reading: ColumnReading, want: readonly string[]): void {
+  const byStatus = FRAME_COPY.secondColumn.byStatus;
+  if (reading.groups.includes(byStatus))
+    throw new Error(`column has a non-place group «${byStatus}»`);
+  for (const e of reading.entries) {
+    if (e.href?.includes("view=")) throw new Error("column has a non-place entry ?view=");
+    if (e.href?.includes("status=")) throw new Error("column has a non-place entry ?status=");
+    if (e.numbers.length > 0) throw new Error(`column entry «${e.text}» shows a count`);
+  }
+  const slots = new Set(reading.entries.map((e) => e.slot));
+  if (slots.size > 1) throw new Error(`column entries differ in kind: ${[...slots].join(", ")}`);
+  const got = reading.entries.map((e) => e.text);
+  if (got.join("|") !== want.join("|"))
+    throw new Error(`column lists «${got.join(", ")}», expected «${want.join(", ")}»`);
+}
+
+/** AC-1: at 1440 × 900 the column's list fits its frame. */
+function assertColumnFits(scrollHeight: number, clientHeight: number): void {
+  if (scrollHeight > clientHeight)
+    throw new Error(`column scrolls at 1440×900: ${scrollHeight} > ${clientHeight}`);
+}
+
+/** A counted matrix measured every one of its cases. */
+function assertCount(measured: number, total: number): void {
+  if (measured !== total) throw new Error(`measured ${measured} of ${total} cases`);
+}
+
+/** The scrolling box of the column: the nearest element inside it whose content may scroll. */
+async function columnScroll(page: Page): Promise<{ scrollHeight: number; clientHeight: number }> {
+  return page.locator(COLUMN).evaluate((col) => {
+    const nav = col.querySelector("nav");
+    let el: HTMLElement | null = nav;
+    while (el && el !== col.parentElement) {
+      const y = getComputedStyle(el).overflowY;
+      if (y === "auto" || y === "scroll") break;
+      el = el.parentElement;
+    }
+    const box = el ?? (col as HTMLElement);
+    return { scrollHeight: box.scrollHeight, clientHeight: box.clientHeight };
+  });
+}
+
+async function atWidth(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });
+  await page.goto("/inventory");
+  await rowsShown(page);
+  await regionHydrated(page);
+}
+
+const strip = (page: Page) => page.locator(STRIP).filter({ visible: true }).first();
+const chip = (page: Page, status: ListingStandardStatus | null) =>
+  strip(page).locator(`[data-status="${status ?? "all"}"]`);
+
+/** The status words every row of the grid (or every card on a phone) shows. */
+async function statusesShown(page: Page): Promise<string[]> {
+  if (isPhone(page))
+    return phoneCards(page)
+      .locator('[data-slot="listing-card-status"]')
+      .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+  return page
+    .locator(`[data-slot="data-region-body"] tbody td[data-col-id="${STATUS_FIELD}"]`)
+    .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+}
+
+/** The chip that reads as pressed, by its status ("all" for «Tất cả hàng»); null when none is. */
+async function litChip(page: Page): Promise<string | null> {
+  const lit = strip(page).locator('[aria-pressed="true"]');
+  return (await lit.count()) === 0 ? null : lit.first().getAttribute("data-status");
+}
+
+/** AC-2: after a chip, every row reads that status. */
+function assertRowsRead(status: ListingStandardStatus, shown: readonly string[]): void {
+  const want = statusLabel(status);
+  const other = shown.find((s) => s !== want);
+  if (shown.length === 0 || other !== undefined)
+    throw new Error(`chip ${want} left a row reading «${other ?? "nothing"}»`);
+}
+
+/** AC-2: a chip filters in place — the page is not reloaded, the place, the typed text and the open view stay. */
+function assertInPlace(
+  status: string,
+  after: { marker: boolean; place: boolean; typed: boolean; view?: boolean },
+): void {
+  if (!after.marker) throw new Error(`chip ${status} reloaded the page`);
+  if (!after.place) throw new Error(`chip ${status} dropped the place`);
+  if (!after.typed) throw new Error(`chip ${status} dropped the typed filter`);
+  if (after.view === false) throw new Error(`chip ${status} dropped the open view`);
+}
+
+/** AC-2: a chip's words are the status's own, with no count. */
+function assertNoCount(words: readonly string[]): void {
+  const counted = words.find((w) => /\d/.test(w));
+  if (counted !== undefined) throw new Error(`chip ${counted} shows a count`);
+}
+
+/** AC-3: the strip lights what the grid's status filter holds. */
+function assertStripReads(lit: string | null, wanted: string | null, filter: string): void {
+  if (lit !== wanted) throw new Error(`strip lit ${lit} while the column filter holds ${filter}`);
+}
+
+/** AC-3: a copied address opens with the chip of its status lit. */
+function assertReloadLit(lit: string | null, wanted: string): void {
+  if (lit !== wanted) throw new Error(`reload lit ${lit}, expected ${wanted}`);
+}
+
+/** AC-4: a chip is a touch target on a phone. */
+function assertChipTall(status: string, height: number, width: number): void {
+  if (height < 44) throw new Error(`chip ${status} is ${Math.round(height)} px tall at ${width}`);
+}
+
+/** AC-4: the page never scrolls sideways. */
+function assertNoOverflow(scrollWidth: number, clientWidth: number, width: number): void {
+  if (scrollWidth > clientWidth)
+    throw new Error(`page overflows by ${scrollWidth - clientWidth} px at ${width}`);
+}
+
+async function pickPlace(page: Page, name: string): Promise<void> {
+  const entry = page.locator(COLUMN).getByRole("link", { name, exact: true });
+  await entry.click();
+  await expect(entry).toHaveAttribute("aria-current", "true");
+  await rowsShown(page);
+}
+
+async function typeUnitFilter(page: Page, text: string): Promise<void> {
+  await page.getByLabel("Lọc cột Căn").fill(text);
+}
+
+test.describe("IA-3 · the column and the chips", () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
+  test.beforeEach(({}, info) => {
+    test.skip(
+      info.project.name !== "1440",
+      "the widths are walked inside the test, from the 1440 project",
+    );
+  });
+
+  test("AC-1 · column holds places only", async ({ page }) => {
+    let measured = 0;
+    for (const width of [1024, 1440]) {
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.context().clearCookies();
+        await atWidth(page, width);
+        await expect(page.locator(COLUMN)).toHaveAttribute("data-state", "open");
+        assertPlacesOnly(await readColumn(page, COLUMN), SAMPLE_PLACES);
+        if (width === 1440) {
+          const { scrollHeight, clientHeight } = await columnScroll(page);
+          assertColumnFits(scrollHeight, clientHeight);
+        }
+        measured += 1;
+      }
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    for (const width of [360, 414]) {
+      await atWidth(page, width);
+      await openSheet(page);
+      assertPlacesOnly(await readColumn(page, '[data-mobile="true"]'), SAMPLE_PLACES);
+      measured += 1;
+    }
+    assertCount(measured, 6);
+  });
+
+  test("AC-1 · the place checks fail on a status group, a view entry, a tall list and a short count", async () => {
+    const places = {
+      groups: [],
+      entries: [{ slot: "s", text: ALL_LISTINGS, href: "/inventory", numbers: [] }],
+    };
+    expect(() =>
+      assertPlacesOnly({ ...places, groups: [FRAME_COPY.secondColumn.byStatus] }, [ALL_LISTINGS]),
+    ).toThrow("column has a non-place group «Theo trạng thái»");
+    expect(() =>
+      assertPlacesOnly(
+        {
+          groups: [],
+          entries: [
+            ...places.entries,
+            { slot: "s", text: "[Tên]", href: "/inventory?view=v1", numbers: [] },
+          ],
+        },
+        [ALL_LISTINGS],
+      ),
+    ).toThrow("column has a non-place entry ?view=");
+    expect(() =>
+      assertPlacesOnly({ groups: [], entries: [{ ...places.entries[0]!, numbers: ["12"] }] }, [
+        ALL_LISTINGS,
+      ]),
+    ).toThrow(`column entry «${ALL_LISTINGS}» shows a count`);
+    expect(() => assertColumnFits(980, 835)).toThrow("column scrolls at 1440×900: 980 > 835");
+    expect(() => assertCount(5, 6)).toThrow("measured 5 of 6 cases");
+  });
+
+  test("AC-2 · status strip filters in place", async ({ page }) => {
+    const building = SAMPLE_SUBDIVISIONS[0]!.buildings[0]!.name;
+    for (const width of [1024, 1440]) {
+      await page.context().clearCookies();
+      await atWidth(page, width);
+      const words = await strip(page).locator("button").allInnerTexts();
+      assertNoCount(words);
+      await pickPlace(page, building);
+      await typeUnitFilter(page, "1");
+      await page.evaluate(() => ((window as Window & { __ia3?: number }).__ia3 = 1));
+      await chip(page, "Active").click();
+      await expect(chip(page, "Active")).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(async () => statusesShown(page)).not.toContain(statusLabel("Hold"));
+      assertRowsRead("Active", await statusesShown(page));
+      const after = async () => ({
+        marker: await page.evaluate(() => (window as Window & { __ia3?: number }).__ia3 === 1),
+        place:
+          (await page
+            .locator(COLUMN)
+            .getByRole("link", { name: building, exact: true })
+            .getAttribute("aria-current")) === "true",
+        typed: (await page.getByLabel("Lọc cột Căn").inputValue()) === "1",
+        // The open saved view is measured in the unit test «status strip»: the sample company keeps none.
+      });
+      assertInPlace(statusLabel("Active"), await after());
+      await chip(page, null).click();
+      await expect(chip(page, null)).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(async () => new Set(await statusesShown(page)).size).toBeGreaterThan(1);
+      assertInPlace(ALL_LISTINGS, await after());
+    }
+  });
+
+  test("AC-2 · the in-place checks fail on a reload, a dropped place, a count and a dropped view", async () => {
+    const kept = { marker: true, place: true, typed: true, view: true };
+    expect(() => assertInPlace("Đang bán", { ...kept, marker: false })).toThrow(
+      "chip Đang bán reloaded the page",
+    );
+    expect(() => assertInPlace("Đang bán", { ...kept, place: false })).toThrow(
+      "chip Đang bán dropped the place",
+    );
+    expect(() => assertNoCount(["Tất cả hàng", "Đang bán 12"])).toThrow(
+      "chip Đang bán 12 shows a count",
+    );
+    expect(() => assertInPlace("Đang bán", { ...kept, view: false })).toThrow(
+      "chip Đang bán dropped the open view",
+    );
+    expect(() => assertRowsRead("Active", [statusLabel("Active"), statusLabel("Hold")])).toThrow(
+      `chip Đang bán left a row reading «${statusLabel("Hold")}»`,
+    );
+  });
+
+  test("AC-3 · one status filter", async ({ page, context }) => {
+    await page.context().clearCookies();
+    await atWidth(page, 1440);
+    // (a) a chip is the column's filter, the «Đang lọc» strip's item and the address.
+    await chip(page, "Hold").click();
+    await expect(page).toHaveURL(/status=Hold/);
+    const filterStrip = page.locator('[data-slot="filter-strip"]').filter({ visible: true });
+    await expect(filterStrip.locator('[data-slot="filter-chip"]')).toHaveCount(1);
+    await expect(filterStrip.locator('[data-slot="filter-chip"]').first()).toContainText(
+      statusLabel("Hold"),
+    );
+    const trigger = page
+      .locator(`th[data-col-id="${STATUS_FIELD}"] [data-slot="column-filter"] button`)
+      .first();
+    await trigger.click();
+    const list = page.locator('[data-slot="popover-content"]');
+    const pressed = await list
+      .locator('[aria-pressed="true"]')
+      .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+    if (pressed.length !== 1 || !pressed[0]!.startsWith(statusLabel("Hold")))
+      throw new Error(
+        `the column filter holds «${pressed.join(", ")}» after chip ${statusLabel("Hold")}`,
+      );
+    // (b) a second status in the column filter lights no chip.
+    await list.getByRole("button", { name: new RegExp(`^${statusLabel("Active")}`) }).click();
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect.poll(async () => litChip(page)).toBe(null);
+    assertStripReads(await litChip(page), null, `${statusLabel("Hold")}, ${statusLabel("Active")}`);
+    // (c) dropping the status item of «Đang lọc» lights «Tất cả hàng».
+    await filterStrip.getByRole("button", { name: /^Bỏ lọc Trạng thái/ }).click();
+    await expect.poll(async () => litChip(page)).toBe("all");
+    assertStripReads(await litChip(page), "all", "nothing");
+    // (d) a copied address with status=Active opens with «Đang bán» lit.
+    const copied = await context.newPage();
+    await copied.setViewportSize({ width: 1440, height: 900 });
+    await copied.goto("/inventory?status=Active");
+    await rowsShown(copied);
+    await regionHydrated(copied);
+    assertReloadLit(await litChip(copied), "Active");
+    assertRowsRead("Active", await statusesShown(copied));
+    await copied.close();
+    // (e) the keyboard: Tab to «Đang giao dịch», Space.
+    const target = chip(page, STATUS_ORDER[2]!);
+    await chip(page, STATUS_ORDER[1]!).focus();
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect.poll(async () => litChip(page)).toBe(STATUS_ORDER[2]!);
+    assertRowsRead(STATUS_ORDER[2]!, await statusesShown(page));
+  });
+
+  test("AC-3 · the one-filter checks fail when the strip and the filter disagree", async () => {
+    expect(() => assertStripReads("Hold", null, "Tạm ngừng, Đang bán")).toThrow(
+      "strip lit Hold while the column filter holds Tạm ngừng, Đang bán",
+    );
+    expect(() => assertReloadLit("all", "Active")).toThrow("reload lit all, expected Active");
+  });
+
+  test("AC-4 · phone strip", async ({ page }) => {
+    let measured = 0;
+    for (const width of [360, 414]) {
+      await page.context().clearCookies();
+      await atWidth(page, width);
+      const stripBox = await strip(page).boundingBox();
+      const firstCard = await phoneCards(page).first().boundingBox();
+      if (!stripBox || !firstCard) throw new Error(`no strip or no card at ${width}`);
+      if (stripBox.y + stripBox.height > firstCard.y)
+        throw new Error(`the strip overlaps the cards at ${width}`);
+      for (const b of await strip(page).locator("button").all()) {
+        // The chip's tap area: the touch target around it (row 2b), else the button itself.
+        const r = await b.evaluate(
+          (e) => (e.closest('[data-slot="touch-target"]') ?? e).getBoundingClientRect().height,
+        );
+        assertChipTall((await b.innerText()).trim(), r, width);
+      }
+      const page_ = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      assertNoOverflow(page_.scrollWidth, page_.clientWidth, width);
+      if (width === 360) {
+        const sideways = await strip(page).evaluate((e) => e.scrollWidth > e.clientWidth);
+        if (!sideways) throw new Error("the strip does not scroll sideways at 360");
+      }
+      await chip(page, "Active").click();
+      await expect(chip(page, "Active")).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(async () => statusesShown(page)).not.toContain(statusLabel("Hold"));
+      assertRowsRead("Active", await statusesShown(page));
+      measured += 1;
+    }
+    assertCount(measured, 2);
+  });
+
+  test("AC-4 · the phone checks fail on a short chip and a page wider than the screen", async () => {
+    expect(() => assertChipTall("Đang bán", 32, 360)).toThrow("chip Đang bán is 32 px tall at 360");
+    expect(() => assertNoOverflow(380, 360, 360)).toThrow("page overflows by 20 px at 360");
   });
 });

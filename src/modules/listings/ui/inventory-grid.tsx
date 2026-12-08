@@ -59,6 +59,7 @@ import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import type { GeoNode } from "./geo-tree";
+import { StatusStrip, focusChip, litStatus } from "./status-strip";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
 import { useFilterAddress } from "./use-filter-address";
@@ -450,6 +451,16 @@ export function InventoryGrid({
             emptyWhy={emptyWhy}
             initialFilters={initialFilters}
             initialView={geo.view ?? saved}
+            // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
+            lead={
+              <StatusStrip
+                lit={litStatus(view?.filters ?? initialFilters ?? {})}
+                onPick={(status) => {
+                  geo.pickStatus(status);
+                  focusChip(status);
+                }}
+              />
+            }
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
             unappliedFromAddress={

@@ -31,9 +31,12 @@ export default async function FrameLayout({ children }: { children: React.ReactN
   const source = await inventorySource();
   const data = source.kind === "ready" ? source.data : null;
   const rows = data ? rowsOf(data) : [];
+  // The places are shown to a signed-in person, and on the sample company of a development machine (row IA-3: the
+  // column holds places only, so the sample must have them to be measured).
+  const placesShown = session !== null || (source.kind === "ready" && !source.live);
   const nav = navFor({
     // The inventory by place (row 2d): one group per project, its complexes and buildings, read from the grid's rows.
-    geography: session
+    geography: placesShown
       ? geoSections(geoTree(rows, data ? placesOf(data) : []), {
           all: FRAME_COPY.secondColumn.all,
           emptyTitle: label("Subdivision"),

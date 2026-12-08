@@ -1,11 +1,22 @@
+// @vitest-environment jsdom
 // Row IA-3 — the inventory's second column lists places only: «Tất cả hàng», then one group per project with its
 // buildings (_acceptance/cot-thu-hai-chi-noi-chon/evals.yaml E1). Each check has a twin that feeds it a wrong column and
 // must fail with the pinned message, so a check that never runs cannot pass silently.
-import { describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NAV, navFor } from "../src/app/(app)/nav";
 import type { NavSection } from "../src/components/templates/app-shell";
 import { flattenLinks } from "../src/components/templates/nav-items";
+import {
+  STATUS_ORDER,
+  type ColumnFilters,
+  type GridView,
+} from "../src/components/candidate/grid-view";
+import { statusLabel } from "../src/lib/format";
+import { label } from "../src/modules/company-config";
+import { StatusStrip, filtersWithStatus, litStatus } from "../src/modules/listings/ui/status-strip";
+import { useGeoPlace } from "../src/modules/listings/ui/use-geo-place";
 
 /** A place entry opens the inventory with no parameter, or with the place it names (row 2d's `place=`). */
 const PLACE_PARAMS = new Set(["place"]);
@@ -65,5 +76,150 @@ describe("places only", () => {
     for (const wrong of [status, view, count])
       expect(() => assertPlacesOnly([wrong])).toThrow("a non-place entry in the second column");
     expect(() => assertPlacesOnly([PROJECT])).not.toThrow();
+  });
+});
+
+// ---- E2 · status strip ------------------------------------------------------------------------------------------------
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/inventory",
+  useSearchParams: () => new URLSearchParams(),
+}));
+afterEach(() => {
+  cleanup();
+  router.push.mockReset();
+  router.replace.mockReset();
+});
+
+const STATUS = "Listing.standardStatus";
+const ALL = `Tất cả ${label("Listing").toLocaleLowerCase("vi")}`;
+/** Written ahead: «Tất cả hàng», then the statuses in the order of the label file. */
+const CHIPS = [ALL, ...STATUS_ORDER.map((s) => statusLabel(s))];
+const PLACE: ColumnFilters = {
+  "Listing.subdivisionName": ["[Dự án A]"],
+  "Listing.buildingName": ["[Toà A]"],
+};
+
+/** The chips as drawn: name and pressed state. */
+function chips(): { name: string; pressed: boolean }[] {
+  return screen.getAllByRole("button").map((b) => ({
+    name: b.textContent!.trim(),
+    pressed: b.getAttribute("aria-pressed") === "true",
+  }));
+}
+
+/** Throws when a chip's name carries a number. */
+function assertNoCount(names: readonly string[]): void {
+  const counted = names.find((n) => /\d/.test(n));
+  if (counted !== undefined) throw new Error(`chip ${counted} shows a count`);
+}
+
+/** Throws when taking a status dropped the picked place or another filter. */
+function assertPlaceKept(status: string, before: ColumnFilters, after: ColumnFilters): void {
+  for (const [field, value] of Object.entries(before)) {
+    if (field === STATUS) continue;
+    if (JSON.stringify(after[field as keyof ColumnFilters]) !== JSON.stringify(value))
+      throw new Error(`chip ${status} dropped the place`);
+  }
+}
+
+/** AC-2: a chip taken while a saved view is open keeps that view's arrangement; only the status filter changes. */
+function assertViewKept(status: string, open: GridView, after: GridView | undefined): void {
+  const rest = (v: GridView) => {
+    const { [STATUS]: _status, ...filters } = v.filters;
+    void _status;
+    return JSON.stringify({ ...v, filters });
+  };
+  if (after === undefined || rest(after) !== rest(open))
+    throw new Error(`chip ${status} dropped the open view`);
+}
+
+describe("status strip", () => {
+  const CASES: [string, ColumnFilters, string | null][] = [
+    ["no status filter", {}, ALL],
+    ...STATUS_ORDER.map((s): [string, ColumnFilters, string | null] => [
+      `only ${s}`,
+      { [STATUS]: [s] },
+      statusLabel(s),
+    ]),
+    ["two statuses", { [STATUS]: [STATUS_ORDER[0]!, STATUS_ORDER[1]!] }, null],
+  ];
+
+  it("cases written ahead: none, each status, two", () => {
+    expect(CASES).toHaveLength(STATUS_ORDER.length + 2);
+    expect(STATUS_ORDER).toHaveLength(6);
+  });
+
+  it.each(CASES)("%s lights the expected chip", (_, filters, wanted) => {
+    render(<StatusStrip lit={litStatus(filters)} onPick={() => {}} />);
+    const drawn = chips();
+    expect(drawn.map((c) => c.name)).toEqual(CHIPS);
+    expect(drawn.filter((c) => c.pressed).map((c) => c.name)).toEqual(wanted ? [wanted] : []);
+    assertNoCount(drawn.map((c) => c.name));
+  });
+
+  it("a chip asks once for its status, «Tất cả hàng» for none, and nothing navigates", () => {
+    const onPick = vi.fn();
+    render(<StatusStrip lit={null} onPick={onPick} />);
+    fireEvent.click(screen.getByRole("button", { name: statusLabel("Active") }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenLastCalledWith("Active");
+    fireEvent.click(screen.getByRole("button", { name: ALL }));
+    expect(onPick).toHaveBeenCalledTimes(2);
+    expect(onPick).toHaveBeenLastCalledWith(null);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("taking a status changes the status filter only; «Tất cả hàng» drops it only", () => {
+    const before: ColumnFilters = {
+      ...PLACE,
+      "Listing.listPrice": ">2000000000",
+      [STATUS]: ["Hold"],
+    };
+    const active = filtersWithStatus(before, "Active");
+    expect(active[STATUS]).toEqual(["Active"]);
+    assertPlaceKept("Active", before, active);
+    const all = filtersWithStatus(before, null);
+    expect(STATUS in all).toBe(false);
+    assertPlaceKept(ALL, before, all);
+    expect(litStatus(all)).toBeNull();
+  });
+
+  it("a chip taken while a saved view is open keeps the view's arrangement, nothing navigates", () => {
+    // A stand-in saved view: the sample company keeps none (saved views need the database).
+    const open: GridView = {
+      filters: { ...PLACE, "Listing.listPrice": ">2000000000", [STATUS]: ["Hold"] },
+      sort: [{ field: "Listing.listPrice", direction: "desc" }],
+      grouped: true,
+      hidden: ["Listing.unitNumber"],
+    };
+    const { result } = renderHook(() =>
+      useGeoPlace({ tree: undefined, rows: [], columns: [], view: open, active: false }),
+    );
+    act(() => result.current.pickStatus("Active"));
+    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
+    assertViewKept(statusLabel("Active"), open, result.current.view);
+    act(() => result.current.pickStatus(null));
+    expect(STATUS in (result.current.view?.filters ?? {})).toBe(false);
+    assertViewKept(ALL, open, result.current.view);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("the checks fail on a count, a dropped place", () => {
+    expect(() => assertNoCount([ALL, "Đang bán 12"])).toThrow("chip Đang bán 12 shows a count");
+    expect(() =>
+      assertPlaceKept("Active", { ...PLACE, [STATUS]: ["Hold"] }, { [STATUS]: ["Active"] }),
+    ).toThrow("chip Active dropped the place");
+    const open: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
+    expect(() => assertViewKept("Đang bán", open, undefined)).toThrow(
+      "chip Đang bán dropped the open view",
+    );
+    expect(() =>
+      assertViewKept("Đang bán", open, { ...open, filters: { [STATUS]: ["Active"] } }),
+    ).toThrow("chip Đang bán dropped the open view");
   });
 });

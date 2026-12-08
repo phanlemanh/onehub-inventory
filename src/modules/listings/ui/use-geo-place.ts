@@ -5,16 +5,19 @@
 // typed — is written to the address as `?place=` (by use-filter-address.ts), so the column lights that place and a
 // reload or copied link opens it.
 // Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
+// Row IA-3 (AC-2): the status chips above the grid take a status the same way, also while a saved view is open.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
 import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
+import type { ListingStandardStatus } from "@/generated/ontology";
 
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { inventoryFiltersFrom } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
+import { filtersWithStatus } from "./status-strip";
 
 export interface GeoPlace {
   /** Goes up by one each time a place or a status entry is taken in place; the grid keys its region on it. */
@@ -25,6 +28,11 @@ export interface GeoPlace {
   place: string | null | undefined;
   /** True while another entry's address is being opened: nothing may write the address until it has arrived. */
   held: () => boolean;
+  /**
+   * Takes a status chip in place (row IA-3, AC-2): only the status filter changes, null drops it; the place, the other
+   * filters, the sort and an open saved view stay.
+   */
+  pickStatus: (status: ListingStandardStatus | null) => void;
 }
 
 /** The status column, filtered by the status entries of the second column (row 2a). */
@@ -136,7 +144,18 @@ export function useGeoPlace({
     return leaving.current !== null;
   }, []);
 
+  const pickStatus = useCallback((status: ListingStandardStatus | null) => {
+    const current = latest.current;
+    if (current === null) return;
+    setState((s) => ({
+      picked: s.picked + 1,
+      view: { ...current, filters: filtersWithStatus(current.filters, status) },
+      at: reopenedNow.current,
+    }));
+  }, []);
+
   return {
+    pickStatus,
     picked: state.picked,
     view: state.at === reopened ? state.view : undefined,
     place,
