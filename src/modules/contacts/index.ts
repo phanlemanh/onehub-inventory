@@ -4,3 +4,6 @@
 export * from "./sample";
 export * from "./phone";
 export * from "./owners";
+// Row 13a (`lien-he-tren-luoi`): the company's contacts as the list and the record share them.
+export * from "./contacts";
+export * from "./contact-rows";

@@ -8,14 +8,56 @@ properties:
   fullName: { type: string, pii: true, display: person, reso: FullName }
   contactTypes: { type: string, required: true, display: select, reso: ContactType }
   phones: { type: string, pii: true, display: phone, reso: "MobilePhone, HomePhone, OtherPhone" }
-  ownerMemberKey: { type: string }
+  ownerMemberKey:
+    {
+      type: uuid,
+      reso: OwnerMemberKey,
+      description: "The member in charge; the adder until a team lead hands it over",
+    }
+  phoneTail:
+    {
+      type: string,
+      description: "Last three digits of the first number, the only part a list carries",
+    }
+  phoneCount: { type: integer, description: "How many numbers the contact keeps" }
+  email: { type: string, pii: true, display: text, reso: Email }
+  leadSource:
+    {
+      type: enum,
+      values: [Referral, SocialZalo, SocialFacebook, Portal, Canvass, Other],
+      display: select,
+      reso: LeadSource,
+    }
+  notes: { type: text, pii: true, display: text, reso: Notes }
+  version: { type: integer, display: none }
+  createdBy: { type: uuid, display: none }
+  createdAt: { type: datetime, display: datetime }
+  removedAt: { type: datetime, display: none }
+  removedBy: { type: uuid, display: none }
+  mergedInto: { type: ref, target: Contact, display: none }
 
 rules:
   - id: one-number-one-contact
     description: >-
-      Inside one company a phone number belongs to one contact; recording a number that a contact already has links that
-      contact (row 13). Numbers are kept as ten digits starting with 0.
+      Inside one company a phone number belongs to one active contact; recording a number that a contact already has
+      links that contact (row 13). Numbers are kept as ten digits starting with 0. A removed or merged contact frees its
+      numbers (row 13a).
     implemented_in: src/modules/contacts/phone.ts
+  - id: removal-keeps-the-row
+    description: >-
+      Removing a contact marks it removed (who, when) and leaves the lists; the row stays. A contact that is still the
+      owner of a listing is not removed (row 13a, Hỏi-4 lối C).
+    implemented_in: src/modules/contacts/contacts-http.ts
+  - id: merge-points-at-the-kept
+    description: >-
+      Merging B into A keeps A and removes B with merged_into = A; A takes B's other numbers, types, listings it owns, and
+      fills its own empty email and lead source from B. A number of B looks up to A (row 13a).
+    implemented_in: src/modules/contacts/contacts-http.ts
+  - id: in-charge-decides-own
+    description: >-
+      «Own» scope of updateContact and removeContact is a contact one is in charge of (ownerMemberKey); only updateContact
+      for the company hands a contact over. Full numbers come only through app.contact_phones (row 13a, Hỏi-1, Hỏi-2).
+    implemented_in: db/migrations/028_lien_he_tren_luoi.sql
 
 code:
   model: src/modules/contacts/
@@ -26,10 +68,10 @@ wiki: wiki/entities/contact.md
 # co = an action of ontology/actions.yaml (a planned one names the row that opens it), hang = a roadmap row will do it,
 # khong = deliberately absent, with the owner's gate line in duyet. Cells as approved at the 1t scope gate.
 vong_doi:
-  them: { co: createContact, hang: "13a" }
-  xem: { co: viewContacts, hang: "13a" }
-  sua: { co: updateContact, hang: "13a" }
-  go: { co: removeContact, hang: "13a" }
+  them: { co: createContact }
+  xem: { co: viewContacts }
+  sua: { co: updateContact }
+  go: { co: removeContact }
   rieng:
-    gop: { co: mergeContacts, hang: "13a" }
+    gop: { co: mergeContacts }
     xoa_du_lieu_ca_nhan: { co: eraseContactPersonalData, hang: "18b" }

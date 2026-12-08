@@ -18,6 +18,8 @@ export const PHONE_SEPARATOR = ", ";
 export const CONTACT_TYPE_SEPARATOR = ", ";
 export const SAMPLE_NAME_PREFIX = "[Tên]";
 export const SAMPLE_NAME_SUFFIX = " · MAU";
+/** The start of the one long sample name: five placeholders, longer than the name column at 1440 px. */
+export const SAMPLE_LONG_NAME = Array.from({ length: 5 }, () => SAMPLE_NAME_PREFIX).join(" ");
 const SAMPLE_PHONE = /^0900 000 0\d\d$/;
 
 export const SAMPLE_OWNER_COUNT = 40;
@@ -62,7 +64,8 @@ export function buildSampleContacts(input: {
     contacts.push({
       id: sampleId(CONTACT_ID_KIND.contact, i + 1),
       companyId: input.companyId,
-      fullName: `${SAMPLE_NAME_PREFIX} ${LABELS.Seller.pref} ${two(i + 1)}${SAMPLE_NAME_SUFFIX}`,
+      // The last seller has a long full name, so the grid has a name it cuts at every width (state long-text).
+      fullName: `${i === SAMPLE_OWNER_COUNT - 1 ? SAMPLE_LONG_NAME : SAMPLE_NAME_PREFIX} ${LABELS.Seller.pref} ${two(i + 1)}${SAMPLE_NAME_SUFFIX}`,
       contactTypes:
         i === 4 || i === 5 ? ["Seller", "Buyer"].join(CONTACT_TYPE_SEPARATOR) : "Seller",
       phones: phones.join(PHONE_SEPARATOR),

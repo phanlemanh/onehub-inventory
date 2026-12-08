@@ -64,6 +64,8 @@ CA_SQL=(
   gan-tu-can-cho-theo-san
   anh-can-theo-san
   anh-noi-bo-theo-vai
+  lien-he-dau-mo-so-theo-san
+  lien-he-vong-doi
   muc-thue-phi
 )
 CA_LENH=(
@@ -112,7 +114,7 @@ pha_thu_tep() {
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo ;;
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
-        chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san ;;
+        chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -169,6 +171,8 @@ pha_thu_ghim() {
     chu-nha-khong-cua-minh) printf '%s\n' "HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ" ;;
     lien-he-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true" ;;
+    lien-he-dau-mo-so-khong-dieu-kien-san)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;
   esac
 }
 
