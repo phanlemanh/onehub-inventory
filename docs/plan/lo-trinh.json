@@ -2369,6 +2369,218 @@
         "tests/db/chu-khong-sieu-cap.db.test.ts",
         "docs/plan/dot-nen/giu-quyen.txt"
       ]
+    },
+    {
+      "ma": "ZL-1",
+      "cau_giao": "Quản trị sàn nối Zalo của sàn bằng quét mã, thấy kết nối còn sống hay đã mất, và ngắt được",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Số Zalo của sàn», và «Dựng chạy thử nghiệm với môi trường hiện nay, khi đi vào quy mô trên nhiều sàn thì hạ tầng máy chủ hoàn toàn ở Việt Nam.» Mọi hàng sau của đợt đứng trên kết nối này, và rủi ro kỹ thuật của lối nối không chính thức nằm cả ở đây nên làm trước",
+      "hang": "T3",
+      "dung_tren": [
+        "9",
+        "22"
+      ],
+      "slug": "noi-zalo-cua-san",
+      "bat_khi": "Trên bản thử, với một số Zalo thử: quét mã xong thì trạng thái thành «đã nối» và một tin nhắn tới số ấy được ghi nhận trong vòng một phút; dịch vụ bị dừng rồi chạy lại thì tự nối lại, không phải quét lại; phiên bị Zalo thu hồi thì trạng thái thành «hết phiên» và Quản trị sàn thấy lời báo ngay trong sản phẩm; chỉ Quản trị sàn thấy nút nối và ngắt; chìa phiên được mã hoá, không nằm trong bảng dữ liệu của sàn, không hiện trong nhật ký; sàn này không đọc được kết nối của sàn khác; không dòng mã nào tự gửi tin",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "KN1",
+        "KN2",
+        "KN3"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "services/zalo/**",
+        "src/app/(app)/settings/**",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là đăng nhập (phiên Zalo của sàn); quyền dùng vai Quản trị sàn có sẵn. Thư mục services/zalo và mô-đun messaging là dự kiến: cần dòng mới trong architecture/modules.yaml và một trang quyết định. Chữ của SP-3 còn nói «tài khoản Zalo của chính mình»: chủ kho sửa trước Cổng Bằng chứng của hàng này"
+    },
+    {
+      "ma": "ZL-2",
+      "cau_giao": "Đầu chủ mở Hộp thư, đọc tin chủ nhà của căn mình giữ nhắn tới Zalo của sàn, và tự bấm gửi câu trả lời",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Chủ nhà trước», «Lối A» (Hộp thư là một màn riêng), «Ở lại sàn», «Không, tên chỉ trong sổ». Đây là hàng đầu tiên người dùng thấy được hộp thư; ai thấy cuộc nào lấy từ người giữ căn đã có, chưa thêm quyền mới",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "13"
+      ],
+      "slug": "hop-thu-doc-va-tra-loi",
+      "bat_khi": "Tin chủ nhà nhắn tới hiện trong cuộc trò chuyện của đúng liên hệ theo số điện thoại; Đầu chủ chỉ thấy cuộc của chủ nhà có căn mình giữ; mỗi tin đi là một lần bấm «Gửi» và mang tên người bấm, chủ nhà không thấy tên ấy; tin gửi lỗi nói rõ là chưa đi và không tự gửi lại; đánh dấu Xong thì không gửi gì, chủ nhà nhắn lại thì cuộc tự mở lại; ghi chú nội bộ lưu trong cuộc và không có đường ra ngoài; chưa nối Zalo thì màn nói rõ và chỉ tới người nối được; người nghỉ việc thì cuộc trò chuyện vẫn ở sàn; chạy được ở khổ 360 và giao diện tối",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT1",
+        "HT2",
+        "HT3",
+        "HT4"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/app/(app)/inbox/**",
+        "src/app/(app)/nav.ts",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau"
+    },
+    {
+      "ma": "ZL-3",
+      "cau_giao": "Trưởng nhóm thấy cuộc trò chuyện chưa giao, giao cho một người, và mỗi vai chỉ thấy đúng phần của mình trong Hộp thư",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "9e",
+        "18a"
+      ],
+      "slug": "hop-thu-giao-va-quyen",
+      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT5",
+        "HT6",
+        "HT7"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/identity/**",
+        "src/app/(app)/inbox/**",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là quyền"
+    },
+    {
+      "ma": "ZL-4",
+      "cau_giao": "Đầu chủ ghi số chủ nhà thì thấy số ấy có Zalo không, và tự bấm gửi lời mời kết bạn từ Zalo của sàn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Cơ hội Z3 ở docs/zalo-inbox/co-hoi.md: chủ nhà mới chưa là bạn của số sàn thì chưa nhắn được trọn vẹn; biết ngay số có Zalo đỡ một lần hỏi. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "13"
+      ],
+      "slug": "so-co-zalo-va-ket-ban",
+      "bat_khi": "Ở chỗ ghi số chủ nhà, số có Zalo thì hiện tên và ảnh Zalo để đối chiếu, số không có thì nói rõ; tên và ảnh ấy chỉ hiện tại chỗ, không lưu; chưa là bạn thì có «Kết bạn» kèm lời chào người soạn, mỗi lời mời một lần bấm; đã mời thì thấy «đã mời», không mời lại được ngay; chưa nối Zalo thì chỗ ấy không hiện gì thừa; không có lối tra hàng loạt nhiều số một lần",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z3"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/contacts/**"
+      ]
+    },
+    {
+      "ma": "ZL-5",
+      "cau_giao": "Đầu chủ bấm «Nhắn» ở một việc của Hôm nay, sửa câu hỏi điền sẵn rồi tự bấm gửi, và thấy câu trả lời của chủ nhà ngay ở việc ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "14"
+      ],
+      "slug": "nhan-chu-nha-tu-hom-nay",
+      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z1"
+      ],
+      "vung": [
+        "src/modules/workspace/**",
+        "src/modules/messaging/**"
+      ]
+    },
+    {
+      "ma": "ZL-6",
+      "cau_giao": "Đầu chủ bấm một lần để ghi câu trả lời của chủ nhà thành kết quả cuộc gọi mà máy gợi ý",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Cơ hội Z2, bậc giá trị cao: chủ nhà nhắn «vẫn giữ giá» hay «bớt còn 3,3 tỷ» thì căn được xác nhận ngay, không phải chép tay. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-5",
+        "14a"
+      ],
+      "slug": "tra-loi-thanh-ket-qua-goi",
+      "bat_khi": "Tin trả lời của chủ nhà có một gợi ý kết quả («Còn», «Đổi giá chào thành …») cho đúng căn; người bấm thì mới ghi, ghi như một kết quả cuộc gọi và tính là vừa xác nhận căn; người sửa được gợi ý trước khi ghi và bỏ qua được; máy không chắc thì không gợi ý; máy từ chối hay lỗi thì người vẫn ghi tay như thường; không gì được gửi ra ngoài; nội dung tin không vào nhật ký của máy; bộ đo trên tin mẫu có đáp án đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z2"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/listings/**",
+        "src/ai/**",
+        "evals/**"
+      ]
+    },
+    {
+      "ma": "ZL-7",
+      "cau_giao": "Đầu chủ kèm thẻ căn vào tin nhắn và đưa ảnh chủ nhà gửi vào ảnh của căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-08: «Có, vào ảnh Nội bộ». Thẻ căn và ảnh là hai chiều nối cuộc trò chuyện với căn: thẻ đi ra chỉ mang phần gửi được, ảnh đi vào thì vào nhóm Nội bộ trước",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "15"
+      ],
+      "slug": "the-can-va-anh-chu-gui",
+      "bat_khi": "Thẻ căn kèm vào tin chỉ mang phần gửi được, dựng từ luật che, không lấy từ dữ liệu nội bộ; ảnh chủ nhà gửi có nút đưa vào ảnh của căn, chọn được căn khi chủ nhà có nhiều căn; ảnh vào nhóm Nội bộ và chỉ sang «Gửi được» khi người phụ trách chuyển; ảnh đã đưa mang dấu và không đưa trùng; ảnh hỏng hay quá cỡ thì nói rõ; ảnh vào rồi thì điều kiện Sẵn sàng bán của căn tính lại như ảnh tải tay",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT8",
+        "Z4"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/listings/**"
+      ]
+    },
+    {
+      "ma": "ZL-8",
+      "cau_giao": "Đầu khách gửi các căn đã chọn qua Zalo của sàn ngay trong ngăn «Gửi cho khách», kèm ảnh, tin và link, và thấy lần gửi ở Đã gửi",
+      "vai": "Đầu khách",
+      "tieu_chi": 10,
+      "vi_sao": "Ý của chủ kho 2026-12-08: «nếu tích hợp zalo thì bảng hàng có thể copy mang luôn cả thông tin và hình ảnh để gửi cho người dùng», rồi «Dựng thử cho tôi cùng ngăn» và «Mở sẵn như vậy». Đối chiếu với hàng 16 ở docs/zalo-inbox/co-hoi.md mục 6: không lệch quyết định nào, dùng lại ngăn, chữ và quyền của hàng 16",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "ZL-4",
+        "16",
+        "17",
+        "18"
+      ],
+      "slug": "gui-can-qua-zalo-cua-san",
+      "bat_khi": "Ngăn «Gửi cho khách» của hàng 16 có thêm «Gửi qua»: bảng chia sẻ của máy, hay Zalo của sàn; sàn đã nối Zalo thì mở sẵn ở «Zalo của sàn · Ảnh, tin và link», chưa nối thì chỉ có lối của hàng 16; ba cách gửi là ảnh, tin và link, chỉ ảnh và tin, chỉ link; ảnh và tin chỉ mang phần gửi được; người thấy trước đúng thứ người nhận sẽ thấy; mỗi người nhận một lần bấm, không gửi nhóm; người nhận chưa là bạn thì chỉ sang kết bạn; quá ngưỡng số căn kèm ảnh thì nói rõ và gợi ý chỉ gửi link; lần gửi hiện ở Đã gửi cùng chỗ với lần gửi của hàng 16, có dấu tin đã đến hay chưa",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z7",
+        "GC1"
+      ],
+      "vung": [
+        "src/modules/sharing/**",
+        "src/modules/messaging/**"
+      ],
+      "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai)"
     }
   ],
   "chan_troi": [
@@ -2501,6 +2713,76 @@
         "R1"
       ],
       "mo_lai_khi": "Có sàn mang dữ liệu thật ở Quỹ hàng cần đưa sang"
+    },
+    {
+      "ma": "ZH1",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ hẹn xem nhà trên hồ sơ căn và tạo nhắc hẹn trong cuộc trò chuyện Zalo",
+      "ly_do": "Lịch xem chưa có trong Inventory, và Zalo tự nhắc chủ nhà vào giờ hẹn nên chủ kho cần xét với luật «người luôn bấm gửi»",
+      "phu": [
+        "Z5"
+      ],
+      "mo_lai_khi": "Lộ trình có hàng lịch xem và chủ kho đã xét việc Zalo tự nhắc"
+    },
+    {
+      "ma": "ZH2",
+      "dot": "zalo-1",
+      "cau_giao": "Quản trị sàn soạn câu mẫu của sàn, người nhắn chèn vào ô soạn",
+      "ly_do": "Bậc giá trị vừa; chưa biết người dùng gõ lặp câu nào",
+      "phu": [
+        "Z6"
+      ],
+      "mo_lai_khi": "Hộp thư dùng thật hai tuần và thấy cùng một câu được gõ lặp"
+    },
+    {
+      "ma": "ZH3",
+      "dot": "zalo-1",
+      "cau_giao": "Người cầm điện thoại của số sàn thấy nhãn theo người được giao trên Zalo",
+      "ly_do": "Bậc giá trị thấp",
+      "phu": [
+        "Z8"
+      ],
+      "mo_lai_khi": "Có trả lời trùng giữa điện thoại của số sàn và Hộp thư"
+    },
+    {
+      "ma": "ZH4",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ hoãn một cuộc trò chuyện tới giờ và được nhắc",
+      "ly_do": "Chưa có trong mẫu; Hôm nay đã là nơi nhắc việc",
+      "phu": [
+        "HT9"
+      ],
+      "mo_lai_khi": "Hộp thư dùng thật cho thấy cuộc bị quên khi chủ nhà hẹn trả lời sau"
+    },
+    {
+      "ma": "ZH5",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu khách đọc và trả lời khách của mình trong Hộp thư",
+      "ly_do": "Chủ kho chọn «Chủ nhà trước»; quan hệ với khách thuộc ai chưa chốt",
+      "phu": [
+        "GC2"
+      ],
+      "mo_lai_khi": "Hàng ZL-8 dùng thật và chủ kho mở Hộp thư cho phía khách"
+    },
+    {
+      "ma": "ZH6",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ duyệt căn chờ khớp mà máy đọc từ bài trong nhóm môi giới",
+      "ly_do": "Dữ liệu cá nhân của người ngoài sàn và điều khoản Zalo nặng; chủ kho cần xét riêng",
+      "phu": [
+        "Z9"
+      ],
+      "mo_lai_khi": "Chủ kho xét riêng và cho mở"
+    },
+    {
+      "ma": "ZH7",
+      "dot": "zalo-1",
+      "cau_giao": "Dịch vụ giữ kết nối Zalo chạy hoàn toàn trên hạ tầng ở Việt Nam",
+      "ly_do": "Chủ kho 2026-12-08: chạy thử với môi trường hiện nay, nhiều sàn thì hạ tầng ở Việt Nam; hôm nay mới có một sàn",
+      "phu": [
+        "KN4"
+      ],
+      "mo_lai_khi": "Sàn thứ hai nối Zalo của sàn"
     }
   ],
   "da_bac": [
