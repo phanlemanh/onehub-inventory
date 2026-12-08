@@ -899,8 +899,12 @@ test("chup them can tren luoi", async ({ browser }, info) => {
 
   // Row 5's overflow, on the price column of the second row from the bottom.
   await openInventory(page);
+  // The grid draws only the rows in view: bring the bottom in first, or the second row from the bottom of the drawn
+  // rows is a row in the middle of this world's list and the paste lands on four units with nothing left over.
+  await reachAddRow(page);
   const start = dataRows(page).nth(-2).locator('td[data-col-id="Listing.listPrice"]');
   await start.click({ position: { x: 3, y: 3 } });
+  await expect(start).toHaveAttribute("data-cell-focused", /.*/);
   await pasteText(
     page,
     tsv([[formatMoney(4_200_000_000)], [formatMoney(4_300_000_000)], ["4,4 tỷ"], ["4,5 tỷ"]]),
