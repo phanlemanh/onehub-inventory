@@ -55,7 +55,6 @@ evals:
     layer: ui-observed
     cmd: config:executors.ui-check
     ref: config:executors.ui-check
-    long_running: 40
     paths: ["tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts", "src/modules/listings/ui/**", "src/components/candidate/**", "src/modules/imports/**", "_acceptance/tin-rao-giu-gia-tri-rieng/evals.yaml", "_acceptance/tin-rao-giu-gia-tri-rieng/rang/**"]
     steps:
       - "Start a throwaway Postgres (`make db-up DB_LANE=<lane> DB_PORT=<port>` on a lane no other run uses) and check `docker exec onehub-inventory-db-<lane> psql -U postgres -tAc \"select count(*) from pg_database where datname like 'cach_ly_%'\"` prints 0."
