@@ -1,10 +1,23 @@
 {
  "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
  "base": "769290f93846f3c8769b2361c71d1a674fe1e417",
- "den": "ff4c8fed5276e02d27a4d05e93c06bfe74b8242b",
+ "den": "2ab965bf9505bbfc4623e518afb15d1917f74656",
  "sua_tep_luat": {
   "may": [],
   "nguoi": []
  },
- "cham": []
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/muc-thue-phi-bo-ep-rls.sql",
+   "dong": 4,
+   "chu": "alter table company_fee_schedule_versions no force row level security;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/muc-thue-phi-bo-ep-rls.sql",
+   "dong": 5,
+   "chu": "alter table company_fee_schedule_versions disable row level security;"
+  }
+ ]
 }

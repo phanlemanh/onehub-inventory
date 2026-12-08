@@ -2,20 +2,16 @@
 schema_version: 2
 feature_slug: lien-he-tren-luoi
 verdict: REJECT
-failed_evals: [E11]
+failed_evals: ["E11"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ff4c8fed5276e02d27a4d05e93c06bfe74b8242b
+verified_commit: 2ab965bf9505bbfc4623e518afb15d1917f74656
 human_signoff:
 ---
 
 # Evidence Report: lien-he-tren-luoi
-
-Round 7. Một eval không đạt: E11 (AC-9, bước chấm khuôn in dòng «lệch:» cho tệp thuộc nhóm luoi). Các eval E1-E10, E12 và E9U đạt, ba lệnh suite đạt.
-
-Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là lệnh của E11.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -36,142 +32,157 @@ Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là lện
 ## Evidence
 
 - eval: E1
-  run_id: minted-lien-he-tren-luoi-E1-r7
+  run_id: minted-lien-he-tren-luoi-E1-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E2
-  run_id: minted-lien-he-tren-luoi-E2-r7
+  run_id: minted-lien-he-tren-luoi-E2-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: minted-lien-he-tren-luoi-E3-r7
+  run_id: minted-lien-he-tren-luoi-E3-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E4
-  run_id: minted-lien-he-tren-luoi-E4-r7
+  run_id: minted-lien-he-tren-luoi-E4-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E5
-  run_id: minted-lien-he-tren-luoi-E5-r7
+  run_id: minted-lien-he-tren-luoi-E5-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E6
-  run_id: minted-lien-he-tren-luoi-E6-r7
+  run_id: minted-lien-he-tren-luoi-E6-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E7
-  run_id: minted-lien-he-tren-luoi-E7-r7
+  run_id: minted-lien-he-tren-luoi-E7-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E8
-  run_id: minted-lien-he-tren-luoi-E8-r7
+  run_id: minted-lien-he-tren-luoi-E8-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
-    (không có dòng tóm tắt; lệnh kết thúc sạch)
+    (không có dòng tóm tắt; lệnh kết thúc bình thường)
 
 - eval: E9
-  run_id: minted-lien-he-tren-luoi-E9-r7
+  run_id: minted-lien-he-tren-luoi-E9-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     proof-gate: mọi màn đang mở đã chứng minh đúng lối
 
 - eval: E9U
-  run_id: 20261208020737
+  run_id: minted-lien-he-tren-luoi-E9U-r8
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-08T02:07:37Z
-  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/.acceptance-runs/lien-he-tren-luoi/s4-ui/20261208020737/E9U-step1.png
+  verified_at: 2026-12-08T06:53:51Z
+  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/.acceptance-runs/lien-he-tren-luoi/s4-ui/20261208065351/E9U-luoi-1440.png
   observed: |
-    luoi-1440: head "Lien he > Tat ca lien he" with blue "Them lien he" at right; table with toolbar (50 dong, Cot, Toan man hinh), filter row, 8 columns plus "..." column at right edge, So column "•••• ••• 001 +1 so", footer "50 dong"; no text cut. luoi-360: same head, "Them lien he" primary; Ten column pinned with "[Ten] Chu ban..." cut, So column a narrow strip showing "001 +1 s", "..." column at right edge, bottom nav. luoi-toi-1440/360: same in dark, readable; 360 shows Loai strip. menu-mo-1440/360: filter chip, one row, menu with Sua, Gop voi..., divider, red "Xoa lien he" last. ho-so-1440/360: record panel with title, Sua, fields (So "•••• ••• 001 +1 so" with "Hien so"), title cut at 360 only with full name in Ten field. ho-so-sua-1440/360: form with fields, "Thoi" and blue "Luu lien he" at bottom. nhap-1440/360: "Lien he moi" with "Ban nhap" badge, empty form, "Thoi / Luu lien he" at bottom. hop-gop-1440/360: dialog "Gop lien he" with explanation incl. cannot be undone, list showing last three digits, "Thoi" and "Gop lien he". hop-xoa-1440/360: dialog "Ban chac muon xoa lien he?", default blue "Xoa lien he" button plus "Thoi". khong-quyen-1440/360: heading "Khong du quyen", one explanation, "Ve trang dau" button, no rows or counts. All consistent with Expected.
+    I opened all 18 frames with Read.
+    luoi-1440: page head "Liên hệ > Tất cả liên hệ" with the blue "Thêm liên hệ" button at top right; a "Liên hệ" frame holding the toolbar (50 dòng, Cột, Toàn màn hình); headings with a filter row; columns #, Tên, Loại, Số ("•••• ••• 001 +1 số"), Chủ nhà căn, Người phụ trách, Nguồn, Ngày tạo, then «…»; footer "50 dòng". No clipped text.
+    luoi-360: the same head and primary button; Tên column pinned with "[Tên] Chủ bán…" cut by "…" and its filter box; a narrow strip with partial headings and "001 +1 s"; «…» column; footer; bottom navigation bar.
+    luoi-toi-1440 and luoi-toi-360: the same layout in dark theme with readable contrast. At 360 the strip shows a partial "Loại liên" and "Chủ bán".
+    menu-mo-1440 and menu-mo-360: one row filtered; the «…» menu open with Sửa, Gộp với…, a separator, then "Xoá liên hệ" in red. At 360 the filter chip wraps over two lines and the Tên filter text "[Tên] Người mua" is cut at the box edge.
+    ho-so-1440 and ho-so-360: the record panel with the title and the fields (Tên, Loại, Số "•••• ••• 001 +1 số" with "Hiện số", Email, Chủ nhà căn, Người phụ trách, Nguồn, Ghi chú, Người tạo, Ngày tạo) and the "Sửa" button. At 360 the title is cut to "[Tên] Chủ bá…" and the full name sits in the Tên field below.
+    ho-so-sua-1440 and ho-so-sua-360: edit form with the bottom bar "Thôi" and a blue "Lưu liên hệ". Same at 360.
+    nhap-1440 and nhap-360: "Liên hệ mới" with a "Bản nháp" badge, the empty form, and the bottom bar "Thôi / Lưu liên hệ".
+    hop-gop-1440 and hop-gop-360: dialog "Gộp liên hệ" saying the merge cannot be undone; search box, candidate list, "Thôi" and "Gộp liên hệ".
+    hop-xoa-1440 and hop-xoa-360: dialog "Bạn chắc muốn xoá liên hệ?" with "Thôi" and a default blue (not red) "Xoá liên hệ".
+    khong-quyen-1440 and khong-quyen-360: "Không đủ quyền" with "Về trang đầu"; no table row or count. The round Next.js dev badge is a dev-build overlay, not product content.
+    At 360 text is clipped only in the three allowed places (pinned Tên column and its filter box, the narrow strip between Tên and «…», the panel title). Every point answered YES; none contradicts Expected.
   network_observed: n-a (driver)
+  note: khung chưa vào evidence/ của hồ sơ — còn ở chỗ tạm /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/.acceptance-runs/lien-he-tren-luoi/s4-ui/20261208065351
 
 - eval: E12
-  run_id: minted-lien-he-tren-luoi-E12-r7
+  run_id: minted-lien-he-tren-luoi-E12-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E10
-  run_id: minted-lien-he-tren-luoi-E10-r7
+  run_id: minted-lien-he-tren-luoi-E10-r8
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/lien-he-tren-luoi/rang/chay.sh
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
-    (không có dòng tóm tắt; lệnh kết thúc sạch)
+    (không có dòng tóm tắt; lệnh kết thúc bình thường)
 
 - eval: E11
-  run_id: minted-lien-he-tren-luoi-E11-r7
+  run_id: minted-lien-he-tren-luoi-E11-r8
   exit_code: 1
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
   output: |
     bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
     lệch: src/app/(app)/contacts/page.tsx · khuôn DataRegion · nhóm luoi
-    22 tệp giao diện ngoài bản đồ
+    23 tệp giao diện ngoài bản đồ
+  note: eval đòi bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi; tệp contacts/page.tsx thuộc nhóm luoi bị báo lệch khuôn DataRegion nên eval đỏ.
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-lien-he-tren-luoi-SUITE-make_check-r7
+  run_id: minted-lien-he-tren-luoi-SUITE-make_check-r8
   exit_code: 0
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
 
 - cmd: npm run build
-  run_id: minted-lien-he-tren-luoi-SUITE-build-r7
+  run_id: minted-lien-he-tren-luoi-SUITE-build-r8
   exit_code: 0
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-lien-he-tren-luoi-SUITE-DATABASE_URL_make_e2e-r7
+  run_id: minted-lien-he-tren-luoi-SUITE-DATABASE_URL_make_e2e-r8
   exit_code: 0
-  verified_at: 2026-12-08T02:07:37Z
+  verified_at: 2026-12-08T06:53:51Z
+
+Lệnh fail không gắn eval: không có. Lệnh duy nhất có exit khác 0 là bước chấm khuôn, gắn với E11 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`).
 
 ## Known limits
 
@@ -179,11 +190,9 @@ Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là lện
 
 ## Analyst
 
-none — mọi eval feature đạt đều không có baseline đo được (n-a) nên không có eval nào được xác nhận là không-phân-biệt. E11 xanh trên baseline và đỏ trên bản đang kiểm: đây là hồi quy do feature gây ra, không phải lỗi harness.
+none — mọi eval feature đều có baseline n-a hoặc không xanh-cả-hai-phía (không có eval nào được xác nhận không-phân-biệt)
 
-Không có mục judgment trong round này, nên không có hội đồng chấm nào và không có human_override cần điền.
-
-Baseline không đo:
+Baseline khong do:
 - bash _acceptance/lien-he-tren-luoi/rang/chay.sh E1: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/lien-he-tren-luoi/rang/chay.sh E2: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/lien-he-tren-luoi/rang/chay.sh E3: bo qua baseline: tep _acceptance/lien-he-tren-luoi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 769290f93846f3c8769b2361c71d1a674fe1e417 — eval moi, chay tren code cu khong phan biet gi
@@ -198,8 +207,8 @@ Baseline không đo:
 
 ## Variance
 
-none — mọi eval đều chạy một lần và đồng nhất.
+none — mọi eval nhiều lần chạy đều đồng nhất (mọi eval chạy một lần, xác định)
 
 ## Iterations
 
-Round 7: E11 failed — bước chấm khuôn báo lệch khuôn DataRegion ở src/app/(app)/contacts/page.tsx (nhóm luoi), bản đồ nhóm ho-so-can đổi sau khi ghim. Returned to implementation.
+Round 8: E11 failed — bước chấm khuôn báo tệp src/app/(app)/contacts/page.tsx lệch khuôn DataRegion của nhóm luoi (bản đồ nhóm ho-so-can đổi sau khi ghim). Returned to implementation.
