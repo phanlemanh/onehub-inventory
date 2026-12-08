@@ -76,7 +76,8 @@ case "${1:-}" in
     ;;
   E3)
     log="$(mktemp)"
-    npx playwright test "$SO" -g "bốn khổ" --project=360 --project=414 --project=1024 --project=1440 \
+    # The sample company has no database: a blank DATABASE_URL keeps next dev out of database mode, as make e2e does.
+    DATABASE_URL= npx playwright test "$SO" -g "bốn khổ" --project=360 --project=414 --project=1024 --project=1440 \
       --repeat-each=3 --retries=0 --reporter=list | tee "$log"
     for w in 360 414 1024 1440; do ran "$log" "\[$w\].*bốn khổ" 3; done
     ;;
