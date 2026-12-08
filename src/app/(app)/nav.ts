@@ -12,7 +12,14 @@ import { inventoryStatusHref } from "@/modules/listings/ui";
 
 import type { Role } from "@/generated/ontology";
 
-import { APPEARANCE_HREF, MEMBERS_HREF, SETTINGS_ROUTE, settingsPartHref } from "./settings/routes";
+import {
+  APPEARANCE_HREF,
+  MEMBERS_HREF,
+  MY_COMPANIES_HREF,
+  PROFILE_HREF,
+  SETTINGS_ROUTE,
+  settingsPartHref,
+} from "./settings/routes";
 
 const icon = (Icon: typeof SendIcon) => createElement(Icon, { "aria-hidden": true });
 
@@ -96,8 +103,15 @@ const IMPORT_LINK: NavLink = {
   action: "importListings",
 };
 
-/** The person's own group (row IA-1): what each person sets for themselves. */
-const PERSON_LINKS: readonly NavLink[] = [{ href: APPEARANCE_HREF, title: label("Appearance") }];
+/**
+ * The person's own group (row IA-1): what each person sets for themselves — who they are, the look of the app, and the
+ * companies they belong to (row IA-2, the order of choice A on the information architecture page).
+ */
+const PERSON_LINKS: readonly NavLink[] = [
+  { href: PROFILE_HREF, title: label("Profile") },
+  { href: APPEARANCE_HREF, title: label("Appearance") },
+  { href: MY_COMPANIES_HREF, title: label("MyCompanies") },
+];
 
 /**
  * The company's group (row IA-1): the members (row 9b), then every part of the company layer (row 7e) with the import

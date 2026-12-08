@@ -18,8 +18,10 @@ const MEASURED = [
   "company-layer",
   "inventory",
   "members",
+  "my-companies",
   "nhap-tep",
   "not-found",
+  "profile",
   "sent",
   "today",
 ];

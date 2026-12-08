@@ -876,6 +876,16 @@ concepts:
     own: true
     pref: Giao diện
     en: Appearance
+  Profile:
+    kind: surface
+    own: true
+    pref: Hồ sơ của tôi
+    en: Profile
+  MyCompanies:
+    kind: surface
+    own: true
+    pref: Các sàn của tôi
+    en: My companies
   ColorMode:
     kind: field
     own: true

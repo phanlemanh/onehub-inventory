@@ -90,10 +90,13 @@ describe("tap-cap-bang-tich", () => {
     "not-found",
     // Row IA-1: the look of the app, the first place of the settings entry; every role opens it.
     "appearance",
+    // Row IA-2: the person's own profile and companies, in the same group; every role opens them.
+    "profile",
+    "my-companies",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("36 pairs, and every other screen of the register with its reason", () => {
+  it("44 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -129,10 +132,11 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(40);
+    expect(all).toHaveLength(48);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 36 (row IA-1 added the look of the app).
-    expect(pairs(ROOT).pairs).toHaveLength(36);
+    // Đối chứng: the same reader on the real register gives 44 (row IA-1 added the look of the app, row IA-2 the
+    // profile and the companies).
+    expect(pairs(ROOT).pairs).toHaveLength(44);
   });
 });
 
@@ -209,8 +213,10 @@ describe("thanh-ben-khop-so-man", () => {
       "/nhap-tep",
       "/sent",
       "/settings/appearance",
+      "/settings/companies",
       "/settings/company-layer",
       "/settings/members",
+      "/settings/profile",
     ]);
     expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });
