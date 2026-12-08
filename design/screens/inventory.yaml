@@ -10,6 +10,7 @@ vao: null
 nut:
   - saveView
   - editView
+  - removeView
   - createListing
   - updateListing
   - activateListing

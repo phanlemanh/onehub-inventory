@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at e7a669959611. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at e63ed6e2a17f. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -8,7 +8,7 @@ Written from the design ledgers at e7a669959611. Do not change it here: change a
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
@@ -185,7 +185,7 @@ Written from the design ledgers at e7a669959611. Do not change it here: change a
 - **TimelineItem** (atom), `src/components/reui/timeline.tsx`: step, render
 - **TimelineSeparator** (atom), `src/components/reui/timeline.tsx`: render
 - **TimelineTitle** (atom), `src/components/reui/timeline.tsx`: render
-- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, barAccount, search, columnOpen
+- **AppShell** (template), `src/components/templates/app-shell.tsx`: nav, roles, company, account, barAccount, search, columnOpen, columnWidth
 - **BottomBar** (template), `src/components/templates/app-shell/bottom-bar.tsx`: items, roles, account
 - **BottomBarRoom** (template), `src/components/templates/app-shell/bottom-bar.tsx`
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
@@ -193,7 +193,7 @@ Written from the design ledgers at e7a669959611. Do not change it here: change a
 - **PlaceCrumb** (template), `src/components/templates/app-shell/place-crumb.tsx`: title
 - **RailProvider** (template), `src/components/templates/app-shell/rail-provider.tsx`
 - **SecondColumnNav** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles
-- **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen
+- **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen, initialWidth
 - **NavSheetClose** (template), `src/components/templates/app-shell/sheet-close.tsx`
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
