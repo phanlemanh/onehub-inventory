@@ -142,7 +142,7 @@ const PLANTS = [
   ["tools/e2e_templates/e2e-templates.test.ts", 'const plant = "/proto/x?mo=menu";'],
   ["src/modules/company-config/ui/fee-part.tsx", 'const plant = <div data-part="thue-phi" />;'],
   ["tests/vai-man-so-man.test.ts", 'const plant = "design/screens/tuy-chinh-san.yaml";'],
-  ["src/app/(app)/company-layer/page.tsx", "const plant = query.phan;"],
+  ["src/app/(app)/settings/company-layer/page.tsx", "const plant = query.phan;"],
 ];
 
 function selfTest(root) {
