@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/templates/page-header";
 import InventoryPage from "../../inventory/page";
 import { ZALO_COPY } from "./copy";
 import { ROLES } from "./sample";
-import { SendPanel } from "./send";
+import { SendDrawer } from "./send";
 import { Board, FloatingInbox, InboxScreen, RecordChat, type Layout } from "./showcase";
 
 import type { Role } from "@/generated/ontology";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: ZALO_COPY.title };
 
 /**
  * Development-only clickable prototype of the Zalo inbox (docs/zalo-inbox/phan-tich.md). Query parameters fix the
- * options for screenshots: loi=a|b|c|g (the layout; g is «Gửi căn qua Zalo»), role=ListAgent|TeamLead|CompanyAdmin (who looks), noi=chua|roi (connected or not), mo=1 (layout C opens its panel),
+ * options for screenshots: loi=a|b|c|g (the layout; g is row 16's «Gửi cho khách» panel with «Zalo của sàn», qua=may starts on the share sheet), role=ListAgent|TeamLead|CompanyAdmin (who looks), noi=chua|roi (connected or not), mo=1 (layout C opens its panel),
  * board=hidden hides the prototype's board; layout B opens a unit record with the inventory's own ?record=<id>.
  */
 export default async function ZaloInboxProtoPage({ searchParams }: Props) {
@@ -43,16 +43,15 @@ export default async function ZaloInboxProtoPage({ searchParams }: Props) {
       </>
     );
   }
+  const inventory = <InventoryPage searchParams={searchParams} />;
   if (layout === "g") {
     return (
       <>
         {board}
-        <PageHeader title={ZALO_COPY.sendUnits.title} />
-        <SendPanel />
+        <SendDrawer startVia={q.qua === "may" ? "device" : "zalo"}>{inventory}</SendDrawer>
       </>
     );
   }
-  const inventory = <InventoryPage searchParams={searchParams} />;
   if (layout === "b") {
     return (
       <>

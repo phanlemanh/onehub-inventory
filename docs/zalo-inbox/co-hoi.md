@@ -90,15 +90,7 @@ sàn; mẫu dùng luật của khách cho cả hai. Mỗi lần bấm «Gửi» 
 
 ### Mẫu
 
-`/proto/zalo-inbox?loi=g`: ba căn chọn từ Bảng hàng, chọn người nhận, chọn cách gửi, xem trước đúng thứ người nhận thấy
-trong Zalo, bấm «Gửi 3 căn». Người nhận chưa là bạn Zalo của sàn thì chỉ có «Kết bạn» (Z3). Phần chọn căn trên Bảng hàng
-là việc của hàng 16 (lối C2, chọn dòng); mẫu chỉ vẽ bước sau đó.
-
-![Ảnh, tin và link, 1440 sáng](anh/gui-can-ca-hai-1440-sang.png)
-
-Đã chuyển, tối: [gui-can-ca-hai-1440-toi-da-chuyen.png](anh/gui-can-ca-hai-1440-toi-da-chuyen.png). Hai cách kia:
-[ảnh và tin](anh/gui-can-anh-tin-1440-sang.png), [chỉ link](anh/gui-can-chi-link-1440-sang.png). Điện thoại:
-[sáng](anh/gui-can-ca-hai-360-sang.png), [tối](anh/gui-can-ca-hai-360-toi.png).
+Bản đầu vẽ một màn riêng; chủ kho chọn làm **cùng ngăn «Gửi cho khách»** (10:02). Mẫu ở §7.
 
 ### Đường không cần nối Zalo
 
@@ -135,7 +127,7 @@ bảng chia sẻ của máy, qua Zalo của chính người gửi.
    cho một người» bằng ngăn «Gửi cho khách». Khi làm thật, gửi qua Zalo của sàn nên là **một cách gửi trong chính ngăn ấy**
    (cạnh «bảng chia sẻ của máy»), cùng nút «Gửi», cùng Lần gửi, cùng Đã gửi — không phải màn thứ hai.
 2. **Chữ.** Mẫu viết «Đã chuyển … ; lần gửi vào Đã gửi», hàng 16 viết «Đã gửi 3 căn cho [Tên]» kèm «Xem ở Đã gửi», và nhãn
-   «Gửi cho ai». **Đã sửa mẫu theo hàng 16** (ảnh `gui-can-*` chụp lại 09:55).
+   «Gửi cho ai». **Đã sửa mẫu theo hàng 16**.
 3. **Người nhận.** Hàng 16 gõ tên tự do, không bắt buộc (chỉ để nhận ra ở Đã gửi). Gửi qua Zalo của sàn cần một người có
    Zalo thật: ô ấy sẽ thành chọn từ liên hệ. Đây là việc của hàng làm Zalo, không phải sửa hàng 16.
 4. **Giới hạn.** Hàng 16 cho tối đa 30 căn một link. Gửi kèm ảnh qua một số Zalo, 30 căn là hơn 100 ảnh một lần: cần trần
@@ -144,3 +136,29 @@ bảng chia sẻ của máy, qua Zalo của chính người gửi.
    quyền mới.
 
 PR #238 không cần đổi gì vì các điểm trên; nó đang chạy lượt nặng, phiên này không chạm nhánh ấy.
+
+## 7. Mẫu cùng ngăn «Gửi cho khách» (chủ kho, 10:02)
+
+Chủ kho: «Dựng thử cho tôi cùng ngăn». Mẫu ở `/proto/zalo-inbox?loi=g` vẽ ngăn «Gửi cho khách» của hàng 16 trên Bảng hàng
+thật, thêm một mục **«Gửi qua»** ở đầu ngăn:
+
+- **Bảng chia sẻ của máy** — đúng như hàng 16: «Tạo link», link cho khách, «Gửi cho ai» gõ tên tự do, lời nhắn nói «xem ở
+  link dưới», nút «Gửi» mở bảng chia sẻ (`&qua=may`).
+- **Zalo của sàn** — cùng các mục, đổi ba chỗ: «Gửi cho ai» thành chọn liên hệ đã là bạn Zalo của sàn (chưa là bạn thì chỉ
+  có «Kết bạn»); thêm «Cách gửi» (ảnh, tin và link · ảnh và tin · chỉ link); thêm «Người nhận sẽ thấy» ở cuối ngăn. Không
+  cần «Tạo link»: một lần bấm «Gửi» đi cho một người, link (nếu có) tạo cùng lúc.
+- Gửi xong: ngăn đóng, Bảng hàng bỏ chọn, thông báo «Đã gửi 3 căn cho [Tên] K» kèm «Xem ở Đã gửi» — cùng chữ với hàng 16.
+
+Tích dòng ở cột # là việc của hàng 16 (PR #238), không có trên nhánh này: mẫu thay bằng một dải «3 căn đã chọn · Gửi cho
+khách (3)» ở đáy để mở lại ngăn. Ba căn trùng các dòng «Đang bán» của Bảng hàng mẫu (1101, 1303, 1603).
+
+![Ngăn, gửi qua Zalo của sàn, 1440 sáng](anh/ngan-zalo-1440-sang.png)
+
+![Người nhận sẽ thấy, cuối ngăn](anh/ngan-zalo-xem-truoc-1440-sang.png)
+
+Cùng ngăn, gửi qua bảng chia sẻ như hàng 16: [ngan-may-1440-sang.png](anh/ngan-may-1440-sang.png). Gửi xong:
+[ngan-zalo-da-gui-1440-sang.png](anh/ngan-zalo-da-gui-1440-sang.png). Tối: [ngan-zalo-1440-toi.png](anh/ngan-zalo-1440-toi.png).
+Điện thoại: [sáng](anh/ngan-zalo-360-sang.png), [tối](anh/ngan-zalo-360-toi.png).
+
+Khi làm thật, việc này là một hàng mới sau hộp thư, sửa ngăn của hàng 16 trong mô-đun chia sẻ; không đụng tới bản đang chạy
+của PR #238. Trần «tối đa 10 căn khi gửi kèm ảnh» trong mẫu là đề xuất của máy, chưa ai duyệt.

@@ -195,6 +195,8 @@ export function shareableCard(unit: OwnedUnit): SharedUnitCard {
 /** Units picked on the inventory for «Gửi căn qua Zalo»: only what the customer page may show (SP-4). */
 export interface PickedUnit {
   id: string;
+  /** The unit number the sender reads in the panel; never in what the recipient gets (SP-4). */
+  code: string;
   building: string;
   floorBand: "cao" | "thấp";
   area: string;
@@ -207,32 +209,35 @@ export interface PickedUnit {
 export const PICKED_UNITS: PickedUnit[] = [
   {
     id: "u1",
+    code: "1101",
     building: "S1.01",
-    floorBand: "cao",
-    area: "72 m²",
-    bedrooms: 2,
+    floorBand: "thấp",
+    area: "54,2 m²",
+    bedrooms: 1,
     facing: "Đông Nam",
-    price: "3,5 tỷ",
+    price: "2,71 tỷ",
     photos: 4,
   },
   {
     id: "u2",
-    building: "S1.02",
-    floorBand: "thấp",
-    area: "69 m²",
+    code: "1303",
+    building: "S1.01",
+    floorBand: "cao",
+    area: "78,5 m²",
     bedrooms: 2,
     facing: "Tây Bắc",
-    price: "3,2 tỷ",
+    price: "5,03 tỷ",
     photos: 3,
   },
   {
     id: "u3",
-    building: "S1.03",
+    code: "1603",
+    building: "S1.01",
     floorBand: "cao",
-    area: "54 m²",
-    bedrooms: 1,
+    area: "75 m²",
+    bedrooms: 2,
     facing: "Đông",
-    price: "2,4 tỷ",
+    price: "4,28 tỷ",
     photos: 2,
   },
 ];
