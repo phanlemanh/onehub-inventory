@@ -1,1 +1,1 @@
-driver: playwright test (own webServer on :3866); dev_server 3470 not listening (curl 000). No browser-tool network read. gac-hydration: 0 warnings; gac-bien-dich: 0 lines.
+n-a (driver): playwright CLI, no network dump

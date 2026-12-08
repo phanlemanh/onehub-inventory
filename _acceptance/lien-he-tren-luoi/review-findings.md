@@ -1,10 +1,17 @@
-# Review findings: lien-he-tren-luoi (round 4)
+# Review findings: lien-he-tren-luoi (round 5)
 
 ## Trong hợp đồng
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **E9U step omits the menu-mo frame that point 4 of the question needs, and names a folder the evidence does not use**
+  Người dùng thấy gì: Nguoi dung cuoi khong bi anh huong, man Lien he van chay dung. Chi la huong dan cham bang chung co the khien nguoi cham khong thay anh cua menu va bao do nham.
+  Căn cứ: Hau qua nhe: chi co the lam buoc cham thu cong bao do nham, khong mat hay lo du lieu cua nguoi dung, nguoi cham chay lai la go duoc va sua rat re.
+  file: `_acceptance/lien-he-tren-luoi/evals.yaml`
+  severity: low
+  Đề xuất: known-limits
 
 - **Mọi lần lên bản sẽ đỏ: len-ban giờ bắt buộc SUPABASE_URL và PHOTO_STORE_KEY nhưng deploy.yml không truyền hai biến này (r3)**
   Người dùng thấy gì: Cho tới khi tệp quy trình lên bản được sửa, mọi lần lên bản staging hay production từ việc Deploy đều báo đỏ, nên chưa đưa được bản mới lên. Người dùng cuối chưa thấy gì, nhưng các thay đổi mới không tới được họ.
