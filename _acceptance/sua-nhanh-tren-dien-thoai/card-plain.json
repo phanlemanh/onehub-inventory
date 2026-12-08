@@ -1,0 +1,21 @@
+{
+  "feature_plain": "Trên điện thoại, Đầu chủ mở hồ sơ căn, chạm vào giá hay vào nhãn trạng thái để đổi ngay — theo đúng luật đang có khi sửa trên ô của Bảng hàng ở máy tính.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ mở một ngăn từ đáy màn khi chạm vào giá trong hồ sơ (360, 414): ô giá có sẵn giá, dòng «Hiểu là…», Lưu xong có «Hoàn tác»."},
+    {"id": "AC-2", "p": "Sẽ hỏi lại «giá cũ → giá mới» trước khi lưu khi giá đổi quá 20%, cùng ngưỡng với ô của Bảng hàng."},
+    {"id": "AC-3", "p": "Sẽ mở ngăn «Đổi trạng thái» khi chạm nhãn trạng thái, chỉ liệt các bước được phép; Đầu khách không thấy «Đang bán»."},
+    {"id": "AC-4", "p": "Sẽ hỏi giá chốt và ngày bán khi chọn «Đã bán», hỏi lý do khi chọn «Ngừng hẳn» — dùng đúng hộp hỏi của hàng 4."},
+    {"id": "AC-5", "p": "Sẽ khoá giá của căn Đã bán: chạm vào giá chỉ hiện lý do, không có ô sửa."},
+    {"id": "AC-7", "p": "Sẽ chỉ biến giá và nhãn thành nút cho người có quyền sửa căn; Quản trị sàn chỉ đọc."},
+    {"id": "AC-8", "p": "Sẽ cho hồ sơ và thẻ căn trên danh sách cùng hiện giá trị mới ngay sau khi lưu, không tải lại trang."},
+    {"id": "AC-9", "p": "Sẽ chỉ có lối sửa này trên điện thoại; từ 768 trở lên hồ sơ giữ như hôm nay, sửa ở ô của lưới."}
+  ],
+  "wont_do": [
+    {"id": "AC-6", "p": "Sẽ KHÔNG viết luật thứ hai: lỗi lưu (mất mạng, căn vừa đổi, bị từ chối, hết phiên, máy chủ lỗi) và hoàn tác dùng đúng câu và luật của hàng 4."},
+    {"id": "OOS-1", "p": "Sẽ KHÔNG sửa phí hay trường khác ở đây — đã có nút «Sửa» của hồ sơ."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG sửa ngay trên thẻ danh sách; thẻ vẫn chỉ mở hồ sơ."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG sửa nhiều căn một lúc trên điện thoại."},
+    {"id": "OOS-4", "p": "Sẽ KHÔNG thêm lối sửa thứ hai trên máy tính."},
+    {"id": "OOS-5", "p": "Sẽ KHÔNG đổi luật sửa hay câu chữ của hàng 4."}
+  ]
+}

@@ -1,0 +1,9 @@
+ten: BottomSheet
+tep: src/components/candidate/bottom-sheet.tsx
+nguon: tao-tay
+nhu_cau: ngan-day
+mo_ta: Ngăn trượt lên từ đáy màn điện thoại, có tiêu đề (tên đọc của ngăn), thân và chân; đóng bằng Esc hay chạm nền, trả tiêu điểm về chỗ người gọi nói
+ho_so: sua-nhanh-tren-dien-thoai
+duyet: 2026-12-08
+searched: bottom sheet
+nearest: c-sheet-3
