@@ -26,6 +26,7 @@ import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { seedSampleInventory } from "../db/can-mau";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
+import { VIEW_NAME_ON_BUTTON_MAX } from "../../src/modules/listings/ui/views-button";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
@@ -249,14 +250,19 @@ function expectedUnits(): string[] {
 }
 
 async function saveAs(page: Page, name: string, button = SAVE) {
+  // «Lưu thành mới» starts on an address that already names a view: wait for a different one, not for any.
+  const before = new URL(page.url()).searchParams.get("view");
   await region(page).getByRole("button", { name: button }).click();
   const dialog = page.locator('[data-slot="view-name-dialog"]');
   await dialog.getByLabel("Tên").fill(name);
   await dialog.getByLabel("Tên").press("Enter");
   await expect(dialog).toBeHidden();
-  await page.waitForURL((u) => u.searchParams.has("view"));
-  // The button names the open view, and its list lights it (row IA-3, Hỏi-1).
-  await expect(viewsButton(page)).toContainText(`${label("SavedView")}: `);
+  await page.waitForURL((u) => u.searchParams.has("view") && u.searchParams.get("view") !== before);
+  // The button names the open view, and its list lights it (row IA-3, Hỏi-1). The name comes from the server, so the
+  // button reading it means the page has the new list before the list is opened.
+  await expect(viewsButton(page)).toContainText(
+    `${label("SavedView")}: ${name.slice(0, VIEW_NAME_ON_BUTTON_MAX - 1)}`,
+  );
   await openViews(page);
   await expect(entry(page, name)).toHaveAttribute("aria-current", "true");
   await closeViews(page);

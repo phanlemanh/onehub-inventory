@@ -50,4 +50,6 @@ lấy `main` và chạy lại các ca chiều cao.
   này.
 - CI e2e của `main` đang đỏ ở may-giu-nut, chuan-hoa-mau, loc-dau-cot-an-dong; hàng e2e-main-het-gio (#217) sửa
   (G-0812-9).
-- `tests/e2e/may-giu-nut.spec.ts:108` đỏ ở cả bốn vai (16 ca) trên `main` — cùng hàng #217, không do IA-3.
+- `tests/e2e/may-giu-nut.spec.ts:108` (16 ca của Bảng hàng): dòng ghi trước đây «đỏ trên `main` vì #217, không do
+  IA-3» là SAI. Trên CI `main` 4682a2be các ca Bảng hàng xanh. Ở S4 vòng 1 (0f18cc66) chúng đỏ vì bảy thẻ của dải
+  trạng thái chưa có chỗ trong bản đồ chỗ nút (`ngoai cho`). Đây là lỗi của IA-3, sửa bằng một chỗ mới chờ giám sát duyệt.
