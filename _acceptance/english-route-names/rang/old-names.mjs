@@ -45,6 +45,8 @@ export const PINNED = [
   "design/screens/company-layer.yaml\ttuy-chinh-san\tkhoá old_ids của sổ màn: hồ sơ đã ký còn khai mã cũ",
   "tests/e2e-db/thue-phi.spec.ts\t\"tuy-chinh-san\"\ttên khung ảnh mà _acceptance/thue-phi/chung-minh-man.md trích",
   "tests/screen-old-ids.test.ts\ttuy-chinh-san\tca old-ids dựng hồ sơ khai mã cũ để chứng khoá old_ids (AC-7)",
+  "tests/mot-cho-cai-dat.test.ts\t?phan=\tca chuyển hướng lối cũ (#219) chứng /company-layer?phan= còn dẫn tới /settings/<phần>",
+  "tests/ci-yml-patch.test.ts\tmatrix\\.phan\tkhuôn job e2e-db của hàng 1w — khoá ma trận, không phải khoá phần",
 ];
 
 function files(root, rel) {
@@ -140,7 +142,7 @@ const PLANTS = [
   ["tools/e2e_templates/e2e-templates.test.ts", 'const plant = "/proto/x?mo=menu";'],
   ["src/modules/company-config/ui/fee-part.tsx", 'const plant = <div data-part="thue-phi" />;'],
   ["tests/vai-man-so-man.test.ts", 'const plant = "design/screens/tuy-chinh-san.yaml";'],
-  ["src/app/(app)/company-layer/page.tsx", "const plant = query.phan;"],
+  ["src/app/(app)/settings/company-layer/page.tsx", "const plant = query.phan;"],
 ];
 
 function selfTest(root) {

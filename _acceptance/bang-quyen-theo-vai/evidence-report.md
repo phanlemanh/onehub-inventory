@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2d814a8e2c6485c90d50ada24b850f92755ba800
+verified_commit: 3b8b346e2ebaf51d32089d067cbe8cc8496030de
 human_signoff: Manh Phan 2026-11-12
 ---
 
@@ -204,3 +204,7 @@ Round 2: ba lệnh suite xanh trên cây b8968ec (make check, npm run build, mak
 ### Re-pin lần 1 — 2026-11-28, do hàng 11 nhap-excel trước Cổng Bằng chứng, sau vòng chấm 12: 22 hồ sơ cổng nêu (gồm 11 hồ sơ có dòng sửa-sau-ký của PR #130) và nhap-excel (G-2811-62)
 run_id: repin-20261128T091000Z-36001
 sha: 2d814a8e2c6485c90d50ada24b850f92755ba800 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · ngoài làn máy: E14 (E14 không khai paths)
+
+### Re-pin lần 2 — 2026-12-08, do lượt ghim thứ năm (cuối) chủ kho cấp cho #208 trên 3b8b346e (sau sửa E1, E15 và chạy lẻ bốn bài đỏ cho xanh)
+run_id: repin-20261208T025116Z-41646
+sha: 3b8b346e2ebaf51d32089d067cbe8cc8496030de · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · ngoài làn máy: E14 (E14 không khai paths) · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
