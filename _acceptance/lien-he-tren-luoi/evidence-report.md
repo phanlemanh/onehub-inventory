@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: df82946ed85013b5d2516e8b0e02b916d89bb71c
-human_signoff:
+human_signoff: Manh Phan 2026-12-08
 ---
 
 # Evidence Report: lien-he-tren-luoi

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: _acceptance/lien-he-tren-luoi/design.md
@@ -173,3 +173,13 @@ Chép ô Hỏi-6 của hàng 9e (chủ kho duyệt 12/11); không đổi tiêu c
   tác và hàm đặc quyền, `src/generated/**` (sinh lại).
 - Hàng 13 đổi theo: lệnh «Hiện số» và danh sách chủ nhà đọc số qua `app.contact_phones` và `phone_tail`; bộ bài của hàng 13
   phải còn xanh.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: Gộp hai liên hệ mỗi bên đã có năm số có thể cho ra một liên hệ mười số. Sau đó người dùng không lưu được chỉnh sửa nào cho liên hệ ấy cho tới khi tự xoá bớt số.
+  - Ngoài-3: Hai liên hệ có ghi chú cộng lại quá 1000 ký tự không gộp được và màn chỉ báo lỗi chung chung, không nói lý do.
+  - Ngoài-6: Hai liên hệ trùng có ghi chú dài cộng lại quá giới hạn sẽ không bao giờ gộp được từ màn hình, và không có lời giải thích.
+  - Ngoài-7: Trong ca hiếm như giao liên hệ cho người đã rời sàn, bấm Lưu không có phản ứng và không báo lý do, người dùng không biết vì sao không lưu được.
+  - Ngoài-8: Một bài kiểm thử dùng câu trả lời viết tay nên có thể không bắt được lỗi nếu máy chủ đổi dạng câu trả lời xung đột. Người dùng chưa thấy tác động nào ngay.
+  - Ngoài-9: Bài kiểm thử cho liên hệ còn là chủ nhà của căn chưa kiểm câu báo chặn, nên nếu câu ấy mất đi thì bài vẫn xanh.
+  - Ngoài-10: Bài kiểm thử hồ sơ của người khác không kiểm có nút Sửa hay không, nên nếu nút này hiện nhầm thì bài vẫn xanh.
+  - Ngoài-11: Bài kiểm thử trạng thái không đủ quyền chỉ xem một tên vắng mặt, nên một màn trắng cũng qua được.
+  - Ngoài-12: Bài kiểm thử lọc theo số đủ chỉ xác nhận một dòng khác biến mất, nên lọc sót dòng khác vẫn có thể lọt.
