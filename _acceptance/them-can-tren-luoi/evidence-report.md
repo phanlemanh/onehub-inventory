@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: a3089d35b13052315c62173a118be74107257173
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-09
 ---
 
 # Evidence Report: them-can-tren-luoi

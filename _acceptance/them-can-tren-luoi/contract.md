@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api, ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-them-can-tren-luoi-design.md
@@ -126,3 +126,15 @@ Dòng trống, dán thêm căn và nút «Thêm căn» theo vai (AC-1, AC-7, AC-
 - Ngoài-11 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra ghi là kiểm chín cột nhưng thực chất chỉ đọc lại năm cột từ cơ sở dữ liệu. Nếu bốn cột còn lại ghi sai thì bài vẫn xanh. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
 - Ngoài-12 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra việc Đầu khách và điện thoại không dán thêm căn được có thể xanh dù cú dán chưa hề tới bảng. Người dùng không bị ảnh hưởng ngay. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
 - Ngoài-14 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra chỉ tìm cụm «đang bị lọc ẩn» nên không phát hiện được khi thông báo này hiện nhầm lúc dòng vẫn đang hiện. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-2: khi mã có ở nhiều toà, bấm mũi tên lên trong danh sách gợi ý của dòng thêm căn làm danh sách đóng lại và con trỏ rời ô mã; người dùng gõ lại mã hoặc chọn bằng chuột.
+  - Ngoài-4: bài kiểm tra trên trình duyệt cho lượt dán vượt giới hạn dòng chỉ xem câu báo có hiện, không so với số dòng thật vào bước xem trước.
+  - Ngoài-5: một bài kiểm tra có thể vẫn xanh dù bước áp ghi nhầm vài dòng đáng ra bị chặn; người dùng hiện không gặp lỗi.
+  - Ngoài-6: bài kiểm tra ghi là kiểm chín cột của lượt dán nhưng chỉ đọc lại năm cột; bốn cột còn lại ghi sai thì bài vẫn xanh.
+  - Ngoài-7: bài kiểm tra «Đầu khách và điện thoại không dán thêm căn được» có thể xanh dù cú dán chưa tới bảng.
+  - Ngoài-8: bài kiểm tra «lượt dán thắng mẫu nạp tệp đã học» tự viết sẵn mẫu thay vì để hệ thống học từ một lần nạp thật; cách lưu mẫu đổi thì bài vẫn có thể xanh.
+  - Ngoài-11: bài kiểm tra bước xem trước chỉ xem bốn lý do chặn có hiện trong hộp, không xem đúng dòng nào mang lý do nào.
+  - Ngoài-12: bài kiểm tra chỉ tìm cụm «đang bị lọc ẩn» trong thông báo, không đo dòng vừa thêm có vắng trên bảng hay không.
+  - Ngoài-13: bài kiểm tra nhỏ đếm không gợi ý nào được chọn sẵn mà không chứng danh sách gợi ý đã hiện; bài trên trình duyệt đã bù phần này.
+  - Ngoài-14: bài kiểm tra «vai không có quyền thì không gì được ghi» chưa chứng bộ đếm thật sự tăng khi có ghi.
+- Việc riêng chủ kho chọn mở ở Cổng Bằng chứng 2026-12-09 (Ngoài-1 và Ngoài-3, cùng một chuyện): sau mỗi lượt dán thêm căn, sàn tự có thêm một mẫu nạp tệp mà không ai được báo; lần nạp tệp sau có cùng hàng tiêu đề có thể bị bỏ các cột toà, dự án, diện tích, phòng ngủ. Hạn chế này còn trong bản ship tới khi việc riêng ấy xong.

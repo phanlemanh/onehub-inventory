@@ -1,6 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px"><div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto 16px;color:#1f1f1d;line-height:1.5;background:#fff;border:1px solid #EF9F27;border-radius:14px;padding:14px 18px;font-size:14px" data-ghi-chu="day-a">
 <div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a887f;font-weight:600;margin-bottom:6px">Ghi chú của phiên làm việc (dãy A) — không phải phần máy dựng</div>
 <p style="margin:0 0 8px"><b>Thẻ này dựng từ lượt chấm 4</b>, chạy lại trọn 18 phép đo và ba bộ kiểm trên bản đã sửa, không dùng lại kết quả cũ nào: đạt, không còn mục nào trong phạm vi đã duyệt.</p>
+<p style="margin:0 0 8px"><b>Bộ kiểm tự động trên GitHub (CI) còn đang chạy lúc trình thẻ.</b> Nhánh vừa lấy thêm nhánh chính <code>9b3ee2a9</code> (đỉnh <code>efcf84dd</code>; phần lấy thêm không chạm tệp nào của hàng này) nên CI chạy lại trên đỉnh ấy. Bằng chứng của lượt chấm 4 (<code>make check</code>, <code>npm run build</code>, <code>make e2e</code>) xanh trên <code>a3089d35</code> và vẫn còn mới. Chỉ gộp khi CI xanh đủ trên đỉnh có chữ ký.</p>
 <p style="margin:0 0 4px"><b>Bốn lượt chấm đã diễn ra thế nào</b></p>
 <ul style="margin:0 0 8px;padding-left:18px">
 <li>Lượt 1: trả lại, đã sửa.</li>
@@ -14,6 +15,7 @@
 <li>Cho sửa thêm hai tệp ngoài vùng ban đầu của hàng để chữa lỗi của lượt 3 (sổ dòng 72).</li>
 <li>Cho đổi dòng tiêu đề của một commit do Mac mini viết rồi đẩy đè lên nhánh, một lần, không tệp nào đổi (sổ dòng 71).</li>
 <li>Giữ kết quả lượt 2 như máy viết và chứng lại trên Mac mini (sổ dòng 67–69); các quyết định về mốc so và bỏ một lượt chấm lại ở lượt 1 (sổ dòng 46–48).</li>
+<li>Cho trình thẻ này khi CI trên đỉnh mới chưa chạy xong, vì chữ ký đằng nào cũng làm CI chạy lại (lời giám sát lúc trình, chưa có dòng sổ).</li>
 <li>Trong lượt sửa: cho commit trước khi bộ kiểm đủ chạy ở máy này (bộ kiểm đủ đã xanh trên CI và ở đầu lượt chấm 4), và không ghim lại trên Mac mini vì bằng chứng của hàng 12 còn mới.</li>
 </ul>
 <p style="margin:0 0 4px"><b>Ba điều nên biết trước khi ký</b></p>
