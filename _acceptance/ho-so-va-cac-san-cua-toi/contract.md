@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [profile, my-companies, appearance]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: _acceptance/ho-so-va-cac-san-cua-toi/design.md
