@@ -676,7 +676,8 @@ describe("xem-theo-vai", () => {
     const want: Record<string, string[]> = {
       khung: all,
       inventory: all,
-      sent: all,
+      // Row 16 d-74: Sent opens with listShareLinks, which the company admin does not hold (row 16 AC-4, AC-5).
+      sent: ["ListAgent", "BuyerAgent", "TeamLead"],
       "company-layer": all,
       members: ["CompanyAdmin"],
       contacts: ["ListAgent", "BuyerAgent", "TeamLead"],

@@ -47,7 +47,8 @@ describe("so-man-du-cua-vao", () => {
     expect(vao).toMatchObject({
       today: null,
       inventory: null,
-      sent: null,
+      // Row 16, lượt 3 (AC-5): Sent opens only for a role that may read sent links.
+      sent: "listShareLinks",
       "sign-in": null,
       contacts: "viewContacts",
       members: "listMembers",
@@ -117,6 +118,8 @@ describe("tap-cap-bang-tich", () => {
       "members×TeamLead",
       "nhap-tep×BuyerAgent",
       "nhap-tep×CompanyAdmin",
+      // Row 16, lượt 3 (AC-5): the company admin holds no listShareLinks.
+      "sent×CompanyAdmin",
     ]);
     expect(all.filter((p) => p.expect === "day-ve-hom-nay").map((p) => p.screen)).toEqual(
       Array(4).fill("sign-in"),
