@@ -11,6 +11,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 
 import { LABELS } from "../../src/generated/labels";
+import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { chupAnh, themKieu } from "./sua-trang";
 
 const SCREENS = [
@@ -21,7 +22,7 @@ const SCREENS = [
 /** The rail: the working screens, then the settings entry at its end for every role (row IA-1, AC-1). */
 const RAIL = [...SCREENS.map((x) => x.href), "/settings"];
 
-/** Written first: the second column of each screen (status names from ontology/labels.yaml). */
+/** Written first: the second column of each screen; the status names (ontology/labels.yaml) now name the chips. */
 const STATUS_NAMES = [
   LABELS.StatusIncomplete.pref,
   LABELS.StatusActive.pref,
@@ -33,8 +34,16 @@ const STATUS_NAMES = [
 const ALL_LISTINGS = `Tất cả ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
 const SECOND_COLUMN: Record<string, readonly string[]> = {
   "/": [],
-  // Places only (row IA-3, AC-1): the statuses moved to the chips above the grid.
-  "/inventory": [ALL_LISTINGS],
+  // Places only (row IA-3, AC-1): the statuses moved to the chips above the grid; the sample company's projects, each
+  // with «Tất cả», its complex and its buildings.
+  "/inventory": [
+    ALL_LISTINGS,
+    ...SAMPLE_SUBDIVISIONS.flatMap((x) => [
+      "Tất cả",
+      ...(x.complex ? [x.complex.name] : []),
+      ...x.buildings.map((b) => b.name),
+    ]),
+  ],
   "/sent": ["Tất cả link"],
 };
 const NO_SUB_ITEMS = "Màn này chưa có mục con.";
@@ -241,7 +250,13 @@ test.describe("App Shell on a computer", () => {
       await expect(page.locator("h1")).toHaveText(s.title);
       const names = await column(page).locator("a").allTextContents();
       expect(names.map((n) => n.trim())).toEqual(SECOND_COLUMN[s.href]);
-      expect(names.some((n) => /\d/.test(n))).toBe(false);
+      // No count beside an entry: a count stands as its own element holding only digits (a place's name may hold them).
+      const counts = await column(page)
+        .locator("a *")
+        .evaluateAll((els) =>
+          els.filter((e) => e.children.length === 0 && /^\d+$/.test((e.textContent ?? "").trim())),
+        );
+      expect(counts.length > 0).toBe(false);
       // No column at all where there are no places, so no «no sub-items» sentence either (row VP13 Hỏi-1, lối A).
       if (SECOND_COLUMN[s.href]!.length === 0) {
         await expect(column(page)).toHaveCount(0);
@@ -249,10 +264,15 @@ test.describe("App Shell on a computer", () => {
       }
     }
     await page.goto("/inventory");
-    await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    // A status of the second column opens the inventory filtered on it. Written out, not built from the source's own
-    // link maker, so the test does not read back what it checks. Until VP11-2 (12-06) this line wanted the address
-    // without the status, already true before the click: it passed only when read before the page moved.
+    // Row IA-3: a status is a chip above the grid now, not an entry of the column; it filters the inventory the same.
+    await page
+      .locator('[data-slot="status-strip"]')
+      .filter({ visible: true })
+      .getByRole("button", { name: STATUS_NAMES[1]! })
+      .click();
+    // Written out, not built from the source's own link maker, so the test does not read back what it checks. Until
+    // VP11-2 (12-06) this line wanted the address without the status, already true before the click: it passed only
+    // when read before the page moved.
     await expect(page).toHaveURL(/\/inventory\?status=Active$/);
   });
 
@@ -466,8 +486,10 @@ test.describe("App Shell on a computer", () => {
     await page.goto("/inventory");
     await expect(page.locator("h1")).toHaveText(LABELS.Inventory.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(ALL_LISTINGS);
-    await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(STATUS_NAMES[1]!);
+    // Row IA-3: the column holds places only, so the place named is a building of the sample company.
+    const building = SAMPLE_SUBDIVISIONS[0]!.buildings[0]!.name;
+    await column(page).getByRole("link", { name: building, exact: true }).click();
+    await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(building);
     await page.goto("/");
     await expect(page.locator("h1")).toHaveText(LABELS.Today.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveCount(0);
