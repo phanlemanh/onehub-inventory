@@ -315,6 +315,7 @@ feature_loop:
   model_evals: ["upgrade-design-assembly-0-7-1/E14"]
   repin_budget_min: 140     # a re-pin lane that runs past 140 minutes stops and says «vượt trần»; the longest good lane measured 120 (owner, 2026-11-30: «Mở và dọn»)
   repin_ci_blank_env: [ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL]   # suites run with the variables this machine has and CI does not set empty, as on CI; no test reads them today (owner, 2026-11-30: «Mở và dọn»)
+  repin_scope: diff         # a re-pin lane re-runs only the machine evals whose paths meet the change since the old pin; the shared suites always run (delivery-loop #106; Mac mini task, 2026-12-09)
 dev_server:
   start: "npm run dev"
   url: "http://127.0.0.1:3470"
