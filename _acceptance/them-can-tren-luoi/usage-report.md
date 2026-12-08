@@ -98,3 +98,34 @@ wall: 2274s
 - **claude-fable-5-2**: 3 agent · 94 calls · out 102,546 · in 198 · cache_read 11,946,898 · cache_create 529,059
 - **claude-sonnet-5-5**: 4 agent · 13 calls · out 24,518 · in 26 · cache_read 753,668 · cache_create 293,312
 - **claude-haiku-5-5**: 19 agent · 82 calls · out 62,530 · in 164 · cache_read 2,390,195 · cache_create 743,433
+### S4 round 2 (same-round retry) — wf_26cb4c31-665 (11 agent, 59,178 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-fable-5-2 | 23 | 17,928 | 48 | 1,820,483 | 213 |
+| review:conventions | claude-fable-5-2 | 18 | 11,770 | 36 | 997,231 | 145 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 7,526 | 4 | 51,592 | 46 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 15 | 7,112 | 30 | 530,362 | 1563 |
+| ui:E16 | claude-sonnet-5-5 | 10 | 5,887 | 20 | 985,288 | 128 |
+| review:measurement | claude-fable-5-2 | 5 | 3,175 | 10 | 186,086 | 38 |
+| machine:bash _acceptance/them-can-tren-luoi/rang | claude-haiku-5-5 | 3 | 2,414 | 6 | 72,642 | 46 |
+| triage | claude-sonnet-5-5 | 2 | 1,235 | 4 | 32,128 | 12 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,201 | 4 | 32,814 | 12 |
+| machine:make check | claude-haiku-5-5 | 2 | 493 | 4 | 28,585 | 243 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 437 | 4 | 27,990 | 7 |
+
+
+wall: 1883s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 4 | 11,220 | 664,403 | 1818 | 19:23:09 | 19:53:27 |
+| review | 3 | 32,873 | 3,003,800 | 214 | 19:23:09 | 19:26:43 |
+| ui | 1 | 5,887 | 985,288 | 128 | 19:23:09 | 19:25:17 |
+| triage | 1 | 1,235 | 32,128 | 12 | 19:53:27 | 19:53:39 |
+| capture | 1 | 437 | 27,990 | 7 | 19:53:39 | 19:53:46 |
+| synthesize | 1 | 7,526 | 51,592 | 46 | 19:53:46 | 19:54:32 |
+
+- **claude-fable-5-2**: 3 agent · 46 calls · out 32,873 · in 94 · cache_read 3,003,800 · cache_create 261,006
+- **claude-sonnet-5-5**: 4 agent · 16 calls · out 15,085 · in 32 · cache_read 1,096,998 · cache_create 278,969
+- **claude-haiku-5-5**: 4 agent · 22 calls · out 11,220 · in 44 · cache_read 664,403 · cache_create 178,767

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api, ui]
 screens: [inventory]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-them-can-tren-luoi-design.md
@@ -114,3 +114,15 @@ Dòng trống, dán thêm căn và nút «Thêm căn» theo vai (AC-1, AC-7, AC-
 - Dấu nguồn (dòng trống / dán / tệp / bản nháp) trên tin rao để đếm từng lối — đo lối dòng trống bằng phiên nghiệm thu.
 
 ## Notes
+
+- Ngoài-1 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Trong hộp xem trước khi dán nhiều dòng, nhãn «Sẽ tạo căn chờ khớp» đè lên chữ đầu của mã căn ở những dòng chờ khớp. Người dùng vẫn thấy dòng đó sẽ được tạo chờ khớp nhưng khó đọc đủ mã. — `src/modules/imports/ui/paste-add-dialog.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Ở hộp xem trước khi dán, nhãn dài của dòng chờ khớp che phần đầu mã căn và mã dài bị cắt đuôi. Đây lại là dòng người dùng cần soát mã nhất trước khi bấm áp, nên họ có thể bỏ sót mã gõ sai. — `src/modules/imports/ui/paste-add-dialog.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Cách nhận biết một lần dán là nhiều dòng hay một mã đơn đang được viết ở hai chỗ. Hiện cả hai cho cùng kết quả, nhưng sau này sửa một chỗ có thể quên chỗ kia. — `src/modules/listings/ui/add-row.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Một câu hướng dẫn dán vào dòng trống luôn nói «căn», dù sàn đã đặt tên khác cho khái niệm này. — `src/components/candidate/paste-copy.ts`
+- Ngoài-6 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Người viết tích hợp gọi cửa thêm căn có thể hiểu sai việc bỏ trống giá và không gửi giá khác nhau khi lấy lại thông tin cũ. Người dùng trên màn hình không bị ảnh hưởng. — `src/modules/listings/add-listing-body.ts`
+- Ngoài-8 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Nếu dán nhiều cột hơn số cột đang hiện trên bảng, phần cột thừa bên phải bị bỏ mà bước xem trước không nói gì. — `src/modules/imports/ui/paste-add-plan.ts`
+- Ngoài-9 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Trưởng nhóm bấm chọn một toà trong danh sách gợi ý nhưng bản nháp mở ra lại hiện danh sách chọn như chưa chọn gì. Phải chọn lại lần nữa. — `src/modules/listings/ui/add-row-state.ts`
+- Ngoài-10 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Một bài kiểm tra có thể vẫn xanh dù bước áp ghi nhầm vài dòng đáng ra bị chặn. Người dùng không gặp lỗi hiện tại, nhưng lỗi tương lai có thể lọt qua. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
+- Ngoài-11 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra ghi là kiểm chín cột nhưng thực chất chỉ đọc lại năm cột từ cơ sở dữ liệu. Nếu bốn cột còn lại ghi sai thì bài vẫn xanh. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
+- Ngoài-12 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra việc Đầu khách và điện thoại không dán thêm căn được có thể xanh dù cú dán chưa hề tới bảng. Người dùng không bị ảnh hưởng ngay. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
+- Ngoài-14 (máy định tuyến 2026-12-08, đề xuất S4 known-limits): Bài kiểm tra chỉ tìm cụm «đang bị lọc ẩn» nên không phát hiện được khi thông báo này hiện nhầm lúc dòng vẫn đang hiện. — `tests/e2e-db/them-can-tren-luoi.spec.ts`
