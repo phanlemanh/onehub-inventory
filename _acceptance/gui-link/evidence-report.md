@@ -164,6 +164,13 @@ human_signoff:
 
 ## Known limits
 
+- AC-7, E7 đổi sau Cổng Phạm vi: câu kết quả mong đợi của E7 đổi một chữ sau khi duyệt — quá 30 căn, nút «Gửi cho khách» ở trạng thái khoá chuẩn (disabled) thay vì aria-disabled; lệnh đo giữ nguyên (sổ quyết định d-20261208T090256Z-50, G quyết).
+- Chữ «Zalo» trong câu hướng dẫn sau khi chép link là tên sản phẩm, lấy từ nhãn LeadSourceSocialZalo; nó không đổi theo nhãn riêng của từng sàn.
+- Nút chính khi rê chuột đọc 4.46:1, dưới ngưỡng 4.5:1 một chút. Đây là màu dùng chung của mọi nút chính, giám sát đợt theo dõi riêng; hàng 16 không sửa.
+- Nền dòng đang mở của lưới là màu máy đề xuất (token row-open, sổ quyết định của hàng và design/decisions.yaml row-open-tint), chưa ai xác nhận: ảnh trước/sau ở evidence/dong-mo-truoc-*.png và evidence/dong-mo-sau-*.png, sáng và tối.
+- Khung ảnh E7 của lượt chấm 2 nằm ở evidence/pics/ (34 ảnh); phần Evidence trỏ về chỗ tạm vì bước chép của kit chỉ so tệp nằm thẳng trong chỗ tạm, không vào thư mục con.
+- Lượt chấm 1 và 2 chạy bằng bản sao script chấm có nạp sẵn tham số, vì tệp tham số quá lớn để đưa qua lời gọi; nguồn gốc, mã băm và chỗ khác của bản sao ghi ở run-log.jsonl (dòng ban-sao-script).
+
 ## Ngoài hợp đồng
 
 ## Analyst
