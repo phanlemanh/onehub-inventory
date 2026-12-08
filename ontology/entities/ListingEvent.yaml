@@ -1,0 +1,57 @@
+name: ListingEvent
+description: >-
+  One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price
+  or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the
+  roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is
+  never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values;
+  the events only tell its history.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  seq:
+    type: integer
+    required: true
+    display: none
+    description: Order of writing across the company; breaks ties between events of the same instant.
+  kind:
+    type: enum
+    values: [Created, PriceChanged, StatusChanged, DetailsChanged, OwnerConfirmed]
+    required: true
+    display: status
+  change:
+    type: json
+    required: true
+    display: none
+    description: >-
+      What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values,
+      numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other
+      field, free text included. A Created event carries its source (a file and its import, or typed).
+  actorUserId: { type: ref, target: Member, required: true, display: none }
+  actorRoles:
+    type: json
+    required: true
+    display: none
+    description: The roles the person held in the company when the event was written; a later role change leaves it.
+  occurredAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: append-only
+    description: >-
+      An event is never updated; it is deleted only by the cascade of its listing (undoing an import). The database
+      refuses everything else, the owner of the table included.
+    implemented_in: db/migrations/030_lich_su_tin_rao.sql
+  - id: one-rule-for-events
+    description: >-
+      Which events a change writes is decided in one pure function, and written by one writer in the same transaction as
+      the change; refused, failed or no-op changes write none.
+    implemented_in: src/modules/listings/events.ts
+
+lifecycle: { via: Listing }
+
+code:
+  model: src/modules/listings/
+  tests: tests/db/lich-su-cua-can.db.test.ts
+wiki: wiki/entities/listing-event.md

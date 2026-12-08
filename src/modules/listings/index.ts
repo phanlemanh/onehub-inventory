@@ -41,6 +41,18 @@ export * from "./custom-rules";
 export { pageHeadAction, type PageHeadAction } from "./page-head";
 // A listing's own values of five unit attributes (row 3h): which value wins over the catalog, and the readers.
 export * from "./unit-attributes";
+// A listing's history (row 3c): the one rule of which events a change writes; rows 12 and 15 build theirs here too.
+export {
+  CUSTOM_VALUE_KINDS,
+  FIELD_CLASS,
+  createdEvent,
+  eventsOf,
+  type CreatedSource,
+  type EventsContext,
+  type FieldClass,
+  type FieldTrace,
+  type ListingEventDraft,
+} from "./events";
 // Photos of a listing (row 15): the limits, what a file is by its first bytes, which files of one pick go in.
 export { checkPick, PHOTO_LIMITS, type PhotoRejectReason, sniffImage } from "./photos";
 // Ready to list (row 15, AC-10): the one rule of the record's move-to-Active button, checked again by the server.
