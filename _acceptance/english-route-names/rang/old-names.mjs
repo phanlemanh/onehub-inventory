@@ -45,6 +45,8 @@ export const PINNED = [
   "design/screens/company-layer.yaml\ttuy-chinh-san\tkhoá old_ids của sổ màn: hồ sơ đã ký còn khai mã cũ",
   "tests/e2e-db/thue-phi.spec.ts\t\"tuy-chinh-san\"\ttên khung ảnh mà _acceptance/thue-phi/chung-minh-man.md trích",
   "tests/screen-old-ids.test.ts\ttuy-chinh-san\tca old-ids dựng hồ sơ khai mã cũ để chứng khoá old_ids (AC-7)",
+  "tests/mot-cho-cai-dat.test.ts\t?phan=\tca chuyển hướng lối cũ (#219) chứng /company-layer?phan= còn dẫn tới /settings/<phần>",
+  "tests/ci-yml-patch.test.ts\tmatrix\\.phan\tkhuôn job e2e-db của hàng 1w — khoá ma trận, không phải khoá phần",
 ];
 
 function files(root, rel) {

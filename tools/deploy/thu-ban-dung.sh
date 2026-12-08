@@ -105,9 +105,12 @@ stop() {
 
 psql_owner() { docker exec -i "$CONTAINER" psql -U postgres -d "$DB_NAME" -X -q -A -t -v ON_ERROR_STOP=1 "$@"; }
 
-# Production server env: a clean environment, nothing of this shell's development settings.
+# Production server env: a clean environment, nothing of this shell's development settings. `env -i` empties the shell's
+# variables, but `next build` and `next start` would still read the checkout's own .env* files (@next/env); a machine
+# that keeps a development .env.local would then start the build with its development switches. __NEXT_PROCESSED_ENV
+# tells @next/env the environment is already loaded, so it reads no file. On CI there is no .env* file: nothing changes.
 prod_env() {
-  env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
+  env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" __NEXT_PROCESSED_ENV=true \
     NODE_ENV=production APP_ENV=staging \
     NEXT_DIST_DIR="$WORK/build" NEXT_TSCONFIG="$WORK/tsconfig.json" NEXT_TELEMETRY_DISABLED=1 \
     AUTH_SECRET="$AUTH_SECRET_RUN" RESEND_API_KEY="re_bandung_$RUN" \
