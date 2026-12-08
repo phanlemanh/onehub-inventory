@@ -274,32 +274,84 @@ function stepCachLy(root, env) {
  * the command line nor the statement Postgres receives holds the password.
  */
 /**
- * Whether the login role already signs in with LOGIN_DB_PASSWORD, through the connection string the app gets, with the
- * driver the app uses (pg). Then its stored verifier is left as it is: setting the same password again stores a verifier
- * with a new salt, and the Supabase pooler kept answering with the old one, so the new deployment's first connection was
- * refused (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md). A password that changed (a
- * rotation, the first deploy) does not sign in yet, so it is still set. Any failure reads as «does not sign in»: the
- * step then sets the password as it always did. The password travels in the environment only, never on a command line.
- * LOGIN_CHECK_CMD (tests) replaces the driver by a command that exits 0 when the role signs in.
+ * Why a sign-in check failed (row loi-dua-ban-noi-dung-loi-goc). Postgres code 28P01 (invalid_password) is the only code
+ * read as «the password does not match»; a refused connection, a timeout or any other code is «not the password», with
+ * the reason kept so the deploy log names it. A pooler may still answer a wrong password with another code: the reason is
+ * printed as it came, so the operator reads it. The reason goes through redact() and also loses the percent-encoded
+ * password, the form the connection string carries.
  */
-export async function loginRoleSignsIn(env) {
+export function phanLoaiLoiDangNhap(err, env) {
+  const code = typeof err?.code === "string" && err.code ? err.code : undefined;
+  const message = String(err?.message ?? "").trim();
+  let matKhau = false;
+  let lyDo;
+  if (code === "28P01") {
+    matKhau = true;
+    lyDo = "mật khẩu chưa khớp (28P01)";
+  } else if (code === "ECONNREFUSED") lyDo = "từ chối nối (ECONNREFUSED)";
+  else if (code === "ETIMEDOUT" || /timeout|timed out/i.test(message)) lyDo = "hết giờ";
+  else if (code) lyDo = message ? `${code}: ${message}` : code;
+  else lyDo = message || "lỗi không rõ";
+  let out = redact(lyDo, env);
+  const pw = env["LOGIN_DB_PASSWORD"];
+  if (pw && pw.length >= 4) out = out.split(encodeURIComponent(pw)).join("***");
+  return { matKhau, lyDo: out };
+}
+
+const LOGIN_CHECK_TIMEOUT_MS = (env) => Number(env["LOGIN_CHECK_TIMEOUT_MS"]) || 15_000;
+
+/**
+ * Signs in once as the login role, through the connection string the app gets, with the driver the app uses (pg), and
+ * says why when it cannot. LOGIN_CHECK_CMD (tests) replaces the driver by a command that exits 0 when the role signs in
+ * and otherwise prints `<code> <message>` as its last line; that line goes through the same classifier. The password
+ * travels in the environment only, never on a command line.
+ */
+export async function loginProbe(env) {
   const url = env["LOGIN_DATABASE_URL"];
-  if (!url) return false;
+  if (!url) return { ok: false, matKhau: false, lyDo: "không có chuỗi nối" };
   if (env["LOGIN_CHECK_CMD"]?.trim()) {
     const parts = env["LOGIN_CHECK_CMD"].trim().split(/\s+/);
-    const r = spawnSync(parts[0], parts.slice(1), { env, stdio: "ignore" });
-    return r.status === 0;
+    const r = spawnSync(parts[0], parts.slice(1), {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    if (r.status === 0) return { ok: true, matKhau: false, lyDo: "" };
+    const last = String(r.stdout ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .at(-1);
+    const m = last?.match(/^(\S+)\s+(.*)$/);
+    const err = last
+      ? { code: m ? m[1] : last, message: m ? m[2] : "" }
+      : { message: `mã ${r.status ?? "?"}` };
+    return { ok: false, ...phanLoaiLoiDangNhap(err, env) };
   }
-  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
+  const client = new pg.Client({
+    connectionString: url,
+    connectionTimeoutMillis: LOGIN_CHECK_TIMEOUT_MS(env),
+  });
   try {
     await client.connect();
     const r = await client.query("select 1 as x");
-    return r.rows[0]?.x === 1;
-  } catch {
-    return false;
+    if (r.rows[0]?.x === 1) return { ok: true, matKhau: false, lyDo: "" };
+    return { ok: false, matKhau: false, lyDo: "select 1 không trả 1" };
+  } catch (err) {
+    return { ok: false, ...phanLoaiLoiDangNhap(err, env) };
   } finally {
     await client.end().catch(() => {});
   }
+}
+
+/**
+ * Whether the login role already signs in with LOGIN_DB_PASSWORD. Then its stored verifier is left as it is: setting the
+ * same password again stores a verifier with a new salt, and the Supabase pooler kept answering with the old one, so the
+ * new deployment's first connection was refused (wiki/incidents/2026-11-28-ban-that-tu-choi-vai-dang-nhap-sau-dat-lai-mat-khau.md).
+ * A password that changed (a rotation, the first deploy) does not sign in yet, so it is still set.
+ */
+export async function loginRoleSignsIn(env) {
+  return (await loginProbe(env)).ok;
 }
 
 export function setLoginRolePassword(env) {
@@ -491,14 +543,20 @@ const waitSeconds = (env) => {
   return Math.round(((tries - 1) * waitMs) / 1000);
 };
 
-/** After the password was set: checks again until the role signs in, within the same ceiling as kiem-nhanh. */
+/**
+ * After the password was set: checks again until the role signs in, within the same ceiling as kiem-nhanh. Keeps the
+ * reason of the last failed check, so a red line names it.
+ */
 export async function waitLoginSignsIn(env) {
   const { tries, waitMs } = waitPlan(env);
+  let lyDo = "";
   for (let i = 0; i < tries; i += 1) {
     if (i > 0) await new Promise((done) => setTimeout(done, waitMs));
-    if (await loginRoleSignsIn(env)) return true;
+    const probe = await loginProbe(env);
+    if (probe.ok) return { ok: true, lyDo: "" };
+    lyDo = probe.lyDo;
   }
-  return false;
+  return { ok: false, lyDo };
 }
 
 /** Reasons that only say the connection role is not accepted yet; every other red reason is final at once. */
@@ -573,20 +631,26 @@ export async function lenBan(
     "vai-dang-nhap": async () => {
       // Which way the step went is printed on stderr (the step lines on stdout stay one per step), so a deploy log
       // shows whether the password was kept — the proof the fix of 28/11 works on the real pooler.
-      if (await loginRoleSignsIn(env)) {
+      const probe = await loginProbe(env);
+      if (probe.ok) {
         process.stderr.write(
           `deploy ${appEnv}: vai-dang-nhap giữ mật khẩu — vai đã đăng nhập được\n`,
         );
       } else {
+        // Row loi-dua-ban-noi-dung-loi-goc: a check that failed for another reason than the password says so, with the
+        // reason (secrets hidden). The step still sets the password and waits, as before.
         process.stderr.write(
-          `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`,
+          probe.matKhau
+            ? `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — vai chưa đăng nhập được bằng mật khẩu này\n`
+            : `deploy ${appEnv}: vai-dang-nhap đặt mật khẩu — đăng nhập thử lỗi khác mật khẩu: ${probe.lyDo}\n`,
         );
         setLoginRolePassword(env);
         // The pooler can refuse a password set a moment ago (staging, 29/11: the isolation step right after was refused).
         // Wait here until the role signs in, so no later step meets the refusal, and a refusal never sets it again.
-        if (!(await waitLoginSignsIn(env))) {
+        const waited = await waitLoginSignsIn(env);
+        if (!waited.ok) {
           throw new Red(
-            `đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau ${waitSeconds(env)} giây`,
+            `đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau ${waitSeconds(env)} giây — lỗi cuối: ${waited.lyDo}`,
           );
         }
       }

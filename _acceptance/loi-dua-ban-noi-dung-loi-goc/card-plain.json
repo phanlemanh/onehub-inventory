@@ -1,0 +1,41 @@
+{
+  "feature_plain": "Khi đưa bản lên gặp lỗi vai đăng nhập, lệnh và sổ tay nói đúng lỗi gốc, để người vận hành không chờ, chạy lại hay xoay mật khẩu sai chỗ.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ có một hàng sổ tay riêng cho lúc cửa cách ly từ chối vai: dừng, không đưa bản lên, báo người giữ kho mã — không bảo đợi, chạy lại hay xoay mật khẩu."},
+    {"id": "AC-2", "p": "Sẽ cho mỗi lý do mà trang sức khoẻ có thể trả đúng một hàng sổ tay; chỉ lúc «không nối được cơ sở dữ liệu» mới được dặn đợi, chạy lại, xoay."},
+    {"id": "AC-3", "p": "Sẽ giữ nguyên cách làm khi đăng nhập thử hỏng vì mật khẩu chưa khớp: đặt mật khẩu một lần rồi chờ."},
+    {"id": "AC-5", "p": "Sẽ để dòng đỏ của bước đặt mật khẩu nói lỗi cuối cùng khi chờ hết giờ mà vẫn hỏng, và sổ tay tách hai ca: mật khẩu, hay lỗi khác."},
+    {"id": "AC-6", "p": "Sẽ không để mật khẩu hay chuỗi nối nào lên nhật ký hay dòng lệnh, kể cả dạng mã hoá trong đường dẫn."},
+    {"id": "AC-8", "p": "Sẽ thử bộ phân loại lỗi trên cơ sở dữ liệu thật: sai mật khẩu, cổng đóng, máy không trả lời — mỗi ca ra đúng loại."}
+  ],
+  "wont_do": [
+    {"id": "AC-4", "p": "Sẽ KHÔNG còn đọc lỗi mạng, hết giờ hay lỗi của bộ gom kết nối như mật khẩu sai: nhật ký in lý do thật, khoá được che."},
+    {"id": "AC-7", "p": "Sẽ KHÔNG để bài kiểm còn xanh khi trang sức khoẻ đổi chữ lý do mà bước kiểm nhanh đang chờ."},
+    {"id": "OOS-1", "p": "Không dừng sớm khi lỗi mạng: bước vẫn đặt mật khẩu và chờ như đã duyệt ở hàng trước, chỉ thêm lý do."},
+    {"id": "OOS-2", "p": "Không sửa hai hạn chế đã biết khác của hàng trước (số bài kiểm trong trang sự cố, một câu cũ ở hàng sổ tay kiểm cách ly)."},
+    {"id": "OOS-3", "p": "Không đổi dòng «DỪNG ở … — tên miền không đổi» chung của mọi bước, cũng không đổi chữ trang sức khoẻ trả về — trừ khi anh chọn khác ở Hỏi-1."},
+    {"id": "OOS-4", "p": "Không đụng cửa truy vấn hay luật cách ly giữa các sàn."},
+    {"id": "OOS-5", "p": "Không đổi cách gọi phép thử đăng nhập cũ, vì bài kiểm trên cơ sở dữ liệu thật của hàng trước đang dùng nó."},
+    {"id": "OOS-6", "p": "Không đo lỗi sai mật khẩu đi qua bộ gom kết nối thật của Supabase; lỗi mang mã lạ vẫn in nguyên lý do, sổ tay không khẳng định đó không phải mật khẩu."}
+  ],
+  "scope_plain": "Sáu thứ cố ý để ngoài vòng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Đã quét mọi tổ hợp bước × lý do gốc × nơi lệnh nói ra lỗi, để không sót tiêu chí."},
+    {"i": 2, "p": "Hai bước được phủ: đăng nhập thử của vai, và kiểm sức khoẻ bản mới."},
+    {"i": 3, "p": "Tám lý do gốc được phủ: mật khẩu chưa khớp, từ chối nối, hết giờ, bộ gom trả lỗi khác, cửa cách ly từ chối vai, chưa cấu hình, không đọc được cấu hình, không nối được."},
+    {"i": 4, "p": "Ba nơi lệnh nói ra lỗi được đo: dòng nhật ký, dòng đỏ của bước, hàng sổ tay."},
+    {"i": 5, "p": "Cả bản thử và bản thật."},
+    {"i": 6, "p": "Lỗi có hay không chứa khoá — khoá luôn phải được che."},
+    {"i": 7, "p": "Đăng nhập thử: bốn lý do × ba nơi nói (AC-3 đến AC-5, AC-8)."},
+    {"i": 8, "p": "Kiểm sức khoẻ: bốn lý do × dòng đỏ và sổ tay (AC-1, AC-2); che khoá ở mọi dòng (AC-6); nguồn chữ lý do (AC-7)."},
+    {"i": 9, "p": "Ba lỗi sức khoẻ khác (không trả lời, sai môi trường, sai bản) đã có hàng sổ tay và bài kiểm từ trước — để ngoài vòng."},
+    {"i": 10, "p": "Đủ khi: mỗi lý do gốc có ít nhất một tiêu chí gọi tên, mỗi nơi nói có ít nhất một tiêu chí đo."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Ô cơ hội đòi «dòng cuối» của lượt đỏ nói lỗi gốc, máy lại đặt lỗi gốc ở dòng đỏ ngay trên — đưa thành Hỏi-1 cho anh chọn."},
+    {"i": 1, "p": "Máy coi mã 28P01 là dấu hiệu duy nhất của sai mật khẩu, trong khi bộ gom có thể trả mã khác — đã sửa: lý do luôn in nguyên văn, sổ tay không còn bảo «lỗi khác thì không phải mật khẩu»."},
+    {"i": 2, "p": "Bài kiểm sổ tay đo bằng «không chứa chữ đợi», dễ đỏ oan khi sổ tay viết «không đợi» — đã sửa: đo theo từng câu dặn, không phân biệt hoa thường."},
+    {"i": 3, "p": "Bài kiểm lý do sức khoẻ dùng danh sách gõ tay — đã sửa: lấy danh sách từ chính trang sức khoẻ và đọc dòng đỏ từ lượt đưa bản thật với máy giả."},
+    {"i": 4, "p": "Phép «không lộ mật khẩu» ở bài cơ sở dữ liệu thật luôn xanh nên không đo gì — đã sửa: che khoá chỉ đo ở một chỗ, thêm dạng mã hoá trong đường dẫn."}
+  ]
+}
