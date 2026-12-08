@@ -102,3 +102,12 @@ evals:
       - "Open the matching frame in evidence/truoc/ (same record on main before this round)."
     expected: "Sau: ở phần Tóm tắt khối giá và huy hiệu có dấu bút chì nhỏ «chạm để sửa» (trừ ảnh Quản trị sàn); ngăn trượt từ đáy màn, chiếm phần dưới, nền mờ phía trên; ngăn giá có tiêu đề «Đổi giá», ô giá, dòng «Hiểu là: …», «Lưu» và «Thôi»; ảnh hỏi lại có cũ → mới; ngăn trạng thái liệt các nấc, không «Đang bán» khi căn đang bán; ảnh căn Đã bán chỉ có câu lý do; hai ảnh hỏi thêm đúng chỗ Hỏi-2 đã chọn, đòi giá chốt và ngày bán, hay lý do; sáng và tối đều đọc được, chữ không bị cắt ở 360. Trước: giá và huy hiệu là chữ đọc, không dấu, không ngăn."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối) xanh, nên hàng này không làm vỡ màn nào khác. Lệnh ấy đã là bộ test của mọi lượt chấm (feature_loop.suite_keys); ô này chỉ khai thời lượng tối đa của nó, vì bước chấm chỉ đọc long_running từ một eval cùng lệnh. Số đo thật: `make e2e` của đường nền 12b chạy khoảng 36 phút trên Mac Studio, nên khai 60 phút. Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

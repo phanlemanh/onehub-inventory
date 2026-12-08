@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, statusLabel, statusTone } from "@/lib/format";
+import { writeFailure } from "@/lib/write-failure";
 import { usePermitted } from "@/modules/identity/ui";
 
 import {
@@ -257,9 +258,11 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
             toDialog.current ? false : (sheetKind === "price" ? priceTap : statusTap).current
           }
         >
+          {/* Keyed by the listing alone: a conflict brings the server's price or status in under the open sheet (the
+              record reads them back from `saved`), and the sheet must keep its sentence and what was typed (AC-6). */}
           {open === "price" ? (
             <PriceSheet
-              key={`${listing.id}:${price ?? ""}`}
+              key={listing.id}
               labels={labels}
               unit={unit}
               tx={tx}
@@ -270,7 +273,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
             />
           ) : open === "status" ? (
             <StatusSheet
-              key={`${listing.id}:${status}`}
+              key={listing.id}
               status={status}
               tx={tx}
               canActivate={canActivate}
@@ -292,7 +295,10 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   };
 }
 
-/** The grid's write; a thrown failure is the door's «fault», so the sheet always says something. */
+/**
+ * The grid's write. A thrown failure is read by the write path's one reading (src/lib/write-failure.ts); anything else
+ * is a bug: logged, and said as the door's «fault», so the sheet always says something and nothing is swallowed.
+ */
 async function writeSafely(
   api: DetailsEditApi,
   id: string,
@@ -300,7 +306,10 @@ async function writeSafely(
 ): Promise<WriteOutcome> {
   try {
     return await api.write(id, change, new Date().toISOString());
-  } catch {
+  } catch (failure) {
+    const why = writeFailure(failure);
+    if (why !== null) return why;
+    console.error("quick edit write failed", failure);
     return "fault";
   }
 }
@@ -342,14 +351,23 @@ function PriceSheet({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // One save at a time: a second Enter or tap lands before `busy` re-renders, so the ref holds it (AC-6).
+  const inFlight = useRef(false);
   const read = readPrice(text);
   const send = async (value: number) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setAsking(null);
     setBusy(true);
-    setError(await onSave(value));
-    setBusy(false);
+    try {
+      setError(await onSave(value));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   };
   const submit = () => {
+    if (inFlight.current) return;
     setTried(true);
     if (!read.ok) return;
     if (priceUnchanged(price, read.value)) return onCancel();
@@ -362,7 +380,9 @@ function PriceSheet({
     submit();
   };
   if (priceLocked(status))
-    return <Locked text={COPY.lockedClosed(statusLabel(status, tx))} onCancel={onCancel} />;
+    return (
+      <Locked text={COPY.lockedClosed(statusLabel(status, tx))} error={error} onCancel={onCancel} />
+    );
   const wrong = text.trim() !== "" && !read.ok;
   return (
     <div data-slot="quick-edit-price" className="flex flex-col gap-4">
@@ -459,12 +479,22 @@ function StatusSheet({
 }) {
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
   if (statusLocked(status))
-    return <Locked text={COPY.lockedFinal(statusLabel(status, tx))} onCancel={onCancel} />;
+    return (
+      <Locked text={COPY.lockedFinal(statusLabel(status, tx))} error={error} onCancel={onCancel} />
+    );
   const choose = async (to: ListingStandardStatus) => {
+    // One move at a time, as the price sheet (AC-6).
+    if (inFlight.current) return;
+    inFlight.current = true;
     setPicked(to);
     setError(null);
-    setError(await onPick(to));
+    try {
+      setError(await onPick(to));
+    } finally {
+      inFlight.current = false;
+    }
   };
   return (
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
@@ -500,10 +530,26 @@ function StatusSheet({
   );
 }
 
-/** A sold price or a final status: the sheet only says why, in row 4's words, and offers the way out. */
-function Locked({ text, onCancel }: { text: string; onCancel: () => void }) {
+/**
+ * A sold price or a final status: the sheet only says why, in row 4's words, and offers the way out. A save that a
+ * conflict refused because the listing was sold or ended elsewhere keeps its sentence above it.
+ */
+function Locked({
+  text,
+  error,
+  onCancel,
+}: {
+  text: string;
+  error?: string | null;
+  onCancel: () => void;
+}) {
   return (
     <div className="flex flex-col gap-4">
+      {error ? (
+        <p data-slot="quick-edit-error" role="alert" className="px-4 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
       <p data-slot="quick-edit-locked" className="px-4 text-sm text-muted-foreground">
         {text}
       </p>

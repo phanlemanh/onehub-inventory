@@ -7,13 +7,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useMemo, useReducer, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WriteOutcome } from "../src/components/candidate/use-change";
 import { FRAME_COPY } from "../src/components/templates/frame-copy";
 import type { DbClient } from "../src/modules/identity/server";
-import { ACTIONS, can, type ListingStandardStatus } from "../src/generated/ontology";
+import { ACTIONS, can, type Listing, type ListingStandardStatus } from "../src/generated/ontology";
 import { formatMoney, statusLabel } from "../src/lib/format";
 import { label } from "../src/modules/company-config";
 import { ROLES } from "../src/modules/identity";
@@ -35,6 +35,7 @@ import {
   word,
 } from "../src/modules/listings/ui/cell-edit-copy";
 import { httpSaveDoor } from "../src/modules/listings/ui/http-save-door";
+import { useListingPrice, useListingStatus } from "../src/modules/listings/ui/listing-details-edit";
 import { useQuickEdit } from "../src/modules/listings/ui/record-parts/quick-edit";
 import type { RecordPartProps } from "../src/modules/listings/ui/record-parts/types";
 import { RECORD_COPY } from "../src/modules/listings/ui/record-copy";
@@ -141,6 +142,34 @@ function mount(p: RecordPartProps, api: DetailsEditApi | null, role = "ListAgent
     </SessionRoles>,
   );
 }
+
+/**
+ * The record as listing-record-full.tsx builds it: the listing's price and status read back through the grid's
+ * `saved`, and `changed` re-renders it, as the record's detailsTick does.
+ */
+function SavedRecord({ door }: { door: DetailsEditApi }): ReactNode {
+  const [tick, bump] = useReducer((n: number) => n + 1, 0);
+  const api = useMemo<DetailsEditApi>(
+    () => ({ ...door, changed: () => bump(), tick }),
+    [door, tick],
+  );
+  return (
+    <SessionRoles roles={["ListAgent"]}>
+      <DetailsEditProvider api={api}>
+        <Picked />
+      </DetailsEditProvider>
+    </SessionRoles>
+  );
+}
+
+function Picked(): ReactNode {
+  const base = props();
+  const listPrice = useListingPrice(ID, base.listing.listPrice);
+  const standardStatus = useListingStatus(ID, base.listing.standardStatus);
+  return <Harness p={{ ...base, listing: { ...base.listing, listPrice, standardStatus } }} />;
+}
+
+const mountSaved = (door: DetailsEditApi) => render(<SavedRecord door={door} />);
 
 const priceButton = () => screen.queryByRole("button", { name: /^Đổi giá/ });
 const statusButton = () => screen.queryByRole("button", { name: /^Đổi trạng thái/ });
@@ -357,7 +386,11 @@ describe("status steps", () => {
 });
 
 /** The real PATCH handler of /api/v1/listings/[id] over a fake database holding one Active listing (row 3g's harness). */
-function realDoor() {
+/**
+ * The real PATCH handler behind the real save door. `elsewhere` is what a second session saved first: the server's row
+ * then has a later version than the one this session edited, and the handler answers 409 with the row as it is now.
+ */
+function realDoor(elsewhere: Record<string, unknown> = {}) {
   const answers: number[] = [];
   const bodies: Record<string, unknown>[] = [];
   const stored: unknown[][] = [];
@@ -386,6 +419,7 @@ function realDoor() {
                 last_confirmed_at: null,
                 version: 1,
                 upi: "u",
+                ...elsewhere,
               },
             ],
             rowCount: 1,
@@ -420,9 +454,13 @@ function realDoor() {
     },
   });
   const { api, writes } = fakeApi();
+  // As the grid's write keeps it (use-listing-cell-edit.tsx): a conflict holds the listing as the server keeps it now.
+  const saved = new Map<string, Listing>();
+  api.saved = (id) => saved.get(id);
   api.write = vi.fn(async (id: string, change: ListingChange, at: string) => {
     writes.push(change);
     const outcome = await door.save({ id, version: 1, change, at });
+    if (outcome.kind === "conflict" && outcome.current) saved.set(id, outcome.current);
     return outcome.kind === "saved" ? "saved" : outcome.kind === "invalid" ? "fault" : outcome.kind;
   });
   return { api, writes, answers, bodies, stored };
@@ -613,6 +651,147 @@ describe("row 4 rules", () => {
       expect(toastMock, "no «Đã đổi» for a save that failed").not.toHaveBeenCalled();
     });
   }
+
+  // Two sessions on one listing: the second saved first, so this save is a conflict through the real PATCH handler.
+  // The record reads the price and the status back from the grid's `saved` (listing-record-full.tsx `picked`), so the
+  // listing the sheet is given changes under it; the person must still see the sentence and what they typed.
+  describe("a second session saved first", () => {
+    const ELSEWHERE = {
+      price: { version: 2, list_price: "3250000000" },
+      sold: {
+        version: 2,
+        standard_status: "Closed",
+        close_price: "3150000000",
+        close_date: new Date("2026-12-07T00:00:00.000Z"),
+      },
+      held: { version: 2, standard_status: "Pending" },
+    } as const;
+
+    for (const [name, row] of [
+      ["a new price", ELSEWHERE.price],
+      ["a sale", ELSEWHERE.sold],
+    ] as const) {
+      it(`AC-6 · price: after ${name} elsewhere, the sheet keeps the typed price and says the conflict`, async () => {
+        const { api, writes, answers } = realDoor(row);
+        mountSaved(api);
+        await click(priceButton());
+        await type("3,3 tỷ");
+        await click(slot("quick-edit-save"));
+        await flush();
+        expect(writes, "one write went to the door").toHaveLength(1);
+        expect(answers, "the real handler answered a conflict").toEqual([409]);
+        expect(api.saved(ID)?.version, "the record now reads the server's row").toBe(2);
+        expect(
+          slot("quick-edit-error")?.textContent,
+          "the conflict sentence stays in the sheet",
+        ).toBe(failedSentence(whatPrice(3_300_000_000), "conflict"));
+        if (name === "a new price")
+          expect(priceInput().value, "the typed price stays").toBe("3,3 tỷ");
+        expect(toastMock, "no «Đã đổi» for a save that failed").not.toHaveBeenCalled();
+      });
+    }
+
+    it("AC-6 · status: after a move elsewhere, the sheet says the conflict and offers the steps from the status now", async () => {
+      const { api, writes, answers } = realDoor(ELSEWHERE.held);
+      mountSaved(api);
+      await click(statusButton());
+      await click(document.querySelector('[data-status-option="Hold"]'));
+      await flush();
+      expect(writes).toHaveLength(1);
+      expect(answers).toEqual([409]);
+      expect(slot("quick-edit-status"), "the sheet stays open").not.toBeNull();
+      expect(
+        slot("quick-edit-error")?.textContent,
+        "the conflict sentence stays in the sheet",
+      ).toBe(failedSentence(whatStatus("Hold"), "conflict"));
+      expect(options(), "the steps are the server's status's now").toEqual([
+        ...nextStatuses("Pending"),
+      ]);
+    });
+  });
+
+  describe("one save at a time", () => {
+    /** A door that holds every write until `release` answers it, so a second press lands while the first is in flight. */
+    function heldApi() {
+      const { api, writes } = fakeApi();
+      const pending: ((o: WriteOutcome) => void)[] = [];
+      api.write = vi.fn(async (_id: string, change: ListingChange) => {
+        writes.push(change);
+        return new Promise<WriteOutcome>((answer) => pending.push(answer));
+      });
+      const release = () => act(async () => pending.splice(0).forEach((answer) => answer("saved")));
+      return { api, writes, release };
+    }
+
+    it("AC-6 · price: Enter pressed again while the save is in flight sends nothing more", async () => {
+      const { api, writes, release } = heldApi();
+      mount(props(), api);
+      await click(priceButton());
+      await type("3,3 tỷ");
+      for (let press = 0; press < 2; press++)
+        await act(async () => {
+          fireEvent.keyDown(priceInput(), { key: "Enter" });
+        });
+      expect(writes, "two Enters while saving, one write").toHaveLength(1);
+      await release();
+      expect(writes).toHaveLength(1);
+      expect(toastMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("AC-6 · status: a second tap while the move is in flight sends nothing more", async () => {
+      const { api, writes, release } = heldApi();
+      mount(props(), api);
+      await click(statusButton());
+      await click(document.querySelector('[data-status-option="Hold"]'));
+      await click(document.querySelector('[data-status-option="Pending"]'));
+      expect(writes, "two taps while saving, one write").toHaveLength(1);
+      await release();
+      expect(writes).toHaveLength(1);
+    });
+  });
+
+  describe("a write that throws", () => {
+    it("AC-6 · a thrown network failure reads as the door's own failure, not as a fault", async () => {
+      const { api, writes } = fakeApi();
+      api.write = vi.fn(async (_id: string, change: ListingChange) => {
+        writes.push(change);
+        throw new TypeError("network down");
+      });
+      mount(props(), api);
+      await click(priceButton());
+      await type("3,3 tỷ");
+      await click(slot("quick-edit-save"));
+      await flush();
+      expect(slot("quick-edit-error")?.textContent).toBe(
+        failedSentence(whatPrice(3_300_000_000), "offline"),
+      );
+    });
+
+    it("AC-6 · a thrown bug is said as a fault and logged, never swallowed", async () => {
+      const bug = new Error("a bug in the write");
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const { api } = fakeApi();
+        api.write = vi.fn(async () => {
+          throw bug;
+        });
+        mount(props(), api);
+        await click(priceButton());
+        await type("3,3 tỷ");
+        await click(slot("quick-edit-save"));
+        await flush();
+        expect(slot("quick-edit-error")?.textContent).toBe(
+          failedSentence(whatPrice(3_300_000_000), "fault"),
+        );
+        expect(
+          logged.mock.calls.some((call) => call.includes(bug)),
+          "the thrown failure reaches the log",
+        ).toBe(true);
+      } finally {
+        logged.mockRestore();
+      }
+    });
+  });
 
   it("AC-6 · «Hoàn tác» writes the old price back through the same door and says `undone`", async () => {
     const { api, writes } = fakeApi(["saved", "saved"]);

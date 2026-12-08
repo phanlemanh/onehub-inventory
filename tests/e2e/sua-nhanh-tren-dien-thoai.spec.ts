@@ -15,6 +15,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { isPhone, regionHydrated, rowsShown } from "./phone-list";
 import { chupAnh, themKieu } from "./sua-trang";
 
+import { sampleInventory } from "../../src/app/(app)/inventory-sample-data";
 import { label } from "../../src/modules/company-config";
 
 const PHONE = new Set(["360", "414"]);
@@ -70,6 +71,13 @@ async function openRecord(page: Page, status: string, role = "ListAgent"): Promi
   return id;
 }
 
+/**
+ * The asking price the sample company keeps for a listing, read from its data (inventory-sample-data.ts) and not from
+ * the screen, so the sheet's input is measured against what is stored.
+ */
+const storedPrice = (id: string): number | undefined =>
+  sampleInventory().listings.find((l) => l.id === id)?.listPrice;
+
 /** The card of one listing on the phone list, once the record is closed. */
 const cardOf = (page: Page, id: string) => page.locator(`[data-record-open="${id}"]`);
 
@@ -85,7 +93,7 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
     page,
   }) => {
     phoneOnly();
-    await openRecord(page, "Active");
+    const id = await openRecord(page, "Active");
     const { input, was } = await openPriceSheet(page);
     await expect(sheet(page).getByRole("heading", { name: "Đổi giá" })).toBeVisible();
     // The sheet stands on the bottom edge of the screen.
@@ -98,8 +106,11 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
         { message: "AC-1: ngăn đứng trên mép dưới màn" },
       )
       .toBe(page.viewportSize()!.height);
-    expect(was).toBeGreaterThan(0);
-    await expect(input).toHaveValue(money(was));
+    const stored = storedPrice(id);
+    expect(stored, `AC-1: the sample company keeps a price for ${id}`).toBeGreaterThan(0);
+    await expect(input, "AC-1: the sheet opens with the stored price, to the đồng").toHaveValue(
+      money(stored!),
+    );
     const now = was + 100_000_000;
     await input.fill(money(now));
     await expect(sheet(page).locator('[data-slot="quick-edit-price-read"]')).toContainText(
