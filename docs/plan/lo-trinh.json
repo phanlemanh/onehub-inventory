@@ -2453,9 +2453,7 @@
       "vung": [
         "src/modules/messaging/**",
         "src/modules/identity/**",
-        "src/app/(app)/inbox/**",
-        "db/**",
-        "ontology/**"
+        "src/app/(app)/inbox/**"
       ],
       "ghi_chu": "Chỉ chạm một lớp khó đảo là quyền"
     },
@@ -2478,7 +2476,6 @@
         "Z3"
       ],
       "vung": [
-        "src/modules/messaging/**",
         "src/modules/contacts/**"
       ]
     },
@@ -2501,8 +2498,7 @@
         "Z1"
       ],
       "vung": [
-        "src/modules/workspace/**",
-        "src/modules/messaging/**"
+        "src/modules/workspace/**"
       ]
     },
     {
@@ -2524,7 +2520,6 @@
         "Z2"
       ],
       "vung": [
-        "src/modules/messaging/**",
         "src/modules/listings/**",
         "src/ai/**",
         "evals/**"
@@ -2550,7 +2545,6 @@
         "Z4"
       ],
       "vung": [
-        "src/modules/messaging/**",
         "src/modules/listings/**"
       ]
     },
@@ -2577,8 +2571,7 @@
         "GC1"
       ],
       "vung": [
-        "src/modules/sharing/**",
-        "src/modules/messaging/**"
+        "src/modules/sharing/**"
       ],
       "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai)"
     }
