@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api, ui]
 screens: [inventory]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-them-can-tren-luoi-design.md
