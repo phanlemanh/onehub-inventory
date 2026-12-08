@@ -35,6 +35,18 @@ export class FieldError extends Error {
   }
 }
 
+/**
+ * A change the server did not take, after the screen has already said why (e.g. «Chưa xoá được …»). The door reads it
+ * as not done: no «done» notice, and `run` answers false instead of throwing, so the caller puts focus back as on a
+ * cancel (row 13a, a refused remove used to read «Đã xoá»).
+ */
+export class ChangeRefused extends Error {
+  constructor(readonly why: string) {
+    super(`change refused: ${why}`);
+    this.name = "ChangeRefused";
+  }
+}
+
 interface ChangeBase {
   /** The verb on the confirm button, verb plus noun from the labels: the button names exactly what happens. */
   verb: string;
@@ -83,6 +95,7 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
         await change.apply();
       });
     } catch (error) {
+      if (error instanceof ChangeRefused) return false;
       if (error instanceof FieldError) error.channel = notify("field", { message: error.message });
       throw error;
     }

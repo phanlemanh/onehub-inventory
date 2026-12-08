@@ -66,6 +66,29 @@ describe("contacts over HTTP", () => {
     expect(queries).toEqual([]);
   });
 
+  it("thêm: a refused input never opens the company's door (withCompany is not called)", async () => {
+    const withCompany = vi.fn(
+      async (_pool: unknown, _ctx: unknown, fn: (db: DbClient) => unknown) => fn(client),
+    );
+    const h = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "own" }) as unknown as OpenedDoor,
+      withCompany: withCompany as never,
+    });
+    for (const body of [
+      { fullName: "[Tên]", phones: [] },
+      { fullName: "", contactTypes: ["Buyer"], phones: ["0900000012"] },
+      { fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900 000 01"] },
+    ])
+      expect((await h.create(post(body))).status, JSON.stringify(body)).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+    // Đối chứng: a valid input does open it.
+    await h.create(
+      post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900000012"] }),
+    );
+    expect(withCompany).toHaveBeenCalled();
+  });
+
   it("thêm: a number that is not one → 400 invalid naming which, before any query", async () => {
     const res = await handlers().create(
       post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900 000 01"] }),
@@ -81,7 +104,26 @@ describe("contacts over HTTP", () => {
   it("tra số: 9 digits → 400 bad-request; the answer is an id only", async () => {
     expect((await handlers().lookup(post({ phone: "090000001" }))).status).toBe(400);
     const res = await handlers().lookup(post({ phone: "0900 000 012" }));
-    expect(await res.json()).toEqual({ id: C });
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ id: C });
+    // Ids masked first: a random id may hold ten digits in a row.
+    expect(text.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "‹id›")).not.toMatch(
+      /\d{10}/,
+    );
+  });
+
+  it("tra số: a number no contact keeps → {id: null}; without viewContacts → 403 and no query", async () => {
+    const none = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "company" }) as unknown as OpenedDoor,
+      withCompany: async (_pool, _ctx, fn) =>
+        fn({ query: async () => ({ rows: [{ id: null }], rowCount: 1 }) } as unknown as DbClient),
+      now: () => 0,
+    });
+    expect(await (await none.lookup(post({ phone: "0900000019" }))).json()).toEqual({ id: null });
+    const refused = await handlers(true).lookup(post({ phone: "0900000012" }));
+    expect(refused.status).toBe(403);
+    expect(queries).toEqual([]);
   });
 
   it("tra số: the 31st call in a minute → 429", async () => {
@@ -100,7 +142,7 @@ describe("contacts over HTTP", () => {
     expect(queries).toEqual([]);
   });
 
-  it("no log line carries the number or a name", async () => {
+  it("tra số, thêm: no log line carries the number or a name", async () => {
     await handlers().lookup(post({ phone: "0900000012" }));
     await handlers().create(
       post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900000012"] }),
@@ -220,6 +262,26 @@ describe("contacts over HTTP, the handlers' steps", () => {
       ],
     );
     expect(list.contacts[0]!.contactTypes).toEqual(["Seller"]);
+    // One row whole, written before: every field of a list item and nothing else (no number, no phone key).
+    expect(list.contacts[0]).toEqual({
+      id: L,
+      fullName: "[Tên] 44",
+      contactTypes: ["Seller"],
+      phoneTail: "012",
+      phoneCount: 2,
+      ownerListings: [],
+      createdBy: "[Tên] P",
+      createdAt: "2026-12-07T00:00:00.000Z",
+      ownerMember: "[Tên] P",
+      ownerMemberId: P,
+      email: "",
+      leadSource: "Referral",
+      notes: "",
+      mine: true,
+      canReveal: true,
+      canEdit: true,
+      version: 3,
+    });
     expect(list.team).toBeUndefined();
     expect(list.may).toEqual({ add: true, edit: "own", remove: "own", merge: false });
     const lead = world(
@@ -253,6 +315,8 @@ describe("contacts over HTTP, the handlers' steps", () => {
     expect(none.writes()).toEqual([]);
     const gone = world([]);
     expect((await gone.h.reveal(send("POST"), L)).status).toBe(404);
+    // The usage lines were written (one per command): the check below reads real lines, not an empty log.
+    expect(logs.filter((l) => l.includes("updateContact")).length).toBeGreaterThanOrEqual(3);
     for (const line of logs) expect(line).not.toMatch(/900000012|\[Tên\]/);
   });
 

@@ -34,9 +34,11 @@ import {
   type RegionStatus,
 } from "@/components/candidate/data-region";
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
@@ -308,17 +310,20 @@ function ContactFields({
                 }
               />
               {draft.phones.length > 1 ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={C.removePhone(index + 1)}
-                  onClick={() =>
-                    set({ ...draft, phones: draft.phones.filter((_, i) => i !== index) })
-                  }
-                >
-                  <XIcon aria-hidden />
-                </Button>
+                // 44 px to a finger below 768 px (E9); the supplier's own size above.
+                <TouchTarget phoneOnly>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={C.removePhone(index + 1)}
+                    onClick={() =>
+                      set({ ...draft, phones: draft.phones.filter((_, i) => i !== index) })
+                    }
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
+                </TouchTarget>
               ) : null}
             </div>
             {takenHere ? (
@@ -337,16 +342,18 @@ function ContactFields({
       })}
       {draft.phones.length < PHONES_MAX ? (
         <div className="flex md:ps-32">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-slot="contact-add-phone"
-            onClick={() => set({ ...draft, phones: [...draft.phones, ""] })}
-          >
-            <PlusIcon aria-hidden />
-            {C.addPhone}
-          </Button>
+          <TouchTarget phoneOnly>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-slot="contact-add-phone"
+              onClick={() => set({ ...draft, phones: [...draft.phones, ""] })}
+            >
+              <PlusIcon aria-hidden />
+              {C.addPhone}
+            </Button>
+          </TouchTarget>
         </div>
       ) : null}
       <RecordField
@@ -504,7 +511,24 @@ function SaveFoot({
   return (
     <RecordFoot>
       <div data-slot="record-edit-foot" className="flex flex-col gap-2 border-t bg-background p-4">
-        {failed ? (
+        {failed === FRAME_COPY.saveFailedOffline.title ? (
+          // Offline: what was typed stays, and «Thử lại» sends it again (state table, ST-contacts-offline).
+          <div
+            role="alert"
+            data-slot="record-edit-offline"
+            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <div className="flex min-w-0 flex-col">
+              <p className="text-destructive">{failed}</p>
+              <p className="text-muted-foreground">{FRAME_COPY.saveFailedOffline.detail}</p>
+            </div>
+            <TouchTarget phoneOnly>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onSave}>
+                {FRAME_COPY.retry}
+              </Button>
+            </TouchTarget>
+          </div>
+        ) : failed ? (
           <p role="alert" data-slot="record-edit-error" className="text-sm text-destructive">
             {failed}
           </p>
@@ -685,28 +709,33 @@ function ContactRecordBody({
             className="flex flex-col gap-2 rounded-md border p-3 text-sm"
           >
             <p>{C.conflict.why(s.conflict.by)}</p>
+            {/* 44 px to a finger below 768 px (E9). */}
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setBase(s.conflict!.latest);
-                  s.setConflict(null);
-                }}
-              >
-                {C.conflict.keepMine}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  const latest = s.conflict!.latest;
-                  s.setConflict(null);
-                  setEditing(false);
-                  onSaved(latest);
-                }}
-              >
-                {C.conflict.useTheirs}
-              </Button>
+              <TouchTarget phoneOnly>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setBase(s.conflict!.latest);
+                    s.setConflict(null);
+                  }}
+                >
+                  {C.conflict.keepMine}
+                </Button>
+              </TouchTarget>
+              <TouchTarget phoneOnly>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const latest = s.conflict!.latest;
+                    s.setConflict(null);
+                    setEditing(false);
+                    onSaved(latest);
+                  }}
+                >
+                  {C.conflict.useTheirs}
+                </Button>
+              </TouchTarget>
             </div>
           </div>
         ) : null}
@@ -912,9 +941,10 @@ function MergeDialog({
   );
 }
 
-/** The refusal in place of the remove confirmation when the contact still owns units (Hỏi-4, lối C). */
-function refuseStillOwner(row: ContactRow): void {
-  notifyResult({ message: C.stillOwner.why(row.fullName, row.ownerOf.length) });
+/** The refusal in place of the remove confirmation when the contact still owns units (Hỏi-4, lối C). `units` is the
+ *  server's count when it answered: it also counts the links the viewer cannot read. */
+function refuseStillOwner(row: ContactRow, units?: number): void {
+  notifyResult({ message: C.stillOwner.why(row.fullName, units ?? row.ownerOf.length) });
 }
 
 /** The add button of the page head: opens the draft in the record panel at `?them=1`. */
@@ -934,19 +964,23 @@ function CreateContactButton({
     event.preventDefault();
     openDraftAddress();
   };
+  const button = (
+    <Button
+      size="sm"
+      variant={variant}
+      nativeButton={false}
+      data-record-new=""
+      data-slot="create-contact"
+      render={<Link href={draftHref(pathname, search?.toString() ?? "")} onClick={open} />}
+    >
+      <PlusIcon aria-hidden data-icon="inline-start" />
+      {w.create}
+    </Button>
+  );
   return (
     <PermittedAction action="createContact">
-      <Button
-        size="sm"
-        variant={variant}
-        nativeButton={false}
-        data-record-new=""
-        data-slot="create-contact"
-        render={<Link href={draftHref(pathname, search?.toString() ?? "")} onClick={open} />}
-      >
-        <PlusIcon aria-hidden data-icon="inline-start" />
-        {w.create}
-      </Button>
+      {/* The page head wraps its own button; the empty state's copy gets its 44 px to a finger here (E9). */}
+      {variant === "outline" ? <TouchTarget phoneOnly>{button}</TouchTarget> : button}
     </PermittedAction>
   );
 }
@@ -1137,12 +1171,28 @@ export function ContactsGrid({
           remove: {
             // «Bạn chắc muốn xoá liên hệ?» (AC-5): the question lowers its verb, so the name stays out of it.
             verb: w.remove,
-            what: C.removeWhat,
+            what: C.removeWhat(c.fullName),
             done: C.removed(c.fullName),
             apply: async () => {
               const result = await door.remove(c.id);
-              if (result.kind === "removed") refresh();
-              else if (result.why === "still-owner") refuseStillOwner(c);
+              if (result.kind === "removed") {
+                refresh();
+                return;
+              }
+              // A remove the server did not take is said here, and the shared door hears it failed: no «Đã xoá», and
+              // focus stays on this «…» (ledger row 13a, round 7 finding).
+              if (result.why === "still-owner") refuseStillOwner(c, result.units);
+              else {
+                notifyResult({
+                  message:
+                    result.why === "forbidden"
+                      ? FRAME_COPY.refusedAction
+                      : result.why === "offline"
+                        ? FRAME_COPY.saveFailedOffline.title
+                        : C.removeFailed(c.fullName),
+                });
+              }
+              throw new ChangeRefused(result.why);
             },
           },
         },
@@ -1181,7 +1231,10 @@ export function ContactsGrid({
         title: c.fullName,
         body: (
           <ContactRecordBody
-            key={`${c.id}-${c.version}`}
+            // Keyed by the contact alone: a save of the same contact elsewhere on the page (its name in the grid)
+            // brings a new version, and the record being edited keeps what was typed; its save then meets the
+            // conflict, as two sessions do (row 13a, round 8).
+            key={c.id}
             w={w}
             row={c}
             door={door}

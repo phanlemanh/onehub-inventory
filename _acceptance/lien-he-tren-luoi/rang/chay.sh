@@ -63,11 +63,11 @@ PWDB() {
   (cd "$CAY" && npx playwright test -c playwright.db.config.ts "$@")
 }
 case "${1:-}" in
-  E1) $V src/modules/contacts/contacts-http.test.ts -t "danh sách" && VDB tests/db/lien-he.db.test.ts -t "danh sách" \
-      && $PW tests/e2e/lien-he.spec.ts --grep "danh sách" && PWDB tests/e2e-db/lien-he.spec.ts --grep "danh sách" ;;
+  E1) $V src/modules/contacts/contacts-http.test.ts -t "danh sách" && $V tests/contacts-screen-ui.test.tsx -t "second column's type entry" \
+      && VDB tests/db/lien-he.db.test.ts -t "danh sách" && $PW tests/e2e/lien-he.spec.ts --grep "danh sách" && PWDB tests/e2e-db/lien-he.spec.ts --grep "danh sách" ;;
   E2) $V src/modules/contacts/contacts-http.test.ts -t "hiện số" && VDB tests/db/lien-he.db.test.ts -t "hiện số" \
       && $PW tests/e2e/lien-he.spec.ts --grep "hiện số" && PWDB tests/e2e-db/lien-he.spec.ts --grep "hiện số" ;;
-  E3) $V src/modules/contacts/contacts-http.test.ts src/modules/contacts/contact-input.test.ts -t "thêm" \
+  E3) $V src/modules/contacts/contacts-http.test.ts tests/contacts-screen.test.ts -t "thêm|checks the e-mail, the source and the note" \
       && VDB tests/db/lien-he.db.test.ts -t "thêm" && $PW tests/e2e/lien-he.spec.ts --grep "thêm" ;;
   E4) $V src/modules/contacts/contacts-http.test.ts -t "sửa" && VDB tests/db/lien-he.db.test.ts -t "sửa" \
       && $PW tests/e2e/lien-he.spec.ts --grep "sửa" && PWDB tests/e2e-db/lien-he.spec.ts --grep "sửa" ;;

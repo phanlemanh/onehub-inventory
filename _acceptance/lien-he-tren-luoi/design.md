@@ -146,17 +146,17 @@ là chủ nhà được gỡ khỏi B (người gộp, lúc gộp) và gắn A (
 |---|---|---|---|
 | ST-contacts-loading | contacts | dưới 1 giây không gì; từ 1 giây khung xương đúng bố cục lưới, đầu vùng chỉ tên vùng | chờ |
 | ST-contacts-empty | contacts | «Sàn chưa có liên hệ nào. Liên hệ là người sàn làm việc cùng: chủ nhà, khách mua, khách thuê.» và nút «Thêm liên hệ» khi được thêm | thêm liên hệ |
-| ST-contacts-error | contacts | câu ba phần «Chưa đọc được liên hệ. …» có «Thử lại» | thử lại |
-| ST-contacts-no-results | contacts | «Không có liên hệ nào khớp lọc.» và «Xoá lọc» | xoá lọc |
+| ST-contacts-error | contacts | câu ba phần của lưới chung «Vùng này chưa tải được. …» có «Thử lại» | thử lại |
+| ST-contacts-no-results | contacts | câu của lưới chung «Không có dòng nào khớp» và «Xoá lọc» | xoá lọc |
 | ST-contacts-forbidden | contacts | «Không đủ quyền» của khung, không dòng, không số đếm | về Hôm nay |
 | ST-contacts-partial | contacts | dòng đọc được vẫn dùng; một dòng nói phần nào chưa đọc được | thử lại phần hỏng |
 | ST-contacts-long-text | contacts | tên dài cắt «…» trong ô, đọc đủ khi rê và trong hồ sơ | mở hồ sơ |
 | ST-contacts-record-draft | contacts | hồ sơ nháp trong ngăn: Tên, Loại, Số, Email liên hệ, Nguồn liên hệ, Ghi chú liên hệ; «Thôi / Lưu» ở đáy | lưu hoặc thôi |
 | ST-contacts-record-edit | contacts | hồ sơ đang sửa: các trường mở ô (Trưởng nhóm thêm Người phụ trách), lỗi dưới ô | lưu hoặc thôi |
 | ST-contacts-conflict | contacts | «[Tên người] vừa sửa liên hệ này.» kèm bản mới và hai lối «Giữ bản của tôi», «Dùng bản mới» | chọn lối |
-| ST-contacts-offline | contacts | băng «Chưa lưu được — mất mạng.» có «Thử lại», phần đang nhập giữ nguyên | thử lại |
+| ST-contacts-offline | contacts | ở chân hộp lưu: «Chưa lưu được vì mất kết nối mạng» và «Phần bạn đang nhập vẫn còn; khi có mạng lại, bạn bấm «Thử lại».», có nút «Thử lại»; phần đang nhập giữ nguyên | thử lại |
 | ST-contacts-merge | contacts | hộp gộp: chọn liên hệ kia, xem trước tên, số, loại, căn sau khi gộp; «Gộp liên hệ» | gộp hoặc thôi |
-| ST-contacts-still-owner | contacts | hộp xác nhận thay bằng câu «[Tên] đang là chủ nhà của 2 căn. Gỡ khỏi căn ở hồ sơ căn trước.» | mở căn |
+| ST-contacts-still-owner | contacts | hộp xác nhận thay bằng câu «Chưa xoá được [Tên]: đang là chủ nhà của 2 căn. Gỡ người này ở hồ sơ từng căn trước, rồi xoá liên hệ.» | mở căn |
 <!-- UX-STATE-TABLE>>> -->
 
 ### 4. Hành vi

@@ -39,7 +39,10 @@ export const CONTACTS_COPY = {
   saved: (name: string) => `Đã lưu ${name}.`,
   added: (name: string) => `Đã thêm ${name}.`,
   removed: (name: string) => `Đã xoá ${name}.`,
-  removeWhat: `${LABELS.Contact.pref} rời danh sách của ${company}; các căn từng ghi người này là chủ nhà vẫn giữ lịch sử.`,
+  removeFailed: (name: string) => `Chưa xoá được ${name}. Tải lại trang rồi thử lại.`,
+  /** The remove box's sentence, word for word as AC-5 of the signed contract says it (G-0812-19). */
+  removeWhat: (name: string) =>
+    `${name} rời danh sách ${LABELS.Contact.pref}; ${company} vẫn ghi ai xoá và lúc nào.`,
   stillOwner: {
     why: (name: string, units: number) =>
       `Chưa xoá được ${name}: đang là chủ nhà của ${units} căn. Gỡ người này ở hồ sơ từng căn trước, rồi xoá ${contact}.`,

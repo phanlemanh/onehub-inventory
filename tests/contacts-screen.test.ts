@@ -83,6 +83,38 @@ describe("contactInputProblems", () => {
     ]);
   });
 
+  it("thêm — contact-input: each typed case of AC-3, written in advance, is the problem of its own field", () => {
+    const CASES: [string, Partial<ContactInput>, unknown[]][] = [
+      ["tên rỗng", { fullName: "" }, [{ field: "fullName", why: "missing" }]],
+      ["tên 101 ký tự", { fullName: "x".repeat(101) }, [{ field: "fullName", why: "too-long" }]],
+      ["tên 100 ký tự", { fullName: "x".repeat(100) }, []],
+      ["loại rỗng", { contactTypes: [] }, [{ field: "contactTypes", why: "missing" }]],
+      [
+        "loại ngoài bốn loại",
+        { contactTypes: ["Agent"] as unknown as ContactInput["contactTypes"] },
+        [{ field: "contactTypes", why: "missing" }],
+      ],
+      [
+        "số sai khuôn",
+        { phones: ["0900 000 0ab"] },
+        [{ field: "phones", why: "invalid", index: 0 }],
+      ],
+      ["số sáu chữ số", { phones: ["090000"] }, [{ field: "phones", why: "invalid", index: 0 }]],
+      [
+        "số 11 chữ số",
+        { phones: ["09000000123"] },
+        [{ field: "phones", why: "invalid", index: 0 }],
+      ],
+      [
+        "số trùng trong cùng liên hệ",
+        { phones: ["0900 000 091", "+84 900 000 091"] },
+        [{ field: "phones", why: "repeated", index: 1 }],
+      ],
+    ];
+    const got = CASES.map(([name, change]) => [name, contactInputProblems({ ...ok, ...change })]);
+    expect(got).toEqual(CASES.map(([name, , want]) => [name, want]));
+  });
+
   it("phoneDigits keeps the valid numbers as digits, in order", () => {
     expect(phoneDigits(["0900 000 001", "", "abc", "0900.000.002"])).toEqual([
       "0900000001",

@@ -57,6 +57,34 @@ describe("lien-he-mo-hinh", () => {
     expect(action("mergeContacts").scope).toEqual({ TeamLead: "company" });
   });
 
+  it("the scope of the five contact actions is the cells of Hỏi-6 (row 9e), written in advance", () => {
+    const HOI_6: Record<string, Record<string, string>> = {
+      viewContacts: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+      createContact: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+      updateContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+      removeContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+      mergeContacts: { TeamLead: "company" },
+    };
+    expect(Object.fromEntries(Object.keys(HOI_6).map((n) => [n, action(n).scope]))).toEqual(HOI_6);
+  });
+
+  it("the design ledgers: the Contacts screen is built, and structure.yaml has the five rows Contact × view, create, edit, remove, merge", () => {
+    const screens = parse("design/screens.yaml") as { screens: { id: string; status: string }[] };
+    expect(screens.screens.find((x) => x.id === "contacts")?.status).toBe("built");
+    const rows = (
+      parse("design/structure.yaml") as {
+        rows: { entity: string; task: string; actions: string[]; screen?: string }[];
+      }
+    ).rows.filter((r) => r.entity === "Contact");
+    expect(rows.map((r) => `${r.task} ${r.actions.join(",")} ${r.screen}`)).toEqual([
+      "view viewContacts contacts",
+      "create createContact contacts",
+      "edit updateContact contacts",
+      "remove removeContact contacts",
+      "merge mergeContacts contacts",
+    ]);
+  });
+
   it("no door reads a contact's numbers: phones and phone_key are not columns of viewContacts", () => {
     const db = action("viewContacts").doors?.db ?? [];
     expect(db.some((d) => /\((phones|phone_key)\)/.test(d))).toBe(false);
