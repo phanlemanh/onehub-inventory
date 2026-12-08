@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-11-29
 design_doc: docs/superpowers/specs/2026-11-29-lich-su-cua-can-design.md
@@ -127,3 +127,11 @@ Máy đã quyết — anh lật được (G-2911-22):
   trigger hay policy nào trên `listings`. Việc ghi do mã ứng dụng trong cùng giao dịch, không do trigger trên `listings`, nên
   không đụng trigger `price_set_at` của 19b.
 - Không nói «tính theo mức Thuế phí nào» trên dòng Đổi giá ở hàng này; khi cần, đọc `feeVersionAt` của hàng 19b, không chép số.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - SP-1: tệp phá thử `db/tests/pha-thu/lich-su-khong-ep-rls.sql` cố ý tắt cách ly ép buộc của sổ lịch sử trên bản thử, để bộ kiểm cách ly chứng nó báo đỏ; tệp chỉ được bộ kiểm cách ly gọi.
+  - Ngoài-2: sổ kiến trúc chưa ghi rằng module listings giữ khái niệm lịch sử của căn.
+  - Ngoài-5: bài kiểm tên loại việc không thấy được một bảng tên việc thứ hai nếu ai đó dựng thêm.
+  - Ngoài-6: dòng «Đổi thông tin» chỉ được kiểm phần đầu câu, chưa kiểm từng tên trường.
+  - Ngoài-7: phía hiển thị lịch sử chỉ được kiểm bằng dữ liệu viết tay, chưa nối từ chính phần ghi việc.
+  - Ngoài-8: căn có hơn 500 việc chưa được kiểm rằng việc bị bỏ khỏi màn là việc cũ nhất.
+  - Ngoài-9: ngày trong câu «Việc trước ngày … chưa được ghi» chỉ được kiểm đúng dạng, chưa kiểm đúng là ngày việc đầu tiên của sàn.

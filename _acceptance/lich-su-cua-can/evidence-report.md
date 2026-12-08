@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 10d7ef42d3e427da263552019f06ea02f51c9d6b
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-08
 ---
 
 # Evidence Report: lich-su-cua-can
@@ -139,7 +139,7 @@ human_signoff:
   run_id: E7-ui
   exit_code: 0
   baseline: n-a
-  verifier: tests/e2e-db/lich-su-cua-can.spec.ts
+  verifier: _acceptance/lich-su-cua-can/rang/chay.sh
   verified_at: 2026-12-08T08:08:06Z
   screenshot: evidence/E7-ui-step1.png
   observed: |
