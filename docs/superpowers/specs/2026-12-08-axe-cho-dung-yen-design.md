@@ -71,7 +71,8 @@ Bản quét đầu vào xếp đủ 82 chỗ gọi axe của `tests/e2e/**` và 
 Eval của hồ sơ `so-chu-nha` và `tin-rao-giu-gia-tri-rieng` khai `paths` gồm hai tệp này, nên sửa hai tệp làm bằng chứng
 của chúng cũ. Lưới trước-gộp sẽ chặn nếu không ghim lại.
 
-- Sau khi sửa và commit, chạy một lượt làn ghim cho cả hai slug, trong khoá `ghim-lai` của đợt.
+- Sau khi sửa và commit, chạy hai lượt làn ghim, mỗi slug một lượt (so-chu-nha trước), mỗi lượt một lần giữ khoá `s4`
+  của đợt, để khoá được nhả sau khoảng 70 phút.
 - Lượt dùng Postgres dùng-một-lần, theo luật đang có hiệu lực tới khi test cách ly được sửa.
 - Mỗi hồ sơ nhận một dòng repin trên commit mang sửa đổi.
 - Hai hồ sơ có eval `ui-check` khai `paths` gồm chính tệp này. Làn ghim sẽ ghi chúng vào `evals_not_machine_touched`

@@ -6,7 +6,7 @@
 **Goal:** Two e2e specs wait for the page to stand still before axe reads it.
 
 **Architecture:** One `await dungYen(page);` becomes the first line of each scan function: `axeFaults` in tin-rao and
-the `axe` closure in so-chu-nha. The two older records that measure these files are pinned again in one lane.
+the `axe` closure in so-chu-nha. The two older records that measure these files are pinned again, one lane each.
 
 **Tech Stack:** Playwright, @axe-core/playwright, the record's own runner `_acceptance/axe-cho-dung-yen/rang/chay.sh`.
 
@@ -58,14 +58,19 @@ Serves E1, E1b, E2, E3, E4. `independent: false` (Task 2 pins this commit).
 
 Serves E5. `independent: false` (needs Task 1's commit).
 
-- [ ] **Step 1:** `xin s4`, and wait for the lock in the background.
+Two lanes, one record each, so the s4 lock is released every ~70 minutes (supervisor, changes Hỏi-2). Between the
+two lanes, a queued s4 request of another lane goes first.
+
+- [ ] **Step 1:** `xin s4 --uoc-phut 70`, and wait for the lock in the background.
 - [ ] **Step 2:** `make db-up DB_LANE=c2 DB_PORT=5591`, if it is not up. Check that 0 `cach_ly_%` databases exist.
-- [ ] **Step 3:** Run the lane under `giu-nhip`, with `--slug so-chu-nha --slug tin-rao-giu-gia-tri-rieng --write`:
+- [ ] **Step 3:** Run the lane under `giu-nhip`, with `--slug so-chu-nha --write`:
       `CLAUDE_PLUGIN_ROOT= DB_LANE=c2 DB_PORT=5591 CI_DB_CONTAINER=onehub-inventory-db-c2 node repin-lane.mjs …`.
-- [ ] **Step 4:** If the lane is red, release the lock and send the supervisor the red line verbatim. Do not run a second
+- [ ] **Step 4:** If the lane is red, release the lock and send the supervisor the red line verbatim. Do not run another
       lane on your own.
-- [ ] **Step 5:** If the lane is green, commit the two records with
-      `repin(so-chu-nha, tin-rao-giu-gia-tri-rieng): pin on the commit that waits before axe (<run_id>)`.
+- [ ] **Step 5:** If the lane is green, commit the record with
+      `repin(so-chu-nha): pin on the commit that waits before axe (<run_id>)`, then `nha s4`.
+- [ ] **Step 6:** Queue s4 again and repeat steps 2–5 with `--slug tin-rao-giu-gia-tri-rieng`, commit
+      `repin(tin-rao-giu-gia-tri-rieng): pin on the commit that waits before axe (<run_id>)`.
 
 ### Task 3: Grading round
 

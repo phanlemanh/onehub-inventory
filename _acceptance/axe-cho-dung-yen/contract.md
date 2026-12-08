@@ -50,8 +50,9 @@ Hai tệp trong vùng hàng có cùng mẫu: `tests/e2e-db/tin-rao-gia-tri-rieng
 - **AC-5** — hai hồ sơ cũ được ghim lại
   - Given: hồ sơ `so-chu-nha` và `tin-rao-giu-gia-tri-rieng` có eval đo hai tệp này.
   - When: hàng sửa hai tệp.
-  - Then: mỗi hồ sơ mang một dòng repin trên commit chứa sửa đổi, từ một lượt làn ghim cho cả hai, chạy mọi eval máy
-    có `paths` khớp hai tệp. Bằng chứng của chúng còn mới ở HEAD của nhánh.
+  - Then: mỗi hồ sơ mang một dòng repin trên commit chứa sửa đổi, từ một lượt làn ghim riêng của nó (so-chu-nha
+    trước, tin-rao-giu-gia-tri-rieng sau), chạy mọi eval máy có `paths` khớp hai tệp. Bằng chứng của chúng còn mới ở
+    HEAD của nhánh.
 - **AC-6** — eval ui-check chạm tệp được chấm lại
   - Given: bảy eval `ui-check` của `tin-rao-giu-gia-tri-rieng` (E2b, E3, E4, E5, E8, E14b, E15b) có `paths` gồm
     `tin-rao-gia-tri-rieng.spec.ts`. Làn ghim không chạy được chúng.
