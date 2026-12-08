@@ -88,6 +88,95 @@ async function openPriceSheet(page: Page): Promise<{ input: Locator; was: number
   return { input, was: digits(await input.inputValue()) };
 }
 
+type Ac8Field = "price" | "status";
+const AC8_CASES: readonly { width: string; field: Ac8Field }[] = [
+  { width: "360", field: "price" },
+  { width: "360", field: "status" },
+  { width: "414", field: "price" },
+  { width: "414", field: "status" },
+];
+
+/** What the record and the card show for one field: the price's words, or the status badge's value. */
+const recordValue = (page: Page, field: Ac8Field) =>
+  field === "price"
+    ? priceTap(page)
+        .innerText()
+        .then((t) => t.trim())
+    : statusTap(page).locator("[data-status]").getAttribute("data-status");
+const cardValue = (page: Page, id: string, field: Ac8Field) =>
+  field === "price"
+    ? cardOf(page, id)
+        .locator('[data-slot="listing-card-price"]')
+        .innerText()
+        .then((t) => t.trim())
+    : cardOf(page, id)
+        .locator('[data-slot="listing-card-status"] [data-status]')
+        .getAttribute("data-status");
+
+/** Saves one change of the field from the record: a price 100 triệu higher, or Đang bán → Tạm ngừng. */
+async function saveFromRecord(page: Page, field: Ac8Field): Promise<void> {
+  if (field === "price") {
+    const { input, was } = await openPriceSheet(page);
+    await input.fill(money(was + 100_000_000));
+    await sheet(page).getByRole("button", { name: "Lưu" }).click();
+  } else {
+    await statusTap(page).click();
+    await sheet(page).locator('[data-status-option="Hold"]').click();
+  }
+  await expect(sheet(page)).toHaveCount(0);
+}
+
+/**
+ * One case of AC-8: save from the record, the record reads the new value; close it, the card of that unit (found by
+ * its id) reads the same; open the record again and «Hoàn tác», the record and then the card read the old value. No
+ * load event after the page was opened: a reload or a navigation would count one.
+ */
+async function recordAndCardAgree(page: Page, field: Ac8Field): Promise<void> {
+  const id = await openRecord(page, "Active");
+  let loads = 0;
+  const countLoad = () => {
+    loads += 1;
+  };
+  page.on("load", countLoad);
+  try {
+    const before = await recordValue(page, field);
+    expect(before, `AC-8: the record shows no ${field}`).toBeTruthy();
+    await saveFromRecord(page, field);
+    await expect
+      .poll(() => recordValue(page, field), { message: `AC-8: the record still reads ${before}` })
+      .not.toBe(before);
+    const after = await recordValue(page, field);
+    await panel(page).getByRole("button", { name: "Đóng" }).click();
+    await expect
+      .poll(() => cardValue(page, id, field), {
+        message: `AC-8: card ${id} reads ${before} after the record saved ${after}`,
+      })
+      .toBe(after);
+    await cardOf(page, id).click();
+    await expect(panel(page)).toHaveAttribute("data-record-id", id);
+    await toasts(page).getByRole("button", { name: "Hoàn tác" }).click();
+    await expect
+      .poll(() => recordValue(page, field), {
+        message: `AC-8: the record reads ${after} after «Hoàn tác»`,
+      })
+      .toBe(before);
+    await panel(page).getByRole("button", { name: "Đóng" }).click();
+    await expect
+      .poll(() => cardValue(page, id, field), {
+        message: `AC-8: card ${id} reads ${after} after «Hoàn tác»`,
+      })
+      .toBe(before);
+    expect(loads, "AC-8: the page loaded again between the save and the undo").toBe(0);
+    // The count can fail: a real reload is one load event.
+    await page.reload();
+    await expect
+      .poll(() => loads, { message: "AC-8: the count does not see a real reload" })
+      .toBe(1);
+  } finally {
+    page.off("load", countLoad);
+  }
+}
+
 test.describe("sua-nhanh-tren-dien-thoai", () => {
   test("AC-1 · the price block opens a sheet, saves a small change and gives the focus back", async ({
     page,
@@ -308,33 +397,38 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
     await expect(sheet(page)).toHaveCount(0);
   });
 
-  test("AC-8 · the card reads the saved price and the undone one, with no reload", async ({
+  // AC-8 (E8): a written matrix of 2 phone widths × 2 fields. Each project measures its own width's cases and counts
+  // them; together the two phone projects measure the matrix's 4.
+  test("AC-8 · the matrix holds 2 widths × 2 fields = 4 cases", () => {
+    const pairs = new Set(AC8_CASES.map((c) => `${c.width}·${c.field}`));
+    expect(AC8_CASES, "AC-8: the matrix is not 4 cases").toHaveLength(4);
+    expect(pairs.size, "AC-8: a case of the matrix is written twice").toBe(4);
+    expect(new Set(AC8_CASES.map((c) => c.width)), "AC-8: the widths are not 360 and 414").toEqual(
+      PHONE,
+    );
+    expect(
+      new Set(AC8_CASES.map((c) => c.field)),
+      "AC-8: the fields are not price and status",
+    ).toEqual(new Set(["price", "status"]));
+  });
+
+  test("AC-8 · record and card agree on a saved and an undone value, with no reload", async ({
     page,
   }) => {
     phoneOnly();
-    const id = await openRecord(page, "Active");
-    // A mark on the window lives only as long as this document: a reload or a navigation takes it away.
-    const sameDocument = () =>
-      page.evaluate(
-        () => (window as unknown as { __quickEditMark?: number }).__quickEditMark === 1,
-      );
-    await page.evaluate(() => {
-      (window as unknown as { __quickEditMark?: number }).__quickEditMark = 1;
-    });
-    const before = (await priceTap(page).innerText()).trim();
-    const { input, was } = await openPriceSheet(page);
-    await input.fill(money(was + 100_000_000));
-    await sheet(page).getByRole("button", { name: "Lưu" }).click();
-    await expect(priceTap(page)).not.toHaveText(before);
-    const after = (await priceTap(page).innerText()).trim();
-    await panel(page).getByRole("button", { name: "Đóng" }).click();
-    await expect(cardOf(page, id).locator('[data-slot="listing-card-price"]')).toHaveText(after);
-    await toasts(page).getByRole("button", { name: "Hoàn tác" }).click();
-    await expect(cardOf(page, id).locator('[data-slot="listing-card-price"]')).toHaveText(before);
-    expect(await sameDocument(), "AC-8: trang đã tải lại giữa lúc lưu và lúc hoàn tác").toBe(true);
-    // The check can fail: after a real reload the mark is gone.
-    await page.reload();
-    expect(await sameDocument(), "AC-8: phép đo không thấy một lần tải lại thật").toBe(false);
+    const width = test.info().project.name;
+    const mine = AC8_CASES.filter((c) => c.width === width);
+    let measured = 0;
+    for (const { field } of mine) {
+      await test.step(`${field} at ${width}`, async () => {
+        await recordAndCardAgree(page, field);
+        measured += 1;
+      });
+    }
+    expect(
+      measured,
+      `AC-8: measured ${measured} of ${mine.length} cases at ${width}; the matrix holds ${AC8_CASES.length}`,
+    ).toBe(2);
   });
 
   test("AC-9 · on a phone the two buttons carry row 4's names and a 44 px target", async ({
