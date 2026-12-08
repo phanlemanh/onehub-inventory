@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [profile, my-companies, appearance]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: _acceptance/ho-so-va-cac-san-cua-toi/design.md
@@ -108,3 +108,9 @@ Trục (quét không gian AC theo khuôn entity-feature: chỗ × lối vào × 
   AC-4, AC-5, AC-6, AC-8, AC-10 bảo đảm.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: nếu người thuộc một sàn bỗng thấy nút «Đổi sang», bài trình duyệt vẫn đỏ nhưng câu báo lỗi không nói rõ lý do.
+  - Ngoài-2: tên người hay tên sàn rất dài bị cắt theo chiều dọc thì bài kiểm chưa bắt được.
+  - Ngoài-3: lối tắt «Cài đặt» trong menu tài khoản có thêm một bài kiểm đọc mã nguồn, có thể báo sai khi định dạng mã đổi; bài trình duyệt vẫn bảo vệ lối tắt.
+  - Ngoài-4: tên thẻ trình duyệt của trang Các sàn của tôi chưa có bài kiểm riêng.
