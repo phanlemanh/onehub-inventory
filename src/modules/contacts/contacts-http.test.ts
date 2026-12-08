@@ -1,0 +1,560 @@
+// Row 13a (lien-he-tren-luoi), the contact commands without a database: what the HTTP layer owns before any query —
+// the door's refusal, the shape of a body, the number check, the lookup limit — and that no log line carries a number.
+// The same commands against Postgres: tests/db/lien-he.db.test.ts.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { DbClient, OpenedDoor } from "@/modules/identity/server";
+
+import { createContactsHandlers } from "./contacts-http";
+import type { ContactList } from "./contacts";
+import { createLookupLimit } from "./lookup-limit";
+
+const A = "00000000-0000-4000-8000-00000000000a";
+const P = "00000000-0000-4000-8000-0000000000a1";
+const C = "33333333-3333-4333-8333-333333333333";
+
+let queries: string[];
+let logs: string[];
+
+const client: DbClient = {
+  query: async (text: string) => {
+    queries.push(text.replace(/\s+/g, " ").trim());
+    if (/app\.contact_for_phone/.test(text)) return { rows: [{ id: C }], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  },
+} as unknown as DbClient;
+
+function handlers(refuse = false, now = () => 0) {
+  return createContactsHandlers({
+    door: async () =>
+      refuse
+        ? "forbidden"
+        : ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "own" } as unknown as OpenedDoor),
+    withCompany: async (_pool, _ctx, fn) => fn(client),
+    now,
+  });
+}
+
+const post = (body: unknown) =>
+  new Request("http://x/api/v1/contacts", { method: "POST", body: JSON.stringify(body) });
+
+beforeEach(() => {
+  queries = [];
+  logs = [];
+  vi.spyOn(console, "info").mockImplementation((...a: unknown[]) => void logs.push(a.join(" ")));
+  vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void logs.push(a.join(" ")));
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("contacts over HTTP", () => {
+  it("ai làm được gì: the door refuses → 403 and no query runs", async () => {
+    const res = await handlers(true).list(new Request("http://x/api/v1/contacts"));
+    expect(res.status).toBe(403);
+    expect(await res.text()).toBe('{"error":"forbidden"}');
+    expect(queries).toEqual([]);
+  });
+
+  it("thêm: an unknown field or a missing one → 400 bad-request before any query", async () => {
+    expect((await handlers().create(post({ fullName: "[Tên]", phones: [] }))).status).toBe(400);
+    expect(
+      (
+        await handlers().create(
+          post({ fullName: "[Tên]", contactTypes: ["Buyer"], phones: [], extra: 1 }),
+        )
+      ).status,
+    ).toBe(400);
+    expect(queries).toEqual([]);
+  });
+
+  it("thêm: a refused input never opens the company's door (withCompany is not called)", async () => {
+    const withCompany = vi.fn(
+      async (_pool: unknown, _ctx: unknown, fn: (db: DbClient) => unknown) => fn(client),
+    );
+    const h = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "own" }) as unknown as OpenedDoor,
+      withCompany: withCompany as never,
+    });
+    for (const body of [
+      { fullName: "[Tên]", phones: [] },
+      { fullName: "", contactTypes: ["Buyer"], phones: ["0900000012"] },
+      { fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900 000 01"] },
+    ])
+      expect((await h.create(post(body))).status, JSON.stringify(body)).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+    // Đối chứng: a valid input does open it.
+    await h.create(
+      post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900000012"] }),
+    );
+    expect(withCompany).toHaveBeenCalled();
+  });
+
+  it("thêm: a number that is not one → 400 invalid naming which, before any query", async () => {
+    const res = await handlers().create(
+      post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900 000 01"] }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: "invalid",
+      problems: [{ field: "phones", why: "invalid", index: 0 }],
+    });
+    expect(queries).toEqual([]);
+  });
+
+  it("tra số: 9 digits → 400 bad-request; the answer is an id only", async () => {
+    expect((await handlers().lookup(post({ phone: "090000001" }))).status).toBe(400);
+    const res = await handlers().lookup(post({ phone: "0900 000 012" }));
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ id: C });
+    // Ids masked first: a random id may hold ten digits in a row.
+    expect(text.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "‹id›")).not.toMatch(
+      /\d{10}/,
+    );
+  });
+
+  it("tra số: a number no contact keeps → {id: null}; without viewContacts → 403 and no query", async () => {
+    const none = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "company" }) as unknown as OpenedDoor,
+      withCompany: async (_pool, _ctx, fn) =>
+        fn({ query: async () => ({ rows: [{ id: null }], rowCount: 1 }) } as unknown as DbClient),
+      now: () => 0,
+    });
+    expect(await (await none.lookup(post({ phone: "0900000019" }))).json()).toEqual({ id: null });
+    const refused = await handlers(true).lookup(post({ phone: "0900000012" }));
+    expect(refused.status).toBe(403);
+    expect(queries).toEqual([]);
+  });
+
+  it("tra số: the 31st call in a minute → 429", async () => {
+    const h = handlers();
+    for (let i = 0; i < 30; i += 1)
+      expect((await h.lookup(post({ phone: "0900000012" }))).status).toBe(200);
+    expect((await h.lookup(post({ phone: "0900000012" }))).status).toBe(429);
+  });
+
+  it("sửa: an id that is not one → 404 before any query", async () => {
+    const req = new Request("http://x/api/v1/contacts/abc", {
+      method: "PATCH",
+      body: JSON.stringify({ version: 1 }),
+    });
+    expect((await handlers().update(req, "abc")).status).toBe(404);
+    expect(queries).toEqual([]);
+  });
+
+  it("tra số, thêm: no log line carries the number or a name", async () => {
+    await handlers().lookup(post({ phone: "0900000012" }));
+    await handlers().create(
+      post({ fullName: "[Tên] Khách", contactTypes: ["Buyer"], phones: ["0900000012"] }),
+    );
+    expect(logs.length).toBeGreaterThan(0);
+    for (const line of logs) {
+      expect(line).not.toMatch(/900000012/);
+      expect(line).not.toMatch(/\[Tên\]/);
+    }
+  });
+});
+
+describe("lookup limit", () => {
+  it("tra số: a sliding minute per person", () => {
+    let t = 0;
+    const ok = createLookupLimit(2, () => t);
+    expect([ok("p"), ok("p"), ok("p"), ok("q")]).toEqual([true, true, false, true]);
+    t = 59_999;
+    expect(ok("p")).toBe(false);
+    t = 60_001;
+    expect(ok("p")).toBe(true);
+  });
+});
+
+// A stand-in database for the handlers' own steps: each query is answered by the first rule whose pattern it matches.
+// The SQL itself, the row rules and the change guard are tests/db/lien-he.db.test.ts.
+const L = "44444444-4444-4444-8444-444444444444";
+const M = "55555555-5555-4555-8555-555555555555";
+const TL = "00000000-0000-4000-8000-0000000000a2";
+
+type Rule = [RegExp, (params: unknown[]) => { rows: unknown[]; rowCount?: number }];
+
+const row = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  full_name: `[Tên] ${id.slice(0, 2)}`,
+  contact_types: ["Seller", "Agent"],
+  phone_tail: "012",
+  phone_count: 2,
+  created_by: P,
+  created_at: "2026-12-07T00:00:00Z",
+  owner_member: P,
+  email: null,
+  lead_source: "Referral",
+  notes: null,
+  version: 3,
+  updated_by: TL,
+  can_reveal: true,
+  owner_listings: [],
+  ...over,
+});
+
+function world(rules: Rule[], scope: "own" | "company" = "own") {
+  const seen: { text: string; params: unknown[] }[] = [];
+  const db: DbClient = {
+    query: async (text: string, params: unknown[] = []) => {
+      const flat = text.replace(/\s+/g, " ").trim();
+      seen.push({ text: flat, params });
+      const base: Rule[] = [
+        [
+          /app\.allowed\('updateContact'\)/,
+          () => ({
+            rows: [{ upd: scope, rem: scope, mrg: scope === "company" ? "company" : null }],
+          }),
+        ],
+        [/app\.allowed\('createContact'\)/, () => ({ rows: [{ add: "company" }] })],
+        [
+          /app\.contact_members/,
+          () => ({
+            rows: [
+              { user_id: P, name: "[Tên] P" },
+              { user_id: TL, name: "[Tên] TL" },
+            ],
+          }),
+        ],
+      ];
+      for (const [re, answer] of [...rules, ...base])
+        if (re.test(flat)) {
+          const a = answer(params);
+          return { rows: a.rows, rowCount: a.rowCount ?? a.rows.length };
+        }
+      return { rows: [], rowCount: 1 };
+    },
+  } as unknown as DbClient;
+  const h = createContactsHandlers({
+    door: async () =>
+      ({ pool: {}, ctx: { userId: P, companyId: A }, scope }) as unknown as OpenedDoor,
+    withCompany: async (_pool, _ctx, fn) => fn(db),
+  });
+  return { h, seen, writes: () => seen.filter((s) => /^(insert|update|delete)/.test(s.text)) };
+}
+
+const send = (method: string, body?: unknown) =>
+  new Request("http://x/api/v1/contacts/x", {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+/** Ten digits in a row that are not part of an id: a full number. */
+const TEN_DIGITS = /(?<![\da-f-])\d{10}(?![\da-f-])/;
+
+describe("contacts over HTTP, the handlers' steps", () => {
+  it("danh sách: GET gives the rows with names, never a number; the team only for the company scope", async () => {
+    const own = world([
+      [
+        /from contacts c where c\.removed_at is null order by/,
+        () => ({ rows: [row(L), row(M, { owner_member: TL })] }),
+      ],
+    ]);
+    const res = await own.h.list(new Request("http://x/api/v1/contacts"));
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toMatch(TEN_DIGITS);
+    const list = JSON.parse(text) as ContactList;
+    expect(list.contacts.map((c) => [c.id, c.mine, c.canEdit, c.ownerMember, c.createdBy])).toEqual(
+      [
+        [L, true, true, "[Tên] P", "[Tên] P"],
+        [M, false, false, "[Tên] TL", "[Tên] P"],
+      ],
+    );
+    expect(list.contacts[0]!.contactTypes).toEqual(["Seller"]);
+    // One row whole, written before: every field of a list item and nothing else (no number, no phone key).
+    expect(list.contacts[0]).toEqual({
+      id: L,
+      fullName: "[Tên] 44",
+      contactTypes: ["Seller"],
+      phoneTail: "012",
+      phoneCount: 2,
+      ownerListings: [],
+      createdBy: "[Tên] P",
+      createdAt: "2026-12-07T00:00:00.000Z",
+      ownerMember: "[Tên] P",
+      ownerMemberId: P,
+      email: "",
+      leadSource: "Referral",
+      notes: "",
+      mine: true,
+      canReveal: true,
+      canEdit: true,
+      version: 3,
+    });
+    expect(list.team).toBeUndefined();
+    expect(list.may).toEqual({ add: true, edit: "own", remove: "own", merge: false });
+    const lead = world(
+      [[/order by c\.created_at/, () => ({ rows: [row(M, { owner_member: TL })] })]],
+      "company",
+    );
+    const led = (await (
+      await lead.h.list(new Request("http://x/api/v1/contacts"))
+    ).json()) as ContactList;
+    expect(led.team?.map((m) => m.id)).toEqual([P, TL]);
+    expect(led.contacts[0]!.canEdit).toBe(true);
+    expect(led.may.merge).toBe(true);
+  });
+
+  it("hiện số: the numbers with their mark in the same run; none readable → 403 and no mark", async () => {
+    const ok = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(L)] })],
+      [/app\.contact_phones/, () => ({ rows: [{ phones: ["0900000012", "0900000013"] }] })],
+    ]);
+    const res = await ok.h.reveal(send("POST"), L);
+    expect(await res.json()).toEqual({ phones: ["0900000012", "0900000013"] });
+    expect(ok.writes().map((w) => w.text)).toEqual([
+      expect.stringMatching(/^insert into contact_phone_reveals/),
+    ]);
+    expect(ok.writes()[0]!.params.slice(1)).toEqual([A, L, P]);
+    const none = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(L)] })],
+      [/app\.contact_phones/, () => ({ rows: [{ phones: null }] })],
+    ]);
+    expect((await none.h.reveal(send("POST"), L)).status).toBe(403);
+    expect(none.writes()).toEqual([]);
+    const gone = world([]);
+    expect((await gone.h.reveal(send("POST"), L)).status).toBe(404);
+    // The usage lines were written (one per command): the check below reads real lines, not an empty log.
+    expect(logs.filter((l) => l.includes("updateContact")).length).toBeGreaterThanOrEqual(3);
+    for (const line of logs) expect(line).not.toMatch(/900000012|\[Tên\]/);
+  });
+
+  it("hiện số: a mark that cannot be written gives no number", async () => {
+    const broken = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(L)] })],
+      [/app\.contact_phones/, () => ({ rows: [{ phones: ["0900000012"] }] })],
+      [
+        /^insert into contact_phone_reveals/,
+        () => {
+          throw Object.assign(new Error("x"), { code: "42501" });
+        },
+      ],
+    ]);
+    const res = await broken.h.reveal(send("POST"), L);
+    expect(res.status).toBe(403);
+    expect(await res.text()).not.toMatch(TEN_DIGITS);
+  });
+
+  it("sửa: the version it started from saves one more; a stale one → 409 with the latest and who saved it", async () => {
+    const ok = world([[/and c\.id = \$1/, () => ({ rows: [row(L)] })]]);
+    const saved = await ok.h.update(
+      send("PATCH", { version: 3, fullName: " [Tên] Đổi ", notes: "" }),
+      L,
+    );
+    expect(saved.status).toBe(200);
+    const [w] = ok.writes();
+    expect(w!.text).toMatch(
+      /^update contacts set full_name = \$2, notes = \$3, version = \$4, updated_by = \$5 where id = \$1/,
+    );
+    expect(w!.params).toEqual([L, "[Tên] Đổi", null, 4, P]);
+    const stale = await ok.h.update(send("PATCH", { version: 2, fullName: "[Tên] Cũ" }), L);
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: "conflict",
+      by: "[Tên] TL",
+      latest: { id: L, version: 3 },
+    });
+    expect(ok.writes()).toHaveLength(1);
+  });
+
+  it("sửa: a number another contact has → 409 naming it; numbers sent are written whole", async () => {
+    const taken = world([
+      [/and c\.id = \$1/, (p) => ({ rows: [row(p[0] as string)] })],
+      [/app\.contact_for_phone/, (p) => ({ rows: [{ id: p[0] === "0900000014" ? M : null }] })],
+    ]);
+    const res = await taken.h.update(
+      send("PATCH", { version: 3, phones: ["0900 000 013", "0900 000 014"] }),
+      L,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: "number-taken", taken: { id: M, index: 1 } });
+    expect(taken.writes()).toEqual([]);
+    const free = world([[/and c\.id = \$1/, () => ({ rows: [row(L)] })]]);
+    expect(
+      (await free.h.update(send("PATCH", { version: 3, phones: ["+84 900 000 013"] }), L)).status,
+    ).toBe(200);
+    expect(free.writes()[0]!.params.slice(1, 3)).toEqual(["0900000013", "0900000013"]);
+  });
+
+  it("sửa: someone else's contact, or a new person in charge, needs the company scope", async () => {
+    const own = world([[/and c\.id = \$1/, () => ({ rows: [row(M, { owner_member: TL })] })]]);
+    expect((await own.h.update(send("PATCH", { version: 3, fullName: "[Tên]" }), M)).status).toBe(
+      403,
+    );
+    expect((await own.h.update(send("PATCH", { version: 3, ownerMember: TL }), L)).status).toBe(
+      403,
+    );
+    expect((await own.h.update(send("PATCH", { version: 3, fullName: "" }), L)).status).toBe(403);
+    const lead = world(
+      [[/and c\.id = \$1/, () => ({ rows: [row(M, { owner_member: TL })] })]],
+      "company",
+    );
+    expect((await lead.h.update(send("PATCH", { version: 3, ownerMember: P }), M)).status).toBe(
+      200,
+    );
+    expect(lead.writes()[0]!.text).toMatch(/owner_member = \$2/);
+    expect((await lead.h.update(send("PATCH", { version: 3, fullName: " " }), M)).status).toBe(400);
+    expect(own.writes()).toEqual([]);
+  });
+
+  it("xoá: 204 marks the row removed; an owner of listings → 409 with how many; gone → 404", async () => {
+    const ok = world([[/and c\.id = \$1/, () => ({ rows: [row(L)] })]]);
+    expect((await ok.h.remove(send("DELETE"), L)).status).toBe(204);
+    expect(ok.writes()[0]!.text).toMatch(
+      /^update contacts set removed_at = now\(\), removed_by = \$2/,
+    );
+    const owner = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(L, { owner_listings: ["x", "y"] })] })],
+    ]);
+    const held = await owner.h.remove(send("DELETE"), L);
+    expect(held.status).toBe(409);
+    expect(await held.json()).toEqual({ error: "still-owner", units: 2 });
+    const hidden = world([[/and c\.id = \$1/, () => ({ rows: [row(L, { can_reveal: false })] })]]);
+    expect(await (await hidden.h.remove(send("DELETE"), L)).json()).toEqual({
+      error: "still-owner",
+      units: 1,
+    });
+    expect((await world([]).h.remove(send("DELETE"), L)).status).toBe(404);
+    const others = world([[/and c\.id = \$1/, () => ({ rows: [row(M, { owner_member: TL })] })]]);
+    expect((await others.h.remove(send("DELETE"), M)).status).toBe(403);
+    expect([...owner.writes(), ...hidden.writes(), ...others.writes()]).toEqual([]);
+  });
+
+  it("gộp: with itself → 400; a contact not there → 404; a stale version → 409", async () => {
+    const w = world([], "company");
+    expect((await w.h.merge(send("POST", { from: L, version: 3 }), L)).status).toBe(400);
+    expect((await w.h.merge(send("POST", { from: M, version: 3 }), L)).status).toBe(404);
+    const stale = world(
+      [
+        [/for update/, () => ({ rows: [{ id: L }, { id: M }] })],
+        [/and c\.id = \$1/, (p) => ({ rows: [row(p[0] as string)] })],
+      ],
+      "company",
+    );
+    expect((await stale.h.merge(send("POST", { from: M, version: 2 }), L)).status).toBe(409);
+    expect(stale.writes()).toEqual([]);
+  });
+
+  it("gộp: B points at A, A takes B's new numbers, types and the listings A does not own yet", async () => {
+    const w = world(
+      [
+        [/for update/, () => ({ rows: [{ id: L }, { id: M }] })],
+        [
+          /and c\.id = \$1/,
+          (p) => ({
+            rows: [
+              p[0] === L
+                ? row(L, { contact_types: ["Seller"], owner_listings: ["y1"], notes: "a" })
+                : row(M, { contact_types: ["Buyer"], email: "b@example.com", notes: "b" }),
+            ],
+          }),
+        ],
+        [
+          /app\.contact_phones/,
+          (p) => ({
+            rows: [{ phones: p[0] === L ? ["0900000041"] : ["0900000041", "0900000042"] }],
+          }),
+        ],
+        [
+          /^select listing_id, contact_type from listing_owners/,
+          () => ({
+            rows: [
+              { listing_id: "y1", contact_type: "Seller" },
+              { listing_id: "y2", contact_type: "Landlord" },
+            ],
+          }),
+        ],
+      ],
+      "company",
+    );
+    const res = await w.h.merge(send("POST", { from: M, version: 3 }), L);
+    expect(res.status).toBe(200);
+    const [leave, take, close, open, ...rest] = w.writes();
+    expect(leave!.text).toMatch(/^update contacts set merged_into = \$2, removed_at = now\(\)/);
+    expect(leave!.params).toEqual([M, L, P]);
+    expect(take!.params).toEqual([
+      L,
+      "0900000041, 0900000042",
+      "0900000041",
+      ["Seller", "Buyer"],
+      "b@example.com",
+      "Referral",
+      "a\nb",
+      P,
+      4,
+    ]);
+    expect(close!.text).toMatch(/^update listing_owners set removed_at = now\(\)/);
+    expect(open!.text).toMatch(/^insert into listing_owners/);
+    expect(open!.params.slice(1)).toEqual([A, L, "y2", "Landlord", P]);
+    expect(rest).toEqual([]);
+    const blind = world(
+      [
+        [/for update/, () => ({ rows: [{ id: L }, { id: M }] })],
+        [/and c\.id = \$1/, (p) => ({ rows: [row(p[0] as string)] })],
+        [/app\.contact_phones/, () => ({ rows: [{ phones: [] }] })],
+      ],
+      "company",
+    );
+    expect((await blind.h.merge(send("POST", { from: M, version: 3 }), L)).status).toBe(403);
+    expect(blind.writes()).toEqual([]);
+  });
+
+  it("thêm: a valid contact → 201, written with the one who added it in charge; a number taken → 409", async () => {
+    const ok = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(L)] })],
+      [/app\.contact_for_phone/, () => ({ rows: [{ id: null }] })],
+    ]);
+    const res = await ok.h.create(
+      post({
+        fullName: " [Tên] Khách 01 ",
+        contactTypes: ["Buyer", "Buyer"],
+        phones: ["0900 000 031", "+84 900 000 032"],
+        email: "khach01@example.com",
+        leadSource: "Referral",
+        notes: "",
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(ok.writes()[0]!.params.slice(2)).toEqual([
+      "[Tên] Khách 01",
+      ["Buyer"],
+      "0900000031, 0900000032",
+      "0900000031",
+      P,
+      "khach01@example.com",
+      "Referral",
+      null,
+    ]);
+    const taken = world([
+      [/and c\.id = \$1/, () => ({ rows: [row(M)] })],
+      [/app\.contact_for_phone/, () => ({ rows: [{ id: M }] })],
+    ]);
+    const t = await taken.h.create(
+      post({ fullName: "[Tên]", contactTypes: ["Buyer"], phones: ["0900000031"] }),
+    );
+    expect(t.status).toBe(409);
+    expect(await t.json()).toMatchObject({ error: "number-taken", taken: { id: M, index: 0 } });
+    expect(taken.writes()).toEqual([]);
+  });
+
+  it("a database refusal maps to its answer, never a number in the body", async () => {
+    const fail = (code: string, constraint?: string) =>
+      world([
+        [/and c\.id = \$1/, () => ({ rows: [row(L)] })],
+        [
+          /^update contacts/,
+          () => {
+            throw Object.assign(new Error("x"), { code, constraint });
+          },
+        ],
+      ]);
+    const status = async (code: string, constraint?: string) =>
+      (await fail(code, constraint).h.update(send("PATCH", { version: 3, fullName: "[Tên]" }), L))
+        .status;
+    expect(await status("23505", "contacts_one_number_one_contact")).toBe(409);
+    expect(await status("40001")).toBe(409);
+    expect(await status("23514")).toBe(400);
+    expect(await status("XX000")).toBe(500);
+  });
+});

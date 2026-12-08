@@ -4,10 +4,14 @@ doi_tuong: Màn danh sách nhiều dòng mà Đầu chủ xem, lọc và sửa n
 khuon:
   ten: DataRegion
   nhap: "@/components/candidate/data-region"
+  lop_trinh_bay: [InventoryGrid, SentGrid, LiveContactsScreen, SampleContactsScreen]
 nhan_dien:
   - "src/app/(app)/inventory/**/*.tsx"
   - "src/app/(app)/sent/**/*.tsx"
   - "src/app/(app)/contacts/**/*.tsx"
+  - "src/modules/listings/ui/inventory-grid.tsx"
+  - "src/modules/sharing/ui/sent-grid.tsx"
+  - "src/modules/contacts/ui/contacts-grid.tsx"
 mau_dang_chay:
   tep: "src/app/(app)/proto/[slug]/grid-showcase.tsx"
 khe_bat_buoc: [title, columns, rows, status]
@@ -18,6 +22,10 @@ nhan_viec: Đầu chủ xem, lọc và sửa danh sách hàng thay cho bảng t�
 
 Họ màn Lưới (`grid` trong `design/screens.yaml`). Khuôn và nhận diện ở trên do bộ đọc bản đồ khuôn của kit đọc; bốn mục
 Triết lý, Màn mẫu, Khổ so, Mặt so do lưới chứng minh màn của kho đọc (`tools/proof_gate/check.py`, quyết định 0019).
+
+Trang đường dẫn là trang máy chủ: nó dựng lưới của mô-đun (`lop_trinh_bay`), còn DataRegion nằm trong tệp lưới của
+mô-đun ấy (`inventory-grid.tsx`, `sent-grid.tsx`, `contacts-grid.tsx`). Ba tệp ấy cũng nằm trong `nhan_dien`, nên bước
+chấm khuôn kiểm DataRegion và các khối cấm ở chính chỗ lưới được dựng.
 
 ## Triết lý
 

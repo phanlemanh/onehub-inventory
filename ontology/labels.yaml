@@ -50,6 +50,11 @@ concepts:
     own: true
     pref: Dấu mở số
     en: Phone reveal mark
+  ContactPhoneReveal:
+    kind: entity
+    own: true
+    pref: Dấu mở số liên hệ
+    en: Contact phone reveal mark
   ListingUnit:
     kind: entity
     own: true
@@ -942,3 +947,93 @@ concepts:
     own: true
     pref: Đổi tên mẫu
     en: Rename
+  NewContact:
+    kind: surface
+    own: true
+    pref: Liên hệ mới
+    en: New contact
+  SaveContact:
+    kind: action
+    own: true
+    pref: Lưu liên hệ
+    en: Save contact
+  ContactFullName:
+    kind: field
+    own: true
+    pref: Tên liên hệ
+    en: Name
+  ContactTypes:
+    kind: field
+    own: true
+    pref: Loại liên hệ
+    en: Type
+  ContactPhones:
+    kind: field
+    own: true
+    pref: Số liên hệ
+    en: Phone numbers
+  OwnerOfUnits:
+    kind: field
+    own: true
+    pref: Chủ nhà căn
+    en: Owner of
+  CreatedByMember:
+    kind: field
+    own: true
+    pref: Người tạo
+    en: Created by
+  MergeContactWith:
+    kind: action
+    own: true
+    pref: Gộp với…
+    en: Merge with…
+  ContactEmail:
+    kind: field
+    reso: Email
+    pref: Email liên hệ
+    en: Email
+  LeadSource:
+    kind: field
+    reso: LeadSource
+    pref: Nguồn liên hệ
+    en: Lead source
+  ContactNotes:
+    kind: field
+    reso: Notes
+    pref: Ghi chú liên hệ
+    en: Notes
+  ContactOwnerMember:
+    kind: field
+    reso: OwnerMemberKey
+    pref: Người phụ trách
+    en: Assigned member
+  LeadSourceReferral:
+    kind: value
+    own: true
+    pref: Được giới thiệu
+    en: Referral
+  LeadSourceSocialZalo:
+    kind: value
+    own: true
+    pref: Zalo
+    en: Zalo
+  LeadSourceSocialFacebook:
+    kind: value
+    own: true
+    pref: Facebook
+    en: Facebook
+  LeadSourcePortal:
+    kind: value
+    own: true
+    pref: Trang tin đăng
+    en: Listing portal
+  LeadSourceCanvass:
+    kind: value
+    own: true
+    pref: Đi tuyến
+    en: Canvassing
+  LeadSourceOther:
+    kind: value
+    own: true
+    pref: Khác
+    en: Other

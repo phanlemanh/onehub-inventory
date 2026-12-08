@@ -17,10 +17,8 @@ import {
   type OwnerRow,
   type OwnersRead,
 } from "./owners";
-import { phoneTail, readPhone } from "./phone";
+import { readPhone } from "./phone";
 
-/** Several numbers of one contact share its `phones` column, joined by this separator (src/modules/contacts/sample.ts). */
-const PHONE_SEPARATOR = ", ";
 const UNIQUE_VIOLATION = "23505";
 const INSUFFICIENT_PRIVILEGE = "42501";
 /** The unique key of one number, one contact per company (migration of row 13). */
@@ -158,10 +156,10 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
             contact_id: string;
             full_name: string;
             contact_type: OwnerRow["contactType"];
-            phone_key: string;
+            phone_tail: string;
           }>(
             client,
-            `select lo.id, lo.contact_id, c.full_name, lo.contact_type, c.phone_key
+            `select lo.id, lo.contact_id, c.full_name, lo.contact_type, c.phone_tail
                from listing_owners lo join contacts c on c.id = lo.contact_id
               where lo.listing_id = $1 and lo.removed_at is null
               order by lo.created_at, lo.id`,
@@ -174,7 +172,7 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
               contactId: o.contact_id,
               fullName: o.full_name,
               contactType: o.contact_type,
-              phoneTail: phoneTail(o.phone_key),
+              phoneTail: o.phone_tail,
             })),
           };
         });
@@ -237,9 +235,9 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
              values ($1, $2, $3, $4, $5, $6)`,
             [id, door.ctx.companyId, contactId, listingId, contactType, door.ctx.userId],
           );
-          const c = await rowsOf<{ full_name: string; phone_key: string }>(
+          const c = await rowsOf<{ full_name: string; phone_tail: string }>(
             client,
-            "select full_name, phone_key from contacts where id = $1",
+            "select full_name, phone_tail from contacts where id = $1",
             [contactId],
           );
           const contact = c[0];
@@ -249,7 +247,7 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
             contactId,
             fullName: contact.full_name,
             contactType,
-            phoneTail: phoneTail(contact.phone_key),
+            phoneTail: contact.phone_tail,
           };
           return { owner, linkedExisting };
         });
@@ -261,22 +259,31 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
         if (!validId(ownerId)) return error("not-found");
         const phones = await run(async (client) => {
           await keptListing(client, door, listingId);
-          const r = await rowsOf<{ contact_id: string; phones: string }>(
+          const r = await rowsOf<{ contact_id: string }>(
             client,
-            `select lo.contact_id, c.phones
-               from listing_owners lo join contacts c on c.id = lo.contact_id
+            `select lo.contact_id from listing_owners lo
               where lo.id = $1 and lo.listing_id = $2 and lo.removed_at is null`,
             [ownerId, listingId],
           );
           const row = r[0];
           if (!row) throw new Refused("not-found");
+          // The numbers only through the privileged function of row 13a (Hỏi-1 lối D): the API role reads no number.
+          const numbers =
+            (
+              await rowsOf<{ phones: string[] | null }>(
+                client,
+                "select app.contact_phones($1) as phones",
+                [row.contact_id],
+              )
+            )[0]?.phones ?? [];
+          if (numbers.length === 0) throw new Refused("forbidden");
           // The mark in the same transaction: if it cannot be written, the number is not given.
           await client.query(
             `insert into owner_phone_reveals (id, company_id, listing_id, contact_id, user_id)
              values ($1, $2, $3, $4, $5)`,
             [randomUUID(), door.ctx.companyId, listingId, row.contact_id, door.ctx.userId],
           );
-          return row.phones.split(PHONE_SEPARATOR).filter(Boolean);
+          return numbers;
         });
         return Response.json({ phones });
       }),

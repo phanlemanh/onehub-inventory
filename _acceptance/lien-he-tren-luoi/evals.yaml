@@ -1,0 +1,119 @@
+schema_version: 1
+feature_slug: lien-he-tren-luoi
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E1
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts, tests/e2e-db/lien-he.spec.ts]
+    expected: "exit 0; contacts-http.test.ts «danh sách»: GET trả 200, mỗi dòng có id, fullName, contactTypes, phoneTail, createdBy, ownerMember, email, leadSource, notes, createdAt, mine, version, ownerListings và JSON không chứa chuỗi 10 chữ số nào; tests/db/lien-he.db.test.ts «danh sách» trên Postgres của dãy với sàn 12 liên hệ (một gỡ, một gộp): GET dưới vai API trả đúng 10 mã, đúng tập mã đã viết trước (so tập, không đếm); e2e «danh sách» ở 1440 và 360 trên trang mẫu và e2e-db: danh sách đọc ở máy chủ, không yêu cầu nào tới /api/v1/contacts khi mở, lưới có bảy tiêu đề theo thứ tự Tên liên hệ, Loại liên hệ, Số liên hệ, Chủ nhà căn, Người phụ trách, Nguồn liên hệ, Ngày tạo, ô Số khớp ^•••• ••• \\d{3}( \\+\\d+ số)?$ (đuôi «+N số» khi liên hệ giữ nhiều số), gõ «nguoi mua» không dấu vào ô lọc Tên giữ đúng tập dòng có «Người mua» (tập viết trước), vùng không có ô searchbox, chân bảng ghi số dòng; mở ?loai=Buyer thì lưới giữ đúng tập dòng có loại Người mua (tập viết trước) và dòng đường dẫn ghi «Người mua»; contacts-screen-ui.test.tsx «second column's type entry» xanh. Chiều đỏ cùng bài: liệt kê cả liên hệ đã gỡ cho 'removed contact listed'; trả phones trong GET cho 'list response carries a full number'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E2
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts, tests/e2e-db/lien-he.spec.ts]
+    expected: "exit 0; contacts-http.test.ts «hiện số»: reveal trả số đủ cho người được, 403 cho người không, nhật ký (bắt console) không chứa số hay tên; tests/db «hiện số» dưới vai API qua withCompany: select phones, select phone_key trên contacts bị từ chối 42501 cho cả bốn vai; app.contact_phones(L) trả số cho P (tạo L), Trưởng nhóm, Đầu chủ giữ căn gắn L, và null hoặc lỗi 42501 cho Q, Đầu khách, Quản trị sàn — ma trận 6 người × 1 liên hệ viết trước; một reveal thêm đúng một dòng contact_phone_reveals, không cột kiểu chữ ngoài mã; ghi dấu hỏng thì không trả số; e2e «hiện số» (mẫu) và e2e-db: mọi phép tìm số so trên chuỗi đã bỏ ký tự không phải số và tìm chín số cuối của từng số mẫu, có đối chứng dương cài từng dạng; trước khi bấm, trang và mọi câu trả lời mạng không có số; P thấy «Hiện số», bấm gửi đúng một POST …/reveal và hiện tel:; Q và Đầu khách không có nút; e2e-db: R (Đầu chủ giữ căn X, không tạo L) thấy «Hiện số», bấm gửi đúng một POST …/reveal và nhận số; K (Đầu khách tạo M, M rồi thành chủ nhà căn Y của Đầu chủ khác) theo lời chủ kho ở Hỏi-2, ghim trước khi dựng, ở màn, API (…/reveal, PATCH có phones) và tests/db (app.contact_phones); location.href, localStorage, sessionStorage không có số; mở lại hồ sơ thì số che. Chiều đỏ: cấp lại select(phones) cho vai API trên bản nháp cho 'API role reads contacts.phones'; bỏ ghi dấu cho 'reveal left no trace'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E3
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts]
+    expected: "exit 0; contacts-screen.test.ts «thêm — contact-input»: bảng ca tên (rỗng, 101 ký tự), loại (rỗng, ngoài bốn loại), số (sai khuôn, sáu số, trùng trong cùng liên hệ) ra đúng lỗi của đúng trường; contacts-http.test.ts «thêm»: POST hợp lệ trả 201, ca sai trả 400 với tên trường, không gọi withCompany; tests/db «thêm»: Đầu khách thêm «[Tên] Khách 01» với «0900 000 031», «+84 900 000 032» → một dòng contacts phones '0900000031, 0900000032', email 'khach01@example.com', lead_source 'Referral', notes như đã gõ, created_by và owner_member là Đầu khách; thêm không email, nguồn, ghi chú cũng ra một dòng; contacts-screen.test.ts «checks the e-mail, the source and the note» xanh; số đã là số thứ hai của liên hệ đang dùng khác → 409 number-taken mang mã liên hệ ấy, count(contacts) không đổi; số của liên hệ đã gỡ → thêm được; hai POST cùng số ở hai giao dịch đồng thời ra một liên hệ; e2e «thêm» ở 1440 và 360: «Thêm liên hệ» mở hồ sơ nháp, «Lưu» gửi đúng một POST, dòng mới hiện, hồ sơ mở dạng đọc, thông báo «Đã thêm [Tên] Khách 01.» (đúng câu của AC-3, không «Hoàn tác»); số «090» và tên trống báo lỗi dưới đúng ô, không yêu cầu nào tới /api/v1/contacts, chữ giữ nguyên; số trùng hiện «Số này đã là của <tên>.» có đường mở. Chiều đỏ: bỏ kiểm số thứ hai cho 'second number duplicates another contact'; nhận 11 chữ số cho '09000000123 accepted'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E4
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", src/modules/listings/ui/record-parts/owner.tsx, tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts, tests/e2e-db/lien-he.spec.ts]
+    expected: "exit 0; contacts-http.test.ts «sửa»: PATCH với version đúng trả 200 version+1, version cũ trả 409 conflict kèm bản hiện tại, số trùng trả 409 number-taken; tests/db «sửa»: updated_by, updated_at đặt; trigger từ chối đổi created_by, company_id và mọi sửa trên liên hệ đã gỡ (42501); sau khi đổi số đầu, app.contact_for_phone(số mới) trả L và ghi chủ nhà căn khác với số mới gắn L; e2e «sửa» (mẫu, 1440): sửa tên trên ô gửi đúng một PATCH, ô đọc lại tên mới, «Hoàn tác» trả tên cũ; hồ sơ → «Sửa» → thêm loại, đổi số → «Lưu» gửi đúng một PATCH; lần lưu thứ hai từ bản cũ (câu trả lời 409 chép từ ca 409 của contacts-http.test.ts, không viết tay) hiện «<tên người sửa> vừa sửa liên hệ này.» với «Giữ bản của tôi», «Dùng bản mới»; e2e-db «sửa»: tên mới hiện ở phần «Chủ nhà» của hồ sơ căn X; hai phiên thật cùng sửa N (liên hệ không là chủ nhà căn nào; P không sửa được L theo luật Hỏi-2) thì phiên sau hiện «[Tên] Trưởng nhóm vừa sửa liên hệ này.» với tên thật của người sửa trước; sửa tên không đụng ô số thì cột phones không đổi; tests/db «người phụ trách»: Trưởng nhóm PATCH ownerMember đổi owner_member, sau đó người mới sửa được và P nhận 403; PATCH của P mang ownerMember trả 403, không dòng nào đổi; created_by không đổi; e2e «sửa» (mẫu): «Sửa» của Trưởng nhóm có ô Người phụ trách, của Đầu chủ không. Chiều đỏ: bỏ so version cho 'stale save overwrote a newer edit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E5
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts]
+    expected: "exit 0; contacts-http.test.ts «xoá»: DELETE trả 204, lần hai trả 404, liên hệ đang là chủ nhà trả 409 still-owner kèm số căn; tests/db «xoá»: removed_at, removed_by đặt, dòng còn trong bảng (count không đổi), delete from contacts dưới vai API bị từ chối; liên hệ đang là chủ nhà của căn còn nguyên sau DELETE bị chặn; số của liên hệ đã xoá ghi lại ở hồ sơ căn tạo liên hệ mới; e2e «xoá» ở 1440 và 360 (mẫu): «…» có «Xoá liên hệ» là mục cuối, chữ đỏ; hộp «Bạn chắc muốn xoá liên hệ?» nêu câu của AC-5; «Thôi» không gửi gì; «Xoá liên hệ» gửi đúng một DELETE, dòng rời lưới, tiêu điểm ở dòng kế, thông báo không có «Hoàn tác» (luật xoá luôn hỏi trước); liên hệ đang là chủ nhà hiện «… đang là chủ nhà của 2 căn. …» không có nút xoá. Chiều đỏ: xoá hẳn dòng cho 'contact row deleted'; bỏ chặn chủ nhà cho 'owner contact removed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E6
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts, tests/e2e-db/lien-he.spec.ts]
+    expected: "exit 0; contacts-http.test.ts «gộp»: gộp với chính nó trả 400, với liên hệ đã gỡ hay mã sàn khác trả 404; tests/db «gộp» với A, B của AC-6: sau POST merge, A.phones = '0900000041, 0900000042', A.contact_types chứa Seller và Buyer, B.merged_into = A và removed_at, removed_by đặt; listing_owners của Y: dòng trỏ B mang removed_at, dòng mới trỏ A; app.contact_for_phone('0900000042') trả A; một bước hỏng giữa chừng thì không dòng nào đổi (một giao dịch); Đầu chủ gọi merge trả 403; e2e «gộp» (mẫu) và e2e-db: Trưởng nhóm «…» → «Gộp với…» → chọn B → xem trước nêu tên, hai số, hai loại, hai căn và «Không hoàn tác được» → «Gộp liên hệ» gửi đúng một POST …/merge, lưới còn A, mất B. Chiều đỏ: bỏ chuyển chủ nhà cho 'owner link left on merged contact'; bỏ merged_into cho 'merged number found no contact'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E7
+    layer: backend-effect
+    paths: [db/migrations/028_*, ontology/actions.yaml, src/modules/contacts/**, src/modules/identity/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e-db/lien-he.spec.ts, design/screens/contacts.yaml]
+    expected: "exit 0; tests/db «ai làm được gì»: ma trận viết trước 5 người (P, Q, K, T, S) × 7 lệnh × 2 dòng (của P, của K) — mỗi ô một assert khớp ô Hỏi-6 (mã trả, số dòng đổi); S đọc contacts 0 dòng; lệnh ngoài ô trả 403 và không dòng nào đổi; bo-nut-kiem.test.ts xanh (hạn chế đã biết: bộ dò chưa thấy cửa ghi của màn Liên hệ và mục quyền của trình đơn «…»; ứng viên hàng công cụ riêng); bo-nut-vai-man.test.ts: bảng sinh khớp bảng quyền; e2e-db «ai làm được gì» ở 1440 với năm phiên thật: P, Q, K, T thấy lưới và «Thêm liên hệ»; menu «…» của dòng của P có «Xoá liên hệ» với P và T, không có với Q, K; «Gộp với…» chỉ với T; S thấy «Không đủ quyền», không dòng, đầu vùng không số. Chiều đỏ trên bản nháp: cho Đầu khách scope company ở updateContact cho 'BuyerAgent edits a contact made by another'; bỏ chặn quyền của «Gộp với…» hay của «Xoá liên hệ» trong trình đơn «…» làm e2e-db «ai làm được gì» đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E8
+    layer: backend-effect
+    paths: [db/migrations/028_*, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/contacts/**, src/modules/sharing/**, tests/db/cach-ly.db.test.ts, tests/db/lien-he.db.test.ts, tests/so-chu-nha-ra-ngoai.test.ts]
+    expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt, ca contact_phone_reveals in «ok»; bản phá thử bỏ điều kiện sàn ở luật đọc contact_phone_reveals làm ca ấy in «HỎNG» nêu tên bảng; tests/db «sàn khác»: người sàn B select contacts, contact_phone_reveals của A được 0 dòng, update contacts của A đổi 0 dòng, app.contact_phones(mã của A) trả mảng rỗng, bốn lệnh API mang mã của A trả 404, ba lệnh còn lại (danh sách, tra số, thêm) trả theo sàn B, và số dòng của A không đổi; tests/db «vai công khai»: has_table_privilege của anon, authenticated, service_role trên contact_phone_reveals và has_function_privilege trên app.contact_phones đều false (ô viết trước); so-chu-nha-ra-ngoai.test.ts còn xanh (không tệp trang khách nào nhập modules/contacts)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E9
+    paths: ["src/app/(app)/contacts/**", src/modules/contacts/ui/**, tests/e2e/lien-he.spec.ts, _acceptance/lien-he-tren-luoi/chung-minh-man.md]
+    expected: "exit 0; e2e «bốn khổ» ở 360, 414, 1024, 1440 trên trang mẫu: mỗi trạng thái của bảng trạng thái (?state= hay thao tác) hiện đúng câu viết trước; «Thêm liên hệ» nằm trong đầu màn cạnh tiêu đề; «…» ở cột cuối, thấy ở mép phải mọi khổ; hồ sơ là ngăn (role=dialog không phủ) từ 768 px, toàn màn dưới 768 px; dưới 768 px mọi nút riêng của màn Liên hệ cao ≥ 44 px, nút dưới 44 px của khối dùng chung đúng danh sách ghim theo tên và cỡ ở từng trạng thái (do-nut-44.md, sửa ở hàng riêng); e2e «axe» không vi phạm ở sáng và tối cho lưới, hồ sơ, hồ sơ nháp, hộp gộp, hộp xoá; proof_gate/check.py xanh với chung-minh-man.md của hàng. Chiều đỏ: đặt «Thêm liên hệ» vào thanh công cụ của vùng cho 'add button not in the page header'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9U
+    criterion: AC-9
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/contacts/**", src/modules/contacts/ui/**]
+    steps:
+      - "Run SHOTS_DIR=.acceptance-runs/lien-he-tren-luoi/e9u npx playwright test tests/e2e/lien-he.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E9U-<state>-<360|1440>.png there, outside the signed record; the main loop copies the frames into _acceptance/lien-he-tren-luoi/evidence/ with the evidence package for the nine states luoi, luoi-toi (dark), menu-mo (the «…» menu open), ho-so, ho-so-sua, nhap, hop-gop, hop-xoa, khong-quyen."
+      - "Open the frames of 360 and 1440 for each state and answer every point of the question with yes or no, naming the frame."
+    question: "Trên ảnh màn Liên hệ ở 360 và 1440: lưới trông cùng họ với Bảng hàng (đầu màn, thanh công cụ của vùng, hàng ô lọc dưới tiêu đề, chân bảng); cột Số chỉ lộ ba số cuối (ở 360 cột Tên ghim nên cột Số là một dải hẹp: cuộn ngang thì thấy ba số cuối, lối d-20261207T214858Z-57); «Thêm liên hệ» là nút chính duy nhất của màn, ở đầu màn; mục «Xoá liên hệ» đỏ và đứng cuối menu «…», còn nút xác nhận trong hộp xoá giữ kiểu mặc định (lối A, sổ d-20261207T161816Z-54); hồ sơ nháp và hồ sơ đang sửa có «Thôi / Lưu» ở đáy; hộp gộp nói rõ kết quả sau khi gộp và không hoàn tác được; «Không đủ quyền» không để lộ dòng hay số đếm; chữ không tràn khỏi ô; «bị cắt» ở đây là chữ bị chặt hay thay bằng «…» bên trong chính ô, nhãn hay tiêu đề của nó, còn phần nằm dưới một lớp phủ (ngăn hồ sơ, hộp thoại, menu, thanh điều hướng đáy) hay ở mép một vùng cuộn (dòng cuối, cột ngoài tầm cuộn) là nội dung ngoài tầm nhìn, không tính là bị cắt; ở 1440 chữ không bị cắt; ở 360 chữ chỉ bị cắt ở đúng ba chỗ, theo lối d-20261207T214858Z-57 (nợ thiết kế, xét lại sau MVP): (a) trong cột Tên ghim: tên dài cắt bằng «…», và chữ gõ trong ô lọc của cột ấy bị cắt ở mép ô; (b) cột nằm trong dải hẹp giữa cột Tên với nút «…» chỉ lộ một phần; (c) tiêu đề trên đầu ngăn hồ sơ cắt bằng «…» khi tên đầy đủ hiện ngay dưới ở ô Tên liên hệ — đây là hành vi sẵn có của ngăn hồ sơ dùng chung — ngoài ba chỗ ấy chữ không bị cắt?"
+    expected: "Ảnh chụp từ bản chạy ở hai khổ cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
+    evidence_required: [screenshot, observed]
+
+  - id: E12
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E12
+    layer: backend-effect
+    paths: [db/migrations/028_*, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/lien-he.db.test.ts, tests/e2e/lien-he.spec.ts, tests/e2e-db/lien-he.spec.ts, tests/contacts-screen-ui.test.tsx]
+    expected: "exit 0; contacts-http.test.ts «tra số»: POST /api/v1/contacts/lookup với {phone} trả 200 {id} cho số của liên hệ đang dùng, {id:null} cho số không có, 400 cho số sai khuôn, 403 không có viewContacts, 429 ở lần thứ 31 trong một phút của một người; JSON trả lời không chứa chuỗi 10 chữ số nào; nhật ký (bắt console) không chứa số; tests/db «tra số»: Đầu khách K (không thấy số của L) tra số của L được mã L, contact_phone_reveals không thêm dòng; số của liên hệ đã gỡ không ra; số của sàn B không ra; contacts-screen-ui.test.tsx «a whole number typed …» xanh; e2e-db «tra số» ở 1440 và 360: K gõ «0900 000 031», «0900000031», «+84 900 000 031» vào ô lọc «Số liên hệ» → đúng một POST …/lookup mỗi lần đổi, số không ở địa chỉ, lưới còn đúng dòng L, trang chỉ có đúng chữ đã gõ là số đủ; gõ «031» thì không có POST nào. Chiều đỏ: trả phones trong câu trả lời lookup cho 'lookup response carries a number'; bỏ trần cho 'lookup without a rate limit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/lien-he-tren-luoi/rang/chay.sh E10
+    paths: [ontology/**, src/generated/**, design/screens/contacts.yaml, design/structure.yaml, db/migrations/028_*, src/modules/identity/**, src/modules/contacts/**, tests/lien-he-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/so-chu-nha.db.test.ts]
+    expected: "exit 0; make ontology xanh; tests/lien-he-mo-hinh.test.ts đọc ontology và design: viewContacts, createContact, updateContact, removeContact, mergeContacts status live, có doors api và db, scope đúng ô Hỏi-6 (bảng viết trước); eraseContactPersonalData planned; Contact có phoneTail, version, removedAt, removedBy, mergedInto, email, leadSource (sáu giá trị), notes, ownerMemberKey; ContactPhoneReveal có tệp thực thể; design/screens.yaml contacts status built; design/structure.yaml có năm dòng Contact × view/create/edit/remove/mergeContacts; permission-table.test.ts, vai-man-nut-sinh.test.ts xanh với số thao tác đã cập nhật; bang-quyen.db.test.ts khớp từng dòng app.permissions với ô sống và nhận app.contact_phones trong danh sách hàm đặc quyền đã duyệt; bộ bài so-chu-nha.db.test.ts của hàng 13 còn xanh sau 028. Chiều đỏ: để mergeContacts planned cho 'mergeContacts not live'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

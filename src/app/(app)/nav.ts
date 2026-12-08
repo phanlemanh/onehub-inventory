@@ -1,4 +1,10 @@
-import { CalendarCheckIcon, LayoutGridIcon, SendIcon, SettingsIcon } from "lucide-react";
+import {
+  CalendarCheckIcon,
+  ContactIcon,
+  LayoutGridIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { createElement } from "react";
 
 import type { NavItem, NavLink, NavSection } from "@/components/templates/app-shell";
@@ -8,6 +14,8 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
+import { CONTACT_TYPES } from "@/modules/contacts";
+import { CONTACTS_COPY, contactsTypeHref } from "@/modules/contacts/ui";
 import { inventoryStatusHref } from "@/modules/listings/ui";
 
 import type { Role } from "@/generated/ontology";
@@ -172,6 +180,25 @@ export const NAV: NavItem[] = [
     title: label("Sent"),
     icon: icon(SendIcon),
     sections: [{ items: [{ href: "/sent", title: COPY.allLinks }] }],
+  },
+  // Row 13a (Hỏi-3 lối A, P-3): the company's contacts, after the Sent entry; the second column holds every contact, then one
+  // entry per contact type. Shows when the permission table gives the session viewContacts.
+  {
+    href: "/contacts",
+    title: label("Contact"),
+    icon: icon(ContactIcon),
+    action: "viewContacts",
+    sections: [
+      {
+        items: [
+          { href: "/contacts", title: `${COPY.all} ${label("Contact").toLocaleLowerCase("vi")}` },
+        ],
+      },
+      {
+        title: CONTACTS_COPY.byType,
+        items: CONTACT_TYPES.map((t) => ({ href: contactsTypeHref(t), title: label(t) })),
+      },
+    ],
   },
   {
     href: SETTINGS_ROUTE,

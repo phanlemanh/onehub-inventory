@@ -3,8 +3,32 @@ route: /contacts
 title: Contact
 family: grid
 audience: staff
-status: planned
+status: built
 vao: viewContacts
-nut: [createContact, updateContact, removeContact, mergeContacts, eraseContactPersonalData]
+nut:
+  [
+    createContact,
+    updateContact,
+    removeContact,
+    mergeContacts,
+    eraseContactPersonalData,
+    viewOwnerPhone,
+  ]
 nut_chung: []
-hien: [Contact]
+hien: [Contact, ListingOwner]
+# The data region's states, then the contact record's and the screen's own states (row 13a, the state table of
+# _acceptance/lien-he-tren-luoi/design.md).
+states:
+  - loading
+  - empty
+  - error
+  - no-results
+  - forbidden
+  - partial
+  - long-text
+  - record-draft
+  - record-edit
+  - conflict
+  - offline
+  - merge
+  - still-owner

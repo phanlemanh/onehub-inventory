@@ -12,6 +12,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
@@ -48,8 +49,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // readCatalog × 4 roles; plus row 12's add door of createListing × 4 roles; plus row 13's four owner doors (two of
 // viewOwnerPhone, one each of addListingOwner and removeListingOwner) × 4 roles; plus row 15's four photo doors, five
 // declarations (the add door of addListingPhoto, the change door declared by updateListingPhoto and by
-// removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles.
-const API_CELLS = 140;
+// removeListingPhoto, and the two reads declared by viewListings and by viewInternalPhotos) × 4 roles; plus row 13a's
+// seven contact doors (two of viewContacts, one of createContact, two of updateContact, one each of removeContact and
+// mergeContacts) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28.
+const API_CELLS = 168;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -117,6 +120,14 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_OWNER = "00000000-0000-4000-8000-0000000000fc";
+  // Row 13a: the company's contacts, a contact that does not exist. Refused answers 403; allowed answers 200 (the list),
+  // 400 (an empty body) or 404 — nothing is written either way.
+  const contacts = createContactsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
+  const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
   // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
@@ -317,6 +328,32 @@ async function apiWorld(suffix: string) {
           req(`${ownersOf}/${NO_OWNER}`, "DELETE", undefined, cookie),
           NO_LISTING,
           NO_OWNER,
+        );
+      case "GET /api/v1/contacts":
+        return contacts.list(req(contactsAt, "GET", undefined, cookie));
+      case "POST /api/v1/contacts/lookup":
+        return contacts.lookup(req(`${contactsAt}/lookup`, "POST", {}, cookie));
+      case "POST /api/v1/contacts":
+        return contacts.create(req(contactsAt, "POST", {}, cookie));
+      case "PATCH /api/v1/contacts/[id]":
+        return contacts.update(
+          req(`${contactsAt}/${NO_CONTACT}`, "PATCH", { version: 1 }, cookie),
+          NO_CONTACT,
+        );
+      case "POST /api/v1/contacts/[id]/reveal":
+        return contacts.reveal(
+          req(`${contactsAt}/${NO_CONTACT}/reveal`, "POST", undefined, cookie),
+          NO_CONTACT,
+        );
+      case "DELETE /api/v1/contacts/[id]":
+        return contacts.remove(
+          req(`${contactsAt}/${NO_CONTACT}`, "DELETE", undefined, cookie),
+          NO_CONTACT,
+        );
+      case "POST /api/v1/contacts/[id]/merge":
+        return contacts.merge(
+          req(`${contactsAt}/${NO_CONTACT}/merge`, "POST", {}, cookie),
+          NO_CONTACT,
         );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
