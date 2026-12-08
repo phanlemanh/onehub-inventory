@@ -111,13 +111,14 @@ const mobile = (info: TestInfo) => Number(info.project.name) < 768;
 
 /** The «Thành viên» entries of the sidebar; on a phone the sidebar sheet is opened first. */
 async function navMembers(page: Page, info: TestInfo) {
+  await page.goto("/settings");
   await shellReady(page);
   if (mobile(info)) await openSheet(page);
   return page.getByRole("link", { name: MEMBER, exact: true });
 }
 
 async function openMembers(page: Page) {
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
 }
 
@@ -241,12 +242,12 @@ test("khong-du-quyen", { tag: "@cho" }, async ({ page }, info) => {
     R: { roles: ["BuyerAgent"] },
   });
   await page.context().clearCookies();
-  await page.goto("/members");
-  await expect(page).toHaveURL(/\/login\?next=%2Fmembers$/);
+  await page.goto("/settings/members");
+  await expect(page).toHaveURL(/\/login\?next=%2Fsettings%2Fmembers$/);
 
   await signIn(page, people["LA"]!.email);
   await expect(await navMembers(page, info)).toHaveCount(0);
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: FORBIDDEN })).toBeVisible();
   const text = await page.locator("main").innerText();
   for (const p of Object.values(people)) {
@@ -278,7 +279,7 @@ test("loi-va-thu-lai", async ({ page }, info) => {
     await held;
     await route.fallback();
   });
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();
   await shot(page, info, "ST-members-loading");
   await axeClean(page, "ST-members-loading");
@@ -400,7 +401,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await axeClean(page, "roles-open");
   await page.keyboard.press("Escape");
   await signIn(page, people["LA"]!.email, "/");
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.getByRole("heading", { level: 1, name: FORBIDDEN })).toBeVisible();
   await axeClean(page, "forbidden");
 });

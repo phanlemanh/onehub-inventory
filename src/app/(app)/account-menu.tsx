@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeftRightIcon, LogInIcon, LogOutIcon, PaletteIcon, UserIcon } from "lucide-react";
+import {
+  ArrowLeftRightIcon,
+  LogInIcon,
+  LogOutIcon,
+  PaletteIcon,
+  SettingsIcon,
+  UserIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -60,10 +67,16 @@ function initial(account: AccountView): string {
 export function AccountMenu({
   account,
   labels,
+  settings,
   place = "rail",
 }: {
   account: AccountView | null;
   labels: { signIn: string; signOut: string };
+  /**
+   * The shortcut into the person's own group of the settings entry (row IA-1): its name and address. Absent, the menu
+   * has no shortcut (nobody is signed in).
+   */
+  settings?: { title: string; href: string };
   /** Where the menu opens from: the foot of the rail, or the last entry of the phone's bottom bar (Hỏi-1). */
   place?: "rail" | "bar";
 }) {
@@ -228,6 +241,12 @@ export function AccountMenu({
           </>
         ) : null}
         <DropdownMenuSeparator />
+        {settings ? (
+          <DropdownMenuItem render={<Link href={settings.href} />} data-slot="account-settings">
+            <SettingsIcon />
+            {settings.title}
+          </DropdownMenuItem>
+        ) : null}
         {theme}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={busy} onClick={() => void signOutHere()}>

@@ -234,7 +234,7 @@ test.describe("AC-9 · neutral roles", () => {
         colorScheme,
       });
       const page = await context.newPage();
-      await page.goto("/members");
+      await page.goto("/settings/members");
       await expect(page.locator('[data-state="ready"]')).toBeVisible();
       await expect(page.locator("html")).toHaveClass(
         colorScheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/,

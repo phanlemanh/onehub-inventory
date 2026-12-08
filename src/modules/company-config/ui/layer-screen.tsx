@@ -195,7 +195,8 @@ export function CompanyLayerScreen({
     reload();
   };
   const title = label(PART_TITLE[part]);
-  const screenTitle = label("CompanyLayer");
+  // Every place of the settings entry heads Settings › <place> (row IA-1, design/ia.md rule T-3).
+  const screenTitle = label("Settings");
   const layer = load.kind === "ready" ? load.layer : null;
 
   const head = headButton(part, layer, concepts, done);
