@@ -750,7 +750,8 @@ test.describe("axe", () => {
 // phone sheet covers it), the «…» menu, the naming dialog and the remove confirmation. On 360 and 414 the second column rides in the phone sheet, opened first.
 test("E15 frames", { tag: "@cho" }, async ({ page }, info) => {
   test.skip(!process.env["GOC_NHIN_ANH"], "frames only when asked");
-  const dir = "_acceptance/luu-goc-nhin-cot-hai/evidence";
+  // GOC_NHIN_ANH_DIR sends them elsewhere: row IA-3 takes its views frame for E11 from here.
+  const dir = process.env["GOC_NHIN_ANH_DIR"] ?? "_acceptance/luu-goc-nhin-cot-hai/evidence";
   const width = info.project.name;
   const phone = Number(width) < 768;
   const me = await person(info, `anh-${width}`);
