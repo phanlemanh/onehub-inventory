@@ -4,22 +4,28 @@ feature_slug: hom-nay
 # cố định; bài DB và trình duyệt có dữ liệu thật chạy trên Postgres của dãy L: DB_LANE=l DB_PORT=5585, PORT=3485).
 # Ma trận viết trước (hằng số ca ghim trong tên ca):
 #   AC-1/AC-2 luật vào danh sách (hàm thuần): 6 trạng thái × 3 mốc ngày (9, 10, 11 ngày) × 2 nguồn mốc (đặt giá muộn hơn,
-#         xác nhận muộn hơn) = 36 ô; + mốc rỗng cả hai = 1; + người giữ khác = 1; + ranh giới lịch VN lúc 16:59/17:00 UTC
-#         = 2. Hằng 40 (luat-vao-40-o). Thứ tự: giữ lâu nhất trước, hoà thì theo mã căn (1 ca).
+#         xác nhận muộn hơn) = 36 ô; + mốc rỗng một phía (chỉ đặt giá · chỉ xác nhận) × 3 mốc ngày = 6; + mốc rỗng cả hai
+#         = 1; + người giữ khác = 1; + ranh giới lịch VN lúc 16:59/17:00 UTC = 2. Hằng 46 (luat-vao-46-o). Ô «đặt giá muộn
+#         hơn» ghim kết quả theo lối chủ kho chọn ở Hỏi-7. Thứ tự: giữ lâu nhất trước, hoà thì theo mã căn (1 ca).
 #   AC-2 cách ly (DB): 2 sàn × (đọc danh sách, đọc qua cửa khác vai) = 4 ô, hằng 4 (hom-nay-cach-ly-4-o); vai không phải Đầu
 #         chủ × 3 vai = 3 ô (khong-dau-chu-3-o).
 #   AC-3..AC-6 kết quả × kết cục lưu: Hạ giá · Giữ giá · Đã cọc · Sàn mình bán · Chủ bán nơi khác (5 lối ghi) × (lưu: 1 việc
 #         đúng loại, căn rời danh sách · 409 · 403 · 400 · mất mạng: 0 việc, ngăn giữ nguyên) = 25 ô, hằng 25
 #         (ket-qua-25-o); Không nghe máy: 0 câu ghi (1 ca); Hạ giá: giá bằng giá cũ không lưu (1), lệch >20% hỏi lại (1).
-#   AC-7 điện thoại: Gọi × (có số · chưa có số · mất mạng) = 3 ô; tải lại trong phiên giữ ngăn (1).
-#   AC-8 khe đáy: 4 vai × (giữ · không giữ) × (mở · đóng) = 16 ô, hằng 16 (khe-day-16-o).
+#   AC-7 điện thoại: Gọi × (có số · chưa có số · mất mạng) = 3 ô; tải lại trong phiên giữ ngăn (1); phiên chỉ giữ mã căn
+#         và lối đang chọn, không số, không giá (1).
+#   AC-8 khe đáy: 4 vai × (giữ · không giữ) × 6 trạng thái = 48 ô, hằng 48 (khe-day-48-o); chỉ ô Đầu chủ giữ căn Đang
+#         bán có nút.
 #   AC-9: 4 trạng thái màn × khổ 1024 = 4 ô.
 # Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
-#   pha-thu-bo-xac-nhan (mốc chỉ đọc lúc đặt giá)         → «luat-vao-40-o: giữ giá vẫn trong danh sách»
-#   pha-thu-mui-gio-may (đếm ngày theo UTC)                 → «luat-vao-40-o: ranh giới lịch VN»
+#   pha-thu-bo-xac-nhan (mốc chỉ đọc lúc đặt giá)         → «luat-vao-46-o: giữ giá vẫn trong danh sách»
+#   pha-thu-mui-gio-may (đếm ngày theo UTC)                 → «luat-vao-46-o: ranh giới lịch VN»
+#   pha-thu-null-mot-phia (một mốc rỗng coi như chưa xác nhận) → «luat-vao-46-o: một mốc rỗng»
+#   pha-thu-luu-so (giữ số chủ nhà trong phiên)            → «goi-luu-phien-chi-id: có số trong phiên»
 #   pha-thu-bo-loc-nguoi-giu (bỏ điều kiện listAgentKey)    → «hom-nay-cach-ly-4-o: thấy căn người khác»
 #   pha-thu-khong-nghe-may-ghi (gửi xác nhận khi K)         → «khong-nghe-may: có câu ghi»
-#   pha-thu-khe-khong-loc-vai (nút đáy cho mọi vai)         → «khe-day-16-o: người không giữ thấy nút»
+#   pha-thu-khe-khong-loc-vai (nút đáy cho mọi vai)         → «khe-day-48-o: người không giữ thấy nút»
+#   pha-thu-khe-moi-trang-thai (nút đáy cho mọi trạng thái) → «khe-day-48-o: căn không Đang bán có nút»
 evals:
   - id: E1
     criterion: AC-1
@@ -27,7 +33,7 @@ evals:
     cmd: bash _acceptance/hom-nay/rang/chay.sh luat
     layer: backend-effect
     paths: [src/modules/listings/today-queue*, tests/hom-nay-luat.test.ts]
-    expected: "exit 0; ca 'luat-vao-40-o' (40 ô, hằng 40) và 'thu-tu-giu-lau-truoc'. Chiều đỏ: pha-thu-bo-xac-nhan → «luat-vao-40-o: giữ giá vẫn trong danh sách»; pha-thu-mui-gio-may → «luat-vao-40-o: ranh giới lịch VN»"
+    expected: "exit 0; ca 'luat-vao-46-o' (46 ô, hằng 46) và 'thu-tu-giu-lau-truoc'. Chiều đỏ: pha-thu-bo-xac-nhan → «luat-vao-46-o: giữ giá vẫn trong danh sách»; pha-thu-mui-gio-may → «luat-vao-46-o: ranh giới lịch VN»; pha-thu-null-mot-phia → «luat-vao-46-o: một mốc rỗng»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E1U
@@ -111,7 +117,7 @@ evals:
     cmd: bash _acceptance/hom-nay/rang/chay.sh e2e-db
     layer: backend-effect
     paths: [src/modules/workspace/**, tests/e2e-db/hom-nay.spec.ts]
-    expected: "exit 0; ca 'goi-3-o' ở 360 và 414: có số → 1 lần mở số ghi ở OwnerPhoneReveal, liên kết tel: đúng số, ngăn kết quả mở; chưa có số → «Chưa có số chủ nhà», vẫn ghi được kết quả; mất mạng → nút tắt «Cần mạng để mở số»; và 'goi-tai-lai-giu-ngan'"
+    expected: "exit 0; ca 'goi-3-o' ở 360 và 414: có số → 1 lần mở số ghi ở OwnerPhoneReveal, liên kết tel: đúng số, ngăn kết quả mở; chưa có số → «Chưa có số chủ nhà», vẫn ghi được kết quả; mất mạng → nút tắt «Cần mạng để mở số»; 'goi-tai-lai-giu-ngan'; và 'goi-luu-phien-chi-id' (sau khi bấm «Gọi», sessionStorage chỉ có khoá mã căn và lối đang chọn, không chuỗi số điện thoại, không giá). Chiều đỏ: pha-thu-luu-so → «goi-luu-phien-chi-id: có số trong phiên»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7U
@@ -128,7 +134,7 @@ evals:
     executor: test
     cmd: bash _acceptance/hom-nay/rang/chay.sh unit
     paths: [src/modules/listings/ui/record-parts/call*, src/modules/listings/ui/record-parts/order.ts, tests/hom-nay-khe-day.test.tsx]
-    expected: "exit 0; ca 'khe-day-16-o' (hằng 16): chỉ người giữ căn mở thấy đúng một nút «Ghi cuộc gọi» ở record-footer, mở ngăn kết quả; khuôn hồ sơ căn (record-parts/khuon.test.tsx) vẫn xanh. Chiều đỏ: pha-thu-khe-khong-loc-vai → «khe-day-16-o: người không giữ thấy nút»"
+    expected: "exit 0; ca 'khe-day-48-o' (hằng 48, 4 vai × giữ/không giữ × 6 trạng thái): chỉ Đầu chủ giữ căn Đang bán thấy đúng một nút «Ghi cuộc gọi» ở record-footer, mở ngăn kết quả; khuôn hồ sơ căn (record-parts/khuon.test.tsx) vẫn xanh. Chiều đỏ: pha-thu-khe-khong-loc-vai → «khe-day-48-o: người không giữ thấy nút»; pha-thu-khe-moi-trang-thai → «khe-day-48-o: căn không Đang bán có nút»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9

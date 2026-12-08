@@ -17,7 +17,7 @@ bảng Khối và Vùng điền trước lượt chấm (từ `implemented`).
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| rỗng | họ mới | Đề xuất họ mới «Hàng đợi việc» (`hang-doi`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-1); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
+| rỗng | họ mới | Đề xuất họ mới `hom-nay` (nhóm khuôn `design/patterns/hom-nay.md`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-6); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
 
 ### Ứng viên ReUI
 

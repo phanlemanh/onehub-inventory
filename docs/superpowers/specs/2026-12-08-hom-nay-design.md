@@ -57,9 +57,12 @@ Dưới 768 mỗi căn là thẻ hai tầng với nút «Gọi»: mở số ch�
 quả của căn ấy; ngăn đang mở giữ trong `sessionStorage` để quay lại từ cuộc gọi vẫn thấy. Căn chưa có số: «Chưa có số chủ
 nhà». Mất mạng: «Cần mạng để mở số».
 
-### 3.4 Khe đáy hồ sơ căn
+### 3.4 Khe đáy hồ sơ căn — ranh hàng 14 / 14a (Hỏi-4)
 
-Người giữ căn mở hồ sơ căn đang mở bán thấy một nút «Ghi cuộc gọi» ở khe `record-footer`, mở cùng ngăn kết quả (Hỏi-4).
+Hàng 14: Đầu chủ giữ căn «Đang bán» thấy một nút «Ghi cuộc gọi» ở khe `record-footer`, mở cùng ngăn bốn kết quả của Hôm
+nay. Hàng 14a (`ghi-cuoc-goi`): đổi chính nút ấy thành màn lúc gọi — giá chủ báo quy về tay theo thuế phí của sàn, phần
+còn thiếu, ghi chú bằng phím, lưu một lần vào lịch sử căn, kể cả «Không nghe máy» (Hỏi-3). Hàng 14b (`can-cu-tra-gia`):
+dải giá trong toà và giá đáy trên màn ấy.
 
 ### 3.5 Chỗ đặt mã (Hỏi-5)
 
@@ -69,13 +72,13 @@ nay ở `src/modules/workspace/ui/`, luật và đọc ở `listings`. Lối kh�
 
 ### 3.6 Nhóm khuôn
 
-Hàng để lại `design/patterns/hom-nay.md` (họ đề xuất «Hàng đợi việc», Hỏi-1) với khung `FramedList`, khe bắt buộc (tiêu
+Hàng để lại `design/patterns/hom-nay.md` (họ đề xuất `hom-nay`, Hỏi-6) với khung `FramedList`, khe bắt buộc (tiêu
 đề nhóm, dòng việc có lý do, một nút việc, ngăn kết quả), màn mẫu `today`; `design/screens/today.yaml` ghi họ ấy.
 
 ## 4. Câu hỏi cho chủ kho (Cổng Phạm vi)
 
-Năm câu ở hợp đồng, mục «Câu hỏi cho chủ kho»: Hỏi-1 dáng màn và họ · Hỏi-2 ngưỡng cố định · Hỏi-3 Không nghe máy ·
-Hỏi-4 khe đáy hồ sơ · Hỏi-5 chỗ đặt mã.
+Sáu câu ở hợp đồng, mục «Câu hỏi cho chủ kho»: Hỏi-1 dáng màn · Hỏi-2 ngưỡng cố định · Hỏi-3 Không nghe máy ·
+Hỏi-4 khe đáy hồ sơ · Hỏi-5 chỗ đặt mã · Hỏi-6 nhóm khuôn.
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 

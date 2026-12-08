@@ -50,14 +50,14 @@ Source input: ô cơ hội `_acceptance/hom-nay/opportunity.md` (build, Manh Pha
   xác nhận ấy. (cross-layer)
 - AC-6: Given ngăn kết quả đang mở, When Đầu chủ chọn «Đã cọc / bán», Then ngăn hỏi thêm một lần ba lối, chọn được bằng phím
   1–3: «Đã cọc» chuyển căn sang «Đang giao dịch»; «Sàn mình bán» chuyển sang «Đã bán» và đòi giá chốt (bắt buộc) với ngày
-  bán (mặc định hôm nay); «Chủ bán nơi khác» chuyển sang «Ngừng bán» với lý do bán nơi khác; mỗi lối đi qua luật chuyển trạng
+  bán (mặc định hôm nay); «Chủ bán nơi khác» chuyển sang «Ngừng hẳn» với lý do bán nơi khác; mỗi lối đi qua luật chuyển trạng
   thái đã có của cửa sửa, ghi việc «Đổi trạng thái» trong sổ, và căn rời danh sách. (cross-layer)
 - AC-7: Given điện thoại khổ 360 hay 414 (dưới 768), When Đầu chủ mở Hôm nay, Then mỗi việc là một thẻ hai tầng (tên căn ở
   trên, «lý do · giá» ở dưới) với một nút «Gọi»; bấm «Gọi» một lần thì mở số chủ nhà qua cửa mở số của hàng 13 (lần mở số
   được ghi như mọi lần mở số), quay số bằng liên kết `tel:` và mở sẵn ngăn kết quả của căn ấy, ngăn vẫn mở sau khi trang tải
   lại trong cùng phiên; căn chưa có số chủ nhà thì nút nói «Chưa có số chủ nhà» và vẫn ghi được kết quả; mất mạng thì nút tắt
   với câu «Cần mạng để mở số». (cross-layer)
-- AC-8: Given hồ sơ căn của một căn đang mở (không phải Đã bán, Ngừng bán), When người đang giữ căn ấy mở hồ sơ, Then đáy hồ
+- AC-8: Given hồ sơ căn của một căn «Đang bán», When Đầu chủ đang giữ căn ấy mở hồ sơ, Then đáy hồ
   sơ có đúng một nút «Ghi cuộc gọi» do khung hồ sơ vẽ qua khe `record-footer`, mở cùng ngăn kết quả của AC-3 – AC-6; người
   không giữ căn, hay căn đã đóng, không thấy nút; nút không vẽ thêm nút chính thứ hai cho hồ sơ.
 - AC-9: Given Hôm nay, When danh sách đang tải, không còn việc, tải lỗi, hay một lần lưu kết quả bị từ chối (409 vì người khác
@@ -115,23 +115,35 @@ hai nguồn mốc, cộng ca ranh giới múi giờ lúc 17:00 UTC), số ca ghi
 
 Cần anh quyết:
 
-- Hỏi-1 · Dáng màn Hôm nay và họ màn — ba hướng trong ảnh, khuyên hướng A: khung danh sách của kho (`FramedList`), một
-  khung «Nên gọi điều chỉnh giá», một nút mỗi dòng, họ mới «Hàng đợi việc»; lối khác: hàng đợi nhóm gập được như Quỹ hàng
-  (ReUI `solution-agents-2`), hay thẻ việc.
-- Hỏi-2 · Ngưỡng 10 ngày cố định, chưa cho sàn chỉnh 7–14 — khuyên để hàng sau; lối khác: thêm chỗ lưu cấu hình của sàn ở
-  hàng này (migration, khái niệm mới trong mô hình, vượt vùng của hàng).
-- Hỏi-3 · «Không nghe máy» chỉ đóng ngăn, không ghi gì — khuyên vậy, lưu lần gọi là việc của hàng 14a; lối khác: ghi ngay ở
-  hàng này (khái niệm mới trong mô hình và một migration).
-- Hỏi-4 · Khe «Ghi cuộc gọi» ở đáy hồ sơ căn làm ở hàng này, mở cùng ngăn kết quả — khuyên vậy (AC-8); lối khác: để trống
-  khe cho hàng 14a, bỏ AC-8.
-- Hỏi-5 · Chỗ đặt mã Hôm nay — khuyên module `workspace` được phụ thuộc `listings` (sửa sơ đồ module kèm một trang quyết
-  định); lối khác: để `workspace` trống, đặt giao diện Hôm nay trong `listings`.
+- Hỏi-1 · Dáng màn Hôm nay — ba hướng trong ảnh, khuyên hướng A: khung danh sách của kho (`FramedList`), một khung «Nên
+  gọi điều chỉnh giá», một nút mỗi dòng; lối khác: hàng đợi nhóm gập được như Quỹ hàng (ReUI `solution-agents-2`), hay thẻ
+  việc.
+- Hỏi-2 · Ngưỡng «giá giữ» cố định 10 ngày ở hàng này — đây là cắt phạm vi: ô cơ hội nêu «sàn chỉnh 7–14». Khuyên cố
+  định 10 ngày; phần «sàn chỉnh 7–14» chưa có hàng nhận trên lộ trình, máy đề xuất một hàng mới của mục Cài đặt sàn. Lối
+  khác: làm ngay ở hàng này (khái niệm mới trong mô hình và một migration, cần anh mở vùng cấm của đợt).
+- Hỏi-3 · «Không nghe máy» chỉ đóng ngăn, không ghi gì — đây là cắt phạm vi: ô cơ hội nêu bốn kết quả cuộc gọi. Khuyên để
+  hàng 14a nhận phần lưu (14a «lưu một lần vào lịch sử của căn»); lối khác: ghi ngay ở hàng này (khái niệm mới trong mô
+  hình và một migration).
+- Hỏi-4 · Ranh hàng 14 / 14a ở khe «Ghi cuộc gọi» đáy hồ sơ căn. Khuyên: hàng 14 dựng khe — một nút «Ghi cuộc gọi» cho
+  Đầu chủ giữ căn «Đang bán», mở cùng ngăn bốn kết quả như Hôm nay, ghi được Hạ giá · Giữ giá · Đã cọc / bán, Không nghe máy
+  không ghi (AC-8). Hàng 14a đổi chính nút ấy thành màn lúc gọi: tính giá chủ báo ra về tay theo thuế phí của sàn, phần
+  còn thiếu, ghi chú bằng phím, lưu một lần vào lịch sử căn (kể cả «Không nghe máy»); 14b thêm dải giá trong toà và giá
+  đáy. Lối khác: để trống khe cho 14a dựng từ đầu, bỏ AC-8 — Đầu chủ chỉ ghi được kết quả từ Hôm nay tới khi 14a xong.
+- Hỏi-5 · Chỗ đặt mã Hôm nay (đổi phụ thuộc giữa module là đổi thiết kế). Lối (i), khuyên: `workspace` phụ thuộc
+  `[identity, company-config, listings]` trong `architecture/modules.yaml`, kèm một trang `wiki/decisions/`; giao diện Hôm
+  nay ở `workspace/ui`, luật và cửa đọc ở `listings`. Lối (ii): giao diện Hôm nay nằm trong `listings/ui`, `workspace` để
+  trống, không sửa sơ đồ module. Trước chữ duyệt của anh, máy không sửa sơ đồ module và không viết mã dựa vào lối (i).
+- Hỏi-6 · Nhóm khuôn của màn Hôm nay — khuyên tạo nhóm mới `hom-nay` trong `design/patterns/`, điền từ màn này; lối khác:
+  xếp vào nhóm `danh-sach-khung` (nhóm của người quản trị chỉnh ngay trên dòng).
+- Hỏi-7 · Mốc đếm «giá giữ N ngày» — khuyên lần muộn hơn giữa lúc đặt giá và lúc xác nhận với chủ nhà (như Quỹ hàng PR
+  #70): giá vừa đổi qua nhập tệp hay đổi điều kiện phí cũng tính là giá mới. Lối khác: chỉ lúc xác nhận với chủ nhà — căn
+  đổi giá không qua cuộc gọi vẫn ở lại danh sách tới khi có người gọi.
+- Hỏi-8 · Ba lối của «Đã cọc / bán» và trạng thái đích — khuyên như Quỹ hàng PR #92: Đã cọc → «Đang giao dịch»; Sàn mình
+  bán → «Đã bán» kèm giá chốt và ngày chốt; Chủ bán nơi khác → «Ngừng hẳn» lý do bán nơi khác. Lối khác: Đã cọc → «Tạm
+  ngừng», căn vẫn hiện như đang treo, không phải đang giao dịch.
 
 Máy đã quyết — anh lật được:
 
-- Mốc đếm ngày là lần muộn hơn giữa lúc đặt giá và lúc xác nhận với chủ nhà, nên «Giữ giá» đưa căn ra khỏi danh sách 10 ngày
-  (Quỹ hàng PR #70).
-- Ba lối của «Đã cọc / bán» theo Quỹ hàng PR #92: Đã cọc · Sàn mình bán · Chủ bán nơi khác.
 - Hôm nay chỉ nhận một nhóm «Nên gọi điều chỉnh giá»: ô cơ hội đã ký chỉ nêu lý do «giá giữ N ngày» của nhóm này; bốn nhóm
   khác của Quỹ hàng nằm ở L8 và L2.
 - Màn lúc gọi trên máy tính ở hàng 14a, giá đáy ở 14b (câu giao của hàng 14).
