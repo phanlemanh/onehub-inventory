@@ -28,7 +28,7 @@ import {
 import { CONVERSATIONS, ROLES, viewerFor } from "./sample";
 
 const C = ZALO_COPY;
-export type Layout = "a" | "b" | "c";
+export type Layout = "a" | "b" | "c" | "g";
 const DEFAULT_VIEWER = viewerFor("ListAgent");
 
 /** The prototype's own board: layouts, the viewer's role, the connect state. Hidden for screenshots with board=hidden. */

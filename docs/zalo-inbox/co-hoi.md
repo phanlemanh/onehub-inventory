@@ -70,3 +70,44 @@ thành «chỗ giữ hàng tươi», và không cần màn mới: chỉ thêm «
 
 Câu hỏi cho chủ kho: có lấy Z1 + Z2 làm phần kế sau hộp thư không. Nếu có, máy dựng mẫu bấm được trên Hôm nay và hộp thư
 với dữ liệu mẫu, chụp ảnh như các phần trước.
+
+## 5. Gửi căn từ Bảng hàng qua Zalo (ý chủ kho, 09:07)
+
+Chủ kho nêu: hôm nay chép thông tin từ Bảng hàng gửi khách hay đối tác đi bằng **link**; nếu nối Zalo thì Bảng hàng có thể
+gửi luôn **cả thông tin và hình ảnh**. Đây là Z7 mở rộng: không chỉ link, mà nội dung.
+
+### Ba cách gửi
+
+| Cách                                | Người nhận thấy                                      | Sàn được gì                                                       | Mất gì                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Chỉ link** (hàng 16, như hôm nay) | Một tin có link; phải bấm mới thấy ảnh               | Giá và trạng thái sống; biết lượt mở, lượt quan tâm; thu hồi được | Người nhận ngại bấm; trên iPhone chia sẻ «link + tin» mất tin; Zalo Web không dựng thẻ xem trước                                           |
+| **Ảnh và tin**                      | Ảnh và thông tin từng căn ngay trong Zalo            | Đúng thói quen «ảnh + chữ» của môi giới; không cần bấm            | Không biết họ đã xem; giá cũ đi mà không ai sửa; ảnh đã ra khỏi sàn thì không thu hồi được; nhiều ảnh từ một số dễ bị coi là gửi hàng loạt |
+| **Ảnh, tin và link** (máy khuyên)   | Ảnh và thông tin ngay, link cuối để xem giá mới nhất | Cả hai: người nhận thấy ngay, sàn vẫn đếm lượt mở qua link        | Tin dài hơn một chút                                                                                                                       |
+
+Trong cả ba, thông tin dựng từ **luật che của trang khách** (SP-4): không mã căn, chỉ tầng cao hay thấp, không giá chốt,
+không số chủ; chỉ ảnh nhóm «Gửi được». Đối tác (môi giới sàn khác) có thể thấy nhiều hơn khách theo **Thoả thuận** của hai
+sàn; mẫu dùng luật của khách cho cả hai. Mỗi lần bấm «Gửi» đi cho **một người** (SP-3); gửi vào nhóm đối tác vẫn không có.
+
+### Mẫu
+
+`/proto/zalo-inbox?loi=g`: ba căn chọn từ Bảng hàng, chọn người nhận, chọn cách gửi, xem trước đúng thứ người nhận thấy
+trong Zalo, bấm «Gửi 3 căn». Người nhận chưa là bạn Zalo của sàn thì chỉ có «Kết bạn» (Z3). Phần chọn căn trên Bảng hàng
+là việc của hàng 16 (lối C2, chọn dòng); mẫu chỉ vẽ bước sau đó.
+
+![Ảnh, tin và link, 1440 sáng](anh/gui-can-ca-hai-1440-sang.png)
+
+Đã chuyển, tối: [gui-can-ca-hai-1440-toi-da-chuyen.png](anh/gui-can-ca-hai-1440-toi-da-chuyen.png). Hai cách kia:
+[ảnh và tin](anh/gui-can-anh-tin-1440-sang.png), [chỉ link](anh/gui-can-chi-link-1440-sang.png). Điện thoại:
+[sáng](anh/gui-can-ca-hai-360-sang.png), [tối](anh/gui-can-ca-hai-360-toi.png).
+
+### Đường không cần nối Zalo
+
+Bảng chia sẻ của điện thoại nhận được cả tệp ảnh, không chỉ link: Inventory có thể đưa ảnh và tin của các căn đã chọn vào
+bảng chia sẻ, người chọn Zalo của chính mình rồi bấm gửi. Đường này chạy được trước khi có số của sàn, nhưng chưa thử trên
+iPhone (lần trước «link + tin» mất tin) và không có trên máy tính. Đáng một lần thử trên máy thật.
+
+### Câu hỏi
+
+Gửi khách qua **số của sàn** thì cuộc trò chuyện với khách cũng vào hộp thư chung, tức là mở phía khách mà lời «Chủ nhà
+trước» để sau. Máy khuyên: lấy **«Ảnh, tin và link»** làm cách gửi mặc định của Bảng hàng; làm sau Z1 + Z2, cùng lúc mở
+hộp thư cho khách; trong lúc chờ, thử đường bảng chia sẻ có ảnh vì nó không cần nối Zalo.

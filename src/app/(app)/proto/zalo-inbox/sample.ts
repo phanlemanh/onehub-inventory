@@ -191,3 +191,62 @@ export const CONVERSATIONS: Conversation[] = [
 export function shareableCard(unit: OwnedUnit): SharedUnitCard {
   return { code: unit.code, building: unit.building, area: "72 m²", price: "3,5 tỷ" };
 }
+
+/** Units picked on the inventory for «Gửi căn qua Zalo»: only what the customer page may show (SP-4). */
+export interface PickedUnit {
+  id: string;
+  building: string;
+  floorBand: "cao" | "thấp";
+  area: string;
+  bedrooms: number;
+  facing: string;
+  price: string;
+  photos: number;
+}
+
+export const PICKED_UNITS: PickedUnit[] = [
+  {
+    id: "u1",
+    building: "S1.01",
+    floorBand: "cao",
+    area: "72 m²",
+    bedrooms: 2,
+    facing: "Đông Nam",
+    price: "3,5 tỷ",
+    photos: 4,
+  },
+  {
+    id: "u2",
+    building: "S1.02",
+    floorBand: "thấp",
+    area: "69 m²",
+    bedrooms: 2,
+    facing: "Tây Bắc",
+    price: "3,2 tỷ",
+    photos: 3,
+  },
+  {
+    id: "u3",
+    building: "S1.03",
+    floorBand: "cao",
+    area: "54 m²",
+    bedrooms: 1,
+    facing: "Đông",
+    price: "2,4 tỷ",
+    photos: 2,
+  },
+];
+
+export interface Recipient {
+  id: string;
+  name: string;
+  /** Who this person is to the sender: a customer of a member, or a partner broker. */
+  relation: string;
+  friend: boolean;
+}
+
+export const RECIPIENTS: Recipient[] = [
+  { id: "k", name: "[Tên] K", relation: "khách của [Tên] D", friend: true },
+  { id: "l", name: "[Tên] L", relation: "đối tác", friend: true },
+  { id: "m", name: "[Tên] M", relation: "khách mới", friend: false },
+];
