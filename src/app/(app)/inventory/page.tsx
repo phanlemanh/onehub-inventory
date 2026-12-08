@@ -9,6 +9,7 @@ import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
+import { PasteAddProvider } from "@/modules/imports/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
@@ -306,6 +307,8 @@ export default async function Page({ searchParams }: Props) {
           source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
         }
         live={live}
+        // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
+        addRow={live}
         readFailed={source.kind === "unreadable"}
         noActivate={noActivate}
         emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
@@ -354,7 +357,8 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {page}
+      {/* Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
+      <PasteAddProvider>{page}</PasteAddProvider>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;

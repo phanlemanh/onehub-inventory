@@ -138,6 +138,7 @@ export function useListingCellEdit({
   detailWords,
   onSaved,
   attributes,
+  canAdd = false,
 }: {
   rows: readonly GridRow[];
   /** Absent: the grid is read-only. */
@@ -162,6 +163,8 @@ export function useListingCellEdit({
   onSaved?: () => void;
   /** Row 3h: the unit attribute cells, edited by their own readers; their saves send one unitAttributes change. */
   attributes?: AttributeCellEdit;
+  /** Row 12b: the session may add units on the add row; a paste's overflow line then points to it. */
+  canAdd?: boolean;
 }): {
   rows: readonly GridRow[];
   cellEdit: RegionCellEdit | undefined;
@@ -543,10 +546,11 @@ export function useListingCellEdit({
         changeFor,
         // Row 3h: living area and bedrooms take a paste as the company's own values, by the cells' readers.
         attributes ? { fields: attrFields, words: attributes.words } : undefined,
+        canAdd,
       );
       setPlan({ ...plan, key: Date.now() });
     },
-    [labels, headerOf, headers, customs, changeFor, attributes, attrFields],
+    [labels, headerOf, headers, customs, changeFor, attributes, attrFields, canAdd],
   );
   const applyPaste = useCallback(
     async (ids: readonly string[]) => {

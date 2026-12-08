@@ -104,3 +104,4 @@ export type {
 export { InventoryHeadAction } from "./inventory-head-action";
 export { type DraftWords } from "./listing-record-draft";
 export { AddRow, type AddRowProps } from "./add-row";
+export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";

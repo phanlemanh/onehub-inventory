@@ -27,6 +27,9 @@ export const PASTE_COPY = {
   becomes: "thành",
   /** The part of a pasted region that fell outside the grid. */
   beyondRows: (count: number) => `${count} dòng thừa dưới đáy bảng — dán không thêm dòng`,
+  /** Row 12b: the same part, said to a session that may add units: the add row under the grid takes them. */
+  beyondRowsToAddRow: (count: number) =>
+    `${count} dòng thừa dưới đáy bảng — dán vào dòng trống cuối bảng để thêm căn`,
   beyondColumns: (count: number) => `${count} cột thừa bên phải bảng`,
   /** A pasted cell on a group's header row. */
   groupRow: (label: string) => `Dòng nhóm «${label}»`,

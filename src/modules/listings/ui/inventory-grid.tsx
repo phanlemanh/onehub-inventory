@@ -11,14 +11,20 @@ import {
   type FieldKey,
   type TypedColumn,
 } from "@/components/candidate/column-kind";
-import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
+import {
+  DataRegion,
+  type AddRowContext,
+  type GridRow,
+  type RegionStatus,
+} from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import type { Listing } from "@/generated/ontology";
-import { PermittedAction, usePermitted } from "@/modules/identity/ui";
+import { allowedScope } from "@/modules/identity";
+import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
 import type { ListingSaveDoor } from "../save-door";
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
@@ -56,6 +62,8 @@ import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
+import { AddRow } from "./add-row";
+import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
@@ -113,6 +121,7 @@ export function InventoryGrid({
   geoTree,
   detailWords,
   unitAttributes,
+  addRow = false,
 }: {
   title: string;
   headers: Readonly<Record<InventoryField, string>>;
@@ -175,9 +184,16 @@ export function InventoryGrid({
     look?: MarkLook;
     more?: boolean;
   };
+  /**
+   * Row 12b: the screen offers the add row under the grid (the company's real listings). It shows only to a session
+   * with createListing; a block pasted into it opens the paste preview the screen's provider gives (`PasteAddOpener`).
+   */
+  addRow?: boolean;
 }) {
   const router = useRouter();
   const permitted = usePermitted();
+  const roles = useSessionRoles();
+  const openPasteAdd = usePasteAdd();
   const [current, setCurrent] = useState<InventoryState>(state);
   // A new read of the page (Tải lại, or after a change the server works out) brings its own state.
   const [givenState, setGivenState] = useState(state);
@@ -340,7 +356,28 @@ export function InventoryGrid({
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
     onSaved: () => setDetailsTick((n) => n + 1),
     attributes: attributeEdit,
+    canAdd: addRow && permitted("createListing"),
   });
+  // Row 12b: the add row under the grid. A session that adds for the whole company (createListing at company scope, a
+  // team lead) always goes through the draft, where the list agent is chosen (Hỏi-4); a pasted block is read against
+  // the columns the grid shows, from the unit code column on (Hỏi-5). An added unit reads the page again.
+  const draftOnly = allowedScope(roles, "createListing") === "company";
+  const customCodes = useMemo(
+    () => new Set((customColumns ?? []).filter((c) => c.fieldKind).map((c) => c.code)),
+    [customColumns],
+  );
+  const addRowOf = addRow
+    ? (ctx: AddRowContext) => (
+        <AddRow
+          ctx={ctx}
+          draftOnly={draftOnly}
+          onAdded={() => router.refresh()}
+          onPasteBlock={(block) =>
+            openPasteAdd?.(block, pasteColumnsOf(ctx.visibleFields, headerOf, customCodes))
+          }
+        />
+      )
+    : undefined;
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
   const { writeListing, savedListing, refusalOf, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
@@ -499,6 +536,7 @@ export function InventoryGrid({
               )
             }
             cellEdit={edit.cellEdit}
+            addRow={addRowOf}
             phoneList={phoneList}
             cellMark={unitAttributes ? cellMark : undefined}
           />

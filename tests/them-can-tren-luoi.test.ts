@@ -18,7 +18,10 @@ import {
   seededDraftHref,
   type AddRowContext,
   type GridRow,
+  type RegionPaste,
 } from "@/components/candidate/data-region";
+import { PASTE_COPY } from "@/components/candidate/paste-copy";
+import { LABELS } from "@/generated/labels";
 
 import { nearCodes } from "@/modules/catalog";
 import { nearInCompany, type RunAs } from "@/modules/company-config/server";
@@ -52,6 +55,9 @@ import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types
 import { AddRow } from "@/modules/listings/ui";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
+import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
+import { cellEditLabels } from "@/modules/listings/ui/cell-edit-copy";
+import { planPaste } from "@/modules/listings/ui/listing-paste";
 
 import { tallGridViewport } from "./virtual-viewport";
 
@@ -1059,5 +1065,93 @@ describe("add row", () => {
       expect(fireEvent.paste(field, block("A-04"))).toBe(true);
       expect(onPasteBlock).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe("overflow hint", () => {
+  const editLabels = cellEditLabels((c, tx) => {
+    const entry: { pref: string; lease?: string } = LABELS[c];
+    return tx === "lease" && entry.lease ? entry.lease : entry.pref;
+  });
+  const shown: GridRow = {
+    id: "u-1",
+    transaction: "sale",
+    "Listing.unitNumber": "A-01",
+    "Listing.standardStatus": "Active",
+    "Listing.listPrice": 4_000_000_000,
+  };
+  const lowest: GridRow = { ...shown, id: "u-2", "Listing.unitNumber": "A-02" };
+  /** A block of four prices pasted on the second row from the bottom: two land on rows, two fall below the grid. */
+  const overflow: RegionPaste = {
+    cells: [
+      { row: shown, field: "Listing.listPrice", raw: "4,1 tỷ", open: true },
+      { row: lowest, field: "Listing.listPrice", raw: "4,2 tỷ", open: true },
+    ],
+    beyond: { rows: 2, columns: 0 },
+  };
+  const planFor = (canAdd: boolean) =>
+    planPaste(overflow, editLabels, (f) => f, [], new Map(), undefined, undefined, canAdd);
+  /** E10: a paste over the grid's last rows writes those rows only; what falls below never becomes a new unit. */
+  const expectNoNewUnits = (plan: ReturnType<typeof planFor>) => {
+    const rows = new Set([shown.id, lowest.id]);
+    const added = plan.changes.filter((c) => !rows.has(c.id.split("|")[0]!));
+    expect(added, "overflow rows offered as new units").toEqual([]);
+  };
+
+  it("a session that may add: the overflow line points to the add row; the overflow is not written", () => {
+    const plan = planFor(true);
+    expect(PASTE_COPY.beyondRowsToAddRow(2)).toBe(
+      "2 dòng thừa dưới đáy bảng — dán vào dòng trống cuối bảng để thêm căn",
+    );
+    expect(plan.skipped).toContainEqual(
+      expect.objectContaining({ id: "beyond-rows", where: PASTE_COPY.beyondRowsToAddRow(2) }),
+    );
+    expect(plan.changes).toHaveLength(2);
+    expectNoNewUnits(plan);
+  });
+
+  it("a session that may not add: the old line, without the hint (positive control of the switch)", () => {
+    const plan = planFor(false);
+    expect(plan.skipped).toContainEqual(
+      expect.objectContaining({ id: "beyond-rows", where: PASTE_COPY.beyondRows(2) }),
+    );
+    expect(plan.skipped.map((s) => s.where).join()).not.toContain("dòng trống cuối bảng");
+    expectNoNewUnits(plan);
+  });
+
+  it("break case: a plan that offers the overflow as new units fails with the pinned sentence", () => {
+    const plan = planFor(true);
+    const offering = {
+      ...plan,
+      changes: [...plan.changes, { ...plan.changes[0]!, id: "beyond-1|Listing.unitNumber" }],
+    };
+    expect(() => expectNoNewUnits(offering)).toThrow("overflow rows offered as new units");
+  });
+});
+
+describe("paste columns of the add row", () => {
+  const fields = [
+    "Listing.subdivisionName",
+    "Listing.buildingName",
+    "Listing.unitNumber",
+    "Listing.standardStatus",
+    "Listing.listPrice",
+    "custom.huong",
+    "custom.ve-tay",
+  ] as const;
+  const headerOf = (f: string) => `[${f}]`;
+
+  it("the columns shown, from the unit code column on; a company field shown is named by its code", () => {
+    expect(pasteColumnsOf(fields, headerOf, new Set(["huong"]))).toEqual([
+      { field: "Listing.unitNumber", header: "[Listing.unitNumber]" },
+      { field: "Listing.standardStatus", header: "[Listing.standardStatus]" },
+      { field: "Listing.listPrice", header: "[Listing.listPrice]" },
+      { field: "custom.huong", header: "[custom.huong]", custom: "huong" },
+      { field: "custom.ve-tay", header: "[custom.ve-tay]" },
+    ]);
+  });
+
+  it("the unit code column hidden: no column, so the paste preview has nothing to map", () => {
+    expect(pasteColumnsOf(["Listing.listPrice"], headerOf, new Set())).toEqual([]);
   });
 });
