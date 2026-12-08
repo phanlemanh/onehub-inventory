@@ -29,11 +29,16 @@ Hàng `kiem-nhanh` «vai nối chưa đạt · sức khoẻ ok khác true» tác
 | `sức khoẻ ok khác true (vai: <lý do khác>)` · `vai nối chưa đạt: …` | cấu hình cơ sở dữ liệu của bản mới thiếu hay hỏng: đỏ ở lần đọc đầu, không đợi, không xoay; kiểm `DATABASE_URL` của dự án Vercel qua bước `bien`, báo người giữ kho mã |
 
 Hàng `vai-dang-nhap` «đã đặt mật khẩu … sau <giây> giây» nhận thêm đuôi `— lỗi cuối: <lý do>` và chia hai ca: lỗi cuối
-«mật khẩu chưa khớp» → lời dặn hiện có; lỗi khác (từ chối nối, hết giờ, bộ gom) → kiểm `MIGRATE_DATABASE_URL`, đường
-mạng tới Supabase và trạng thái dự án; không xoay mật khẩu vì mật khẩu không phải lỗi.
+«mật khẩu chưa khớp (28P01)» → lời dặn hiện có; lỗi khác (từ chối nối, hết giờ, bộ gom) → đọc lý do in trong dòng,
+kiểm `MIGRATE_DATABASE_URL`, đường mạng tới Supabase và trạng thái dự án trước; chỉ khi lý do nhắc xác thực mật khẩu
+(một bộ gom có thể trả mã khác 28P01 cho mật khẩu sai) mới làm như ca mật khẩu.
 
 Bài `tools/deploy/so-tay-loi-goc.test.ts` đọc bảng, đổi cột «dòng đỏ» thành biểu thức (`…`, `<x>` là chỗ bất kỳ), và
-khớp từng dòng đỏ mà lệnh in thật — lý do lấy từ `healthOf` — với đúng một hàng.
+khớp từng dòng đỏ mà lệnh in thật — chạy `make deploy` với máy giả cho mỗi lý do trong tập `VAI_LY_DO` mà `health.ts`
+xuất, cộng lý do rỗng — với đúng một hàng. «Câu dặn» được đo theo mệnh đề: tách ô «Việc làm» thành câu và vế, một vế
+mở đầu (không phân biệt hoa thường) bằng «đợi», «chạy lại» hay «xoay» mà không có «không» ngay trước là một lời dặn;
+«không đợi, không xoay» không phải lời dặn. `health.test.ts` đòi mọi lý do `healthOf` trả khi `ok` khác true thuộc tập
+xuất (lý do của cửa thuộc tập qua tiền tố «cửa từ chối vai nối »).
 
 ### Đăng nhập thử (AC-3, AC-4, AC-5, AC-6, AC-8)
 
@@ -49,7 +54,7 @@ khớp từng dòng đỏ mà lệnh in thật — lý do lấy từ `healthOf` 
 
 ### Nguồn chữ lý do (AC-7)
 
-`health.ts` xuất hằng `VAI_KHONG_NOI` = «không nối được cơ sở dữ liệu» và dùng nó. `deploy.test.ts` dựng sức khoẻ bản
+`health.ts` xuất hằng `VAI_KHONG_NOI` = «không nối được cơ sở dữ liệu» (cùng tập `VAI_LY_DO`) và dùng nó. `deploy.test.ts` dựng sức khoẻ bản
 mới bằng `healthOf` với kho giả nối hỏng. `rang/hai-chieu.mjs` chạy ca ấy trên vật (xanh) và trên bản sao kho có hằng
 đổi chữ (đỏ). `len-ban.mjs` giữ biểu thức đọc lại của mình: tools/deploy chạy bằng node thuần, không nạp được
 `health.ts` (import không đuôi).

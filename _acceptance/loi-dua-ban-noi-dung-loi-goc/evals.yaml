@@ -15,8 +15,8 @@ feature_slug: loi-dua-ban-noi-dung-loi-goc
 # Ma trận ô:
 #   E1 (AC-1)  cửa từ chối vai × staging, production → kiem-nhanh đỏ ở lần đọc đầu, đúng 1 lần đọc; dòng đỏ khớp đúng một
 #              hàng sổ tay; hàng ấy có «SP-1», «không đưa bản», «người giữ kho mã»; không có «Đợi», «chạy lại», «xoay».
-#   E2 (AC-2)  bốn lý do của healthOf × dòng đỏ kiem-nhanh → mỗi dòng khớp đúng một hàng; chỉ hàng «không nối được» có lời
-#              dặn đợi, chạy lại, xoay; mọi dòng đỏ kiem-nhanh mà len-ban.mjs có thể in cho ok khác true đều có hàng.
+#   E2 (AC-2)  tập VAI_LY_DO của health.ts + lý do của cửa + lý do rỗng × một lượt make deploy mỗi lý do → dòng đỏ thật
+#              khớp đúng một hàng; chỉ hàng «không nối được» có câu dặn; health.test đòi mọi lý do nằm trong tập.
 #   E3 (AC-3)  28P01 × staging, production → stderr đúng dòng «… vai chưa đăng nhập được bằng mật khẩu này», 1 alter.
 #   E4 (AC-4)  ECONNREFUSED · hết giờ · mã bộ gom khác (XX000) × staging, production, thông điệp chứa mật khẩu và chuỗi nối
 #              → stderr «… đăng nhập thử lỗi khác mật khẩu: <lý do>» có «***», không có giá trị; 1 alter; chờ như cũ.
@@ -45,18 +45,21 @@ evals:
     expected: >-
       exit 0. Ca «E1 · staging» và «E1 · production»: kiem-nhanh ĐỎ ở lần đọc đầu với lý do sinh từ healthOf khi cửa từ
       chối vai, đúng 1 lần đọc sức khoẻ bản mới; dòng đỏ khớp đúng một hàng bảng «Đỏ thì làm gì»; hàng ấy chứa «SP-1»,
-      «không đưa bản», «người giữ kho mã» và không chứa «Đợi», «chạy lại», «xoay». Chiều đỏ: sổ tay bỏ hàng ấy → ca đỏ
-      với «không hàng nào khớp».
+      «không đưa bản», «người giữ kho mã» và không có câu dặn nào (vế mở đầu bằng đợi · chạy lại · xoay, không phân biệt
+      hoa thường, không có «không» ngay trước). Chiều đỏ: sổ tay bỏ hàng ấy → ca đỏ «không hàng nào khớp»; hàng ấy thêm
+      «đợi năm phút» chữ thường → ca đỏ «câu dặn đợi».
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts -t "E2 ·" --coverage.enabled=false --reporter=verbose
+    cmd: npx vitest run tools/deploy/so-tay-loi-goc.test.ts src/modules/identity/health.test.ts -t "E2 ·" --coverage.enabled=false --reporter=verbose
     layer: backend-effect
-    paths: ["tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts"]
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/so-tay-loi-goc.test.ts", "docs/van-hanh/dua-ban-len.md", "src/modules/identity/health.ts", "src/modules/identity/health.test.ts"]
     expected: >-
-      exit 0. Bốn lý do của healthOf (không nối được · cửa từ chối vai · chưa cấu hình · không đọc được cấu hình) → bốn
-      dòng đỏ kiem-nhanh, mỗi dòng khớp đúng một hàng; chỉ hàng của «không nối được cơ sở dữ liệu» chứa «Đợi», «chạy
-      lại», «xoay». Chiều đỏ: hàng đợi khớp lại «sức khoẻ ok khác true» chung → ca đỏ «khớp hai hàng».
+      exit 0. Mỗi lý do trong tập VAI_LY_DO mà health.ts xuất, cộng lý do của cửa (LoginRoleError) và một lý do rỗng →
+      một lượt make deploy với máy giả; dòng đỏ kiem-nhanh đọc từ đầu ra thật của lượt khớp đúng một hàng; chỉ hàng của
+      «không nối được cơ sở dữ liệu» có câu dặn (đợi · chạy lại · xoay theo mệnh đề, không phân biệt hoa thường). Ca
+      «E2 · …» của health.test.ts: mọi lý do healthOf trả khi ok khác true thuộc tập xuất. Chiều đỏ: hàng đợi khớp lại
+      «sức khoẻ ok khác true» chung → ca đỏ «khớp hai hàng»; healthOf trả một chữ ngoài tập → ca health đỏ.
   - id: E3
     criterion: AC-3
     executor: test
@@ -88,8 +91,8 @@ evals:
       exit 0. Mãi không đăng nhập được, KIEM_NHANH_LAN=3, × staging, production: dòng «deploy <ENV>: vai-dang-nhap ĐỎ —
       đã đặt mật khẩu mà vai đăng nhập vẫn chưa đăng nhập được sau 0 giây — lỗi cuối: <lý do>» (lỗi khác: lý do có «***»;
       28P01: «mật khẩu chưa khớp»); dòng cuối «DỪNG ở vai-dang-nhap — tên miền không đổi»; không cach-ly, không vercel.
-      Hàng sổ tay của dòng đỏ ấy có ca «mật khẩu chưa khớp» và ca «lỗi khác», ca sau không chứa «xoay». Chiều đỏ: bỏ
-      «— lỗi cuối» → ca đỏ.
+      Hàng sổ tay của dòng đỏ ấy có ca «mật khẩu chưa khớp» và ca «lỗi khác»; ca sau không có câu dặn xoay (đo theo mệnh
+      đề như E1). Chiều đỏ: bỏ «— lỗi cuối» → ca đỏ; đổi «không xoay» thành «xoay» ở ca lỗi khác → ca đỏ.
   - id: E6
     criterion: AC-6
     executor: test
@@ -97,9 +100,10 @@ evals:
     layer: backend-effect
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
     expected: >-
-      exit 0. Mỗi lỗi của E3–E5 với thông điệp chứa cả ba giá trị: stdout, stderr và nhật ký cuộc gọi của máy giả (dòng
-      lệnh mọi tiến trình con) không chứa LOGIN_DB_PASSWORD, MIGRATE_DATABASE_URL, LOGIN_DATABASE_URL. Chiều đỏ: bỏ redact
-      khỏi lý do → ca đỏ gọi tên giá trị lộ.
+      exit 0. Mỗi lỗi của E3–E5 với thông điệp chứa cả ba giá trị và dạng mã hoá phần trăm của mật khẩu: stdout, stderr
+      và nhật ký cuộc gọi của máy giả (dòng lệnh mọi tiến trình con) không chứa LOGIN_DB_PASSWORD, encodeURIComponent của
+      nó, MIGRATE_DATABASE_URL, LOGIN_DATABASE_URL. Đối chứng dương: cùng thông điệp ấy đi qua hàm phân loại mà không qua
+      redact thì có giá trị. Chiều đỏ: bỏ redact khỏi lý do → ca đỏ gọi tên giá trị lộ.
   - id: E7
     criterion: AC-7
     executor: script
@@ -119,5 +123,5 @@ evals:
     expected: >-
       exit 0. Trên Postgres thật của dãy (DB_PORT): đăng nhập bằng mật khẩu sai → loginProbe trả ok false, matKhau true,
       lý do mang 28P01; tới một cổng đóng → matKhau false, lý do «từ chối nối»; tới một máy nghe mà không trả lời →
-      matKhau false, lý do «hết giờ»; không lý do nào chứa mật khẩu đã dùng. Chiều đỏ: script chạy cùng ba ca với một
-      bộ phân loại hỏng (coi mọi lỗi là mật khẩu) và phải thấy hai ca đỏ.
+      matKhau false, lý do «hết giờ». Che khoá không đo ở đây (E6). Chiều đỏ: script chạy cùng ba ca với một bộ phân
+      loại hỏng (coi mọi lỗi là mật khẩu) và phải thấy hai ca đỏ.
