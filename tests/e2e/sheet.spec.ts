@@ -311,17 +311,11 @@ test.describe("sheet frozen columns", () => {
 test.describe("status shortcuts", () => {
   test.skip(() => !["1440", "360"].includes(width()), "shortcuts are measured at 1440 and 360");
 
+  // Row IA-3: the status shortcuts are the chips above the grid (on a phone, above the cards), not the second column.
+  const chips = (page: Page) =>
+    page.locator('[data-slot="status-strip"]').filter({ visible: true }).first();
   async function openShortcut(page: Page, title: string): Promise<void> {
-    if (width() === "360")
-      await page
-        .getByRole("button", { name: /thanh bên|Mở|menu/i })
-        .first()
-        .click();
-    await page
-      .getByRole("link", { name: title, exact: true })
-      .filter({ visible: true })
-      .first()
-      .click();
+    await chips(page).getByRole("button", { name: title, exact: true }).click();
   }
   async function allStatuses(page: Page): Promise<string[]> {
     // Row 2b: on a phone every row is a card in the page (no virtual window), each with its status badge.
@@ -369,8 +363,8 @@ test.describe("status shortcuts", () => {
       await expect(page.locator('[data-slot="region-footer-count"]')).toHaveText(
         `${statuses.length} / 60 dòng`,
       );
-      // On the phone the sheet closes once a shortcut is chosen; the lit link is still the chosen one.
-      await expect(page.locator('a[aria-current="true"]').first()).toHaveText(
+      // The lit chip is the chosen one.
+      await expect(chips(page).locator('[aria-pressed="true"]').first()).toHaveText(
         statusLabel(status as never),
       );
       if (status === "Active") {
