@@ -25,7 +25,12 @@ function prodEnv(): string {
 
 /** What a fresh process sees of one variable of a folder's .env.local after @next/env loads it as `next build` does. */
 function loadedFrom(dir: string, flag: boolean): string {
-  const env = { PATH: process.env["PATH"] ?? "", ...(flag ? { [FLAG]: "true" } : {}) };
+  // As prod_env: NODE_ENV=production, so @next/env picks the production files (.env.local among them).
+  const env = {
+    PATH: process.env["PATH"] ?? "",
+    NODE_ENV: "production" as const,
+    ...(flag ? { [FLAG]: "true" } : {}),
+  };
   const code = `require("@next/env").loadEnvConfig(process.argv[1], false, { info() {}, error() {} });
 process.stdout.write(process.env.MOI_THU ?? "vang");`;
   return execFileSync(process.execPath, ["-e", code, dir], { cwd: ROOT, env, encoding: "utf8" });
