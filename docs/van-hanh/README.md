@@ -24,6 +24,7 @@ Hai vai sổ tay gọi tên:
 | Xoay khoá bí mật  | Khoá lộ, người giữ khoá rời đi, hay tới hạn đổi                                                                                                                  | [xoay-khoa.md](xoay-khoa.md)                 |
 | Khôi phục dữ liệu | Thử khôi phục lúc ra mắt rồi mỗi quý; mất hay hỏng dữ liệu thật                                                                                                  | [khoi-phuc.md](khoi-phuc.md)                 |
 | Nhật ký khôi phục | Ghi mỗi lần thử khôi phục                                                                                                                                        | [nhat-ky-khoi-phuc.md](nhat-ky-khoi-phuc.md) |
+| Mac mini chấm bài | Giao lượt chấm cho Mac mini, cài lại hay mở lại mini sau khi khởi động lại                                                                                       | [mac-mini.md](mac-mini.md)                   |
 
 Mỗi bước trong bốn quy trình ghi bốn điều: làm ở đâu, gõ hay bấm gì, thấy gì là đạt, đỏ thì làm gì. Mỗi việc ngoài kho
 (mục cuối) cũng ghi «Đạt khi» và «Đỏ thì».
