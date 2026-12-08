@@ -1,0 +1,172 @@
+schema_version: 1
+feature_slug: hom-nay
+# Lệnh riêng của hồ sơ: bash _acceptance/hom-nay/rang/chay.sh <nhóm> (viết ở S3; mỗi nhóm một lệnh vitest hay playwright
+# cố định; bài DB và trình duyệt có dữ liệu thật chạy trên Postgres của dãy L: DB_LANE=l DB_PORT=5585, PORT=3485).
+# Ma trận viết trước (hằng số ca ghim trong tên ca):
+#   AC-1/AC-2 luật vào danh sách (hàm thuần): 6 trạng thái × 3 mốc ngày (9, 10, 11 ngày) × 2 nguồn mốc (đặt giá muộn hơn,
+#         xác nhận muộn hơn) = 36 ô; + mốc rỗng cả hai = 1; + người giữ khác = 1; + ranh giới lịch VN lúc 16:59/17:00 UTC
+#         = 2. Hằng 40 (luat-vao-40-o). Thứ tự: giữ lâu nhất trước, hoà thì theo mã căn (1 ca).
+#   AC-2 cách ly (DB): 2 sàn × (đọc danh sách, đọc qua cửa khác vai) = 4 ô, hằng 4 (hom-nay-cach-ly-4-o); vai không phải Đầu
+#         chủ × 3 vai = 3 ô (khong-dau-chu-3-o).
+#   AC-3..AC-6 kết quả × kết cục lưu: Hạ giá · Giữ giá · Đã cọc · Sàn mình bán · Chủ bán nơi khác (5 lối ghi) × (lưu: 1 việc
+#         đúng loại, căn rời danh sách · 409 · 403 · 400 · mất mạng: 0 việc, ngăn giữ nguyên) = 25 ô, hằng 25
+#         (ket-qua-25-o); Không nghe máy: 0 câu ghi (1 ca); Hạ giá: giá bằng giá cũ không lưu (1), lệch >20% hỏi lại (1).
+#   AC-7 điện thoại: Gọi × (có số · chưa có số · mất mạng) = 3 ô; tải lại trong phiên giữ ngăn (1).
+#   AC-8 khe đáy: 4 vai × (giữ · không giữ) × (mở · đóng) = 16 ô, hằng 16 (khe-day-16-o).
+#   AC-9: 4 trạng thái màn × khổ 1024 = 4 ô.
+# Cặp phá thử (bản sao; ca tương ứng phải đỏ với thông điệp ghim):
+#   pha-thu-bo-xac-nhan (mốc chỉ đọc lúc đặt giá)         → «luat-vao-40-o: giữ giá vẫn trong danh sách»
+#   pha-thu-mui-gio-may (đếm ngày theo UTC)                 → «luat-vao-40-o: ranh giới lịch VN»
+#   pha-thu-bo-loc-nguoi-giu (bỏ điều kiện listAgentKey)    → «hom-nay-cach-ly-4-o: thấy căn người khác»
+#   pha-thu-khong-nghe-may-ghi (gửi xác nhận khi K)         → «khong-nghe-may: có câu ghi»
+#   pha-thu-khe-khong-loc-vai (nút đáy cho mọi vai)         → «khe-day-16-o: người không giữ thấy nút»
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh luat
+    layer: backend-effect
+    paths: [src/modules/listings/today-queue*, tests/hom-nay-luat.test.ts]
+    expected: "exit 0; ca 'luat-vao-40-o' (40 ô, hằng 40) và 'thu-tu-giu-lau-truoc'. Chiều đỏ: pha-thu-bo-xac-nhan → «luat-vao-40-o: giữ giá vẫn trong danh sách»; pha-thu-mui-gio-may → «luat-vao-40-o: ranh giới lịch VN»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1U
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/app/(app)/page.tsx, src/modules/workspace/**]
+    steps: >-
+      Đăng nhập Đầu chủ trên Postgres dãy L có dữ liệu mẫu (ba căn mình giữ giá đứng 9, 12, 30 ngày; một căn người khác giữ),
+      mở / ở 1024 và 1440, sáng và tối; chụp khung «Nên gọi điều chỉnh giá».
+    expected: "khung có tên và số đếm 2; dòng 30 ngày trên dòng 12 ngày; mỗi dòng có tên căn, «Giá giữ N ngày», giá kèm điều kiện phí, đúng một nút «Ghi cuộc gọi»; không có căn 9 ngày, không có căn người khác"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/today-read*, tests/db/hom-nay.db.test.ts]
+    expected: "exit 0; ca 'hom-nay-cach-ly-4-o' (hằng 4) và 'khong-dau-chu-3-o' (hằng 3). Chiều đỏ: pha-thu-bo-loc-nguoi-giu → «hom-nay-cach-ly-4-o: thấy căn người khác»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2b
+    criterion: AC-2
+    executor: script
+    cmd: config:test.mot_cua
+    layer: backend-effect
+    paths: [src/modules/**]
+    expected: "exit 0; quét một cửa truy vấn không thấy câu đọc nào của Hôm nay đi ngoài withCompany"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh unit
+    paths: [src/modules/workspace/**, tests/hom-nay-ngan.test.tsx]
+    expected: "exit 0; ca 'ngan-bon-lua-chon' (bốn lựa chọn, phím H G B K, Esc đóng không ghi) và 'khong-nghe-may' (0 câu ghi, câu báo căn còn ở danh sách). Chiều đỏ: pha-thu-khong-nghe-may-ghi → «khong-nghe-may: có câu ghi»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/workspace/**, src/modules/listings/**, tests/e2e-db/hom-nay.spec.ts]
+    expected: "exit 0; ca 'ket-qua-25-o' hàng Hạ giá (lưu: giá đổi, 1 việc PriceChanged cũ → mới vai ListAgent, lastConfirmedAt = lúc lưu, căn rời danh sách; 409/403/400/mất mạng: 0 việc) và 'ha-gia-hieu-la' («Hiểu là …», lệch >20% hỏi lại, giá bằng giá cũ không lưu)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/workspace/**, src/modules/listings/**, tests/e2e-db/hom-nay.spec.ts]
+    expected: "exit 0; ca 'ket-qua-25-o' hàng Giữ giá (1 việc OwnerConfirmed, giá không đổi, căn rời danh sách) và 'giu-gia-tro-lai-sau-10-ngay' (đồng hồ dời 10 ngày thì căn trở lại)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/workspace/**, src/modules/listings/**, tests/e2e-db/hom-nay.spec.ts]
+    expected: "exit 0; ca 'ket-qua-25-o' ba hàng Đã cọc (→ Pending), Sàn mình bán (→ Closed, giá chốt bắt buộc, ngày mặc định hôm nay), Chủ bán nơi khác (→ Withdrawn sold_elsewhere), mỗi lưu 1 việc StatusChanged và căn rời danh sách; phím 1–3 chọn lối"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6U
+    criterion: AC-6
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/workspace/**]
+    steps: >-
+      Trên Hôm nay 1440 sáng, bấm «Ghi cuộc gọi» ở một dòng, chọn «Hạ giá» và gõ «2ty95», chụp; quay lại chọn «Đã cọc / bán»,
+      chụp bước hỏi thêm; chọn «Sàn mình bán», chụp ô giá chốt và ngày.
+    expected: "ngăn mang tên căn; «Hiểu là: 2 950 000 000 ₫ (2,95 tỷ)»; bước hỏi thêm có ba lối đánh số 1–3; «Sàn mình bán» có ô giá chốt bắt buộc và ngày mặc định hôm nay"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/workspace/**, tests/e2e-db/hom-nay.spec.ts]
+    expected: "exit 0; ca 'goi-3-o' ở 360 và 414: có số → 1 lần mở số ghi ở OwnerPhoneReveal, liên kết tel: đúng số, ngăn kết quả mở; chưa có số → «Chưa có số chủ nhà», vẫn ghi được kết quả; mất mạng → nút tắt «Cần mạng để mở số»; và 'goi-tai-lai-giu-ngan'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7U
+    criterion: AC-7
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/workspace/**]
+    steps: Mở / ở 360 và 414 sáng và tối với Đầu chủ có hai việc; chụp danh sách thẻ, rồi bấm «Gọi» ở thẻ đầu và chụp ngăn kết quả.
+    expected: "mỗi việc là thẻ hai tầng (tên căn trên, «lý do · giá» dưới) với một nút «Gọi»; sau khi bấm, ngăn «Kết quả cuộc gọi» của đúng căn ấy đang mở"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh unit
+    paths: [src/modules/listings/ui/record-parts/call*, src/modules/listings/ui/record-parts/order.ts, tests/hom-nay-khe-day.test.tsx]
+    expected: "exit 0; ca 'khe-day-16-o' (hằng 16): chỉ người giữ căn mở thấy đúng một nút «Ghi cuộc gọi» ở record-footer, mở ngăn kết quả; khuôn hồ sơ căn (record-parts/khuon.test.tsx) vẫn xanh. Chiều đỏ: pha-thu-khe-khong-loc-vai → «khe-day-16-o: người không giữ thấy nút»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh e2e
+    paths: [src/modules/workspace/**, tests/e2e/hom-nay.spec.ts]
+    expected: "exit 0; ca 'trang-thai-4-o' ở 1024: đang tải (khung chờ cùng chỗ), trống («Hôm nay không còn việc» + «Mở Bảng hàng»), lỗi (câu + «Thử lại»), có việc; và 'luu-bi-tu-choi-giu-ngan' (409 giữ lựa chọn và giá đã gõ, câu lý do)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: config:design.khuon
+    paths: [design/patterns/**, src/modules/workspace/**, src/app/(app)/page.tsx]
+    expected: "exit 0; bản đồ khuôn có nhóm «hom-nay» với nhận diện trỏ tệp màn Hôm nay, khe bắt buộc, màn mẫu today; tệp của màn theo khuôn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10b
+    criterion: AC-10
+    executor: script
+    cmd: config:test.proof_gate
+    paths: [_acceptance/hom-nay/chung-minh-man.md, design/**, tools/proof_gate/**]
+    expected: "exit 0; lưới chứng minh màn nhận hồ sơ hom-nay (họ mới, Hướng có ảnh, Ma trận trạng thái của màn mẫu)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10c
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/hom-nay/rang/chay.sh axe
+    paths: [src/modules/workspace/**, tests/e2e/hom-nay.spec.ts]
+    expected: "exit 0; ca 'axe-hom-nay' sáng và tối ở 360, 768, 1024, 1440: 0 vi phạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10d
+    criterion: AC-10
+    executor: script
+    cmd: config:design.floor
+    paths: [src/modules/workspace/ui/**, src/modules/listings/ui/record-parts/call*]
+    expected: "exit 0; không mã màu thô trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
