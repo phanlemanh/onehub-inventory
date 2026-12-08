@@ -107,7 +107,13 @@ describe("design/ia.md naming rules", () => {
 
   it("T-3: every screen under /settings names the entry in its head", () => {
     const settings = register().filter((s) => s.route.startsWith(`${SETTINGS_ROUTE}/`));
-    expect(settings.map((s) => s.id).sort()).toEqual(["appearance", "company-layer", "members"]);
+    expect(settings.map((s) => s.id).sort()).toEqual([
+      "appearance",
+      "company-layer",
+      "members",
+      "my-companies",
+      "profile",
+    ]);
     checkHeadsOfPlaces(register());
   });
 
@@ -142,6 +148,6 @@ describe("design/ia.md naming rules", () => {
   it("T-5: the settings entry has one name on the rail and in the account menu's shortcut", () => {
     expect(settingsOf(NAV).title).toBe(label("Settings"));
     const layout = readFileSync(join(ROOT, "src/app/(app)/layout.tsx"), "utf8");
-    expect(layout).toContain('{ title: label("Settings"), href: APPEARANCE_HREF }');
+    expect(layout).toContain('{ title: label("Settings"), href: PROFILE_HREF }');
   });
 });

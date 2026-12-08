@@ -124,7 +124,8 @@ describe("mot-cho-cai-dat", () => {
     const groups = groupsOf(navFor(), "CompanyAdmin");
     expect(groups.map((g) => g.title)).toEqual(["Cá nhân", "Sàn"]);
     expect(groups.map((g) => g.title)).toEqual([label("PersonalSettings"), label("Company")]);
-    expect(groups[0]!.items).toEqual(["Giao diện"]);
+    // Row IA-2 adds Profile and My companies around Appearance, in the order the owner approved (2026-12-08).
+    expect(groups[0]!.items).toEqual(["Hồ sơ của tôi", "Giao diện", "Các sàn của tôi"]);
     expect(groups[1]!.items).toEqual([
       "Thành viên",
       "Nhãn riêng",
@@ -170,7 +171,9 @@ describe("mot-cho-cai-dat", () => {
   it("addresses: every place of the column lights the settings entry, the import screen too", () => {
     const hrefs = settingsSections().flatMap((s) => flattenLinks(s.items).map((l) => l.href));
     expect(hrefs).toEqual([
+      "/settings/profile",
       "/settings/appearance",
+      "/settings/companies",
       "/settings/members",
       "/settings/labels",
       "/settings/fields",

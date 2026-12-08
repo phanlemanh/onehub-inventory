@@ -37,7 +37,9 @@ rules:
   - id: fee-net-to-seller
     description: >-
       Về tay of an Included listing is the list price times (1 − the sum of switched-on rates), rounded down to the
-      đồng; of an Excluded listing it is the list price; empty with no price, no fee inclusion, or a lease.
+      đồng; of an Excluded listing it is the list price; empty with no price, no fee inclusion, or a lease. The rates
+      are those of the fee schedule version in force when the listing's price was set (Listing.priceSetAt, row 19b), so
+      changing the schedule does not change Về tay of a price already set.
     implemented_in: src/modules/company-config/fee-schedule.ts
   - id: fee-item-code-once
     description: An added item gets a code once; a retired item's code is never reused.
