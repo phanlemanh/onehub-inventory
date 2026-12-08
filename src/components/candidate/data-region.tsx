@@ -498,16 +498,17 @@ function RowNumberText({
 
 /**
  * The number column's header on a grid with ticks: «#», and the box for the rows shown in its place on the pointer, on a
- * touch device, while it has the keyboard and once any row is ticked.
+ * touch device, while it has the keyboard and once any row is ticked. The box is placed against the header cell as the
+ * rows' boxes are against theirs (RowTick), not inside the header's padding, so the column's boxes stand on one line.
  */
 function RowNumberHeader() {
   const pick = useRowPick();
   const anyTicked = (pick?.count ?? 0) > 0;
   return (
-    <span className="flex items-center justify-between gap-1">
+    <>
       <span
         className={cn(
-          "flex items-center",
+          "absolute inset-y-0 left-1 flex items-center",
           !anyTicked &&
             "opacity-0 in-[th:hover]:opacity-100 pointer-coarse:opacity-100 has-focus-visible:opacity-100",
         )}
@@ -522,7 +523,7 @@ function RowNumberHeader() {
           {GRID_COPY.rowNumberHeader}
         </span>
       )}
-    </span>
+    </>
   );
 }
 
@@ -1335,7 +1336,9 @@ export function DataRegion({
         },
         meta: {
           headerTitle: GRID_COPY.rowNumberLabel,
-          headerClassName: "text-right",
+          // Row 16: the header's box is placed against the header cell, as the rows' boxes are against theirs; a frozen
+          // header is sticky already.
+          headerClassName: selectable ? "relative text-right" : "text-right",
           // A frozen cell is sticky already; a plain one is placed so the open-row mark sits against it.
           cellClassName: "relative text-right",
         },

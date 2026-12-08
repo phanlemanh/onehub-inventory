@@ -255,6 +255,18 @@ test.describe("gui-link · Inventory on the sample company", () => {
             (el) => getComputedStyle(el.closest('[data-slot="row-tick"]')!).opacity,
           ),
         ).toBe("1");
+        // One column of boxes: the header's box stands on the same line as the rows' boxes (the owner 08/12 saw the
+        // header's box 4 px to the right of the rows').
+        const left = (el: Element) => el.getBoundingClientRect().left;
+        const headerLeft = await page
+          .locator('[data-slot="row-tick-all"]')
+          .filter({ visible: true })
+          .evaluate(left);
+        const rowLeft = await tickOf(page, a).evaluate(left);
+        expect(
+          Math.abs(headerLeft - rowLeft),
+          `header box at ${headerLeft}, row box at ${rowLeft}`,
+        ).toBeLessThan(1);
       } else {
         expect(await phoneProblems(page, a)).toEqual([]);
       }
