@@ -90,3 +90,11 @@ evals:
     paths: [src/modules/sharing/**, tests/gui-link-tin.test.ts, tests/db/gui-link*.db.test.ts]
     expected: "exit 0; tests/gui-link-tin.test.ts ma trận viết trước: n = 1, 2, 30 → tin chứa đúng số căn bằng chữ của bảng nhãn; dựng tin từ căn mẫu có mã căn, giá chào, số chủ nhà và tên đầu chủ → tin không chứa chuỗi nào trong bốn thứ ấy (đối chứng dương: chính các chuỗi ấy có mặt trong dữ liệu vào); tên người nhận 81 ký tự và tin 1 001 ký tự bị chặn với câu ghim. tests/db/gui-link-cua-ghi.db.test.ts: thân yêu cầu mang message → không cột nào của share_link chứa chuỗi tin. Chiều đỏ: đưa mã căn vào tin → 'message carries a unit number'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
