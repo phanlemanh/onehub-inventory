@@ -1,0 +1,17 @@
+{
+ "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
+ "base": "bf066f8c4331f86ea48173759729765d1ecad995",
+ "den": "7af28842c5247cfa5d4a19c1b954198ab56e9466",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/gui-link-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table share_link no force row level security;"
+  }
+ ]
+}
