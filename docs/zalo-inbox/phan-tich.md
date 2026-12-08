@@ -82,6 +82,9 @@ So cạnh nhau, cùng khổ, cùng chế độ màu:
 Hành vi trên điện thoại của lối A, hai khung: [danh sách](anh/loi-a-360-sang.png) →
 [bấm một chủ nhà](anh/loi-a-360-sang-mo-chuyen.png).
 
+**Chủ kho chọn lối A** ([quyet-dinh.md](quyet-dinh.md)). Nút «Nhắn chủ nhà» trong hồ sơ căn dưới đây là khuyến nghị
+kèm theo, chủ kho chưa nói riêng về nó.
+
 **Máy khuyên lối A, kèm một nút «Nhắn chủ nhà» ở phần Chủ nhà của hồ sơ căn mở thẳng cuộc trò chuyện ấy trong hộp thư.**
 Căn cứ: tin chủ gửi đến cần một chỗ báo chưa đọc (B không có); cuộc trò chuyện theo người, không theo căn (một chủ nhiều
 căn); lời «Ở lại sàn» làm cuộc trò chuyện là thứ của sàn, đáng một chỗ riêng như Bảng hàng và Đã gửi. Mục dải mới hợp
@@ -133,7 +136,7 @@ Mô-đun: một mô-đun riêng trong Inventory (tạm gọi `messaging`), phụ
 
 Mỗi lượt hỏi một câu, theo thứ tự:
 
-1. Lối giao diện (A, B hay C).
+1. ~~Lối giao diện~~ — chủ kho chọn lối A.
 2. Ai được đọc cuộc trò chuyện của người khác: chỉ người giữ căn hiện tại, hay cả Trưởng nhóm và Quản trị sàn?
 3. Chủ nhà chưa có trong sàn nhắn tới: bỏ qua, hay hiện để người bấm «Lưu thành liên hệ»?
 4. Gửi hàng loạt: máy khuyên không có trong bản đầu (luật không nói; mỗi tin một người một lần bấm).
