@@ -45,6 +45,9 @@ states:
   - ho-so-khong-quyen
   - ho-so-khoa
   - ho-so-hai-nut-dien-thoai
+  - sua-nhanh-gia
+  - sua-nhanh-trang-thai
+  - sua-nhanh-loi
   - ho-so-ban-nhap
   - ho-so-bo-ban-nhap
   - ho-so-dang-sua
