@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 10d7ef42d3e427da263552019f06ea02f51c9d6b
+verified_commit: 473c9e2d2b0d3107971be8b5dc0671280f99d77c
 human_signoff: Phan Le Manh 2026-12-08
 ---
 
@@ -239,3 +239,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 4: tất cả eval PASS (18 eval, 2 lệnh suite). Các round trước nằm ngoài đầu vào của bước này; xem run-log.jsonl.
+
+### Re-pin lần 1 — 2026-12-08, do gộp main bf066f8c và #216 5006d31a trước khi gộp #247 (luật 32 của giám sát)
+run_id: repin-20261208T131035Z-70733
+sha: 473c9e2d2b0d3107971be8b5dc0671280f99d77c · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E7-ui · diff chạm vật đo ngoài làn máy: E7-ui — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
