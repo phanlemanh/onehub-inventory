@@ -6,6 +6,9 @@
 // the count on the left, the actions on the right. Over the limit of one link the send button stays focusable, says it
 // is unavailable (aria-disabled) and the strip says why; a press then does nothing. On a phone the same strip sits as a
 // bar at the foot of the screen, above the App Shell's bottom bar.
+import type { ReactElement } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
 
 import { SEND_MAX_LISTINGS } from "../send";
@@ -32,6 +35,9 @@ const PLACE = {
 /** The strip, or nothing when no unit is ticked. */
 export function SendStrip({ pick, unitWord: u, onSend, onClear, place = "strip" }: SendStripProps) {
   if (pick.picked === 0) return null;
+  // The phone's bar is pressed by a finger: each button keeps the store's size inside a 44 × 44 px target (vung-cham-44).
+  const target = (button: ReactElement) =>
+    place === "bar" ? <TouchTarget phoneOnly>{button}</TouchTarget> : button;
   const notSendable = pick.excluded.length;
   const sendable = pick.sendable.length;
   const strip = (
@@ -63,19 +69,23 @@ export function SendStrip({ pick, unitWord: u, onSend, onClear, place = "strip" 
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          data-slot="send-strip-send"
-          aria-disabled={pick.canSend ? undefined : true}
-          onClick={() => {
-            if (pick.canSend) onSend();
-          }}
-        >
-          {SEND_COPY.sendToCustomer(sendable)}
-        </Button>
-        <Button size="sm" variant="ghost" data-slot="send-strip-clear" onClick={onClear}>
-          {SEND_COPY.clear}
-        </Button>
+        {target(
+          <Button
+            size="sm"
+            data-slot="send-strip-send"
+            aria-disabled={pick.canSend ? undefined : true}
+            onClick={() => {
+              if (pick.canSend) onSend();
+            }}
+          >
+            {SEND_COPY.sendToCustomer(sendable)}
+          </Button>,
+        )}
+        {target(
+          <Button size="sm" variant="ghost" data-slot="send-strip-clear" onClick={onClear}>
+            {SEND_COPY.clear}
+          </Button>,
+        )}
       </div>
     </div>
   );

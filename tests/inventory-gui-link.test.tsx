@@ -179,6 +179,23 @@ describe("«Gửi cho khách» on Inventory", () => {
     expect(await sampleProblems()).toEqual([]);
   });
 
+  it("copied with no share sheet: the panel stays and says to paste it, the ticks stay (ST-send-copied)", async () => {
+    const copied: string[] = [];
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      share: undefined,
+      clipboard: { writeText: async (t: string) => void copied.push(t) },
+    });
+    render(<Page live />);
+    await makeLink();
+    await press(SEND_COPY.send);
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toContain("https://x.test/s/REAL");
+    expect(document.querySelector("[data-slot=panel]")).not.toBeNull();
+    expect(document.querySelector("[data-slot=send-notice]")?.textContent).toBe(SEND_COPY.copied);
+    expect(strip().getByRole("status").textContent).toContain("2 căn đã chọn");
+  });
+
   it("a company admin gets the grid alone: no tick, no strip", () => {
     render(<Page role="CompanyAdmin" live />);
     expect(document.querySelector("[data-slot=no-pick]")).not.toBeNull();

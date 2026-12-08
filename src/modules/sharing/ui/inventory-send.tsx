@@ -140,7 +140,10 @@ function SendSession({
     reasons,
     onRemove: (id) => setOrder((o) => dropFromPick(o, [id])),
     createLink,
-    onShared: ({ recipientName, count }) => {
+    onShared: ({ how, recipientName, count }) => {
+      // Copied with no share sheet: nothing has gone out yet. The panel stays, saying to paste it into Zalo
+      // (ST-send-copied); the ticks stay until the person closes it or sends from the share sheet.
+      if (how === "da-chep") return;
       if (!live)
         rememberSampleSend({
           id: crypto.randomUUID(),
