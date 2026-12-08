@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: bdd89dcc61ebe50d9e4b7e71d3024f4738db6d96
-human_signoff:
+human_signoff: Manh Phan 2026-12-09
 ---
 
 # Evidence Report: loi-dua-ban-noi-dung-loi-goc

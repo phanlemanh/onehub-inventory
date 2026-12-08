@@ -5,7 +5,7 @@ slug: loi-dua-ban-noi-dung-loi-goc
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: _acceptance/loi-dua-ban-noi-dung-loi-goc/design.md
@@ -114,3 +114,7 @@ Thước CE: mỗi lý do gốc trong bảng có ít nhất một AC gọi tên 
 - Ranh giới của hàng: `_acceptance/loi-dua-ban-noi-dung-loi-goc/**`, `tools/deploy/**`, `docs/van-hanh/**`,
   `src/modules/identity/health.ts`, `src/modules/identity/health.test.ts`.
 - Hàng 15 (#204) đã gộp trước; nhánh cắt từ `origin/main` ae2d5450.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-1: Đặt giờ chờ đăng nhập thử là số âm thì bước kiểm vai đăng nhập có thể treo thay vì báo lỗi, và biến ấy chưa có trong danh sách biến tuỳ chọn ở đầu tệp.
+  - Ngoài-3: Vài dòng đỏ hiếm của bước vai đăng nhập và bước đẩy biến khớp hai hàng sổ tay cùng lúc; các lỗi chính của hàng này khớp đúng một hàng.
+  - Ngoài-4: Phần mô tả chiều đỏ trong tệp tiêu chí hứa nhiều hơn bản đo hai chiều thật sự chạy (E1, E5 mỗi eval một chỗ phá).
