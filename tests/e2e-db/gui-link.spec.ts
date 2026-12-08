@@ -1,7 +1,12 @@
 // Row 16 (gui-link) in the browser on this lane's Postgres: Sent reads real share links within the reader's scope.
 // Each test makes its own company from the sample with four «[Tên]» people, one per role, and writes its links through
 // the real write door (POST /api/v1/share-links) under the sender's own session. Evals E4 («da gui theo vai») and E8
-// («da gui doc that»); the inventory steps of E1, E3 and E5 join this file when the grid can tick rows (Phase B).
+// («da gui doc that»). The inventory steps (Phase B): E1 «tao link» from the ticks to the rows written, E3 «can vua thoi
+// san sang», E5 «bang hang theo vai», and the states of E7 the sample company cannot reach — «quá 30 căn», «đang tạo
+// link», «tạo link lỗi» — under «trang thai · co so du lieu».
+import { join } from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
@@ -13,7 +18,9 @@ import { notSendableWhy } from "../../src/modules/sharing";
 import { SAMPLE_SENDER_ID } from "../../src/modules/sharing/sample";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
+import { panelOf, seen, shownCodes, standInDevice, stripOf, tickOf } from "../e2e/gui-link-chon";
 import { regionReady } from "../e2e/phone-list";
+import { chupAnh, pageReady } from "../e2e/sua-trang";
 
 import { signInWithCode } from "./dang-nhap-vai";
 
@@ -204,5 +211,256 @@ test.describe("gui-link · Sent on the database", () => {
     await expect(admin.locator('[data-slot="page-state"][data-kind="forbidden"]')).toBeVisible();
     await expect(admin.locator('[data-slot="data-region"]')).toHaveCount(0);
     for (const p of [a, b, lead, admin]) await p.context().close();
+  });
+});
+
+// ---- Inventory: ticking units, writing the link (Phase B) ---------------------------------------------------------
+
+const SENT = label("Sent");
+const CHUP = process.env["GUI_LINK_CHUP"];
+const CHUP_AT = new Set(["360", "1440"]);
+/** The sample ids of each unit code that names one sample listing only, among the listings that may go. */
+const SENDABLE_BY_CODE = new Map<string, string>();
+{
+  const seenCodes = new Map<string, number>();
+  for (const l of DATA.current)
+    seenCodes.set(String(l.unitNumber), (seenCodes.get(String(l.unitNumber)) ?? 0) + 1);
+  for (const l of DATA.current)
+    if (notSendableWhy(l) === null && seenCodes.get(String(l.unitNumber)) === 1)
+      SENDABLE_BY_CODE.set(String(l.unitNumber), l.id);
+}
+
+async function openInventory(page: Page): Promise<void> {
+  await page.goto("/inventory");
+  await pageReady(page);
+  await regionReady(page);
+}
+
+/** `n` codes of units that may go, as Inventory shows them, each naming one listing. */
+async function sendableShown(page: Page, n: number): Promise<string[]> {
+  const codes = (await shownCodes(page)).filter((c) => SENDABLE_BY_CODE.has(c)).slice(0, n);
+  expect(codes, `${n} units that may go are shown`).toHaveLength(n);
+  return codes;
+}
+
+/** What is wrong with the rows one send wrote; empty when they are the ticked units, in the order ticked. */
+async function writtenProblems(
+  company: string,
+  sender: string,
+  listingIds: readonly string[],
+): Promise<string[]> {
+  const links = await owner.query<{ id: string; sender_id: string; open_count: number }>(
+    "select id, sender_id, open_count from share_link where company_id = $1",
+    [company],
+  );
+  if (links.rows.length !== 1) return [`${links.rows.length} share links written, not 1`];
+  const link = links.rows[0]!;
+  const problems: string[] = [];
+  if (link.sender_id !== sender) problems.push("sender taken from the request body");
+  if (link.open_count !== 0) problems.push("a new link was already opened");
+  const rows = await owner.query<{ listing_id: string; position: number }>(
+    "select listing_id, position from share_link_listing where share_link_id = $1 and company_id = $2 order by position",
+    [link.id, company],
+  );
+  const stored = rows.rows.map((r) => r.listing_id);
+  if (stored.length !== listingIds.length)
+    problems.push(`${stored.length} listings stored, not ${listingIds.length}`);
+  else if (stored.join() !== listingIds.join())
+    problems.push("listings stored out of picked order");
+  if (rows.rows.some((r, i) => r.position !== i)) problems.push("positions are not 0, 1, 2…");
+  return problems;
+}
+
+async function seriousViolations(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .exclude("nextjs-portal")
+    .analyze();
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => v.id);
+}
+
+test.describe("gui-link · Inventory on the database", () => {
+  test("tao link", async ({ browser }, info) => {
+    AT(["360", "1440"])();
+    test.setTimeout(180_000);
+    const phone = info.project.name === "360";
+    const w = await world(info, "tao");
+    const page = await signedIn(browser, info, w.people.BuyerAgent.email);
+    await standInDevice(page);
+    await openInventory(page);
+
+    // Three units ticked in the order 3, 1, 2 of the screen: the link keeps that order.
+    const [c1, c2, c3] = (await sendableShown(page, 3)) as [string, string, string];
+    const order = [c3, c1, c2];
+    for (const code of order) await tickOf(page, code).click();
+    await stripOf(page, phone)
+      .getByRole("button", { name: SEND_COPY.sendToCustomer(3) })
+      .click();
+    const panel = panelOf(page);
+    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(3);
+    const listed = await panel
+      .locator('[data-slot="send-unit"]')
+      .evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+    expect(listed.map((t, i) => t.includes(order[i]!))).toEqual([true, true, true]);
+
+    await page.getByLabel(SEND_COPY.recipient).fill("[Tên]");
+    await page.getByRole("button", { name: SEND_COPY.create }).click();
+    const link = panel.locator('[data-slot="send-link"]');
+    await expect(link).toHaveValue(/\/s\/[A-Za-z0-9_-]{22}$/);
+    const url = await link.inputValue();
+    await expect(page.getByRole("button", { name: SEND_COPY.send, exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: SEND_COPY.send, exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText(SEND_COPY.sent(SENT, 3, UNIT, "[Tên]"))).toBeVisible();
+    await expect(page.getByRole("button", { name: SEND_COPY.viewSent(SENT) })).toBeVisible();
+    await expect(page.locator('[data-slot="send-strip"]')).toHaveCount(0);
+    expect((await seen(page)).filter((x) => x.kind === "share").map((x) => x.url)).toEqual([url]);
+
+    const ids = order.map((c) => companyListingId(w.company, SENDABLE_BY_CODE.get(c)!));
+    expect(await writtenProblems(w.company, w.people.BuyerAgent.id, ids)).toEqual([]);
+    const list = await page.request.get("/api/v1/share-links");
+    expect(list.status()).toBe(200);
+    const body = (await list.json()) as {
+      links: { listingCount: number }[];
+      includes: Record<string, string[]>;
+    };
+    expect(body.links.map((x) => x.listingCount)).toEqual([3]);
+    expect(Object.values(body.includes)).toEqual([ids]);
+
+    await openSent(page);
+    await expect.poll(() => shownLinks(page)).toHaveLength(1);
+    const first = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]').first();
+    await expect(first).toContainText("[Tên]");
+    await expect(first).toContainText("3");
+    await page.context().close();
+  });
+
+  test("can vua thoi san sang", async ({ browser }, info) => {
+    AT(["1440"])();
+    test.setTimeout(120_000);
+    const w = await world(info, "san-sang");
+    const page = await signedIn(browser, info, w.people.BuyerAgent.email);
+    await openInventory(page);
+    const [keep, drop] = (await sendableShown(page, 2)) as [string, string];
+    await tickOf(page, keep).click();
+    await tickOf(page, drop).click();
+    await stripOf(page, false)
+      .getByRole("button", { name: SEND_COPY.sendToCustomer(2) })
+      .click();
+    const panel = panelOf(page);
+    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
+
+    // The unit stops being ready while the panel is open: its price is taken away behind the screen.
+    await owner.query("update listings set list_price = null where id = $1 and company_id = $2", [
+      companyListingId(w.company, SENDABLE_BY_CODE.get(drop)!),
+      w.company,
+    ]);
+    await page.getByRole("button", { name: SEND_COPY.create }).click();
+    await expect(panel.locator('[data-slot="send-refused"]')).toContainText(drop);
+    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(1);
+    await expect(panel.locator('[data-slot="send-unit"]')).toContainText(keep);
+    await expect(tickOf(page, drop)).toHaveAttribute("aria-checked", "false");
+    await expect(tickOf(page, keep)).toHaveAttribute("aria-checked", "true");
+    await page.context().close();
+  });
+
+  test("bang hang theo vai", async ({ browser }, info) => {
+    AT(["1440"])();
+    test.setTimeout(120_000);
+    const w = await world(info, "vai-bang");
+    const admin = await signedIn(browser, info, w.people.CompanyAdmin.email);
+    await openInventory(admin);
+    expect(await shownCodes(admin)).toEqual([]);
+    await expect(admin.locator('[data-slot="row-tick-all"]')).toHaveCount(0);
+    await expect(admin.locator('[data-slot="send-strip"]')).toHaveCount(0);
+    const agent = await signedIn(browser, info, w.people.BuyerAgent.email);
+    await openInventory(agent);
+    expect((await shownCodes(agent)).length).toBeGreaterThan(0);
+    for (const p of [admin, agent]) await p.context().close();
+  });
+
+  test("trang thai · co so du lieu", { tag: "@cho" }, async ({ browser }, info) => {
+    test.setTimeout(300_000);
+    const size = info.project.name;
+    const phone = Number(size) < 768;
+    const w = await world(info, "trang-thai");
+    // Every unit of this company may go, so more than 30 can be ticked (the sample has 16).
+    await owner.query(
+      `update listings set standard_status = 'Active', withdrawn_reason = null, close_price = null, close_date = null,
+         list_price = coalesce(list_price, 2000000000), legal_status = coalesce(legal_status, 'Sổ hồng'),
+         occupant_type = coalesce(occupant_type, 'Vacant')
+       where company_id = $1`,
+      [w.company],
+    );
+    const page = await signedIn(browser, info, w.people.BuyerAgent.email);
+    const found: Record<string, string[]> = {};
+    const at = async (id: string, colorScheme: string) => {
+      const ids = await seriousViolations(page);
+      if (ids.length > 0) found[`${id} ${colorScheme}`] = ids;
+      if (CHUP && CHUP_AT.has(size) && colorScheme === "light")
+        await chupAnh(page, { path: join(CHUP, `e7-${id}-${size}.png`), fullPage: false });
+    };
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await openInventory(page);
+
+      // ST-inv-limit: 31 units that may go are ticked; the button says it is unavailable and the strip says why.
+      let ticked = 0;
+      for (let round = 0; round < 30 && ticked < 31; round++) {
+        for (const code of await shownCodes(page)) {
+          if (ticked >= 31) break;
+          const box = tickOf(page, code).first();
+          if ((await box.getAttribute("aria-checked")) === "true") continue;
+          await box.click();
+          ticked++;
+        }
+        await page.mouse.wheel(0, 600);
+      }
+      const strip = stripOf(page, phone);
+      const send = strip.getByRole("button", { name: SEND_COPY.sendToCustomer(31) });
+      await expect(send).toHaveAttribute("aria-disabled", "true");
+      await expect(strip.locator('[data-slot="send-strip-limit"]')).toHaveText(
+        SEND_COPY.limit(30, 1, UNIT),
+      );
+      await send.click();
+      await expect(panelOf(page)).toHaveCount(0);
+      await at("inventory-limit", colorScheme);
+
+      // Back to two units; the panel opens.
+      await strip.getByRole("button", { name: SEND_COPY.clear }).click();
+      const [a, b] = (await sendableShown(page, 2)) as [string, string];
+      await tickOf(page, a).click();
+      await tickOf(page, b).click();
+      await stripOf(page, phone)
+        .getByRole("button", { name: SEND_COPY.sendToCustomer(2) })
+        .click();
+      const panel = panelOf(page);
+      await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
+
+      // ST-send-creating: the server has not answered yet; «Đang tạo link…», the choice locked.
+      let release: () => void = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route("**/api/v1/share-links", async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        await held;
+        await route.fulfill({ status: 500, body: "{}" });
+      });
+      await page.getByRole("button", { name: SEND_COPY.create }).click();
+      await expect(panel.getByRole("button", { name: SEND_COPY.creating })).toBeVisible();
+      await at("send-creating", colorScheme);
+
+      // ST-send-create-error: the server failed; the sentence above the main button, the choice kept.
+      release();
+      await expect(panel.locator('[data-slot="send-notice"]')).toHaveText(SEND_COPY.createError);
+      await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
+      await expect(panel.getByRole("button", { name: SEND_COPY.create })).toBeVisible();
+      await at("send-create-error", colorScheme);
+      await page.unroute("**/api/v1/share-links");
+    }
+    expect(found).toEqual({});
+    await page.context().close();
   });
 });

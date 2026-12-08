@@ -84,11 +84,16 @@ case "${1:-}" in
       && unit tests/sent-page.test.tsx && e2e_db "bang hang theo vai"
     ;;
   E6) khoa; cach_ly ;;
-  E7) e2e "trang thai" ;;
+  # The sample company writes no link and has 16 units that may go: «quá 30 căn», «đang tạo link» and «tạo link lỗi» are
+  # measured on the lane's Postgres (tests/e2e-db/gui-link.spec.ts «trang thai · co so du lieu»).
+  E7) e2e "trang thai" && { khoa; e2e_db "trang thai"; } ;;
   E7-chup)
     mkdir -p _acceptance/gui-link/evidence
     DATABASE_URL= GUI_LINK_CHUP=_acceptance/gui-link/evidence npx playwright test tests/e2e/gui-link.spec.ts -g 'trang thai' \
       --project=1440 --project=360 --reporter=list
+    khoa
+    GUI_LINK_CHUP=_acceptance/gui-link/evidence npx playwright test -c playwright.db.config.ts tests/e2e-db/gui-link.spec.ts \
+      -g 'trang thai' --project=1440 --project=360 --reporter=list
     ;;
   E8) unit tests/sent-page.test.tsx && { khoa; e2e_db "da gui doc that"; } ;;
   E9) unit tests/gui-link-ma.test.ts && { khoa; db tests/db/gui-link-cua-ghi.db.test.ts "E9"; } ;;
