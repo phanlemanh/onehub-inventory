@@ -54,6 +54,7 @@ import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-tabl
 import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +103,7 @@ import {
   type RecordView,
 } from "./record-panel";
 import { RegionTitle, RegionToolbar } from "./region-header";
+import { RowPickProvider, useRowPick, type RowPick } from "./row-pick";
 import { RowActions, type RecordAction } from "./row-actions";
 import {
   RegionEmpty,
@@ -400,6 +402,81 @@ function OpenRowMark({ id }: { id: string }) {
  */
 const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-accent";
 
+// ---- Row 16 (gui-link): ticking rows in the number column, only for a region given `rowSelection` ------------------
+
+/** The room the tick box takes beside the row number, in ch of the grid's text (16 px box and its gap). */
+const TICK_ROOM_CH = 3;
+
+/** A ticked row's tint: the muted token, solid, so frozen cells still cover what scrolls under them. */
+const TICKED_ROW_TINT = "[&_tr:has([data-row-ticked])>td]:bg-muted";
+
+/** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
+interface RowTicks {
+  shownIds: readonly string[];
+  /** Ticks or unticks a row; with Shift, every shown row from the last row ticked to this one, the same way. */
+  tick(id: string, range: boolean): void;
+}
+const RowTicksContext = createContext<RowTicks | null>(null);
+
+/** Shift+Space and nothing else held. */
+const shiftSpace = (event: KeyboardEvent<HTMLElement>) =>
+  event.key === " " && event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
+
+/**
+ * One row's tick box, before its number: shown on the row under the pointer, on a touch device, while it has the
+ * keyboard, and on every row once any row is ticked. Never a Tab stop: Shift+Space ticks the selected cell's row.
+ */
+function RowTick({ id, code }: { id: string; code: string }) {
+  const pick = useRowPick();
+  const ticks = useContext(RowTicksContext);
+  if (!pick || !ticks) return null;
+  const ticked = pick.ticked(id);
+  return (
+    <span
+      data-slot="row-tick"
+      className={cn(
+        "absolute inset-y-0 left-1 flex items-center",
+        pick.count > 0
+          ? "opacity-100"
+          : "opacity-0 in-[tr:hover]:opacity-100 has-focus-visible:opacity-100 pointer-coarse:opacity-100",
+      )}
+    >
+      <Checkbox
+        checked={ticked}
+        aria-label={pick.label(code)}
+        data-row-ticked={ticked ? "" : undefined}
+        data-cell-interactive=""
+        tabIndex={-1}
+        onClick={(event) => {
+          event.preventDefault();
+          ticks.tick(id, event.shiftKey);
+        }}
+      />
+    </span>
+  );
+}
+
+/** The number column's header box: ticks every row shown, or unticks them when all are; hidden rows keep theirs. */
+function AllRowsTick() {
+  const pick = useRowPick();
+  const ticks = useContext(RowTicksContext);
+  if (!pick || !ticks) return null;
+  const shownTicked = ticks.shownIds.filter((id) => pick.ticked(id)).length;
+  const all = ticks.shownIds.length > 0 && shownTicked === ticks.shownIds.length;
+  return (
+    <Checkbox
+      data-slot="row-tick-all"
+      checked={all}
+      indeterminate={!all && shownTicked > 0}
+      aria-label={pick.labelAll}
+      onClick={(event) => {
+        event.preventDefault();
+        pick.toggleShown(ticks.shownIds);
+      }}
+    />
+  );
+}
+
 /**
  * The open button of a row (VP11-2, AC-3, Hỏi-2): in the row-number cell, shown on the row under the pointer, or on a
  * device that cannot hover on the selected row. Never a Tab stop: the space key already opens the selected row.
@@ -646,6 +723,7 @@ export function DataRegion({
   phoneList,
   cellMark,
   unappliedFromAddress,
+  rowSelection,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -701,6 +779,12 @@ export function DataRegion({
    * the «Đang lọc» strip, never counted as a filter.
    */
   unappliedFromAddress?: { count: number; onRemove: () => void };
+  /**
+   * Row 16 (gui-link): rows the screen lets a person tick for one action — a tick box before each row number, one in the
+   * number column's header for the rows shown, Shift+Space and Shift+click, and the screen's strip under the toolbar.
+   * Absent, the region draws no tick at all and stays as it was.
+   */
+  rowSelection?: RowPick;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -881,7 +965,7 @@ export function DataRegion({
     [columns, rows],
   );
   // The row-number column counts too: digits of the last row number plus padding.
-  const rowNumberCh = String(rows.length).length + 3;
+  const rowNumberCh = String(rows.length).length + 3 + (rowSelection ? TICK_ROOM_CH : 0);
   /**
    * The narrowest a column may be, in ch of the given text size: a number's rule, a short code, and for the first
    * column its whole title and sort button (fixed pixels, so dense text needs more ch). Applied BEFORE the spare room is
@@ -1055,6 +1139,7 @@ export function DataRegion({
   );
   const selectCellRef = useRef<((id: string) => void) | null>(null);
   const firstField = columns[0]?.field;
+  const selectable = rowSelection !== undefined;
   const returnFocusToCell = useCallback((id: string) => {
     selectCellRef.current?.(id);
     return false;
@@ -1093,6 +1178,37 @@ export function DataRegion({
     handOverKeyRef.current = handOverKey;
   });
 
+  // Row 16: the rows shown, in the order shown (through the groups), for the header box and a Shift+click range; the
+  // last row ticked is where a range starts.
+  const shownIds = useMemo(
+    () =>
+      selectable
+        ? data.flatMap((row) =>
+            isGroup(row) ? (row.subRows ?? []).map((sub) => sub.id) : [row.id],
+          )
+        : [],
+    [data, selectable],
+  );
+  const tickAnchor = useRef<string | null>(null);
+  const rowTicks: RowTicks | null = rowSelection
+    ? {
+        shownIds,
+        tick: (id, range) => {
+          const from = tickAnchor.current === null ? -1 : shownIds.indexOf(tickAnchor.current);
+          const to = shownIds.indexOf(id);
+          tickAnchor.current = id;
+          if (!range || from < 0 || to < 0) {
+            rowSelection.toggle(id);
+            return;
+          }
+          // The range takes the clicked row's new state: ticks the rows not ticked, or unticks the ticked ones.
+          const on = !rowSelection.ticked(id);
+          const span = shownIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+          rowSelection.toggleShown(span.filter((r) => rowSelection.ticked(r) !== on));
+        },
+      }
+    : null;
+
   // The group label sits in the grouping column, or in the first data column shown when that one is hidden.
   const visibleFields = columns
     .map((column) => column.field)
@@ -1107,7 +1223,15 @@ export function DataRegion({
     () => [
       helper.display({
         id: ROW_NUMBER_ID,
-        header: GRID_COPY.rowNumberHeader,
+        // Row 16: a region with rows to tick has the box for the rows shown before the column's sign.
+        header: selectable
+          ? () => (
+              <span className="flex items-center justify-between gap-1">
+                <AllRowsTick />
+                <span>{GRID_COPY.rowNumberHeader}</span>
+              </span>
+            )
+          : GRID_COPY.rowNumberHeader,
         size: Math.floor(rowNumberCh * chPx),
         enableHiding: false,
         enableSorting: false,
@@ -1115,6 +1239,14 @@ export function DataRegion({
         cell: (info) => {
           if (isGroup(info.row.original)) return null;
           const n = info.row.original.rowNumber;
+          // Row 16: the tick box at the cell's left, named by the row's first column (its code); the number keeps
+          // its place on the right.
+          const tick = selectable ? (
+            <RowTick
+              id={info.row.original.id}
+              code={firstField ? String(info.row.original[firstField] ?? "") : ""}
+            />
+          ) : null;
           const number = (
             <span
               data-slot="row-number"
@@ -1129,10 +1261,19 @@ export function DataRegion({
               {n}
             </span>
           );
-          if (!opensRecord) return number;
+          if (!opensRecord)
+            return tick ? (
+              <>
+                {tick}
+                {number}
+              </>
+            ) : (
+              number
+            );
           const id = info.row.original.id;
           return (
             <>
+              {tick}
               {/* Placed against the cell, not the number, so it draws the row's left edge. */}
               <OpenRowMark id={id} />
               <span className="relative inline-flex items-center justify-end">
@@ -1307,6 +1448,7 @@ export function DataRegion({
       groupCountField,
       canEdit,
       cellMark,
+      selectable,
     ],
   );
 
@@ -1412,6 +1554,15 @@ export function DataRegion({
   // The keys of a selected cell: one rule, src/components/candidate/grid-keys.ts. «edit» is left to the grid, which
   // opens the editor through onCellEditRequest as F2 does; an editor's own keys never come here (it is outside the body).
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (rowSelection && shiftSpace(event)) {
+      // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
+      const id = table.getFocusedCell?.()?.row.id;
+      if (!id || id.startsWith(GROUP_ID_PREFIX)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      rowTicks?.tick(id, false);
+      return;
+    }
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     const focused = table.getFocusedCell?.();
@@ -1868,6 +2019,8 @@ export function DataRegion({
             {strip}
           </div>
         </div>
+        {/* Row 16: the screen's strip for the ticked rows, across the region under its toolbar. */}
+        {rowSelection?.strip}
         <DataGridContainer>
           <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
             {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
@@ -1990,9 +2143,17 @@ export function DataRegion({
                 ref={boxRef}
                 data-slot="data-region-body"
                 data-density={density}
-                className={cn("w-0 min-w-full", OPEN_ROW_TINT)}
+                className={cn("w-0 min-w-full", OPEN_ROW_TINT, selectable && TICKED_ROW_TINT)}
               >
-                <OpenRowContext.Provider value={openRow}>{body}</OpenRowContext.Provider>
+                <OpenRowContext.Provider value={openRow}>
+                  {rowSelection ? (
+                    <RowPickProvider value={rowSelection}>
+                      <RowTicksContext.Provider value={rowTicks}>{body}</RowTicksContext.Provider>
+                    </RowPickProvider>
+                  ) : (
+                    body
+                  )}
+                </OpenRowContext.Provider>
               </div>
             </FramePanel>
           </Frame>

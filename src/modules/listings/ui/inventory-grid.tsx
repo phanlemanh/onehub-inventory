@@ -529,6 +529,7 @@ export function InventoryGrid({
             cellEdit={edit.cellEdit}
             phoneList={phoneList}
             cellMark={unitAttributes ? cellMark : undefined}
+            rowSelection={pick ?? undefined}
           />
         </DetailsEditProvider>
       </PhotoSourceProvider>

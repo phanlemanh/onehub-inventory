@@ -34,7 +34,7 @@ export function SendStrip({ pick, unitWord: u, onSend, onClear, place = "strip" 
   if (pick.picked === 0) return null;
   const notSendable = pick.excluded.length;
   const sendable = pick.sendable.length;
-  return (
+  const strip = (
     <div data-slot="send-strip" data-place={place} className={PLACE[place]}>
       <div className="flex flex-col gap-1">
         <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
@@ -78,5 +78,14 @@ export function SendStrip({ pick, unitWord: u, onSend, onClear, place = "strip" 
         </Button>
       </div>
     </div>
+  );
+  if (place === "strip") return strip;
+  // On a phone the bar floats over the end of the list: the same room in the page's flow, so the last card can still
+  // scroll out from under it.
+  return (
+    <>
+      <div aria-hidden="true" data-slot="send-strip-room" className="h-14 md:hidden" />
+      {strip}
+    </>
   );
 }
