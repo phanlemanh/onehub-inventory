@@ -5,7 +5,9 @@
 // header its box and no «#». Each box is named «Chọn căn <mã>»; the header box ticks the rows shown and leaves a ticked
 // row a filter hides as it is (Review Focus 1); Shift+Space ticks the selected cell's row while Space alone still opens
 // the record; Shift+click ticks every shown row from the last one ticked; the screen's strip shows under the toolbar.
-// Break pairs: a region that draws ticks without being asked is named; a row showing its box and its number is named.
+// No grid shows an open button in the number column (the owner 08/12, in place of VP11-2 AC-3).
+// Break pairs: a region that draws ticks without being asked is named; a row showing its box and its number is named;
+// an open button in the number column is named.
 // decision:row-selection-on-ask
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
@@ -119,6 +121,10 @@ function untouchedProblems(): string[] {
     problems.push("row selection showed on a grid that did not ask for it");
   if (document.querySelectorAll('[data-slot="row-number"]').length !== rows.length)
     problems.push("a row lost its number");
+  // No grid has an open button in the number column (the owner 08/12 15:23-15:32, in place of VP11-2 AC-3): the
+  // record opens from the code and the space key.
+  if (document.querySelector("tbody tr[data-row-id] > td:first-child button"))
+    problems.push("an open button in the row number");
   return problems;
 }
 
@@ -150,6 +156,15 @@ describe("ticking rows in the number column (E7)", () => {
   it("break: a region that draws ticks without being asked is named", () => {
     render(<Harness />);
     expect(untouchedProblems()).toEqual(["row selection showed on a grid that did not ask for it"]);
+  });
+
+  it("break: an open button in the row number of a grid that opens records is named", () => {
+    render(<Harness ask={false} />);
+    // The column as VP11-2 drew it: a button that opens the row's record beside its number.
+    const open = document.createElement("button");
+    open.setAttribute("aria-label", "Mở hồ sơ (phím cách)");
+    document.querySelector('tr[data-row-id="b"] [data-slot="row-number"]')!.after(open);
+    expect(untouchedProblems()).toEqual(["an open button in the row number"]);
   });
 
   it("break: a ticked region that still draws a number and «#» beside the boxes is named", () => {

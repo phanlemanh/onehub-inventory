@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { regionReady } from "./phone-list";
 import { checkLink, type Code } from "./support/mo-can";
 import { oCua } from "./support/mo-sua-o";
+import { suaTrang } from "./sua-trang";
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
 const openedId = async (page: Page) =>
@@ -240,66 +241,74 @@ test.describe("AC-2 · unit code is a real link", () => {
   });
 });
 
-// ---- AC-3 · open button in the row number -------------------------------------------------------------------------------
+// ---- AC-3 · no open button in the row number (the owner 08/12, in place of VP11-2 Hỏi-2) ------------------------------
+// The owner 08/12 15:23 «Bỏ nút «Mở hồ sơ»…», 15:26 «Đồng ý»: the row number column holds the number (and, on a grid
+// with ticks, the tick box in its place); the record opens from the code, Enter on the code and the space key.
 
-const OPEN_WORDS = "Mở hồ sơ (phím cách)";
+/**
+ * What the row-number cell of a row shows: open buttons seen in it, and whether its number and its tick box are seen
+ * (a grid with ticks shows the box in the number's place on the row under the pointer, row 16).
+ */
+type NumberCell = { openButtons: number; numberShown: boolean; boxShown: boolean };
 
-/** The open buttons the page shows: by row id, whether it is visible (opacity 1 up to its row) and its height. */
-type OpenButtons = { id: string; shown: boolean; height: number; name: string }[];
-
-async function openButtons(page: Page): Promise<OpenButtons> {
-  return page.locator("[data-row-open]").evaluateAll((els) =>
-    els.map((el) => ({
-      id: el.getAttribute("data-row-open") ?? "",
-      // Seen means fully opaque all the way up to the row: the wrapper that places the button carries its opacity.
-      shown: (() => {
-        let opacity = 1;
-        for (let at: Element | null = el; at && at.tagName !== "TR"; at = at.parentElement)
-          opacity *= Number(getComputedStyle(at).opacity);
-        return opacity > 0.9 && el.getBoundingClientRect().width > 0;
-      })(),
-      height: el.getBoundingClientRect().height,
-      name: el.getAttribute("aria-label") ?? "",
-    })),
-  );
+async function numberCellOf(page: Page, id: string): Promise<NumberCell> {
+  return page.locator(`tr[data-row-id="${id}"]`).evaluate((tr) => {
+    const cell = tr.querySelector("td");
+    const seen = (el: Element) => {
+      let opacity = 1;
+      for (let at: Element | null = el; at && at !== tr; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        if (style.visibility === "hidden" || style.display === "none") return false;
+        opacity *= Number(style.opacity);
+      }
+      return opacity > 0.9 && el.getBoundingClientRect().width > 0;
+    };
+    const buttons = [
+      ...(cell?.querySelectorAll("button:not([role=checkbox]), [role=button], a") ?? []),
+    ].filter(seen);
+    const number = cell?.querySelector('[data-slot="row-number"]');
+    const box = cell?.querySelector('[data-slot="row-tick"] [role=checkbox]');
+    return {
+      openButtons: buttons.length,
+      numberShown: !!number && seen(number),
+      boxShown: !!box && seen(box),
+    };
+  });
 }
 
-function checkOpenButtons(seen: OpenButtons, want: string | null, where: string): void {
-  const shown = seen.filter((b) => b.shown);
-  if (want !== null && !shown.some((b) => b.id === want))
-    throw new Error(`no open button in the row number of ${where}`);
-  if (shown.some((b) => b.id !== want))
-    throw new Error(`open button shown on a row not hovered: ${where}`);
-  for (const b of shown) {
-    if (b.height < 24) throw new Error(`open button ${b.height} px high, want 24: ${where}`);
-    if (b.name !== OPEN_WORDS) throw new Error(`open button named «${b.name}»: ${where}`);
-  }
+function checkNumberCell(seen: NumberCell, where: string): void {
+  if (seen.openButtons > 0) throw new Error(`an open button in the row number of ${where}`);
+  if (seen.numberShown === seen.boxShown)
+    throw new Error(
+      `the row number cell of ${where} shows neither or both of its number and its box`,
+    );
 }
 
-test.describe("AC-3 · open button in the row number", () => {
+test.describe("AC-3 · no open button in the row number", () => {
   const wide = () =>
     test.skip(!["1024", "1440"].includes(test.info().project.name), "the grid shows from 768 px");
 
-  test("hovering a row shows its open button, with its name and hint; a click opens that row", async ({
+  test("hovering a row shows its number or its tick box and no open button; the code and the space key open it", async ({
     page,
   }) => {
     wide();
     await openAt(page);
     const id = await rowIdOf(page, "1202");
-    // Before hovering: numbers only.
     await page.mouse.move(0, 0);
-    checkOpenButtons(await openButtons(page), null, "no row hovered");
+    checkNumberCell(await numberCellOf(page, id), "1202, no row hovered");
     await (await oCua(page, { dong: "1202", cot: "Toà" })).hover({ position: { x: 3, y: 3 } });
     await page.waitForTimeout(250);
-    checkOpenButtons(await openButtons(page), id, "1202");
-    const button = page.locator(`[data-row-open="${id}"]`);
-    await button.hover();
-    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText(OPEN_WORDS);
-    await button.click();
+    checkNumberCell(await numberCellOf(page, id), "1202 hovered");
+    await (await codeOf(page, "1202")).click();
+    await expect(panel(page)).toHaveAttribute("data-record-id", id);
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await (await oCua(page, { dong: "1202", cot: "Toà" })).click({ position: { x: 3, y: 3 } });
+    await page.keyboard.press(" ");
     await expect(panel(page)).toHaveAttribute("data-record-id", id);
   });
 
-  test("on a device that cannot hover, the button shows on the selected row", async ({
+  test("on a device that cannot hover, the selected row shows no open button", async ({
     browser,
   }) => {
     wide();
@@ -314,19 +323,21 @@ test.describe("AC-3 · open button in the row number", () => {
     await page.mouse.move(0, 0);
     await page.waitForTimeout(250);
     const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
-    if (coarse) checkOpenButtons(await openButtons(page), id, "1202 selected, no hover");
+    if (coarse) checkNumberCell(await numberCellOf(page, id), "1202 selected, no hover");
     await context.close();
     test.skip(!coarse, "this browser does not report a coarse pointer for a touch context");
   });
 
   test("the check goes red on the broken rules", () => {
-    const b = (id: string, shown: boolean) => ({ id, shown, height: 24, name: OPEN_WORDS });
-    expect(() => checkOpenButtons([b("a", false)], "a", "1202")).toThrow(
-      "no open button in the row number of 1202",
-    );
-    expect(() => checkOpenButtons([b("a", true), b("b", true)], "a", "1202")).toThrow(
-      "open button shown on a row not hovered",
-    );
+    expect(() =>
+      checkNumberCell({ openButtons: 1, numberShown: true, boxShown: false }, "1202"),
+    ).toThrow("an open button in the row number of 1202");
+    expect(() =>
+      checkNumberCell({ openButtons: 0, numberShown: false, boxShown: false }, "1202"),
+    ).toThrow("shows neither or both");
+    expect(() =>
+      checkNumberCell({ openButtons: 0, numberShown: true, boxShown: true }, "1202"),
+    ).toThrow("shows neither or both");
   });
 });
 
@@ -591,10 +602,13 @@ test.describe("AC-5 · unsaved typing asks before following", () => {
 
 // ---- AC-6 · open row is tinted and the selection follows ----------------------------------------------------------------
 
-type Tint = { tinted: string[]; edge: boolean; differs: boolean };
+// The owner 08/12 15:32 «Làm dấu rõ hơn»: the edge is 4 px and the tint stands apart from a ticked row's (muted), which
+// on the dark card was the same grey as the old tint.
+type Tint = { tinted: string[]; edge: boolean; differs: boolean; apart: boolean };
 
 async function tintOf(page: Page): Promise<Tint> {
-  return page.locator('[data-slot="data-region-body"] tbody').evaluate((tbody) => {
+  // Through the shared door: reading the muted token puts a probe on the page for a moment.
+  return suaTrang(page.locator('[data-slot="data-region-body"] tbody'), (tbody) => {
     const rows = [...tbody.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]")];
     const tinted = rows.filter((tr) => tr.querySelector("[data-record-open-row]"));
     const plain = rows.find((tr) => !tr.querySelector("[data-record-open-row]"));
@@ -611,10 +625,20 @@ async function tintOf(page: Page): Promise<Tint> {
         !!mark &&
         !!markBox &&
         !!rowBox &&
-        markBox.width >= 2 &&
+        markBox.width >= 4 &&
         Math.abs(markBox.left - rowBox.left) <= 1 &&
         Math.abs(markBox.height - rowBox.height) <= 2 &&
         getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)",
+      apart:
+        !!cell &&
+        (() => {
+          const probe = document.createElement("div");
+          probe.style.background = "var(--muted)";
+          document.body.append(probe);
+          const muted = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return getComputedStyle(cell).backgroundColor !== muted;
+        })(),
       differs:
         !!cell &&
         !!plainCell &&
@@ -631,6 +655,7 @@ function checkTint(seen: Tint, want: string | null, where: string): void {
   if (seen.tinted.length !== 1 || seen.tinted[0] !== want)
     throw new Error(`no tinted row while the record is open: ${where}`);
   if (!seen.differs || !seen.edge) throw new Error(`tinted row looks plain: ${where}`);
+  if (!seen.apart) throw new Error(`open row tinted as a ticked row: ${where}`);
 }
 
 test.describe("AC-6 · open row is tinted and the selection follows", () => {
@@ -690,9 +715,12 @@ test.describe("AC-6 · open row is tinted and the selection follows", () => {
   });
 
   test("the check goes red on the broken rules", () => {
-    expect(() => checkTint({ tinted: [], edge: false, differs: false }, "a", "0905")).toThrow(
-      "no tinted row while the record is open",
-    );
+    expect(() =>
+      checkTint({ tinted: [], edge: false, differs: false, apart: false }, "a", "0905"),
+    ).toThrow("no tinted row while the record is open");
+    expect(() =>
+      checkTint({ tinted: ["a"], edge: true, differs: true, apart: false }, "a", "0905"),
+    ).toThrow("open row tinted as a ticked row");
   });
 });
 

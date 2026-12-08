@@ -318,7 +318,7 @@ decisions:
   - id: row-selection-on-ask
     layer: patterns
     kind: closed
-    source: "design/behaviors.md (chọn dòng cho một việc; hàng 16 gui-link, chủ kho chọn lối C2 2026-12-08)"
+    source: "design/behaviors.md (chọn dòng cho một việc; hàng 16 gui-link, chủ kho chọn lối C2 2026-12-08; cột # không nút mở hồ sơ ở lưới nào, chủ kho 2026-12-08 15:23–15:32)"
     check: "test:src/components/candidate/data-region-row-selection.test.tsx"
   - id: grid-continuous-run
     layer: patterns

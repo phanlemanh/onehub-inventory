@@ -322,6 +322,21 @@ test.describe("gui-link · Inventory on the sample company", () => {
       expect(shares.length).toBeGreaterThanOrEqual(2);
       expect([...new Set(shares.map((s) => s.url))], "one link shared").toEqual([url]);
       await at("inventory-sent", colorScheme);
+
+      // The open record's row (the owner 08/12 15:32 «Làm dấu rõ hơn»): opened from its code, it keeps its number and
+      // is drawn apart, its tint and its 4 px edge; no open button stands in the number column.
+      if (!phone) {
+        await page
+          .locator(`[data-record-open]`, { hasText: new RegExp(`^${a}$`) })
+          .first()
+          .click();
+        await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
+        await expect(page.locator("[data-record-open-row]")).toHaveCount(1);
+        await expect(page.locator('[data-slot="row-open"]')).toHaveCount(0);
+        await at("inventory-open", colorScheme);
+        await page.keyboard.press("Escape");
+        await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+      }
     }
     expect(found).toEqual({});
   });

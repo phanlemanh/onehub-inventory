@@ -9,13 +9,7 @@ import {
   type SortingState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import {
-  Columns3Icon,
-  ListTreeIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  PanelRightOpenIcon,
-} from "lucide-react";
+import { Columns3Icon, ListTreeIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -55,7 +49,6 @@ import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import {
@@ -391,28 +384,32 @@ function OpenRowMark({ id }: { id: string }) {
     <span
       data-record-open-row=""
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-primary"
+      className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-primary"
     />
   ) : null;
 }
 
 /**
- * The open row's tint (VP11-2, AC-6): the accent token, which is solid, so frozen cells still cover what scrolls under
- * them. The row's left edge is the open-row mark itself, drawn in the row-number cell.
+ * The open row's tint (VP11-2, AC-6): the secondary token, a solid blue tint in light and dark, so frozen cells still
+ * cover what scrolls under them and the row reads apart from a ticked row (muted) and a hovered one. The owner 08/12
+ * found the accent tint all but invisible on the dark card, where accent and muted are one grey («Làm dấu rõ hơn»).
+ * The row's left edge is the open-row mark itself, 4 px of the primary colour, drawn in the row-number cell.
  */
-const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-accent";
+const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-secondary";
 
 // ---- Row 16 (gui-link): ticking rows in the number column, only for a region given `rowSelection` ------------------
 
 /**
- * The room the tick box adds to the number column, in ch of the grid's text (16 px box and its gap). The box takes the
- * number's place, never sits beside it (AC-7, the owner 08/12); the room is for the row under the pointer of a grid that
- * opens records, where the box and the open button show together. The column keeps one width in every state.
+ * The tick box's width in ch of the grid's text (16 px). The box takes the number's place, centred where the number is,
+ * never beside it (AC-7, the owner 08/12); no grid has an open button in this column any more (the owner 08/12, in
+ * place of VP11-2 AC-3), so the column is as wide as the wider of the two and keeps that width in every state.
  */
-const TICK_ROOM_CH = 3;
+const TICK_BOX_CH = 2;
 
 /** A ticked row's tint: the muted token, solid, so frozen cells still cover what scrolls under them. */
-const TICKED_ROW_TINT = "[&_tr:has([data-row-ticked])>td]:bg-muted";
+// A row both open and ticked keeps the open row's tint: the open record is the one thing on screen to find.
+const TICKED_ROW_TINT =
+  "[&_tr:has([data-row-ticked]):not(:has([data-record-open-row]))>td]:bg-muted";
 
 /** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
 interface RowTicks {
@@ -440,7 +437,7 @@ function RowTick({ id, code }: { id: string; code: string }) {
     <span
       data-slot="row-tick"
       className={cn(
-        "absolute inset-y-0 left-1 flex items-center",
+        "absolute inset-0 flex items-center justify-center",
         pick.count > 0
           ? "opacity-100"
           : "opacity-0 in-[tr:hover]:opacity-100 has-focus-visible:opacity-100 pointer-coarse:opacity-100",
@@ -466,15 +463,7 @@ function RowTick({ id, code }: { id: string; code: string }) {
  * cell has the keyboard when the grid has ticks, and gone from every row once any row is ticked (AC-7: the box takes the
  * number's place). On a grid that opens records the open button also takes its place on the hovered row (VP11-2).
  */
-function RowNumberText({
-  n,
-  opensRecord,
-  selectable,
-}: {
-  n: number | undefined;
-  opensRecord: boolean;
-  selectable: boolean;
-}) {
+function RowNumberText({ n, selectable }: { n: number | undefined; selectable: boolean }) {
   const around = useRowPick();
   const pick = selectable ? around : null;
   if (pick && pick.count > 0) return null;
@@ -486,9 +475,6 @@ function RowNumberText({
         "text-muted-foreground tabular-nums",
         pick &&
           "in-[tr:hover]:invisible pointer-coarse:invisible in-[td:has(:focus-visible)]:invisible",
-        // The open button takes the number's place on the row under the pointer (VP11-2, AC-3).
-        opensRecord &&
-          "in-[tr:hover]:invisible pointer-coarse:in-[tr:has([data-cell-focused])]:invisible",
       )}
     >
       {n}
@@ -508,7 +494,7 @@ function RowNumberHeader() {
     <>
       <span
         className={cn(
-          "absolute inset-y-0 left-1 flex items-center",
+          "absolute inset-0 flex items-center justify-center",
           !anyTicked &&
             "opacity-0 in-[th:hover]:opacity-100 pointer-coarse:opacity-100 has-focus-visible:opacity-100",
         )}
@@ -545,38 +531,6 @@ function AllRowsTick() {
         pick.toggleShown(ticks.shownIds);
       }}
     />
-  );
-}
-
-/**
- * The open button of a row (VP11-2, AC-3, Hỏi-2): in the row-number cell, shown on the row under the pointer, or on a
- * device that cannot hover on the selected row. Never a Tab stop: the space key already opens the selected row.
- */
-function RowOpenButton({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
-  return (
-    // The kit's button keeps its own look; where it sits and when it shows belong to this wrapper.
-    <span className="absolute inset-y-0 right-0 flex items-center opacity-0 in-[tr:hover]:opacity-100 pointer-coarse:in-[tr:has([data-cell-focused])]:opacity-100 has-focus-visible:opacity-100">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={GRID_COPY.openRecord}
-              data-slot="row-open"
-              data-row-open={id}
-              data-cell-interactive=""
-              tabIndex={-1}
-              onClick={() => onOpen(id)}
-            />
-          }
-        >
-          {/* 14 px, as the ledger row icon-sizes holds (the kit's icon-xs draws 12 px); the button stays 24 px. */}
-          <PanelRightOpenIcon aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipContent>{GRID_COPY.openRecord}</TooltipContent>
-      </Tooltip>
-    </span>
   );
 }
 
@@ -1035,8 +989,8 @@ export function DataRegion({
     () => new Map(columns.map((column) => [column.field, filterOptions(column, rows)])),
     [columns, rows],
   );
-  // The row-number column counts too: digits of the last row number plus padding.
-  const rowNumberCh = String(rows.length).length + 3 + (rowSelection ? TICK_ROOM_CH : 0);
+  // The row-number column counts too: digits of the last row number, or a tick box where it is wider, plus padding.
+  const rowNumberCh = Math.max(String(rows.length).length, rowSelection ? TICK_BOX_CH : 0) + 3;
   /**
    * The narrowest a column may be, in ch of the given text size: a number's rule, a short code, and for the first
    * column its whole title and sort button (fixed pixels, so dense text needs more ch). Applied BEFORE the spare room is
@@ -1311,26 +1265,13 @@ export function DataRegion({
               code={firstField ? String(info.row.original[firstField] ?? "") : ""}
             />
           ) : null;
-          const number = <RowNumberText n={n} opensRecord={opensRecord} selectable={selectable} />;
-          if (!opensRecord)
-            return tick ? (
-              <>
-                {tick}
-                {number}
-              </>
-            ) : (
-              number
-            );
-          const id = info.row.original.id;
+          const number = <RowNumberText n={n} selectable={selectable} />;
           return (
             <>
               {tick}
               {/* Placed against the cell, not the number, so it draws the row's left edge. */}
-              <OpenRowMark id={id} />
-              <span className="relative inline-flex items-center justify-end">
-                {number}
-                <RowOpenButton id={id} onOpen={(open) => openRef.current?.(open)} />
-              </span>
+              {opensRecord ? <OpenRowMark id={info.row.original.id} /> : null}
+              {number}
             </>
           );
         },
@@ -1338,9 +1279,9 @@ export function DataRegion({
           headerTitle: GRID_COPY.rowNumberLabel,
           // Row 16: the header's box is placed against the header cell, as the rows' boxes are against theirs; a frozen
           // header is sticky already.
-          headerClassName: selectable ? "relative text-right" : "text-right",
+          headerClassName: "relative text-center",
           // A frozen cell is sticky already; a plain one is placed so the open-row mark sits against it.
-          cellClassName: "relative text-right",
+          cellClassName: "relative text-center",
         },
       }),
       ...columns.map((column, index) =>
