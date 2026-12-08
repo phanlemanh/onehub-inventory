@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3b8b346e2ebaf51d32089d067cbe8cc8496030de
+verified_commit: 5e62b46092f364a7b9ac2f0edd60d30243d89598
 human_signoff: Manh Phan 2026-12-07
 ---
 
@@ -187,3 +187,7 @@ Round 4: tat ca eval chay lai (E1, E2, E4, E5, E6) va cac lenh suite xanh; E3, E
 ### Re-pin lần 1 — 2026-12-08, do lượt ghim thứ năm (cuối) chủ kho cấp cho #208 trên 3b8b346e (sau sửa E1, E15 và chạy lẻ bốn bài đỏ cho xanh)
 run_id: repin-20261208T025116Z-41646
 sha: 3b8b346e2ebaf51d32089d067cbe8cc8496030de · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-08, do axe-cho-dung-yen: axe chờ trang đứng yên trong so-chu-nha.spec.ts
+run_id: repin-20261208T173253Z-22732
+sha: 5e62b46092f364a7b9ac2f0edd60d30243d89598 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · diff chạm vật đo ngoài làn máy: E9U — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): so-chu-nha E6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
