@@ -165,6 +165,8 @@ export const LABELS = {
   Settings: {"pref": "Cài đặt"},
   PersonalSettings: {"pref": "Cá nhân"},
   Appearance: {"pref": "Giao diện"},
+  Profile: {"pref": "Hồ sơ của tôi"},
+  MyCompanies: {"pref": "Các sàn của tôi"},
   ColorMode: {"pref": "Chế độ màu"},
   ValueDictionary: {"pref": "Từ điển giá trị"},
   AddCompanyLabel: {"pref": "Thêm nhãn riêng"},

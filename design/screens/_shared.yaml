@@ -35,6 +35,7 @@ families:
   list-frame: Danh sách khung
   dang-nhap: Đăng nhập
   luong-nhieu-buoc: Luồng nhiều bước
+  settings-page: Trang cài đặt
 audiences: [staff, public, dev]
 statuses: [built, planned]
 # How the design-assembly tool reads this ledger's own key names (its walking plan of the role × screen browser test,

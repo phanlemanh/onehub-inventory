@@ -19,8 +19,10 @@ const MEASURED = [
   "contacts",
   "inventory",
   "members",
+  "my-companies",
   "nhap-tep",
   "not-found",
+  "profile",
   "sent",
   "today",
 ];

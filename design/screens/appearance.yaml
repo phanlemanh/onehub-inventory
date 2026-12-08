@@ -4,7 +4,7 @@
 id: appearance
 route: /settings/appearance
 title: Settings
-family: null
+family: settings-page
 audience: staff
 status: built
 vao: null

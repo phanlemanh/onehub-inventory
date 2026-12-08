@@ -194,6 +194,9 @@ describe("screens", () => {
         "/settings/members",
         "/settings/company-layer",
         "/settings/appearance",
+        // Row IA-2: the person's profile and companies, in the person's group of the settings entry.
+        "/settings/profile",
+        "/settings/companies",
         // Row 11 (nhap-excel): the import screen.
         "/nhap-tep",
         // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell, from the root not-found file.

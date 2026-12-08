@@ -5,6 +5,12 @@ import { layerPartFrom, type ShownPart } from "@/modules/company-config/ui";
 /** The settings entry's root: it opens the first place of the person's group. */
 export const SETTINGS_ROUTE = "/settings";
 
+/** Who the signed-in person is — their name and email (row IA-2). */
+export const PROFILE_HREF = `${SETTINGS_ROUTE}/profile`;
+
+/** The companies the person belongs to, and the way to move to another (row IA-2). */
+export const MY_COMPANIES_HREF = `${SETTINGS_ROUTE}/companies`;
+
 /** The look of the app (light, dark, following the device): the person's own setting. */
 export const APPEARANCE_HREF = `${SETTINGS_ROUTE}/appearance`;
 
