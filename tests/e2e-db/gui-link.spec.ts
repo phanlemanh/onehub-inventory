@@ -227,7 +227,8 @@ test.describe("gui-link · Sent on the database", () => {
 
 const SENT = label("Sent");
 const CHUP = process.env["GUI_LINK_CHUP"];
-const CHUP_AT = new Set(["360", "1440"]);
+// 1024 too: the number column at the narrowest computer width (the owner looked at it there, 08/12).
+const CHUP_AT = new Set(["360", "1024", "1440"]);
 /** The sample ids of each unit code that names one sample listing only, among the listings that may go. */
 const SENDABLE_BY_CODE = new Map<string, string>();
 {

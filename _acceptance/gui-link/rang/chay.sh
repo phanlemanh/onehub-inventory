@@ -90,10 +90,10 @@ case "${1:-}" in
   E7-chup)
     mkdir -p _acceptance/gui-link/evidence
     DATABASE_URL= GUI_LINK_CHUP=_acceptance/gui-link/evidence npx playwright test tests/e2e/gui-link.spec.ts -g 'trang thai' \
-      --project=1440 --project=360 --reporter=list
+      --project=1440 --project=1024 --project=360 --reporter=list
     khoa
     GUI_LINK_CHUP=_acceptance/gui-link/evidence npx playwright test -c playwright.db.config.ts tests/e2e-db/gui-link.spec.ts \
-      -g 'trang thai' --project=1440 --project=360 --reporter=list
+      -g 'trang thai' --project=1440 --project=1024 --project=360 --reporter=list
     ;;
   E8) unit tests/sent-page.test.tsx && { khoa; e2e_db "da gui doc that"; } ;;
   E9) unit tests/gui-link-ma.test.ts && { khoa; db tests/db/gui-link-cua-ghi.db.test.ts "E9"; } ;;

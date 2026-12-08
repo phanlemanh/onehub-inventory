@@ -33,7 +33,8 @@ import { chupAnh, pageReady } from "./sua-trang";
 
 const UNIT = label("Unit").toLocaleLowerCase("vi");
 const CHUP = process.env["GUI_LINK_CHUP"];
-const CHUP_AT = new Set(["360", "1440"]);
+// 1024 too: the number column at the narrowest computer width (the owner looked at it there, 08/12).
+const CHUP_AT = new Set(["360", "1024", "1440"]);
 
 const region = (page: Page) => page.locator('[data-slot="data-region"]:visible');
 const stateBlock = (page: Page, kind: string) =>
@@ -210,6 +211,7 @@ test.describe("gui-link · Inventory on the sample company", () => {
         await expect(
           page.locator('[data-slot="row-number"]').filter({ visible: true }).first(),
         ).toBeVisible();
+        await expect(page.locator('[data-slot="row-number-sign"]')).toBeVisible();
       }
       await at("inventory-none", colorScheme);
 
@@ -232,6 +234,16 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await expect(strip.getByRole("button", { name: SEND_COPY.clear })).toBeVisible();
       await expect(tickOf(page, a)).toHaveAttribute("aria-checked", "true");
       if (!phone) {
+        // The boxes take the numbers' place (AC-7): no row shows its number, the header shows its box and no «#».
+        await expect(
+          page.locator('[data-slot="row-number"]').filter({ visible: true }),
+        ).toHaveCount(0);
+        await expect(
+          page.locator('[data-slot="row-number-sign"]').filter({ visible: true }),
+        ).toHaveCount(0);
+        await expect(
+          page.locator('[data-slot="row-tick-all"]').filter({ visible: true }),
+        ).toHaveCount(1);
         // Any row not ticked shows its box now (ticking may have scrolled the first rows away).
         await page.mouse.move(0, 0);
         const unticked = page
