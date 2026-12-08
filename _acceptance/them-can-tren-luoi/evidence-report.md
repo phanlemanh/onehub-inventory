@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 80dae40af568df1e1efc6f8be219b5fe9ba8e982
+verified_commit: bec2a851ed806d503c49758c14ab0c84774444b6
 human_signoff:
 ---
 
@@ -259,3 +259,7 @@ none — khong eval nao chay nhieu lan, khong co phuong sai.
 
 Round 1: 18 eval chay lan dau (E1, E3 den E15, E17, E18 duoc ghi nhan o day, ngay 2026-12-08T14:18:21Z). Moi eval dat.
 Round 2: lan chay dau cua round bi BLOCKED vi bo chay trinh duyet bi cat o 30 phut; chay lai voi E2, E16 va ba lenh suite, tat ca dat. 16 eval con lai carry-forward tu round 1.
+
+### Re-pin lần 1 — 2026-12-08, do sau khi #235 lay main (870dec6d, 4682a2be) va sua vong 1 cua 12b (e76ddf5d): go bang chung cu cua them-can (f0831b89); chung lai 17 eval may cua them-can-tren-luoi tren dau nhanh vi luot thu lai vong 2 mang sang 16 eval tu vong 1 (bae80ec0)
+run_id: repin-20261208T202330Z-21593
+sha: bec2a851ed806d503c49758c14ab0c84774444b6 · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E16 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
