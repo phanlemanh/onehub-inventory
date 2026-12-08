@@ -1,0 +1,51 @@
+schema_version: 1
+feature_slug: axe-cho-dung-yen
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1, E2 là phép đo mới: chiều
+# xanh trên hai tệp thật, chiều đỏ trên bản sao bị phá đúng một kiểu, thông điệp ghim. E3, E4 chạy ca có sẵn 3 lần mỗi
+# khổ có tên, không thử lại, và đỏ khi một khổ có ít ca xanh mang tên hơn số đòi. E4 chạy trên Postgres dùng-một-lần do
+# người gọi đặt (E4_DB_LANE, E4_DB_PORT; không có mặc định) và thoát 2 khi cơ sở ấy còn cơ sở cach_ly_% sót (sổ d-7).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E1
+    paths: ["tests/e2e/so-chu-nha.spec.ts", "tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts", "tests/e2e/dung-yen.ts", "_acceptance/axe-cho-dung-yen/rang/**"]
+    expected: "exit 0; kiem-cho.mjs in 'kiem-cho: <tệp>: N lần quét axe, cả N chờ đứng yên' cho cả hai tệp (N ≥ 1 mỗi tệp: tin-rao 1 lần ở axeFaults, so-chu-nha 1 lần ở hàm axe) — mỗi new AxeBuilder( có dòng 'await dungYen(page);' đứng trước trong cùng hàm. Chiều đỏ trên bản sao bỏ mọi dòng chờ của từng tệp: thoát 1 với 'axe không chờ đứng yên: <bản sao>:<dòng>'. Tệp không có lần quét nào thoát 2 'không có lần quét axe nào' (không xanh trên không có gì). Chiều đỏ 2: hai tệp lấy ở gốc nhánh (git merge-base với origin/main) thoát khác 0 và in đúng hai dòng 'axe không chờ đứng yên:', một cho so-chu-nha.spec.ts và một cho tin-rao-gia-tri-rieng.spec.ts (trên ae2d5450 là :251 và :470); bản gốc không đỏ thì 'bản ở gốc nhánh không đỏ — phép đo không phân biệt'. Chiều đỏ 3: bản sao so-chu-nha dời dòng chờ ra khỏi hàm axe, lên ngay trên dòng mở hàm — thoát 1 với 'axe không chờ đứng yên: <bản sao>/doi-cho.spec.ts:<dòng>' (chờ ở hàm khác không tính). Dòng mở hàm có kiểu trả về (': Promise<void> =>') vẫn được nhận là ranh giới hàm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1b
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E1
+    paths: ["tests/e2e/so-chu-nha.spec.ts", "tests/e2e/dung-yen.ts", "_acceptance/axe-cho-dung-yen/rang/**"]
+    expected: "exit 0; cùng lệnh với E1: dòng 'kiem-cho: tests/e2e/so-chu-nha.spec.ts: N lần quét axe, cả N chờ đứng yên' và chiều đỏ của so-chu-nha 'axe không chờ đứng yên: <bản sao>/so-chu-nha.spec.ts:<dòng>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E2
+    paths: ["tests/e2e/so-chu-nha.spec.ts", "tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts", "_acceptance/axe-cho-dung-yen/rang/**"]
+    expected: "exit 0; git diff -U0 <merge-base với origin/main> của hai tệp: 0 dòng bị bỏ hay bị sửa, mọi dòng thêm khớp 'await dungYen(page);', 'import { dungYen } from \"../e2e/dung-yen\";' hoặc một dòng chú thích; in 'kiem-diff: N dòng thêm, đều là chờ đứng yên, import của nó hay chú thích'. Diff rỗng thoát 2 'không có thay đổi nào để soi'. Chiều đỏ: bản sao tin-rao thêm .disableRules([\"color-contrast\"]) vào dòng AxeBuilder, so với tệp ở gốc nhánh — thoát 1 với 'dòng thêm ngoài phép: const { violations } = await new AxeBuilder({ page }).withTags([\"wcag2a\", \"wcag2aa\"]).disableRules([\"color-contrast\"]).analyze();'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E3
+    long_running: 10
+    paths: ["tests/e2e/so-chu-nha.spec.ts", "tests/e2e/dung-yen.ts", "src/modules/listings/ui/**", "src/modules/contacts/ui/**", "_acceptance/axe-cho-dung-yen/rang/**"]
+    expected: "exit 0; npx playwright test tests/e2e/so-chu-nha.spec.ts -g 'bốn khổ' --project=360 --project=414 --project=1024 --project=1440 --repeat-each=3 --retries=0: 0 hỏng, với từng khổ in 'chay.sh: N passed case(s) named «\\[<khổ>\\].*bốn khổ»' với N ≥ 3. Mỗi lần chạy ca đi cả sáng và tối bằng vòng for scheme của chính ca — E2 giữ vòng ấy không đổi (không dòng nào bị bỏ hay sửa)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E4
+    long_running: 15
+    paths: ["tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts", "tests/e2e/dung-yen.ts", "src/modules/listings/ui/**", "_acceptance/axe-cho-dung-yen/rang/**"]
+    expected: "exit 0; npx playwright test -c playwright.db.config.ts tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts -g 'dau-khac|than-ho-so' --project=360 --project=1440 --repeat-each=3 --retries=0 trên Postgres dùng-một-lần E4_DB_LANE/E4_DB_PORT (in 'chay.sh: E4 chạy trên dãy <dãy> (cổng <cổng>), 0 cơ sở cach_ly_% sót'; còn cơ sở sót thì thoát 2): 0 hỏng, với từng khổ 360 và 1440 in '… «\\[<khổ>\\].*dau-khac»' và '… «\\[<khổ>\\].*than-ho-so»' với N ≥ 3. Mỗi lần chạy, ca đi sáng và tối bằng vòng của chính ca (E2 giữ không đổi)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E5
+    paths: ["_acceptance/so-chu-nha/**", "_acceptance/tin-rao-giu-gia-tri-rieng/**", "tests/e2e/so-chu-nha.spec.ts", "tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts"]
+    expected: "exit 0; pr-san-sang.mjs --chi-xet thoát 0 ('bằng chứng còn mới') cho so-chu-nha và tin-rao-giu-gia-tri-rieng ở HEAD — verified_commit của mỗi hồ sơ là commit chứa sửa hai tệp, có dòng repin khớp trong run-log; in 'chay.sh: bằng chứng của <slug> còn mới ở <sha>' hai lần. Thoát 2 ('bằng chứng cũ: …') khi chưa ghim lại"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
