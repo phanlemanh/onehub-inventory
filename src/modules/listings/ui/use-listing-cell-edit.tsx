@@ -747,11 +747,13 @@ export function useListingCellEdit({
           ...(now && detailWords ? detailCells(now, detailWords) : {}),
           // And its unit attributes (row 3h).
           ...(now ? attributeCellsOf(now) : {}),
-          // And the asking price the record's one «Lưu» changed (VP10-4).
-          ...(now && change.field === "record" && change.listPrice !== undefined
+          // And the asking price the record's one «Lưu» (VP10-4) or its quick edit on a phone (row 3d) changed.
+          ...(now &&
+          (change.field === "listPrice" ||
+            (change.field === "record" && change.listPrice !== undefined))
             ? { [PRICE]: now.listPrice ?? null }
             : {}),
-          // And the status the record's move-to-Active button changed (row 15).
+          // And the status the record's move-to-Active button (row 15) or its quick edit (row 3d) changed.
           ...(now && change.field === "standardStatus" ? { [STATUS]: now.standardStatus } : {}),
         });
       return outcome;

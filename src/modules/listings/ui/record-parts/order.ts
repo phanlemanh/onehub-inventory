@@ -16,7 +16,7 @@ import { RecordNet } from "./net";
 import { RecordOwner } from "./owner";
 import { RecordPhotoManager } from "./photo-manager";
 import { RecordPhotos } from "./photos";
-import { RecordQuickEdit } from "./quick-edit";
+import { RecordQuickEdit, useQuickEdit, type QuickEdit } from "./quick-edit";
 import { RecordReadyLabel, useReadyAction } from "./ready";
 import { RecordReuse } from "./reuse";
 import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
@@ -82,7 +82,8 @@ export const RECORD_QUICK_EDIT: {
   slot: string;
   row: string;
   Component: ComponentType<RecordPartProps>;
-} = { slot: "record-quick-edit", row: "3d", Component: RecordQuickEdit };
+  use: (props: RecordPartProps) => QuickEdit;
+} = { slot: "record-quick-edit", row: "3d", Component: RecordQuickEdit, use: useQuickEdit };
 
 /**
  * A draft slot of a new record (VP10-4, design/patterns/ho-so-can.md, draft state): its rows stand inside one of the
