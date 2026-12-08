@@ -7,9 +7,10 @@
 //   migration 024, and the cell lua-ghi-tao-tin-tay of tests/db/lich-su-muc-thue-phi.db.test.ts now measures it: that
 //   watch is paid;
 // - row 3c's `listing_events`: adding a listing and moving it to another unit write their events in it;
-// - row 15's `unit_photos`: its photos follow a pending unit when the pending unit is matched, not when one listing is
-//   moved off it to a catalog unit (row 12, AC-8, migration 025) — someone decides whether they follow then too
-//   (supervisor's order G-2911-134, point 4a);
+// - row 15's photos: they were to be `unit_photos`, and arrived as `listing_photos` (migration 026), keyed by the
+//   listing. Whether they follow a listing moved off a pending unit onto a catalog unit (row 12, AC-8, migration 025;
+//   supervisor's order G-2911-134, point 4a) was decided «yes» at 20:40Z for row 12b, and the cell «anh theo tin» of
+//   tests/db/them-can-anh-theo-tin.db.test.ts now measures it: that watch is paid;
 // - row 15's ready-to-list rule (`readyToList`, src/modules/listings/ready.ts): after adding a unit, the record's part
 //   «Sẵn sàng bán / Còn thiếu» lists exactly what that rule says is missing (plan B4, AC-13, E19). Row 15 is on main
 //   since #204, and E19 now measures it: that watch is paid.
@@ -36,6 +37,7 @@ function watchReady(dir: string): string[] {
 const PRICE_SET_AT_OWE =
   "thêm ô «tạo tin tay» của them-can (A7) vào bài mười lối ghi price_set_at của 19b: gọi POST /api/v1/listings có giá và khẳng định price_set_at được đặt";
 const FEE_TEST = join(__dirname, "db", "lich-su-muc-thue-phi.db.test.ts");
+const PHOTO_TEST = join(__dirname, "db", "them-can-anh-theo-tin.db.test.ts");
 
 /** The committed migrations as one text, in file order. */
 function migrationsText(dir: string): string {
@@ -61,8 +63,8 @@ const JOINS = [
   },
   {
     row: "15",
-    found: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?unit_photos\b/i,
-    owe: "quyết ảnh có đi theo khi gắn tin sang căn Danh mục không (them-can AC-8 × hàng 15)",
+    found: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?listing_photos\b/i,
+    owe: "đo ảnh đi theo tin khi gắn tin sang căn Danh mục (them-can AC-8 × hàng 15)",
   },
 ] as const;
 
@@ -84,8 +86,9 @@ describe("canh noi (them-can A5, A6, A7)", () => {
   });
 
   it("red on a copy: row 3c's listing_events names the events row 12 owes", () => {
+    // Row 15's migration 026 is on main, so the watch reads row 3c's file alone, not a copy of the committed folder.
     const dir = tempDir("canh-noi-3c-");
-    cpSync(MIGRATIONS, dir, { recursive: true });
+    mkdirSync(dir, { recursive: true });
     writeFileSync(
       join(dir, "099_lich_su.sql"),
       "create table listing_events (id uuid primary key);\n",
@@ -93,15 +96,35 @@ describe("canh noi (them-can A5, A6, A7)", () => {
     expect(watchJoins(dir)).toEqual([`hàng 3c đã vào — ${JOINS[0].owe}`]);
   });
 
-  it("red on a copy: row 15's unit_photos asks whether photos follow a moved listing", () => {
+  it("red on a folder of its own: row 15's listing_photos names the photo measure row 12 owes", () => {
+    // Migration 026 is on main, so a copy of the committed folder would be red already: the watch reads one file alone.
     const dir = tempDir("canh-noi-15-");
-    cpSync(MIGRATIONS, dir, { recursive: true });
-    writeFileSync(join(dir, "099_anh.sql"), "create table unit_photos (id uuid primary key);\n");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "099_anh.sql"), "create table listing_photos (id uuid primary key);\n");
     expect(watchJoins(dir)).toEqual([`hàng 15 đã vào — ${JOINS[1].owe}`]);
   });
 
-  it("green today: neither row 3c nor row 15's unit_photos is in the committed migrations", () => {
-    expect(watchJoins(MIGRATIONS)).toEqual([]);
+  it("green today: row 3c's listing_events is not in the committed migrations", () => {
+    expect(watchJoins(MIGRATIONS).filter((line) => line.startsWith("hàng 3c"))).toEqual([]);
+  });
+
+  it("paid: row 15's listing_photos is in and «anh theo tin» measures the photos following a moved listing", () => {
+    // Row 15 reached main with migration 026: the watch names the join, and the DB cell is the join, no longer a note.
+    expect(watchJoins(MIGRATIONS)).toEqual([`hàng 15 đã vào — ${JOINS[1].owe}`]);
+    expect(existsSync(PHOTO_TEST), "tests/db/them-can-anh-theo-tin.db.test.ts is there").toBe(true);
+    const cell = readFileSync(PHOTO_TEST, "utf8");
+    const start = cell.indexOf('describe("anh theo tin"');
+    expect(start, "the cell «anh theo tin» is in the photo test").toBeGreaterThan(-1);
+    const body = cell.slice(start);
+    // The move goes through the real listings route, the photos are read through the real photo route …
+    expect(body).toMatch(/e\.listings\.change\(/);
+    expect(body).toMatch(/change: \{ field: "unit", upi: e\.target\.upi \}/);
+    expect(body).toMatch(/e\.photos\.list\(/);
+    // … the catalog unit's record shows them, and a reader by the unit the listing left is caught.
+    expect(body).toMatch(/await expectFollow\(\{ upi: e\.target\.upi \}\)/);
+    expect(body).toMatch(
+      /await expect\(expectFollow\(\{ pendingId: e\.pendingId \}\)\)\.rejects\.toThrow\(FOLLOW_FAIL\)/,
+    );
   });
 
   it("paid: row 19b's price_set_at is in and lua-ghi-tao-tin-tay measures the hand-made add against it", () => {
