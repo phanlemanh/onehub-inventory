@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 949467d8a0fc2210f12144eee29a9c9edf74c54c
-human_signoff:
+human_signoff: Manh Phan 2026-12-08
 ---
 
 # Evidence Report: proof-gate-0023-timeout

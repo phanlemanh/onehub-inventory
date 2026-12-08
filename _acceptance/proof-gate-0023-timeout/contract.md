@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tests]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: docs/superpowers/specs/2026-12-08-proof-gate-0023-timeout-design.md
@@ -53,3 +53,5 @@ trục cuối tự mang chiều đỏ ở E4.
   (nâng hạn chung) thì máy soạn lại theo bộ này rồi trình lại Cổng Phạm vi: AC-1' chỉ dòng `testTimeout` của
   `vitest.config.ts` đổi, sang giá trị chủ kho nêu; AC-2' tệp kiểm và `tools/proof_gate/check.py` giữ nguyên; AC-3 giữ;
   E4' chạy riêng ca ấy với hạn mới, xanh.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-08:
+  - Ngoài-1: phép đo «chỉ đổi tệp kiểm» cho qua mọi thay đổi trong thư mục hồ sơ nghiệm thu, kể cả hồ sơ của việc khác; sản phẩm của người dùng không bị ảnh hưởng.
