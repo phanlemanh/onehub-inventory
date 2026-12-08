@@ -181,6 +181,19 @@ function SlotPart({
   return <Part {...props} />;
 }
 
+type QuickEdit = ReturnType<typeof RECORD_QUICK_EDIT.use>;
+
+/** Row 3d's quick edit of the summary's price and status: its hook runs here, as the frame returns early above it. */
+function QuickEditSummary({
+  props,
+  children,
+}: {
+  props: RecordPartProps;
+  children: (quick: QuickEdit) => ReactNode;
+}) {
+  return children(RECORD_QUICK_EDIT.use(props));
+}
+
 /**
  * The photos at the top: edge to edge on a phone, inside the body's padding from 768 px. The frame draws that edge only
  * around what the slot gives, so an empty slot leaves nothing in the page (AC-3). Slot parts are plain function
@@ -425,11 +438,18 @@ export function ListingRecordFull({
     ...(keeper === undefined ? {} : { keeper }),
   };
   const frame: Record<string, ReactNode> = {};
-  frame["record-summary"] = (
+  // Row 3d wraps the status and the price in its quick edit on a phone, and adds its sheet (QuickEditSummary).
+  const summary = (quick: QuickEdit) => (
     <div data-slot="record-summary" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
         <span data-slot="record-status">
-          <TypedCell kind="status" value={picked.standardStatus} transaction={picked.transaction} />
+          {quick.status(
+            <TypedCell
+              kind="status"
+              value={picked.standardStatus}
+              transaction={picked.transaction}
+            />,
+          )}
         </span>
         {edit.editing ? null : (
           <span
@@ -439,11 +459,13 @@ export function ListingRecordFull({
             aria-label={labels.listPrice}
             className="shrink-0 text-lg font-semibold tabular-nums outline-none"
           >
-            <TypedCell
-              kind="money"
-              value={picked.listPrice ?? null}
-              transaction={picked.transaction}
-            />
+            {quick.price(
+              <TypedCell
+                kind="money"
+                value={picked.listPrice ?? null}
+                transaction={picked.transaction}
+              />,
+            )}
           </span>
         )}
       </div>
@@ -455,8 +477,10 @@ export function ListingRecordFull({
         </p>
       ) : null}
       <SlotPart slot={RECORD_QUICK_EDIT.slot} Own={RECORD_QUICK_EDIT.Component} props={partProps} />
+      {quick.layer}
     </div>
   );
+  frame["record-summary"] = <QuickEditSummary props={partProps}>{summary}</QuickEditSummary>;
   // Freshness and completeness, with row 15's ready-to-list line at the part's end.
   frame["listing-confirmation"] = (
     <>

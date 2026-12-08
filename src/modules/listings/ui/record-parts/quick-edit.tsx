@@ -1,9 +1,563 @@
 "use client";
 // Slot of the unit record template (design/patterns/ho-so-can.md): changing the price and the status in place in the summary, by the cell edit rules.
 // Filled by row 3d `sua-nhanh-tren-dien-thoai`. Only that row edits this file; the record frame reads it through ./order.ts.
-import type { ReactNode } from "react";
+//
+// On a phone (below 768 px) the grid is a list of cards with no cell to edit (row 2b), so a person who may edit taps the
+// summary's price or status badge to open a bottom sheet. Every rule, word, the save door and the undo are row 4's:
+// ../../edit-rules for what may change, ../cell-edit-copy for every sentence, the grid's write lent through
+// DetailsEditContext, and runDoorChange for «Đã đổi …» with «Hoàn tác». A move that needs more (Closed, Withdrawn) closes
+// the sheet and opens row 4's StatusNeedsDialog in the middle of the screen, as on the grid (Hỏi-2 of the scope gate).
+// tests/sua-nhanh-tren-dien-thoai.test.tsx reads this file and turns red on a threshold, a step table or a sentence of
+// its own.
+import { PencilIcon } from "lucide-react";
+import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+
+import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import type { GridRow } from "@/components/candidate/data-region";
+import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
+import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { ListingStandardStatus } from "@/generated/ontology";
+import { formatMoney, statusLabel, statusTone } from "@/lib/format";
+import { writeFailure } from "@/lib/write-failure";
+import { usePermitted } from "@/modules/identity/ui";
+
+import {
+  nextStatuses,
+  priceAsksAgain,
+  priceLocked,
+  priceSwing,
+  priceUnchanged,
+  priceUndoable,
+  readPrice,
+  statusLocked,
+  statusNeeds,
+  statusUndoable,
+} from "../../edit-rules";
+import type { PriceOrStatusChange } from "../../save-door";
+import { CELL_EDIT_COPY as COPY, exactNumber, word, type CellEditLabels } from "../cell-edit-copy";
+import { StatusNeedsDialog, type ListingEdit, type StatusAsk } from "../listing-cell-edit";
+import { DetailsEditContext, type DetailsEditApi } from "../listing-details-edit";
+import { RECORD_COPY } from "../record-copy";
+
+import type { RecordPartProps } from "./types";
 
 /** Empty until row 3d fills it: renders nothing and leaves no trace in the record. */
 export function RecordQuickEdit(): ReactNode {
   return null;
+}
+
+/** What the record frame takes from the quick edit: two wrappers for what the summary shows, and the open layer. */
+export interface QuickEdit {
+  /** Wraps the price the summary shows: a «Đổi giá …» button on a phone for a person who may edit; as it is elsewhere. */
+  price: (shown: ReactNode) => ReactNode;
+  /** Wraps the status badge the same way, as a «Đổi trạng thái …» button. */
+  status: (shown: ReactNode) => ReactNode;
+  /** The open bottom sheet and row 4's dialog; null when nothing is open. */
+  layer: ReactNode;
+}
+
+type Failure = Exclude<WriteOutcome, "saved">;
+type Open = "price" | "status" | null;
+
+const AS_IS = (shown: ReactNode): ReactNode => shown;
+
+/**
+ * The tap on a phone, the words as they are from 768 px (Hỏi-1). The width is measured here, only where a person may
+ * edit, so a record without the grid's write never asks the window for it.
+ */
+function OnPhone({ tap, shown }: { tap: ReactNode; shown: ReactNode }): ReactNode {
+  return usePhoneLayout() === true ? tap : shown;
+}
+
+/** The quick edit of one listing's price and status in its record (row 3d). */
+export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProps): QuickEdit {
+  // The grid's write as the record borrows it, with row 4's words: without them the record stays read-only.
+  const api = useContext(DetailsEditContext);
+  const permitted = usePermitted();
+  const [open, setOpen] = useState<Open>(null);
+  // Which sheet was opened last: its title stays while it slides away, and the focus goes back to its tap.
+  const [sheetKind, setSheetKind] = useState<"price" | "status">("price");
+  // A move that needs more hands the focus to row 4's dialog, not back to the badge.
+  const toDialog = useRef(false);
+  const [ask, setAsk] = useState<StatusAsk | null>(null);
+  const priceTap = useRef<HTMLButtonElement>(null);
+  const statusTap = useRef<HTMLButtonElement>(null);
+  const labels = api?.editLabels;
+  if (!api || !labels || !isNewest || !permitted("updateListing"))
+    return { price: AS_IS, status: AS_IS, layer: null };
+
+  const tx = listing.transaction;
+  const status = listing.standardStatus;
+  const price = listing.listPrice ?? null;
+  const unit = data.unit.unitNumber;
+  const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
+    `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
+  const close = () => setOpen(null);
+
+  /**
+   * Writes one change; «saved» says so with «Hoàn tác». A failure goes back to the open sheet, which says it in place;
+   * `sheetClosed` (row 4's dialog asked for more and the sheet is gone) lets the door say it instead, as on the grid.
+   */
+  const save = async (
+    change: PriceOrStatusChange,
+    undo: PriceOrStatusChange | null,
+    now: string,
+    was: string,
+    concept: "ListPrice" | "StandardStatus",
+    sheetClosed = false,
+  ): Promise<Failure | null> => {
+    const write = async (): Promise<WriteOutcome> => {
+      const outcome = await writeSafely(api, listing.id, change);
+      api.changed();
+      return outcome;
+    };
+    if (!sheetClosed) {
+      const outcome = await write();
+      if (outcome !== "saved") return outcome;
+    }
+    const outcome = await runDoorChange({
+      done: COPY.done(what(concept, now), undo !== null),
+      undone: COPY.undone(what(concept, was)),
+      write: sheetClosed ? write : () => Promise.resolve("saved"),
+      undo: undo
+        ? async () => {
+            const result = await writeSafely(api, listing.id, undo);
+            if (result === "saved") api.changed();
+            return result;
+          }
+        : undefined,
+      failed: (why) => COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why),
+      undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
+    });
+    return outcome === "saved" ? null : outcome;
+  };
+
+  const failedSentence = (why: Failure, now: string, concept: "ListPrice" | "StandardStatus") =>
+    why === "refused"
+      ? FRAME_COPY.refusedAction
+      : COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why);
+
+  const savePrice = async (value: number): Promise<string | null> => {
+    const why = await save(
+      { field: "listPrice", listPrice: value },
+      priceUndoable(price) ? { field: "listPrice", listPrice: price } : null,
+      formatMoney(value),
+      price === null ? "" : formatMoney(price),
+      "ListPrice",
+    );
+    if (why) return failedSentence(why, formatMoney(value), "ListPrice");
+    close();
+    return null;
+  };
+
+  const moveTo = async (to: ListingStandardStatus, edit?: ListingEdit): Promise<string | null> => {
+    const change: PriceOrStatusChange = {
+      field: "standardStatus",
+      standardStatus: to,
+      ...(edit?.field === "Listing.standardStatus"
+        ? {
+            ...(edit.closePrice === undefined ? {} : { closePrice: edit.closePrice }),
+            ...(edit.closeDate === undefined ? {} : { closeDate: edit.closeDate }),
+            ...(edit.withdrawnReason === undefined
+              ? {}
+              : { withdrawnReason: edit.withdrawnReason }),
+          }
+        : {}),
+    };
+    const why = await save(
+      change,
+      statusUndoable(status, to) ? { field: "standardStatus", standardStatus: status } : null,
+      statusLabel(to, tx),
+      statusLabel(status, tx),
+      "StandardStatus",
+      edit !== undefined,
+    );
+    if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
+    close();
+    return null;
+  };
+
+  const pick = async (to: ListingStandardStatus): Promise<string | null> => {
+    if (statusNeeds(to, {}).length === 0) return moveTo(to);
+    // A move that needs more: row 4's dialog in the middle of the screen, as on the grid (Hỏi-2).
+    toDialog.current = true;
+    setOpen(null);
+    setAsk({ row: rowOf(listing.id, status, price, tx), to });
+    return null;
+  };
+
+  const tapButton = (kind: "price" | "status", shown: ReactNode, name: string) => (
+    // The 44 px target is the holder's, as on the phone list (design/behaviors.md): the Button keeps its own look. The
+    // holder is the button keeper's place «sua-nhanh» (design/patterns/ho-so-can.md), and the button names the action
+    // the permission table gives it, so the role × screen × button walk reads both. Like the target, the price's size and
+    // weight are the holder's: the summary's `record-price` sets text-lg font-semibold, as on main before the tap, so
+    // only the pencil mark is new (the badge sets its own). The e2e AC-9 case holds the two equal.
+    <span
+      data-slot="record-quick-edit"
+      className={
+        kind === "price"
+          ? "inline-flex [&>button]:min-h-11 [&>button]:text-lg [&>button]:font-semibold"
+          : "inline-flex [&>button]:min-h-11"
+      }
+    >
+      <Button
+        ref={kind === "price" ? priceTap : statusTap}
+        type="button"
+        variant="ghost"
+        data-slot={`quick-edit-${kind}-tap`}
+        data-action="updateListing"
+        aria-label={name}
+        aria-haspopup="dialog"
+        aria-expanded={open === kind}
+        onClick={() => {
+          toDialog.current = false;
+          setSheetKind(kind);
+          setOpen(kind);
+        }}
+      >
+        {shown}
+        <PencilIcon aria-hidden className="size-3.5 text-muted-foreground" />
+      </Button>
+    </span>
+  );
+
+  // Own scope of activateListing is the unit one keeps or one nobody keeps, as the record's ready button reads it
+  // (ready.tsx) and the grid's status cell (inventory/page.tsx `noActivate`): elsewhere Active is not offered.
+  const canActivate = permitted(
+    "activateListing",
+    keeper === undefined || keeper === null || keeper.kind === "viewer",
+  );
+  return {
+    price: (shown) => (
+      <OnPhone
+        shown={shown}
+        tap={tapButton(
+          "price",
+          shown,
+          `${COPY.changePrice} ${price === null ? "" : formatMoney(price)}`.trim(),
+        )}
+      />
+    ),
+    status: (shown) => (
+      <OnPhone
+        shown={shown}
+        tap={tapButton("status", shown, `${COPY.changeStatus} ${statusLabel(status, tx)}`)}
+      />
+    ),
+    layer: (
+      <>
+        <BottomSheet
+          open={open !== null}
+          onClose={close}
+          title={sheetKind === "price" ? COPY.changePrice : COPY.changeStatus}
+          returnFocus={() =>
+            toDialog.current ? false : (sheetKind === "price" ? priceTap : statusTap).current
+          }
+        >
+          {/* Keyed by the listing alone: a conflict brings the server's price or status in under the open sheet (the
+              record reads them back from `saved`), and the sheet must keep its sentence and what was typed (AC-6). */}
+          {open === "price" ? (
+            <PriceSheet
+              key={listing.id}
+              labels={labels}
+              unit={unit}
+              tx={tx}
+              status={status}
+              price={price}
+              onSave={savePrice}
+              onCancel={() => close()}
+            />
+          ) : open === "status" ? (
+            <StatusSheet
+              key={listing.id}
+              status={status}
+              tx={tx}
+              canActivate={canActivate}
+              onPick={pick}
+              onCancel={() => close()}
+            />
+          ) : null}
+        </BottomSheet>
+        <StatusNeedsDialog
+          ask={ask}
+          labels={labels}
+          onClose={() => setAsk(null)}
+          onSave={(_row, edit) => {
+            if (edit.field === "Listing.standardStatus") void moveTo(edit.value, edit);
+          }}
+        />
+      </>
+    ),
+  };
+}
+
+/**
+ * The grid's write. A thrown failure is read by the write path's one reading (src/lib/write-failure.ts); anything else
+ * is a bug: logged, and said as the door's «fault», so the sheet always says something and nothing is swallowed.
+ */
+async function writeSafely(
+  api: DetailsEditApi,
+  id: string,
+  change: PriceOrStatusChange,
+): Promise<WriteOutcome> {
+  try {
+    return await api.write(id, change, new Date().toISOString());
+  } catch (failure) {
+    const why = writeFailure(failure);
+    if (why !== null) return why;
+    console.error("quick edit write failed", failure);
+    return "fault";
+  }
+}
+
+/** The one grid row row 4's dialog reads: the listing's id, transaction, status and price. */
+function rowOf(
+  id: string,
+  status: ListingStandardStatus,
+  price: number | null,
+  tx: GridRow["transaction"],
+): GridRow {
+  return {
+    id,
+    transaction: tx,
+    "Listing.standardStatus": status,
+    "Listing.listPrice": price,
+  } as unknown as GridRow;
+}
+
+function PriceSheet({
+  labels,
+  unit,
+  tx,
+  status,
+  price,
+  onSave,
+  onCancel,
+}: {
+  labels: CellEditLabels;
+  unit: string;
+  tx: GridRow["transaction"];
+  status: ListingStandardStatus;
+  price: number | null;
+  onSave: (value: number) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(price === null ? "" : exactNumber(price));
+  const [asking, setAsking] = useState<number | null>(null);
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // One save at a time: a second Enter or tap lands before `busy` re-renders, so the ref holds it (AC-6).
+  const inFlight = useRef(false);
+  const read = readPrice(text);
+  const send = async (value: number) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setAsking(null);
+    setBusy(true);
+    try {
+      setError(await onSave(value));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  const submit = () => {
+    if (inFlight.current) return;
+    setTried(true);
+    if (!read.ok) return;
+    if (priceUnchanged(price, read.value)) return onCancel();
+    if (priceAsksAgain(price, read.value)) return setAsking(read.value);
+    void send(read.value);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    submit();
+  };
+  if (priceLocked(status))
+    return (
+      <Locked text={COPY.lockedClosed(statusLabel(status, tx))} error={error} onCancel={onCancel} />
+    );
+  const wrong = text.trim() !== "" && !read.ok;
+  return (
+    <div data-slot="quick-edit-price" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5 px-4">
+        <Input
+          autoFocus
+          data-slot="quick-edit-price-input"
+          inputMode="decimal"
+          value={text}
+          readOnly={asking !== null || busy}
+          aria-label={COPY.editLabel(labels, word(labels, "ListPrice", tx), unit)}
+          aria-invalid={wrong || (tried && text.trim() === "") || undefined}
+          aria-describedby="quick-edit-price-read"
+          onChange={(event) => {
+            setText(event.target.value);
+            setTried(false);
+            setError(null);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <span
+          id="quick-edit-price-read"
+          data-slot="quick-edit-price-read"
+          role={tried && !read.ok ? "alert" : undefined}
+          className={
+            wrong
+              ? "text-sm wrap-anywhere text-destructive"
+              : "text-sm wrap-anywhere text-muted-foreground"
+          }
+        >
+          {read.ok
+            ? COPY.readAs(read.value)
+            : text.trim() === ""
+              ? COPY.hint
+              : COPY.notUnderstood(text)}
+        </span>
+        {error ? (
+          <p data-slot="quick-edit-error" role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      {asking !== null && price !== null ? (
+        <div data-slot="quick-edit-ask" role="alert" className="flex flex-col gap-1 px-4 text-sm">
+          <span className="font-medium">
+            {COPY.ask(Math.round(priceSwing(price, asking) * 100))}
+          </span>
+          <span className="text-muted-foreground">{COPY.askFromTo(price, asking)}</span>
+          <span className="flex justify-end gap-2 pt-2 [&>button]:min-h-11">
+            <Button
+              variant="outline"
+              data-slot="quick-edit-ask-cancel"
+              autoFocus
+              onClick={() => setAsking(null)}
+            >
+              {COPY.cancel}
+            </Button>
+            <Button data-slot="quick-edit-ask-confirm" onClick={() => void send(asking)}>
+              {COPY.changePrice}
+            </Button>
+          </span>
+        </div>
+      ) : (
+        <BottomSheetFoot>
+          <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
+            {COPY.cancel}
+          </Button>
+          <Button
+            data-slot="quick-edit-save"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={submit}
+          >
+            {RECORD_COPY.detailsSubmit}
+          </Button>
+        </BottomSheetFoot>
+      )}
+    </div>
+  );
+}
+
+function StatusSheet({
+  status,
+  tx,
+  canActivate,
+  onPick,
+  onCancel,
+}: {
+  status: ListingStandardStatus;
+  tx: GridRow["transaction"];
+  canActivate: boolean;
+  onPick: (to: ListingStandardStatus) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  if (statusLocked(status))
+    return (
+      <Locked text={COPY.lockedFinal(statusLabel(status, tx))} error={error} onCancel={onCancel} />
+    );
+  const choose = async (to: ListingStandardStatus) => {
+    // One move at a time, as the price sheet (AC-6).
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPicked(to);
+    setError(null);
+    try {
+      setError(await onPick(to));
+    } finally {
+      inFlight.current = false;
+    }
+  };
+  return (
+    <div data-slot="quick-edit-status" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start">
+        {nextStatuses(status)
+          // Active needs activateListing (row 10, AC-5), as on the grid's status cell.
+          .filter((to) => canActivate || to !== "Active")
+          .map((to, index) => (
+            <Button
+              key={to}
+              type="button"
+              variant="ghost"
+              autoFocus={index === 0}
+              data-status-option={to}
+              aria-pressed={picked === to}
+              onClick={() => void choose(to)}
+            >
+              <Badge variant={statusTone(to)}>{statusLabel(to, tx)}</Badge>
+            </Button>
+          ))}
+        {error ? (
+          <p data-slot="quick-edit-error" role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <BottomSheetFoot>
+        <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
+          {COPY.cancel}
+        </Button>
+      </BottomSheetFoot>
+    </div>
+  );
+}
+
+/**
+ * A sold price or a final status: the sheet only says why, in row 4's words, and offers the way out. A save that a
+ * conflict refused because the listing was sold or ended elsewhere keeps its sentence above it.
+ */
+function Locked({
+  text,
+  error,
+  onCancel,
+}: {
+  text: string;
+  error?: string | null;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? (
+        <p data-slot="quick-edit-error" role="alert" className="px-4 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <p data-slot="quick-edit-locked" className="px-4 text-sm text-muted-foreground">
+        {text}
+      </p>
+      <BottomSheetFoot>
+        <Button variant="outline" autoFocus data-slot="quick-edit-cancel" onClick={onCancel}>
+          {COPY.cancel}
+        </Button>
+      </BottomSheetFoot>
+    </div>
+  );
 }
