@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts]
-status: implemented
+status: draft
 approved_by: Manh Phan
 approved_at: 2026-12-08
 design_doc: _acceptance/lien-he-tren-luoi/design.md
@@ -160,19 +160,6 @@ Chép ô Hỏi-6 của hàng 9e (chủ kho duyệt 12/11); không đổi tiêu c
   nhận `?loai=` từ hôm nay. Tới khi dòng ấy vào, màn mở bằng địa chỉ.
 
 > Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
-
-## Known limits
-
-Thu phạm vi theo lối 1 của thẻ lối ra (phán quyết giám sát G-0812-32, chờ chủ kho ký lại Cổng Phạm vi), sau tám lượt chấm
-mà E11 đỏ ở cả tám, cùng một dòng. AC-9 giữ nguyên chữ; chỉ một phép đo ra khỏi lượt chấm:
-
-- AC-9, vế «bước chấm khuôn không in dòng lệch cho `src/app/(app)/contacts/**`» (E11, khai `status: not-run`, không gỡ
-  khỏi `evals.yaml`): màn Liên hệ dựng lưới trong mô-đun (`src/modules/contacts/ui/contacts-grid.tsx`), như Bảng hàng
-  (`inventory-grid.tsx`) và Đã gửi (`sent-grid.tsx`). Bản đồ khuôn lưới lại đòi chính tệp đường dẫn
-  `src/app/(app)/contacts/page.tsx` tự vẽ DataRegion, nên bước chấm khuôn báo «lệch: … · khuôn DataRegion · nhóm luoi» từ
-  lượt 1 tới lượt 8. Hàng không sửa khối dùng chung và không đổi mã để lách (G-0712-27, d-46). Để bản đồ khuôn nhận tệp
-  mô-đun là một hàng riêng của hệ thiết kế; giám sát ghi nó vào Cổng Đáng kế. Các vế khác của AC-9 vẫn chấm bằng E9 (máy)
-  và E9U (ảnh bốn khổ, sáng và tối), cả hai đạt ở lượt 8. Riêng vế «tệp đường dẫn theo khuôn» không còn bằng chứng máy.
 
 ## Notes
 

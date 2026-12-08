@@ -113,7 +113,6 @@ evals:
   - id: E11
     criterion: AC-9
     executor: script
-    status: not-run
     cmd: config:executors.design.khuon
     paths: ["design/patterns/luoi.md", "src/app/(app)/contacts/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
