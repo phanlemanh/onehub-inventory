@@ -36,7 +36,7 @@ function limitProblems(pick: SendPick): string[] {
   const button = screen.getByRole("button", {
     name: SEND_COPY.sendToCustomer(pick.sendable.length),
   });
-  if (button.getAttribute("aria-disabled") !== "true")
+  if (!(button as HTMLButtonElement).disabled)
     problems.push("the send button does not say it is unavailable");
   if (!screen.queryByText("Một link tối đa 30 căn — bỏ bớt 1 căn."))
     problems.push("the strip does not say why");

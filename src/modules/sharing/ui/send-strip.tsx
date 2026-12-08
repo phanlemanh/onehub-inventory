@@ -3,9 +3,9 @@
 // The selection strip of Inventory (roadmap row 16, lối C2, state table ST-inv-selecting, ST-inv-not-sendable,
 // ST-inv-limit): how many units are ticked, how many of them cannot be sent, «Gửi cho khách (m)» and «Bỏ chọn». The shape
 // is the bulk bar of ReUI data-grid-virtualization-1 (chosen at the scope gate, _acceptance/gui-link/chung-minh-man.md):
-// the count on the left, the actions on the right. Over the limit of one link the send button stays focusable, says it
-// is unavailable (aria-disabled) and the strip says why; a press then does nothing. On a phone the same strip sits as a
-// bar at the foot of the screen, above the App Shell's bottom bar.
+// the count on the left, the actions on the right. Over the limit of one link the send button is disabled as the store's
+// buttons are (dimmed, read as unavailable) and the strip says why beside it. On a phone the same strip sits as a bar at
+// the foot of the screen, above the App Shell's bottom bar.
 import type { ReactElement } from "react";
 
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -73,7 +73,7 @@ export function SendStrip({ pick, unitWord: u, onSend, onClear, place = "strip" 
           <Button
             size="sm"
             data-slot="send-strip-send"
-            aria-disabled={pick.canSend ? undefined : true}
+            disabled={!pick.canSend}
             onClick={() => {
               if (pick.canSend) onSend();
             }}
