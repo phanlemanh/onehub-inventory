@@ -17,6 +17,7 @@ import { formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import { IMPORT_COPY, PASTE_ADD_COPY } from "../../src/modules/imports/ui/copy";
 import { ADD_ROW_COPY } from "../../src/modules/listings/ui/add-row-copy";
+import { QUERY_WORD } from "../../src/modules/listings/ui/query-words";
 
 import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
@@ -114,6 +115,31 @@ async function typeCode(page: Page, code: string): Promise<void> {
 async function enterCode(page: Page, code: string): Promise<void> {
   await typeCode(page, code);
   await addInput(page).press("Enter");
+}
+
+/** The words only the toast of an added unit the filters hide has (ADD_ROW_COPY.addedHidden). */
+const HIDDEN_SAID = "đang bị lọc ẩn";
+
+/** Said by addRowGap while the last listing row or the add row is not drawn. */
+const NOT_DRAWN = 1e6;
+
+/**
+ * How far the add row's top is from the bottom of the last listing row drawn, in px, read in one go in the page. The
+ * grid draws only the rows in view and draws them again once it has scrolled: a row read from here can leave the page
+ * between two readings (round 1: boundingBox() of the last row gave null at 1440). Until the bottom is drawn the last
+ * row drawn is one from the middle of the list and the add row is far under it.
+ */
+function addRowGap(page: Page): Promise<number> {
+  return page.evaluate((notDrawn) => {
+    const body = document.querySelector('[data-slot="data-region-body"]');
+    const rows = body?.querySelectorAll("tbody tr[data-row-id]");
+    const last = rows?.[rows.length - 1];
+    const add = body?.querySelector('[data-slot="grid-add-row"]');
+    if (!last || !add) return notDrawn;
+    const [lastBox, addBox] = [last.getBoundingClientRect(), add.getBoundingClientRect()];
+    if (lastBox.height === 0 || addBox.height === 0) return notDrawn;
+    return Math.abs(addBox.top - lastBox.bottom);
+  }, NOT_DRAWN);
 }
 
 /** Lets the page paste through the real clipboard (a trusted paste: a single code lands in the input as typed). */
@@ -231,11 +257,11 @@ test("dong trong theo vai", async ({ browser }, info) => {
     if (allowed.includes(role as (typeof allowed)[number]) && seen[role] === 1) {
       // Under the last row of the last tower group.
       await reachAddRow(page);
+      // Right under the last row, neither over it nor apart from it: true only once the grid has drawn its bottom.
+      await expect
+        .poll(() => addRowGap(page), { message: `${role}: add row under the last row` })
+        .toBeLessThanOrEqual(1);
       const last = dataRows(page).last();
-      const [lastBox, rowBox] = [await last.boundingBox(), await addRow(page).boundingBox()];
-      expect(rowBox!.y, `${role}: add row under the last row`).toBeGreaterThanOrEqual(
-        lastBox!.y + lastBox!.height - 1,
-      );
       // The keyboard walks into it: ArrowDown from the last row's cell.
       const lastPrice = last.locator('td[data-col-id="Listing.listPrice"]');
       await lastPrice.click({ position: { x: 3, y: 3 } });
@@ -329,6 +355,10 @@ test("enter them can", async ({ browser }, info) => {
   await regionReady(page);
   await expect(gridRow(page, id!)).toContainText(u1!.unitNumber);
   await expect(gridRow(page, id!)).toContainText(u1!.buildingName);
+  // The unit is shown: the row says it was added, by the unit number the add door answers with, and no toast says the
+  // filters hide it (round 1, AC-11c).
+  await expect(addSaid(page, "vua-them")).toHaveText(ADD_ROW_COPY.added(u1!.unitNumber));
+  await expect(toast(page).filter({ hasText: HIDDEN_SAID })).toHaveCount(0);
   await expect(addInput(page)).toHaveValue("");
   await expect(addInput(page)).toBeFocused();
   await expect(recordPanel(page)).toHaveCount(0);
@@ -680,6 +710,10 @@ test("truong nhom", async ({ browser }, info) => {
   await expect(codeInput(page)).toHaveValue(u1!.code);
   await expect(keeperPicker(page)).toBeVisible();
   expect(posts).toHaveLength(0);
+  // Enter on another code beside the open draft: the draft now holds that code (round 1, AC-4, AC-8).
+  await enterCode(page, u2!.code);
+  await expect(codeInput(page)).toHaveValue(u2!.code);
+  expect(posts).toHaveLength(0);
 
   // A pasted block: the preview asks whose units these are; B chosen, B keeps both.
   await openInventory(page);
@@ -750,6 +784,12 @@ test("nhanh bien", async ({ browser }, info) => {
   );
   await enterCode(page, a!.code);
   await expect.poll(() => listingCount(w)).toBe(1);
+  // The grid now has its first row and draws the add row as its last row: the row still says what it added, the
+  // cursor is still in the code input, and no toast says the unit is hidden (round 1, AC-3).
+  await expect(dataRows(page)).toHaveCount(1);
+  await expect(addSaid(page, "vua-them")).toHaveText(ADD_ROW_COPY.added(a!.unitNumber));
+  await expect(addInput(page)).toBeFocused();
+  await expect(toast(page).filter({ hasText: HIDDEN_SAID })).toHaveCount(0);
   ran += 1;
 
   // (b) the write fails on the network: the row says so, the code stays; Enter again adds it.
@@ -771,7 +811,7 @@ test("nhanh bien", async ({ browser }, info) => {
   await openInventory(page, "?status=Active");
   await enterCode(page, c!.code);
   await expect.poll(() => listingCount(w)).toBe(3);
-  await expect(toast(page)).toContainText("đang bị lọc ẩn");
+  await expect(toast(page)).toContainText(HIDDEN_SAID);
   ran += 1;
 
   // (d) a block of 5005 rows: the preview says 5 rows are past the limit; nothing written before apply.
@@ -820,6 +860,9 @@ const STATES_1440 = [
   "no-results-da-them",
 ] as const;
 
+/** A building name no unit has: the building filter with it leaves no row. */
+const NO_BUILDING = "[Không có toà này]";
+
 test("chup them can tren luoi", async ({ browser }, info) => {
   only(info, ["1440", "360"]);
   test.setTimeout(300_000);
@@ -866,9 +909,14 @@ test("chup them can tren luoi", async ({ browser }, info) => {
   await expect(unitSuggestions(page)).toHaveCount(3);
   await at(page, "nhieu-toa");
   await addInput(page).fill("");
+  const beforeAdd = await listingIds(w);
   await enterCode(page, one!.code);
   await expect(addSaid(page, "vua-them")).toBeVisible();
-  await regionReady(page);
+  // The frame shows the new row in its tower group: wait for that very row, not only for the sentence.
+  await expect.poll(async () => (await newListings(w, beforeAdd)).length).toBe(1);
+  const [addedId] = await newListings(w, beforeAdd);
+  await expect(gridRow(page, addedId!)).toBeVisible();
+  await expect(toast(page).filter({ hasText: HIDDEN_SAID })).toHaveCount(0);
   await at(page, "vua-them");
   await enterCode(page, `KHONG-${tag}`);
   await expect(draftPanel(page)).toBeVisible();
@@ -913,12 +961,15 @@ test("chup them can tren luoi", async ({ browser }, info) => {
   await at(page, "tran-day");
   await cellPastePreview(page).getByRole("button", { name: FRAME_COPY.confirm.cancel }).click();
 
-  // A filter with no row, then a unit added under it: the toast says it is hidden.
-  await openInventory(page, "?status=Withdrawn");
+  // A filter that leaves no row (a building no unit of this company is in), then a unit added under it: the toast
+  // says it is hidden. The sample company has withdrawn units, so a status alone still leaves rows.
+  await openInventory(page, `?${QUERY_WORD.building}=${encodeURIComponent(NO_BUILDING)}`);
+  await expect(dataRows(page)).toHaveCount(0);
   await expect(addRow(page)).toBeVisible();
   await at(page, "no-results");
   await enterCode(page, hidden!.code);
-  await expect(toast(page)).toContainText("đang bị lọc ẩn");
+  await expect(toast(page)).toContainText(HIDDEN_SAID);
+  await expect(dataRows(page)).toHaveCount(0);
   await at(page, "no-results-da-them");
   expect(walked).toEqual([...STATES_1440]);
   await context.close();

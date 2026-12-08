@@ -160,6 +160,18 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The code the draft is open with (DRAFT_SEED_PARAM), trimmed; empty for the plain draft. */
+const readDraftSeed = (): string =>
+  (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
+
+/**
+ * Row 12b: the code the draft is open with, read again whenever the page moves its address — the add row stays usable
+ * beside the open draft, and Enter there on another code gives the open draft that code.
+ */
+export function useDraftSeed(): string {
+  return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
+}
+
 /** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
 export function openDraftAddress(): void {
   window.history.pushState(
@@ -428,7 +440,10 @@ export function useRecordAddress(
   );
   const closeDraft = useCallback(() => {
     setDraftOpen(false);
-    write((next) => next.delete(DRAFT_PARAM));
+    write((next) => {
+      next.delete(DRAFT_PARAM);
+      next.delete(DRAFT_SEED_PARAM);
+    });
   }, [write]);
   return { openId, navigate, draftOpen, closeDraft };
 }

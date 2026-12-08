@@ -33,7 +33,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 import type { FoundUnit } from "../unit-search-types";
 
 import { ADD_ROW_COPY } from "./add-row-copy";
-import { nextOnEnter, type AddRowStep } from "./add-row-state";
+import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
 import {
   statusLine,
@@ -44,26 +44,57 @@ import {
 } from "./record-parts/draft-suggest";
 import { OpenRecordLink } from "./record-parts/draft-unit";
 
-export interface AddRowProps {
-  /** The rows the filters leave and the columns shown (DataRegion's add-row slot). */
-  ctx: AddRowContext;
-  /** A team lead: Enter always opens the draft, where the list agent is chosen (AC-8). */
-  draftOnly: boolean;
-  /**
-   * A unit was added: the caller reads the region's rows again. The next context the row is given is read as those
-   * rows: an added unit the filters hide is said in a toast (AC-11c).
-   */
-  onAdded: (listingId: string) => void;
-  /** A block was pasted into the code input: the caller opens the paste preview (AC-5). */
-  onPasteBlock: (block: string[][]) => void;
-}
-
 /** What the row says after an Enter: the unit already listed, the add that failed, or the unit just added. */
 type RowMessage =
   | { kind: "listed"; listingId?: string }
   | { kind: "failed"; offline: boolean }
   | { kind: "added"; code: string }
   | null;
+
+/**
+ * What the row keeps when the region draws it in another place: the first unit of an empty grid moves it from the line
+ * under the empty words to the table's last row, a new mount of it (AC-3).
+ */
+export interface AddRowKept {
+  /** What the row last said. */
+  message: RowMessage;
+  /** Units added that the rows do not hold yet. */
+  waiting: readonly WaitingAdd[];
+  /** The input had the focus when a unit was added: a new mount of the row takes it back. */
+  refocus: boolean;
+}
+
+/** Where that is kept: the caller holds one for its grid, so it outlives a mount of the row. */
+export interface AddRowMemory {
+  read: () => AddRowKept;
+  write: (next: AddRowKept) => void;
+}
+
+export function newAddRowMemory(): AddRowMemory {
+  let kept: AddRowKept = { message: null, waiting: [], refocus: false };
+  return {
+    read: () => kept,
+    write: (next) => {
+      kept = next;
+    },
+  };
+}
+
+export interface AddRowProps {
+  /** The rows the region holds, the rows the filters leave and the columns shown (DataRegion's add-row slot). */
+  ctx: AddRowContext;
+  /** A team lead: Enter always opens the draft, where the list agent is chosen (AC-8). */
+  draftOnly: boolean;
+  /**
+   * A unit was added: the caller reads the region's rows again. Once the rows hold the unit, one the filters hide is
+   * said in a toast (AC-11c).
+   */
+  onAdded: (listingId: string) => void;
+  /** A block was pasted into the code input: the caller opens the paste preview (AC-5). */
+  onPasteBlock: (block: string[][]) => void;
+  /** Kept by the caller across the row's mounts; without one the row keeps its own. */
+  memory?: AddRowMemory;
+}
 
 /** A paste with a tab or a line break is a block, even one row (the paste preview's own rule, isBlock). */
 const BLOCK_PASTE = /[\t\r\n]/;
@@ -104,26 +135,37 @@ type Added =
   | { kind: "created"; id: string; code: string }
   | Extract<RowMessage, { kind: "listed" | "failed" }>;
 
-function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock }: AddRowProps) {
+function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: AddRowProps) {
+  const [own] = useState(newAddRowMemory);
+  const memory = given ?? own;
   const [typed, setTyped] = useState("");
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState<RowMessage>(null);
+  const [message, setMessage] = useState<RowMessage>(() => memory.read().message);
   const [busy, setBusy] = useState(false);
   // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
   const sending = useRef(false);
   const highlighted = useRef<Suggestion | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
-  // The context the add happened under; the first one after it holds the rows read again (AC-11c).
-  const current = useRef(ctx);
-  const waiting = useRef<{ id: string; code: string; since: AddRowContext } | null>(null);
+  const say = (next: RowMessage) => {
+    memory.write({ ...memory.read(), message: next });
+    setMessage(next);
+  };
+  // A new mount of the row after an add (the region moved it) takes the focus back, unless the person went elsewhere.
   useEffect(() => {
-    current.current = ctx;
-    const added = waiting.current;
-    if (!added || added.since === ctx) return;
-    waiting.current = null;
-    if (!ctx.shownIds.has(added.id))
+    if (!memory.read().refocus) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) input.current?.focus();
+  }, [memory]);
+  // The rows read again hold the units added: one the filters hide is said in a toast (AC-11c). A render with the rows
+  // the grid had before says nothing; the context is a new object on every render and is not the signal.
+  useEffect(() => {
+    const kept = memory.read();
+    const settled = settleAdded(kept.waiting, ctx);
+    if (settled.waiting.length === kept.waiting.length) return;
+    memory.write({ ...kept, waiting: settled.waiting, refocus: false });
+    for (const added of settled.hidden)
       notifyResult({ message: ADD_ROW_COPY.addedHidden(added.code) });
-  }, [ctx]);
+  }, [ctx, memory]);
 
   const { view, retry } = useUnitSearch(typed);
   const code = typed.trim();
@@ -133,7 +175,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock }: AddRowProps) {
 
   const type = (value: string) => {
     setTyped(value);
-    setMessage(null);
+    say(null);
     setOpen(value.trim() !== "");
   };
 
@@ -183,12 +225,17 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock }: AddRowProps) {
     const answer = await post(step.unit);
     sending.current = false;
     setBusy(false);
-    if (answer.kind !== "created") return setMessage(answer);
+    if (answer.kind !== "created") return say(answer);
     // Added: the row empties for the next code and keeps the focus (AC-3).
     setTyped("");
-    setMessage({ kind: "added", code: answer.code });
+    say({ kind: "added", code: answer.code });
     input.current?.focus();
-    waiting.current = { id: answer.id, code: answer.code, since: current.current };
+    const kept = memory.read();
+    memory.write({
+      ...kept,
+      waiting: [...kept.waiting, { id: answer.id, code: answer.code }],
+      refocus: true,
+    });
     onAdded(answer.id);
   }
 

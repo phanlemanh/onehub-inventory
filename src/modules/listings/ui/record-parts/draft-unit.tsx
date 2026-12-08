@@ -7,9 +7,9 @@
 // listed and none chosen, none gives the near group and the way to a unit made by hand. A chosen catalog unit reads its
 // tower, floor, living area and property sub type right under the input; a chosen pending unit reads its code and the
 // label PendingUnit; a unit already listed says so under the input with a link to that record, and nothing is saved.
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 
-import { DRAFT_SEED_PARAM, openRecordAddress } from "@/components/candidate/data-region";
+import { openRecordAddress, useDraftSeed } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
 import { Input } from "@/components/ui/input";
 import { formatArea } from "@/lib/format";
@@ -170,23 +170,20 @@ function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boole
   );
 }
 
-/** Row 12b: the code the draft was opened with from the add row (DRAFT_SEED_PARAM); empty for the plain draft. */
-const seedOfAddress = (): string =>
-  typeof window === "undefined"
-    ? ""
-    : (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
-
 /**
  * The unit part of the draft; an empty draft each time it opens and again when it closes. Opened with a code (row 12b),
  * the code input holds it and searches it as if the person had typed it: one unit is chosen by itself, several are
- * listed and none chosen.
+ * listed and none chosen. The code follows the address: Enter on another code in the add row beside the open draft
+ * types that code into the draft, and what the person filled in beside the unit stays (AC-4, AC-8).
  */
 export function DraftUnit({ labels }: DraftPartProps): ReactNode {
-  const [seed] = useState(seedOfAddress);
+  const seed = useDraftSeed();
   useEffect(() => {
     resetDraft();
-    if (seed) updateDraft((s) => typeCode(s, seed));
     return resetDraft;
+  }, []);
+  useEffect(() => {
+    if (seed) updateDraft((s) => typeCode(s, seed));
   }, [seed]);
   return <DraftUnitRows labels={labels} seeded={seed !== ""} />;
 }

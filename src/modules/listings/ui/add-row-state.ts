@@ -39,3 +39,25 @@ export function nextOnEnter(s: AddRowInput): AddRowStep {
   const sole = s.result && s.resultFor === code ? soleUnit(s.result, code, true) : null;
   return sole ? { kind: "post", unit: unitOf(sole) } : { kind: "draft", seed: code };
 }
+
+/** A unit the row added that the grid's rows do not hold yet: the page has not read the rows again. */
+export interface WaitingAdd {
+  id: string;
+  code: string;
+}
+
+/**
+ * Which added units the rows now hold, and which of those the filters hide (AC-11c). A unit the rows do not hold yet
+ * keeps waiting: the grid renders again with the rows it had before the page reads them again, and that render says
+ * nothing about the unit.
+ */
+export function settleAdded(
+  waiting: readonly WaitingAdd[],
+  rows: { rowIds: ReadonlySet<string>; shownIds: ReadonlySet<string> },
+): { waiting: WaitingAdd[]; hidden: WaitingAdd[] } {
+  const arrived = waiting.filter((added) => rows.rowIds.has(added.id));
+  return {
+    waiting: waiting.filter((added) => !rows.rowIds.has(added.id)),
+    hidden: arrived.filter((added) => !rows.shownIds.has(added.id)),
+  };
+}

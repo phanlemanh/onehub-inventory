@@ -171,9 +171,12 @@ export type RegionStatus = "ready" | "loading" | "error" | "partial" | "forbidde
 
 /**
  * Row 12b (them-can-tren-luoi): what the add row under the grid is told of the rows above it — the ids of the rows the
- * filters leave, and the fields of the columns shown, in the order the grid shows them.
+ * region holds, of the rows the filters leave, and the fields of the columns shown, in the order the grid shows them.
+ * A unit just added is in `rowIds` only once the rows were read again: before that the row cannot say the filters hide
+ * it.
  */
 export type AddRowContext = {
+  rowIds: ReadonlySet<string>;
   shownIds: ReadonlySet<string>;
   visibleFields: readonly FieldKey[];
 };
@@ -1881,7 +1884,11 @@ export function DataRegion({
         .filter((field) => columns.some((c) => c.field === field))
     : [];
   const addRowContent = addRow
-    ? addRow({ shownIds: new Set(shown.map((row) => row.id)), visibleFields: shownFields })
+    ? addRow({
+        rowIds: new Set(rows.map((row) => row.id)),
+        shownIds: new Set(shown.map((row) => row.id)),
+        visibleFields: shownFields,
+      })
     : null;
   let body: ReactNode;
   if (status === "forbidden") body = <RegionForbidden />;
@@ -2131,6 +2138,7 @@ export {
   openRecordAddress,
   openSeededDraftAddress,
   seededDraftHref,
+  useDraftSeed,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,

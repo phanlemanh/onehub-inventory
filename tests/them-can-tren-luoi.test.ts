@@ -4,7 +4,15 @@
 // command filters it. Every new measure has its two-way pair on the same fixture: a positive control that passes and a
 // break case (a small variant made in the test) that fails with the sentence pinned in
 // _acceptance/them-can-tren-luoi/evals.yaml.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createElement, type ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +29,10 @@ import {
   type RegionPaste,
 } from "@/components/candidate/data-region";
 import { PASTE_COPY } from "@/components/candidate/paste-copy";
+import {
+  openSeededDraftAddress as openSeededDraft,
+  useRecordAddress,
+} from "@/components/candidate/record-panel";
 import { LABELS } from "@/generated/labels";
 
 import { nearCodes } from "@/modules/catalog";
@@ -46,13 +58,14 @@ import { PasteAddDialog, type PasteColumn } from "@/modules/imports/ui";
 import type { DbClient } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { chooseUnit, EMPTY_DRAFT, setText } from "@/modules/listings/ui/record-parts/draft-rules";
-import { readDraft, resetDraft } from "@/modules/listings/ui/record-parts/draft-state";
+import { readDraft, resetDraft, updateDraft } from "@/modules/listings/ui/record-parts/draft-state";
 import { requestOf, type DraftRequest } from "@/modules/listings/ui/record-parts/draft-submit";
 import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/draft-unit";
 import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types";
 import { AddRow, InventoryGrid } from "@/modules/listings/ui";
+import { newAddRowMemory } from "@/modules/listings/ui/add-row";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
 import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
@@ -662,10 +675,13 @@ describe("add row slot", () => {
     const all = show();
     expect(all.ctx?.visibleFields).toEqual([CODE, TOWER, PRICE]);
     expect([...(all.ctx?.shownIds ?? [])].sort()).toEqual(["a", "b", "c"]);
+    expect([...(all.ctx?.rowIds ?? [])].sort()).toEqual(["a", "b", "c"]);
     cleanup();
     const narrowed = show({ hiddenAtFirst: [TOWER], initialFilters: { [CODE]: "1101" } });
     expect(narrowed.ctx?.visibleFields).toEqual([CODE, PRICE]);
     expect([...(narrowed.ctx?.shownIds ?? [])]).toEqual(["a"]);
+    // The rows the region holds, whatever the filters leave: how the add row knows the rows were read again.
+    expect([...(narrowed.ctx?.rowIds ?? [])].sort()).toEqual(["a", "b", "c"]);
   });
 
   it("no add row under the empty words on a phone width (AC-9)", () => {
@@ -838,6 +854,32 @@ describe("draft seed", () => {
     await vi.waitFor(() => expect(readDraft().chosen).toMatchObject({ upi: "UPI-7" }));
   });
 
+  it("a second code from the add row replaces the code of the open draft (round 1, AC-4)", async () => {
+    vi.stubGlobal("fetch", answerWith([]));
+    window.history.replaceState(null, "", seededDraftHref("/inventory", "", "A-01"));
+    render(createElement(DraftUnit, { labels: LABELS }));
+    const input = () => document.getElementById(DRAFT_INPUT_IDS.code) as HTMLInputElement;
+    expect(input().value).toBe("A-01");
+    act(() => updateDraft((s) => setText(s, "price", "4,2 tỷ")));
+    // The add row beside the open draft: Enter on another code moves the address, the draft stays mounted.
+    act(() => openSeededDraft("B-02"));
+    await waitFor(() => expect(input().value).toBe("B-02"));
+    expect(readDraft().code).toBe("B-02");
+    // As if the person had typed the code: what was filled in beside the unit stays.
+    expect(readDraft().price).toBe("4,2 tỷ");
+  });
+
+  it("closing the draft takes its code off the address", () => {
+    window.history.replaceState(null, "", seededDraftHref("/inventory", "?loc=1", "A-01"));
+    const { result } = renderHook(() => useRecordAddress());
+    expect(result.current.draftOpen).toBe(true);
+    act(() => result.current.closeDraft());
+    const left = new URLSearchParams(window.location.search);
+    expect(left.has("them")).toBe(false);
+    expect(left.has(DRAFT_SEED_PARAM)).toBe(false);
+    expect(left.get("loc")).toBe("1");
+  });
+
   it("the draft opened without a code starts empty", () => {
     vi.stubGlobal("fetch", answerWith([]));
     window.history.replaceState(null, "", draftHref("/inventory", ""));
@@ -953,7 +995,17 @@ describe("add row", () => {
       vi.mocked(openSeededDraftAddress).mockClear();
     });
 
-    const CTX: AddRowContext = { shownIds: new Set(["a"]), visibleFields: ["Listing.unitNumber"] };
+    const CTX: AddRowContext = {
+      rowIds: new Set(["a"]),
+      shownIds: new Set(["a"]),
+      visibleFields: ["Listing.unitNumber"],
+    };
+    /** The context once the page read the rows again: the region holds `held`, the filters leave `shown`. */
+    const readAgain = (held: string[], shown: string[]): AddRowContext => ({
+      ...CTX,
+      rowIds: new Set(["a", ...held]),
+      shownIds: new Set(["a", ...shown]),
+    });
     /** The catalog search and the add door; `post` answers the add (a thrown error is a dropped connection). */
     function serve(units: Record<string, FoundUnit[]>, post: () => Promise<Response>) {
       const posts: unknown[] = [];
@@ -1099,8 +1151,84 @@ describe("add row", () => {
       enter(field);
       await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-3"));
       expect(notified).not.toHaveBeenCalled();
-      rerender({ ...CTX, shownIds: new Set(["a"]) });
+      rerender(readAgain(["new-3"], []));
       expect(notified).toHaveBeenCalledWith({ message: ADD_ROW_COPY.addedHidden("A-01") });
+      // Said once: a later render says nothing more.
+      rerender(readAgain(["new-3"], []));
+      expect(notified).toHaveBeenCalledTimes(1);
+    });
+
+    it("a render before the rows are read again says nothing (round 1, AC-11c)", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ id: "new-5", code: "A-01" }, 201),
+      );
+      const { field, onAdded, rerender } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-5"));
+      // The grid renders again with the rows it had: a new context, the old rows.
+      rerender(readAgain([], []));
+      rerender(readAgain([], []));
+      expect(notified).not.toHaveBeenCalled();
+      // The rows read again hold the unit and the filters leave it: nothing to say.
+      rerender(readAgain(["new-5"], ["new-5"]));
+      expect(notified).not.toHaveBeenCalled();
+    });
+
+    it("the unit hidden by the filters is still said after renders with the old rows", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ id: "new-6", code: "A-01" }, 201),
+      );
+      const { field, onAdded, rerender } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-6"));
+      rerender(readAgain([], []));
+      expect(notified).not.toHaveBeenCalled();
+      rerender(readAgain(["new-6"], []));
+      expect(notified).toHaveBeenCalledTimes(1);
+      expect(notified).toHaveBeenCalledWith({ message: ADD_ROW_COPY.addedHidden("A-01") });
+    });
+
+    it("two units added before the rows are read again are each answered", async () => {
+      let next = 7;
+      const { fetch } = serve({ "A-01": [unit(1)], "A-02": [unit(2, "A-02")] }, () =>
+        json({ id: `new-${next}`, code: next === 7 ? "A-01" : "A-02" }, 201),
+      );
+      const { field, onAdded, rerender } = show();
+      await typeCode(field, fetch, "A-01");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-7"));
+      next = 8;
+      await typeCode(field, fetch, "A-02");
+      enter(field);
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-8"));
+      // Both arrive; the filters hide the first and leave the second.
+      rerender(readAgain(["new-7", "new-8"], ["new-8"]));
+      expect(notified).toHaveBeenCalledTimes(1);
+      expect(notified).toHaveBeenCalledWith({ message: ADD_ROW_COPY.addedHidden("A-01") });
+    });
+
+    it("the add row moved by the grid keeps what it said and the focus (round 1, AC-3)", async () => {
+      const { fetch } = serve({ "A-01": [unit(1)] }, () =>
+        json({ id: "new-9", code: "A-01" }, 201),
+      );
+      const memory = newAddRowMemory();
+      const first = show({ memory });
+      first.field.focus();
+      await typeCode(first.field, fetch, "A-01");
+      enter(first.field);
+      await waitFor(() => expect(first.onAdded).toHaveBeenCalledWith("new-9"));
+      // The first unit of an empty grid: the region draws the row in another place, a new mount of it.
+      cleanup();
+      const second = show({ memory, ctx: readAgain(["new-9"], ["new-9"]) });
+      expect(screen.getByText(ADD_ROW_COPY.added("A-01"))).toBeTruthy();
+      expect(document.activeElement).toBe(second.field);
+      expect(notified).not.toHaveBeenCalled();
+      // Positive control: a row mounted with no memory of an add takes no focus.
+      cleanup();
+      const plain = show({ ctx: readAgain(["new-9"], ["new-9"]) });
+      expect(document.activeElement).not.toBe(plain.field);
     });
 
     it("positive control: an added unit the grid shows gives no toast", async () => {
@@ -1111,7 +1239,7 @@ describe("add row", () => {
       await typeCode(field, fetch, "A-01");
       enter(field);
       await waitFor(() => expect(onAdded).toHaveBeenCalledWith("new-4"));
-      rerender({ ...CTX, shownIds: new Set(["a", "new-4"]) });
+      rerender(readAgain(["new-4"], ["new-4"]));
       expect(notified).not.toHaveBeenCalled();
     });
 

@@ -63,7 +63,7 @@ import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
-import { AddRow } from "./add-row";
+import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
@@ -369,10 +369,14 @@ export function InventoryGrid({
     () => new Set((customColumns ?? []).filter((c) => c.fieldKind).map((c) => c.code)),
     [customColumns],
   );
+  // The region draws the add row in another place once an empty grid gets its first row: what the row said, the units
+  // it waits for and its focus are kept here across that move (AC-3).
+  const [addRowMemory] = useState(newAddRowMemory);
   const addRowOf = canAdd
     ? (ctx: AddRowContext) => (
         <AddRow
           ctx={ctx}
+          memory={addRowMemory}
           draftOnly={draftOnly}
           onAdded={() => router.refresh()}
           onPasteBlock={(block) =>
