@@ -282,66 +282,61 @@ export default async function Page({ searchParams }: Props) {
           </>
         ) : null}
       </p>
-      {/* Row 16: units ticked on the grid go to a customer in one link; the grid alone for a role that may not send. */}
-      <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
-        <InventoryGrid
-          key={JSON.stringify(filters ?? null)}
-          savedViews={savedViews}
-          openView={openView}
-          viewLabels={viewLabels}
-          askWords={ASK_WORDS}
-          title={label("Listing")}
-          headers={headers}
-          customColumns={customColumns}
-          detailWords={{
-            furnished: RECORD_LABELS.parts.furnished,
-            legalStatus: RECORD_LABELS.parts.legalStatus,
-            financing: RECORD_LABELS.parts.financing,
-            occupantType: RECORD_LABELS.parts.occupantType,
-            furnishedValues: RECORD_LABELS.furnishedValues,
-            occupantValues: RECORD_LABELS.occupantValues,
-          }}
-          feeHeaders={FEE_HEADERS}
-          rows={rows}
-          listings={listings}
-          editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
-          state={
-            source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
-          }
-          live={live}
-          readFailed={source.kind === "unreadable"}
-          noActivate={noActivate}
-          emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
-          reloadLabel="Tải lại"
-          emptyLink={{
-            lead: "Có sẵn bảng trong Excel hay Google Sheet?",
-            word: label("ImportScreen"),
-            href: IMPORT_HREF,
-          }}
-          filters={filters}
-          addressFilters={
-            openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
-          }
-          geoTree={tree}
-          staleLinkNote={
-            stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined
-          }
-          unitAttributes={{
-            words: ATTRIBUTE_WORDS,
-            catalog: data ? catalogAttributesOf(data) : {},
-            look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
-            // Variant B of row 3h, for comparison at the scope gate: outside production only, like `?state=`.
-            more:
-              process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.columns]) === "five",
-          }}
-          fullRecord={{
-            records: data ? recordsOf(data, new Date()) : {},
-            labels: RECORD_LABELS,
-            keepers: data?.keepers,
-            draft: DRAFT_WORDS,
-          }}
-        />
-      </InventorySend>
+      <InventoryGrid
+        key={JSON.stringify(filters ?? null)}
+        savedViews={savedViews}
+        openView={openView}
+        viewLabels={viewLabels}
+        askWords={ASK_WORDS}
+        title={label("Listing")}
+        headers={headers}
+        customColumns={customColumns}
+        detailWords={{
+          furnished: RECORD_LABELS.parts.furnished,
+          legalStatus: RECORD_LABELS.parts.legalStatus,
+          financing: RECORD_LABELS.parts.financing,
+          occupantType: RECORD_LABELS.parts.occupantType,
+          furnishedValues: RECORD_LABELS.furnishedValues,
+          occupantValues: RECORD_LABELS.occupantValues,
+        }}
+        feeHeaders={FEE_HEADERS}
+        rows={rows}
+        listings={listings}
+        editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
+        state={
+          source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
+        }
+        live={live}
+        readFailed={source.kind === "unreadable"}
+        noActivate={noActivate}
+        emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
+        reloadLabel="Tải lại"
+        emptyLink={{
+          lead: "Có sẵn bảng trong Excel hay Google Sheet?",
+          word: label("ImportScreen"),
+          href: IMPORT_HREF,
+        }}
+        filters={filters}
+        addressFilters={
+          openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
+        }
+        geoTree={tree}
+        staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
+        unitAttributes={{
+          words: ATTRIBUTE_WORDS,
+          catalog: data ? catalogAttributesOf(data) : {},
+          look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
+          // Variant B of row 3h, for comparison at the scope gate: outside production only, like `?state=`.
+          more:
+            process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.columns]) === "five",
+        }}
+        fullRecord={{
+          records: data ? recordsOf(data, new Date()) : {},
+          labels: RECORD_LABELS,
+          keepers: data?.keepers,
+          draft: DRAFT_WORDS,
+        }}
+      />
     </>
   );
   // The record's owner part (row 13): the real door over /api/v1 when the page reads the database; on the sample company
@@ -360,7 +355,10 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {page}
+      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send. */}
+      <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
+        {page}
+      </InventorySend>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;
