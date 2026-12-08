@@ -30,9 +30,16 @@ export function xetTep(cu, moi) {
   return [];
 }
 
-/** Problems with the files the branch changed: empty when, outside _acceptance/, only the test file changed. */
+// The record's own design note and plan live under docs/superpowers/ by the kit's layout; they are part of the record
+// (the contract names the design note in `design_doc`), not a change to the product or its tools.
+const HO_SO_DOCS = [
+  "docs/superpowers/specs/2026-12-08-proof-gate-0023-timeout-design.md",
+  "docs/superpowers/plans/2026-12-08-proof-gate-0023-timeout.md",
+];
+
+/** Problems with the files the branch changed: empty when, outside the record, only the test file changed. */
 export function xetTepDoi(tep) {
-  const ngoai = tep.filter((t) => t !== FILE && !t.startsWith("_acceptance/"));
+  const ngoai = tep.filter((t) => t !== FILE && !t.startsWith("_acceptance/") && !HO_SO_DOCS.includes(t));
   return ngoai.length ? [`changed outside the test file: ${ngoai.join(", ")}`] : [];
 }
 
@@ -75,6 +82,7 @@ const caCase = [
   }, "budget on a case other than"],
   ["assertion", () => xetTep(cu, moi.replace('not.toContain("intake.yaml · -")', 'toBeDefined()')), "more than the budget line changed"],
   ["other-file", () => xetTepDoi([...tep, "vitest.config.ts"]), "changed outside the test file: vitest.config.ts"],
+  ["other-doc", () => xetTepDoi([...tep, "docs/superpowers/plans/2026-12-08-other.md"]), "changed outside the test file: docs/superpowers/plans/2026-12-08-other.md"],
 ];
 let hong = 0;
 for (const [ten, chay, mong] of caCase) {
