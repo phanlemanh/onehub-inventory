@@ -1,6 +1,6 @@
 # Hộp thư Zalo — phân tích và mẫu
 
-Phiên thảo luận ngày 2026-12-08, ngoài đợt macbook. Các cơ hội nối thêm Inventory với Zalo: [co-hoi.md](co-hoi.md). Trang này là phân tích của máy; lời chủ kho đã gõ nằm riêng ở
+Phiên thảo luận ngày 2026-12-08, ngoài đợt macbook. Mã bản mẫu bấm được nằm ở nhánh `claude/zalo-inbox-ban-mau` (đầu 879a731b), không ở main: bản mẫu là mã nên phải qua cổng nghiệm thu; khi thành hàng thật, hàng ấy lấy lại từ nhánh này. Các cơ hội nối thêm Inventory với Zalo: [co-hoi.md](co-hoi.md). Trang này là phân tích của máy; lời chủ kho đã gõ nằm riêng ở
 [quyet-dinh.md](quyet-dinh.md). Chưa có hàng lộ trình, chưa sửa mô hình nghiệp vụ hay bảng nhãn.
 
 ## 1. Bài toán
