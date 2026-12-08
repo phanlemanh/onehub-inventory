@@ -8,7 +8,7 @@ import { useInPhoneToolbar } from "@/components/candidate/phone-list";
 import { Badge } from "@/components/reui/badge";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { PermittedAction } from "@/modules/identity/ui";
 
@@ -74,57 +74,65 @@ export function ViewsButton({
         <span className="in-data-record-beside:sr-only">{words}</span>
       </PopoverTrigger>
       <PopoverContent align="end" data-slot="views-list">
-        <nav aria-label={copy.mine} className="flex flex-col gap-0.5">
+        {/* The list's heading: where the keyboard goes once its last view is removed (ledger row focus-after-action). */}
+        <div className="px-2">
+          <PopoverTitle>{copy.mine}</PopoverTitle>
+        </div>
+        <nav aria-label={copy.mine}>
           {list.length === 0 ? (
             <p data-slot="views-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
               {views === "unreadable" ? copy.unreadable : copy.empty}
             </p>
           ) : null}
-          {list.map((v) => {
-            const active = open?.id === v.id;
-            return (
-              <div
-                key={v.id}
-                data-slot="views-item"
-                className="group/view flex min-w-0 items-center gap-1"
-              >
-                <Link
-                  href={savedViewHref(v.id)}
-                  aria-current={active ? "true" : undefined}
-                  className={cn(
-                    "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
-                    active && "bg-accent font-medium",
-                  )}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-                      return;
-                    // Pressing the open view again opens it afresh, unsaved changes dropped (row 2c).
-                    if (active) place.reopen();
-                    setShown(false);
-                  }}
+          <ul className="flex flex-col gap-0.5">
+            {list.map((v) => {
+              const active = open?.id === v.id;
+              return (
+                <li
+                  key={v.id}
+                  data-slot="views-item"
+                  className="group/view flex min-w-0 items-center gap-1"
                 >
-                  <span className="truncate">{v.name}</span>
-                  {active && changed ? (
-                    <Badge
-                      data-slot="place-changed"
-                      variant="warning-light"
-                      className="ml-auto shrink-0"
-                    >
-                      {copy.changed}
-                    </Badge>
-                  ) : null}
-                </Link>
-                <PermittedAction action="removeView">
-                  <SavedViewMenu
-                    id={v.id}
-                    name={v.name}
-                    taken={names.filter((n) => n !== v.name)}
-                    labels={labels}
-                  />
-                </PermittedAction>
-              </div>
-            );
-          })}
+                  <Link
+                    href={savedViewHref(v.id)}
+                    aria-current={active ? "true" : undefined}
+                    // A name cut on one line shows whole on hover, as in the second column of 2c.
+                    title={v.name}
+                    className={cn(
+                      "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                      active && "bg-accent font-medium",
+                    )}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+                        return;
+                      // Pressing the open view again opens it afresh, unsaved changes dropped (row 2c).
+                      if (active) place.reopen();
+                      setShown(false);
+                    }}
+                  >
+                    <span className="truncate">{v.name}</span>
+                    {active && changed ? (
+                      <Badge
+                        data-slot="place-changed"
+                        variant="warning-light"
+                        className="ml-auto shrink-0"
+                      >
+                        {copy.changed}
+                      </Badge>
+                    ) : null}
+                  </Link>
+                  <PermittedAction action="removeView">
+                    <SavedViewMenu
+                      id={v.id}
+                      name={v.name}
+                      taken={names.filter((n) => n !== v.name)}
+                      labels={labels}
+                    />
+                  </PermittedAction>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       </PopoverContent>
     </Popover>

@@ -37,22 +37,13 @@ const COPY = FRAME_COPY.secondColumn;
  * the grid and the saved views to the toolbar's «Góc nhìn» button. The settings entry keeps its two groups (row IA-1).
  */
 export function navFor({
-  savedViews,
   geography,
 }: {
-  savedViews?: NavSection | null;
   geography?: readonly NavSection[] | null;
 } = {}): NavItem[] {
   return NAV.map((item) => {
     if (item.href === "/inventory") {
-      return {
-        ...item,
-        sections: [
-          ...(item.sections ?? []),
-          ...(geography ?? []),
-          ...(savedViews ? [savedViews] : []),
-        ],
-      };
+      return { ...item, sections: [...(item.sections ?? []), ...(geography ?? [])] };
     }
     return item;
   });
