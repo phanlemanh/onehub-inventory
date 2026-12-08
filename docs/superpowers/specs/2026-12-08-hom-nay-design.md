@@ -77,8 +77,8 @@ Hàng để lại `design/patterns/hom-nay.md` (họ đề xuất `hom-nay`, H�
 
 ## 4. Câu hỏi cho chủ kho (Cổng Phạm vi)
 
-Sáu câu ở hợp đồng, mục «Câu hỏi cho chủ kho»: Hỏi-1 dáng màn · Hỏi-2 ngưỡng cố định · Hỏi-3 Không nghe máy ·
-Hỏi-4 khe đáy hồ sơ · Hỏi-5 chỗ đặt mã · Hỏi-6 nhóm khuôn.
+Tám câu ở hợp đồng, mục «Câu hỏi cho chủ kho»: Hỏi-1 dáng màn · Hỏi-2 ngưỡng cố định · Hỏi-3 Không nghe máy ·
+Hỏi-4 khe đáy hồ sơ · Hỏi-5 chỗ đặt mã · Hỏi-6 nhóm khuôn · Hỏi-7 mốc đếm ngày · Hỏi-8 ba lối Đã cọc / bán và trạng thái đích.
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 

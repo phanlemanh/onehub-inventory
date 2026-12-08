@@ -74,8 +74,8 @@ Theo vai `ListAgent` (Đầu chủ) và ô `updateListing` của bảng quyền 
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| today | được — danh sách căn mình giữ; ghi kết quả | không — câu «dành cho Đầu chủ» | không — câu «dành cho Đầu chủ» (Hôm nay của Trưởng nhóm ở L8) | không — câu «dành cho Đầu chủ» |
-| inventory | được — nút «Ghi cuộc gọi» ở đáy hồ sơ căn mình giữ | không | không (trừ khi chính họ giữ căn) | không |
+| today | được — danh sách căn mình giữ; ghi kết quả | chặn — câu «dành cho Đầu chủ», không lộ căn nào | chặn — câu «dành cho Đầu chủ» (Hôm nay của Trưởng nhóm ở L8) | chặn — câu «dành cho Đầu chủ» |
+| inventory | được — nút «Ghi cuộc gọi» ở đáy hồ sơ căn Đang bán mình giữ | chặn — không có nút ở đáy hồ sơ | chặn — không có nút, trừ khi chính họ giữ căn | chặn — không có nút ở đáy hồ sơ |
 
 ## Đường đo
 

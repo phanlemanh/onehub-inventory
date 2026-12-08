@@ -1,0 +1,104 @@
+{
+ "feature_plain": "Đầu chủ mở Hôm nay, thấy những căn mình giữ có giá đứng yên từ 10 ngày, gọi chủ nhà rồi ghi chủ nhà nói gì; trên điện thoại một chạm «Gọi» mở số và mở sẵn ngăn ghi kết quả.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện danh sách «Nên gọi điều chỉnh giá» gồm căn Đang bán của chính Đầu chủ, giá đứng yên từ 10 ngày, căn giữ lâu nhất đứng đầu, mỗi dòng có lý do «Giá giữ N ngày», giá và một nút «Ghi cuộc gọi»."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ chỉ cho Đầu chủ thấy căn của chính mình trong sàn của mình; người không phải Đầu chủ thấy câu «Hôm nay dành cho Đầu chủ»."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ mở ngăn bốn kết quả Hạ giá · Giữ giá · Đã cọc / bán · Không nghe máy, chọn được bằng phím; Esc đóng mà không ghi gì."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho «Hạ giá» hiện «Hiểu là …» trước khi lưu, hỏi lại khi giá lệch hơn 20%, không lưu khi giá không đổi; căn rời danh sách sau khi lưu."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho «Giữ giá» ghi là vừa xác nhận với chủ nhà; căn rời danh sách và quay lại sau 10 ngày nếu không có gì đổi."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho «Đã cọc / bán» hỏi thêm ba lối (Đã cọc, Sàn mình bán, Chủ bán nơi khác) và đổi trạng thái căn tương ứng; «Sàn mình bán» bắt buộc giá chốt."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ cho «Gọi» trên điện thoại mở số chủ nhà (có ghi vết), gọi điện và mở sẵn ngăn kết quả, giữ ngăn khi quay lại từ cuộc gọi; căn chưa có số hay mất mạng thì nói rõ."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ có nút «Ghi cuộc gọi» ở đáy hồ sơ căn Đang bán, chỉ cho Đầu chủ đang giữ căn ấy, mở cùng ngăn kết quả."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có đủ trạng thái đang tải, trống («Hôm nay không còn việc» kèm «Mở Bảng hàng»), lỗi có «Thử lại»; lưu bị từ chối thì ngăn giữ nguyên lựa chọn."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ để lại nhóm khuôn của màn Hôm nay cho các màn hàng đợi sau theo, qua được kiểm tra trợ năng sáng và tối ở bốn khổ, không chữ viết cứng."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm bốn nhóm việc khác của Quỹ hàng và Hôm nay riêng cho Đầu khách, Trưởng nhóm (hàng L8, L2)."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG cho sàn chỉnh ngưỡng 7–14 ngày ở hàng này — Hỏi-2."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG lưu «Không nghe máy», không đếm lần gọi, không ghi chú cuộc gọi — Hỏi-3, phần lưu về hàng 14a."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG làm màn lúc gọi trên máy tính (hàng 14a) và dải giá, giá đáy (hàng 14b)."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG ghi khi mất mạng, không bản đọc ngoại tuyến."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG gợi ý mức hạ giá, không xếp ưu tiên bằng AI."
+  }
+ ],
+ "scope_plain": "Những phần hàng này để ngoài, mỗi phần nêu hàng nào nhận:",
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Mốc đếm ngày có hai cách đều đứng được (lần muộn hơn giữa đặt giá và xác nhận, hay chỉ lần xác nhận); khác nhau ở giá đổi không qua cuộc gọi. Đã chuyển thành Hỏi-7 cho anh chọn."
+  },
+  {
+   "i": 1,
+   "p": "Cách ghép ba lối «Đã cọc / bán» sang trạng thái căn chưa có căn cứ quyết; nhãn «Ngừng bán» sai từ điển. Đã chuyển thành Hỏi-8, nhãn sửa thành «Ngừng hẳn»."
+  },
+  {
+   "i": 2,
+   "p": "Bộ đo luật vào danh sách thiếu ca căn chỉ có một trong hai mốc ngày. Đã thêm 6 ca và một lượt phá thử."
+  },
+  {
+   "i": 3,
+   "p": "Nút đáy hồ sơ chưa nói rõ trạng thái nào có nút, và bộ đo chỉ thử hai trạng thái. Đã chốt chỉ căn Đang bán, bộ đo quét đủ sáu trạng thái."
+  },
+  {
+   "i": 4,
+   "p": "Ngăn kết quả giữ qua cuộc gọi chưa nói giữ gì trên máy. Đã chốt chỉ giữ mã căn và lối đang chọn, có ca đo không có số chủ nhà trong phiên."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Giả định: một Đầu chủ giữ tối đa vài trăm căn, danh sách đọc một lần tối đa 500 dòng; chưa đo trên dữ liệu thật."
+  },
+  {
+   "i": 1,
+   "p": "Giả định: căn chưa từng có ngày đặt giá hay ngày xác nhận tính là giữ đủ lâu, hiện «Chưa từng xác nhận giá» như Quỹ hàng."
+  }
+ ]
+}

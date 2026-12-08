@@ -41,9 +41,9 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/app/(app)/page.tsx, src/modules/workspace/**]
-    steps: >-
-      Đăng nhập Đầu chủ trên Postgres dãy L có dữ liệu mẫu (ba căn mình giữ giá đứng 9, 12, 30 ngày; một căn người khác giữ),
-      mở / ở 1024 và 1440, sáng và tối; chụp khung «Nên gọi điều chỉnh giá».
+    steps:
+      - "Đăng nhập Đầu chủ trên Postgres dãy L có dữ liệu mẫu: ba căn mình giữ giá đứng 9, 12, 30 ngày; một căn người khác giữ"
+      - "Mở / ở 1024 và 1440, sáng và tối; chụp khung «Nên gọi điều chỉnh giá»"
     expected: "khung có tên và số đếm 2; dòng 30 ngày trên dòng 12 ngày; mỗi dòng có tên căn, «Giá giữ N ngày», giá kèm điều kiện phí, đúng một nút «Ghi cuộc gọi»; không có căn 9 ngày, không có căn người khác"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
@@ -105,9 +105,10 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/modules/workspace/**]
-    steps: >-
-      Trên Hôm nay 1440 sáng, bấm «Ghi cuộc gọi» ở một dòng, chọn «Hạ giá» và gõ «2ty95», chụp; quay lại chọn «Đã cọc / bán»,
-      chụp bước hỏi thêm; chọn «Sàn mình bán», chụp ô giá chốt và ngày.
+    steps:
+      - "Trên Hôm nay 1440 sáng, bấm «Ghi cuộc gọi» ở một dòng, chọn «Hạ giá» và gõ «2ty95», chụp"
+      - "Quay lại chọn «Đã cọc / bán», chụp bước hỏi thêm"
+      - "Chọn «Sàn mình bán», chụp ô giá chốt và ngày"
     expected: "ngăn mang tên căn; «Hiểu là: 2 950 000 000 ₫ (2,95 tỷ)»; bước hỏi thêm có ba lối đánh số 1–3; «Sàn mình bán» có ô giá chốt bắt buộc và ngày mặc định hôm nay"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
@@ -125,7 +126,9 @@ evals:
     executor: ui-check
     layer: ui-observed
     paths: [src/modules/workspace/**]
-    steps: Mở / ở 360 và 414 sáng và tối với Đầu chủ có hai việc; chụp danh sách thẻ, rồi bấm «Gọi» ở thẻ đầu và chụp ngăn kết quả.
+    steps:
+      - "Mở / ở 360 và 414 sáng và tối với Đầu chủ có hai việc; chụp danh sách thẻ"
+      - "Bấm «Gọi» ở thẻ đầu và chụp ngăn kết quả"
     expected: "mỗi việc là thẻ hai tầng (tên căn trên, «lý do · giá» dưới) với một nút «Gọi»; sau khi bấm, ngăn «Kết quả cuộc gọi» của đúng căn ấy đang mở"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
