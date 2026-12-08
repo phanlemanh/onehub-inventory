@@ -1,110 +1,135 @@
+---
+feature_slug: lich-su-cua-can
+round: 3
+---
+
+# Review findings: lich-su-cua-can
+
 ## Trong hợp đồng
 
-- **History stays on «Đang tải…» forever after going offline then back online** — `src/modules/listings/ui/record-parts/history.tsx:159` · medium · AC: AC-9
-  `useHistory` starts in state `loading`. If the device is offline when the record mounts, the effect returns early without fetching (`if (!reads || offlineNow()) return;`), and the hook shows offline only through the render-time check at line 181 (`if (reads && offlineNow()) return [{ state: "offline" }, retry];`). The effect's dependencies are `[listingId, tick, again, reads]` and do not include the network state, and no `online` listener exists. So when the network comes back and the record renders again for any other reason, the hook returns the stored `{ state: "loading" }` with no request in flight. After 1 s the region shows «Đang tải lịch sử…» and never leaves it. The loading state has no «Thử lại» button, so the person cannot recover except by saving something (which changes `tick`) or reopening the record. This is the hidden-fallback failure AC-9 asks to avoid: none of the four states (loading, offline, failed with retry, ready) is reached correctly. Fix: when the effect skips because the device is offline, store `{ state: "offline" }`; or add an online listener or online state to the dependencies so the read runs again.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **A listing added by hand that takes an earlier listing's details gets no «Tạo lần chào» event**
-  Người dùng thấy gì: Khi người dùng thêm tay một lần chào và chọn lấy lại thông tin từ lần chào cũ đã đóng, lịch sử của lần chào mới không có dòng «Tạo lần chào». Hồ sơ còn báo sai rằng việc trước ngày đó chưa được ghi.
-  Căn cứ: Chỉ sai ở một đường thêm tay hẹp, không mất dữ liệu của ai, nhưng dòng báo sai dễ gây hiểu lầm; việc này thuộc hàng thêm căn tay nên nên làm trong hàng đó.
-  file: `src/modules/listings/create.ts`
-  severity: medium
-  Đề xuất: new-contract
-
-- **The five event-kind titles are typed into src/ instead of coming from ontology/labels.yaml**
-  Người dùng thấy gì: Năm tên việc trong lịch sử (Tạo lần chào, Đổi giá...) đang viết cứng nên một sàn không tự đổi tên các việc này được như các chữ khác của sản phẩm.
-  Căn cứ: Người dùng vẫn thấy đúng chữ và không mất dữ liệu; chỉ hạn chế việc đổi tên theo sàn, sửa sau vẫn rẻ và không gấp.
-  file: `src/modules/listings/ui/history-copy.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **ListingEvent is not listed under the listings module's `owns` in architecture/modules.yaml**
-  Người dùng thấy gì: Người dùng không thấy gì khác; chỉ là sổ ghi nhóm mã nguồn nào giữ khái niệm lịch sử chưa được cập nhật.
-  Căn cứ: Không ảnh hưởng người dùng hay dữ liệu, chỉ là hồ sơ nội bộ lệch; sửa lúc nào cũng rẻ.
-  file: `architecture/modules.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **An inserted JSDoc block leaves RECORD_LABELS' doc comment stranded**
-  Người dùng thấy gì: Người dùng không thấy khác biệt nào; chỉ một dòng chú thích trong mã nằm sai chỗ.
-  Căn cứ: Không có hậu quả nào với người dùng hay dữ liệu, nên không đáng mở thêm việc.
-  file: `src/app/(app)/inventory/page.tsx`
-  severity: low
-  Đề xuất: wont-fix
-
-- **A listing added from a closed listing (row 12 reuse) gets no «Tạo lần chào» event**
-  Người dùng thấy gì: Một lần chào thêm tay có chọn lấy lại từ lần chào cũ bắt đầu lịch sử mà không có dòng «Tạo lần chào», và hồ sơ báo sai là việc trước ngày đó chưa được ghi.
-  Căn cứ: Chỉ gặp ở đường thêm tay có lấy lại, không mất dữ liệu nhưng lịch sử thiếu và có dòng báo sai; nên sửa trong hàng thêm căn tay vì sửa rẻ.
+- **Row 12's 'reuse' add path writes no «Created» event, so it bypasses the single event writer**
+  Người dùng thấy gì: Khi Đầu chủ thêm tay một lần chào mới từ lần chào đã đóng của cùng căn, lịch sử không có dòng «Tạo lần chào». Hồ sơ còn báo sai là việc trước ngày nào đó chưa được ghi.
+  Căn cứ: Lỗi làm lịch sử thiếu và hiện thông báo gây hiểu nhầm, nhưng không mất dữ liệu giá hay trạng thái. Việc thêm tay thuộc hàng 12 nên sửa cùng hàng đó là rẻ nhất.
   file: `src/modules/listings/create.ts`
   severity: high
   Đề xuất: new-contract
 
-- **Shape 2 (hand-written break): the DB test pha-thu-khong-ep-rls runs a different break from the break file it is named after**
-  Người dùng thấy gì: Người dùng không bị ảnh hưởng ngay; bài thử cách ly giữa các sàn đo một lỗi mạnh hơn lỗi mà tên bài nói, nên có thể bỏ sót một kiểu hỏng nhẹ hơn.
-  Căn cứ: Chỉ làm bài kiểm tra kém chặt, sản phẩm vẫn chạy đúng; một bộ kiểm khác đã đo lỗi thật nên rủi ro thấp.
-  file: `tests/db/lich-su-cua-can.db.test.ts`
+- **A listing added by hand from an earlier closed listing (row 12 reuse) never gets its «Tạo lần chào» event**
+  Người dùng thấy gì: Lần chào thêm tay từ lần chào cũ đã đóng không có dòng «Tạo lần chào» trong lịch sử, và hồ sơ báo nhầm là việc trước ngày nào đó chưa được ghi.
+  Căn cứ: Lịch sử thiếu một dòng và có thông báo sai, nhưng giá và trạng thái vẫn đúng. Thuộc đường thêm tay của hàng 12 nên xử lý ở đó.
+  file: `src/modules/listings/create.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **New entity ListingEvent has no owning module in architecture/modules.yaml**
+  Người dùng thấy gì: Người dùng không thấy khác biệt nào. Chỉ là sổ kiến trúc chưa ghi module nào giữ khái niệm lịch sử, nên người sau có thể khó tìm chỗ đặt luật.
+  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu. Sửa sau rất rẻ, chỉ là một dòng khai báo.
+  file: `architecture/modules.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (claims a class, checks only some cases): mot-cho-ten-viec checks 4 of the 5 event names, and only in double quotes**
-  Người dùng thấy gì: Người dùng chưa thấy lỗi; bài kiểm tra chỉ canh bốn trong năm loại việc nên sau này có thể lọt một chỗ định nghĩa trùng loại «Tạo lần chào».
-  Căn cứ: Không có hậu quả hiện tại, chỉ là lưới an toàn thưa; bổ sung sau rẻ.
-  file: `src/modules/listings/events.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 4 (negative assertion with no positive control): phap-ly-co-ten-khong-ra checks the read with not.toContain only and never checks its status or content**
-  Người dùng thấy gì: Người dùng chưa gặp vấn đề; bài kiểm tra không chứng minh được lịch sử trả về đủ nội dung nên có thể xanh dù lịch sử trống hay lỗi.
-  Căn cứ: Không phải lỗi sản phẩm hiện có, chỉ là bài thử lỏng; sửa sau rẻ.
-  file: `tests/db/lich-su-cua-can.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 1 (measures a stand-in, not the output): bon-trang-thai clicks a button the test made itself, not the record's «Hỏi đầu chủ»**
-  Người dùng thấy gì: Người dùng chưa gặp lỗi; bài thử không chứng minh nút «Hỏi đầu chủ» thật vẫn bấm được khi vùng lịch sử đang hiện.
-  Căn cứ: Chỉ là bằng chứng kiểm thử yếu, không có triệu chứng thật; kiểm tay hoặc bài trình duyệt bù được.
-  file: `src/modules/listings/ui/record-parts/history.test.tsx`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 5 (claims a matrix, checks only some cells): dong-nam-loai pins the role on only 2 of 5 lines**
-  Người dùng thấy gì: Người dùng chưa thấy lỗi; bài thử chỉ kiểm vai người làm trên hai trong năm dòng lịch sử.
-  Căn cứ: Rủi ro thấp, không mất dữ liệu; thêm kiểm sau rất rẻ.
-  file: `src/modules/listings/ui/record-parts/history.test.tsx`
+- **Client casts the /events response without validating it, and an unknown kind crashes the history part**
+  Người dùng thấy gì: Nếu máy chủ trả về loại việc lạ hoặc dữ liệu hỏng, hồ sơ căn có thể bị lỗi trắng thay vì chỉ báo «Không tải được lịch sử».
+  Căn cứ: Chỉ xảy ra khi máy chủ và giao diện lệch phiên bản, hiếm gặp. Người dùng tải lại là xong và không mất dữ liệu.
+  file: `src/modules/listings/ui/record-parts/history.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 4 (inequality only, no pinned value): actorOf is checked only with not.toBe**
-  Người dùng thấy gì: Người dùng chưa thấy lỗi; bài thử chưa khẳng định chắc vai nào được hiện khi người làm có nhiều vai.
-  Căn cứ: Hậu quả rất nhẹ và sửa chỉ là siết một dòng kiểm, không đáng mở việc riêng.
-  file: `src/modules/listings/ui/record-parts/history.test.tsx`
+- **recordWords was inserted between RECORD_LABELS and its JSDoc, so that comment now sits orphaned above recordWords's own JSDoc**
+  Người dùng thấy gì: Người dùng không thấy gì. Chỉ là một chú thích đặt lệch chỗ trong mã.
+  Căn cứ: Không có hậu quả với người dùng, chỉ hơi khó đọc mã. Sửa không đáng một vòng riêng.
+  file: `src/app/(app)/inventory/page.tsx`
   severity: low
   Đề xuất: wont-fix
 
-- **Shape 4 (negative scan with no control): trang-khach-khong-viec scans the sharing source with a regex and expects [], with nothing showing the regex can catch anything**
-  Người dùng thấy gì: Người dùng chưa gặp lỗi; bài thử canh trang khách không lộ lịch sử có thể xanh dù quét sai, nên khó chắc là trang khách thật sự sạch.
-  Căn cứ: Nếu sai thì lộ nội dung nội bộ cho khách là nặng, nhưng hiện chưa có dấu hiệu lộ; chỉ bài thử cần siết, sửa rẻ.
+- **Shape 2 (fixture viết tay thay vì lấy từ tệp đã commit): ca pha-thu-khong-ep-rls tự viết câu phá khác với tệp phá đã commit**
+  Người dùng thấy gì: Bài thử kiểm tra việc cách ly giữa các sàn đo một kiểu hỏng khác với kiểu đã nêu. Nếu sau này ai bỏ cơ chế ép cách ly đúng kiểu đó, bài có thể không báo đỏ.
+  Căn cứ: Không làm người dùng thấy lỗi ngay, chỉ giảm độ tin của lưới an toàn. Nhưng cách ly giữa các sàn là điều rất quan trọng nên nên ghi lại để chỉnh khi có dịp.
+  file: `tests/db/lich-su-cua-can.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 2 (fixture viết tay): ô bon-trang-thai kiểm một nút do bài tự dựng thay cho nút «Hỏi đầu chủ» thật của hồ sơ**
+  Người dùng thấy gì: Bài thử nói nút «Hỏi đầu chủ» vẫn bấm được khi lịch sử đang tải hay lỗi, nhưng thực ra thử một nút giả. Nếu lịch sử làm hỏng nút thật ở trạng thái khác, bài có thể không bắt được.
+  Căn cứ: Chưa có bằng chứng người dùng bị ảnh hưởng, và bài chạy trình duyệt thật đã đo trạng thái lỗi. Rủi ro thấp, sửa bài thử khá rẻ.
+  file: `src/modules/listings/ui/record-parts/history.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 3 (assert có mặt thay cho quan hệ): chua-gan-can sắp xếp listingNumber rồi chỉ so tập [1,2]**
+  Người dùng thấy gì: Bài thử không phân biệt được nếu «Lần chào 1» và «Lần chào 2» bị gắn nhầm cho nhau. Lịch sử của căn có hai lần chào có thể ghi sai số mà bài vẫn xanh.
+  Căn cứ: Nếu sai thì người dùng đọc nhầm việc thuộc lần chào nào, nhưng dữ liệu gốc không mất. Hiện chưa thấy lỗi thật.
+  file: `tests/db/lich-su-cua-can.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 4 (assertion âm tính đứng một mình): phía đọc của phap-ly-co-ten-khong-ra không kiểm status, không có đối chứng dương**
+  Người dùng thấy gì: Bài thử khẳng định lịch sử không lộ tên hay số điện thoại, nhưng nếu cửa đọc trả lỗi thì bài vẫn xanh vì không có gì để lộ. Điều hứa về không lộ thông tin cá nhân chưa được đo chắc.
+  Căn cứ: Lộ thông tin cá nhân sẽ nặng, nhưng chưa có dấu hiệu nó xảy ra, vì dữ liệu pháp lý đã không được lưu chữ tự do. Thêm một kiểm chứng dương là rẻ.
+  file: `tests/db/lich-su-cua-can.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 5 (tuyên cả lớp, chỉ đo vài điểm): dong-nam-loai tuyên 5 dòng × (chữ việc, chi tiết, vai, lúc) nhưng chỉ ghim vai ở 2 dòng**
+  Người dùng thấy gì: Trong năm dòng lịch sử mẫu, chỉ hai dòng được kiểm chắc chữ vai người làm. Ba dòng còn lại nếu hiện sai vai thì bài vẫn xanh.
+  Căn cứ: Nhẹ: nếu sai thì chỉ hiện nhầm nhãn vai trên dòng lịch sử, không mất dữ liệu. Bổ sung bài thử rẻ nhưng không gấp.
+  file: `src/modules/listings/ui/record-parts/history.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 5 (tuyên cả lớp, chỉ đo vài điểm): mot-cho-ten-viec tuyên năm loại việc nhưng danh sách quét chỉ có bốn**
+  Người dùng thấy gì: Người dùng không thấy gì. Bài kiểm tra việc đặt tên loại việc ở một nơi bỏ sót loại «Tạo lần chào».
+  Căn cứ: Chỉ làm lưới an toàn của mã hơi thủng, không ảnh hưởng người dùng. Hiện không có chỗ nào dựng trùng tên.
+  file: `src/modules/listings/events.test.ts`
+  severity: medium
+  Đề xuất: wont-fix
+
+- **Shape 2 (fixture viết tay): phía 'không đổi' của ba đường trạng thái đưa vào eventsOf một listing tự dựng mà không đường ghi nào tạo ra**
+  Người dùng thấy gì: Người dùng không thấy gì. Ba ca thử «không đổi gì» dùng dữ liệu dựng tay, nên đo ít ý nghĩa.
+  Căn cứ: Không ảnh hưởng người dùng, và đường thật đã từ chối lần lưu không đổi. Sửa không mang thêm giá trị đáng kể.
+  file: `src/modules/listings/events.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Shape 5 (tuyên cả lớp, chỉ đo vài điểm): ô 'lưu' của duong-ghi-102-o chỉ so một khoá của change**
+  Người dùng thấy gì: Bài thử ở tầng cơ sở dữ liệu chỉ kiểm giá chốt khi đánh dấu Đã bán, chưa kiểm ngày chốt. Nếu ngày chốt bị ghi sai vào lịch sử thì bài này không bắt.
+  Căn cứ: Ngày chốt đã có ca thử ở tầng thấp hơn nên rủi ro thấp. Bổ sung chỉ là mở rộng bài thử.
   file: `tests/db/lich-su-cua-can.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 1 (reads instructions or source, not output): the 'paid' case of them-can-canh-noi greps the 3c test's source text**
-  Người dùng thấy gì: Người dùng không bị ảnh hưởng; bài thử chỉ kiểm chữ trong tệp thử khác chứ chưa chắc ca đó thật sự chạy.
-  Căn cứ: Không có hậu quả với người dùng và có bài khác đo hành vi thật, nên chấp nhận và ghi vết.
+- **Shape 4 (assertion âm tính đứng một mình): trang-khach-khong-viec khẳng định danh sách vai rỗng mà không có đối chứng dương**
+  Người dùng thấy gì: Bài thử khẳng định trang cho khách không đọc được lịch sử, nhưng truy vấn kiểm tra chưa từng được chứng minh là tìm ra được quyền đọc khi nó có thật. Nếu truy vấn hỏng thì bài xanh rỗng.
+  Căn cứ: Việc lộ lịch sử nội bộ ra khách là điều nghiêm trọng, nhưng chưa có dấu hiệu nó xảy ra. Thêm đối chứng là rẻ nên nên ghi lại.
+  file: `tests/db/lich-su-cua-can.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 4 (assertion âm tính đứng một mình): actorOf chỉ khẳng định 'khác nhau', không ghim vai đứng đầu theo thứ tự hợp đồng**
+  Người dùng thấy gì: Bài thử không đảm bảo người có nhiều vai được hiện đúng vai đứng đầu. Có thể hiện nhầm vai mà bài vẫn xanh.
+  Căn cứ: Nếu sai chỉ hiện nhãn vai khác trên dòng lịch sử, không mất dữ liệu. Nhẹ và sửa bài thử rẻ.
+  file: `src/modules/listings/ui/record-parts/history.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 1 (đo chỉ dẫn thay vì đầu ra): ca 'paid: row 3c' grep mã nguồn tệp test thay vì đo kết quả của nó**
+  Người dùng thấy gì: Người dùng không thấy gì. Bài thử chỉ kiểm có hai ca thử về thêm và chuyển căn nằm trong tệp, không kiểm chúng chạy xanh.
+  Căn cứ: Không ảnh hưởng người dùng, và hai ca thật đã có chạy riêng. Sửa tốn công cho lợi ích nhỏ.
   file: `tests/them-can-canh-noi.test.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Shape 4 (negative with no positive control on side B): cach-ly.sql case 36 says «Company B: sees its own event only» but only checks that B sees none of A's**
-  Người dùng thấy gì: Người dùng chưa gặp lỗi; bài thử cách ly chưa chứng minh sàn B đọc được việc của chính mình.
-  Căn cứ: Chỉ là bài thử thiếu một nửa, không có triệu chứng thật; thêm một dòng kiểm sau là rẻ.
-  file: `db/tests/cach-ly.sql`
+- **Shape 5 (tuyên cả lớp, chỉ đo vài điểm): doi-gia-hien-lich-su được tuyên chạy ở bốn khổ nhưng bị skip ở 768**
+  Người dùng thấy gì: Ca thử đổi giá rồi thấy lịch sử cập nhật chỉ chạy ở hai khổ lớn, bỏ khổ 768. Nếu lỗi chỉ xảy ra ở khổ máy tính bảng thì có thể lọt.
+  Căn cứ: Ô sửa giá đã chỉ có từ 768 nhưng ca vẫn bỏ khổ này, nên có khe hở nhỏ. Nếu có lỗi thì người dùng tải lại là thấy, không mất dữ liệu.
+  file: `tests/e2e-db/lich-su-cua-can.spec.ts`
   severity: low
   Đề xuất: known-limits
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

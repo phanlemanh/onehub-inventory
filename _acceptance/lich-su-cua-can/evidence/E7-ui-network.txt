@@ -1,1 +1,1 @@
-n-a (driver): playwright test, no network dump
+n-a (driver): playwright test via chay.sh E7-ui (own dev server on lane C Postgres 5581), no network dump; 'idle connection closed' WebServer log lines are teardown noise
