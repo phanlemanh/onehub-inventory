@@ -40,7 +40,7 @@ hai. Trạng thái của vùng Lưới cũ giữ căn cứ của 2a và 2c.
 | ---------------- | -------- | ------ |
 | Chờ tải          | đạt      | tests/second-column-views.test.tsx (views button · comes with the first paint: nút có sẵn trong bản vẽ của máy chủ, không khung chờ); tests/data-region-lead.test.tsx (dải thẻ đứng trên thanh công cụ từ lần đo đầu); tests/e2e/screens/screens.spec.ts (vùng Lưới) |
 | Trống            | đạt      | tests/second-column-views.test.tsx (no view yet shows the hint in the list); tests/e2e/screens/screens.spec.ts (vùng Lưới, không đổi) |
-| Tìm không ra     | đạt      | tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts (AC-2: thẻ trạng thái giữ ô lọc đã gõ, không tải lại trang); tests/e2e/sheet.spec.ts (no match keeps filters, bốn khổ) |
+| Không có dòng nào khớp | đạt | tests/dia-ly.test.tsx (editing a box … no rows, said so, with the way out: «Xoá lọc» xoá luật gõ, giữ nơi đang chọn); tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts (AC-2: thẻ trạng thái giữ nơi và ô lọc đã gõ, không tải lại trang); tests/e2e/screens/screens.spec.ts (công thức khong-khop) |
 | Lỗi              | đạt      | tests/second-column-views.test.tsx (a failed save keeps the typed name, says so and offers «Thử lại»; views that could not be read: the list says so and the rest of the shell still works) |
 | Một phần hỏng    | đạt      | tests/second-column-views.test.tsx (góc nhìn không đọc được: nút báo trong danh sách, dải thẻ và cột thứ hai vẫn dùng được); tests/e2e/screens/screens.spec.ts (công thức mot-phan-hong của vùng Lưới) |
 | Chữ dài          | đạt      | tests/second-column-views.test.tsx (a long name is cut at 24 characters on the button — Hỏi-1); tests/e2e-db/goc-nhin.spec.ts (tên dài cắt bằng «…», đủ tên khi rê) |
