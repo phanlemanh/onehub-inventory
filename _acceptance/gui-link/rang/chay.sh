@@ -65,7 +65,7 @@ cach_ly() {
   local out
   out="$(bash db/scripts/cach-ly.sh 2>&1)" || { printf '%s\n' "$out"; return 1; }
   printf '%s\n' "$out"
-  grep -q '^ok gui-link-cach-ly$' <<<"$out" || { echo "chay.sh: thiếu ca gui-link-cach-ly"; return 1; }
+  grep -Eq '^ok gui-link-cach-ly( —|$)' <<<"$out" || { echo "chay.sh: thiếu ca gui-link-cach-ly"; return 1; }
   grep -q '^ok pha-thu-bo-ep-luat$' <<<"$out" || { echo "chay.sh: thiếu ca phá bo-ep-luat"; return 1; }
 }
 

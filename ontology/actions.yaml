@@ -241,7 +241,7 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
       api: ["GET /api/v1/company/fee-schedule"]
-      db: ["table company_fee_items select"]
+      db: ["table company_fee_items select", "table company_fee_schedule_versions select"]
 
   - name: setFeeSchedule
     description: >-
@@ -253,7 +253,12 @@ actions:
     scope: { CompanyAdmin: company }
     doors:
       api: ["PUT /api/v1/company/fee-schedule"]
-      db: ["table company_fee_items insert", "table company_fee_items update"]
+      db:
+        [
+          "table company_fee_items insert",
+          "table company_fee_items update",
+          "table company_fee_schedule_versions insert",
+        ]
 
   - name: matchPendingUnits
     description: Match the company's pending units with units the shared catalog now has; the catalog never changes.
