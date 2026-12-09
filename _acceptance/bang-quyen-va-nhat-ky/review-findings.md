@@ -7,25 +7,25 @@
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
 - **Prototype page uses two different value sets for the same ?kind= query word**
-  Người dùng thấy gì: Tren trang xem thu thiet ke, cung mot duong dan loc loai co the cho ket qua khac nhau giua cac phuong an: bam loc «Mo so» o phuong an nay roi chuyen sang phuong an kia thi quay ve «Tat ca». Trang that cua nguoi dung khong bi anh huong.
-  Căn cứ: Chi anh huong trang xem thu noi bo cua nhom thiet ke, khong mat du lieu, tai lai la het, va sua sau re hay dat deu khong dang ke.
+  Người dùng thấy gì: Trên trang xem thử thiết kế, cùng một đường dẫn lọc loại có thể cho kết quả khác nhau giữa các phương án: bấm lọc «Mở số» ở phương án này rồi chuyển sang phương án kia thì quay về «Tất cả». Trang thật của người dùng không bị ảnh hưởng.
+  Căn cứ: Chỉ ảnh hưởng trang xem thử nội bộ của nhóm thiết kế, không mất dữ liệu, tải lại là hết, và sửa sau rẻ hay đắt đều không đáng kể.
   file: `src/app/(app)/proto/[slug]/bang-quyen-va-nhat-ky.tsx`
   severity: low
   Đề xuất: known-limits
 
 - **Comment says every query word in the repo is English, but the contacts list still uses ?loai=**
-  Người dùng thấy gì: Nguoi dung khong thay gi khac; chi la mot ghi chu noi bo noi sai rang moi duong dan loc trong san pham deu bang tieng Anh, trong khi danh ba van dung chu tieng Viet.
-  Căn cứ: Khong anh huong nguoi dung va khong mat du lieu; chi co nguy co nguoi viet ma sau hieu nham, sua bat cu luc nao cung re.
+  Người dùng thấy gì: Người dùng không thấy gì khác; chỉ là một ghi chú nội bộ nói sai rằng mọi đường dẫn lọc trong sản phẩm đều bằng tiếng Anh, trong khi danh bạ vẫn dùng chữ tiếng Việt.
+  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ có nguy cơ người viết mã sau hiểu nhầm, sửa bất cứ lúc nào cũng rẻ.
   file: `src/modules/identity/admin-log.ts`
   severity: low
   Đề xuất: known-limits
 
 - **New admin log uses Vietnamese address and API words (?loai=, ?sau=), and E7 locks them in, in the same diff that moved 12b to English words (r2 · tệp đã đổi)**
   Người dùng thấy gì: Bộ lọc và nút «Xem thêm» của nhật ký quản trị dùng từ tiếng Việt trên địa chỉ, trái với quy ước từ tiếng Anh vừa áp cho các màn khác. Người dùng không thấy khác biệt, nhưng đường API công khai sẽ khó đổi hơn khi đã có người dùng.
-  Căn cứ: Không ảnh hưởng gì tới người dùng hôm nay, nhưng đổi từ trên đường API công khai càng muộn càng đắt, nên nên mở một việc riêng sớm.
+  Căn cứ: Đã xử lý trong hàng, trước lượt chấm 3: anh chọn «Từ khoá nhật ký: đổi ngay» (d-20261209T124053Z-48); địa chỉ và đường lấy dữ liệu nay dùng ?kind= và ?after=, từ cũ bị từ chối, và E7 xanh trên từ mới ở lượt 3. Không còn gì để sửa hay tách việc.
   file: `_acceptance/bang-quyen-va-nhat-ky/evals.yaml`
   severity: medium
-  Đề xuất: new-contract
+  Đề xuất: wont-fix — đã sửa ngay trong hàng theo lời chủ kho (d-48), không mở việc mới
 
 - **The 19a grading script passes when its test filter matches nothing, though its header says every case fails on zero tests (r2)**
   Người dùng thấy gì: Nếu ai đó đổi tên một nhóm bài kiểm ở phần nhật ký hay bảng quyền, vài phép chấm vẫn báo xanh dù không bài nào chạy. Người dùng cuối không thấy gì, nhưng bộ chấm có thể báo đạt khi chưa kiểm gì.
@@ -124,5 +124,19 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/bang-quyen-va-nhat-ky.test.tsx`
   severity: low
   Đề xuất: known-limits
+
+- **Real permission page at 1440 is narrower than the chosen option, so four-role rows wrap to a second line**
+  Người dùng thấy gì: Trên trang Bảng quyền thật ở màn rộng, cột nội dung hẹp hơn ảnh lối A anh đã chọn: dòng có bốn vai xuống tầng hai, dòng ngắn vẫn nằm bên phải, nên một trang có hai dáng dòng. Vẫn đọc đủ vai và phạm vi. Ảnh cạnh nhau: evidence/E10U-ngoai-18-1440-dong-bon-vai.png.
+  Căn cứ: Độ rộng ấy là của khuôn trang cài đặt dùng chung cho mọi trang Cài đặt; nới riêng một trang là tách khuôn, nới chung là đổi mọi trang — việc của một hàng riêng, không mất hay lộ dữ liệu.
+  file: `src/modules/identity/ui/permission-table.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **At 360 a role's scope breaks across lines («Toàn / sàn»)**
+  Người dùng thấy gì: Trên điện thoại, câu vai của một dòng quyền xuống dòng giữa hai chữ của một phạm vi («Quản trị sàn: Toàn» rồi «sàn» ở dòng sau), có dòng mới mở đầu bằng dấu «·». Chữ không bị cắt nhưng đọc kém gọn. Ảnh: evidence/E10U-ngoai-19-360-toan-san-tach-dong.png.
+  Căn cứ: Sửa nhỏ (giữ mỗi cặp «vai: phạm vi» liền một khối khi xuống dòng) nhưng là đổi mã sau lượt chấm cuối, nên phải đi bằng một hàng riêng có phép đo của nó.
+  file: `src/modules/identity/ui/permission-table.tsx`
+  severity: low
+  Đề xuất: new-contract
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
