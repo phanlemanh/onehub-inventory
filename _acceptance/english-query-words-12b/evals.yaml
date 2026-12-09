@@ -27,3 +27,13 @@ evals:
     paths: ["src/**", _acceptance/english-query-words-12b/rang/doc-tach-khoa.mjs, _acceptance/english-query-words/rang/query-words.mjs]
     expected: "exit 0; dòng cuối «doc-tach-khoa: <n> tep · cham: 0», không dòng chạm nào. Lệnh dò hai kiểu đọc mà phép quét đã ký không thấy — tách khoá từ đối tượng địa chỉ (const { …, vai } = await searchParams) và thuộc tính searchParams.<từ> — cho đúng chín từ, đọc từ WORDS của chính phép quét đã ký (không chép). Chiều đỏ: cùng lệnh trên main 701f309a thoát 1 với đúng một dòng «doc-tach-khoa: src/app/(app)/proto/[slug]/them-can-tren-luoi.tsx:9: vai» — evidence/e3-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: khong-lui
+    covers: []
+    executor: test
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: ["src/app/(app)/inventory/**", "src/app/(app)/proto/**", src/components/candidate/**, src/modules/listings/ui/**, tests/e2e/**]
+    expected: "exit 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm. Phép «không lùi» của Bảng hàng và các trang mẫu ở bốn khổ màn: KHÔNG phủ tiêu chí nào — bộ make e2e không có ca nào mở bản nháp kèm mã hay đọc vai của trang mẫu them-can-tren-luoi (ca của 12b nằm ở bộ có cơ sở dữ liệu, chạy ở CI e2e-db), nên nó không đỏ được khi phá đúng thứ hàng này đổi; AC-2, AC-3, AC-4 do E2 chứng, AC-1 do E1 và E3. Thêm sau Cổng Phạm vi (G-0912-28): việc e2e của CI chỉ chạy khi push lên main, nên đây là nơi duy nhất có số của make e2e trên bản này."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
