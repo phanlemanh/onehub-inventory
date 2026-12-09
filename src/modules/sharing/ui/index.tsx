@@ -17,3 +17,14 @@ export {
   sampleShareLinkId,
   type SampleShareLinks,
 } from "../sample";
+// Sending units to a customer (roadmap row 16, _acceptance/gui-link).
+export { SEND_COPY } from "./send-copy";
+export {
+  useSendPanel,
+  type CreateLinkResult,
+  type SendPanelProps,
+  type SendRefusal,
+  type SendUnit,
+} from "./send-panel";
+export { SendStrip, type SendStripProps } from "./send-strip";
+export { InventorySend, sampleLinkUrl, type InventorySendProps } from "./inventory-send";

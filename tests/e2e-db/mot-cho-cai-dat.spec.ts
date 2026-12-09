@@ -185,16 +185,16 @@ test.describe("mot-cho-cai-dat", () => {
       // Held by what the rail must and must not hold, not by its length: row 13a adds «Liên hệ» (G-0712-15).
       const rail = await railTitles(page);
       expect(rail.at(-1)).toBe("Cài đặt");
+      // Row 16 d-74/d-75: the company admin holds no listShareLinks, so Đã gửi is not on its rail nor its bottom bar.
       expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
         "Hôm nay",
         "Bảng hàng",
-        "Đã gửi",
       ]);
       for (const place of ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệp"])
         expect(rail, `${place} left the rail`).not.toContain(place);
       if (phone(page)) {
         const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
-        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Đã gửi"]);
+        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng"]);
       }
       // On a computer the rail is icons with names as tooltips: the frame shows the settings entry's name.
       if (!phone(page)) {
@@ -202,6 +202,50 @@ test.describe("mot-cho-cai-dat", () => {
         await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Cài đặt");
       }
       await photograph(page, info, "day-bieu-tuong");
+    },
+  );
+
+  // Row 16 d-76 (G-0812-104): a page with no session holds no listShareLinks, so the frame suite without a database
+  // (tests/e2e/app-shell.spec.ts, frame.spec.ts) no longer reaches Đã gửi; its own frame is read here, for a role that
+  // lists share links: the rail entry, the click that opens it, the one current mark, the tab and its second column.
+  test(
+    "Row 16 · Sent in the App Shell for a role that lists share links: entry, click, mark, tab, second column",
+    { tag: "@cho" },
+    async ({ page }, info) => {
+      const p = await person(info, "ListAgent");
+      await signInWithCode(page, p.email);
+      const rail = await railTitles(page);
+      expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
+        "Hôm nay",
+        "Bảng hàng",
+        "Đã gửi",
+      ]);
+      // railTitles opened the sheet on a phone: the click is on the entry the person sees.
+      const scope = () =>
+        phone(page)
+          ? page.locator('[data-slot="sidebar"][data-mobile]')
+          : page.locator('[data-slot="sidebar"]:not([data-mobile])');
+      await scope().locator('[data-sidebar="menu"] > li a[href="/sent"]').click();
+      await expect(page).toHaveURL(/\/sent$/);
+      await expect(page.locator("h1")).toHaveText("Đã gửi");
+      await expect(page).toHaveTitle("Đã gửi · OneHub");
+      // On a phone the sheet closes after a choice.
+      if (phone(page)) await expect(page.locator(SHEET).first()).toBeHidden();
+      // One current mark on the rail, on Đã gửi (on a phone, inside the sheet).
+      if (phone(page)) await openSheet(page);
+      const marked = scope().locator('[data-sidebar="menu"] > li a[aria-current="page"]');
+      await expect(marked).toHaveCount(1);
+      await expect(marked).toHaveAttribute("href", "/sent");
+      // Its second column holds one place, «Tất cả link» (in the sheet on a phone).
+      if (phone(page)) {
+        await expect(
+          page.locator(SHEET).first().getByRole("link", { name: "Tất cả link", exact: true }),
+        ).toBeVisible();
+      } else {
+        const column = page.locator('[data-slot="app-shell-second-column"]');
+        await expect(column).toBeVisible();
+        await expect(column.locator("a")).toHaveText(["Tất cả link"]);
+      }
     },
   );
 

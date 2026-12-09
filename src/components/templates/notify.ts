@@ -18,9 +18,21 @@ export function channelFor(event: NotifyEvent): NotifyChannel {
   return CHANNEL[event];
 }
 
-/** Reports the result of an action in a toast; a reversible action carries «Hoàn tác». */
-export function notifyResult({ message, undo }: { message: string; undo?: () => void }): void {
+/**
+ * Reports the result of an action in a toast; a reversible action carries «Hoàn tác». An action whose result lives on
+ * another screen may carry one step there instead (row 16: the toast after a send leads to the Sent screen).
+ */
+export function notifyResult({
+  message,
+  undo,
+  next,
+}: {
+  message: string;
+  undo?: () => void;
+  next?: { label: string; onClick: () => void };
+}): void {
   if (undo) toast(message, { action: { label: FRAME_COPY.undo, onClick: undo } });
+  else if (next) toast(message, { action: { label: next.label, onClick: next.onClick } });
   else toast(message);
 }
 

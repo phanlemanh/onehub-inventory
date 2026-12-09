@@ -7,6 +7,7 @@ import { DB_NAME, OUTBOX, SESSION_FILE, TEST_PERSON } from "../../playwright.db.
 import { scratchDb } from "../db/helpers";
 import { seedSampleInventory } from "../db/can-mau";
 import { buildSampleContacts, contactTypesOf, phoneList } from "../../src/modules/contacts";
+import { buildSampleShareLinks } from "../../src/modules/sharing/sample";
 import { batDauCanh } from "./canh-ho-so";
 import { donKetQuaCu } from "../e2e/thu-muc-ket-qua";
 import { claimRunFolder } from "./don-dung-tam";
@@ -53,6 +54,33 @@ export default async function setup(): Promise<void> {
        values ($1, $2, $3, $4, $5, $6, $7, $7)`,
       [c.id, company, c.fullName, contactTypesOf(c), phones.join(", "), phones[0], person],
     );
+  }
+  // Row 16: the sample sent links, sent by the test person, so the region cases of Đã gửi have rows to filter, to read
+  // again after an error and the long recipient name (80 characters) to cut. Links only: no listing changes.
+  const sent = buildSampleShareLinks({ companyId: company, listingIds });
+  for (const l of sent.links) {
+    await db.owner.query(
+      `insert into share_link (id, company_id, sender_id, recipient_name, code, sent_at, open_count, interest_count,
+                               last_opened_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        l.id,
+        company,
+        person,
+        l.recipientName ?? null,
+        l.code,
+        l.sentAt,
+        l.openCount,
+        l.interestCount,
+        l.lastOpenedAt ?? null,
+      ],
+    );
+    for (const [position, listingId] of (sent.includes.get(l.id) ?? []).entries())
+      await db.owner.query(
+        `insert into share_link_listing (share_link_id, listing_id, company_id, position)
+         values ($1, $2, $3, $4)`,
+        [l.id, listingId, company, position],
+      );
   }
   // A few words of the company's own layer (row 7e), so the region cases of «Tuỳ chỉnh của sàn» have rows to read:
   // one label as long as a label may be. Test data only; no other test reads this company's layer.

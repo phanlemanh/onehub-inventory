@@ -179,11 +179,13 @@ const SHARED_GRID_HEAD = [
   "dropdown-menu-trigger «Tên liên hệ» 24px",
   "popover-trigger «Chọn» 28px",
 ] as const;
-/** The shared grid's controls on every row: open, the record's name, «…» (data-region, row-actions). */
+/**
+ * The shared grid's controls on every row: the record's name, «…» (data-region, row-actions). No open button in the row
+ * number on any grid (owner 08/12 15:23–15:32, row 16 gui-link, in place of VP11-2 AC-3).
+ */
 const SHARED_GRID_ROWS = [
   "record-code «<mỗi dòng>» 28px",
   "row-actions «<mỗi dòng>» 28px",
-  "row-open «<mỗi dòng>» 24px",
 ] as const;
 /** The shared blocks' buttons under 44 px on a phone, state by state (measured 08/12/2026, do-nut-44.md). */
 const SHARED_SHORT: Record<string, readonly string[]> = {

@@ -79,6 +79,12 @@ decisions:
     kind: closed
     source: "owner 2026-12-02, design/waiting/figma-contrast-holds-2.json: keep the repository's value"
     note: "dark --secondary-foreground stays neutral-50 to keep the pair with its light mode, not for contrast: OneHub DS #a7c4fd at 80% reads 6.03:1 on the dark muted ground, above 4.5:1, but would turn every dark column header blue while the light ones stay grey"
+  - id: row-open-tint
+    layer: foundations
+    kind: closed
+    source: "machine proposal of row 16 gui-link (S4 round 1, 2026-12-08), for the owner's «Làm dấu rõ hơn» on the open row (VP11-2 AC-6); the batch supervisor opened the stylesheet to row 16 (G-0812-63)"
+    check: "e2e:tests/e2e/chuan-hoa-mo-can.spec.ts"
+    note: "--row-open is the secondary blue laid 60 % over the background (src/app/globals.css), solid so frozen cells cover what scrolls under them; full secondary took status badges of the open row to 4.26:1 in dark, the 60 % mix keeps them at 4.5:1 in light and dark, and the row stays apart from a ticked row (muted). A person has not confirmed the value: the owner reviews the light and dark pictures before and after (_acceptance/gui-link/evidence/dong-mo-*.png) at Gate 2 of gui-link"
   - id: raw-controls
     layer: core
     kind: standard
@@ -315,6 +321,11 @@ decisions:
     kind: closed
     source: "design/behaviors.md (quyết định 0024; khung ngăn nổi và đầu một dòng chủ kho chốt 2026-11-27, quyết định 0051)"
     check: "test:tests/behavior.test.tsx"
+  - id: row-selection-on-ask
+    layer: patterns
+    kind: closed
+    source: "design/behaviors.md (chọn dòng cho một việc; hàng 16 gui-link, chủ kho chọn lối C2 2026-12-08; cột # không nút mở hồ sơ ở lưới nào, chủ kho 2026-12-08 15:23–15:32)"
+    check: "test:src/components/candidate/data-region-row-selection.test.tsx"
   - id: grid-continuous-run
     layer: patterns
     kind: closed

@@ -1,0 +1,1 @@
+gui-link (hàng 16) pha A: bảng và quyền của link gửi khách, cửa ghi và cửa đọc /api/v1/share-links, Đã gửi đọc link thật theo phạm vi, ngăn «Gửi cho khách» và luật chọn căn; chọn trên Bảng hàng chờ #221 và #235 — https://github.com/phanlemanh/onehub-inventory/pull/238

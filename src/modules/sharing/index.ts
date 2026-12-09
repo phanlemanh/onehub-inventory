@@ -1,2 +1,20 @@
 // Public, browser-safe API of the sharing module. Server code goes in ./server.ts.
-export {};
+export {
+  checkSendDraft,
+  defaultSendMessage,
+  RECIPIENT_NAME_MAX,
+  SEND_MAX_LISTINGS,
+  SEND_MESSAGE_MAX,
+  SHARE_CODE_PATTERN,
+  type SendCandidate,
+  type SendDraftProblem,
+} from "./send";
+export {
+  dropFromPick,
+  notSendableWhy,
+  readPick,
+  togglePick,
+  togglePickVisible,
+  type NotSendableWhy,
+  type SendPick,
+} from "./pick";
