@@ -53,3 +53,16 @@ Bảng chỉ nêu, không hợp thức hoá: chưa ai duyệt riêng năm thay �
 Giám sát đọc diff lúc 10:30Z ngày 2026-12-09, không phải chủ kho duyệt: `321bf0dd` làm phép chờ chặt hơn (chờ góc nhìn
 khác góc nhìn cũ, kèm tên); `9877075d` chỉ đổi đường nhập; `78a573a9` thêm một ca mới; `210e8d77` thêm bộ chụp E11.
 Giám sát kết luận không thay đổi nào nới thước. Phần gỡ xung đột ở trên do dãy U đọc.
+
+## Giữa vòng 5 (`3c0f7184`) và vòng 6
+
+Vòng 5 đã chạy `thuoc-vat.mjs --write`: thước không lệch, lượt chấm không ghi vào cây. Sau vòng 5, ba tệp thước đổi:
+
+| Commit | Tệp thước đổi | Đổi gì, vì sao | Ai duyệt (sổ) |
+| --- | --- | --- | --- |
+| `f0e1eab2` | `tests/cot-thu-hai-chi-noi-chon.test.tsx` | Ca AC-5 có sẵn thêm bước «về A» (A→B→A); chỉ thêm khẳng định, đỏ trước khi sửa | giám sát (G → U khoảng 11:40Z): bản sửa và bước «về A» được duyệt; lỗi do bước soát vòng 5 tìm ra |
+| `f0e1eab2` | `tests/cot-thu-hai-chi-noi-chon-cuon-lai.test.ts` (mới) | Bài kiểm tất định: hàng mở từ địa chỉ được cuộn lại khi khung nhìn co trong 1 giây, và chỉ khi ấy; đỏ trước khi sửa | giám sát: d-20261209T112435Z-48 |
+| `8066cb0e` (gộp main `4a94bd2e`) | `tests/them-can-tren-luoi.test.ts` | Bài của hàng khác, từ main (`b8abb942`, `b09579f5`) | gộp main, giám sát cho gộp trước vòng 6 |
+
+Không thay đổi nào ở `_acceptance/config.yaml`, `evals.yaml` hay `rang/`. E12 chạy như vòng 5 (chủ kho: «Như vòng 5»,
+d-20261209T123519Z-51).
