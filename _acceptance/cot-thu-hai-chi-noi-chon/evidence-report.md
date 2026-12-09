@@ -1,31 +1,33 @@
 ---
 schema_version: 2
 feature_slug: cot-thu-hai-chi-noi-chon
-verdict: BLOCKED
-failed_evals: ["E4","E5","E9","E12"]
-reason: "ui-check:E11 — Step 1 needs the 9 \"sau\" frames in _acceptance/cot-thu-hai-chi-noi-chon/evidence/sau/. That directory does not exist. The evidence dir holds only truoc/ (bang-hang-1440-toi.jpg, gap-hover-1024-toi.png) and reui/. None of the 9 required \"sau\" frames can be opened, and 7 of the 9 \"truoc\" counterparts are also missing. The dev server at http://127.0.0.1:3470 returned HTTP 000 (connection refused, nothing listening), and I did not start one. The step says to open saved frames, not to produce them, so I did not make up substitutes."
+verdict: REJECT
+failed_evals: [E5, E12, E11]
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0f18cc66790d02f18e8b5a1d2dfa2fed05b3b2ec
+verified_commit: 9ca6bde19d5f680ab89f8ebd6889a657e6e1db0b
 human_signoff:
 ---
 
 # Evidence Report: cot-thu-hai-chi-noi-chon
 
+Round 2. Verdict REJECT: ba eval hong (E5, E12, E11). Lenh fail khong gan eval: khong co. Moi lenh fail deu gan eval (E5, E12, E11).
+
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS |
-| E3 | AC-3 | script | PASS |
-| E4 | AC-4 | script | FAIL |
+| E1 | AC-1 | script | PASS (mang từ vòng 1) |
+| E2 | AC-2 | script | PASS (mang từ vòng 1) |
+| E3 | AC-3 | script | PASS (mang từ vòng 1) |
+| E4 | AC-4 | script | PASS |
 | E5 | AC-5 | script | FAIL |
-| E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS |
+| E6 | AC-6 | script | PASS (mang từ vòng 1) |
+| E7 | AC-7 | script | PASS (mang từ vòng 1) |
 | E8 | AC-8 | script | PASS |
-| E9 | AC-9 | script | FAIL |
-| E10 | AC-9 | script | PASS |
-| E11 | AC-1 | ui-check | BLOCKED |
+| E9 | AC-9 | script | PASS |
+| E10 | AC-9 | script | PASS (mang từ vòng 1) |
+| E11 | AC-1 | ui-check | FAIL |
 | E12 | AC-9 | script | FAIL |
 
 ## Evidence
@@ -36,8 +38,9 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    2 passed (55.6s)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-cot-thu-hai-chi-noi-chon-E2-r1
@@ -45,8 +48,9 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    2 passed (51.4s)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-cot-thu-hai-chi-noi-chon-E3-r1
@@ -54,32 +58,31 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    2 passed (41.7s)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E4
-  run_id: minted-cot-thu-hai-chi-noi-chon-E4-r1
-  exit_code: 1
+  run_id: minted-cot-thu-hai-chi-noi-chon-E4-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
   output: |
-    Next.js 16.4.6 (Turbopack) ready, then "Compiling /" and the run stopped.
-    Error: ENOENT: no such file or directory, stat '.../node_modules/.cache/onehub-ket-qua/luot-e2e-89214'
-    at thu-muc-ket-qua.ts:33 (donKetQuaCu, called from setup)
-    The result-folder cleanup read a run directory that another run had just removed; no AC-4 case was measured.
+    2 passed (1.6m)
 
 - eval: E5
-  run_id: minted-cot-thu-hai-chi-noi-chon-E5-r1
+  run_id: minted-cot-thu-hai-chi-noi-chon-E5-r2
   exit_code: 1
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
   output: |
-    1) [1440] tests/e2e-db/goc-nhin.spec.ts:372 save changes · save as new · reselect discards changes
-    expect(locator).toHaveAttribute("aria-current","true") failed — element(s) not found, timeout 20000ms
-    at saveAs (goc-nhin.spec.ts:261), called from goc-nhin.spec.ts:422
-    1 failed, 43 skipped, 12 passed (3.2m)
+    Cac ca trinh duyet cua goc-nhin.spec.ts deu xanh (19 passed, 37 skipped).
+    Loi nam o teardown: "the signed-in suite wrote into _acceptance/ (9 files)":
+    cac tep _acceptance/cot-thu-hai-chi-noi-chon/evidence/E11-step1..9.png (chua duoc commit)
+    at canh-ho-so.ts:75 (ketThucCanh) <- teardown.ts:20
+    1 error was not a part of any test
 
 - eval: E6
   run_id: minted-cot-thu-hai-chi-noi-chon-E6-r1
@@ -87,8 +90,9 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    22 passed (1.4m)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
   run_id: minted-cot-thu-hai-chi-noi-chon-E7-r1
@@ -96,78 +100,81 @@ human_signoff:
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    4 passed (51.3s)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E8
-  run_id: minted-cot-thu-hai-chi-noi-chon-E8-r1
+  run_id: minted-cot-thu-hai-chi-noi-chon-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
   output: |
-    8 passed (52.6s)
+    8 passed (27.8s)
 
 - eval: E9
-  run_id: minted-cot-thu-hai-chi-noi-chon-E9-r1
-  exit_code: 1
+  run_id: minted-cot-thu-hai-chi-noi-chon-E9-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
   output: |
-    file                              main  HEAD  exp-main  exp-HEAD
-    tests/second-column-views.test.tsx  12    16     39        56
-    tests/e2e-db/dia-ly.spec.ts         12    13     41        46
-    tests/e2e-db/goc-nhin.spec.ts        9    11     81        87
-    new skip in tests/e2e-db/goc-nhin.spec.ts
+    31 passed (2.4m)
 
 - eval: E10
   run_id: minted-cot-thu-hai-chi-noi-chon-E10-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-08T23:05:00Z
+  carried_from_round: 1
   output: |
-    13 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E11
-  run_id: minted-cot-thu-hai-chi-noi-chon-E11-r1
+  run_id: minted-cot-thu-hai-chi-noi-chon-E11-r2
   exit_code: 1
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-08T23:05:00Z
-  screenshot: n-a (không có khung nào được lưu)
+  verified_at: 2026-12-09T00:16:10Z
+  screenshot: evidence/E11-step1.png
   observed: |
-    Không mở được khung nào: thư mục evidence/sau/ không tồn tại, truoc/ chỉ có 2 ảnh, máy chủ dev ở cổng 3470 không lắng nghe. Không có gì để đối chiếu với expected.
+    Step1 (1440 sáng, sau): cột hai có nhãn «Bảng hàng»→«Tất cả hàng» (sáng), rồi ba dự án (Vinhomes Ocean Park 1/2/3) với «Tất cả», toà «The Sapphire 1», S1.01-S1.05, [MAU] Toà E1/C1; không «Theo trạng thái», không «Góc nhìn của tôi», không số, không thanh cuộn. Trên bảng có dải thẻ «Tất cả hàng | Chưa đủ để rao | Đang bán | Đang giao dịch | Đã bán | Tạm ngưng | Ngừng hẳn», thẻ «Tất cả hàng» sáng. Nút gập là ô vuông bo tròn nhỏ ở mép cột, giữa chiều cao, hiện dấu «|», không chữ nhắc khi không hover. Trước: cột có «Theo trạng thái» với sáu mục, không dải thẻ, nút gập vuông nhỏ.
+    Step2 (1440 tối): cùng bố cục; thẻ sáng là nền xanh đậm chữ trắng, các thẻ khác chữ sáng trên nền tối, đọc được; cột hai không bốn kiểu mục. Trước (tối): cột «Theo trạng thái», không dải thẻ.
+    Step3 (1024 sáng): cột hai như trên, dải thẻ hiện đủ đến «Ngừ…» bị cắt ở mép phải khung (phần cuộn ngang); nút Góc nhìn/Thêm góc nhìn nằm hàng riêng. Trước: «Theo trạng thái» và nút gập.
+    Step4 (414 sáng): dải thẻ nằm trên danh sách thẻ, thẻ «Tất cả hàng» sáng, chữ cắt «Đang giao d» chỉ ở mép cuộn ngang; hàng công cụ có biểu tượng Lọc, nhóm, góc nhìn, lưu. Trước: không dải thẻ.
+    Step5 (360 ngăn kéo): ngăn điều hướng mở, liệt «Tất cả hàng» sáng và các dự án/toà; không «Theo trạng thái». Trước: ngăn có «Theo trạng thái» sáu mục.
+    Step6 (goc-nhin 1440): trình đơn «Góc nhìn của tôi» liệt hai góc nhìn; mục «[MAU] Toà S1.01 đang…» sáng kèm nhãn «đã đổi» (cam); nút «Góc nhìn: [MAU] Toà S1.01 đang bán»; cột hai không còn «Góc nhìn của tôi» (trước: có mục này ở cuối cột, có «đã đổi» và thanh cuộn).
+    Step7 (gap-hover): chuột trên nút gập, hiện chú thích đen «Gập cột thứ hai» ngay cạnh nút; viền cột sáng xanh; nút gập đo khoảng 29x29 px, hình vuông bo góc, KHÔNG phải viên thuôn cao hơn rộng; ở mép cột, giữa chiều cao (y≈474). Trước: nút vuông nhỏ, không chữ nhắc.
+    Step8 (gập): cột biến mất, lưới rộng hết cỡ (cột bắt đầu từ x≈104), chỉ còn vạch nhỏ ở mép trái; dải thẻ vẫn trên bảng. Trước: lưới cũng rộng hết nhưng không dải thẻ.
+    Step9 (kéo): cột hai rộng hơn (mép ở x≈357 so với 296), bảng hẹp lại tương ứng; nút gập ở mép mới. Trước: cột chọn văn bản, mép 296 (chưa rộng ra).
+    Đối chiếu Expected: mọi ý khớp trừ hình dạng nút gập (vuông, không thuôn cao) -> không đạt.
   network_observed: n-a (driver)
-  output: |
-    ls evidence/sau/ -> No such file or directory. All 9 frames missing (bang-hang-1440-sang, bang-hang-1440-toi, bang-hang-1024-sang, bang-hang-414-sang, ngan-360-sang, goc-nhin-1440-sang, gap-hover-1440-sang, gap-dong-1440-sang, keo-1440-sang).
-    truoc/ holds only bang-hang-1440-toi.jpg and gap-hover-1024-toi.png.
-    curl http://127.0.0.1:3470/ returned HTTP 000, nothing listening.
 
 - eval: E12
-  run_id: minted-cot-thu-hai-chi-noi-chon-E12-r1
+  run_id: luot-e2e-58658
   exit_code: 2
-  baseline: red
+  baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
   output: |
-    DATABASE_URL= make e2e: 17 failed, 2161 skipped, 2166 passed (31.7m)
-    [360] tests/e2e/anh-can.spec.ts:103 E4 · the photo at the head of the record › unit 1202
-    tests/e2e/may-giu-nut.spec.ts:108 may giu nut: lan khong phien › inventory × ListAgent / BuyerAgent / TeamLead / CompanyAdmin, at 360, 414, 1024 and 1440 (16 cases)
-    make: *** [e2e] Error 1
+    1 failed: [1440] tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › contacts × TeamLead
+    Test timeout of 30000ms exceeded.
+    2161 skipped, 2182 passed (35.9m)
+    gac-hydration: 2 canh bao; gac-bien-dich: 1 dong bien dich, 0 dong tai lai trong pha bai
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-make_check-r1
+  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
 
 - cmd: npm run build
-  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-build-r1
+  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-08T23:05:00Z
+  verified_at: 2026-12-09T00:16:10Z
 
 ## Known limits
 
@@ -175,24 +182,15 @@ human_signoff:
 
 ## Analyst
 
-Non-discriminating evals (green on both HEAD and baseline, prove the harness not the feature):
-- R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root . (E10)
+carried tu round 1 — baseline khong do lai round nay
 
-Baseline khong do:
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E1: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E2: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E3: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E4: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E5: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E6: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E7: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E8: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E9: bo qua baseline: tep _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 870dec6d8d456b818fdddc782d580b9fd62456a0 — eval moi, chay tren code cu khong phan biet gi
+Eval khong-phan-biet (pass tren ca HEAD lan baseline): E10 (lenh cham khuon `design-floor-khuon.mjs --kiem`). Nen viet lai de assert hanh vi moi, hoac xac nhan day la regression-guard co chu y. Cac eval khac: baseline n-a (round nay khong do).
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — khong eval nao co runs lon hon 1; khong eval deterministic nao bien thien.
 
 ## Iterations
 
-Round 1: E4, E5, E9, E12 failed and E11 blocked — E4 stopped on a result-folder cleanup race (ENOENT in thu-muc-ket-qua.ts), E5 failed one DB e2e case (goc-nhin.spec.ts:372), E9 shows fewer-or-equal counts are fine but a new skip appeared in tests/e2e-db/goc-nhin.spec.ts, E12 has 17 failing cases (may-giu-nut and anh-can), E11 has no saved frames and no running dev server. Returned to implementation.
+Round 1: E1, E2, E3, E6, E7, E10 pass (carry-forward sang round 2, delta khong cham paths cua chung).
+Round 2: E5, E12, E11 failed. E5: cac ca trinh duyet xanh nhung teardown bao bo ho so «signed-in suite wrote into _acceptance/» vi 9 anh E11-step1..9.png chua commit nam trong _acceptance/. E12: mot ca may-giu-nut.spec.ts (contacts × TeamLead, 1440) qua 30000ms. E11: nut gap do khoang 29x29 px, vuong, khong phai vien thuon cao hon rong (AC-6 mong 28x48). Returned to implementation.
