@@ -646,6 +646,42 @@ function RecordCodeLink({
   );
 }
 
+/** How long a row just brought into view is kept there while the region settles its height (round 5 of IA-3). */
+const HOLD_IN_VIEW_MS = 1000;
+/** A person moving the grid themselves: any of these ends the hold, so the grid is never scrolled against them. */
+const OWN_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/** The hold running in each region, so bringing another row into view ends the one before. */
+const holdsInView = new WeakMap<HTMLElement, () => void>();
+
+/**
+ * Keeps a row just brought into view there while the region settles: the toolbar and the strips above the grid are
+ * measured a frame after the page mounts, and the viewport shrinks under a row that sat at its bottom edge. When the
+ * viewport shrinks within a second, the row is brought back; a viewport that keeps its height or grows is left alone,
+ * and a wheel, touch, press or key of the person's own ends the hold.
+ */
+function holdRowInView(box: HTMLElement, cellOf: () => HTMLElement | null): void {
+  holdsInView.get(box)?.();
+  const viewport = box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+  if (!viewport || typeof ResizeObserver === "undefined") return;
+  let height = viewport.clientHeight;
+  const observer = new ResizeObserver(() => {
+    const now = viewport.clientHeight;
+    const shrank = now < height;
+    height = now;
+    if (shrank) cellOf()?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  });
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const move of OWN_MOVES) box.removeEventListener(move, stop, true);
+    if (holdsInView.get(box) === stop) holdsInView.delete(box);
+  };
+  const timer = setTimeout(stop, HOLD_IN_VIEW_MS);
+  for (const move of OWN_MOVES) box.addEventListener(move, stop, true);
+  observer.observe(viewport);
+  holdsInView.set(box, stop);
+}
+
 /**
  * Brings a row into the grid's view: its cell when the row is drawn, else the scroll box moves to where the row sits
  * (the body draws only the rows in view) and the cell is brought in once drawn.
@@ -670,6 +706,7 @@ export function scrollRowIntoView(
   if (now) {
     // A test document without layout has no scrolling to do.
     now.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    holdRowInView(box, cellOf);
     return;
   }
   let tries = 60;
@@ -677,6 +714,7 @@ export function scrollRowIntoView(
     const cell = cellOf();
     if (cell) {
       cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      holdRowInView(box, cellOf);
       return;
     }
     const index = indexOf();

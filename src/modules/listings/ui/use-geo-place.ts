@@ -106,7 +106,11 @@ export function useGeoPlace({
     reopenedNow.current = reopened;
   }, [reopened]);
   useEffect(() => {
+    if (openNow.current === openId) return;
     openNow.current = openId;
+    // Opening another view drops the pick for good, not only from sight: the grid is not remounted between saved views,
+    // so a pick kept here would come back when the person returns to the view it was made on (round 5 of IA-3, AC-5).
+    setState((s) => (s.view === undefined ? s : { ...s, view: undefined }));
   }, [openId]);
 
   useEffect(() => {
