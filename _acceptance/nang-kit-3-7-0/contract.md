@@ -5,7 +5,7 @@ slug: nang-kit-3-7-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: docs/superpowers/specs/2026-12-09-nang-kit-3-7-0-design.md
@@ -120,3 +120,7 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   của E8, E9 nên hồ sơ hoá cũ; phiên Studio fetch, so nhánh chính với merge-base lúc chấm, và ghim lại trước khi mở PR khi
   phải gộp.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-2: Một số ghi chú trong hồ sơ nghiệm thu còn nói bản vá việc `gate` của CI chưa được áp, trong khi chủ kho đã áp; kết quả kiểm tra không đổi.
+  - Ngoài-3: Phép kiểm cổng (E6) chỉ so số lượng hồ sơ được duyệt chứ không so từng hồ sơ, nên trong ca hiếm một hồ sơ bị bỏ sót vẫn có thể báo đạt.
+  - Ngoài-4: Phép kiểm cấu hình (E1) có thể so sai mốc khi chạy trên một bản sao khác của kho; với cách chạy hiện nay kết quả vẫn đúng.
