@@ -41,4 +41,15 @@ Bảng chỉ nêu, không hợp thức hoá: chưa ai duyệt riêng năm thay �
 - `210e8d77`: hai tệp mới trong `rang/` để chụp khung E11, và một chỗ trong `goc-nhin.spec.ts` cho đổi thư mục ghi ảnh.
 - `9877075d`: một dòng nhập trong `goc-nhin.spec.ts`.
 - `78a573a9`: một ca mới, 23 dòng thêm, không bớt.
-- Phần gỡ xung đột của `6d40a0f6` trong `tests/e2e/app-shell.spec.ts`.
+- Phần gỡ xung đột của `6d40a0f6` trong `tests/e2e/app-shell.spec.ts` (`git show 6d40a0f6 --cc`):
+  - Khối 1 giữ trọn phía main: `SCREENS` có `STATUS_PLACE` và khoá `entry`, `RAIL` lấy theo `entry`. Chỉ một chú
+    thích được viết lại.
+  - Khối 2: khoá `/inventory` và khoá `STATUS_PLACE` của main nay cùng mong các nơi chốn mẫu (`INVENTORY_PLACES`), theo
+    AC-1 đã duyệt của IA-3. Main mong «Tất cả hàng» cùng bảy trạng thái. Khoá `/sent` của nhánh bị bỏ, vì main đã đưa
+    `/sent` ra khỏi `SCREENS` (hàng 16, G-0812-104).
+  - Không khẳng định nào của main bị bỏ: `expect(` main 78, nhánh 79, sau gộp 79; ca `test(` 24 cả hai phía.
+    `STATUS_NAMES` vẫn dùng để bấm thẻ trạng thái (dòng 280).
+
+Giám sát đọc diff lúc 10:30Z ngày 2026-12-09, không phải chủ kho duyệt: `321bf0dd` làm phép chờ chặt hơn (chờ góc nhìn
+khác góc nhìn cũ, kèm tên); `9877075d` chỉ đổi đường nhập; `78a573a9` thêm một ca mới; `210e8d77` thêm bộ chụp E11.
+Giám sát kết luận không thay đổi nào nới thước. Phần gỡ xung đột ở trên do dãy U đọc.
