@@ -109,6 +109,12 @@ function assertDrawnLikeVerve(rest: Box[], bent: string[]): void {
     throw new Error(`fold strokes did not bend under the pointer (${bent.join(", ")})`);
 }
 
+/** Round 3, out of contract: a press on the hint leaves the column as it was. */
+function assertHintKeepsColumn(state: string | null): void {
+  if (state !== "open")
+    throw new Error(`a press on the fold's hint folded the column (data-state ${state})`);
+}
+
 /** AC-6 (b): the hint is a tooltip seen within 150 ms of the pointer reaching the fold, and the fold has no title. */
 function assertHintAtOnce(seenAfterMs: number | null, title: string | null): void {
   if (seenAfterMs === null || seenAfterMs > HINT_WITHIN_MS || title !== null)
@@ -250,6 +256,19 @@ test.describe("IA-3 on a computer", () => {
     });
   });
 
+  test("AC-6 · a press on the fold's hint does not fold the column (round 3, out of contract)", async ({
+    page,
+  }) => {
+    // The hint renders through a portal, so its click bubbles to the target's handler in React: that handler must hand
+    // on only a press on the target's own empty part, or reading the hint and clicking it folds the column.
+    await page.locator(FOLD).hover();
+    const tip = page.locator('[role="tooltip"]').filter({ visible: true }).first();
+    await expect(tip).toBeVisible();
+    await tip.dispatchEvent("click");
+    await page.waitForTimeout(200);
+    assertHintKeepsColumn(await page.locator(COLUMN).getAttribute("data-state"));
+  });
+
   test("AC-7 · dragging the edge changes the width within 192–320 px, the arrows too, a reload keeps it", async ({
     page,
   }) => {
@@ -296,6 +315,10 @@ test.describe("IA-3 on a computer", () => {
     expect(() =>
       assertDrawnLikeVerve([{ ...good, width: 28, height: 28 }], ["40deg", "-40deg"]),
     ).toThrow("fold paints 1 box(es) at rest, Verve paints none");
+    expect(() => assertHintKeepsColumn("open")).not.toThrow();
+    expect(() => assertHintKeepsColumn("closed")).toThrow(
+      "a press on the fold's hint folded the column",
+    );
     expect(() => assertDrawnLikeVerve([], ["none", "none"])).toThrow(
       "fold strokes did not bend under the pointer",
     );
