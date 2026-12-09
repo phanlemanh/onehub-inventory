@@ -2,7 +2,7 @@
 
 // Clickable prototype of roadmap row 12b (them-can-tren-luoi) for its scope gate: the inventory grid with an add row
 // under the last building group, Enter to add, a paste preview, the overflow line of row 5 and the phone list. Stand-in
-// data only, no server. `?state=` opens one row of the design doc's state table, `?vai=` the role.
+// data only, no server. `?state=` opens one row of the design doc's state table, `?role=` the role.
 import { useMemo, useRef, useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -132,8 +132,8 @@ function StatePicker({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const go = (next: { state?: string; vai?: string }) =>
-    router.replace(`${pathname}?state=${next.state ?? state}&vai=${next.vai ?? role}`);
+  const go = (next: { state?: string; role?: string }) =>
+    router.replace(`${pathname}?state=${next.state ?? state}&role=${next.role ?? role}`);
   const roleWord: Record<ProtoRole, string> = {
     "dau-chu": label("ListAgent"),
     "truong-nhom": label("TeamLead"),
@@ -169,7 +169,7 @@ function StatePicker({
         {COPY.pickerRole}
         <Select
           value={role}
-          onValueChange={(v) => v && go({ vai: String(v) })}
+          onValueChange={(v) => v && go({ role: String(v) })}
           items={ROLES.map((r) => ({ value: r, label: roleWord[r] }))}
         >
           <SelectTrigger size="sm" aria-label={COPY.pickerRole}>

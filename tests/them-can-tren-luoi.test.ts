@@ -67,7 +67,7 @@ import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/d
 import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types";
-import { AddRow, InventoryGrid } from "@/modules/listings/ui";
+import { AddRow, InventoryGrid, OLD_LINK_WORD, QUERY_WORD } from "@/modules/listings/ui";
 import { newAddRowMemory } from "@/modules/listings/ui/add-row";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
@@ -823,13 +823,17 @@ describe("draft seed", () => {
   });
 
   it("draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row", () => {
-    const plain = new URL(draftHref("/inventory", "?loc=1&ma=OLD"), "http://x").searchParams;
+    const plain = new URL(draftHref("/inventory", "?loc=1&code=OLD"), "http://x").searchParams;
     expect(plain.get("them")).toBe("1");
     expect(plain.get("loc")).toBe("1");
     expect(plain.has(DRAFT_SEED_PARAM)).toBe(false);
     const seeded = new URL(seededDraftHref("/inventory", "?loc=1", "12A-05"), "http://x")
       .searchParams;
-    expect(DRAFT_SEED_PARAM).toBe("ma");
+    // English only (row 1v, english-query-words), and neither an old link word the inventory translates (`ma` → the
+    // unit search) nor a word the inventory already reads: the seed must reach the draft, not the search.
+    expect(DRAFT_SEED_PARAM).toBe("code");
+    expect(Object.hasOwn(OLD_LINK_WORD, DRAFT_SEED_PARAM)).toBe(false);
+    expect(Object.values(QUERY_WORD)).not.toContain(DRAFT_SEED_PARAM);
     expect(seeded.get("them")).toBe("1");
     expect(seeded.get(DRAFT_SEED_PARAM)).toBe("12A-05");
     expect(seeded.get("loc")).toBe("1");
