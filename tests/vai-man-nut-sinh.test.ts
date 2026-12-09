@@ -71,6 +71,7 @@ describe("doc-giao-dien-mo-dun", () => {
     expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
       "addListingOwner",
       "addListingPhoto",
+      "continueImport",
       "createListing",
       "createShareLink",
       "editView",
@@ -79,6 +80,7 @@ describe("doc-giao-dien-mo-dun", () => {
       "removeListingOwner",
       "removeListingPhoto",
       "saveView",
+      "undoImport",
       "updateListing",
       "updateListingPhoto",
       "viewListings",

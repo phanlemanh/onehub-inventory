@@ -96,6 +96,12 @@ export const DRAFT_PARAM = "them";
  */
 export const SEND_PARAM = "gui";
 
+/**
+ * Row 12b (them-can-tren-luoi): the address parameter of a unit code the draft opens with — the code typed in the
+ * grid's add row when Enter cannot add the unit alone. The draft fills its code input with it and searches it.
+ */
+export const DRAFT_SEED_PARAM = "ma";
+
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
@@ -104,6 +110,7 @@ export function draftHref(pathname: string, search: string): string {
   const next = new URLSearchParams(search);
   next.delete(RECORD_PARAM);
   next.delete(SEND_PARAM);
+  next.delete(DRAFT_SEED_PARAM);
   next.set(DRAFT_PARAM, "1");
   return `${pathname}?${next}`;
 }
@@ -121,6 +128,15 @@ export function sendOpenIn(search: string): boolean {
   return next.get(DRAFT_PARAM) === "1" && next.get(SEND_PARAM) === "1";
 }
 
+/** Row 12b: the address of the draft opened with a code (DRAFT_SEED_PARAM); an empty code is the plain draft. */
+export function seededDraftHref(pathname: string, search: string, seed: string): string {
+  const href = draftHref(pathname, search);
+  if (seed.trim() === "") return href;
+  const next = new URLSearchParams(href.slice(href.indexOf("?")));
+  next.set(DRAFT_SEED_PARAM, seed.trim());
+  return `${pathname}?${next}`;
+}
+
 /**
  * The address of the same page with one record open (VP11-2, AC-2): what the unit code links to, so a modified click
  * opens a new tab on the same page — status shortcut, saved view, place, search kept; the draft dropped. A link sent to
@@ -130,6 +146,7 @@ export function recordHref(pathname: string, search: string, id: string): string
   const next = new URLSearchParams(search);
   next.delete(DRAFT_PARAM);
   next.delete(SEND_PARAM);
+  next.delete(DRAFT_SEED_PARAM);
   next.set(RECORD_PARAM, id);
   return `${pathname}?${next}`;
 }
@@ -164,6 +181,18 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The code the draft is open with (DRAFT_SEED_PARAM), trimmed; empty for the plain draft. */
+const readDraftSeed = (): string =>
+  (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
+
+/**
+ * Row 12b: the code the draft is open with, read again whenever the page moves its address — the add row stays usable
+ * beside the open draft, and Enter there on another code gives the open draft that code.
+ */
+export function useDraftSeed(): string {
+  return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
+}
+
 /** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
 export function openDraftAddress(): void {
   window.history.pushState(
@@ -180,6 +209,16 @@ export function openSendAddress(): void {
     window.history.state,
     "",
     `${sendHref(window.location.pathname, window.location.search)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/** Row 12b: opens the draft in place with the code typed in the add row, as openDraftAddress opens the plain one. */
+export function openSeededDraftAddress(seed: string): void {
+  window.history.pushState(
+    window.history.state,
+    "",
+    `${seededDraftHref(window.location.pathname, window.location.search, seed)}${window.location.hash}`,
   );
   window.dispatchEvent(new Event(ADDRESS_EVENT));
 }
@@ -449,6 +488,7 @@ export function useRecordAddress(
       write((next) => {
         next.delete(DRAFT_PARAM);
         next.delete(SEND_PARAM);
+        next.delete(DRAFT_SEED_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
       }, how?.replace);
@@ -460,6 +500,7 @@ export function useRecordAddress(
     write((next) => {
       next.delete(DRAFT_PARAM);
       next.delete(SEND_PARAM);
+      next.delete(DRAFT_SEED_PARAM);
     });
   }, [write]);
   return { openId, navigate, draftOpen, closeDraft };

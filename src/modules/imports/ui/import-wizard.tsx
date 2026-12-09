@@ -76,7 +76,9 @@ type Table = {
 type Banner = "offline" | "changed" | "failed" | null;
 
 const JSON_HEADERS = { "content-type": "application/json" };
-async function answer<T>(request: Promise<Response>): Promise<{ status: number; body: T | null }> {
+export async function answer<T>(
+  request: Promise<Response>,
+): Promise<{ status: number; body: T | null }> {
   try {
     const r = await request;
     return { status: r.status, body: (await r.json().catch(() => null)) as T | null };
@@ -781,7 +783,7 @@ export function ImportWizard({
 }
 
 /** Writes the batches of an open import, 200 rows each; a batch that fails stops with the rows written so far kept. */
-function ApplyBatches(props: {
+export function ApplyBatches(props: {
   /** Something is being written: the only thing that disables the button (ledger row submit-not-disabled). */
   busy: boolean;
   /** Something is missing: pressing calls `onBlocked` and writes nothing. */

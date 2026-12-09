@@ -9,7 +9,7 @@
 // label PendingUnit; a unit already listed says so under the input with a link to that record, and nothing is saved.
 import { useEffect, type MouseEvent, type ReactNode } from "react";
 
-import { openRecordAddress } from "@/components/candidate/data-region";
+import { openRecordAddress, useDraftSeed } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
 import { Input } from "@/components/ui/input";
 import { formatArea } from "@/lib/format";
@@ -138,7 +138,7 @@ function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels
 const openListingOf = (draft: DraftState): string | null =>
   draft.chosen?.openListingId ?? draft.refusedListingId;
 
-function DraftUnitRows({ labels }: { labels: RecordLabels }) {
+function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boolean }) {
   const draft = useDraft();
   const open = openListingOf(draft);
   const error =
@@ -156,6 +156,7 @@ function DraftUnitRows({ labels }: { labels: RecordLabels }) {
         onType={(code) => updateDraft((s) => typeCode(s, code))}
         onChoose={(unit, code) => updateDraft((s) => chooseUnit(s, unit, code))}
         onByHand={(code) => updateDraft((s) => startManual(s, code))}
+        openAtStart={seeded}
       />
       {open ? (
         // A line of its own under the sentence, on the value column like it (T8): no label of its own.
@@ -169,11 +170,20 @@ function DraftUnitRows({ labels }: { labels: RecordLabels }) {
   );
 }
 
-/** The unit part of the draft; an empty draft each time it opens and again when it closes. */
+/**
+ * The unit part of the draft; an empty draft each time it opens and again when it closes. Opened with a code (row 12b),
+ * the code input holds it and searches it as if the person had typed it: one unit is chosen by itself, several are
+ * listed and none chosen. The code follows the address: Enter on another code in the add row beside the open draft
+ * types that code into the draft, and what the person filled in beside the unit stays (AC-4, AC-8).
+ */
 export function DraftUnit({ labels }: DraftPartProps): ReactNode {
+  const seed = useDraftSeed();
   useEffect(() => {
     resetDraft();
     return resetDraft;
   }, []);
-  return <DraftUnitRows labels={labels} />;
+  useEffect(() => {
+    if (seed) updateDraft((s) => typeCode(s, seed));
+  }, [seed]);
+  return <DraftUnitRows labels={labels} seeded={seed !== ""} />;
 }

@@ -10,6 +10,7 @@ import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
+import { PasteAddProvider } from "@/modules/imports/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { InventorySend } from "@/modules/sharing/ui";
 
@@ -324,6 +325,8 @@ export default async function Page({ searchParams }: Props) {
           source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
         }
         live={live}
+        // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
+        addRow={live}
         readFailed={source.kind === "unreadable"}
         noActivate={noActivate}
         emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
@@ -374,9 +377,10 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send. */}
+      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send.
+          Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
       <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
-        {page}
+        <PasteAddProvider>{page}</PasteAddProvider>
       </InventorySend>
     </OwnerDoorProvider>
   );

@@ -40,13 +40,22 @@ export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
     : chosen.kind === "unit"
       ? { upi: chosen.upi, code: typed.code }
       : { pendingUnitId: chosen.pendingId };
+  // Row 12b (AC-10): with the box on, the price is always sent, empty when the person cleared it, so the earlier
+  // listing's price never comes back in its place.
+  const reuse = chosen?.previous ? reuseOn(s) : null;
+  const price =
+    reuse === true
+      ? { listPrice: typed.listPrice ?? "" }
+      : typed.listPrice
+        ? { listPrice: typed.listPrice }
+        : {};
   return {
     ok: true,
     body: {
       unit,
       ...(s.keeper ? { listAgentUserId: s.keeper } : {}),
-      ...(typed.listPrice ? { listPrice: typed.listPrice } : {}),
-      ...(chosen?.previous ? { reuse: reuseOn(s) } : {}),
+      ...price,
+      ...(reuse === null ? {} : { reuse }),
     },
   };
 }

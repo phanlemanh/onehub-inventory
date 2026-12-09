@@ -164,6 +164,21 @@ export type RegionPaste = {
 
 export type RegionStatus = "ready" | "loading" | "error" | "partial" | "forbidden";
 
+/**
+ * Row 12b (them-can-tren-luoi): what the add row under the grid is told of the rows above it — the ids of the rows the
+ * region holds, of the rows the filters leave, and the fields of the columns shown, in the order the grid shows them.
+ * A unit just added is in `rowIds` only once the rows were read again: before that the row cannot say the filters hide
+ * it.
+ */
+export type AddRowContext = {
+  rowIds: ReadonlySet<string>;
+  shownIds: ReadonlySet<string>;
+  visibleFields: readonly FieldKey[];
+};
+
+/** The add row's place: the grid's last row (the table's appended row), or the line under the empty region. */
+const ADD_ROW_SLOT = "grid-add-row";
+
 /** Row heights of the two densities (h-8, h-12, plus the 1px row border), for the virtual body to place rows before measuring them. */
 const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
 
@@ -794,6 +809,7 @@ export function DataRegion({
   cellMark,
   unappliedFromAddress,
   rowSelection,
+  addRow,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -855,6 +871,11 @@ export function DataRegion({
    * Absent, the region draws no tick at all and stays as it was.
    */
   rowSelection?: RowPick;
+  /**
+   * Row 12b: the screen's add row, drawn as the table's last row after every group (outside the virtual rows), and
+   * under the empty region's words; never while loading, after an error, or in the phone list.
+   */
+  addRow?: (ctx: AddRowContext) => ReactNode;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -1620,6 +1641,8 @@ export function DataRegion({
       return;
     }
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    // The add row's input keeps its own keys: Enter there adds, never acts on the cell selected before.
+    if ((event.target as Element).closest?.(`[data-slot="${ADD_ROW_SLOT}"]`)) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     const focused = table.getFocusedCell?.();
     const id = focused?.row.id;
@@ -1702,6 +1725,8 @@ export function DataRegion({
   const selectionRef = useRef<DataGridCellSelectionSnapshot | null>(null);
   const pastedBlock = useRef<{ rows: number; columns: number; lines: string[][] } | null>(null);
   const onPasteCapture = (event: ClipboardEvent<HTMLDivElement>) => {
+    // A paste into the add row is the add row's own (row 12b), never a paste onto the grid's cells.
+    if ((event.target as Element).closest?.(`[data-slot="${ADD_ROW_SLOT}"]`)) return;
     // The grid's own reader of Excel's text: a quoted cell may hold tabs and line breaks and is still one cell.
     const lines = parseDataGridClipboardText(event.clipboardData.getData("text/plain"));
     pastedBlock.current = {
@@ -1994,6 +2019,24 @@ export function DataRegion({
       />
     </DataGrid>
   );
+  // Row 12b: the columns shown in the grid's order (pinned ones first, as a paste lays a block over them) and the rows
+  // the filters leave, for the add row under the grid.
+  const shownFields = addRow
+    ? [
+        ...table.getStartVisibleLeafColumns(),
+        ...table.getCenterVisibleLeafColumns(),
+        ...table.getEndVisibleLeafColumns(),
+      ]
+        .map((column) => column.id as FieldKey)
+        .filter((field) => columns.some((c) => c.field === field))
+    : [];
+  const addRowContent = addRow
+    ? addRow({
+        rowIds: new Set(rows.map((row) => row.id)),
+        shownIds: new Set(shown.map((row) => row.id)),
+        visibleFields: shownFields,
+      })
+    : null;
   let body: ReactNode;
   if (status === "forbidden") body = <RegionForbidden />;
   else if (status === "loading")
@@ -2001,7 +2044,18 @@ export function DataRegion({
   else if (status === "error") body = <RegionError onRetry={onRetry} />;
   else if (status === "partial" && rows.length === 0)
     body = <RegionPartialEmpty onRetry={onRetry} />;
-  else if (rows.length === 0) body = <RegionEmpty why={emptyWhy} action={emptyAction} />;
+  else if (rows.length === 0)
+    body = (
+      <>
+        <RegionEmpty why={emptyWhy} action={emptyAction} />
+        {/* Never on a phone width (AC-9); before the width is known, CSS keeps it under 768px hidden. */}
+        {addRow && !isPhone ? (
+          <div data-slot={ADD_ROW_SLOT} className="hidden border-t px-3 py-2 md:block">
+            {addRowContent}
+          </div>
+        ) : null}
+      </>
+    );
   else if (phoneList && isPhone) body = phoneGrid(phoneList);
   else
     body = (
@@ -2012,6 +2066,17 @@ export function DataRegion({
         // A filter that leaves no row keeps the toolbar and the filter row where they are (row 2c,
         // Ngoài-4 of 2a): only the table's body says so, and each rule can still be mended on its own.
         emptyMessage={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
+        // Row 12b: the add row is the table body's last row, after every group, outside the virtual rows; the grid's
+        // keys walk into it with ArrowDown and back with ArrowUp.
+        appendRow={
+          addRow ? (
+            <tr data-slot={ADD_ROW_SLOT}>
+              <td colSpan={Math.max(table.getVisibleLeafColumns().length, 1)} className="p-0">
+                {addRowContent}
+              </td>
+            </tr>
+          ) : undefined
+        }
         onCellSelectionChange={onSelection}
         onCellsChange={cellEdit?.paste ? onCellsChange : undefined}
         onCellEditRequest={
@@ -2224,9 +2289,13 @@ export { GRID_COPY };
 // before leaving a record with something typed, and a state's own foot. Screens reach the panel through this door only.
 export {
   RecordFoot,
+  DRAFT_SEED_PARAM,
   draftHref,
   openDraftAddress,
   openRecordAddress,
+  openSeededDraftAddress,
+  seededDraftHref,
+  useDraftSeed,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,
