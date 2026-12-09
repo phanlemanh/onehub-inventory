@@ -64,7 +64,7 @@
    "p": "KHÔNG sửa các chỗ main thêm sau 29/11 ngoài hai bài CSDL ở AC-6 — danh sách chuyển giao nguyên cho hàng «Quét lại cả lớp bài đo trên main», kể cả tên dãy mặc định trong tệp cấu hình nghiệm thu (tệp ngoài ranh giới của dãy)."
   }
  ],
- "scope_plain": "Ký lại vì anh chọn lối 1 ở thẻ Lối ra lượt 3. Đổi lời ba tiêu chí: AC-3 (lời hứa thôi đổi theo main, phần main thêm sau 29/11 vào danh sách chuyển), AC-5 (ii) (số ô so màu ghi sẵn 32), AC-6 (thêm hai bài CSDL). Các tiêu chí khác giữ nguyên. Nhánh đã lấy main mới nhất (có #257, #259). Sau cổng: chấm lượt 4 (vượt trần 3, theo lời anh), rồi ghim lại 6 hồ sơ.",
+ "scope_plain": "Ký lại vì anh chọn lối 1 ở thẻ Lối ra lượt 3. Đổi lời ba tiêu chí: AC-3 (lời hứa thôi đổi theo main, phần main thêm sau 29/11 vào danh sách chuyển), AC-5 (ii) (số ô so màu ghi sẵn 32), AC-6 (thêm hai bài CSDL). Các tiêu chí khác giữ nguyên. Nhánh đã lấy main mới nhất (có #257, #259). Sau cổng: chấm lượt 4 (vượt trần 3, theo lời anh), rồi ghim lại 5 hồ sơ (lưới trước-gộp đo lại trên nhánh mới: vẫn 5). Một hồ sơ đã ký (migrate-doc-so-duoi-tai) có khai bài cách ly hai lượt trong vùng đo — trang lối ra viết sai là không hồ sơ nào khai; bằng chứng của hồ sơ ấy vốn đã cũ trên main vì nhiều đổi khác, và lưới không đòi ghim nó cho PR này.",
  "coverage_plain": [
   {
    "i": 0,

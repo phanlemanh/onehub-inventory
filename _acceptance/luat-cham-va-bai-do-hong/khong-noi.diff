@@ -1050,13 +1050,13 @@ index c9540370..fcd7c0e5 100644
  const SIGN_IN_TEST_COUNT = 4;
 diff --git a/tests/db-helpers-lane.test.ts b/tests/db-helpers-lane.test.ts
 new file mode 100644
-index 00000000..8ec9db6b
+index 00000000..ee557ebd
 --- /dev/null
 +++ b/tests/db-helpers-lane.test.ts
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,99 @@
 +// tests/db/helpers.ts has no default lane (row luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT
 +// stops before it reaches any Postgres, instead of falling to another lane's database.
-+import { readFileSync } from "node:fs";
++import { readdirSync, readFileSync } from "node:fs";
 +import { dirname, join } from "node:path";
 +import { fileURLToPath } from "node:url";
 +
@@ -1112,6 +1112,30 @@ index 00000000..8ec9db6b
 +  });
 +});
 +
++describe("the database tests name no default lane", () => {
++  // Two of them came after the class table of 29/11 (cach-ly-hai-luot, migrate-so-thieu) with `?? "c"` and `?? "5581"`,
++  // and handed that lane to migrate.sh and `docker exec onehub-inventory-db-<lane>`: the shape of the incident.
++  it("no file under tests/db or tests/support falls back to a lane or a port", () => {
++    const dirs = ["tests/db", "tests/support"];
++    const files = dirs.flatMap((d) =>
++      readdirSync(join(ROOT, d))
++        .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f))
++        .map((f) => `${d}/${f}`),
++    );
++    expect(files).toContain("tests/db/cach-ly-hai-luot.db.test.ts");
++    expect(files).toContain("tests/db/migrate-so-thieu.db.test.ts");
++    const fallback = /\b(DB_LANE|DB_PORT)\b[^\n]{0,60}?(\?\?|\|\||:-)\s*["'`]?\w/;
++    const found = files.flatMap((f) =>
++      readFileSync(join(ROOT, f), "utf8")
++        .split("\n")
++        .map((l, i) => ({ l, at: `${f}:${i + 1}` }))
++        .filter(({ l }) => !/^\s*(\/\/|\*)/.test(l) && fallback.test(l))
++        .map(({ at }) => at),
++    );
++    expect(found).toEqual([]);
++  });
++});
++
 +describe("every database command declared in the acceptance config sets its own lane", () => {
 +  it("each executor that runs the database suites names DB_LANE and DB_PORT", () => {
 +    const config = readFileSync(join(ROOT, "_acceptance/config.yaml"), "utf8");
@@ -1142,6 +1166,31 @@ index 1c7a074e..a1053d2e 100644
  /** The case list written at the top of the script. */
  const CASES = [
    "bang-cong-ty-ep-luat-dong",
+diff --git a/tests/db/cach-ly-hai-luot.db.test.ts b/tests/db/cach-ly-hai-luot.db.test.ts
+index 14d9b12a..3621adcf 100644
+--- a/tests/db/cach-ly-hai-luot.db.test.ts
++++ b/tests/db/cach-ly-hai-luot.db.test.ts
+@@ -15,15 +15,17 @@ import { fileURLToPath } from "node:url";
+ import pg from "pg";
+ import { afterAll, describe, expect, it } from "vitest";
+
++import { laneVar } from "../support/lane";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const RUNNER = process.env["CACH_LY_SH"] ?? join(ROOT, "db/scripts/cach-ly.sh");
+ const RED = process.env["HUONG"] === "do";
+-const LANE = process.env["DB_LANE"] ?? "c";
+-const PORT = process.env["DB_PORT"] ?? "5581";
++// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
++const LANE = laneVar("DB_LANE");
+ const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+ /** A whole run takes about a minute alone, two at once on a loaded machine several. */
+ const RUN_DEADLINE = 480_000;
+ const CASE_TIMEOUT = 900_000;
 diff --git a/tests/db/cach-ly.db.test.ts b/tests/db/cach-ly.db.test.ts
 index 88c755a6..b0a12796 100644
 --- a/tests/db/cach-ly.db.test.ts
@@ -1267,6 +1316,32 @@ index 175c9bb9..fb6fb5ff 100644
      hostPort = "127.0.0.1:5432";
    }
    const url = (role: string, db: string) =>
+diff --git a/tests/db/migrate-so-thieu.db.test.ts b/tests/db/migrate-so-thieu.db.test.ts
+index 69da485d..588f06bb 100644
+--- a/tests/db/migrate-so-thieu.db.test.ts
++++ b/tests/db/migrate-so-thieu.db.test.ts
+@@ -18,16 +18,17 @@ import { fileURLToPath } from "node:url";
+ import pg from "pg";
+ import { describe, expect, it } from "vitest";
+
+-import { scratchDb } from "./helpers";
++import { laneVar, scratchDb } from "./helpers";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const MIGRATE = process.env["MIGRATE_SH"] ?? join(ROOT, "db/scripts/migrate.sh");
+ const RED = process.env["HUONG"] === "do";
+-const LANE = process.env["DB_LANE"] ?? "c";
+-const PORT = process.env["DB_PORT"] ?? "5581";
++// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
++const LANE = laneVar("DB_LANE");
+ const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+ const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan", "so-dai"] as const;
+ /** About 470 KB of extra names: far past a pipe buffer and grep's first read, so the old check fails every time. */
+ const PAD_LINES = 5000;
 diff --git a/tests/db/sao-luu.db.test.ts b/tests/db/sao-luu.db.test.ts
 index e6599f72..ba880f0c 100644
 --- a/tests/db/sao-luu.db.test.ts
@@ -1458,7 +1533,7 @@ index 30ed1904..ed381776 100644
    try {
      return (await db.query(text, values)).rows as T[];
 diff --git a/tests/e2e/chuan-hoa-mau.spec.ts b/tests/e2e/chuan-hoa-mau.spec.ts
-index 4299137d..deb59eed 100644
+index 4299137d..c9fdde9c 100644
 --- a/tests/e2e/chuan-hoa-mau.spec.ts
 +++ b/tests/e2e/chuan-hoa-mau.spec.ts
 @@ -3,6 +3,9 @@
@@ -1471,7 +1546,7 @@ index 4299137d..deb59eed 100644
 
  import { columnLuminance, luminance } from "./do-diem-anh";
  import { dungYen } from "./dung-yen";
-@@ -151,14 +154,22 @@ test.describe("AC-1 · six statuses, six colours", () => {
+@@ -151,14 +154,24 @@ test.describe("AC-1 · six statuses, six colours", () => {
  // ---- AC-2 · one colour per status everywhere ---------------------------------------------------------------------------
 
  type Place = "grid" | "card" | "head" | "history";
@@ -1486,17 +1561,19 @@ index 4299137d..deb59eed 100644
 +/**
 + * Written before the code: every surface's badge against the grid's badge of the same status and theme. The grid is the
 + * reference, never a cell of its own (a grid against itself proves nothing, Ngoài-31 of the signed record): 6 card +
-+ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is worked out from this list.
++ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is written here too, not
++ * worked out from the list: a list that loses a cell must not shrink its own count (luat-cham-va-bai-do-hong, AC-5 (ii)).
 + */
 +const COMPARED: readonly [Place, string][] = [
 +  ...STATUSES.map((s) => ["card", s] as [Place, string]),
 +  ...STATUSES.map((s) => ["head", s] as [Place, string]),
 +  ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
 +];
++const COMPARED_CELLS = 32;
 
  async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
    await page.keyboard.press("Escape");
-@@ -207,43 +218,64 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
+@@ -207,43 +220,64 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
    return out;
  }
 
@@ -1509,6 +1586,7 @@ index 4299137d..deb59eed 100644
 +function checkPlaces(
 +  byScheme: Record<Scheme, Map<string, Lab>>,
 +  matrix: readonly [Place, string][] = COMPARED,
++  listed: number = COMPARED_CELLS,
 +): number {
    let cells = 0;
 -  const places: [Place, string][] = [
@@ -1542,7 +1620,6 @@ index 4299137d..deb59eed 100644
      }
    }
 -  if (cells !== PLACES_CELLS) throw new Error(`measured ${cells} of ${PLACES_CELLS} cells`);
-+  const listed = matrix.length * SCHEMES.length;
 +  if (cells !== listed) throw new Error(`measured ${cells} of ${listed} cells`);
    return cells;
  }
@@ -1564,7 +1641,7 @@ index 4299137d..deb59eed 100644
      const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
 -    expect(checkPlaces(by)).toBe(PLACES_CELLS);
 +    const made = checkPlaces(by);
-+    const listed = COMPARED.length * SCHEMES.length;
++    const listed = COMPARED_CELLS;
 +    // Printed for the record: the comparisons this run made, each a surface against the grid.
 +    console.log(
 +      `AC-2 colour comparisons made: ${made} of ${listed} (${COMPARED.length} surfaces × ${SCHEMES.length} themes, each against the grid)`,
@@ -1574,7 +1651,7 @@ index 4299137d..deb59eed 100644
    });
 
    test("the check fails on a record head of another colour and on a missing cell", async ({
-@@ -261,6 +293,13 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+@@ -261,6 +295,15 @@ test.describe("AC-2 · one colour per status everywhere", () => {
      expect(() => checkPlaces({ ...by, dark: missing })).toThrow(
        "no Pending badge in offer history, dark",
      );
@@ -1585,10 +1662,12 @@ index 4299137d..deb59eed 100644
 +    expect(() => checkPlaces(by, [...COMPARED, ["grid", "Active"]])).toThrow(
 +      "a cell compares the grid with itself: grid Active, light",
 +    );
++    // A list one cell short is measured against the count written above, not against its own length.
++    expect(() => checkPlaces(by, COMPARED.slice(1))).toThrow("measured 30 of 32 cells");
    });
  });
 
-@@ -316,6 +355,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
+@@ -316,6 +359,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
    }, LOCKED_COLUMNS);
  }
 
@@ -1607,7 +1686,7 @@ index 4299137d..deb59eed 100644
  function checkLocks(cells: readonly Locked[]): number {
    if (cells.length === 0) throw new Error("no locked row found");
    // A sold row's price is always on the grid. The sample grid has no column of the company's own (only the worked-out
-@@ -369,9 +420,35 @@ for (const width of ["1024", "1440"]) {
+@@ -369,9 +424,35 @@ for (const width of ["1024", "1440"]) {
      at(width);
      await open(page, "light");
      const cells = await lockedCells(page);
