@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-3",
-   "p": "Sẽ quét cả lớp ba kiểu bài hỏng bằng một bảng viết trước khi sửa, có số tối thiểu và ca cấy sẵn để chắc lệnh quét không sót. ĐỔI so với lần ký trước (lối 1 sau lượt 3): bảng đúng cả lớp như main ngày 29/11; mọi chỗ main thêm sau ngày ấy (34 tệp «rơi sang dãy khác», 212 phép ở 28 hồ sơ) có tên trong một danh sách máy sinh, hàng «Quét lại cả lớp bài đo trên main» nhận. Máy đỏ khi cây có chỗ ngoài bảng và danh sách, hay khi PR tự thêm một dáng mới."
+   "p": "Sẽ quét cả lớp ba kiểu bài hỏng bằng một bảng viết trước khi sửa, có số tối thiểu và ca cấy sẵn để chắc lệnh quét không sót. Bảng đúng cả lớp như main ngày 29/11; mọi chỗ main thêm sau ngày ấy (34 tệp «rơi sang dãy khác», 212 phép ở 28 hồ sơ) có tên trong một danh sách máy sinh, hàng «Quét lại cả lớp bài đo trên main» nhận. ĐỔI LỜI lần này (người đọc sạch bắt): (1) ba chỗ «rơi sang dãy khác» trong vùng triển khai và dữ liệu mẫu, lát này không sửa, nay ghi thành ngoại lệ có tên, hàng kia nhận; (2) dòng bảng viết sau commit sửa đầu phải nói ra tại chỗ, và máy kiểm điều ấy; (3) ca cấy phủ đủ 12 dáng lệnh quét nhận, trước chỉ 6; (4) «còn xanh trên main» đổi thành «còn xanh trên cây của nhánh», vì phép chạy ở đó; phép trình duyệt và CSDL chỉ liệt kê, làn ghim chạy lại; (5) chỗ mới trong một tệp bảng đã có thì máy cũng đỏ, trước bị giấu."
   },
   {
    "id": "AC-4",
@@ -23,7 +23,7 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ để bài kiểm CSDL dừng với câu nói rõ khi thiếu tên dãy, thay vì tự chạy sang CSDL của dãy khác. ĐỔI: thêm hai bài CSDL mới của main (cách ly hai lượt, migrate đọc sổ thiếu) đang mang đúng dáng sự cố — sửa ngay ở hàng này; một bài kiểm bắt mọi bài CSDL có lại tên dãy mặc định."
+   "p": "Sẽ để bài kiểm CSDL dừng với câu nói rõ khi thiếu tên dãy, thay vì tự chạy sang CSDL của dãy khác; sửa cả hai bài CSDL mới của main mang đúng dáng sự cố; một bài kiểm bắt mọi bài CSDL có lại tên dãy mặc định. ĐỔI LỜI lần này: lời cũ hứa «mọi lệnh CSDL trong tệp cấu hình nghiệm thu có đủ hai biến», nhưng hai lệnh chạy bộ cách ly không có, và tệp ấy nằm ngoài ranh giới. Lời mới chỉ hứa cho các lệnh chạy bài CSDL, đúng điều bài kiểm đo; hai lệnh kia sang hàng «Quét lại cả lớp bài đo trên main»."
   },
   {
    "id": "AC-7",
@@ -61,10 +61,10 @@
   },
   {
    "id": "OOS-6",
-   "p": "KHÔNG sửa các chỗ main thêm sau 29/11 ngoài hai bài CSDL ở AC-6 — danh sách chuyển giao nguyên cho hàng «Quét lại cả lớp bài đo trên main», kể cả tên dãy mặc định trong tệp cấu hình nghiệm thu (tệp ngoài ranh giới của dãy)."
+   "p": "KHÔNG sửa các chỗ main thêm sau 29/11 ngoài hai bài CSDL ở AC-6 — danh sách chuyển giao nguyên cho hàng «Quét lại cả lớp bài đo trên main», kể cả tên dãy mặc định và hai lệnh cách ly thiếu biến trong tệp cấu hình nghiệm thu, cùng ba chỗ vùng triển khai và dữ liệu mẫu (đều ngoài ranh giới của dãy)."
   }
  ],
- "scope_plain": "Ký lại vì anh chọn lối 1 ở thẻ Lối ra lượt 3. Đổi lời ba tiêu chí: AC-3 (lời hứa thôi đổi theo main, phần main thêm sau 29/11 vào danh sách chuyển), AC-5 (ii) (số ô so màu ghi sẵn 32), AC-6 (thêm hai bài CSDL). Các tiêu chí khác giữ nguyên. Nhánh đã lấy main mới nhất (có #257, #259). Sau cổng: chấm lượt 4 (vượt trần 3, theo lời anh), rồi ghim lại 5 hồ sơ (lưới trước-gộp đo lại trên nhánh mới: vẫn 5). Một hồ sơ đã ký (migrate-doc-so-duoi-tai) có khai bài cách ly hai lượt trong vùng đo — trang lối ra viết sai là không hồ sơ nào khai; bằng chứng của hồ sơ ấy vốn đã cũ trên main vì nhiều đổi khác, và lưới không đòi ghim nó cho PR này.",
+ "scope_plain": "Ký lại lần nữa vì người đọc ngữ cảnh sạch, trước lượt chấm 4, tìm năm câu sai trên cây. Ba câu máy đã sửa bằng mã: bỏ một tên dãy mặc định chính lát này viết thêm ở cấu hình bài trình duyệt CSDL; trừ theo tệp và chữ của dòng thay vì cả tệp; thêm ca cấy và bản phá. Hai câu phải đổi lời (AC-3 ngoại lệ ba chỗ vùng triển khai, AC-6 vế cấu hình) — đổi lời là việc của anh. Các tiêu chí khác giữ nguyên. Sau cổng: người đọc sạch soát lại, rồi chấm lượt 4 (vượt trần 3, theo lời anh), rồi ghim lại 5 hồ sơ.",
  "coverage_plain": [
   {
    "i": 0,

@@ -450,6 +450,28 @@ function lop() {
   const order = gitOut(["rev-list", "--reverse", `${goc}..${dinh}`]).trim().split("\n").filter(Boolean);
   const sua = order.find((c) => gitOut(["diff-tree", "--no-commit-id", "--name-only", "-r", c]).split("\n").filter(Boolean).some((f) => !f.startsWith(`_acceptance/${SLUG}/`) && !f.startsWith("wiki/") && f !== "AGENTS.md" && !f.startsWith("docs/")));
   if (!t0 || order.indexOf(t0) < 0 || (sua && order.indexOf(t0) > order.indexOf(sua))) DO("lop", "bảng commit sau sửa đầu tiên");
+  // 2b. a scan row (C1, C2, C5) written in or after the first fix says so where it stands: under a comment «# Thêm <ngày>»,
+  // or a reason that starts «(phán lại <ngày>». Rows of AC-8 are not scan rows. git blame names the commit of each line.
+  let sau = 0;
+  if (sua) {
+    const tren2 = gitOut(["rev-list", "--reverse", `${goc}..HEAD`]).trim().split("\n").filter(Boolean);
+    const iSua = tren2.indexOf(sua);
+    const ai = [];
+    for (const l of gitOut(["blame", "--line-porcelain", "HEAD", "--", BANG]).split("\n")) {
+      const m = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l);
+      if (m) ai[Number(m[2])] = m[1];
+    }
+    let chu = "";
+    readFileSync(join(ROOT, BANG), "utf8")
+      .split("\n")
+      .forEach((l, i) => {
+        if (l.startsWith("#")) return void (chu = l);
+        const c = l.split("\t");
+        if (!["C1", "C2", "C5"].includes(c[0]) || tren2.indexOf(ai[i + 1]) < iSua) return;
+        sau++;
+        if (!chu.startsWith("# Thêm ") && !/^\(phán lại /.test(c[5] || "")) DO("lop", `dòng ${i + 1} của bảng viết từ commit sửa đầu trở đi mà không nói ra: ${c.slice(0, 4).join(" ")}`);
+      });
+  }
   // 3. the floor (supervisor, 28/11): C1 records «hỏng» ≥ 12, C2 records ≥ 4, unless a doi-chieu-G line says why.
   const ho = (l) => new Set(quet.filter((r) => r.lop === l && r.phan === "hỏng").map((r) => r.ho_so)).size;
   for (const [l, san] of [
@@ -457,7 +479,8 @@ function lop() {
     ["C2", 4],
   ])
     if (ho(l) < san && !rows.some((r) => r.lop === l && r.ho_so === "doi-chieu-G" && r.can_cu)) DO("lop", `${l} dưới sàn (${ho(l)} < ${san}) không có dòng đối chiếu`);
-  // 4. planted shapes on a copy: every live-ruler variant, a git ls-files read, a lane default.
+  // 4. planted shapes on a copy: every shape of quet.mjs — each live-ruler variant (C1), each live-tree read (C2), each lane
+  // default (C5: ??, ||, :- in a script, ?= in a make file). A shape quet.mjs adds without a plant here leaves it unmeasured.
   const c1 = banChep("HEAD");
   const P = "_acceptance/zz-cay-lop";
   mkdirSync(join(c1, P, "rang"), { recursive: true });
@@ -467,15 +490,26 @@ function lop() {
     "origin/main...HEAD": 'execFileSync("git", ["diff", "origin/main...HEAD"]);', // planted
     "--base origin/main": 'execFileSync("bash", ["gate.sh", "--base", "origin/main"]);', // planted
     "@{u}": 'execFileSync("git", ["rev-parse", "@{u}"]);', // planted
+    "<sha>..HEAD": 'execFileSync("git", ["diff", "9e34103c..HEAD"]);', // planted
     "git ls-files": 'if (execFileSync("git", ["ls-files"]).split("\\n").length !== 41) process.exit(1);',
+    "git ls-files (lệnh shell)": 'execSync("git ls-files | wc -l");', // planted
+    "readdirSync(_acceptance)": 'readdirSync(join(ROOT, "_acceptance"));', // planted
   };
   const ids = Object.keys(cay).map((_, i) => `E${i + 1}`);
   Object.values(cay).forEach((code, i) => writeFileSync(join(c1, P, "rang", `c${i + 1}.mjs`), `${code}\n`));
   writeFileSync(join(c1, P, "evals.yaml"), `schema_version: 1\nevals:\n${ids.map((id, i) => `  - id: ${id}\n    criterion: AC-1\n    executor: script\n    cmd: node ${P}/rang/c${i + 1}.mjs\n    expected: exit 0\n`).join("")}`);
-  writeFileSync(join(c1, "tests", "zz-cay-lop.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\n');
+  writeFileSync(join(c1, "tests", "zz-cay-lop.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\nexport const port = process.env["DB_PORT"] || "5599";\n');
+  writeFileSync(join(c1, "tests", "zz-cay-lop.sh"), 'LANE="${DB_LANE:-zz}"\n');
+  writeFileSync(join(c1, "mk", "zz-cay-lop.mk"), "DB_PORT ?= 5599\n");
   commitTam(c1, "planted shapes");
   const s1 = quetNhom(c1);
-  const thay = [...Object.keys(cay).map((dang, i) => [dang, `${i < 4 ? "C1" : "C2"} zz-cay-lop:${ids[i]}`]), ['?? "<dãy>"', "C5 tests/zz-cay-lop.ts:1"]];
+  const thay = [
+    ...Object.keys(cay).map((dang, i) => [dang, `${i < 5 ? "C1" : "C2"} zz-cay-lop:${ids[i]}`]),
+    ['?? "<dãy>"', "C5 tests/zz-cay-lop.ts:1"],
+    ['|| "<cổng>"', "C5 tests/zz-cay-lop.ts:2"],
+    ["${DB_LANE:-<dãy>}", "C5 tests/zz-cay-lop.sh:1"],
+    ["DB_PORT ?= <cổng>", "C5 mk/zz-cay-lop.mk:1"],
+  ];
   let duoc = 0;
   for (const [dang, k] of thay) if (s1.has(k)) duoc++;
   else DO("lop", `phép cấy ${dang} không được thấy`);
@@ -521,7 +555,7 @@ function lop() {
     }
     const r = sh(cmd);
     if (r.status === 0) xanh++;
-    else DO("lop", `${ten} đã neo mà đỏ trên main (exit ${r.status})`);
+    else DO("lop", `${ten} đã neo mà đỏ trên cây (exit ${r.status})`);
   }
   if (red > before) return;
   const dem = (l) => {
@@ -531,7 +565,7 @@ function lop() {
     const ho = h.filter((r) => hoanRows.includes(r)).length;
     return `${q.length} ${l === "C5" ? "chỗ" : `phép ở ${new Set(q.map((r) => r.ho_so)).size} hồ sơ`} (${h.length - t3 - ho} hỏng đã neo${ho ? ` · ${ho} hỏng hoãn` : ""}${t3 ? ` · ${t3} nợ vùng T3` : ""} · ${q.filter((r) => r.phan === "ổn").length} ổn)`;
   };
-  console.log(`lop: C1 ${dem("C1")} · C2 ${dem("C2")} · C5 ${dem("C5")} · bảng = lệnh quét · bảng commit trước sửa · sàn đạt · ${duoc}/${thay.length} phép cấy được thấy · ${xanh} phép đã neo xanh trên main`);
+  console.log(`lop: C1 ${dem("C1")} · C2 ${dem("C2")} · C5 ${dem("C5")} · bảng = lệnh quét · bảng commit trước sửa (${sau} dòng viết sau nói ra tại chỗ) · sàn đạt · ${duoc}/${thay.length} phép cấy được thấy · ${xanh} phép đã neo xanh trên cây`);
   console.log(`lop: ${nang.length} phép nặng (trình duyệt, CSDL) để làn ghim chạy lại: ${nang.join(" ")}`);
   if (no.length) console.log(`lop: nợ vùng T3, lát T2 không sửa (mục Cổng Bằng chứng): ${no.join(" ")}`);
   if (hoan.length) console.log(`lop: ${hoanRows.length} phép hỏng hoãn ở ${hoan.length} hồ sơ, tệp y như main (rang/hoan.txt, hàng quet-lai-lop-bai-do-tren-main): ${hoan.join(" ")}`);
@@ -650,6 +684,13 @@ function pha() {
       writeFileSync(join(c, "tests", "zz-dang-moi.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\n');
       sua(c, CHUYEN, (t) => `${t}C5\t\t\ttests/zz-dang-moi.ts\t1\n`);
     }],
+    // Clean reader before round 4: a new spot in a file the table already has was hidden when C5 was subtracted by whole
+    // file. Now by file and line text, counted: even a second copy of a line the table has is a new spot.
+    ["lop-dang-moi-tep-bang", ["--lop", "--chua-chay-lai"], "DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: C5 db/scripts/ci-db.sh:", (c) =>
+      sua(c, "db/scripts/ci-db.sh", (t) => `${t}export DB_PORT="\${DB_PORT:-5432}"\n`)],
+    // A row of the table re-written after the first fix, without «# Thêm» above it or «(phán lại» in its reason, is red.
+    ["lop-bang-sua-im", ["--lop", "--chua-chay-lai"], "của bảng viết từ commit sửa đầu trở đi mà không nói ra", (c) =>
+      sua(c, BANG, (t) => t.replace("\thỏng\tthiếu biến thì", "\thỏng\t(sửa im) thiếu biến thì"))],
   ];
   let dung = 0;
   // Positive control on the same footing as the breaks: an unbroken copy, its tip pinned the same way, must be green on
@@ -659,7 +700,7 @@ function pha() {
     const kp = join(c, "_acceptance", SLUG, "rang", "khoang.txt");
     writeFileSync(kp, readFileSync(kp, "utf8").replace(/^dinh.*$/m, `dinh ${gitOut(["rev-parse", "HEAD"], c).trim()}`));
     commitTam(c, "pin the unbroken copy");
-    for (const args of [["--khong-noi", "--khoang"], ["--agents", "--khoang"], ["--luat", "--khong-make"]]) {
+    for (const args of [["--khong-noi", "--khoang"], ["--agents", "--khoang"], ["--luat", "--khong-make"], ["--lop", "--chua-chay-lai"]]) {
       const r = chayO(c, args);
       if (r.code !== 0) DO("pha", `đối chứng chưa phá ${args[0]} không xanh (exit ${r.code}: ${r.out.trim().split("\n").at(-1)})`);
     }
