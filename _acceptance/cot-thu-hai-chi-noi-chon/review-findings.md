@@ -1,14 +1,57 @@
-# Review findings: cot-thu-hai-chi-noi-chon (round 2)
-
 ## Trong hợp đồng
-
-Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-Không có.
+- **Clicking the fold's tooltip now folds or unfolds the column (React portal bubbling)**
+  Người dùng thấy gì: Nếu người dùng rê chuột sang dòng chữ nhắc «Gập cột thứ hai» rồi bấm vào chữ đó, cột vẫn gập hoặc mở như khi bấm nút. Việc này không làm mất dữ liệu nhưng có thể gây bất ngờ khi bấm nhầm.
+  Căn cứ: Hậu quả nhẹ: chỉ đổi trạng thái gập của cột, không mất dữ liệu, người dùng bấm lại là về như cũ và chỉ xảy ra khi bấm đúng vào chữ nhắc.
+  file: `src/components/templates/app-shell/second-column.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The AC-8 L2 test can now pass without checking anything, and E8 in evals.yaml still describes the old lit frame**
+  Người dùng thấy gì: Bài kiểm tra tự động cho khung sáng quanh nút gập có thể báo xanh dù không kiểm được gì, và mô tả kiểm thu E8 còn nói về khung sáng cũ. Người dùng không thấy khác biệt nào trên màn hình, nhưng lỗi khung lệch sau này có thể lọt qua.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại vì màn hình đúng như đã duyệt; rủi ro chỉ là bỏ sót lỗi về sau, và sửa lời mô tả là việc rẻ.
+  file: `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Leftover `group/edge` class is no longer used**
+  Người dùng thấy gì: Còn một tên lớp không dùng nữa trong mã của mép cột. Người dùng không thấy và không bị ảnh hưởng gì.
+  Căn cứ: Không có hậu quả nào với người dùng; chỉ là một chút rối cho người đọc mã, dọn khi tiện tay là đủ.
+  file: `src/components/templates/app-shell/second-column.tsx`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Clicking the fold's tooltip now folds or unfolds the column, because portal clicks reach the target's click handler**
+  Người dùng thấy gì: Chữ nhắc «Gập cột thứ hai» hiện đè lên vài ô của lưới. Người dùng rê từ nút sang lưới rồi bấm vào chỗ chữ nhắc sẽ làm cột gập hoặc mở, còn ô lưới không nhận cú bấm và màn hình không cho biết lý do.
+  Căn cứ: Gây khó hiểu trong vài tình huống nhưng không mất dữ liệu, người dùng bấm lại hoặc rê chuột đi chỗ khác là hết; chữ nhắc chỉ hiện khi đang rê vào nút.
+  file: `src/components/templates/app-shell/second-column.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Assertion âm-tính-một-mình (hình 4): AC-8 L2 giờ là vòng lặp trên tập rỗng, không assert gì trong trạng thái đúng**
+  Người dùng thấy gì: Bài kiểm tra khung sáng quanh nút gập hiện không chứng minh được rằng nó sẽ báo đỏ khi khung bị lệch. Màn hình hiện tại đúng, nhưng lỗi khung lệch quay lại về sau có thể không bị phát hiện.
+  Căn cứ: Người dùng hôm nay không bị ảnh hưởng; đây là lưới an toàn yếu cho tương lai, người dùng không tự thấy được và sửa thêm một ca đối chứng là việc nhỏ.
+  file: `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  severity: high
+  Đề xuất: known-limits
+
+- **Fixture viết tay đúng khuôn bên đọc (hình 2): bài tự kiểm của (a′) đưa mảng Box viết tay vào assertDrawnLikeVerve, bộ dò paintedAroundFold không được thử lần nào**
+  Người dùng thấy gì: Công cụ kiểm tự động dò xem quanh nút gập có vẽ gì không chưa từng được thử trên một trang có vẽ thật. Người dùng không thấy khác biệt, nhưng bài kiểm có thể báo xanh sai.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại; chỉ làm giảm độ tin cậy của bài kiểm, nên ghi lại là hạn chế đã biết.
+  file: `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Assert «có mặt» thay cho QUAN HỆ (hình 3): «strokes bend under the pointer» chỉ đọc góc quay lúc hover, không so với lúc nghỉ, không kiểm hai nét ngược chiều**
+  Người dùng thấy gì: Bài kiểm tra chưa chắc bắt được trường hợp hai nét trên nút gập không uốn đúng thành mũi tên khi trỏ chuột. Nếu hỏng, người dùng chỉ thấy nút trông hơi khác mẫu Verve, vẫn bấm được bình thường.
+  Căn cứ: Chỉ là chi tiết thẩm mỹ của nút, không mất dữ liệu và không cản việc gập hay mở cột; sửa bài kiểm khá rẻ nhưng không gấp.
+  file: `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
 
 - **Status-filter helpers duplicated: a third STATUS_FIELD and a second way to drop the status filter (r1)**
   Người dùng thấy gì: Người dùng không thấy khác biệt. Chỉ là cùng một quy tắc lọc trạng thái được viết ở hai chỗ, về sau sửa một chỗ có thể quên chỗ kia.
@@ -38,14 +81,14 @@ Không có.
   severity: low
   Đề xuất: wont-fix
 
-- **A cancelled column drag leaves the dragged width on screen without saving it (r1)**
+- **A cancelled column drag leaves the dragged width on screen without saving it (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu việc kéo mép cột bị ngắt giữa chừng, cột vẫn hiện bề rộng vừa kéo nhưng không được lưu. Lần tải lại sau cột quay về bề rộng cũ.
   Căn cứ: Hiếm gặp, nhẹ, không mất dữ liệu, và người dùng tự kéo lại được; sửa không đắt nhưng không chặn bàn giao.
   file: `src/components/templates/app-shell/second-column.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Before hydration the grid is drawn taller than the screen because the toolbar row left the fixed height (r1)**
+- **Before hydration the grid is drawn taller than the screen because the toolbar row left the fixed height (r1 · tệp đã đổi)**
   Người dùng thấy gì: Khi trang vừa mở, bảng có thể cao hơn màn hình khoảng một dòng rồi giật lại ngay khi trang tải xong. Chân trang thoáng bị đẩy khuất.
   Căn cứ: Chỉ giật nhẹ trong chốc lát rồi tự về đúng, không mất dữ liệu, tải lại không làm nặng thêm; cần xử lý chiều cao ban đầu nên sửa vừa phải.
   file: `src/components/candidate/data-region.tsx`
@@ -80,7 +123,7 @@ Không có.
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm tính một mình): kiểm «không số đếm» trong cột không có đối chứng dương cho bộ trích, sinh đôi đi vòng qua bộ trích (r1)**
+- **Hình dạng 4 (assertion âm tính một mình): kiểm «không số đếm» trong cột không có đối chứng dương cho bộ trích, sinh đôi đi vòng qua bộ trích (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu sau này cột thứ hai lại hiện số đếm theo một dạng lạ như số trong ngoặc, bài kiểm tra hiện tại có thể không phát hiện.
   Căn cứ: Hôm nay cột không có số nên người dùng không bị ảnh hưởng; đây là rủi ro về sau của lưới kiểm tra, nhẹ.
   file: `tests/e2e/app-shell.spec.ts`
