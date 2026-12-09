@@ -66,10 +66,11 @@ như Bảng hàng (`src/app/(app)/today/source.ts`, chỉ khi không có cơ s�
 | FramedList    | trong-kho |        |                   |                   | khung «Gọi chỉnh giá» và khung chờ năm dòng                   |
 | Badge         | trong-kho |        |                   |                   | lý do của dòng, biến thể `-light`                             |
 | Empty         | trong-kho |        |                   |                   | «Hôm nay không còn việc» và «Hôm nay dành cho Đầu chủ»        |
-| PageState     | trong-kho |        |                   |                   | lỗi đọc với «Thử lại»                                         |
 | Skeleton      | trong-kho |        |                   |                   | khung chờ                                                     |
 | Sheet         | trong-kho |        |                   |                   | ngăn kết quả cuộc gọi (`CallResultPanel` của module listings) |
 | Button        | trong-kho |        |                   |                   | «Ghi cuộc gọi» và bốn lối của ngăn                            |
+
+PageState là thành phần có trước hàng 1q (`tools/proof_gate/thanh-phan-co-truoc.yaml`), chưa thuộc kho theo quyết định 0023; hàng 14 dùng nguyên trạng cho lối lỗi đọc với «Thử lại», không sửa nó.
 
 ## Màn inventory
 
