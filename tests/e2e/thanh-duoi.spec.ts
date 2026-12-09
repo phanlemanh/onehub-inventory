@@ -19,8 +19,11 @@ import { barProblems } from "./thanh-duoi-rule";
 import { openSheet, SHEET, SHEET_BUTTON } from "../../tools/e2e_templates/settle";
 
 const ACCOUNT = LOGIN_COPY.account;
-/** Hand-written from Gate 1 Hỏi-1: the bar of a page with no session (each role: tests/ap-0312/thanh-duoi-vai.test.ts). */
-const NO_ROLE = ["Hôm nay", "Bảng hàng", "Đã gửi", ACCOUNT];
+/**
+ * Hand-written from Gate 1 Hỏi-1: the bar of a page with no session (each role: tests/ap-0312/thanh-duoi-vai.test.ts).
+ * Row 16 d-74/d-76: Đã gửi needs listShareLinks, which no session holds.
+ */
+const NO_ROLE = ["Hôm nay", "Bảng hàng", ACCOUNT];
 const BAR = () => FRAME_COPY.bottomBar;
 const width = () => test.info().project.name;
 

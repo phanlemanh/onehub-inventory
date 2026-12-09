@@ -127,6 +127,8 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "AC-4 · the import screen sits right above the import templates for importers",
     "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
     "AC-9 · no serious issue light and dark, no sideways scroll, a long name never reaches a group heading",
+    // Row 16 d-76: Sent's frame for a role that lists share links, read in the phone sheet.
+    "Row 16 · Sent in the App Shell for a role that lists share links: entry, click, mark, tab, second column",
   ],
   // Row 16 (gui-link): the five states of Sent waited on and scanned in light and dark (E7).
   "tests/e2e/gui-link.spec.ts": ["trang thai"],
