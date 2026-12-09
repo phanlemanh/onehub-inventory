@@ -1,0 +1,9 @@
+ten: RowPickProvider
+tep: src/components/candidate/row-pick.tsx
+nguon: tao-tay
+nhu_cau: chon-dong-tren-luoi
+mo_ta: Dấu chọn dòng của một lưới cho một việc của màn quanh nó (Bảng hàng → Gửi cho khách) — ngữ cảnh không có hình, lưới vẽ ô chọn ở cột # và ô ảnh của thẻ điện thoại, màn nắm việc làm với các dòng đã chọn; data-grid-virtualization-1 của ReUI giữ dấu chọn trong bảng TanStack của riêng nó, còn lưới của kho là DataRegion, nên dấu chọn đi qua ngữ cảnh này (lối C2 chủ kho chọn 08/12)
+ho_so: gui-link
+duyet: 2026-12-08
+searched: data grid row selection bulk action bar
+nearest: data-grid-virtualization-1

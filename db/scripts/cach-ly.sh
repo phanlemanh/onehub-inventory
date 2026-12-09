@@ -70,6 +70,7 @@ CA_SQL=(
   lien-he-vong-doi
   muc-thue-phi
   lich-su-theo-san
+  gui-link-cach-ly
 )
 CA_LENH=(
   ap-hai-lan
@@ -112,7 +113,7 @@ vai_dang_nhap_ghim() {
 pha_thu_tep() {
   case "$1" in
     bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
-      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls ;;
+      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo ;;
@@ -142,6 +143,7 @@ pha_thu_ghim() {
     lich-su-khong-ep-rls) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listing_events" ;;
     muc-thue-phi-bo-ep-rls)
       printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_schedule_versions" "HỎNG muc-thue-phi" ;;
+    gui-link-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: share_link" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;

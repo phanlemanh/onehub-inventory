@@ -242,6 +242,9 @@ export async function mySavedView(id: string): Promise<SavedView | null> {
 // Row 10: statements that load a company's listings, run by the table owner (development machine, tests).
 export { listingLoadStatements, type Statement as ListingStatement } from "./load-sql";
 
+// Row 16 (gui-link): which listings may go into a share link, answered by the module that owns the rule (decision 0072).
+export { checkSendable, type SendCheck } from "./send-check";
+
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
 export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";
 

@@ -18,6 +18,7 @@ import {
   type RegionStatus,
 } from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
+import { useRowPick } from "@/components/candidate/row-pick";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
@@ -55,7 +56,13 @@ import {
   type InventoryState,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
-import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
+import {
+  BuildingTile,
+  ListingCard,
+  listingRecord,
+  listingView,
+  type FullRecordInput,
+} from "./listing-record";
 import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
@@ -222,13 +229,20 @@ export function InventoryGrid({
   useEffect(() => () => setChanged(null), [setChanged]);
   // A new record opens as a draft in the same panel only once its save slot is filled (VP10-4, Hỏi-2).
   const draftFilled = useDraftSaveFilled();
+  // Row 16: the units ticked for «Gửi cho khách», when the page put the grid inside a pick; its panel takes the same
+  // draft slot while its address is open.
+  const pick = useRowPick();
+  const pickDraft = pick?.draft ?? null;
   const record = useMemo(() => {
     const opened = listingRecord(headers, recordInputFor(fullRecord, live), askWords);
     const words = fullRecord?.draft;
-    return draftFilled && fullRecord && words
-      ? { ...opened, draft: () => listingDraftView(fullRecord.labels, words) }
-      : opened;
-  }, [headers, fullRecord, live, askWords, draftFilled]);
+    const listingDraft =
+      draftFilled && fullRecord && words
+        ? () => listingDraftView(fullRecord.labels, words)
+        : undefined;
+    if (pickDraft) return { ...opened, draft: () => pickDraft };
+    return listingDraft ? { ...opened, draft: listingDraft } : opened;
+  }, [headers, fullRecord, live, askWords, draftFilled, pickDraft]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);
   useEffect(() => {
@@ -440,6 +454,19 @@ export function InventoryGrid({
   const phoneList = useMemo(
     (): RegionPhoneList<GridRow> => ({
       label: (row) => `${headers["Listing.unitNumber"]} ${String(row["Listing.unitNumber"] ?? "")}`,
+      // Row 16 (lối P2): with a pick, the card's building tile is the tick box, beside the card's link.
+      ...(pick
+        ? {
+            select: {
+              ticked: (row: GridRow) => pick.ticked(row.id),
+              toggle: (row: GridRow) => pick.toggle(row.id),
+              label: (row: GridRow) => pick.label(String(row["Listing.unitNumber"] ?? "")),
+              tile: (row: GridRow) => (
+                <BuildingTile name={String(row["Listing.buildingName"] ?? "")} />
+              ),
+            },
+          }
+        : {}),
       card: (row) => {
         const net = feeHeaders
           ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
@@ -452,11 +479,12 @@ export function InventoryGrid({
             building={String(row["Listing.buildingName"] ?? "")}
             net={net}
             factMark={(field) => cardMark(row, field)}
+            noPhoto={pick ? "none" : "tile"}
           />
         );
       },
     }),
-    [headers, feeHeaders, inclusionOf, cardMark],
+    [headers, feeHeaders, inclusionOf, cardMark, pick],
   );
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
@@ -547,6 +575,7 @@ export function InventoryGrid({
             addRow={addRowOf}
             phoneList={phoneList}
             cellMark={unitAttributes ? cellMark : undefined}
+            rowSelection={pick ?? undefined}
           />
         </DetailsEditProvider>
       </PhotoSourceProvider>

@@ -3,6 +3,30 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Row 16: the page reads a real company's links through the sharing module's server door when a database is
+// configured, and the sample company's made-up links where none is. Here the database, the session and the door are
+// stand-ins: `db` says whether a database is configured (production always has one), `read` what the door answers.
+const db = vi.hoisted(() => ({
+  on: false,
+  roles: ["BuyerAgent"] as string[],
+  read: { status: "ok", links: [], includes: {} } as unknown,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("../src/modules/identity/server", async (orig) => ({
+  ...(await orig<object>()),
+  databaseConfigured: () => db.on,
+  currentSession: async () => ({ roles: db.roles }),
+}));
+vi.mock("../src/modules/sharing/server", () => ({ mySentLinks: async () => db.read }));
+vi.mock("../src/app/(app)/inventory-source", async (orig) => ({
+  ...(await orig<object>()),
+  inventorySource: async () => ({
+    kind: "ready",
+    data: { current: [], earlier: [], listingUnits: [], units: [], keepers: {} },
+    live: db.on,
+  }),
+}));
+
 import Page from "../src/app/(app)/sent/page";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { sampleUnits } from "../src/modules/catalog";
@@ -11,6 +35,9 @@ import { SentGrid, buildSampleShareLinks } from "../src/modules/sharing/ui";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  db.on = false;
+  db.roles = ["BuyerAgent"];
+  db.read = { status: "ok", links: [], includes: {} };
 });
 
 type GridProps = {
@@ -23,6 +50,9 @@ type PageFn = (props: { searchParams: Promise<Record<string, string>> }) => Prom
 /** Opens the page with `?state=<param>` in one environment and returns the props it gives the Sent grid. */
 async function gridProps(page: PageFn, param: string, env: string): Promise<GridProps> {
   vi.stubEnv("NODE_ENV", env);
+  // Production always runs on a database: there the page reads the door, which answers the sample's links here.
+  db.on = env === "production";
+  if (db.on) db.read = { status: "ok", ...sampleLinks() };
   const tree = await page({ searchParams: Promise.resolve({ state: param }) });
   const children = (tree.props as { children: ReactElement[] }).children;
   const grid = children.find((child) => child.type === SentGrid);
@@ -45,6 +75,16 @@ const MATRIX: [string, string, string][] = [
 ];
 
 const LINK_5 = "4d415500-0010-4000-8000-000000000005";
+
+/** The sample company's links as the door would answer them. */
+function sampleLinks() {
+  const { listings } = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units: sampleUnits() });
+  const { links, includes } = buildSampleShareLinks({
+    companyId: SAMPLE_COMPANY.id,
+    listingIds: listings.map((l) => l.id),
+  });
+  return { links, includes: Object.fromEntries(includes) };
+}
 
 async function checkPage(page: PageFn): Promise<void> {
   for (const [param, env, want] of MATRIX) {
@@ -101,5 +141,81 @@ describe("sent page (E6)", () => {
       return { ...tree, props: { ...(tree.props as object), children } } as ReactElement;
     };
     await expect(checkPage(swapped)).rejects.toThrow(`page units of link: ${LINK_5}`);
+  });
+});
+
+// Row 16 (gui-link) E5, E8: Sent of a real company reads the door, never the sample; the role decides «Gửi căn».
+describe("sent page of a real company (gui-link E5, E8)", () => {
+  /** The page as a real company, with `read` as the door's answer and `roles` as the session's. */
+  async function realPage(page: PageFn, read: unknown, roles: string[] = ["BuyerAgent"]) {
+    vi.stubEnv("NODE_ENV", "development");
+    db.on = true;
+    db.read = read;
+    db.roles = roles;
+    return page({ searchParams: Promise.resolve({}) });
+  }
+
+  /** What is wrong with a real company's Sent: sample rows, or rows the door did not give. */
+  async function realProblems(page: PageFn): Promise<string[]> {
+    const tree = await realPage(page, { status: "ok", links: [], includes: {} });
+    const children = (tree.props as { children: ReactElement[] }).children;
+    const grid = children.find((child) => child.type === SentGrid);
+    const rows = (grid?.props as GridProps | undefined)?.rows ?? [];
+    const problems: string[] = [];
+    if (rows.some((r) => String(r.id).startsWith("4d415500-0010-")))
+      problems.push("real company shows sample share links");
+    else if (rows.length !== 0) problems.push(`real company rows: ${rows.length}`);
+    return problems;
+  }
+
+  it("shows the links the door gives, and none of the sample", async () => {
+    expect(await realProblems(Page as unknown as PageFn)).toEqual([]);
+  });
+
+  it("break: a page that reads the sample for every company is named", async () => {
+    const sampleForAll: PageFn = async (props) => {
+      db.on = false;
+      return (Page as unknown as PageFn)(props);
+    };
+    expect(await realProblems(sampleForAll)).toEqual(["real company shows sample share links"]);
+  });
+
+  it("a role the door refuses sees «not allowed», with no grid", async () => {
+    const tree = await realPage(Page as unknown as PageFn, { status: "denied" }, ["CompanyAdmin"]);
+    expect((tree.props as { kind?: string }).kind).toBe("forbidden");
+  });
+
+  it("a read that fails shows the grid's error state", async () => {
+    const tree = await realPage(Page as unknown as PageFn, { status: "error" });
+    const grid = (tree.props as { children: ReactElement[] }).children.find(
+      (c) => c.type === SentGrid,
+    );
+    expect((grid?.props as GridProps).state).toBe("error");
+  });
+
+  it("«Gửi căn» shows to a role that sends, and not to one that does not", async () => {
+    const header = async (roles: string[], sample: boolean) => {
+      const tree = sample
+        ? await (async () => {
+            vi.stubEnv("NODE_ENV", "development");
+            db.on = false;
+            return (Page as unknown as PageFn)({
+              searchParams: Promise.resolve({ role: roles[0]! }),
+            });
+          })()
+        : await realPage(
+            Page as unknown as PageFn,
+            { status: "ok", links: [], includes: {} },
+            roles,
+          );
+      const [head, grid] = (tree.props as { children: ReactElement[] }).children;
+      return {
+        action: (head!.props as { action?: unknown }).action !== undefined,
+        empty: (grid!.props as { emptyActionHref?: string }).emptyActionHref,
+      };
+    };
+    expect(await header(["BuyerAgent"], false)).toEqual({ action: true, empty: "/inventory" });
+    expect(await header(["TeamLead"], false)).toEqual({ action: true, empty: "/inventory" });
+    expect(await header(["CompanyAdmin"], true)).toEqual({ action: false, empty: undefined });
   });
 });

@@ -12,8 +12,10 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
+import { InventorySend } from "@/modules/sharing/ui";
 
 import { feeHeaders, withFees } from "../inventory-fees";
+import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
 import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
@@ -375,8 +377,11 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {/* Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
-      <PasteAddProvider>{page}</PasteAddProvider>
+      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send.
+          Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
+      <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
+        <PasteAddProvider>{page}</PasteAddProvider>
+      </InventorySend>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;
