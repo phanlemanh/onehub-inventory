@@ -15,7 +15,7 @@ sources:
   ]
 ---
 
-# 0074 Nhật ký quản trị thuộc mô-đun identity, vẫn cách ly theo sàn
+# 0075 Nhật ký quản trị thuộc mô-đun identity, vẫn cách ly theo sàn
 
 ## Status
 

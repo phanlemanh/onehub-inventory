@@ -1,7 +1,7 @@
 ---
 type: entity
 title: AdminEvent (Sự kiện quản trị)
-links: [ontology/entities/AdminEvent.yaml, wiki/decisions/0074-nhat-ky-quan-tri-thuoc-identity.md]
+links: [ontology/entities/AdminEvent.yaml, wiki/decisions/0075-nhat-ky-quan-tri-thuoc-identity.md]
 sources: ["_acceptance/bang-quyen-va-nhat-ky/design.md"]
 summary: một dòng nhật ký quản trị của sàn — ai mời, đổi vai, đổi cấu hình, mở số; chỉ thêm, không giữ số hay tên
 ---
@@ -19,7 +19,7 @@ tên gọi, khuôn nạp) hay mở số (từ hồ sơ căn hoặc màn Liên h�
 - Cơ sở dữ liệu ghi dòng trong cùng giao dịch với việc; việc hỏng thì không có dòng.
 - Không vai nào chèn, sửa hay xoá dòng trực tiếp (Hỏi-5 của hàng `bang-quyen-va-nhat-ky`).
 - `item` là mã, tối đa 80 ký tự; không cột nào giữ số hay tên.
-- Cách ly theo sàn như mọi bảng của sàn (SP-1); không dùng ngoại lệ của identity (quyết định 0074).
+- Cách ly theo sàn như mọi bảng của sàn (SP-1); không dùng ngoại lệ của identity (quyết định 0075).
 
 ## Where in the code
 
