@@ -23,6 +23,12 @@ nút «Gọi» một chạm mở số chủ nhà, quay số và mở sẵn ngăn
 cùng ngăn ấy. Hàng không thêm bảng hay cột: mọi kết quả đi qua cửa sửa đã có `PATCH /api/v1/listings/{id}` (giá, trạng
 thái, «Đã xác nhận với chủ nhà» của hàng 3c), nên sổ việc của căn (hàng 3c) ghi lại đúng như mọi lần sửa khác.
 
+Hướng chủ kho chốt ở phiên bàn ngày 2026-12-09 («Chốt, sửa hồ sơ»): Hôm nay là viên gạch đầu của Trang chủ theo chuỗi Mục
+tiêu → Kết quả → Hành động, dựng từ đơn vị gốc là căn và người giữ nó. Hàng này dựng phần Hành động cho Đầu chủ và ba thứ
+để phần sau gắn vào mà không dựng lại: một dòng kết quả «Hàng tươi» tính từ chính luật của danh sách (AC-12), dấu «Đã mở
+số hôm nay» đọc từ vết mở số của hàng 13 (AC-11), và họ trang «Trang chủ» với các khe khai sẵn (AC-10). Dải kết quả đủ số,
+phạm vi Nhóm và Sàn, mục tiêu và việc đổi tên mục dải là các hàng sau (mục «Out of scope»).
+
 Source input: ô cơ hội `_acceptance/hom-nay/opportunity.md` (build, Manh Phan, 2026-12-06) · hàng 14 của
 `docs/plan/lo-trinh.json` · trang tri thức `wiki/chu-de/hom-nay.md` · Quỹ hàng PR #70 (386f4fb6), #92 (dd8e4545), #134
 (f14cde1c).
@@ -30,14 +36,16 @@ Source input: ô cơ hội `_acceptance/hom-nay/opportunity.md` (build, Manh Pha
 ## Criteria
 
 - AC-1: Given Đầu chủ đăng nhập sàn A và đang giữ các căn có giá chào, When mở Hôm nay ở 1024 hay 1440, Then thấy một khung
-  «Nên gọi điều chỉnh giá» kèm số đếm, mỗi dòng một căn mình giữ đang ở «Đang bán» mà số ngày tính từ lần muộn hơn giữa lúc
+  «Gọi chỉnh giá» kèm số đếm, mỗi dòng một căn mình giữ đang ở «Đang bán» mà số ngày tính từ lần muộn hơn giữa lúc
   đặt giá và lúc xác nhận với chủ nhà đạt 10 ngày trở lên; mỗi dòng có tên căn (toà · mã căn), lý do «Giá giữ N ngày»,
-  giá chào kèm điều kiện phí, và đúng một nút viền «Ghi cuộc gọi»; dòng giữ lâu nhất đứng đầu; ngày đếm theo lịch Việt Nam
-  (UTC+7), không theo múi giờ của máy.
+  giá chào kèm điều kiện phí, và đúng một nút viền «Ghi cuộc gọi»; dòng chưa mở số hôm nay đứng trên dòng đã mở số (AC-11), trong mỗi
+  phần dòng giữ lâu nhất đứng đầu; ngày đếm theo lịch Việt Nam (UTC+7), không theo múi giờ của máy.
 - AC-2: Given sàn A có căn của Đầu chủ khác, căn không ở «Đang bán», căn mới đặt giá hay mới xác nhận dưới 10 ngày, và sàn B
   có căn giá đứng lâu, When Đầu chủ của sàn A mở Hôm nay, Then không căn nào trong số ấy hiện; danh sách đọc qua một cửa
   `withCompany` dưới vai không sở hữu bảng (SP-1), câu đọc của sàn A trả 0 dòng của sàn B; người không có vai Đầu chủ mở
-  Hôm nay thấy câu nói rõ màn này dành cho Đầu chủ, không thấy danh sách của ai. (cross-layer)
+  Hôm nay thấy câu nói rõ màn này dành cho Đầu chủ, không thấy danh sách của ai; luật danh sách nhận một tập người giữ,
+  và cửa đọc của hàng này chỉ truyền đúng người của phiên — không tham số nào từ trình duyệt đổi được tập ấy.
+  (cross-layer)
 - AC-3: Given một dòng trong danh sách, When Đầu chủ bấm «Ghi cuộc gọi», Then mở ngăn «Kết quả cuộc gọi» của đúng căn ấy với
   bốn lựa chọn Hạ giá · Giữ giá · Đã cọc / bán · Không nghe máy, chọn được bằng chuột hay phím (H, G, B, K), Esc đóng ngăn
   không ghi gì; chọn «Không nghe máy» thì không ghi gì vào căn, ngăn đóng với câu nói rõ căn vẫn ở danh sách để gọi lại.
@@ -64,9 +72,24 @@ Source input: ô cơ hội `_acceptance/hom-nay/opportunity.md` (build, Manh Pha
   vừa sửa căn, 403, mất mạng), Then lúc tải có khung chờ cùng chỗ; không còn việc thì «Hôm nay không còn việc» kèm nút «Mở
   Bảng hàng»; tải lỗi thì câu nói rõ cùng nút «Thử lại»; lưu bị từ chối thì ngăn giữ nguyên lựa chọn và giá đã gõ, nói lý do
   bằng chữ của bảng nhãn, không đổi căn nào. (cross-layer)
-- AC-10: Given kho sau hàng này, When chạy `make check`, Then `design/patterns/` có nhóm khuôn «hom-nay» (nhận diện trỏ tệp
-  màn Hôm nay, khe bắt buộc, màn mẫu là màn `today` đang chạy) và `design/screens/today.yaml` ghi họ ấy; màn Hôm nay qua bài
-  axe ở sáng và tối tại 360, 768, 1024, 1440; chữ người dùng thấy lấy từ bảng nhãn hay tệp chữ của module, không viết cứng.
+- AC-10: Given kho sau hàng này, When chạy `make check`, Then `design/patterns/` có nhóm khuôn «trang-chu» của họ trang
+  «Trang chủ» (nhận diện trỏ tệp màn Hôm nay; khe bắt buộc: khung việc có tên và số đếm, dòng việc có lý do, một nút mỗi
+  dòng, ngăn kết quả; khe không bắt buộc: dải kết quả; luật hai chiều «mỗi danh sách việc khai chỉ số nó làm nhích, mỗi chỉ số khai danh sách làm nó nhích», với
+  cặp đầu tiên «Gọi chỉnh giá» ↔ «Hàng tươi»; màn mẫu là màn `today` đang chạy), `design/screens/today.yaml` ghi họ ấy và luật C-7 của `design/ia.md` nêu sáu họ trang; màn Hôm nay
+  qua bài axe ở sáng và tối tại 360, 768, 1024, 1440; chữ người dùng thấy lấy từ bảng nhãn hay tệp chữ của module, không
+  viết cứng.
+- AC-11: Given Đầu chủ đã mở số chủ nhà của một căn trong danh sách trong ngày hôm nay theo lịch Việt Nam, qua cửa mở số của
+  hàng 13 (từ nút «Gọi» hay từ hồ sơ căn), When mở hay tải lại Hôm nay, Then dòng của căn ấy mang dấu «Đã mở số hôm nay ·
+  giờ:phút» (giờ Việt Nam của lần mở muộn nhất) và đứng sau mọi dòng chưa mở số; mở số bằng «Gọi» ngay trên Hôm nay
+  (điện thoại) thì thẻ nhận dấu và dời xuống ngay khi ngăn kết quả đóng, không cần tải lại; ở khổ từ 768, «Ghi cuộc gọi»
+  không mở số nên không tạo dấu và không đổi thứ tự; chỉ vết mở số của chính người đang xem
+  được tính — người khác mở số căn ấy không làm hiện dấu; vết của ngày hôm trước không tính; dấu không mang số hay tên
+  chủ nhà; vết đọc qua cửa của module liên hệ dưới `withCompany` (SP-1), sàn khác trả 0 dòng. (cross-layer)
+- AC-12: Given Đầu chủ giữ N căn «Đang bán», trong đó M căn đang ở danh sách, When mở Hôm nay, Then đầu màn có một dòng
+  kết quả «Hàng tươi N−M/N căn · còn M căn nên gọi», hai số khớp số đếm của khung; M = 0 thì dòng chỉ còn «Hàng tươi N/N
+  căn»; N = 0 thì không có dòng; ghi một kết quả làm căn rời danh sách thì dòng đổi cùng lúc với danh sách — «Hạ giá» và
+  «Giữ giá» giảm M, ba lối «Đã cọc / bán» đưa căn khỏi «Đang bán» nên giảm cả N lẫn M; dòng kết quả và danh sách tính từ
+  cùng một hàm luật, không có định nghĩa thứ hai; người không có vai Đầu chủ không thấy dòng kết quả. (cross-layer)
 
 ## Vai × Màn
 
@@ -74,16 +97,22 @@ Theo vai `ListAgent` (Đầu chủ) và ô `updateListing` của bảng quyền 
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| today | được — danh sách căn mình giữ; ghi kết quả | chặn — câu «dành cho Đầu chủ», không lộ căn nào | chặn — câu «dành cho Đầu chủ» (Hôm nay của Trưởng nhóm ở L8) | chặn — câu «dành cho Đầu chủ» |
-| inventory | được — nút «Ghi cuộc gọi» ở đáy hồ sơ căn Đang bán mình giữ | chặn — không có nút ở đáy hồ sơ | chặn — không có nút, trừ khi chính họ giữ căn | chặn — không có nút ở đáy hồ sơ |
+| today | được — dòng kết quả và danh sách căn mình giữ; ghi kết quả | chặn — câu «dành cho Đầu chủ», không dòng kết quả, không lộ căn nào | chặn — câu «dành cho Đầu chủ» (Hôm nay của Trưởng nhóm ở L8) | chặn — câu «dành cho Đầu chủ» |
+| inventory | được — nút «Ghi cuộc gọi» ở đáy hồ sơ căn Đang bán mình giữ | chặn — không có nút ở đáy hồ sơ | chặn — không có nút; nút chỉ theo vai Đầu chủ, người có thêm vai Đầu chủ thì tính theo vai ấy | chặn — không có nút ở đáy hồ sơ |
 
 ## Đường đo
 
 - Ngưỡng của ô cơ hội là câu «bật khi» của hàng: màn Hôm nay để lại nhóm khuôn của màn trong `design/patterns/` (nhận diện,
   khe bắt buộc, màn mẫu đang chạy). Đường đo: AC-10, đọc bằng bộ đọc bản đồ khuôn của kit (`design-floor-khuon.mjs --dem`
-  đếm thêm một nhóm, «hom-nay», có một màn) và lưới chứng minh màn `tools/proof_gate/check.py`.
+  đếm thêm một nhóm, «trang-chu», có một màn `today`) và lưới chứng minh màn `tools/proof_gate/check.py`.
 - Số sau khi bật (không thêm bảng đếm): đếm việc «Đổi giá», «Đổi trạng thái» và xác nhận trong `listing_events` mà
   `actorRoles` có `ListAgent`, theo tuần, bằng một câu đọc — cho biết Đầu chủ có ghi kết quả gọi trên sản phẩm không.
+- Hai số đối chứng, cũng bằng câu đọc, không thêm màn: tỉ lệ lần xác nhận («Giữ giá») của Đầu chủ có một vết mở số của
+  chính người ấy trên căn ấy trong cùng ngày (thấp thì nghi bấm cho sạch danh sách); và số căn «Đang bán» giữ giá quá 20
+  ngày (hai lần ngưỡng). Đây là số mà màn của Trưởng nhóm cần sau này. Giới hạn: tỉ lệ thứ nhất là cận dưới — ở khổ từ
+  768 «Ghi cuộc gọi» không mở số, và Đầu chủ gọi bằng số đã lưu trong máy riêng thì không để lại vết, nên tỉ lệ thấp không
+  tự nó nói «bấm cho sạch». Hai số này không phải ngưỡng của ô cơ hội; câu đọc ghi vào phụ lục bản thiết kế ở S3 và
+  không có ô đo riêng (bỏ có tên).
 
 ## Coverage
 
@@ -91,7 +120,8 @@ Quét theo preset entity-feature trong lúc thiết kế. Trục: vai (bốn vai
 số ngày dưới · đúng · trên 10, mốc là lúc đặt giá hay lúc xác nhận, ngày không có) × sàn (cùng · khác) × kết quả (bốn, cộng
 ba lối của Đã cọc / bán) × kết cục lưu (lưu · 409 · 403 · 400 · mất mạng · không đổi gì) × lối vào (dòng Hôm nay · thẻ
 điện thoại «Gọi» · đáy hồ sơ) × khổ (360 · 414 · 768 · 1024 · 1440) × trạng thái màn (đang tải · trống · lỗi · có việc) ×
-giao diện (sáng · tối). Thước CE: luật vào danh sách là một hàm thuần có bảng ca viết trước (sáu trạng thái × ba mốc ngày ×
+giao diện (sáng · tối) × vết mở số (không có · của mình hôm nay · của mình hôm qua · của người khác hôm nay · của sàn
+khác) × dòng kết quả (N = 0 · M = 0 · M = N · ở giữa). Thước CE: luật vào danh sách là một hàm thuần có bảng ca viết trước (sáu trạng thái × ba mốc ngày ×
 hai nguồn mốc, cộng ca ranh giới múi giờ lúc 17:00 UTC), số ca ghim.
 
 - [GIẢ ĐỊNH] Một Đầu chủ giữ tối đa vài trăm căn; danh sách không phân trang, đọc một lần, tối đa 500 dòng (vượt thì nói rõ
@@ -110,13 +140,21 @@ hai nguồn mốc, cộng ca ranh giới múi giờ lúc 17:00 UTC), số ca ghi
   hàng 14b.
 - Không ghi trên máy khi mất mạng, không bản đọc ngoại tuyến (L1).
 - Không gợi ý mức hạ giá, không xếp ưu tiên bằng AI.
+- Không dải kết quả đủ ba, bốn số, không đổi tên mục dải «Hôm nay» thành «Trang chủ», không cột thứ hai, không dời gốc
+  sang `/home`: hàng này chỉ có một chỗ nên theo luật C-2 không vẽ cột thứ hai; các việc ấy thuộc hàng «Kết quả của tôi»
+  mà máy đề xuất cho lộ trình.
+- Không phạm vi Nhóm hay Sàn, không mục tiêu trên chỉ số: mô hình chưa có khái niệm nhóm; đề xuất thành hàng sau.
+- Không chặn «Giữ giá» khi chưa mở số (Hỏi-12, khuyên): nút xác nhận ở hồ sơ căn (hàng 3c) vốn không đòi bằng chứng, chủ
+  nhà có thể tự gọi tới; việc này đo bằng số đối chứng ở «Đường đo», không chặn tay người làm.
 
 ## Câu hỏi cho chủ kho
 
+Anh đã bàn và chốt hướng ở phiên ngày 2026-12-09 («Chốt, sửa hồ sơ»); các câu dưới ghi lại để anh duyệt một lần ở thẻ.
+
 Cần anh quyết:
 
-- Hỏi-1 · Dáng màn Hôm nay — ba hướng trong ảnh, khuyên hướng A: khung danh sách của kho (`FramedList`), một khung «Nên
-  gọi điều chỉnh giá», một nút mỗi dòng; lối khác: hàng đợi nhóm gập được như Quỹ hàng (ReUI `solution-agents-2`), hay thẻ
+- Hỏi-1 · Dáng màn Hôm nay — ba hướng trong ảnh, khuyên hướng A: khung danh sách của kho (`FramedList`), một khung «Gọi
+  chỉnh giá», một nút mỗi dòng; lối khác: hàng đợi nhóm gập được như Quỹ hàng (ReUI `solution-agents-2`), hay thẻ
   việc.
 - Hỏi-2 · Ngưỡng «giá giữ» cố định 10 ngày ở hàng này — đây là cắt phạm vi: ô cơ hội nêu «sàn chỉnh 7–14». Khuyên cố
   định 10 ngày; phần «sàn chỉnh 7–14» chưa có hàng nhận trên lộ trình, máy đề xuất một hàng mới của mục Cài đặt sàn. Lối
@@ -133,19 +171,38 @@ Cần anh quyết:
   `[identity, company-config, listings]` trong `architecture/modules.yaml`, kèm một trang `wiki/decisions/`; giao diện Hôm
   nay ở `workspace/ui`, luật và cửa đọc ở `listings`. Lối (ii): giao diện Hôm nay nằm trong `listings/ui`, `workspace` để
   trống, không sửa sơ đồ module. Trước chữ duyệt của anh, máy không sửa sơ đồ module và không viết mã dựa vào lối (i).
-- Hỏi-6 · Nhóm khuôn của màn Hôm nay — khuyên tạo nhóm mới `hom-nay` trong `design/patterns/`, điền từ màn này; lối khác:
-  xếp vào nhóm `danh-sach-khung` (nhóm của người quản trị chỉnh ngay trên dòng).
+- Hỏi-6 · Họ trang của màn Hôm nay — khuyên lập họ trang thứ sáu «Trang chủ» (nhóm khuôn `trang-chu` trong
+  `design/patterns/`), khai sẵn khe cho dải kết quả và các khung việc; việc này đổi luật C-7 của `design/ia.md` từ năm họ
+  thành sáu, là quyết định của anh. Lối khác: nhóm `hom-nay` chỉ cho một danh sách — hàng dải kết quả sau phải đổi tên
+  nhóm; hay xếp vào nhóm `danh-sach-khung` (nhóm của người quản trị chỉnh ngay trên dòng).
 - Hỏi-7 · Mốc đếm «giá giữ N ngày» — khuyên lần muộn hơn giữa lúc đặt giá và lúc xác nhận với chủ nhà (như Quỹ hàng PR
   #70): giá vừa đổi qua nhập tệp hay đổi điều kiện phí cũng tính là giá mới. Lối khác: chỉ lúc xác nhận với chủ nhà — căn
   đổi giá không qua cuộc gọi vẫn ở lại danh sách tới khi có người gọi.
 - Hỏi-8 · Ba lối của «Đã cọc / bán» và trạng thái đích — khuyên như Quỹ hàng PR #92: Đã cọc → «Đang giao dịch»; Sàn mình
   bán → «Đã bán» kèm giá chốt và ngày chốt; Chủ bán nơi khác → «Ngừng hẳn» lý do bán nơi khác. Lối khác: Đã cọc → «Tạm
   ngừng», căn vẫn hiện như đang treo, không phải đang giao dịch.
+- Hỏi-9 · Dấu «Đã mở số hôm nay · giờ» trên dòng (AC-11) — khuyên có: đọc vết mở số của chính người xem (hàng 13), dòng
+  đã mở số xếp xuống dưới; căn có chủ không nghe máy không kẹt ở đầu danh sách trong lúc chờ hàng 14a ghi «Không nghe
+  máy». Giới hạn: trên điện thoại «Gọi» tự mở số; trên máy tính chỉ có dấu khi Đầu chủ mở số ở hồ sơ căn — gọi bằng số đã
+  lưu trong máy riêng rồi chọn «Không nghe máy» thì căn vẫn ở đầu danh sách. Giá: một hàm đọc trong module liên hệ (giám
+  sát đã mở vùng). Lối khác: không có dấu — danh sách giữ nguyên thứ tự tới khi 14a xong.
+- Hỏi-10 · Dòng kết quả «Hàng tươi N−M/N căn · còn M căn nên gọi» ở đầu màn (AC-12) — khuyên có: đây là chỉ số đầu tiên
+  của Trang chủ, tính từ chính luật của danh sách; luật nhận một tập người giữ để phạm vi Nhóm, Sàn sau này dùng lại, hàng
+  này chỉ truyền người của phiên. Lối khác: chỉ có số đếm ở đầu khung, chỉ số để hàng «Kết quả của tôi».
+- Hỏi-11 · Tên danh sách — khuyên «Gọi chỉnh giá» (13 ký tự) thay «Nên gọi điều chỉnh giá» (22 ký tự) của Quỹ hàng: luật
+  T-1 cho mục cột thứ hai tối đa 17 ký tự và luật T-5 đòi một thứ một tên ở mọi nơi, mà danh sách này sẽ thành một mục cột
+  thứ hai khi Trang chủ có chỗ thứ hai. Lối khác: giữ tên dài, đổi tên khi thành mục cột.
+- Hỏi-12 · «Giữ giá» khi chưa có vết mở số trong ngày — khuyên không chặn và không hỏi lại, chỉ đo tỉ lệ ở «Đường đo»: nút
+  xác nhận ở hồ sơ căn (hàng 3c) vốn không đòi bằng chứng, chủ nhà có thể tự gọi tới, và trên máy tính «Ghi cuộc gọi» không
+  mở số. Lối khác: hỏi lại một câu «Anh đã nói chuyện với chủ nhà chưa?» khi chưa có vết — thêm một chạm cho mỗi lần xác
+  nhận trên máy tính, đổi lại «Đã xác nhận với chủ nhà» đáng tin hơn.
 
 Máy đã quyết — anh lật được:
 
-- Hôm nay chỉ nhận một nhóm «Nên gọi điều chỉnh giá»: ô cơ hội đã ký chỉ nêu lý do «giá giữ N ngày» của nhóm này; bốn nhóm
-  khác của Quỹ hàng nằm ở L8 và L2.
+- Hôm nay chỉ nhận một danh sách «Gọi chỉnh giá» (nhóm «Nên gọi điều chỉnh giá» của Quỹ hàng): ô cơ hội đã ký chỉ nêu lý
+  do «giá giữ N ngày» của nhóm này; bốn nhóm khác của Quỹ hàng nằm ở L8 và L2.
+- Dải kết quả đủ số, đổi tên mục dải thành «Trang chủ», cột thứ hai, phạm vi Nhóm và Sàn, mục tiêu: đề xuất thành hàng sau,
+  gửi giám sát đợt để trình anh.
 - Màn lúc gọi trên máy tính ở hàng 14a, giá đáy ở 14b (câu giao của hàng 14).
 
 ## Notes
@@ -155,3 +212,10 @@ Máy đã quyết — anh lật được:
   bài kiểm `tests/*hom-nay*`. Sơ đồ module chỉ sửa sau Cổng Phạm vi (Hỏi-5) và sau khi lấy main có #238.
 - Đường nền: chạy sau khi #238 gộp và lấy lại main, theo lượt máy của giám sát.
 - Không migration, không đổi `ontology/`.
+- Giám sát đợt duyệt nới vùng lần hai (L-0912-1, luật 31), mã vẫn chỉ viết sau Cổng Phạm vi:
+  - `src/modules/contacts/**`: đúng một hàm đọc vết mở số của chính người xem, một dòng xuất ở `server.ts` và bài kiểm của
+    nó; không sửa hàm hay bảng sẵn có, đi qua `withCompany`;
+  - `design/patterns/trang-chu.md` thay `design/patterns/hom-nay.md`;
+  - `design/screens/_shared.yaml`: chỉ thêm khoá họ `home` (hàng IA-3 của dãy U đang chạm tệp này, giữ cả hai phía);
+  - `design/ia.md`: đúng một dòng C-7; chữ quyết «năm họ thành sáu» chép nguyên văn lời anh, máy không viết thay;
+  - `design/structure.yaml`: một dòng, chỉ khi lưới đòi và sau khi #238 vào main.

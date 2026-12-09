@@ -17,7 +17,7 @@ bảng Khối và Vùng điền trước lượt chấm (từ `implemented`).
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| rỗng | họ mới | Đề xuất họ mới `hom-nay` (nhóm khuôn `design/patterns/hom-nay.md`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-6); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
+| rỗng | họ mới | Đề xuất họ trang thứ sáu «Trang chủ» (khoá `home`, nhóm khuôn `design/patterns/trang-chu.md`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả, trên đó là một dòng kết quả; họ khai sẵn khe dải kết quả và nhiều khung việc cho các hàng sau — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Lập họ mới đổi luật C-7 của `design/ia.md` từ năm họ thành sáu. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-6); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
 
 ### Ứng viên ReUI
 
@@ -34,7 +34,7 @@ là hướng B và C.
 
 | Hướng | Ảnh | Động cơ | Đánh đổi | Chọn |
 | --- | --- | --- | --- | --- |
-| A · Khung danh sách của kho: một khung «Nên gọi điều chỉnh giá», mỗi căn một dòng với lý do, giá và một nút «Ghi cuộc gọi»; điện thoại là thẻ hai tầng với «Gọi» | evidence/today-huong-1.png | Dùng lại khuôn đã có trong kho, không nhập khối mới; một nhóm vài chục dòng đọc một mắt là thấy | Khi Hôm nay có thêm nhóm (L8, L2) phải thêm khung thứ hai, không gập được | x |
+| A · Khung danh sách của kho: dòng kết quả «Hàng tươi» ở đầu, một khung «Gọi chỉnh giá», mỗi căn một dòng với lý do, giá và một nút «Ghi cuộc gọi», dòng đã mở số hôm nay mang dấu và xếp dưới; điện thoại là thẻ hai tầng với «Gọi» | evidence/today-huong-1.png | Dùng lại khuôn đã có trong kho, không nhập khối mới; một nhóm vài chục dòng đọc một mắt là thấy | Khi Hôm nay có thêm nhóm (L8, L2) phải thêm khung thứ hai, không gập được | x |
 | B · Hàng đợi nhóm gập được theo ReUI `solution-agents-2`, như Quỹ hàng: lưới bốn cột, nhóm gập, ô tìm và menu ⋯ | evidence/today-huong-2.png | Giống Quỹ hàng nhất; sẵn chỗ cho nhiều nhóm khi các hàng sau mở thêm | Nhập một khối Pro mới, bỏ quá nửa vùng (tìm, lọc, mật độ, chủ sở hữu) cho một nhóm duy nhất | |
 | C · Thẻ việc theo ReUI `data-grid-columns-3` chế độ thẻ: mỗi căn một thẻ có nút đặc | evidence/today-huong-3.png | Nút to, dễ bấm trên máy tính bảng | Ba thẻ một hàng tốn chỗ, so giá giữa các căn khó hơn đọc theo cột | |
 

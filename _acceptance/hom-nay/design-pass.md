@@ -26,6 +26,8 @@ kho duyệt Cổng Phạm vi (chỗ đặt mã là Hỏi-5).
 - Hướng C ba thẻ một hàng: so giá giữa các căn phải đảo mắt theo lưới, không đọc theo cột.
 - Hướng A giữ lý do «Giá giữ N ngày» và giá thẳng cột, một nút mỗi dòng; trên điện thoại «Gọi» mở sẵn ngăn H · G · B · K.
   Khuyên A.
+- Chụp lại ngày 2026-12-09 sau phiên bàn với chủ kho: cả ba hướng dùng tên «Gọi chỉnh giá»; hướng A thêm dòng kết quả
+  «Hàng tươi 15/20 căn · còn 5 căn nên gọi» và dấu «Đã mở số hôm nay · 09:40» trên dòng đã mở số, xếp cuối danh sách.
 
 ## Nấc
 
