@@ -7,13 +7,11 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3c0f7184d7ca95b71a1c4028c9efa809b66ea45c
+verified_commit: 603cc6b6269ef90880ac1673ee1374d5d6209603
 human_signoff:
 ---
 
 # Evidence Report: cot-thu-hai-chi-noi-chon
-
-Round 5. E12 (bộ trình duyệt đầy đủ của kho) có hai ca đỏ, nên verdict là REJECT. Mười một eval còn lại xanh.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -33,141 +31,129 @@ Round 5. E12 (bộ trình duyệt đầy đủ của kho) có hai ca đỏ, nên
 ## Evidence
 
 - eval: E1
-  run_id: minted-cot-thu-hai-chi-noi-chon-E1-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E1-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    2 passed (42.5s)
+    2 passed (1.0m)
 
 - eval: E2
-  run_id: minted-cot-thu-hai-chi-noi-chon-E2-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E2-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    2 passed (40.1s)
+    2 passed (28.6s)
 
 - eval: E3
-  run_id: minted-cot-thu-hai-chi-noi-chon-E3-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E3-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    2 passed (36.1s)
+    2 passed (27.9s)
 
 - eval: E4
-  run_id: minted-cot-thu-hai-chi-noi-chon-E4-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E4-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    2 passed (36.1s)
+    2 passed (25.2s)
 
 - eval: E5
-  run_id: minted-cot-thu-hai-chi-noi-chon-E5-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E5-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
     19 passed (1.6m)
 
 - eval: E6
-  run_id: minted-cot-thu-hai-chi-noi-chon-E6-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E6-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    24 passed (57.4s)
+    24 passed (46.3s)
 
 - eval: E7
-  run_id: minted-cot-thu-hai-chi-noi-chon-E7-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E7-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    4 passed (44.1s)
+    4 passed (32.6s)
 
 - eval: E8
-  run_id: minted-cot-thu-hai-chi-noi-chon-E8-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E8-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    8 passed (43.8s)
+    8 passed (33.1s)
 
 - eval: E9
-  run_id: minted-cot-thu-hai-chi-noi-chon-E9-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E9-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
     31 passed (1.1m)
 
 - eval: E10
-  run_id: minted-cot-thu-hai-chi-noi-chon-E10-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E10-r6
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
     14 tệp giao diện ngoài bản đồ
 
 - eval: E11
-  run_id: minted-cot-thu-hai-chi-noi-chon-E11-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E11-r6
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   screenshot: evidence/E11-step1.png
   observed: |
-    step1 sau 1440 light: column 2 shows "Bảng hàng > Tất cả hàng" (lit), then Vinhomes Ocean Park 1/2/3 with "Tất cả" and buildings (The Sapphire 1 > S1.01..S1.05, [MAU] Toà E1, [MAU] Toà C1); no status block, no views block, no numbers, no scrollbar. Above the grid a strip: Tất cả hàng (lit), Chưa đủ để rao, Đang bán, Đang giao dịch, Đã bán, Tạm ngưng, Ngừng hẳn. Fold handle is a thin bar at x~305 mid-height. truoc: column has "Theo trạng thái" with six items, no strip, handle is a small square with an icon.
-    step2 sau 1440 dark: same layout, lit tab is a dark-blue chip with white text, readable; column text readable. truoc dark: status list, no strip.
-    step3 sau 1024: same column; strip is cut at "Ngừ" at the right edge (scroll); toolbar wraps and Góc nhìn / Thêm góc nhìn sit on a second row.
-    step4 sau 414: strip "Tất cả hàng" (lit), Chưa đủ để rao, Đang bán, "Đang giao d" is cut at the right edge (scroll), above the card list; card text is not clipped otherwise. truoc: no strip.
-    step5 sau 360 sheet: sheet lists Bảng hàng > Tất cả hàng, then the projects and buildings; no status block. truoc: sheet has "Theo trạng thái" with six statuses.
-    step6 sau views menu: "Góc nhìn của tôi" menu shows two [MAU] views, the first highlighted with an "đã đổi" mark and a "..." menu (Đổi tên, Xoá góc nhìn); the column has no views block. truoc: views block is at the bottom of the column and the status block still shows.
-    step7 sau hover: pointer at the fold handle shows a chevron "‹" with the tooltip "Gập cột thứ hai" and a blue edge line, mid-height. The zoomed crop shows the chevron (two strokes). The rest crop shows a thin vertical bar. truoc hover: a square handle with a chevron, no tooltip.
-    step8 sau folded: column gone, grid and breadcrumb start at x~104, wider table. truoc folded: similar, with no strip.
-    step9 sau dragged: column is wider (grid starts at x~357 against ~297); content readable. truoc dragged: similar width change, still with the status block.
+    1440 sang (sau): cot hai gom «Bang hang > Tat ca hang» (sang) va cac nhom Vinhomes Ocean Park 1/2/3 voi Tat ca, The Sapphire 1, S1.01...S1.05, [MAU] Toa E1/C1; khong co «Theo trang thai», khong «Goc nhin cua toi», khong so, khong thanh cuon. Tren bang co dai: «Tat ca hang» (the sang), Chua du de rao, Dang ban, Dang giao dich, Da ban, Tam ngung, Ngung han; kem nut Goc nhin / Them goc nhin. Mau trang thai doc ro. Toi 1440: cung bo cuc, the sang xanh tren nen toi, chu doc duoc. 1024: dai the tren bang, «Ngu» cat o mep phai (cuon ngang). 414: dai the tren danh sach the, Dang giao d cat o mep phai (cuon ngang), phan con lai day du. 360: ngan mo, chi Bang hang va du an/toa. Goc nhin: trinh don liet [MAU] Toa S1.01 dang ban (sang, nhan «da doi») va [MAU] Hai phong ngu, nut «Goc nhin: [MAU] Toa S1.01 dang ban»; menu thao tac chong len. Gap: nghi la vach doc manh; hover thanh dau ‹ uon hai net, giua cot, tooltip «Gap cot thu hai» ben canh. Dong: luoi rong het. Keo: cot rong hon. Truoc: cot co «Theo trang thai» 6 muc va «Goc nhin cua toi», thanh cuon, nut gap vuong nho khong chu nhac, khong dai the.
   network_observed: n-a (driver)
 
 - eval: E12
-  run_id: minted-cot-thu-hai-chi-noi-chon-E12-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-E12-r6
   exit_code: 2
   baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
   output: |
-    Lệnh: DATABASE_URL= make e2e. Kết quả: 2 failed, 2176 skipped, 2194 passed (26.0m).
-    Ca đỏ 1: [414] tests/e2e/anh-can.spec.ts:300:3 › E11 · the «Hình ảnh» part and the ready line › after a removal the keyboard is on the next photo; after the last, on «Thêm ảnh».
-    Ca đỏ 2: [1024] tests/e2e/chuan-hoa-mo-can.spec.ts:752:3 › record from the address · the selected cell and the view follow it › a link naming a row out of view, then a reload: that row is tinted, holds the selected cell and is in view.
-    Ca đỏ 2 chi tiết: kỳ vọng { row: id, inView: true } nhưng nhận inView: false cho hàng 4d415500-0001-4000-8000-00000000003c; hết 5000ms chờ điều kiện (chuan-hoa-mo-can.spec.ts:781).
-    gac-hydration: 2 cảnh báo; gac-biên-dịch: 0 dòng biên dịch, 0 dòng tải lại trong pha bài.
-    make: lỗi ở target e2e.
+    Lệnh `DATABASE_URL= make e2e` không đạt (make báo lỗi ở đích e2e). Số ca ghi nhận: 2196 passed (25.8m), 2176 skipped.
+    gac-hydration: 2 canh bao, bai: settle.spec.ts › cho ngan › ngan chua dung | may-giu-nut.spec.ts › may giu nut: lan khong phien › contacts × TeamLead | loc-loi-thuong.spec.ts › AC-7 · filters in the address
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    Lệnh fail này gắn với eval E12 (không phải lệnh mồ côi).
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-make_check-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-make_check-r6
   exit_code: 0
-  verified_at: 2026-12-09T10:40:53Z
+  verified_at: 2026-12-09T13:19:10Z
 
 - cmd: npm run build
-  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-build-r5
+  run_id: minted-cot-thu-hai-chi-noi-chon-SUITE-build-r6
   exit_code: 0
-  verified_at: 2026-12-09T10:40:53Z
-
-Lệnh fail không gắn eval: không có. Lệnh duy nhất đỏ (`DATABASE_URL= make e2e`) gắn với E12.
+  verified_at: 2026-12-09T13:19:10Z
 
 ## Known limits
 
@@ -175,18 +161,14 @@ Lệnh fail không gắn eval: không có. Lệnh duy nhất đỏ (`DATABASE_UR
 
 ## Analyst
 
-carried tu round 4 — baseline khong do lai round nay (evals.yaml khong doi tu lan baseline cuoi). Field baseline cua tung eval ghi n-a.
+carried tu round 4 — baseline khong do lai round nay (evals.yaml khong doi tu lan baseline cuoi).
 
-Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
-- E10 (lệnh `node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`)
-
-Lệnh suite xanh cả hai phía là regression-guard bình thường, không liệt kê.
+Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải tính năng): E10 (`design-floor-khuon.mjs --kiem`). Nên viết lại để khẳng định hành vi mới hoặc xác nhận là regression-guard có chủ ý.
 
 ## Variance
 
-none — every multi-run eval is uniform (mọi eval chạy một lần, deterministic).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1-4: xem lịch sử các round trước, không nhắc lại ở đây.
-Round 5: E12 failed — bộ trình duyệt đầy đủ có hai ca đỏ: anh-can.spec.ts:300 ở khổ 414 và chuan-hoa-mo-can.spec.ts:752 ở khổ 1024 (hàng được nêu trong đường dẫn không nằm trong vùng nhìn sau khi tải lại). Returned to implementation.
+Round 6: E12 failed — bộ `DATABASE_URL= make e2e` kết thúc lỗi ở đích e2e dù 2196 ca qua và 2176 ca bỏ qua; E1–E11 và hai lệnh suite (make check, npm run build) xanh. Returned to implementation. Các round 1–5: xem run-log.jsonl.

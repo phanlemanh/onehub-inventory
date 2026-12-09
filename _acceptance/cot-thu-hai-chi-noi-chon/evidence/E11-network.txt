@@ -1,1 +1,1 @@
-driver: image review only; dev server 127.0.0.1:3470 not running (curl exit 7), not needed; no network read
+driver: doc anh truc tiep, khong co duong network (dev server 127.0.0.1:3470 khong chay, khong can)
