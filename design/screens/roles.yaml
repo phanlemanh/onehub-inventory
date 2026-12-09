@@ -1,0 +1,20 @@
+# Row bang-quyen-va-nhat-ky: which role may do which action, read from the permission table (decision 0016). A place of
+# the company's group of the settings entry; declared ahead of the scope gate, built in S3 (family: Hỏi-4).
+id: roles
+route: /settings/roles
+title: Settings
+family: settings-page
+audience: staff
+status: built
+# The states of the state table of _acceptance/bang-quyen-va-nhat-ky/design.md.
+states:
+  - ready
+  - loading
+  - empty
+  - error
+  - no-results
+  - forbidden
+vao: viewPermissionTable
+nut: []
+nut_chung: []
+hien: [Member]

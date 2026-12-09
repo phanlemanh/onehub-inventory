@@ -237,7 +237,10 @@ insert into luat_thu_hep values
   -- own id, by a role that may change or create listings.
   ('listing_events', 'listing_events_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('listing_events', 'listing_events_insert_by_permission',
-   '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''updateListing''::text) IS NOT NULL) OR (app.allowed(''createListing''::text) IS NOT NULL)))');
+   '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''updateListing''::text) IS NOT NULL) OR (app.allowed(''createListing''::text) IS NOT NULL)))'),
+  -- 032_nhat_ky_quan_tri.sql (hàng 19a): the admin log is read with viewAdminLog (Hỏi-2); no role adds, changes or
+  -- removes a line, only the triggers' writer function (Hỏi-5).
+  ('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -723,7 +726,11 @@ insert into ham_cho_phep values
   ('app.contact_members', 'quy_hang_identity', 'lien-he-tren-luoi#d-20261207T072248Z-38'),
   -- 031_dau_mo_so_hom_nay.sql (hàng 14): the caller's own reveal marks of today, as listing and time, for the listings
   -- asked; the owner approved the plan that names it at Gate 1.5 (2026-12-09). Case 38 holds it.
-  ('app.my_reveals_today', 'quy_hang_identity', 'hom-nay#d-20261209T014624Z-45');
+  ('app.my_reveals_today', 'quy_hang_identity', 'hom-nay#d-20261209T014624Z-45'),
+  -- 032_nhat_ky_quan_tri.sql (hàng 19a): the triggers' one writer of the admin log, and the names of the people in the
+  -- company's admin log for a person who may read it (Hỏi-8, the owner's word at Gate 1.5, 2026-12-09).
+  ('app.admin_event_record', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
+  ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38');
 do $$
 declare r record; k int := 0;
 begin

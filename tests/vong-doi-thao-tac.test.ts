@@ -67,6 +67,8 @@ const PARTS = [
   "_acceptance/nhap-excel/decisions.jsonl",
   "_acceptance/them-can/decisions.jsonl",
   "_acceptance/gui-link/decisions.jsonl",
+  // Row 19a: its scope gate holds the three never-cells of the admin log.
+  "_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -121,6 +123,9 @@ describe("man-khai-hien", () => {
         // Row IA-2: the person's profile and companies.
         "profile",
         "my-companies",
+        // Row 19a: the permission table and the admin log (planned until its S3).
+        "roles",
+        "admin-log",
       ].sort(),
     );
   });
@@ -184,9 +189,12 @@ describe("may-thay-man-hien", () => {
       // Row IA-2: the profile and the companies read the session, no record of a company table.
       profile: [],
       "my-companies": [],
+      // Row 19a: the entity of each screen's entry action (planned until its S3).
+      roles: ["Member"],
+      "admin-log": ["AdminEvent"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(13);
+    expect(Object.keys(screens).length).toBe(15);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -572,6 +580,9 @@ describe("bang-da-duyet", () => {
       go: "removeListingPhoto",
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
+    // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
+    // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.
+    AdminEvent: { them: "khong", xem: "viewAdminLog", sua: "khong", go: "khong" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
     FeeItem: {
@@ -614,7 +625,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(68); // row 15 adds the four cells of ListingPhoto
+    expect(cells).toBe(72); // row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -666,7 +677,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
     expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
     expect(refs.filter((r) => r === "gui-link#d-20261207T214626Z-39")).toHaveLength(1);
-    expect(refs).toHaveLength(9);
+    // Row 19a's scope gate of 09/12 (Hỏi-5) holds the three cells of the admin log no one adds, changes or removes.
+    expect(refs.filter((r) => r === "bang-quyen-va-nhat-ky#d-20261209T072711Z-35")).toHaveLength(3);
+    expect(refs).toHaveLength(12);
   });
 });
 
