@@ -63,9 +63,9 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
   (`src/modules/identity`); `writeFilterAddress` (`src/modules/listings/ui/filter-address.ts`); `geoHref`
   (`src/modules/listings/ui/geo-tree.ts`).
 
-- [ ] **Step 1:** `git fetch origin main` rồi `git diff --stat HEAD origin/main -- src/modules/listings/ui/query-words.ts`.
+- [x] **Step 1:** `git fetch origin main` rồi `git diff --stat HEAD origin/main -- src/modules/listings/ui/query-words.ts`.
   Có dòng đổi → dừng, báo giám sát (lời dặn `U-0912-2`).
-- [ ] **Step 2: Viết bài đơn vị, viết trước.** Một mảng `MATRIX` 18 hàng đúng bảng «Ma trận E1» của `design.md`, mỗi
+- [x] **Step 2: Viết bài đơn vị, viết trước.** Một mảng `MATRIX` 18 hàng đúng bảng «Ma trận E1» của `design.md`, mỗi
   hàng `{ name, query }`; `it.each(MATRIX)`:
 
   ```ts
@@ -83,18 +83,18 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
   `safeNext(new URL(loginHref(address), "http://x").searchParams.get("next"))` bằng `address`; (b) `englishQuery`
   với `{ vung: ["A", "B"] }` trả `getAll("place")` bằng `["A", "B"]`; (c) ba ca của Review Focus 1–3 (chuỗi rỗng giữ
   lại; 40 giá trị `filter` qua `safeNext`; `expect(MATRIX).toHaveLength(18)`).
-- [ ] **Step 3: Đưa hàm vào với cách đọc CŨ** (chép nguyên thân `hereOf` của `page.tsx`: `first()` rồi `params.set`).
+- [x] **Step 3: Đưa hàm vào với cách đọc CŨ** (chép nguyên thân `hereOf` của `page.tsx`: `first()` rồi `params.set`).
   Chạy `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E1 2>&1 | tee _acceptance/dang-nhap-giu-du-bo-loc/evidence/do-truoc-khi-sua.txt`.
   Expected: FAIL; mọi hàng có tham số lặp (3–6, 9, 12–18) đỏ với `repeated value dropped: <tên>`; hàng một giá trị
   (1, 2, 7, 8, 10, 11) xanh.
-- [ ] **Step 4: Commit chiều đỏ** — `test(inventory): pin the repeated address values the sign-in redirect drops`
+- [x] **Step 4: Commit chiều đỏ** — `test(inventory): pin the repeated address values the sign-in redirect drops`
   (tệp thử, hàm với cách đọc cũ, nhật ký đỏ).
-- [ ] **Step 5: Viết đúng.** Một hàm trong tệp, không xuất: `appendAll(params, name, value)` nối từng giá trị khác
+- [x] **Step 5: Viết đúng.** Một hàm trong tệp, không xuất: `appendAll(params, name, value)` nối từng giá trị khác
   `undefined`. `englishQuery`, `inventoryParams` đều gọi nó; `inventoryAddress` gọi `inventoryParams`.
-- [ ] **Step 6:** `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E1` → PASS, gồm cả `tests/old-query-words.test.ts`.
+- [x] **Step 6:** `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E1` → PASS, gồm cả `tests/old-query-words.test.ts`.
   Rồi `npx eslint src/modules/listings/ui/query-words.ts tests/dang-nhap-giu-du-bo-loc.test.ts` và
   `npx tsc --noEmit -p tsconfig.json` → sạch.
-- [ ] **Step 7: Commit** — `fix(inventory): keep every value of every address word in one place`.
+- [x] **Step 7: Commit** — `fix(inventory): keep every value of every address word in one place`.
 
 ### Task 2: Bài trình duyệt trên Postgres của dãy (phục vụ E2, E6, ảnh của E3)
 
@@ -111,7 +111,7 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
 - Produces: sáu ca, tên ca chứa đúng một trong các chữ `nhieu-filter`, `nhieu-noi`, `ky-tu-lap`, `ky-tu-don`,
   `mot-can`, `hai-can` (lệnh `chay.sh E2` và `E6` lọc theo các chữ này).
 
-- [ ] **Step 1: Viết sáu ca.** Phép so chung, một hàm `sameWords(opened: string, got: string)`: với từng tên của
+- [x] **Step 1: Viết sáu ca.** Phép so chung, một hàm `sameWords(opened: string, got: string)`: với từng tên của
   `new URL(opened).searchParams`, `getAll` hai bên bằng nhau; thông điệp `repeated value dropped: <tên>`.
   - `nhieu-filter`: chưa có phiên, mở `/inventory?filter=<cột A>:<giá trị>&filter=<cột B>:<giá trị>` → ở `/login`,
     `sameWords(opened, next)`; `signInWithCode` trên chính trang ấy → `sameWords(opened, page.url())`; dải lọc 2 mục;
@@ -127,13 +127,13 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
   - Khi `process.env.GIU_BO_LOC_ANH === "1"` và project là `360` hoặc `1440`: ca `nhieu-filter` và một ca
     `mot-bo-loc` (một `filter`, chỉ chạy khi có biến này) chụp `evidence/<ca>-<khổ>.png` sau đăng nhập và nối vào
     `evidence/bo-loc-mong-doi.txt` một dòng cho mỗi ảnh: tên ảnh, địa chỉ đã mở, nhãn cột và giá trị từng bộ lọc.
-- [ ] **Step 2:** `npx eslint tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts` và `npx tsc --noEmit -p tsconfig.json` → sạch.
+- [x] **Step 2:** `npx eslint tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts` và `npx tsc --noEmit -p tsconfig.json` → sạch.
 - [ ] **Step 3: Chiều đỏ** — chỉ sau khi nhánh đã lấy `main` có #249 và giám sát cho chạy trên Postgres của dãy:
   `make db-up DB_LANE=u DB_PORT=5587` (nếu hộp chưa chạy), rồi
   `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E2` và `… E6`, nối vào
   `evidence/e2e-do-truoc-khi-sua.txt`. Expected: `nhieu-filter`, `nhieu-noi`, `ky-tu-lap`, `mot-can` đỏ ở cả bốn khổ
   với `repeated value dropped`; `ky-tu-don`, `hai-can` xanh.
-- [ ] **Step 4: Commit** — `test(inventory): browser cases for filters kept through sign-in`.
+- [x] **Step 4: Commit** — `test(inventory): browser cases for filters kept through sign-in`.
 
 ### Task 3: Trang gọi hai hàm (phục vụ E2, E6, E4, E5)
 
@@ -149,7 +149,7 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
 - [ ] **Step 1: Đếm lại** (bước của hợp đồng, Notes): `grep -c "redirect(" "src/app/(app)/inventory/page.tsx"` và mọi
   chỗ dựng `URLSearchParams` từ `query` bằng `first(`. Ghi số và `git rev-parse origin/main` vào sổ. Số lời gọi
   `redirect` khác 3, hoặc có chỗ dựng địa chỉ thứ ba → dừng, quay lại Cổng Phạm vi.
-- [ ] **Step 2:** Đọc tài liệu Next (Global Constraints), ghi tên trang vào sổ.
+- [x] **Step 2:** Đọc tài liệu Next (Global Constraints), ghi tên trang vào sổ.
 - [ ] **Step 3:** `hereOf(query)` trả `inventoryAddress(query)` (bỏ hẳn `hereOf` nếu chỉ còn một dòng gọi). Nhánh một
   căn: `const next = inventoryParams(query); next.set(QUERY_WORD.record, opening.recordId);
   redirect(`/inventory?${next}`)`. `first()` giữ cho các chỗ đọc một giá trị.
