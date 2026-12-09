@@ -177,6 +177,15 @@ evals:
     expected: "exit 0; ca 'trang-thai-4-o' ở 1024: đang tải (khung chờ cùng chỗ), trống («Hôm nay không còn việc» + «Mở Bảng hàng»), lỗi (câu + «Thử lại»), có việc; và 'luu-bi-tu-choi-giu-ngan' (409 giữ lựa chọn và giá đã gõ, câu lý do); 'khong-dau-chu-man-3-o' (hằng 3: Đầu khách, Trưởng nhóm, Quản trị sàn thấy câu «dành cho Đầu chủ», không khung, không dòng kết quả; đối chứng dương: Đầu chủ thấy cả khung và dòng). Chiều đỏ: pha-thu-khong-dau-chu-thay-dong → «khong-dau-chu-man-3-o: có dòng kết quả»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  - id: E9b
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: [src/**, tests/e2e/**]
+    expected: "exit 0; bộ make e2e đầy đủ ở bốn khổ xanh: Hôm nay không làm vỡ màn nào khác"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
   - id: E10
     criterion: AC-10
     executor: script
