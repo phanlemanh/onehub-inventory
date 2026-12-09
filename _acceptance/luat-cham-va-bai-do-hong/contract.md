@@ -45,19 +45,19 @@ ghi trong `rang/khoang.txt` (`design.md`, mục «Phép của chính lát»).
   - `bang-lop.tsv` có đúng một dòng cho mỗi phép lệnh quét thấy trên d14549be, với hồ sơ, phép, lớp, phán «hỏng» hay «ổn»
     kèm căn cứ;
   - bảng được commit trước commit sửa đầu tiên của lát; dòng của ba lớp viết từ commit ấy trở đi nói ra tại chỗ (dòng chú
-    thích «Thêm <ngày>» phía trên, hoặc căn cứ mở đầu «(phán lại <ngày>»);
+    thích «Thêm <ngày>» đứng ngay trên nhóm dòng ấy, hoặc căn cứ mở đầu «(phán lại <ngày>»);
   - số «hỏng» đạt sàn theo đo của giám sát (C1 ≥ 12 hồ sơ, C2 ≥ 4 hồ sơ), hoặc bảng có dòng đối chiếu nói vì sao khác;
-  - trên bản chép có cấy một phép mang mỗi dáng lệnh quét nhận (C1 năm dáng thước sống kể cả `<sha>..HEAD`, C2 ba dáng đọc
-    cây, C5 `??`, `||`, `:-` và `?=` của tệp make), lệnh quét thấy từng phép cấy;
+  - trên bản chép có cấy một phép mang mỗi dáng lệnh quét nhận (C1 năm dáng thước sống kể cả `<sha>..HEAD`, và một phép chỉ
+    mang dáng trong lệnh của nó; C2 ba dáng đọc cây; C5 `??`, `||`, `:-` và `?=` của tệp make), lệnh quét thấy từng phép cấy;
   - mỗi phép «hỏng» đã được neo khoảng commit cố định hay điều kiện bất biến, và còn xanh trên cây của nhánh (phép nặng —
     trình duyệt, CSDL — chỉ được liệt kê; làn ghim chạy lại) — trừ hai nhóm: phép của các hồ sơ hoãn có tên trong
     `rang/hoan.txt` (mỗi hồ sơ hoãn có dòng trong bảng, và PR không đổi tệp nào của nó), và ba chỗ C5 «hỏng» trong vùng T3
     mà lát T2 không sửa (`db/scripts/nap-mau-dev.ts:20`, `tools/deploy/thu-ban-dung.sh:26`, `:27`; bảng giữ phán «hỏng»,
     hàng `quet-lai-lop-bai-do-tren-main` nhận);
   - trên cây của nhánh, mọi chỗ lệnh quét thấy nằm trong bảng hoặc trong danh sách chuyển `chuyen-hang-moi.tsv`. Danh sách do
-    `rang/chuyen.mjs` sinh, đúng bằng phần cây có mà bảng không có (C5 so theo tệp và chữ của dòng, đếm từng bản: dòng chỉ
-    dời chỗ vẫn là dòng của bảng, một bản chép thêm của dòng ấy thì không), và mọi dòng của nó có cả trên main ở gốc khoảng
-    commit.
+    `rang/chuyen.mjs` sinh, đúng bằng phần cây có mà bảng không có (cả ba lớp so theo hồ sơ, phép, tệp và chữ của dòng, đếm
+    từng bản: dòng chỉ dời chỗ vẫn là dòng của bảng, một dòng mới hay một bản chép thêm trong phép hay tệp bảng đã có thì
+    không), và mọi dòng của nó có cả trên main ở gốc khoảng commit.
     Một chỗ PR tự thêm thì đỏ, dù có ghi vào danh sách hay không. Hàng `quet-lai-lop-bai-do-tren-main` nhận danh sách.
 
   C3 và C4 không có lệnh quét: lát chỉ sửa các chỗ đã gom (AC-4, AC-5).
@@ -73,8 +73,8 @@ ghi trong `rang/khoang.txt` (`design.md`, mục «Phép của chính lát»).
 - AC-6: Given `tests/db/helpers.ts` và các tệp dưới `tests/db/`, `tests/support/` (C5, A8 của gói), When chạy với `DB_PORT` mà
   thiếu `DB_LANE`, Then lệnh dừng trước khi gọi `migrate.sh`, với câu nói tên biến thiếu. Bài kiểm đo ba điều:
   - điều trên, đo ở `migrate()` của `helpers.ts`, kèm đối chứng có đủ hai biến;
-  - không tệp nào dưới `tests/db/`, `tests/support/` có mặc định dãy hay cổng, kể cả hai bài thêm sau 29/11
-    (`cach-ly-hai-luot`, `migrate-so-thieu`) — hai bài này giao dãy cho `migrate.sh` và `docker exec`, đúng dáng sự cố;
+  - không tệp mã nào dưới `tests/db/`, `tests/support/` (mọi tầng thư mục, cả tệp `.sh`) có mặc định dãy hay cổng (dáng
+    `??`, `||`, `:-` của lệnh quét C5), kể cả hai bài thêm sau 29/11 (`cach-ly-hai-luot`, `migrate-so-thieu`) — hai bài này giao dãy cho `migrate.sh` và `docker exec`, đúng dáng sự cố;
   - mọi lệnh chạy bài CSDL của kho (`vitest.db.config`, `playwright.db.config`, `tests/db/`, `tests/e2e-db/`) khai trong
     `_acceptance/config.yaml` có `DB_LANE=` và `DB_PORT=`. Hai lệnh `cach-ly.sh` thiếu biến (`cach_ly`, `cach_ly_n`) ở ngoài
     phép đo này và thuộc hàng `quet-lai-lop-bai-do-tren-main` (xem Ngoài phạm vi).
@@ -138,3 +138,6 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
 - Người đọc ngữ cảnh sạch trước lượt 4 (09/12) tìm năm câu sai trên cây: miễn ba chỗ vùng T3 không có trong lời; trừ C5 theo
   cả tệp giấu chỗ mới trong tệp bảng đã có (một chỗ chính lát thêm ở `playwright.db.config.ts`, đã bỏ); vế ba của AC-6 rộng
   hơn bài đo. Sửa mã cho chỗ sửa được, đổi lời cho chỗ phải khai; chủ kho ký lại.
+- Người đọc sạch lần hai (302f1f95) tìm một câu sai: C1, C2 còn trừ theo hồ sơ và phép, nên hai chỗ chính lát viết trong
+  `nang-kit-3-1-1` (một chú thích nêu tên tệp làm lệnh quét lan sang tệp ấy, một kiểm tổ tiên viết bằng `merge-base`) không
+  đỏ. Nay cả ba lớp so theo tệp và chữ của dòng; hai chỗ ấy viết lại cùng nghĩa, không nới.

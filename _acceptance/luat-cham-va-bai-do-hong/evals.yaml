@@ -54,16 +54,17 @@ evals:
       trừ khi bảng có dòng `doi-chieu-G` nói vì sao khác. Phép cấy trên bản chép, mỗi dáng lệnh quét nhận một phép: C1 `merge-base … HEAD`,
       `origin/main...HEAD`, `--base origin/main`, `@{u}`, `<sha>..HEAD`; C2 `["ls-files"]` so số cứng, `git ls-files` trong
       lệnh shell, `readdirSync(… "_acceptance")`; C5 `?? "<dãy>"`, `|| "<cổng>"`, `${DB_LANE:-<dãy>}` trong tệp .sh,
-      `DB_PORT ?= <cổng>` trong tệp make. Mỗi phép «hỏng» đã neo được chạy lại trên cây của nhánh, trừ phép nặng (trình duyệt,
-      CSDL) chỉ được liệt kê cho làn ghim; ba chỗ C5 vùng T3 được in thành dòng «lop: nợ vùng T3, …». C5 của cây so với bảng
-      theo tệp và chữ của dòng, đếm từng bản (rang/c5-bang.mjs). Chiều đỏ: «DO lop: quét thấy mà bảng không có: <hồ sơ>:<phép>», «DO lop: bảng có mà
-      quét không thấy: <…>», «DO lop: bảng commit sau sửa đầu tiên», «DO lop: dòng <n> của bảng viết từ commit sửa đầu trở đi mà không nói
+      `DB_PORT ?= <cổng>` trong tệp make; thêm một phép chỉ có `--base origin/main` trong lệnh của nó, không tệp rang/ nào. Mỗi phép «hỏng» đã neo được chạy lại trên cây của nhánh, trừ phép nặng (trình duyệt,
+      CSDL) chỉ được liệt kê cho làn ghim; ba chỗ C5 vùng T3 được in thành dòng «lop: nợ vùng T3, …». Cây so với bảng ở cả ba lớp
+      theo hồ sơ, phép, tệp và chữ của dòng, đếm từng bản, với lệnh quét chạy lại trên commit bảng ghi (rang/chuyen.mjs); chỗ
+      C5 «hỏng» còn hay hết cũng xét theo chữ của dòng (rang/c5-bang.mjs). Bảng có hai dòng cho một phép thì đỏ. Chiều đỏ: «DO lop: quét thấy mà bảng không có: <hồ sơ>:<phép>», «DO lop: bảng có mà
+      quét không thấy: <…>», «DO lop: bảng commit sau sửa đầu tiên» (cả khi cùng commit), «DO lop: bảng có hai dòng cho một phép: <phép>», «DO lop: dòng <n> của bảng viết từ commit sửa đầu trở đi mà không nói
       ra: <dòng>» (bản phá lop-bang-sua-im), «DO lop: <lớp> dưới sàn (<n> < <sàn>) không có dòng
       đối chiếu», «DO lop: phép cấy <dáng> không được thấy», «DO lop: <hồ sơ>:<phép> hỏng chưa neo», «DO lop: <hồ sơ>:<phép> đã
       neo mà đỏ trên cây (exit <m>)», «DO lop: hồ sơ hoãn không có trong bảng: <hồ sơ>», «DO lop: hồ sơ hoãn mà PR vẫn đổi:
       <hồ sơ> (<tệp>)» (bản phá hoan-con-doi), «DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: <chỗ>» (bản phá
       lop-dang-moi: thêm một bài có mặc định dãy; bản phá lop-dang-moi-tep-bang: chép thêm một dòng bảng đã có vào
-      db/scripts/ci-db.sh), «DO lop: danh sách chuyển có mà cây không còn: <chỗ>», «DO lop: danh sách
+      db/scripts/ci-db.sh; bản phá lop-dang-moi-phep-bang: thêm một dòng merge-base vào rang/ của nang-kit-3-1-1), «DO lop: danh sách chuyển có mà cây không còn: <chỗ>», «DO lop: danh sách
       chuyển có chỗ main <gốc> không có (PR thêm dáng mới): <chỗ>» (bản phá lop-chuyen-giau: cùng bài ấy, ghi thêm vào danh
       sách), «DO lop: danh sách chuyển sinh trên gốc <x>, khoảng commit có gốc <y>».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -103,7 +104,7 @@ evals:
     paths: ["tests/db/**", "tests/support/**", "tests/db-helpers-lane.test.ts", "_acceptance/config.yaml", "_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs"]
     expected: >-
       exit 0: bài «thiếu DB_LANE thì dừng trước migrate.sh» đạt (không tiến trình con nào được gọi, câu lỗi có «DB_LANE») kèm
-      đối chứng đủ hai biến; bài «không tệp nào dưới tests/db, tests/support có mặc định dãy hay cổng» đạt và danh sách tệp nó
+      đối chứng đủ hai biến; bài «không tệp mã nào dưới tests/db, tests/support, mọi tầng thư mục, cả .sh, có mặc định dãy hay cổng» đạt và danh sách tệp nó
       đọc có cach-ly-hai-luot.db.test.ts, migrate-so-thieu.db.test.ts; bài «mọi lệnh chạy bài CSDL (vitest.db.config,
       playwright.db.config, tests/db/, tests/e2e-db/) khai trong _acceptance/config.yaml có DB_LANE= và DB_PORT=» đạt; lệnh
       cach-ly.sh không thuộc phép đo này. Đỏ khi đặt lại mặc định "n" trong helpers.ts (bản phá lane-mac-dinh-n), và khi một bài

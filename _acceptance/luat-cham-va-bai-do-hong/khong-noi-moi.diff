@@ -731,7 +731,7 @@ index 1aa6aa45..94faf333 100644
  }
 
 diff --git a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
-index d734787b..af01f720 100644
+index d734787b..482aad84 100644
 --- a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
 +++ b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
 @@ -3,7 +3,7 @@
@@ -757,7 +757,7 @@ index d734787b..af01f720 100644
  }
 
 +// With no root: the fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
-+// A root (a probe tree of two-way.mjs) must come with its own base; there is no default base.
++// A root (a probe tree of the two-way tests) must come with its own base; there is no default base.
 +export async function measure({ root, base, signed = false, save = true } = {}) {
 +  if (root === undefined)
 +    return atHead((dir, { goc, dinh }) => {
@@ -816,7 +816,7 @@ index 00000000..5d3442e8
 +goc d47869acd2a52c7f97eef0af75d23b66220301dc
 +dinh 80fc4e2b13c01493397b07ce3c528211b31fe7c3
 diff --git a/_acceptance/nang-kit-3-1-1/rang/kit.mjs b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
-index 4d34bb28..a8348688 100644
+index 4d34bb28..c81d8767 100644
 --- a/_acceptance/nang-kit-3-1-1/rang/kit.mjs
 +++ b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
 @@ -1,6 +1,6 @@
@@ -827,7 +827,7 @@ index 4d34bb28..a8348688 100644
  import { tmpdir } from "node:os";
  import { dirname, join, resolve } from "node:path";
  import { fileURLToPath } from "node:url";
-@@ -77,8 +77,49 @@ export function runGate(core, cwd, args) {
+@@ -77,8 +77,46 @@ export function runGate(core, cwd, args) {
    return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
  }
 
@@ -849,11 +849,8 @@ index 4d34bb28..a8348688 100644
 +    } catch {
 +      throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
 +    }
-+  try {
-+    git(root, "merge-base", "--is-ancestor", goc, dinh);
-+  } catch {
-+    throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
-+  }
++  // goc is an ancestor of dinh exactly when no commit of goc is missing from dinh: rev-list dinh..goc is empty.
++  if (git(root, "rev-list", "--count", `${dinh}..${goc}`) !== "0") throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
 +  return { goc, dinh };
 +}
 +
@@ -1050,10 +1047,10 @@ index c9540370..fcd7c0e5 100644
  const SIGN_IN_TEST_COUNT = 4;
 diff --git a/tests/db-helpers-lane.test.ts b/tests/db-helpers-lane.test.ts
 new file mode 100644
-index 00000000..ee557ebd
+index 00000000..26a84086
 --- /dev/null
 +++ b/tests/db-helpers-lane.test.ts
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,103 @@
 +// tests/db/helpers.ts has no default lane (row luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT
 +// stops before it reaches any Postgres, instead of falling to another lane's database.
 +import { readdirSync, readFileSync } from "node:fs";
@@ -1116,12 +1113,16 @@ index 00000000..ee557ebd
 +  // Two of them came after the class table of 29/11 (cach-ly-hai-luot, migrate-so-thieu) with `?? "c"` and `?? "5581"`,
 +  // and handed that lane to migrate.sh and `docker exec onehub-inventory-db-<lane>`: the shape of the incident.
 +  it("no file under tests/db or tests/support falls back to a lane or a port", () => {
-+    const dirs = ["tests/db", "tests/support"];
-+    const files = dirs.flatMap((d) =>
-+      readdirSync(join(ROOT, d))
-+        .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f))
-+        .map((f) => `${d}/${f}`),
-+    );
++    // Every code file at any depth, scripts included: a subfolder or a shell script must not slip past.
++    const walk = (d: string): string[] =>
++      readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) =>
++        e.isDirectory()
++          ? walk(`${d}/${e.name}`)
++          : /\.(ts|tsx|mjs|cjs|js|sh|py)$/.test(e.name)
++            ? [`${d}/${e.name}`]
++            : [],
++      );
++    const files = ["tests/db", "tests/support"].flatMap(walk);
 +    expect(files).toContain("tests/db/cach-ly-hai-luot.db.test.ts");
 +    expect(files).toContain("tests/db/migrate-so-thieu.db.test.ts");
 +    const fallback = /\b(DB_LANE|DB_PORT)\b[^\n]{0,60}?(\?\?|\|\||:-)\s*["'`]?\w/;
@@ -1129,7 +1130,7 @@ index 00000000..ee557ebd
 +      readFileSync(join(ROOT, f), "utf8")
 +        .split("\n")
 +        .map((l, i) => ({ l, at: `${f}:${i + 1}` }))
-+        .filter(({ l }) => !/^\s*(\/\/|\*)/.test(l) && fallback.test(l))
++        .filter(({ l }) => !/^\s*(\/\/|\*|#)/.test(l) && fallback.test(l))
 +        .map(({ at }) => at),
 +    );
 +    expect(found).toEqual([]);

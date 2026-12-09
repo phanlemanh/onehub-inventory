@@ -20,6 +20,8 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { c5ChuDong, chuDong } from "./c5-bang.mjs";
+
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SLUG = "luat-cham-va-bai-do-hong";
@@ -433,6 +435,11 @@ function lop() {
   const scan = quetNhom(c0);
   const quet = rows.filter((r) => ["C1", "C2", "C5"].includes(r.lop) && r.ho_so !== "doi-chieu-G");
   const bk = new Map(quet.map((r) => [keyOf(r), r]));
+  if (bk.size !== quet.length) {
+    const seen = new Set();
+    for (const r of quet) if (seen.has(keyOf(r))) DO("lop", `bảng có hai dòng cho một phép: ${keyOf(r).slice(3)}`);
+    else seen.add(keyOf(r));
+  }
   for (const [k, cho] of scan) {
     const r = bk.get(k);
     if (!r) DO("lop", `quét thấy mà bảng không có: ${k.slice(3)}`);
@@ -449,7 +456,7 @@ function lop() {
   const t0 = gitOut(["log", "--diff-filter=A", "--format=%H", dinh, "--", BANG]).trim().split("\n").at(-1);
   const order = gitOut(["rev-list", "--reverse", `${goc}..${dinh}`]).trim().split("\n").filter(Boolean);
   const sua = order.find((c) => gitOut(["diff-tree", "--no-commit-id", "--name-only", "-r", c]).split("\n").filter(Boolean).some((f) => !f.startsWith(`_acceptance/${SLUG}/`) && !f.startsWith("wiki/") && f !== "AGENTS.md" && !f.startsWith("docs/")));
-  if (!t0 || order.indexOf(t0) < 0 || (sua && order.indexOf(t0) > order.indexOf(sua))) DO("lop", "bảng commit sau sửa đầu tiên");
+  if (!t0 || order.indexOf(t0) < 0 || (sua && order.indexOf(t0) >= order.indexOf(sua))) DO("lop", "bảng commit sau sửa đầu tiên");
   // 2b. a scan row (C1, C2, C5) written in or after the first fix says so where it stands: under a comment «# Thêm <ngày>»,
   // or a reason that starts «(phán lại <ngày>». Rows of AC-8 are not scan rows. git blame names the commit of each line.
   let sau = 0;
@@ -469,9 +476,10 @@ function lop() {
       .forEach((l, i) => {
         if (l.startsWith("#")) return void (chu = l);
         const c = l.split("\t");
-        if (!["C1", "C2", "C5"].includes(c[0]) || !sauSua(ai[i + 1])) return;
+        // A comment speaks for the run of later rows right under it: a row written before the fix ends the run.
+        if (!["C1", "C2", "C5"].includes(c[0]) || !sauSua(ai[i + 1])) return void (chu = "");
         sau++;
-        if (!chu.startsWith("# Thêm ") && !/^\(phán lại /.test(c[5] || "")) DO("lop", `dòng ${i + 1} của bảng viết từ commit sửa đầu trở đi mà không nói ra: ${c.slice(0, 4).join(" ")}`);
+        if (!/^# Thêm \d{1,2}\/\d{1,2}\b/.test(chu) && !/^\(phán lại \d{1,2}\/\d{1,2}\b/.test(c[5] || "")) DO("lop", `dòng ${i + 1} của bảng viết từ commit sửa đầu trở đi mà không nói ra: ${c.slice(0, 4).join(" ")}`);
       });
   }
   // 3. the floor (supervisor, 28/11): C1 records «hỏng» ≥ 12, C2 records ≥ 4, unless a doi-chieu-G line says why.
@@ -499,7 +507,12 @@ function lop() {
   };
   const ids = Object.keys(cay).map((_, i) => `E${i + 1}`);
   Object.values(cay).forEach((code, i) => writeFileSync(join(c1, P, "rang", `c${i + 1}.mjs`), `${code}\n`));
-  writeFileSync(join(c1, P, "evals.yaml"), `schema_version: 1\nevals:\n${ids.map((id, i) => `  - id: ${id}\n    criterion: AC-1\n    executor: script\n    cmd: node ${P}/rang/c${i + 1}.mjs\n    expected: exit 0\n`).join("")}`);
+  // One more check whose only shape is in its command (quet.mjs reads evals.yaml cmd with SONG_CMD): no rang/ file at all.
+  const idCmd = `E${ids.length + 1}`;
+  writeFileSync(
+    join(c1, P, "evals.yaml"),
+    `schema_version: 1\nevals:\n${ids.map((id, i) => `  - id: ${id}\n    criterion: AC-1\n    executor: script\n    cmd: node ${P}/rang/c${i + 1}.mjs\n    expected: exit 0\n`).join("")}  - id: ${idCmd}\n    criterion: AC-1\n    executor: script\n    cmd: bash gate.sh --base origin/main\n    expected: exit 0\n`,
+  );
   writeFileSync(join(c1, "tests", "zz-cay-lop.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\nexport const port = process.env["DB_PORT"] || "5599";\n');
   writeFileSync(join(c1, "tests", "zz-cay-lop.sh"), 'LANE="${DB_LANE:-zz}"\n');
   writeFileSync(join(c1, "mk", "zz-cay-lop.mk"), "DB_PORT ?= 5599\n");
@@ -511,6 +524,7 @@ function lop() {
     ['|| "<cổng>"', "C5 tests/zz-cay-lop.ts:2"],
     ["${DB_LANE:-<dãy>}", "C5 tests/zz-cay-lop.sh:1"],
     ["DB_PORT ?= <cổng>", "C5 mk/zz-cay-lop.mk:1"],
+    ["--base origin/main trong lệnh của phép", `C1 zz-cay-lop:${idCmd}`],
   ];
   let duoc = 0;
   for (const [dang, k] of thay) if (s1.has(k)) duoc++;
@@ -535,8 +549,15 @@ function lop() {
   const hoanRows = hongTat.filter((r) => r.lop !== "C5" && hoan.includes(r.ho_so));
   const hong = hongTat.filter((r) => !hoanRows.includes(r));
   const no = [];
+  // A C5 spot is gone when its line text (at the table's commit) is no longer a code line of its file — a spot that only
+  // moved down its file is still there, and a T3 spot that moved stays in the T3 debt.
+  const chuBang = c5ChuDong(ROOT, SLUG);
+  const conTren = (r) => {
+    const [f, chu] = chuBang.get(r.cho).split("\t");
+    return existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), "utf8").split("\n").some((l) => chu && chuDong(l) === chu);
+  };
   for (const r of hong) {
-    const neo = r.lop === "C5" ? !now.has(keyOf(r)) : existsSync(join(ROOT, "_acceptance", r.ho_so, "rang", "khoang.txt")) || !now.has(keyOf(r));
+    const neo = r.lop === "C5" ? !conTren(r) : existsSync(join(ROOT, "_acceptance", r.ho_so, "rang", "khoang.txt")) || !now.has(keyOf(r));
     if (neo) continue;
     if (r.lop === "C5" && NO_T3.includes(r.cho)) no.push(r.cho);
     else DO("lop", `${keyOf(r).slice(3)} hỏng chưa neo`);
@@ -690,6 +711,10 @@ function pha() {
     // file. Now by file and line text, counted: even a second copy of a line the table has is a new spot.
     ["lop-dang-moi-tep-bang", ["--lop", "--chua-chay-lai"], "DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: C5 db/scripts/ci-db.sh:", (c) =>
       sua(c, "db/scripts/ci-db.sh", (t) => `${t}export DB_PORT="\${DB_PORT:-5432}"\n`)],
+    // Clean reader, second pass: a new live ruler inside a check the table already has (C1, a signed record's rang/ file)
+    // was hidden when C1 and C2 were subtracted by record and check. Now by file and line text too.
+    ["lop-dang-moi-phep-bang", ["--lop", "--chua-chay-lai"], "DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: C1 nang-kit-3-1-1:", (c) =>
+      sua(c, "_acceptance/nang-kit-3-1-1/rang/kit.mjs", (t) => `${t}export const zz = (root) => git(root, "merge-base", "HEAD", "origin/main");\n`)],
     // A row of the table re-written after the first fix, without «# Thêm» above it or «(phán lại» in its reason, is red.
     ["lop-bang-sua-im", ["--lop", "--chua-chay-lai"], "của bảng viết từ commit sửa đầu trở đi mà không nói ra", (c) =>
       sua(c, BANG, (t) => t.replace("\thỏng\tthiếu biến thì", "\thỏng\t(sửa im) thiếu biến thì"))],
