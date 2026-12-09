@@ -107,8 +107,15 @@ describe("khong-con-o-dai, cot-hai-tuy-chinh, luat-vao-man (AC-2)", () => {
     const tail = [TEMPLATES, label("FeeSchedule")];
     expect(layerTitles(NAV, "ListAgent")).toEqual([...head, IMPORT, ...tail]);
     expect(layerTitles(NAV, "TeamLead")).toEqual([...head, IMPORT, ...tail]);
-    // Row IA-1: the company's group opens with the members, shown to the company admin alone.
-    expect(layerTitles(NAV, "CompanyAdmin")).toEqual([label("Member"), ...head, ...tail]);
+    // Row IA-1: the company's group opens with the members, shown to the company admin alone; row 19a puts the
+    // permission table and the admin log right after it, for the company admin alone too.
+    expect(layerTitles(NAV, "CompanyAdmin")).toEqual([
+      label("Member"),
+      label("PermissionTable"),
+      label("AdminLog"),
+      ...head,
+      ...tail,
+    ]);
     expect(layerTitles(NAV, "BuyerAgent")).toEqual([...head, ...tail]);
     expect(ROLES.map((r) => entryRefused(NAV, IMPORT_HREF, [r]))).toEqual([
       false,

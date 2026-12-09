@@ -55,6 +55,9 @@ const SETTINGS_PLACES = ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệ
 const MATRIX: Record<string, Record<Role, boolean>> = {
   "Giao diện": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Thành viên": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
+  // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
+  "Bảng quyền": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
+  "Nhật ký quản trị": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
   "Nhãn riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
@@ -135,6 +138,9 @@ describe("mot-cho-cai-dat", () => {
     expect(groups[0]!.items).toEqual(["Hồ sơ của tôi", "Giao diện", "Các sàn của tôi"]);
     expect(groups[1]!.items).toEqual([
       "Thành viên",
+      // Row 19a: right after the members, for the company admin (Hỏi-1, Hỏi-2).
+      "Bảng quyền",
+      "Nhật ký quản trị",
       "Nhãn riêng",
       "Trường riêng",
       "Từ điển giá trị",
@@ -145,8 +151,8 @@ describe("mot-cho-cai-dat", () => {
     for (const g of groups) for (const t of g.items) expect(t).not.toMatch(/\d/);
   });
 
-  it("matrix: 4 roles × 9 places, each cell as written", () => {
-    expect(checkMatrix(NAV)).toBe(36);
+  it("matrix: 4 roles × 11 places, each cell as written", () => {
+    expect(checkMatrix(NAV)).toBe(44); // row 19a: + the permission table and the admin log
   });
 
   it("matrix · break: members without its action is caught", () => {
@@ -182,6 +188,8 @@ describe("mot-cho-cai-dat", () => {
       "/settings/appearance",
       "/settings/companies",
       "/settings/members",
+      "/settings/roles",
+      "/settings/admin-log",
       "/settings/labels",
       "/settings/fields",
       "/settings/aliases",

@@ -50,20 +50,29 @@ describe("cot-hai", () => {
 
   it("cot-hai: no rail entry is /company-layer; each part is gated by readCompanyLayer", () => {
     expect(NAV.some((i) => i.href === "/company-layer")).toBe(false);
+    // Row 19a: the permission table and the admin log sit after the members, outside the company layer's parts.
+    const notParts = ["/settings/members", "/settings/roles", "/settings/admin-log"];
     const parts = items.filter(
-      (i) => i.href.startsWith("/settings/") && i.href !== "/settings/members",
+      (i) => i.href.startsWith("/settings/") && !notParts.includes(i.href),
     );
     expect(parts.map((i) => i.action)).toEqual(WRITTEN.map(() => "readCompanyLayer"));
   });
   // VP10-4 (AC-2): the import screen sits right above the import templates, gated by its own action; the six parts keep
   // their order around it.
   it("cot-hai: six parts, in order, each at its address and titled by the label table, and the import screen above templates", () => {
-    const parts = items.filter((i) => i.href !== "/nhap-tep" && i.href !== "/settings/members");
+    const parts = items.filter(
+      (i) =>
+        !["/nhap-tep", "/settings/members", "/settings/roles", "/settings/admin-log"].includes(
+          i.href,
+        ),
+    );
     expect(parts).toHaveLength(6);
     expect(parts.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
     expect(parts.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
     expect(items.map((i) => i.href)).toEqual([
       "/settings/members",
+      "/settings/roles",
+      "/settings/admin-log",
       "/settings/labels",
       "/settings/fields",
       "/settings/aliases",
@@ -72,7 +81,7 @@ describe("cot-hai", () => {
       "/settings/templates",
       "/settings/fee-schedule",
     ]);
-    expect(items[5]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
+    expect(items[7]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
   });
   it("cot-hai: the address helper agrees with the written list", () => {
     for (const [href, part] of WRITTEN) expect(settingsPartHref(part)).toBe(href);

@@ -21,8 +21,9 @@ afterEach(() => cleanup());
 // Row 7e adds five company-layer rows: 4 × 31 × 2 = 248. Row 19 adds two fee rows: 4 × 33 × 2 = 264.
 // Row 11 adds four import rows: 4 × 37 × 2 = 296. Row 13 adds the two owner rows: 4 × 39 × 2 = 312. Row 15 adds four
 // photo rows (addListingPhoto, updateListingPhoto, removeListingPhoto, viewInternalPhotos): 4 × 43 × 2 = 344. Row 16 adds
-// the two share link rows (createShareLink, listShareLinks): 4 × 45 × 2 = 360.
-const CELLS_WRITTEN_BEFORE = 360;
+// the two share link rows (createShareLink, listShareLinks): 4 × 45 × 2 = 360. Row 19a adds viewPermissionTable and
+// viewAdminLog: 4 × 47 × 2 = 376.
+const CELLS_WRITTEN_BEFORE = 376;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

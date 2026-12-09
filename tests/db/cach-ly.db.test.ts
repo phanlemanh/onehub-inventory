@@ -512,3 +512,19 @@ describe("login-role session file (E2, E3)", () => {
     expect(text).toContain(`prepare dat_san_cua(text, text) as ${SET_CONTEXT_SQL};`);
   });
 });
+
+// Row 19a (_acceptance/bang-quyen-va-nhat-ky/evals.yaml E9): the admin log's read rule without the company condition is
+// a break file of the open-read case, pinned on the table's name, and the policy list names its restrictive rule.
+describe("admin log break file (row 19a, sàn khác)", () => {
+  it("the runner turns red on admin_events when the log is read across companies", () => {
+    const now = runnerShape(readFileSync(join(ROOT, "db/scripts/cach-ly.sh"), "utf8"));
+    expect(now.caseOf.get("nhat-ky-khong-dieu-kien-san")).toBe("luat-doc-mo");
+    expect(now.pins.get("nhat-ky-khong-dieu-kien-san")).toEqual([
+      "HỎNG luat-doc-ghi-theo-san: admin_events",
+    ]);
+    const suite = readFileSync(join(ROOT, "db/tests/cach-ly.sql"), "utf8");
+    expect(suite).toContain(
+      "('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)')",
+    );
+  });
+});
