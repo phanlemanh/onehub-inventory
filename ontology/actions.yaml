@@ -61,6 +61,22 @@ actions:
       api: ["PUT /api/v1/members/[id]/roles"]
       db: ["function app.member_set_roles(uuid, text[])"]
 
+  - name: viewPermissionTable
+    description: See which role may do which action, and at which scope, read from this permission table itself.
+    entity: Member
+    kind: query
+    status: planned
+    scope: { CompanyAdmin: company }
+    # Row bang-quyen-va-nhat-ky (decision 0016): the cell is the scope gate's recommendation (Hỏi-1); live in S3.
+
+  - name: viewAdminLog
+    description: Read the company's admin log — invites, role changes, configuration changes and phone reveals.
+    entity: AdminEvent
+    kind: query
+    status: planned
+    scope: { CompanyAdmin: company }
+    # Row bang-quyen-va-nhat-ky: the cell is the scope gate's recommendation (Hỏi-2); live in S3.
+
   - name: readAgreements
     description: See the connection agreements of the company.
     entity: Agreement

@@ -121,6 +121,9 @@ describe("man-khai-hien", () => {
         // Row IA-2: the person's profile and companies.
         "profile",
         "my-companies",
+        // Row 19a: the permission table and the admin log (planned until its S3).
+        "roles",
+        "admin-log",
       ].sort(),
     );
   });
@@ -183,9 +186,12 @@ describe("may-thay-man-hien", () => {
       // Row IA-2: the profile and the companies read the session, no record of a company table.
       profile: [],
       "my-companies": [],
+      // Row 19a: the entity of each screen's entry action (planned until its S3).
+      roles: ["Member"],
+      "admin-log": ["AdminEvent"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(13);
+    expect(Object.keys(screens).length).toBe(15);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -571,6 +577,9 @@ describe("bang-da-duyet", () => {
       go: "removeListingPhoto",
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
+    // Row 19a: the admin log. Lines are written by database triggers; whether one may ever be changed or removed is
+    // Hỏi-5 of row 19a's scope gate, so three cells name that row until the owner answers there.
+    AdminEvent: { them: "hang 19a", xem: "viewAdminLog·19a", sua: "hang 19a", go: "hang 19a" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
     FeeItem: {
@@ -613,7 +622,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(68); // row 15 adds the four cells of ListingPhoto
+    expect(cells).toBe(72); // row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {

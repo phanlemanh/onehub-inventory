@@ -1,0 +1,53 @@
+name: AdminEvent
+description: >-
+  One line of a company's admin log: who did what, when — a person invited, a person's roles changed, a company
+  setting changed, or a phone number revealed. Written by the database in the same transaction as the change, never by
+  the application, and never changed or removed afterwards. It holds codes and ids only, never a phone number or a
+  name (row 19a, decision 0016). Our own.
+reso: none (our own)
+
+properties:
+  id: { type: integer, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true }
+  at: { type: datetime, required: true, display: datetime }
+  actor: { type: uuid, required: false, display: none }
+  actorRoles: { type: text, required: false, display: none }
+  kind: { type: enum, values: [member-invited, member-roles, config, phone-reveal], required: true }
+  subjectUser: { type: uuid, required: false, display: none }
+  rolesBefore: { type: text, required: false, display: none }
+  rolesAfter: { type: text, required: false, display: none }
+  part: { type: enum, values: [fees, labels, fields, aliases, templates], required: false }
+  change: { type: enum, values: [add, edit, retire, set], required: false }
+  item: { type: text, required: false, max_length: 80 }
+  revealFrom: { type: enum, values: [unit-record, contacts], required: false }
+  listingId: { type: ref, target: Listing, required: false }
+  contactId: { type: ref, target: Contact, required: false }
+
+rules:
+  - id: append-only
+    description: No role inserts, updates or deletes a line directly; only the database's own writer adds lines.
+    implemented_in: db/migrations/032_nhat_ky_quan_tri.sql
+  - id: same-transaction
+    description: A line is written in the transaction of the change it records; a change that fails leaves no line.
+    implemented_in: db/migrations/032_nhat_ky_quan_tri.sql
+  - id: no-number-no-name
+    description: No column holds a phone number, a name or words a person typed; item is a code of at most 80 characters.
+    implemented_in: db/migrations/032_nhat_ky_quan_tri.sql
+
+# Lifecycle (row 1t). Lines are written by the database's own triggers, never through an action; whether anyone may change
+# or remove a line is the owner's answer at this row's scope gate (Hỏi-5), so the three cells name this row until then.
+vong_doi:
+  them:
+    {
+      hang: "19a",
+      ly_do: "Written only by the database triggers of migration 032; the never-cell awaits Hỏi-5 at the scope gate.",
+    }
+  xem: { co: viewAdminLog, hang: "19a" }
+  sua:
+    { hang: "19a", ly_do: "Whether a line may ever be changed is Hỏi-5 of row 19a's scope gate." }
+  go: { hang: "19a", ly_do: "Whether a line may ever be removed is Hỏi-5 of row 19a's scope gate." }
+
+code:
+  model: src/modules/identity/
+  tests: tests/
+wiki: wiki/entities/admin-event.md

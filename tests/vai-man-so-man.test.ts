@@ -108,6 +108,9 @@ describe("tap-cap-bang-tich", () => {
     expect(outside).toEqual({
       proto: "dev",
       "proto-permitted-actions": "dev",
+      // Row 19a: planned until its S3, so the browser suite opens no page for them yet.
+      roles: "planned",
+      "admin-log": "planned",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
     expect(blocked.sort()).toEqual([

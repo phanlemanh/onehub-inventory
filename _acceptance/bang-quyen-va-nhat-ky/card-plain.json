@@ -1,0 +1,46 @@
+{
+  "feature_plain": "Quản trị sàn có hai trang mới trong Cài đặt: «Bảng quyền» cho thấy vai nào làm được việc gì, đọc thẳng từ luật quyền thật; «Nhật ký quản trị» cho biết ai đã mời người, đổi vai, đổi cấu hình hay mở số, lúc nào.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ hiện mỗi việc đang dùng được đúng một dòng, xếp theo nhóm, ghi vai nào được làm và trên phạm vi nào («Toàn sàn» hay «Của tôi»), lấy thẳng từ luật quyền thật."},
+    {"id": "AC-3", "p": "Sẽ chỉ cho người có quyền (theo câu trả lời ở Hỏi-1) mở trang Bảng quyền; người khác thấy «Không đủ quyền» và không thấy mục trong Cài đặt."},
+    {"id": "AC-4", "p": "Sẽ ghi vào nhật ký mỗi lần mời người và mỗi lần đổi vai, cùng lúc với việc ấy; việc làm hỏng thì không để lại dòng."},
+    {"id": "AC-5", "p": "Sẽ ghi vào nhật ký mỗi lần đổi cấu hình sàn (thuế phí, nhãn riêng, trường, cách gọi, khuôn nạp): phần nào, thêm, sửa hay ngừng, mã của mục — không chép chữ người gõ."},
+    {"id": "AC-6", "p": "Sẽ ghi vào nhật ký mỗi lần mở số, và chép vào nhật ký cả những lần mở số đã có từ trước, không trùng dòng."},
+    {"id": "AC-7", "p": "Sẽ cho đọc nhật ký mới nhất trước, 50 dòng một lần, lọc theo loại việc, «Xem thêm» để tải tiếp; người đã rời sàn hiện theo Hỏi-6, việc không có người làm hiện «Hệ thống»."},
+    {"id": "AC-8", "p": "Sẽ chỉ cho người có quyền (theo Hỏi-2) đọc nhật ký, ở cả trang, cửa API và cơ sở dữ liệu; không ai thêm, sửa hay xoá dòng nhật ký bằng tay."},
+    {"id": "AC-10", "p": "Sẽ hiện đúng ở bốn khổ màn hình, sáng và tối, đủ các trạng thái (đang tải, trống, lỗi, lọc không ra, không đủ quyền), theo dáng chủ kho chọn ở Hỏi-4."},
+    {"id": "AC-11", "p": "Sẽ khai đủ khái niệm mới (sự kiện quản trị), hai việc mới trong luật quyền và hai màn trong sổ màn, để các phép kiểm của kho canh được."}
+  ],
+  "wont_do": [
+    {"id": "AC-2", "p": "Chặn trang lệch luật thật: đổi một ô quyền thì trang đổi theo ngay, một việc thiếu tên hiển thị thì kiểm đỏ, việc còn nháp không hiện."},
+    {"id": "AC-9", "p": "Sẽ KHÔNG để sàn này đọc nhật ký sàn khác, và nhật ký không bao giờ giữ số điện thoại hay tên."},
+    {"id": "OOS-1", "p": "KHÔNG sửa quyền trên trang: luật quyền chỉ đổi qua thay đổi mã có duyệt; KHÔNG có quyền riêng từng sàn."},
+    {"id": "OOS-2", "p": "KHÔNG ghi lúc gỡ người khỏi sàn (chưa có việc gỡ người), mã riêng của sàn cho toà và căn, trạng thái riêng và cài đặt chung của sàn (chưa có chỗ lưu)."},
+    {"id": "OOS-3", "p": "KHÔNG ghi ghép căn chờ khớp, sửa căn, sửa liên hệ, đăng nhập, gửi link; KHÔNG xuất tệp, tìm theo người hay theo ngày, hay xoá dòng cũ theo hạn."},
+    {"id": "OOS-4", "p": "KHÔNG dựng lại lịch sử đổi vai và đổi cấu hình trước khi có nhật ký: chưa nơi nào giữ dấu của chúng."},
+    {"id": "OOS-5", "p": "KHÔNG hiện tên liên hệ trong dòng mở số (Hỏi-3), KHÔNG có đường từ dòng nhật ký mở sang hồ sơ căn hay liên hệ."},
+    {"id": "OOS-6", "p": "KHÔNG hiện hai việc còn nháp (gỡ căn khỏi danh sách, xoá dữ liệu cá nhân của liên hệ); hàng mở chúng sẽ tự thêm dòng."}
+  ],
+  "scope_plain": "Những gì vòng này cố ý chưa làm, mỗi mục một lý do:",
+  "coverage_plain": [
+    {"i": 0, "p": "Hai phần của việc: trang Bảng quyền (AC-1 đến AC-3) và nhật ký (AC-4 đến AC-9)."},
+    {"i": 1, "p": "Mỗi nguồn việc có thể vào nhật ký đã xếp chỗ: mời, đổi vai, năm phần cấu hình, hai đường mở số vào tiêu chí; gỡ người, mã riêng, trạng thái riêng, ghép căn ra ngoài phạm vi có lý do."},
+    {"i": 2, "p": "Bốn kiểu đổi cấu hình — thêm, sửa, ngừng dùng, đặt — đều có dòng nhật ký (AC-5 ghi cấu hình)."},
+    {"i": 3, "p": "Mọi đường ghi đều để lại dòng: qua ứng dụng, qua hàm đặc quyền, lệnh trực tiếp, phiên không người; lần ghi bị từ chối và lần ghi y cũ không để dòng thừa (AC-4, AC-5)."},
+    {"i": 4, "p": "Lần mở số trước khi có nhật ký, sau khi có, và chạy lại phần chép đều đúng, không trùng (AC-6 mở số)."},
+    {"i": 5, "p": "Bốn vai thử trên cả hai trang, ở màn, API và cơ sở dữ liệu (AC-3, AC-8 ai mở được)."},
+    {"i": 6, "p": "Đọc, thêm, sửa, xoá nhật ký thử với ba loại vai kết nối: chỉ đọc được đúng chỗ cho phép (AC-8, AC-9)."},
+    {"i": 7, "p": "Mọi kiểu ô quyền đều thử: «Toàn sàn», «Của tôi», không được, việc nháp, việc thiếu tên, ô vừa đổi (AC-1, AC-2)."},
+    {"i": 8, "p": "Đọc nhật ký thử đủ ca: mới nhất trước, lọc, trang kế, hết dòng, loại trống, người đã rời, không người (AC-7 đọc nhật ký)."},
+    {"i": 9, "p": "Mọi đường dữ liệu đi ra đều canh: trang, API, trang khách, vai công khai, sàn khác (AC-7, AC-8, AC-9)."},
+    {"i": 10, "p": "Bốn khổ × tám trạng thái × sáng tối (AC-10 hiển thị)."},
+    {"i": 11, "p": "Mỗi lớp có tiêu chí đo: màn, API, cơ sở dữ liệu, mô hình (AC-1 đến AC-11)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự quyết người rời sàn hiện «Người đã rời sàn» — đó là chuyện riêng tư so với tra cứu, chỉ chủ kho quyết. Đã chuyển thành Hỏi-6; tiêu chí đọc nhật ký theo câu trả lời."},
+    {"i": 1, "p": "Trạng thái riêng và cài đặt chung của sàn bị bỏ khỏi nhật ký mà không ghi lý do. Đã ghi lý do (chưa có chỗ lưu) và đưa vào mục ngoài phạm vi."},
+    {"i": 2, "p": "Thiết kế và tiêu chí nói ngược nhau ở ba chỗ (việc không người làm, chép bù thuế phí, số dòng ghim cứng). Đã sửa cả ba cho khớp; phép thử tạo ca «Hệ thống» và người đã rời từ việc thật."},
+    {"i": 3, "p": "Gỡ người khỏi sàn không nằm đâu cả. Đã đưa vào danh mục nguồn việc và ngoài phạm vi, có lý do (chưa có việc gỡ người)."},
+    {"i": 4, "p": "Phép chấm dáng trang không có ảnh lối chủ kho chọn để so. Đã cho phép chấm đọc ảnh lối được chọn, chép vào hồ sơ lúc ký."}
+  ]
+}

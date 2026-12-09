@@ -1,0 +1,20 @@
+# Row bang-quyen-va-nhat-ky: the company's admin log — invites, role changes, configuration changes, phone reveals. A
+# place of the company's group of the settings entry; declared ahead of the scope gate, built in S3 (family: Hỏi-4).
+id: admin-log
+route: /settings/admin-log
+title: Settings
+family: settings-page
+audience: staff
+status: planned
+# The states of the state table of _acceptance/bang-quyen-va-nhat-ky/design.md.
+states:
+  - ready
+  - loading
+  - empty
+  - error
+  - no-results
+  - forbidden
+vao: viewAdminLog
+nut: []
+nut_chung: []
+hien: [AdminEvent]
