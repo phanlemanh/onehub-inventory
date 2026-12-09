@@ -1,1 +1,1 @@
-no browser driver used; dev server 127.0.0.1:3470 not running (curl exit 7); frames inspected from disk
+no browser network; frames read from static files
