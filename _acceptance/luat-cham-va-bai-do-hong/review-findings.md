@@ -2,6 +2,7 @@
 
 - **The edited E3 expectation names a failure message the test can never print** — `_acceptance/chuan-hoa-he-design/evals.yaml:28` · low · AC: AC-5
   This branch changed the signed E3 text. For the red direction it now says that a count other than 32 gives 'measured 31 of 32 cells'. That message cannot happen. checkPlaces in tests/e2e/chuan-hoa-mau.spec.ts loops the comparison list once per theme (light, dark), so removing one entry from the list removes 2 comparisons, and the test itself asserts 'measured 30 of 32 cells' (the COMPARED.slice(1) case). A missing single cell throws 'no <status> badge in …' before the count is checked, so a gap of exactly one never reaches the count line. A grader who checks the red direction against the expected text gets a mismatch on the record this round just re-signed. Fix: write 'measured 30 of 32 cells' in the expectation, the same value the self-test asserts.
+  Đã sửa sau lượt 4, commit 13e7cc2a: lời kỳ vọng E3 của chuan-hoa-he-design nay ghi «measured 30 of 32 cells», đúng chữ AC-5(ii) và chữ bài tự kiểm in; khong-noi.diff sinh lại theo. Phép đo không đổi, chỉ đổi lời.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
