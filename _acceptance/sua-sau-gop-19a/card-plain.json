@@ -1,0 +1,25 @@
+{
+  "feature_plain": "Trả ba lỗi hàng Bảng quyền và Nhật ký quản trị để lại trên bản chung: bản nâng cấp cơ sở dữ liệu lên được máy chủ thật, bài kiểm màn Cài đặt khớp hai mục mới, và quyền của vai danh tính trên nhật ký khớp bài an ninh.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho bản nâng cấp nhật ký quản trị áp được bằng tài khoản như trên Supabase (không phải siêu quyền), kết quả giống hệt bản áp bằng siêu quyền — đã chứng: trước sửa dừng «permission denied», sau sửa xanh."},
+    {"id": "AC-2", "p": "Sẽ cho bài kiểm Cài đặt thấy đúng thứ tự nhóm «Sàn» có Bảng quyền và Nhật ký quản trị; Môi giới bên mua vẫn không thấy ba mục chỉ Quản trị sàn mở."},
+    {"id": "AC-3", "p": "Sẽ cho hai bài an ninh «vai hẹp» khớp đúng lối ông chọn ở Hỏi-1, không thêm quyền sửa hay xoá nhật ký, không thêm bảng nào khác."},
+    {"id": "AC-4", "p": "Sẽ chỉ trình ký khi CI chạy đủ, kể cả các ô chạy trên cơ sở dữ liệu thật — chính các ô bị bỏ qua lần trước."},
+    {"id": "AC-5", "p": "Sẽ ghi trang sự cố: ba lỗi, gốc chung, ngoại lệ sửa tệp nâng cấp đã commit do chính ông áp, và điều kiện nhật ký không lên bản chính thức trước hàng sửa vai chép."},
+    {"id": "AC-6", "p": "Sẽ có máy soi phần sửa bài: không mất khẳng định nào, không lọt quyền lạ."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa vai ghi sai ở các dòng mở số chép lại (trừ khi ông nhận ở Hỏi-2)."},
+    {"id": "OOS-2", "p": "Không sửa ba chỗ nuốt lỗi và ba bài yếu của hàng 19a — để hàng quét lại."},
+    {"id": "OOS-3", "p": "Không đổi chốt chặn sửa tệp nâng cấp, luật CI, hay mã giao diện."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không quét thêm: ba lỗi đã gọi tên rõ, mỗi lỗi một tiêu chí, cộng CI và trang sự cố."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Lo bài chỉ so hai lần áp nên sót quyền tạo cũng xanh — bác: bài đã có khẳng định riêng rằng vai danh tính không còn quyền tạo."},
+    {"i": 1, "p": "Lo máy tự nới bài rồi tự chấm — đã thêm phép soi phần sửa bài (AC-6), đỏ khi có quyền sửa, xoá hay bảng lạ."},
+    {"i": 2, "p": "Lo điều kiện thứ tự triển khai không ai giữ — đã đưa vào trang sự cố và mô tả PR (AC-5)."},
+    {"i": 3, "p": "Lo mất khẳng định khi sửa bài Cài đặt — cùng phép soi AC-6."}
+  ]
+}
