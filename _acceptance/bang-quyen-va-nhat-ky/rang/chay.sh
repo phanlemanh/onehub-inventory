@@ -78,5 +78,9 @@ case "${1:-}" in
   E10) $PW tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep "bốn khổ|axe" && python3 tools/proof_gate/check.py --root . ;;
   E11) make ontology && $V src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts tests/vai-man-so-man.test.ts tests/boundaries.test.ts \
       && VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts ;;
-  *) echo "usage: chay.sh E1..E11" >&2; exit 2 ;;
+  # E10U, point 1 (G-0912-50): the two real pages signed in as Quản trị sàn, inside Settings, at 360 and 1440. The
+  # sample page has no settings column, so that point is answered on these frames only.
+  anh-that) export CANH_ANH="$PWD/.acceptance-runs/bang-quyen-va-nhat-ky/e10u-that" && mkdir -p "$CANH_ANH" \
+      && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "ảnh cạnh màn mẫu" --project=360 --project=1440 ;;
+  *) echo "usage: chay.sh E1..E11 | anh-that" >&2; exit 2 ;;
 esac
