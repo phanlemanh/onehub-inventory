@@ -14,6 +14,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
@@ -135,7 +136,7 @@ test("đọc nhật ký", async ({ page }, info) => {
   await dialog.getByRole("checkbox", { name: "Đầu khách", exact: true }).check();
   await dialog.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.goto("/settings/admin-log?loai=vai");
+  await page.goto("/settings/admin-log?kind=roles");
   const top = page.locator('[data-slot="admin-log"] [data-slot="settings-row"]').first();
   await expect(top.locator('[data-slot="item-title"]')).toHaveText(
     "Mời người [Tên] Mới 01 · Đầu khách",
@@ -155,7 +156,7 @@ test("đọc nhật ký", async ({ page }, info) => {
 
 // The screen proof's pairs (chung-minh-man.md, «Ảnh cạnh màn mẫu»): with CANH_ANH=<folder>, the two pages and the
 // family's reference screen, Hồ sơ của tôi, for one company admin of a new company, light, at each width.
-test("ảnh cạnh màn mẫu", async ({ page }, info) => {
+test("ảnh cạnh màn mẫu", { tag: "@cho" }, async ({ page }, info) => {
   const folder = process.env["CANH_ANH"];
   test.skip(!folder, "pictures only when CANH_ANH names a folder");
   mkdirSync(folder!, { recursive: true });
@@ -172,5 +173,21 @@ test("ảnh cạnh màn mẫu", async ({ page }, info) => {
       path: join(folder!, `${name}-${info.project.name}.png`),
       fullPage: true,
     });
+    // E10U, point 1 at 360 (round 2): on a phone the App Shell keeps the settings column behind the sidebar button,
+    // so a full-page frame cannot show it. Open it and shoot the column with the open page's item lit.
+    if (name !== "profile" && (page.viewportSize()?.width ?? 0) < 768) {
+      // openSheet waits for the sheet to stop moving: the frame is never shot halfway over the page.
+      await openSheet(page);
+      const item = page
+        .locator('nav[aria-label="Cài đặt"]')
+        .getByRole("link", {
+          name: name === "roles" ? "Bảng quyền" : "Nhật ký quản trị",
+          exact: true,
+        })
+        .filter({ visible: true });
+      await expect(item).toHaveAttribute("aria-current", "true");
+      await chupAnh(page, { path: join(folder!, `${name}-${info.project.name}-menu.png`) });
+      await page.keyboard.press("Escape");
+    }
   }
 });

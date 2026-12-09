@@ -60,7 +60,7 @@ evals:
     cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E7
     layer: backend-effect
     paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
-    expected: "exit 0; admin-log.test.ts «đọc nhật ký»: câu của từng loại dòng ra đúng chữ viết trước (đổi vai, thêm nhãn riêng, mở số ở hồ sơ căn, người đã rời sàn, Hệ thống); GET handler trả 400 cho loai lạ, trang kế theo con trỏ; tests/db «đọc nhật ký» với 120 dòng sinh bằng trigger thật (mời, đổi vai, đổi cấu hình, mở số qua API), cộng một dòng ghi khi phiên không đặt app.user_id và một người làm đã bị gỡ khỏi company_members: GET trả tên «Hệ thống» cho dòng không người và tên theo Hỏi-6 (ghim trước khi dựng) cho người đã rời; GET trả 50 dòng mới nhất trước (so tập mã viết trước), con trỏ trả 50 kế rồi 20 rồi không con trỏ; ?loai=vai giữ đúng tập dòng vai; e2e «đọc nhật ký» (mẫu) ở 1440 và 360: mở không yêu cầu mạng nào, chọn «Mở số» đổi địa chỉ thành ?loai=mo-so và giữ đúng tập dòng, «Xem thêm» gửi đúng một GET /api/v1/admin-log và thêm 50 dòng, hết dòng thì nút mất, loại trống hiện câu trống; e2e-db «đọc nhật ký»: tên người làm là tên trong danh sách thành viên. Chiều đỏ: xếp cũ trước cho 'oldest first'"
+    expected: "exit 0; admin-log.test.ts «đọc nhật ký»: câu của từng loại dòng ra đúng chữ viết trước (đổi vai, thêm nhãn riêng, mở số ở hồ sơ căn, người đã rời sàn, Hệ thống); GET handler trả 400 cho loai lạ, trang kế theo con trỏ; tests/db «đọc nhật ký» với 120 dòng sinh bằng trigger thật (mời, đổi vai, đổi cấu hình, mở số qua API), cộng một dòng ghi khi phiên không đặt app.user_id và một người làm đã bị gỡ khỏi company_members: GET trả tên «Hệ thống» cho dòng không người và tên theo Hỏi-6 (ghim trước khi dựng) cho người đã rời; GET trả 50 dòng mới nhất trước (so tập mã viết trước), con trỏ trả 50 kế rồi 20 rồi không con trỏ; ?kind=roles giữ đúng tập dòng vai; e2e «đọc nhật ký» (mẫu) ở 1440 và 360: mở không yêu cầu mạng nào, chọn «Mở số» đổi địa chỉ thành ?kind=phone-reveal và giữ đúng tập dòng, «Xem thêm» gửi đúng một GET /api/v1/admin-log và thêm 50 dòng, hết dòng thì nút mất, loại trống hiện câu trống; e2e-db «đọc nhật ký»: tên người làm là tên trong danh sách thành viên. Chiều đỏ: xếp cũ trước cho 'oldest first'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -103,7 +103,7 @@ evals:
     layer: ui-observed
     paths: ["src/app/(app)/settings/roles/**", "src/app/(app)/settings/admin-log/**", src/modules/identity/ui/**]
     steps:
-      - "Run bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh anh-that (the two real pages signed in as Quản trị sàn of a made-up company, from a checkout of the graded commit); it saves roles-<360|1440>.png and admin-log-<360|1440>.png in .acceptance-runs/bang-quyen-va-nhat-ky/e10u-that/. Answer the first point of the question (the two pages inside Settings, the second column lighting the open item) on these four frames only, and every other point on the sample-page frames of the next step — never mix the two (added after Gate 1 by G-0912-50: the sample page has no settings column)."
+      - "Run bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh anh-that (the two real pages signed in as Quản trị sàn of a made-up company, from a checkout of the graded commit); it saves roles-<360|1440>.png and admin-log-<360|1440>.png in .acceptance-runs/bang-quyen-va-nhat-ky/e10u-that/, and at 360, where the App Shell keeps the settings column behind the sidebar button, roles-360-menu.png and admin-log-360-menu.png with that column opened. Answer the first point of the question (the two pages inside Settings, the second column lighting the open item) on these frames only — at 360 on the -menu frames, and every other point on the sample-page frames of the next step — never mix the two (added after Gate 1 by G-0912-50: the sample page has no settings column)."
       - "Run SHOTS_DIR=.acceptance-runs/bang-quyen-va-nhat-ky/e10u npx playwright test tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E10U-<state>-<360|1440>.png there for the states quyen, quyen-toi, nhat-ky, nhat-ky-toi, nhat-ky-loc, nhat-ky-trong, khong-quyen; the main loop copies them into _acceptance/bang-quyen-va-nhat-ky/evidence/."
       - "Open the frames of 360 and 1440 for each state, and the picture of the option the owner chose at Hỏi-4 (_acceptance/bang-quyen-va-nhat-ky/evidence/loi-chon-roles.png, loi-chon-admin-log.png, copied there at the scope gate), and answer every point of the question with yes or no, naming the frame."
     question: "Trên ảnh hai trang ở 360 và 1440: hai trang nằm trong Cài đặt, cột thứ hai sáng mục đang mở; trang quyền: mỗi dòng nêu đủ vai và phạm vi, đọc được ngay (lối A, chủ kho đổi lời ở d-20261209T095056Z-43); nhóm thực thể có tiêu đề; trang quyền không có nút sửa nào; nhật ký đọc được từng dòng: lúc, người, việc; dòng mở số không có số hay tên khách; ô chọn loại ở trên danh sách; «Không đủ quyền» không lộ dòng hay số đếm; dáng giống ảnh lối đã chọn (loi-chon-roles.png, loi-chon-admin-log.png) về chỗ đặt và kiểu khối; chữ không tràn khỏi ô (ở 360 tên thao tác và các vai dài xuống dòng, không cắt)?"
@@ -116,4 +116,14 @@ evals:
     cmd: config:executors.design.khuon
     paths: ["design/patterns/trang-cai-dat.md", "src/app/(app)/settings/roles/**/*.tsx", "src/app/(app)/settings/admin-log/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp của hai trang"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: khong-lui
+    covers: []
+    executor: test
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: ["src/app/(app)/settings/**", "src/app/(app)/proto/**", src/modules/identity/ui/**, src/components/templates/**, tests/e2e/**]
+    expected: "exit 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm. Phép «không lùi», KHÔNG phủ tiêu chí nào — các ca của hàng nằm ở E1, E7, E10 và bộ có cơ sở dữ liệu. Thêm sau Cổng 1 (G-0912-56, khuôn E4 của english-query-words-12b): khai lệnh chạy lâu để lượt chạy sống độc lập với tác tử chấm — lượt chấm 2 mất kết quả của lệnh này khi tác tử chết vì mất mạng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

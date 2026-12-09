@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/templates/page-header";
 import { loginHref, PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
-import { allowedScope, parseLogFilter } from "@/modules/identity";
+import { allowedScope, LOG_QUERY, parseLogFilter } from "@/modules/identity";
 import {
   currentSession,
   readAdminLog,
@@ -23,7 +23,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 /**
  * The company's admin log (row 19a, AC-7, AC-8): the first page read on the server through the same door and query as
- * GET /api/v1/admin-log, the kind from `?loai=`; the next pages come from that API. Whoever the table gives viewAdminLog
+ * GET /api/v1/admin-log, the kind from `?kind=`; the next pages come from that API. Whoever the table gives viewAdminLog
  * reads it; anyone else sees «not allowed».
  */
 export default async function Page({ searchParams }: Props) {
@@ -32,8 +32,8 @@ export default async function Page({ searchParams }: Props) {
   if (allowedScope(session.roles, "viewAdminLog") === null) {
     return <PageState kind="forbidden" homeHref="/" />;
   }
-  const raw = (await searchParams).loai;
-  const filter = parseLogFilter(Array.isArray(raw) ? raw[0] : raw) ?? "tat-ca";
+  const raw = (await searchParams)[LOG_QUERY.kind];
+  const filter = parseLogFilter(Array.isArray(raw) ? raw[0] : raw) ?? "all";
   let first: AdminLogBody | null = null;
   const door = await sessionDoor("viewAdminLog");
   if (typeof door === "string") {

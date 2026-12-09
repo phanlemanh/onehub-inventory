@@ -28,8 +28,9 @@ tên gọi, khuôn nạp) hay mở số (từ hồ sơ căn hoặc màn Liên h�
   riêng, bản mức Thuế phí, hai bảng dấu mở số. Dấu mở số có trước `032` được chép một lần, đúng người, đúng lúc.
 - Chỉ trigger ghi: bảng không có luật thêm dòng, vai API chỉ đọc; một trigger chặn sửa, xoá, cắt bảng cho mọi vai.
 - Câu của từng dòng: `src/modules/identity/admin-log.ts` (chữ của khái niệm lấy từ `ontology/labels.yaml`).
-- Cửa đọc `GET /api/v1/admin-log?loai=&sau=`: `src/modules/identity/admin-log-http.ts`, 50 dòng mới nhất mỗi trang,
-  con trỏ theo (lúc, mã dòng). Mã căn của dòng mở số đọc qua `listingUnitCodes` của mô-đun tin rao.
+- Cửa đọc `GET /api/v1/admin-log?kind=&after=`: `src/modules/identity/admin-log-http.ts`, 50 dòng mới nhất mỗi trang,
+  con trỏ theo (lúc, mã dòng). Loại là `roles`, `config` hoặc `phone-reveal`, vắng là tất cả; hai từ tiếng Việt của
+  lượt đầu (`loai`, `sau`) bị từ chối (chủ kho, 09/12/2026: «Từ khoá nhật ký: đổi ngay»). Mã căn của dòng mở số đọc qua `listingUnitCodes` của mô-đun tin rao.
 - Trang `/settings/admin-log`: `src/app/(app)/settings/admin-log/page.tsx` và `src/modules/identity/ui/admin-log-list.tsx`.
 - Chỉ Quản trị sàn đọc (`viewAdminLog`, Hỏi-2).
 

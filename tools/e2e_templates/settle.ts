@@ -138,4 +138,6 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "AC-4 AC-5 · My companies lists both and moves the session to the other, with its role",
     "AC-6 · one company: the page and no switch; no company chosen: a switch on every row",
   ],
+  // Row 19a: E10U's pictures open the phone sheet to show the settings column at 360.
+  "tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts": ["ảnh cạnh màn mẫu"],
 };

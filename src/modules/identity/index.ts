@@ -27,6 +27,7 @@ export {
   FILTER_KINDS,
   LOG_FILTERS,
   LOG_PAGE,
+  LOG_QUERY,
   logSentence,
   logView,
   parseLogFilter,

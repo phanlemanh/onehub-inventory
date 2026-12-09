@@ -777,16 +777,16 @@ describe("không số", () => {
 async function readAll(
   api: Awaited<ReturnType<typeof logWorld>>["api"],
   cookie: string,
-  loai = "",
+  kind = "",
 ) {
   const sizes: number[] = [];
   const entries: AdminLogBody["entries"] = [];
   const bodies: string[] = [];
-  let sau: string | null = null;
+  let after: string | null = null;
   for (;;) {
     const q = new URLSearchParams();
-    if (loai) q.set("loai", loai);
-    if (sau) q.set("sau", sau);
+    if (kind) q.set("kind", kind);
+    if (after) q.set("after", after);
     const res = await api.adminLog.read(
       req(`${ORIGIN}/api/v1/admin-log?${q}`, "GET", undefined, cookie),
     );
@@ -797,7 +797,7 @@ async function readAll(
     sizes.push(body.entries.length);
     entries.push(...body.entries);
     if (!body.next) break;
-    sau = body.next;
+    after = body.next;
   }
   return { sizes, entries, bodies };
 }
@@ -920,7 +920,7 @@ describe("đọc nhật ký", () => {
     // A reveal on the unit record names the unit by its code (Hỏi-3), read through the listings module.
     expect(all.entries.some((e) => /^Xem số chủ nhà · Căn \S/.test(e.sentence))).toBe(true);
 
-    const vai = await readAll(api, ca, "vai");
+    const vai = await readAll(api, ca, "roles");
     expect(vai.entries.map((e) => e.id)).toEqual(
       await idsOfA(w, ["member-invited", "member-roles"]),
     );

@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDate, formatTime } from "@/lib/format";
 
 import { ADMIN_LOG_COPY as COPY } from "../admin-log-copy";
-import { LOG_FILTERS, type AdminLogView, type LogFilter } from "../admin-log";
+import { LOG_FILTERS, LOG_QUERY, type AdminLogView, type LogFilter } from "../admin-log";
 
 /** Where the list reads its next page (GET /api/v1/admin-log). */
 export const ADMIN_LOG_API = "/api/v1/admin-log";
@@ -29,7 +29,7 @@ function byDay(entries: readonly AdminLogView[]): { day: string; entries: AdminL
 
 /**
  * The company's admin log, read only (row 19a, the owner's option A at Hỏi-4): the kind chosen above the list writes
- * `?loai=` to the address and the server reads the first page; «Xem thêm» asks for the next page with one GET and goes
+ * `?kind=` to the address and the server reads the first page; «Xem thêm» asks for the next page with one GET and goes
  * when there is none. Each line is a settings row: the sentence, then who did it and their roles, the time at its end.
  */
 export function AdminLogList({
@@ -52,8 +52,8 @@ export function AdminLogList({
     if (!next) return;
     setMore("loading");
     try {
-      const q = new URLSearchParams({ sau: next });
-      if (filter !== "tat-ca") q.set("loai", filter);
+      const q = new URLSearchParams({ [LOG_QUERY.after]: next });
+      if (filter !== "all") q.set(LOG_QUERY.kind, filter);
       const res = await fetch(`${ADMIN_LOG_API}?${q}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { entries: AdminLogView[]; next: string | null };
@@ -71,7 +71,9 @@ export function AdminLogList({
         {LOG_FILTERS.map((k) => (
           <Link
             key={k}
-            href={k === "tat-ca" ? href : `${href}${href.includes("?") ? "&" : "?"}loai=${k}`}
+            href={
+              k === "all" ? href : `${href}${href.includes("?") ? "&" : "?"}${LOG_QUERY.kind}=${k}`
+            }
             aria-current={k === filter ? "page" : undefined}
             className={buttonVariants({
               size: "sm",
@@ -84,7 +86,7 @@ export function AdminLogList({
       </nav>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-state="empty">
-          {filter === "tat-ca" ? COPY.empty : COPY.emptyKind}
+          {filter === "all" ? COPY.empty : COPY.emptyKind}
         </p>
       ) : (
         <div className="flex flex-col gap-6" data-state="ready">

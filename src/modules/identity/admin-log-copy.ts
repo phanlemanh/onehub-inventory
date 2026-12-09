@@ -2,7 +2,7 @@
 // list's states and the person-less actor, as the scope gate's clickable version showed them. Concept words (actions,
 // roles, settings) come from ontology/labels.yaml through LABELS.
 export const ADMIN_LOG_COPY = {
-  filters: { "tat-ca": "Tất cả", vai: "Vai", "cau-hinh": "Cấu hình", "mo-so": "Mở số" },
+  filters: { all: "Tất cả", roles: "Vai", config: "Cấu hình", "phone-reveal": "Mở số" },
   more: "Xem thêm",
   empty: "Chưa có việc nào được ghi.",
   emptyKind: "Chưa có việc nào thuộc loại này.",

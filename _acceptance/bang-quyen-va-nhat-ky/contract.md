@@ -72,7 +72,7 @@ riêng, cách viết giá trị, khuôn nhập) và Thuế phí (sổ d-8). Hàn
   thành viên; người đã rời sàn theo lời chủ kho ở Hỏi-6 — lối khuyên: tên trong hồ sơ người, còn sau khi rời sàn;
   không người ghi «Hệ thống»), việc bằng một câu thường
   («Đổi vai [Tên] Mới 01: Đầu khách → Đầu khách, Trưởng nhóm», «Thêm nhãn riêng …», «Mở số ở hồ sơ căn A-12-03»); chọn
-  loại (Tất cả, Vai, Cấu hình, Mở số) giữ đúng tập dòng của loại ấy và ghi vào địa chỉ (`?loai=`); «Xem thêm» nạp 50 dòng
+  loại (Tất cả, Vai, Cấu hình, Mở số) giữ đúng tập dòng của loại ấy và ghi vào địa chỉ (`?kind=`); «Xem thêm» nạp 50 dòng
   kế bằng đúng một GET `/api/v1/admin-log`; không còn dòng thì nút mất; loại không có dòng nào hiện câu trống của loại.
 - **AC-8 — Ai đọc nhật ký; nhật ký không sửa được.** (cross-layer) Given bốn phiên, mỗi phiên một vai · When từng người
   mở `/settings/admin-log`, gọi `GET /api/v1/admin-log`, và đọc `admin_events` dưới vai API · Then đúng ô `viewAdminLog`

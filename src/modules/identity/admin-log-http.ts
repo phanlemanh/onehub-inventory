@@ -1,4 +1,4 @@
-// Reading the admin log (row 19a, AC-7, AC-8): GET /api/v1/admin-log?loai=<filter>&sau=<cursor> answers the company's
+// Reading the admin log (row 19a, AC-7, AC-8): GET /api/v1/admin-log?kind=<filter>&after=<cursor> answers the company's
 // lines newest first, LOG_PAGE at a time, with the cursor of the next page when there is one. Read with viewAdminLog,
 // through the door, under the API role; the table's own rule reads nothing to anyone else. Names come from
 // app.admin_log_people; a reveal's unit code from the listings module, which the route hands in.
@@ -7,7 +7,9 @@ import {
   encodeCursor,
   FILTER_KINDS,
   LOG_PAGE,
+  LOG_QUERY,
   logView,
+  OLD_LOG_QUERY,
   parseLogFilter,
   type AdminLogEntry,
   type AdminLogView,
@@ -138,8 +140,9 @@ export function createAdminLogHandlers(deps: AdminLogDeps): AdminLogHandlers {
     async read(req) {
       try {
         const url = new URL(req.url);
-        const filter = parseLogFilter(url.searchParams.get("loai"));
-        const raw = url.searchParams.get("sau");
+        if (OLD_LOG_QUERY.some((word) => url.searchParams.has(word))) return error("bad-request");
+        const filter = parseLogFilter(url.searchParams.get(LOG_QUERY.kind));
+        const raw = url.searchParams.get(LOG_QUERY.after);
         const cursor = raw === null ? null : decodeCursor(raw);
         if (filter === null || (raw !== null && cursor === null)) return error("bad-request");
         const door = await deps.door(req, "viewAdminLog");

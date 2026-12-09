@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { label } from "@/modules/company-config";
 import {
+  LOG_QUERY,
   parseLogFilter,
   permissionGroups as realPermissionGroups,
   type AdminLogView,
@@ -42,7 +43,8 @@ export async function BangQuyenShowcase({ searchParams }: Props) {
   const man = first(q.man) === "admin-log" ? "admin-log" : "roles";
   const loi = (["A", "B", "C"] as const).find((l) => l === first(q.loi)) ?? "A";
   const state = first(q.state) ?? "ready";
-  const kind = (Object.keys(COPY.kinds) as LogKind[]).find((k) => k === first(q.loai)) ?? "all";
+  const kind =
+    (Object.keys(COPY.kinds) as LogKind[]).find((k) => k === first(q[LOG_QUERY.kind])) ?? "all";
   const title = label(man === "roles" ? "PermissionTable" : "AdminLog");
   return (
     <>
@@ -67,7 +69,7 @@ export async function BangQuyenShowcase({ searchParams }: Props) {
       ) : man === "roles" ? (
         <RolesOption loi={loi} />
       ) : loi === "A" ? (
-        <RealLog filter={parseLogFilter(first(q.loai)) ?? "tat-ca"} state={state} />
+        <RealLog filter={parseLogFilter(first(q[LOG_QUERY.kind])) ?? "all"} state={state} />
       ) : (
         <LogOption loi={loi} kind={kind} state={state} />
       )}
@@ -178,10 +180,10 @@ function RolesOption({ loi }: { loi: "A" | "B" | "C" }) {
   );
 }
 
-const FILTER_OF: Record<Exclude<LogKind, "all">, Exclude<LogFilter, "tat-ca">> = {
-  roles: "vai",
-  config: "cau-hinh",
-  reveal: "mo-so",
+const FILTER_OF: Record<Exclude<LogKind, "all">, Exclude<LogFilter, "all">> = {
+  roles: "roles",
+  config: "config",
+  reveal: "phone-reveal",
 };
 
 /** A made-up line as the real list gets it: «dd/mm/yyyy» and «hh:mm» in Vietnam time become one instant. */
@@ -210,7 +212,7 @@ function RealLog({ filter, state }: { filter: LogFilter; state: string }) {
   const lines = state === "empty" ? [] : sampleLog();
   const views = lines
     .map(asView)
-    .filter((_, i) => filter === "tat-ca" || FILTER_OF[lines[i]!.kind] === filter);
+    .filter((_, i) => filter === "all" || FILTER_OF[lines[i]!.kind] === filter);
   return (
     <AdminLogList
       key={filter}
@@ -234,7 +236,9 @@ function LogOption({ loi, kind, state }: { loi: "A" | "B" | "C"; kind: LogKind; 
           variant={k === kind ? "secondary" : "ghost"}
           nativeButton={false}
           render={
-            <Link href={`${BASE}?man=admin-log&loi=${loi}${k === "all" ? "" : `&loai=${k}`}`} />
+            <Link
+              href={`${BASE}?man=admin-log&loi=${loi}${k === "all" ? "" : `&${LOG_QUERY.kind}=${k}`}`}
+            />
           }
         >
           {COPY.kinds[k]}

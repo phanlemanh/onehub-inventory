@@ -2,7 +2,7 @@
 // A with the real components of /settings/roles and /settings/admin-log (no database: the made-up log, the real
 // generated table). The wanted words are written by hand from the contract and the scope gate's clickable version.
 //   trang quyền  — opens with no request to /api/; the «Xem số chủ nhà» row names its roles and scopes; nothing to press.
-//   đọc nhật ký  — opens with no request; «Mở số» writes ?loai=mo-so and keeps the reveal lines; «Xem thêm» sends one
+//   đọc nhật ký  — opens with no request; «Mở số» writes ?kind=phone-reveal and keeps the reveal lines; «Xem thêm» sends one
 //                  GET /api/v1/admin-log and adds its lines, then goes; an empty kind says so.
 //   bốn khổ      — at 360, 414, 1024, 1440 each state shows its written sentence and the page never scrolls sideways.
 //   axe          — no violation on either page, light and dark.
@@ -76,7 +76,7 @@ test("đọc nhật ký", async ({ page }, info) => {
   await expect(lines(page)).toHaveCount(10);
 
   await page.locator('[data-slot="log-kinds"]').getByRole("link", { name: "Mở số" }).click();
-  await page.waitForURL((u) => u.searchParams.get("loai") === "mo-so");
+  await page.waitForURL((u) => u.searchParams.get("kind") === "phone-reveal");
   await expect(page.locator('[data-slot="log-kinds"] [aria-current="page"]')).toHaveText("Mở số");
   expect((await titles(page)).sort()).toEqual(
     [
@@ -95,10 +95,10 @@ test("đọc nhật ký", async ({ page }, info) => {
   });
   await page.getByRole("button", { name: "Xem thêm" }).click();
   await expect(lines(page)).toHaveCount(60);
-  expect(asked).toEqual(["?sau=con-tro-mau"]);
+  expect(asked).toEqual(["?after=con-tro-mau"]);
   await expect(page.getByRole("button", { name: "Xem thêm" })).toHaveCount(0);
 
-  await page.goto(`${LOG}&state=empty&loai=vai`);
+  await page.goto(`${LOG}&state=empty&kind=roles`);
   await expect(page.locator('[data-state="empty"]')).toHaveText("Chưa có việc nào thuộc loại này.");
 });
 
@@ -213,7 +213,7 @@ const SHOTS: { state: string; url: string; dark?: boolean }[] = [
   { state: "quyen-toi", url: ROLES, dark: true },
   { state: "nhat-ky", url: LOG },
   { state: "nhat-ky-toi", url: LOG, dark: true },
-  { state: "nhat-ky-loc", url: `${LOG}&loai=mo-so` },
+  { state: "nhat-ky-loc", url: `${LOG}&kind=phone-reveal` },
   { state: "nhat-ky-trong", url: `${LOG}&state=empty` },
   { state: "khong-quyen", url: `${ROLES}&state=forbidden` },
 ];

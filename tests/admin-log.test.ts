@@ -110,10 +110,17 @@ describe("đọc nhật ký", () => {
     expect(JSON.stringify(v)).not.toMatch(/@|\d{10}|0000-4000/);
   });
 
-  it("the filter of ?loai=: absent is everything, the four names are kept, anything else is refused", () => {
+  it("the filter of ?kind=: absent is everything, the four names are kept, anything else is refused", () => {
     expect(
-      [undefined, null, "", "vai", "cau-hinh", "mo-so", "tat-ca", "x", 3].map(parseLogFilter),
-    ).toEqual(["tat-ca", "tat-ca", "tat-ca", "vai", "cau-hinh", "mo-so", "tat-ca", null, null]);
+      [undefined, null, "", "roles", "config", "phone-reveal", "all", "x", 3].map(parseLogFilter),
+    ).toEqual(["all", "all", "all", "roles", "config", "phone-reveal", "all", null, null]);
+    // The Vietnamese values of the branch's first round are not filters any more.
+    expect(["vai", "cau-hinh", "mo-so", "tat-ca"].map(parseLogFilter)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it("a cursor reads back the moment to the microsecond and the id; a forged one is refused", () => {
@@ -204,8 +211,8 @@ const get = (q = "") => new Request(`http://127.0.0.1/api/v1/admin-log${q}`);
 describe("đọc nhật ký — cửa API", () => {
   it("answers 400 for an unknown filter or cursor, and the door's 403 or 401", async () => {
     const h = handlers(fakeRows());
-    expect((await h.read(get("?loai=x"))).status).toBe(400);
-    expect((await h.read(get("?sau=khong-phai-con-tro"))).status).toBe(400);
+    expect((await h.read(get("?kind=x"))).status).toBe(400);
+    expect((await h.read(get("?after=khong-phai-con-tro"))).status).toBe(400);
     const refused = await handlers(fakeRows(), "forbidden").read(get());
     expect([refused.status, await refused.text()]).toEqual([403, '{"error":"forbidden"}']);
     expect((await handlers(fakeRows(), "unauthenticated").read(get())).status).toBe(401);
@@ -221,7 +228,7 @@ describe("đọc nhật ký — cửa API", () => {
       sizes.push(body.entries.length);
       seen.push(...body.entries.map((e) => e.id));
       if (!body.next) break;
-      q = `?sau=${body.next}`;
+      q = `?after=${body.next}`;
     }
     expect(sizes).toEqual([LOG_PAGE, LOG_PAGE, 20]);
     const want = fakeRows()
@@ -230,9 +237,15 @@ describe("đọc nhật ký — cửa API", () => {
     expect(seen, "oldest first").toEqual(want);
   });
 
-  it("?loai=mo-so keeps exactly the reveal lines", async () => {
+  it("the old Vietnamese words ?loai= and ?sau= are refused, not ignored", async () => {
+    const h = handlers(fakeRows());
+    for (const q of ["?loai=mo-so", "?loai=", "?sau=x", "?kind=roles&loai=mo-so"])
+      expect((await h.read(get(q))).status, q).toBe(400);
+  });
+
+  it("?kind=phone-reveal keeps exactly the reveal lines", async () => {
     const body = (await (
-      await handlers(fakeRows()).read(get("?loai=mo-so"))
+      await handlers(fakeRows()).read(get("?kind=phone-reveal"))
     ).json()) as AdminLogBody;
     expect(body.entries.map((e) => e.id)).toEqual(
       fakeRows()

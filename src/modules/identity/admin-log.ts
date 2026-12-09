@@ -5,8 +5,16 @@ import { LABELS, type ConceptCode } from "../../generated/labels";
 
 import { ADMIN_LOG_COPY } from "./admin-log-copy";
 
-export const LOG_FILTERS = ["tat-ca", "vai", "cau-hinh", "mo-so"] as const;
+export const LOG_FILTERS = ["all", "roles", "config", "phone-reveal"] as const;
 export type LogFilter = (typeof LOG_FILTERS)[number];
+
+/**
+ * The words of the log's address and of GET /api/v1/admin-log, in English like every query word of the repo (owner,
+ * 2026-12-09: «Từ khoá nhật ký: đổi ngay»): `?kind=` filters, «all» being no word at all; `?after=` is the next page.
+ */
+export const LOG_QUERY = { kind: "kind", after: "after" } as const;
+/** The Vietnamese words the log first shipped with on its branch: the API refuses them rather than ignore them. */
+export const OLD_LOG_QUERY = ["loai", "sau"] as const;
 
 /** Lines per page of the log, and per «Xem thêm». */
 export const LOG_PAGE = 50;
@@ -17,15 +25,15 @@ export type LogChange = "add" | "edit" | "retire" | "set";
 
 /** The kinds of line each filter keeps. */
 export const FILTER_KINDS: Record<LogFilter, readonly AdminEventKind[]> = {
-  "tat-ca": ["member-invited", "member-roles", "config", "phone-reveal"],
-  vai: ["member-invited", "member-roles"],
-  "cau-hinh": ["config"],
-  "mo-so": ["phone-reveal"],
+  all: ["member-invited", "member-roles", "config", "phone-reveal"],
+  roles: ["member-invited", "member-roles"],
+  config: ["config"],
+  "phone-reveal": ["phone-reveal"],
 };
 
-/** `?loai=`: absent is «Tất cả»; anything else not in the list is refused (null). */
+/** `?kind=`: absent is «Tất cả»; anything else not in the list is refused (null). */
 export function parseLogFilter(raw: unknown): LogFilter | null {
-  if (raw === undefined || raw === null || raw === "") return "tat-ca";
+  if (raw === undefined || raw === null || raw === "") return "all";
   return typeof raw === "string" && (LOG_FILTERS as readonly string[]).includes(raw)
     ? (raw as LogFilter)
     : null;

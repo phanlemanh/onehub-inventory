@@ -3,7 +3,7 @@
 // words are written by hand from the contract, never derived from the code they check.
 //   trang quyền   — one row per live action, grouped by entity; a row names, in the order of the four roles, each role
 //                   that may do it with «Toàn sàn» or «Của tôi», and no role that may not; no button and no field.
-//   nhật ký       — lines grouped by day in Vietnam time; the kind above the list writes ?loai=; «Xem thêm» sends one
+//   nhật ký       — lines grouped by day in Vietnam time; the kind above the list writes ?kind=; «Xem thêm» sends one
 //                   GET with the cursor, adds the next lines and goes when there is none; the two empty sentences.
 // Each check has a break case that must fail with its pinned message.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -131,7 +131,7 @@ const FIRST = [
 describe("nhật ký", () => {
   it("lines grouped by day in Vietnam time, the hour at each line's end, the person and their roles under it", () => {
     const { container } = render(
-      <AdminLogList initial={FIRST} next={null} filter="tat-ca" href="/settings/admin-log" />,
+      <AdminLogList initial={FIRST} next={null} filter="all" href="/settings/admin-log" />,
     );
     const days = [...container.querySelectorAll("section")].map((s) => ({
       day: s.querySelector("h2")?.textContent,
@@ -150,16 +150,16 @@ describe("nhật ký", () => {
     expect(screen.queryByText("Xem thêm")).toBeNull();
   });
 
-  it("the kinds above the list lead to ?loai=, the current one marked", () => {
-    render(<AdminLogList initial={FIRST} next={null} filter="vai" href="/settings/admin-log" />);
+  it("the kinds above the list lead to ?kind=, the current one marked", () => {
+    render(<AdminLogList initial={FIRST} next={null} filter="roles" href="/settings/admin-log" />);
     const links = screen
       .getAllByRole("link")
       .map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]);
     expect(links).toEqual([
       ["Tất cả", "/settings/admin-log", null],
-      ["Vai", "/settings/admin-log?loai=vai", "page"],
-      ["Cấu hình", "/settings/admin-log?loai=cau-hinh", null],
-      ["Mở số", "/settings/admin-log?loai=mo-so", null],
+      ["Vai", "/settings/admin-log?kind=roles", "page"],
+      ["Cấu hình", "/settings/admin-log?kind=config", null],
+      ["Mở số", "/settings/admin-log?kind=phone-reveal", null],
     ]);
   });
 
@@ -176,7 +176,7 @@ describe("nhật ký", () => {
         <AdminLogList
           initial={FIRST}
           next="con-tro-1"
-          filter="cau-hinh"
+          filter="config"
           href="/settings/admin-log"
         />,
       );
@@ -184,7 +184,7 @@ describe("nhật ký", () => {
         fireEvent.click(screen.getByRole("button", { name: "Xem thêm" }));
       });
       expect(fetchMock.mock.calls.map((c) => String((c as unknown[])[0]))).toEqual([
-        "/api/v1/admin-log?sau=con-tro-1&loai=cau-hinh",
+        "/api/v1/admin-log?after=con-tro-1&kind=config",
       ]);
       expect(screen.getByText("Đặt thuế phí · 15/12/2026")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Xem thêm" })).toBeNull();
@@ -200,12 +200,7 @@ describe("nhật ký", () => {
     );
     try {
       render(
-        <AdminLogList
-          initial={FIRST}
-          next="con-tro-1"
-          filter="tat-ca"
-          href="/settings/admin-log"
-        />,
+        <AdminLogList initial={FIRST} next="con-tro-1" filter="all" href="/settings/admin-log" />,
       );
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Xem thêm" }));
@@ -218,10 +213,12 @@ describe("nhật ký", () => {
   });
 
   it("the two empty sentences: nothing written yet, nothing of this kind", () => {
-    render(<AdminLogList initial={[]} next={null} filter="tat-ca" href="/settings/admin-log" />);
+    render(<AdminLogList initial={[]} next={null} filter="all" href="/settings/admin-log" />);
     expect(screen.getByText("Chưa có việc nào được ghi.")).toBeTruthy();
     cleanup();
-    render(<AdminLogList initial={[]} next={null} filter="mo-so" href="/settings/admin-log" />);
+    render(
+      <AdminLogList initial={[]} next={null} filter="phone-reveal" href="/settings/admin-log" />,
+    );
     expect(screen.getByText("Chưa có việc nào thuộc loại này.")).toBeTruthy();
   });
 });
