@@ -185,9 +185,12 @@ const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
 /**
  * Viewport height of the grid: rows scroll inside it in one run, like a sheet; the page itself does not scroll. From
  * 1024 the grid takes the screen less the App Shell's top bar, the page header, the toolbar and the footer, so the
- * footer (row count, selection hint) stays on screen; a height the region sets once as a custom property.
+ * footer (row count, selection hint) stays on screen; a height the region sets once as a custom property. Below 1024
+ * (row luoi-cao-het-man-dien-thoai) the grid runs from its measured top to the foot of the work area: the phone's and
+ * the tablet's own lines of the region's heights.
  */
-const VIEWPORT_HEIGHT_CLASS = "h-96 lg:h-(--region-height)";
+const VIEWPORT_HEIGHT_CLASS =
+  "h-(--region-phone-height) md:h-(--region-tablet-height) lg:h-(--region-height)";
 
 /**
  * A toolbar button's words while the record is open beside the grid, floating or pinned (owner, BH session 2026-11-27;
@@ -211,6 +214,13 @@ const REGION_HEIGHTS = {
   // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
   "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
   "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
+  // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
+  // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
+  // foot of the work area. Phone: the footer and the frame's bottom 42, the content's 16 padding and the room kept for
+  // the bottom bar 64 = 122 px. Tablet: 42, 16 and the inset's 8 margin = 66 px. Never under 16rem, so a phone on its
+  // side still shows rows and the page scrolls instead.
+  "--region-phone-height": "max(16rem, calc(100dvh - var(--grid-top, 13.75rem) - 7.625rem))",
+  "--region-tablet-height": "max(16rem, calc(100dvh - var(--grid-top, 13.5rem) - 4.125rem))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -1834,6 +1844,46 @@ export function DataRegion({
     return () => {
       observer.disconnect();
       region?.style.removeProperty("--strip-height");
+    };
+  }, []);
+  // Below 1024 the grid's viewport starts where the grid's top sits on screen (row luoi-cao-het-man-dien-thoai): read
+  // here and written on the region as `--grid-top`, again when the region's size or the window changes (a toolbar
+  // that wraps, the strip, a rotated phone). Its own height does not move its top, so a write never calls for another.
+  // A layout effect: the top is read before the first paint and before the plain effect that reads a record from the
+  // address, so a link or a reload scrolls its row into a viewport that already has its height (AC-6 of the row; a
+  // plain effect shrank the viewport after the scroll and cut the row off).
+  useLayoutEffect(() => {
+    const region = regionRef.current;
+    if (!region || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const area = region.querySelector<HTMLElement>('[data-slot="data-grid-scroll-area"]');
+      if (!area) return;
+      const top = Math.round(area.getBoundingClientRect().top + window.scrollY);
+      if (region.style.getPropertyValue("--grid-top") === `${top}px`) return;
+      // A head that grows after a row was brought into view (a link, a reload) shrinks the viewport under that row:
+      // the row of the selected cell that was in view before the new height stays in view after it.
+      const viewport = area.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+      const row = viewport?.querySelector("td[data-cell-focused]")?.closest("tr");
+      const inView = (r: Element, v: HTMLElement) => {
+        const a = r.getBoundingClientRect();
+        const b = v.getBoundingClientRect();
+        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      };
+      const keep = viewport && row && inView(row, viewport) ? row : null;
+      region.style.setProperty("--grid-top", `${top}px`);
+      if (keep && viewport) {
+        const below = keep.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+        if (below > 0) viewport.scrollTop += below;
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      region.style.removeProperty("--grid-top");
     };
   }, []);
   /** Focus on a column's filter control: its box under the header, or on a phone the «Lọc» button. */
