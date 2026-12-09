@@ -1,0 +1,147 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hồ sơ · e2e-db-release-pr</title>
+<style>
+:root{--bg:#faf9f6;--card:#fff;--bd:#e6e4de;--ink:#1f1f1d;--mut:#6c6a64;--hint:#9a988f}
+*{box-sizing:border-box}body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);margin:0;line-height:1.5;font-size:15px}
+.wrap{max-width:920px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:20px;margin:0 0 2px}h2{font-size:15px;margin:30px 0 10px;letter-spacing:.02em}
+.sub{font-size:13px;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 11px;border-radius:999px;vertical-align:middle}
+.pass{background:#E1F5EE;color:#085041}.pend{background:#FAEEDA;color:#633806}.rej{background:#FAECE7;color:#712B13}.neutral{background:#f1efe8;color:#444441}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-top:6px}
+.meta b{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--bd)}th{color:var(--mut);font-weight:600;font-size:12px}
+td a{color:#185FA5;text-decoration:none}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.eval{scroll-margin-top:14px}.eval h3{font-size:14px;margin:0 0 4px}.eval .crit{font-size:13px;color:var(--mut);margin:0 0 8px}
+pre.out{background:#1f1f1d;color:#e8e6df;border-radius:8px;padding:11px 13px;overflow:auto;max-height:280px;font-size:12px;margin:8px 0}
+.kv{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0}.kv b{color:var(--ink)}
+.shot img{display:block;max-width:100%;border:1px solid var(--bd);border-radius:8px}
+.slide{position:relative}.slide .frame{position:absolute;inset:0;opacity:0;transition:opacity .35s}.slide .frame:first-child{position:relative}.slide .frame.on{opacity:1}
+.slidebar{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin-top:6px}
+.btn{font-size:12px;padding:4px 11px;border:1px solid var(--bd);border-radius:7px;background:#fff;cursor:pointer}
+.ov{background:#FAEEDA;color:#633806;border-radius:7px;padding:6px 10px;font-size:12px;display:inline-block}
+.ovok{background:#E1F5EE;color:#085041}
+.note{font-size:13px;color:var(--mut)}.flag{font-size:13px;border-radius:8px;padding:8px 11px;margin:6px 0}
+.fred{background:#FAECE7;color:#712B13}.fok{background:#E1F5EE;color:#085041}
+.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--bd);font-size:12px;color:var(--hint)}
+ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:5px 0;font-size:14px}ul.ck input{margin-right:8px}
+.tl{border-left:2px solid var(--bd);padding-left:14px;margin:0}.tl li{font-size:13px;margin:0 0 6px;list-style:none}
+.dai{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 8px}
+.o{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;min-width:0}
+.o .hoi{font-size:11px;color:var(--mut);text-transform:none;letter-spacing:.02em}
+.o .tra{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.vang{color:var(--hint);font-style:italic}
+.chu-kho{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px}.chu-kho b{color:var(--ink)}
+details.muc{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:0 0 10px;padding:0 14px}
+details.muc>summary{cursor:pointer;font-weight:600;font-size:14px;padding:11px 0}
+details.muc[open]>summary{border-bottom:1px solid var(--bd);margin-bottom:10px}
+details.muc .noi{padding:0 0 12px;font-size:13px}
+.loc{display:flex;gap:6px;margin:0 0 8px}.loc .btn[aria-pressed="true"]{background:#1f1f1d;color:#fff}
+.tl li[hidden]{display:none}
+@media (max-width:720px){.dai{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>PR phát hành tự động và PR không đổi đầu vào nào của e2e-db so với main mà nó gộp vào không chạy lại e2e-db; thêm tệp phát hành và tệp repo-setup vào danh sách không phải đầu vào</h1><div class="sub">Trang hồ sơ · <span class="mono">e2e-db-release-pr</span> · tier T2</div>
+<section class="dai" aria-label="Hồ sơ trong một phút"><div class="o" data-o="da_giao" data-nguon="contract.md"><div class="hoi">Đã giao gì</div><div class="tra">PR phát hành tự động và PR không đổi đầu vào nào của e2e-db so với main mà nó gộp vào không chạy lại e2e-db; thêm tệp phát hành và tệp repo-setup vào danh sách không phải đầu vào</div></div><div class="o" data-o="vi_sao" data-nguon="contract.md"><div class="hoi">Vì sao</div><div class="tra">Phiên phân tích CI (02/12, .acceptance-runs/phan-tich-ci-pr-164.md, mục bổ sung) đo PR phát hành tự động là chỗ sót lớn nhất sau PR 167: 18 lượt e2e-db chạy trọn, 920 phút, dù PR chỉ đổi .release-please-manifest.json và CHANGELOG.md…</div></div><div class="o" data-o="trang_thai" data-nguon="contract.md"><div class="hoi">Trạng thái</div><div class="tra">Đang làm</div></div><div class="o" data-o="ngay" data-nguon="contract.md"><div class="hoi">Ngày</div><div class="tra">2026-12-02</div></div><div class="o" data-o="production" data-nguon="decisions.jsonl"><div class="hoi">Đã lên production chưa</div><div class="tra">chưa ghi quan sát production</div></div><div class="o" data-o="do_gi" data-nguon="opportunity.md"><div class="hoi">Sẽ đo gì, khi nào</div><div class="tra"><span class="vang">chưa có — opportunity.md</span></div></div><div class="o" data-o="ket_qua" data-nguon="uat-session.md"><div class="hoi">Kết quả</div><div class="tra">chưa đo</div></div><div class="o" data-o="chua_lam" data-nguon="contract.md"><div class="hoi">Chưa làm gì</div><div class="tra">4 mục để ngoài phạm vi · 0 giới hạn đã biết</div></div><div class="o" data-o="ai_quyet" data-nguon="contract.md"><div class="hoi">Ai quyết</div><div class="tra">Cổng Phạm vi: Manh Phan · Cổng Bằng chứng: chưa ký</div></div></section>
+<div class="chu-kho" data-chu-kho><span data-k="tieu_chi">Tiêu chí <b>9</b></span><span data-k="phep_do">Phép đo <b>13</b></span><span data-k="luot_cham">Lượt chấm <b><span class="vang">chưa có — usage-report.md</span></b></span><span data-k="token">Token <b><span class="vang">chưa có — usage-report.md</span></b></span><span data-k="quyet_dinh_may">Quyết định máy <b>12</b></span><span data-k="quyet_dinh_nguoi">người <b>1</b></span><span data-k="ma">Mã <b>5627f32</b></span></div>
+<details class="muc" id="vi-sao"><summary>Vì sao làm</summary><div class="noi"><p>Phiên phân tích CI (02/12, .acceptance-runs/phan-tich-ci-pr-164.md, mục bổ sung) đo PR phát hành tự động là chỗ sót lớn nhất sau PR 167: 18 lượt e2e-db chạy trọn, 920 phút, dù PR chỉ đổi .release-please-manifest.json và CHANGELOG.md. Đo lại 02/12 (rang/do.py, 22 lượt, 956 phút): thêm tệp ấy vào E2E_DB_NOT_INPUTS thì khoá trùng main 22/22, nhưng 0/22 lượt dùng lại được lượt xanh — release-please cập nhật PR 14–38 phút sau mỗi lần gộp, PR tìm lượt xanh 4–9 phút sau đó, khi lượt main của commit ấy còn 12–35 phút nữa mới xong (rang/thoi-diem.py). Hai phần: (1) danh sách — máy quyết theo số đo; (2) so khoá với main mà PR gộp vào — đổi luật CI, chờ chủ kho (Hỏi-1). AC-3…AC-6 thuộc phần 2; chủ kho không nhận phần 2 thì bốn AC ấy ra Out of scope và AC-8 đổi kỳ vọng về «0 lượt bỏ được».</p></div></details>
+<details class="muc" id="da-hua"><summary>Đã hứa</summary><div class="noi"><ol class="hua"><li data-ac="AC-1"><b>AC-1</b> — Given `ci.yml` ở HEAD, When tính khoá `e2e-db` trên kho git tạm bằng `tools/ci_inputs.py` với danh sách đọc từ</li><li data-ac="AC-2"><b>AC-2</b> — Given mã mà `make ci-db` chạy, When (a) ghi vết bước chuẩn bị (`_acceptance/e2e-db-narrow-on-pr/rang/doc-that.py`)</li><li data-ac="AC-3"><b>AC-3</b> — Given việc `e2e-db` ở HEAD, When đọc các bước, Then có đúng một bước `Same inputs as main` (id `main`) nằm sau bước</li><li data-ac="AC-4"><b>AC-4</b> — Given việc `e2e-db` ở HEAD, When bước `main` báo trùng, Then mọi bước sau nó (setup-node, npm ci, playwright,</li><li data-ac="AC-5"><b>AC-5</b> — Given đoạn lệnh của bước `main` rút từ `ci.yml` và một kho git tạm có remote, When chạy nó trong bản lấy nông</li><li data-ac="AC-6"><b>AC-6</b> — Given `ci.yml` ở HEAD, When đọc điều kiện, Then sự kiện `push` lên main không chạy bước `main` (main luôn chạy</li><li data-ac="AC-7"><b>AC-7</b> — Given `ci.yml` của nền (main) và của HEAD, When so các dòng mã (bỏ chú thích) với danh sách dòng bớt và dòng thêm</li><li data-ac="AC-8"><b>AC-8</b> — Given các lượt CI thật của PR phát hành từ 28/11, When `rang/do.py` tính khoá của commit phát hành và của cha nó</li><li data-ac="AC-9"><b>AC-9</b> — Given `tests/ci-yml-patch.test.ts` ở HEAD và ở nền, When chạy cả tệp bằng vitest và so các dòng bị bớt, Then mọi</li></ol></div></details>
+<details class="muc" id="thiet-ke"><summary>Thiết kế</summary><div class="noi"><p class="mono" data-design-doc>docs/superpowers/specs/2026-12-02-e2e-db-release-pr-design.md</p></div></details>
+<details class="muc" id="quyet-dinh"><summary>Quyết định</summary><div class="noi"><div class="loc" role="group" aria-label="Lọc quyết định"><button class="btn" data-loc="tat-ca" aria-pressed="true">Tất cả 13</button><button class="btn" data-loc="may" aria-pressed="false">Máy 12</button><button class="btn" data-loc="nguoi" aria-pressed="false">Người 1</button></div><ol class="tl" data-dong-thoi-gian><li data-loai="may" data-id="d-20261202T140642Z-1"><b>2026-12-02</b> · Máy · approach · S1 — Nạp 3 luật sản phẩm từ PRODUCT-INVARIANTS.md<div class="note">Kho đã khai tệp luật sản phẩm — bước thiết kế đọc nó trước khi chọn.</div></li><li data-loai="may" data-id="d-20261202T140642Z-2"><b>2026-12-02</b> · Máy · approach · S1 — Đã tra tri thức: PR phát hành tự động dùng lại lượt xanh của e2e-db: thêm tệp phát hành vào danh sách không phải đầu vào, và bỏ qua e2e-db trên PR khi PR không đổi đầu vào nào so với main<div class="note">Kho đã khai tri_thuc — bước thiết kế tra trang trước khi chọn.</div></li><li data-loai="may" data-id="d-20261202T140642Z-3"><b>2026-12-02</b> · Máy · approach · S1 — Thêm .release-please-manifest.json và .repo-setup.json vào E2E_DB_NOT_INPUTS; giữ .gitignore và tools/deploy/** là đầu vào.<div class="note">Đo 02/12: không mã nào make ci-db chạy đọc nội dung hai tệp đầu (repo_ontology chỉ xét .repo-setup.json có hay không, sau ontology/); Tailwind 4 đọc .gitignore (rang/gitignore.mjs) và tests/db nạp tools/deploy/len-ban.mjs.</div></li><li data-loai="may" data-id="d-20261202T140642Z-5"><b>2026-12-02</b> · Máy · approach · S1 — Nếu làm phần 2: so với cha thứ nhất của commit gộp thử mà CI lấy về, không với github.event.pull_request.base.sha.<div class="note">base.sha có thể cũ hơn main mà commit gộp thử chứa (AC-5 ca d); cha thứ nhất của commit gộp thử là đúng main mà cây CI chứa.</div></li><li data-loai="may" data-id="d-20261202T140642Z-6"><b>2026-12-02</b> · Máy · approach · S1 — Nếu làm phần 2: khi bỏ qua theo đường so với main thì không ghi và không lưu .heavy-ok; không đọc được main thì chạy trọn.<div class="note">Chưa lượt nào xanh với khoá ấy — lưu là tạo bằng chứng giả cho PR sau dùng lại (AC-4); luật của danh sách là ngờ thì chạy (AC-5 ca e).</div></li><li data-loai="may" data-id="d-20261202T140642Z-7"><b>2026-12-02</b> · Máy · descope · S1 — bỏ coverage-scan — không gian kê thẳng ba trục (tệp PR đổi, main so với PR, sự kiện) cộng vật đổi trong section Coverage; đổi lại không có bằng chứng độ phủ<div class="note">Đề bài một chiều chính (tệp nào là đầu vào) cộng một bước CI; trục đã kê đủ trong contract.md.</div></li><li data-loai="may" data-id="d-20261202T140642Z-8"><b>2026-12-02</b> · Máy · descope · S1 — bỏ đặc-tả-UX — việc chỉ chạm tệp CI và bài ghim, không màn nào<div class="note">surfaces: [ci] trong contract.md.</div></li><li data-loai="may" data-id="d-20261202T140647Z-9"><b>2026-12-02</b> · Máy · approach · gate1 — Chờ người: Hỏi-1: Việc e2e-db trên PR thêm bước so khoá với main mà PR gộp vào; trùng thì không chạy, ô e2e-db xanh với dòng «không chạy: không đổi đầu vào so với main &lt;sha&gt;».<div class="note">Vẫn hỏi người — loại câu không có trong danh mục của kit.</div></li><li data-loai="may" data-id="d-20261202T141954Z-12"><b>2026-12-02</b> · Máy · approach · gate1 — Chờ người: Hỏi-1: Việc e2e-db trên PR thêm bước so khoá với main mà PR gộp vào; trùng thì không chạy, ô e2e-db xanh với dòng «không chạy: không đổi đầu vào so với main &lt;sha&gt;».<div class="note">Vẫn hỏi người — loại câu không có trong danh mục của kit.</div></li><li data-loai="may" data-id="d-20261202T141954Z-10"><b>2026-12-02</b> · Máy · approach · S1 — Hỏi-1: Việc e2e-db trên PR thêm bước so khoá với main mà PR gộp vào; trùng thì không chạy, ô e2e-db xanh với dòng «không chạy: không đổi đầu vào so với main &lt;sha&gt;».<div class="note">Đo 22 lượt PR phát hành (rang/do.py, rang/thoi-diem.py): chỉ thêm tệp vào danh sách thì 0/22 lượt dùng lại được lượt xanh, vì PR tìm lượt xanh khi lượt main còn 12–35 phút nữa mới xong; so với main thì bỏ được 22/22 (~950 phút trong 5 ngày), cộng một phần 378 phút ở PR khác.</div></li><li data-loai="may" data-id="d-20261202T141954Z-11"><b>2026-12-02</b> · Máy · approach · S1 — Nếu làm phần 2: PR đổi .github/workflows/ci.yml thì bước so với main không bỏ qua (AC-3, AC-5 ca f).<div class="note">Danh sách E2E_DB_NOT_INPUTS nằm trong ci.yml; đo 02/12 trên kho tạm: PR thêm src/** vào danh sách và đổi src/a.ts thì so hai cây bằng danh sách của PR thấy trùng và bỏ qua nhầm, còn đường dùng lại lượt xanh hôm nay vẫn chạy.</div></li><li data-loai="nguoi" data-id="d-20261202T143836Z-13"><b>2026-12-02</b> · Người · seal · gate1 — </li><li data-loai="may" data-id="d-20261202T140642Z-4"><b>2026-12-02</b> · Máy · approach · S1 — Hỏi-1: Việc e2e-db trên PR thêm bước so khoá với main mà PR gộp vào; trùng thì không chạy, ô e2e-db xanh với dòng «không chạy: không đổi đầu vào so với main &lt;sha&gt;».<div class="note">Đo 22 lượt PR phát hành (rang/do.py): chỉ thêm tệp vào danh sách thì 0/22 lượt dùng lại được lượt xanh vì main chưa xong lúc PR tìm; so với main thì bỏ được 22/22 (~950 phút trong 5 ngày), cộng một phần 378 phút ở PR khác.</div></li></ol></div></details>
+<details class="muc" id="bang-chung"><summary>Bằng chứng</summary><div class="noi">
+<div class="card" style="margin-top:12px"><span class="badge pass">PASS</span>
+<div class="meta"><span>Verified by: <b>fresh-context verification subagent</b></span><span>Human signoff: <b>CHƯA ký</b></span><span>enforcement: <b>strict</b></span></div></div>
+<h2>Các eval</h2><div class="card" style="padding:4px 8px"><table><thead><tr><th>Eval</th><th>Tiêu chí</th><th>Loại</th><th>Verdict</th><th>run_id</th><th>verified_at</th></tr></thead><tbody>
+<tr><td><a href="#E1">E1</a></td><td>AC-1</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E1-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E2a">E2a</a></td><td>AC-2</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E2a-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E2b">E2b</a></td><td>AC-2</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E2b-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E2c">E2c</a></td><td>AC-2</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E2c-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E2d">E2d</a></td><td>AC-2</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E2d-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E3">E3</a></td><td>AC-3</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E3-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E4">E4</a></td><td>AC-4</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E4-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E5">E5</a></td><td>AC-5</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E5-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E6">E6</a></td><td>AC-6</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E6-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E6b">E6b</a></td><td>AC-6</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E6b-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E7">E7</a></td><td>AC-7</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E7-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E8">E8</a></td><td>AC-8</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E8-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+<tr><td><a href="#E9">E9</a></td><td>AC-9</td><td>script</td><td><span class="badge pass">PASS</span></td><td class="mono">minted-e2e-db-release-pr-E9-r1</td><td class="mono">2026-12-02T14:53:55Z</td></tr>
+</tbody></table></div>
+<h2>Chi tiết từng eval</h2>
+<div class="card eval" id="E1"><h3><span class="badge pass">PASS</span> &nbsp;E1 · script</h3><p class="crit">AC-1: Given `ci.yml` ở HEAD, When tính khoá `e2e-db` trên kho git tạm bằng `tools/ci_inputs.py` với danh sách đọc từ</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E1-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-2
+ma trận tệp x khoá đạt, gồm sáu dòng mới; bài phá thêm tools/deploy/** bị bắt.</pre>
+</div>
+<div class="card eval" id="E2a"><h3><span class="badge pass">PASS</span> &nbsp;E2a · script</h3><p class="crit">AC-2: Given mã mà `make ci-db` chạy, When (a) ghi vết bước chuẩn bị (`_acceptance/e2e-db-narrow-on-pr/rang/doc-that.py`)</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E2a-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2a
+hai-chieu E2a: both ways hold</pre>
+</div>
+<div class="card eval" id="E2b"><h3><span class="badge pass">PASS</span> &nbsp;E2b · script</h3><p class="crit">AC-2: Given mã mà `make ci-db` chạy, When (a) ghi vết bước chuẩn bị (`_acceptance/e2e-db-narrow-on-pr/rang/doc-that.py`)</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E2b-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-3
+khối «(AC-3)» đạt với danh sách mới.</pre>
+</div>
+<div class="card eval" id="E2c"><h3><span class="badge pass">PASS</span> &nbsp;E2c · script</h3><p class="crit">AC-2: Given mã mà `make ci-db` chạy, When (a) ghi vết bước chuẩn bị (`_acceptance/e2e-db-narrow-on-pr/rang/doc-that.py`)</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E2c-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2c
+hai-chieu E2c: both ways hold</pre>
+</div>
+<div class="card eval" id="E2d"><h3><span class="badge pass">PASS</span> &nbsp;E2d · script</h3><p class="crit">AC-2: Given mã mà `make ci-db` chạy, When (a) ghi vết bước chuẩn bị (`_acceptance/e2e-db-narrow-on-pr/rang/doc-that.py`)</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E2d-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E2d
+hai-chieu E2d: both ways hold</pre>
+</div>
+<div class="card eval" id="E3"><h3><span class="badge pass">PASS</span> &nbsp;E3 · script</h3><p class="crit">AC-3: Given việc `e2e-db` ở HEAD, When đọc các bước, Then có đúng một bước `Same inputs as main` (id `main`) nằm sau bước</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E3-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-3
+bước main đạt; bài phá dùng base.sha bị bắt.</pre>
+</div>
+<div class="card eval" id="E4"><h3><span class="badge pass">PASS</span> &nbsp;E4 · script</h3><p class="crit">AC-4: Given việc `e2e-db` ở HEAD, When bước `main` báo trùng, Then mọi bước sau nó (setup-node, npm ci, playwright,</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E4-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-4
+sáu bước sau bước main đều mang điều kiện same; đạt.</pre>
+</div>
+<div class="card eval" id="E5"><h3><span class="badge pass">PASS</span> &nbsp;E5 · script</h3><p class="crit">AC-5: Given đoạn lệnh của bước `main` rút từ `ci.yml` và một kho git tạm có remote, When chạy nó trong bản lấy nông</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E5-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-5
+sáu ca (a) đến (f) trên bản lấy nông đạt; ba bài phá bị bắt.</pre>
+</div>
+<div class="card eval" id="E6"><h3><span class="badge pass">PASS</span> &nbsp;E6 · script</h3><p class="crit">AC-6: Given `ci.yml` ở HEAD, When đọc điều kiện, Then sự kiện `push` lên main không chạy bước `main` (main luôn chạy</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E6-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh PH-6
+bước main chỉ chạy ở pull_request; đạt.</pre>
+</div>
+<div class="card eval" id="E6b"><h3><span class="badge pass">PASS</span> &nbsp;E6b · script</h3><p class="crit">AC-6: Given `ci.yml` ở HEAD, When đọc điều kiện, Then sự kiện `push` lên main không chạy bước `main` (main luôn chạy</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E6b-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/vitest.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/vitest.sh AC-4
+khối «(AC-4)» cũ đạt không sửa.</pre>
+</div>
+<div class="card eval" id="E7"><h3><span class="badge pass">PASS</span> &nbsp;E7 · script</h3><p class="crit">AC-7: Given `ci.yml` của nền (main) và của HEAD, When so các dòng mã (bỏ chú thích) với danh sách dòng bớt và dòng thêm</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E7-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E7
+hai-chieu E7: both ways hold</pre>
+</div>
+<div class="card eval" id="E8"><h3><span class="badge pass">PASS</span> &nbsp;E8 · script</h3><p class="crit">AC-8: Given các lượt CI thật của PR phát hành từ 28/11, When `rang/do.py` tính khoá của commit phát hành và của cha nó</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E8-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E8
+hai-chieu E8: both ways hold</pre>
+</div>
+<div class="card eval" id="E9"><h3><span class="badge pass">PASS</span> &nbsp;E9 · script</h3><p class="crit">AC-9: Given `tests/ci-yml-patch.test.ts` ở HEAD và ở nền, When chạy cả tệp bằng vitest và so các dòng bị bớt, Then mọi</p>
+<div class="kv"><span>run_id <b>minted-e2e-db-release-pr-E9-r1</b></span><span>exit_code <b>0</b></span><span>verifier <b class="mono">_acceptance/e2e-db-release-pr/rang/hai-chieu.sh</b></span><span>verified_at <b>2026-12-02T14:53:55Z</b></span><span>baseline <b>n-a</b></span></div>
+<pre class="out">cmd: bash _acceptance/e2e-db-release-pr/rang/hai-chieu.sh E9
+hai-chieu E9: both ways hold</pre>
+</div>
+<h2>Vòng verify</h2><ul class="tl"><li>Round 1: tất cả eval đạt, không eval nào đỏ; không có mục phán đoán nào cần người chốt.</li></ul>
+</div></details>
+<details class="muc" id="tai-nguyen"><summary>Tài nguyên</summary><div class="noi"><span class="vang">chưa có — usage-report.md</span></div></details>
+<details class="muc" id="gioi-han"><summary>Giới hạn và ngoài hợp đồng</summary><div class="noi"><ul data-gioi-han><li data-loai="ngoai">Cho bước mới chờ lượt main xong rồi dùng lại lượt xanh — lối khác (a) của Hỏi-1 (máy CI đứng chờ 12–35 phút mỗi lượt); chủ kho chọn lối ấy thì hợp đồng viết lại và duyệt lại.</li><li data-loai="ngoai">Bỏ CI của PR phát hành theo tên nhánh.</li><li data-loai="ngoai">Sửa `tools/ci_inputs.py`, đổi `HEAVY_NOT_INPUTS`, việc `e2e`, `quick`, `gate`, `check`, `concurrency`, trần.</li><li data-loai="ngoai">Đưa `e2e-db` thành bước bắt buộc trước gộp.</li></ul></div></details>
+<details class="muc" id="giao"><summary>Giao</summary><div class="noi"><div class="kv" data-giao><span>Mã đã chấm <b class="mono">5627f329ad2a3b2f80f759d2e19d8233b7f53a18</b></span><span>Ngày ký <b>—</b></span><span>Cổng Phạm vi: Manh Phan · Cổng Bằng chứng: chưa ký</span><span data-pr>chưa gộp</span></div><p class="note">chưa ghi quan sát production</p></div></details>
+<details class="muc" id="gia-tri"><summary>Giá trị</summary><div class="noi"><span class="vang">chưa có — opportunity.md</span></div></details>
+<div class="foot">Trang trình bày · KHÔNG quyết — <span class="mono">evidence-report.md</span> + hook là nguồn-sự-thật. Sinh từ run đã verify; ảnh/output gắn run_id.</div>
+<script>
+document.querySelectorAll('[data-loc]').forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-loc');document.querySelectorAll('[data-loc]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});document.querySelectorAll('[data-dong-thoi-gian] li').forEach(function(li){li.hidden=!(v==='tat-ca'||li.getAttribute('data-loai')===v);});});});
+document.querySelectorAll('.slide').forEach(function(s){var fr=s.querySelectorAll('.frame');if(fr.length<2)return;var i=0;fr[0].classList.add('on');var adv=function(){fr[i].classList.remove('on');i=(i+1)%fr.length;fr[i].classList.add('on');};s._t=setInterval(adv,1600);var bar=s.nextElementSibling,b=bar?bar.querySelector('[data-toggle]'):null;if(b)b.addEventListener('click',function(){if(s._t){clearInterval(s._t);s._t=null;b.textContent='▶ Chạy';}else{s._t=setInterval(adv,1600);b.textContent='⏸ Tạm dừng';}});});
+</script>
+</div></body></html>

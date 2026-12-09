@@ -1,0 +1,57 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -19,6 +19,19 @@
+   # green heavy run with the same inputs. A path not listed is an input: when unsure, it runs.
+   # Changing this list changes the rules of the game.
+   HEAVY_NOT_INPUTS: "docs/** wiki/** *.md _acceptance/** LO-TRINH.html"
++  # Files `make ci-db` does not read, for e2e-db only (owner, 2026-12-02: «đồng ý thu hẹp»), measured in
++  # _acceptance/e2e-db-narrow-on-pr: machine settings, CI and governance files, the design ledgers the run never
++  # opens, and tools it never calls. docs/van-hanh/** stays an input (tests/db/sao-luu.db.test.ts reads the runbook);
++  # so do design/screens/**, design/intake/**, design/patterns/**, design/theme.json and tools/design-assembly/**,
++  # which `make ci-db` reads first to draw the screens ledger. tests/ci-yml-patch.test.ts holds both directions.
++  E2E_DB_NOT_INPUTS: >-
++    wiki/** *.md _acceptance/** LO-TRINH.html
++    docs/*.md docs/plan/** docs/superpowers/** docs/tri-thuc/**
++    .claude/** .mcp.json .devcontainer/** .github/** governance/**
++    design/decisions.yaml design/waiting/** design/tool-stamp.json design/escapes.md design/export/**
++    design/language.md design/behaviors.md design/book-words.json design/reui-catalog.json
++    tools/autonomy.py tools/autonomy_card.py tools/ci_verdict.py tools/commit_msg.py tools/github_check.py
++    tools/github_setup.py tools/sdlc_*.py tools/wiki_lint.py tools/round_metrics/** tools/reui_catalog/**
+
+ jobs:
+   # The light tier, on every push.
+@@ -89,12 +102,14 @@
+           key: ${{ steps.key.outputs.key }}
+
+   # The heavy tier, part 2 (row 1s): browser tests with a session, the isolation suite and the database
+-  # tests, on a Postgres of this run only (db/scripts/ci-db.sh, connected as quy_hang_login).
++  # tests, on a Postgres of this run only (db/scripts/ci-db.sh, connected as quy_hang_login). On main it runs
++  # after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
++  # inputs. Ceiling 90 minutes (owner, 2026-12-02): a full run takes 44 to 47 minutes and two stopped at 60.
+   e2e-db:
+     needs: quick
+     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+     runs-on: ubuntu-latest
+-    timeout-minutes: 60
++    timeout-minutes: 90
+     services:
+       postgres:
+         image: postgres:16
+@@ -113,7 +128,7 @@
+         id: key
+         # The assignment fails the step when the tool fails: an empty key must never match.
+         run: |
+-          key=$(python3 tools/ci_inputs.py key)
++          key=$(python3 tools/ci_inputs.py key --not-inputs "$E2E_DB_NOT_INPUTS")
+           echo "key=heavy-ok-e2e-db-$key" >> "$GITHUB_OUTPUT"
+       - name: Look for a green run with the same inputs
+         id: earlier
+@@ -156,7 +171,7 @@
+
+   # The one check that stands for the tiers it waits for: green only when each is "success".
+   # e2e-db is not one of them (owner, 2026-11-18): it runs and reports, as before, but a slow
+-  # run that reaches its 40-minute ceiling does not hold a merge. Nor is e2e (owner, 2026-12-01):
++  # run that reaches its ceiling does not hold a merge. Nor is e2e (owner, 2026-12-01):
+   # it runs on main only, after the merge.
+   check:
+     needs: [quick]

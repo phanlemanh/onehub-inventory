@@ -2,6 +2,9 @@
 
 SaaS quản lý hàng cho sàn môi giới bất động sản — bản chuẩn hoá của Quỹ hàng (onehub-quy-hang)
 
+New here? Start with [docs/START-HERE.md](docs/START-HERE.md): what is in this repository, what
+runs by itself, and what is not done yet.
+
 ## Quick start
 
 Prerequisites: Node.js 24 (see .nvmrc), `make`, `git`.

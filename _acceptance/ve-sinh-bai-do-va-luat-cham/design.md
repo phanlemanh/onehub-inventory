@@ -138,6 +138,11 @@ Số trên main d14549be (91 hồ sơ có `evals.yaml`):
 - **«chỗ chạy phép chặn»** (d): anh thêm một bước CI (máy soạn sẵn), `make check`, hay chỉ trong lượt chấm của hồ sơ này.
   Khuyên bước CI do anh thêm.
 
+  **Sau Cổng Phạm vi (29/11), lối ci-may.** Anh chọn bước CI, rồi bảo máy thêm («Thêm bước CI vào ci.yml giúp tôi», sổ
+  `d-20261129T051945Z-29`). Từ đó PR mang chính bước ấy, và phép chặn đo: trong khoảng commit, `.github/workflows/` chỉ đổi
+  `ci.yml`, chỉ thêm đúng hai dòng của bước, bước đứng sau bước tải kit và không được phép đỏ. Câu «máy không sửa tệp CI» ở
+  trên là của lối ci, không còn áp cho PR này. Các chỗ phải theo lời ấy kê ở `bang-lop-ci-may.tsv`.
+
 ## Ngoài lát này
 
 - Phần (a) và (c): lát `luat-cham-va-bai-do-hong`.

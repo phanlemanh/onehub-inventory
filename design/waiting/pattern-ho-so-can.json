@@ -1,0 +1,12 @@
+{
+  "id": "pattern-ho-so-can",
+  "question": "Giữ họ màn mới «Hồ sơ căn» (khuôn hồ sơ căn có các chỗ trống có tên) như đã duyệt ở Cổng Phạm vi hàng VP10-2?",
+  "recommendation": "Giữ",
+  "basis": "Chủ kho đã duyệt khuôn này ở Cổng Phạm vi hàng VP10-2 ngày 2026-11-29; bốn hàng 3c, 12, 15, 19b cắm phần của mình vào đúng chỗ trống của khuôn",
+  "hard_to_undo": false,
+  "item": "pattern:ho-so-can",
+  "asked_on": "2026-11-29",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-11-29"
+}

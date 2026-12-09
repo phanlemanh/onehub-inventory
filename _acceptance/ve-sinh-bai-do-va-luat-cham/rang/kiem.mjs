@@ -55,6 +55,13 @@ function hoSoMienPhi(d) {
 // ── --pha: one break per mode, each pinned line built from the data of the copy ────────────────────────────────────
 const PHA = {
   "phep-nang": (d) => {
+    // --run-log: the pair of the pinning-lane allowance — a hand edit of the run log of a part (b) record stays red
+    if (argv.includes("--run-log")) {
+      const rl = "_acceptance/bo-kiem-chung-khi-dang-nhap/run-log.jsonl";
+      appendFileSync(join(d, rl), `${JSON.stringify({ ts: "2026-12-05T00:00:00Z", kind: "verify", note: "sửa tay" })}\n`);
+      commit(d, "pha phep-nang run-log");
+      return ["--phep-nang", "--khoang", `DO phep-nang: bo-kiem-chung-khi-dang-nhap đổi thêm ${rl}`];
+    }
     const f = "_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml";
     const t = doc(d, f).split("\n");
     const i0 = t.findIndex((l) => /^\s*- id:\s*E9\s*$/.test(l));
@@ -71,6 +78,29 @@ const PHA = {
     return ["--mien-phi", "--khoang", `DO mien-phi: chưa khai: ${s}`];
   },
   "luat-khai": (d) => {
+    // --thu-muc: a bare folder the range turned into «<folder>/**» is turned into something else instead — still red
+    if (argv.includes("--thu-muc")) {
+      const doi = git(["diff", "--name-only", goc(), "HEAD", "--", "_acceptance/*/evals.yaml"], d).stdout.split("\n").filter(Boolean);
+      for (const f of doi) {
+        if (["bo-kiem-chung-khi-dang-nhap", "khung-luoi-va-ngan-chi-tiet", SLUG].includes(f.split("/")[1])) continue;
+        const cu = git(["show", `${goc()}:${f}`], d).stdout.split("\n");
+        const t = doc(d, f).split("\n");
+        for (let i = 0; i < t.length; i++) {
+          const m = /["\s[,]([^"\s[\],]+\/)\*\*(?=["\],])/.exec(t[i]);
+          if (!m || !/^\s*paths:/.test(t[i])) continue;
+          const id = t.slice(0, i).reverse().find((l) => /^\s*- id:/.test(l)).split("id:")[1].trim();
+          // the bare folder must be on the paths line of the SAME eval at the range base, not of any eval of the record
+          const ci = cu.findIndex((l) => new RegExp(`^\\s*- id:\\s*${id}\\s*$`).test(l));
+          const cuPaths = ci < 0 ? undefined : cu.slice(ci + 1).find((l, k, a) => /^\s*paths:/.test(l) && !a.slice(0, k).some((x) => /^\s*- id:/.test(x)));
+          if (!cuPaths || ![`${m[1]}"`, `${m[1]}]`, `${m[1]},`].some((x) => cuPaths.includes(x))) continue;
+          t[i] = t[i].replace(`${m[1]}**`, `${m[1]}*.tsx`);
+          writeFileSync(join(d, f), t.join("\n"));
+          commit(d, "pha luat-khai thu-muc");
+          return ["--luat-khai", "--khoang", `DO luat-khai: ${f.split("/")[1]}:${id} đổi ${m[1]} thành ${m[1]}*.tsx`];
+        }
+      }
+      return khongChay("không có thư mục trần nào được khai thành «<thư mục>/**» trong khoảng để phá");
+    }
     const { s, f, diff } = hoSoMienPhi(d);
     const dong = diff.split("\n").find((l) => /^\+\s*paths:\s*\[/.test(l)).slice(1);
     writeFileSync(join(d, f), doc(d, f).replace(dong, dong.replace(/paths:\s*\[/, 'paths: ["**", ')));
@@ -82,6 +112,23 @@ const PHA = {
   },
   "chi-paths": (d) => {
     const { s, f } = hoSoMienPhi(d);
+    // The pair of the pinning-lane allowance (G-2911-102): a hand edit of the run log or the evidence report that is not
+    // what the lane writes must still turn the check red.
+    if (argv.includes("--run-log")) {
+      const rl = `_acceptance/${s}/run-log.jsonl`;
+      appendFileSync(join(d, rl), `${JSON.stringify({ ts: "2026-11-29T00:00:00Z", kind: "verify", note: "sửa tay" })}\n`);
+      commit(d, "pha chi-paths run-log");
+      return ["--chi-paths", "--khoang", `DO chi-paths: ${s} đổi thêm ${rl}`];
+    }
+    if (argv.includes("--bao-cao")) {
+      const bc = `_acceptance/${s}/evidence-report.md`;
+      const t = doc(d, bc).split("\n");
+      const i = t.findIndex((l, k) => k > 0 && l.trim() && !/^(verified_commit|---)/.test(l));
+      t[i] = `${t[i]} (sửa tay)`;
+      writeFileSync(join(d, bc), t.join("\n"));
+      commit(d, "pha chi-paths bao-cao");
+      return ["--chi-paths", "--khoang", `DO chi-paths: ${s} đổi thêm ${bc}`];
+    }
     const t = doc(d, f).split("\n");
     const i = t.findIndex((l) => /^\s*expected:/.test(l));
     t[i] = `${t[i]} `;
@@ -126,7 +173,39 @@ const PHA = {
       const t = doc(d, ".github/workflows/ci.yml");
       const dong = t.split("\n").find((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
       if (!dong) return khongChay("ci.yml chưa có bước kiem-vung để phá");
-      // two breaks, one per red line of «ci-may»: the step allowed to fail, and the step twice
+      // three breaks of «ci-may»: the step allowed to fail (default), the step twice (--lap), and another line of ci.yml
+      // edited in the same range (--sua-khac: the machine may add the step's two lines, nothing else)
+      // five more from the class table bang-lop-ci-may.tsv: one per red line of «ci-may» that had no break
+      const kiTu = t.split("\n").find((l) => /Fetch the kit/.test(l));
+      const phaThem = {
+        "--them-dong": [() => writeFileSync(ci, t.replace(dong, `${dong}\n        env: { PHA: "1" }`)), "DO cho-chay: khoảng thêm 3 dòng vào workflows"],
+        "--tep-khac": [() => appendFileSync(join(d, ".github", "workflows", "security.yml"), "# phá thử\n"), "DO cho-chay: khoảng đổi tệp workflows khác ci.yml"],
+        "--truoc-kit": [
+          () => {
+            const buoc = t.slice(t.lastIndexOf("\n      - name:", t.indexOf(dong)) + 1, t.indexOf(dong) + dong.length + 1);
+            const kitAt = t.lastIndexOf("\n      - name:", t.indexOf(kiTu)) + 1;
+            const bo = t.replace(buoc, "");
+            writeFileSync(ci, bo.slice(0, kitAt) + buoc + bo.slice(kitAt));
+          },
+          "DO cho-chay: bước kiem-vung đứng trước bước tải kit",
+        ],
+        "--dong-khac": [() => writeFileSync(ci, t.replace(dong, `${dong} --tu-kiem`)), "DO cho-chay: dòng chạy khác nguyên văn"],
+        "--khong-buoc": [() => writeFileSync(ci, t.replace(dong, dong.replace("kiem-vung.mjs", "kiem-vung-khac.mjs"))), "DO cho-chay: không thấy bước kiem-vung trong việc gate"],
+      };
+      const chon = Object.keys(phaThem).find((k) => argv.includes(k));
+      if (chon) {
+        if (!kiTu) return khongChay("ci.yml không có bước tải kit để phá");
+        phaThem[chon][0]();
+        commit(d, "pha cho-chay");
+        return ["--cho-chay", phaThem[chon][1]];
+      }
+      if (argv.includes("--sua-khac")) {
+        const khac = t.split("\n").find((l) => /^\s+KIT_TAG:/.test(l));
+        if (!khac) return khongChay("ci.yml không có dòng KIT_TAG để phá");
+        writeFileSync(ci, t.replace(khac, `${khac}-pha`));
+        commit(d, "pha cho-chay");
+        return ["--cho-chay", "DO cho-chay: dòng workflows bị đổi hay bỏ"];
+      }
       const ca2 = argv.includes("--lap");
       writeFileSync(ci, ca2 ? t.replace(dong, `${dong}\n      - name: lặp\n${dong}`) : t.replace(dong, `${dong}\n        continue-on-error: true`));
       commit(d, "pha cho-chay");
@@ -156,7 +235,73 @@ if (argv.includes("--pha")) {
   process.exit(r0.status === 0 && hit ? 0 : 1);
 }
 
-if (!argv.includes("--tu-kiem-neo")) khongChay("cần --phep-nang, --pha <ca> hay --tu-kiem-neo");
+// --tu-kiem-va (S4-r2, G-3011-21): va.mjs never drops an entry. On a copy, one eval of a signed record gets a bare
+// folder entry: va.mjs must write «<folder>/**». Another gets an entry that names no file: va.mjs must exit 1 with
+// «không khai được» and leave the file as it was. Before the fix the bare folder was silently left out.
+if (argv.includes("--tu-kiem-va")) {
+  const S = "luoi-va-o-theo-kieu";
+  const F = `_acceptance/${S}/evals.yaml`;
+  const va = (d) => spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "va.mjs"), d, "union", "--write", "--chi", S], { cwd: d, encoding: "utf8", maxBuffer: 1 << 30 });
+  const datMuc = (d, them) => {
+    const t = doc(d, F).split("\n");
+    const i = t.findIndex((l) => /^\s+paths:\s*\[/.test(l));
+    t[i] = t[i].replace(/\]\s*$/, `, ${them}]`);
+    writeFileSync(join(d, F), t.join("\n"));
+    commit(d, `dat muc ${them}`);
+    return i;
+  };
+  let red = 0;
+  const d1 = banChep();
+  const i1 = datMuc(d1, "src/components/candidate/");
+  const r1 = va(d1);
+  const dong1 = doc(d1, F).split("\n")[i1];
+  if (r1.status === 0 && dong1.includes("src/components/candidate/**")) console.log("ok thu-muc-tran — va.mjs ghi «src/components/candidate/**»");
+  else (red++, console.log(`DO tu-kiem-va: thư mục trần không thành «/**» (exit ${r1.status}): ${dong1.trim().slice(0, 160)}`));
+  const d2 = banChep();
+  datMuc(d2, "khong-co-tep-nay/x.ts");
+  const truoc = doc(d2, F);
+  const r2 = va(d2);
+  if (r2.status === 1 && /không khai được/.test(r2.stderr) && doc(d2, F) === truoc) console.log("ok muc-khong-tro-tep — va.mjs thoát 1 «không khai được», tệp không đổi");
+  else (red++, console.log(`DO tu-kiem-va: mục không trỏ tệp không bị chặn (exit ${r2.status}, tệp ${doc(d2, F) === truoc ? "không đổi" : "BỊ GHI"})`));
+  console.log(red ? `tu-kiem-va: ${2 - red}/2 ca đúng` : "tu-kiem-va: 2/2 ca đúng");
+  process.exit(red ? 1 : 0);
+}
+
+// --cay-ban (S4-r2, G-2911-54): the modes that read a pinned revision give the same result on a dirty working tree.
+// A copy of HEAD; run --mien-phi and --phep-nang; then change, without committing, a free record's paths, E14's command of
+// part (b) and the record script of khung-luoi; run again. Same exit code and same lines, or red.
+if (argv.includes("--cay-ban")) {
+  const d = banChep();
+  const CA = [
+    ["--mien-phi", "--khoang"],
+    ["--phep-nang", "--khoang"],
+  ];
+  const ket = (m) => {
+    const r = chay(d, m);
+    return `${r.status}\n${r.stdout}`.replace(/\/\S*\/(kiem-vung|doc-ci)-[^/\s]+/g, "<tam>");
+  };
+  const truoc = CA.map(ket);
+  const sua = (f, a, b) => {
+    const t = doc(d, f);
+    if (!t.includes(a)) khongChay(`${f} không có «${a}» để làm bẩn`);
+    writeFileSync(join(d, f), t.replace(a, b));
+  };
+  const mp = doc(d, "_acceptance/bien-do-sau-xoay-mat-khau/evals.yaml").match(/^ {4}paths: .*$/m)[0];
+  sua("_acceptance/bien-do-sau-xoay-mat-khau/evals.yaml", mp, '    paths: ["**"]');
+  sua("_acceptance/bo-kiem-chung-khi-dang-nhap/evals.yaml", "doc-ci.mjs --cho 60", "doc-ci.mjs --cho 61");
+  sua("_acceptance/khung-luoi-va-ngan-chi-tiet/rang/chay.sh", "doc-ci.mjs --cho 60", "doc-ci.mjs --cho 61");
+  const sau = CA.map(ket);
+  let red = 0;
+  CA.forEach((m, i) => {
+    if (truoc[i] !== sau[i]) {
+      red++;
+      console.log(`DO cay-ban: ${m[0]} đổi kết quả khi cây làm việc bẩn: «${truoc[i].split("\n").slice(0, 2).join(" ")}» → «${sau[i].split("\n").slice(0, 2).join(" ")}»`);
+    }
+  });
+  if (!red) console.log(`cay-ban: ${CA.length}/${CA.length} chế độ cho cùng kết quả khi cây làm việc bẩn (ba tệp đổi chưa commit)`);
+  process.exit(red ? 1 : 0);
+}
+if (!argv.includes("--tu-kiem-neo")) khongChay("cần --phep-nang, --pha <ca> --tu-kiem-neo hay --cay-ban");
 
 let red = 0;
 const DO = (m) => (console.log(`DO tu-kiem-neo: ${m}`), red++);

@@ -34,10 +34,12 @@ export function ColumnFilterCell<TData extends object>({
   const mode = filterModeFor(spec.kind);
   if (mode === "values") {
     return (
+      // The «Chọn» button stands the same 28 px as the text and number boxes beside it, whatever it holds (row VP11-3,
+      // AC-6: every filter box one height).
       <div
         data-slot="column-filter"
         data-filter-mode={mode}
-        className="min-w-0 overflow-hidden pt-1"
+        className="min-w-0 overflow-hidden pt-1 [&_button]:h-7"
       >
         <DataGridColumnFilter
           column={column}

@@ -1,0 +1,167 @@
+version: 1
+rows:
+  - entity: Listing
+    task: create
+    actions:
+      - createListing
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Đã thống nhất về lối A từ đầu nên không cần so lại (29/11/2026, lối A: tạo trong ngăn hồ sơ ở dạng bản nháp)», 2026-12-04"
+  - entity: Listing
+    task: edit
+    actions:
+      - updateListing
+    surface: panel
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    decided: "«Chọn lối A (04/12/2026, trang Sửa trong Hồ sơ căn: một Sửa cho cả hồ sơ, sửa ngay trong ngăn, một Lưu ở đáy)», 2026-12-04"
+  - entity: ImportRun
+    task: create
+    actions:
+      - importListings
+    surface: steps
+    mode: edit
+    screen: nhap-tep
+    pattern: luong-nhieu-buoc
+    then: next-step
+    save: whole
+    entry:
+      - frame
+      - screen
+    decided: "«Duyệt cả theo khuyên (04/12/2026: Nạp tệp vào Tuỳ chỉnh của sàn ngay trên Mẫu nhập, giữ lời mời khi Bảng hàng trống)», 2026-12-04"
+  - entity: ListingOwner
+    task: view
+    actions:
+      - viewOwnerPhone
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: create
+    actions:
+      - addListingOwner
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - screen
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: ListingOwner
+    task: remove
+    actions:
+      - removeListingOwner
+    surface: panel
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: Contact
+    task: view
+    actions:
+      - viewContacts
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: create
+    actions:
+      - createContact
+    surface: panel
+    mode: draft
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: edit
+    actions:
+      - updateContact
+    surface: panel
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: remove
+    actions:
+      - removeContact
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: merge
+    actions:
+      - mergeContacts
+    surface: dialog
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: ListingPhoto
+    task: view
+    actions:
+      - viewInternalPhotos
+    surface: in-parent
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: create
+    actions:
+      - addListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: edit
+    actions:
+      - updateListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: remove
+    actions:
+      - removeListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"

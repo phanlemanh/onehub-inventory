@@ -24,6 +24,7 @@ import {
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -35,12 +36,23 @@ import {
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
+import type { UnitAttributeValues } from "@/modules/listings";
+import {
+  AttributeDiffersSign,
+  attributeText,
+  type UnitAttributeWords,
+} from "@/modules/listings/ui";
 
 import type { LearnedItem } from "../learned";
 import { isOwnerHeader, NO_CHOICES, type Choices, type Mark } from "../mark";
 import { readTable } from "../read-file";
 import type { MarkedTable } from "../table";
-import { STANDARD_TARGETS, TARGET_CONCEPT, type Target } from "../targets";
+import {
+  FILE_VALUE_OF as ATTRIBUTE_OF,
+  STANDARD_TARGETS,
+  TARGET_CONCEPT,
+  type Target,
+} from "../targets";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS, WHY_WORDS } from "./copy";
 
 const MARK_VARIANT: Record<
@@ -62,17 +74,6 @@ type Table = {
   fileName: string;
 };
 type Banner = "offline" | "changed" | "failed" | null;
-
-const targetWord = (t: Target | null) =>
-  !t
-    ? "—"
-    : "skip" in t
-      ? C.skipColumn
-      : "standard" in t
-        ? label(TARGET_CONCEPT[t.standard])
-        : "custom" in t
-          ? t.custom
-          : t.newField.name;
 
 const JSON_HEADERS = { "content-type": "application/json" };
 async function answer<T>(request: Promise<Response>): Promise<{ status: number; body: T | null }> {
@@ -98,7 +99,12 @@ const WAIT_COLUMNS: readonly TypedColumn[] = [C.columnHead, C.targetHead, C.mark
 /** The one panel every step tab controls: the body shows the active step. */
 const STEP_PANEL = "nhap-tep-buoc";
 
-export function ImportWizard() {
+export function ImportWizard({
+  attributeWords,
+}: {
+  /** Row 3h: the words of the unit attributes, for the mark on a cell that differs from the catalog. */
+  attributeWords?: UnitAttributeWords;
+} = {}) {
   const [step, setStep] = useState(1);
   const [table, setTable] = useState<Table | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -115,13 +121,33 @@ export function ImportWizard() {
   // A team lead imports for one list agent of the company, chosen here (Hỏi-7); a list agent imports for itself.
   const forOthers = allowedScope(useSessionRoles(), "importListings") === "company";
   const [agents, setAgents] = useState<readonly { userId: string; name: string }[]>([]);
+  // Row 11a: whether the list could be read. Only a 200 whose body is a list fills the picker; any other answer is a
+  // server error and a request that never reached the server is a dropped connection — said where the picker stands.
+  const [agentsFailed, setAgentsFailed] = useState<"offline" | "server" | null>(null);
+  // True from mount and from each «Thử lại» until the answer comes; set by the press, not in the effect.
+  const [agentsLoading, setAgentsLoading] = useState(true);
+  const [agentsTry, setAgentsTry] = useState(0);
   const [agent, setAgent] = useState<string | null>(null);
+  // A step button pressed while something is missing says what, under the place (ledger row submit-not-disabled).
+  const [nextPressed, setNextPressed] = useState(false);
+  const [applyPressed, setApplyPressed] = useState(false);
   useEffect(() => {
     if (!forOthers) return;
-    void answer<{ userId: string; name: string }[]>(fetch("/api/v1/imports/list-agents")).then(
-      (r) => setAgents(r.body ?? []),
-    );
-  }, [forOthers]);
+    let live = true;
+    void answer<unknown>(fetch("/api/v1/imports/list-agents")).then((r) => {
+      if (!live) return;
+      setAgentsLoading(false);
+      if (r.status === 200 && Array.isArray(r.body)) {
+        setAgents(r.body as { userId: string; name: string }[]);
+        setAgentsFailed(null);
+        // An «Áp» pressed while the list was missing was not a press on the picker: it opens unmarked.
+        setApplyPressed(false);
+      } else setAgentsFailed(r.status === 0 ? "offline" : "server");
+    });
+    return () => {
+      live = false;
+    };
+  }, [forOthers, agentsTry]);
 
   // `keep` is the banner that stays once the preview is read again: after a conflict the person must still see why
   // the counts moved.
@@ -153,8 +179,15 @@ export function ImportWizard() {
   async function onFile(file: File) {
     setProblem(null);
     setBusy(true);
-    const t = await readTable(file, file.name);
-    setBusy(false);
+    // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
+    let t: Awaited<ReturnType<typeof readTable>>;
+    try {
+      t = await readTable(file, file.name);
+    } catch {
+      t = { ok: false, problem: "broken" };
+    } finally {
+      setBusy(false);
+    }
     if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
     const tab = {
       headers: t.headers,
@@ -197,6 +230,9 @@ export function ImportWizard() {
   const asks = marked?.questions.length ?? 0;
   const skipped = choices.skipRows ?? [];
   const blocks = marked?.counts.block ?? 0;
+  const agentMissing = forOthers && !agent;
+  const applyBlocked =
+    marked && !marked.canApply ? (blocks > 0 ? C.fixBlocksFirst(blocks) : C.nothingToApply) : null;
   return (
     <>
       <p className="text-muted-foreground md:hidden" data-state="dien-thoai">
@@ -228,7 +264,10 @@ export function ImportWizard() {
                   <StepperItem key={w} step={i + 1} className="relative flex-1">
                     <StepperTrigger aria-controls={STEP_PANEL}>
                       <StepperIndicator>{i + 1}</StepperIndicator>
-                      <StepperTitle>{w}</StepperTitle>
+                      {/* One line each: the panel scrolls sideways when the bar is too narrow, so a step name
+                          never breaks onto a second line and makes its step taller than the others (row VP12,
+                          «Giá trị và mã» at 1024 on Linux Chromium). */}
+                      <StepperTitle className="whitespace-nowrap">{w}</StepperTitle>
                     </StepperTrigger>
                     {i < STEP_WORDS.length - 1 ? <StepperSeparator /> : null}
                   </StepperItem>
@@ -252,23 +291,52 @@ export function ImportWizard() {
           ) : null}
           <FramePanel id={STEP_PANEL} role="tabpanel" aria-labelledby={`stepper-tab-${step}`}>
             {step === 1 ? (
-              <div className="flex flex-col gap-3">
-                <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center">
+              <div
+                className="flex flex-col gap-3"
+                data-tep={marked && !busy ? "da-doc" : "chua-chon"}
+              >
+                {/* Row VP13 (AC-4): the browser's own file control never shows («Choose File», «No file chosen»): the
+                    input is kept for the keyboard and screen readers only, and the zone around it carries the product's
+                    words, its focus ring, and the dropped file. */}
+                <label
+                  data-slot="file-drop"
+                  className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const f = e.dataTransfer.files[0];
+                    if (f) void onFile(f);
+                  }}
+                >
                   <span className="text-sm font-medium">{busy ? C.reading : C.drop}</span>
                   <span className="text-muted-foreground text-sm">{C.limits}</span>
-                  <Input
-                    ref={fileInput}
-                    type="file"
-                    accept=".xlsx,.csv"
-                    aria-label={C.drop}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
-                      e.target.value = "";
-                      if (f) void onFile(f);
-                    }}
-                  />
+                  <span className="sr-only">
+                    <Input
+                      ref={fileInput}
+                      type="file"
+                      accept=".xlsx,.csv"
+                      aria-label={C.drop}
+                      onKeyDown={(e) => {
+                        // Enter opens the file chooser too, as Space does on a file control.
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.currentTarget.click();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
+                        e.target.value = "";
+                        if (f) void onFile(f);
+                      }}
+                    />
+                  </span>
                 </label>
+                {nextPressed && !marked && !busy ? (
+                  <p role="alert" data-slot="field-missing" className="text-sm text-destructive">
+                    {C.chooseFileFirst}
+                  </p>
+                ) : null}
                 {/* Over a second of reading or of the server's answer: rows laid out like the column table. */}
                 {busy ? (
                   <DataRegion
@@ -457,6 +525,74 @@ export function ImportWizard() {
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">
+                {forOthers && agentsFailed ? (
+                  <div className="max-w-sm">
+                    <Field>
+                      <p className="text-sm font-medium" data-slot="field-label">
+                        {C.pickAgent}
+                      </p>
+                      <div
+                        role="alert"
+                        data-state="dau-chu-loi"
+                        className="flex items-center gap-3 text-sm"
+                      >
+                        <p>{C.agentsFailed(agentsFailed === "offline")}</p>
+                        <Button
+                          id="chon-dau-chu-thu-lai"
+                          variant="outline"
+                          size="sm"
+                          disabled={agentsLoading}
+                          onClick={() => {
+                            setAgentsLoading(true);
+                            setAgentsTry((n) => n + 1);
+                          }}
+                        >
+                          {C.retry}
+                        </Button>
+                      </div>
+                    </Field>
+                  </div>
+                ) : forOthers ? (
+                  <div className="max-w-sm">
+                    <Field data-invalid={applyPressed && agentMissing ? true : undefined}>
+                      <FieldLabel htmlFor="chon-dau-chu">{C.pickAgent}</FieldLabel>
+                      <Select
+                        value={agent}
+                        onValueChange={(v) => setAgent(v ? String(v) : null)}
+                        items={agents.map((a) => ({ value: a.userId, label: a.name }))}
+                      >
+                        <SelectTrigger
+                          id="chon-dau-chu"
+                          data-slot="chon-dau-chu"
+                          aria-invalid={applyPressed && agentMissing ? true : undefined}
+                        >
+                          <SelectValue placeholder={C.pickAgent} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {agents.map((a) => (
+                            <SelectItem key={a.userId} value={a.userId}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {applyPressed && agentMissing ? (
+                        <p
+                          role="alert"
+                          data-slot="field-missing"
+                          className="text-sm text-destructive"
+                        >
+                          {C.chooseAgentFirst}
+                        </p>
+                      ) : null}
+                    </Field>
+                  </div>
+                ) : null}
+                {applyPressed && applyBlocked ? (
+                  <p role="alert" data-slot="form-missing" className="text-sm text-destructive">
+                    {applyBlocked}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-3" data-state="dem-dau">
                   {(Object.keys(MARK_WORDS) as Mark[]).map((m) => (
                     <span key={m} className="flex items-center gap-1.5 text-sm">
@@ -510,13 +646,30 @@ export function ImportWizard() {
                       </span>
                       {marked.columns.map((c) => {
                         const cell = marked.cells[i]?.[c.index];
+                        // Row 3h (AC-8): the file's value stays shown, the grid's mark after it holds the catalog's.
+                        const field =
+                          c.target && "standard" in c.target
+                            ? ATTRIBUTE_OF[c.target.standard]
+                            : undefined;
+                        const differs =
+                          attributeWords && field && cell?.catalog !== undefined ? (
+                            <AttributeDiffersSign
+                              words={attributeWords}
+                              catalogShown={attributeText(
+                                attributeWords,
+                                field,
+                                cell.catalog as UnitAttributeValues[typeof field],
+                              )}
+                            />
+                          ) : null;
                         return (
                           <span
                             key={c.index}
                             title={cell ? MARK_WORDS[cell.mark] : ""}
-                            className={`w-40 shrink-0 truncate px-3 py-2 ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
+                            className={`w-40 shrink-0 truncate px-3 py-2 ${differs ? "flex items-center gap-1" : ""} ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
                           >
-                            {r[c.index]}
+                            {differs ? <span className="truncate">{r[c.index]}</span> : r[c.index]}
+                            {differs}
                           </span>
                         );
                       })}
@@ -551,14 +704,25 @@ export function ImportWizard() {
               </div>
             ) : null}
           </FramePanel>
-          <FrameFooter className="flex items-center justify-end gap-2">
+          <FrameFooter className="flex-row flex-wrap items-center justify-end gap-2">
             {step > 1 && step < 5 ? (
               <Button variant="outline" onClick={() => setStep(step - 1)}>
                 {C.back}
               </Button>
             ) : null}
             {step < 4 ? (
-              <Button disabled={!marked || busy} onClick={() => setStep(step + 1)}>
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  if (!marked) {
+                    setNextPressed(true);
+                    fileInput.current?.focus();
+                    return;
+                  }
+                  setNextPressed(false);
+                  setStep(step + 1);
+                }}
+              >
                 {C.next}
                 {step === 2 || step === 3 ? ` (${asks})` : ""}
               </Button>
@@ -570,29 +734,15 @@ export function ImportWizard() {
                     {C.blocked(blocks)}
                   </Button>
                 ) : null}
-                {forOthers ? (
-                  <div className="min-w-56">
-                    <Select
-                      value={agent}
-                      onValueChange={(v) => setAgent(v ? String(v) : null)}
-                      items={agents.map((a) => ({ value: a.userId, label: a.name }))}
-                    >
-                      <SelectTrigger aria-label={C.pickAgent} data-slot="chon-dau-chu">
-                        <SelectValue placeholder={C.pickAgent} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {agents.map((a) => (
-                          <SelectItem key={a.userId} value={a.userId}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ) : null}
                 <PermittedAction action="continueImport">
                   <ApplyBatches
-                    disabled={!marked.canApply || busy || !table || (forOthers && !agent)}
+                    busy={busy}
+                    blocked={agentMissing || applyBlocked !== null || !table}
+                    onBlocked={() => {
+                      setApplyPressed(true);
+                      if (agentsFailed) document.getElementById("chon-dau-chu-thu-lai")?.focus();
+                      else if (agentMissing) document.getElementById("chon-dau-chu")?.focus();
+                    }}
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
                     choices={choices}
@@ -632,7 +782,11 @@ export function ImportWizard() {
 
 /** Writes the batches of an open import, 200 rows each; a batch that fails stops with the rows written so far kept. */
 function ApplyBatches(props: {
-  disabled: boolean;
+  /** Something is being written: the only thing that disables the button (ledger row submit-not-disabled). */
+  busy: boolean;
+  /** Something is missing: pressing calls `onBlocked` and writes nothing. */
+  blocked: boolean;
+  onBlocked: () => void;
   words: string;
   table: Table;
   choices: Choices;
@@ -732,7 +886,10 @@ function ApplyBatches(props: {
       </div>
     );
   return (
-    <Button disabled={props.disabled || writing} onClick={() => void run()}>
+    <Button
+      disabled={props.busy || writing}
+      onClick={() => (props.blocked ? props.onBlocked() : void run())}
+    >
       {props.words}
     </Button>
   );

@@ -6,3 +6,6 @@ export * from "./lookup";
 export * from "./sample";
 export * from "./unit-code";
 export * from "./resolve";
+export * from "./directions";
+// Row 12: codes one keystroke away from a typed code that finds no unit.
+export * from "./near";

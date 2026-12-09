@@ -1,0 +1,132 @@
+{
+  "feature_plain": "Đầu chủ thêm một căn mới và sửa cả hồ sơ một căn ngay trong ngăn hồ sơ, theo cùng một khuôn và một bộ luật cho ô nhập; «Nạp tệp» chuyển sang Tuỳ chỉnh của sàn.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ có đúng một nút chính «Thêm căn» ở góc phải đầu Bảng hàng cho Đầu chủ và Trưởng nhóm, cùng chỗ cùng chữ ở bốn khổ. Trên bản thật nút hiện khi hàng 12 làm xong việc lưu căn; trong lúc chờ, đầu màn theo Hỏi-2."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ đưa «Nạp tệp» vào Tuỳ chỉnh của sàn, ngay trên «Mẫu nhập», chỉ với vai được nạp tệp; Bảng hàng trống vẫn mời nạp tệp."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ mở căn mới trong ngăn hồ sơ dưới dạng bản nháp: đầu ngăn ghi «Căn mới» và «Bản nháp», cùng dáng hồ sơ đọc, đáy một nút; chỗ cho từng ô để sẵn cho hàng 12 điền."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ đóng ngay bản nháp chưa gõ gì; bản nháp đã gõ thì hỏi «Bỏ bản nháp này?» và «Ở lại» giữ nguyên chữ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ có một nút «Sửa» cho cả hồ sơ: giá, năm thuộc tính căn và bốn chi tiết lần chào thành ô ngay trong ngăn, đáy là «Thôi» và «Lưu»; không còn hộp sửa giữa màn."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ lưu cả ba phần bằng một lần bấm «Lưu», cùng thành công hoặc cùng không; lỗi hiện dưới đúng ô, chữ đã gõ giữ nguyên, «Hoàn tác» lùi cả ba."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ hỏi «Bỏ thay đổi?» khi rời hồ sơ đang sửa mà còn ô đã đổi; không đổi gì thì rời ngay."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ ghi mười luật cho ô nhập (nhãn, bề rộng, chiều cao, chỉ đọc, gợi ý, thứ tự, không bắt buộc, lỗi, khổ 360, số kiểu Việt Nam), mỗi luật có phép đo trên màn, phá luật thì đỏ."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ nhập đúng một khối ô có gợi ý từ ReUI theo lựa chọn ở Hỏi-1, dùng cho ô mã căn của bản nháp."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ giữ xanh mọi bài cũ của hồ sơ căn ở dạng đọc, trừ bài về hai hộp sửa theo phần đã được thay."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không làm nội dung các ô của bản nháp và việc lưu căn mới trên máy chủ — đó là hàng 12; không thêm trên lưới, không «Thêm căn khác»."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi cách đổi trạng thái (hàng 3d), bấm ô và chuyển động ngăn (VP11-2), hay gom cài đặt về một chỗ."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không làm bản điện thoại một cuộn của luồng «Nạp tệp» — vùng của hàng 11a, 11b đang chạy song song."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không sửa trường riêng của sàn trong hồ sơ."
+    }
+  ],
+  "scope_plain": "Bốn việc để ngoài hàng này, đều có chủ ở hàng khác hoặc để sau:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Các trục dưới đây được quét lúc thiết kế để không sót trường hợp."
+    },
+    {
+      "i": 1,
+      "p": "Bảng trục: mỗi dòng một trục, giá trị đã phủ và tiêu chí đo nó."
+    },
+    {
+      "i": 2,
+      "p": "Mọi lối vào — nút đầu Bảng hàng, «Sửa», «Còn thiếu», mục ở Tuỳ chỉnh của sàn, lời mời khi trống — đều có tiêu chí (AC-1 nút đầu màn, AC-5 một Sửa, AC-2 Nạp tệp)."
+    },
+    {
+      "i": 3,
+      "p": "Ngăn ở năm dạng — đọc, bản nháp, đang sửa, căn khoá, vai không quyền — đều được đo (AC-3 bản nháp, AC-5 đang sửa, AC-10 bài cũ)."
+    },
+    {
+      "i": 4,
+      "p": "Mọi lối rời — Đóng, Esc, Trước/Sau, căn khác, «Thôi» — đo cả khi đã gõ và chưa gõ (AC-4 đóng nháp, AC-7 rời khi sửa)."
+    },
+    {
+      "i": 5,
+      "p": "Lưu được đo ở sáu ca: thành công, một ô sai, mất mạng, người khác lưu trước, căn của sàn khác, hoàn tác (AC-6 một lần lưu)."
+    },
+    {
+      "i": 6,
+      "p": "Cả bốn vai được đo cho nút, mục Nạp tệp và nút Sửa (AC-1, AC-2, AC-5)."
+    },
+    {
+      "i": 7,
+      "p": "Bốn khổ màn, sáng và tối (AC-1, AC-3, AC-8)."
+    },
+    {
+      "i": 8,
+      "p": "Mười luật ô nhập và ô có gợi ý (AC-8 mười luật, AC-9 khối gợi ý)."
+    },
+    {
+      "i": 9,
+      "p": "Hai ca «người khác lưu trước» và «căn của sàn khác» thuộc AC-6, đo trên cơ sở dữ liệu thật."
+    },
+    {
+      "i": 10,
+      "p": "Việc để sau hoặc không làm nằm ở phần Ngoài phạm vi."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Máy đã tự quyết rằng đầu Bảng hàng thật để trống trong lúc chờ hàng 12, mà bỏ sót lối giữ «Nạp tệp» tới lúc ấy. Đây là thứ tự ra mắt nên chuyển thành Hỏi-2 cho anh, khuyên giữ «Nạp tệp»."
+    },
+    {
+      "i": 1,
+      "p": "Hai bài chấm ảnh nói ngược nhau về đầu Bảng hàng thật. Đã tách: một bài chấm trang thử, một bài chấm trạng thái sửa trên màn thật."
+    },
+    {
+      "i": 2,
+      "p": "Chưa có bài trên trình duyệt cho mất mạng, lỗi dưới đúng ô và tải lại vẫn thấy. Đã thêm vào tiêu chí lưu và bài đo."
+    },
+    {
+      "i": 3,
+      "p": "Đường lưu mới chưa được chứng là vẫn chặn khi người khác lưu trước và vẫn tách các sàn. Đã thêm hai ca trên cơ sở dữ liệu thật."
+    },
+    {
+      "i": 4,
+      "p": "Tám trong mười luật ô nhập chưa từng được thấy đỏ. Đã thêm một lần phá cho mỗi luật, mỗi lần một thông báo riêng."
+    }
+  ]
+}

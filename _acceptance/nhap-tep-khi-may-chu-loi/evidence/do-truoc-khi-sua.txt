@@ -1,0 +1,69 @@
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d
+
+ ✓ tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > control: the list loads, the picker shows and no list error is said 487ms
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-1: a server error says so where the picker stands, with Thử lại, and the screen does not fall 71ms
+   → agents.map is not a function
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-1: a 200 whose body is not a list is a server error too 72ms
+   → agents.map is not a function
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-2: a dropped connection says the network is gone, not an empty list 115ms
+   → list agents failed: no alert: expected null to be truthy
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-3: Thử lại that works brings the picker back on the same step with the row skipped before, and Áp writes for the agent chosen 278ms
+   → agents.map is not a function
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-4: a retry that fails again says the new reason, and a second press while it runs sends nothing more 51ms
+   → agents.map is not a function
+ × tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại 71ms
+   → agents.map is not a function
+ ✓ tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-6: a list agent importing for itself never loads the list and sees no list error 59ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-1: a server error says so where the picker stands, with Thử lại, and the screen does not fall
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-1: a 200 whose body is not a list is a server error too
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-3: Thử lại that works brings the picker back on the same step with the row skipped before, and Áp writes for the agent chosen
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-4: a retry that fails again says the new reason, and a second press while it runs sends nothing more
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại
+TypeError: agents.map is not a function
+ ❯ ImportWizard src/modules/imports/ui/import-wizard.tsx:487:39
+    485|                         value={agent}
+    486|                         onValueChange={(v) => setAgent(v ? String(v) :…
+    487|                         items={agents.map((a) => ({ value: a.userId, l…
+       |                                       ^
+    488|                       >
+    489|                         <SelectTrigger
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+ ❯ performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.development.js:18094:35
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/nhap-tep-khi-may-chu-loi.test.tsx > nhap-tep-khi-may-chu-loi > AC-2: a dropped connection says the network is gone, not an empty list
+AssertionError: list agents failed: no alert: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/nhap-tep-khi-may-chu-loi.test.tsx:165:57
+    163|     mount();
+    164|     await toPreview(sent);
+    165|     expect(listAlert(), "list agents failed: no alert").toBeTruthy();
+       |                                                         ^
+    166|     expect(listAlert()?.textContent).toContain(C.agentsFailed(true));
+    167|     expect(picker(), "no empty picker while offline").toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 2 passed (8)
+   Start at  17:59:25
+   Duration  5.73s (import 35%, transform 22%, tests 22%, environment 20%)

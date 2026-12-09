@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { FieldKey } from "@/components/candidate/column-kind";
+import {
+  CONTENT_WIDTH_KINDS,
+  alignFor,
+  columnWidthCh,
+  type FieldKey,
+  type TypedColumn,
+} from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
@@ -15,9 +21,21 @@ import type { Listing } from "@/generated/ontology";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import type { ListingSaveDoor } from "../save-door";
+import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
+import {
+  GRID_ATTRIBUTES,
+  MORE_ATTRIBUTES,
+  attributeCellFields,
+  attributeCells,
+  attributeOfColumn,
+} from "./attribute-cells";
+import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribute-differs-mark";
+import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { samplePhotoSource } from "./photos/sample-source";
+import { PhotoSourceProvider } from "./photos/source";
 import type { SavedView } from "../saved-view";
 
 import {
@@ -32,6 +50,8 @@ import {
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
+import { recordInputFor } from "./sample-record";
+import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
@@ -39,11 +59,32 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import type { GeoNode } from "./geo-tree";
 import { useGeoPlace } from "./use-geo-place";
+import { openingFilters, readFilterAddress } from "./filter-address";
+import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
 /** The fee inclusion column is in the Cột menu, off until the person turns it on (row 19, Hỏi-3). */
 const HIDDEN_AT_FIRST = [FEE_INCLUSION_FIELD] as const;
+
+/**
+ * The unit attribute columns keep `roomCh` more for the catalog mark after their value (row 3h), so the mark never
+ * covers the value nor pushes it out. The grid fits a text column to its longest value, leaving no room for a mark, so
+ * floor and direction (variant B) show as choice-kind columns, whose width the screen sets; the grid frame is unchanged.
+ */
+function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
+  if (roomCh === 0) return columns;
+  return columns.map((c) => {
+    if (!attributeOfColumn(c.field)) return c;
+    const kind = CONTENT_WIDTH_KINDS.includes(c.kind) ? "select" : c.kind;
+    return {
+      ...c,
+      kind,
+      align: alignFor(kind),
+      widthCh: columnWidthCh(c.header, kind) + roomCh,
+    };
+  });
+}
 
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
@@ -57,6 +98,7 @@ export function InventoryGrid({
   reloadLabel,
   emptyLink,
   filters,
+  addressFilters,
   staleLinkNote,
   savedViews,
   openView,
@@ -71,6 +113,7 @@ export function InventoryGrid({
   noActivate,
   geoTree,
   detailWords,
+  unitAttributes,
 }: {
   title: string;
   headers: Readonly<Record<InventoryField, string>>;
@@ -90,6 +133,11 @@ export function InventoryGrid({
   emptyLink?: { lead: string; word: string; href: string };
   /** Column filters the grid opens with (a status shortcut, or the top-bar search of row 3f). */
   filters?: ColumnFilters;
+  /**
+   * The address's `filter=` values (row VP11-3, AC-7, AC-8), read once on this grid's own columns over `filters`; empty
+   * while a saved view is open.
+   */
+  addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
   /** The person's saved views (row 2c); null when their roles cannot save one. */
@@ -118,6 +166,16 @@ export function InventoryGrid({
   geoTree?: readonly GeoNode[];
   /** Row 3g (Hỏi-3 «lối C»): the four details as columns, edited on their cells; their words from the label table. */
   detailWords?: DetailColumnWords;
+  /**
+   * Row 3h: the listing's own unit attributes — their words, what the catalog says for each listing, the mark's look
+   * (`?mark=`) and whether floor, direction and sub type show as columns too (`?columns=five`, variant B).
+   */
+  unitAttributes?: {
+    words: UnitAttributeWords;
+    catalog: Readonly<Record<string, CatalogAttributes>>;
+    look?: MarkLook;
+    more?: boolean;
+  };
 }) {
   const router = useRouter();
   const permitted = usePermitted();
@@ -129,6 +187,8 @@ export function InventoryGrid({
     setCurrent(state);
   }
   const [realDoor] = useState(() => (live && !door ? httpSaveDoor() : undefined));
+  // Row 15: the record's photos come from /api/v1 when live, from the sample photos on the sample company.
+  const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
   const place = usePlaceChange();
   const [view, setView] = useState<GridView | null>(null);
   const saved = useMemo(() => (openView ? gridView(openView.view) : undefined), [openView]);
@@ -142,10 +202,15 @@ export function InventoryGrid({
     setChanged(changed && openHref ? { href: openHref, mark: copy?.changed ?? "" } : null);
   }, [changed, openHref, setChanged, copy]);
   useEffect(() => () => setChanged(null), [setChanged]);
-  const record = useMemo(
-    () => listingRecord(headers, fullRecord, askWords),
-    [headers, fullRecord, askWords],
-  );
+  // A new record opens as a draft in the same panel only once its save slot is filled (VP10-4, Hỏi-2).
+  const draftFilled = useDraftSaveFilled();
+  const record = useMemo(() => {
+    const opened = listingRecord(headers, recordInputFor(fullRecord, live), askWords);
+    const words = fullRecord?.draft;
+    return draftFilled && fullRecord && words
+      ? { ...opened, draft: () => listingDraftView(fullRecord.labels, words) }
+      : opened;
+  }, [headers, fullRecord, live, askWords, draftFilled]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   const staleSaid = useRef(false);
   useEffect(() => {
@@ -155,9 +220,30 @@ export function InventoryGrid({
   }, [staleLinkNote]);
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
   // new columns would draw the header cells, with the filter box being typed in, again.
+  const attrWords = unitAttributes?.words;
+  const more = unitAttributes?.more === true;
+  const look = unitAttributes?.look ?? "dot";
   const columns = useMemo(
-    () => inventoryColumns(headers, customColumns, feeHeaders, detailWords),
-    [headers, customColumns, feeHeaders, detailWords],
+    () =>
+      // Row 3h: a column of a fixed kind (area, count, choice) keeps room for the mark after its value, so the mark
+      // never covers the value; a text column (floor, direction) cuts a long value with an ellipsis instead.
+      withMarkRoom(
+        inventoryColumns(
+          headers,
+          customColumns,
+          feeHeaders,
+          detailWords,
+          more && attrWords
+            ? {
+                floor: attrWords.names.floor,
+                directionFaces: attrWords.names.directionFaces,
+                propertySubType: attrWords.names.propertySubType,
+              }
+            : undefined,
+        ),
+        attrWords ? MARK_ROOM_CH[look] : 0,
+      ),
+    [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
   );
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
@@ -165,32 +251,29 @@ export function InventoryGrid({
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
   const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
+  // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
+  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [unapplied, setUnapplied] = useState(fromAddress.dropped);
+  const [openedAt] = useState(place.reopened);
+  const [fromAddressFilters] = useState(() =>
+    openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
+  );
+  const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
+  const writeAddress = useFilterAddress({
+    columns,
+    view,
+    opening: initialFilters ?? {},
+    place: geo.place,
+    active: !openView,
+    held: geo.held,
+  });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
   const inclusionOf = useMemo(
     () => new Map((listings ?? []).map((l) => [l.id, l.feeInclusion])),
     [listings],
-  );
-  const phoneList = useMemo(
-    (): RegionPhoneList<GridRow> => ({
-      label: (row) => `${headers["Listing.unitNumber"]} ${String(row["Listing.unitNumber"] ?? "")}`,
-      card: (row) => {
-        const net = feeHeaders
-          ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
-          : null;
-        return (
-          <ListingCard
-            layout="row"
-            view={listingView(row, headers)}
-            priceLabel={headers["Listing.listPrice"]}
-            building={String(row["Listing.buildingName"] ?? "")}
-            net={net}
-          />
-        );
-      },
-    }),
-    [headers, feeHeaders, inclusionOf],
   );
   // The company's own fields whose cells edit by kind (row 3g): those the page gave a field kind.
   const customFields = useMemo(
@@ -210,15 +293,38 @@ export function InventoryGrid({
       ),
     [customColumns],
   );
-  // The four detail cells of each row, from the listing the row shows (row 3g).
+  // The four detail cells of each row, from the listing the row shows (row 3g), and its unit attributes (row 3h).
   const shownRows = useMemo(() => {
-    if (!detailWords || !listings) return rows;
+    if ((!detailWords && !unitAttributes) || !listings) return rows;
     const byId = new Map(listings.map((l) => [l.id, l]));
     return rows.map((row) => {
       const l = byId.get(row.id);
-      return l ? ({ ...row, ...detailCells(l, detailWords) } as GridRow) : row;
+      return l
+        ? ({
+            ...row,
+            ...(detailWords ? detailCells(l, detailWords) : {}),
+            ...(unitAttributes
+              ? attributeCells(l, unitAttributes.catalog[l.id], unitAttributes.words)
+              : {}),
+          } as GridRow)
+        : row;
     });
-  }, [rows, listings, detailWords]);
+  }, [rows, listings, detailWords, unitAttributes]);
+  // Row 3h: the attribute cells edited on the grid (area and bedrooms; with variant B the three more).
+  const attributeEdit = useMemo(
+    () =>
+      unitAttributes && listings
+        ? {
+            fields: attributeCellFields(
+              more ? [...GRID_ATTRIBUTES, ...MORE_ATTRIBUTES] : GRID_ATTRIBUTES,
+              unitAttributes.words,
+            ),
+            words: unitAttributes.words,
+            catalogOf: (id: string) => unitAttributes.catalog[id],
+          }
+        : undefined,
+    [unitAttributes, listings, more],
+  );
   const [detailsTick, setDetailsTick] = useState(0);
   const edit = useListingCellEdit({
     rows: shownRows,
@@ -234,82 +340,172 @@ export function InventoryGrid({
     detailWords,
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
     onSaved: () => setDetailsTick((n) => n + 1),
+    attributes: attributeEdit,
   });
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing } = edit;
+  const { writeListing, savedListing, refusalOf, revertAttribute } = edit;
+  // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
+  const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
+  /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
+  const differsOf = useCallback(
+    (row: GridRow, field: FieldKey) => {
+      const attribute = attributeOfColumn(field);
+      if (!attribute || !unitAttributes) return null;
+      const l = savedListing(row.id) ?? listingOf.get(row.id);
+      if (!l) return null;
+      const e = effectiveAttributes(l, unitAttributes.catalog[row.id])[attribute];
+      if (!e.differs || (e.source !== "Typed" && e.source !== "File")) return null;
+      return {
+        catalogShown: attributeText(unitAttributes.words, attribute, e.catalogValue),
+        sourceWord: unitAttributes.words.sources[e.source],
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick moves on with every saved write, so the marks read the listing as last saved
+    [unitAttributes, savedListing, listingOf, detailsTick],
+  );
+  const cellMark = useCallback(
+    (row: GridRow, field: FieldKey) => {
+      if (!unitAttributes || !attributeOfColumn(field)) return null;
+      const d = differsOf(row, field);
+      // Every cell of an attribute column keeps the mark's room, so the values of the column stay on one edge.
+      if (!d) return <AttributeDiffersMark.Room words={unitAttributes.words} />;
+      const may = listings !== undefined && permitted("updateListing", true);
+      const locked = row.locked?.[field];
+      return (
+        <AttributeDiffersMark
+          inGrid
+          words={unitAttributes.words}
+          catalogShown={d.catalogShown}
+          sourceWord={d.sourceWord}
+          onRevert={may && !locked ? () => revertAttribute(row.id, field) : undefined}
+          lockedReason={may ? locked : undefined}
+        />
+      );
+    },
+    [differsOf, unitAttributes, listings, permitted, revertAttribute],
+  );
+  // Row 3h: the phone card marks a differing value too, with the dot as a sign only (the card is the record's link).
+  const cardMark = useCallback(
+    (row: GridRow, field: FieldKey) => {
+      const d = differsOf(row, field);
+      return d && unitAttributes ? (
+        <AttributeDiffersMark still words={unitAttributes.words} catalogShown={d.catalogShown} />
+      ) : null;
+    },
+    [differsOf, unitAttributes],
+  );
+  const phoneList = useMemo(
+    (): RegionPhoneList<GridRow> => ({
+      label: (row) => `${headers["Listing.unitNumber"]} ${String(row["Listing.unitNumber"] ?? "")}`,
+      card: (row) => {
+        const net = feeHeaders
+          ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
+          : null;
+        return (
+          <ListingCard
+            layout="row"
+            view={listingView(row, headers)}
+            priceLabel={headers["Listing.listPrice"]}
+            building={String(row["Listing.buildingName"] ?? "")}
+            net={net}
+            factMark={(field) => cardMark(row, field)}
+          />
+        );
+      },
+    }),
+    [headers, feeHeaders, inclusionOf, cardMark],
+  );
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
       listings && editLabels
         ? {
             write: writeListing,
             saved: savedListing,
+            refusal: refusalOf,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
+            editLabels,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, detailsTick],
+    [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
     current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
   return (
-    <DetailsEditProvider api={detailsApi}>
-      {edit.dialogs}
-      <DataRegion
-        // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-        key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
-        title={title}
-        columns={columns}
-        rows={shown}
-        status={status}
-        onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
-        record={record}
-        emptyWhy={emptyWhy}
-        initialFilters={filters}
-        initialView={geo.view ?? saved}
-        hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-        onViewChange={setView}
-        action={
-          savedViews && copy
-            ? {
-                allowed: true,
-                node: (
-                  <SaveViewButtons
-                    current={view}
-                    open={openView ?? null}
-                    changed={changed}
-                    taken={savedViews.map((v) => v.name)}
-                    copy={copy}
-                  />
-                ),
-              }
-            : undefined
-        }
-        groupBy={INVENTORY_GROUP_BY}
-        emptyAction={
-          // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
-          emptyLink && permitted("importListings") ? (
-            <PermittedAction action="importListings">
-              <p data-slot="empty-link" className="text-sm text-muted-foreground">
-                {emptyLink.lead}{" "}
-                <Link
-                  href={emptyLink.href}
-                  className="font-medium text-foreground underline underline-offset-4"
-                >
-                  {emptyLink.word}
-                </Link>
-                .
-              </p>
-            </PermittedAction>
-          ) : (
-            <Button variant="outline" onClick={() => router.refresh()}>
-              {reloadLabel}
-            </Button>
-          )
-        }
-        cellEdit={edit.cellEdit}
-        phoneList={phoneList}
-      />
-    </DetailsEditProvider>
+    <MarkLookProvider value={look}>
+      <PhotoSourceProvider source={photoSource}>
+        <DetailsEditProvider api={detailsApi}>
+          {edit.dialogs}
+          <DataRegion
+            // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
+            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+            title={title}
+            columns={columns}
+            rows={shown}
+            status={status}
+            onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
+            record={record}
+            emptyWhy={emptyWhy}
+            initialFilters={initialFilters}
+            initialView={geo.view ?? saved}
+            hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
+            onViewChange={setView}
+            unappliedFromAddress={
+              unapplied > 0
+                ? {
+                    count: unapplied,
+                    onRemove: () => {
+                      setUnapplied(0);
+                      writeAddress();
+                    },
+                  }
+                : undefined
+            }
+            action={
+              savedViews && copy
+                ? {
+                    allowed: true,
+                    node: (
+                      <SaveViewButtons
+                        current={view}
+                        open={openView ?? null}
+                        changed={changed}
+                        taken={savedViews.map((v) => v.name)}
+                        copy={copy}
+                      />
+                    ),
+                  }
+                : undefined
+            }
+            groupBy={INVENTORY_GROUP_BY}
+            emptyAction={
+              // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
+              emptyLink && permitted("importListings") ? (
+                <PermittedAction action="importListings">
+                  <p data-slot="empty-link" className="text-sm text-muted-foreground">
+                    {emptyLink.lead}{" "}
+                    <Link
+                      href={emptyLink.href}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      {emptyLink.word}
+                    </Link>
+                    .
+                  </p>
+                </PermittedAction>
+              ) : (
+                <Button variant="outline" onClick={() => router.refresh()}>
+                  {reloadLabel}
+                </Button>
+              )
+            }
+            cellEdit={edit.cellEdit}
+            phoneList={phoneList}
+            cellMark={unitAttributes ? cellMark : undefined}
+          />
+        </DetailsEditProvider>
+      </PhotoSourceProvider>
+    </MarkLookProvider>
   );
 }

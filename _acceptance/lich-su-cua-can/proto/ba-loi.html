@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lịch sử của căn — ba lối</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0} ol{list-style:none}
+  .bg-neutral-100{background:#f5f5f5}.p-6{padding:24px}.p-4{padding:16px}.text-lg{font-size:18px}.font-semibold{font-weight:600}.font-medium{font-weight:500}
+  .mb-1{margin-bottom:4px}.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.my-1{margin:4px 0}
+  .pb-3{padding-bottom:12px}.pb-4{padding-bottom:16px}.pt-1\.5{padding-top:6px}.py-1\.5{padding:6px 0}.px-2{padding-left:8px;padding-right:8px}.py-1{padding-top:4px;padding-bottom:4px}
+  .text-sm{font-size:14px;line-height:20px}.text-xs{font-size:12px;line-height:16px}.text-\[11px\]{font-size:11px}.uppercase{text-transform:uppercase}.tracking-wide{letter-spacing:.03em}
+  .text-neutral-600{color:#525252}.text-neutral-700{color:#404040}.flex{display:flex}.flex-wrap{flex-wrap:wrap}.flex-col{flex-direction:column}.flex-1{flex:1}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-between{justify-content:space-between}
+  .gap-3{gap:12px}.gap-6{gap:24px}.min-w-0{min-width:0}.shrink-0{flex-shrink:0}.block{display:block}.tabular-nums{font-variant-numeric:tabular-nums}.border-b{border-bottom:1px solid var(--border)}.rounded-md{border-radius:6px}
+  button{background:none;border:1px solid var(--border);color:var(--fg);cursor:pointer;font:inherit}
+
+  :root { --bg:#fff; --fg:#0a0a0a; --muted:#f5f5f5; --mfg:#525252; --border:#e5e5e5; --primary:#1d4ed8; }
+  .dark { --bg:#141414; --fg:#fafafa; --muted:#262626; --mfg:#a3a3a3; --border:#2e2e2e; --primary:#60a5fa; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+  .panel { background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:12px; }
+  .mfg { color:var(--mfg); } .bd { border-color:var(--border); } .mut { background:var(--muted); }
+  .node { width:24px; height:24px; border-radius:9999px; display:flex; align-items:center; justify-content:center; background:var(--fg); color:var(--bg); }
+  .node svg { width:13px; height:13px; }
+  .line { width:1px; background:var(--border); }
+  .dot { width:8px; height:8px; border-radius:9999px; }
+</style>
+</head>
+<body class="bg-neutral-100 p-6">
+<h1 class="text-lg font-semibold mb-1">Hàng 3c · Lịch sử của căn — ba lối dáng (Hỏi-1)</h1>
+<p class="text-sm text-neutral-600 mb-4">Cùng một lần chào (căn A-1203), cùng sáu việc, đặt ở mục cuối ngăn hồ sơ rộng 420 px. Dữ liệu mẫu, vai thay cho tên người.</p>
+<div id="grid" class="flex flex-wrap gap-6 items-start"></div>
+<script>
+const ICON = {
+  Created: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  PriceChanged: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  StatusChanged: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-6 4 4 6-6"/></svg>',
+  DetailsChanged: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  OwnerConfirmed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>',
+};
+const DOT = { Created:'#737373', PriceChanged:'#1d4ed8', StatusChanged:'#c026d3', DetailsChanged:'#d97706', OwnerConfirmed:'#16a34a' };
+const EV = [
+  { k:'OwnerConfirmed', viec:'Xác nhận với chủ nhà', ct:null, ai:'Bạn', luc:'28/11/2026 16:05' },
+  { k:'StatusChanged', viec:'Đổi trạng thái', ct:'Đang bán → Đang giao dịch', ai:'Trưởng nhóm', luc:'27/11/2026 10:12' },
+  { k:'PriceChanged', viec:'Đổi giá', ct:'2,1 tỷ → 2,05 tỷ', ai:'Bạn', luc:'25/11/2026 09:40' },
+  { k:'DetailsChanged', viec:'Đổi thông tin', ct:'Nội thất: Cơ bản → Đầy đủ · Diện tích: 68 → 70,5 m² (sàn gõ)', ai:'Đầu chủ', luc:'20/11/2026 14:31' },
+  { k:'StatusChanged', viec:'Đổi trạng thái', ct:'Chưa đủ để rao → Đang bán', ai:'Đầu chủ', luc:'18/11/2026 08:02' },
+  { k:'Created', viec:'Tạo lần chào', ct:'Từ tệp «Quỹ hàng T11.xlsx»', ai:'Đầu chủ', luc:'17/11/2026 15:20' },
+];
+function head(t){ return `<div class="flex items-center justify-between mb-3"><h3 class="text-sm font-semibold">${t}</h3></div>`; }
+function more(n, open){ return n>3 ? `<button class="mt-3 text-sm font-medium rounded-md px-2 py-1 hover:mut" onclick="this.closest('[data-v]').dataset.open=${open?'0':'1'};draw()">${open?'Thu gọn':'Xem cả '+n+' việc'}</button>` : ''; }
+function A(list){ return list.map((e,i)=>`<li class="flex gap-3"><div class="flex flex-col items-center"><span class="node">${ICON[e.k]}</span>${i<list.length-1?'<span class="line flex-1 my-1"></span>':''}</div><div class="pb-4 min-w-0"><div class="text-sm font-medium">${e.viec}</div>${e.ct?`<div class="text-sm mfg">${e.ct}</div>`:''}<div class="text-xs mfg mt-1">${e.ai} · ${e.luc}</div></div></li>`).join(''); }
+function B(list){ return list.map((e,i)=>`<li class="flex gap-3"><div class="flex flex-col items-center pt-1.5"><span class="dot" style="background:${DOT[e.k]}"></span>${i<list.length-1?'<span class="line flex-1 my-1"></span>':''}</div><div class="pb-3 min-w-0"><div class="text-[11px] uppercase tracking-wide mfg">${e.luc} · ${e.ai}</div><div class="text-sm"><span class="mfg">${e.viec}</span>${e.ct?' '+e.ct:''}</div></div></li>`).join(''); }
+function C(list){ return list.map(e=>`<li class="flex items-baseline justify-between gap-3 py-1.5"><span class="min-w-0 text-sm">${e.viec}${e.ct?`<span class="mfg"> · ${e.ct}</span>`:''}<span class="block text-xs mfg">${e.ai}</span></span><span class="shrink-0 text-xs mfg tabular-nums">${e.luc}</span></li>`).join(''); }
+const V = [
+  { id:'A', ten:'Lối A · c-timeline-4 — biểu tượng theo loại việc (khuyên)', f:A, w:420 },
+  { id:'B', ten:'Lối B · c-timeline-7 — chấm màu, một câu', f:B, w:420 },
+  { id:'C', ten:'Lối C · danh sách không đường kẻ (như Quỹ hàng)', f:C, w:420 },
+  { id:'A360', ten:'Lối A trên điện thoại 360 — gọn ba việc', f:A, w:360, phone:true },
+  { id:'Atoi', ten:'Lối A nền tối', f:A, w:420, dark:true },
+];
+const state = {};
+function draw(){
+  document.getElementById('grid').innerHTML = V.map(v=>{
+    const open = state[v.id]==='1'; const list = v.phone && !open ? EV.slice(0,3) : EV;
+    return `<figure><figcaption class="text-xs font-medium text-neutral-700 mb-2">${v.ten}</figcaption>
+      <section data-v="${v.id}" data-open="${open?1:0}" class="panel p-4 ${v.dark?'dark':''}" style="width:${v.w}px">
+        <div class="text-xs mfg mb-3 pb-3 border-b bd">… mục «Các lần chào của căn» ở trên …</div>
+        ${head('Lịch sử')}<ol>${v.f(list)}</ol>${v.phone?more(EV.length,open):''}
+        <p class="text-xs mfg mt-2">Việc trước ngày 29/11/2026 chưa được ghi.</p>
+      </section></figure>`;
+  }).join('');
+  document.querySelectorAll('[data-v]').forEach(s=>s.querySelector('button')?.addEventListener('click',()=>{state[s.dataset.v]= s.dataset.open==='1'?'0':'1';draw();}));
+}
+draw();
+</script>
+</body>
+</html>

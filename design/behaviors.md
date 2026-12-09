@@ -10,17 +10,18 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Bề rộng cột:** `max(độ dài nhãn, độ dài mẫu của kiểu) × 1ch + đệm hai bên`; cột `text`, `person` thay độ dài mẫu bằng chuỗi dài nhất vùng đang giữ, không quá độ dài đọc của kiểu, cộng 1ch dư
 - **Mật độ bảng:** Tổng bề rộng tối thiểu vượt vùng nội dung thì dày (`h-8`, `text-sm`), không thì thường (`h-12`, `text-base`)
 - **Mở hồ sơ cạnh bảng:** Có địa chỉ riêng; Esc đóng và trả tiêu điểm về dòng cũ; trên điện thoại mở toàn màn; từ 768 px là ngăn nổi bên phải rộng khoảng hai phần năm, từ ngay dưới thanh trên App Shell tới đáy, sát mép phải, nổi trên nội dung (nền lớp nổi, viền trái, bóng), không khoá bảng (quyết định 0024; chủ kho 2026-11-27 «Chốt cả bốn», thay cách hàng 3a đặt ngăn dưới thanh công cụ của vùng); khi ngăn nổi, thanh công cụ của vùng dừng cách ngăn 16 px; khi ngăn mở cạnh lưới, nổi hay ghim, nút của thanh công cụ chỉ còn hình, có tên đọc và chữ gợi ý (ghim: chủ kho 2026-11-27, Cổng Phạm vi khung-luoi-va-ngan-chi-tiet, Hỏi-7); đầu hồ sơ một dòng ở mọi khổ — tên bên trái, góc phải trên Chép đường dẫn, Ghim, Trước, Sau, Đóng, chỉ hình, có tên đọc và chữ gợi ý (chủ kho 2026-11-27 «Chốt một dòng», thay hai dòng của hàng 3e); lưới cao khít màn, đáy cách vùng làm việc 16 px, cột thứ hai không làm trang cuộn thừa (chủ kho 2026-11-27); nút Ghim (khi vùng làm việc từ 800 px) biến ngăn thành cột cạnh bảng, bảng nhường chỗ, vạch chia kéo được 320 px tới ba phần năm, ghim và độ rộng nhớ bằng cookie (hàng 3a, quyết định 0031)
-- **Chia trang:** Không chia trang: lưới cuộn liền một mạch (bảng cuộn ảo ReUI), tiêu đề đứng yên khi cuộn dọc, cột số dòng và hai cột đầu đứng yên khi cuộn ngang; chân bảng ghi số dòng (chốt ở Bảng hàng, «đọc như Sheet»)
+- **Thân hồ sơ căn:** Mỗi điều nói một lần: đầu hồ sơ có mã căn · toà; thân mở bằng trạng thái bên trái, giá bên phải ở mọi khổ, rồi «dự án · loại hình»; thuộc tính căn chỉ ở mục căn. Đủ thông tin thì một dòng có dấu tích; thiếu thì giữ thanh và số, tên phần thiếu bấm được (nhảy tới dòng ấy, mở «Sửa» của mục chứa nó), giá trị thiếu ghi «Chưa có» với chấm cảnh báo trước nhãn. Quá 14 ngày chưa xác nhận với chủ nhà thì thêm dòng cảnh báo. Cột nhãn cố định (96 px trên điện thoại, 112 px từ 768 px); lần chào đang xem ghi «đang xem», lần khác là đường dẫn có mũi tên; dưới 360 px mỗi lần hai dòng đều nhau (hàng 3h; chủ kho 2026-11-27 «Duyệt cả bốn nhóm»)
+- **Chia trang:** Không chia trang: lưới cuộn liền một mạch (bảng cuộn ảo ReUI), tiêu đề đứng yên khi cuộn dọc, cột số dòng và hai cột đầu đứng yên khi cuộn ngang; vùng hẹp có cột «…» thì chỉ cột số dòng và cột đầu đứng yên, và cột số dòng, cột đầu cùng «…» chiếm không quá 70 % bề ngang (cột đầu không hẹp hơn tiêu đề và nút sắp xếp của nó, chữ dài cắt bằng «…»), để cột trượt dưới chúng còn chỗ đọc (hàng 13a, giám sát G-0712-60); chân bảng ghi số dòng (chốt ở Bảng hàng, «đọc như Sheet»)
 - **Tiêu điểm:** Hàng và cột dính không che ô đang chọn
 - **Đăng nhập:** Dán được mã, cho trình quản lý mật khẩu điền
 - **Kênh thông báo:** Lỗi của một ô hay trường báo tại chỗ; kết quả thao tác báo bằng toast, đảo được thì có hoàn tác; sự cố của cả màn báo bằng băng trên màn
 - **Giao diện:** Có sáng và tối, mặc định theo thiết bị, người dùng đổi được; cả hai phải đạt kiểm tương phản
-- **Điều hướng điện thoại:** Thanh bên thu gọn; chưa có thanh dưới; Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
+- **Điều hướng điện thoại:** Dưới 768 px thanh bên vào ngăn mở từ nút trình đơn ở thanh trên, ngăn có nút × «Đóng»; thanh dưới khít đáy màn giữ Hôm nay, Bảng hàng, Đã gửi khi vai mở chúng, rồi Tài khoản, mỗi mục cao 44 px, ẩn khi hồ sơ hay luồng phủ cả màn và hiện lại khi đóng (decision:navigation-in-frame, decision:way-back); Lưới thành danh sách thẻ (mục «Danh sách thẻ điện thoại»)
 - **Ô không sửa được:** Không có quyền thì hiện như chữ thường; tạm khoá thì nói lý do khi rê và cho trình đọc màn hình, không vẽ ổ khoá vì mọi khoá trên lưới do trạng thái của dòng, mà dòng đã hiện trạng thái (chủ kho 2026-11-27 «Duyệt cả ba lối A»)
 - **Hành động nguy hiểm:** Câu xác nhận nói rõ việc sẽ xảy ra, nút mang đúng động từ đó
 - **Phím trong lưới:** Bấm ô là chọn ô; mũi tên, Tab, Home, End, Ctrl+Home/End, PageUp/Down đi ô, Shift mở rộng vùng, Esc bỏ vùng; Enter trên ô sửa được mở sửa, trên ô khác mở hồ sơ của dòng, màn không có hồ sơ thì đi xuống; phím cách mở hồ sơ của dòng ở mọi ô, đang sửa thì gõ dấu cách (như Airtable; chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1, thay luật của hàng 2a và 4); F2 hay gõ mở sửa ô sửa được, đóng khung thì tiêu điểm về ô vừa sửa (hàng 4)
 - **Chép vùng:** Ctrl+C (Cmd+C) chép chữ đang hiện của vùng ô, tách tab, không tiêu đề, không cột số dòng
-- **Lọc từng cột:** Hàng ô lọc luôn hiện dưới mỗi tiêu đề theo kiểu cột (hàng 2e, không nút bật tắt): chữ chứa không dấu, giá trị chọn nhiều, số theo luật (`<=5`, `2-5`, hoặc, và; giá theo tỷ), ngày theo số ngày đã qua; các ô cộng dồn; luật sai báo ở ô, không lọc
+- **Lọc từng cột:** Hàng ô lọc luôn hiện dưới mỗi tiêu đề theo kiểu cột (hàng 2e, không nút bật tắt): chữ chứa không dấu, giá trị chọn nhiều, số theo luật (`<=5`, `2-5`, hoặc, và; giá theo tỷ với tin bán, theo triệu với tin thuê, tính cả hai đầu), ngày theo số ngày đã qua; các ô cộng dồn; luật sai báo ở ô, không lọc. Bộ lọc đang bật hiện ở dải «Đang lọc:» dưới thanh công cụ, mỗi bộ lọc một chip «<Tên cột>: <lời>» bỏ được, «Xoá tất cả» ở cuối; tiêu đề cột đang lọc có dấu phễu nhỏ màu chính; «Xoá tất cả» (và «Xoá lọc» của khung không khớp) xoá ô lọc và trạng thái, giữ nơi đang chọn ở cột thứ hai, góc nhìn, sắp xếp, nhóm, cột ẩn; trên Bảng hàng mọi bộ lọc vào đường dẫn tại chỗ (`status=`, `place=`, `filter=<trường>:<giá trị>`), trừ khi đang mở góc nhìn đã lưu, và lọc cột kiểu người không bao giờ vào đường dẫn (hàng VP11-3)
 - **Sắp xếp:** Bấm tiêu đề mở menu Tăng dần, Giảm dần, Ghim; một cột một lúc; ô trống luôn cuối; trạng thái theo thứ tự trạng thái
 - **Nhóm dòng:** Màn khai trường được nhóm; nút «Nhóm theo …» bật tắt, dòng nhóm có nút gập, tên, số dòng; số dòng đếm liền qua nhóm
 - **Ẩn hiện cột:** Nút «Cột» tắt bật từng cột, trừ cột đầu
@@ -28,7 +29,8 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Danh sách thẻ điện thoại:** Dưới 768 px thân vùng Lưới của màn có khai thẻ (Bảng hàng) là danh sách thẻ dùng trọn bề ngang, không khung; từ 768 là bảng. Một hàng công cụ dính dưới thanh trên: số dòng; Lọc (kèm số ô đang lọc), Nhóm theo …, «…» chứa việc của vùng. Ngăn Lọc mở từ đáy: «Sắp theo» trước, rồi ô lọc của từng cột; lọc đang chạy hiện thành chip bỏ được từng cái. Chạm thẻ mở hồ sơ toàn màn; đóng hay lùi giữ chỗ đang cuộn và trả tiêu điểm về thẻ. Không sửa trên thẻ; «…» của từng dòng (khuôn 9e) đứng cuối thẻ (hàng 2b)
 - **Lối tắt trạng thái:** Cột thứ hai mở Bảng hàng đã lọc `?status=<trạng thái>`; một thứ tự trạng thái cho mọi nơi (thứ tự nhãn)
 - **Theo địa lý:** Cột thứ hai của Bảng hàng có mỗi dự án một nhóm (hàng 2d): «Tất cả», phân khu lồng toà, toà; không số. Bấm một nơi chỉ thay lọc Dự án, Toà (danh sách tên khớp trọn: «Park 1» không lấy «Park 10»; chữ gõ tay vẫn chứa chữ), giữ lọc khác; địa chỉ ghi `?place=<nơi>` khi lọc Dự án, Toà lọc ra đúng tập dòng của một nơi, và nơi ấy sáng; giữa hai mục cùng khớp địa chỉ, mục sau sáng
-- **Chữ mở trong ô:** Trong Lưới, chữ là đường mở (mã căn) mở hồ sơ bằng một cú bấm; phần còn lại của ô chỉ chọn ô như Sheet; Enter trên ô mã căn đang chọn cũng mở, phím cách mở từ mọi ô (chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1); chữ mở không là chỗ dừng Tab; đóng hồ sơ thì tiêu điểm về chữ mở, ô của nó là ô đang chọn và phím mũi tên chạy tiếp (phân xử D-1211-19)
+- **Chữ mở trong ô:** Trong Lưới, chữ là đường mở (mã căn) mở hồ sơ bằng một cú bấm; phần còn lại của ô chỉ chọn ô như Sheet; Enter trên ô mã căn đang chọn cũng mở, phím cách mở từ mọi ô (chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1); chữ mở không là chỗ dừng Tab; đóng hồ sơ thì tiêu điểm về chữ mở, ô của nó là ô đang chọn và phím mũi tên chạy tiếp (phân xử D-1211-19); mã căn là một liên kết thật tới chính trang đang xem cộng căn ấy: bấm thường mở hồ sơ tại chỗ, ⌘/Ctrl-bấm hay bấm giữa mở thẻ mới; nút mở hồ sơ ở ô số thứ tự hiện khi rê dòng (máy không rê được: ở dòng đang chọn), tên và chữ gợi ý «Mở hồ sơ (phím cách)» (hàng VP11-2, chủ kho 2026-12-04 «Chọn ô (lối A)», Cổng Phạm vi 2026-12-05 Hỏi-2)
+- **Hồ sơ đi theo dòng chọn:** Trong Lưới, khi hồ sơ đang mở, chọn một ô của dòng khác (bấm, mũi tên, Home/End, PageUp/Down) thì hồ sơ chuyển sang dòng ấy và địa chỉ đổi tại chỗ, nên Lùi đóng hồ sơ; dòng nhóm, ô khác trên chính dòng đang mở, Tab (đi dọc dòng) và vùng Shift (ô gốc đứng yên) giữ hồ sơ ở lại; đang gõ dở thì hỏi «Bỏ thay đổi?», «Ở lại» trả ô chọn về dòng đang mở; dòng đang mở tô màu nhấn với vạch màu chính ở mép trái, «Sau» và «Trước» đưa dòng tô và ô chọn theo, cuộn dòng vào vùng nhìn. Chuyển động: hồ sơ mở mờ dần và trượt 8 px từ phải trong 200 ms theo đường cong ReUI, đóng mờ đi trong 150 ms, đổi căn thì khung đứng yên, thân hiện dần 150 ms dịch 8 px theo hướng đi; người tắt chuyển động chỉ thấy mờ; điện thoại chỉ mờ (hàng VP11-2, chủ kho 2026-12-04 «Chọn ô (lối A)» và chuyển động lối A)
 - **Bộ nút theo quyền:** Mỗi nút thao tác đi qua `PermittedAction` và hiện theo bảng quyền; không quyền thì không có nút; chỗ đặt và thứ tự ở mục «Bộ nút theo quyền» dưới đây
 
 ## Bộ nút theo quyền
@@ -65,10 +67,30 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
      đỏ, qua hộp xác nhận.
   3. «…» luôn hiện, không chỉ khi rê chuột; tên đọc «Việc với <tên bản ghi>» (ví dụ «Việc với căn 0905»).
      Hệ quả: «Đổi vai» của Thành viên hiện thẳng; hàng công cụ điện thoại của Bảng hàng hiện thẳng «Lưu góc nhìn» thay «…».
+- **Mười luật nút** (chủ kho 2026-11-27, Cổng Phạm vi VP10 lát 1, «duyệt», nhận cả mười khuyến nghị; nguyên văn từng câu
+  trong «…» chép từ sổ `_acceptance/khung-luoi-va-ngan-chi-tiet/decisions.jsonl` dòng `d-20261127T090502Z-29`):
+  1. «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng». Trong ngăn hồ sơ, nút chính là nút đáy; nút đầu phần là nút
+     viền.
+  2. «"động từ đúng việc + danh từ", giữ "Mời người"» — chữ của nút thêm.
+  3. «nút thêm cuối hàng đầu trang trên điện thoại» (dựng ở lát 3).
+  4. «ghi năm chỗ ngoài mô hình vào bản đồ chỗ đặt, thanh chọn nhiều dòng sau MVP»: chân hộp thoại, thông báo có nút,
+     trạng thái trống và lỗi, tiêu đề cột, thanh trên.
+  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (dựng ở lát 3 cho mọi nút lưu; nút khe của hồ sơ căn đã theo).
+  6. «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau» — mở ngăn hồ sơ căn thì tiêu điểm vào tên căn.
+  7. «chỉ hình cả khi ngăn ghim, dựng ở lát 1» — nút của thanh công cụ khi ngăn ghim (đã dựng ở lát 1).
+  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  10. «nhận nút đóng ở góc vào kho, làm tay» — nút đóng ở góc của hộp thoại và ngăn đáy, đọc «Đóng» (đã dựng ở lát 1).
+- **Nút đầu phần trên điện thoại** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt», lối X): dưới 768 px, đầu phần
+  có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px; một nút thì giữ cạnh tên. Đếm số nút, không xét
+  chữ có vừa hay không.
+- **Khuôn hồ sơ căn** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt»): thứ tự mười phần, chỗ của từng hàng và
+  luật nút của hồ sơ căn ở `design/patterns/ho-so-can.md`; quyết định 0061.
 - Thanh dính đáy hồ sơ (D, hàng 3e, giám sát G-1311-38): chỗ đặt thứ năm, ngoài vùng cuộn của thân, chứa đúng MỘT nút — bước
   kế với một con người («Hỏi đầu chủ» cho người không giữ căn; «Ghi cuộc gọi» của người giữ căn là hàng 14). Không phải thanh
-  công cụ. Không có nút thì không có thanh. Căn chưa ai giữ thì nút tắt và chữ nút nói vì sao — trạng thái của căn, không phải
-  quyền, nên không trái luật «không có nút mờ».
+  công cụ. Không có nút thì không có thanh. Căn chưa ai giữ, đã bán hay ngừng hẳn thì chỗ nút là một dòng chữ nhạt nói vì sao
+  («Căn chưa có đầu chủ giữ», «Căn đã bán, không hỏi đầu chủ»), không nút mờ (hàng 3h, C2 «Theo luật mới»; câu 2 của chuẩn nút
+  dùng chung).
 - Nút gửi tin cho người khác chỉ soạn tin rồi mở bảng chia sẻ của máy (`src/lib/share`); máy không có thì chép và báo; không
   lời gọi mạng nào (SP-3).
 - Trong mọi «…»: việc thường trước, việc xoá sau cùng, tách bằng một vạch, chữ đỏ. Vai đang xem không có việc nào ở chỗ ấy
@@ -76,7 +98,10 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
 - Chữ trên nút là động từ thường kèm danh từ (H1): «Sửa», «Xoá căn», «Xoá liên hệ», «Gộp với liên hệ khác…», «Xoá tên và số
   theo yêu cầu». «Xoá» là gỡ khỏi danh sách và giữ dấu vết ai xoá, lúc nào (quyết định 0016, sửa ngày 2026-11-12).
 - Việc xoá luôn qua hộp xác nhận ngắn (X1) của `useChange`: tiêu đề hỏi đúng việc, một câu nói việc sẽ xảy ra, tiêu điểm đầu ở
-  nút huỷ, Esc là huỷ, nút xác nhận mang đúng động từ và danh từ; huỷ không gửi gì.
+  nút huỷ, Esc là huỷ, nút xác nhận mang đúng động từ và danh từ; huỷ không gửi gì. Nút xác nhận giữ kiểu
+  mặc định: cờ `danger` của `useChange` có sẵn nhưng chưa bật, vì kiểu nút đỏ của bộ nút chưa đạt tương phản 4,5:1 (hàng
+  13a, giám sát G-0712-43; nợ thiết kế chờ chủ kho ở Cổng Bằng chứng).
+- Ngoại lệ: «Xoá ảnh» của phần «Hình ảnh» làm ngay kèm «Hoàn tác», byte giữ 30 ngày (Hỏi-8 hàng 15).
 - Phạm vi «của tôi» trên bản ghi của người khác: ẩn nút (O1). Vai không có ô: không thấy nút. Không có nút mờ.
 - Máy chủ trả 403 cho một việc người đã bấm (bảng quyền hay vai vừa đổi): câu riêng «Không đủ quyền làm việc này. Tải lại
   trang để thấy đúng các nút.», khác câu lỗi chung; đóng hộp thì trang làm mới để bộ nút theo bảng quyền mới.
@@ -85,20 +110,50 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   `PermittedAction` đúng thao tác, khi khai tên thao tác không có trong bảng, hay khi `src/app` viết cứng tên vai.
 - Bảng vai × màn tới cấp nút sinh từ bảng quyền: `design/role-screen-buttons.md`, ngoài git, `make test` sinh lại trước bài kiểm.
 
+## Trường
+
+Mười luật cho mọi ô nhập trong ngăn hồ sơ và trong hộp, để tạo mới, sửa và đọc cùng một khuôn (VP10-4; chủ kho «Nhận» bản
+rà khuôn bản nháp và mười luật ngày 2026-11-29, T5 bản sửa, G-2911-112; mở rộng sang trạng thái sửa ngày 2026-12-04, lối
+A). Trong ngăn, một dòng nhãn–giá trị là `RecordField` (`src/components/candidate/record-field.tsx`), chỗ duy nhất của T1–T3,
+T8, T9. Mỗi luật có một ca đo trên màn đã vẽ — bản nháp ở trang thử, trạng thái sửa ở bản thật — ở 360, 414, 1024 và 1440,
+đỏ khi phá luật trên bản sao; tên ca là tên bài trong `tests/e2e/khuon-tao-moi.spec.ts` hay `tests/e2e/sua-ca-ho-so.spec.ts`.
+
+- **T1 — Nhãn theo khung.** Trong ngăn hồ sơ (đọc, nháp, sửa) nhãn đứng bên trái ô, trong một cột cố định thẳng cột nhãn
+  của hồ sơ đọc: 96 px dưới 768 px, 112 px từ 768 px. Trong hộp thoại nhãn đứng trên ô. Ca đo: «T1 · nhãn trái thẳng cột»
+- **T2 — Bề rộng.** Ô nhập rộng bằng cột giá trị, tức phần còn lại của dòng sau cột nhãn; không ô nào ngắn theo độ dài của
+  giá trị mẫu. Ca đo: «T2 · ô rộng bằng cột giá trị»
+- **T3 — Chiều cao.** Mọi ô của một khung cao bằng nhau: 36 px từ 768 px, 44 px dưới 768 px; ô chữ, ô chọn và ô có gợi ý
+  cùng một chiều cao. Ca đo: «T3 · ô cao bằng nhau»
+- **T4 — Trường chỉ đọc.** Trường người không đổi được (Toà, Dự án, Loại căn khi sửa) hiện như chữ đọc của hồ sơ, không có
+  ô nhập, không ô mờ. Ca đo: «T4 · trường chỉ đọc là chữ»
+- **T5 — Ô có gợi ý.** Ô có gợi ý trông như mọi ô nhập; danh sách gợi ý là lớp nổi bám ngay dưới ô, ngoài thân ngăn, không
+  đẩy dòng dưới xuống; gợi ý theo nhóm có tiêu đề nhóm («Có phải căn này?»). Khối duy nhất: Autocomplete của ReUI
+  (`src/components/reui/autocomplete.tsx`, sổ `design/intake/o-co-goi-y.yaml`). Ca đo: «T5 · gợi ý là lớp nổi bám ô»
+- **T6 — Thứ tự.** Các dòng có ô theo đúng thứ tự dòng của khuôn hồ sơ đọc (`design/patterns/ho-so-can.md`); sửa hay nháp
+  không đổi chỗ một dòng. Ca đo: «T6 · thứ tự như hồ sơ đọc»
+- **T7 — Không bắt buộc.** Trường được để trống ghi «Không bắt buộc» bằng một dòng mô tả dưới ô; không đánh dấu sao cho trường
+  bắt buộc hay không. Ca đo: «T7 · không bắt buộc không sao»
+- **T8 — Lỗi.** Lỗi của một ô đứng ngay dưới ô ấy, thẳng mép trái của cột giá trị; lỗi của cả lần lưu (mất mạng, phiên hết
+  hạn) là một dòng ngay trên nút đáy. Chữ đã gõ giữ nguyên. Ca đo: «T8 · lỗi ngay dưới ô»
+- **T9 — Khổ 360.** Ở 360 px nhãn vẫn bên trái ô trong cột 96 px, không xuống trên ô. Ca đo: «T9 · 360 giữ nhãn trái»
+- **T10 — Số.** Số viết theo vi-VN, phẩy thập phân, ở cả chữ đọc lẫn giá trị trong ô: «110,4 m²», «4,65 tỷ». Ca đo:
+  «T10 · số theo vi-VN»
+
 ## Dựng ở đâu
 
 Mỗi hành vi trên chỉ có một chỗ dựng; màn chỉ khai mình cần gì. Tệp màn (`src/app/**`, `src/modules/*/ui/**`) không nhập thẳng khung hồ sơ, hộp thoại, khung chờ, khối trạng thái, vòng xoay hay toast — `tests/behavior-guard.test.ts` đỏ nếu có.
 
-| Việc                         | Thành phần dùng chung                             | Màn khai                                              |
-| ---------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
-| Mở hồ sơ cạnh bảng           | `DataRegion` với `record` (khung `RecordPanel`)   | cách dựng tên và nội dung của một dòng                |
-| Phản hồi theo độ trễ khi tải | `DataRegion` với `status="loading"`               | `onCancel` khi huỷ được                               |
-| Lỗi, một phần hỏng           | `DataRegion` với `status="error"` hay `"partial"` | `onRetry` khi tải lại được; không có thì không có nút |
-| Nút làm việc của vùng        | `DataRegion` với `action={{ node, allowed }}`     | người xem có quyền làm việc ấy không                  |
-| Sửa dữ liệu                  | `DataRegion` với `editable`, luật `editModeFor`   | vùng có sửa được không                                |
-| Sửa trên ô                   | `DataRegion` với `cellEdit` (khung `CellEditor`)  | thao tác của bảng quyền, các trường, trình sửa của ô  |
-| Ghi qua cổng và hoàn tác     | `runDoorChange` (`use-change`)                    | lần ghi, lần hoàn tác, câu khi hỏng                   |
-| Lưu và hoàn tác              | `useChange`                                       | động từ, việc sẽ xảy ra, đảo được, ra ngoài sàn       |
-| Nút thao tác theo quyền      | `PermittedAction` (cửa `ui` của mô-đun danh tính) | tên thao tác của bảng quyền, bản ghi có phải của mình |
-| Việc trên một dòng           | `DataRegion` với `rowActions` (`RowActions`)      | các việc của dòng, dòng có phải của mình              |
-| Việc trong hồ sơ             | `RecordActions` trong `actions` của hồ sơ         | nút chính và các việc còn lại                         |
+| Việc                            | Thành phần dùng chung                               | Màn khai                                              |
+| ------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Mở hồ sơ cạnh bảng              | `DataRegion` với `record` (khung `RecordPanel`)     | cách dựng tên và nội dung của một dòng                |
+| Phản hồi theo độ trễ khi tải    | `DataRegion` với `status="loading"`                 | `onCancel` khi huỷ được                               |
+| Lỗi, một phần hỏng              | `DataRegion` với `status="error"` hay `"partial"`   | `onRetry` khi tải lại được; không có thì không có nút |
+| Nút làm việc của vùng           | `DataRegion` với `action={{ node, allowed }}`       | người xem có quyền làm việc ấy không                  |
+| Sửa dữ liệu                     | `DataRegion` với `editable`, luật `editModeFor`     | vùng có sửa được không                                |
+| Sửa trên ô                      | `DataRegion` với `cellEdit` (khung `CellEditor`)    | thao tác của bảng quyền, các trường, trình sửa của ô  |
+| Ghi qua cổng và hoàn tác        | `runDoorChange` (`use-change`)                      | lần ghi, lần hoàn tác, câu khi hỏng                   |
+| Lưu và hoàn tác                 | `useChange`                                         | động từ, việc sẽ xảy ra, đảo được, ra ngoài sàn       |
+| Nút thao tác theo quyền         | `PermittedAction` (cửa `ui` của mô-đun danh tính)   | tên thao tác của bảng quyền, bản ghi có phải của mình |
+| Việc trên một dòng              | `DataRegion` với `rowActions` (`RowActions`)        | các việc của dòng, dòng có phải của mình              |
+| Việc trong hồ sơ                | `RecordActions` trong `actions` của hồ sơ           | nút chính và các việc còn lại                         |
+| Một dòng nhãn–giá trị của hồ sơ | `RecordField` (luật T1–T3, T8, T9 của mục «Trường») | nhãn, dạng (đọc, nháp, sửa), ô, lỗi, không bắt buộc   |

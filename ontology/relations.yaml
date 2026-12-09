@@ -48,10 +48,45 @@ relations:
     cardinality: one-to-many
     description: A listing has zero or more owner links.
   - from: Company
+    name: holds_phone_reveal
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: A company holds the reveal marks of its own owners' numbers (row 13).
+  - from: Listing
+    name: revealed_on
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: The reveals made from one listing's record.
+  - from: Contact
+    name: revealed_in
+    to: OwnerPhoneReveal
+    cardinality: one-to-many
+    description: The reveals of one contact's number.
+  - from: Company
+    name: holds_contact_phone_reveal
+    to: ContactPhoneReveal
+    cardinality: one-to-many
+    description: A company holds the reveal marks made on its Contacts screen (row 13a).
+  - from: Contact
+    name: revealed_on_contacts_screen
+    to: ContactPhoneReveal
+    cardinality: one-to-many
+    description: The reveals of one contact's numbers from the Contacts screen.
+  - from: Company
     name: holds_unit_link
     to: ListingUnit
     cardinality: one-to-many
     description: A company holds the unit links of its own listings.
+  - from: Company
+    name: holds_photos
+    to: ListingPhoto
+    cardinality: one-to-many
+    description: A company holds the photos of its own listings (row 15).
+  - from: Listing
+    name: pictured_by
+    to: ListingPhoto
+    cardinality: one-to-many
+    description: A listing has zero or more photos, in two tabs; a photo belongs to exactly one listing (RESO Media).
   - from: Listing
     name: placed_on
     to: ListingUnit
@@ -102,6 +137,11 @@ relations:
     to: FeeItem
     cardinality: one-to-many
     description: A company holds the fee items it changed or added; an item with no row is at its default.
+  - from: Company
+    name: applied_fees_as
+    to: FeeScheduleVersion
+    cardinality: one-to-many
+    description: A company keeps every fee schedule it applied, each with the moment it started (row 19b).
   - from: Company
     name: keeps_custom_fields
     to: CustomField
@@ -157,3 +197,11 @@ relations:
     to: Listing
     cardinality: many-to-many
     description: A link carries one or more listings of its company; a listing can go out in several links.
+  - from: Listing
+    name: has_events
+    to: ListingEvent
+    cardinality: one-to-many
+    description: >-
+      A listing's history: what people did on it, in order (row 3c). An event belongs to its listing from the moment it
+      is written and leaves only with it.
+    lifecycle: { via: ListingEvent }

@@ -1,19 +1,34 @@
 // Listings over HTTP (row 10): PATCH /api/v1/listings/[id] changes one listing by one change — its price, its status
-// with what the status needs, its fee inclusion, its four details or one custom value (row 3g). Plain Request in, Response out, so the route file stays one line and
-// tests call this directly. The door opens with the action of the change (activateListing for a move to Active,
+// with what the status needs, its fee inclusion, its four details, one custom value (row 3g), its own unit values (row
+// 3h) or the record's price, unit values and details together (VP10-4). Plain Request in, Response out, so the route file
+// stays one line and tests call this directly. The door opens with the action of the change (activateListing for a move to Active,
 // updateListing otherwise) before any data is touched; the rules of the move are the ones of edit-rules, run through
 // applyChange; the write names the version the person edited, so a change made in between is a conflict, never
 // overwritten. The database checks the company, the permission table and the keeper rule again (migration 013).
+// Row 15 (AC-10): the record's move-to-Active button sends `via: "record-ready"`, and its move to Active is checked by
+// readyToList on the locked row; without `via` (the grid) the move goes as before (Hỏi-3).
 import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
-import type { Listing } from "../../generated/ontology";
+import type { CustomFieldKind, Listing } from "../../generated/ontology";
 
-import { LISTING_COLUMNS, LISTING_FROM, toListing, type ListingRow } from "./inventory-read";
-import { applyChange, type CustomCheck, type ListingChange } from "./save-door";
-import { STANDARD_STATUSES } from "./sample";
+import { readCatalogUnits } from "../catalog/server";
+
+import {
+  LISTING_COLUMNS,
+  LISTING_FROM,
+  PENDING_UNIT,
+  toListing,
+  type ListingRow,
+} from "./inventory-read";
+import { eventsOf } from "./events";
+import { recordListingEvents } from "./record-events";
+import { readyToList, type ReadyCondition } from "./ready";
+import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
+import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
+import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
   FURNISHED_VALUES,
@@ -21,7 +36,8 @@ import {
   WITHDRAWN_REASONS,
 } from "./edit-rules";
 
-export type ListingsErrorCode = DoorError | "not-found" | "bad-request" | "invalid" | "conflict";
+export type ListingsErrorCode =
+  DoorError | "not-found" | "bad-request" | "invalid" | "conflict" | "listing-not-ready";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -30,6 +46,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   "bad-request": 400,
   invalid: 400,
   conflict: 409,
+  "listing-not-ready": 400,
   "server-error": 500,
 };
 
@@ -37,8 +54,38 @@ function error(code: ListingsErrorCode, extra: Record<string, unknown> = {}): Re
   return Response.json({ error: code, ...extra }, { status: STATUS[code] });
 }
 
+const LIST_PRICE = z.number().int();
+
+// Row 3g: the four details of the record, each optional, null clears; words already trimmed, at most 200.
+const DETAILS = {
+  legalStatus: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
+  furnished: z
+    .enum(FURNISHED_VALUES as [string, ...string[]])
+    .nullable()
+    .optional()
+    .transform((v) => v as Listing["furnished"] | null | undefined),
+  financing: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
+  occupantType: z
+    .enum(OCCUPANT_VALUES as [string, ...string[]])
+    .nullable()
+    .optional()
+    .transform((v) => v as Listing["occupantType"] | null | undefined),
+};
+
+// Row 3h: the listing's own unit values (migration 020). `null` takes the catalog's value again; a value's kind is
+// checked by the rule of edit (attributeFits in save-door), so the shapes here only keep out what is no value at all.
+const UNIT_ATTRIBUTES = {
+  livingArea: z.number().nullable().optional(),
+  floor: z.string().max(8).nullable().optional(),
+  bedroomsTotal: z.number().int().nullable().optional(),
+  directionFaces: z.string().max(16).nullable().optional(),
+  propertySubType: z.string().max(32).nullable().optional(),
+  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
+  sources: z.partialRecord(z.enum(UNIT_ATTRIBUTE_FIELDS), z.literal("File")).optional(),
+};
+
 const Change = z.discriminatedUnion("field", [
-  z.object({ field: z.literal("listPrice"), listPrice: z.number().int() }).strict(),
+  z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
     .object({ field: z.literal("feeInclusion"), feeInclusion: z.enum(["Included", "Excluded"]) })
     .strict(),
@@ -56,24 +103,7 @@ const Change = z.discriminatedUnion("field", [
         .transform((v) => v as Listing["withdrawnReason"]),
     })
     .strict(),
-  // Row 3g: the four details of the record, each optional, null clears; words already trimmed, at most 200.
-  z
-    .object({
-      field: z.literal("details"),
-      legalStatus: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
-      furnished: z
-        .enum(FURNISHED_VALUES as [string, ...string[]])
-        .nullable()
-        .optional()
-        .transform((v) => v as Listing["furnished"] | null | undefined),
-      financing: z.string().trim().min(1).max(DETAILS_TEXT_LIMIT).nullable().optional(),
-      occupantType: z
-        .enum(OCCUPANT_VALUES as [string, ...string[]])
-        .nullable()
-        .optional()
-        .transform((v) => v as Listing["occupantType"] | null | undefined),
-    })
-    .strict(),
+  z.object({ field: z.literal("details"), ...DETAILS }).strict(),
   // Row 3g: one value of one of the company's own fields; its kind is checked by the company layer's rule.
   z
     .object({
@@ -82,8 +112,32 @@ const Change = z.discriminatedUnion("field", [
       value: z.union([z.string(), z.number(), z.boolean(), z.null()]),
     })
     .strict(),
+  z.object({ field: z.literal("unitAttributes"), ...UNIT_ATTRIBUTES }).strict(),
+  // Row 3h, «Gắn sang căn khác»: the unit of the shared catalog the listing points at from now on.
+  z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
+  // Row 3c, «Đã xác nhận với chủ nhà»: no value, only the confirmation and its event.
+  z.object({ field: z.literal("ownerConfirmed") }).strict(),
+  // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
+  z
+    .object({
+      field: z.literal("record"),
+      listPrice: LIST_PRICE.optional(),
+      unitAttributes: z.object(UNIT_ATTRIBUTES).strict().optional(),
+      details: z.object(DETAILS).strict().optional(),
+    })
+    .strict()
+    .refine(
+      (r) => r.listPrice !== undefined || r.unitAttributes !== undefined || r.details !== undefined,
+    ),
 ]);
-const Body = z.object({ version: z.number().int().min(1), change: Change }).strict();
+const Body = z
+  .object({
+    version: z.number().int().min(1),
+    change: Change,
+    // Row 15: the record's move-to-Active button; its move to Active must pass readyToList on the server too.
+    via: z.literal("record-ready").optional(),
+  })
+  .strict();
 
 /** What the handler needs from the identity module: its shared door and its query door. */
 export interface ListingsDeps {
@@ -104,6 +158,11 @@ export interface ChangeOptions {
    * route: listings does not depend on company-config (architecture/modules.yaml). Absent: no custom value is taken.
    */
   customCheck?: () => Promise<CustomCheck>;
+  /**
+   * The kind of each of the company's own fields, by code (row 3c): the history keeps old → new only for a number, a
+   * date, a choice or yes/no; a text, or a field not named here, is kept by name. From the same layer as customCheck.
+   */
+  customKinds?: () => Promise<Readonly<Record<string, CustomFieldKind>>>;
 }
 
 export interface ListingsHandlers {
@@ -120,6 +179,7 @@ type Outcome =
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
   | { kind: "invalid"; why: unknown }
+  | { kind: "not-ready"; missing: ReadyCondition[] }
   | { kind: "forbidden" };
 
 /** The action of the permission table a change runs. */
@@ -127,6 +187,63 @@ export const actionOf = (change: ListingChange): ActionName =>
   change.field === "standardStatus" && change.standardStatus === "Active"
     ? "activateListing"
     : "updateListing";
+
+/**
+ * Moves the listing's unit link (row 3h, AC-10), or says why not: the unit is not in the catalog or is the same one, or
+ * the company already has an open listing on it, on the catalog link or on a pending unit matched to it (named by its unit
+ * number). The unique index of 013 still guards a race on the catalog link. A listing on a pending unit of the company
+ * (row 12, AC-8, migration 025) moves too: its pending link is closed and marked moved, the pending unit stays as it is,
+ * and the listing gets a catalog link.
+ */
+async function moveUnit(
+  c: DbClient,
+  id: string,
+  from: string,
+  to: string,
+): Promise<Invalid | null> {
+  if (to === from) return { rule: "unit" };
+  const [unit] = await readCatalogUnits(c, [to]);
+  if (!unit) return { rule: "unit" };
+  // A pending unit matched to the catalog since keeps its open listing on the pending link: it counts for that catalog
+  // unit too, as it does for the import (Listing rule one-open-listing).
+  const taken = await c.query(
+    `select 1 from listing_units where upi = $1 and open and listing_id <> $2
+     union all
+     select 1 from listing_pending_units p
+       join company_pending_units cpu on cpu.id = p.pending_unit_id
+       join catalog_units u on u.unit_key = cpu.unit_key
+      where u.upi = $1 and p.open and p.listing_id <> $2
+     limit 1`,
+    [to, id],
+  );
+  if ((taken.rowCount ?? 0) > 0) return { rule: "unit-open", unitNumber: unit.unitNumber };
+  if (!from.startsWith(PENDING_UNIT)) {
+    await c.query("update listing_units set upi = $2 where listing_id = $1", [id, to]);
+    return null;
+  }
+  // Row 12: off the pending unit, onto the catalog unit, in the caller's transaction (migration 025).
+  const moved = await c.query(
+    `update listing_pending_units set moved_at = now(), open = false
+      where listing_id = $1 and moved_at is null`,
+    [id],
+  );
+  if (moved.rowCount !== 1) return { rule: "unit" };
+  // Open by the one list of open statuses (sample.ts), not a copy of it written into the query.
+  await c.query(
+    `insert into listing_units (listing_id, company_id, upi, open)
+     select l.id, l.company_id, $2, l.standard_status = any($3::text[])
+       from listings l where l.id = $1`,
+    [id, to, [...OPEN_STATUSES]],
+  );
+  return null;
+}
+
+/** The unit number of a locked listing row: its catalog unit's, or the company's own code of its pending unit. */
+async function unitNumberOf(c: DbClient, row: ListingRow): Promise<string | undefined> {
+  if (row.upi.startsWith(PENDING_UNIT)) return row.pending_code ?? undefined;
+  const [unit] = await readCatalogUnits(c, [row.upi]);
+  return unit?.unitNumber;
+}
 
 export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
   return {
@@ -167,14 +284,31 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
+          // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
+          if (
+            input.via === "record-ready" &&
+            change.field === "standardStatus" &&
+            change.standardStatus === "Active" &&
+            (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+          ) {
+            const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
+            if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
+          }
           const next = applyChange(listing, change, at, custom);
           if (!next.ok) return { kind: "invalid", why: next.why };
           const l = next.listing;
+          if (change.field === "unit") {
+            const moved = await moveUnit(c, id, row.upi, change.upi);
+            if (moved) return { kind: "invalid", why: moved };
+          }
           const r = await c.query(
             `update listings
                 set list_price = $3, standard_status = $4, close_price = $5, close_date = $6, withdrawn_reason = $7,
                     fee_inclusion = $8, last_confirmed_at = $9, legal_status = $10, furnished = $11,
                     financing = $12, occupant_type = $13, custom_fields = $14::jsonb,
+                    living_area = $15, living_area_source = $16, floor = $17, floor_source = $18,
+                    bedrooms_total = $19, bedrooms_total_source = $20, direction_faces = $21,
+                    direction_faces_source = $22, property_sub_type = $23, property_sub_type_source = $24,
                     version = version + 1, updated_at = now()
               where id = $1 and version = $2
             returning id`,
@@ -193,10 +327,30 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
               l.financing ?? null,
               l.occupantType ?? null,
               JSON.stringify(l.customFields ?? {}),
+              l.livingArea ?? null,
+              l.livingAreaSource ?? null,
+              l.floor ?? null,
+              l.floorSource ?? null,
+              l.bedroomsTotal ?? null,
+              l.bedroomsTotalSource ?? null,
+              l.directionFaces ?? null,
+              l.directionFacesSource ?? null,
+              l.propertySubType ?? null,
+              l.propertySubTypeSource ?? null,
             ],
           );
           // A role whose cell does not let it change listings sees no row to change.
           if (r.rowCount !== 1) return { kind: "forbidden" };
+          // Row 3c: the history of this change, in the same transaction; a change of no value writes none.
+          const kinds = change.field === "customField" ? await options.customKinds?.() : undefined;
+          await recordListingEvents(
+            c,
+            id,
+            eventsOf(listing, l, change, {
+              ...(kinds ? { customKinds: kinds } : {}),
+              ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
+            }),
+          );
           return { kind: "saved", listing: l };
         });
         switch (outcome.kind) {
@@ -206,6 +360,8 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             return error("conflict", { current: outcome.current });
           case "invalid":
             return error("invalid", { why: outcome.why });
+          case "not-ready":
+            return error("listing-not-ready", { missing: outcome.missing });
           default:
             return error(outcome.kind);
         }

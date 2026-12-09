@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "bac": "M2",
+  "ly_do": "nguồn design/tokens.json · design/component-registry.json",
+  "tri_thuc": {
+    "trang_thai": "doc-duoc",
+    "ly_do": "",
+    "goc": "/var/folders/6x/1dlzszm51wzbt20dn5y1lgzh0000gn/T/design-floor-tri-thuc/a7ad5f1e650321ac325734e9199f266c9b990212",
+    "chi_muc": {
+      "path": "knowledge/index.json",
+      "byte": 21239,
+      "token": 5310
+    },
+    "tep": [
+      {
+        "id": "color-science",
+        "path": "knowledge/color-science.md",
+        "diem": 2,
+        "byte": 12918,
+        "token": 3230
+      },
+      {
+        "id": "figma-ds-onboarding",
+        "path": "knowledge/figma-ds-onboarding.md",
+        "diem": 2,
+        "byte": 11381,
+        "token": 2846
+      }
+    ]
+  },
+  "reuse_plan": null,
+  "flow": null,
+  "dong": [
+    "Bậc kho: M2 — nguồn design/tokens.json · design/component-registry.json",
+    "Tri thức thiết kế: chỉ mục (5310 token) + knowledge/color-science.md (3230 token), knowledge/figma-ds-onboarding.md (2846 token)"
+  ]
+}

@@ -114,8 +114,8 @@ describe("bang-sinh-du-dong", () => {
 
   it("the generated table carries every row and field of ontology/actions.yaml", () => {
     expect(compareTable(yaml.actions, ACTIONS)).toEqual([]);
-    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(29); // row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(8); // row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(41); // row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows, row 13 viewOwnerPhone and the two owner rows, row 15 addListingPhoto, updateListingPhoto, removeListingPhoto and viewInternalPhotos, row 13a five contact rows
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2); // row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live; row 15 adds its three photo actions and viewInternalPhotos and turns them live (migration 026); row 13a turns five contact rows live
     expect(PERMISSION_EXEMPT.map((e) => [e.door, e.reason, [...e.reads]])).toEqual(
       yaml.exempt.map((e) => [String(e["door"]), String(e["reason"]), list(e["reads"])]),
     );
@@ -124,6 +124,15 @@ describe("bang-sinh-du-dong", () => {
   it("break: a generated table missing a row names it", () => {
     const short = ACTIONS.filter((a) => a.name !== "readCompany");
     expect(compareTable(yaml.actions, short)).toContain("bang-sinh-du-dong: thiếu readCompany");
+  });
+
+  it("break pha-thu-sinh-thieu-cot: a generated row missing a column door names the action", () => {
+    const short = ACTIONS.map((a) =>
+      a.name === "updateListing"
+        ? { ...a, doors: { ...a.doors, db: a.doors.db.filter((d) => !d.endsWith("(upi)")) } }
+        : a,
+    );
+    expect(compareTable(yaml.actions, short)).toEqual(["bang-sinh-du-dong: updateListing lệch db"]);
   });
 
   it("break: a generated cell that differs names the action and the field", () => {
@@ -171,6 +180,38 @@ describe("kiem-khuon-bang", () => {
     ],
   ];
 
+  // Row 9f: column doors. The real table already holds three update column doors (the positive control above).
+  const UPI = '"table listing_units update (upi)",';
+  const withDoor = (door: string) => (t: string) => t.replace(UPI, `${UPI}\n          "${door}",`);
+  breaks.push(
+    [
+      "cửa cột quyền delete",
+      withDoor("table listing_units delete (upi)"),
+      "action 'updateListing': db door 'table listing_units delete (upi)' must be",
+    ],
+    [
+      "cửa cột hai cột",
+      withDoor("table listing_units update (upi, open)"),
+      "action 'updateListing': db door 'table listing_units update (upi, open)' must be",
+    ],
+    [
+      "cửa cột quyền references",
+      withDoor("table listing_units references (upi)"),
+      "action 'updateListing': db door 'table listing_units references (upi)' must be",
+    ],
+  );
+
+  it("control: column doors for select and insert pass the shape check", () => {
+    const r = lint(
+      brokenCopy((t) =>
+        withDoor("table listing_units insert (upi)")(
+          withDoor("table listing_units select (upi)")(t),
+        ),
+      ),
+    );
+    expect(r.status, r.out).toBe(0);
+  });
+
   for (const [label, edit, message] of breaks) {
     it(`break: ${label} → «${message}»`, () => {
       const r = lint(brokenCopy(edit));
@@ -178,4 +219,44 @@ describe("kiem-khuon-bang", () => {
       expect(r.out).toContain(message);
     });
   }
+});
+
+// Row 9f: the listing's unit links are changed column by column under updateListing (Ngoài-14 of row 3h).
+const COLUMN_DOORS = [
+  "table listing_units update (upi)",
+  "table listing_units update (open)",
+  "table listing_pending_units update (open)",
+];
+
+function checkListingColumnDoors(table: readonly ActionSpec[]): string[] {
+  const row = table.find((a) => a.name === "updateListing");
+  if (!row) return ["cua-cot-sua-tin: không có updateListing"];
+  const out = [...COLUMN_DOORS, "table listings update"]
+    .filter((d) => !row.doors.db.includes(d))
+    .map((d) => `cua-cot-sua-tin: thiếu ${d}`);
+  if (
+    JSON.stringify(row.scope) !==
+    JSON.stringify({ ListAgent: "company", BuyerAgent: "company", TeamLead: "company" })
+  )
+    out.push("cua-cot-sua-tin: ô của updateListing đổi");
+  return out;
+}
+
+describe("cua-cot-sua-tin", () => {
+  it("updateListing carries the three column doors of the unit links, with its cells unchanged", () => {
+    expect(checkListingColumnDoors(ACTIONS)).toEqual([]);
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(41);
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2);
+  });
+
+  it("break pha-thu-bo-cua-upi: a table without the upi door names it", () => {
+    const without = ACTIONS.map((a) =>
+      a.name === "updateListing"
+        ? { ...a, doors: { ...a.doors, db: a.doors.db.filter((d) => !d.endsWith("(upi)")) } }
+        : a,
+    );
+    expect(checkListingColumnDoors(without)).toEqual([
+      "cua-cot-sua-tin: thiếu table listing_units update (upi)",
+    ]);
+  });
 });

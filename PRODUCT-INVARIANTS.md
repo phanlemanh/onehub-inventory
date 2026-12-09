@@ -20,7 +20,7 @@ Dấu hiệu chỉ bắt được kiểu vi phạm đã biết. Không chạm d�
 - Giữ bằng: giữ bằng mắt
 - Dấu hiệu: `openapi\.zalo\.me|oa\.zalo\.me|[Zz]alo.*([Ss]end|[Pp]ost)(Message)?\(|(send|post)[A-Za-z]*[Zz]alo`
 - Phạm vi: `src/**`
-- Vì sao: Không tích hợp gửi qua Zalo cá nhân, không đăng vào nhóm, không tự trả lời; sản phẩm chỉ mở bảng chia sẻ của thiết bị.
+- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm.
 
 ## SP-4 · Phần nội bộ không ra trang khách
 

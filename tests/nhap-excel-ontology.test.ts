@@ -12,15 +12,17 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
-/** A YAML file of the repository as data, read by the same Python YAML the repository's tools use. */
+/** A YAML file of the repository as data, read by the repository's own reader (tools/repo_ontology.py), which needs
+ *  no PyYAML: the reader its tools use. */
 const yamlOf = (p: string): unknown =>
   JSON.parse(
     execFileSync(
       "python3",
       [
         "-c",
-        "import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))",
+        "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[2]+'/tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))))",
         join(ROOT, p),
+        ROOT,
       ],
       { encoding: "utf8" },
     ),
@@ -70,7 +72,8 @@ const PROPERTIES = Object.keys(ENTITY.properties);
 describe("nhap-excel-ontology (E11)", () => {
   it("ImportRun's properties and the columns of import_runs are the same set", () => {
     const columns = columnsOf("import_runs", MIGRATIONS);
-    expect(columns.size).toBe(18);
+    // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
+    expect(columns.size).toBe(19);
     expect(modelFaults(PROPERTIES, columns)).toEqual([]);
   });
 

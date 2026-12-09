@@ -4,7 +4,8 @@
 // - a page with no root for a while is «not ready», read again until its root comes back; the old read (written here
 //   again, as the red case) throws on that same page;
 // - a screen that drops its root and then redirects to sign-in is handed over to the signed-in run, both when the
-//   sign-in page is taken over at once and when what was awaited (the screen's region) never comes there.
+//   sign-in page is taken over at once and when what was awaited (the screen's region) never comes there;
+// - the counter-case: a screen that never gets ready while the browser stays on it is still red (G-2811-115).
 // The measure is unchanged: a page is ready on the same four marks, and a screen is handed over only when the browser is
 // on the sign-in page.
 import { expect, test, type Page } from "@playwright/test";
@@ -92,4 +93,20 @@ test("a screen whose region never comes back because it went to sign-in is hande
   );
   expect(await runMain(page, "/thu-chuyen-huong", RECIPE, BASE)).toBe("giao");
   expect(new URL(page.url()).pathname).toBe("/login");
+});
+
+test("a screen that never gets ready and is not on sign-in is still red (the counter-case, G-2811-115)", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  // The same screen, but nothing redirects: its region is never taken over, the browser stays on the screen.
+  await serve(
+    page,
+    '<!doctype html><html data-hydrated><body><main><div data-slot="data-region" data-hydrated>thu</div></main></body></html>',
+    SIGN_IN(true),
+  );
+  await expect(runMain(page, "/thu-chuyen-huong", RECIPE, BASE)).rejects.toThrow(
+    /page not hydrated .* element 0/,
+  );
+  expect(new URL(page.url()).pathname).toBe("/thu-chuyen-huong");
 });

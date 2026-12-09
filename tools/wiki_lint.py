@@ -13,6 +13,8 @@ Checks
   wiki      every page has front matter with a known type and a title; pages live in the
             folder of their type; filenames follow the pattern; required sections exist;
             must_link rules hold; relative links resolve; pages are reachable from index.md.
+            A link to a missing file that git ignores and does not track is a drawn file not
+            drawn yet: a warning, not an error.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -86,6 +89,29 @@ def filename_regex(spec: str) -> re.Pattern[str]:
 
 
 def check_ontology(root: Path, rep: Report) -> dict[str, dict[str, Any]]:
+    entities = check_model(root, rep)
+    if not (root / "ontology").is_dir():
+        return entities
+    glossary = root / "ontology" / "glossary.md"
+    gtext = glossary.read_text(encoding="utf-8") if glossary.exists() else ""
+    if not glossary.exists():
+        rep.error("ontology/glossary.md", "missing glossary")
+    for name in entities:
+        if not re.search(rf"\b{re.escape(name)}\b", gtext):
+            rep.warn("ontology/glossary.md", f"entity '{name}' is not defined in the glossary")
+    return entities
+
+
+def _is_one_of(value: Any, known: Any) -> bool:
+    """`value` is one of `known`; a list or a mapping written there is not (nor does it stop the
+    check)."""
+    return isinstance(value, str) and value in known
+
+
+def check_model(root: Path, rep: Report) -> dict[str, dict[str, Any]]:
+    """The model alone: entities, relations, actions and roles, not the glossary (which `make
+    derived` may draw after the code). tools/ontology_codegen.py writes code only when this finds
+    no error."""
     entities: dict[str, dict[str, Any]] = {}
     folder = root / "ontology" / "entities"
     if not (root / "ontology").is_dir():
@@ -115,24 +141,35 @@ def check_ontology(root: Path, rep: Report) -> dict[str, dict[str, Any]]:
             rep.error(path, "properties must be a mapping of name -> {type: ...}")
             props = {}
         for pname, spec in props.items():
+            if not isinstance(pname, str):
+                rep.error(path, f"property names must be text: quote '{pname}' or rename it")
+                continue
             if not isinstance(spec, dict):
                 rep.error(path, f"property '{pname}' must be a mapping like {{type: string}}")
                 continue
             ptype = spec.get("type")
-            if ptype not in PROPERTY_TYPES:
+            if not isinstance(ptype, str) or ptype not in PROPERTY_TYPES:
                 rep.error(
                     path,
                     f"property '{pname}': unknown type '{ptype}' "
                     f"(use one of: {', '.join(sorted(PROPERTY_TYPES))})",
                 )
-            if ptype == "enum" and not spec.get("values"):
+            if ptype == "enum" and not (isinstance(spec.get("values"), list) and spec["values"]):
                 rep.error(path, f"property '{pname}': enum needs values: [...]")
-            if ptype == "ref" and spec.get("target") not in entities:
+            if ptype == "ref" and not _is_one_of(spec.get("target"), entities):
                 rep.error(path, f"property '{pname}': ref target '{spec.get('target')}' not found")
-        for sub, sspec in (data.get("subtypes") or {}).items():
+        subtypes = data.get("subtypes") or {}
+        if not isinstance(subtypes, dict):
+            rep.error(path, "subtypes must be a mapping of name -> {description: ..., rule: ...}")
+            subtypes = {}
+        for sub, sspec in subtypes.items():
             if not isinstance(sspec, dict) or not sspec.get("description"):
                 rep.warn(path, f"subtype '{sub}' should have a description")
-        for rule in data.get("rules") or []:
+        rules = data.get("rules") or []
+        if not isinstance(rules, list):
+            rep.error(path, "rules must be a list of {id: ..., description: ...}")
+            rules = []
+        for rule in rules:
             if isinstance(rule, dict):
                 target = rule.get("implemented_in")
                 if target and not (root / str(target)).exists():
@@ -141,33 +178,39 @@ def check_ontology(root: Path, rep: Report) -> dict[str, dict[str, Any]]:
         if wiki and not (root / str(wiki)).exists():
             rep.warn(path, f"wiki page '{wiki}' does not exist yet")
 
-    relations = load_yaml_file(root / "ontology" / "relations.yaml") or {}
-    for r in relations.get("relations") or [] if isinstance(relations, dict) else []:
+    try:
+        relations = load_yaml_file(root / "ontology" / "relations.yaml") or {}
+    except YamlError:  # ontology_checks.py says so
+        relations = {}
+    listed = relations.get("relations") if isinstance(relations, dict) else None
+    for r in listed if isinstance(listed, list) else []:  # another shape: ontology_checks.py
         if not isinstance(r, dict):
             rep.error("ontology/relations.yaml", "each relation must be a mapping")
             continue
         label = f"{r.get('from')} -{r.get('name')}-> {r.get('to')}"
         for end in ("from", "to"):
-            if r.get(end) not in entities:
+            if not _is_one_of(r.get(end), entities):
                 rep.error("ontology/relations.yaml", f"{label}: '{r.get(end)}' is not an entity")
-        if r.get("cardinality") and r.get("cardinality") not in CARDINALITIES:
+        if r.get("cardinality") and not _is_one_of(r.get("cardinality"), CARDINALITIES):
             rep.error(
                 "ontology/relations.yaml", f"{label}: unknown cardinality '{r.get('cardinality')}'"
             )
 
     ontology_actions.lint(root, entities, rep.error, rep.warn)
-
-    glossary = root / "ontology" / "glossary.md"
-    gtext = glossary.read_text(encoding="utf-8") if glossary.exists() else ""
-    if not glossary.exists():
-        rep.error("ontology/glossary.md", "missing glossary")
-    for name in entities:
-        if not re.search(rf"\b{re.escape(name)}\b", gtext):
-            rep.warn("ontology/glossary.md", f"entity '{name}' is not defined in the glossary")
     return entities
 
 
 NUMBERED = re.compile(r"^(\d{4})-")
+ENTRY_PAGE_MAX_LINES = 80
+
+
+def check_length(root: Path, rep: Report, page: Path) -> None:
+    """Warn when a page an agent reads first is longer than the ceiling; a missing page is not this check's concern."""
+    if not page.exists():
+        return
+    n = len(page.read_text(encoding="utf-8").splitlines())
+    if n > ENTRY_PAGE_MAX_LINES:
+        rep.warn(rel(root, page), f"{n} lines; keep the entry page short (< {ENTRY_PAGE_MAX_LINES})")
 
 
 def check_decision_numbers(root: Path, rep: Report, page_types: dict[str, Any]) -> None:
@@ -183,6 +226,25 @@ def check_decision_numbers(root: Path, rep: Report, page_types: dict[str, Any]) 
     for number, names in sorted(by_number.items()):
         if len(names) > 1:
             rep.error(f"{str(folder).rstrip('/')}/", f"decision number {number} used by {', '.join(names)}")
+
+
+NOT_DRAWN = "is not drawn yet (git ignores it): run `make derived`, or the tool that draws it"
+
+
+def not_drawn(root: Path, dest: Path) -> bool:
+    """A missing file that git ignores and does not track: a file another step draws
+    (design-assembly's design/screens.yaml), not drawn on this clone yet. Not a broken link.
+    Outside a git work tree, or without git, nothing is known, so the link stays broken."""
+    try:
+        path = dest.resolve().relative_to(root).as_posix()
+        proc = subprocess.run(  # noqa: S603
+            ["git", "-C", str(root), "check-ignore", "-q", "--", path],  # noqa: S607
+            capture_output=True,
+            check=False,
+        )
+    except (ValueError, OSError):
+        return False
+    return proc.returncode == 0
 
 
 def is_fragment_file(wiki: Path, page: Path) -> bool:
@@ -219,7 +281,9 @@ def check_wiki(root: Path, rep: Report, entities: dict[str, dict[str, Any]]) -> 
             if re.match(r"^[a-z]+:", target) or target.startswith("#"):
                 continue
             dest = (page.parent / target.split("#", 1)[0]).resolve()
-            if not dest.exists():
+            if not dest.exists() and not_drawn(root, dest):
+                rep.warn(rel(root, page), f"link '{target}' {NOT_DRAWN}")
+            elif not dest.exists():
                 rep.error(rel(root, page), f"broken link '{target}'")
             elif dest.suffix == ".md":
                 reachable.add(dest)
@@ -287,16 +351,21 @@ def check_wiki(root: Path, rep: Report, entities: dict[str, dict[str, Any]]) -> 
                 if not ok:
                     rep.error(path, f"must link to an existing {need} in front matter 'links'")
         for x in fm.get("links") or []:
-            if not (root / str(x)).exists():
+            if (root / str(x)).exists():
+                continue
+            if not_drawn(root, root / str(x)):
+                rep.warn(path, f"front matter link '{x}' {NOT_DRAWN}")
+            else:
                 rep.error(path, f"front matter link '{x}' does not exist (paths are repo-relative)")
         scan_links(page, body)
 
     check_decision_numbers(root, rep, page_types)
 
-    if index.exists():
-        n = len(index.read_text(encoding="utf-8").splitlines())
-        if n > 80:
-            rep.warn("wiki/index.md", f"{n} lines; keep the entry page short (< 80)")
+    # The entry page stays short where a person can shorten it: the hand-written head of a drawn index, or an
+    # index kept by hand. A drawn index lists every page, one line each, so its own length is not held to it.
+    check_length(root, rep, wiki / "index.head.md")
+    if not drawn_index:
+        check_length(root, rep, index)
     for page in pages:
         if page.name in ("index.md", "log.md") or drawn_index:
             continue

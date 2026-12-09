@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "logo",
+  "kind": "logo",
+  "title": "OneHub Inventory",
+  "licence": "Quyền logo OneHub Inventory thuộc về OneHub.",
+  "pin": {
+    "files": [
+      {
+        "file": "public/brand/logo-mark.svg",
+        "sha256": "2ec45a03a83961573cef9a300b27294c0a466ad86080ecd0d5095e22d80a0cf7",
+        "role": "mark",
+        "variant": "color"
+      },
+      {
+        "file": "public/brand/logo-horizontal.svg",
+        "sha256": "d1e3627ee5a929552afb22cb7b30f65a11ab30fb9f2ffcd4bd1a1d57396f91fe",
+        "role": "lockup-horizontal",
+        "variant": "color"
+      }
+    ]
+  },
+  "proposed": {
+    "by": "logo-source",
+    "on": "2026-12-02"
+  }
+}

@@ -148,7 +148,7 @@ async function shownCodes(page: Page): Promise<string[]> {
   }
   await page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]').first().waitFor();
   return page
-    .locator('[data-slot="data-region-body"] button[data-record-open]')
+    .locator('[data-slot="data-region-body"] [data-record-open]')
     .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
 }
 
@@ -182,7 +182,7 @@ async function openOn(page: Page, unit: string) {
 const cellOf = (page: Page, unit: string, field: string) =>
   page
     .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({ has: page.locator("button[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
+    .filter({ has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
     .locator(`td[data-col-id="${field}"]`)
     .first();
 const editor = (page: Page) => page.locator('[data-slot="cell-editor"]');
@@ -363,7 +363,11 @@ test("dang-ban-chi-nguoi-giu: Active is offered on one's own unit and on an unke
   );
   const none = sampleRow("none");
   await page.goto(`/inventory?record=${companyListingId(w.mau.id, none.id)}`);
-  await expect(page.locator('[data-slot="ask-list-agent"]')).toBeDisabled();
+  // Row 3h (C2): an unkept unit's foot is one quiet line saying why, not a dimmed button.
+  await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+  await expect(
+    page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true }),
+  ).toHaveCount(1);
 });
 
 // ---- E6b · conflict at the cell, undo of the price only ------------------------------------------------------------

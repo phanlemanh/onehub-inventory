@@ -8,7 +8,8 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { NAV } from "../src/app/(app)/nav";
+import { LAYER_PART_ADDRESSES } from "../next.config";
+import { NAV, navEntries } from "../src/app/(app)/nav";
 import { buttonTable, pairs } from "./e2e-db/vai-man";
 import { tempDir } from "./support/temp-dir";
 
@@ -77,21 +78,39 @@ describe("so-man-du-cua-vao", () => {
 
 describe("tap-cap-bang-tich", () => {
   // Written before the code: the built staff screens and the four roles.
-  const SCREENS = ["today", "inventory", "sent", "sign-in", "members", "company-layer", "nhap-tep"];
+  // Row VP13 adds the not-found page inside the App Shell: every role opens it.
+  const SCREENS = [
+    "today",
+    "inventory",
+    "sent",
+    "sign-in",
+    "members",
+    "company-layer",
+    "nhap-tep",
+    "not-found",
+    // Row 13a (lien-he-tren-luoi).
+    "contacts",
+    // Row IA-1: the look of the app, the first place of the settings entry; every role opens it.
+    "appearance",
+    // Row IA-2: the person's own profile and companies, in the same group; every role opens them.
+    "profile",
+    "my-companies",
+  ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("28 pairs, and every other screen of the register with its reason", () => {
+  it("48 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
     expect(got).toEqual(want);
     expect(outside).toEqual({
-      contacts: "planned",
       proto: "dev",
       "proto-permitted-actions": "dev",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
     expect(blocked.sort()).toEqual([
+      // Row 13a, Hỏi-6: the company admin holds no viewContacts.
+      "contacts×CompanyAdmin",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",
@@ -116,10 +135,11 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(32);
+    expect(all).toHaveLength(52);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 24.
-    expect(pairs(ROOT).pairs).toHaveLength(28);
+    // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
+    // profile and the companies, row 13a the Contacts screen).
+    expect(pairs(ROOT).pairs).toHaveLength(48);
   });
 });
 
@@ -155,6 +175,14 @@ describe("cua-dang-nhap-chung", () => {
   });
 });
 
+/** The register's address of the screen a place opens: a part of the company layer is drawn by its one page. */
+function screenAddress(href: string): string {
+  const word = href.startsWith("/settings/") ? href.slice("/settings/".length) : "";
+  return (LAYER_PART_ADDRESSES as readonly string[]).includes(word)
+    ? "/settings/company-layer"
+    : href;
+}
+
 /** Where the sidebar and the register disagree on the action that opens a screen. */
 export function navProblems(
   nav: readonly { href: string; action?: string }[],
@@ -171,24 +199,43 @@ export function navProblems(
 }
 
 describe("thanh-ben-khop-so-man", () => {
+  // The rail entries and the places of their second columns (VP10-4: /nhap-tep is a place of the company layer's column
+  // since it left the rail), each once, with the action that opens it.
+  // Row IA-1: the company layer's parts have an address each, /settings/<part>, rewritten to the one page the register
+  // declares (next.config.ts); each place counts for that screen.
+  const ENTRIES = navEntries(NAV).map((e) => ({ ...e, href: screenAddress(e.href) }));
+
   it("every sidebar entry gates its screen with the register's action", () => {
     const t = buttonTable(ROOT);
-    const linked = NAV.filter((i) => t.screens.some((s) => s.route === i.href)).map((i) => i.href);
-    expect(linked.sort()).toEqual([
+    const linked = ENTRIES.filter((i) => t.screens.some((s) => s.route === i.href)).map(
+      (i) => i.href,
+    );
+    expect([...new Set(linked)].sort()).toEqual([
       "/",
-      "/company-layer",
+      "/contacts",
       "/inventory",
-      "/members",
       "/nhap-tep",
       "/sent",
+      "/settings/appearance",
+      "/settings/companies",
+      "/settings/company-layer",
+      "/settings/members",
+      "/settings/profile",
     ]);
-    expect(navProblems(NAV, t.screens)).toEqual([]);
+    expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });
 
   it("pha: the register gating members with another action is red", () => {
     const dir = registerCopy(inScreen("members", "vao", "inviteMember"));
-    expect(navProblems(NAV, buttonTable(dir).screens)).toEqual([
+    expect(navProblems(ENTRIES, buttonTable(dir).screens)).toEqual([
       "members: thanh ben khai listMembers, so man khai inviteMember",
+    ]);
+  });
+
+  it("pha: the register gating the import screen, a second-column place, with another action is red", () => {
+    const dir = registerCopy(inScreen("nhap-tep", "vao", "readCompanyLayer"));
+    expect(navProblems(ENTRIES, buttonTable(dir).screens)).toEqual([
+      "nhap-tep: thanh ben khai importListings, so man khai readCompanyLayer",
     ]);
   });
 });

@@ -1,0 +1,92 @@
+"use client";
+
+// The inventory's filters in its address (row VP11-3, AC-7): once the person changes a filter, the address is replaced
+// in place with the filters on — `status=`, `filter=<field>:<value>` — so a reload or a copied link opens the same grid.
+// Replaced, never pushed: «Lùi» does not walk back through each key typed. The place the project and building filters
+// amount to (row 2d, worked out by use-geo-place.ts) goes to `place=` in the same replace: this is the grid's one
+// address writer, since two replaces in one change race in the router and one of them is lost.
+import { useCallback, useEffect, useRef } from "react";
+
+import type { TypedColumn } from "@/components/candidate/column-kind";
+import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
+
+import { filtersDiffer, writeFilterAddress } from "./filter-address";
+import { GEO_PARAM } from "./geo-tree";
+
+/** The address with `place=` set to the place's key, taken away for none, left as it is while the place is unknown. */
+function withPlace(params: URLSearchParams, place: string | null | undefined): URLSearchParams {
+  if (place === undefined || params.get(GEO_PARAM) === place) return params;
+  const next = new URLSearchParams(params);
+  if (place === null) next.delete(GEO_PARAM);
+  else next.set(GEO_PARAM, place);
+  return next;
+}
+
+/**
+ * Writes the grid's filters to the address as they change, and gives a way to write them now (after the «không áp được»
+ * note is removed). The filters of the first view the region reports are the ones the page opened with: until the
+ * filters differ from them only `place=` follows the place (row 2d), so an address opened by ⌘K keeps `unit=` until a
+ * filter changes; from then on every change is written whole. `active` false (a saved view is open, OOS-7) writes
+ * nothing; `held` true (another entry's address is being opened) writes nothing, so the write never cuts that
+ * navigation short.
+ */
+export function useFilterAddress({
+  columns,
+  view,
+  opening,
+  place,
+  active,
+  held,
+}: {
+  columns: readonly TypedColumn[];
+  /**
+   * The filters the grid opened with, as the page gave them. The first view the region reports can already carry what
+   * the person typed (it arrives after the first keystroke on a slow page), so the comparison starts from these.
+   */
+  opening?: ColumnFilters;
+  /** The arrangement the region last reported; null before it opens. */
+  view: GridView | null;
+  /** The place the filters amount to (use-geo-place.ts): its key, null for none, undefined while unknown. */
+  place?: string | null;
+  active: boolean;
+  held?: () => boolean;
+}): () => void {
+  const first = useRef<ColumnFilters | null>(opening ?? null);
+  const moved = useRef(false);
+  const latest = useRef<ColumnFilters | null>(null);
+  const placeNow = useRef(place);
+  useEffect(() => {
+    placeNow.current = place;
+  }, [place]);
+
+  const write = useCallback(() => {
+    const filters = latest.current;
+    if (!active || filters === null || held?.() === true) return;
+    const url = new URL(window.location.href);
+    const written = moved.current
+      ? writeFilterAddress(url.searchParams, filters, columns)
+      : url.searchParams;
+    const next = withPlace(written, placeNow.current).toString();
+    if (next === url.searchParams.toString()) return;
+    url.search = next;
+    // Replacing the address keeps the page as it is; the second column reads it and lights the place.
+    window.history.replaceState(null, "", url);
+  }, [active, columns, held]);
+
+  /** Writes now, the filters whole: after the «không áp được» note is removed. */
+  const writeNow = useCallback(() => {
+    moved.current = true;
+    write();
+  }, [write]);
+
+  useEffect(() => {
+    if (view === null) return;
+    latest.current = view.filters;
+    placeNow.current = place;
+    if (first.current === null) first.current = view.filters;
+    else if (filtersDiffer(first.current, view.filters)) moved.current = true;
+    write();
+  }, [view, place, write]);
+
+  return writeNow;
+}

@@ -1,0 +1,3 @@
+{
+  "feature_plain": "Hai lượt kiểm cơ sở dữ liệu chạy cùng lúc trên một máy không còn xoá dữ liệu nháp của nhau, và bước dựng cơ sở dữ liệu không còn áp lại một thay đổi đã áp khi danh sách đã áp đọc về bị thiếu hoặc rất dài."
+}

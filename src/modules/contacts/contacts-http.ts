@@ -1,0 +1,573 @@
+// The company's contacts over HTTP (row 13a `lien-he-tren-luoi`, design §3): plain Request in, Response out, so the route
+// files stay one line and tests call these directly. Every handler names its action of the permission table and opens
+// the identity module's shared door first; migration 028's row rules and its change guard are the real limit, this door
+// is the layer in front. No number leaves the server but in the answer of `reveal`, which writes its mark in the same
+// transaction; the lookup answers an id only. Logs carry the action, the person, the contact and the outcome, never a
+// name or a number.
+import { randomUUID } from "node:crypto";
+
+import { z } from "zod";
+
+import type { ActionName } from "@/modules/identity";
+import type { DbClient, DoorError, OpenedDoor } from "@/modules/identity/server";
+
+import {
+  CONTACT_TYPES,
+  contactInputProblems,
+  phoneDigits,
+  type ContactInput,
+  type ContactInputProblem,
+  type ContactList,
+  type ContactListItem,
+  type ContactMember,
+  type ContactType,
+  type LeadSource,
+} from "./contacts";
+import { createLookupLimit } from "./lookup-limit";
+import type { OwnersDeps } from "./owners-http";
+import { readPhone } from "./phone";
+
+const UNIQUE_VIOLATION = "23505";
+const INSUFFICIENT_PRIVILEGE = "42501";
+const FOREIGN_KEY_VIOLATION = "23503";
+const CHECK_VIOLATION = "23514";
+const SERIALIZATION_FAILURE = "40001";
+/** The unique key of one number, one active contact per company (migration 028). */
+const ONE_NUMBER_ONE_CONTACT = "contacts_one_number_one_contact";
+/** How numbers are kept in one text column (migration 022). */
+const PHONE_SEPARATOR = ", ";
+
+export type ContactsErrorCode =
+  | DoorError
+  | "not-found"
+  | "bad-request"
+  | "invalid"
+  | "number-taken"
+  | "conflict"
+  | "still-owner"
+  | "rate-limited";
+
+const STATUS: Record<ContactsErrorCode, number> = {
+  unauthenticated: 401,
+  forbidden: 403,
+  "not-found": 404,
+  "bad-request": 400,
+  invalid: 400,
+  "number-taken": 409,
+  conflict: 409,
+  "still-owner": 409,
+  "rate-limited": 429,
+  "server-error": 500,
+};
+
+function error(code: ContactsErrorCode, extra: Record<string, unknown> = {}): Response {
+  return Response.json({ error: code, ...extra }, { status: STATUS[code] });
+}
+
+const Fields = {
+  fullName: z.string(),
+  contactTypes: z.array(z.string()).max(CONTACT_TYPES.length),
+  phones: z.array(z.string()).max(20),
+  email: z.string().optional(),
+  leadSource: z.string().nullable().optional(),
+  notes: z.string().optional(),
+};
+const CreateBody = z.object(Fields).strict();
+const UpdateBody = z
+  .object({
+    version: z.number().int().min(1),
+    fullName: Fields.fullName.optional(),
+    contactTypes: Fields.contactTypes.optional(),
+    phones: Fields.phones.optional(),
+    email: Fields.email,
+    leadSource: Fields.leadSource,
+    notes: Fields.notes,
+    ownerMember: z.uuid().optional(),
+  })
+  .strict();
+const LookupBody = z.object({ phone: z.string() }).strict();
+const MergeBody = z.object({ from: z.uuid(), version: z.number().int().min(1) }).strict();
+
+/** What the handlers need from the identity module: its shared door and its query door; `now` drives the lookup limit. */
+export type ContactsDeps = OwnersDeps & { now?: () => number };
+
+export interface ContactsHandlers {
+  list(req: Request): Promise<Response>;
+  lookup(req: Request): Promise<Response>;
+  create(req: Request): Promise<Response>;
+  update(req: Request, id: string): Promise<Response>;
+  reveal(req: Request, id: string): Promise<Response>;
+  remove(req: Request, id: string): Promise<Response>;
+  merge(req: Request, id: string): Promise<Response>;
+}
+
+/** One usage line: who did what on which contact, and how it ended. Never a name, never a number. */
+function usage(
+  action: ActionName,
+  ctx: OpenedDoor["ctx"] | null,
+  contactId: string,
+  outcome: string,
+): void {
+  console.info(
+    `[lien-he] ${action} user=${ctx?.userId ?? "-"} contact=${contactId} result=${outcome}`,
+  );
+}
+
+async function rowsOf<T>(client: DbClient, text: string, params: unknown[] = []): Promise<T[]> {
+  return (await client.query(text, params)).rows as T[];
+}
+
+class Refused extends Error {
+  constructor(
+    readonly code: ContactsErrorCode,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(code);
+  }
+}
+
+type Scope = "own" | "company" | null;
+interface Rights {
+  upd: Scope;
+  rem: Scope;
+  mrg: Scope;
+}
+
+interface Row {
+  id: string;
+  full_name: string;
+  contact_types: string[];
+  phone_tail: string;
+  phone_count: number;
+  created_by: string;
+  created_at: Date | string;
+  owner_member: string;
+  email: string | null;
+  lead_source: string | null;
+  notes: string | null;
+  version: number;
+  updated_by: string | null;
+  can_reveal: boolean;
+  owner_listings: string[];
+}
+
+/** The columns the API role may read (migration 028 §9), the reveal right, and the listings the contact owns now. */
+const ROW_SQL = `select c.id, c.full_name, c.contact_types, c.phone_tail, c.phone_count, c.created_by, c.created_at,
+       c.owner_member, c.email, c.lead_source, c.notes, c.version, c.updated_by,
+       cardinality(app.contact_phones(c.id)) > 0 as can_reveal,
+       coalesce((select array_agg(lo.listing_id::text order by lo.created_at, lo.id) from listing_owners lo
+                  where lo.contact_id = c.id and lo.removed_at is null), '{}') as owner_listings
+  from contacts c
+ where c.removed_at is null`;
+
+const RIGHTS_SQL = `select app.allowed('updateContact') as upd, app.allowed('removeContact') as rem,
+       app.allowed('mergeContacts') as mrg`;
+
+async function rightsOf(client: DbClient): Promise<Rights> {
+  const r = (await rowsOf<Rights>(client, RIGHTS_SQL))[0];
+  return { upd: r?.upd ?? null, rem: r?.rem ?? null, mrg: r?.mrg ?? null };
+}
+
+/** Ids and names of the company's members (app.contact_members, the 14th privileged function). */
+async function membersOf(client: DbClient): Promise<ContactMember[]> {
+  return (
+    await rowsOf<{ user_id: string; name: string }>(
+      client,
+      "select user_id, name from app.contact_members()",
+    )
+  ).map((m) => ({ id: m.user_id, name: m.name }));
+}
+
+const isType = (t: string): t is ContactType => (CONTACT_TYPES as readonly string[]).includes(t);
+
+function itemOf(r: Row, me: string, rights: Rights, names: Map<string, string>): ContactListItem {
+  const mine = r.owner_member === me;
+  return {
+    id: r.id,
+    fullName: r.full_name,
+    contactTypes: r.contact_types.filter(isType),
+    phoneTail: r.phone_tail,
+    phoneCount: r.phone_count,
+    ownerListings: r.owner_listings,
+    createdBy: names.get(r.created_by) ?? "",
+    createdAt: new Date(r.created_at).toISOString(),
+    ownerMember: names.get(r.owner_member) ?? "",
+    ownerMemberId: r.owner_member,
+    email: r.email ?? "",
+    leadSource: (r.lead_source as LeadSource | null) ?? null,
+    notes: r.notes ?? "",
+    mine,
+    canReveal: r.can_reveal,
+    canEdit: rights.upd === "company" || (rights.upd === "own" && mine),
+    version: r.version,
+  };
+}
+
+/** The company's active contacts as `me` reads them, with what they may do: the list of GET /api/v1/contacts and the page. */
+export async function contactListOf(client: DbClient, me: string): Promise<ContactList> {
+  const rights = await rightsOf(client);
+  const members = await membersOf(client);
+  const names = new Map(members.map((m) => [m.id, m.name]));
+  const rows = await rowsOf<Row>(client, `${ROW_SQL} order by c.created_at desc, c.id`);
+  const create = (
+    await rowsOf<{ add: string | null }>(client, "select app.allowed('createContact') as add")
+  )[0];
+  return {
+    contacts: rows.map((r) => itemOf(r, me, rights, names)),
+    ...(rights.upd === "company" ? { team: members } : {}),
+    may: {
+      add: (create?.add ?? null) !== null,
+      edit: rights.upd,
+      remove: rights.rem,
+      merge: rights.mrg === "company",
+    },
+  };
+}
+
+/** One active contact as the viewer reads it, or none. */
+async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
+  return (await rowsOf<Row>(client, `${ROW_SQL} and c.id = $1`, [id]))[0];
+}
+
+async function itemById(client: DbClient, door: OpenedDoor, id: string): Promise<ContactListItem> {
+  const row = await oneRow(client, id);
+  if (!row) throw new Refused("not-found");
+  const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
+  return itemOf(row, door.ctx.userId, await rightsOf(client), names);
+}
+
+/** The first typed number another active contact already has: which contact, and which number of the input. */
+async function takenNumber(
+  client: DbClient,
+  digits: readonly string[],
+  except: string | null,
+): Promise<{ id: string; fullName: string; index: number } | null> {
+  for (const [index, d] of digits.entries()) {
+    const found = (
+      await rowsOf<{ id: string | null }>(client, "select app.contact_for_phone($1) as id", [d])
+    )[0]?.id;
+    if (found && found !== except) {
+      const row = await oneRow(client, found);
+      return { id: found, fullName: row?.full_name ?? "", index };
+    }
+  }
+  return null;
+}
+
+const blankToNull = (s: string | undefined | null) => {
+  const t = (s ?? "").trim();
+  return t === "" ? null : t;
+};
+
+export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
+  const underLimit = createLookupLimit(30, deps.now ?? Date.now);
+  const validId = (id: string) => z.uuid().safeParse(id).success;
+
+  async function guarded(
+    req: Request,
+    action: ActionName,
+    contactId: string,
+    fn: (
+      door: OpenedDoor,
+      run: <T>(f: (c: DbClient) => Promise<T>) => Promise<T>,
+    ) => Promise<Response>,
+  ): Promise<Response> {
+    let ctx: OpenedDoor["ctx"] | null = null;
+    try {
+      const door = await deps.door(req, action);
+      if (typeof door === "string") {
+        usage(action, null, contactId, door);
+        return error(door);
+      }
+      ctx = door.ctx;
+      if (contactId !== "-" && !validId(contactId)) throw new Refused("not-found");
+      const res = await fn(door, (f) => deps.withCompany(door.pool, door.ctx, f));
+      usage(action, ctx, contactId, String(res.status));
+      return res;
+    } catch (err) {
+      const pg = err as { code?: string; constraint?: string };
+      const code: ContactsErrorCode =
+        err instanceof Refused
+          ? err.code
+          : pg.code === UNIQUE_VIOLATION && pg.constraint === ONE_NUMBER_ONE_CONTACT
+            ? "number-taken"
+            : pg.code === INSUFFICIENT_PRIVILEGE
+              ? "forbidden"
+              : pg.code === SERIALIZATION_FAILURE
+                ? "conflict"
+                : pg.code === FOREIGN_KEY_VIOLATION || pg.code === CHECK_VIOLATION
+                  ? "invalid"
+                  : "server-error";
+      usage(action, ctx, contactId, code);
+      if (code === "server-error") console.error("[lien-he] lỗi máy chủ:", pg.code ?? "không rõ");
+      return error(code, err instanceof Refused ? err.extra : {});
+    }
+  }
+
+  async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
+    try {
+      const parsed = schema.safeParse(await req.json());
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  return {
+    list: (req) =>
+      guarded(req, "viewContacts", "-", async (door, run) => {
+        const list = await run((client) => contactListOf(client, door.ctx.userId));
+        return Response.json(list);
+      }),
+
+    lookup: (req) =>
+      guarded(req, "viewContacts", "-", async (door, run) => {
+        const input = await body(req, LookupBody);
+        if (!input) return error("bad-request");
+        const phone = readPhone(input.phone);
+        if (!phone.ok) return error("bad-request");
+        if (!underLimit(door.ctx.userId)) return error("rate-limited");
+        const id = await run(
+          async (client) =>
+            (
+              await rowsOf<{ id: string | null }>(
+                client,
+                "select app.contact_for_phone($1) as id",
+                [phone.digits],
+              )
+            )[0]?.id ?? null,
+        );
+        return Response.json({ id });
+      }),
+
+    create: (req) =>
+      guarded(req, "createContact", "-", async (door, run) => {
+        const input = await body(req, CreateBody);
+        if (!input) return error("bad-request");
+        const problems = contactInputProblems(input);
+        if (problems.length > 0) return error("invalid", { problems });
+        const digits = phoneDigits(input.phones);
+        const item = await run(async (client) => {
+          const taken = await takenNumber(client, digits, null);
+          if (taken) throw new Refused("number-taken", { taken });
+          const id = randomUUID();
+          await client.query(
+            `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                                   email, lead_source, notes)
+             values ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10)`,
+            [
+              id,
+              door.ctx.companyId,
+              input.fullName.trim(),
+              [...new Set(input.contactTypes.filter(isType))],
+              digits.join(PHONE_SEPARATOR),
+              digits[0],
+              door.ctx.userId,
+              blankToNull(input.email),
+              blankToNull(input.leadSource),
+              blankToNull(input.notes),
+            ],
+          );
+          return itemById(client, door, id);
+        });
+        return Response.json(item, { status: 201 });
+      }),
+
+    update: (req, id) =>
+      guarded(req, "updateContact", id, async (door, run) => {
+        const input = await body(req, UpdateBody);
+        if (!input) return error("bad-request");
+        if (input.ownerMember !== undefined && door.scope !== "company") return error("forbidden");
+        const item = await run(async (client) => {
+          const current = await oneRow(client, id);
+          if (!current) throw new Refused("not-found");
+          if (door.scope !== "company" && current.owner_member !== door.ctx.userId)
+            throw new Refused("forbidden");
+          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
+          if (current.version !== input.version) {
+            const latest = itemOf(current, door.ctx.userId, await rightsOf(client), names);
+            const by = names.get(current.updated_by ?? current.created_by) ?? "";
+            throw new Refused("conflict", { latest, by });
+          }
+          // The check of the whole record as it will be; numbers not sent stay, so they are not checked here.
+          const merged: ContactInput = {
+            fullName: input.fullName ?? current.full_name,
+            contactTypes: input.contactTypes ?? current.contact_types,
+            phones: input.phones ?? ["0900000000"],
+            email: input.email ?? current.email ?? "",
+            leadSource: input.leadSource === undefined ? current.lead_source : input.leadSource,
+            notes: input.notes ?? current.notes ?? "",
+          };
+          const problems: ContactInputProblem[] = contactInputProblems(merged).filter(
+            (p) => input.phones !== undefined || p.field !== "phones",
+          );
+          if (problems.length > 0) throw new Refused("invalid", { problems });
+          const sets: string[] = [];
+          const params: unknown[] = [id];
+          const set = (column: string, value: unknown) => {
+            params.push(value);
+            sets.push(`${column} = $${params.length}`);
+          };
+          if (input.fullName !== undefined) set("full_name", input.fullName.trim());
+          if (input.contactTypes !== undefined)
+            set("contact_types", [...new Set(input.contactTypes.filter(isType))]);
+          if (input.phones !== undefined) {
+            const digits = phoneDigits(input.phones);
+            const taken = await takenNumber(client, digits, id);
+            if (taken) throw new Refused("number-taken", { taken });
+            set("phones", digits.join(PHONE_SEPARATOR));
+            set("phone_key", digits[0]);
+          }
+          if (input.email !== undefined) set("email", blankToNull(input.email));
+          if (input.leadSource !== undefined) set("lead_source", blankToNull(input.leadSource));
+          if (input.notes !== undefined) set("notes", blankToNull(input.notes));
+          if (input.ownerMember !== undefined) set("owner_member", input.ownerMember);
+          set("version", input.version + 1);
+          set("updated_by", door.ctx.userId);
+          const r = await client.query(
+            `update contacts set ${sets.join(", ")} where id = $1 and removed_at is null`,
+            params,
+          );
+          if (r.rowCount === 0) throw new Refused("not-found");
+          return itemById(client, door, id);
+        });
+        return Response.json(item);
+      }),
+
+    reveal: (req, id) =>
+      guarded(req, "updateContact", id, async (door, run) => {
+        const phones = await run(async (client) => {
+          const current = await oneRow(client, id);
+          if (!current) throw new Refused("not-found");
+          const numbers =
+            (
+              await rowsOf<{ phones: string[] | null }>(
+                client,
+                "select app.contact_phones($1) as phones",
+                [id],
+              )
+            )[0]?.phones ?? [];
+          if (numbers.length === 0) throw new Refused("forbidden");
+          // The mark in the same transaction: if it cannot be written, the number is not given.
+          await client.query(
+            `insert into contact_phone_reveals (id, company_id, contact_id, user_id) values ($1, $2, $3, $4)`,
+            [randomUUID(), door.ctx.companyId, id, door.ctx.userId],
+          );
+          return numbers;
+        });
+        return Response.json({ phones });
+      }),
+
+    remove: (req, id) =>
+      guarded(req, "removeContact", id, async (door, run) => {
+        await run(async (client) => {
+          const current = await oneRow(client, id);
+          if (!current) throw new Refused("not-found");
+          const mine = current.owner_member === door.ctx.userId;
+          if (door.scope !== "company" && !mine) throw new Refused("forbidden");
+          // Hỏi-4 lối C: a contact that is still the owner of a listing is not removed. The links the viewer cannot
+          // read still count: a contact in the viewer's charge whose numbers the guard hides is the owner of a listing.
+          const units = current.owner_listings.length;
+          const hidden = units === 0 && door.scope !== "company" && !current.can_reveal;
+          if (units > 0 || hidden) throw new Refused("still-owner", { units: Math.max(units, 1) });
+          const r = await client.query(
+            `update contacts set removed_at = now(), removed_by = $2, updated_by = $2, version = version + 1
+              where id = $1 and removed_at is null`,
+            [id, door.ctx.userId],
+          );
+          if (r.rowCount === 0) throw new Refused("not-found");
+        });
+        return new Response(null, { status: 204 });
+      }),
+
+    merge: (req, id) =>
+      guarded(req, "mergeContacts", id, async (door, run) => {
+        const input = await body(req, MergeBody);
+        if (!input) return error("bad-request");
+        if (input.from === id) return error("bad-request");
+        const item = await run(async (client) => {
+          // Both rows locked in id order, so two merges of the same pair wait for each other instead of deadlocking.
+          const locked = await rowsOf<{ id: string }>(
+            client,
+            "select id from contacts where id = any ($1::uuid[]) and removed_at is null order by id for update",
+            [[id, input.from]],
+          );
+          if (locked.length < 2) throw new Refused("not-found");
+          const keep = await oneRow(client, id);
+          const gone = await oneRow(client, input.from);
+          if (!keep || !gone) throw new Refused("not-found");
+          if (keep.version !== input.version) {
+            const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
+            const latest = itemOf(keep, door.ctx.userId, await rightsOf(client), names);
+            throw new Refused("conflict", {
+              latest,
+              by: names.get(keep.updated_by ?? keep.created_by) ?? "",
+            });
+          }
+          const numbersOf = async (contact: string) =>
+            (
+              await rowsOf<{ phones: string[] | null }>(
+                client,
+                "select app.contact_phones($1) as phones",
+                [contact],
+              )
+            )[0]?.phones ?? [];
+          const kept = await numbersOf(id);
+          const moved = await numbersOf(input.from);
+          if (kept.length === 0 || moved.length === 0) throw new Refused("forbidden");
+          const numbers = [...kept, ...moved.filter((n) => !kept.includes(n))];
+          // B leaves first, pointing at A: its numbers are free before A takes them.
+          await client.query(
+            `update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3,
+                                 version = version + 1
+              where id = $1 and removed_at is null`,
+            [input.from, id, door.ctx.userId],
+          );
+          await client.query(
+            `update contacts set phones = $2, phone_key = $3, contact_types = $4, email = $5, lead_source = $6,
+                                 notes = $7, updated_by = $8, version = $9
+              where id = $1 and removed_at is null`,
+            [
+              id,
+              numbers.join(PHONE_SEPARATOR),
+              numbers[0],
+              [...new Set([...keep.contact_types, ...gone.contact_types])],
+              keep.email ?? gone.email,
+              keep.lead_source ?? gone.lead_source,
+              [keep.notes, gone.notes].filter((n): n is string => !!n).join("\n") || null,
+              door.ctx.userId,
+              keep.version + 1,
+            ],
+          );
+          // Every listing B owns moves to A, unless A owns it already: B's link closes (the merger, now), A's opens.
+          const links = await rowsOf<{ listing_id: string; contact_type: string }>(
+            client,
+            `select listing_id, contact_type from listing_owners where contact_id = $1 and removed_at is null`,
+            [input.from],
+          );
+          await client.query(
+            `update listing_owners set removed_at = now(), removed_by = $2
+              where contact_id = $1 and removed_at is null`,
+            [input.from, door.ctx.userId],
+          );
+          for (const link of links) {
+            if (keep.owner_listings.includes(link.listing_id)) continue;
+            await client.query(
+              `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by)
+               values ($1, $2, $3, $4, $5, $6)`,
+              [
+                randomUUID(),
+                door.ctx.companyId,
+                id,
+                link.listing_id,
+                link.contact_type,
+                door.ctx.userId,
+              ],
+            );
+          }
+          return itemById(client, door, id);
+        });
+        return Response.json(item);
+      }),
+  };
+}

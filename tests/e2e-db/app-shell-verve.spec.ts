@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
+import { label } from "../../src/modules/company-config";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, themKieu } from "../e2e/sua-trang";
 import { DB_URL, OUTBOX } from "../../playwright.db.config";
@@ -161,8 +162,10 @@ test(
     for (const look of ["Sáng", "Tối", "Theo thiết bị"]) {
       await expect(page.getByRole("menuitemradio", { name: look })).toBeVisible();
     }
-    // One company: no switching; the arrow keys walk the three looks, then sign-out.
+    // One company: no switching; the arrow keys walk the settings shortcut (row IA-1), the three looks, then sign-out.
     await expect(page.getByRole("menuitem", { name: "Đổi sàn" })).toHaveCount(0);
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: label("Settings") })).toBeFocused();
     for (const name of ["Sáng", "Tối", "Theo thiết bị"]) {
       await page.keyboard.press("ArrowDown");
       await expect(page.getByRole("menuitemradio", { name })).toBeFocused();
@@ -182,6 +185,8 @@ test(
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitem", { name: "Đổi sàn" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: label("Settings") })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitemradio", { name: "Sáng" })).toBeFocused();
   },
 );
@@ -198,14 +203,14 @@ test("the whole-line check fails on a cut email and on a wrapped one", async () 
   ).not.toThrow();
 });
 
-test("members and company layer: one thin head with the primary action at its end, a full-height column edge", async ({
+test("members and company layer: one thin head with the primary action at its end; the company layer's column edge runs full height", async ({
   page,
 }, info) => {
   test.skip(phone(page), "computer sizes only");
   const { email, names } = await admin(info, 1);
   await signIn(page, email, names[0]!);
   const height = page.viewportSize()!.height;
-  for (const href of ["/members", "/company-layer?part=fee-schedule"]) {
+  for (const href of ["/settings/members", "/settings/fee-schedule"]) {
     await page.goto(href);
     const head = page.locator('[data-slot="page-header"]');
     const action = page.locator('[data-slot="page-header-action"]');
@@ -223,6 +228,8 @@ test("members and company layer: one thin head with the primary action at its en
       actionRight: a.x + a.width,
       actionTop: a.y,
     });
+    // A one-page screen has no second column (row VP13, Hỏi-1 lối A); tests/e2e-db/vp13.spec.ts holds that side.
+    if (href === "/settings/members") continue;
     const edge = (await page.locator('[data-slot="app-shell-second-column-edge"]').boundingBox())!;
     expect(edge.height).toBeGreaterThan(height - 80);
   }

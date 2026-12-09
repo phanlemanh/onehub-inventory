@@ -169,6 +169,41 @@ export function netToSeller(
 }
 
 /**
+ * One fee schedule a company has applied (row 19b, FeeScheduleVersion): the whole schedule and when it started. `validFrom`
+ * null is the «from before» version; `id` null is the default schedule of a company that has no version.
+ */
+export interface FeeScheduleVersion {
+  id: number | null;
+  validFrom: string | null;
+  items: FeeItemValue[];
+  changedByName: string | null;
+}
+
+const startOf = (v: Pick<FeeScheduleVersion, "validFrom">): number =>
+  v.validFrom === null ? Number.NEGATIVE_INFINITY : Date.parse(v.validFrom);
+
+/**
+ * The version in force at `at` (a listing's priceSetAt): the latest whose start is at or before it — a start equal to
+ * `at` belongs to the new version. An empty `at`, or one before every dated version, falls under the oldest version
+ * («from before»). A company with no version gets the default schedule.
+ */
+export function feeVersionAt(
+  versions: readonly FeeScheduleVersion[],
+  at: string | Date | null | undefined,
+): FeeScheduleVersion {
+  if (versions.length === 0) {
+    return { id: null, validFrom: null, items: defaultFeeSchedule(), changedByName: null };
+  }
+  const sorted = [...versions].sort((a, b) => startOf(a) - startOf(b) || (a.id ?? 0) - (b.id ?? 0));
+  const when =
+    at === null || at === undefined ? null : at instanceof Date ? at.getTime() : Date.parse(at);
+  if (when === null || Number.isNaN(when)) return sorted[0]!;
+  let found = sorted[0]!;
+  for (const v of sorted) if (startOf(v) <= when) found = v;
+  return found;
+}
+
+/**
  * Reads a rate typed the Vietnamese way («1,5», «1.5», «2») into basis points; null when it is not a number. More than
  * two decimals stays unread rather than being rounded into a different rate.
  */

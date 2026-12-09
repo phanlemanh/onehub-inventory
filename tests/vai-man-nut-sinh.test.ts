@@ -5,7 +5,8 @@
 //   khong-gan-ca-mo-dun    — today names no listing action; an action in a listings UI file no screen imports counts
 //                            for no screen; the same action reached three ways is caught for inventory.
 //   giu-moi-man            — every screen of the register has a section, plus the frame.
-//   bang-du-muc            — the generated file has 11 sections of 3 columns and 4 role rows (row 11 adds nhap-tep).
+//   bang-du-muc            — the generated file has 12 sections of 3 columns and 4 role rows (row 11 adds nhap-tep,
+//                            row VP13 not-found).
 //   nut-khong-co-trong-bang — a declared button outside the permission table is red.
 import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -58,20 +59,30 @@ function edit(dir: string, rel: string, change: (text: string) => string): void 
 const STRAY = '\nexport const strayButton = { action: "manageCompanyCodes" };\n';
 
 describe("doc-giao-dien-mo-dun", () => {
-  it("inventory: saved-view buttons, the cell edit (row 4) and Nạp tệp (row 11) found in the code, other listing buttons declared ahead", () => {
+  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11), Thêm căn (VP10-4) and the photo buttons (row 15) found in the code, other listing buttons declared ahead", () => {
     const inv = section(ROOT, "inventory");
-    expect(inv.actions.slice(0, 4).sort()).toEqual([
+    // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
+    // code has the button and it is no longer «dự kiến».
+    // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
+    // in the code and viewOwnerPhone is no longer «dự kiến». Row 15: the «Hình ảnh» part draws «Thêm ảnh»
+    // (addListingPhoto) and each photo's «…» (updateListingPhoto, removeListingPhoto); seeing the internal tab
+    // (viewInternalPhotos) is a view, not a button, so it stays declared ahead.
+    expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
+      "addListingOwner",
+      "addListingPhoto",
+      "createListing",
       "editView",
       "importListings",
+      "readCatalog",
+      "removeListingOwner",
+      "removeListingPhoto",
       "saveView",
       "updateListing",
-    ]);
-    expect(inv.planned).toEqual([
-      "createListing",
-      "activateListing",
-      "removeListing",
+      "updateListingPhoto",
+      "viewListings",
       "viewOwnerPhone",
     ]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewInternalPhotos"]);
   });
 });
 
@@ -134,11 +145,17 @@ describe("giu-moi-man", () => {
     // The frame first, then the screens in the order of their ids: the register is one file per screen (design/screens).
     expect(sections(ROOT).map((s) => s.id)).toEqual([
       "khung",
+      // Row IA-1: the look of the app, the first place of the settings entry.
+      "appearance",
       "company-layer",
       "contacts",
       "inventory",
       "members",
+      // Row IA-2: the person's companies and profile, in the person's group of the settings entry.
+      "my-companies",
       "nhap-tep",
+      "not-found",
+      "profile",
       "proto",
       "proto-permitted-actions",
       "sent",
@@ -149,18 +166,20 @@ describe("giu-moi-man", () => {
 });
 
 describe("bang-du-muc", () => {
-  it("the generated file: 11 sections, 3 columns, 4 role rows each", () => {
+  // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
+  it("the generated file: 15 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(11);
+    expect(heads).toHaveLength(15);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
-        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\|$/,
+        /^\| Vai +\| Nút theo quyền +\| Nút không theo quyền +\| Chỗ +\|$/,
       );
       expect(rows.length - 2, block.split("\n")[0]).toBe(4);
     }
-    expect(text).toContain("`createListing` (toàn sàn, dự kiến)");
+    // createListing left «dự kiến» with the head's chooser (VP10-4); activateListing is still declared ahead.
+    expect(text).toContain("`activateListing` (toàn sàn, dự kiến)");
     expect(text).toMatch(/\| Quản trị sàn \| chặn +\| Tìm \(⌘K\), Đổi sàn, Đăng xuất \|/);
   });
 

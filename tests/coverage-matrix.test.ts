@@ -19,9 +19,15 @@ const SLOW = { timeout: 120_000 };
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
+/** The page files under `dir`, and the root not-found file, which answers every unknown address (row VP13). */
 function pagesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile() && /^page\.(tsx|ts|jsx|js|mdx)$/.test(e.name))
+    .filter(
+      (e) =>
+        e.isFile() &&
+        (/^page\.(tsx|ts|jsx|js|mdx)$/.test(e.name) ||
+          (e.name === "not-found.tsx" && e.parentPath === dir)),
+    )
     .map((e) => relative(REPO, join(e.parentPath, e.name)));
 }
 
@@ -165,6 +171,7 @@ describe("screens", () => {
     expect(r.out).toContain("coverage-matrix: ok");
     expect(r.status).toBe(0);
     const routes = pagesUnder(join(REPO, "src/app")).map((p) => {
+      if (p === "src/app/not-found.tsx") return "/_not-found";
       const parts = dirname(relative("src/app", p))
         .split("/")
         .filter((s) => s !== "." && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
@@ -183,10 +190,19 @@ describe("screens", () => {
         "/proto/[slug]",
         "/proto/permitted-actions",
         "/login",
-        "/members",
-        "/company-layer",
+        // Row IA-1: the members and the company layer moved under the settings entry, beside the look of the app.
+        "/settings/members",
+        "/settings/company-layer",
+        "/settings/appearance",
+        // Row IA-2: the person's profile and companies, in the person's group of the settings entry.
+        "/settings/profile",
+        "/settings/companies",
         // Row 11 (nhap-excel): the import screen.
         "/nhap-tep",
+        // Row VP13 (Hỏi-2, lối A): an unknown address answers inside the App Shell, from the root not-found file.
+        "/_not-found",
+        // Row 13a (lien-he-tren-luoi): the Contacts screen.
+        "/contacts",
       ]),
     );
   });
@@ -204,7 +220,8 @@ describe("screens", () => {
   const REGISTER_ERRORS: [string, (root: string) => void, string][] = [
     [
       "built without a page",
-      (r) => setScreen(r, "contacts", "status", "built"),
+      // Row 13a built the last planned screen: the break takes its page away instead.
+      (r) => rmSync(join(r, "src/app/(app)/contacts/page.tsx")),
       "screen 'contacts' is built but has no page",
     ],
     [
@@ -267,11 +284,11 @@ describe("screens", () => {
     return { route: m[1], title: m[2], status: m[4] };
   }
 
-  it("contacts is declared ahead in the grid family", () => {
+  it("contacts is built in the grid family (row 13a)", () => {
     expect(contactsInGrid(REPO)).toEqual({
       route: "/contacts",
       title: "Contact",
-      status: "planned",
+      status: "built",
     });
     const register = readFileSync(join(REPO, "design/screens.yaml"), "utf8");
     for (const id of ["inventory", "sent"]) {
@@ -279,7 +296,7 @@ describe("screens", () => {
     }
     expect(
       pagesUnder(join(REPO, "src/app")).filter((p) => /\/contacts\/page\.\w+$/.test(p)),
-    ).toEqual([]);
+    ).toEqual(["src/app/(app)/contacts/page.tsx"]);
     const root = copyRepo();
     setScreen(root, "contacts", "family", "null");
     expect(() => contactsInGrid(root)).toThrow("contacts must be in grid");

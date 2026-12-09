@@ -1,0 +1,11 @@
+{
+  "id": "figma-status-tones",
+  "question": "Lấy màu Figma cho ba tông trạng thái lỗi, thành công, cảnh báo (sáng: nền tông #df2622, #10a46c, #ff7a00, chữ tông #a61e1a, #03633f, #823b00; tối: nền tông #3dc085 và #ff7a00, chữ tông #ffb7ad, #6fdca5, #ffcfb4), trừ màu lỗi chế độ tối kho giữ vì tương phản, và giữ tím hồng cho «Đang giao dịch» thay vì xanh #053bcd của Figma?",
+  "recommendation": "lấy theo Figma cho ba tông, giữ màu lỗi chế độ tối của kho, giữ tím hồng",
+  "basis": "chủ kho chốt 02/12 Figma là chuẩn màu, kho là chuẩn tương phản; màu lỗi tối của Figma #df2622 chỉ đạt 4.05:1 trên nền tối và 2.99:1 trên thẻ tối, dưới 4.5:1 khi làm chữ lỗi, nên kho giữ đỏ hiện tại (7.16:1) và ghi một dòng design/decisions.yaml; tím hồng là quyết định sản phẩm của chủ kho ngày 28/11 (VP11) để «Đang giao dịch» không đọc thành xanh của «Đã bán», mà màu thông tin của Figma lại là xanh thương hiệu; chữ tông Figma đạt 7.44:1, 7.34:1, 8.16:1 trên trắng và 11.53:1, 11.38:1, 13.55:1 trên nền tối; nền tông thành công 3.21:1 và cảnh báo 2.61:1 trên trắng vẫn dưới 4.5:1 như kho hiện nay (3.30:1 và 2.15:1), chỉ dùng làm nền, không làm chữ",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-02",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-02"
+}

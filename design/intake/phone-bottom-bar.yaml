@@ -1,0 +1,11 @@
+ten: BottomBar
+tep: src/components/templates/app-shell/bottom-bar.tsx
+nguon: tao-tay
+nhu_cau: phone-bottom-bar
+mo_ta: Thanh dưới của điện thoại giữ các màn chính và tài khoản, khít đáy khung nhìn — dựng tay vì kho nguồn không có khối nào cho nhu cầu này
+ho_so: ap-quyet-dinh-thiet-ke-0312
+duyet: 2026-12-03
+approved_by: Manh Phan
+taken: e7e065c5d70821b0290a14320a694040866c1cebc04b3af52da2a78dacb15847
+searched: bottom navigation bar mobile tab bar
+nearest: none

@@ -111,6 +111,8 @@ export interface Complex {
   subdivisionSlug: string;
 }
 
+export type ContactLeadSource = "Referral" | "SocialZalo" | "SocialFacebook" | "Portal" | "Canvass" | "Other";
+
 /** One person a company works with; owner, buyer, tenant and landlord are types of contact, not separate records. */
 export interface Contact {
   id: string;
@@ -119,7 +121,36 @@ export interface Contact {
   fullName?: string;
   contactTypes: string;
   phones?: string;
+  /** The member in charge; the adder until a team lead hands it over */
   ownerMemberKey?: string;
+  /** Last three digits of the first number, the only part a list carries */
+  phoneTail?: string;
+  /** How many numbers the contact keeps */
+  phoneCount?: number;
+  email?: string;
+  leadSource?: ContactLeadSource;
+  notes?: string;
+  version?: number;
+  createdBy?: string;
+  /** ISO datetime */
+  createdAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
+  /** id of Contact */
+  mergedInto?: string;
+}
+
+/** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
+export interface ContactPhoneReveal {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Contact */
+  contactId: string;
+  userId: string;
+  /** ISO datetime */
+  revealedAt: string;
 }
 
 export type CustomFieldKind = "text" | "number" | "date" | "single_select" | "boolean";
@@ -162,6 +193,18 @@ export interface FeeItem {
   retiredAt?: string;
 }
 
+/** One fee schedule a company has applied, kept whole (every item: code, kind, name, rate, switched on or off) with the moment it started to apply. A save that changes the schedule adds one; none is ever edited or removed, and a version ends when the next one starts. The first version of each company starts «from before» (no start), holding the schedule in force when row 19b came in. Về tay of a listing is worked out under the version in force when its price was set (Listing.priceSetAt). Internal; the customer page never reads it (SP-4). */
+export interface FeeScheduleVersion {
+  id: number;
+  /** id of Company */
+  companyId: string;
+  items: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  validFrom?: string;
+  changedBy?: string;
+  changedByName?: string;
+}
+
 export type ImportRunStatus = "open" | "done" | "undone";
 
 /** One time a person brought a sheet file into the company's inventory: who imported it, for which list agent, the shape of the file, how many listings it added, what the company learned from the person's choices, which cells were kept as written, and whether it was undone. Not the file itself — the file never reaches the server. */
@@ -192,6 +235,8 @@ export interface ImportRun {
   tableHash?: string;
   /** Fingerprint of each slice of 200 rows opened; a batch is written only at its own place with its own rows (migration 017). */
   batchHashes?: Record<string, unknown> | unknown[];
+  /** When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again skips it (migration 021).; ISO datetime */
+  fileValuesReadAt?: string;
 }
 
 /** The shape of a sheet a company imported — its column names in order — and where each column goes: a standard field, a custom field, or left out on purpose. The next sheet of the same shape needs no matching again. */
@@ -218,6 +263,18 @@ export type ListingOccupantType = "Owner" | "Tenant" | "Vacant";
 
 export type ListingFeeInclusion = "Included" | "Excluded";
 
+export type ListingLivingAreaSource = "Typed" | "File";
+
+export type ListingFloorSource = "Typed" | "File";
+
+export type ListingBedroomsTotalSource = "Typed" | "File";
+
+export type ListingDirectionFacesSource = "Typed" | "File";
+
+export type ListingPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
+
+export type ListingPropertySubTypeSource = "Typed" | "File";
+
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
   id: string;
@@ -239,12 +296,46 @@ export interface Listing {
   furnished?: ListingFurnished;
   occupantType?: ListingOccupantType;
   feeInclusion?: ListingFeeInclusion;
+  /** ISO datetime */
+  priceSetAt?: string;
   legalStatus?: string;
   financing?: string;
   listAgentKey?: string;
   listAgentFullName?: string;
   version: number;
+  livingArea?: number;
+  livingAreaSource?: ListingLivingAreaSource;
+  floor?: string;
+  floorSource?: ListingFloorSource;
+  bedroomsTotal?: number;
+  bedroomsTotalSource?: ListingBedroomsTotalSource;
+  directionFaces?: string;
+  directionFacesSource?: ListingDirectionFacesSource;
+  propertySubType?: ListingPropertySubType;
+  propertySubTypeSource?: ListingPropertySubTypeSource;
   customFields?: Record<string, unknown> | unknown[];
+}
+
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+
+/** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
+export interface ListingEvent {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** Order of writing across the company; breaks ties between events of the same instant. */
+  seq: number;
+  kind: ListingEventKind;
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  change: Record<string, unknown> | unknown[];
+  /** id of Member */
+  actorUserId: string;
+  /** The roles the person held in the company when the event was written; a later role change leaves it. */
+  actorRoles: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  occurredAt: string;
 }
 
 export type ListingOwnerContactType = "Seller" | "Landlord";
@@ -259,9 +350,15 @@ export interface ListingOwner {
   /** id of Listing */
   listingId: string;
   contactType: ListingOwnerContactType;
+  createdBy?: string;
+  /** ISO datetime */
+  createdAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
 }
 
-/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both. */
+/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved. */
 export interface ListingPendingUnit {
   id: string;
   /** id of Company */
@@ -270,6 +367,31 @@ export interface ListingPendingUnit {
   listingId: string;
   /** id of PendingUnit */
   pendingUnitId: string;
+  /** ISO datetime */
+  movedAt?: string;
+}
+
+export type ListingPhotoPermission = "Public" | "Private";
+
+/** One photo of a listing, inside one company, in one of two tabs: Public (Gửi được, may go to a customer) or Private (Nội bộ, only the agent keeping the unit and the team lead see it). The server keeps a large and a small copy with every hidden metadata block removed, never the original file. Removing a photo marks it; the bytes are kept 30 days for undo, then erased (row 15, _acceptance/anh-va-san-sang-ban). */
+export interface ListingPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  permission: ListingPhotoPermission;
+  preferredPhotoYN: boolean;
+  order: number;
+  mimeType: string;
+  imageWidth: number;
+  imageHeight: number;
+  addedBy: string;
+  /** ISO datetime */
+  addedAt: string;
+  removedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
@@ -292,6 +414,20 @@ export interface Member {
   invitedBy?: string;
   /** ISO datetime */
   invitedAt?: string;
+}
+
+/** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
+export interface OwnerPhoneReveal {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** id of Contact */
+  contactId: string;
+  userId: string;
+  /** ISO datetime */
+  revealedAt: string;
 }
 
 /** A unit a company has that the shared catalog does not have yet, kept with the code the company typed; usable at once and matched to the catalog's unit when the catalog has it. Belongs to that company only; the catalog never changes. */
@@ -477,6 +613,18 @@ export interface UpdateListingInput {
 export interface ActivateListingInput {
 }
 
+export interface AddListingPhotoInput {
+}
+
+export interface UpdateListingPhotoInput {
+}
+
+export interface RemoveListingPhotoInput {
+}
+
+export interface ViewInternalPhotosInput {
+}
+
 export interface ImportListingsInput {
 }
 
@@ -490,6 +638,12 @@ export interface UndoImportInput {
 }
 
 export interface ViewOwnerPhoneInput {
+}
+
+export interface AddListingOwnerInput {
+}
+
+export interface RemoveListingOwnerInput {
 }
 
 export interface RemoveListingInput {
@@ -565,6 +719,14 @@ export interface ActionHandlers {
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Add photos to a listing (own scope is the unit one keeps). */
+  addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
+  updateListingPhoto(input: UpdateListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one keeps). */
+  removeListingPhoto(input: RemoveListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps). */
+  viewInternalPhotos(input: ViewInternalPhotosInput, ctx: ActionContext): Promise<void>;
   /** Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for oneself; company scope picks a list agent of the company). */
   importListings(input: ImportListingsInput, ctx: ActionContext): Promise<void>;
   /** See the company's recent imports and what each one added, taught and kept as written. */
@@ -573,17 +735,21 @@ export interface ActionHandlers {
   continueImport(input: ContinueImportInput, ctx: ActionContext): Promise<void>;
   /** Undo a whole import: remove its listings nobody changed since and retire what it taught (own scope is an import one made). */
   undoImport(input: UndoImportInput, ctx: ActionContext): Promise<void>;
-  /** See the phone number of a listing's owner (own scope is the unit one keeps). */
+  /** See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps). */
   viewOwnerPhone(input: ViewOwnerPhoneInput, ctx: ActionContext): Promise<void>;
+  /** Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps). */
+  addListingOwner(input: AddListingOwnerInput, ctx: ActionContext): Promise<void>;
+  /** Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps). */
+  removeListingOwner(input: RemoveListingOwnerInput, ctx: ActionContext): Promise<void>;
   /** Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps). */
   removeListing(input: RemoveListingInput, ctx: ActionContext): Promise<void>;
   /** See the contacts of the company. */
   viewContacts(input: ViewContactsInput, ctx: ActionContext): Promise<void>;
   /** Add a contact. */
   createContact(input: CreateContactInput, ctx: ActionContext): Promise<void>;
-  /** Change a contact's details (own scope is a contact one created). */
+  /** Change a contact's details (own scope is a contact one is in charge of). */
   updateContact(input: UpdateContactInput, ctx: ActionContext): Promise<void>;
-  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one created). */
+  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of). */
   removeContact(input: RemoveContactInput, ctx: ActionContext): Promise<void>;
   /** Merge two records of the same contact into one. */
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
@@ -816,7 +982,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/catalog/units"],
       db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
     },
   },
@@ -1106,7 +1272,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items select"],
+      db: ["table company_fee_items select", "table company_fee_schedule_versions select"],
     },
   },
   {
@@ -1130,7 +1296,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PUT /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items insert", "table company_fee_items update"],
+      db: ["table company_fee_items insert", "table company_fee_items update", "table company_fee_schedule_versions insert"],
     },
   },
   {
@@ -1182,8 +1348,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select"],
+      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select"],
     },
   },
   {
@@ -1207,8 +1373,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
-      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert"],
+      api: ["POST /api/v1/listings"],
+      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert", "table listing_events insert"],
     },
   },
   {
@@ -1234,7 +1400,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table listings update"],
+      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)", "table listing_pending_units update (moved_at)", "table listing_events insert"],
     },
   },
   {
@@ -1260,6 +1426,106 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "addListingPhoto",
+    description: "Add photos to a listing (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "create",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/photos"],
+      db: ["table listing_photos insert", "table photo_bytes insert", "table photo_bytes delete"],
+    },
+  },
+  {
+    name: "updateListingPhoto",
+    description: "Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "update",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listing-photos/[photoId]"],
+      db: ["table listing_photos update"],
+    },
+  },
+  {
+    name: "removeListingPhoto",
+    description: "Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "delete",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listing-photos/[photoId]"],
+      db: ["table listing_photos update", "table photo_bytes delete"],
+    },
+  },
+  {
+    name: "viewInternalPhotos",
+    description: "See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "query",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listing_photos select", "table photo_bytes select"],
     },
   },
   {
@@ -1364,7 +1630,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "viewOwnerPhone",
-    description: "See the phone number of a listing's owner (own scope is the unit one keeps).",
+    description: "See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps).",
     entity: "ListingOwner",
     kind: "query",
     roles: ["ListAgent", "TeamLead"],
@@ -1380,11 +1646,61 @@ export const ACTIONS: readonly ActionSpec[] = [
       ListAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert"],
+    },
+  },
+  {
+    name: "addListingOwner",
+    description: "Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).",
+    entity: "ListingOwner",
+    kind: "create",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/owners"],
+      db: ["table listing_owners insert", "table contacts insert", "function app.contact_for_phone(text)"],
+    },
+  },
+  {
+    name: "removeListingOwner",
+    description: "Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps).",
+    entity: "ListingOwner",
+    kind: "delete",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"],
+      db: ["table listing_owners update"],
     },
   },
   {
@@ -1431,11 +1747,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"],
+      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "function app.contact_for_phone(text)", "function app.contact_members()"],
     },
   },
   {
@@ -1457,16 +1773,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts"],
+      db: ["table contacts insert"],
     },
   },
   {
     name: "updateContact",
-    description: "Change a contact's details (own scope is a contact one created).",
+    description: "Change a contact's details (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "update",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1483,16 +1799,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["PATCH /api/v1/contacts/[id]", "POST /api/v1/contacts/[id]/reveal"],
+      db: ["table contacts update", "function app.contact_phones(uuid)", "table contact_phone_reveals insert"],
     },
   },
   {
     name: "removeContact",
-    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one created).",
+    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "delete",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1509,11 +1825,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["DELETE /api/v1/contacts/[id]"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1533,11 +1849,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts/[id]/merge"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1637,6 +1953,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reason: "Signs out (row 8).",
     reads: [],
   },
+  {
+    door: "function app.listing_kept_by_me(uuid)",
+    reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
+    reads: ["table listings select"],
+  },
 ];
 
 /** True if `role` (or a role it inherits) may run the action. */
@@ -1656,8 +1977,9 @@ export function can(role: Role, action: ActionSpec): boolean {
 
 /** Personal-data properties per entity (`pii: true` in the ontology). */
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  Contact: ["fullName", "phones"],
+  Contact: ["fullName", "phones", "email", "notes"],
   FeeItem: ["changedByName"],
+  FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
   ShareLink: ["recipientName"],

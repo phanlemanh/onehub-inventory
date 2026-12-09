@@ -44,6 +44,41 @@ decisions:
     layer: foundations
     kind: closed
     source: "src/styles/onehub.css"
+  - id: figma-hold-primary-dark
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds.json: keep the repository's value where OneHub DS falls under the contrast threshold"
+    note: "dark --primary stays color-mix(in oklch, #0246ff 60%, white), 7.37:1 on the dark background; OneHub DS #0246ff reads 3.03:1 there, under 4.5:1 for primary text. --primary-foreground, --ring, --sidebar-primary and --sidebar-ring of dark mode follow it"
+  - id: figma-hold-ring-light
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds.json: keep the repository's value where OneHub DS falls under the contrast threshold"
+    note: "light --ring stays #0246ff, 6.32:1 on white (OneHub DS border/focus is #0246ff too); OneHub DS ring #75a2fe reads 2.51:1 on white, under 3:1 for a focus mark. --sidebar-ring follows it"
+  - id: figma-hold-destructive-dark
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds.json and figma-status-tones.json: keep the repository's dark error colour"
+    note: "dark --destructive stays red-400, 6.85:1 on the dark background and 6.21:1 on the dark card; OneHub DS #df2622 reads 4.05:1 and 2.99:1 there, under 4.5:1 for error text"
+  - id: figma-hold-card-dark
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds-2.json: keep the repository's value where OneHub DS falls under the contrast threshold on the running screens"
+    note: "dark --card stays neutral-900; on OneHub DS #292b30 the status labels Hold, Withdrawn, Closed and Pending read 4.31:1, 3.96:1, 4.11:1 and 4.30:1, under 4.5:1 (axe, S4 round 1)"
+  - id: figma-hold-popover-dark
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds-2.json: keep the repository's value"
+    note: "dark --popover stays half a step between neutral-900 and neutral-800 (VP11); on OneHub DS #3a3d43 the remove item reads 3.77:1 and the menu's hover mark is darker than the menu"
+  - id: figma-hold-secondary-foreground
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds-2.json: keep the repository's value"
+    note: "light --secondary-foreground stays neutral-900: ReUI paints the grid's column headers in this role at 80%, and OneHub DS #0246ff there reads 4.21:1 on the muted ground, under 4.5:1"
+  - id: figma-hold-secondary-foreground-dark
+    layer: foundations
+    kind: closed
+    source: "owner 2026-12-02, design/waiting/figma-contrast-holds-2.json: keep the repository's value"
+    note: "dark --secondary-foreground stays neutral-50 to keep the pair with its light mode, not for contrast: OneHub DS #a7c4fd at 80% reads 6.03:1 on the dark muted ground, above 4.5:1, but would turn every dark column header blue while the light ones stay grey"
   - id: raw-controls
     layer: core
     kind: standard
@@ -64,11 +99,6 @@ decisions:
     kind: standard
     source: "Base UI render prop"
     check: "eslint:onehub-ui/no-aschild"
-  - id: icons
-    layer: core
-    kind: standard
-    source: "Lucide defaults"
-    check: "eslint:onehub-ui/no-emoji-icons"
   - id: lint-exceptions
     layer: governance
     kind: closed
@@ -99,6 +129,7 @@ decisions:
     kind: closed
     source: "ontology/labels.yaml"
     check: "test:tests/language.test.ts"
+    note: "row VP13 added SendInvite and Notifications, held by tests/vp13-moi-nguoi.test.tsx and tests/e2e-db/vp13.spec.ts; the new words answered by Manh Phan on 2026-12-05 at the scope gate of VP13 (Hỏi-3)"
   - id: label-lookup
     layer: content
     kind: formula
@@ -168,19 +199,24 @@ decisions:
     layer: conformance
     kind: standard
     source: "WCAG 2.4.11"
+    check: "e2e:tests/e2e/sheet.spec.ts"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet, option A)"
   - id: paste-login-code
     layer: conformance
     kind: standard
     source: "WCAG 3.3.8"
+    check: "test:tests/dan-ma-dang-nhap.test.tsx"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet, option A); held by tests/dan-ma-dang-nhap.test.tsx, which names this decision; tests/e2e-db/login.spec.ts proves it in a browser too and stays as a hash pins it (record ledger-checks-0412)"
   - id: web-vitals
     layer: conformance
     kind: standard
-    source: "Core Web Vitals"
+    source: "Core Web Vitals: LCP at most 2.5 s, INP at most 200 ms, CLS at most 0.1, at the 75th percentile of real use, measured on staging"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị» (picture decision sheet), then «Đồng ý lấy ngưỡng tốt của google»; not yet measured: staging is measured after PR #168 merges"
   - id: error-copy
     layer: content
     kind: judgment
     source: "design/language.md: what happened, why, what to do next"
-    note: "a person reviews it, by design: no check can tell whether a sentence gives the reason; confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6 câu"
+    note: "a person reviews it, by design: no check can tell whether a sentence gives the reason; confirmed by Manh Phan on 2026-11-26: Đồng ý, ghi cả 6 câu; row VP13: an empty email says «Chưa gõ email…», apart from the malformed sentence (tests/vp13-moi-nguoi.test.tsx)"
   - id: terms
     layer: content
     kind: closed
@@ -258,6 +294,12 @@ decisions:
     kind: closed
     source: "sáu trạng thái StandardStatus"
     check: "e2e:tests/e2e/frame.spec.ts"
+  - id: attribute-differs-mark-colour
+    layer: patterns
+    kind: closed
+    source: "row 3h plan, task 5 (approved 2026-11-27): the catalog-differs mark takes the neutral muted-foreground token"
+    check: "e2e:tests/e2e/tin-rao-mau-dau.spec.ts"
+    note: "since VP11 every badge tone is a status's and amber is the warning's; the plan's fallback when the mark would share a status colour, measured on pixels in light and dark"
   - id: read-only-cell
     layer: patterns
     kind: closed
@@ -278,11 +320,29 @@ decisions:
     kind: closed
     source: "design/behaviors.md"
     check: "test:tests/grid.test.tsx"
+  - id: ready-region-keeps-its-cells
+    layer: patterns
+    kind: closed
+    source: "design/escapes.md, line of 2026-11-28 (G-2811-25): once a region says it is ready, it does not draw its cells again"
+    check: "e2e:tests/e2e/vung-yen.spec.ts"
+    note: "confirmed by Manh Phan on 2026-12-02"
+  - id: hydrated-probe-reads-the-grid
+    layer: patterns
+    kind: closed
+    source: "design/escapes.md, line of 2026-12-02: the browser tests' «region hydrated» probe reads the grid's table, not whether its scroll area overflows"
+    check: "e2e:tests/e2e/vung-da-hydrate.spec.ts"
+    note: "confirmed by Manh Phan on 2026-12-02"
   - id: action-buttons
     layer: patterns
     kind: closed
     source: "design/behaviors.md, mục «Bộ nút theo quyền» (hàng 9e, chủ kho chọn ở Cổng Phạm vi 2026-11-12; chuẩn nút dùng chung và luật «…» chủ kho duyệt 2026-11-27, quyết định 0051)"
     check: "test:src/components/candidate/row-actions.test.tsx"
+  - id: field-rules
+    layer: patterns
+    kind: closed
+    source: "design/behaviors.md, mục «Trường»: mười luật T1–T10 cho mọi ô nhập trong ngăn hồ sơ và trong hộp (VP10-4; bản rà khuôn bản nháp và mười luật, G-2911-112, T5 bản sửa); một dòng nhãn–giá trị là RecordField"
+    check: "test:tests/khuon-tao-moi-luat-truong.test.ts"
+    note: "the ten rules were accepted by Manh Phan on 2026-11-29 (G-2911-112) and the row's contract on 2026-12-04; the ten browser cases «T<n> · …» come with the row's browser checks"
   - id: grid-reuse-no-styling
     layer: patterns
     kind: closed
@@ -291,7 +351,7 @@ decisions:
   - id: radius-value
     layer: foundations
     kind: closed
-    source: "the stylesheet's corner radius, as found"
+    source: "OneHub DS corner radius 8px (Figma radius/default), owner 2026-12-02 on design/waiting/outside-omre-onehub-design-system-c98408-corner-radius.json: «lấy 8px»; was 0.625rem as found"
     check: "tool:tools/design-assembly/check.mjs"
   - id: type-scale-values
     layer: foundations
@@ -313,7 +373,7 @@ decisions:
     kind: closed
     source: "an empty state offers a button only where the person can fill the list there"
     check: "tool:tools/design-assembly/check.mjs"
-    note: "that no empty state dresses a link as a button; whether it says why it is empty and how items arrive is a person's review"
+    note: "that no empty state dresses a link as a button; whether it says why it is empty and how items arrive is a person's review; row VP13 holds the company layer: its five grid parts offer no button when empty and say why, word for word with the row's design table, per role (tests/vp13-trong.test.tsx, tests/e2e-db/vp13.spec.ts); no button inside the region, answered by Manh Phan on 2026-12-05 at the scope gate of VP13 (Hỏi-4): «Cổng Phạm vi VP13: duyệt»"
   - id: checks-in-gate
     layer: governance
     kind: standard
@@ -381,3 +441,151 @@ decisions:
     kind: judgment
     source: "leave: design/export/system/README.md, design/export/system/tokens.json, design/export/system/components.md, design/export/system/assets.json; to: The design values and files of the repository it is given, to a private artifact of the person's Claude account."
     note: "confirmed by Manh Phan on 2026-11-26"
+  - id: structure-first
+    layer: templates
+    kind: closed
+    source: "what a branch adds to design/screens.yaml and ontology/, against where it left the main branch, and design/structure.yaml"
+    check: "tool:tools/design-assembly/check.mjs"
+    note: "reads a screen new to the ledger, an action new to a screen's row and an action of the model new to its entity and task; what the main branch already has is not held to it, a branch that brings the ledger of screens itself is not compared, and that the words of a row are the owner's is not checked"
+  - id: repo-declares
+    layer: governance
+    kind: judgment
+    source: "declares:design-assembly,reui,accessibility-review,design-critique,ux-copy"
+    note: "answered by Manh Phan on 2026-12-02"
+  - id: plug-reference
+    layer: governance
+    kind: judgment
+    source: "plug:none"
+    note: "confirmed by Manh Phan on 2026-12-02"
+  - id: plug-screen-build
+    layer: governance
+    kind: judgment
+    source: "plug:rules-page"
+    note: "confirmed by Manh Phan on 2026-12-02"
+  - id: plug-design-review
+    layer: governance
+    kind: judgment
+    source: "plug:review"
+    note: "confirmed by Manh Phan on 2026-12-02"
+  - id: icons
+    layer: components
+    kind: standard
+    source: "design/sources/lucide-react.json"
+    check: "tool:tools/design-assembly/check.mjs"
+  - id: icon-sizes
+    layer: components
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03, question Hỏi-2 of record ap-quyet-dinh-thiet-ke-0312: icons are drawn at 14 px and 16 px only; the one named exception is the 13 px sort arrow of the ReUI grid's column header (ArrowUp, ArrowDown, ChevronsUpDown in the header row of [data-slot=data-grid-table]), kept as ReUI installs it"
+    note: "answered by Manh Phan on 2026-12-03: «duyệt» at the scope gate of record ap-quyet-dinh-thiet-ke-0312, the recommendation of Hỏi-2 (ledger line d-20261203T030508Z-32); held by tests/e2e-db/ap-0312.spec.ts («co bieu tuong»)"
+  - id: color-roles-sidebar
+    layer: foundations
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: the open entry of the second column follows the primary colour (OneHub blue) in both modes"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: color-roles-neutral
+    layer: foundations
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: the neutral roles keep the OneHub DS greys taken from Figma on 2026-12-02 (design/waiting/figma-neutral-roles.json), not the formula"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: color-roles-status
+    layer: foundations
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: success becomes #028858 and warning #be5a02 in light mode so each reaches 4.5:1 on the background; dark mode unchanged"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312, held by tests/ap-0312/mau-trang-thai.test.ts"
+  - id: color-roles-chart
+    layer: foundations
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: the five chart roles keep the Figma colours"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: tonal-palette
+    layer: foundations
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: no generated tonal palette; the blues are the OneHub DS steps in src/styles/onehub.css"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: errors-after-input
+    layer: patterns
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: a field shows its error once the form is sent, never as a screen first shows; the grid's cell editor reads back while typing (design/behaviors.md)"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; row VP13 holds Thuế phí: no error before the first «Lưu», the note tied to its field (src/modules/company-config/ui/fee-part.test.tsx, tests/e2e-db/vp13.spec.ts)"
+  - id: submit-not-disabled
+    layer: patterns
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that sends a form can always be pressed and says what is missing; it is disabled only while saving"
+    check: "test:tests/ap-0312/nut-gui.test.tsx"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to the login code, import «Tiếp» and «Áp», paste preview and fee «Lưu», held by tests/ap-0312/nut-gui.test.tsx and tests/e2e-db/nhap-excel.spec.ts"
+  - id: leave-unsaved-asks
+    layer: patterns
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: closing a dialog with typed, unsaved input asks «Bỏ thay đổi?» first; the grid's cell editor keeps saving on click outside and cancelling on Esc"
+    check: "test:tests/ap-0312/bo-thay-doi.test.tsx"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to every form dialog except one the server refused (row 9e: nothing typed can be sent any more), held by tests/ap-0312/bo-thay-doi.test.tsx and tests/e2e-db/ap-0312.spec.ts"
+  - id: button-verbs-by-task
+    layer: content
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the button that opens never shares its first word with the button that commits («Lưu góc nhìn» → «Lưu», «Thêm nhãn riêng» → «Thêm» change); the words are settled through ux-copy; on the create frame the opener keeps «Thêm căn» and the draft commits with «Lưu căn» (question 20g, option A)"
+    check: "test:tests/ap-0312/dong-tu-nut.test.tsx"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20g answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the words of the four add dialogs are the owner's answer to Hỏi-3 at the scope gate of record ap-quyet-dinh-thiet-ke-0312, held by tests/ap-0312/dong-tu-nut.test.tsx; «Thêm căn»/«Lưu căn» wait for the draft state of the record (VP10-4), which has no screen yet"
+  - id: one-save-per-entity
+    layer: patterns
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: a listing saves one cell at a time on the grid and several fields in the record's «Sửa» dialog, the owner's rule of 2026-11-17 (lối C)"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: child-saved-with-parent
+    layer: patterns
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: the lines of the fee schedule are edited inside it and saved with it; photos and owners are decided with their own rows"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: form-field-layout
+    layer: templates
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: one column, each label above its field, help under the label's field, errors below; the agent picker of Nạp tệp's preview step moves out of the footer into the step's body, its label above (question 20h, option A)"
+    check: "e2e:tests/e2e-db/nhap-excel.spec.ts"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; 20h answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the agent picker of Nạp tệp moved into the step body in record ap-quyet-dinh-thiet-ke-0312, held by tests/e2e-db/nhap-excel.spec.ts («nguoi giu trong than»)"
+  - id: commit-place-by-container
+    layer: templates
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: at the end of the container, on the right (dialog footer, frame footer); the record keeps its main button pinned at its foot"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the Nạp tệp footer stacked its buttons in the middle until 2026-12-03, which the owner saw on the sheet; tests/e2e-db/nhap-excel.spec.ts («chan buoc») now holds that footer; row VP13 moved the framed list's footer action to the end on the right at every width, held by tests/e2e-db/vp13.spec.ts («chân khung»)"
+  - id: second-column-only-places
+    layer: templates
+    kind: judgment
+    source: "IA-3: the second column lists places only; a screen of one page has no second column and no fold, its content takes the width"
+    note: "held by tests/app-shell.test.tsx and tests/e2e-db/vp13.spec.ts («cột thứ hai»); asked at the scope gate of VP13 as Hỏi-1 with the picture figures/hoi-1-cot-thu-hai.png; answered by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»"
+  - id: not-found-in-shell
+    layer: templates
+    kind: judgment
+    source: "an address no internal screen answers shows «Không thấy trang» inside the App Shell (the title is the label PageNotFound, 17 characters at most); the customer pages (/s) will need their own"
+    note: "held by tests/e2e/frame.spec.ts and tests/e2e-db/vp13.spec.ts («không tìm thấy»); the root not-found page (src/app/not-found.tsx) draws it on the server and answers a real 404, and a visitor without a session on a server with a database gets it without the internal frame; asked at the scope gate of VP13 as Hỏi-2 with the picture figures/hoi-2-khong-tim-thay.png; answered by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»"
+  - id: actions-follow-record-state
+    layer: patterns
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: an action the record's state does not allow is replaced by a line with a lock and the reason; an action the person has no right to is hidden"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: focus-after-action
+    layer: patterns
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: after a row is removed, focus goes to the next row in the same column, or the row before when it was the last"
+    check: "test:tests/ap-0312/tieu-diem-sau-go.test.tsx"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; applied in record ap-quyet-dinh-thiet-ke-0312 to the grid, the lists of the company layer and the fee lines, held by tests/ap-0312/tieu-diem-sau-go.test.tsx and tests/e2e-db/ap-0312.spec.ts"
+  - id: search-filter-pagination
+    layer: patterns
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option A: filters under each column header apply as one types, no paging, one continuous scroll; finding a unit is the ⌘K box (design/behaviors.md)"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»"
+  - id: page-layouts
+    layer: templates
+    kind: judgment
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), questions 20a to 20f, option A each: five families of page, Lưới (grid), Danh sách trong khung (framed list), Luồng nhiều bước (multi-step flow; a phone variant of one scroll with the main button stuck to the bottom, for the send flow of row 16), Đăng nhập (sign-in) and Hồ sơ (one floating record panel for every entity, listing, contact, sent link and member, full screen on a phone); creating something new is the record's «bản nháp» state, not a family of its own (the owner's choice of 2026-11-29); Nạp tệp stays a page of the multi-step flow and shares the create rules (one solid foot button, the field rules, words of the task, created listings open as records); places are held for Hôm nay (row 14) and Trang khách (row 17), each chosen at its scope gate among 2 to 3 directions (decision 0019)"
+    note: "answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; not yet applied: the record is not yet a family key in design/screens/_shared.yaml, the multi-step flow has no phone variant, and the draft state is the VP10-4 slice"
+  - id: navigation-in-frame
+    layer: templates
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: the App Shell's rail and second column on wide screens, and on a phone a bar at the bottom as well as the menu in the top bar; the bottom bar hides while a record or a flow is open full screen and shows again when it closes (question 20e, option A)"
+    check: "test:tests/ap-0312/thanh-duoi-vai.test.ts"
+    note: "answered by Manh Phan on 2026-12-03: «18 thêm thanh dưới đáy điện thoại»; 20e answered by Manh Phan on 2026-12-03: «Theo khuyến nghị cả»; the bottom bar holds today's screen, the inventory and the sent list when the role opens them, then the account (Hỏi-1 of record ap-quyet-dinh-thiet-ke-0312), held by tests/ap-0312/thanh-duoi-vai.test.ts, tests/e2e/thanh-duoi.spec.ts and tests/e2e-db/ap-0312.spec.ts"
+  - id: way-back
+    layer: templates
+    kind: closed
+    source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: every dialog, panel and sheet shows a visible close; the phone's navigation sheet gains its ×"
+    check: "e2e:tests/e2e/thanh-duoi.spec.ts"
+    note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the phone's navigation sheet gained its × in record ap-quyet-dinh-thiet-ke-0312, held by tests/e2e/thanh-duoi.spec.ts («x tren tam»)"

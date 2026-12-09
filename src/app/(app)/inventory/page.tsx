@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
-import { Button } from "@/components/ui/button";
+import { LABELS, type ConceptCode } from "@/generated/labels";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
-import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
+import { SessionRoles } from "@/modules/identity/ui";
+import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySource, standInRole } from "../inventory-source";
-import { placesOf, recordsOf, rowsOf } from "../inventory-view";
+import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
 import { savedViewLabels } from "../saved-view-labels";
 import {
   ENTRY_COPY,
   InventoryGrid,
+  InventoryHeadAction,
   cellEditLabels,
   SAVED_VIEW_PARAM,
   savedViewCopy,
@@ -32,14 +33,25 @@ import {
   inventoryOpeningFor,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
+  markLookFrom,
   type InventoryField,
   type RecordLabels,
 } from "@/modules/listings/ui";
+
+import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
 
 export const metadata: Metadata = { title: label("Inventory") };
 
 /** The import screen (row 11), reached from the page head and from the empty state. */
 const IMPORT_HREF = "/nhap-tep";
+
+/** The words of a new unit record's draft (VP10-4, design.md §1), from the label table. */
+const DRAFT_WORDS = {
+  title: label("NewListing"),
+  badge: label("DraftBadge"),
+  question: label("DiscardDraftQuestion"),
+  discard: label("DiscardDraft"),
+};
 
 /** Words of the record's AskListAgent and ReportUnitError buttons (row 3e), from the label table. */
 const ASK_WORDS = {
@@ -66,7 +78,34 @@ function headersFor(overrides: Parameters<typeof label>[1]): Record<InventoryFie
   };
 }
 
+/** Words of the record's owner part (row 13), from the label table. */
+const OWNER_WORDS: OwnerWords = {
+  title: label("OwnersOfListing"),
+  add: label("AddListingOwner"),
+  reveal: label("RevealOwnerPhone"),
+  remove: label("RemoveListingOwner"),
+  name: label("OwnerName"),
+  phone: label("OwnerPhone"),
+  seller: label("Seller"),
+  landlord: label("Landlord"),
+  unit: label("Unit"),
+};
+
 /** Labels of the full unit record (row 3b), from the label table. */
+/**
+ * The words of the record's slots: every concept's label as this company shows it, and its lease variant under
+ * `lease:<code>` when the label table has one (record-parts/types.ts, RecordWords). Plain data for the client record.
+ */
+function recordWords(overrides: Partial<Record<ConceptCode, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const code of Object.keys(LABELS) as ConceptCode[]) {
+    out[code] = label(code, { overrides });
+    if ((LABELS[code] as { lease?: string }).lease)
+      out[`lease:${code}`] = label(code, { overrides, transaction: "lease" });
+  }
+  return out;
+}
+
 const RECORD_LABELS: RecordLabels = {
   unit: label("Unit"),
   unitKind: label("UnitKind"),
@@ -106,6 +145,7 @@ const RECORD_LABELS: RecordLabels = {
     "Single Family Residence": label("SubTypeSingleFamily"),
     "Unimproved Land": label("SubTypeLand"),
   },
+  attributes: ATTRIBUTE_WORDS,
 };
 
 const FEE_HEADERS = feeHeaders();
@@ -160,7 +200,8 @@ export default async function Page({ searchParams }: Props) {
     myFeeSchedule(),
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.
-  const headers = headersFor({ overrides: labelOverrides(layer?.labels ?? []) });
+  const overrides = labelOverrides(layer?.labels ?? []);
+  const headers = headersFor({ overrides });
   // Each own column carries its field's kind and choices, so its cell edits and takes a paste by kind (row 3g).
   const fieldOf = new Map((layer?.fields ?? []).map((f) => [f.code, f]));
   const customColumns = customColumnsOf(layer?.fields ?? []).map((c) => ({
@@ -184,6 +225,7 @@ export default async function Page({ searchParams }: Props) {
     ],
     listings,
     fees?.items ?? null,
+    fees?.versions,
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
   // through the record's own address (row 3), so the back button and «Chép đường dẫn» work as usual.
@@ -232,18 +274,14 @@ export default async function Page({ searchParams }: Props) {
       <PageHeader
         title={openView ? openView.name : label("Inventory")}
         action={
-          // Importing a sheet (row 11): an outline button for a session the permission table gives importListings;
-          // others get nothing in its place, not a disabled button.
-          <PermittedAction action="importListings">
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={IMPORT_HREF} />}
-            >
-              {label("ImportScreen")}
-            </Button>
-          </PermittedAction>
+          // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is
+          // filled (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit
+          // (CreateListing), which opens the record panel as a draft on this same page.
+          <InventoryHeadAction
+            importHref={IMPORT_HREF}
+            importWord={label("ImportScreen")}
+            createWord={label("CreateListing")}
+          />
         }
       />
       {/* Always present, so the sentence about a view that is gone is read out when it appears. */}
@@ -294,15 +332,48 @@ export default async function Page({ searchParams }: Props) {
           href: IMPORT_HREF,
         }}
         filters={filters}
+        addressFilters={
+          openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
+        }
         geoTree={tree}
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
+        unitAttributes={{
+          words: ATTRIBUTE_WORDS,
+          catalog: data ? catalogAttributesOf(data) : {},
+          look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
+          // Variant B of row 3h, for comparison at the scope gate: outside production only, like `?state=`.
+          more:
+            process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.columns]) === "five",
+        }}
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},
           labels: RECORD_LABELS,
+          // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
+          ...(data ? { words: recordWords(overrides) } : {}),
           keepers: data?.keepers,
+          draft: DRAFT_WORDS,
         }}
       />
     </>
   );
-  return standIn ? <SessionRoles roles={standIn}>{page}</SessionRoles> : page;
+  // The record's owner part (row 13): the real door over /api/v1 when the page reads the database; on the sample company
+  // a door over the sample contacts, the stand-in viewer keeping the listings the sample gives them.
+  const owners = (
+    <OwnerDoorProvider
+      live={live}
+      sample={
+        live
+          ? undefined
+          : {
+              companyId: listings[0]?.companyId ?? "",
+              listingIds: listings.map((l) => l.id),
+              mine: listings.filter((l) => data?.keepers[l.id]?.kind === "viewer").map((l) => l.id),
+            }
+      }
+      words={OWNER_WORDS}
+    >
+      {page}
+    </OwnerDoorProvider>
+  );
+  return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;
 }

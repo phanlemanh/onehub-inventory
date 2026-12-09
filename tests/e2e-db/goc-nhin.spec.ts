@@ -29,7 +29,8 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
-const SAVE = label("SaveView");
+// The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
+const SAVE = label("AddSavedView");
 const SAVE_CHANGES = label("SaveViewChanges");
 const SAVE_AS_NEW = label("SaveAsNewView");
 const RENAME = label("RenameView");
@@ -613,9 +614,12 @@ test.describe("axe", () => {
     await signIn(page, me.email);
     await arrange(page);
     await saveAs(page, NAME);
-    await suaTrang(secondColumn(page).locator('[data-slot="row-actions"]').first(), (el) =>
-      el.removeAttribute("aria-label"),
-    );
+    // Both sources of a name go: since row VP12 the «…» also carries its name as a hover hint (`title`), and a title
+    // alone still names a button, so taking only the label off would leave a named button.
+    await suaTrang(secondColumn(page).locator('[data-slot="row-actions"]').first(), (el) => {
+      el.removeAttribute("aria-label");
+      el.removeAttribute("title");
+    });
     expect(await seriousViolations(page)).toContain("button-name");
   });
 });

@@ -101,6 +101,10 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "tests/e2e-db/vai-man.spec.ts": ["thanh ben theo vai"],
   "tests/e2e-db/lop-rieng.spec.ts": ["proof images"],
+  "tests/e2e-db/khuon-tao-moi.spec.ts": [
+    "Nạp tệp ở Tuỳ chỉnh: /nhap-tep lights the company layer and its link right above «Mẫu nhập»",
+    "pictures: the company layer and the inventory, as the list agent",
+  ],
   "tests/e2e-db/dia-ly.spec.ts": [
     "E11 phone sheet closes on a pick",
     "E12 axe on the phone sheet, light and dark",
@@ -112,5 +116,22 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "ngan khong mo",
     "bang hien",
     "bang khong hien",
+  ],
+  "tests/e2e/thanh-duoi.spec.ts": [
+    "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
+  ], // Row IA-1: the settings entry, read in the phone sheet.
+  "tests/e2e-db/mot-cho-cai-dat.spec.ts": [
+    "AC-1 · the rail holds the working screens and the settings entry at its end",
+    "AC-2 · two groups headed «Cá nhân» and «Sàn», by role",
+    "AC-3 · a buyer agent sees the company's group without members or import",
+    "AC-4 · the import screen sits right above the import templates for importers",
+    "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
+    "AC-9 · no serious issue light and dark, no sideways scroll, a long name never reaches a group heading",
+  ],
+  // Row IA-2: the person's group of the settings entry, read in the phone sheet.
+  "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts": [
+    "AC-1 AC-2 · the person's group holds three places and the entry opens Profile",
+    "AC-4 AC-5 · My companies lists both and moves the session to the other, with its role",
+    "AC-6 · one company: the page and no switch; no company chosen: a switch on every row",
   ],
 };

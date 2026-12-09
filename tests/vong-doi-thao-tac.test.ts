@@ -65,6 +65,7 @@ const PARTS = [
   "docs/plan/lo-trinh.json",
   "_acceptance/kiem-vong-doi-thao-tac/decisions.jsonl",
   "_acceptance/nhap-excel/decisions.jsonl",
+  "_acceptance/them-can/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -109,10 +110,16 @@ describe("man-khai-hien", () => {
         "khung",
         "members",
         "nhap-tep",
+        "not-found",
         "sent",
         "sign-in",
         "today",
         "company-layer",
+        // Row IA-1: the look of the app.
+        "appearance",
+        // Row IA-2: the person's profile and companies.
+        "profile",
+        "my-companies",
       ].sort(),
     );
   });
@@ -142,9 +149,10 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "SavedView", "Unit"],
       today: [],
-      inventory: ["ImportRun", "Listing", "ListingOwner", "SavedView", "Unit"],
+      inventory: ["ImportRun", "Listing", "ListingOwner", "ListingPhoto", "SavedView", "Unit"],
       sent: ["ShareLink"],
-      contacts: ["Contact"],
+      // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
+      contacts: ["Contact", "ListingOwner"],
       "company-layer": [
         "CompanyLabel",
         "CompanyValueAlias",
@@ -158,9 +166,16 @@ describe("may-thay-man-hien", () => {
       "sign-in": [],
       members: ["Member"],
       "nhap-tep": ["ImportRun"],
+      // Row VP13: the not-found page shows no record.
+      "not-found": [],
+      // Row IA-1: the look of the app shows no record.
+      appearance: [],
+      // Row IA-2: the profile and the companies read the session, no record of a company table.
+      profile: [],
+      "my-companies": [],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(9);
+    expect(Object.keys(screens).length).toBe(13);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -223,9 +238,7 @@ describe("du-bon-o", () => {
 
   it("an empty own cell is red", () => {
     const dir = copy();
-    breakFile(dir, ent("Contact"), (t) =>
-      t.replace('gop: { co: mergeContacts, hang: "13a" }', "gop: {}"),
-    );
+    breakFile(dir, ent("Contact"), (t) => t.replace("gop: { co: mergeContacts }", "gop: {}"));
     expectRed(dir, "Contact.gop: o phai la co, hang hoac khong");
   });
 
@@ -481,16 +494,26 @@ describe("bang-da-duyet", () => {
       dua_len_ban: "activateListing",
       nhan: "hang 18a",
       doi_nguoi_giu: "hang 18a",
+      // Row 3h (tin-rao-giu-gia-tri-rieng, design §2): the company edits its own values of the unit attributes.
+      sua_thuoc_tinh_can: "updateListing",
     },
-    ListingOwner: { them: "hang 13", xem: "viewOwnerPhone·13", sua: "hang 18b", go: "hang 13" },
-    Unit: { them: "hang 12", xem: "readCatalog", sua: "khong", go: "khong" },
+    // Row 13 built the three cells it was approved for: they now point at live actions.
+    ListingOwner: {
+      them: "addListingOwner",
+      xem: "viewOwnerPhone",
+      sua: "hang 18b",
+      go: "removeListingOwner",
+    },
+    // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
+    Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
+    // Row 13a built the five cells it was approved for: they now point at live actions.
     Contact: {
-      them: "createContact·13a",
-      xem: "viewContacts·13a",
-      sua: "updateContact·13a",
-      go: "removeContact·13a",
-      gop: "mergeContacts·13a",
+      them: "createContact",
+      xem: "viewContacts",
+      sua: "updateContact",
+      go: "removeContact",
+      gop: "mergeContacts",
       xoa_du_lieu_ca_nhan: "eraseContactPersonalData·18b",
     },
     CompanyLabel: {
@@ -518,7 +541,7 @@ describe("bang-da-duyet", () => {
       go: "retireCompanyLayer",
     },
     PendingUnit: {
-      them: "hang 12",
+      them: "addCompanyLayer",
       xem: "readCompanyLayer",
       sua: "editCompanyLayer",
       go: "retireCompanyLayer",
@@ -531,6 +554,14 @@ describe("bang-da-duyet", () => {
       xem: "viewImports",
       sua: "continueImport",
       go: "undoImport",
+    },
+    // Row 15 (anh-va-san-sang-ban): photos are added, seen, changed and removed on the unit record; the three photo
+    // actions come from one, split by the supervisor on 05/12. The owner sees these four cells at row 15's evidence gate.
+    ListingPhoto: {
+      them: "addListingPhoto",
+      xem: "viewListings",
+      sua: "updateListingPhoto",
+      go: "removeListingPhoto",
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
@@ -575,7 +606,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(63);
+    expect(cells).toBe(68); // row 15 adds the four cells of ListingPhoto
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -588,10 +619,12 @@ describe("bang-da-duyet", () => {
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
     expect(life("Listing").rieng.nhan.hang).toBe("18a");
     expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18a");
-    expect(life("Contact").xem.hang).toBe("13a");
-    expect(life("Contact").rieng.gop.hang).toBe("13a");
+    // Row 13a closed these two gaps: the cells now point at the live actions.
+    expect(life("Contact").xem.co).toBe("viewContacts");
+    expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
     expect(life("ShareLink").go.hang).toBe("18");
-    expect(life("ListingOwner").go.hang).toBe("13");
+    // Row 13 closed this gap: the cell now points at the live action.
+    expect(life("ListingOwner").go.co).toBe("removeListingOwner");
   });
 
   it("every khong cell names a scope gate line of its record, which carries the owner's name", () => {
@@ -618,10 +651,12 @@ describe("bang-da-duyet", () => {
       expect(line?.stage, ref).toBe("gate1");
       expect(line?.decided_by, ref).toBeTruthy();
     }
-    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports.
+    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports; row 12's scope
+    // gate of 29/11 holds the catalog unit that no company adds.
     expect(refs.filter((r) => r === GATE)).toHaveLength(5);
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
-    expect(refs).toHaveLength(7);
+    expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
+    expect(refs).toHaveLength(8);
   });
 });
 

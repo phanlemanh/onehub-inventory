@@ -15,12 +15,20 @@ export const QUERY_WORD = {
   place: "place",
   /** A saved view (row 2c). */
   view: "view",
+  /** The status column's filter, `status=Active,Pending` (rows 2a, VP11-3). */
+  status: "status",
+  /** Any other column's filter, `filter=<field>:<value>`, once per value (row VP11-3). */
+  filter: "filter",
   /** Development only, on the sample company: the role that stands in for the session's (rows 4, 10). */
   role: "role",
   /** Development only, on the sample company: `?sample=edge` adds the edge rows (row 2b). */
   sample: "sample",
   /** Development only, on the behaviour prototype: `?permission=denied` takes «Thêm dòng» away. */
   permission: "permission",
+  /** Development only, row 3h's prototype: `?columns=five` also shows floor, direction and sub type (variant B). */
+  columns: "columns",
+  /** Development only, row 3h's prototype: `?mark=dot|badge|icon`, the look of the catalog mark (Hỏi-6). */
+  mark: "mark",
 } as const;
 
 /**

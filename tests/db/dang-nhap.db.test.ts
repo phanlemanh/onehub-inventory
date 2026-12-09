@@ -571,8 +571,12 @@ describe("dang-nhap (Postgres của dãy)", () => {
 
   it("vai-ham-danh-tinh-hep", async () => {
     // Six sign-in functions of row 8, four member functions of row 9 (migration 003), and row 11's list agents for a
-    // company-wide importer (migration 016; owner's choice, _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63).
-    expect(await checkIdentityRoleNarrow(w)).toBe(11);
+    // company-wide importer (migration 016; owner's choice, _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63),
+    // and row 13's contact of a number (migration 022; owner's choice at Hỏi-3, _acceptance/so-chu-nha/decisions.jsonl d-20261204T233728Z-10),
+    // and row 13a's numbers of one contact and members of the company (migration 028: app.contact_phones, in the
+    // contract signed at Gate 1; app.contact_members, P-4, _acceptance/lien-he-tren-luoi/decisions.jsonl
+    // d-20261207T072248Z-38, signed by the owner at the head of the Gate 2 card).
+    expect(await checkIdentityRoleNarrow(w)).toBe(14);
   });
 });
 

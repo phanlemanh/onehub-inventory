@@ -1,0 +1,1 @@
+Ba mốc của lộ trình có ngày mục tiêu: «Bỏ Sheet» 14/12, «Gửi link cho khách» 18/12, «Ra mắt» 21/12 — chủ kho chốt tại phiên giám sát ngày 07/12; ngày do máy đề nghị, lùi vài ngày so với ngày xong sớm nhất mà bản đồ lộ trình tính, chưa có số đo giờ chờ

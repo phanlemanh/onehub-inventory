@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { healthOf } from "./health";
+import { healthOf, VAI_CUA_TU_CHOI, VAI_LY_DO } from "./health";
 import { CHECK_LOGIN_ROLE_SQL, LoginRoleError, type DbClient, type DbPool } from "./with-company";
 
 const SECRET_URL = "postgres://quy_hang_login:mat-khau-gia@db.example.test:5432/postgres";
@@ -115,5 +115,37 @@ describe("healthOf", () => {
       const body = JSON.stringify(await healthOf({ env, pool }));
       for (const leak of leaks) expect(body, `body leaks ${leak}`).not.toContain(leak);
     }
+  });
+});
+
+describe("loi-dua-ban-noi-dung-loi-goc · lý do sức khoẻ thuộc tập xuất", () => {
+  it("E2 · mọi lý do healthOf trả khi ok khác true thuộc tập xuất", async () => {
+    const refused = fakePool([{ vai: "postgres", loi: "về được vai chủ postgres" }]).pool;
+    const broken: DbPool = {
+      connect: async () => {
+        throw new Error("connect ECONNREFUSED");
+      },
+    };
+    const pools: (() => DbPool | null)[] = [
+      () => refused,
+      () => broken,
+      () => null,
+      () => {
+        throw new Error("bad config");
+      },
+    ];
+    const seen: string[] = [];
+    for (const pool of pools) {
+      const h = await healthOf({ env: ENV, pool });
+      expect(h.ok).toBe(false);
+      expect(
+        VAI_LY_DO.includes(h.vai) || h.vai.startsWith(VAI_CUA_TU_CHOI),
+        `lý do ngoài tập xuất: ${h.vai}`,
+      ).toBe(true);
+      seen.push(h.vai);
+    }
+    // Every exported reason is reached by one of the four pools, and the door's refusal is the fourth kind.
+    for (const r of VAI_LY_DO) expect(seen).toContain(r);
+    expect(seen.filter((v) => v.startsWith(VAI_CUA_TU_CHOI))).toHaveLength(1);
   });
 });

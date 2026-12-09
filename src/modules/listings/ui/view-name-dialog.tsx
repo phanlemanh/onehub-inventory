@@ -24,6 +24,7 @@ export function ViewNameDialog({
   title,
   description,
   initialName = "",
+  submitLabel,
   taken,
   send,
   onDone,
@@ -35,6 +36,8 @@ export function ViewNameDialog({
   title: string;
   description: string;
   initialName?: string;
+  /** The commit's words; «Lưu» when the dialog does not name what it saves. */
+  submitLabel?: string;
   /** Names of the person's other views of this screen. */
   taken: readonly string[];
   send: (name: string) => Promise<SaveOutcome>;
@@ -86,7 +89,7 @@ export function ViewNameDialog({
       trigger={trigger}
       title={title}
       description={description}
-      submitLabel={COPY.submit}
+      submitLabel={submitLabel ?? COPY.submit}
       busyLabel={COPY.busy}
       busy={busy}
       open={open}

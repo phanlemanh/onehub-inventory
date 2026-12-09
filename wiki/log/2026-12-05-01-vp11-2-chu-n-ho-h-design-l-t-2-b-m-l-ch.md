@@ -1,0 +1,1 @@
+VP11-2 chuẩn hoá hệ design lát 2: bấm ô là chọn ô, mã căn là liên kết và nút mở ở ô số thứ tự, hồ sơ đi theo dòng chọn và dòng mở được tô, ngăn hồ sơ mờ dần hiện và đổi căn trong 150 ms, Tuỳ chỉnh sửa trong ô, nhãn vai trung tính, gợi ý bút chì khi rê chuột — PR mở sau #181

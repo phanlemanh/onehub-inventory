@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-3",
-   "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại — 11 hồ sơ trên main hôm nay, hoặc 9 nếu anh chọn «để nguyên» ở câu phép chạy cả bộ — không tốn phút máy nào."
+   "p": "Sẽ khai vùng tệp cho mọi hồ sơ mà khai xong không phải ghim lại, không tốn phút máy nào. Giới hạn đã biết (anh chọn lối 1 ngày 05/12): lượt chấm chỉ chứng chiều xanh — mọi hồ sơ ấy đã khai và máy không coi hồ sơ nào là cũ; phép thử «bỏ khai một hồ sơ thì phép đo phải đỏ» thôi chạy, vì nó chọn nhầm hồ sơ để phá sau lần ghim lại hôm nay."
   },
   {
    "id": "AC-4",
@@ -27,7 +27,7 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ ghi một danh sách nợ: hồ sơ nào chưa khai và vì sao, mỗi lý do được thử thật."
+   "p": "Sẽ ghi một danh sách nợ: hồ sơ nào chưa khai và vì sao, mỗi lý do được thử thật. Thêm một lý do thứ tư «phần (b) giữ nguyên vùng», chỉ dành cho hai hồ sơ ba phép nặng — tiêu chí AC-1 cấm hàng này đổi vùng của chúng; hồ sơ khung lưới chuyển sang lý do ấy vì vừa ghim lại hôm nay nên lý do cũ hết đúng."
   },
   {
    "id": "AC-8",
@@ -131,6 +131,10 @@
   {
    "id": "d-20261129T025316Z-22",
    "p": "Phép kiểm vùng tệp: anh thêm một bước vào CI, máy chỉ soạn sẵn đoạn ấy — máy không sửa tệp CI. Chờ anh."
+  },
+  {
+   "id": "d-20261205T063500Z-37",
+   "p": "Đã nhập bản chính mới nhất và ghim lại 12 trên 13 hồ sơ; một hồ sơ để nguyên như bản chính vì hai phép của nó đã đỏ sẵn ở đó — đổi lại hồ sơ ấy vào danh sách nợ cho tới khi hàng của nó sửa hai phép."
   }
  ],
  "gap_probe_plain": [
@@ -142,5 +146,6 @@
    "i": 1,
    "p": "Đã chốt: hai hồ sơ đổi phép thì có dòng sổ và ghim lại; hồ sơ chỉ khai vùng có dòng sổ mà không phải ghim (dòng sổ không làm hồ sơ cũ — đã kiểm trong mã của kit)."
   }
- ]
+ ],
+ "analyst_plain": ""
 }

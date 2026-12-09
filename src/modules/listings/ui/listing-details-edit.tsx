@@ -1,40 +1,18 @@
 "use client";
 
-// Editing the four details of the open listing in its record (row 3g): legal status, furnished, financing and occupant
-// type. The edit button sits at the head of the record's listing section, right side (design/behaviors.md, «Việc trên một mục
-// của hồ sơ»), inside PermittedAction for updateListing (row 9e); it opens the store's FormDialog (row 9). One save is
-// one change through the grid's save door, with undo (row 4's rule). A save that does not go through keeps what
-// was typed and says why in the dialog.
-import { PencilIcon } from "lucide-react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+// The four details of the open listing in its record (row 3g): legal status, furnished, financing and occupant type, and
+// the grid's write the record borrows to edit them. Since VP10-4 they are edited in place with the rest of the record
+// (listing-record-edit.tsx, one edit button, one «Lưu»); this file keeps what the details' edit is made of: the record's view of
+// a listing as the grid last saved it, the draft of the four details and the change it sends.
+import { createContext, useContext, type ReactNode } from "react";
 
-import { FormDialog } from "@/components/candidate/form-dialog";
-import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
-import { FRAME_COPY } from "@/components/templates/frame-copy";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
-import { PermittedAction } from "@/modules/identity/ui";
 
+import type { CellEditLabels } from "./cell-edit-copy";
 import { confirmationAge } from "../record";
-import {
-  DETAILS_TEXT_LIMIT,
-  FURNISHED_VALUES,
-  OCCUPANT_VALUES,
-  detailText,
-  detailUndoable,
-} from "../edit-rules";
-import type { DetailsChange, ListingChange } from "../save-door";
-
-import { RECORD_COPY } from "./record-copy";
+import { detailText } from "../edit-rules";
+import type { DetailsChange, Invalid, ListingChange } from "../save-door";
 
 /** The four details as the record holds them. */
 export interface ListingDetails {
@@ -46,17 +24,31 @@ export interface ListingDetails {
   occupantType?: ListingOccupantType | undefined;
 }
 
-/** What the grid lends the record to edit details: its one write, and the listing as last saved. */
+/** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  write: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
+  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
+  write: (
+    id: string,
+    change: ListingChange,
+    at: string,
+    via?: "record-ready",
+  ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
+  /**
+   * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
+   * the record's edit puts the error under the part's input). Null after any other answer.
+   */
+  refusal?: (id: string) => Invalid | null;
   /** Tells the record a listing changed, so it shows the saved details. */
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */
   tick: number;
+  /** Row 4's words of the grid's cells, for the record's quick edit on a phone (row 3d); without them it stays read-only. */
+  editLabels?: CellEditLabels;
 }
 
-const DetailsEditContext = createContext<DetailsEditApi | null>(null);
+/** The grid's write lent to its records (row 3g); row 3h's unit attributes edit through it too. */
+export const DetailsEditContext = createContext<DetailsEditApi | null>(null);
 
 /** Lends the grid's write to every record it opens; without it a record is read-only. */
 export function DetailsEditProvider({
@@ -84,222 +76,58 @@ export function useListingDetails(id: string, read: ListingDetails): ListingDeta
     : read;
 }
 
-/** The words of the dialog, from the label table through the page (this module never hard-codes a concept word). */
-export interface DetailsWords {
-  edit: string;
-  unit: string;
-  legalStatus: string;
-  furnished: string;
-  financing: string;
-  occupantType: string;
-  furnishedValues: Readonly<Record<ListingFurnished, string>>;
-  occupantValues: Readonly<Record<ListingOccupantType, string>>;
+/** The status of one listing as the record shows it: the saved one when the record's button moved it (row 15). */
+export function useListingStatus<S extends string>(id: string, read: S): S {
+  const api = useContext(DetailsEditContext);
+  return (api?.saved(id)?.standardStatus as S | undefined) ?? read;
 }
 
-const NONE = "__none";
+/** The asking price of one listing as the record shows it: the saved one when the grid saved it since the page was read. */
+export function useListingPrice(id: string, read: number | undefined): number | undefined {
+  const api = useContext(DetailsEditContext);
+  const saved = api?.saved(id);
+  // A price is changed, never cleared: a saved listing without one keeps what the page read.
+  return saved?.listPrice ?? read;
+}
 
-type Draft = { legalStatus: string; furnished: string; financing: string; occupantType: string };
+/** The four details by their field (row 3h: «Còn thiếu» names them). */
+export type DetailKey = "legalStatus" | "furnished" | "financing" | "occupantType";
 
-const draftOf = (d: ListingDetails): Draft => ({
+/** The value of a choice that says the listing has none. */
+export const DETAILS_NONE = "__none";
+
+export type DetailsDraft = Record<DetailKey, string>;
+
+/** The draft of the four details: what the record shows, a choice with none on DETAILS_NONE. */
+export const detailsDraftOf = (d: ListingDetails): DetailsDraft => ({
   legalStatus: d.legalStatus ?? "",
-  furnished: d.furnished ?? NONE,
+  furnished: d.furnished ?? DETAILS_NONE,
   financing: d.financing ?? "",
-  occupantType: d.occupantType ?? NONE,
+  occupantType: d.occupantType ?? DETAILS_NONE,
 });
 
+/**
+ * Whether typed words cannot be kept (longer than DETAILS_TEXT_LIMIT). Only a part the person changed is checked: words
+ * already longer from an imported sheet do not block the save (row 3g).
+ */
+export const detailTooLong = (
+  from: ListingDetails,
+  key: "legalStatus" | "financing",
+  text: string,
+): boolean => text.trim() !== (from[key] ?? "") && !detailText(text).ok;
+
 /** The change from what the record shows to the draft: only the parts that differ; null when nothing differs. */
-function changeOf(from: ListingDetails, draft: Draft): DetailsChange | null {
+export function detailsChangeOf(from: ListingDetails, draft: DetailsDraft): DetailsChange | null {
   const change: DetailsChange = { field: "details" };
   const legal = detailText(draft.legalStatus);
   const financing = detailText(draft.financing);
   if (legal.ok && legal.value !== (from.legalStatus ?? null)) change.legalStatus = legal.value;
   if (financing.ok && financing.value !== (from.financing ?? null))
     change.financing = financing.value;
-  const furnished = draft.furnished === NONE ? null : (draft.furnished as ListingFurnished);
+  const furnished = draft.furnished === DETAILS_NONE ? null : (draft.furnished as ListingFurnished);
   if (furnished !== (from.furnished ?? null)) change.furnished = furnished;
-  const occupant = draft.occupantType === NONE ? null : (draft.occupantType as ListingOccupantType);
+  const occupant =
+    draft.occupantType === DETAILS_NONE ? null : (draft.occupantType as ListingOccupantType);
   if (occupant !== (from.occupantType ?? null)) change.occupantType = occupant;
   return Object.keys(change).length > 1 ? change : null;
-}
-
-/** The change that puts back what `change` replaced. */
-function undoOf(from: ListingDetails, change: DetailsChange): DetailsChange {
-  const back: DetailsChange = { field: "details" };
-  if ("legalStatus" in change) back.legalStatus = from.legalStatus ?? null;
-  if ("financing" in change) back.financing = from.financing ?? null;
-  if ("furnished" in change) back.furnished = from.furnished ?? null;
-  if ("occupantType" in change) back.occupantType = from.occupantType ?? null;
-  return back;
-}
-
-/** The edit button of the record's listing section and its dialog; nothing without the grid's write or for an earlier listing. */
-export function ListingDetailsEdit({
-  id,
-  unitNumber,
-  details,
-  words,
-}: {
-  id: string;
-  unitNumber: string;
-  details: ListingDetails;
-  words: DetailsWords;
-}) {
-  const api = useContext(DetailsEditContext);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Draft>(() => draftOf(details));
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<Exclude<WriteOutcome, "saved"> | null>(null);
-  const [tried, setTried] = useState(false);
-  if (!api) return null;
-  // Only a part the person changed is checked: words already longer from an imported sheet do not block the save.
-  const tooLong = (text: string, key: "legalStatus" | "financing") =>
-    text.trim() !== (details[key] ?? "") && !detailText(text).ok;
-  const openChange = (next: boolean) => {
-    if (next) {
-      setDraft(draftOf(details));
-      setFailed(null);
-      setTried(false);
-    }
-    setOpen(next);
-  };
-  const what = RECORD_COPY.detailsWhat(words.unit, unitNumber);
-  const submit = async () => {
-    setTried(true);
-    if (tooLong(draft.legalStatus, "legalStatus") || tooLong(draft.financing, "financing")) return;
-    const change = changeOf(details, draft);
-    if (!change) {
-      setOpen(false);
-      return;
-    }
-    setBusy(true);
-    const at = new Date().toISOString();
-    const outcome = await api.write(id, change, at);
-    setBusy(false);
-    if (outcome !== "saved") {
-      setFailed(outcome);
-      api.changed();
-      return;
-    }
-    setOpen(false);
-    api.changed();
-    const back = undoOf(details, change);
-    // Words longer than the limit, kept from an imported sheet, cannot be written back: no undo then (row 3g).
-    const undoable = detailUndoable(back.legalStatus) && detailUndoable(back.financing);
-    // The save already went through: the shared door says it and offers undo by row 4's one rule.
-    await runDoorChange({
-      done: RECORD_COPY.detailsDone(what),
-      undone: RECORD_COPY.detailsUndone(what),
-      write: () => Promise.resolve("saved"),
-      undo: undoable
-        ? async () => {
-            const result = await api.write(id, back, new Date().toISOString());
-            if (result === "saved") api.changed();
-            return result;
-          }
-        : undefined,
-      failed: (why) => RECORD_COPY.detailsFailed(why),
-      undoFailed: (why) => RECORD_COPY.detailsUndoFailed(what, why),
-    });
-  };
-  const refused = failed === "refused";
-  const formError =
-    failed === null
-      ? undefined
-      : refused
-        ? FRAME_COPY.refusedAction
-        : RECORD_COPY.detailsFailed(failed);
-  const text = (key: "legalStatus" | "financing", label: string) => {
-    const long = tried && tooLong(draft[key], key);
-    return (
-      <Field data-invalid={long || undefined}>
-        <FieldLabel htmlFor={`details-${key}`}>{label}</FieldLabel>
-        <Input
-          id={`details-${key}`}
-          data-detail={key}
-          value={draft[key]}
-          autoFocus={key === "legalStatus"}
-          aria-invalid={long || undefined}
-          onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
-        />
-        {long ? <FieldError>{RECORD_COPY.detailsTooLong(DETAILS_TEXT_LIMIT)}</FieldError> : null}
-      </Field>
-    );
-  };
-  const choice = <V extends string>(
-    key: "furnished" | "occupantType",
-    label: string,
-    values: readonly V[],
-    names: Readonly<Record<V, string>>,
-  ) => {
-    const items = [
-      ...values.map((v) => ({ value: v as string, label: names[v] })),
-      { value: NONE, label: RECORD_COPY.detailsNone },
-    ];
-    return (
-      <Field>
-        <FieldLabel>{label}</FieldLabel>
-        <Select
-          value={draft[key]}
-          onValueChange={(value) => setDraft({ ...draft, [key]: String(value) })}
-          items={items}
-        >
-          <SelectTrigger aria-label={label} data-detail={key}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-    );
-  };
-  return (
-    <PermittedAction action="updateListing">
-      <FormDialog
-        trigger={{
-          render: (
-            <Button
-              variant="ghost"
-              size="sm"
-              data-action="updateListing"
-              data-slot="listing-details-edit-open"
-            />
-          ),
-          label: (
-            <>
-              <PencilIcon aria-hidden="true" />
-              {words.edit}
-            </>
-          ),
-        }}
-        title={RECORD_COPY.detailsTitle(words.edit, what)}
-        description={RECORD_COPY.detailsDescription([
-          words.legalStatus,
-          words.furnished,
-          words.financing,
-          words.occupantType,
-        ])}
-        submitLabel={RECORD_COPY.detailsSubmit}
-        busyLabel={RECORD_COPY.detailsBusy}
-        busy={busy}
-        open={open}
-        onOpenChange={openChange}
-        onSubmit={() => void submit()}
-        formError={formError}
-        refused={refused}
-        slot="listing-details-edit"
-      >
-        <FieldGroup>
-          {text("legalStatus", words.legalStatus)}
-          {choice("furnished", words.furnished, FURNISHED_VALUES, words.furnishedValues)}
-          {text("financing", words.financing)}
-          {choice("occupantType", words.occupantType, OCCUPANT_VALUES, words.occupantValues)}
-        </FieldGroup>
-      </FormDialog>
-    </PermittedAction>
-  );
 }

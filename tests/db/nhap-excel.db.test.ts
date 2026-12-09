@@ -1765,14 +1765,17 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
         "python3",
         [
           "-c",
-          "import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))",
+          // The repository's own YAML reader (tools/repo_ontology.py): no PyYAML needed.
+          "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[2]+'/tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))))",
           join(import.meta.dirname, "..", "..", "ontology", "entities", "ImportRun.yaml"),
+          join(import.meta.dirname, "..", ".."),
         ],
         { encoding: "utf8" },
       ),
     ) as { properties: Record<string, unknown> };
     const properties = Object.keys(entity.properties);
-    expect(columns.size).toBe(18);
+    // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
+    expect(columns.size).toBe(19);
     expect(tableFaults(properties, columns)).toEqual([]);
     // Break: a column the table gains without a property, and a property the table lost, are named.
     const more = new Set([...columns, "secret_notes"]);

@@ -105,9 +105,12 @@ stop() {
 
 psql_owner() { docker exec -i "$CONTAINER" psql -U postgres -d "$DB_NAME" -X -q -A -t -v ON_ERROR_STOP=1 "$@"; }
 
-# Production server env: a clean environment, nothing of this shell's development settings.
+# Production server env: a clean environment, nothing of this shell's development settings. `env -i` empties the shell's
+# variables, but `next build` and `next start` would still read the checkout's own .env* files (@next/env); a machine
+# that keeps a development .env.local would then start the build with its development switches. __NEXT_PROCESSED_ENV
+# tells @next/env the environment is already loaded, so it reads no file. On CI there is no .env* file: nothing changes.
 prod_env() {
-  env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
+  env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" __NEXT_PROCESSED_ENV=true \
     NODE_ENV=production APP_ENV=staging \
     NEXT_DIST_DIR="$WORK/build" NEXT_TSCONFIG="$WORK/tsconfig.json" NEXT_TELEMETRY_DISABLED=1 \
     AUTH_SECRET="$AUTH_SECRET_RUN" RESEND_API_KEY="re_bandung_$RUN" \
@@ -358,10 +361,12 @@ do_ "vai-chu-bang-suc-khoe-ok-false-ly-do-cua"
 
 # ---------------------------------------------------------------- 7. positive control on a dev server
 # Same tree, `next dev`, no database: the sample company, where the switches exist. At least one ?role= and one
-# /proto/<slug> must have an effect, else the checks above prove nothing.
+# /proto/<slug> must have an effect, else the checks above prove nothing. __NEXT_PROCESSED_ENV as in prod_env: without
+# it `next dev` reads the checkout's .env* files, and on a machine whose development settings name a database it leaves
+# the sample company and sends every ?role= to /login. On CI there is no .env* file: nothing changes.
 DPORT="$(free_port)"
 DBASE="http://127.0.0.1:$DPORT"
-env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" NEXT_TELEMETRY_DISABLED=1 \
+env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" NEXT_TELEMETRY_DISABLED=1 __NEXT_PROCESSED_ENV=true \
   NEXT_DIST_DIR="$WORK/dev" NEXT_TSCONFIG="$WORK/tsconfig.json" \
   node "$NEXT_BIN" dev -p "$DPORT" -H 127.0.0.1 >"$TMP/dev.log" 2>&1 &
 DEV_PID=$!

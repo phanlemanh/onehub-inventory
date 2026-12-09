@@ -5,9 +5,9 @@ slug: ve-sinh-bai-do-va-luat-cham
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
-approved_at: 2026-11-29
+approved_at: 2026-12-05
 design_doc: _acceptance/ve-sinh-bai-do-va-luat-cham/design.md
 ---
 
@@ -68,9 +68,9 @@ nêu là cũ. Tập tính bằng `rang/va.mjs` và cổng của kit, trên cây 
   - (lối khác) để nguyên, và hồ sơ vào danh sách nợ.
 
   Sổ của hàng có dòng gate1 ghi lời chủ kho cho câu này. Không dòng «máy đi theo khuyến nghị» nào thay cho lời ấy.
-- AC-7: Given cây của PR, When đọc `no.tsv`, Then mỗi hồ sơ mà bộ lọc còn chưa áp có đúng một dòng với lý do thuộc ba loại:
-  «vùng đã trôi từ ngày ký», «không ghim lại được», «theo câu phép chạy cả bộ». Lý do được thử chứ không chỉ đọc, và không hồ
-  sơ nào đã áp có dòng.
+- AC-7: Given cây của PR, When đọc `no.tsv`, Then mỗi hồ sơ mà bộ lọc còn chưa áp có đúng một dòng với lý do thuộc bốn loại:
+  «vùng đã trôi từ ngày ký», «không ghim lại được», «theo câu phép chạy cả bộ», «phần (b) giữ nguyên vùng» (chỉ hai hồ sơ
+  của AC-1, vì AC-1 cấm đổi vùng của chúng). Lý do được thử chứ không chỉ đọc, và không hồ sơ nào đã áp có dòng.
 - AC-8: Given cây của PR, When chạy `rang/kiem-vung.mjs`, Then lệnh thoát 0, in số hồ sơ đọc được, số đã áp, số trong danh
   sách nợ. Chiều đỏ trên bản chép:
   - hồ sơ ngoài danh sách mất vùng → đỏ, gọi tên hồ sơ và phép;
@@ -111,6 +111,19 @@ tệp của chính lát) × chiều (xanh trên main · đỏ trên bản phá �
 - Sửa kit: dấu «đang ghim», ghim theo phép, các ghi chú K1–K5. Chủ kho mở riêng ở kho kit.
 - Sửa `LUAT.md` của đợt: G ghi luật «làn ghim nào chạm hồ sơ trong danh sách nợ thì khai vùng cùng PR».
 
+## Known limits
+
+Chủ kho chọn «thu phạm vi» ngày 05/12 (lối 1 của thẻ sau lượt chấm thứ ba). Tiêu chí AC-3 giữ nguyên chữ; chỉ phép đo
+chiều đỏ của nó ra khỏi lượt chấm:
+
+- AC-3, bản phá của phép tập miễn phí (E3t, khai `status: not-run`): bản phá chọn hồ sơ để phá từ các hồ sơ được khai vùng
+  trong khoảng, không từ tập miễn phí mà phép đo tự tính lại trên main. Sau làn ghim lại ngày 05/12 tập ấy chỉ còn 2 hồ sơ,
+  hồ sơ bị phá không còn trong tập, nên phép đo vẫn xanh và bản phá đỏ sai chỗ (lượt 2 và 3). Chiều xanh của AC-3 vẫn được
+  chấm bằng E3; chiều đỏ không còn bằng chứng máy trong lượt chấm này.
+
+Cùng lần ký lại, AC-7 thêm lý do nợ thứ tư «phần (b) giữ nguyên vùng»: hồ sơ `khung-luoi-va-ngan-chi-tiet` được ghim lại
+ngày 05/12 nên lý do «vùng đã trôi» không còn đúng, mà AC-1 cấm hàng này đổi vùng của nó.
+
 ## Notes
 
 - Hạng T2, mức medium (mặc định của `governance/autonomy.yaml`): người gộp, máy không tự gộp. Máy không sửa
@@ -127,3 +140,20 @@ tệp của chính lát) × chiều (xanh trên main · đỏ trên bản phá �
 - Số đo trên main d14549be (sau VP11, `do-29-11.md`): 60 hồ sơ đã ký chưa hưởng bộ lọc; tập miễn phí 11 (lối hợp vùng) hay
   9 (để nguyên). Với hai tệp của #134: 5 trong 8 hồ sơ của VP11 đã thoát nếu có vùng tệp. Lúc làm, các lệnh tính lại trên main
   khi ấy.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-05:
+  - Ngoài-1: Phép kiểm có thể tin một câu trả lời do máy tự viết như thể chủ kho cho phép sửa tệp CI. Hôm nay lời trong sổ là của chủ kho nên không sai, nhưng về sau có thể lọt.
+  - Ngoài-2: Nếu công cụ kiểm tra gặp lỗi nội bộ, phép kiểm có thể báo nhầm là không hồ sơ nào bị cũ. Người dùng có thể tưởng đã an toàn trong khi chưa kiểm được gì.
+  - Ngoài-3: Khi nhánh chưa cập nhật theo bản chính mới nhất, phép đọc kết quả CI có thể báo đỏ dù CI thật đã xanh. Người làm phải lấy bản chính về rồi chạy lại.
+  - Ngoài-4: Nếu ai đó đổi câu thông báo trong CI, bài kiểm vẫn xanh dù bộ đọc không còn hiểu được câu mới. Phép đọc kết quả CI có thể âm thầm hỏng về sau.
+  - Ngoài-6: Phép quét xác nhận không có chỗ nào đọc nhánh chính, nhưng chưa từng được thử xem có bắt được khi cài thật một chỗ như vậy. Có thể báo an toàn nhầm.
+  - Ngoài-8: Bài kiểm chỉ xem vài chuỗi có mặt, chưa so đủ cả danh sách đầu vào của CI. Nếu bộ đọc bỏ sót dòng, khoá tính ra có thể lệch CI mà không ai thấy.
+  - Ngoài-9: Sau này có người thêm một hồ sơ vào danh sách nợ với lý do tuỳ ý thì bước kiểm trên CI vẫn cho qua, dù hồ sơ đó thiếu vùng tệp. Chỉ ảnh hưởng độ chặt của lưới về sau, không ảnh hưởng người dùng cuối.
+  - Ngoài-10: Nếu sau này ai đó sửa bộ đọc kết quả CI, phép đo của hai hồ sơ ấy không tự bị coi là cũ. Một lỗi trong bộ đọc có thể không bị phát hiện cho đến lần ghim lại kế tiếp.
+  - Ngoài-12: Mã của hai công cụ kiểm dùng tên và chú thích tiếng Việt, trái quy ước viết bằng tiếng Anh của kho. Người dùng cuối không thấy gì.
+  - Ngoài-13: Khi máy chấm thiếu một commit của nhánh chính, phép đo báo đỏ như thể đo ra lỗi thật, thay vì báo không chạy được. Người chấm có thể tưởng hồ sơ hỏng trong khi chỉ thiếu dữ liệu.
+  - Ngoài-15: Kết quả kiểm việc bỏ một mục vùng tệp có thể khác nhau giữa các máy, tuỳ máy đó giữ những nhánh nào. Có thể gây báo đỏ nhầm trên máy khác.
+  - Ngoài-16: Nếu ai đổi chữ trong dòng báo của CI, bài kiểm vẫn xanh nhưng bộ đọc thật có thể đọc hỏng. Phép đo hai hồ sơ có thể báo sai mà không ai hay.
+  - Ngoài-17: Phép đo chỉ xác nhận bước kiểm đã được ghi vào cấu hình CI, chưa xác nhận bước đã chạy thật và thoát tốt. Cho đến khi có lượt CI thật, lưới này chưa được chứng minh chạy.
+  - Ngoài-18: Một trường hợp báo đỏ của bước kiểm CI chưa có bài thử riêng, nên nếu nó hỏng thì có thể không ai thấy ngay. Người dùng cuối không bị ảnh hưởng.
+  - Ngoài-19: Một nhánh báo đỏ của phép chặn thiếu vùng tệp chưa có bài thử riêng. Nếu nhánh đó hỏng, có thể không ai biết.
+  - Ngoài-20: Bài kiểm chỉ xác nhận vài chuỗi có mặt, chưa chứng minh danh sách đọc ra trùng hệt danh sách CI dùng. Nếu hai danh sách lệch nhau, phép đo có thể coi hai lượt CI là cùng đầu vào khi chúng không phải.

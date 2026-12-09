@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { regionReady } from "./phone-list";
 import { suaTrang } from "./sua-trang";
+import { hintOf } from "./support/goi-y-but-chi";
 import { oCua } from "./support/mo-sua-o";
 
 const WIDE = new Set(["1024", "1440"]);
@@ -79,7 +80,9 @@ test.describe("AC-4 · Enter edits", () => {
       ["1101", "Giá chào", true],
       ["1101", "Listing.unitNumber", false],
       ["0606", "Giá chào", false],
-      ["1101", "Diện tích", false],
+      // Row 3h: the area is the listing's own value and edits in its cell; the building stays read only.
+      ["1101", "Diện tích", true],
+      ["1101", "Toà", false],
     ];
     for (const [dong, cot, editable] of cases) {
       await select(page, dong, cot);
@@ -203,16 +206,20 @@ type Pencil = { shown: boolean; title: string; rightHalf: boolean };
 
 async function pencilOf(page: Page, dong: string, cot: string): Promise<Pencil> {
   const cell = await oCua(page, { dong, cot });
-  return cell.evaluate((td) => {
+  const seen = await cell.evaluate((td) => {
     const p = td.querySelector<HTMLElement>('[data-slot="cell-pencil"]');
-    if (!p) return { shown: false, title: "", rightHalf: false };
+    if (!p) return { drawn: false, shown: false, rightHalf: false };
     const [a, b] = [p.getBoundingClientRect(), td.getBoundingClientRect()];
     return {
+      drawn: true,
       shown: Number(getComputedStyle(p).opacity) > 0.9 && a.width > 0,
-      title: p.getAttribute("title") ?? "",
       rightHalf: a.left >= b.left + b.width / 2,
     };
   });
+  // The hint is the tooltip shown when the mouse rests on the cell (VP11-2, AC-10): a `title` on the pencil, which
+  // takes no pointer, never showed. Read after the pencil is measured, so the hover does not decide `shown`.
+  const title = seen.drawn ? ((await hintOf(page, cell)).tooltip ?? "") : "";
+  return { shown: seen.shown, title, rightHalf: seen.rightHalf };
 }
 
 function checkPencil(editable: boolean, p: Pencil, where: string, hover = true): void {
@@ -234,7 +241,9 @@ test.describe("AC-6 · a pencil on editable cells", () => {
     const cases: [string, string, boolean][] = [
       ["1101", "Giá chào", true],
       ["0606", "Giá chào", false],
-      ["1101", "Diện tích", false],
+      // Row 3h: the area is the listing's own value and edits in its cell; the building stays read only.
+      ["1101", "Diện tích", true],
+      ["1101", "Toà", false],
       ["1101", "Listing.unitNumber", false],
     ];
     // Counted on the page: a cell whose pencil the page showed, not a row of the table above.

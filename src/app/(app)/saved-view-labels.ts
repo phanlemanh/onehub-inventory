@@ -5,6 +5,7 @@ import type { SavedViewLabels } from "@/modules/listings/ui";
 export function savedViewLabels(): SavedViewLabels {
   return {
     view: label("SavedView"),
+    add: label("AddSavedView"),
     save: label("SaveView"),
     saveChanges: label("SaveViewChanges"),
     saveAsNew: label("SaveAsNewView"),

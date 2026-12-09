@@ -14,6 +14,8 @@ export {
   inventoryStatusHref,
   FEE_INCLUSION_FIELD,
   NET_TO_SELLER_FIELD,
+  NET_BASIS_FIELD,
+  type NetBasis,
   cardNetOf,
   inventoryColumns,
   type InventoryCustomColumn,
@@ -45,9 +47,7 @@ export {
 export { RECORD_COPY, confirmationSentence } from "./record-copy";
 export {
   DetailsEditProvider,
-  ListingDetailsEdit,
   type DetailsEditApi,
-  type DetailsWords,
   type ListingDetails,
 } from "./listing-details-edit";
 export { ListingCellEdit, type CustomCellField, type CustomEdit } from "./listing-cell-edit";
@@ -71,6 +71,17 @@ export {
   type CellEditLabels,
 } from "./cell-edit-copy";
 export { UnitJump } from "./unit-jump";
+// Row 3h: the listing's own unit attributes — the words, the catalog mark and its three looks.
+export {
+  MARK_LOOKS,
+  UNIT_ATTRIBUTE_COPY,
+  attributeText,
+  markLookFrom,
+  type MarkLook,
+  type UnitAttributeWords,
+} from "./unit-attribute-copy";
+export { AttributeDiffersMark } from "./attribute-differs-mark";
+export { AttributeDiffersSign } from "./attribute-differs-sign";
 export { ASK_COPY, type AskWords } from "./ask-copy";
 export {
   GEO_PARAM,
@@ -83,3 +94,12 @@ export {
   type BuildingPlace,
   type GeoNode,
 } from "./geo-tree";
+export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
+export type {
+  DraftPartProps,
+  RecordAction as RecordSlotRequest,
+  RecordPartProps,
+} from "./record-parts/types";
+// VP10-4: the inventory head's one button, and the draft of a new unit record.
+export { InventoryHeadAction } from "./inventory-head-action";
+export { type DraftWords } from "./listing-record-draft";

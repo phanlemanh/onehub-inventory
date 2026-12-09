@@ -21,6 +21,8 @@ import { ASK_COPY } from "../../src/modules/listings/ui/ask-copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 
+import { escapeAndDiscard } from "./bo-thay-doi";
+
 const SHOTS = join(".acceptance-runs", "hoi-dau-chu-bao-sai", "e2e");
 const ASK = label("AskListAgent");
 const REPORT = label("ReportUnitError");
@@ -272,13 +274,14 @@ test("company admin: reads the record and asks its keeper (row 10, Hỏi-1 A)", 
   );
 });
 
-test("a unit nobody keeps: the button is off and says why", async ({ page }, info) => {
+test("a unit nobody keeps: a quiet line says why, no button", async ({ page }, info) => {
   await recordShares(page);
   await signIn(page, await person(info, "e4", ["BuyerAgent"]));
   await openRecord(page, rowKept("none").id);
-  const button = page.locator('[data-slot="ask-list-agent"]');
-  await expect(button).toBeDisabled();
-  await expect(button).toHaveText(ASK_COPY.unheld(label("Unit"), label("ListAgent")));
+  // Row 3h (C2, owner «Theo luật mới»): no dimmed button — one quiet line in its place says why.
+  await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+  const line = page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true });
+  await expect(line).toHaveText(ASK_COPY.unheld(label("Unit"), label("ListAgent")));
   if (["1440", "360"].includes(info.project.name)) await frame(page, info, "chua-ai-giu", "light");
 });
 
@@ -303,6 +306,11 @@ test("E8 · no write request and no change through every branch", async ({ page 
   const row = rowKept("other");
   await openRecord(page, row.id);
   await page.waitForLoadState("networkidle");
+  // Row 15's photo part reads its list after hydration and draws its count and empty lines then; «before» is the record
+  // once that read is done, or a cold server catches it mid-read and the comparison below sees the photos arrive.
+  const photos = page.locator('[data-slot="record-photo-manager"]');
+  await expect(photos).toBeVisible();
+  await expect(photos.locator('[data-slot="photo-loading"]')).toHaveCount(0);
   const before = await recordText(page);
   const writes = watchRequests(page);
   await page.locator('[data-slot="ask-list-agent"]').click();
@@ -323,6 +331,9 @@ test("E8 · no write request and no change through every branch", async ({ page 
   await page.getByRole("button", { name: ASK_COPY.report.submit }).click();
   await expect(page.locator('[data-slot="report-result"]')).toBeVisible();
   await page.keyboard.press("Escape");
+  // The report went out: closing loses nothing, so no «Bỏ thay đổi?» (record ap-quyet-dinh-thiet-ke-0312, AC-3).
+  await expect(page.locator('[data-slot="report-unit-error"]')).toBeHidden();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(writes).toEqual([]);
   expect(await recordText(page)).toBe(before);
@@ -371,7 +382,7 @@ test("E9 · axe on the record with its foot bar and on the report dialog", async
     expect(await seriousViolations(page), `report ${scheme}`).toEqual([]);
     scans += 1;
     await frame(page, info, "bao-sai", scheme);
-    await page.keyboard.press("Escape");
+    await escapeAndDiscard(page);
   }
   console.log(`axe scans ${info.project.name} ${scans}`);
   expect(scans).toBe(4);

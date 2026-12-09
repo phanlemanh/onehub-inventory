@@ -127,7 +127,11 @@ function suites(covered: Screen[], cpu: number, mode: Mode): void {
         }
       }
 
-      if (screen.family === "grid") gridSuite(screen.id, screen.vao_vung ?? screen.route, base);
+      if (screen.family === "grid") {
+        const url = screen.vao_vung ?? screen.route;
+        const emptyNoStep = screen.trong_khong_buoc?.find((d) => d.vung === url)?.so;
+        gridSuite(screen.id, url, { ...base, emptyNoStep });
+      }
     });
   }
 }
@@ -185,7 +189,7 @@ function handOverCases(): void {
         breaks: [],
       };
       const base: Base = { screen: "gia", title: null, mode: "khong-phien" };
-      const outcome = await runMain(page, "/members", probe, base);
+      const outcome = await runMain(page, "/settings/members", probe, base);
       expect(new URL(page.url()).pathname).toBe("/login");
       expect(outcome).toBe("giao");
       expect(ran).toBe(false);
@@ -268,7 +272,8 @@ function gridSuite(id: string, url: string, base: Base): void {
         skipUnlessRegion();
         skipIfHanded(await runMain(page, url, recipe, base));
       });
-      for (const brk of recipe.breaks) {
+      const kind = base.emptyNoStep ? "khai-khong-buoc" : "thuong";
+      for (const brk of recipe.breaks.filter((b) => !b.region || b.region === kind)) {
         test(`pha vung ${recipe.id}: ${brk.name}`, async ({ page }) => {
           skipUnlessRegion();
           skipIfHanded(await runBreak(page, url, recipe, brk, base));

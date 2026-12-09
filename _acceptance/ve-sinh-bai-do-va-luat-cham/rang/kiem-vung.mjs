@@ -54,7 +54,9 @@ const gitOut = (args, cwd) => {
 export const PHAN_B = ["bo-kiem-chung-khi-dang-nhap", "khung-luoi-va-ngan-chi-tiet"];
 // Records whose own evals pin an old tool build and «go red if anyone pins again» (design.md of 28/11, do-khai-vung-28-11.md).
 export const KHONG_GHIM_LAI = ["upgrade-design-assembly-0-7-0", "upgrade-design-assembly-0-7-1", "upgrade-design-assembly-tool", "upgrade-design-assembly-0-33-0"];
-export const LY_DO = ["vùng đã trôi từ ngày ký", "không ghim lại được", "theo câu phép chạy cả bộ"];
+// The fourth reason (05/12, scope gate re-signed after round 3): a record of part (b) whose paths AC-1 freezes in this row,
+// tried by name — only the two records of PHAN_B may carry it.
+export const LY_DO = ["vùng đã trôi từ ngày ký", "không ghim lại được", "theo câu phép chạy cả bộ", "phần (b) giữ nguyên vùng"];
 const SUITE = /config:executors\.(script|design)\.(check|build|e2e|floor)\b/;
 
 function khoang() {
@@ -173,7 +175,7 @@ function mienPhi() {
   const cu = cuTheoCong(d, goc);
   const tap = chua.filter((s) => !cu.has(s));
   if (!tap.length) return DO("mien-phi", "tập miễn phí rỗng");
-  const h = doc();
+  const h = doc(ROOT, dinh);
   const changed = new Set(gitOut(["diff", "--name-only", goc, dinh]).split("\n").filter((f) => /^_acceptance\/[^/]+\/evals\.yaml$/.test(f)).map((f) => f.split("/")[1]));
   for (const s of tap) {
     const x = h.hs.find((y) => y.s === s);
@@ -223,10 +225,12 @@ function luatKhai() {
           for (const p of them) if (!rang.includes(p)) DO("luat-khai", `${x.s}:${e.id} nhận ${p} không phải tệp rang/ mà lệnh gọi`);
         }
       } else {
-        // an existing line: an entry leaves only for its MAP replacement, or because it never matched a file
+        // an existing line: an entry leaves only for its MAP replacement, as a bare folder for «<folder>/**» (the rule of
+        // va.mjs, d-20261130T023418Z-35: the kit takes no bare folder), or because it never matched a file
         for (const p of bo) {
           const tungCo = git(["log", "--all", "-1", "--format=%H", "--", `:(glob)${p}`]).stdout.trim() !== "";
-          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || (!tungCo && !L.phanLoaiMucPaths(p, g.cay).nhan);
+          const thuMuc = p.endsWith("/") && moi.includes(`${p}**`) && L.phanLoaiMucPaths(`${p}**`, h.cay).nhan;
+          const ok = (p in MAP && MAP[p].every((r) => moi.includes(r))) || thuMuc || (!tungCo && !L.phanLoaiMucPaths(p, g.cay).nhan);
           if (!ok) DO("luat-khai", `${x.s}:${e.id} đổi ${p} thành ${them.join(",") || "∅"}, bảng nói ${p in MAP ? MAP[p].join(",") || "bỏ" : tungCo ? "giữ (từng có tệp khớp)" : "giữ"}`);
         }
       }
@@ -234,6 +238,32 @@ function luatKhai() {
   }
   if (!m) DO("luat-khai", "không mục nào mới hay đổi");
   if (!red) console.log(`luat-khai: ${m} mục mới hoặc đổi ở ${k} hồ sơ, 0 lệch luật`);
+}
+
+/**
+ * A change the kit's pinning lane made, not this row: run-log.jsonl that only gained lines of kind «repin» or «repin-do»,
+ * or evidence-report.md whose only changes are its verified_commit line and added «### Re-pin lần» sections.
+ */
+function cuaLanGhim(f, goc, dinh) {
+  const cu = git(["show", `${goc}:${f}`]).stdout ?? "";
+  const moi = git(["show", `${dinh}:${f}`]).stdout ?? "";
+  const vc = (t) => (t.match(/^verified_commit: .*$/m) || [""])[0];
+  const cuCungDau = vc(cu) ? cu.replace(vc(cu), vc(moi)) : cu;
+  if (!moi.startsWith(cuCungDau)) return false;
+  const them = moi.slice(cuCungDau.length);
+  if (f.endsWith("/run-log.jsonl"))
+    return them
+      .split("\n")
+      .filter((l) => l.trim())
+      .every((l) => {
+        try {
+          return ["repin", "repin-do"].includes(JSON.parse(l).kind);
+        } catch {
+          return false;
+        }
+      });
+  if (f.endsWith("/evidence-report.md")) return /^\s*$/.test(them.replace(/\n### Re-pin lần [^\n]*\n[\s\S]*?(?=\n### Re-pin lần |$)/g, ""));
+  return false;
 }
 
 function chiPaths() {
@@ -259,7 +289,7 @@ function chiPaths() {
     const them = diff.filter((l) => /^\+\s*paths:/.test(l)).length;
     if (them > doiThat) DO("chi-paths", `${x.s}: ${them - doiThat} dòng paths chỉ đổi kiểu viết`);
     const tep = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${x.s}/`]).split("\n").filter(Boolean);
-    for (const f of tep) if (!/\/(evals\.yaml|decisions\.jsonl)$/.test(f)) DO("chi-paths", `${x.s} đổi thêm ${f}`);
+    for (const f of tep) if (!/\/(evals\.yaml|decisions\.jsonl)$/.test(f) && !cuaLanGhim(f, goc, dinh)) DO("chi-paths", `${x.s} đổi thêm ${f}`);
     const dong = (rev) => (git(["show", `${rev}:_acceptance/${x.s}/decisions.jsonl`]).stdout || "").split("\n").filter((l) => l.trim());
     const cuSo = new Set(dong(goc));
     const moiSo = dong(dinh).filter((l) => !cuSo.has(l));
@@ -339,6 +369,7 @@ function no() {
   for (const [s, ly] of n) if (ly[0] === LY_DO[1] && !KHONG_GHIM_LAI.includes(s)) DO("no", `lý do sai: ${s} (không có tên trong danh sách ghim bản cũ)`);
   const w = loiChuKho("phép chạy cả bộ", dinh);
   for (const [s, ly] of n) if (ly[0] === LY_DO[2] && w.lua === "hop") DO("no", `lý do sai: ${s} (lời đã chốt là hợp vùng)`);
+  for (const [s, ly] of n) if (ly[0] === LY_DO[3] && !PHAN_B.includes(s)) DO("no", `lý do sai: ${s} (không thuộc phần (b))`);
   if (!red) console.log(`no: ${chua.length} hồ sơ bộ lọc chưa áp = ${n.size} dòng nợ · mọi lý do đúng (khai thử ${troi.length} hồ sơ trên ${dinh.slice(0, 8)}, gốc ${goc.slice(0, 8)})`);
 }
 
@@ -362,20 +393,34 @@ function choChay() {
   const lines = gate.split("\n");
   const at = lines.findIndex((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`));
   let note = "";
-  const doBuoc = () => {
+  // The step's own checks, the same for every way that has the step in ci.yml (ci, ci-may).
+  const kiemBuoc = () => {
     if (lines[at].trim() !== DONG_BUOC) DO("cho-chay", `dòng chạy khác nguyên văn: ${lines[at].trim()}`);
     const kit = lines.findIndex((l) => /Fetch the kit/.test(l));
     if (kit < 0 || kit > at) DO("cho-chay", "bước kiem-vung đứng trước bước tải kit");
-    const buoc = lines.slice(Math.max(0, at - 6), at + 3).join("\n");
+    // The step's own lines only: from its «- » line to the next step of the job, not a fixed window that catches neighbours.
+    const dau = lines.slice(0, at + 1).map((l, i) => [l, i]).filter(([l]) => /^ {6}- /.test(l)).at(-1)?.[1] ?? at;
+    const sau = lines.findIndex((l, i) => i > at && /^ {6}- |^ {2}\S/.test(l));
+    const buoc = lines.slice(dau, sau < 0 ? lines.length : sau).join("\n");
     if (/continue-on-error:\s*true/.test(buoc)) DO("cho-chay", "bước kiem-vung được phép đỏ");
+  };
+  // «ci-may» lets the machine edit .github/workflows/ in this PR: only to add the step's two lines, nothing else anywhere.
+  const kiemDiff = () => {
+    const tep = gitOut(["diff", "--name-only", goc, dinh, "--", ".github/workflows/"]).split("\n").filter(Boolean);
+    if (tep.join() !== ".github/workflows/ci.yml") DO("cho-chay", `khoảng đổi tệp workflows khác ci.yml: ${tep.join(" ")}`);
+    const d = gitOut(["diff", "--unified=0", goc, dinh, "--", ".github/workflows/"]).split("\n");
+    const them = d.filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1).trim());
+    for (const l of d.filter((x) => x.startsWith("-") && !x.startsWith("---"))) DO("cho-chay", `dòng workflows bị đổi hay bỏ: ${l.slice(1).trim()}`);
+    if (them.length !== 2 || !/^- name: \S/.test(them[0]) || them[1] !== DONG_BUOC) DO("cho-chay", `khoảng thêm ${them.length} dòng vào workflows, không đúng hai dòng của bước kiem-vung`);
   };
   const soLan = lines.filter((l) => l.includes(`_acceptance/${SLUG}/rang/kiem-vung.mjs`)).length;
   if (soLan > 1) DO("cho-chay", `bước kiem-vung có ${soLan} lần trong việc gate`);
   if (lua === "ci-may") {
     if (at < 0) DO("cho-chay", "không thấy bước kiem-vung trong việc gate");
     else {
-      doBuoc();
-      note = " · bước đứng sau bước tải kit, không được phép đỏ (lượt CI thật: xem bằng chứng)";
+      kiemBuoc();
+      kiemDiff();
+      note = " · bước đứng sau bước tải kit, không được phép đỏ · khoảng chỉ thêm đúng hai dòng ấy vào ci.yml (lượt CI thật: xem bằng chứng)";
     }
   } else if (lua === "ci") {
     if (at < 0) {
@@ -383,11 +428,7 @@ function choChay() {
       if (soan.status !== 0 || !soan.stdout.includes(DONG_BUOC)) DO("cho-chay", "không thấy bước kiem-vung trong việc gate, và chưa có đoạn soạn sẵn buoc-ci.md");
       else note = " · bước chưa có trong ci.yml — đoạn soạn sẵn ở buoc-ci.md, chờ chủ kho thêm";
     } else {
-      if (lines[at].trim() !== DONG_BUOC) DO("cho-chay", `dòng chạy khác nguyên văn: ${lines[at].trim()}`);
-      const kit = lines.findIndex((l) => /Fetch the kit/.test(l));
-      if (kit < 0 || kit > at) DO("cho-chay", "bước kiem-vung đứng trước bước tải kit");
-      const buoc = lines.slice(Math.max(0, at - 6), at + 3).join("\n");
-      if (/continue-on-error:\s*true/.test(buoc)) DO("cho-chay", "bước kiem-vung được phép đỏ");
+      kiemBuoc();
       note = " · bước có trong việc gate (lượt CI thật: xem bằng chứng)";
     }
   } else if (lua === "luot-cham") {
@@ -419,7 +460,9 @@ function phepNang() {
       continue;
     }
     const cho = new Set([`_acceptance/${s}/evals.yaml`, `_acceptance/${s}/decisions.jsonl`, ...(s === "khung-luoi-va-ngan-chi-tiet" ? [`_acceptance/${s}/rang/chay.sh`] : [])]);
-    for (const f of tep) if (!cho.has(f)) DO("phep-nang", `${s} đổi thêm ${f}`);
+    // what the kit's pinning lane writes (run-log lines of kind repin or repin-do, the report's verified_commit and «Re-pin
+    // lần» sections) is not this row's change: the same allowance as --chi-paths (G-2911-102)
+    for (const f of tep) if (!cho.has(f) && !cuaLanGhim(f, goc, dinh)) DO("phep-nang", `${s} đổi thêm ${f}`);
     if (o.evs.map((e) => e.id).join() !== x.evs.map((e) => e.id).join()) DO("phep-nang", `${s} đổi danh sách phép`);
     for (const e of x.evs) {
       const c = o.evs.find((y) => y.id === e.id);
@@ -430,7 +473,7 @@ function phepNang() {
     }
     // the changed measure must reach the CI reader: directly (E14) or through the record's own script (E15)
     const e = x.evs.find((y) => y.id === DOI[s][0]);
-    const goi = String(e.cmd).includes(CI) || (/rang\/chay\.sh/.test(String(e.cmd)) && readFileSync(join(ROOT, "_acceptance", s, "rang", "chay.sh"), "utf8").split("\n").some((l) => l.trim().startsWith(`${DOI[s][0]})`) && l.includes(CI)));
+    const goi = String(e.cmd).includes(CI) || (/rang\/chay\.sh/.test(String(e.cmd)) && gitOut(["show", `${dinh}:_acceptance/${s}/rang/chay.sh`]).split("\n").some((l) => l.trim().startsWith(`${DOI[s][0]})`) && l.includes(CI)));
     if (!goi) DO("phep-nang", `${s}:${DOI[s][0]} khác lối ${lua}: không gọi ${CI}`);
     if (lua === "K") {
       const e9 = (t2) => (t2.split(/\n(?=\s*- id:)/).find((b) => /- id:\s*E9\s*$/m.test(b)) || "");

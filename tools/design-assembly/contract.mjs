@@ -28,16 +28,31 @@ import {
   isFont,
   isIconSet,
   isLogo,
+  isVariablesSource,
   LADDER_PLACES,
   LOGO_ROLES,
   LOGO_VARIANTS,
   logoRowProblems,
+  REPOSITORY_ASSET,
   SOURCES_FOLDER,
+  variablesRowProblems,
 } from "./sources-ledger.mjs";
 import { parseLedger } from "./ledger.mjs";
 import { ledgerText, readFragments } from "./screen-fragments.mjs";
 import { FRAGMENTS_SHARED, fragmentsFolder, readScreenLedger } from "./screen-ledger.mjs";
 import { frontMatter } from "./screens.mjs";
+import {
+  MODES,
+  SAVE,
+  ENTRIES,
+  STRUCTURE_FOLDER,
+  STRUCTURE_LEDGER,
+  STRUCTURE_SHARED,
+  readStructure,
+  structureOfText,
+  SURFACES,
+  THEN,
+} from "./screen-ledger.mjs";
 
 // A field: its type, whether it must be there, the values it may take, and what it holds.
 // `fields` describes an object's own keys; `open: true` lets it carry keys of its own besides.
@@ -275,6 +290,41 @@ export const LEDGERS = {
     // And keys of its own beside the screens.
     open: true,
   },
+  // The structure tier of a screen (spec 0021): for each entity and task, the surface it happens
+  // on, its mode, the screen and template that carry it, where the person lands after it and how
+  // it is saved. Kept as one file or as a folder of one file per entity, like the screens.
+  structure: {
+    file: STRUCTURE_LEDGER,
+    question:
+      "on which surface, in which mode and on which screen each task on each entity happens",
+    born: BORN.firstEntry,
+    writer: "a person, the owner's word row by row",
+    version: 1,
+    format: "yaml-structure",
+    fragments: { folder: STRUCTURE_FOLDER, shared: STRUCTURE_SHARED, named_by: "entity" },
+    root: {
+      version: required({ type: "number|string" }),
+      rows: required(
+        list({
+          type: "object",
+          fields: {
+            entity: required(text),
+            // view, create, attach, edit, remove, or the name of a command.
+            task: required(text),
+            actions: list(text),
+            surface: { ...text, values: SURFACES },
+            mode: { ...text, values: MODES },
+            screen: text,
+            pattern: { type: "string|null" },
+            then: { ...text, values: THEN },
+            save: { ...text, values: SAVE },
+            entry: list({ ...text, values: ENTRIES }),
+            decided: text,
+          },
+        }),
+      ),
+    },
+  },
   intake: {
     file: INTAKE_LEDGER,
     question: "which need got which block, from where, and who approved it on which day",
@@ -368,10 +418,10 @@ export const LEDGERS = {
     folder: SOURCES_FOLDER,
     ending: ".json",
     question:
-      "which outside libraries blocks are picked from, in what order, at which pin; which fonts the product uses, and which icon set, from where, at which pin, under which licence",
+      "which outside libraries blocks are picked from, in what order, at which pin; which fonts the product uses, and which icon set, from where, at which pin, under which licence; which export of variables was brought in, at which pin",
     born: BORN.firstEntry,
     writer:
-      "a person, or the repository's own tool that pins a source; a font's row, the guide or adopt from what the repository holds; an icon set's row, icon-source or adopt from what the repository holds; the licence a person; one file per source",
+      "a person, or the repository's own tool that pins a source; a font's row, the guide or adopt from what the repository holds; an icon set's row, icon-source or adopt from what the repository holds; the row of an export of variables, variables-source from a file the repository keeps; the licence a person, save the one a package declares for its icon set and the rule's for a mark built in the repository, each said under licence_from; one file per source",
     version: 1,
     format: "json-sources",
     root: {
@@ -458,8 +508,10 @@ export const LEDGERS = {
     // A source of the kind `logo` (spec 0017): the mark of the product. No catalog: it offers no
     // block. Its pin, each file of the mark already in the repository with its hash, its role and
     // its variant; the licence, who holds the right to use the mark and where, which a person
-    // writes. `own` says the repository kept the files before the row was written, `proposed`
-    // which command wrote the row and when, and `made` who made the mark, when it says so.
+    // writes, save for a mark built in the repository: its licence is the rule that it is the
+    // repository's asset as its code is, and `licence_from` says so. `own` says the repository
+    // kept the files before the row was written, `proposed` which command wrote the row and when,
+    // and `made` who made the mark, when it says so.
     logo: {
       catalog: text,
       pin: required({
@@ -493,6 +545,39 @@ export const LEDGERS = {
         fields: { by: required(text), on: day, candidate: text },
         open: true,
       },
+      // Where the licence came from, when no person wrote it: the rule for a mark built in the
+      // repository. A row with a person's sentence has no such key.
+      licence_from: {
+        type: "object",
+        fields: { rule: required({ ...text, values: [REPOSITORY_ASSET] }) },
+        open: true,
+      },
+    },
+    // A source of the kind `variables` (spec 0018, criterion 13): an export of the variables of a
+    // design tool, as the bridge in reads one, kept in the repository. No catalog: it offers no
+    // block of a library. Its pin, the day the export was taken and each file by its path from the
+    // repository's root with its hash; `plug`, of every row, names the plug it came through. It
+    // waits on no licence. The design file an export was read from is never a file of the pin.
+    variables: {
+      catalog: text,
+      pin: required({
+        type: "object",
+        fields: {
+          fetched_at: required(day),
+          files: required(
+            list({
+              type: "object",
+              fields: {
+                file: required({ ...text, pattern: '^[^"\\\\\\n]+$' }),
+                bytes: number,
+                sha256: required({ ...text, pattern: "^[0-9a-f]{64}$" }),
+              },
+              open: true,
+            }),
+          ),
+        },
+        open: true,
+      }),
     },
     // A source of the kind `core` (spec 0016, answer 4): the family core the repository declared it
     // is of. No catalog: it offers no block of a library. The family's name as the core says it;
@@ -534,7 +619,8 @@ export const LEDGERS = {
     // where the set is one; or the folder the repository keeps its own icon files in. A pin the row
     // itself holds, the package at the version the lockfile pins it at or each file with its hash;
     // the sizes the product uses and the stroke width of a set drawn in strokes, as a person
-    // answers them; and the licence, which a person writes. `own` and `proposed` as for a font.
+    // answers them; and the licence: the one the package of the pin declares, where it declares
+    // one and `licence_from` says so, else a person's sentence. `own` and `proposed` as for a font.
     "icon-set": {
       catalog: text,
       module: text,
@@ -574,6 +660,13 @@ export const LEDGERS = {
       proposed: {
         type: "object",
         fields: { by: required(text), on: required(day) },
+        open: true,
+      },
+      // Where the licence came from, when no person wrote it: the package of the pin, the version
+      // it was read at, and the file of the installed package that declared it.
+      licence_from: {
+        type: "object",
+        fields: { package: required(text), version: text, file: text },
         open: true,
       },
     },
@@ -636,7 +729,12 @@ export const LEDGERS = {
     head: {
       nhom: required(text),
       doi_tuong: required(text),
-      khuon: required({ type: "object", fields: { ten: required(text) }, open: true }),
+      // `modes` and `slots` are the plugin's own machine-read part of the template.
+      khuon: required({
+        type: "object",
+        fields: { ten: required(text), modes: { type: "array" }, slots: { type: "array" } },
+        open: true,
+      }),
       nhan_dien: required({ type: "array|string|object" }),
       mau_dang_chay: required({ type: "object", open: true }),
       khe_bat_buoc: required({ type: "array" }),
@@ -2026,7 +2124,14 @@ export function shapeProblems(kind, textOfFile, file = LEDGERS[kind]?.file) {
   if (ledger.format === "json-sources") return sourceProblems(textOfFile, file);
   if (ledger.format === "json-conform") return conformProblems(textOfFile, file);
   let data;
-  if (ledger.format === "yaml-screens") {
+  if (ledger.format === "yaml-structure") {
+    const { version, rows, faults } = structureOfText(textOfFile, file);
+    if (faults.length > 0) return faults;
+    data = {
+      ...(version === undefined ? {} : { version }),
+      ...(/^rows:/m.test(textOfFile) ? { rows } : {}),
+    };
+  } else if (ledger.format === "yaml-screens") {
     const { screens, ...rest } = readScreenLedger(textOfFile);
     data = { ...rest, ...(/^screens:/m.test(textOfFile) ? { screens } : {}) };
   } else if (ledger.format === "yaml-ledger") {
@@ -2140,6 +2245,8 @@ function sourceProblems(textOfFile, file) {
   const iconSet = isIconSet(data);
   // And so is the mark (spec 0017).
   const logo = isLogo(data);
+  // And so is an export of variables that was brought in (spec 0018).
+  const variables = isVariablesSource(data);
   const variant = font
     ? LEDGERS.sources.font
     : core
@@ -2148,7 +2255,9 @@ function sourceProblems(textOfFile, file) {
         ? LEDGERS.sources["icon-set"]
         : logo
           ? LEDGERS.sources.logo
-          : {};
+          : variables
+            ? LEDGERS.sources.variables
+            : {};
   const root = { ...LEDGERS.sources.root, ...variant };
   const problems = objectProblems(data, root, LEDGERS.sources.open, file);
   const name = path.basename(file);
@@ -2161,6 +2270,8 @@ function sourceProblems(textOfFile, file) {
   if (iconSet) return [...problems, ...iconSetRowProblems(data, file)];
   // The mark: its pin and its licence, past its shape.
   if (logo) return [...problems, ...logoRowProblems(data, file)];
+  // An export of variables: its pin, past its shape.
+  if (variables) return [...problems, ...variablesRowProblems(data, file)];
   if (core) {
     if (data.id !== CORE_ID) {
       problems.push(
@@ -2192,6 +2303,24 @@ export function presentLedgers(root) {
   const found = [];
   for (const [kind, ledger] of Object.entries(LEDGERS)) {
     const files = [];
+    if (ledger.format === "yaml-structure") {
+      // One file or a folder of one file per entity: one ledger, read as data.
+      const read = readStructure(root);
+      if (read) {
+        const { file, faults, ...data } = read;
+        found.push({
+          kind,
+          file,
+          problems: [
+            ...(newerProblem(kind, data)
+              ? [newerProblem(kind, data)]
+              : objectProblems(data, ledger.root, ledger.open, file)),
+            ...faults,
+          ],
+        });
+      }
+      continue;
+    }
     if (ledger.folder) {
       const full = path.join(root, ledger.folder);
       if (existsSync(full)) {

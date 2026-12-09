@@ -1,0 +1,692 @@
+# Chiều đỏ trước khi sửa — read-file.ts, csv.ts, import-wizard.tsx đúng bản HEAD b70accf86deb23462934ade534d95b0b9f0031ad; bài thử là bản đã viết xong; 2026-12-04T15:22:33Z
+## E1
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d
+
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > gon.xlsx: first sheet with data, the other sheets named, numbers and Excel dates as plain text 4ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > ban.xlsx: the empty line is left out, the two price columns stay two columns, decimals kept 1ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > sheet.csv (Google Sheet): comma, no BOM, a quoted comma and a quoted line break 0ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > excel-vn.csv: semicolon and byte order mark 0ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > csv helpers: separator from the header line, doubled quotes, CRLF 0ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > doc-dung-sau-tep > repeated headers and a column with no header but values stay; an empty unnamed column goes 0ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > tu-choi-bay-ca > seven written cases, each its own code 4ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > tu-choi-bay-ca > break: a reader without the row limit lets 5001 rows through 2ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > csv-khong-phai-utf8 > a .csv that is not UTF-8 is refused as not-utf8; UTF-8 with and without its BOM still reads 0ms
+ ✓ tests/nhap-excel-doc-tep.test.ts > csv-khong-phai-utf8 > break: the same bytes read without strict decoding carry replacement characters, so the case discriminates 0ms
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (1) .csv of 200,000 short rows 63ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (2) .csv of 5,000,000 short rows under 10 MB 721ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (3) .xlsx of 200,000 rows 1043ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (4) .xlsx of 1,600,000 rows under 10 MB 6542ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (5) .csv: header + exactly 5,000 data rows with 50 blank rows between 3ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (6) .csv: one row more is refused 2ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (7) .xlsx: exactly 5,000 data rows with blank rows between 59ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (8) .xlsx: one row more is refused 46ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (9) .xlsx: 3,000 data rows then 10,000 rows that carry only a style read 3,000 rows 43ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (9b) .xlsx: 3,000 data rows then 10,000 rows of styled cells with no value read 3,000 rows 70ms
+ ✓ tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (9c) .xlsx: 4,000 data rows and 2,000 rows of spaces only read 4,000 rows 38ms
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (9d) .xlsx: a data sheet of 3,000 rows then a side sheet of 200,000 rows reads 3,000 rows 894ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (10) a .xlsx past the limit never reaches the full reader; one at the limit reaches it once 892ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (11) a .csv of 5,000,000 rows is split no further than 5,002 rows; readCsv with no cap reads all 808ms
+   → readCsv did not stop at the cap: expected 5000001 to be less than or equal to 5002
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (11b) the count of a .xlsx of 1,600,000 rows stops decompressing early; one of 5,000 rows is decompressed whole 5973ms
+   → the count did not read the sheet: expected 0 to be greater than or equal to 466939
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (12) the data sheet is the first with a value: an empty first sheet, then 200,000 rows, is refused 868ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (13) the data sheet follows workbook order, not the order of the sheet files in the package 902ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (14) a .xlsx written with prefixed tags (x:row, x:c, x:v) of 200,000 rows is refused 1064ms
+   → readTable threw RangeError: Maximum call stack size exceeded
+ × tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (15) on every .xlsx fixture that reads, the early count is the header plus the rows the full reader reads 1ms
+   → countValueRows is not a function
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (1) .csv of 200,000 short rows
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:87:12
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ Module.readTable src/modules/imports/read-file.ts:92:19
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:87:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (2) .csv of 5,000,000 short rows under 10 MB
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:95:14
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ Module.readTable src/modules/imports/read-file.ts:92:19
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:95:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (3) .xlsx of 200,000 rows
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:104:9
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:104:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > qua-nhieu-dong: a file past the limit is refused, never thrown > (4) .xlsx of 1,600,000 rows under 10 MB
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:115:14
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:115:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-only rows are not counted > (9d) .xlsx: a data sheet of 3,000 rows then a side sheet of 200,000 rows reads 3,000 rows
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:176:17
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:176:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (10) a .xlsx past the limit never reaches the full reader; one at the limit reaches it once
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:195:7
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:195:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (11) a .csv of 5,000,000 rows is split no further than 5,002 rows; readCsv with no cap reads all
+AssertionError: readCsv did not stop at the cap: expected 5000001 to be less than or equal to 5002
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:210:63
+    208|       await read("Mã căn\n" + "a\n".repeat(5_000_000), "rat-nhieu.csv"…
+    209|       expect(csvRows.last, "readCsv did not stop at the cap").toBeGrea…
+    210|       expect(csvRows.last, "readCsv did not stop at the cap").toBeLess…
+       |                                                               ^
+    211|       expect(readCsv(csvOf(manyRows(200_000)))).toHaveLength(200_001);
+    212|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (11b) the count of a .xlsx of 1,600,000 rows stops decompressing early; one of 5,000 rows is decompressed whole
+AssertionError: the count did not read the sheet: expected 0 to be greater than or equal to 466939
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:229:66
+    227|       inflated.bytes = 0;
+    228|       await read(small, "du.xlsx");
+    229|       expect(inflated.bytes, "the count did not read the sheet").toBeG…
+       |                                                                  ^
+    230|     },
+    231|     SLOW,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (12) the data sheet is the first with a value: an empty first sheet, then 200,000 rows, is refused
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:242:14
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:242:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (13) the data sheet follows workbook order, not the order of the sheet files in the package
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:259:14
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:259:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (14) a .xlsx written with prefixed tags (x:row, x:c, x:v) of 200,000 rows is refused
+Error: readTable threw RangeError: Maximum call stack size exceeded
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:75:11
+     73|   } catch (e) {
+     74|     const kind = e instanceof Error ? e.constructor.name : typeof e;
+     75|     throw new Error(`readTable threw ${kind}: ${e instanceof Error ? e…
+       |           ^
+     76|       cause: e,
+     77|     });
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:279:14
+
+Caused by: RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+ ❯ src/modules/imports/read-file.ts:105:12
+ ❯ Module.readTable src/modules/imports/read-file.ts:103:25
+ ❯ read tests/nhap-tep-qua-nhieu-dong.test.ts:72:12
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:279:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong.test.ts > dem-truoc: the count stops at the limit, before the file is read through > (15) on every .xlsx fixture that reads, the early count is the header plus the rows the full reader reads
+TypeError: countValueRows is not a function
+ ❯ tests/nhap-tep-qua-nhieu-dong.test.ts:293:28
+    291|       const t = await read(bytes, f);
+    292|       if (!t.ok) continue;
+    293|       const count = reader.countValueRows(bytes, Number.POSITIVE_INFIN…
+       |                            ^
+    294|       expect(count, f).toEqual({ sheet: t.sheet, rows: 1 + t.rows.leng…
+    295|       compared += 1;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  12 failed | 17 passed (29)
+   Start at  22:22:33
+   Duration  20.14s (tests 100%)
+
+exit 1
+## E2
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/loving-brattain-eddf0d
+
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > a batch that fails part way: the screen says how many rows are written, and Thử lại sends that batch again on the same import (S4-r2 t1) 115ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > an answer lost after the server wrote a batch: Thử lại reaches Xong with the right count, and a double press runs one loop (S4-r3 t8, t9) 108ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > reads the file in the page, shows the server's counts, applies in two calls and undoes 26ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > an undo that fails says nothing was removed, and «Thử lại» runs the undo again 25ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > an undo that keeps an edited listing names its unit and says why 17ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > recent imports that cannot be read say so, and the file is still read 12ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > a row skipped on the preview goes to the server as skipRows, and comes back 22ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > a wrong file says why and calls nothing 9ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > a dropped connection says nothing was written 10ms
+ ✓ tests/nhap-excel-man.test.tsx > man-nap-tep > a role without continueImport sees no apply button 15ms
+ × tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-1: a .csv of 200,000 rows says too many rows, sends no preview and stays on step 1 20103ms
+   → still busy after the read failed: expected <span class="text-sm font-medium"></span> to be null
+
+Ignored nodes: comments, script, style
+<html>
+  <head />
+  <body>
+    <div>
+      <p
+        class="text-muted-foreground md:hidden"
+        data-state="dien-thoai"
+      >
+        Màn này dùng trên máy tính.
+      </p>
+      <div
+        class="hidden md:block"
+      >
+        <div
+          class="relative flex flex-col bg-muted/50 px-(--frame-px) py-(--frame-py) rounded-(--frame-radius) [--frame-radius:var(--radius-xl)] [--frame-gap:--spacing(0.75)] [--frame-px:--spacing(0.75)] [--frame-py:--spacing(0.75)] [--frame-panel-header-gap:0rem] [--frame-panel-footer-gap:--spacing(1)] [--frame-panel-px-adjust:0px] [--frame-panel-py-adjust:0px] [--frame-panel-header-px-adjust:0px] [--frame-panel-header-py-adjust:0px] [--frame-panel-footer-px-adjust:0px] [--frame-panel-footer-py-adjust:0px] [--frame-panel-px:calc(var(--frame-panel-px-base)+var(--frame-panel-px-adjust))] [--frame-panel-py:calc(var(--frame-panel-py-base)+var(--frame-panel-py-adjust))] [--frame-panel-header-px:calc(var(--frame-panel-header-px-base)+var(--frame-panel-header-px-adjust))] [--frame-panel-header-py:calc(var(--frame-panel-header-py-base)+var(--frame-panel-header-py-adjust))] [--frame-panel-footer-px:calc(var(--frame-panel-footer-px-base)+var(--frame-panel-footer-px-adjust))] [--frame-panel-footer-py:calc(var(--frame-panel-footer-py-base)+var(--frame-panel-footer-py-adjust))] [--frame-panel-bg:var(--color-card)] [--frame-panel-border-color:var(--color-border)] [--frame-border-color:var(--color-border)] [--frame-panel-radius:calc(var(--frame-radius)-var(--frame-px)-1px)] border border-[var(--frame-border-color)] bg-clip-padding [--frame-panel-px-base:--spacing(4)] [--frame-panel-py-base:--spacing(4)] [--frame-panel-header-px-base:--spacing(4)] [--frame-panel-header-py-base:--spacing(2)] [--frame-panel-footer-px-base:--spacing(4)] [--frame-panel-footer-py-base:--spacing(2)] gap-0 *:has-[+[data-slot=frame-panel]]:rounded-b-none *:has-[+[data-slot=frame-panel]]:before:hidden *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:rounded-t-none *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:border-t-0 w-full"
+          data-slot="frame"
+        >
+          <header
+            class="flex flex-col gap-(--frame-panel-header-gap) px-(--frame-panel-header-px) py-(--frame-panel-header-py)"
+            data-slot="frame-panel-header"
+          >
+            <div
+              class="text-sm font-semibold"
+              data-slot="frame-panel-title"
+            >
+              Chọn tệp
+            </div>
+          </header>
+          <div
+            class="relative overflow-hidden rounded-(--frame-panel-radius) border border-(--frame-panel-border-color) bg-(--frame-panel-bg) bg-clip-padding shadow-xs grow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--frame-panel-radius)-1px)] before:shadow-black/5 dark:bg-clip-border dark:before:shadow-white/5 px-(--frame-panel-px) py-(--frame-panel-py) overflow-x-auto"
+            data-slot="frame-panel"
+          >
+            <div
+              aria-orientation="horizontal"
+              class="w-full"
+              data-orientation="horizontal"
+              data-slot="stepper"
+              role="tablist"
+            >
+              <div
+                class="group/stepper-nav inline-flex min-w-full flex-row"
+                data-orientation="horizontal"
+                data-slot="stepper-nav"
+              >
+                <div
+                  class="group/step flex items-center justify-center not-last:flex-1 group-data-[orientation=horizontal]/stepper-nav:flex-row group-data-[orientation=vertical]/stepper-nav:flex-col relative flex-1"
+                  data-slot="stepper-item"
+                  data-state="active"
+                >
+                  <button
+                    aria-controls="nhap-tep-buoc"
+                    aria-selected="true"
+                    class="focus-visible:border-ring focus-visible:ring-ring/50 inline-flex cursor-pointer items-center outline-none focus-visible:z-10 focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 gap-2.5 rounded-full"
+                    data-loading="false"
+                    data-slot="stepper-trigger"
+                    data-state="active"
+                    id="stepper-tab-1"
+                    role="tab"
+                    tabindex="0"
+                    type="button"
+                  >
+                    <div
+                      class="border-background bg-accent text-accent-foreground data-[state=completed]:bg-primary data-[state=completed]:text-primary-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs"
+                      data-slot="stepper-indicator"
+                      data-state="active"
+                    >
+                      <div
+                        class="absolute"
+                      >
+                        1
+                      </div>
+                    </div>
+                    <h3
+                      class="text-sm leading-none font-medium"
+                      data-slot="stepper-title"
+                      data-state="active"
+                    >
+                      Chọn tệp
+                    </h3>
+                  </button>
+                  <div
+                    class="bg-muted rounded-sm m-0.5 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5"
+                    data-slot="stepper-separator"
+                    data-state="active"
+                  />
+                </div>
+                <div...
+ × tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-5: a reader that throws an Error says the file cannot be read 20008ms
+   → Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ × tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-5: a reader that throws something that is not an Error says the same 20007ms
+   → Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ × tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-6: after the too-many-rows message a good file reads, previews once and goes on to step 2 20100ms
+   → still busy after the read failed: expected <span class="text-sm font-medium"></span> to be null
+
+Ignored nodes: comments, script, style
+<html>
+  <head />
+  <body>
+    <div>
+      <p
+        class="text-muted-foreground md:hidden"
+        data-state="dien-thoai"
+      >
+        Màn này dùng trên máy tính.
+      </p>
+      <div
+        class="hidden md:block"
+      >
+        <div
+          class="relative flex flex-col bg-muted/50 px-(--frame-px) py-(--frame-py) rounded-(--frame-radius) [--frame-radius:var(--radius-xl)] [--frame-gap:--spacing(0.75)] [--frame-px:--spacing(0.75)] [--frame-py:--spacing(0.75)] [--frame-panel-header-gap:0rem] [--frame-panel-footer-gap:--spacing(1)] [--frame-panel-px-adjust:0px] [--frame-panel-py-adjust:0px] [--frame-panel-header-px-adjust:0px] [--frame-panel-header-py-adjust:0px] [--frame-panel-footer-px-adjust:0px] [--frame-panel-footer-py-adjust:0px] [--frame-panel-px:calc(var(--frame-panel-px-base)+var(--frame-panel-px-adjust))] [--frame-panel-py:calc(var(--frame-panel-py-base)+var(--frame-panel-py-adjust))] [--frame-panel-header-px:calc(var(--frame-panel-header-px-base)+var(--frame-panel-header-px-adjust))] [--frame-panel-header-py:calc(var(--frame-panel-header-py-base)+var(--frame-panel-header-py-adjust))] [--frame-panel-footer-px:calc(var(--frame-panel-footer-px-base)+var(--frame-panel-footer-px-adjust))] [--frame-panel-footer-py:calc(var(--frame-panel-footer-py-base)+var(--frame-panel-footer-py-adjust))] [--frame-panel-bg:var(--color-card)] [--frame-panel-border-color:var(--color-border)] [--frame-border-color:var(--color-border)] [--frame-panel-radius:calc(var(--frame-radius)-var(--frame-px)-1px)] border border-[var(--frame-border-color)] bg-clip-padding [--frame-panel-px-base:--spacing(4)] [--frame-panel-py-base:--spacing(4)] [--frame-panel-header-px-base:--spacing(4)] [--frame-panel-header-py-base:--spacing(2)] [--frame-panel-footer-px-base:--spacing(4)] [--frame-panel-footer-py-base:--spacing(2)] gap-0 *:has-[+[data-slot=frame-panel]]:rounded-b-none *:has-[+[data-slot=frame-panel]]:before:hidden *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:rounded-t-none *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:border-t-0 w-full"
+          data-slot="frame"
+        >
+          <header
+            class="flex flex-col gap-(--frame-panel-header-gap) px-(--frame-panel-header-px) py-(--frame-panel-header-py)"
+            data-slot="frame-panel-header"
+          >
+            <div
+              class="text-sm font-semibold"
+              data-slot="frame-panel-title"
+            >
+              Chọn tệp
+            </div>
+          </header>
+          <div
+            class="relative overflow-hidden rounded-(--frame-panel-radius) border border-(--frame-panel-border-color) bg-(--frame-panel-bg) bg-clip-padding shadow-xs grow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--frame-panel-radius)-1px)] before:shadow-black/5 dark:bg-clip-border dark:before:shadow-white/5 px-(--frame-panel-px) py-(--frame-panel-py) overflow-x-auto"
+            data-slot="frame-panel"
+          >
+            <div
+              aria-orientation="horizontal"
+              class="w-full"
+              data-orientation="horizontal"
+              data-slot="stepper"
+              role="tablist"
+            >
+              <div
+                class="group/stepper-nav inline-flex min-w-full flex-row"
+                data-orientation="horizontal"
+                data-slot="stepper-nav"
+              >
+                <div
+                  class="group/step flex items-center justify-center not-last:flex-1 group-data-[orientation=horizontal]/stepper-nav:flex-row group-data-[orientation=vertical]/stepper-nav:flex-col relative flex-1"
+                  data-slot="stepper-item"
+                  data-state="active"
+                >
+                  <button
+                    aria-controls="nhap-tep-buoc"
+                    aria-selected="true"
+                    class="focus-visible:border-ring focus-visible:ring-ring/50 inline-flex cursor-pointer items-center outline-none focus-visible:z-10 focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 gap-2.5 rounded-full"
+                    data-loading="false"
+                    data-slot="stepper-trigger"
+                    data-state="active"
+                    id="stepper-tab-1"
+                    role="tab"
+                    tabindex="0"
+                    type="button"
+                  >
+                    <div
+                      class="border-background bg-accent text-accent-foreground data-[state=completed]:bg-primary data-[state=completed]:text-primary-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs"
+                      data-slot="stepper-indicator"
+                      data-state="active"
+                    >
+                      <div
+                        class="absolute"
+                      >
+                        1
+                      </div>
+                    </div>
+                    <h3
+                      class="text-sm leading-none font-medium"
+                      data-slot="stepper-title"
+                      data-state="active"
+                    >
+                      Chọn tệp
+                    </h3>
+                  </button>
+                  <div
+                    class="bg-muted rounded-sm m-0.5 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5"
+                    data-slot="stepper-separator"
+                    data-state="active"
+                  />
+                </div>
+                <div...
+ ✓ tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > control: a good file the first time shows no message 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-1: a .csv of 200,000 rows says too many rows, sends no preview and stays on step 1
+ FAIL  tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-6: after the too-many-rows message a good file reads, previews once and goes on to step 2
+AssertionError: still busy after the read failed: expected <span class="text-sm font-medium"></span> to be null
+
+Ignored nodes: comments, script, style
+<html>
+  <head />
+  <body>
+    <div>
+      <p
+        class="text-muted-foreground md:hidden"
+        data-state="dien-thoai"
+      >
+        Màn này dùng trên máy tính.
+      </p>
+      <div
+        class="hidden md:block"
+      >
+        <div
+          class="relative flex flex-col bg-muted/50 px-(--frame-px) py-(--frame-py) rounded-(--frame-radius) [--frame-radius:var(--radius-xl)] [--frame-gap:--spacing(0.75)] [--frame-px:--spacing(0.75)] [--frame-py:--spacing(0.75)] [--frame-panel-header-gap:0rem] [--frame-panel-footer-gap:--spacing(1)] [--frame-panel-px-adjust:0px] [--frame-panel-py-adjust:0px] [--frame-panel-header-px-adjust:0px] [--frame-panel-header-py-adjust:0px] [--frame-panel-footer-px-adjust:0px] [--frame-panel-footer-py-adjust:0px] [--frame-panel-px:calc(var(--frame-panel-px-base)+var(--frame-panel-px-adjust))] [--frame-panel-py:calc(var(--frame-panel-py-base)+var(--frame-panel-py-adjust))] [--frame-panel-header-px:calc(var(--frame-panel-header-px-base)+var(--frame-panel-header-px-adjust))] [--frame-panel-header-py:calc(var(--frame-panel-header-py-base)+var(--frame-panel-header-py-adjust))] [--frame-panel-footer-px:calc(var(--frame-panel-footer-px-base)+var(--frame-panel-footer-px-adjust))] [--frame-panel-footer-py:calc(var(--frame-panel-footer-py-base)+var(--frame-panel-footer-py-adjust))] [--frame-panel-bg:var(--color-card)] [--frame-panel-border-color:var(--color-border)] [--frame-border-color:var(--color-border)] [--frame-panel-radius:calc(var(--frame-radius)-var(--frame-px)-1px)] border border-[var(--frame-border-color)] bg-clip-padding [--frame-panel-px-base:--spacing(4)] [--frame-panel-py-base:--spacing(4)] [--frame-panel-header-px-base:--spacing(4)] [--frame-panel-header-py-base:--spacing(2)] [--frame-panel-footer-px-base:--spacing(4)] [--frame-panel-footer-py-base:--spacing(2)] gap-0 *:has-[+[data-slot=frame-panel]]:rounded-b-none *:has-[+[data-slot=frame-panel]]:before:hidden *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:rounded-t-none *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:border-t-0 w-full"
+          data-slot="frame"
+        >
+          <header
+            class="flex flex-col gap-(--frame-panel-header-gap) px-(--frame-panel-header-px) py-(--frame-panel-header-py)"
+            data-slot="frame-panel-header"
+          >
+            <div
+              class="text-sm font-semibold"
+              data-slot="frame-panel-title"
+            >
+              Chọn tệp
+            </div>
+          </header>
+          <div
+            class="relative overflow-hidden rounded-(--frame-panel-radius) border border-(--frame-panel-border-color) bg-(--frame-panel-bg) bg-clip-padding shadow-xs grow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--frame-panel-radius)-1px)] before:shadow-black/5 dark:bg-clip-border dark:before:shadow-white/5 px-(--frame-panel-px) py-(--frame-panel-py) overflow-x-auto"
+            data-slot="frame-panel"
+          >
+            <div
+              aria-orientation="horizontal"
+              class="w-full"
+              data-orientation="horizontal"
+              data-slot="stepper"
+              role="tablist"
+            >
+              <div
+                class="group/stepper-nav inline-flex min-w-full flex-row"
+                data-orientation="horizontal"
+                data-slot="stepper-nav"
+              >
+                <div
+                  class="group/step flex items-center justify-center not-last:flex-1 group-data-[orientation=horizontal]/stepper-nav:flex-row group-data-[orientation=vertical]/stepper-nav:flex-col relative flex-1"
+                  data-slot="stepper-item"
+                  data-state="active"
+                >
+                  <button
+                    aria-controls="nhap-tep-buoc"
+                    aria-selected="true"
+                    class="focus-visible:border-ring focus-visible:ring-ring/50 inline-flex cursor-pointer items-center outline-none focus-visible:z-10 focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 gap-2.5 rounded-full"
+                    data-loading="false"
+                    data-slot="stepper-trigger"
+                    data-state="active"
+                    id="stepper-tab-1"
+                    role="tab"
+                    tabindex="0"
+                    type="button"
+                  >
+                    <div
+                      class="border-background bg-accent text-accent-foreground data-[state=completed]:bg-primary data-[state=completed]:text-primary-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs"
+                      data-slot="stepper-indicator"
+                      data-state="active"
+                    >
+                      <div
+                        class="absolute"
+                      >
+                        1
+                      </div>
+                    </div>
+                    <h3
+                      class="text-sm leading-none font-medium"
+                      data-slot="stepper-title"
+                      data-state="active"
+                    >
+                      Chọn tệp
+                    </h3>
+                  </button>
+                  <div
+                    class="bg-muted rounded-sm m-0.5 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5"
+                    data-slot="stepper-separator"
+                    data-state="active"
+                  />
+                </div>
+                <div...
+
+- Expected:
+null
+
++ Received:
+<span
+  class="text-sm font-medium"
+>
+  Đang đọc tệp…
+</span>
+
+ ❯ waitFor.timeout tests/nhap-tep-qua-nhieu-dong-man.test.tsx:110:85
+    108| async function says(words: string) {
+    109|   await waitFor(
+    110|     () => expect(screen.queryByText(C.reading), "still busy after the …
+       |                                                                                     ^
+    111|     { timeout: 20_000 },
+    112|   );
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-5: a reader that throws an Error says the file cannot be read
+Error: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/nhap-tep-qua-nhieu-dong-man.test.tsx:135:3
+    133|   }, 30_000);
+    134|
+    135|   it("AC-5: a reader that throws an Error says the file cannot be read…
+       |   ^
+    136|     server();
+    137|     mount();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/nhap-tep-qua-nhieu-dong-man.test.tsx > qua-nhieu-dong-man: the choose-file step never stays busy > AC-5: a reader that throws something that is not an Error says the same
+Error: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/nhap-tep-qua-nhieu-dong-man.test.tsx:144:3
+    142|   });
+    143|
+    144|   it("AC-5: a reader that throws something that is not an Error says t…
+       |   ^
+    145|     server();
+    146|     mount();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 4 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+     50|   const rows = raw.map((r) => r.map((c) => c ?? "")).filter((r) => !bl…
+     51|   const header = rows.shift() ?? [];
+     52|   const width = Math.max(header.length, ...rows.map((r) => r.length));
+       |                      ^
+     53|   const keep: number[] = [];
+     54|   for (let i = 0; i < width; i += 1) {
+ ❯ Module.readTable src/modules/imports/read-file.ts:92:19
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:104:5
+ ❯ onFile src/modules/imports/ui/import-wizard.tsx:182:15
+
+This error originated in "tests/nhap-tep-qua-nhieu-dong-man.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "AC-1: a .csv of 200,000 rows says too many rows, sends no preview and stays on step 1". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: x
+ ❯ tests/nhap-tep-qua-nhieu-dong-man.test.tsx:138:22
+    136|     server();
+    137|     mount();
+    138|     breakWith.next = new Error("x");
+       |                      ^
+    139|     breakWith.armed = true;
+    140|     await choose("gon.csv", GOOD);
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:1632:35
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:2801:26
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3338:20
+ ❯ runWithCancel node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3333:10
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3318:20
+ ❯ runWithTimeout node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3276:10
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3922:64
+
+This error originated in "tests/nhap-tep-qua-nhieu-dong-man.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "AC-5: a reader that throws an Error says the file cannot be read". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Unknown Error: x
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+RangeError: Maximum call stack size exceeded
+ ❯ tableOf src/modules/imports/read-file.ts:52:22
+     50|   const rows = raw.map((r) => r.map((c) => c ?? "")).filter((r) => !bl…
+     51|   const header = rows.shift() ?? [];
+     52|   const width = Math.max(header.length, ...rows.map((r) => r.length));
+       |                      ^
+     53|   const keep: number[] = [];
+     54|   for (let i = 0; i < width; i += 1) {
+ ❯ Module.readTable src/modules/imports/read-file.ts:92:19
+ ❯ onFile src/modules/imports/ui/import-wizard.tsx:182:15
+
+This error originated in "tests/nhap-tep-qua-nhieu-dong-man.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "AC-6: after the too-many-rows message a good file reads, previews once and goes on to step 2". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  4 failed | 11 passed (15)
+     Errors  4 errors
+   Start at  22:22:54
+   Duration  80.99s (tests 98%, import 1%)
+
+exit 1

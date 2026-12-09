@@ -1,0 +1,358 @@
+{
+  "sha": "7381bf0bdaa98cde3cd25d6c43fa44f416f93fa6",
+  "platform": "darwin",
+  "sizes": {
+    "414-light": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 44,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 68,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 285,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ],
+    "1024-light": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 28,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 52,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 269,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ],
+    "1440-light": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 28,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 52,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 269,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 69,
+        "stacked": false
+      }
+    ],
+    "414-dark": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 44,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 68,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 285,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ],
+    "360-dark": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 44,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 68,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 285,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ],
+    "1024-dark": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 28,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 52,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 269,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ],
+    "1440-dark": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 28,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 52,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 269,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 69,
+        "stacked": false
+      }
+    ],
+    "360-light": [
+      {
+        "slot": "record-edit-bar",
+        "text": "Sửa",
+        "height": 44,
+        "stacked": false
+      },
+      {
+        "slot": "record-summary",
+        "text": "Chưa đủ để rao4,32 tỷVinhomes Ocean Park 1 · Căn hộ",
+        "height": 68,
+        "stacked": false
+      },
+      {
+        "slot": "listing-confirmation",
+        "text": "Xác nhận với chủ nhà 31 ngày trướcQuá 14 ngày — nên xác nhận lại",
+        "height": 34,
+        "stacked": false
+      },
+      {
+        "slot": "listing-completeness",
+        "text": "Mức đủ thông tin3/5xCòn thiếu: Pháp lý, Hiện trạng",
+        "height": 66,
+        "stacked": false
+      },
+      {
+        "slot": "listing-unit",
+        "text": "CănBáo sai thông tinLoại căn2PNPhòng ngủ2Diện tích68,5 m²Tầng12HướngĐông BắcToàS1.01Dự ánVinhomes Ocean Park 1Loại hìnhCăn hộ",
+        "height": 285,
+        "stacked": false
+      },
+      {
+        "slot": "listing-offer",
+        "text": "Lần chào đang mởPháp lýChưa cóNội thấtKhông nội thấtTài chínhĐang vay ngân hàngHiện trạngChưa có",
+        "height": 145,
+        "stacked": false
+      },
+      {
+        "slot": "listings-of-unit",
+        "text": "Các lần chào của căn · 1Lần 1 · đang xemChưa đủ để rao4,32 tỷ · 03/10/2026",
+        "height": 91,
+        "stacked": false
+      }
+    ]
+  }
+}

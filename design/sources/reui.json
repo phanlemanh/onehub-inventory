@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "reui",
+  "title": "ReUI",
+  "pin_file": "design/reui-catalog.json",
+  "snapshot": "tools/reui_catalog/snapshot",
+  "catalog": "design/reui-catalog.json",
+  "install": "npx shadcn@latest add @reui/{name}",
+  "ladder_place": "before-starter"
+}

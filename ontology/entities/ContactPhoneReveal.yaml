@@ -1,0 +1,31 @@
+name: ContactPhoneReveal
+description: >-
+  A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one
+  company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a
+  listing's «Chủ nhà» part is OwnerPhoneReveal.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true }
+  contactId: { type: ref, target: Contact, required: true }
+  userId: { type: uuid, required: true, display: none }
+  revealedAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: no-number
+    description: No column of a reveal holds a phone number or a name.
+    implemented_in: db/migrations/028_lien_he_tren_luoi.sql
+  - id: only-who-may-see
+    description: >-
+      A reveal is written only by the person themself and only for a contact whose numbers app.contact_phones gives
+      them (the restrictive insert rule of contact_phone_reveals).
+    implemented_in: db/migrations/028_lien_he_tren_luoi.sql
+  - id: same-transaction
+    description: A number is given out only in the transaction that writes its reveal; a reveal that fails gives no number.
+    implemented_in: src/modules/contacts/contacts-http.ts
+
+code:
+  model: src/modules/contacts/
+  tests: tests/
+wiki: wiki/entities/contact-phone-reveal.md

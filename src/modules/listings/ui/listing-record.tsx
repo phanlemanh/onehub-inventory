@@ -3,17 +3,26 @@
 import type { GridRow, RegionRecord } from "@/components/candidate/data-region";
 import { TypedCell } from "@/components/candidate/typed-cell";
 import { EMPTY, formatByKind } from "@/lib/format";
-import type { TypedColumn } from "@/components/candidate/column-kind";
+import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
+import type { ListingStandardStatus } from "@/generated/ontology";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type { Keeper } from "../inventory-data";
-import { sampleKeeperOf } from "../sample";
+import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import type { RecordWords } from "./record-parts/types";
+import type { DraftWords } from "./listing-record-draft";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
-import { inventoryColumns, type InventoryField } from "./inventory-rows";
+import { RecordMoreMenu } from "./record-more-menu";
+import {
+  inventoryColumns,
+  NET_BASIS_FIELD,
+  type InventoryField,
+  type NetBasis,
+} from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
 
 /** The catalog properties a person may report wrong (row 3e): the shared unit catalog's, not the company's own. */
@@ -47,6 +56,8 @@ export interface ListingView {
   transaction?: "sale" | "lease";
   fields: readonly { column: TypedColumn; value: unknown }[];
   facts: readonly { column: TypedColumn; value: unknown }[];
+  /** Row 19b: the words of the net-to-seller line the page composed for this row (part 3 of the record); optional. */
+  netBasis?: NetBasis | null;
 }
 
 /**
@@ -94,6 +105,7 @@ export function listingView(
     transaction: row.transaction,
     fields: columns.map((column) => ({ column, value: row[column.field] })),
     facts: CARD_FACTS.map(pick),
+    netBasis: (row[NET_BASIS_FIELD] as NetBasis | null | undefined) ?? null,
   };
 }
 
@@ -110,6 +122,7 @@ export function ListingCard({
   noPhoto = "tile",
   building,
   net,
+  factMark,
 }: {
   view: ListingView;
   priceLabel: string;
@@ -128,16 +141,28 @@ export function ListingCard({
    * price and status. A row without one keeps the card exactly as it is.
    */
   net?: { label: string; value: number } | null;
+  /** Row layout only (row 3h): a sign drawn right after a fact's value, such as the catalog mark; null for none. */
+  factMark?: (field: FieldKey) => ReactNode;
 }) {
   if (layout === "row") {
-    const facts = view.facts
+    const shownFacts = view.facts
       .filter(({ column }) => column.field !== "Listing.lastConfirmedAt")
-      .filter(({ value }) => value !== null && value !== undefined && value !== "")
-      .map(({ column, value }) =>
-        column.kind === "count"
-          ? `${formatByKind(column.kind, value)} ${column.header.toLocaleLowerCase("vi")}`
-          : formatByKind(column.kind, value),
-      );
+      .filter(({ value }) => value !== null && value !== undefined && value !== "");
+    const factText = shownFacts.map(({ column, value }) =>
+      column.kind === "count"
+        ? `${formatByKind(column.kind, value)} ${column.header.toLocaleLowerCase("vi")}`
+        : formatByKind(column.kind, value),
+    );
+    const marks = shownFacts.map(({ column }) => factMark?.(column.field) ?? null);
+    const facts = marks.some((m) => m !== null)
+      ? factText.map((text, i) => (
+          <Fragment key={shownFacts[i]!.column.field}>
+            {i > 0 ? " · " : null}
+            {text}
+            {marks[i]}
+          </Fragment>
+        ))
+      : factText.join(" · ");
     const tile = photo ? (
       <Image
         src={photo}
@@ -185,18 +210,18 @@ export function ListingCard({
             // The facts give way to the amount: they cut with an ellipsis, the amount stays whole.
             <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground tabular-nums">
               <span data-slot="listing-card-facts" className="min-w-0 truncate">
-                {facts.join(" · ")}
+                {facts}
               </span>
               <span data-slot="listing-card-net" className="shrink-0 whitespace-nowrap">
                 {net.label} {formatByKind("money", net.value)}
               </span>
             </div>
-          ) : facts.length > 0 ? (
+          ) : shownFacts.length > 0 ? (
             <span
               data-slot="listing-card-facts"
               className="text-xs text-muted-foreground tabular-nums"
             >
-              {facts.join(" · ")}
+              {facts}
             </span>
           ) : null}
         </div>
@@ -299,8 +324,12 @@ export function reportFieldsOf(view: ListingView): { name: string; shown: string
 export interface FullRecordInput {
   records: Readonly<Record<string, ListingRecordData>>;
   labels: RecordLabels;
+  /** The slots' words, by concept code (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
+  /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
+  draft?: DraftWords;
 }
 
 /**
@@ -332,6 +361,8 @@ export function listingRecord(
         />
       ) : undefined;
       const data = full?.records[row.id];
+      // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
+      const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
         title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
         body:
@@ -339,9 +370,12 @@ export function listingRecord(
             <ListingRecordFull
               key={view.id}
               view={view}
+              {...(keeper !== undefined ? { keeper } : {})}
               data={data}
               labels={full.labels}
+              {...(full.words ? { words: full.words } : {})}
               report={report}
+              keeper={full.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
             />
           ) : (
             <ListingRecordBody
@@ -353,13 +387,41 @@ export function listingRecord(
         footer: words ? (
           <AskListAgent
             key={view.id}
-            listing={{ id: view.id, unitNumber: view.unitNumber, buildingName: building }}
+            listing={{
+              id: view.id,
+              unitNumber: view.unitNumber,
+              buildingName: building,
+              status: view.status as ListingStandardStatus,
+              ...(view.transaction ? { transaction: view.transaction } : {}),
+            }}
             keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
             words={words}
           />
         ) : undefined,
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.
-        actions: <CopyLink id={view.id} />,
+        // The template's head slot (VP10 slice 2): row 12's «…» before the link, only when the viewer has an action.
+        actions:
+          data && full ? (
+            <>
+              <RecordMoreMenu
+                key={`more:${view.id}`}
+                unitWord={full.labels.unit}
+                props={{
+                  view,
+                  data,
+                  listing: data.listings[0]!,
+                  isNewest: true,
+                  open:
+                    data.listings[0] !== undefined &&
+                    OPEN_STATUSES.includes(data.listings[0].standardStatus),
+                  ...(keeper !== undefined ? { keeper } : {}),
+                }}
+              />
+              <CopyLink id={view.id} />
+            </>
+          ) : (
+            <CopyLink id={view.id} />
+          ),
       };
     },
   };
