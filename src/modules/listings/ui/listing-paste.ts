@@ -99,6 +99,8 @@ export function planPaste(
   }),
   /** Row 3h: the unit attribute cells; a paste takes PASTE_ATTRIBUTES of them as the company's own values. */
   attributes?: PasteAttributes,
+  /** Row 12b: the session may add units, so the line about rows below the grid points to the add row. */
+  canAdd = false,
 ): PastePlan {
   const say = pasteWords(labels);
   const changes: PasteChangeLine[] = [];
@@ -268,7 +270,13 @@ export function planPaste(
   }
   const beyond = paste.beyond;
   if (beyond.rows > 0)
-    skipped.push({ id: "beyond-rows", where: PASTE_COPY.beyondRows(beyond.rows), why: "" });
+    skipped.push({
+      id: "beyond-rows",
+      where: canAdd
+        ? PASTE_COPY.beyondRowsToAddRow(beyond.rows)
+        : PASTE_COPY.beyondRows(beyond.rows),
+      why: "",
+    });
   if (beyond.columns > 0)
     skipped.push({
       id: "beyond-columns",

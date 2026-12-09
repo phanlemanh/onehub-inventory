@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f0831b89e55864b356b6c46ff0981cde1f3c4452
+verified_commit: bec2a851ed806d503c49758c14ab0c84774444b6
 human_signoff: Phan Le Manh 2026-12-07
 ---
 
@@ -242,3 +242,7 @@ Round 4: toàn bộ 19 eval và 3 lệnh suite đạt trên commit đã ghim; ve
 ### Re-pin lần 1 — 2026-12-07, do ghim lan hai: sau chu ky lay main (#211, #204), sua E19, E15 (A-16), ca pha E3, ca nhap-excel, phep do E8 loi-vao-ho-so
 run_id: repin-20261207T182047Z-18617
 sha: f0831b89e55864b356b6c46ff0981cde1f3c4452 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E12 · diff chạm vật đo ngoài làn máy: E12 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-08, do sau khi #235 lay main (870dec6d, 4682a2be) va sua vong 1 cua 12b (e76ddf5d): go bang chung cu cua them-can (f0831b89); chung lai 17 eval may cua them-can-tren-luoi tren dau nhanh vi luot thu lai vong 2 mang sang 16 eval tu vong 1 (bae80ec0)
+run_id: repin-20261208T202330Z-21593
+sha: bec2a851ed806d503c49758c14ab0c84774444b6 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E12 · diff chạm vật đo ngoài làn máy: E12 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
