@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [roles, admin-log]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: _acceptance/bang-quyen-va-nhat-ky/design.md
@@ -157,3 +157,20 @@ quyền nên không lệch»).
   `ontology/labels.yaml`, `design/structure.yaml`, các bài sổ màn và bảng quyền), `architecture/modules.yaml` (một dòng
   `owns` cho `AdminEvent`), `src/generated/**` (sinh lại).
 - Khoảng 34 thao tác đang sống chưa có nhãn ở `labels.yaml`; hàng thêm nhãn cho chúng (chỉ thêm, theo `design/language.md`).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-1: Trên trang xem thử thiết kế, cùng một đường dẫn lọc loại có thể cho kết quả khác nhau giữa các phương án: bấm lọc «Mở số» ở phương án này rồi chuyển sang phương án kia thì quay về «Tất cả».
+  - Ngoài-2: Người dùng không thấy gì khác; chỉ là một ghi chú nội bộ nói sai rằng mọi đường dẫn lọc trong sản phẩm đều bằng tiếng Anh, trong khi danh bạ vẫn dùng chữ tiếng Việt.
+  - Ngoài-4: Nếu ai đó đổi tên một nhóm bài kiểm ở phần nhật ký hay bảng quyền, vài phép chấm vẫn báo xanh dù không bài nào chạy.
+  - Ngoài-5: Phép dò từ khoá cũ trên địa chỉ bỏ sót một kiểu viết, nên một trang dùng lại từ tiếng Việt cũ có thể lọt mà không bị báo.
+  - Ngoài-6: Bộ chấm có thể báo xanh cho một số phép kiểm về nhật ký quản trị mà thật ra không bài nào chạy, vì không có phép đếm số bài đã chạy.
+  - Ngoài-7: Phép dò từ tiếng Việt cũ trên địa chỉ mới chứng minh là bắt được một ca trong chín từ và hai kiểu đọc.
+  - Ngoài-8: Bản mẫu xem thử của trang Bảng quyền giữ một bản luật riêng nên có thể dần lệch so với trang thật.
+  - Ngoài-9: Khi nhật ký quản trị tải lỗi, người dùng chỉ thấy báo chưa tải được và đội vận hành không có dấu vết để tìm nguyên nhân.
+  - Ngoài-10: Khi trang nhật ký quản trị mở lỗi, người dùng thấy câu báo lỗi nhưng không còn dấu vết nào để đội vận hành tra nguyên nhân.
+  - Ngoài-11: Nếu bảng quyền lỗi, như thiếu tên một thao tác, người dùng chỉ thấy lỗi chung và không ai biết thao tác nào gây ra.
+  - Ngoài-12: Gõ sai loại lọc trên địa chỉ thì trang vẫn hiện toàn bộ nhật ký, trong khi đường lấy dữ liệu từ chối.
+  - Ngoài-13: Chưa có bằng chứng trên cơ sở dữ liệu thật rằng hai dòng nhật ký cùng một lúc ở mép trang không bị lặp hay mất khi bấm Xem thêm.
+  - Ngoài-15: Có thể có người thêm một nút sửa kiểu lạ vào trang Bảng quyền mà bài kiểm vẫn không báo, dù trang phải chỉ đọc.
+  - Ngoài-16: Tên thao tác dài trên màn nhỏ có thể bị cắt mà bài kiểm vẫn không phát hiện, vì chỉ đo việc trang không cuộn ngang.
+  - Ngoài-17: Chữ hiển thị của 41 trong 45 dòng quyền chưa được kiểm tự động, nên một dòng ghi sai vai trên trang có thể không bị bắt.
+  - Ngoài-18: Trên trang Bảng quyền thật ở màn rộng, cột nội dung hẹp hơn ảnh lối A chủ kho đã chọn: dòng có bốn vai xuống tầng hai, dòng ngắn vẫn nằm bên phải, nên một trang có hai dáng dòng.
