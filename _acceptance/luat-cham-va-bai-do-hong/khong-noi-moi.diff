@@ -2434,6 +2434,27 @@ index bba486a6..bf588fe6 100644
    } finally {
      clone.remove();
    }
+diff --git a/tests/dang-nhap-giu-loi.test.ts b/tests/dang-nhap-giu-loi.test.ts
+index c9540370..fcd7c0e5 100644
+--- a/tests/dang-nhap-giu-loi.test.ts
++++ b/tests/dang-nhap-giu-loi.test.ts
+@@ -16,13 +16,15 @@ const ROOT = join(__dirname, "..");
+  * sha256 of each sign-in test file at 42a231f, updated by app-shell-khuon-dau-trang (owner, 2026-11-17): the account
+  * menu moved to the foot of the App Shell's rail, so the four files open it through the shared door (on a phone the
+  * sheet first) and find signing in as a menu item. No sentence of the sign-in screen changed (the table below).
++ * Updated again by luat-cham-va-bai-do-hong (class C5, 2026-12-09): dang-nhap-vai.ts no longer falls back to another
++ * lane's database port; it reads this lane's DB_PORT when a test connects. No step or sentence of signing in changed.
+  */
+ const SIGN_IN_TESTS: Record<string, string> = {
+   "tests/e2e-db/login.spec.ts": "a875ed1ef66ece88b9ee230c8928f9065d98faf689bb735a70ddd3d5877c5d7d",
+   "tests/e2e-db/va-dang-nhap.spec.ts":
+     "906240cf41d33759b16237256c6ee498a1dc4d85ae4d15754a9771d0a44427c8",
+   "tests/e2e-db/dang-nhap-vai.ts":
+-    "988a476ec31f8fde5cb928edfcff093ffc1ffdc8dae1e31ff9f308842e142139",
++    "beb8caf335f435f6c6bd2216a6648d3b7e316665b1720a002d2818edab2aa65c",
+   "tests/e2e/account.spec.ts": "1e0eebd64160d2f4b13c51b5054cbcd29fb7e2714095343fe12b3a82ab040782",
+ };
+ const SIGN_IN_TEST_COUNT = 4;
 diff --git a/tests/db-helpers-lane.test.ts b/tests/db-helpers-lane.test.ts
 new file mode 100644
 index 00000000..8ec9db6b
@@ -2697,10 +2718,10 @@ index 572f0d23..353fa8eb 100644
    try {
      const company = (
 diff --git a/tests/e2e-db/lop-rieng.spec.ts b/tests/e2e-db/lop-rieng.spec.ts
-index dd5bc7e0..cbd76fc6 100644
+index 477c5d40..d908f8ae 100644
 --- a/tests/e2e-db/lop-rieng.spec.ts
 +++ b/tests/e2e-db/lop-rieng.spec.ts
-@@ -35,10 +35,12 @@ import { seedSampleInventory } from "../db/can-mau";
+@@ -36,10 +36,12 @@ import { escapeAndDiscard } from "./bo-thay-doi";
  import { readHeaders } from "./column-headers";
  import { ROLES, signInWithCode } from "./dang-nhap-vai";
  import { chupAnh } from "../e2e/sua-trang";
@@ -2715,7 +2736,7 @@ index dd5bc7e0..cbd76fc6 100644
 
  /**
   * Company A of this file, one person per role, and company B with one administrator — this file's own people,
-@@ -53,7 +55,7 @@ const personOf = (role: Role) => ({
+@@ -54,7 +56,7 @@ const personOf = (role: Role) => ({
  const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
 
  async function makeCompanies(): Promise<void> {
@@ -2724,7 +2745,7 @@ index dd5bc7e0..cbd76fc6 100644
    await db.connect();
    try {
      const add = async (
-@@ -92,7 +94,7 @@ async function makeCompanies(): Promise<void> {
+@@ -93,7 +95,7 @@ async function makeCompanies(): Promise<void> {
 
  /** One query as the database owner: reads back what the screen wrote, and takes a role away mid-way. */
  async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
@@ -2733,7 +2754,7 @@ index dd5bc7e0..cbd76fc6 100644
    await db.connect();
    try {
      return (await db.query(text, values)).rows as T[];
-@@ -190,7 +192,7 @@ test.describe("lop rieng tren bang hang", () => {
+@@ -191,7 +193,7 @@ test.describe("lop rieng tren bang hang", () => {
      if (info.project.name !== "1440") return;
      await makeCompanies();
      // The shared catalog the pending unit matches against: this run's database starts without one.
@@ -2743,12 +2764,12 @@ index dd5bc7e0..cbd76fc6 100644
      try {
        for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);
 diff --git a/tests/e2e-db/nhap-excel.spec.ts b/tests/e2e-db/nhap-excel.spec.ts
-index 6f1beec3..3681a9a7 100644
+index 98835606..c3d5f2ee 100644
 --- a/tests/e2e-db/nhap-excel.spec.ts
 +++ b/tests/e2e-db/nhap-excel.spec.ts
-@@ -27,10 +27,12 @@ import { regionReady } from "../e2e/phone-list";
- import { chupAnh, suaTrang } from "../e2e/sua-trang";
+@@ -32,10 +32,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
+ import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
  import { signInWithCode } from "./dang-nhap-vai";
 +import { laneVar } from "../support/lane";
 
@@ -2761,7 +2782,7 @@ index 6f1beec3..3681a9a7 100644
  const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
  const COMPANY = "[Sàn thử nạp tệp]";
  const personOf = (role: Role) => ({
-@@ -43,7 +45,7 @@ let made: Promise<void> | null = null;
+@@ -48,7 +50,7 @@ let made: Promise<void> | null = null;
  /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
  function makeWorld(): Promise<void> {
    made ??= (async () => {
@@ -2770,8 +2791,17 @@ index 6f1beec3..3681a9a7 100644
      await db.connect();
      try {
        const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
-@@ -500,7 +502,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
-   await expect(apply).toBeEnabled();
+@@ -391,7 +393,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
+
+ /** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
+ async function listingCount(): Promise<number> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ n: string }>(
+@@ -643,7 +645,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
    await apply.click();
    await expect(page.locator('[data-state="xong"]')).toBeVisible();
 -  const db = new pg.Client({ connectionString: OWNER_URL });
@@ -2779,7 +2809,16 @@ index 6f1beec3..3681a9a7 100644
    await db.connect();
    try {
      const { rows } = await db.query<{ email: string }>(
-@@ -519,7 +521,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+@@ -741,7 +743,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
+   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+   await page.getByRole("button", { name: /^Áp/ }).click();
+   await expect(page.locator('[data-state="xong"]')).toBeVisible();
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ email: string }>(
+@@ -832,7 +834,7 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
 
  /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
  async function emptyInventory(): Promise<void> {
@@ -2788,7 +2827,7 @@ index 6f1beec3..3681a9a7 100644
    await db.connect();
    try {
      const company = "(select id from companies where name = $1)";
-@@ -622,7 +624,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
+@@ -938,7 +940,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   * import templates too, so the same file shape asks its column questions again.
   */
  async function retireLabels(templates = false): Promise<void> {
@@ -2798,10 +2837,10 @@ index 6f1beec3..3681a9a7 100644
    try {
      for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])
 diff --git a/tests/e2e-db/thue-phi.spec.ts b/tests/e2e-db/thue-phi.spec.ts
-index ac3faf4e..a7e71e68 100644
+index 30ed1904..ed381776 100644
 --- a/tests/e2e-db/thue-phi.spec.ts
 +++ b/tests/e2e-db/thue-phi.spec.ts
-@@ -28,10 +28,12 @@ import { seedSampleInventory } from "../db/can-mau";
+@@ -29,10 +29,12 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
  import { regionReady } from "../e2e/phone-list";
  import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
  import { ROLES, signInWithCode } from "./dang-nhap-vai";
@@ -2816,7 +2855,7 @@ index ac3faf4e..a7e71e68 100644
  const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
  const COMPANY = { a: "[Sàn A thử thuế phí]", b: "[Sàn B thử thuế phí]" } as const;
-@@ -42,7 +44,7 @@ const personOf = (role: Role, company: "a" | "b" = "a") => ({
+@@ -43,7 +45,7 @@ const personOf = (role: Role, company: "a" | "b" = "a") => ({
  });
 
  async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
@@ -2826,7 +2865,7 @@ index ac3faf4e..a7e71e68 100644
    try {
      return (await db.query(text, values)).rows as T[];
 diff --git a/tests/e2e/chuan-hoa-mau.spec.ts b/tests/e2e/chuan-hoa-mau.spec.ts
-index c4b132b3..c11a12a8 100644
+index 4299137d..deb59eed 100644
 --- a/tests/e2e/chuan-hoa-mau.spec.ts
 +++ b/tests/e2e/chuan-hoa-mau.spec.ts
 @@ -3,6 +3,9 @@
@@ -2838,8 +2877,8 @@ index c4b132b3..c11a12a8 100644
 +import { renderToStaticMarkup } from "react-dom/server";
 
  import { columnLuminance, luminance } from "./do-diem-anh";
- import { regionReady } from "./phone-list";
-@@ -150,14 +153,22 @@ test.describe("AC-1 · six statuses, six colours", () => {
+ import { dungYen } from "./dung-yen";
+@@ -151,14 +154,22 @@ test.describe("AC-1 · six statuses, six colours", () => {
  // ---- AC-2 · one colour per status everywhere ---------------------------------------------------------------------------
 
  type Place = "grid" | "card" | "head" | "history";
@@ -2864,7 +2903,7 @@ index c4b132b3..c11a12a8 100644
 
  async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
    await page.keyboard.press("Escape");
-@@ -206,33 +217,38 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
+@@ -207,43 +218,64 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
    return out;
  }
 
@@ -2915,7 +2954,18 @@ index c4b132b3..c11a12a8 100644
    return cells;
  }
 
-@@ -242,7 +258,14 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+ test.describe("AC-2 · one colour per status everywhere", () => {
++  // 60 s for the two cases of this group instead of the file's 30 s (12-07). Each opens twenty records, ten in light and
++  // ten in dark, and reads 44 badges from screenshots. On the e2e job they took 15.1 s on main 850d9037 (run
++  // 47617443748) and 17.2–17.4 s on 52dd741a (run 47651928345); on d504e4df and 9539bd77 (runs 47667561614,
++  // 47711206012), after VP11-2 and on a runner 1.3–1.4 times slower on every spec file, both were cut at 30 s and main
++  // was red twice. No wait in them runs out: the trace of a local run has 345 actions, the longest 0.5 s. The cells
++  // measured and the thresholds are not changed, and the cases are not retried. Carried here from #217 (42b5d3b6),
++  // which left this file to row V-2.
++  test.describe.configure({ timeout: 60_000 });
++
+   test("grid, phone card, record head and offer history agree, light and dark", async ({
+     page,
    }) => {
      at("1440");
      const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
@@ -2931,7 +2981,7 @@ index c4b132b3..c11a12a8 100644
    });
 
    test("the check fails on a record head of another colour and on a missing cell", async ({
-@@ -260,6 +283,13 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+@@ -261,6 +293,13 @@ test.describe("AC-2 · one colour per status everywhere", () => {
      expect(() => checkPlaces({ ...by, dark: missing })).toThrow(
        "no Pending badge in offer history, dark",
      );
@@ -2945,7 +2995,7 @@ index c4b132b3..c11a12a8 100644
    });
  });
 
-@@ -315,6 +345,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
+@@ -316,6 +355,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
    }, LOCKED_COLUMNS);
  }
 
@@ -2964,7 +3014,7 @@ index c4b132b3..c11a12a8 100644
  function checkLocks(cells: readonly Locked[]): number {
    if (cells.length === 0) throw new Error("no locked row found");
    // A sold row's price is always on the grid. The sample grid has no column of the company's own (only the worked-out
-@@ -368,9 +410,35 @@ for (const width of ["1024", "1440"]) {
+@@ -369,9 +420,35 @@ for (const width of ["1024", "1440"]) {
      at(width);
      await open(page, "light");
      const cells = await lockedCells(page);
@@ -3003,7 +3053,7 @@ index c4b132b3..c11a12a8 100644
      expect(() =>
        checkLocks(cells.map((c, i) => (i === 0 ? { ...c, status: "Đang bán" } : c))),
 diff --git a/tests/e2e/chuan-hoa-sua-o.spec.ts b/tests/e2e/chuan-hoa-sua-o.spec.ts
-index 87e0f400..0a5efcb1 100644
+index 4004f083..68bea6a9 100644
 --- a/tests/e2e/chuan-hoa-sua-o.spec.ts
 +++ b/tests/e2e/chuan-hoa-sua-o.spec.ts
 @@ -5,6 +5,7 @@
@@ -3011,10 +3061,10 @@ index 87e0f400..0a5efcb1 100644
 
  import { regionReady } from "./phone-list";
 +import { suaTrang } from "./sua-trang";
+ import { hintOf } from "./support/goi-y-but-chi";
  import { oCua } from "./support/mo-sua-o";
 
- const WIDE = new Set(["1024", "1440"]);
-@@ -294,6 +295,38 @@ async function typeInPrice(page: Page, dong: string, text: string): Promise<void
+@@ -303,6 +304,38 @@ async function typeInPrice(page: Page, dong: string, text: string): Promise<void
    await input.fill(text);
  }
 
@@ -3053,7 +3103,7 @@ index 87e0f400..0a5efcb1 100644
  test.describe("AC-7 · clicking away saves", () => {
    test("a value read is saved once, with «Hoàn tác», and the clicked cell is selected", async ({
      page,
-@@ -335,10 +368,53 @@ test.describe("AC-7 · clicking away saves", () => {
+@@ -344,10 +377,53 @@ test.describe("AC-7 · clicking away saves", () => {
      await expect(editor(page)).toBeVisible();
      await expect(line(page)).toContainText("Chưa hiểu «abc»");
      expect(await saves(page), "an unread value was saved").toEqual([]);
