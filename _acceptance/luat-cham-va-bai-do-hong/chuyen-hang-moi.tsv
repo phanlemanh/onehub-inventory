@@ -1,5 +1,5 @@
 # Chỗ chuyển sang hàng quet-lai-lop-bai-do-tren-main (lối 1 sau lượt 3). Máy sinh, không sửa tay: rang/chuyen.mjs --write.
-# Lệnh quét trên cây của nhánh, gốc 4a94bd2eeef30f247614974c248a7618da812002 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
+# Lệnh quét trên cây của nhánh, gốc c0c2f394d9502d27ac1b868dc776f3a304b0e167 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
 # (mỗi lớp theo hồ sơ, phép, tệp và chữ của dòng, đếm từng bản). Mỗi dòng một chỗ quét thấy; mọi dòng có cả trên main ở gốc ấy (E3).
 lop	ho_so	phep	tep	dong
 C1	autonomy-change-skill	E2	_acceptance/autonomy-change-skill/rang/matrix.mjs	52
@@ -856,6 +856,7 @@ C5	ap-quyet-dinh-thiet-ke-0312		_acceptance/ap-quyet-dinh-thiet-ke-0312/rang/cha
 C5	ap-quyet-dinh-thiet-ke-0312		_acceptance/ap-quyet-dinh-thiet-ke-0312/rang/chay.sh	19
 C5	ap-quyet-dinh-thiet-ke-0312		_acceptance/ap-quyet-dinh-thiet-ke-0312/rang/chay.sh	34
 C5	ap-quyet-dinh-thiet-ke-0312		_acceptance/ap-quyet-dinh-thiet-ke-0312/rang/chup.sh	17
+C5	bang-quyen-va-nhat-ky		_acceptance/bang-quyen-va-nhat-ky/rang/chay.sh	5
 C5	chuan-hoa-he-design-2		_acceptance/chuan-hoa-he-design-2/rang/chay.sh	8
 C5	chuan-hoa-he-design-2		_acceptance/chuan-hoa-he-design-2/rang/chay.sh	9
 C5	chuan-hoa-he-design-3		_acceptance/chuan-hoa-he-design-3/rang/chay.sh	8

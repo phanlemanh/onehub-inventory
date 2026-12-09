@@ -1193,7 +1193,7 @@ index 14d9b12a..3621adcf 100644
  const RUN_DEADLINE = 480_000;
  const CASE_TIMEOUT = 900_000;
 diff --git a/tests/db/cach-ly.db.test.ts b/tests/db/cach-ly.db.test.ts
-index 88c755a6..b0a12796 100644
+index da4f651b..a8a0853b 100644
 --- a/tests/db/cach-ly.db.test.ts
 +++ b/tests/db/cach-ly.db.test.ts
 @@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
