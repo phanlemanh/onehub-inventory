@@ -393,7 +393,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
 
 /** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
 async function listingCount(): Promise<number> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ n: string }>(
@@ -743,7 +743,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
   await page.getByRole("button", { name: /^Áp/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ email: string }>(
