@@ -49,6 +49,17 @@ async function world(info: TestInfo, tag: string): Promise<World> {
     [company, id],
   );
   await seedSampleInventory(owner, company, { id, name: "[Tên] P" });
+  // Every unit P keeps has a price that has stood still for 20 days, so each one is on P's Today.
+  await owner.query("alter table listings disable trigger listings_price_set_at");
+  try {
+    await owner.query(
+      `update listings set price_set_at = now() - interval '20 days', last_confirmed_at = null
+        where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'`,
+      [company, id],
+    );
+  } finally {
+    await owner.query("alter table listings enable trigger listings_price_set_at");
+  }
   return { company, agent: { id, email } };
 }
 
@@ -68,8 +79,26 @@ async function seedOwner(w: World, listing: string): Promise<string> {
   return contact;
 }
 
+/**
+ * The dev server's «N» badge (nextjs-portal, bottom right) sits over the save button of the bottom sheet at 360 and 414
+ * and takes the click; the production build draws no badge. Hidden as the other signed-in suites hide it
+ * (ho-so-va-cac-san-cua-toi.spec.ts, app-shell-verve.spec.ts); nothing else is hidden.
+ */
+async function hideDevBadge(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const add = () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { display: none !important; }";
+      document.head.append(style);
+    };
+    if (document.head) add();
+    else document.addEventListener("DOMContentLoaded", add, { once: true });
+  });
+}
+
 /** Every tel: link the page follows is caught and kept on window.__dialled, so the test reads it and nothing dials. */
 async function catchDials(page: Page): Promise<void> {
+  await hideDevBadge(page);
   await page.addInitScript(() => {
     document.addEventListener(
       "click",
@@ -97,11 +126,20 @@ const panel = (page: Page) => page.getByRole("dialog");
 async function openToday(page: Page, w: World): Promise<string[]> {
   await catchDials(page);
   await signInWithCode(page, w.agent.email);
-  await expect(cards(page).first()).toBeVisible();
-  const ids = await cards(page).evaluateAll((els) =>
-    els.map((e) => (e as HTMLElement).dataset["listing"] ?? ""),
-  );
+  // The phone's buttons exist only once the page is hydrated (the server draws «Ghi cuộc gọi»); read the cards after it,
+  // when the streamed copy of the list is gone.
+  await expect(
+    list(page)
+      .getByRole("button", { name: /^Gọi · |^Chưa có số chủ nhà · / })
+      .first(),
+  ).toBeVisible();
+  // Only the cards on screen: the router keeps a hidden copy of the page it left during sign-in (display: none), which a
+  // role query skips and a plain selector does not.
+  const ids = await cards(page)
+    .filter({ visible: true })
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["listing"] ?? ""));
   expect(ids.length, "P có ít nhất hai căn nên gọi").toBeGreaterThanOrEqual(2);
+  expect(new Set(ids).size, "mỗi căn một thẻ").toBe(ids.length);
   return ids;
 }
 
