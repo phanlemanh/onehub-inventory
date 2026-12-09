@@ -47,14 +47,16 @@ describe("so-man-du-cua-vao", () => {
     expect(vao).toMatchObject({
       today: null,
       inventory: null,
-      sent: null,
+      // Row 16, lượt 3 (AC-5): Sent opens only for a role that may read sent links.
+      sent: "listShareLinks",
       "sign-in": null,
       contacts: "viewContacts",
       members: "listMembers",
     });
     const members = t.screens.find((s) => s.id === "members")!;
     expect(members.mo_san).toEqual(["inviteMember", "changeMemberRoles"]);
-    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual([]);
+    // Row 16 (gui-link): «Gửi căn» on Sent opens Inventory, where the units are picked.
+    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual(["createShareLink"]);
   });
 
   it("pha: a missing entry rule, an unknown action, a built screen gated by a planned action", () => {
@@ -116,6 +118,8 @@ describe("tap-cap-bang-tich", () => {
       "members×TeamLead",
       "nhap-tep×BuyerAgent",
       "nhap-tep×CompanyAdmin",
+      // Row 16, lượt 3 (AC-5): the company admin holds no listShareLinks.
+      "sent×CompanyAdmin",
     ]);
     expect(all.filter((p) => p.expect === "day-ve-hom-nay").map((p) => p.screen)).toEqual(
       Array(4).fill("sign-in"),

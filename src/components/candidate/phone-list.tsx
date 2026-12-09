@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -44,6 +45,51 @@ export interface RegionPhoneList<Row> {
   card: (row: Row) => ReactNode;
   /** The row's short name (the unit's label and code): it names the row's «…». */
   label: (row: Row) => string;
+  /**
+   * Row 16 (gui-link), off when absent: ticking rows on a phone. The card's tile (photo or building) becomes a tick box
+   * at its top left, outside the card's link, so the rest of the card still opens the record; the card itself is drawn
+   * without its tile.
+   */
+  select?: RegionPhoneSelect<Row>;
+}
+
+/** Ticking rows on a phone card (row 16): what each card's tick box shows and does. */
+export interface RegionPhoneSelect<Row> {
+  ticked: (row: Row) => boolean;
+  toggle: (row: Row) => void;
+  /** The tick box's name, «Chọn căn <mã>». */
+  label: (row: Row) => string;
+  /** What the box shows: the card's tile (the unit's photo or its building). */
+  tile: (row: Row) => ReactNode;
+}
+
+/**
+ * The tick box of a phone card (row 16, lối P2): the store's Checkbox at the top left of the card's 64 px tile, beside
+ * the card's link, never inside it. A tap anywhere on the tile is handed to the box, as TouchTarget hands its edge on,
+ * so the whole tile is the target (64 × 64 px) and the rest of the card still opens the record.
+ */
+function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Row> }) {
+  const forward = (event: MouseEvent<HTMLSpanElement>) => {
+    if ((event.target as Element).closest('[data-slot="checkbox"]')) return;
+    event.currentTarget.querySelector<HTMLElement>('[data-slot="checkbox"]')?.click();
+  };
+  return (
+    // The wrapper is not a control of its own: the box inside keeps the focus, the name and the keys.
+    <span
+      data-slot="phone-card-select"
+      className="relative ml-4 size-16 shrink-0"
+      onClick={forward}
+    >
+      {select.tile(row)}
+      <span className="absolute top-1 left-1 flex rounded-sm bg-background">
+        <Checkbox
+          checked={select.ticked(row)}
+          onCheckedChange={() => select.toggle(row)}
+          aria-label={select.label(row)}
+        />
+      </span>
+    </span>
+  );
 }
 
 /** The phone list's sort: one column, up or down; it is the region's own sort. */
@@ -202,13 +248,14 @@ export function PhoneList<Row extends PhoneRow>({
   };
   const item = (row: Row) => (
     <li key={row.id} className="flex items-center">
+      {list.select ? <CardTick row={row} select={list.select} /> : null}
       <a
         href={recordHref(row.id)}
         data-slot="phone-card"
         data-row-id={row.id}
         data-record-open={row.id}
         onClick={open(row.id)}
-        className="flex min-w-0 flex-1 px-4 py-2.5 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className={`flex min-w-0 flex-1 py-2.5 pr-4 ${list.select ? "pl-3" : "pl-4"} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
       >
         {list.card(row)}
       </a>

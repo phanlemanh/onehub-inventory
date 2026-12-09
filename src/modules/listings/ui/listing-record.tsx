@@ -110,6 +110,21 @@ export function listingView(
 }
 
 /**
+ * The building's name in the square where a photo would be (row 2b). On a phone grid whose units can be ticked it is
+ * the tick box's ground (row 16, lối P2), so it is drawn by itself too.
+ */
+export function BuildingTile({ name }: { name: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
+    >
+      {name}
+    </span>
+  );
+}
+
+/**
  * The listing card, arranged after product-grid-4's tile: unit number and price on one line, where it is and its
  * status under them, then three facts side by side. It carries no frame of its own; the caller places it (the head of
  * the record here, the card list on the phone in row 2b).
@@ -173,12 +188,7 @@ export function ListingCard({
         className="size-16 shrink-0 rounded-md object-cover"
       />
     ) : noPhoto === "tile" ? (
-      <span
-        aria-hidden="true"
-        className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
-      >
-        {building}
-      </span>
+      <BuildingTile name={building} />
     ) : null;
     return (
       <div

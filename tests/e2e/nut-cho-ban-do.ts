@@ -258,13 +258,6 @@ export const CHO: readonly Cho[] = [
     nguon: [{ tep: BEHAVIORS, trich: "chữ là đường mở (mã căn) mở hồ sơ bằng một cú bấm" }],
   },
   {
-    id: "mo-o-so-thu-tu",
-    ten: "Nút mở ở ô số thứ tự",
-    chon: '[data-slot="row-open"]',
-    phone44: false,
-    nguon: [{ tep: BEHAVIORS, trich: "nút mở hồ sơ ở ô số thứ tự hiện khi rê dòng" }],
-  },
-  {
     id: "cot-thu-hai",
     ten: "Cột thứ hai",
     chon: '[data-slot="app-shell-second-column"], [data-slot="app-shell-second-column-edge"]',

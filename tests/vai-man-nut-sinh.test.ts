@@ -66,12 +66,14 @@ describe("doc-giao-dien-mo-dun", () => {
     // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
     // in the code and viewOwnerPhone is no longer «dự kiến». Row 15: the «Hình ảnh» part draws «Thêm ảnh»
     // (addListingPhoto) and each photo's «…» (updateListingPhoto, removeListingPhoto); seeing the internal tab
-    // (viewInternalPhotos) is a view, not a button, so it stays declared ahead.
+    // (viewInternalPhotos) is a view, not a button, so it stays declared ahead. Row 16 (gui-link): the selection
+    // strip draws «Gửi cho khách» (createShareLink), so it is found in the code and no longer «dự kiến».
     expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
       "addListingOwner",
       "addListingPhoto",
       "continueImport",
       "createListing",
+      "createShareLink",
       "editView",
       "importListings",
       "readCatalog",
