@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a51840b0ba7634b1846c2a54598ff6e07e78020c
+verified_commit: cc6560b981556b7e435ffec11e0e3826377c9631
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -126,3 +126,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 3: cả bảy eval và hai lệnh suite xanh; không có eval đỏ, không có mục chờ người chốt. Các round trước: xem lịch sử trong run-log.jsonl.
+
+### Re-pin lần 1 — 2026-12-08, do hàng 22a đổi tools/deploy, docs/van-hanh/dua-ban-len.md và health.ts mà hồ sơ này đo
+run_id: repin-20261208T170117Z-41254
+sha: cc6560b981556b7e435ffec11e0e3826377c9631 · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

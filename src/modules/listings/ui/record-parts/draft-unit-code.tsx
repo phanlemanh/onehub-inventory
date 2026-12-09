@@ -50,6 +50,8 @@ export interface UnitCodeFieldProps {
   /** What is wrong with the code, right under the input (T8). */
   error?: string | null;
   disabled?: boolean;
+  /** Row 12b: the list opens with the input, for a code the draft opened with (the add row's Enter). */
+  openAtStart?: boolean;
 }
 
 /** The value a row puts in the input: a unit's code; any other row leaves the typed text. */
@@ -65,9 +67,10 @@ export function UnitCodeField({
   onByHand,
   error,
   disabled = false,
+  openAtStart = false,
 }: UnitCodeFieldProps) {
   const byHand = onByHand !== undefined;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openAtStart);
   // A sole unit chosen by itself closes the list: what the state shows next stands right under the input (its read
   // rows, or «<mã> đã có tin đang mở» with «Mở hồ sơ»), and an open list would lie over it and take its clicks.
   const choosesSole = (result: UnitSearch) => {
