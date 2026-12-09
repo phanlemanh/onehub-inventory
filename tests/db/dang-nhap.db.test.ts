@@ -575,8 +575,10 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // and row 13's contact of a number (migration 022; owner's choice at Hỏi-3, _acceptance/so-chu-nha/decisions.jsonl d-20261204T233728Z-10),
     // and row 13a's numbers of one contact and members of the company (migration 028: app.contact_phones, in the
     // contract signed at Gate 1; app.contact_members, P-4, _acceptance/lien-he-tren-luoi/decisions.jsonl
-    // d-20261207T072248Z-38, signed by the owner at the head of the Gate 2 card).
-    expect(await checkIdentityRoleNarrow(w)).toBe(14);
+    // d-20261207T072248Z-38, signed by the owner at the head of the Gate 2 card), and row 14's own reveal marks of today
+    // (migration 031: app.my_reveals_today, in the plan the owner approved at Gate 1.5, _acceptance/hom-nay/decisions.jsonl
+    // d-20261209T014624Z-45).
+    expect(await checkIdentityRoleNarrow(w)).toBe(15);
   });
 });
 
