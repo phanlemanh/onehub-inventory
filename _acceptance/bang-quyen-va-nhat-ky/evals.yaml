@@ -69,7 +69,7 @@ evals:
     cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E8
     layer: backend-effect
     paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
-    expected: "exit 0; tests/db «ai đọc nhật ký»: bốn vai × (GET /api/v1/admin-log, select admin_events dưới vai API) khớp ô viết trước theo Hỏi-2 (ghim trước khi dựng): có ô 200 và đủ dòng, không ô 403 và 0 dòng; «chỉ thêm»: insert, update, delete trên admin_events dưới vai API, vai đăng nhập, anon, authenticated đều bị từ chối 42501 và số dòng không đổi; has_table_privilege viết trước; e2e-db «ai đọc nhật ký» ở 1440 với bốn phiên: người có ô thấy mục «Nhật ký quản trị» và bảng; người không có ô không thấy mục, gõ /settings/admin-log thấy «Không đủ quyền», không dòng nào. Chiều đỏ: grant update on admin_events cho vai API trên bản nháp cho 'API role edits the log'"
+    expected: "exit 0; tests/db «ai đọc nhật ký»: bốn vai × (GET /api/v1/admin-log, select admin_events dưới vai API) khớp ô viết trước theo Hỏi-2 (ghim trước khi dựng): có ô 200 và đủ dòng, không ô 403 và 0 dòng; «chỉ thêm»: insert, update, delete trên admin_events dưới vai API, vai đăng nhập, anon, authenticated đều bị từ chối 42501 và số dòng không đổi; has_table_privilege viết trước; «hai hàm» (G-0912-25, Hỏi-8): app.admin_log_people với mã người chỉ thuộc sàn khác trả rỗng, thiếu viewAdminLog trả rỗng, kết quả chỉ hai cột user_id và name, has_function_privilege('public', hàm, 'EXECUTE') false cho cả hai hàm, hai hàm có chủ quy_hang_identity và search_path ghim; e2e-db «ai đọc nhật ký» ở 1440 với bốn phiên: người có ô thấy mục «Nhật ký quản trị» và bảng; người không có ô không thấy mục, gõ /settings/admin-log thấy «Không đủ quyền», không dòng nào. Chiều đỏ: grant update on admin_events cho vai API trên bản nháp cho 'API role edits the log'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -78,7 +78,7 @@ evals:
     cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E9
     layer: backend-effect
     paths: [db/migrations/032_*, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/admin-log/**, tests/db/cach-ly.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/so-chu-nha-ra-ngoai.test.ts]
-    expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt, ca admin_events in «ok»; bản phá thử bỏ điều kiện sàn ở luật đọc admin_events làm ca ấy in «HỎNG» nêu tên bảng; tests/db «sàn khác»: người sàn B đọc admin_events của A được 0 dòng, GET của B chỉ ra dòng của B; tests/db «không số»: JSON của GET không chứa chuỗi 10 chữ số, cột item có check độ dài ≤ 80; so-chu-nha-ra-ngoai.test.ts và product-invariants.test.ts còn xanh"
+    expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt, ca admin_events in «ok»; bản phá thử bỏ điều kiện sàn ở luật đọc admin_events làm ca ấy in «HỎNG» nêu tên bảng; tests/db «sàn khác»: người sàn B đọc admin_events của A được 0 dòng, GET của B chỉ ra dòng của B; tests/db «không số»: JSON của GET không chứa chuỗi 10 chữ số, cột item có check độ dài ≤ 80; «hai hàm»: company_id của dòng nhật ký bằng company_id của dòng nguồn khi app.company_id của phiên đặt sàn khác; so-chu-nha-ra-ngoai.test.ts và product-invariants.test.ts còn xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10

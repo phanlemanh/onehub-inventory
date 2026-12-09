@@ -72,8 +72,8 @@ case "${1:-}" in
   E6) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "mở số" ;;
   E7) $V src/modules/identity/admin-log.test.ts -t "đọc nhật ký" && VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "đọc nhật ký" \
       && $PW tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep "đọc nhật ký" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "đọc nhật ký" ;;
-  E8) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "ai đọc nhật ký|chỉ thêm" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "ai đọc nhật ký" ;;
-  E9) bash db/scripts/cach-ly.sh && VDB tests/db/cach-ly.db.test.ts tests/db/nhat-ky-quan-tri.db.test.ts -t "sàn khác|không số" \
+  E8) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "ai đọc nhật ký|chỉ thêm|hai hàm" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "ai đọc nhật ký" ;;
+  E9) bash db/scripts/cach-ly.sh && VDB tests/db/cach-ly.db.test.ts tests/db/nhat-ky-quan-tri.db.test.ts -t "sàn khác|không số|hai hàm" \
       && $V tests/so-chu-nha-ra-ngoai.test.ts tests/product-invariants.test.ts ;;
   E10) $PW tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep "bốn khổ|axe" && python3 tools/proof_gate/check.py --root . ;;
   E11) make ontology && $V src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts tests/vai-man-so-man.test.ts tests/boundaries.test.ts \

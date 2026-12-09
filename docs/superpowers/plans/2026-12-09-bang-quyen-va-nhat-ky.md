@@ -40,20 +40,31 @@ Nhật ký là migration `032` (bảng chỉ thêm, RLS cưỡng bức, trigger 
 
 ---
 
-## Điểm cần lời chủ kho trước S3 (Hỏi-8)
+## Điểm cần lời chủ kho trước S3 (Hỏi-8, khó đảo)
 
-Bộ cách ly có ca 19 «hàm đặc quyền là danh sách viết»: danh sách 14 hàm, hàm thứ 15 cần lời chủ kho. Hàng này cần hai:
+Khó đảo: hai hàm nằm trong migration `032`, mà migration đã commit thì không sửa — gỡ là một migration mới; và câu chạm
+luật «các sàn cách ly nhau» (SP-1). Bộ cách ly giữ một danh sách viết các hàm chạy bằng quyền cao hơn người gọi (ca 19
+của `db/tests/cach-ly.sql`): 14 hàm, hàm thứ 15 cần lời chủ kho. Hàng này cần hai.
 
-1. `app.admin_event_record()` — hàm trigger chạy quyền chủ bảng, là đường duy nhất ghi `admin_events`. Không có nó thì
-   vai API phải được quyền `insert` trên nhật ký, trái Hỏi-5.
-2. `app.admin_log_people(uuid[])` — trả tên của những người có mặt trong nhật ký của sàn đang mở, kể cả người đã rời
-   sàn, chỉ khi `app.allowed('viewAdminLog')` có giá trị. Không có nó thì không làm được Hỏi-6 (vai API không đọc được
-   hồ sơ người).
+1. `app.admin_event_record()` — hàm trigger, đường duy nhất ghi nhật ký.
+   - Làm được: thêm đúng một dòng nhật ký khi có người mời, đổi vai, đổi cấu hình hay mở số; sàn của dòng lấy từ chính
+     dòng vừa đổi, không từ biến phiên.
+   - Không làm được: không ai gọi thẳng nó (chỉ trigger gọi); không sửa, không xoá dòng nào; không đọc gì ra ngoài.
+   - Chủ: `quy_hang_identity` — vai không đăng nhập được, chỉ có quyền được cấp (ở đây: thêm dòng vào `admin_events`,
+     đọc vai của người làm). Chủ bảng (vai chạy migration) có mọi quyền trên mọi bảng nên rộng hơn.
+     `quy_hang_identity` vượt RLS, nên migration vẫn ghi một luật thêm dòng chỉ cho vai ấy. Vai API không có luật thêm
+     dòng nào, cũng không có quyền `insert`.
+   - Không có nó: vai API phải được quyền thêm dòng thẳng vào nhật ký, trái Hỏi-5.
+2. `app.admin_log_people(uuid[])` — trả tên những người có trong nhật ký của sàn đang mở, kể cả người đã rời sàn.
+   - Làm được: trả cặp (mã người, tên) cho người có ô `viewAdminLog`.
+   - Không làm được: không trả email hay số; mã của người chỉ thuộc sàn khác → rỗng; người không có ô → rỗng; quyền gọi
+     thu khỏi `public`, chỉ vai API gọi được.
+   - Chủ: `quy_hang_identity`, vì tên nằm ở hồ sơ người (`identity.users`) mà chỉ vai ấy đọc được.
+   - Không có nó: người đã rời sàn hiện «Người đã rời sàn», lật Hỏi-6.
 
-Lối máy khuyên: cho cả hai, mỗi hàm ghim `search_path`, chủ `quy_hang_identity`, dòng trong danh sách trỏ dòng sổ duyệt
-của chủ kho. Lối khác: không có hàm đọc tên → người đã rời sàn hiện «Người đã rời sàn» (lật Hỏi-6); không có hàm ghi →
-không làm được nhật ký chỉ-trigger. Tiền lệ: G-0712-17 cho tạm `app.contact_members()` của hàng 13a, chủ kho phê ở thẻ
-Gate 1.5.
+Cả hai ghim `search_path = pg_catalog, pg_temp` đúng khuôn 14 hàm đã duyệt, và có dòng trong danh sách trỏ dòng sổ ghi lời
+chủ kho. Lối máy khuyên: cho cả hai. Lối khác: chỉ cho hàm ghi (giá: lật Hỏi-6); không cho hàm nào (giá: lật Hỏi-5 và
+Hỏi-6, nhật ký phải để vai API tự ghi).
 
 ---
 
@@ -108,13 +119,19 @@ subject_user, roles_before, roles_after, part, change, item, reveal_from, listin
       «mở số», «đọc nhật ký» (phần cơ sở dữ liệu), «ai đọc nhật ký», «chỉ thêm», «sàn khác», «không số» — giá trị đúng
       `expected` của E3–E9; mời qua `POST /api/v1/members`, đổi vai qua `PUT …/roles`, cấu hình qua lệnh API của lớp riêng
       và `PUT /api/v1/company/fee-schedule`, mở số qua hai `POST …/reveal`; thêm ca «cùng bộ vai khác thứ tự không ghi dòng».
+      Khối «hai hàm» (G-0912-25): vai API thêm, sửa, xoá thẳng `admin_events` đều bị từ chối và số dòng không đổi;
+      `admin_log_people` với mã người chỉ thuộc sàn khác trả rỗng; thiếu `viewAdminLog` trả rỗng; kết quả chỉ có hai cột
+      `user_id`, `name` và `has_function_privilege('public', …, 'EXECUTE')` là false; `company_id` của dòng bằng
+      `company_id` của dòng nguồn khi `app.company_id` của phiên đặt sàn khác.
 - [ ] Chạy `bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E4` → đỏ (bảng chưa có).
 - [ ] Viết `032_nhat_ky_quan_tri.sql`:
   - bảng, check gắn cột với loại, chỉ mục `(company_id, at desc, id desc)`;
   - trigger chặn `update`/`truncate`/`delete` (mẫu `app.listing_events_append_only`), RLS bật và cưỡng bức, luật theo
     sàn, luật thu hẹp `admin_events_read_by_permission` = `app.allowed('viewAdminLog') is not null`;
   - `revoke all … from public`; `grant select on admin_events to quy_hang_app`; không `insert/update/delete`;
-  - `app.admin_event_record()` security definer, `set search_path = pg_catalog, public, app`: rẽ theo `TG_TABLE_NAME`.
+  - `app.admin_event_record()` security definer, chủ `quy_hang_identity`, `set search_path = pg_catalog, pg_temp`, tên
+    bảng viết đủ schema; rẽ theo `TG_TABLE_NAME`; `company_id` lấy từ `NEW`. `grant insert on admin_events to
+quy_hang_identity` cùng luật thêm dòng `to quy_hang_identity`.
     - `company_members`: insert → `member-invited`; update có tập vai khác → `member-roles`.
     - Bốn bảng lớp riêng: insert → `add`; `retired_at` từ null sang có → `retire`; còn lại → `edit`.
     - `company_fee_schedule_versions`: chỉ khi `valid_from` có → `set`.
@@ -124,7 +141,8 @@ subject_user, roles_before, roles_after, part, change, item, reveal_from, listin
   - `item`: mã nhãn là `concept`, trường là `code`, cách viết là `field`, khuôn là `id`, Thuế phí là `valid_from`.
   - Trigger `after` trên bảy bảng nguồn.
   - Chép dấu mở số cũ, chép lại không nhân đôi (`where not exists` trên actor, at, nguồn).
-  - `app.admin_log_people` security definer, trả rỗng khi `app.allowed('viewAdminLog') is null`, chỉ người có dòng
+  - `app.admin_log_people` security definer, chủ `quy_hang_identity`, cùng khuôn `search_path`, `revoke execute … from
+public`, `grant execute … to quy_hang_app`, trả rỗng khi `app.allowed('viewAdminLog') is null`, chỉ người có dòng
     trong nhật ký của sàn hiện tại.
   - Hai dòng `app.permissions` (`CompanyAdmin`, `company`).
 - [ ] Thêm dòng cách ly, tệp phá thử bỏ điều kiện sàn ở luật đọc (ghim `HỎNG` nêu `admin_events`), ca cuối tệp
@@ -213,5 +231,5 @@ kind="forbidden"`. Lối A: `SettingsGroup` + `SettingsRow` + `SettingsValue`; �
 ## Thứ tự
 
 Tuần tự 1 → 2 → 3 → 4 → 5: Task 3 đọc bảng của Task 2, Task 4 dùng hàm của Task 1 và 3, Task 5 bật thao tác khi mọi
-cửa đã có. Task 1 không chờ Hỏi-8; Task 2 viết được trước, nhưng dòng `ham_cho_phep` và commit của nó chờ lời chủ kho.
+cửa đã có. Không task nào bắt đầu trước khi chủ kho duyệt kế hoạch và trả lời Hỏi-8 (G-0912-25).
 Trước S4: lấy main về (IA-3 #249 chạm `nav.ts`; #251 lấy migration 031).
