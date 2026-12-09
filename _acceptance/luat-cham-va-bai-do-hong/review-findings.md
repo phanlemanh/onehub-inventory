@@ -1,88 +1,70 @@
 ## Trong hợp đồng
 
-- **Một ca phá của E7 (`khong-noi-bo-phep`) vẫn đỏ khi phép kiểm hỏng, vì bản sửa dc2dbba2 kéo đỉnh khoảng commit sang HEAD** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:550` · medium · AC: AC-7
-  Đổi ở dc2dbba2: trong pha(), mỗi bản chép giờ ghi `dinh <commit phá>` vào khoang.txt. Commit phá nằm trên HEAD của nhánh, không nằm trên d282eadc, tức đỉnh mà khong-noi.diff đã commit dùng để vẽ. Sau d282eadc, nhánh đã gộp main (56485aab) và kéo vào tests/them-can-tren-luoi.test.ts, tests/db/them-can-tren-luoi.db.test.ts, tests/e2e-db/them-can-tren-luoi.spec.ts... (khoảng 3.500 dòng dưới tests/). Đã kiểm: `git diff --stat 9b3ee2a9 d282eadc -- tests` không có tệp them-can nào, còn `git diff 9b3ee2a9 HEAD -- tests` có sáu tệp. Vì vậy, trong mọi bản chép chạy `--khong-noi`, khongNoi() (dòng 263-278) dựng diff trên goc..commit-phá. Diff này luôn khác khong-noi.diff đã commit, nên luôn in «DO khong-noi: khong-noi.diff lệch khoảng commit», bản phá làm gì cũng thế. Thông điệp ghim của ca `khong-noi-bo-phep` chỉ là tiền tố «DO khong-noi:», nên ca này vẫn đạt khi phần dò «bỏ phép <id>» (dòng 243) bị hỏng hay bị bỏ. Chiều đỏ của E7 thành rỗng, đúng kiểu ca phá không đi cùng đường với lỗi thật mà luật 0056 / G-2811-127 cấm. Ca `khong-noi-lech-hai-lan` cũng đỏ vì độ trôi này chứ không vì dòng nó cố ý thêm. Ca `khong-noi-hai-dong` ghim thông điệp riêng nên không bị. Hướng sửa: các ca --khong-noi chép từ đúng đỉnh đã ghim (banChep(dinh)), hoặc ghim thông điệp riêng của từng lỗi («bỏ phép»), hoặc vẽ lại diff trong bản chép trước khi phá.
-- **E9 (--tu-kiem-neo) is red at HEAD: the copy moves the tip to HEAD, which now contains the main merge** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:310` · high · AC: AC-9
-  tuKiemNeo() takes `tip = rev-parse HEAD` and writes `dinh <HEAD>` into the copy's khoang.txt. It does not keep the committed tip (d282eadc). Since f780c94c, khoang.txt names d282eadc as the tip. Merge 56485aab then pulled origin/main into the branch after that tip. So E7 in the copy now reads goc..HEAD, and that range includes main's changes: the signed record them-can (so-do-vong.json) and about 3.5k lines in tests/. I ran it on HEAD 4f0588f8. `node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --tu-kiem-neo` prints «DO tu-kiem-neo: E7 đỏ trên bản chép sau đỉnh: DO khong-noi: them-can thiếu dòng sổ» and exits 1. E7 on the real range (`--khong-noi --khoang`, 9b3ee2a9..d282eadc) is green, so the bug is in E9: it no longer measures the committed range. The copy should start from the committed `dinh`, or keep it, instead of HEAD.
-- **Two --pha breaks for E7 are red even without their break, so the self-test proves nothing** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:559` · medium · AC: AC-7
-  dc2dbba2 sets each break copy's tip to the break commit. The copy is cut from HEAD, so the range goc..break also includes merge 56485aab with main's changes. I checked an unbroken copy of HEAD with dinh set to HEAD, and E7 already prints «DO khong-noi: them-can thiếu dòng sổ» and «DO khong-noi: khong-noi.diff lệch khoảng commit». So two cases match their expected message for a reason other than their break. `khong-noi-bo-phep` (line 544) expects only the prefix «DO khong-noi:». `khong-noi-lech-hai-lan` (line 550) expects «khong-noi.diff lệch khoảng commit». Both turn green in the self-test (ok …) even if the E7 check they guard stops working. The break copy should start from the committed `dinh`, not HEAD, so the range holds only the break.
-- **Hình dạng 4 (âm tính một mình, không đối chứng dương): bản phá khong-noi-lech-hai-lan vẫn đỏ đúng thông điệp ghim khi bỏ dòng cấy** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:550` · medium · AC: AC-9
-  Từ dc2dbba2 (dòng 556-563), mỗi bản phá đổi đỉnh trong khoang.txt thành commit phá, nằm trên HEAD hiện tại. Khoảng của bản chép vì thế là goc..(HEAD+phá), chứ không còn là goc..d282eadc mà khong-noi.diff đã commit dùng. Từ d282eadc đến HEAD, lần gộp main 56485aab đã đổi tests/** (them-can-tren-luoi*.test.ts, tests/db/them-can-*.db.test.ts, tests/e2e-db/them-can-tren-luoi*.ts, tests/vai-man-nut-sinh.test.ts) và đổi them-can/decisions.jsonl. them-can đã ký ở goc nên được tính vào hs, thêm hai dòng sổ mà không dòng nào là fix của SLUG. Vì vậy khongNoi() ở dòng 263-276 dựng một diff khác tệp đã commit và in «DO khong-noi: khong-noi.diff lệch khoảng commit» kể cả khi tệp không có dòng «+ a line the range does not have» nào được cấy. Đã soát lại: goc..HEAD có 51 khối đổi ở tests/, và hs có thêm them-can. Phép thử chỉ xét r.code===1 và r.out.includes(ghim), không có bản chép cùng cách ghim đỉnh nhưng không cấy gì để chứng minh E7 xanh. Kết quả là ca này đỏ vì khoảng trôi chứ không vì dòng đã cấy, và không tách được hai nguyên nhân.
-- **Hình dạng 4 (không ghim thông điệp): khong-noi-bo-phep chỉ ghim «DO khong-noi:», trong khi lỗi lệch diff luôn đỏ kèm** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:544` · medium · AC: AC-7
-  Bản phá xoá một phép khỏi evals.yaml của hồ sơ đã ký (kyRoi). evals.yaml lại nằm trong vùng của khong-noi.diff (vung, dòng 257). Vì đỉnh nay ghim vào chính commit phá (dòng 556-563), diff của khoảng chắc chắn khác tệp đã commit, nên «DO khong-noi: khong-noi.diff lệch khoảng commit» luôn đỏ kèm. Thêm nữa, them-can thiếu dòng sổ do lần gộp main. Thông điệp ghim chỉ là tiền tố chung «DO khong-noi:», nên mấy dòng đỏ kèm ấy đã đủ làm ca đạt. Thông điệp evals.yaml E7 hứa cho chiều này là «DO khong-noi: <hồ sơ> bỏ phép <E>» thì không được kiểm. Nếu nhánh phát hiện phép bị bỏ ở dòng 244 hỏng, ca vẫn báo «ok». Các ca cùng loạt như khong-noi-hai-dong («có 2 dòng sổ mới») đều ghim thông điệp riêng.
+- **C5 class sweep is pinned to an older main (d14549be), not to main 701f309a that the branch is built on. Two DB tests still hand migrate.sh a fallback lane** — `_acceptance/luat-cham-va-bai-do-hong/bang-lop.tsv:2` · high · AC: AC-3
+  The class table says it was produced by rang/quet.mjs on d14549be (PR #136). E3 in rang/kiem.mjs (function lop, around lines 387-407) reruns the scan on that same commit (`banChep(tren)`), so it cannot see anything main added after it. The branch's base, per rang/khoang.txt, is 701f309a. Running `node _acceptance/luat-cham-va-bai-do-hong/rang/quet.mjs --lop C5` on HEAD returns about 30 C5 spots that the table does not list. These spots all existed at 701f309a, and the two tests below were added on 2026-12-07 (4b37efa6), after d14549be. Among them: - tests/db/cach-ly-hai-luot.db.test.ts:23-24 and tests/db/migrate-so-thieu.db.test.ts:27-28: `const LANE = process.env["DB_LANE"] ?? "c"` and `DB_PORT ?? "5581"`. Both files pass `DB_LANE: LANE` to migrate.sh and `docker exec onehub-inventory-db-${LANE}`. That is the shape of the incident the row cites (a lane-R run calling migrate.sh on lane N's database). - tests/e2e-db/lich-su-muc-thue-phi.spec.ts:55, them-can-san.ts:23, dang-nhap-bao-thieu-ma.spec.ts:19, vp13.spec.ts:33, khuon-tao-moi.spec.ts:43 and ap-0312.spec.ts:37: `DB_PORT ?? "5563"`. This diff fixed exactly this line in thue-phi, nhap-excel and lop-rieng. - db/scripts/doc-lai-tep.ts:23 and many `_acceptance/*/rang/chay.sh` files. The result breaks AC-3 ("Given main lúc làm … bang-lop.tsv có đúng một dòng cho mỗi phép lệnh quét thấy"). It breaks AC-6 ("mọi chỗ gọi trong kho đã đặt DB_LANE"). It also breaks rule L3 of wiki/decisions/0056, which this same PR adds. E3 still passes because it scans the old commit.
+- **E3 (--lop) never checks the scan of the current tree against the class table, so lane-default spots on main pass unnoticed, including the exact incident shape** — `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs:394` · high · AC: AC-3
+  Step 1 of lop() compares bang-lop.tsv only with quet.mjs run on the commit the table names (d14549be). Step 5 (`now = quetNhom(ROOT)`, line 454) only asks whether each existing table row is still found. Nothing compares the scan of the current tree (main 701f309a, which this PR anchors) against the table, so a hit that is on the tree but not in the table never goes red, yet the measure prints «bảng = lệnh quét».  Running `quet.mjs --lop C5` on HEAD finds about 45 spots, against 24 C5 rows in the table. The unlisted ones include: - tests/db/cach-ly-hai-luot.db.test.ts:23 `process.env["DB_LANE"] ?? "c"` - tests/db/migrate-so-thieu.db.test.ts:27 `?? "c"` - six e2e-db files with `DB_PORT ?? "5563"` (ap-0312, vp13, khuon-tao-moi, lich-su-muc-thue-phi, dang-nhap-bao-thieu-ma, them-can-san.ts) - db/scripts/doc-lai-tep.ts:23 - this PR's own new line playwright.db.config.ts:37 `?? "unset"`  These are the same cross-lane fallback that class C5 says is removed («There is no default lane»). For C1/C2, the current scan has 235 (record, eval) keys that the table does not.  C5 rows are also keyed by file:line, so `!now.has(keyOf(r))` counts a row as anchored whenever the line merely moves. For example, playwright.db.config.ts:31 is now :37.  Result: the whole-class sweep (rule L3) reports green while the class is still on the tree it measures.
+- **Hình dạng 5 (ma trận không viết trước): số lần so của AC-2 tính từ chính danh sách đem so, nhánh đỏ «measured X of Y» không bao giờ chạy** — `tests/e2e/chuan-hoa-mau.spec.ts:252` · medium · AC: AC-5
+  Hằng số viết trước PLACES_CELLS = 44 đã bị bỏ. Giờ `listed = matrix.length * SCHEMES.length` (dòng 251), mà vòng lặp với mỗi phần tử hoặc ném lỗi hoặc cộng `cells += 1`. Vì vậy dòng 252 `if (cells !== listed) throw … measured ${cells} of ${listed} cells` không thể xảy ra, và dòng 278 `expect(made).toBe(listed)` luôn đúng. Không chỗ nào trong spec ghim con số 32. Nếu ai đó bớt một phần tử của HISTORY hay STATUSES, bài vẫn xanh và in «30 of 30». Ca đỏ «số ô khác 32 cho 'measured 31 of 32 cells'» mà _acceptance/chuan-hoa-he-design/evals.yaml (E3) hứa không bao giờ đỏ được. Phép E5 (ii) của _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs (dòng 521–525) chỉ so `m[1] === m[2]`, hai số bằng nhau theo cách dựng, và chạy trên bản chưa phá. Như vậy chỗ (ii) không có lượt đỏ thật cho quan hệ «số in ra = số so thật», trái với lời hứa «5/5 chỗ có lượt đỏ thật».
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hình dạng 4 (âm tính một mình): nửa luật L4 của pha-plan-mang-env kiểm tệp do chính phép đo vừa che, không thể đỏ**
-  Người dùng thấy gì: Một nửa phép đo chống lộ giá trị thật của máy ra đĩa không thể báo đỏ. Nếu có đường ghi khác làm lộ giá trị, bài đo này sẽ không phát hiện.
-  Căn cứ: Không ảnh hưởng người dùng cuối hay dữ liệu, chỉ làm một lớp phòng thủ của bài đo yếu đi; nửa còn lại của phép đo vẫn chạy và sửa sau không tốn kém.
-  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs`
-  severity: low
+- **The new 'every database command sets its own lane' test accepts a fallback to another lane**
+  Người dùng thấy gì: Lệnh chấm bài chạy khi người chạy quên đặt dãy sẽ lặng lẽ rơi sang cơ sở dữ liệu của dãy khác thay vì dừng lại, mà bài kiểm vẫn báo xanh.
+  Căn cứ: Chỉ ảnh hưởng đường chấm nội bộ, không chạm dữ liệu khách; người chạy thấy ngay dữ liệu sai và chạy lại được, sửa sau không đắt.
+  file: `tests/db-helpers-lane.test.ts`
+  severity: medium
   Đề xuất: known-limits
 
-- **Change to AGENTS.md (high tier) is bundled with low-tier test and acceptance work in one PR (r1)**
-  Người dùng thấy gì: Một dòng đổi luật của kho nằm lẫn trong một bản đổi rất lớn, nên chủ kho khó soi riêng dòng ấy và các sửa nhỏ phải chờ ông duyệt.
-  Căn cứ: Không làm mất hay lộ dữ liệu, chỉ làm việc duyệt chậm và khó soi hơn, và chủ kho đã biết PR này do ông tự gộp.
+- **AGENTS.md (high tier) is changed in the same PR as about 70 other files**
+  Người dùng thấy gì: Một dòng luật mới nằm chung gói với nhiều thay đổi khác nên chủ kho phải duyệt cả gói thay vì duyệt riêng dòng luật.
+  Căn cứ: Hợp đồng đã nói rõ gói này do chủ kho gộp tay, nên không mất hay lộ gì; tách gói chỉ tốn thêm công, không đổi hệ quả.
   file: `AGENTS.md`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
-- **L4 self-test break still writes real machine environment values to disk (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Khi phép tự kiểm chạy, tên người dùng và thư mục nhà của máy chấm bị ghi tạm ra một tệp rồi xoá ngay sau đó.
-  Căn cứ: Chỉ là thông tin máy cục bộ, không phải khoá bí mật, tệp bị xoá ngay và không ra khỏi máy nên hậu quả nhẹ.
-  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **Bản phá L4 vẫn ghi biến môi trường thật của máy chấm (PATH, HOME, USER, TMPDIR, SHELL, LOGNAME) ra tệp kế hoạch trên đĩa (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Phép tự kiểm làm tên người dùng, thư mục nhà và đường dẫn của máy chấm lọt ra một tệp tạm trên máy, trái với luật chấm mới của kho.
-  Căn cứ: Dữ liệu chỉ nằm tạm trên máy của người chấm rồi bị xoá, không ai khác thấy được, nên rủi ro thấp dù trái luật.
-  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs`
-  severity: high
-  Đề xuất: known-limits
-
-- **Bài canh executor trong config.yaml không có tác dụng: `DB_LANE=${DB_LANE:-n}` vẫn qua (r1)**
-  Người dùng thấy gì: Một số lệnh chạy bài kiểm cơ sở dữ liệu vẫn tự rơi sang cơ sở dữ liệu của làn khác khi người chạy quên đặt biến, và bài canh không báo.
-  Căn cứ: Có thể chạy nhầm vào dữ liệu của làn khác trên máy dev, nhưng đó là dữ liệu thử dùng lại được và lỗi hiện ra khi chạy.
+- **Lane unit test accepts the `${DB_LANE:-x}` default it is meant to forbid**
+  Người dùng thấy gì: Các lệnh chấm vẫn có thể rơi sang cơ sở dữ liệu của dãy khác khi quên đặt biến dãy, và bài kiểm không báo.
+  Căn cứ: Chỉ làm sai dữ liệu thử của người chạy, không chạm dữ liệu thật; phát hiện được khi chạy và chạy lại được.
   file: `tests/db-helpers-lane.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **E7 ghi đè khong-noi.diff trước khi so, nên lượt đỏ tự lành ở lần chạy sau (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Nếu bản ghi các chỗ đã đổi bị lệch, lần chạy đầu báo đỏ nhưng lần chạy lại sẽ xanh mà không ai sửa gì.
-  Căn cứ: Chỉ làm một cảnh báo biến mất sau khi chạy lại, không ảnh hưởng người dùng sản phẩm, và dễ phát hiện khi soi nhật ký chạy.
-  file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
-  severity: medium
-  Đề xuất: known-limits
-
-- **change-list và tep-nhanh ghim khoảng commit nhưng kiểm trang máy vẽ trên cây đang sống (r1)**
-  Người dùng thấy gì: Phép đo của vài hồ sơ cũ có thể đổi kết quả khi bản đồ sản phẩm trên nhánh chính thay đổi, dù phần đã gộp không đổi.
-  Căn cứ: Chỉ có thể làm một phép đo cũ báo đỏ sai, người chấm chạy lại và đọc ra được, không ảnh hưởng người dùng.
-  file: `_acceptance/bring-out-claude-design/rang/change-list.mjs`
+- **pha-cach-ly-dich-nang-cap-do reports a failed half-way migration as «(xanh — …)» and drops the real error**
+  Người dùng thấy gì: Khi bước dựng cơ sở thử bị lỗi, báo cáo ghi sai nguyên nhân nên người đọc mất thời gian tìm lỗi thật.
+  Căn cứ: Bài vẫn đỏ nên không lọt lỗi; chỉ khó đọc, sửa sau rẻ.
+  file: `_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 3 (đo «chuỗi có mặt» trong khi lời hứa là quan hệ): bài «mọi lệnh CSDL đặt dãy của chính nó» xanh ngay trên chính dạng lỗi C5 (r1)**
-  Người dùng thấy gì: Bài canh nói mọi lệnh cơ sở dữ liệu tự đặt làn của mình, nhưng vẫn cho qua các lệnh mặc định sang làn khác, nên lời hứa rộng hơn điều nó kiểm.
-  Căn cứ: Rủi ro chỉ là chạy nhầm sang dữ liệu thử của làn khác và gây hiểu lầm về độ phủ, người chạy tự thấy và chạy lại được.
+- **The L4 check «no real machine value in the break file» cannot fail**
+  Người dùng thấy gì: Việc kiểm giá trị thật của máy không ghi ra đĩa chỉ được nêu chứ chưa được đo thật, nên có thể không phát hiện nếu có rò.
+  Căn cứ: Hiện hai lớp chặn khác đã giữ giá trị không ra đĩa; rủi ro chỉ xuất hiện nếu ai đó gỡ cả hai, và sửa sau không đắt.
+  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert chuỗi có mặt thay cho quan hệ): bài quét «mọi lệnh CSDL tự đặt dãy» nhận cả lệnh có mặc định rơi sang dãy khác**
+  Người dùng thấy gì: Nhiều lệnh chấm vẫn rơi sang cơ sở dữ liệu của dãy khác khi người chạy chưa đặt dãy, trong khi bài kiểm báo xanh.
+  Căn cứ: Chỉ làm lệch dữ liệu thử nội bộ, không chạm dữ liệu khách, người chạy tự phát hiện và chạy lại được.
   file: `tests/db-helpers-lane.test.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Hình dạng 4 (khẳng định âm tính một mình, không có đối chứng dương): ca (v) của E5 tìm biến mồi trong tệp mà ca phá đã xoá trước khi tìm (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Phép kiểm xác nhận không có giá trị thật nào lọt ra đĩa nhưng có thể luôn báo xanh vì tệp cần soi đã bị xoá trước.
-  Căn cứ: Chỉ làm một phép đo kém nhạy, không ảnh hưởng người dùng, và sửa sau không đắt.
+- **Hình dạng 3 (có mặt thay cho quan hệ): phép E3 coi phép «hỏng» là đã neo chỉ vì hồ sơ có tệp khoang.txt**
+  Người dùng thấy gì: Nếu sau này còn sót một tham chiếu sống trong các hồ sơ cũ, phép kiểm vẫn coi là đã neo và không báo.
+  Căn cứ: Hôm nay các dòng ấy vô hại và không ảnh hưởng người dùng; chỉ là điểm yếu tiềm ẩn, sửa sau rẻ.
   file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (khẳng định âm tính một mình): E3 coi một chỗ C5 «hỏng» là đã neo chỉ vì khoá tệp:dòng không còn, nên dòng bị dời là đủ để qua (r1 · tệp đã đổi)**
-  Người dùng thấy gì: Một chỗ lỗi cũ chỉ bị dời xuống vài dòng có thể bị coi là đã sửa dù nội dung còn nguyên.
-  Căn cứ: Chỉ làm phép đo bỏ sót một lỗi vẫn còn ở bài kiểm, không chạm dữ liệu người dùng, và người chấm đọc lại bảng là thấy.
+- **Hình dạng 4 (assertion âm tính đứng một mình): «môi trường thật không ra đĩa» của C4 (v) xanh sẵn theo cách dựng, không có đối chứng dương**
+  Người dùng thấy gì: Phép kiểm giá trị thật của máy không ra đĩa chưa từng được thấy bắt được một vụ rò thật, nên độ tin cậy của nó chưa được chứng minh.
+  Căn cứ: Hai lớp chặn hiện có vẫn giữ giá trị khỏi đĩa nên chưa có rò; thêm đối chứng sau là việc rẻ.
   file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
-  severity: medium
+  severity: low
   Đề xuất: known-limits
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
