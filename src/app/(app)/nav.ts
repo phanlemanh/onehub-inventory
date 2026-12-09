@@ -21,10 +21,12 @@ import { inventoryStatusHref } from "@/modules/listings/ui";
 import type { Role } from "@/generated/ontology";
 
 import {
+  ADMIN_LOG_HREF,
   APPEARANCE_HREF,
   MEMBERS_HREF,
   MY_COMPANIES_HREF,
   PROFILE_HREF,
+  ROLES_HREF,
   SETTINGS_ROUTE,
   settingsPartHref,
 } from "./settings/routes";
@@ -128,6 +130,8 @@ const PERSON_LINKS: readonly NavLink[] = [
  */
 const COMPANY_LINKS: readonly NavLink[] = [
   { href: MEMBERS_HREF, title: label("Member"), action: "listMembers" },
+  { href: ROLES_HREF, title: label("PermissionTable"), action: "viewPermissionTable" },
+  { href: ADMIN_LOG_HREF, title: label("AdminLog"), action: "viewAdminLog" },
   ...LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
     ...(p === "templates" ? [IMPORT_LINK] : []),
     { href: settingsPartHref(p), title: label(PART_TITLE[p]), action: "readCompanyLayer" },

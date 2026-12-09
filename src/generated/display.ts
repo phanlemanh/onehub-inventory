@@ -2,6 +2,7 @@
 export type DisplayKind = "money" | "area" | "count" | "date" | "datetime" | "person" | "phone" | "status" | "text" | "boolean" | "select";
 
 export const FIELD_DISPLAY = {
+  "AdminEvent.at": "datetime",
   "Building.buildingName": "text",
   "CatalogAlias.value": "text",
   "CompanyCatalogAlias.value": "text",

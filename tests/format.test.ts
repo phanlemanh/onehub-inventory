@@ -12,6 +12,7 @@ import {
   formatCount,
   formatDate,
   formatDateTime,
+  formatTime,
   formatMoney,
   formatPhone,
   statusLabel,
@@ -154,5 +155,14 @@ describe("status tone", () => {
     expect(statusLabel("Active", "lease")).toBe("Đang cho thuê");
     expect(statusLabel("Closed", "lease")).toBe("Đã cho thuê");
     expect(statusLabel("Hold", "lease")).toBe("Tạm ngừng");
+  });
+});
+
+describe("formatTime (row 19a)", () => {
+  it("reads the hour in Vietnam time, across the day's edge, and an empty value as the dash", () => {
+    expect(formatTime("2026-12-09T08:30:00.000Z")).toBe("15:30");
+    expect(formatTime("2026-12-08T16:59:00.000Z")).toBe("23:59");
+    expect(formatTime("2026-12-08T17:00:00.000Z")).toBe("00:00");
+    expect(formatTime(null)).toBe("—");
   });
 });
