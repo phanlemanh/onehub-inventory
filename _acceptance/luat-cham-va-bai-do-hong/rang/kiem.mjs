@@ -454,8 +454,10 @@ function lop() {
   // or a reason that starts «(phán lại <ngày>». Rows of AC-8 are not scan rows. git blame names the commit of each line.
   let sau = 0;
   if (sua) {
-    const tren2 = gitOut(["rev-list", "--reverse", `${goc}..HEAD`]).trim().split("\n").filter(Boolean);
-    const iSua = tren2.indexOf(sua);
+    // The fixed range, not the live head (AC-9). The table was born inside goc..dinh (step 2 above), so a line's commit that
+    // is not in that range came after the tip — a record-only commit — and counts as after the first fix too.
+    const iSua = order.indexOf(sua);
+    const sauSua = (c) => !order.includes(c) || order.indexOf(c) >= iSua;
     const ai = [];
     for (const l of gitOut(["blame", "--line-porcelain", "HEAD", "--", BANG]).split("\n")) {
       const m = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l);
@@ -467,7 +469,7 @@ function lop() {
       .forEach((l, i) => {
         if (l.startsWith("#")) return void (chu = l);
         const c = l.split("\t");
-        if (!["C1", "C2", "C5"].includes(c[0]) || tren2.indexOf(ai[i + 1]) < iSua) return;
+        if (!["C1", "C2", "C5"].includes(c[0]) || !sauSua(ai[i + 1])) return;
         sau++;
         if (!chu.startsWith("# Thêm ") && !/^\(phán lại /.test(c[5] || "")) DO("lop", `dòng ${i + 1} của bảng viết từ commit sửa đầu trở đi mà không nói ra: ${c.slice(0, 4).join(" ")}`);
       });
