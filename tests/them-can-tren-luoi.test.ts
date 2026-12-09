@@ -67,7 +67,15 @@ import { DRAFT_INPUT_IDS, DraftUnit } from "@/modules/listings/ui/record-parts/d
 import type { RecordLabels } from "@/modules/listings/ui/listing-record-full";
 import { INVENTORY_FIELDS } from "@/modules/listings/ui/inventory-rows";
 import type { FoundUnit, UnitSearch } from "@/modules/listings/unit-search-types";
-import { AddRow, InventoryGrid } from "@/modules/listings/ui";
+import {
+  AddRow,
+  InventoryGrid,
+  OLD_LINK_WORD,
+  QUERY_WORD,
+  englishQuery,
+} from "@/modules/listings/ui";
+import { proto } from "@/app/(app)/proto/[slug]/them-can-tren-luoi";
+import { protoHref } from "@/app/(app)/proto/[slug]/them-can-tren-luoi-data";
 import { newAddRowMemory } from "@/modules/listings/ui/add-row";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter, type AddRowInput } from "@/modules/listings/ui/add-row-state";
@@ -823,18 +831,67 @@ describe("draft seed", () => {
   });
 
   it("draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row", () => {
-    const plain = new URL(draftHref("/inventory", "?loc=1&ma=OLD"), "http://x").searchParams;
+    const plain = new URL(draftHref("/inventory", "?loc=1&code=OLD"), "http://x").searchParams;
     expect(plain.get("them")).toBe("1");
     expect(plain.get("loc")).toBe("1");
     expect(plain.has(DRAFT_SEED_PARAM)).toBe(false);
     const seeded = new URL(seededDraftHref("/inventory", "?loc=1", "12A-05"), "http://x")
       .searchParams;
-    expect(DRAFT_SEED_PARAM).toBe("ma");
+    // English only (row 1v, english-query-words), and neither an old link word the inventory translates (`ma` → the
+    // unit search) nor a word the inventory already reads: the seed must reach the draft, not the search.
+    expect(DRAFT_SEED_PARAM, "draft seed word: not English").toBe("code");
+    expect(Object.hasOwn(OLD_LINK_WORD, DRAFT_SEED_PARAM)).toBe(false);
+    expect(Object.values(QUERY_WORD)).not.toContain(DRAFT_SEED_PARAM);
     expect(seeded.get("them")).toBe("1");
     expect(seeded.get(DRAFT_SEED_PARAM)).toBe("12A-05");
     expect(seeded.get("loc")).toBe("1");
     // No seed: the same address as draftHref.
     expect(seededDraftHref("/inventory", "?loc=1", "")).toBe(draftHref("/inventory", "?loc=1"));
+  });
+
+  // english-query-words-12b, AC-3: the draft's old Vietnamese code word is dropped, not read beside `code`. An old link
+  // keeps the signed meaning of that word (row 1v, AC-4): the unit search, never a draft seed.
+  it("an old link with the Vietnamese code word opens the unit search, not a draft seed", () => {
+    const english = englishQuery({ them: "1", ma: "12A-05" });
+    expect(english?.get(QUERY_WORD.unit), "old ma: unit search lost").toBe("12A-05");
+    expect(english?.get("them")).toBe("1");
+    expect(english?.has(DRAFT_SEED_PARAM), "old ma: read as the draft seed").toBe(false);
+    expect([...(english?.keys() ?? [])], "old ma: still in the address").toEqual([
+      "them",
+      QUERY_WORD.unit,
+    ]);
+    // The address the draft really writes is no old link: the page has nothing to translate on a reload.
+    const written = new URL(seededDraftHref("/inventory", "?loc=1", "12A-05"), "http://x")
+      .searchParams;
+    expect(
+      englishQuery(Object.fromEntries(written)),
+      "draft address: rewritten as an old link",
+    ).toBeNull();
+  });
+
+  // english-query-words-12b, AC-4: the prototype reads its role from `role`, the word the inventory reads; the old
+  // Vietnamese role word does nothing.
+  it("the 12b prototype reads its role from the role word, and the old role word does nothing", async () => {
+    const roleOfPage = async (query: Record<string, string>) =>
+      ((await proto(Promise.resolve(query))) as { props: { role: string } }).props.role;
+    expect(await roleOfPage({ role: "dau-khach" }), "prototype: role word not read").toBe(
+      "dau-khach",
+    );
+    expect(await roleOfPage({ role: "truong-nhom" })).toBe("truong-nhom");
+    // Round trip: the address the role picker writes is the address the entry reads.
+    const picked = new URL(protoHref("/proto/them-can-tren-luoi", "s1", "dau-khach"), "http://x")
+      .searchParams;
+    expect([...picked.keys()], "prototype: role picker writes another word").toEqual([
+      "state",
+      QUERY_WORD.role,
+    ]);
+    expect(
+      await roleOfPage(Object.fromEntries(picked)),
+      "prototype: picked role not read back",
+    ).toBe("dau-khach");
+    expect(await roleOfPage({ vai: "dau-khach" }), "prototype: old role word still read").toBe(
+      "dau-chu",
+    );
   });
 
   it("the draft opened with a code shows it and searches it; a code in three towers chooses none", async () => {

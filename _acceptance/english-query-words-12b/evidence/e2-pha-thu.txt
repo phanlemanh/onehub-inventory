@@ -1,0 +1,17 @@
+# red direction (E2): this round's tests/them-can-tren-luoi.test.ts on a copy of the fixed tree with the fix broken back: DRAFT_SEED_PARAM = "ma", the prototype writes and reads its role at vai
+ × tests/them-can-tren-luoi.test.ts > draft seed > draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row 9ms
+   → draft seed word: not English: expected 'ma' to be 'code' // Object.is equality
+ × tests/them-can-tren-luoi.test.ts > draft seed > an old link with the Vietnamese code word opens the unit search, not a draft seed 2ms
+   → draft address: rewritten as an old link: expected URLSearchParams { 'loc' => '1', 'them' => '1', 'unit' => '12A-05' } to be null
+ × tests/them-can-tren-luoi.test.ts > draft seed > the 12b prototype reads its role from the role word, and the old role word does nothing 1ms
+   → prototype: role word not read: expected 'dau-chu' to be 'dau-khach' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 52 skipped (55)
+exit=1
+
+# second break: only the role picker's writer goes back to vai (protoHref), the entry still reads role
+ × tests/them-can-tren-luoi.test.ts > draft seed > the 12b prototype reads its role from the role word, and the old role word does nothing 5ms
+   → prototype: role picker writes another word: expected [ 'state', 'vai' ] to deeply equal [ 'state', 'role' ]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 54 skipped (55)
+exit=1
