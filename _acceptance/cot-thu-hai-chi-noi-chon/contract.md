@@ -54,7 +54,7 @@ này.
   kẹp trong 192–320 px, lưới lấy phần còn lại và không tràn ngang; When tải lại, Then bề rộng giữ như lúc rời (Hỏi-2).
 - **AC-8** — Given Bảng hàng ở 1024 và 1440 với cột mở, When rê chuột rồi bấm vào mép cột ở một điểm cách nút gập ít
   nhất 100 px theo chiều dọc, Then cột gập (mép đã sáng như chỗ bấm thì phải bấm được); When rê chuột vào nút gập, Then
-  khung sáng quanh nút trùng hộp của nút (±1 px mỗi cạnh). Bài tái hiện hai lỗi này (`design.md` mục «Lỗi đã tái hiện»,
+  thứ gì sáng quanh nút đều trùng hộp của nút (±1 px mỗi cạnh); như Verve, mép cột sáng một đường mảnh khi trỏ. Bài tái hiện hai lỗi này (`design.md` mục «Lỗi đã tái hiện»,
   L1 và L2) đỏ trên main 870dec6d, được commit trước bản sửa, và xanh sau hàng này.
 - **AC-9** — Given toàn bộ kho, When chạy bộ kiểm và bộ trình duyệt bốn khổ sáng và tối, Then xanh: bài cũ của 2a, 2c,
   2d và App Shell đổi chỗ đo, không bài nào bị bỏ hay giảm điều nó khẳng định; Danh bạ, Đã gửi và màn một trang giữ cột
