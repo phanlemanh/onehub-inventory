@@ -177,7 +177,18 @@ mà hàng khác hay chủ kho mới sửa được. Không vừa trong một lư
 Gốc lỗi E9 ở lượt 2: bản chép được cắt từ HEAD, nên kéo cả lần gộp main vào khoảng đo. Bản sửa cắt bản chép tại đúng đỉnh
 khoảng ghim, và thêm một đối chứng dương: chạy trên bản chép chưa phá thì phải xanh.
 
-{{CHUNG}}
+Chứng lại tại máy ngày 09/12, 12:58–13:05, trên **commit b34bc4d8cc6bf14fa66e1443e2b04ff6b7157a09** (commit thêm trang này;
+commit sau nó chỉ điền mục 3 và thêm bản HTML, không đổi tệp đo nào):
+
+- **E9** (`--tu-kiem-neo`): thoát 0. Có 7 phép so khoảng, không phép nào đọc origin/main hay điểm rẽ. Thêm một commit chạm
+  vùng sau đỉnh ghim thì cả 3/3 phép vẫn xanh.
+- **E7** (`--khong-noi --khoang`): thoát 0. 13 hồ sơ đã ký bị sửa, 0 phép bị bỏ, số và thứ tự phép giữ nguyên, 13 dòng sổ
+  `fix` mới. Tệp `khong-noi.diff` ghi lại giống hệt bản đã commit.
+- **Bản phá** (`--pha`): thoát 0, 12/12 bản phá đỏ đúng thông điệp đã ghim. Trong đó có hai ca từng đỏ sai ở lượt 2:
+  «khoang-dinh-trong» và «khong-noi-lech-hai-lan». Đối chứng dương cũng đạt: chạy ba chế độ trên bản chép chưa phá đều thoát
+  0, nên không có dòng «đối chứng chưa phá … không xanh».
+
+Lần chứng đầu ở 23d8f52f cho cùng kết quả.
 
 ## 4. Đề xuất hàng mới — chủ kho quyết
 
