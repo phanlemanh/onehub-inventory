@@ -60,6 +60,15 @@ function assertFrameOnButton(frame: Box, button: Box): void {
 }
 
 /**
+ * AC-8, L2, the positive side (owner, 2026-12-09, «Cấp» on round 4): keyboard focus does paint a ring, and every box it
+ * paints is the fold's own box. A run where nothing paints cannot pass, so the frame check above is never vacuous.
+ */
+function assertFocusRingOnButton(painted: Box[], button: Box): void {
+  if (painted.length === 0) throw new Error("keyboard focus paints no ring around the fold");
+  for (const frame of painted) assertFrameOnButton(frame, button);
+}
+
+/**
  * AC-6 (a): the fold's target is 28 × 48 with its left side on the column's edge, as the Verve template stands it
  * (owner, 2026-12-09), and its middle is the column's middle (±2 px).
  */
@@ -205,6 +214,11 @@ test.describe("IA-3 on a computer", () => {
     // fold's own box, so the owner's frame 3.5 px off stays red.
     const button = await box(page, FOLD);
     for (const painted of await paintedAroundFold(page)) assertFrameOnButton(painted, button);
+    // The positive side: focus from the keyboard lights a ring, and that ring is the fold's own box.
+    await page.mouse.move(600, 600);
+    await page.locator(FOLD).focus();
+    expect(await page.locator(FOLD).evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    assertFocusRingOnButton(await paintedAroundFold(page), await box(page, FOLD));
   });
 
   test("AC-6 · fold handle like Verve", async ({ page }) => {
@@ -346,6 +360,13 @@ test.describe("IA-3 on a computer", () => {
       "off the button",
     );
     expect(() => assertFrameOnButton(button, button)).not.toThrow();
+    expect(() => assertFocusRingOnButton([button], button)).not.toThrow();
+    expect(() => assertFocusRingOnButton([], button)).toThrow(
+      "keyboard focus paints no ring around the fold",
+    );
+    expect(() => assertFocusRingOnButton([{ ...button, y: button.y - 3.5 }], button)).toThrow(
+      "sits off the button",
+    );
   });
 });
 
