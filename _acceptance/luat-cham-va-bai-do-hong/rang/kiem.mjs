@@ -405,7 +405,14 @@ function chuyenSo(root, goc) {
   const g = banChep(goc);
   const q = spawnSync("node", [join(HERE, "quet.mjs"), "--root", g], { cwd: g, encoding: "utf8", maxBuffer: 1 << 30 });
   if (q.status !== 0) fail(`quet.mjs trên gốc: exit ${q.status}`);
-  const G = new Set(JSON.parse(q.stdout).map((h) => [h.lop, h.ho_so, h.phep, h.tep, h.dong].join("\t")));
+  // On main at the base the same spot must hold the same line text: a line the PR rewrote in place into another shape, then
+  // wrote into the list, is not main's (clean reader, third pass).
+  const chuG = (h) => [h.lop, h.ho_so, h.phep, h.tep, h.dong, h.chu].join("\t");
+  const G = new Set(JSON.parse(q.stdout).map(chuG));
+  const qc = spawnSync("node", [join(HERE, "quet.mjs"), "--root", root], { cwd: root, encoding: "utf8", maxBuffer: 1 << 30 });
+  if (qc.status !== 0) fail(`quet.mjs trên cây: exit ${qc.status}`);
+  const chuCay = new Map();
+  for (const h of JSON.parse(qc.stdout)) chuCay.set([h.lop, h.ho_so, h.phep, h.tep, h.dong].join("\t"), chuG(h));
   const ten = (k) => {
     const [l, s, e, f, d] = k.split("\t");
     return l === "C5" ? `C5 ${f}:${d}` : `${l} ${s}:${e} ${f}:${d}`;
@@ -413,7 +420,7 @@ function chuyenSo(root, goc) {
   const ke = (xs) => `${xs.slice(0, 5).map(ten).join(", ")}${xs.length > 5 ? ` (và ${xs.length - 5} chỗ nữa)` : ""}`;
   const thieu = [...H].filter((k) => !T.has(k));
   const thua = [...T].filter((k) => !H.has(k));
-  const moi = [...T].filter((k) => !G.has(k));
+  const moi = [...T].filter((k) => !G.has(chuCay.get(k) ?? `${k}\t?`));
   if (thieu.length) DO("lop", `cây có chỗ mà bảng lẫn danh sách chuyển không có: ${ke(thieu)}`);
   if (thua.length) DO("lop", `danh sách chuyển có mà cây không còn: ${ke(thua)}`);
   if (moi.length) DO("lop", `danh sách chuyển có chỗ main ${s8(goc)} không có (PR thêm dáng mới): ${ke(moi)}`);
@@ -715,6 +722,12 @@ function pha() {
     // was hidden when C1 and C2 were subtracted by record and check. Now by file and line text too.
     ["lop-dang-moi-phep-bang", ["--lop", "--chua-chay-lai"], "DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: C1 nang-kit-3-1-1:", (c) =>
       sua(c, "_acceptance/nang-kit-3-1-1/rang/kit.mjs", (t) => `${t}export const zz = (root) => git(root, "merge-base", "HEAD", "origin/main");\n`)],
+    // Clean reader, third pass: a listed spot rewritten in place into another shape, the list left as it was, is red —
+    // main at the base has that place, not that line.
+    ["lop-viet-de", ["--lop", "--chua-chay-lai"], "DO lop: danh sách chuyển có chỗ main", (c) => {
+      const [, , , tep, dong] = readFileSync(join(c, CHUYEN), "utf8").split("\n").find((l) => l.startsWith("C5\t")).split("\t");
+      sua(c, tep, (t) => t.split("\n").map((l, i) => (i === Number(dong) - 1 ? 'const zz = process.env["DB_LANE"] || "zz";' : l)).join("\n"));
+    }],
     // A row of the table re-written after the first fix, without «# Thêm» above it or «(phán lại» in its reason, is red.
     ["lop-bang-sua-im", ["--lop", "--chua-chay-lai"], "của bảng viết từ commit sửa đầu trở đi mà không nói ra", (c) =>
       sua(c, BANG, (t) => t.replace("\thỏng\tthiếu biến thì", "\thỏng\t(sửa im) thiếu biến thì"))],
