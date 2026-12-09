@@ -73,12 +73,19 @@ const DO = (ca, m) => (console.log(`DO ${ca}: ${m}`), red++);
 
 // ── temp copies ──────────────────────────────────────────────────────────────────
 const copies = [];
-function banChep(rev = "HEAD") {
+function banChep(rev = "HEAD", { goiThat = false } = {}) {
   const d = join(mkdtempSync(join(tmpdir(), "kiem-lat2-")), "cay");
   gitOut(["worktree", "add", "-q", "--detach", d, rev]);
   copies.push(d);
   // Tools that need dependencies (make ontology, playwright) find them through a link to this checkout's node_modules.
-  if (existsSync(join(ROOT, "node_modules"))) spawnSync("ln", ["-s", join(ROOT, "node_modules"), join(d, "node_modules")]);
+  // A copy that starts the dev server needs a real folder instead: Turbopack refuses a node_modules link that points
+  // outside the copy («Could not find the Next.js package»), so the browser cases get hard links (same volume, ~20 s).
+  if (existsSync(join(ROOT, "node_modules"))) {
+    const r = goiThat
+      ? spawnSync("cp", ["-al", join(ROOT, "node_modules"), join(d, "node_modules")], { encoding: "utf8" })
+      : spawnSync("ln", ["-s", join(ROOT, "node_modules"), join(d, "node_modules")], { encoding: "utf8" });
+    if (r.status !== 0) fail(`bản chép: node_modules: ${`${r.stderr ?? ""}`.trim()}`);
+  }
   return d;
 }
 process.on("exit", () => copies.forEach((d) => git(["worktree", "remove", "--force", d])));
@@ -465,7 +472,7 @@ function c4() {
   // same time, and a file they write made the dev server reload under the cases of round 1 («Execution context was
   // destroyed», «region not hydrated»). Same specs, same size, same code; only the folder the dev server watches differs.
   let cay;
-  const pw = (spec, g) => sh(`npx playwright test ${spec} -g ${JSON.stringify(g)} --project=1440 --reporter=list`, (cay ??= banChep("HEAD")));
+  const pw = (spec, g) => sh(`npx playwright test ${spec} -g ${JSON.stringify(g)} --project=1440 --reporter=list`, (cay ??= banChep("HEAD", { goiThat: true })));
   let dat = 0;
   // (i) #135: a database stopped half way → the isolation case refuses it (its self-test, a Postgres container).
   {
