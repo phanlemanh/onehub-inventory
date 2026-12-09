@@ -2755,7 +2755,7 @@
       "cau_giao": "Đầu chủ thấy dãy và căn thấp tầng của dự án trong danh mục, lọc Bảng hàng theo phân khu và dãy, và căn chờ khớp thấp tầng tự khớp vào danh mục khi danh mục có căn ấy",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0075",
+      "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0076",
       "hang": "T3",
       "dung_tren": [
         "7d",
