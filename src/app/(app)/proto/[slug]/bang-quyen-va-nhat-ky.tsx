@@ -9,8 +9,13 @@ import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { label } from "@/modules/company-config";
-import { permissionGroups as realPermissionGroups } from "@/modules/identity";
-import { PermissionTable } from "@/modules/identity/ui";
+import {
+  parseLogFilter,
+  permissionGroups as realPermissionGroups,
+  type AdminLogView,
+  type LogFilter,
+} from "@/modules/identity";
+import { AdminLogList, PermissionTable } from "@/modules/identity/ui";
 
 import {
   PROTO_COPY as COPY,
@@ -61,6 +66,8 @@ export async function BangQuyenShowcase({ searchParams }: Props) {
         <PageState kind="forbidden" homeHref="/" />
       ) : man === "roles" ? (
         <RolesOption loi={loi} />
+      ) : loi === "A" ? (
+        <RealLog filter={parseLogFilter(first(q.loai)) ?? "tat-ca"} state={state} />
       ) : (
         <LogOption loi={loi} kind={kind} state={state} />
       )}
@@ -168,6 +175,50 @@ function RolesOption({ loi }: { loi: "A" | "B" | "C" }) {
         </div>
       </FramePanel>
     </Frame>
+  );
+}
+
+const FILTER_OF: Record<Exclude<LogKind, "all">, Exclude<LogFilter, "tat-ca">> = {
+  roles: "vai",
+  config: "cau-hinh",
+  reveal: "mo-so",
+};
+
+/** A made-up line as the real list gets it: «dd/mm/yyyy» and «hh:mm» in Vietnam time become one instant. */
+function asView(e: LogEntry, n: number): AdminLogView {
+  const [d, m, y] = e.day.split("/");
+  return {
+    id: 1000 - n,
+    at: new Date(`${y}-${m}-${d}T${e.time}:00+07:00`).toISOString(),
+    actorName: e.who ?? COPY.system,
+    actorRoles: e.role,
+    sentence: e.what,
+  };
+}
+
+/**
+ * Option A, chosen by the owner at Hỏi-4: the real list of /settings/admin-log on the made-up lines, so the prototype
+ * shows what was built. «Xem thêm» asks the real address for the next page; a browser test answers it.
+ */
+function RealLog({ filter, state }: { filter: LogFilter; state: string }) {
+  if (state === "error")
+    return (
+      <div data-state="error">
+        <PageState kind="error" />
+      </div>
+    );
+  const lines = state === "empty" ? [] : sampleLog();
+  const views = lines
+    .map(asView)
+    .filter((_, i) => filter === "tat-ca" || FILTER_OF[lines[i]!.kind] === filter);
+  return (
+    <AdminLogList
+      key={filter}
+      initial={views}
+      next={views.length > 0 ? "con-tro-mau" : null}
+      filter={filter}
+      href={`${BASE}?man=admin-log&loi=A`}
+    />
   );
 }
 

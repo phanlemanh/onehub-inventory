@@ -79,7 +79,7 @@ export type LogEntry = {
   what: string;
 };
 
-/** Twelve made-up events over three days, newest first. */
+/** Ten made-up events over three days, newest first. */
 export function sampleLog(): LogEntry[] {
   const admin = label("CompanyAdmin");
   const lead = label("TeamLead");

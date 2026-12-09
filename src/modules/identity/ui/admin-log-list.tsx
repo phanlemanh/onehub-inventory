@@ -71,7 +71,7 @@ export function AdminLogList({
         {LOG_FILTERS.map((k) => (
           <Link
             key={k}
-            href={k === "tat-ca" ? href : `${href}?loai=${k}`}
+            href={k === "tat-ca" ? href : `${href}${href.includes("?") ? "&" : "?"}loai=${k}`}
             aria-current={k === filter ? "page" : undefined}
             className={buttonVariants({
               size: "sm",
