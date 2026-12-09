@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at d75c249c1714. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at f04aca80a234. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -8,7 +8,7 @@ Written from the design ledgers at d75c249c1714. Do not change it here: change a
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, addRow
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
@@ -36,6 +36,7 @@ Written from the design ledgers at d75c249c1714. Do not change it here: change a
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
+- **RowPickProvider** (organism), `src/components/candidate/row-pick.tsx`: value
 - **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row
 - **SettingsGroup** (organism), `src/components/candidate/settings-row.tsx`: label
 - **SettingsValue** (organism), `src/components/candidate/settings-row.tsx`

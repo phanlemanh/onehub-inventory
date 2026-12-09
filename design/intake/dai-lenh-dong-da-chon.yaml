@@ -1,0 +1,9 @@
+ten: SendStrip
+tep: src/modules/sharing/ui/send-strip.tsx
+nguon: data-grid-virtualization-1
+nhu_cau: dai-lenh-dong-da-chon
+mo_ta: Dải lệnh cho các dòng đã chọn trên lưới — số đã chọn bên trái, lệnh chính và «Bỏ chọn» bên phải, câu báo khi vượt trần ngay dưới số; trên điện thoại là thanh nổi trên thanh điều hướng của App Shell (lối C2 chủ kho chọn 08/12)
+ho_so: gui-link
+duyet: 2026-12-08
+searched: data grid row selection bulk action bar
+nearest: data-grid-virtualization-1

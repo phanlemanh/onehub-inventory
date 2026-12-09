@@ -26,9 +26,10 @@ nut:
   - updateListingPhoto
   - removeListingPhoto
   - viewInternalPhotos
+  - createShareLink
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
-hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto]
+hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
 # The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of

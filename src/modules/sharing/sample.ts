@@ -10,6 +10,12 @@ export const SAMPLE_SHARE_ID_PREFIX = "4d415500-0010-";
 export const sampleShareLinkId = (n: number) =>
   `${SAMPLE_SHARE_ID_PREFIX}4000-8000-${n.toString(16).padStart(12, "0")}`;
 
+/** The made-up person of the sample company who sent every sample link ("MAU" in hex, like the link ids). */
+export const SAMPLE_SENDER_ID = "4d415500-0010-4000-8000-00000000d000";
+
+/** A sample link code: "MAU", the link's number, then "x" up to the 22 characters of a real code. */
+export const sampleShareCode = (n: number) => `MAU${String(n)}`.padEnd(22, "x");
+
 /** Recipient names are placeholders only (no real personal data in the repo). */
 export const SAMPLE_RECIPIENT_PREFIX = "[Tên]";
 
@@ -129,6 +135,8 @@ export function buildSampleShareLinks(input: {
     return {
       id,
       companyId: input.companyId,
+      senderId: SAMPLE_SENDER_ID,
+      code: sampleShareCode(i + 1),
       recipientName: `${SAMPLE_RECIPIENT_PREFIX} ${plan.recipient}`,
       listingCount: picked.length,
       sentAt: plan.sentAt,
