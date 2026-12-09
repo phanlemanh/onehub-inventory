@@ -32,8 +32,11 @@ import {
 export type CallOutcome =
   { kind: "saved"; choice: CallChoice; listing: Listing } | { kind: "no-answer" };
 
+/** What the panel reads of a listing: which one, the version it saves against, and the price it compares a new one to. */
+export type CallListing = Pick<Listing, "id" | "version" | "listPrice">;
+
 export interface CallResultPanelProps {
-  listing: Listing;
+  listing: CallListing;
   /** «toà · mã căn», as the list shows it. */
   unitName: string;
   words: Word;
