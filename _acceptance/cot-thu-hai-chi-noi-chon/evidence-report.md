@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e2468e9959bdd67b4b01f2f1b48abbc9623020b8
+verified_commit: 919539ce7c318d17b6834eef59a6151cee27a142
 human_signoff: Phan Le Manh 2026-12-09
 ---
 
@@ -171,3 +171,7 @@ none — every multi-run eval is uniform
 
 Round 6: REJECT on E12 (hydration guard); fixed in e2468e99 (a place link reads the same address on the server and in the page).
 Round 7: all 12 evals pass on e2468e9959bdd67b4b01f2f1b48abbc9623020b8; suite make check and npm run build green.
+
+### Re-pin lần 1 — 2026-12-09, do gộp origin/main c0c2f394 sau chữ ký Cổng 2
+run_id: repin-20261209T151135Z-42024
+sha: 919539ce7c318d17b6834eef59a6151cee27a142 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
