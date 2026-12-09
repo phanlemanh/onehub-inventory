@@ -163,13 +163,15 @@ const HISTORY: readonly [string, Status][] = [
 /**
  * Written before the code: every surface's badge against the grid's badge of the same status and theme. The grid is the
  * reference, never a cell of its own (a grid against itself proves nothing, Ngoài-31 of the signed record): 6 card +
- * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is worked out from this list.
+ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is written here too, not
+ * worked out from the list: a list that loses a cell must not shrink its own count (luat-cham-va-bai-do-hong, AC-5 (ii)).
  */
 const COMPARED: readonly [Place, string][] = [
   ...STATUSES.map((s) => ["card", s] as [Place, string]),
   ...STATUSES.map((s) => ["head", s] as [Place, string]),
   ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
 ];
+const COMPARED_CELLS = 32;
 
 async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
   await page.keyboard.press("Escape");
@@ -225,6 +227,7 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
 function checkPlaces(
   byScheme: Record<Scheme, Map<string, Lab>>,
   matrix: readonly [Place, string][] = COMPARED,
+  listed: number = COMPARED_CELLS,
 ): number {
   let cells = 0;
   for (const scheme of SCHEMES) {
@@ -248,7 +251,6 @@ function checkPlaces(
         );
     }
   }
-  const listed = matrix.length * SCHEMES.length;
   if (cells !== listed) throw new Error(`measured ${cells} of ${listed} cells`);
   return cells;
 }
@@ -269,7 +271,7 @@ test.describe("AC-2 · one colour per status everywhere", () => {
     at("1440");
     const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
     const made = checkPlaces(by);
-    const listed = COMPARED.length * SCHEMES.length;
+    const listed = COMPARED_CELLS;
     // Printed for the record: the comparisons this run made, each a surface against the grid.
     console.log(
       `AC-2 colour comparisons made: ${made} of ${listed} (${COMPARED.length} surfaces × ${SCHEMES.length} themes, each against the grid)`,
@@ -300,6 +302,8 @@ test.describe("AC-2 · one colour per status everywhere", () => {
     expect(() => checkPlaces(by, [...COMPARED, ["grid", "Active"]])).toThrow(
       "a cell compares the grid with itself: grid Active, light",
     );
+    // A list one cell short is measured against the count written above, not against its own length.
+    expect(() => checkPlaces(by, COMPARED.slice(1))).toThrow("measured 30 of 32 cells");
   });
 });
 
