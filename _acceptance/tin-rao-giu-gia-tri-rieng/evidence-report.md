@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b77f0fbe29e26ed1f2791905c1f2caa8b36f3274
+verified_commit: d347c194f7d5eb8ebc3afe9ea9c14bf26cafeda4
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -354,3 +354,7 @@ sha: 851bf6a5153ee76196ad2928cfaf4af32470d391 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 6 — 2026-12-09, do main 9e34103c (#257) đổi src/components/candidate/record-panel.tsx sau pin 851bf6a5
 run_id: repin-20261209T112956Z-23725
 sha: b77f0fbe29e26ed1f2791905c1f2caa8b36f3274 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E14b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 7 — 2026-12-09, do ghim lai sau khi gop main c0c2f394 (#256) va a0fdf1d4 (#262) vao nhanh #252; lan repin-20261209T215051Z-27938 do vi ban do: thieu container db-c13, db-r va thieu DATABASE_URL= rong
+run_id: repin-20261209T225140Z-64039
+sha: d347c194f7d5eb8ebc3afe9ea9c14bf26cafeda4 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E5 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
