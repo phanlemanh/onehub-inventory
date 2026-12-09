@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 01c77471384473ec538c095e8461ebf08dd7fcae
+verified_commit: 16a9906e3655a11b47fa08f35d578477dddc3fd2
 human_signoff: Manh Phan 2026-12-08
 ---
 
@@ -194,3 +194,7 @@ Round 2: toan bo eval va lenh suite xanh tren commit 1893b5fd; E6 mang tu round 
 ### Re-pin lần 1 — 2026-12-08, do gộp origin/main 870dec6d (hàng 3c lịch sử căn) vào nhánh sau chữ ký Cổng 2; chỉ .claude/launch.json cục bộ chưa commit
 run_id: repin-20261208T144734Z-61272
 sha: 01c77471384473ec538c095e8461ebf08dd7fcae · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · ngoài làn máy: E7 · diff chạm vật đo ngoài làn máy: E7 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-09, do gui-link: lấy main bb0cd01a (#235, #254) trước khi gộp
+run_id: repin-20261209T024727Z-74081
+sha: 16a9906e3655a11b47fa08f35d578477dddc3fd2 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · ngoài làn máy: E7 · diff chạm vật đo ngoài làn máy: E7 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
