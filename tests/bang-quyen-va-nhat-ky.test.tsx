@@ -80,6 +80,27 @@ describe("trang quyền", () => {
     );
   });
 
+  it("break: a role that may do the action, dropped from its row, is caught", () => {
+    const groups = permissionGroups().map((g) => ({
+      ...g,
+      rows: g.rows.map((r) =>
+        r.action === "viewOwnerPhone" ? { ...r, cells: { ...r.cells, TeamLead: null } } : r,
+      ),
+    }));
+    const { container } = render(<PermissionTable groups={groups} words={WORDS} />);
+    expect(() => checkPermissionPage(container)).toThrow(
+      "«Xem số chủ nhà» reads «Đầu chủ: Của tôi»,",
+    );
+  });
+
+  it("break: the roles named out of their fixed order are caught", () => {
+    const words = { ...WORDS, roles: [...WORDS.roles].reverse() };
+    const { container } = render(<PermissionTable groups={permissionGroups()} words={words} />);
+    expect(() => checkPermissionPage(container)).toThrow(
+      "«Xem số chủ nhà» reads «Trưởng nhóm: Toàn sàn · Đầu chủ: Của tôi»",
+    );
+  });
+
   it("a row no role may do reads «Không»", () => {
     expect(
       permissionWords(

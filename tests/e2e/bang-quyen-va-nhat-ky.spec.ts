@@ -6,14 +6,14 @@
 //                  GET /api/v1/admin-log and adds its lines, then goes; an empty kind says so.
 //   bốn khổ      — at 360, 414, 1024, 1440 each state shows its written sentence and the page never scrolls sideways.
 //   axe          — no violation on either page, light and dark.
-//   ảnh cổng     — with BQ_ANH=<folder>, one picture per page and width for the evidence gate.
+//   ảnh cổng     — with SHOTS_DIR=<folder>, E10U-<state>-<360|1440>.png for the seven states E10U's steps name.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { chupAnh } from "./sua-trang";
+import { chupAnh, themKieu } from "./sua-trang";
 
 const BASE = "/proto/bang-quyen-va-nhat-ky";
 const ROLES = `${BASE}?man=roles&loi=A`;
@@ -157,6 +157,24 @@ const STATES: { name: string; url: string; slot: string; text: string; more?: "s
     },
   ];
 
+/** The page never scrolls sideways: long action names and role lists wrap (E10, the owner's option A). */
+async function checkNoSideways(page: Page, where: string): Promise<void> {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (wide > 0) throw new Error(`${where}: the page scrolls sideways by ${wide}px`);
+}
+
+test("bốn khổ: pha — a permission table wider than the screen is caught at 360", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "360", "the break is shown at 360");
+  await page.goto(ROLES);
+  await expect(page.locator('[data-slot="permission-table"]')).toBeVisible();
+  await themKieu(page, { content: '[data-slot="permission-table"] { min-width: 600px; }' });
+  await expect(checkNoSideways(page, "quyền: sẵn")).rejects.toThrow(
+    "quyền: sẵn: the page scrolls sideways",
+  );
+});
+
 test("bốn khổ", async ({ page }) => {
   test.setTimeout(90_000);
   let measured = 0;
@@ -169,10 +187,7 @@ test("bốn khổ", async ({ page }) => {
     if (s.more) await page.getByRole("button", { name: "Xem thêm" }).click();
     await expect(page.locator(s.slot).first(), s.name).toBeVisible();
     await expect(page.locator(s.slot).first(), s.name).toContainText(s.text);
-    const wide = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(wide, `${s.name}: the page scrolls sideways`).toBeLessThanOrEqual(0);
+    await checkNoSideways(page, s.name);
     measured++;
   }
   expect(measured).toBe(8);
@@ -192,18 +207,28 @@ test("axe", async ({ page }) => {
   }
 });
 
+/** The states E10U's steps name, each a page and how to reach it. */
+const SHOTS: { state: string; url: string; dark?: boolean }[] = [
+  { state: "quyen", url: ROLES },
+  { state: "quyen-toi", url: ROLES, dark: true },
+  { state: "nhat-ky", url: LOG },
+  { state: "nhat-ky-toi", url: LOG, dark: true },
+  { state: "nhat-ky-loc", url: `${LOG}&loai=mo-so` },
+  { state: "nhat-ky-trong", url: `${LOG}&state=empty` },
+  { state: "khong-quyen", url: `${ROLES}&state=forbidden` },
+];
+
 test("ảnh cổng", async ({ page }, info) => {
-  const folder = process.env["BQ_ANH"];
-  test.skip(!folder, "pictures only when BQ_ANH names a folder");
+  const folder = process.env["SHOTS_DIR"];
+  test.skip(!folder, "pictures only when SHOTS_DIR names a folder");
+  test.skip(!["360", "1440"].includes(info.project.name), "E10U looks at 360 and 1440");
   mkdirSync(folder!, { recursive: true });
-  for (const [name, url] of [
-    ["roles", ROLES],
-    ["admin-log", LOG],
-  ] as const) {
-    await page.goto(url);
+  for (const s of SHOTS) {
+    await page.emulateMedia({ colorScheme: s.dark ? "dark" : "light" });
+    await page.goto(s.url);
     await page.waitForLoadState("networkidle");
     await chupAnh(page, {
-      path: join(folder!, `${name}-${info.project.name}.png`),
+      path: join(folder!, `E10U-${s.state}-${info.project.name}.png`),
       fullPage: true,
     });
   }
