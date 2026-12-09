@@ -138,5 +138,13 @@
    "i": 4,
    "p": "Luật thứ tư được tách thành câu hỏi riêng vì không có trong gói; mục «biến dãy mặc định» của gói đã gắn vào một tiêu chí."
   }
- ]
+ ],
+ "decisions": [
+  {
+   "id": "E7j",
+   "q": "Nâng thời gian chờ bài so màu từ 30 lên 60 giây có phải nới không?",
+   "why": "Bài: hai ca so màu trạng thái (AC-2) của tệp kiểm chuan-hoa-mau. Đổi: thời gian chờ tối đa của nhóm ca từ 30 lên 60 giây (commit 5c454774), mang nguyên từ #217 vốn đã nâng cho các lượt đi qua lưới; #217 để tệp này lại cho hàng này. KHÔNG đổi: 32 lần so, ngưỡng ΔE ≤ 3, số đếm phải đúng, không ca nào bị bỏ hay được chạy lại. Hội đồng — đúng nghiệp vụ: chưa chắc, vì không biết thời gian chờ có tính là ngưỡng. Khả thi vận hành: nới (lý do chính là bản mồi, đúng như mong; phụ là thời gian chờ). Khớp đặc tả: không nới. Máy khuyên: tính là KHÔNG nới — thời gian chờ chỉ cho bài đủ giờ chạy trên máy tải nặng, điều bài đo và mức đạt giữ nguyên; nới ngưỡng là đổi mức đạt, ở đây mức đạt không đổi."
+  }
+ ],
+ "analyst_plain": ""
 }

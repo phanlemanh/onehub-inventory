@@ -151,6 +151,13 @@ Panel đề xuất (E7j), mỗi thành viên giữ nguyên bất đồng:
 
 ## Known limits
 
+Người đọc sạch lần ba (trên 40035751) nêu các chỗ phép đo hẹp hơn lời, không câu nào sai trên cây; chỗ (a) đã siết ở 3e9fa5b4 (danh sách chuyển phải mang đúng chữ dòng của main, bản phá lop-viet-de), chỗ (b) là mục ngoài hợp đồng «tệp khoảng tính là đã neo» ở dưới:
+- (c) AC-3 «còn xanh trên cây»: phép nặng chỉ được liệt kê, không phép nào của hồ sơ này chạy chúng; làn ghim lại của năm hồ sơ là chỗ chạy thật.
+- (d) AC-3 dòng «Thêm <ngày>»: máy chỉ xem dòng chú thích gần nhất có đúng dạng, không xét ngày và không xét chính dòng ấy viết trước hay sau lần sửa đầu.
+- (e) AC-6 «dừng trước migrate.sh, nói tên biến thiếu»: chỉ đo hành vi ở migrate() của tests/db/helpers.ts; các tệp khác dưới tests/db, tests/support chỉ quét tĩnh dáng ??, ||, :- nên không bắt một chỗ đọc thẳng biến không mặc định hay mặc định viết bằng ? : hay if. Hôm nay mọi chỗ đều qua laneVar.
+- (f) AC-6 vế ba: bài chỉ đọc dòng dạng key: "…" của cấu hình nghiệm thu và định phạm vi bằng bốn chuỗi; ci_db_thu (chạy make ci-db, tự đặt dãy trong ci-thu.sh) nằm ngoài phép đo.
+- (g) Lệnh quét bỏ thư mục của chính hồ sơ này; E9 chỉ đo lớp C1 trong rang/ của hồ sơ, không đo C5, nên một mặc định dãy thêm vào đó không đỏ. Hôm nay các chỗ khớp ở đó chỉ là chuỗi cấy của bản phá.
+
 ## Ngoài hợp đồng
 
 ## Analyst
