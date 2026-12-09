@@ -6,7 +6,9 @@ owner: phanlemanh84@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-09
 design_doc: _acceptance/luoi-cao-het-man-dien-thoai/design.md
 ---
 
