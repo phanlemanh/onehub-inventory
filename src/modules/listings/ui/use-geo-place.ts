@@ -55,6 +55,7 @@ export function useGeoPlace({
   columns,
   view,
   active,
+  openId = null,
 }: {
   tree: readonly GeoNode[] | undefined;
   rows: readonly GridRow[];
@@ -63,15 +64,24 @@ export function useGeoPlace({
   view: GridView | null;
   /** False while a saved view is open: the view keeps the lit entry, and no place is written. */
   active: boolean;
+  /**
+   * The id of the saved view open now, null for none. A pick belongs to the view it was made on: opening another view
+   * drops it, so that view opens its own arrangement (round 4 of IA-3, AC-5).
+   */
+  openId?: string | null;
 }): GeoPlace {
   const { setPick, reopened } = usePlaceChange();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
-  const [state, setState] = useState<Pick<GeoPlace, "picked" | "view"> & { at: number }>({
+  const [state, setState] = useState<
+    Pick<GeoPlace, "picked" | "view"> & { at: number; on: string | null }
+  >({
     picked: 0,
     view: undefined,
     at: reopened,
+    on: openId,
   });
+  const openNow = useRef(openId);
   const latest = useRef(view);
   // The address another entry of the screen is opening: the place is not written back until it has arrived, or the
   // write would cut that navigation short.
@@ -89,11 +99,15 @@ export function useGeoPlace({
       picked: s.picked + 1,
       view: { ...view, filters: filtersWithStatus(view.filters, status) },
       at: reopenedNow.current,
+      on: openNow.current,
     }));
   }, [view]);
   useEffect(() => {
     reopenedNow.current = reopened;
   }, [reopened]);
+  useEffect(() => {
+    openNow.current = openId;
+  }, [openId]);
 
   useEffect(() => {
     if (!tree || !active) return;
@@ -111,6 +125,7 @@ export function useGeoPlace({
           picked: s.picked + 1,
           view: { ...current, filters: { ...withoutStatus(current.filters), ...wanted } },
           at: reopenedNow.current,
+          on: openNow.current,
         }));
         return true;
       }
@@ -126,6 +141,7 @@ export function useGeoPlace({
             picked: s.picked + 1,
             view: { ...current, filters: {} },
             at: reopenedNow.current,
+            on: openNow.current,
           }));
         }
         return false;
@@ -136,6 +152,7 @@ export function useGeoPlace({
         picked: s.picked + 1,
         view: { ...current, filters: { ...withoutPlace(current.filters), ...geo } },
         at: reopenedNow.current,
+        on: openNow.current,
       }));
       return true;
     });
@@ -165,13 +182,14 @@ export function useGeoPlace({
       picked: s.picked + 1,
       view: { ...current, filters: filtersWithStatus(current.filters, status) },
       at: reopenedNow.current,
+      on: openNow.current,
     }));
   }, []);
 
   return {
     pickStatus,
     picked: state.picked,
-    view: state.at === reopened ? state.view : undefined,
+    view: state.at === reopened && state.on === openId ? state.view : undefined,
     place,
     held,
   };

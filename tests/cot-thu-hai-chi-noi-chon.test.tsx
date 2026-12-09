@@ -137,6 +137,11 @@ function assertViewKept(status: string, open: GridView, after: GridView | undefi
     throw new Error(`chip ${status} dropped the open view`);
 }
 
+/** AC-5 (round 4): a saved view opened from the «Góc nhìn» button opens its own arrangement, no pick of another view. */
+function assertOpensOwnView(id: string, carried: GridView | undefined): void {
+  if (carried !== undefined) throw new Error(`saved view ${id} opened with another view's pick`);
+}
+
 describe("status strip", () => {
   const CASES: [string, ColumnFilters, string | null][] = [
     ["no status filter", {}, ALL],
@@ -208,6 +213,38 @@ describe("status strip", () => {
     assertViewKept(ALL, open, result.current.view);
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("a chip taken on saved view A does not follow the user into saved view B", () => {
+    // Round 4, in-contract finding (AC-5): B opened with A's arrangement and the chip's status, marked «đã đổi».
+    const a: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
+    const b: GridView = {
+      filters: { "Listing.listPrice": ">5000000000" },
+      sort: [{ field: "Listing.listPrice", direction: "asc" }],
+      grouped: true,
+      hidden: [],
+    };
+    const { result, rerender } = renderHook(
+      ({ view, openId }: { view: GridView; openId: string }) =>
+        useGeoPlace({ tree: undefined, rows: [], columns: [], view, active: false, openId }),
+      { initialProps: { view: a, openId: "A" } },
+    );
+    act(() => result.current.pickStatus("Active"));
+    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
+    rerender({ view: b, openId: "B" });
+    assertOpensOwnView("B", result.current.view);
+  });
+
+  it("the view check fails when a pick of another view is carried over", () => {
+    expect(() => assertOpensOwnView("B", undefined)).not.toThrow();
+    expect(() =>
+      assertOpensOwnView("B", {
+        filters: { [STATUS]: ["Active"] },
+        sort: [],
+        grouped: false,
+        hidden: [],
+      }),
+    ).toThrow("saved view B opened with another view's pick");
   });
 
   it("a chip pressed before the grid has reported its arrangement is taken once it has", () => {

@@ -284,7 +284,14 @@ export function InventoryGrid({
     [columns],
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
-  const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  const geo = useGeoPlace({
+    tree: geoTree,
+    rows,
+    columns,
+    view,
+    active: !openView,
+    openId: openView?.id ?? null,
+  });
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
   const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
