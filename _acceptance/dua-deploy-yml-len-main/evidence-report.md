@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 808af8c561772a5926a525f82fd346a9b9200303
+verified_commit: 2b03cc38b4388f26f569e9539de3a050bd64a831
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -149,3 +149,7 @@ Round 1: mọi eval (E1, E2, E3, E3b, E4, E5, E7, E6, E6b, E6c) đều xanh; kh�
 ### Re-pin lần 1 — 2026-11-28, do gộp main c55415fe (PR #133) vào nhánh VP10; thước E4 hồ sơ deploy (2efc5370); bài 3g chụp ra thư mục chạy (1cb3073b) — G-2811-45/51
 run_id: repin-20261128T015659Z-62110
 sha: 808af8c561772a5926a525f82fd346a9b9200303 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng
+
+### Re-pin lần 2 — 2026-12-09, do PR #259: deploy.yml gains SUPABASE_URL and PHOTO_STORE_KEY; runbook sign mark moved to cea25104 (G-0912-32)
+run_id: repin-20261209T092241Z-71964
+sha: 2b03cc38b4388f26f569e9539de3a050bd64a831 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -1,0 +1,10 @@
+# red direction (E2): this round's tests/them-can-tren-luoi.test.ts run on main 701f309a, the source before the fix
+ × tests/them-can-tren-luoi.test.ts > draft seed > draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row 5ms
+   → draft seed word: not English: expected 'ma' to be 'code' // Object.is equality
+ × tests/them-can-tren-luoi.test.ts > draft seed > an old link with the Vietnamese code word opens the unit search, not a draft seed 1ms
+   → draft address: rewritten as an old link: expected URLSearchParams { 'them' => '1', 'unit' => '12A-05' } to be null
+ × tests/them-can-tren-luoi.test.ts > draft seed > the 12b prototype reads its role from the role word, and the old role word does nothing 1ms
+   → prototype: role word not read: expected 'dau-chu' to be 'dau-khach' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 52 skipped (55)
+exit=1

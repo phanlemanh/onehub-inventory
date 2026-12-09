@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[3]
 DEPLOY = ROOT / ".github/workflows/deploy.yml"
 RELEASE = ROOT / ".github/workflows/release.yml"
 RUNBOOK = ROOT / "docs/van-hanh/README.md"
-# Commit that signed dat-khoa-mot-lenh (Gate 2, 2026-11-22): the runbook block as it was signed.
-SIGNED_AT = "182ca5b3"
+# The runbook block as signed: dat-khoa-mot-lenh Gate 2 (2026-11-22) at 182ca5b3, moved to cea25104 (decision 0064,
+# two names for the photo store, 4 lines) by G-0912-32 on 2026-12-09 — see sua-sau-ky.md.
+SIGNED_AT = "cea25104"
 REPO = "phanlemanh/onehub-inventory"
 OWNER_LOGIN = "phanlemanh"
 ALLOWED_OUTSIDE_RECORD = {".github/workflows/deploy.yml"}
