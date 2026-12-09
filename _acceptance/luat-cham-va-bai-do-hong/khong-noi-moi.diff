@@ -258,6 +258,40 @@ index bedfd50b..3df72430 100755
         echo "vendor folders untouched" ;;
    *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
  esac
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
+index 70410663..48eaee29 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
++++ b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
+@@ -12,9 +12,9 @@ evals:
+     layer: backend-effect
+     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
+     expected: >-
+-      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 5/5 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
++      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 6/6 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
+       đúng, chữ đã dán không hiện (…)», «ok tty-doi-co — terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler:
+-      5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
++      6/6 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
+       đứng nguyên một dòng → «câu hỏi không còn trên màn: <tên>» (bản phá pha-thu-tu-cu, pha-thu-tu-cu-doi-co của E1t);
+       câu hỏi lệch thứ tự → «câu hỏi sai thứ tự: <tên>» (pha-sai-thu-tu); đổi cỡ không làm readline vẽ lại → «đổi cỡ không
+       làm readline vẽ lại dòng nhập — ca không đo gì» (pha-khong-doi-co); byte có chuỗi điều khiển mô hình màn không biết →
+@@ -33,7 +33,7 @@ evals:
+       khi chuỗi pooler được mã hoá. Chiều đỏ: «chữ đã dán hiện ra màn: <tên>» (bản phá pha-hien-chu), «khoá nhận sai:
+       <tên>» (pha-nhan-sai; pha-bo-ma-hoa đỏ «khoá nhận sai: MIGRATE_DATABASE_URL»), «khoá sinh sai: <tên>» (pha-sinh-sai
+       đỏ «khoá sinh sai: AUTH_SECRET»), «lệnh không xong: exit <n>», «lệnh treo: trả
+-      lời <k>/5 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
++      lời <k>/6 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
+       trước khi chạy lệnh nào).
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E3
+@@ -43,7 +43,7 @@ evals:
+     layer: backend-effect
+     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
+     expected: >-
+-      exit 0; in «ok khong-tty — ống dẫn: 5 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
++      exit 0; in «ok khong-tty — ống dẫn: 6 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
+       không hỏi: <tên>», «câu hỏi ra luồng ra: <tên>» (bản phá pha-hoi-ra-luong-ra), «khoá nhận sai: <tên>» — bản phá pha-thieu-dong của E1t (bỏ dòng đầu, mọi câu trả lời lệch một
+       câu) đỏ «khoá nhận sai: VERCEL_TOKEN».
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
 new file mode 100644
 index 00000000..669b4e7d
@@ -267,10 +301,66 @@ index 00000000..669b4e7d
 +goc 81bc090ced2419afe21cc45fe43c98b45bb088e1
 +dinh 290aa90877e176295ed9cf92cf6f5f51a692b6c3
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
-index 7dcb46aa..94137bce 100644
+index 7dcb46aa..6ae8825e 100644
 --- a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
 +++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
-@@ -102,8 +102,9 @@ const resizeAnswers = () => {
+@@ -9,7 +9,7 @@
+ // Each case prints `ok <case> — …` or `DO <case>: …`; the last line is `kiem: <n>/<m> ca đạt` (exit 0 only when all
+ // pass). Exit 2 when the measure cannot run here.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { dirname, join, relative, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+@@ -29,6 +29,9 @@ const QUESTIONS = [
+   ["MIGRATE_DATABASE_URL", "staging · MIGRATE_DATABASE_URL (chuỗi Session pooler; để trống thì giữ): "],
+   ["mật khẩu", "staging · mật khẩu vai chủ Supabase: "],
+   ["RESEND_API_KEY", "staging · RESEND_API_KEY (để trống thì giữ): "],
++  // Asked since main cea25104 (2026-12-05, photo store key), after the PR this record measures: the base of the PR
++  // does not ask it, so the control case on the old code leaves it out (QUESTIONS_SINCE below).
++  ["PHOTO_STORE_KEY", "staging · PHOTO_STORE_KEY («Secret key» của kho ảnh Supabase; để trống thì giữ): "],
+   [
+     "VERCEL_AUTOMATION_BYPASS_SECRET",
+     "staging · VERCEL_AUTOMATION_BYPASS_SECRET (tuỳ chọn; để trống thì bỏ qua): ",
+@@ -38,13 +41,26 @@ const QUESTIONS = [
+ // Split so the repo's secret scan (tests/khong-khoa-bi-mat.test.ts) does not read it as a real connection string.
+ const POOLER = "postgresql" + "://postgres.thu0000:[YOUR-PASSWORD]" + "@aws-0-thu.pooler.supabase.com:5432/postgres";
+ const PASSWORD = "mk@thu#0005";
+-const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", "khoa-thu-0006"];
++// Plainly a test value: the prefix the command asks for, then «test_000», too short for the secret scan's pattern.
++const PHOTO_KEY = "sb_secret_test_000";
++const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", PHOTO_KEY, "khoa-thu-0006"];
+ const EXPECTED = {
+   VERCEL_TOKEN: "khoa-thu-0001",
+   MIGRATE_DATABASE_URL: POOLER.replace("[YOUR-PASSWORD]", encodeURIComponent(PASSWORD)),
+   RESEND_API_KEY: "re_khoa-thu-0004",
++  PHOTO_STORE_KEY: PHOTO_KEY,
+   VERCEL_AUTOMATION_BYPASS_SECRET: "khoa-thu-0006",
+ };
++const QUESTIONS_SINCE = ["PHOTO_STORE_KEY"];
++/** The questions, answers and keys of one version of the command: the current one, or the PR's base (`base`). */
++function questionSet(base = false) {
++  const keep = QUESTIONS.map((q, i) => i).filter((i) => !base || !QUESTIONS_SINCE.includes(QUESTIONS[i][0]));
++  return {
++    questions: keep.map((i) => QUESTIONS[i]),
++    answers: keep.map((i) => ANSWERS[i]),
++    expected: Object.fromEntries(Object.entries(EXPECTED).filter(([k]) => !base || !QUESTIONS_SINCE.includes(k))),
++  };
++}
+ const REDRAW = "\x1b[1G\x1b[0J"; // readline's redraw of the input line: cursor to column 1, clear to the end of the screen
+ const GENERATED = { AUTH_SECRET: /^[A-Za-z0-9_-]{64}$/, LOGIN_DB_PASSWORD: /^[A-Za-z0-9]{40}$/ };
+
+@@ -92,7 +108,7 @@ function ghLog(log) {
+ }
+
+ // ---- runs --------------------------------------------------------------------------------------------------------
+-const plainAnswers = () => QUESTIONS.map(([, q], i) => ({ after: q.trimEnd(), send: ANSWERS[i] }));
++const plainAnswers = (set = questionSet()) => set.questions.map(([, q], i) => ({ after: q.trimEnd(), send: set.answers[i] }));
+ // A person on an 80-column terminal pastes half the pooler string, drags the window to 60 columns (the command gets
+ // SIGWINCH and readline redraws the input line), pastes the rest and presses Enter.
+ const resizeAnswers = () => {
+@@ -102,8 +118,9 @@ const resizeAnswers = () => {
    return a;
  };
 
@@ -282,7 +372,7 @@ index 7dcb46aa..94137bce 100644
  let planCarriesEnv = false;
 
  /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
-@@ -111,19 +112,20 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
+@@ -111,19 +128,22 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
    const log = join(RUN, `${name}.gh.log`);
    const raw = join(RUN, `${name}.tty`);
    const plan = join(RUN, `${name}.plan.json`);
@@ -293,7 +383,9 @@ index 7dcb46aa..94137bce 100644
        cmd,
        cwd: ROOT,
 -      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
-+      ...(planCarriesEnv ? { env } : {}),
++      // The break writes the environment's names with every value masked but the bait's: what it must show is that the
++      // environment reaches the disk, and the grader's PATH, HOME or user name never does (rule L4).
++      ...(planCarriesEnv ? { env: Object.fromEntries(Object.keys(env).map((k) => [k, env[k] === BAIT ? BAIT : "<che>"])) } : {}),
        timeout: 60,
        cols,
        answers,
@@ -305,7 +397,44 @@ index 7dcb46aa..94137bce 100644
    if (r.status !== 0) cannot(`pty.py thoát ${r.status}: ${(r.stderr || "").trim().split("\n").pop()}`);
    const meta = JSON.parse(r.stdout.trim().split("\n").pop());
    const buf = readFileSync(raw);
-@@ -201,15 +203,21 @@ function checkPipe(run) {
+@@ -154,28 +174,28 @@ function onPipe(name, answers, cmd = viaMake) {
+ }
+
+ // ---- checks (each returns the red lines, empty when green) -------------------------------------------------------
+-function secretsWrong(secrets) {
++function secretsWrong(secrets, expected = EXPECTED) {
+   const bad = [];
+-  for (const [k, v] of Object.entries(EXPECTED)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
++  for (const [k, v] of Object.entries(expected)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
+   for (const [k, re] of Object.entries(GENERATED)) if (!re.test(secrets[k] ?? "")) bad.push(`khoá sinh sai: ${k}`);
+   return bad;
+ }
+
+ /** AC-1 + AC-2 on the terminal. */
+-function checkTerminal(run) {
++function checkTerminal(run, set = questionSet()) {
+   const bad = [];
+   let at = -1;
+-  for (const [name, q] of QUESTIONS) {
++  for (const [name, q] of set.questions) {
+     const i = run.screen.findIndex((l, k) => k > at && l === q.trimEnd());
+     if (i >= 0) at = i;
+     else if (run.screen.includes(q.trimEnd())) bad.push(`câu hỏi sai thứ tự: ${name}`);
+     else bad.push(`câu hỏi không còn trên màn: ${name}`);
+   }
+-  ANSWERS.forEach((a, i) => {
+-    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${QUESTIONS[i][0]}`);
++  set.answers.forEach((a, i) => {
++    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${set.questions[i][0]}`);
+   });
+-  bad.push(...secretsWrong(run.secrets));
+-  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${QUESTIONS.length} câu`);
++  bad.push(...secretsWrong(run.secrets, set.expected));
++  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${set.questions.length} câu`);
+   if (run.exit !== 0 || !run.screen.includes("dat-khoa staging: xong")) bad.push(`lệnh không xong: exit ${run.exit}`);
+   return bad;
+ }
+@@ -201,15 +221,21 @@ function checkPipe(run) {
  }
 
  // ---- versions of the source under test ---------------------------------------------------------------------------
@@ -333,7 +462,54 @@ index 7dcb46aa..94137bce 100644
  function oldSource() {
    const p = join(RUN, "ban-cu", "dat-khoa.mjs");
    mkdirSync(dirname(p), { recursive: true });
-@@ -323,12 +331,18 @@ function selfTest() {
+@@ -224,6 +250,8 @@ function broken(name, from, to) {
+   const p = join(RUN, name, "dat-khoa.mjs");
+   mkdirSync(dirname(p), { recursive: true });
+   writeFileSync(p, src.split(from).join(to));
++  // The source imports sibling modules (./kiem-nhanh.mjs since main cea25104); the copy needs them beside it.
++  for (const [, f] of src.matchAll(/from "\.\/([^"]+)"/g)) copyFileSync(join(dirname(SOURCE), f), join(dirname(p), f));
+   return p;
+ }
+
+@@ -258,16 +286,17 @@ function main() {
+   report(
+     "tty-doi-co",
+     checkResize(r),
+-    "terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: 5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng",
++    `terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: ${QUESTIONS.length}/${QUESTIONS.length} câu hỏi vẫn còn trên màn, khoá nhận đúng`,
+   );
+   const p = onPipe("khong-tty", ANSWERS);
+   report("khong-tty", checkPipe(p), `ống dẫn: ${QUESTIONS.length} câu hỏi, đọc từng dòng, khoá nhận đúng`);
+-  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()));
+-  const { red: oldRed, lost } = judgeOld(checkTerminal(old));
++  const base = questionSet(true);
++  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()), { answers: plainAnswers(base) });
++  const { red: oldRed, lost } = judgeOld(checkTerminal(old, base), base);
+   report(
+     "ban-cu-mat-cau-hoi",
+     oldRed,
+-    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${QUESTIONS.length} câu hỏi bị xoá khỏi màn`,
++    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${base.questions.length} câu hỏi bị xoá khỏi màn`,
+   );
+   report("gh-gia", [], "gh trên PATH là bản giả của phép đo; không lệnh nào chạm GitHub");
+ }
+@@ -276,12 +305,12 @@ function main() {
+  * Control case (AC-4 b): the old code must lose every question AND have really run to the end (every answer taken,
+  * keys right, exit 0) — a run that broke before asking anything also leaves no question on the screen.
+  */
+-function judgeOld(errs) {
++function judgeOld(errs, set = questionSet(true)) {
+   const lost = errs.filter((l) => l.startsWith("câu hỏi không còn trên màn"));
+   const notRun = errs.filter((l) => !l.startsWith("câu hỏi không còn trên màn") && !l.startsWith("câu hỏi sai thứ tự"));
+   if (notRun.length) return { red: [`bản trước PR không chạy trọn: ${notRun[0]}`], lost };
+-  if (lost.length !== QUESTIONS.length)
+-    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${QUESTIONS.length})`], lost };
++  if (lost.length !== set.questions.length)
++    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${set.questions.length})`], lost };
+   return { red: [], lost };
+ }
+
+@@ -323,12 +352,25 @@ function selfTest() {
    const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
    const dropBreakPlan = () => rmSync(breakPlan, { force: true });
    process.once("exit", dropBreakPlan);
@@ -345,13 +521,30 @@ index 7dcb46aa..94137bce 100644
      planCarriesEnv = true;
      onTerminal("pha-plan-mang-env", viaMake);
      planCarriesEnv = false;
+-    expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
 +    process.env = realEnv;
-     expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
++    // One case, two halves: the bait reaches the disk through the real line, and (rule L4) the break's own file holds the
++    // bait and masked values only, never a value of the grader's machine.
++    const written = JSON.parse(readFileSync(breakPlan, "utf8")).env ?? {};
++    const real = Object.keys(written).filter((k) => written[k] !== BAIT && written[k] !== "<che>");
++    if (real.length) {
++      cases.push(false);
++      console.log(`DO pha-plan-mang-env: giá trị thật của máy ra đĩa: ${real.join(", ")}`);
++    } else expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
    } finally {
 +    process.env = realEnv;
      planCarriesEnv = false;
      dropBreakPlan();
    }
+@@ -392,7 +434,7 @@ function selfTest() {
+   writeFileSync(stopped, `process.exit(3);\n${readFileSync(oldSource(), "utf8")}`);
+   expect(
+     "pha-ban-cu-khong-chay",
+-    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped)))).red,
++    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped), { answers: plainAnswers(questionSet(true)) }), questionSet(true))).red,
+     "bản trước PR không chạy trọn",
+   );
+   expect(
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
 index 33ee6055..a8b8f664 100644
 --- a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
