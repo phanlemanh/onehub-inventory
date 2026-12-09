@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/english-query-words-12b/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-09
@@ -53,3 +53,7 @@ bài kiểm} × địa chỉ {mới tiếng Anh · cũ tiếng Việt}. Đo ở 
 - Không thêm bước CI.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-1: phép dò từ khoá cũ trên mã (E3) mới chứng được là bắt lỗi ở một kiểu đọc; kiểu đọc qua thuộc tính chưa có ca chứng đỏ.
+  - Ngoài-2: phép dò ấy chưa có ma trận hai kiểu đọc × chín từ viết trước, nên từ khoá cũ ở ô chưa thử có thể lọt mà phép dò không báo.

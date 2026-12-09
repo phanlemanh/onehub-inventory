@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 50dcdae0bc8a994c95e9ca944a1a6ed6d1693662
-human_signoff:
+human_signoff: Manh Phan 2026-12-09
 ---
 
 # Evidence Report: english-query-words-12b
