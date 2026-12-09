@@ -5,7 +5,7 @@ slug: nang-kit-3-7-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: docs/superpowers/specs/2026-12-09-nang-kit-3-7-0-design.md
