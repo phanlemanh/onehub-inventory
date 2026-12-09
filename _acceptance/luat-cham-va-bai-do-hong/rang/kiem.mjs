@@ -519,7 +519,7 @@ function c4() {
 }
 
 // ── --pha · the red direction of E1, E2, E6, E7, E8 on copies ─────────────────────────
-// Each break is applied to a fresh copy of HEAD and committed there (the range's head is the copy's HEAD); the mode
+// Each break is applied to a fresh copy of HEAD and committed there, and khoang.txt pinned to it; the mode
 // must exit 1 with its pinned message. E3, E4, E9 carry their own breaks (planted shapes, hard-coded count, after-tip).
 function pha() {
   const trang = (c) => gitOut(["ls-files", "wiki/decisions"], c).split("\n").find((f) => /\/\d+-luat-cham-bai-do\.md$/.test(f));
@@ -547,6 +547,13 @@ function pha() {
     const c = banChep("HEAD");
     phaFn(c);
     commitTam(c, `break ${ten}`);
+    // The break is the last change of the copy's PR: khoang.txt names it as the tip, as the real range names the branch
+    // head (a fixed «dinh» would leave the break outside the range). The case that breaks khoang.txt itself keeps its own.
+    if (ten !== "khoang-dinh-trong") {
+      const kp = join(c, "_acceptance", SLUG, "rang", "khoang.txt");
+      writeFileSync(kp, readFileSync(kp, "utf8").replace(/^dinh.*$/m, `dinh ${gitOut(["rev-parse", "HEAD"], c).trim()}`));
+      commitTam(c, `pin the break ${ten}`);
+    }
     // A case run twice must be red both times: the second run sees whatever the first one wrote.
     let r;
     for (let i = 0; i < lan; i++) r = chayO(c, args);
