@@ -12,6 +12,7 @@ import {
 
 import type { InventoryData } from "./inventory-data";
 import { currentSession } from "@/modules/identity/server";
+import { myRevealsToday } from "@/modules/contacts/server";
 import type { Role } from "@/generated/ontology";
 import { noReveals, readToday, type RevealsReader, type TodayData } from "./today-read";
 import { readInventory } from "./inventory-read";
@@ -263,7 +264,13 @@ export type MyToday =
 export async function myToday(): Promise<MyToday> {
   try {
     const roles = (await currentSession())?.roles ?? [];
-    return await todayThrough(await sessionDoor("viewListings"), withCompany, roles, new Date());
+    return await todayThrough(
+      await sessionDoor("viewListings"),
+      withCompany,
+      roles,
+      new Date(),
+      myRevealsToday,
+    );
   } catch (err) {
     console.error("[hom-nay] không đọc được:", err instanceof Error ? err.message : "không rõ");
     return { kind: "unreadable" };

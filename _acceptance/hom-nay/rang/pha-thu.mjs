@@ -17,8 +17,12 @@ const FAMILY = "design/patterns/trang-chu.md";
 const SCREEN = "src/modules/workspace/ui/today-screen.tsx";
 const FOOTER = "src/modules/listings/ui/record-parts/call-footer.tsx";
 const PHONE = "src/modules/workspace/ui/today-phone.tsx";
+const MARKS = "db/migrations/031_dau_mo_so_hom_nay.sql";
 
-/** One break: file, exact snippet (must occur once), its replacement, the group and case to run, the pinned message. */
+/**
+ * One break: file, exact snippet (must occur once), its replacement, optionally a second snippet of the same file (`them`),
+ * the group and case to run, the pinned message.
+ */
 const BAI = [
   {
     ten: "pha-thu-bo-xac-nhan",
@@ -96,15 +100,68 @@ const BAI = [
     ca: "khe-day-48-o",
     ghim: "khe-day-48-o: căn không Đang bán có nút",
   },
-  { ten: "pha-thu-vet-nguoi-khac", cho: "Task 11", ghim: "da-mo-so-5-o: vết người khác hiện dấu" },
-  { ten: "pha-thu-vet-utc", cho: "Task 11", ghim: "da-mo-so-5-o: ranh giới lịch VN" },
+  {
+    ten: "pha-thu-vet-nguoi-khac",
+    tep: MARKS,
+    tu: "     and r.user_id = identity.session_user_id()\n",
+    thanh: "",
+    nhom: "db",
+    ca: "da-mo-so-5-o",
+    ghim: "da-mo-so-5-o: vết người khác hiện dấu",
+  },
+  {
+    ten: "pha-thu-vet-utc",
+    tep: MARKS,
+    tu: "(r.revealed_at at time zone 'Asia/Ho_Chi_Minh')::date = (now() at time zone 'Asia/Ho_Chi_Minh')::date",
+    thanh: "(r.revealed_at at time zone 'UTC')::date = (now() at time zone 'UTC')::date",
+    nhom: "db",
+    ca: "da-mo-so-5-o",
+    ghim: "da-mo-so-5-o: ranh giới lịch VN",
+  },
   { ten: "pha-thu-hai-dinh-nghia", cho: "Task 8", ghim: "hang-tuoi-khop-khung: lệch số đếm của khung" },
   {
     ten: "pha-thu-pham-vi-tu-trinh-duyet",
     cho: "Task 8",
     ghim: "pham-vi-chi-nguoi-phien: tham số đổi được phạm vi",
   },
-  { ten: "pha-thu-vet-khong-loc-san", cho: "Task 11", ghim: "da-mo-so-5-o: vết sàn khác hiện dấu" },
+  // Two layers keep a company's marks to itself: the function's filter and 022's read policy on the table, which binds
+  // the function's owner too. The break takes both away, so the case shows it catches a leak once nothing holds it.
+  // G-0912-76 (3): the table given whole to the API role by mistake — the marks are no longer read through the function
+  // only, and the isolation suite says so.
+  {
+    ten: "pha-thu-vet-cap-ca-bang",
+    tep: MARKS,
+    tu: "revoke create on schema app from quy_hang_identity;\n",
+    thanh:
+      "revoke create on schema app from quy_hang_identity;\n" +
+      "grant select on owner_phone_reveals to quy_hang_app;\n",
+    nhom: "cach-ly",
+    ca: "dau-mo-so-hom-nay",
+    ghim: "HỎNG dau-mo-so-hom-nay: câu chạy được",
+  },
+  // The function asks the table of permissions like the other privileged functions: without it, one with no viewListings
+  // in the company (one who left it) still gets their marks there.
+  {
+    ten: "pha-thu-vet-khong-hoi-bang",
+    tep: MARKS,
+    tu: "     and app.allowed('viewListings') is not null\n",
+    thanh: "",
+    nhom: "cach-ly",
+    ca: "dau-mo-so-hom-nay",
+    ghim: "HỎNG dau-mo-so-hom-nay: người ngoài sàn A thấy",
+  },
+  {
+    ten: "pha-thu-vet-khong-loc-san",
+    tep: MARKS,
+    tu: "create function app.my_reveals_today(listing_ids uuid[])",
+    thanh:
+      "alter policy owner_phone_reveals_read on owner_phone_reveals using (true);\n" +
+      "create function app.my_reveals_today(listing_ids uuid[])",
+    them: { tu: "   where r.company_id = app.current_company_id()\n     and ", thanh: "   where " },
+    nhom: "db",
+    ca: "da-mo-so-5-o",
+    ghim: "da-mo-so-5-o: vết sàn khác hiện dấu",
+  },
   {
     ten: "pha-thu-dau-kem-ten",
     tep: READ,
@@ -160,7 +217,9 @@ function run(bai) {
   };
   process.once("SIGINT", restore);
   try {
-    writeFileSync(path, broken(original, bai));
+    // `them`: a second snippet of the same file, for a break that must take away two layers at once.
+    const once = broken(original, bai);
+    writeFileSync(path, bai.them ? broken(once, bai.them) : once);
     const r = spawnSync("bash", [CHAY, bai.nhom, "-t", bai.ca], { cwd: ROOT, encoding: "utf8" });
     const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
     if (r.status === 0) return { ok: false, why: "ca vẫn xanh trên bản phá" };

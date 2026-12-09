@@ -1,11 +1,12 @@
-// Row 14 (hom-nay): the Today read on a real Postgres, through the shared door and withCompany (AC-2, AC-12; AC-11 is
-// added by Task 11). Test data only: names «[Tên]», numbers 0900 000 0xx.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+// Row 14 (hom-nay): the Today read on a real Postgres, through the shared door and withCompany (AC-2, AC-12), with the
+// viewer's own reveal marks of today (AC-11, migration 031). Test data only: names «[Tên]», numbers 0900 000 0xx.
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OpenedDoor } from "@/modules/identity/action-door";
 import { withCompany } from "@/modules/identity/with-company";
 import type { Role } from "@/generated/ontology";
 import { todayThrough } from "@/modules/listings/server";
+import { myRevealsToday } from "@/modules/contacts/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { seedSampleInventory } from "./can-mau";
@@ -192,5 +193,123 @@ describe("Today read (row 14)", () => {
     const text = JSON.stringify(r.data);
     expect(text.includes(OWNER_NAME), "dau-khong-mang-so: có tên hay số chủ nhà").toBe(false);
     expect(text.includes(OWNER_PHONE), "dau-khong-mang-so: có tên hay số chủ nhà").toBe(false);
+  });
+});
+
+describe("Reveal marks of today on Today (row 14, AC-11)", () => {
+  /** LA's Today with its reveal marks, read as the app reads it. */
+  async function readA() {
+    const r = await todayThrough(
+      doorOf(w.id.LA, w.A),
+      withCompany,
+      ["ListAgent"],
+      NOW,
+      myRevealsToday,
+    );
+    if (r.kind !== "ready") throw new Error(`không đọc được (${r.kind})`);
+    return r.data.queue;
+  }
+
+  let seq = 0;
+
+  /** One mark for `listing` of `company`, by `user`, at the instant the SQL `at` gives; a contact of that company. */
+  async function mark(company: string, listing: string, user: string, at: string): Promise<void> {
+    const o = w.db.owner;
+    const contact = (
+      await o.query<{ id: string }>(
+        `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by)
+         values ($1, '[Tên] Chủ vết', '{Seller}', $2, $2, $3) returning id`,
+        // The contact is made by a member of its company (contacts_owner_member); the mark keeps `user`.
+        [
+          company,
+          `09000001${String((seq += 1) % 100).padStart(2, "0")}`,
+          company === w.A ? w.id.LA : lb,
+        ],
+      )
+    ).rows[0]!.id;
+    await o.query(
+      `insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id, revealed_at)
+       values ($1, $2, $3, $4, ${at})`,
+      [company, listing, contact, user],
+    );
+  }
+
+  /** The start of today on the Vietnam calendar, as SQL. */
+  const VN_TODAY =
+    "(date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh')";
+
+  beforeEach(async () => {
+    await w.db.owner.query("delete from owner_phone_reveals where company_id in ($1, $2)", [
+      w.A,
+      w.B,
+    ]);
+    await w.db.owner.query(
+      "delete from contacts where company_id in ($1, $2) and full_name = '[Tên] Chủ vết'",
+      [w.A, w.B],
+    );
+  });
+
+  it("da-mo-so-5-o", async () => {
+    const ids = (await readA()).items.map((i) => i.listing.id);
+    expect(ids.length, "da-mo-so-5-o: LA có ít nhất bốn căn nên gọi").toBeGreaterThanOrEqual(4);
+    const [none, mine, yesterday, other] = ids as [string, string, string, string];
+    // The two marks either side of midnight on the Vietnam calendar: 00:00 today counts, 23:59 yesterday does not, at
+    // whatever hour the test runs (a day counted in UTC gets one of the two wrong).
+    await mark(w.A, mine, w.id.LA, VN_TODAY);
+    await mark(w.A, yesterday, w.id.LA, `${VN_TODAY} - interval '1 minute'`);
+    await mark(w.A, other, w.id.TL, "now()");
+    // The fifth cell: LA's own mark in company B, on a listing of B, asked for from a session in A.
+    const crossed = (
+      await w.db.owner.query<{ id: string }>(
+        "select id from listings where company_id = $1 and list_agent_user_id = $2 limit 1",
+        [w.B, lb],
+      )
+    ).rows[0]!.id;
+    await mark(w.B, crossed, w.id.LA, "now()");
+    const cells = [none, mine, yesterday, other, crossed];
+    expect(cells).toHaveLength(5);
+    const queue = await readA();
+    const at = (id: string) => queue.items.find((i) => i.listing.id === id)?.revealedAt ?? null;
+    expect(at(none), "da-mo-so-5-o: căn chưa mở số mang dấu").toBeNull();
+    expect(at(mine), "da-mo-so-5-o: ranh giới lịch VN — 00:00 hôm nay không tính").not.toBeNull();
+    expect(at(yesterday), "da-mo-so-5-o: ranh giới lịch VN — 23:59 hôm qua vẫn tính").toBeNull();
+    expect(at(other), "da-mo-so-5-o: vết người khác hiện dấu").toBeNull();
+    expect(
+      queue.items.filter((i) => i.revealedAt !== null).map((i) => i.listing.id),
+      "da-mo-so-5-o: dấu ở căn khác",
+    ).toEqual([mine]);
+    let fromA = -1;
+    await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, async (c) => {
+      fromA = (await myRevealsToday(c, [crossed])).size;
+    });
+    expect(fromA, "da-mo-so-5-o: vết sàn khác hiện dấu").toBe(0);
+    let fromB = -1;
+    await withCompany(w.pool, { userId: lb, companyId: w.B }, async (c) => {
+      fromB = (await myRevealsToday(c, ids)).size;
+    });
+    expect(fromB, "da-mo-so-5-o: vết sàn khác hiện dấu").toBe(0);
+  });
+
+  it("vet-ranh-gioi-lich-vn", async () => {
+    const [before, from] = (await readA()).items.map((i) => i.listing.id) as [string, string];
+    await mark(w.A, before, w.id.LA, `${VN_TODAY} - interval '1 minute'`);
+    await mark(w.A, from, w.id.LA, VN_TODAY);
+    const queue = await readA();
+    const at = (id: string) => queue.items.find((i) => i.listing.id === id)?.revealedAt ?? null;
+    expect(at(before), "vet-ranh-gioi-lich-vn: 23:59 hôm qua giờ VN vẫn tính").toBeNull();
+    expect(at(from), "vet-ranh-gioi-lich-vn: 00:00 hôm nay giờ VN không tính").not.toBeNull();
+  });
+
+  it("thu-tu-chua-mo-so-truoc", async () => {
+    const first = (await readA()).items[0]!.listing.id;
+    await mark(w.A, first, w.id.LA, "now()");
+    const items = (await readA()).items;
+    const marks = items.map((i) => i.revealedAt !== null);
+    expect(marks.at(-1), "thu-tu-chua-mo-so-truoc: căn đã mở số không xuống cuối").toBe(true);
+    expect(
+      marks.indexOf(true),
+      "thu-tu-chua-mo-so-truoc: căn đã mở số đứng trước căn chưa mở",
+    ).toBe(items.length - 1);
+    expect(items.at(-1)!.listing.id).toBe(first);
   });
 });

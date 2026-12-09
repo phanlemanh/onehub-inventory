@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record hom-nay (row 14), one per eval group, run from the repository root. Database cases use lane L's
 # Postgres (batch studio): DB_LANE=l, DB_PORT=5585 unless the caller sets them. Groups are added as the plan's tasks land.
-# Usage: bash _acceptance/hom-nay/rang/chay.sh <luat|db|unit|e2e|axe|e2e-db|pha-thu> [arguments, e.g. -t <case>]
+# Usage: bash _acceptance/hom-nay/rang/chay.sh <luat|db|unit|e2e|axe|e2e-db|cach-ly|pha-thu> [arguments, e.g. -t <case>]
 # Browser groups run on the sample company (no database) and read -t <case> as Playwright's -g <case>.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -31,6 +31,8 @@ case "$group" in
   e2e-db) args=(); while [ "$#" -gt 0 ]; do if [ "$1" = "-t" ]; then args+=(-g "$2"); shift 2; else args+=("$1"); shift; fi; done
     npx playwright test -c playwright.db.config.ts tests/e2e-db/hom-nay.spec.ts --project=360 --project=414 \
       --workers=1 --reporter=list "${args[@]}" ;;
+  # The company isolation suite on the lane's Postgres (case 38, migration 031); -t is not read.
+  cach-ly) CACH_LY_NHAN="l$$" bash db/scripts/cach-ly.sh ;;
   pha-thu) node _acceptance/hom-nay/rang/pha-thu.mjs "$@" ;;
   *) echo "chay.sh: unknown group '$group'" >&2; exit 2 ;;
 esac
