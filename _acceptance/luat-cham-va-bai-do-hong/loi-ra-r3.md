@@ -22,7 +22,7 @@ Lượt 3 chấm trên commit 6340eb62 (nhánh chứa main 701f309a), chấm l�
   câu này ở thẻ trước là «không nới». Lời ấy được ghi vào ô người quyết lúc ký; máy không tự ghi.
 - **8 mục ngoài hợp đồng:** 7 mục máy đề xuất ghi Known limits, 1 mục không sửa (dòng AGENTS.md đi chung gói). Mục nặng
   nhất: bài «mọi lệnh cơ sở dữ liệu tự đặt dãy» nhận cả lệnh có mặc định `${DB_LANE:-…}` trong `_acceptance/config.yaml`.
-  Tệp ấy nằm ngoài ranh giới của dãy, nên mục này đi sang hàng mới.
+  Tệp ấy nằm ngoài ranh giới của dãy (và trong danh sách cấm chạm), nên mục này đi sang hàng mới.
 
 ## 2. Gốc lỗi — cùng họ lần hai
 
@@ -32,22 +32,47 @@ ký, `db/scripts`, `mk/db.mk` và `_acceptance/config.yaml` — tất cả ngoà
 lúc ấy main lại thêm. Sửa gốc thật là một chốt máy chặn dáng mới vào kho, cộng một lần quét lại. Đó đúng là việc của hàng
 mới «Quét lại cả lớp bài đo trên main hiện tại» mà anh đã cho mở.
 
-## 3. Ba lối — cả lối 1 và lối 2 đều cần lượt 4, vượt trần 3
+## 3. Lượt 4 khác lượt 3 ở đâu
+
+Lượt 3 đã thu về 4 hồ sơ, nhưng AC-3 vẫn hứa «đúng cả lớp trên main lúc làm», mà main thì cứ đi tiếp. Lối 1 đổi
+chính lời hứa ấy: **«đúng cả lớp như main ngày 29/11; mọi chỗ main thêm sau ngày ấy đã có tên trong một danh sách, và
+có hàng nhận làm tiếp»**. Lời hứa mới không còn đổi theo main, nên lượt 4 không đỏ lại ở chỗ cũ.
+
+## 4. Danh sách chuyển sang hàng mới — máy sinh
+
+Tệp `chuyen-hang-moi.tsv` của hồ sơ này do máy quét main 701f309a sinh ra, trừ mọi chỗ bảng lớp đã có. Gồm 890 dòng:
+36 tệp mang dáng «rơi sang dãy khác» (C5), và 212 phép kiểu so với nhánh đang chạy (C1, C2) ở 28 hồ sơ. Hàng
+«Quét lại cả lớp bài đo trên main hiện tại» nhận nguyên tệp này làm đầu vào. Known limits của hợp đồng sẽ trỏ tệp,
+không chép con số tay.
+
+## 5. Hai bài cơ sở dữ liệu sửa ngay ở hàng này
+
+G đã nới ranh giới dãy V thêm hai tệp: `tests/db/cach-ly-hai-luot.db.test.ts` và
+`tests/db/migrate-so-thieu.db.test.ts`. Hai bài này mang đúng dáng sự cố «chạy migrate.sh trên cơ sở dữ liệu của dãy
+khác», nên không để chờ hàng mới. Máy đã soát mọi hồ sơ đã ký: **không hồ sơ nào khai hai tệp này** trong phạm vi bài
+đo, nên sửa chúng không làm hồ sơ nào phải ghim lại thêm. Tổng số hồ sơ phải ghim vẫn là **5**.
+
+## 6. Ba lối — lối 1 và lối 2 đều cần lượt 4, vượt trần 3 lượt nên cần lời anh
 
 | Lối | Làm gì | Anh tốn gì |
 |---|---|---|
-| **1 — máy khuyên** | AC-3 và AC-6 đo trên main 29/11 (d14549be, commit bảng lớp ghi). Mọi chỗ main thêm sau ngày ấy chuyển sang hàng mới, có tên trong Known limits. Sửa AC-5 (ii). Hai bài cơ sở dữ liệu mang dáng sự cố: sửa luôn nếu G nới ranh giới thêm 2 tệp, không thì đưa lên đầu hàng mới. | Ký lại Cổng Phạm vi, một lượt 4 (~36 phút), rồi làn ghim 5 hồ sơ. |
-| 2 — thẻ của kit khuyên «chấm thêm một lượt» | Sửa hết 36 tệp và 212 phép ở 28 hồ sơ, không thu phạm vi. | Không vừa một lượt. Phải nới ranh giới rất rộng và ghim lại khoảng 28 hồ sơ, trong khi main tiếp tục thêm. |
+| **1 — máy và G khuyên** | Viết lại AC-3 và AC-6 như mục 3. Đưa danh sách ở mục 4 vào Known limits. Sửa AC-5 (ii) và hai bài cơ sở dữ liệu ở mục 5. | Ký lại Cổng Phạm vi, một lượt 4 (khoảng 36 phút), rồi một lượt ghim lại 5 hồ sơ. |
+| 2 — thẻ của bộ công cụ chấm khuyên «chấm thêm một lượt» | Sửa hết 36 tệp và 212 phép ở 28 hồ sơ, không thu phạm vi. | Không vừa một lượt. Phải nới ranh giới rất rộng và ghim lại khoảng 28 hồ sơ, trong khi main tiếp tục thêm. |
 | 3 | Dừng vòng, giữ nhánh và hồ sơ. | Trang luật chấm và dòng AGENTS.md chưa vào kho. |
 
-**Vì sao máy khuyên khác thẻ của kit:** kit đọc «mỗi lượt hỏng một chỗ khác» và cho rằng vòng đang tiến. Hai lượt cuối đều
-hỏng ở AC-3, cùng một gốc; một lượt nữa mà không thu phạm vi sẽ lại đỏ ở đúng chỗ ấy.
+**Vì sao máy khuyên khác thẻ của bộ công cụ chấm:** thẻ đọc «mỗi lượt hỏng một chỗ khác» và cho rằng vòng đang tiến.
+Thật ra hai lượt cuối hỏng cùng một chỗ là AC-3, nên chấm thêm mà không thu phạm vi sẽ lại đỏ ở đó.
+
+**Trước khi xin lượt 4** (luật «đỏ hai lần cùng họ thì chứng gốc trước»), máy làm hai việc và gửi G kết quả:
+- một người đọc ngữ cảnh sạch đọc AC-3, AC-6 bản mới trên đúng commit sẽ chấm, và phải kết luận «không còn câu nào sai
+  trên cây»;
+- phép E3 phá thử: cấy một dáng mới không có trong bảng lẫn danh sách chuyển, và E3 phải đỏ.
 
 ## Dòng trả lời
 
-Máy khuyên: lối 1 · nới ranh giới 2 tệp.
+Máy và G khuyên: lối 1. Câu «30 s lên 60 s có phải nới không» của hội đồng được ghi theo lời anh lúc ký Cổng Bằng
+chứng.
 
 ```text
 Lối ra: ___   (1 · 2 · 3)
-Hai bài CSDL mang dáng sự cố: ___   (sửa ở hàng này, G nới ranh giới 2 tệp · đưa lên đầu hàng mới)
 ```
