@@ -45,7 +45,12 @@ function assertEdgeFolds(point: { x: number; y: number }, stateAfter: string | n
     );
 }
 
-/** AC-8, L2: the frame the hover draws around the fold is the fold's own box, within 1 px on every side. */
+/**
+ * AC-8, L2: the frame the hover draws around the fold is the box it stands for, within 1 px on every side. Interim,
+ * waiting on the owner (the fold of IA-3, way A): that box is the 28 × 48 pill a press reaches, not the 28 × 28 store
+ * button inside it. The owner's bug, a 28 × 31.5 frame 3.5 px off, stays red; the message keeps its words, which E8
+ * reads in the red log of 870dec6d.
+ */
 function assertFrameOnButton(frame: Box, button: Box): void {
   const off = Math.max(
     Math.abs(frame.x - button.x),
@@ -73,6 +78,29 @@ function assertFoldOnMiddle(target: Box, edge: Box, column: Box): void {
   if (Math.abs(centre - middle) > 2)
     throw new Error(
       `fold centre ${Math.round(centre)} is ${Math.round(Math.abs(centre - middle))} px off the column centre`,
+    );
+}
+
+/**
+ * AC-6 (a), as E11 sees it: the fold is drawn as a pill taller than wide, the size of its 28 × 48 target (±1 px), not
+ * a 28 × 28 square inside a larger see-through target.
+ */
+function assertFoldDrawnAsTarget(fold: Box, target: Box): void {
+  if (
+    Math.abs(fold.width - target.width) > 1 ||
+    Math.abs(fold.height - target.height) > 1 ||
+    fold.height <= fold.width
+  )
+    throw new Error(
+      `fold drawn ${fold.width}×${fold.height}, expected the ${target.width}×${target.height} target`,
+    );
+}
+
+/** AC-6, with the pill drawn around the fold: a keyboard focus shows the ring, and nothing is drawn over the fold. */
+function assertFocusRingSeen(seen: { ring: string; onTop: boolean }): void {
+  if (seen.ring === "none" || seen.ring === "" || !seen.onTop)
+    throw new Error(
+      `fold focus ring not seen (box-shadow ${seen.ring}, fold on top: ${seen.onTop})`,
     );
 }
 
@@ -162,12 +190,33 @@ test.describe("IA-3 on a computer", () => {
   test("AC-8 · the hover frame of the fold is the fold's own box (L2)", async ({ page }) => {
     await page.locator(FOLD).hover();
     await page.waitForTimeout(200);
-    assertFrameOnButton(await box(page, FRAME), await box(page, FOLD));
+    // Interim, waiting on the owner (the fold of IA-3): the lit frame against the 28 × 48 pill a press reaches.
+    assertFrameOnButton(await box(page, FRAME), await box(page, TARGET));
   });
 
   test("AC-6 · fold handle like Verve", async ({ page }) => {
     await test.step("(a) a 28 × 48 target on the edge, at the column's middle", async () => {
       assertFoldOnMiddle(await box(page, TARGET), await box(page, EDGE), await box(page, COLUMN));
+      // The drawn shape is the pill around the store button (interim, way A): the frame, 28 × 48, taller than wide.
+      assertFoldDrawnAsTarget(await box(page, FRAME), await box(page, TARGET));
+    });
+    await test.step("(a′) the keyboard's focus ring on the fold is seen, not covered by the pill", async () => {
+      await page.locator(FOLD).focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(page.locator(FOLD)).toBeFocused();
+      assertFocusRingSeen(
+        await page.locator(FOLD).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return {
+            ring: getComputedStyle(el).boxShadow,
+            onTop: top !== null && (top === el || el.contains(top)),
+          };
+        }),
+      );
+      await page.keyboard.press("Escape");
+      await page.mouse.move(600, 600);
     });
     await test.step("(b) the hint shows within 150 ms of the pointer, and the fold has no title", async () => {
       await startHintClock(page);
@@ -239,6 +288,10 @@ test.describe("IA-3 on a computer", () => {
     expect(() => assertFoldOnMiddle({ ...good, y: 300 }, edge, column)).toThrow(
       "fold centre 324 is 150 px off the column centre",
     );
+    expect(() => assertFoldDrawnAsTarget(good, good)).not.toThrow();
+    expect(() => assertFoldDrawnAsTarget({ ...good, y: 460, height: 28 }, good)).toThrow(
+      "fold drawn 28×28, expected the 28×48 target",
+    );
     expect(() => assertHintAtOnce(40, null)).not.toThrow();
     expect(() => assertHintAtOnce(700, null)).toThrow("no tooltip within 150 ms");
     expect(() => assertHintAtOnce(40, "Gập cột thứ hai")).toThrow("no tooltip within 150 ms");
@@ -263,6 +316,25 @@ test.describe("IA-3 on a computer", () => {
       "off the button",
     );
     expect(() => assertFrameOnButton(button, button)).not.toThrow();
+  });
+
+  test("AC-8 · the frame check against the 28 × 48 pill fails on a 28 × 28 frame and on a frame 3.5 px off", async () => {
+    // Interim, waiting on the owner (the fold of IA-3, way A).
+    const pill = { x: 290, y: 360, width: 28, height: 48 };
+    expect(() => assertFrameOnButton(pill, pill)).not.toThrow();
+    expect(() => assertFrameOnButton({ ...pill, y: 370, height: 28 }, pill)).toThrow(
+      "off the button",
+    );
+    expect(() => assertFrameOnButton({ ...pill, y: 363.5 }, pill)).toThrow("off the button");
+  });
+
+  test("AC-6 · the focus check fails on no ring and on a fold drawn under the pill", async () => {
+    const ring = "rgba(0, 0, 0, 0.5) 0px 0px 0px 3px";
+    expect(() => assertFocusRingSeen({ ring, onTop: true })).not.toThrow();
+    expect(() => assertFocusRingSeen({ ring: "none", onTop: true })).toThrow(
+      "fold focus ring not seen",
+    );
+    expect(() => assertFocusRingSeen({ ring, onTop: false })).toThrow("fold focus ring not seen");
   });
 });
 

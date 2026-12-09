@@ -391,26 +391,30 @@ export function SecondColumn({
             }}
           />
         ) : null}
-        {/* A 28 × 48 target to press at the column's middle (the Verve template): the fold keeps the supplier's own
-            size, and a press on the target's empty part is handed to it, as TouchTarget does (row IA-3, AC-6). */}
+        {/* A 28 × 48 target to press at the column's middle (the Verve template). The fold keeps the supplier's own
+            size; the pill drawn around it is the target's own size, and a press on its empty part is handed to the fold,
+            as TouchTarget does (row IA-3, AC-6, the E11 frame). Interim, waiting on the owner: the fold of IA-3. */}
         <div
           data-slot="second-column-rail-target"
           className="fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
           onClick={(event) => {
-            if (event.target !== event.currentTarget) return;
+            if (event.target instanceof Element && event.target.closest("button")) return;
             event.currentTarget.querySelector<HTMLElement>("button")?.click();
           }}
         >
-          {/* The frame the edge lights sits on this wrapper, a flex box exactly the fold's size (row IA-3, AC-8 L2). */}
+          {/* The pill the edge lights: the target's own 28 × 48 box, so the lit frame sits on what a press reaches
+              (row IA-3, AC-8 L2, measured against the pill while the owner decides). */}
           <div
             data-slot="second-column-rail-frame"
-            className="flex rounded-md group-hover/edge:bg-background group-hover/edge:shadow-sm group-hover/edge:ring-1 group-hover/edge:ring-border"
+            className="flex h-12 w-7 items-center justify-center rounded-md group-hover/edge:bg-background group-hover/edge:shadow-sm group-hover/edge:ring-1 group-hover/edge:ring-border"
           >
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
-                    variant="ghost"
+                    // No fill of its own: the ghost variant paints a 28 × 28 square while the column is open
+                    // (aria-expanded), and the drawn shape is the pill around it.
+                    variant="link"
                     size="icon-sm"
                     data-slot="second-column-rail"
                     aria-label={hint}
