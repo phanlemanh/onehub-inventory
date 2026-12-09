@@ -94,6 +94,19 @@ const commitTam = (d, msg) => {
   const r = git(["-c", "core.hooksPath=/dev/null", "-c", "user.name=kiem", "-c", "user.email=kiem@localhost", "commit", "-q", "--no-verify", "--allow-empty", "-m", msg], d);
   if (r.status !== 0) fail(`commit tạm: ${r.stderr.trim()}`);
 };
+/**
+ * A copy cut at the committed tip, carrying this record's own folder as it is at HEAD, committed. The self-tests start
+ * here, not at HEAD: once the branch takes main in, HEAD carries main's changes after the tip, and a range read from a
+ * copy of HEAD measures them too (round 2 findings on E9 and --pha). After the tip the branch only changes this record's
+ * folder, which the measures leave out of their range (E7 skips SLUG), so this copy is the pinned range plus the tools.
+ */
+function banChepDinh() {
+  const { dinh } = khoang();
+  const c = banChep(dinh);
+  gitOut(["checkout", gitOut(["rev-parse", "HEAD"]).trim(), "--", `_acceptance/${SLUG}`], c);
+  commitTam(c, "this record's tools as at HEAD");
+  return c;
+}
 /** Runs this same file in a copy with the given mode; returns {code, out}. */
 const chayO = (d, args) => {
   const r = spawnSync("node", [join(d, "_acceptance", SLUG, "rang", "kiem.mjs"), ...args], { cwd: d, encoding: "utf8", maxBuffer: 1 << 30 });
@@ -307,8 +320,8 @@ function tuKiemNeo() {
     if (!/^[0-9a-f]{40}$/.test(kv.dinh ?? "")) DO("tu-kiem-neo", `khoang.txt đã commit không ghim đỉnh («dinh ${kv.dinh ?? ""}») — đọc HEAD đang trôi`);
   }
   // A copy whose khoang.txt pins the tip, then one commit after it that touches what E1, E2, E7 read.
-  const tip = gitOut(["rev-parse", "HEAD"]).trim();
-  const c = banChep(tip);
+  const c = banChepDinh();
+  const tip = gitOut(["rev-parse", "HEAD"], c).trim();
   const kp = join(c, "_acceptance", SLUG, "rang", "khoang.txt");
   writeFileSync(kp, readFileSync(kp, "utf8").replace(/^dinh.*$/m, `dinh ${tip}`));
   commitTam(c, "pin the tip");
@@ -533,7 +546,7 @@ function pha() {
   const sua = (c, f, fn) => writeFileSync(join(c, f), fn(readFileSync(join(c, f), "utf8")));
   const boMuc = (t, n) => t.replace(new RegExp(`^### ${n} [\\s\\S]*?(?=^### |^## )`, "m"), "");
   const { goc } = khoang();
-  const kyRoi = gitOut(["diff", "--name-only", goc, "HEAD"]).split("\n").filter((f) => /^_acceptance\/[^/]+\/evals\.yaml$/.test(f) && !f.includes(SLUG))[0];
+  const kyRoi = gitOut(["diff", "--name-only", goc, khoang().dinh]).split("\n").filter((f) => /^_acceptance\/[^/]+\/evals\.yaml$/.test(f) && !f.includes(SLUG))[0];
   const ca = [
     ["luat-bo-L3", ["--luat", "--khong-make"], "DO luat: thiếu L3", (c) => sua(c, trang(c), (t) => boMuc(t, "L3"))],
     ["luat-L2-thieu-gia", ["--luat", "--khong-make"], "DO luat: L2 thiếu giá", (c) => sua(c, trang(c), (t) => t.replace(/(### L2[\s\S]*?)^- Giá:[^\n]*\n/m, "$1"))],
@@ -541,7 +554,7 @@ function pha() {
     ["luat-hai-trang", ["--luat", "--khong-make"], "DO luat: 2 trang luat-cham-bai-do", (c) => writeFileSync(join(c, "wiki/decisions/9998-luat-cham-bai-do.md"), readFileSync(join(c, trang(c)), "utf8"))],
     ["agents-hai-dong", ["--agents", "--khoang"], "DO agents: trên cây 2 dòng trỏ", (c) => sua(c, "AGENTS.md", (t) => `${t}\n- again: \`${trang(c)}\`.\n`)],
     ["agents-doi-dong", ["--agents", "--khoang"], "DO agents: dòng bị đổi hay bỏ", (c) => sua(c, "AGENTS.md", (t) => t.replace("- Never commit secrets.", "- Never commit secret values."))],
-    ["khong-noi-bo-phep", ["--khong-noi", "--khoang"], "DO khong-noi:", (c) => sua(c, kyRoi, (t) => t.replace(/\n {2}- id: \S+\n[\s\S]*?(?=\n {2}- id: |\s*$)/, ""))],
+    ["khong-noi-bo-phep", ["--khong-noi", "--khoang"], " bỏ phép ", (c) => sua(c, kyRoi, (t) => t.replace(/\n {2}- id: \S+\n[\s\S]*?(?=\n {2}- id: |\s*$)/, ""))],
     ["khong-noi-hai-dong", ["--khong-noi", "--khoang"], "có 2 dòng sổ mới", (c) => sua(c, kyRoi.replace("evals.yaml", "decisions.jsonl"), (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
     ["lane-mac-dinh-n", ["--lane-helpers"], "DO lane-helpers: tests/db-helpers-lane.test.ts exit 1", (c) => sua(c, "tests/db/helpers.ts", (t) => t.replace('DB_LANE: laneVar("DB_LANE")', 'DB_LANE: process.env["DB_LANE"] ?? "n"'))],
     ["adopt-thieu-dong", ["--adopt-checks"], "DO adopt-checks: bảng lớp thiếu dòng E6", (c) => sua(c, BANG, (t) => t.replace(/^AC8\tdesign-assembly-adopt-checks\tE6\t[^\n]*\n/m, ""))],
@@ -550,8 +563,20 @@ function pha() {
     ["khong-noi-lech-hai-lan", ["--khong-noi", "--khoang"], "DO khong-noi: khong-noi.diff lệch khoảng commit", (c) => sua(c, `_acceptance/${SLUG}/khong-noi.diff`, (t) => `${t}+ a line the range does not have\n`), 2],
   ];
   let dung = 0;
+  // Positive control on the same footing as the breaks: an unbroken copy, its tip pinned the same way, must be green on
+  // the modes the breaks turn red — a break that matches its message on a copy already red proves nothing.
+  {
+    const c = banChepDinh();
+    const kp = join(c, "_acceptance", SLUG, "rang", "khoang.txt");
+    writeFileSync(kp, readFileSync(kp, "utf8").replace(/^dinh.*$/m, `dinh ${gitOut(["rev-parse", "HEAD"], c).trim()}`));
+    commitTam(c, "pin the unbroken copy");
+    for (const args of [["--khong-noi", "--khoang"], ["--agents", "--khoang"], ["--luat", "--khong-make"]]) {
+      const r = chayO(c, args);
+      if (r.code !== 0) DO("pha", `đối chứng chưa phá ${args[0]} không xanh (exit ${r.code}: ${r.out.trim().split("\n").at(-1)})`);
+    }
+  }
   for (const [ten, args, ghim, phaFn, lan = 1] of ca) {
-    const c = banChep("HEAD");
+    const c = banChepDinh();
     phaFn(c);
     commitTam(c, `break ${ten}`);
     // The break is the last change of the copy's PR: khoang.txt names it as the tip, as the real range names the branch
