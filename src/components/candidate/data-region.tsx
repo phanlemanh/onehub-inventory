@@ -207,13 +207,6 @@ const FLOAT_LABEL = "in-data-record-beside:sr-only";
 const FULL_SCREEN_HEIGHT_CLASS =
   "group-data-full-screen/region:h-(--region-full-height) lg:group-data-full-screen/region:h-(--region-full-height)";
 const REGION_HEIGHTS = {
-  // The screen less everything around the rows, top to bottom (owner, BH session 2026-11-27: the grid ends 16 px above
-  // the work area's bottom, like every other edge of the content): the inset's 8 px margin, the top bar 48, the content's
-  // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
-  // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
-  // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
-  "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
   // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
   // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
   // foot of the work area. Phone: the footer and the frame's bottom 42, the content's 16 padding and the room kept for
@@ -221,6 +214,13 @@ const REGION_HEIGHTS = {
   // side still shows rows and the page scrolls instead.
   "--region-phone-height": "max(16rem, calc(100dvh - var(--grid-top, 13.75rem) - 7.625rem))",
   "--region-tablet-height": "max(16rem, calc(100dvh - var(--grid-top, 13.5rem) - 4.125rem))",
+  // The screen less everything around the rows, top to bottom (owner, BH session 2026-11-27: the grid ends 16 px above
+  // the work area's bottom, like every other edge of the content): the inset's 8 px margin, the top bar 48, the content's
+  // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
+  // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
+  // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
+  "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
