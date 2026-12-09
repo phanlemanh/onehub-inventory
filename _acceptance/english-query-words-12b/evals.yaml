@@ -1,0 +1,29 @@
+schema_version: 1
+feature_slug: english-query-words-12b
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    cmd: bash _acceptance/english-query-words-12b/rang/chay.sh E1
+    paths: [src/components/candidate/record-panel.tsx, "src/app/(app)/proto/[slug]/them-can-tren-luoi*.tsx", tests/them-can-tren-luoi.test.ts, _acceptance/english-query-words/rang/**]
+    expected: "exit 0; dòng cuối «quet: 9 tu x 11 ngu canh x 5 vung · cham: 0 · giu: 14», không dòng chu-cu nào. Lệnh là phép quét đã ký của english-query-words, gọi nguyên. Chiều đỏ: cùng lệnh trên main 701f309a (trước khi sửa) thoát 1 với «cham: 4 · giu: 14» và bốn dòng chu-cu gọi tên record-panel.tsx:103 (ma), them-can-tren-luoi-showcase.tsx:5 và :136 (vai), tests/them-can-tren-luoi.test.ts:826 (ma) — evidence/e1-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/english-query-words-12b/rang/chay.sh E2
+    paths: [src/components/candidate/record-panel.tsx, src/components/candidate/data-region.tsx, "src/app/(app)/inventory/page.tsx", "src/app/(app)/proto/[slug]/them-can-tren-luoi*.tsx", src/modules/listings/ui/query-words.ts, tests/them-can-tren-luoi.test.ts]
+    expected: "exit 0; tests/them-can-tren-luoi.test.ts xanh trọn (55 ca). Ba ca của vòng: AC-2 «draftHref opens the draft without a code; seededDraftHref adds the code typed in the add row» — DRAFT_SEED_PARAM là «code», không là khoá của OLD_LINK_WORD, không nằm trong QUERY_WORD, địa chỉ bản nháp mang mã ở «code»; cùng tệp các ca có sẵn của 12b chứng bản nháp mở bằng địa chỉ ấy hiện và tìm mã, đóng thì «code» rời địa chỉ. AC-3 «an old link with the Vietnamese code word opens the unit search, not a draft seed» — englishQuery({them, ma}) cho đúng khoá [them, unit], không «code»; englishQuery trên chính địa chỉ seededDraftHref ghi ra là null (trang Bảng hàng chỉ chuyển hướng khi englishQuery khác null — page.tsx:178). AC-4 «the 12b prototype reads its role from the role word, and the old role word does nothing» — proto() của trang mẫu đọc «role» (dau-khach, truong-nhom), từ vai cũ cho vai mặc định dau-chu; vòng khép: địa chỉ protoHref mà ô chọn vai ghi có đúng khoá [state, role] và proto() đọc lại đúng vai ấy. Chiều đỏ: chính tệp kiểm này chạy trên mã main 701f309a cho đúng 3 ca đỏ với thông điệp ghim «draft seed word: not English», «draft address: rewritten as an old link», «prototype: role word not read» — evidence/e2-do-truoc-khi-sua.txt. Phá thử trên bản đã sửa: trả DRAFT_SEED_PARAM về «ma» và vai về «vai» thì đúng 3 ca đỏ; chỉ trả chỗ ghi của ô chọn vai về «vai» thì ca AC-4 đỏ với «prototype: role picker writes another word» — evidence/e2-pha-thu.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-4]
+    executor: script
+    cmd: bash _acceptance/english-query-words-12b/rang/chay.sh E3
+    paths: ["src/**", _acceptance/english-query-words-12b/rang/doc-tach-khoa.mjs, _acceptance/english-query-words/rang/query-words.mjs]
+    expected: "exit 0; dòng cuối «doc-tach-khoa: <n> tep · cham: 0», không dòng chạm nào. Lệnh dò hai kiểu đọc mà phép quét đã ký không thấy — tách khoá từ đối tượng địa chỉ (const { …, vai } = await searchParams) và thuộc tính searchParams.<từ> — cho đúng chín từ, đọc từ WORDS của chính phép quét đã ký (không chép). Chiều đỏ: cùng lệnh trên main 701f309a thoát 1 với đúng một dòng «doc-tach-khoa: src/app/(app)/proto/[slug]/them-can-tren-luoi.tsx:9: vai» — evidence/e3-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

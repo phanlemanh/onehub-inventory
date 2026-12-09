@@ -38,6 +38,7 @@ import {
   COPY,
   INITIAL_ROWS,
   lookup,
+  protoHref,
   ROLES,
   STATES,
   rowOf,
@@ -133,7 +134,7 @@ function StatePicker({
   const router = useRouter();
   const pathname = usePathname();
   const go = (next: { state?: string; role?: string }) =>
-    router.replace(`${pathname}?state=${next.state ?? state}&role=${next.role ?? role}`);
+    router.replace(protoHref(pathname, next.state ?? state, next.role ?? role));
   const roleWord: Record<ProtoRole, string> = {
     "dau-chu": label("ListAgent"),
     "truong-nhom": label("TeamLead"),

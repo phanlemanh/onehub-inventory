@@ -37,6 +37,11 @@ export function roleOf(raw: unknown): ProtoRole {
   return (ROLES as readonly string[]).includes(String(raw)) ? (raw as ProtoRole) : "dau-chu";
 }
 
+/** The prototype's address at a state and a role: `?state=` and `?role=`, the words its entry reads back. */
+export function protoHref(pathname: string, state: string, role: string): string {
+  return `${pathname}?${new URLSearchParams({ state, role })}`;
+}
+
 /** One unit of the stand-in catalog. */
 export interface CatalogUnit {
   upi: string;

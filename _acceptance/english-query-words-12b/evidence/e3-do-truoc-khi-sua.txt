@@ -1,0 +1,4 @@
+# red direction (E3): rang/doc-tach-khoa.mjs on main 701f309a, the tree before the fix
+doc-tach-khoa: src/app/(app)/proto/[slug]/them-can-tren-luoi.tsx:9: vai
+doc-tach-khoa: 548 tep · cham: 1
+exit=1
