@@ -53,3 +53,10 @@ lấy `main` và chạy lại các ca chiều cao.
 - `tests/e2e/may-giu-nut.spec.ts:108` (16 ca của Bảng hàng): dòng ghi trước đây «đỏ trên `main` vì #217, không do
   IA-3» là SAI. Trên CI `main` 4682a2be các ca Bảng hàng xanh. Ở S4 vòng 1 (0f18cc66) chúng đỏ vì bảy thẻ của dải
   trạng thái chưa có chỗ trong bản đồ chỗ nút (`ngoai cho`). Đây là lỗi của IA-3, sửa bằng một chỗ mới chờ giám sát duyệt.
+- `tests/e2e-db/gui-link.spec.ts:307` «tao link» (bài của hàng 16, #238), sửa trong #249 theo quyết định của giám sát
+  (luật 31, 2026-12-09, chờ chủ kho duyệt ở báo cáo gộp): cú tick đi qua hàm mới `tickShown` của
+  `tests/e2e/gui-link-chon.ts`, hàm này cuộn hàng về tầm vẽ của lưới trước khi tick. Lý do: lưới chỉ vẽ các hàng gần
+  khung, và dải thẻ trạng thái của IA-3 làm khung ở 1440 thấp đi 36 px (618 → 582). Cú cuộn tới căn thứ ba khiến hàng
+  1101 rời trang; trên main hàng ấy còn sót vừa đủ một hàng. Điều bài khẳng định giữ nguyên: thứ tự tick 3-1-2, link
+  tạo đúng các căn đã chọn. Timeout không nới, không bỏ ca. Đỏ trước sửa ở 1440 (1fa1082a, CI và tại chỗ); sau sửa
+  xanh ở 360 và 1440, cả tệp 12 passed.
