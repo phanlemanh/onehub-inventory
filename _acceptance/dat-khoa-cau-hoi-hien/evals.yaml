@@ -12,9 +12,9 @@ evals:
     layer: backend-effect
     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
     expected: >-
-      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 5/5 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
+      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 6/6 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
       đúng, chữ đã dán không hiện (…)», «ok tty-doi-co — terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler:
-      5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
+      6/6 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
       đứng nguyên một dòng → «câu hỏi không còn trên màn: <tên>» (bản phá pha-thu-tu-cu, pha-thu-tu-cu-doi-co của E1t);
       câu hỏi lệch thứ tự → «câu hỏi sai thứ tự: <tên>» (pha-sai-thu-tu); đổi cỡ không làm readline vẽ lại → «đổi cỡ không
       làm readline vẽ lại dòng nhập — ca không đo gì» (pha-khong-doi-co); byte có chuỗi điều khiển mô hình màn không biết →
@@ -33,7 +33,7 @@ evals:
       khi chuỗi pooler được mã hoá. Chiều đỏ: «chữ đã dán hiện ra màn: <tên>» (bản phá pha-hien-chu), «khoá nhận sai:
       <tên>» (pha-nhan-sai; pha-bo-ma-hoa đỏ «khoá nhận sai: MIGRATE_DATABASE_URL»), «khoá sinh sai: <tên>» (pha-sinh-sai
       đỏ «khoá sinh sai: AUTH_SECRET»), «lệnh không xong: exit <n>», «lệnh treo: trả
-      lời <k>/5 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
+      lời <k>/6 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
       trước khi chạy lệnh nào).
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
@@ -43,7 +43,7 @@ evals:
     layer: backend-effect
     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
     expected: >-
-      exit 0; in «ok khong-tty — ống dẫn: 5 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
+      exit 0; in «ok khong-tty — ống dẫn: 6 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
       không hỏi: <tên>», «câu hỏi ra luồng ra: <tên>» (bản phá pha-hoi-ra-luong-ra), «khoá nhận sai: <tên>» — bản phá pha-thieu-dong của E1t (bỏ dòng đầu, mọi câu trả lời lệch một
       câu) đỏ «khoá nhận sai: VERCEL_TOKEN».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
