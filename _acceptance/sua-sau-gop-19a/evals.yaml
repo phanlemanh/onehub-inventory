@@ -19,7 +19,8 @@ evals:
     paths: ["tests/e2e-db/mot-cho-cai-dat.spec.ts", "src/app/(app)/nav.ts", "db/migrations/032_nhat_ky_quan_tri.sql"]
     expected: >
       Thoát 0 ở cả bốn khổ; ca «AC-2 · two groups headed Cá nhân and Sàn» và «AC-3 · a buyer agent sees the company's
-      group without members or import» xanh. Chiều đỏ: bài ở main (danh sách thiếu hai mục) đỏ ở AC-2 với toEqual lệch
+      group without members or import» xanh — ca chặn: Môi giới bên mua KHÔNG thấy Thành viên, Bảng quyền, Nhật ký quản
+      trị. Chiều đỏ: bài ở main (danh sách thiếu hai mục) đỏ ở AC-2 với toEqual lệch
       «Bảng quyền», «Nhật ký quản trị» — như CI của #263 và #249 (V-0912-23).
 
   - id: E3
@@ -45,7 +46,9 @@ evals:
     executor: script
     cmd: make check
     paths: ["wiki/**", "_acceptance/sua-sau-gop-19a/**"]
-    expected: Thoát 0; wiki-lint nhận trang sự cố với bốn mục Symptoms, Root cause, Fix, Lessons.
+    expected: >
+      Thoát 0; wiki-lint nhận trang sự cố với bốn mục Symptoms, Root cause, Fix, Lessons. Ca chặn: trang thiếu một mục
+      thì wiki-lint KHÔNG nhận, make check thoát khác 0.
 
   - id: E6
     criterion: AC-5

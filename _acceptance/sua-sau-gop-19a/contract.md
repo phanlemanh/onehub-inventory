@@ -27,9 +27,9 @@ Source input: lời giao của phiên G (10/12) và LUAT đợt macbook.
   quyền mặc định — giống hệt khi siêu vai áp, trừ tên chủ; và đối chứng: ở `main` a0fdf1d4 (chưa có cặp grant/revoke)
   cùng bài đỏ với «psql:<stdin>:185: ERROR: permission denied for schema app».
 - AC-2: Given Quản trị sàn đăng nhập trên Postgres của dãy, When mở Cài đặt, Then nhóm «Sàn» liệt đúng thứ tự: Thành viên,
-  Bảng quyền, Nhật ký quản trị, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Mẫu nhập, Thuế phí; và Môi giới
-  bên mua thấy nhóm ấy bỏ ba mục chỉ Quản trị sàn mở (Thành viên, Bảng quyền, Nhật ký quản trị). Mọi khẳng định khác của
-  bài giữ nguyên.
+  Bảng quyền, Nhật ký quản trị, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Mẫu nhập, Thuế phí; và ca chặn:
+  Môi giới bên mua KHÔNG thấy ba mục chỉ Quản trị sàn mở (Thành viên, Bảng quyền, Nhật ký quản trị) — nhóm của người ấy là
+  đúng danh sách trên bỏ ba mục. Mọi khẳng định khác của bài giữ nguyên.
 - AC-3: Given lối chủ kho chọn ở Cổng Phạm vi cho quyền của `quy_hang_identity` trên `admin_events`, When chạy
   «vai-ham-danh-tinh-hep» (cùng bản phá «vai-ham-doc-them») và «vai-api-khong-ghi-thang», Then cả ba ra đúng kỳ vọng
   (hai ca xanh, bản phá đỏ đúng thông điệp) và tập quyền vai danh tính được phép bằng ĐÚNG tập lối ấy định — không ô
@@ -38,9 +38,11 @@ Source input: lời giao của phiên G (10/12) và LUAT đợt macbook.
   `cach-ly-bai-db` — không ô nào bị bỏ qua.
 - AC-5: Given kho sau vòng, When đọc `wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md`, Then trang có bốn mục theo khuôn sự
   cố, gọi tên gốc chung (ô `e2e-db*` bị bỏ qua trên PR nháp), ghi ngoại lệ «sửa migration đã commit» kèm lời chủ kho 10/12
-  và việc chủ kho tự áp bản vá; trang và mô tả PR ghi rằng bản sửa này mở đường cho `make deploy` áp 032, nên 032 không
-  lên bản chính thức trước hàng `bang-quyen-toan-san-360` (dòng chép dấu mở số mang vai hiện tại, nhật ký chỉ thêm); và
-  `make check` xanh.
+  và việc chủ kho tự áp bản vá; trang và mô tả PR ghi rằng bản sửa này mở đường cho `make deploy` áp 032 — lần đưa bản
+  thử kế tiếp sẽ áp nó và dòng chép dấu mở số ở bản thử mang vai hiện tại — và rằng 032 không lên bản chính thức trước
+  bản sửa vai chép (hàng riêng hoặc gộp, quyết ở Cổng Phạm vi của hàng ấy); điều kiện này KHÔNG có máy giữ, chỉ giữ bằng
+  lời dặn ở trang sự cố, mô tả PR và gói G trình trước khi xin duyệt bản chính thức; và `make check` xanh. Ca chặn: trang
+  thiếu một trong bốn mục thì `make check` đỏ (wiki-lint).
 - AC-6: Given diff của vòng so với `origin/main`, When đọc ba tệp bài bị sửa, Then `mot-cho-cai-dat.spec.ts` chỉ đổi danh
   sách mục nhóm «Sàn» và tập mục chỉ Quản trị sàn mở, không mất dòng `expect` nào; hai bài «vai hẹp» chỉ đổi đúng các ô
   lối chủ kho chọn định (lối A: thêm `admin_events` với SELECT, INSERT) — không ô UPDATE hay DELETE, không bảng khác.
@@ -52,8 +54,8 @@ coverage-scan» trong `decisions.jsonl`.
 
 ## Out of scope
 
-- Vai chép sai ở dòng chép dấu mở số (G-0912-78 a) — trừ khi chủ kho nhận ở Cổng Phạm vi (Hỏi-2); máy khuyên để hàng
-  `bang-quyen-toan-san-360`.
+- Vai chép sai ở dòng chép dấu mở số (G-0912-78 a) — trừ khi chủ kho nhận ở Cổng Phạm vi (Hỏi-2); máy khuyên để một
+  hàng riêng hoặc gộp vào hàng khác, quyết ở Cổng Phạm vi của hàng ấy.
 - Ba chỗ nuốt lỗi 500 và ba bài yếu của 19a (G-0912-78 b, c) — hàng `quet-lai-lop-bai-do-tren-main`.
 - Đổi móc `guard-edits.sh`, luật CI cho PR nháp, hay bất kỳ tệp `src/` nào.
 

@@ -49,8 +49,11 @@ một vai vào hạ tầng, và lật một lời đã ký.
 **Mục phụ — câu cho chủ kho (Hỏi-2).** G-0912-78 (a): hàm chép dấu mở số cũ ghi vai HIỆN TẠI của người mở, không phải vai
 lúc mở. Hai bảng dấu mở số (`022`, `028`) không lưu vai lúc mở, nên vai đúng không tìm lại được; sửa thật là ghi «vai
 không rõ» cho dòng chép, tức đổi ràng buộc `admin_events_actor` và cách màn Nhật ký hiện dòng ấy — chạm `src`, vượt hàng
-nhỏ này. Máy khuyên **không nhận** ở đây, để hàng `bang-quyen-toan-san-360`; lưu ý: nhật ký chỉ thêm, nên dòng chép sai
-lên môi trường nào là ở đó mãi — hàng ấy phải xong trước khi 032 lên bản chính thức (như G-0912-78 đã ghi).
+nhỏ này. Máy khuyên **không nhận** ở đây; việc ấy vào một hàng riêng hoặc gộp vào hàng khác, quyết ở Cổng Phạm vi của
+hàng ấy. Hệ quả phải biết: nhật ký chỉ thêm, nên dòng chép sai lên môi trường nào là ở đó mãi. Bản sửa này mở đường cho
+`make deploy` áp 032 — lần đưa bản thử kế tiếp sẽ áp nó, và dòng chép ở bản thử mang vai hiện tại. Điều kiện «032 không
+lên bản chính thức trước bản sửa vai chép» KHÔNG có máy giữ: chỉ giữ bằng lời dặn ở trang sự cố, mô tả PR và gói G trình
+trước khi xin duyệt bản chính thức.
 
 ## Ngoài phạm vi
 
