@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: fd7b17835664faf9581074e36ec7c19b49bbe105
+verified_commit: 851bf6a5153ee76196ad2928cfaf4af32470d391
 human_signoff: Manh Phan 2026-12-07
 ---
 
@@ -195,3 +195,7 @@ sha: 5e62b46092f364a7b9ac2f0edd60d30243d89598 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 3 — 2026-12-09, do axe-cho-dung-yen: lấy main bb0cd01a (#235, #248) trước vòng 2
 run_id: repin-20261209T012725Z-32030
 sha: fd7b17835664faf9581074e36ec7c19b49bbe105 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 4 — 2026-12-09, do main 701f309a (#238 gửi link) chạm paths sau pin fd7b1783
+run_id: repin-20261209T054838Z-70621
+sha: 851bf6a5153ee76196ad2928cfaf4af32470d391 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
