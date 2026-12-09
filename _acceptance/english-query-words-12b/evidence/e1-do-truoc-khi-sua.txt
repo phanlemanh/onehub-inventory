@@ -1,0 +1,7 @@
+# red direction (E1): node _acceptance/english-query-words/rang/query-words.mjs --root . on main 701f309a, the tree before the fix
+chu-cu: vai ?w= — src/app/(app)/proto/[slug]/them-can-tren-luoi-showcase.tsx:5: // data only, no server. `?state=` opens one row of the design doc's state table, `?vai=` the role.
+chu-cu: vai &w= — src/app/(app)/proto/[slug]/them-can-tren-luoi-showcase.tsx:136: router.replace(`${pathname}?state=${next.state ?? state}&vai=${next.vai ?? role}`);
+chu-cu: ma PARAM = "w" — src/components/candidate/record-panel.tsx:103: export const DRAFT_SEED_PARAM = "ma";
+chu-cu: ma &w= — tests/them-can-tren-luoi.test.ts:826: const plain = new URL(draftHref("/inventory", "?loc=1&ma=OLD"), "http://x").searchParams;
+quet: 9 tu x 11 ngu canh x 5 vung · cham: 4 · giu: 14
+exit=1

@@ -6,8 +6,8 @@ type Query = Record<string, string | string[] | undefined>;
 
 /** The showcase at the state and role the address names; a new key per state so each opens fresh. */
 export async function proto(searchParams: Promise<Query>) {
-  const { state, vai } = await searchParams;
+  const { state, role } = await searchParams;
   const s = stateOf(state);
-  const r = roleOf(vai);
+  const r = roleOf(role);
   return <ThemCanTrenLuoiShowcase key={`${s}-${r}`} state={s} role={r} />;
 }
