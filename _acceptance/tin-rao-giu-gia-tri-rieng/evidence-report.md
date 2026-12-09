@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 851bf6a5153ee76196ad2928cfaf4af32470d391
+verified_commit: b77f0fbe29e26ed1f2791905c1f2caa8b36f3274
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -350,3 +350,7 @@ sha: fd7b17835664faf9581074e36ec7c19b49bbe105 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 5 — 2026-12-09, do main 701f309a (#238 gửi link) chạm paths sau pin fd7b1783
 run_id: repin-20261209T054838Z-70621
 sha: 851bf6a5153ee76196ad2928cfaf4af32470d391 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 6 — 2026-12-09, do main 9e34103c (#257) đổi src/components/candidate/record-panel.tsx sau pin 851bf6a5
+run_id: repin-20261209T112956Z-23725
+sha: b77f0fbe29e26ed1f2791905c1f2caa8b36f3274 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E2b, E3, E4, E5, E8, E14b, E15b · diff chạm vật đo ngoài làn máy: E2b, E3, E4, E14b — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-5 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
