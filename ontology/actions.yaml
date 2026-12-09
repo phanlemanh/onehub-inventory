@@ -65,17 +65,24 @@ actions:
     description: See which role may do which action, and at which scope, read from this permission table itself.
     entity: Member
     kind: query
-    status: planned
+    status: live
     scope: { CompanyAdmin: company }
-    # Row bang-quyen-va-nhat-ky (decision 0016): the cell is the scope gate's recommendation (Hỏi-1); live in S3.
+    # Row bang-quyen-va-nhat-ky (decision 0016): the cell is the owner's word at the scope gate (Hỏi-1). The page builds
+    # the table from the generated actions; the API door answers the same table.
+    doors:
+      api: ["GET /api/v1/permissions"]
 
   - name: viewAdminLog
     description: Read the company's admin log — invites, role changes, configuration changes and phone reveals.
     entity: AdminEvent
     kind: query
-    status: planned
+    status: live
     scope: { CompanyAdmin: company }
-    # Row bang-quyen-va-nhat-ky: the cell is the scope gate's recommendation (Hỏi-2); live in S3.
+    # Row bang-quyen-va-nhat-ky: the cell is the owner's word at the scope gate (Hỏi-2). Only the database's triggers
+    # write the log (Hỏi-5); names come through app.admin_log_people (Hỏi-8).
+    doors:
+      api: ["GET /api/v1/admin-log"]
+      db: ["table admin_events select", "function app.admin_log_people(uuid[])"]
 
   - name: readAgreements
     description: See the connection agreements of the company.

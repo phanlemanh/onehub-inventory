@@ -40,7 +40,7 @@ vong_doi:
   them:
     khong: "No one adds a line by hand: only the database triggers of migration 032 write the log (Hỏi-5)."
     duyet: "bang-quyen-va-nhat-ky#d-20261209T072711Z-35"
-  xem: { co: viewAdminLog, hang: "19a" }
+  xem: { co: viewAdminLog }
   sua:
     khong: "No one changes a line of the log, the company admin included (Hỏi-5)."
     duyet: "bang-quyen-va-nhat-ky#d-20261209T072711Z-35"

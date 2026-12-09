@@ -978,10 +978,10 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       CompanyAdmin: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/permissions"],
       db: [],
     },
   },
@@ -1002,11 +1002,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       CompanyAdmin: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/admin-log"],
+      db: ["table admin_events select", "function app.admin_log_people(uuid[])"],
     },
   },
   {

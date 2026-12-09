@@ -41,6 +41,9 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   listMembers: { CompanyAdmin: "company" },
   inviteMember: { CompanyAdmin: "company" },
   changeMemberRoles: { CompanyAdmin: "company" },
+  // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
+  viewPermissionTable: { CompanyAdmin: "company" },
+  viewAdminLog: { CompanyAdmin: "company" },
   readAgreements: {
     ListAgent: "company",
     BuyerAgent: "company",
@@ -137,6 +140,8 @@ const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
 // Written before the code: API doors of live rows, and the exempt API doors.
 const API_DOORS = [
   "GET /api/v1/members",
+  "GET /api/v1/permissions",
+  "GET /api/v1/admin-log",
   "POST /api/v1/members",
   "PUT /api/v1/members/[id]/roles",
   // Row 2c (K-19): saved views.
@@ -238,10 +243,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 43 × 15 = 645 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2)", () => {
+  it("every live action × every set of roles gets the widest scope: 45 × 15 = 675 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(645);
+    expect(r.count).toBe(675);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

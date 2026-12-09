@@ -580,8 +580,8 @@ describe("bang-da-duyet", () => {
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
     // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
-    // owner at row 19a's scope gate).
-    AdminEvent: { them: "khong", xem: "viewAdminLog·19a", sua: "khong", go: "khong" },
+    // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.
+    AdminEvent: { them: "khong", xem: "viewAdminLog", sua: "khong", go: "khong" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
     FeeItem: {
