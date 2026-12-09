@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: _acceptance/cot-thu-hai-chi-noi-chon/design.md
@@ -108,6 +108,12 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ## Notes
 
 - Sổ luật sản phẩm: hàng này không chạm SP-1, SP-3, SP-4 (không dữ liệu rời công ty, không ghi mới).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-1: Mô tả khái niệm góc nhìn đã lưu trong ontology vẫn nói chúng nằm ở cột thứ hai, trong khi màn hình đã đưa chúng vào nút «Góc nhìn».
+  - Ngoài-3: Một lần kéo mép cột bị hệ thống ngắt giữa chừng để cột ở bề rộng chưa lưu; tải lại thì cột về bề rộng cũ.
+  - Ngoài-4: Bài kiểm «cột chỉ có các khu» của E1 dùng tên dự án gõ tay, không lấy từ dữ liệu sàn thật, nên lưới an toàn mỏng hơn lời hứa.
+  - Ngoài-5: Bài kiểm thẻ trạng thái sáng theo địa chỉ tự nối dữ liệu, không đi qua bảng hàng thật.
+  - Ngoài-6: Bằng chứng hai lỗi cũ đỏ trước khi sửa chỉ dò sự có mặt của vài câu, không đếm theo từng khổ màn hình.
 - Ngoài-1 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Mô tả nội bộ về góc nhìn đã lưu vẫn nói chúng nằm ở cột thứ hai, trong khi màn hình thật đã đưa chúng vào nút «Góc nhìn». Người dùng không thấy gì sai; chỉ người đọc tài liệu khái niệm bị hiểu nhầm. — `ontology/entities/SavedView.yaml`
 - Ngoài-3 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Nếu việc kéo mép cột bị hệ thống ngắt giữa chừng, cột ở lại bề rộng đang kéo nhưng khi tải lại lại quay về bề rộng cũ. Người dùng thấy cột nhảy bề rộng một lần. — `src/components/templates/app-shell/second-column.tsx`
 - Ngoài-5 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Bài kiểm tra việc thẻ trạng thái sáng đúng theo đường dẫn tự nối dữ liệu thay vì đi qua bảng hàng thật. Nếu bảng đưa sai bộ lọc cho dải thẻ thì bài kiểm tra này vẫn xanh. — `tests/app-shell-status-shortcuts.test.tsx`
