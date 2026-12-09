@@ -70,7 +70,7 @@ case "${1:-}" in
   E4) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "vai" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "ghi đổi vai" ;;
   E5) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "cấu hình" ;;
   E6) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "mở số" ;;
-  E7) $V src/modules/identity/admin-log.test.ts -t "đọc nhật ký" && VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "đọc nhật ký" \
+  E7) $V tests/admin-log.test.ts -t "đọc nhật ký" && VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "đọc nhật ký" \
       && $PW tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep "đọc nhật ký" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "đọc nhật ký" ;;
   E8) VDB tests/db/nhat-ky-quan-tri.db.test.ts -t "ai đọc nhật ký|chỉ thêm|hai hàm" && PWDB tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts --grep "ai đọc nhật ký" ;;
   E9) bash db/scripts/cach-ly.sh && VDB tests/db/cach-ly.db.test.ts tests/db/nhat-ky-quan-tri.db.test.ts -t "sàn khác|không số|hai hàm" \

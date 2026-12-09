@@ -9,6 +9,8 @@ import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { label } from "@/modules/company-config";
+import { permissionGroups as realPermissionGroups } from "@/modules/identity";
+import { PermissionTable } from "@/modules/identity/ui";
 
 import {
   PROTO_COPY as COPY,
@@ -73,26 +75,18 @@ function CellWord({ cell }: { cell: PermissionCell }) {
 function RolesOption({ loi }: { loi: "A" | "B" | "C" }) {
   const groups = permissionGroups();
   const roleNames = ROLE_ORDER.map((r) => label(r));
+  // Option A, the owner's choice at Hỏi-4: the real component of /settings/roles on the real generated table.
   if (loi === "A")
     return (
-      <div className="flex flex-col gap-6" data-slot="roles-a">
-        {groups.map((g) => (
-          <section key={g.entity} className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium">{g.title}</h2>
-            <SettingsGroup label={g.title}>
-              {g.rows.map((r) => (
-                <SettingsRow key={r.action} title={r.title} row={r.action}>
-                  <SettingsValue>
-                    {r.cells
-                      .map((c, i) => (c ? `${roleNames[i]}: ${scopeWord(c)}` : null))
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </SettingsValue>
-                </SettingsRow>
-              ))}
-            </SettingsGroup>
-          </section>
-        ))}
+      <div data-slot="roles-a">
+        <PermissionTable
+          groups={realPermissionGroups()}
+          words={{
+            roles: ROLE_ORDER.map((role) => ({ role, name: label(role) })),
+            scopes: { company: label("ScopeCompany"), own: label("ScopeOwn") },
+            none: COPY.none,
+          }}
+        />
       </div>
     );
   if (loi === "B")

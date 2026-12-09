@@ -23,9 +23,17 @@ tên gọi, khuôn nạp) hay mở số (từ hồ sơ căn hoặc màn Liên h�
 
 ## Where in the code
 
-Dự kiến: bảng `admin_events` và các trigger ở `db/migrations/032_nhat_ky_quan_tri.sql`; cửa đọc
-`GET /api/v1/admin-log` ở `src/modules/identity/`. Chưa dựng (hàng `bang-quyen-va-nhat-ky`, sau Cổng Phạm vi).
+- Bảng `admin_events`, hàm trigger `app.admin_event_record()` và hàm tên người `app.admin_log_people(uuid[])`:
+  `db/migrations/032_nhat_ky_quan_tri.sql`. Trigger gắn trên tám nguồn: thành viên (mời, đổi vai), bốn bảng của lớp
+  riêng, bản mức Thuế phí, hai bảng dấu mở số. Dấu mở số có trước `032` được chép một lần, đúng người, đúng lúc.
+- Chỉ trigger ghi: bảng không có luật thêm dòng, vai API chỉ đọc; một trigger chặn sửa, xoá, cắt bảng cho mọi vai.
+- Câu của từng dòng: `src/modules/identity/admin-log.ts` (chữ của khái niệm lấy từ `ontology/labels.yaml`).
+- Cửa đọc `GET /api/v1/admin-log?loai=&sau=`: `src/modules/identity/admin-log-http.ts`, 50 dòng mới nhất mỗi trang,
+  con trỏ theo (lúc, mã dòng). Mã căn của dòng mở số đọc qua `listingUnitCodes` của mô-đun tin rao.
+- Trang `/settings/admin-log`: `src/app/(app)/settings/admin-log/page.tsx` và `src/modules/identity/ui/admin-log-list.tsx`.
+- Chỉ Quản trị sàn đọc (`viewAdminLog`, Hỏi-2).
 
 ## History
 
 - 2026-12-09: khai ở S1 của hàng `bang-quyen-va-nhat-ky`.
+- 2026-12-09: dựng ở S3 của hàng `bang-quyen-va-nhat-ky` — bảng, trigger, cửa đọc và trang Cài đặt › Nhật ký quản trị.

@@ -97,10 +97,13 @@ describe("tap-cap-bang-tich", () => {
     // Row IA-2: the person's own profile and companies, in the same group; every role opens them.
     "profile",
     "my-companies",
+    // Row 19a: the permission table and the admin log; only the company admin opens them (Hỏi-1, Hỏi-2).
+    "roles",
+    "admin-log",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("48 pairs, and every other screen of the register with its reason", () => {
+  it("56 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -108,12 +111,13 @@ describe("tap-cap-bang-tich", () => {
     expect(outside).toEqual({
       proto: "dev",
       "proto-permitted-actions": "dev",
-      // Row 19a: planned until its S3, so the browser suite opens no page for them yet.
-      roles: "planned",
-      "admin-log": "planned",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
     expect(blocked.sort()).toEqual([
+      // Row 19a: only the company admin holds viewAdminLog and viewPermissionTable.
+      "admin-log×BuyerAgent",
+      "admin-log×ListAgent",
+      "admin-log×TeamLead",
       // Row 13a, Hỏi-6: the company admin holds no viewContacts.
       "contacts×CompanyAdmin",
       "members×BuyerAgent",
@@ -121,6 +125,9 @@ describe("tap-cap-bang-tich", () => {
       "members×TeamLead",
       "nhap-tep×BuyerAgent",
       "nhap-tep×CompanyAdmin",
+      "roles×BuyerAgent",
+      "roles×ListAgent",
+      "roles×TeamLead",
       // Row 16, lượt 3 (AC-5): the company admin holds no listShareLinks.
       "sent×CompanyAdmin",
     ]);
@@ -142,11 +149,11 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(52);
+    expect(all).toHaveLength(60);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
     // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
-    // profile and the companies, row 13a the Contacts screen).
-    expect(pairs(ROOT).pairs).toHaveLength(48);
+    // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log).
+    expect(pairs(ROOT).pairs).toHaveLength(56);
   });
 });
 
@@ -223,11 +230,13 @@ describe("thanh-ben-khop-so-man", () => {
       "/inventory",
       "/nhap-tep",
       "/sent",
+      "/settings/admin-log",
       "/settings/appearance",
       "/settings/companies",
       "/settings/company-layer",
       "/settings/members",
       "/settings/profile",
+      "/settings/roles",
     ]);
     expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });
