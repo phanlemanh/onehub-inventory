@@ -79,10 +79,11 @@ export function ruleOn(core, configText) {
   return createRequire(join(core, "lib", "x.cjs"))(join(core, SCOPE_CHECK)).batLuat(configText);
 }
 
-const SUMMARY = /^vung-phu-kho: .*$/m;
+const SUMMARY = /^vung-phu-kho: (\d+) hồ sơ .*$/m;
 
-// input: {dots, scope: {status, out}, ruleOn, base}
-export function judge({ dots, scope, ruleOn: on, base = "?" }) {
+// input: {dots, scope: {status, out}, ruleOn, base, want}; `want` = records with an evals.yaml in the tree, which the
+// summary line of a green scan must equal (a scan that skips records, or prints no summary, is not a measure).
+export function judge({ dots, scope, ruleOn: on, base = "?", want }) {
   if (!dots.length) return { ok: false, line: `dot-and-scope: no dot package under ${DOT_GLOB_DIR}, want at least 1` };
   for (const d of dots)
     for (const [side, tag] of [
@@ -93,11 +94,16 @@ export function judge({ dots, scope, ruleOn: on, base = "?" }) {
   const decl = dots.find((d) => d.declared.length);
   if (decl) return { ok: false, line: `dot-and-scope: ${decl.file} declares ${decl.declared.join(", ")}` };
   if (!on) return { ok: false, line: "dot-and-scope: the vung-phu-kho rule is off for _acceptance/config.yaml (risk_tiers.stale_scope is not paths)" };
-  const summary = scope.out.match(SUMMARY)?.[0] ?? "no summary line";
+  const m = scope.out.match(SUMMARY);
+  const summary = m?.[0] ?? "no summary line";
   if (scope.status !== 0) {
     const first = scope.out.split("\n").find((l) => l.startsWith("VUNG-PHU-KHO ")) ?? summary;
     return { ok: false, line: `dot-and-scope: ${SCOPE_CHECK} of ${NEW_KIT.tag} exit ${scope.status}: ${first}` };
   }
+  if (!m) return { ok: false, line: `dot-and-scope: ${SCOPE_CHECK} of ${NEW_KIT.tag} exit 0 with no summary line` };
+  if (!Number.isInteger(want) || want < 1) return { ok: false, line: `dot-and-scope: ${want} records with an evals.yaml in the tree, want at least 1` };
+  if (Number(m[1]) !== want)
+    return { ok: false, line: `dot-and-scope: ${SCOPE_CHECK} of ${NEW_KIT.tag} scanned ${m[1]} records, want ${want} (records with an evals.yaml in the tree)` };
   return {
     ok: true,
     line: [
@@ -111,10 +117,11 @@ export async function measure({ root = repoRoot() } = {}) {
   const base = mergeBase(root);
   const core = coreRoot(NEW_KIT, fetchKit(NEW_KIT));
   const dots = await readDots(root);
-  const scope = runScope(core, root, { base, slugs: slugsWithEvals(root) });
+  const slugs = slugsWithEvals(root);
+  const scope = runScope(core, root, { base, slugs });
   saveRun("vung-phu-kho.txt", scope.out);
   const on = ruleOn(core, readFileSync(join(root, "_acceptance/config.yaml"), "utf8"));
-  return judge({ dots, scope, ruleOn: on, base });
+  return judge({ dots, scope, ruleOn: on, base, want: slugs.length });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await cli(measure);

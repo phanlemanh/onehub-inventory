@@ -611,7 +611,13 @@ test("E13 key-reads (f): red on a config that declares suites_from_ci (3.6.0) as
 
 test("E13 key-reads (g): red when the kit's one reader of suites_from_ci says the key is on", async () => {
   await greenOnce("key-reads", () => keyReads.measure());
-  redWith(keyReads.judge({ ...(await realReads()), ciOn: true }), `key-reads: ${CI_READER} of ${NEW_KIT.tag} reads suites_from_ci as on, want off`);
+  const real = await realReads();
+  // Positive control: the real reader, fed a config that declares the key, reads it as on — so the off it reads on the
+  // repo's config is a reading, not the reader's default. The red side takes that very reading.
+  const on = await keyReads.readAll({ ...kitCores(), root: tempGit({ [CONFIG]: configWith('  suites_from_ci:\n    - "check quick"') }) });
+  assert.equal(on.ciOn, true, `fixture: ${CI_READER} does not read a declared suites_from_ci as on`);
+  assert.equal(real.ciOn, false, `fixture: ${CI_READER} reads the repo's config as on`);
+  redWith(keyReads.judge({ ...real, ciOn: on.ciOn }), `key-reads: ${CI_READER} of ${NEW_KIT.tag} reads suites_from_ci as on, want off`);
 });
 
 test("E13 key-reads (h): red on a config that sets repin_scope: diff (new in 3.7.0)", async () => {
@@ -634,8 +640,12 @@ test("E13 key-reads (i): red when the pre-push hook's reader says pre_push_preme
 test("E13 key-reads (j): red when the re-pin lane's reader says repin_scope is diff", async () => {
   await greenOnce("key-reads", () => keyReads.measure());
   const real = await realReads();
+  // Positive control: the real reader, fed a config that sets repin_scope: diff, reads diff — and the red side takes
+  // that very reading, not a value typed here.
+  const on = await keyReads.readAll({ ...kitCores(), root: tempGit({ [CONFIG]: configWith("  repin_scope: diff") }) });
+  assert.equal(on.repinScope, "diff", `fixture: ${REPIN_SCOPE_READER} does not read repin_scope: diff as diff`);
   redWith(
-    keyReads.judge({ ...real, repinScope: "diff" }),
+    keyReads.judge({ ...real, repinScope: on.repinScope }),
     `key-reads: ${REPIN_SCOPE_READER.replace("plugins/feature-loop/", "")} of ${NEW_KIT.tag} reads repin_scope as diff, want full`,
   );
 });
@@ -646,11 +656,14 @@ async function dotScopeInput() {
   if (dotInput === null) {
     const base = BASE;
     const core = coreRoot(NEW_KIT, fetchKit(NEW_KIT));
+    const slugs = dotAndScope.slugsWithEvals(ROOT);
     dotInput = {
       dots: await dotAndScope.readDots(ROOT),
-      scope: dotAndScope.runScope(core, ROOT, { base, slugs: dotAndScope.slugsWithEvals(ROOT) }),
+      scope: dotAndScope.runScope(core, ROOT, { base, slugs }),
       ruleOn: dotAndScope.ruleOn(core, configText()),
       base,
+      want: slugs.length,
+      slugs,
     };
   }
   return dotInput;
@@ -712,4 +725,25 @@ test("E14 dot-and-scope (e): red when the tree has no dot package", async () => 
   await greenOnce("dot-and-scope", () => dotAndScope.measure());
   const input = await dotScopeInput();
   redWith(dotAndScope.judge({ ...input, dots: await dotAndScope.readDots(tempRoot({ [CONFIG]: configText() })) }), "dot-and-scope: no dot package under docs/plan, want at least 1");
+});
+
+test("E14 dot-and-scope (f): red when the real scan leaves out one record with an evals.yaml", async () => {
+  await greenOnce("dot-and-scope", () => dotAndScope.measure());
+  const input = await dotScopeInput();
+  assert.equal(dotAndScope.judge(input).ok, true, "fixture: the full scan is not green");
+  const core = coreRoot(NEW_KIT, fetchKit(NEW_KIT));
+  const scope = dotAndScope.runScope(core, ROOT, { base: input.base, slugs: input.slugs.slice(1) });
+  assert.equal(scope.status, 0, `fixture: the short scan does not exit 0: ${scope.out}`);
+  redWith(
+    dotAndScope.judge({ ...input, scope }),
+    `dot-and-scope: ${SCOPE_CHECK} of ${NEW_KIT.tag} scanned ${input.want - 1} records, want ${input.want} (records with an evals.yaml in the tree)`,
+  );
+});
+
+test("E14 dot-and-scope (g): red when the scan exits 0 and prints no summary line", async () => {
+  await greenOnce("dot-and-scope", () => dotAndScope.measure());
+  const input = await dotScopeInput();
+  const out = input.scope.out.replace(/^vung-phu-kho: .*$/m, "");
+  assert.notEqual(out, input.scope.out, "fixture: the real scan printed no summary line");
+  redWith(dotAndScope.judge({ ...input, scope: { status: 0, out } }), `dot-and-scope: ${SCOPE_CHECK} of ${NEW_KIT.tag} exit 0 with no summary line`);
 });
