@@ -126,13 +126,13 @@ async function shellGeometry(page: Page): Promise<Geometry> {
   return { edge, fold, content: { x: content.x }, column: { y: column.y, height: column.height } };
 }
 
-/** The edge runs the window's height, the fold is centred on it at the column's middle (the Verve template, row IA-3
- * AC-6; until IA-3 its left side stood on the edge mid-window), and the screen starts right after it. */
+/** The edge runs the window's height, the fold's left side stands on it at the column's middle (the Verve template,
+ * row IA-3 AC-6, owner 2026-12-09; until IA-3 it stood there mid-window), and the screen starts right after it. */
 function assertOnEdge(g: Geometry, windowHeight: number): void {
   if (g.edge.height < windowHeight - 80) throw new Error("second column edge stops short");
   const right = g.edge.x + g.edge.width;
   if (
-    Math.abs(g.fold.x + g.fold.width / 2 - right) > 2 ||
+    Math.abs(g.fold.x - right) > 2 ||
     Math.abs(g.fold.y + g.fold.height / 2 - (g.column.y + g.column.height / 2)) > 2
   )
     throw new Error("fold not on the column edge at the column's middle");
@@ -384,13 +384,17 @@ test.describe("App Shell on a computer", () => {
   test("the edge check fails on a short edge, a fold off the edge and a gutter before the screen", async () => {
     const good: Geometry = {
       edge: { x: 72, y: 56, width: 225, height: 835 },
-      fold: { x: 283, y: 441, width: 28, height: 48 },
+      fold: { x: 297, y: 441, width: 28, height: 48 },
       content: { x: 297 },
       column: { y: 48, height: 835 },
     };
     expect(() => assertOnEdge(good, 899)).not.toThrow();
     expect(() => assertOnEdge({ ...good, edge: { ...good.edge, height: 240 } }, 899)).toThrow(
       "second column edge stops short",
+    );
+    // Centred on the edge, as IA-3 first stood it: half over the column, not where Verve stands it.
+    expect(() => assertOnEdge({ ...good, fold: { ...good.fold, x: 283 } }, 899)).toThrow(
+      "fold not on the column edge at the column's middle",
     );
     expect(() => assertOnEdge({ ...good, fold: { ...good.fold, y: 150 } }, 899)).toThrow(
       "fold not on the column edge at the column's middle",
@@ -416,12 +420,12 @@ test.describe("App Shell on a computer", () => {
     const open = page.getByRole("button", { name: "Mở cột thứ hai" });
     await expect(open).toBeFocused();
     await expect.poll(() => strokeTurns(open.locator("span span"))).toEqual(["-40deg", "40deg"]);
-    // Folded, the fold is centred on the screen's left edge, at the column's middle (row IA-3, AC-6; until IA-3 its
-    // left side stood on that edge, mid-window).
+    // Folded, the fold's left side stands on the screen's left edge, at the column's middle (the Verve template, row
+    // IA-3 AC-6; until IA-3 it stood there mid-window).
     const at = (await open.boundingBox())!;
     const content = (await page.locator('[data-slot="app-shell-content"]').boundingBox())!;
     const folded = (await column(page).boundingBox())!;
-    expect(Math.abs(at.x + at.width / 2 - content.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(at.x - content.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(at.y + at.height / 2 - (folded.y + folded.height / 2))).toBeLessThanOrEqual(2);
   });
 

@@ -128,7 +128,9 @@ test.describe("L3 · the filter row stands level", () => {
  * With the pointer on the second column's edge, away from the handle, the handle's frame shows on screen: the pixel
  * columns at the frame's left and right sides change against the same columns with the pointer away (measured on
  * pixels, not on the declared shadow — VP10 round 2). The strokes in the middle turn on hover too, so only the sides
- * count.
+ * count. Since row IA-3 does the fold the Verve way (owner, 2026-12-09) what lights there is the edge's one-pixel line,
+ * which runs through the handle's left side: the measure is the same pixels, and an edge that does not answer the
+ * pointer still fails it (the break test below).
  */
 async function handleOnEdge(page: Page): Promise<{ framed: boolean; hint: string | null }> {
   const frame = (await page.locator('[data-slot="second-column-rail-frame"]').boundingBox())!;

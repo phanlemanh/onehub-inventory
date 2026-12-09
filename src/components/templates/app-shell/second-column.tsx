@@ -230,25 +230,27 @@ const DRAG_THRESHOLD_PX = 3;
 /** The two strokes of the fold that bend into an arrow pointing the way the column will go (the Verve template). */
 function FoldStrokes({ open }: { open: boolean }) {
   const stroke =
-    "block h-2 w-0.5 rounded-full bg-foreground/40 transition-transform duration-100 ease-linear group-hover/button:bg-foreground/60 group-hover/edge:bg-foreground/60 group-focus-visible/button:bg-foreground/60";
+    "block h-2 w-0.5 bg-foreground/40 transition-transform duration-100 ease-linear group-hover/rail:bg-foreground/60 group-has-focus-visible/rail:bg-foreground/60";
   return (
-    <span aria-hidden className="flex flex-col items-center">
+    // Verve's strokes stand 9 px in from the edge (its button's 8 px padding): the store's 28 px Button centres them at
+    // 14 px, so they step 5 px back.
+    <span aria-hidden className="flex -translate-x-1.25 flex-col items-center">
       <span
         className={cn(
           stroke,
-          "origin-bottom rounded-b-none",
+          "origin-bottom rounded-t-full",
           open
-            ? "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40"
-            : "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40",
+            ? "group-hover/rail:rotate-40 group-has-focus-visible/rail:rotate-40"
+            : "group-hover/rail:-rotate-40 group-has-focus-visible/rail:-rotate-40",
         )}
       />
       <span
         className={cn(
           stroke,
-          "origin-top rounded-t-none",
+          "origin-top rounded-b-full",
           open
-            ? "group-hover/button:-rotate-40 group-hover/edge:-rotate-40 group-focus-visible/button:-rotate-40"
-            : "group-hover/button:rotate-40 group-hover/edge:rotate-40 group-focus-visible/button:rotate-40",
+            ? "group-hover/rail:-rotate-40 group-has-focus-visible/rail:-rotate-40"
+            : "group-hover/rail:rotate-40 group-has-focus-visible/rail:rotate-40",
         )}
       />
     </span>
@@ -280,7 +282,7 @@ function ColumnEdge({
       aria-valuenow={width}
       tabIndex={0}
       data-slot="second-column-edge-hover"
-      className="absolute inset-y-0 -left-1.5 w-3 cursor-col-resize touch-none outline-none focus-visible:bg-ring/50"
+      className="group/resize absolute inset-y-0 -left-1.5 w-3 cursor-col-resize touch-none outline-none focus-visible:bg-ring/50"
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -319,7 +321,14 @@ function ColumnEdge({
         event.preventDefault();
         onWidth(clampColumnWidth(next), true);
       }}
-    />
+    >
+      {/* The edge lights as Verve's does under the pointer: a one-pixel line over the column's last pixel column, the
+          place a press folds and a drag resizes (owner, 2026-12-09; AC-8 L1, VP10 L6). */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 right-1/2 w-px bg-transparent transition-colors group-hover/resize:bg-ring/50"
+      />
+    </div>
   );
 }
 
@@ -391,29 +400,26 @@ export function SecondColumn({
             }}
           />
         ) : null}
-        {/* A 28 × 48 target to press at the column's middle (the Verve template). The fold keeps the supplier's own
-            size; the pill drawn around it is the target's own size, and a press on its empty part is handed to the fold,
-            as TouchTarget does (row IA-3, AC-6, the E11 frame). Interim, waiting on the owner: the fold of IA-3. */}
+        {/* The fold, done the way the Verve template does it (owner, 2026-12-09: «kiểm tra nút của verve và dùng đúng cách
+            của nó»): a 28 × 48 target whose left side stands on the column's edge at the column's middle, no fill, no
+            frame, two strokes 9 px in that bend into an arrow when the pointer is anywhere on the target. Verve draws a
+            plain button; the store's rules keep the store's Button (no-raw-controls, no-restyle), so the Button keeps
+            its own 28 × 28 size in the link variant, which paints nothing, and a press on the target's empty part is
+            handed to it, as TouchTarget does. The frame wrapper is the target's own box, kept for the measures that
+            name it (AC-8 L2, VP10 L6). */}
         <div
           data-slot="second-column-rail-target"
-          className="fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+          className="group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer items-center"
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest("button")) return;
             event.currentTarget.querySelector<HTMLElement>("button")?.click();
           }}
         >
-          {/* The pill the edge lights: the target's own 28 × 48 box, so the lit frame sits on what a press reaches
-              (row IA-3, AC-8 L2, measured against the pill while the owner decides). */}
-          <div
-            data-slot="second-column-rail-frame"
-            className="flex h-12 w-7 items-center justify-center rounded-md group-hover/edge:bg-background group-hover/edge:shadow-sm group-hover/edge:ring-1 group-hover/edge:ring-border"
-          >
+          <div data-slot="second-column-rail-frame" className="flex h-full w-full items-center">
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
-                    // No fill of its own: the ghost variant paints a 28 × 28 square while the column is open
-                    // (aria-expanded), and the drawn shape is the pill around it.
                     variant="link"
                     size="icon-sm"
                     data-slot="second-column-rail"
