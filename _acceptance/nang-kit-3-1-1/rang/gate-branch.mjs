@@ -32,7 +32,7 @@ function run(root, base, signed, save) {
 }
 
 // With no root: the fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
-// A root (a probe tree of two-way.mjs) must come with its own base; there is no default base.
+// A root (a probe tree of the two-way tests) must come with its own base; there is no default base.
 export async function measure({ root, base, signed = false, save = true } = {}) {
   if (root === undefined)
     return atHead((dir, { goc, dinh }) => {

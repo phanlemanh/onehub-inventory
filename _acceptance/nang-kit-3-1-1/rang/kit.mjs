@@ -93,11 +93,8 @@ export function khoang(root = repoRoot()) {
     } catch {
       throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
     }
-  try {
-    git(root, "merge-base", "--is-ancestor", goc, dinh);
-  } catch {
-    throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
-  }
+  // goc is an ancestor of dinh exactly when no commit of goc is missing from dinh: rev-list dinh..goc is empty.
+  if (git(root, "rev-list", "--count", `${dinh}..${goc}`) !== "0") throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
   return { goc, dinh };
 }
 

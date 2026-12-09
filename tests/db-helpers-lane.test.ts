@@ -60,12 +60,16 @@ describe("the database tests name no default lane", () => {
   // Two of them came after the class table of 29/11 (cach-ly-hai-luot, migrate-so-thieu) with `?? "c"` and `?? "5581"`,
   // and handed that lane to migrate.sh and `docker exec onehub-inventory-db-<lane>`: the shape of the incident.
   it("no file under tests/db or tests/support falls back to a lane or a port", () => {
-    const dirs = ["tests/db", "tests/support"];
-    const files = dirs.flatMap((d) =>
-      readdirSync(join(ROOT, d))
-        .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f))
-        .map((f) => `${d}/${f}`),
-    );
+    // Every code file at any depth, scripts included: a subfolder or a shell script must not slip past.
+    const walk = (d: string): string[] =>
+      readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? walk(`${d}/${e.name}`)
+          : /\.(ts|tsx|mjs|cjs|js|sh|py)$/.test(e.name)
+            ? [`${d}/${e.name}`]
+            : [],
+      );
+    const files = ["tests/db", "tests/support"].flatMap(walk);
     expect(files).toContain("tests/db/cach-ly-hai-luot.db.test.ts");
     expect(files).toContain("tests/db/migrate-so-thieu.db.test.ts");
     const fallback = /\b(DB_LANE|DB_PORT)\b[^\n]{0,60}?(\?\?|\|\||:-)\s*["'`]?\w/;
@@ -73,7 +77,7 @@ describe("the database tests name no default lane", () => {
       readFileSync(join(ROOT, f), "utf8")
         .split("\n")
         .map((l, i) => ({ l, at: `${f}:${i + 1}` }))
-        .filter(({ l }) => !/^\s*(\/\/|\*)/.test(l) && fallback.test(l))
+        .filter(({ l }) => !/^\s*(\/\/|\*|#)/.test(l) && fallback.test(l))
         .map(({ at }) => at),
     );
     expect(found).toEqual([]);
