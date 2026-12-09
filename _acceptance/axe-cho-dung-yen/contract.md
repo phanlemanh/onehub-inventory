@@ -57,8 +57,9 @@ Hai tệp trong vùng hàng có cùng mẫu: `tests/e2e-db/tin-rao-gia-tri-rieng
   - Given: bảy eval `ui-check` của `tin-rao-giu-gia-tri-rieng` (E2b, E3, E4, E5, E8, E14b, E15b) có `paths` gồm
     `tin-rao-gia-tri-rieng.spec.ts`. Làn ghim không chạy được chúng.
   - When: lượt chấm của hàng chạy trên bản đã sửa.
-  - Then: từng eval được chấm lại riêng, theo đúng `steps` và `expected` của nó trong hồ sơ ấy. `paths` và `verifier`
-    của hồ sơ ấy không đổi. `so-chu-nha` không có eval ui-check hay judgment nào chạm tệp này.
+  - Then: năm eval E3, E4, E5, E8, E14b được chấm lại riêng, theo đúng `steps` và `expected` của nó trong hồ sơ ấy.
+    E2b và E15b không chấm lại ở hàng này (Known limits ở Notes). `paths` và `verifier` của hồ sơ ấy không đổi.
+    `so-chu-nha` không có eval ui-check hay judgment nào chạm tệp này.
 
 ## Coverage
 
@@ -93,3 +94,7 @@ chuyển động hữu hạn đứng ngay trước hay là ca đối chứng.
 - E3, E4 là mẫu thử ổn định (3 lần mỗi khổ), không chứng được cuộc đua đã hết. Bằng chứng cấu trúc là E1.
 - Làn ghim của hai hồ sơ cũ sẽ ghi các eval `ui-check` có `paths` chạm hai tệp vào `evals_not_machine_touched`. Làn
   không chặn ở đó.
+- Known limits — chủ kho chọn lối (ii) của E6 ngày 2026-12-09 (câu hỏi h-20261208T212150Z-18):
+  - E2b và E15b của `tin-rao-giu-gia-tri-rieng` không được chấm lại ở hàng này. Khung chụp của hai eval ấy không chứa
+    phần được chấm (E15b ở 320/360: phần tin rao; E2b ở 1024: thông báo «Đã đổi…» và nút «Hoàn tác»), kể cả ở ảnh ký
+    29/11; đưa phần ấy vào khung cần thêm dòng ngoài phép của AC-3. Một hàng mới cho hồ sơ tin rao sửa bước chụp.
