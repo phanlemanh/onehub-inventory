@@ -1,0 +1,393 @@
+
+ RUN  v5.1.0 <repo>
+
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > has the eighteen rows of the matrix, each under its own name 1ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > the two writer rows carry what the writers wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 01 no word 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 02 one filter 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 03 two filters on two columns 4ms
+   → repeated value dropped: filter: expected [ 'Listing.listPrice:<=50' ] to deeply equal [ 'Listing.listPrice:<=50', …(1) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 04 three filters, two on one column 0ms
+   → repeated value dropped: filter: expected [ 'Listing.bedroomsTotal:2' ] to deeply equal [ 'Listing.bedroomsTotal:2', …(2) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 05 two places 0ms
+   → repeated value dropped: place: expected [ 'p1' ] to deeply equal [ 'p1', 'p1/S1.03' ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 06 status, two places and one filter 0ms
+   → repeated value dropped: place: expected [ 'p1' ] to deeply equal [ 'p1', 'p2' ]
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 07 one filter with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 08 one filter with & : % 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 09 an open record and two filters 0ms
+   → repeated value dropped: filter: expected [ 'Listing.listPrice:<=50' ] to deeply equal [ 'Listing.listPrice:<=50', …(1) ]
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 10 one saved view 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 11 an absent word beside a present one 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 12 two filters with Vietnamese marks an… 0ms
+   → repeated value dropped: filter: expected [ 'Listing.directionFaces:Đông Nam' ] to deeply equal [ …(2) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 13 two filters with & : % 0ms
+   → repeated value dropped: filter: expected [ Array(1) ] to deeply equal [ …(2) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 14 two places with Vietnamese marks and… 0ms
+   → repeated value dropped: place: expected [ 'Khu đô thị Đại An' ] to deeply equal [ 'Khu đô thị Đại An', …(1) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 15 two places with & and % 0ms
+   → repeated value dropped: place: expected [ 'A&B' ] to deeply equal [ 'A&B', '50% xanh' ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 16 place, filter, place in turn 0ms
+   → repeated value dropped: place: expected [ 'A' ] to deeply equal [ 'A', 'B' ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 17 an address the filter writer wrote 0ms
+   → repeated value dropped: filter: expected [ 'Listing.listPrice:<=50' ] to deeply equal [ 'Listing.listPrice:<=50', …(1) ]
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 18 two places the place writer wrote 0ms
+   → repeated value dropped: place: expected [ 'Vinhomes Ocean Park 1' ] to deeply equal [ 'Vinhomes Ocean Park 1', …(1) ]
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > an address with no word is exactly /inventory 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > keeps an empty value: a present word is not an absent one 0ms
+   → expected [ '' ] to deeply equal [ '', 'Listing.listPrice:<=50' ]
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 01 no word 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 02 one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 03 two filters on two columns 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 04 three filters, two on one column 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 05 two places 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 06 status, two places and one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 07 one filter with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 08 one filter with & : % 1ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 09 an open record and two filters 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 10 one saved view 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 11 an absent word beside a present one 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 12 two filters with Vietnamese marks an… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 13 two filters with & : % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 14 two places with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 15 two places with & and % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 16 place, filter, place in turn 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 17 an address the filter writer wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 18 two places the place writer wrote 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > an address with forty filters still returns to the inventory 0ms
+   → repeated value dropped: filter: expected [ 'Listing.buildingName:Toà số 0' ] to deeply equal [ …(40) ]
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > an old link word keeps its repeated values > vung twice becomes place twice, in order 0ms
+ ✓ tests/old-query-words.test.ts > dich > ma: chi-cu 1ms
+ ✓ tests/old-query-words.test.ts > dich > ma: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > ma: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > toa: chi-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > toa: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > toa: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > du-an: chi-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > du-an: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > du-an: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > ho-so: chi-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > ho-so: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > ho-so: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > vung: chi-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > vung: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > vung: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > goc-nhin: chi-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > goc-nhin: ca-hai 0ms
+ ✓ tests/old-query-words.test.ts > dich > goc-nhin: khong-cu 0ms
+ ✓ tests/old-query-words.test.ts > dich > vung-lap-lai 0ms
+ ✓ tests/old-query-words.test.ts > dich > giu-tham-so-khac 0ms
+ ✓ tests/old-query-words.test.ts > dich > vai: khong-dich 0ms
+ ✓ tests/old-query-words.test.ts > dich > mau: khong-dich 0ms
+ ✓ tests/old-query-words.test.ts > dich-bien > gia-tri-ma-hoa 0ms
+ ✓ tests/old-query-words.test.ts > trang > trang-chuyen 270ms
+ ✓ tests/old-query-words.test.ts > trang > trang-chuyen: doi-chung 0ms
+ ✓ tests/old-query-words.test.ts > trang > dang-nhap-next 0ms
+ ✓ tests/old-query-words.test.ts > ghi > searchHref 0ms
+ ✓ tests/old-query-words.test.ts > ghi > cay-dia-ly 0ms
+ ✓ tests/old-query-words.test.ts > ghi > goc-nhin 0ms
+ ✓ tests/old-query-words.test.ts > ghi > tin-hoi-dau-chu 0ms
+ ✓ tests/old-query-words.test.ts > ghi > record-panel 0ms
+ ✓ tests/old-query-words.test.ts > khu-hoi > khu-hoi-goc-nhin 0ms
+ ✓ tests/old-query-words.test.ts > tu-cu > tu-cu-khong-loc 9ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 03 two filters on two columns
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 09 an open record and two filters
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 17 an address the filter writer wrote
+AssertionError: repeated value dropped: filter: expected [ 'Listing.listPrice:<=50' ] to deeply equal [ 'Listing.listPrice:<=50', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "Listing.listPrice:<=50",
+-   "Listing.buildingName:S1",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 04 three filters, two on one column
+AssertionError: repeated value dropped: filter: expected [ 'Listing.bedroomsTotal:2' ] to deeply equal [ 'Listing.bedroomsTotal:2', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "Listing.bedroomsTotal:2",
+-   "Listing.bedroomsTotal:3",
+-   "Listing.listPrice:<=50",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 05 two places
+AssertionError: repeated value dropped: place: expected [ 'p1' ] to deeply equal [ 'p1', 'p1/S1.03' ]
+
+- Expected
++ Received
+
+  [
+    "p1",
+-   "p1/S1.03",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 06 status, two places and one filter
+AssertionError: repeated value dropped: place: expected [ 'p1' ] to deeply equal [ 'p1', 'p2' ]
+
+- Expected
++ Received
+
+  [
+    "p1",
+-   "p2",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 12 two filters with Vietnamese marks an…
+AssertionError: repeated value dropped: filter: expected [ 'Listing.directionFaces:Đông Nam' ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "Listing.directionFaces:Đông Nam",
+-   "Listing.directionFaces:Tây Bắc",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 13 two filters with & : %
+AssertionError: repeated value dropped: filter: expected [ Array(1) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "Listing.publicRemarks:giảm 5% & tặng:xe",
+-   "Listing.publicRemarks:100%&a=b",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 14 two places with Vietnamese marks and…
+AssertionError: repeated value dropped: place: expected [ 'Khu đô thị Đại An' ] to deeply equal [ 'Khu đô thị Đại An', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "Khu đô thị Đại An",
+-   "Khu đô thị Đại An/Toà Hoa Sữa",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 15 two places with & and %
+AssertionError: repeated value dropped: place: expected [ 'A&B' ] to deeply equal [ 'A&B', '50% xanh' ]
+
+- Expected
++ Received
+
+  [
+    "A&B",
+-   "50% xanh",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 16 place, filter, place in turn
+AssertionError: repeated value dropped: place: expected [ 'A' ] to deeply equal [ 'A', 'B' ]
+
+- Expected
++ Received
+
+  [
+    "A",
+-   "B",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 18 two places the place writer wrote
+AssertionError: repeated value dropped: place: expected [ 'Vinhomes Ocean Park 1' ] to deeply equal [ 'Vinhomes Ocean Park 1', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "Vinhomes Ocean Park 1",
+-   "Vinhomes Ocean Park 1/S1.03",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:116:81
+    114|     expect(read.pathname, "the address left the inventory").toBe("/inv…
+    115|     for (const [word, value] of Object.entries(query)) {
+    116|       expect(read.searchParams.getAll(word), `repeated value dropped: …
+       |                                                                                 ^
+    117|         given(value),
+    118|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > keeps an empty value: a present word is not an absent one
+AssertionError: expected [ '' ] to deeply equal [ '', 'Listing.listPrice:<=50' ]
+
+- Expected
++ Received
+
+  [
+    "",
+-   "Listing.listPrice:<=50",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:136:90
+    134|
+    135|   it("keeps an empty value: a present word is not an absent one", () =…
+    136|     expect(inventoryParams({ filter: ["", "Listing.listPrice:<=50"] })…
+       |                                                                                          ^
+    137|       "",
+    138|       "Listing.listPrice:<=50",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > an address with forty filters still returns to the inventory
+AssertionError: repeated value dropped: filter: expected [ 'Listing.buildingName:Toà số 0' ] to deeply equal [ …(40) ]
+
+- Expected
++ Received
+
+  [
+    "Listing.buildingName:Toà số 0",
+-   "Listing.buildingName:Toà số 1",
+-   "Listing.buildingName:Toà số 2",
+-   "Listing.buildingName:Toà số 3",
+-   "Listing.buildingName:Toà số 4",
+-   "Listing.buildingName:Toà số 5",
+-   "Listing.buildingName:Toà số 6",
+-   "Listing.buildingName:Toà số 7",
+-   "Listing.buildingName:Toà số 8",
+-   "Listing.buildingName:Toà số 9",
+-   "Listing.buildingName:Toà số 10",
+-   "Listing.buildingName:Toà số 11",
+-   "Listing.buildingName:Toà số 12",
+-   "Listing.buildingName:Toà số 13",
+-   "Listing.buildingName:Toà số 14",
+-   "Listing.buildingName:Toà số 15",
+-   "Listing.buildingName:Toà số 16",
+-   "Listing.buildingName:Toà số 17",
+-   "Listing.buildingName:Toà số 18",
+-   "Listing.buildingName:Toà số 19",
+-   "Listing.buildingName:Toà số 20",
+-   "Listing.buildingName:Toà số 21",
+-   "Listing.buildingName:Toà số 22",
+-   "Listing.buildingName:Toà số 23",
+-   "Listing.buildingName:Toà số 24",
+-   "Listing.buildingName:Toà số 25",
+-   "Listing.buildingName:Toà số 26",
+-   "Listing.buildingName:Toà số 27",
+-   "Listing.buildingName:Toà số 28",
+-   "Listing.buildingName:Toà số 29",
+-   "Listing.buildingName:Toà số 30",
+-   "Listing.buildingName:Toà số 31",
+-   "Listing.buildingName:Toà số 32",
+-   "Listing.buildingName:Toà số 33",
+-   "Listing.buildingName:Toà số 34",
+-   "Listing.buildingName:Toà số 35",
+-   "Listing.buildingName:Toà số 36",
+-   "Listing.buildingName:Toà số 37",
+-   "Listing.buildingName:Toà số 38",
+-   "Listing.buildingName:Toà số 39",
+  ]
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:159:7
+    157|       new URL(address, "http://x").searchParams.getAll("filter"),
+    158|       "repeated value dropped: filter",
+    159|     ).toEqual(filter);
+       |       ^
+    160|   });
+    161| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  14 failed | 61 passed (75)
+   Start at  05:08:05
+   Duration  1.87s (import 51%, transform 34%, tests 15%)

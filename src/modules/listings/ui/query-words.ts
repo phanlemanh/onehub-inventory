@@ -68,3 +68,26 @@ export function englishQuery(
   }
   return params;
 }
+
+/**
+ * Every parameter of an inventory address, for a redirect that must lose none of them (row
+ * dang-nhap-giu-du-bo-loc): the sign-in redirect and the one-unit search redirect.
+ */
+export function inventoryParams(
+  query: Record<string, string | string[] | undefined>,
+): URLSearchParams {
+  const first = (value: string | string[] | undefined): string | undefined =>
+    Array.isArray(value) ? value[0] : value;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    const v = first(value);
+    if (v !== undefined) params.set(key, v);
+  }
+  return params;
+}
+
+/** The inventory address that carries `query`: where a redirect sends the person, or brings them back to. */
+export function inventoryAddress(query: Record<string, string | string[] | undefined>): string {
+  const q = inventoryParams(query).toString();
+  return q ? `/inventory?${q}` : "/inventory";
+}
