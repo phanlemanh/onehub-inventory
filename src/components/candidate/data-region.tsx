@@ -655,7 +655,7 @@ function RecordCodeLink({
  * box and puts it back at the top, over a scroll made before. So until the cell is drawn, each frame measures again and
  * puts the box back where the row sits when it is not there, for a second at most.
  */
-function scrollRowIntoView(
+export function scrollRowIntoView(
   box: HTMLElement | null,
   rowId: string,
   columnId: string,

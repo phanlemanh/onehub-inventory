@@ -233,6 +233,10 @@ describe("status strip", () => {
     expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
     rerender({ view: b, openId: "B" });
     assertOpensOwnView("B", result.current.view);
+    // Round 5, in-contract finding (AC-5): back on A, the pick made there came back with «đã đổi». The grid is not
+    // remounted between saved views, so A, then B, then A again must open A's own saved arrangement.
+    rerender({ view: a, openId: "A" });
+    assertOpensOwnView("A", result.current.view);
   });
 
   it("the view check fails when a pick of another view is carried over", () => {
