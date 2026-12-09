@@ -276,7 +276,7 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
 
 const WIDE = "1440";
 const line = (page: Page) => page.locator('[data-slot="today-result"]').filter({ visible: true });
-const shown = (page: Page, id: string) => card(page, id).filter({ visible: true });
+const onScreen = (page: Page, id: string) => card(page, id).filter({ visible: true });
 const problem = (page: Page) => panel(page).locator('[data-slot="call-problem"]');
 
 /** P signed in on Today at 1440, the list drawn; the ids of the cards on screen, in order. */
@@ -294,7 +294,7 @@ async function openWide(page: Page, w: World): Promise<string[]> {
 }
 
 const openPanel = async (page: Page, id: string) => {
-  await shown(page, id)
+  await onScreen(page, id)
     .getByRole("button", { name: /^Ghi cuộc gọi · / })
     .click();
   await expect(panel(page)).toBeVisible();
@@ -505,7 +505,7 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await save(page);
       await expect(panel(page)).toHaveCount(0);
       await expect(
-        shown(page, id),
+        onScreen(page, id),
         `ket-qua-25-o: ${path} lưu — căn còn trong danh sách`,
       ).toHaveCount(0);
       const events = await eventsOf(id);
@@ -552,14 +552,14 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       .getByRole("button", { name: /Giữ giá/ })
       .click();
     await save(page);
-    await expect(shown(page, id)).toHaveCount(0);
+    await expect(onScreen(page, id)).toHaveCount(0);
     await page.reload();
     await expect(
       list(page)
         .getByRole("button", { name: /^Ghi cuộc gọi · / })
         .first(),
     ).toBeVisible();
-    await expect(shown(page, id), "giu-gia: căn vừa giữ giá vẫn hiện").toHaveCount(0);
+    await expect(onScreen(page, id), "giu-gia: căn vừa giữ giá vẫn hiện").toHaveCount(0);
 
     // The clock moves ten days: the confirmation and the price are both ten Vietnamese days old.
     await owner.query("alter table listings disable trigger listings_price_set_at");
@@ -574,7 +574,9 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await owner.query("alter table listings enable trigger listings_price_set_at");
     }
     await page.reload();
-    await expect(shown(page, id), "giu-gia-tro-lai-sau-10-ngay: căn không trở lại").toHaveCount(1);
+    await expect(onScreen(page, id), "giu-gia-tro-lai-sau-10-ngay: căn không trở lại").toHaveCount(
+      1,
+    );
   });
 
   test("hang-tuoi-khop-khung: the line's M is the frame's rows, on pinned marks either side of 17:00 UTC", async ({
@@ -647,7 +649,7 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await choose(page, path, before);
       await save(page);
       await expect(panel(page)).toHaveCount(0);
-      await expect(shown(page, id)).toHaveCount(0);
+      await expect(onScreen(page, id)).toHaveCount(0);
       seen.push(await lineCounts(page));
     }
     const [a] = seen as [{ held: number; due: number }];
