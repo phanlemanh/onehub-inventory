@@ -1,0 +1,64 @@
+schema_version: 1
+feature_slug: dang-nhap-giu-du-bo-loc
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E1
+    paths: [src/modules/listings/ui/query-words.ts, tests/dang-nhap-giu-du-bo-loc.test.ts, tests/old-query-words.test.ts]
+    expected: "exit 0; tests/dang-nhap-giu-du-bo-loc.test.ts gọi hàm thật inventoryAddress của query-words.ts trên một ma trận viết sẵn, mỗi hàng một ca, số ca = số hàng của ma trận (không ít hơn 18; bảng đếm được ở design.md mục «Ma trận E1»): không tham số → «/inventory»; một filter; hai filter khác cột; ba filter trong đó hai cùng cột; hai place; status + hai place + một filter (đúng thứ tự của địa chỉ); giá trị mang dấu tiếng Việt và khoảng trắng; giá trị mang «&», «:», «%»; record + hai filter; view một giá trị; tham số có giá trị undefined bị bỏ; hai filter lặp mang dấu tiếng Việt và khoảng trắng; hai filter lặp mang «&», «:», «%»; hai place lặp mang dấu tiếng Việt và khoảng trắng; hai place lặp mang «&» và «%»; một hàng xen kẽ (place, filter, place); hai hàng lấy địa chỉ từ bộ viết thật của kho (hàm ghi bộ lọc của filter-address.ts và hàm ghi nơi của geo-tree.ts) rồi đọc lại. Phép đo của mỗi hàng là quan hệ: với từng tên tham số, URLSearchParams.getAll trên địa chỉ trả về bằng đúng mảng giá trị đã đưa vào, cùng thứ tự trong tên ấy; hàng không tham số so nguyên chuỗi «/inventory». Một ca riêng cho englishQuery: hai giá trị lặp viết bằng chữ Việt cũ ra đủ hai giá trị dưới tên chữ Anh. Thêm một ca cho mỗi hàng: loginHref(địa chỉ) rồi đọc next= và đưa qua safeNext của mô-đun identity trả đúng địa chỉ ấy, không phải «/». Bài cũ tests/old-query-words.test.ts vẫn xanh (đường dẫn chữ Việt cũ giữ đủ giá trị). Chiều đỏ trên cùng tệp và cùng ma trận: ở commit đưa hàm vào với cách đọc cũ (chỉ giá trị đầu, chép nguyên từ hereOf), mọi hàng có tham số lặp đỏ với thông điệp ghim 'repeated value dropped: <tên tham số>', các hàng một giá trị xanh — nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E2
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts, tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
+    expected: "exit 0; tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 4 ca × 4 khổ = 16 lượt, dữ liệu mẫu mang nhãn MAU. Ca «nhieu-filter» (AC-1): trình duyệt chưa có phiên mở /inventory với hai filter khác cột → địa chỉ là /login, next= giải mã ra một địa chỉ /inventory mà với từng tên tham số, getAll bằng getAll của địa chỉ đã mở; người thử xin mã thật, gõ mã trên chính trang ấy → địa chỉ về /inventory, cùng phép so getAll theo từng tên; dải lọc có đúng hai mục; số dòng của lưới bằng số căn mẫu khớp cả hai bộ lọc (số biết trước từ dữ liệu mẫu, nhỏ hơn số dòng khi chỉ áp bộ lọc đầu). Ca «nhieu-noi» (AC-2): hai place + status + một filter, cùng các phép đọc; số dòng bằng số căn mẫu ở hai nơi ấy, lớn hơn số dòng của riêng nơi đầu. Ca «ky-tu-lap» (AC-3): hai giá trị lặp của cùng một tham số, mang dấu tiếng Việt, khoảng trắng, «&» và «%», về nguyên vẹn (getAll bằng mảng ban đầu), không về «/». Ca «ky-tu-don» (đối chứng): cùng các ký tự ấy, mỗi tham số một giá trị. Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «nhieu-filter», «nhieu-noi» và «ky-tu-lap» đỏ ở phép so getAll tại cả 4 khổ; ca «ky-tu-don» xanh (đối chứng) — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E6
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts, tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
+    expected: "exit 0; hai ca «mot-can» và «hai-can» của tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt. Ca «mot-can»: người đã đăng nhập mở /inventory với mã của đúng một căn mẫu ở chữ tìm, cùng hai place và hai filter → địa chỉ có record= của căn ấy, và với từng tên tham số getAll bằng getAll của địa chỉ đã mở (đủ hai place, đủ hai filter, cùng thứ tự trong tên). Ca «hai-can» (biên, đối chứng): chữ tìm khớp hai căn mẫu → trang KHÔNG tự chuyển, địa chỉ không có record= và giữ nguyên như lúc mở. Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «mot-can» đỏ ở phép so getAll tại cả 4 khổ; ca «hai-can» xanh (đối chứng) — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts]
+    steps:
+      - "Open _acceptance/dang-nhap-giu-du-bo-loc/evidence/mot-bo-loc-1440.png then nhieu-filter-1440.png: Bảng hàng at 1440 px right after signing in from a link with one filter, then from a link with two filters on different columns. The images come from one run of `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh anh` at the graded commit; E2 takes no pictures, so grading does not rewrite them."
+      - "Open evidence/mot-bo-loc-360.png then nhieu-filter-360.png: the same pair at 360 px."
+      - "Read evidence/bo-loc-mong-doi.txt, written by the same run from the MAU sample data: for each image, the link it opened and the column label and value of every filter that link carries."
+      - "In each image, read the filter strip above the grid: how many filters it names, and which; compare with the lines of bo-loc-mong-doi.txt for that image."
+    expected: "Hai ảnh «mot-bo-loc» (đối chứng), ở 1440 và 360: dải lọc nêu đúng một bộ lọc, khớp dòng của ảnh ấy trong bo-loc-mong-doi.txt. Hai ảnh «nhieu-filter», ở 1440 và 360: dải lọc nêu đúng hai bộ lọc khác nhau, tên cột và giá trị khớp hai dòng của ảnh ấy trong bo-loc-mong-doi.txt; không màn đăng nhập, không khung lỗi."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-5]
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/(app)/inventory/page.tsx"]
+    expected: "exit 0; sàn thiết kế không báo hex thô nào trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-1
+    covers: [AC-1, AC-5]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
