@@ -2,7 +2,7 @@
 // Phép đo của hồ sơ luat-cham-va-bai-do-hong (lát 2 của hàng V), viết trước khi chấm. Một chế độ cho mỗi phép của evals.yaml:
 //   --luat                 E1  AC-1  trang luật chấm: đủ luật theo lời chủ kho, mỗi luật đủ gốc, giá, cách áp; make ontology xanh
 //   --agents --khoang      E2  AC-2  AGENTS.md: đúng một dòng trỏ trang; trong khoảng chỉ thêm đúng dòng ấy
-//   --lop                  E3  AC-3  bảng lớp = lệnh quét, commit trước sửa, sàn, phép cấy, mỗi «hỏng» đã neo
+//   --lop                  E3  AC-3  bảng lớp = lệnh quét, commit trước sửa, sàn, phép cấy, mỗi «hỏng» đã neo hoặc hoãn có tên
 //   --dem-migration        E4  AC-4  số tệp migration của #135 lấy từ cây
 //   --c4                   E5  AC-5  năm chỗ C4: mỗi chỗ một lượt đỏ thật
 //   --lane-helpers         E6  AC-6  bài tests/db-helpers-lane.test.ts, một tệp, mã thoát của nó (lệnh cũ của E6, nay qua tệp này)
@@ -356,6 +356,12 @@ export const NO_T3 = ["db/scripts/nap-mau-dev.ts:20", "tools/deploy/thu-ban-dung
 // Commands an anchored eval runs that need a browser, a database or a Postgres container: the re-pin lane of each record
 // runs them on main; this measure lists them instead of running a heavy suite (design.md, «Không phép nào … cả bộ»).
 const NANG = /playwright|vitest\.db|--pg\s|docker|make (check|e2e|ci-db)|chuan-hoa-he-design\/rang\/chay\.sh E(1|3|4|5|6|7|8|9|12|18|19)\b/;
+/** Deferred records: one slug a line in rang/hoan.txt, «#» lines are notes. A missing file means none deferred. */
+function docHoan(root = ROOT) {
+  const p = join(root, "_acceptance", SLUG, "rang", "hoan.txt");
+  if (!existsSync(p)) return [];
+  return readFileSync(p, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+}
 function bangLop(root = ROOT) {
   return readFileSync(join(root, BANG), "utf8")
     .split("\n")
@@ -435,9 +441,20 @@ function lop() {
   let duoc = 0;
   for (const [dang, k] of thay) if (s1.has(k)) duoc++;
   else DO("lop", `phép cấy ${dang} không được thấy`);
-  // 5. every «hỏng» is anchored: a fixed range file in its record, or the scan of this tree no longer finds it.
+  // 4b. deferred records (owner, option 1, 2026-12-09): each name in rang/hoan.txt has rows in the table, and the PR
+  // changes none of its files in the pinned range — a deferred record is left exactly as main has it, never half-anchored.
+  const hoan = docHoan();
+  for (const s of hoan) {
+    if (!quet.some((r) => r.ho_so === s)) DO("lop", `hồ sơ hoãn không có trong bảng: ${s}`);
+    const doi = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${s}`]).split("\n").filter(Boolean);
+    if (doi.length) DO("lop", `hồ sơ hoãn mà PR vẫn đổi: ${s} (${doi.join(" ")})`);
+  }
+  // 5. every «hỏng» outside the deferred records is anchored: a fixed range file in its record, or the scan of this tree
+  // no longer finds it.
   const now = quetNhom(ROOT);
-  const hong = quet.filter((r) => r.phan === "hỏng");
+  const hongTat = quet.filter((r) => r.phan === "hỏng");
+  const hoanRows = hongTat.filter((r) => r.lop !== "C5" && hoan.includes(r.ho_so));
+  const hong = hongTat.filter((r) => !hoanRows.includes(r));
   const no = [];
   for (const r of hong) {
     const neo = r.lop === "C5" ? !now.has(keyOf(r)) : existsSync(join(ROOT, "_acceptance", r.ho_so, "rang", "khoang.txt")) || !now.has(keyOf(r));
@@ -468,11 +485,13 @@ function lop() {
     const q = quet.filter((r) => r.lop === l);
     const h = q.filter((r) => r.phan === "hỏng");
     const t3 = h.filter((r) => no.includes(r.cho)).length;
-    return `${q.length} ${l === "C5" ? "chỗ" : `phép ở ${new Set(q.map((r) => r.ho_so)).size} hồ sơ`} (${h.length - t3} hỏng đã neo${t3 ? ` · ${t3} nợ vùng T3` : ""} · ${q.filter((r) => r.phan === "ổn").length} ổn)`;
+    const ho = h.filter((r) => hoanRows.includes(r)).length;
+    return `${q.length} ${l === "C5" ? "chỗ" : `phép ở ${new Set(q.map((r) => r.ho_so)).size} hồ sơ`} (${h.length - t3 - ho} hỏng đã neo${ho ? ` · ${ho} hỏng hoãn` : ""}${t3 ? ` · ${t3} nợ vùng T3` : ""} · ${q.filter((r) => r.phan === "ổn").length} ổn)`;
   };
   console.log(`lop: C1 ${dem("C1")} · C2 ${dem("C2")} · C5 ${dem("C5")} · bảng = lệnh quét · bảng commit trước sửa · sàn đạt · ${duoc}/${thay.length} phép cấy được thấy · ${xanh} phép đã neo xanh trên main`);
   console.log(`lop: ${nang.length} phép nặng (trình duyệt, CSDL) để làn ghim chạy lại: ${nang.join(" ")}`);
   if (no.length) console.log(`lop: nợ vùng T3, lát T2 không sửa (mục Cổng Bằng chứng): ${no.join(" ")}`);
+  if (hoan.length) console.log(`lop: ${hoanRows.length} phép hỏng hoãn ở ${hoan.length} hồ sơ, tệp y như main (rang/hoan.txt, hàng quet-lai-lop-bai-do-tren-main): ${hoan.join(" ")}`);
 }
 
 // ── E5 · AC-5 · the five C4 spots, each with a real red run ─────────────────────
@@ -538,7 +557,7 @@ function c4() {
   if (red === before) console.log(`c4: ${dat}/5 chỗ có lượt đỏ thật`);
 }
 
-// ── --pha · the red direction of E1, E2, E6, E7, E8 on copies ─────────────────────────
+// ── --pha · the red direction of E1, E2, E3 (deferred records), E6, E7, E8 on copies ─────────────────────────
 // Each break is applied to a fresh copy of HEAD and committed there, and khoang.txt pinned to it; the mode
 // must exit 1 with its pinned message. E3, E4, E9 carry their own breaks (planted shapes, hard-coded count, after-tip).
 function pha() {
@@ -561,6 +580,8 @@ function pha() {
     // Round 1 findings: an empty «dinh» reads HEAD; a red E7 must stay red on the next run, not heal by writing first.
     ["khoang-dinh-trong", ["--tu-kiem-neo"], "khoang.txt đã commit không ghim đỉnh", (c) => sua(c, `_acceptance/${SLUG}/rang/khoang.txt`, (t) => t.replace(/^dinh.*$/m, "dinh"))],
     ["khong-noi-lech-hai-lan", ["--khong-noi", "--khoang"], "DO khong-noi: khong-noi.diff lệch khoảng commit", (c) => sua(c, `_acceptance/${SLUG}/khong-noi.diff`, (t) => `${t}+ a line the range does not have\n`), 2],
+    // Option 1 (2026-12-09): a deferred record the PR still changes is red, not counted as deferred.
+    ["hoan-con-doi", ["--lop", "--chua-chay-lai"], "DO lop: hồ sơ hoãn mà PR vẫn đổi", (c) => sua(c, `_acceptance/${docHoan(c)[0]}/decisions.jsonl`, (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
   ];
   let dung = 0;
   // Positive control on the same footing as the breaks: an unbroken copy, its tip pinned the same way, must be green on
