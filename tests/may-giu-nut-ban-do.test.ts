@@ -165,14 +165,8 @@ describe("AC-1 ban do cho", () => {
   it("every place of the map is named by some row of the matrix", () => {
     const used = new Set(MA_TRAN.map(([, , id]) => id));
     // Places the ledger keeps outside the button pages: the App Shell parts the register declares (`khung`), and the
-    // grid's two in-cell openers (the unit code, the row-number button of VP11-2).
-    const shell = new Set([
-      "thanh-ben",
-      "cot-thu-hai",
-      "the-dien-thoai",
-      "chu-mo",
-      "mo-o-so-thu-tu",
-    ]);
+    // grid's in-cell opener (the unit code; the row-number button of VP11-2 is gone, the owner 08/12).
+    const shell = new Set(["thanh-ben", "cot-thu-hai", "the-dien-thoai", "chu-mo"]);
     expect(CHO.filter((c) => !used.has(c.id) && !shell.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 

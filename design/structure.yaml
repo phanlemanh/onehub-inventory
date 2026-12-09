@@ -165,3 +165,24 @@ rows:
     entry:
       - parent
     decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ShareLink
+    task: create
+    actions:
+      - createShareLink
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt (08/12/2026, Cổng Phạm vi hàng 16: tích căn trên Bảng hàng, bấm «Gửi cho khách», ghi tên khách trong ngăn rồi «Tạo link»; lối C2 chủ kho tự tả 04:08: «Đúng ý của tôi là C2…»)», 2026-12-07"
+  - entity: ShareLink
+    task: view
+    actions:
+      - listShareLinks
+    surface: panel
+    mode: read
+    screen: sent
+    decided: "«Duyệt (08/12/2026, Cổng Phạm vi hàng 16: «Sẽ cho Đã gửi của sàn thật đọc lần gửi thật; sàn chưa gửi gì thì mời “Gửi căn”»)», 2026-12-07"

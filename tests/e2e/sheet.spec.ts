@@ -798,8 +798,12 @@ test.describe("no match keeps filters", () => {
 test.describe("leaving full screen restores the shell", () => {
   test.skip(() => width() !== "1440", "measured at 1440");
 
-  /** Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). */
-  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": true, "/inventory": true };
+  /**
+   * Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). Row 16 d-76: a
+   * page with no session holds no listShareLinks, so Đã gửi's entry, and the column it brings, is not in its App Shell;
+   * Đã gửi's column for a role that lists share links: tests/e2e-db/mot-cho-cai-dat.spec.ts («Row 16 · Sent …»).
+   */
+  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": false, "/inventory": true };
 
   async function checkShell(page: Page, withColumn: boolean): Promise<void> {
     const parts = await page.evaluate(

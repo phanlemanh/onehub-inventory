@@ -347,6 +347,10 @@ const APPROVED_DEPENDENCIES = new Set([
   "listings → company-config",
   "company-config → identity",
   "company-config → catalog",
+  // Row 16 (gui-link): the share link doors ask identity for the permission door and listings for the ready rule
+  // (wiki/decisions/0072-goi-dua-vao-quyen-va-tin-can.md).
+  "sharing → identity",
+  "sharing → listings",
 ]);
 
 interface ModuleMap {

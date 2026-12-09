@@ -68,9 +68,18 @@ test.describe("nguong (E2)", () => {
       );
       if (sideways) throw new Error(`page scrolls sideways at ${width}`);
       if (phone) {
-        const first = await cards(page).first().boundingBox();
+        // The whole card item, not its link: with rows to tick, the card's 64 px tile stands beside the link as the tick
+        // box (row 16, AC-7 lối P2, the owner at its scope gate 08/12), so the item keeps the full width and the link is
+        // what is left of it. The tile keeps the size P2 drew, so the card is never narrowed for the box.
+        const item = cards(page).first().locator("xpath=..");
+        const first = await item.boundingBox();
         if (Math.round(first!.width) < width - 60)
           throw new Error(`phone list not full width at ${width}`);
+        const tile = await item.locator('[data-slot="phone-card-select"]').boundingBox();
+        if (!tile || Math.round(tile.width) !== 64 || Math.round(tile.height) !== 64)
+          throw new Error(
+            `tick tile is not the card's 64 px tile at ${width}: ${tile?.width}×${tile?.height}`,
+          );
         const min = width === 360 ? 6 : 7;
         if (width !== 767 && (await cardsInView(page)) < min)
           throw new Error(`fewer than ${min} units on the first screen at ${width}`);
@@ -192,19 +201,36 @@ test("cong-tac-cu: ?mau=bien and ?vai= change nothing", async ({ page }) => {
 test.describe("vai (E9)", () => {
   // Every role the register lets into the inventory (`vao: null`, row 9b's signed table) reads the cards. Counted
   // only once the region has settled and shows cards: a count taken before the cards draw passes on nothing.
+  // Row 16 (AC-7 lối P2, the owner at its scope gate 08/12: on a phone the tick box sits at the card's top left): a
+  // role that may send units to a customer (createShareLink: TeamLead, ListAgent, BuyerAgent) has one tick box per
+  // card, named «Chọn căn <mã>», and no other control; CompanyAdmin, who may not send, has no control at all.
+  const SENDS = new Set(["TeamLead", "ListAgent", "BuyerAgent"]);
   for (const role of ["TeamLead", "ListAgent", "BuyerAgent", "CompanyAdmin"] as const) {
     test(`${role} reads cards and edits nothing on them`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/inventory?role=${role}`);
       await cards(page).first().waitFor();
       await page.waitForLoadState("networkidle");
-      if ((await cards(page).count()) === 0) throw new Error(`no card for ${role}`);
+      const n = await cards(page).count();
+      if (n === 0) throw new Error(`no card for ${role}`);
       await expect(page.locator('[data-slot="page-state"][data-kind="forbidden"]')).toHaveCount(0);
-      const controls = await page
-        .locator('[data-slot="phone-list"] ul')
-        .locator("input, select, textarea, button, [role=combobox]")
-        .count();
-      if (controls > 0) throw new Error(`edit control on a card for ${role}: ${controls}`);
+      const found = await page.locator('[data-slot="phone-list"] ul').evaluate((ul) => {
+        const all = [...ul.querySelectorAll("input, select, textarea, button, [role=combobox]")];
+        const inTick = (el: Element) => el.closest('[data-slot="phone-card-select"]') !== null;
+        return {
+          edit: all.filter((el) => !inTick(el)).length,
+          ticks: [...ul.querySelectorAll('[data-slot="phone-card-select"] [role="checkbox"]')].map(
+            (el) => el.getAttribute("aria-label") ?? "",
+          ),
+        };
+      });
+      if (found.edit > 0) throw new Error(`edit control on a card for ${role}: ${found.edit}`);
+      const want = SENDS.has(role) ? n : 0;
+      if (found.ticks.length !== want)
+        throw new Error(`tick boxes for ${role}: ${found.ticks.length}, want ${want}`);
+      const unnamed = found.ticks.filter((name) => !/^Chọn căn \S+$/.test(name));
+      if (unnamed.length)
+        throw new Error(`tick box not named «Chọn căn <mã>» for ${role}: ${unnamed}`);
       await expect(page.getByRole("button", { name: "Cột" })).toHaveCount(0);
       if (SHOTS && role === "CompanyAdmin") {
         mkdirSync(SHOTS, { recursive: true });
@@ -236,6 +262,12 @@ test("tiep-can (E9): names, size, Tab order and Enter", async ({ page }) => {
   const h = (await first.boundingBox())!.height;
   if (h < 44) throw new Error(`card shorter than 44px: ${h}`);
   await page.locator('[data-slot="phone-toolbar"] [data-slot="save-view"]').focus();
+  // Row 16 (AC-7 lối P2, the owner at its scope gate 08/12): the first card's tick box at its top left comes first,
+  // then the card itself, which Enter opens.
+  await page.keyboard.press("Tab");
+  const tick = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+  if (tick !== `Chọn căn ${code}`)
+    throw new Error(`Tab does not reach the first card's tick box: ${tick}`);
   await page.keyboard.press("Tab");
   const id = await page.evaluate(() => document.activeElement?.getAttribute("data-row-id"));
   if (id !== (await first.getAttribute("data-row-id")))
