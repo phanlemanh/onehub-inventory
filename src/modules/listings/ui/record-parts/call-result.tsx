@@ -9,7 +9,6 @@ import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-shee
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Listing } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
@@ -273,25 +272,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
   );
 
   const title = C.title(unitName);
-  if (side === "bottom")
-    return (
-      <BottomSheet open={open} onClose={onClose} title={title}>
-        {body}
-        <BottomSheetFoot>{foot}</BottomSheetFoot>
-      </BottomSheet>
-    );
   return (
-    <Sheet open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <SheetContent side="right" showCloseButton={false}>
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-        </SheetHeader>
-        {body}
-        <SheetFooter>
-          <div className="flex justify-end gap-2">{foot}</div>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onClose={onClose} title={title} side={side}>
+      {body}
+      <BottomSheetFoot>{foot}</BottomSheetFoot>
+    </BottomSheet>
   );
 }
 

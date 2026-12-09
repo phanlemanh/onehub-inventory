@@ -108,8 +108,8 @@ const BAI = [
   {
     ten: "pha-thu-khong-dau-chu-thay-dong",
     tep: SCREEN,
-    tu: "{header}\n        <NoList title={C.notListAgent(w)}",
-    thanh: '{header}\n        <p data-slot="today-result">x</p>\n        <NoList title={C.notListAgent(w)}',
+    tu: 'data-state="not-list-agent">\n        {header}',
+    thanh: 'data-state="not-list-agent">\n        {header}\n        <p data-slot="today-result">x</p>',
     nhom: "e2e",
     ca: "khong-dau-chu-man-3-o",
     ghim: "khong-dau-chu-man-3-o: có dòng kết quả",

@@ -9,13 +9,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
+import {
+  FramedList,
+  ListFace,
+  type FramedListEmpty,
+  type FramedListRow,
+} from "@/components/candidate/framed-list";
 import { Badge } from "@/components/reui/badge";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { formatMoney } from "@/lib/format";
@@ -35,35 +38,19 @@ export type TodayState =
   | { kind: "loading" };
 
 /** Rows of the waiting frame (ST-today-loading): five, in the list's own place. */
+/** The type of the result line, shared with its invisible stand-in in the waiting frame. */
+const RESULT_TYPE = "text-sm font-medium text-foreground";
 const WAITING_ROWS = 5;
 
-/** The waiting frame: the list's frame with five grey rows, shown only after a second (design/states.md). */
+/**
+ * The waiting frame: the list's frame with five grey rows, shown only after a second (design/states.md). Above it an
+ * invisible line of the result's own type keeps the frame where the list will stand, so nothing moves when it arrives.
+ */
 function Waiting({ title }: { title: string }) {
-  const rows: FramedListRow[] = Array.from({ length: WAITING_ROWS }, (_, i) => ({
-    id: `waiting-${i}`,
-    main: (
-      <span className="flex flex-col gap-1.5">
-        <span className="grid h-4 w-40">
-          <Skeleton />
-        </span>
-        <span className="grid h-3 w-28">
-          <Skeleton />
-        </span>
-      </span>
-    ),
-    control: (
-      <span className="grid h-7 w-24">
-        <Skeleton />
-      </span>
-    ),
-  }));
-  // The grey line stands where the fresh-stock line will be, as tall as its one line of text, so the frame does not move.
   return (
     <div className="onehub-reveal-after-1s flex flex-col gap-6" aria-hidden="true">
-      <span className="grid h-5 w-64">
-        <Skeleton />
-      </span>
-      <FramedList slot="today-waiting" title={title} rows={rows} />
+      <p className={`invisible ${RESULT_TYPE}`}>&nbsp;</p>
+      <FramedList slot="today-waiting" title={title} rows={[]} waiting={WAITING_ROWS} />
     </div>
   );
 }
@@ -97,18 +84,16 @@ function reasonOf(item: TodayItem): string {
   return item.reason === "never-confirmed" ? C.neverConfirmed : C.priceHeld(item.heldDays ?? 0);
 }
 
-/** The words of a screen without a list: what happened, why, and the one link out (design/language.md). */
-function NoList({ title, why, href, w }: { title: string; why: string; href: string; w: Word }) {
-  return (
-    <Empty data-slot="today-empty">
-      <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>
-          {why} <Link href={href}>{C.openInventory(w)}</Link>
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
+/** What an empty frame says: what happened, then why with the one link out (design/language.md). */
+function emptyOf(title: string, why: string, href: string, w: Word): FramedListEmpty {
+  return {
+    title,
+    why: (
+      <>
+        {why} <Link href={href}>{C.openInventory(w)}</Link>
+      </>
+    ),
+  };
 }
 
 export function TodayScreen({
@@ -160,7 +145,12 @@ export function TodayScreen({
     return (
       <div className="flex flex-col gap-6" data-state="not-list-agent">
         {header}
-        <NoList title={C.notListAgent(w)} why={C.notListAgentWhy} href={inventoryHref} w={w} />
+        <FramedList
+          slot="today-list"
+          title={C.list}
+          rows={[]}
+          empty={emptyOf(C.notListAgent(w), C.notListAgentWhy, inventoryHref, w)}
+        />
       </div>
     );
 
@@ -217,15 +207,17 @@ export function TodayScreen({
     <div className="flex flex-col gap-6" data-state={queue.due > 0 ? "ready" : "empty"}>
       {header}
       {line ? (
-        <p data-slot="today-result" className="text-sm font-medium text-foreground">
+        <p data-slot="today-result" className={RESULT_TYPE}>
           {line}
         </p>
       ) : null}
-      {queue.due > 0 ? (
-        <FramedList slot="today-list" title={C.list} count={C.count(queue.due, w)} rows={rows} />
-      ) : (
-        <NoList title={C.empty(w)} why={C.emptyWhy} href={inventoryHref} w={w} />
-      )}
+      <FramedList
+        slot="today-list"
+        title={C.list}
+        count={C.count(queue.due, w)}
+        rows={rows}
+        empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
+      />
       {active ? (
         <PermittedAction action="updateListing">
           <CallResultPanel
