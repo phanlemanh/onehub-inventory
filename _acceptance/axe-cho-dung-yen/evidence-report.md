@@ -7,7 +7,7 @@ reason: "DATABASE_URL= make e2e — lệnh chạy quá 30 phút chưa xong (bắ
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7a15396502222ccc3942812a926afa350261f39d
+verified_commit: f15d5fe24920c7718b9f75fdb7db328334ccfbb2
 human_signoff:
 ---
 
@@ -136,3 +136,7 @@ none — không có eval nhiều lần chạy nào có pass_rate lẫn.
 Round 1: không có dữ liệu trong payload round này.
 Round 2: E1, E1b, E2, E3, E4, E6 đạt; E5 còn chờ ghim lại bằng chứng của hai hồ sơ.
 Round 3: E5 đạt sau repin (bằng chứng của tin-rao-giu-gia-tri-rieng còn mới ở 7a153965); make check và npm run build đạt; DATABASE_URL= make e2e chạy quá 30 phút chưa xong nên BLOCKED. Cách xử lý: chạy lại với timeout dài hơn.
+
+### Re-pin lần 1 — 2026-12-09, do main 701f309a (#238) và 9e34103c (#257, #259) chạm paths E3/E4/E6 sau pin 7a153965; tin-rao ghim lại ở f15d5fe2
+run_id: repin-20261209T120206Z-34835
+sha: f15d5fe24920c7718b9f75fdb7db328334ccfbb2 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
