@@ -246,9 +246,11 @@ export function TodayScreen({
   const phoneButton = (l: Listing, name: string) => {
     const none = noPhone.has(l.id);
     const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
+    // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
+    // screen (the rule «hai nut chinh» of tests/e2e/may-giu-nut.spec.ts; the family's slot one-button, trang-chu.md).
     return (
       <Button
-        variant={none ? "outline" : "default"}
+        variant="outline"
         size="sm"
         aria-label={`${text} · ${name}`}
         disabled={!online || calling !== null}

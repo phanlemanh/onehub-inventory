@@ -7,6 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { dungYen } from "./dung-yen";
+import { pageReady } from "./sua-trang";
 
 const RESULT = '[data-slot="today-result"]';
 const LIST = { name: "Gọi chỉnh giá" } as const;
@@ -106,14 +107,31 @@ test.describe("Today (row 14)", () => {
           what,
         ).toEqual([]);
       };
+      // Each read waits for the page to run in the browser (data-hydrated), never for who comes first.
       await page.goto("/");
+      await pageReady(page);
       await expect(page.getByRole("list", LIST)).toBeVisible();
       await check("danh-sach");
       await page.goto("/?state=empty");
+      await pageReady(page);
       await check("trong");
+      // On the phone the row opens the panel through «Gọi» (or «Chưa có số chủ nhà»), drawn once the page runs in the
+      // browser; «Ghi cuộc gọi» is the wide screen's, and the server's first drawing of the phone. A tel: link is caught.
+      const phone = info.project.name === "360";
+      if (phone)
+        await page.addInitScript(() =>
+          document.addEventListener(
+            "click",
+            (e) => {
+              if ((e.target as Element | null)?.closest?.('a[href^="tel:"]')) e.preventDefault();
+            },
+            true,
+          ),
+        );
       await page.goto("/");
+      await pageReady(page);
       await page
-        .getByRole("button", { name: /Ghi cuộc gọi/ })
+        .getByRole("button", { name: phone ? /^(Gọi|Chưa có số chủ nhà) · / : /Ghi cuộc gọi/ })
         .first()
         .click();
       await expect(page.getByRole("dialog")).toBeVisible();
