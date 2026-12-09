@@ -160,6 +160,8 @@ export async function addListing(
     financing: null,
     customFields: {},
     lastConfirmedAt: null,
+    // Row 12b (AC-10): a price sent, even empty, is the person's; only an absent one takes the earlier listing's.
+    priceGiven: body.listPrice !== undefined,
   };
   const previous = body.reuse ? await latestClosedOnPlace(c, ref) : null;
   try {

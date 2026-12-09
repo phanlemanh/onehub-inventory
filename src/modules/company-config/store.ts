@@ -4,7 +4,7 @@
 // under the API role: migration 010's row rules keep each company to its own rows and the permission table to its
 // actions. Nothing is deleted — retiring sets retired_at. The shared catalog is only read.
 import { FIELD_DISPLAY } from "@/generated/display";
-import { foldCode, nearCodes, resolveUnitCode } from "@/modules/catalog";
+import { foldCode, NEAR_LIMIT, nearCodes, resolveUnitCode } from "@/modules/catalog";
 import type { DbClient } from "@/modules/identity/server";
 
 import {
@@ -437,10 +437,58 @@ export type NearCode =
   | { kind: "unit"; unitKey: string; code: string }
   | { kind: "pending"; pendingId: string; code: string };
 
+/** A candidate of the near rule: a code the company sees, the unit or pending unit it names, and where it comes from. */
+interface NearCandidate {
+  kind: "unit" | "pending";
+  id: string;
+  code: string;
+  src: "own" | "catalog" | "pending";
+}
+
+/** The number of single-character edits between two codes as typed (upper case, trimmed), separators included. */
+function editDistance(a: string, b: string): number {
+  const x = a.trim().toUpperCase();
+  const y = b.trim().toUpperCase();
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= y.length; j++)
+      row.push(
+        Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1)),
+      );
+    prev = row;
+  }
+  return prev[y.length]!;
+}
+
+/**
+ * Row 12b (AC-2): one code per unit or pending unit. A unit the company reaches by its own code and by the catalog's
+ * code comes once, under the code closest to what was typed; on a tie, the company's own code before the catalog's.
+ */
+function onePerUnit(code: string, candidates: readonly NearCandidate[]): NearCandidate[] {
+  const groups = new Map<string, NearCandidate[]>();
+  for (const c of candidates) {
+    const key = `${c.kind}:${c.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  const rank = (c: NearCandidate) => [editDistance(c.code, code), c.src === "catalog" ? 1 : 0];
+  const kept = [...groups.values()].flatMap((group) => {
+    const reach = nearCodes(code, group);
+    const best = [...reach].sort((a, b) => {
+      const [da, sa] = rank(a);
+      const [db, sb] = rank(b);
+      return da! - db! || sa! - sb!;
+    })[0];
+    return best ? [best] : [];
+  });
+  return kept.sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b)).slice(0, NEAR_LIMIT);
+}
+
 /**
  * The codes one keystroke from `code` that this company can see (row 12, IsThisTheUnit): the catalog's original unit
- * codes, the company's own unit codes and its pending units in use, by the catalog's near rule (`nearCodes`), at most
- * five. Only codes whose folded length is within one of the typed code's are read. Another company's codes never come.
+ * codes, the company's own unit codes and its pending units in use, by the catalog's near rule (`nearCodes`), each unit
+ * once (onePerUnit), at most five. Only codes whose folded length is within one of the typed code's are read. Another
+ * company's codes never come.
  */
 export async function nearInCompany(run: RunAs, code: string): Promise<NearCode[]> {
   const want = foldCode(code.trim());
@@ -448,26 +496,25 @@ export async function nearInCompany(run: RunAs, code: string): Promise<NearCode[
   return run(async (c) => {
     const { rows } = await c.query(
       `with codes as (
-         select 'unit' as kind, object_key as id, split_part(value, '/', 2) as code from catalog_aliases
+         select 'unit' as kind, object_key as id, split_part(value, '/', 2) as code, 'catalog' as src
+           from catalog_aliases
           where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%'
          union all
-         select 'unit', unit_key, value from company_catalog_aliases
+         select 'unit', unit_key, value, 'own' from company_catalog_aliases
           where kind = 'ma' and retired_at is null and unit_key is not null
          union all
-         select 'pending', id::text, raw_code from company_pending_units where retired_at is null
+         select 'pending', id::text, raw_code, 'pending' from company_pending_units where retired_at is null
        )
-       select distinct kind, id, code from codes
+       select distinct kind, id, code, src from codes
         where length(regexp_replace(upper(code), '[[:space:]._/-]', '', 'g')) between $1 - 1 and $1 + 1
-        order by code, kind, id`,
+        order by code, kind, id, src`,
       [want.length],
     );
-    const candidates = (rows as { kind: "unit" | "pending"; id: string; code: string }[]).map(
-      (r): NearCode =>
-        r.kind === "unit"
-          ? { kind: "unit", unitKey: r.id, code: r.code }
-          : { kind: "pending", pendingId: r.id, code: r.code },
+    return onePerUnit(code, rows as NearCandidate[]).map((r): NearCode =>
+      r.kind === "unit"
+        ? { kind: "unit", unitKey: r.id, code: r.code }
+        : { kind: "pending", pendingId: r.id, code: r.code },
     );
-    return nearCodes(code, candidates);
   });
 }
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "them-can",
-  "ghi_luc": "2026-12-07T15:31:47Z",
+  "ghi_luc": "2026-12-07T20:26:37Z",
   "vong_cham": 3,
   "luot": [
     {
@@ -47,10 +47,14 @@
     {
       "nguon": "r2",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "repin-do:repin-20261207T172547Z-88478",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 2,
+    "bai-kiem-ha-tang": 3,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 1,
     "nghiep-vu": 2,
