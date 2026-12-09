@@ -2,7 +2,7 @@
 # Grading commands of bang-quyen-va-nhat-ky (row 19a), one case per eval id. Each case fails on zero tests run.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-i}" DB_PORT="${DB_PORT:-5591}"
+export DB_LANE="${DB_LANE:-i19a}" DB_PORT="${DB_PORT:-5591}"
 V="npx vitest run --coverage.enabled=false --reporter=verbose"
 # Browser specs without a database run as CI does: DATABASE_URL empty, two workers (batch rule).
 PW="env DATABASE_URL= npx playwright test --workers=2"
