@@ -7,10 +7,14 @@
 //   đọc nhật ký        — the person on each line is named by the members list, not by their own profile (AC-7).
 //   ai đọc nhật ký     — the same four people and «Nhật ký quản trị» (Hỏi-2).
 // The wanted words are written by hand from the contract.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 type Role = "ListAgent" | "BuyerAgent" | "TeamLead" | "CompanyAdmin";
@@ -147,4 +151,26 @@ test("đọc nhật ký", async ({ page }, info) => {
     .allInnerTexts();
   expect(actors[0]).toBe(`${c.people.CompanyAdmin.name} · Quản trị sàn`);
   expect(actors.slice(1)).toEqual(Array(4).fill("Hệ thống"));
+});
+
+// The screen proof's pairs (chung-minh-man.md, «Ảnh cạnh màn mẫu»): with CANH_ANH=<folder>, the two pages and the
+// family's reference screen, Hồ sơ của tôi, for one company admin of a new company, light, at each width.
+test("ảnh cạnh màn mẫu", async ({ page }, info) => {
+  const folder = process.env["CANH_ANH"];
+  test.skip(!folder, "pictures only when CANH_ANH names a folder");
+  mkdirSync(folder!, { recursive: true });
+  const c = await company(info);
+  await signInWithCode(page, c.people.CompanyAdmin.email);
+  for (const [name, href] of [
+    ["roles", "/settings/roles"],
+    ["admin-log", "/settings/admin-log"],
+    ["profile", "/settings/profile"],
+  ] as const) {
+    await page.goto(href);
+    await page.waitForLoadState("networkidle");
+    await chupAnh(page, {
+      path: join(folder!, `${name}-${info.project.name}.png`),
+      fullPage: true,
+    });
+  }
 });

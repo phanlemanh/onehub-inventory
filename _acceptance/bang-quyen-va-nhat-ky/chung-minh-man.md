@@ -33,11 +33,32 @@ Họ và dáng của hai màn là lời chủ kho ở Hỏi-4 (sổ d-13); dòng
 | màn | solution-users-3 | evidence/reui-solution-users-3.png | |
 | màn | settings-5 | evidence/reui-settings-5.png | |
 
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/roles-360.png | evidence/profile-360.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 414 | evidence/roles-414.png | evidence/profile-414.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 1024 | evidence/roles-1024.png | evidence/profile-1024.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 1440 | evidence/roles-1440.png | evidence/profile-1440.png | [Sàn BQ] một Quản trị sàn, sáng |
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1024: nhóm hàng trong khung viền tròn ở vùng nội dung, cột Cài đặt bên trái như Hồ sơ của tôi |
+| Hàng: tên trái, giá trị hay điều khiển cuối hàng | giống | ảnh 1024: tên thao tác bên trái, các vai kèm phạm vi ở cuối hàng; hàng chỉ xem, không có điều khiển |
+| Chữ dài xuống dòng | giống | ảnh 360: danh sách vai dài xuống dòng dưới tên thao tác, không cắt, trang không cuộn ngang |
+| Trạng thái chờ, lỗi, không đủ quyền | khác — có lý do | tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts («ai mở trang quyền»: ba vai không phải Quản trị sàn thấy «Không đủ quyền», không hàng nào; trang dựng xong trên máy chủ từ bảng sinh nên không có lúc chờ hay lỗi tải) |
+| Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Bảng quyền» như «Cài đặt › Hồ sơ của tôi» |
+| Điện thoại | giống | ảnh 360: cùng khung một cột, giá trị xuống dưới tên |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
-| SettingsRow, SettingsGroup, SettingsValue | trong-kho | | | | |
+| SettingsRow | trong-kho | | | | |
+| PageHeader | trong-kho | | | | |
 
 ## Màn admin-log
 
@@ -61,8 +82,29 @@ Họ và dáng của hai màn là lời chủ kho ở Hỏi-4 (sổ d-13); dòng
 | màn | timeline-5 | evidence/reui-timeline-5.png | |
 | màn | list-5 | evidence/reui-list-5.png | |
 
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/admin-log-360.png | evidence/profile-360.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 414 | evidence/admin-log-414.png | evidence/profile-414.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 1024 | evidence/admin-log-1024.png | evidence/profile-1024.png | [Sàn BQ] một Quản trị sàn, sáng |
+| 1440 | evidence/admin-log-1440.png | evidence/profile-1440.png | [Sàn BQ] một Quản trị sàn, sáng |
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1440: khung viền tròn giữa vùng nội dung, rộng như khung Hồ sơ của tôi; ô chọn loại ở trên khung |
+| Hàng: tên trái, giá trị hay điều khiển cuối hàng | giống | ảnh 1440: câu việc và người làm bên trái, giờ ở cuối hàng |
+| Chữ dài xuống dòng | giống | ảnh 360: câu việc dài xuống dòng trong hàng, giờ vẫn trong màn |
+| Trạng thái chờ, lỗi, không đủ quyền | khác — có lý do | tests/e2e/bang-quyen-va-nhat-ky.spec.ts («bốn khổ»: trống, lỗi, đang tải thêm, tải thêm lỗi và không đủ quyền, mỗi trạng thái một câu viết trước) |
+| Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Nhật ký quản trị» như «Cài đặt › Hồ sơ của tôi» |
+| Điện thoại | giống | ảnh 360: cùng khung một cột |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
-| SettingsRow, SettingsGroup, SettingsValue | trong-kho | | | | |
+| SettingsRow | trong-kho | | | | |
+| PageHeader | trong-kho | | | | |
