@@ -261,8 +261,15 @@ function khongNoi(root = ROOT) {
   const khoi = (diff.match(/^@@ /gm) || []).length;
   const p = join(root, "_acceptance", SLUG, "khong-noi.diff");
   const cu = existsSync(p) ? readFileSync(p, "utf8") : null;
-  writeFileSync(p, diff);
-  if (cu !== null && cu !== diff) DO("khong-noi", "khong-noi.diff lệch khoảng commit");
+  // Compared before it is written: a red run leaves the committed file as it is, so the next run is red too. The new
+  // diff goes beside the run's other artifacts; --ghi-diff writes it over the committed file on purpose.
+  if (cu === null || cu === diff || has("--ghi-diff")) writeFileSync(p, diff);
+  else {
+    const moi = join(root, ".acceptance-runs", SLUG, "khong-noi.moi.diff");
+    mkdirSync(dirname(moi), { recursive: true });
+    writeFileSync(moi, diff);
+    DO("khong-noi", `khong-noi.diff lệch khoảng commit (bản mới: ${moi})`);
+  }
   if (red === before) console.log(`khong-noi: ${hs.length} hồ sơ đã ký bị sửa · 0 phép bỏ · số và thứ tự giữ · ${fix} dòng sổ fix mới · đã ghi khong-noi.diff (${khoi} khối)`);
 }
 
@@ -283,6 +290,14 @@ function tuKiemNeo() {
           for (const re of SONG) if (re.test(code)) DO("tu-kiem-neo", `${f}:${i + 1} đọc ${re.source.replace(/\\/g, "")}`);
         if (/khoang\(/.test(code) && !/function khoang/.test(code)) soPhep++;
       });
+  }
+  // The committed khoang.txt must name its tip: an empty «dinh» reads HEAD, a live reference that moves with main once
+  // the branch is merged (round 1 finding on E9). The copy below pins its own tip, so it cannot see this; read it here.
+  {
+    const kv = Object.fromEntries(
+      (show("HEAD", `_acceptance/${SLUG}/rang/khoang.txt`) ?? "").split("\n").filter((l) => /^\w+(\s|$)/.test(l)).map((l) => l.trim().split(/\s+/)),
+    );
+    if (!/^[0-9a-f]{40}$/.test(kv.dinh ?? "")) DO("tu-kiem-neo", `khoang.txt đã commit không ghim đỉnh («dinh ${kv.dinh ?? ""}») — đọc HEAD đang trôi`);
   }
   // A copy whose khoang.txt pins the tip, then one commit after it that touches what E1, E2, E7 read.
   const tip = gitOut(["rev-parse", "HEAD"]).trim();
@@ -446,7 +461,11 @@ function c4() {
   const before = red;
   const ra = (r) => `${r.stdout ?? ""}${r.stderr ?? ""}`;
   const dong = (out) => out.trim().split("\n").filter(Boolean).at(-1) ?? "";
-  const pw = (spec, g) => sh(`npx playwright test ${spec} -g ${JSON.stringify(g)} --project=1440 --reporter=list`);
+  // The browser cases run in their own copy of HEAD: a gate round runs make check and the build in this checkout at the
+  // same time, and a file they write made the dev server reload under the cases of round 1 («Execution context was
+  // destroyed», «region not hydrated»). Same specs, same size, same code; only the folder the dev server watches differs.
+  let cay;
+  const pw = (spec, g) => sh(`npx playwright test ${spec} -g ${JSON.stringify(g)} --project=1440 --reporter=list`, (cay ??= banChep("HEAD")));
   let dat = 0;
   // (i) #135: a database stopped half way → the isolation case refuses it (its self-test, a Postgres container).
   {
@@ -519,13 +538,18 @@ function pha() {
     ["khong-noi-hai-dong", ["--khong-noi", "--khoang"], "có 2 dòng sổ mới", (c) => sua(c, kyRoi.replace("evals.yaml", "decisions.jsonl"), (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
     ["lane-mac-dinh-n", ["--lane-helpers"], "DO lane-helpers: tests/db-helpers-lane.test.ts exit 1", (c) => sua(c, "tests/db/helpers.ts", (t) => t.replace('DB_LANE: laneVar("DB_LANE")', 'DB_LANE: process.env["DB_LANE"] ?? "n"'))],
     ["adopt-thieu-dong", ["--adopt-checks"], "DO adopt-checks: bảng lớp thiếu dòng E6", (c) => sua(c, BANG, (t) => t.replace(/^AC8\tdesign-assembly-adopt-checks\tE6\t[^\n]*\n/m, ""))],
+    // Round 1 findings: an empty «dinh» reads HEAD; a red E7 must stay red on the next run, not heal by writing first.
+    ["khoang-dinh-trong", ["--tu-kiem-neo"], "khoang.txt đã commit không ghim đỉnh", (c) => sua(c, `_acceptance/${SLUG}/rang/khoang.txt`, (t) => t.replace(/^dinh.*$/m, "dinh"))],
+    ["khong-noi-lech-hai-lan", ["--khong-noi", "--khoang"], "DO khong-noi: khong-noi.diff lệch khoảng commit", (c) => sua(c, `_acceptance/${SLUG}/khong-noi.diff`, (t) => `${t}+ a line the range does not have\n`), 2],
   ];
   let dung = 0;
-  for (const [ten, args, ghim, phaFn] of ca) {
+  for (const [ten, args, ghim, phaFn, lan = 1] of ca) {
     const c = banChep("HEAD");
     phaFn(c);
     commitTam(c, `break ${ten}`);
-    const r = chayO(c, args);
+    // A case run twice must be red both times: the second run sees whatever the first one wrote.
+    let r;
+    for (let i = 0; i < lan; i++) r = chayO(c, args);
     if (r.code === 1 && r.out.includes(ghim)) {
       dung++;
       console.log(`ok ${ten} — ${r.out.split("\n").find((l) => l.includes(ghim))}`);

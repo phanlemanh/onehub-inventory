@@ -38,6 +38,7 @@ evals:
     criterion: AC-3
     executor: script
     cmd: node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --lop
+    long_running: 90
     layer: backend-effect
     paths: ["_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs", "_acceptance/luat-cham-va-bai-do-hong/bang-lop.tsv", "_acceptance/*/evals.yaml", "_acceptance/*/rang/**", "tests/**"]
     expected: >-
