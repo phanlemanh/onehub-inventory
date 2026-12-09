@@ -1,0 +1,122 @@
+// decision:wcag-aa
+// decision:no-sideways-scroll
+// Row 14 (hom-nay), E9 and E10c on the sample company: the four states of Today at 1024 (waiting frame in the list's own
+// place, nothing left to call, a read that failed, a list), the three roles that are not a list agent (a sentence, no
+// frame, no result line; the list agent sees both), axe in light and dark at 360 and 1440, and no sideways scroll.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { dungYen } from "./dung-yen";
+
+const RESULT = '[data-slot="today-result"]';
+const LIST = { name: "Gọi chỉnh giá" } as const;
+const NOT_LIST_AGENT = ["BuyerAgent", "TeamLead", "CompanyAdmin"] as const;
+/** The WCAG levels the repository's axe checks hold (tests/e2e/frame.spec.ts). */
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const TWO = new Set(["360", "1440"]);
+
+const axe = async (page: Page, ...scopes: string[]) => {
+  await dungYen(page);
+  let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
+  for (const scope of scopes) builder = builder.include(scope);
+  return builder.exclude("nextjs-portal").analyze();
+};
+
+test.describe("Today (row 14)", () => {
+  test("trang-thai-4-o", async ({ page }, info) => {
+    test.skip(info.project.name !== "1024", "1024");
+    const seen: string[] = [];
+
+    await page.goto("/?state=loading");
+    const waiting = page.locator('[data-slot="today-waiting"]');
+    await expect(waiting, "trang-thai-4-o: không có khung chờ").toBeAttached();
+    await expect(page.locator("[data-state=loading]")).toHaveAttribute("aria-busy", "true");
+    const waitTop = (await waiting.boundingBox())?.y;
+    seen.push("dang-tai");
+
+    await page.goto("/?state=empty");
+    await expect(page.getByText("Hôm nay không còn việc")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Mở Bảng hàng" })).toHaveAttribute(
+      "href",
+      "/inventory",
+    );
+    await expect(page.getByRole("list", LIST)).toHaveCount(0);
+    seen.push("trong");
+
+    await page.goto("/?state=error");
+    await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+    await expect(page.getByRole("list", LIST)).toHaveCount(0);
+    seen.push("loi");
+
+    await page.goto("/");
+    const list = page.getByRole("list", LIST);
+    const rows = await list.getByRole("listitem").count();
+    expect(rows, "trang-thai-4-o: danh sách trống").toBeGreaterThan(0);
+    // The line's M and the frame's count are the list's own rows (AC-12).
+    await expect(page.locator(RESULT)).toContainText(`còn ${rows} căn nên gọi`);
+    await expect(page.locator('[data-slot="today-list"]')).toContainText(`${rows} căn`);
+    const listTop = (await page.locator('[data-slot="today-list"]').boundingBox())?.y;
+    expect(
+      Math.abs((listTop ?? 0) - (waitTop ?? -100)),
+      "trang-thai-4-o: khung chờ lệch chỗ",
+    ).toBeLessThanOrEqual(1);
+    seen.push("co-viec");
+
+    expect(seen).toHaveLength(4);
+  });
+
+  test("khong-dau-chu-man-3-o", async ({ page }) => {
+    let held = 0;
+    for (const role of NOT_LIST_AGENT) {
+      await page.goto(`/?role=${role}`);
+      await expect(page.getByText("Hôm nay dành cho Đầu chủ"), role).toBeVisible();
+      await expect(
+        page.getByRole("list", LIST),
+        `khong-dau-chu-man-3-o: có khung (${role})`,
+      ).toHaveCount(0);
+      await expect(page.locator(RESULT), "khong-dau-chu-man-3-o: có dòng kết quả").toHaveCount(0);
+      held += 1;
+    }
+    expect(held).toBe(3);
+    // The positive control: the list agent sees the frame and the line.
+    await page.goto("/?role=ListAgent");
+    await expect(page.getByRole("list", LIST)).toBeVisible();
+    await expect(page.locator(RESULT)).toBeVisible();
+  });
+
+  test("khong-cuon-ngang", async ({ page }) => {
+    for (const state of ["", "?state=empty", "?role=TeamLead"]) {
+      await page.goto(`/${state}`);
+      await expect(page.locator("h1")).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, state || "co-viec").toBeLessThanOrEqual(0);
+    }
+  });
+
+  for (const scheme of ["light", "dark"] as const)
+    test(`axe (${scheme}): the list, nothing left, the panel`, async ({ page }, info) => {
+      test.skip(!TWO.has(info.project.name), "1440 and 360");
+      await page.emulateMedia({ colorScheme: scheme });
+      const check = async (what: string) => {
+        const r = await axe(page, "main", '[role="dialog"]');
+        expect(
+          r.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`),
+          what,
+        ).toEqual([]);
+      };
+      await page.goto("/");
+      await expect(page.getByRole("list", LIST)).toBeVisible();
+      await check("danh-sach");
+      await page.goto("/?state=empty");
+      await check("trong");
+      await page.goto("/");
+      await page
+        .getByRole("button", { name: /Ghi cuộc gọi/ })
+        .first()
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await check("ngan");
+    });
+});

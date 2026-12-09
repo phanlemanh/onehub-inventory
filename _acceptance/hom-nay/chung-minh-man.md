@@ -17,7 +17,7 @@ bảng Khối và Vùng điền trước lượt chấm (từ `implemented`).
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| rỗng | họ mới | Đề xuất họ trang thứ sáu «Trang chủ» (khoá `home`, nhóm khuôn `design/patterns/trang-chu.md`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả, trên đó là một dòng kết quả; họ khai sẵn khe dải kết quả và nhiều khung việc cho các hàng sau — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Lập họ mới đổi luật C-7 của `design/ia.md` từ năm họ thành sáu. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-6); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
+| home | màn mẫu mới | Chủ kho giữ họ trang thứ sáu «Trang chủ» ở Cổng Phạm vi (Hỏi-6, d4cabbed); Hôm nay là màn mẫu của họ. Lúc trình: đề xuất họ trang thứ sáu «Trang chủ» (khoá `home`, nhóm khuôn `design/patterns/trang-chu.md`), dựng từ khuôn `FramedList` của kho: Hôm nay là danh sách việc của một người, mỗi dòng có lý do và một việc mở ngăn kết quả, trên đó là một dòng kết quả; họ khai sẵn khe dải kết quả và nhiều khung việc cho các hàng sau — khác họ Danh sách khung (`list-frame`), nơi người quản trị chỉnh ngay trên dòng. Lập họ mới đổi luật C-7 của `design/ia.md` từ năm họ thành sáu. Họ là của chủ kho chọn ở Cổng Phạm vi (Hỏi-6); lối khác là xếp Hôm nay vào `list-frame` và đi lối theo mẫu |
 
 ### Ứng viên ReUI
 
@@ -40,10 +40,36 @@ là hướng B và C.
 
 Ảnh điện thoại của hướng A, ngăn kết quả mở sau «Gọi»: `evidence/today-huong-1-dien-thoai.png`.
 
+### Ma trận trạng thái
+
+Màn mẫu của họ «Trang chủ» (`design/patterns/trang-chu.md` ghi `Màn: today`). Bản mẫu mở bốn trạng thái bằng `?state=`
+như Bảng hàng (`src/app/(app)/today/source.ts`, chỉ khi không có cơ sở dữ liệu và ngoài production).
+
+| Trạng thái             | Kết quả  | Căn cứ                                                                                                  |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| Chờ tải                | đạt      | tests/e2e/hom-nay.spec.ts (trang-thai-4-o: khung chờ cùng chỗ với khung việc); tests/hom-nay-man.test.tsx |
+| Trống                  | đạt      | tests/e2e/hom-nay.spec.ts (trang-thai-4-o); tests/hom-nay-man.test.tsx (trong-khong-con-viec)           |
+| Không có dòng nào khớp | không áp | Hôm nay không có ô tìm hay bộ lọc: danh sách là kết quả của một luật, không lọc được                    |
+| Lỗi                    | đạt      | tests/e2e/hom-nay.spec.ts (trang-thai-4-o); tests/hom-nay-man.test.tsx (loi-thu-lai)                    |
+| Một phần hỏng          | không áp | Một vùng, một lần đọc: đọc hỏng là cả danh sách hỏng, đã ở dòng Lỗi                                     |
+| Chữ dài                | đạt      | tests/hom-nay-man.test.tsx (chu-dai-doc-du)                                                             |
+| Không đủ quyền         | đạt      | tests/e2e/hom-nay.spec.ts (khong-dau-chu-man-3-o); tests/hom-nay-man.test.tsx (khong-dau-chu-khong-lo-can) |
+| Xung đột khi lưu       | đạt      | tests/hom-nay-ngan.test.tsx (luu-bi-tu-choi-giu-ngan, ô conflict)                                       |
+| Phiên hết hạn          | không áp | Của khung (App Shell): trang không có phiên chuyển sang đăng nhập rồi quay về `/`                        |
+| Mất mạng khi lưu       | đạt      | tests/hom-nay-ngan.test.tsx (luu-bi-tu-choi-giu-ngan, ô offline)                                        |
+| Link hết hạn           | không áp | Chỉ có ở trang khách                                                                                    |
+
 ### Khối
 
-Điền từ `implemented`. Dự kiến cho hướng A: `FramedList` (`trong-kho`), ngăn kết quả dựng từ `Sheet` của nhà cung cấp
-(`trong-kho`).
+| Khối          | Bậc       | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách                                                          |
+| ------------- | --------- | ------ | ----------------- | ----------------- | ------------------------------------------------------------- |
+| FramedList    | trong-kho |        |                   |                   | khung «Gọi chỉnh giá» và khung chờ năm dòng                   |
+| Badge         | trong-kho |        |                   |                   | lý do của dòng, biến thể `-light`                             |
+| Empty         | trong-kho |        |                   |                   | «Hôm nay không còn việc» và «Hôm nay dành cho Đầu chủ»        |
+| PageState     | trong-kho |        |                   |                   | lỗi đọc với «Thử lại»                                         |
+| Skeleton      | trong-kho |        |                   |                   | khung chờ                                                     |
+| Sheet         | trong-kho |        |                   |                   | ngăn kết quả cuộc gọi (`CallResultPanel` của module listings) |
+| Button        | trong-kho |        |                   |                   | «Ghi cuộc gọi» và bốn lối của ngăn                            |
 
 ## Màn inventory
 
@@ -71,8 +97,25 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 ### Ma trận trạng thái
 
-Điền từ `implemented`, đo trên khe «Ghi cuộc gọi» và ngăn kết quả.
+Đo trên khe «Ghi cuộc gọi» ở đáy hồ sơ và ngăn kết quả; các trạng thái của lưới là của hàng 10, không đổi.
+
+| Trạng thái             | Kết quả  | Căn cứ                                                                       |
+| ---------------------- | -------- | ---------------------------------------------------------------------------- |
+| Chờ tải                | không áp | Khe vẽ cùng hồ sơ đã tải; không có lần đọc riêng                             |
+| Trống                  | đạt      | tests/hom-nay-khe-day.test.tsx (khe-day-48-o: khe trống với 47 ô còn lại)    |
+| Không có dòng nào khớp | không áp | Khe không có danh sách                                                       |
+| Lỗi                    | đạt      | tests/hom-nay-ngan.test.tsx (luu-bi-tu-choi-giu-ngan, ô refused)             |
+| Một phần hỏng          | không áp | Khe là một nút                                                               |
+| Chữ dài                | không áp | Chữ của nút cố định; tên căn ở đầu ngăn, cắt một dòng như tiêu đề hồ sơ      |
+| Không đủ quyền         | đạt      | tests/hom-nay-khe-day.test.tsx (khe-day-48-o: vai không có updateListing)    |
+| Xung đột khi lưu       | đạt      | tests/hom-nay-ngan.test.tsx (luu-bi-tu-choi-giu-ngan, ô conflict)            |
+| Phiên hết hạn          | không áp | Của khung (App Shell)                                                        |
+| Mất mạng khi lưu       | đạt      | tests/hom-nay-ngan.test.tsx (luu-bi-tu-choi-giu-ngan, ô offline)             |
+| Link hết hạn           | không áp | Chỉ có ở trang khách                                                         |
 
 ### Khối
 
-Điền từ `implemented`.
+| Khối   | Bậc       | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách                                         |
+| ------ | --------- | ------ | ----------------- | ----------------- | -------------------------------------------- |
+| Button | trong-kho |        |                   |                   | «Ghi cuộc gọi» ở khe `record-footer`         |
+| Sheet  | trong-kho |        |                   |                   | ngăn kết quả cuộc gọi, cùng ngăn của Hôm nay |

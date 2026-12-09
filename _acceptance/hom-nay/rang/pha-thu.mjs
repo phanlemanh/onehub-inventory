@@ -14,6 +14,8 @@ const QUEUE = "src/modules/listings/today-queue.ts";
 const READ = "src/modules/listings/today-read.ts";
 const PANEL = "src/modules/listings/ui/record-parts/call-result.tsx";
 const FAMILY = "design/patterns/trang-chu.md";
+const SCREEN = "src/modules/workspace/ui/today-screen.tsx";
+const FOOTER = "src/modules/listings/ui/record-parts/call-footer.tsx";
 
 /** One break: file, exact snippet (must occur once), its replacement, the group and case to run, the pinned message. */
 const BAI = [
@@ -65,8 +67,24 @@ const BAI = [
     ca: "khong-nghe-may",
     ghim: "khong-nghe-may: có câu ghi",
   },
-  { ten: "pha-thu-khe-khong-loc-vai", cho: "Task 7", ghim: "khe-day-48-o: người không giữ thấy nút" },
-  { ten: "pha-thu-khe-moi-trang-thai", cho: "Task 7", ghim: "khe-day-48-o: căn không Đang bán có nút" },
+  {
+    ten: "pha-thu-khe-khong-loc-vai",
+    tep: FOOTER,
+    tu: 'keeper?.kind === "viewer" && listing.standardStatus',
+    thanh: "true && listing.standardStatus",
+    nhom: "unit",
+    ca: "khe-day-48-o",
+    ghim: "khe-day-48-o: người không giữ thấy nút",
+  },
+  {
+    ten: "pha-thu-khe-moi-trang-thai",
+    tep: FOOTER,
+    tu: '&& listing.standardStatus === "Active"',
+    thanh: "&& true",
+    nhom: "unit",
+    ca: "khe-day-48-o",
+    ghim: "khe-day-48-o: căn không Đang bán có nút",
+  },
   { ten: "pha-thu-vet-nguoi-khac", cho: "Task 11", ghim: "da-mo-so-5-o: vết người khác hiện dấu" },
   { ten: "pha-thu-vet-utc", cho: "Task 11", ghim: "da-mo-so-5-o: ranh giới lịch VN" },
   { ten: "pha-thu-hai-dinh-nghia", cho: "Task 8", ghim: "hang-tuoi-khop-khung: lệch số đếm của khung" },
@@ -89,7 +107,11 @@ const BAI = [
   },
   {
     ten: "pha-thu-khong-dau-chu-thay-dong",
-    cho: "Task 5",
+    tep: SCREEN,
+    tu: "{header}\n        <NoList title={C.notListAgent(w)}",
+    thanh: '{header}\n        <p data-slot="today-result">x</p>\n        <NoList title={C.notListAgent(w)}',
+    nhom: "e2e",
+    ca: "khong-dau-chu-man-3-o",
     ghim: "khong-dau-chu-man-3-o: có dòng kết quả",
   },
   {

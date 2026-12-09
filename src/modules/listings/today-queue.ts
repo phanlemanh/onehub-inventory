@@ -1,4 +1,4 @@
-import type { Listing } from "@/generated/ontology";
+import type { Listing, Role } from "@/generated/ontology";
 
 // Row 14 (hom-nay): the one rule behind the «Gọi chỉnh giá» list and the fresh-stock line. Both read the same result, so
 // the line can never count by a second definition (AC-12). Pure: no clock, no database, no settings.
@@ -102,4 +102,12 @@ export function todayQueue(
     .filter((i): i is TodayItem => i !== null)
     .sort(compareItems);
   return { items, held: kept.length, due: items.length };
+}
+
+/** The role Today is for: the list agent, who keeps units and calls their owners (row 14). */
+export const TODAY_ROLE: Role = "ListAgent";
+
+/** Whether a session with these roles has a Today list. */
+export function hasToday(roles: readonly Role[]): boolean {
+  return roles.includes(TODAY_ROLE);
 }

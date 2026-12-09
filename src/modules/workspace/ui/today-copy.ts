@@ -34,4 +34,11 @@ export const TODAY_COPY = {
   neverConfirmed: "Chưa từng xác nhận giá",
   /** The mark of a number opened today (Hỏi-9), with the hour and minute. */
   revealed: (time: string) => `Đã mở số hôm nay · ${time}`,
+  /** The row's button on a wide screen; the same words as the panel's own opening (call-copy.ts `open`). */
+  record: "Ghi cuộc gọi",
 };
+
+/** The hour and minute of an instant on the Vietnam clock (UTC+7, no daylight saving): «09:30». */
+export function vnTime(at: string): string {
+  return new Date(Date.parse(at) + 7 * 60 * 60 * 1000).toISOString().slice(11, 16);
+}

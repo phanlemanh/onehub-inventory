@@ -7,4 +7,4 @@ status: built
 vao: null
 nut: [updateListing, viewOwnerPhone]
 nut_chung: []
-hien: [Listing, OwnerPhoneReveal]
+hien: [Listing, ListingOwner]

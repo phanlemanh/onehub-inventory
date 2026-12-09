@@ -59,3 +59,4 @@ export { checkPick, PHOTO_LIMITS, type PhotoRejectReason, sniffImage } from "./p
 export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
 // Today (row 14): the one rule of the «Gọi chỉnh giá» list and the two counts of the fresh-stock line.
 export * from "./today-queue";
+export type { TodayData } from "./today-data";
