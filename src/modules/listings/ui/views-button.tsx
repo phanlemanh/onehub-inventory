@@ -17,19 +17,9 @@ import { PhoneSquare } from "./save-view-buttons";
 import { savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import { SavedViewMenu } from "./saved-view-menu";
+import { viewsButtonLabel } from "./views-button-label";
 
-/** The open view's name on the button is cut after this many characters (row IA-3, Hỏi-1). */
-export const VIEW_NAME_ON_BUTTON_MAX = 24;
-
-/** The button's words: the views label, or «<label>: <tên>» while a view is open (Hỏi-1), the name cut with «…». */
-export function viewsButtonLabel(view: string, open: SavedView | null): string {
-  if (!open) return view;
-  const name =
-    open.name.length > VIEW_NAME_ON_BUTTON_MAX
-      ? `${open.name.slice(0, VIEW_NAME_ON_BUTTON_MAX - 1)}…`
-      : open.name;
-  return `${view}: ${name}`;
-}
+export { VIEW_NAME_ON_BUTTON_MAX, viewsButtonLabel } from "./views-button-label";
 
 /**
  * The views button of the inventory's toolbar (row IA-3, AC-5): the person's saved views moved here from the

@@ -26,7 +26,7 @@ import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { seedSampleInventory } from "../db/can-mau";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
-import { VIEW_NAME_ON_BUTTON_MAX } from "../../src/modules/listings/ui/views-button";
+import { VIEW_NAME_ON_BUTTON_MAX } from "../../src/modules/listings/ui/views-button-label";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
