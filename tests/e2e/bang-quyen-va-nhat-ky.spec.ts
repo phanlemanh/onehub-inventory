@@ -223,10 +223,22 @@ test("ảnh cổng", async ({ page }, info) => {
   test.skip(!folder, "pictures only when SHOTS_DIR names a folder");
   test.skip(!["360", "1440"].includes(info.project.name), "E10U looks at 360 and 1440");
   mkdirSync(folder!, { recursive: true });
+  const size = page.viewportSize()!;
   for (const s of SHOTS) {
+    await page.setViewportSize(size);
     await page.emulateMedia({ colorScheme: s.dark ? "dark" : "light" });
     await page.goto(s.url);
     await page.waitForLoadState("networkidle");
+    // Round 3: on a phone the App Shell's bottom bar is fixed, and a full-page frame paints it over the lines at the
+    // first screen's foot. Make the screen as tall as the page instead, so the bar sits below the last line, as a
+    // person sees it once scrolled to the end. Nothing on the page is changed.
+    if (size.width < 768) {
+      for (let i = 0; i < 3; i++) {
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        if (height <= page.viewportSize()!.height) break;
+        await page.setViewportSize({ width: size.width, height });
+      }
+    }
     await chupAnh(page, {
       path: join(folder!, `E10U-${s.state}-${info.project.name}.png`),
       fullPage: true,
