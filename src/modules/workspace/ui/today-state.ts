@@ -21,3 +21,30 @@ export function afterSave(queue: TodayQueue, saved: Listing, today: string): Tod
   const left = before.listing.standardStatus === "Active" && saved.standardStatus !== "Active";
   return { ...next, held: queue.held - (left ? 1 : 0) };
 }
+
+/**
+ * The queue once the viewer revealed an owner's number from Today (AC-11, phone): the card takes the mark «Đã mở số hôm
+ * nay» at `at` and is sorted again by the list's own rule, so it moves below every card not yet revealed. N and M stay.
+ */
+export function afterReveal(
+  queue: TodayQueue,
+  listingId: string,
+  at: string,
+  today: string,
+): TodayQueue {
+  if (!queue.items.some((i) => i.listing.id === listingId)) return queue;
+  const holders = new Set(
+    queue.items.flatMap((i) => (i.listing.listAgentKey ? [i.listing.listAgentKey] : [])),
+  );
+  const reveals = new Map([
+    ...queue.items.flatMap((i) => (i.revealedAt ? [[i.listing.id, i.revealedAt] as const] : [])),
+    [listingId, at] as const,
+  ]);
+  const next = todayQueue(
+    queue.items.map((i) => i.listing),
+    holders,
+    today,
+    { reveals },
+  );
+  return { ...next, held: queue.held };
+}

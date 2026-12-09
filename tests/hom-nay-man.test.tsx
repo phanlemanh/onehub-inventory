@@ -12,6 +12,8 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 import { afterSave } from "@/modules/workspace/ui/today-state";
 
+import { setWidth } from "./hom-nay-kho";
+
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
@@ -65,7 +67,10 @@ function show(props: TodayScreenProps) {
   );
 }
 
-beforeEach(() => refresh.mockReset());
+beforeEach(() => {
+  refresh.mockReset();
+  setWidth(false);
+});
 afterEach(cleanup);
 
 describe("Today screen (row 14)", () => {

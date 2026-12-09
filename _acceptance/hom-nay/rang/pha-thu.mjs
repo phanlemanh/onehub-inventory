@@ -16,6 +16,7 @@ const PANEL = "src/modules/listings/ui/record-parts/call-result.tsx";
 const FAMILY = "design/patterns/trang-chu.md";
 const SCREEN = "src/modules/workspace/ui/today-screen.tsx";
 const FOOTER = "src/modules/listings/ui/record-parts/call-footer.tsx";
+const PHONE = "src/modules/workspace/ui/today-phone.tsx";
 
 /** One break: file, exact snippet (must occur once), its replacement, the group and case to run, the pinned message. */
 const BAI = [
@@ -46,7 +47,17 @@ const BAI = [
     ca: "luat-vao-46-o",
     ghim: "luat-vao-46-o: một mốc rỗng",
   },
-  { ten: "pha-thu-luu-so", cho: "Task 6", ghim: "goi-luu-phien-chi-id: có số trong phiên" },
+  {
+    ten: "pha-thu-luu-so",
+    tep: PHONE,
+    tu: "  deps.dial(`tel:${phone.replace(/[^\\d+]/g, \"\")}`);",
+    thanh:
+      '  sessionStorage.setItem("hom-nay:so", phone);\n' +
+      "  deps.dial(`tel:${phone.replace(/[^\\d+]/g, \"\")}`);",
+    nhom: "unit",
+    ca: "goi-luu-phien-chi-id",
+    ghim: "goi-luu-phien-chi-id: có số trong phiên",
+  },
   {
     ten: "pha-thu-bo-loc-nguoi-giu",
     tep: QUEUE,

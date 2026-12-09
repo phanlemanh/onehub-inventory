@@ -36,6 +36,16 @@ export const TODAY_COPY = {
   revealed: (time: string) => `Đã mở số hôm nay · ${time}`,
   /** The row's button on a wide screen; the same words as the panel's own opening (call-copy.ts `open`). */
   record: "Ghi cuộc gọi",
+  /** The card's one button on a phone (AC-7): reveals the owner's number and dials it. */
+  call: "Gọi",
+  /** The card's button when the unit has no owner's number: the result can still be recorded (AC-7). */
+  noPhone: (w: Word) => `Chưa có ${lower(w, "OwnerPhone")}`,
+  /** Offline the button is off: a number is only given out by the server, with its reveal written (AC-7). */
+  needNetwork: "Cần mạng để mở số",
+  /** The reveal was refused or failed: nothing was dialled, the panel still opens. */
+  revealFailed: "Chưa mở được số, thử lại sau.",
+  /** A card's second line on a phone: «reason · price». */
+  phoneSub: (reason: string, price: string) => `${reason} · ${price}`,
 };
 
 /** The hour and minute of an instant on the Vietnam clock (UTC+7, no daylight saving): «09:30». */

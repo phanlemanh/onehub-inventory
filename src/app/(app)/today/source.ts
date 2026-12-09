@@ -5,6 +5,7 @@ import "server-only";
 // the sample company of inventorySource(), where ?role= stands in for a role through standInRole() and the units «you
 // keep» are the sample's own (sampleKeeperOf). Real data and the sample never stand side by side.
 import type { Role } from "@/generated/ontology";
+import type { SampleOwnerSeed } from "@/modules/contacts/ui";
 import { databaseConfigured } from "@/modules/identity/server";
 import {
   TODAY_ROLE,
@@ -57,10 +58,28 @@ function sampleSource(
   return { kind: "ready", data: { queue } };
 }
 
+/**
+ * Where «Gọi» reads and reveals the owners (row 13's door, AC-7): the real door with a database; on the sample company the
+ * sample door, seeded as the inventory seeds it, so the sample's owners are the same on both screens.
+ */
+export type TodayOwners = { live: true } | { live: false; sample: SampleOwnerSeed };
+
 /** Today of this render, and on the sample the roles ?role= stands in for (null with a database: the session's own). */
 export interface TodayRead {
   source: TodaySource;
   standIn: readonly Role[] | null;
+  owners: TodayOwners | null;
+}
+
+function sampleOwners(data: InventoryData): TodayOwners {
+  return {
+    live: false,
+    sample: {
+      companyId: data.current[0]?.companyId ?? "",
+      listingIds: data.current.map((l) => l.id),
+      mine: data.current.filter((l) => data.keepers[l.id]?.kind === "viewer").map((l) => l.id),
+    },
+  };
 }
 
 type Query = Record<string, string | string[] | undefined>;
@@ -75,11 +94,17 @@ export async function todaySource(query: Query): Promise<TodayRead> {
     database: databaseConfigured(),
     production: process.env.NODE_ENV === "production",
   });
-  if (kind === "none") return { source: { kind: "unreadable" }, standIn: null };
-  if (kind === "database") return { source: await myToday(), standIn: null };
+  if (kind === "none") return { source: { kind: "unreadable" }, standIn: null, owners: null };
+  if (kind === "database")
+    return { source: await myToday(), standIn: null, owners: { live: true } };
   const inventory = await inventorySource();
-  if (inventory.kind !== "ready") return { source: { kind: "unreadable" }, standIn: null };
+  if (inventory.kind !== "ready")
+    return { source: { kind: "unreadable" }, standIn: null, owners: null };
   const role = standInRole(inventory, first(query.role), process.env.NODE_ENV);
   const roles: readonly Role[] = role ? [role] : [TODAY_ROLE];
-  return { source: sampleSource(inventory.data, roles, first(query.state)), standIn: roles };
+  return {
+    source: sampleSource(inventory.data, roles, first(query.state)),
+    standIn: roles,
+    owners: sampleOwners(inventory.data),
+  };
 }

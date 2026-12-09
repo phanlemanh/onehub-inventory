@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import {
   FramedList,
   ListFace,
@@ -23,12 +24,15 @@ import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { formatMoney } from "@/lib/format";
 import { label } from "@/modules/company-config";
+import { useOwnerDoor } from "@/modules/contacts/ui";
 import { PermittedAction } from "@/modules/identity/ui";
 import { vnDay, type ListingSaveDoor, type TodayData, type TodayItem } from "@/modules/listings";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
+import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
 import { TODAY_COPY as C, resultLine, vnTime, type Word } from "./today-copy";
-import { afterSave } from "./today-state";
+import { dialInBrowser, startCall, useOnline } from "./today-phone";
+import { afterReveal, afterSave } from "./today-state";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
 export type TodayState =
@@ -63,6 +67,8 @@ export interface TodayScreenProps {
   inventoryHref?: string;
   /** The save door of the call result panel; tests pass a fake one. */
   door?: ListingSaveDoor;
+  /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
+  dial?: (href: string) => void;
 }
 
 /** «building · unit number» of a listing. */
@@ -101,6 +107,7 @@ export function TodayScreen({
   overrides,
   inventoryHref = "/inventory",
   door,
+  dial = dialInBrowser,
 }: TodayScreenProps) {
   const router = useRouter();
   const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
@@ -109,6 +116,16 @@ export function TodayScreen({
   const [active, setActive] = useState<Listing | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusTo = useRef<string | null>(null);
+  // The phone (below 768, AC-7): «Gọi» reveals and dials; the call in progress is kept for the tab (call-session.ts).
+  const phone = usePhoneLayout();
+  const online = useOnline();
+  const owners = useOwnerDoor();
+  const [noPhone, setNoPhone] = useState<ReadonlySet<string>>(() => new Set());
+  const [calling, setCalling] = useState<string | null>(null);
+  const [callProblem, setCallProblem] = useState<string | null>(null);
+  const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
+  const asked = useRef(new Set<string>());
+  const revealed = useRef<{ id: string; at: string } | null>(null);
 
   // A new read from the server (a refresh) replaces what the screen holds.
   if (from !== state) {
@@ -122,6 +139,34 @@ export function TodayScreen({
     buttons.current.get(focusTo.current)?.focus();
     focusTo.current = null;
   }, [active, queue]);
+
+  // A call kept by this tab opens its panel again after a reload, with the choice made so far (AC-7). Checked once,
+  // when the tab's storage can first be read; later the panel's own open and close decide.
+  const kept = useKeptCall();
+  const [restored, setRestored] = useState(false);
+  if (!restored && kept !== undefined && queue !== null) {
+    setRestored(true);
+    const item = kept ? queue.items.find((i) => i.listing.id === kept.listingId) : undefined;
+    if (item) {
+      setFirstChoice(kept?.choice ?? null);
+      setActive(item.listing);
+    }
+  }
+
+  // On a phone, whether each unit has an owner's number, so its card says so before the tap (ST-today-chua-co-so). The
+  // owners' list gives the last digits only: nothing is revealed and no number reaches the page.
+  useEffect(() => {
+    if (phone !== true || owners === null || queue === null) return;
+    for (const item of queue.items) {
+      const id = item.listing.id;
+      if (asked.current.has(id)) continue;
+      asked.current.add(id);
+      void owners.list(id).then((read) => {
+        if (read !== null && read !== "forbidden" && read.owners.length === 0)
+          setNoPhone((s) => new Set(s).add(id));
+      });
+    }
+  }, [phone, owners, queue]);
 
   const header = <PageHeader title={w("Today")} />;
 
@@ -166,38 +211,105 @@ export function TodayScreen({
     focusTo.current = target ?? null;
   }
 
+  async function call(l: Listing) {
+    setCallProblem(null);
+    keepCall({ listingId: l.id, choice: null });
+    if (!noPhone.has(l.id)) {
+      setCalling(l.id);
+      const started = await startCall(l.id, {
+        door: owners,
+        online: () => navigator.onLine,
+        dial,
+        now: () => new Date(),
+      });
+      setCalling(null);
+      if (started.kind === "offline") return forgetCall();
+      if (started.kind === "no-phone") setNoPhone((s) => new Set(s).add(l.id));
+      if (started.kind === "failed") setCallProblem(C.revealFailed);
+      if (started.kind === "dialled") revealed.current = { id: l.id, at: started.at };
+    }
+    setFirstChoice(null);
+    setActive(l);
+  }
+
+  function closed(l: Listing) {
+    focusTo.current ??= l.id;
+    forgetCall();
+    // A number revealed from this card: the card takes its mark and moves down as the panel closes (AC-11).
+    const shown = revealed.current;
+    revealed.current = null;
+    if (shown !== null && shown.id === l.id)
+      setQueue((q) => (q === null ? q : afterReveal(q, shown.id, shown.at, vnDay(new Date()))));
+    setActive(null);
+  }
+
+  const phoneButton = (l: Listing, name: string) => {
+    const none = noPhone.has(l.id);
+    const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
+    return (
+      <Button
+        variant={none ? "outline" : "default"}
+        size="sm"
+        aria-label={`${text} · ${name}`}
+        disabled={!online || calling !== null}
+        aria-busy={calling === l.id || undefined}
+        ref={(el) => {
+          if (el) buttons.current.set(l.id, el);
+          else buttons.current.delete(l.id);
+        }}
+        onClick={() => void call(l)}
+      >
+        {text}
+      </Button>
+    );
+  };
+
+  const wideButton = (l: Listing, name: string) => (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-label={`${C.record} · ${name}`}
+      ref={(el) => {
+        if (el) buttons.current.set(l.id, el);
+        else buttons.current.delete(l.id);
+      }}
+      onClick={() => {
+        setFirstChoice(null);
+        setActive(l);
+      }}
+    >
+      {C.record}
+    </Button>
+  );
+
   const rows: FramedListRow[] = queue.items.map((item) => {
     const l = item.listing;
     const name = unitNameOf(l);
     return {
       id: l.id,
       data: { "data-listing": l.id },
-      main: <ListFace name={name} sub={priceLine(l, w)} avatar={false} />,
+      main: (
+        <ListFace
+          name={name}
+          sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
+          avatar={false}
+        />
+      ),
       secondary: item.revealedAt ? (
         <span className="flex items-center gap-1.5">
           <PhoneOutgoingIcon aria-hidden className="size-3.5" />
           {C.revealed(vnTime(item.revealedAt))}
         </span>
       ) : undefined,
-      tags: (
-        <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
-          {reasonOf(item)}
-        </Badge>
-      ),
+      tags:
+        phone === true ? undefined : (
+          <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
+            {reasonOf(item)}
+          </Badge>
+        ),
       control: (
         <PermittedAction action="updateListing">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`${C.record} · ${name}`}
-            ref={(el) => {
-              if (el) buttons.current.set(l.id, el);
-              else buttons.current.delete(l.id);
-            }}
-            onClick={() => setActive(l)}
-          >
-            {C.record}
-          </Button>
+          {phone === true ? phoneButton(l, name) : wideButton(l, name)}
         </PermittedAction>
       ),
     };
@@ -209,6 +321,11 @@ export function TodayScreen({
       {line ? (
         <p data-slot="today-result" className={RESULT_TYPE}>
           {line}
+        </p>
+      ) : null}
+      {callProblem ? (
+        <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
+          {callProblem}
         </p>
       ) : null}
       <FramedList
@@ -226,10 +343,12 @@ export function TodayScreen({
             words={w}
             open
             door={door}
-            onClose={() => {
-              focusTo.current ??= active.id;
-              setActive(null);
+            side={phone === true ? "bottom" : "right"}
+            initialChoice={firstChoice}
+            onChoice={(choice) => {
+              if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
             }}
+            onClose={() => closed(active)}
             onDone={done}
           />
         </PermittedAction>
