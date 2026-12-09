@@ -5,9 +5,9 @@ slug: luat-cham-va-bai-do-hong
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
-approved_by: Manh Phan
-approved_at: 2026-12-09
+status: draft
+approved_by:
+approved_at:
 design_doc: _acceptance/luat-cham-va-bai-do-hong/design.md
 ---
 
@@ -40,26 +40,37 @@ ghi trong `rang/khoang.txt` (`design.md`, mục «Phép của chính lát»).
 
 ### (c) Bài đo hỏng âm thầm
 
-- AC-3: Given main lúc làm, When chạy lệnh quét ba lớp C1 (thước điểm-rẽ-nhánh), C2 (bài đọc kho đang sống) và C5 (mặc định
-  rơi sang dãy khác), Then:
-  - `bang-lop.tsv` có đúng một dòng cho mỗi phép lệnh quét thấy, với hồ sơ, phép, lớp, phán «hỏng» hay «ổn» kèm căn cứ;
+- AC-3: Given main ngày 29/11 (d14549be, ngày bảng lớp được quét) và cây của nhánh, When chạy lệnh quét ba lớp C1 (thước
+  điểm-rẽ-nhánh), C2 (bài đọc kho đang sống) và C5 (mặc định rơi sang dãy khác), Then:
+  - `bang-lop.tsv` có đúng một dòng cho mỗi phép lệnh quét thấy trên d14549be, với hồ sơ, phép, lớp, phán «hỏng» hay «ổn»
+    kèm căn cứ;
   - bảng được commit trước commit sửa đầu tiên của lát;
   - số «hỏng» đạt sàn theo đo của giám sát (C1 ≥ 12 hồ sơ, C2 ≥ 4 hồ sơ), hoặc bảng có dòng đối chiếu nói vì sao khác;
   - trên bản chép có cấy một phép mang mỗi dáng của mỗi lớp, lệnh quét thấy từng phép cấy;
   - mỗi phép «hỏng» đã được neo khoảng commit cố định hay điều kiện bất biến, và còn xanh trên main — trừ phép của các hồ
-    sơ hoãn có tên trong `rang/hoan.txt`: mỗi hồ sơ hoãn có dòng trong bảng, và PR không đổi tệp nào của nó.
+    sơ hoãn có tên trong `rang/hoan.txt`: mỗi hồ sơ hoãn có dòng trong bảng, và PR không đổi tệp nào của nó;
+  - trên cây của nhánh, mọi chỗ lệnh quét thấy nằm trong bảng hoặc trong danh sách chuyển `chuyen-hang-moi.tsv`. Danh sách do
+    `rang/chuyen.mjs` sinh, đúng bằng phần cây có mà bảng không có, và mọi dòng của nó có cả trên main ở gốc khoảng commit.
+    Một chỗ PR tự thêm thì đỏ, dù có ghi vào danh sách hay không. Hàng `quet-lai-lop-bai-do-tren-main` nhận danh sách.
 
   C3 và C4 không có lệnh quét: lát chỉ sửa các chỗ đã gom (AC-4, AC-5).
 - AC-4: Given `migration-vai-chu-khong-sieu-cap` (C3), When đếm migration, Then các số tệp lấy từ cây, không viết cứng: trên
   bản chép có thêm một migration giả, phép vẫn xanh và in số mới; bản phá viết cứng số cũ thì đỏ.
 - AC-5: Given năm chỗ của lớp C4, When chạy lượt đỏ của mỗi chỗ, Then mỗi lượt đỏ đi qua đúng đường của lỗi thật:
   - (i) ca `cach-ly-dich` của #135 đỏ trên CSDL nâng cấp dở;
-  - (ii) VP11: số ô so màu in ra bằng số ô so thật, không còn ô so lưới với chính nó;
+  - (ii) VP11: số ô so màu ghi sẵn là 32, không tính từ chính danh sách đem so; danh sách mất một ô thì bài đỏ «measured 30
+    of 32 cells»; không còn ô so lưới với chính nó;
   - (iii) ca đỏ «vẽ lại ổ khoá» đọc một ổ khoá thật hiện lại trên trang, qua bộ đọc trang;
   - (iv) E8 của VP11 có lượt đỏ đã hứa: ghi một giá trị chưa hiểu thì bài đỏ;
   - (v) ca phá của #134 đưa biến mồi vào môi trường và để đúng đường mã thật ghi ra, không ghi thẳng vào tệp.
-- AC-6: Given `tests/db/helpers.ts` (C5, A8 của gói), When chạy với `DB_PORT` mà thiếu `DB_LANE`, Then lệnh dừng trước khi gọi
-  `migrate.sh`, với câu nói tên biến thiếu. Một bài kiểm cho điều ấy, và mọi chỗ gọi trong kho đã đặt `DB_LANE`.
+- AC-6: Given `tests/db/helpers.ts` và các tệp dưới `tests/db/`, `tests/support/` (C5, A8 của gói), When chạy với `DB_PORT` mà
+  thiếu `DB_LANE`, Then lệnh dừng trước khi gọi `migrate.sh`, với câu nói tên biến thiếu. Bài kiểm đo ba điều:
+  - điều trên, kèm đối chứng có đủ hai biến;
+  - không tệp nào dưới `tests/db/`, `tests/support/` có mặc định dãy hay cổng, kể cả hai bài thêm sau 29/11
+    (`cach-ly-hai-luot`, `migrate-so-thieu`) — hai bài này giao dãy cho `migrate.sh` và `docker exec`, đúng dáng sự cố;
+  - mọi lệnh CSDL khai trong `_acceptance/config.yaml` có `DB_LANE=` và `DB_PORT=`.
+
+  Các chỗ C5 khác của main nằm trong danh sách chuyển của AC-3.
 - AC-7: Given mọi hồ sơ đã ký mà lát sửa, When so trong khoảng commit của PR, Then:
   - không phép nào bị bỏ; số và thứ tự phép giữ nguyên;
   - không kỳ vọng nào bị hạ. Vế này do một phép phán đoán đọc tệp diff mà phép máy sinh ra, kèm một tệp diff mồi có cấy một
@@ -92,6 +103,10 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
   chỗ đã gom.
 - Thu hẹp vùng rộng có sẵn (`**`, `src/**`) của 45 hồ sơ.
 - Sửa kit. Chủ kho mở riêng ở kho kit.
+- Mọi chỗ của ba lớp mà main thêm sau 29/11 (chủ kho chọn lối 1 ở thẻ Lối ra lượt 3, 09/12): danh sách chuyển
+  `chuyen-hang-moi.tsv`, máy sinh bằng `rang/chuyen.mjs`, hàng `quet-lai-lop-bai-do-tren-main` nhận. Lát chỉ sửa hai bài CSDL
+  mang đúng dáng sự cố (AC-6). Mặc định `${DB_LANE:-…}` trong `_acceptance/config.yaml` cũng thuộc hàng ấy: tệp nằm ngoài
+  ranh giới của dãy.
 - Neo phép «hỏng» của 8 hồ sơ có phép còn đỏ trên main (chủ kho chọn lối 1 ở thẻ Lối ra, 09/12): bring-out-claude-design,
   design-decisions-40-of-40, dua-deploy-yml-len-main, english-query-words, nang-kit-3-1, upgrade-design-assembly-0-33-0,
   0-69-0, 0-76-0. Tệp của chúng giữ y như main; hàng `quet-lai-lop-bai-do-tren-main` nhận lại (phần neo đã làm ở commit
@@ -108,4 +123,6 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
   `nang-kit-3-1-1`, `sua-ba-luat-lint-giao-dien`. Phép nặng của chúng chỉ làn ghim đo.
 - Lượt chấm 2 trả về (09/12): 51 phép đã neo vẫn đỏ, 47 phép trong số đó đỏ cả trên main. Chủ kho chọn lối 1 — thu vế cuối của
   AC-3 về các hồ sơ không hoãn — và mở hàng mới cho phần hoãn (`lop-tren-main.md`).
-- Số đo trên main d14549be (`do-29-11.md`). Lúc làm, lệnh quét tính lại trên main khi ấy.
+- Số đo trên main d14549be (`do-29-11.md`). Bảng lớp giữ số đo ấy; phần main thêm sau là danh sách chuyển.
+- Lượt chấm 3 trả về (09/12) vì AC-3 hứa «đúng cả lớp trên main lúc làm» mà main đi tiếp — lượt 2 và lượt 3 đỏ cùng gốc. Chủ
+  kho chọn lối 1 («Đồng ý lối 1»): lời hứa thôi đổi theo main (`loi-ra-r3.md`). Lượt 4 vượt trần 3 lượt theo lời ấy.

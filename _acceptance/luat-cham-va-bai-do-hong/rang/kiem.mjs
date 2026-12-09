@@ -384,6 +384,44 @@ function quetNhom(d) {
   }
   return m;
 }
+const CHUYEN = `_acceptance/${SLUG}/chuyen-hang-moi.tsv`;
+const tsvRows = (txt) => txt.split("\n").filter((l) => l && !l.startsWith("#") && !l.startsWith("lop\t"));
+/** E3 step 4c. Returns {c1c2, c5, ho} counts of the list for the summary line. */
+function chuyenSo(root, goc) {
+  const p = join(root, CHUYEN);
+  if (!existsSync(p)) {
+    DO("lop", `thiếu danh sách chuyển ${CHUYEN}`);
+    return null;
+  }
+  const txt = readFileSync(p, "utf8");
+  const ghi = (/gốc ([0-9a-f]{40})\b/.exec(txt) || [])[1];
+  if (ghi !== goc) DO("lop", `danh sách chuyển sinh trên gốc ${ghi ? s8(ghi) : "?"}, khoảng commit có gốc ${s8(goc)}`);
+  const T = new Set(tsvRows(txt));
+  const r = spawnSync("node", [join(HERE, "chuyen.mjs"), "--root", root], { cwd: root, encoding: "utf8", maxBuffer: 1 << 30 });
+  if (r.status !== 0) fail(`chuyen.mjs: exit ${r.status} ${`${r.stdout}`.trim().split("\n").at(-1)}`);
+  const H = new Set(tsvRows(r.stdout));
+  const g = banChep(goc);
+  const q = spawnSync("node", [join(HERE, "quet.mjs"), "--root", g], { cwd: g, encoding: "utf8", maxBuffer: 1 << 30 });
+  if (q.status !== 0) fail(`quet.mjs trên gốc: exit ${q.status}`);
+  const G = new Set(JSON.parse(q.stdout).map((h) => [h.lop, h.ho_so, h.phep, h.tep, h.dong].join("\t")));
+  const ten = (k) => {
+    const [l, s, e, f, d] = k.split("\t");
+    return l === "C5" ? `C5 ${f}:${d}` : `${l} ${s}:${e} ${f}:${d}`;
+  };
+  const ke = (xs) => `${xs.slice(0, 5).map(ten).join(", ")}${xs.length > 5 ? ` (và ${xs.length - 5} chỗ nữa)` : ""}`;
+  const thieu = [...H].filter((k) => !T.has(k));
+  const thua = [...T].filter((k) => !H.has(k));
+  const moi = [...T].filter((k) => !G.has(k));
+  if (thieu.length) DO("lop", `cây có chỗ mà bảng lẫn danh sách chuyển không có: ${ke(thieu)}`);
+  if (thua.length) DO("lop", `danh sách chuyển có mà cây không còn: ${ke(thua)}`);
+  if (moi.length) DO("lop", `danh sách chuyển có chỗ main ${s8(goc)} không có (PR thêm dáng mới): ${ke(moi)}`);
+  const rows = [...T].map((k) => k.split("\t"));
+  return {
+    c1c2: new Set(rows.filter((x) => x[0] !== "C5").map((x) => `${x[1]}:${x[2]}`)).size,
+    ho: new Set(rows.filter((x) => x[0] !== "C5").map((x) => x[1])).size,
+    c5: new Set(rows.filter((x) => x[0] === "C5").map((x) => x[3])).size,
+  };
+}
 function lop() {
   const before = red;
   const rows = bangLop();
@@ -449,6 +487,11 @@ function lop() {
     const doi = gitOut(["diff", "--name-only", goc, dinh, "--", `_acceptance/${s}`]).split("\n").filter(Boolean);
     if (doi.length) DO("lop", `hồ sơ hoãn mà PR vẫn đổi: ${s} (${doi.join(" ")})`);
   }
+  // 4c. the tree as it is now (round 3, option 1): every spot the scan finds on this tree is in the table or in the
+  // transfer list, the list is what rang/chuyen.mjs makes of this tree (no more, no less), and every line of the list is
+  // also on main at the range's base — a spot the PR itself adds is red, whichever of the two files it is missing from.
+  const chuyen = chuyenSo(ROOT, goc);
+  if (red > before) return;
   // 5. every «hỏng» outside the deferred records is anchored: a fixed range file in its record, or the scan of this tree
   // no longer finds it.
   const now = quetNhom(ROOT);
@@ -492,6 +535,7 @@ function lop() {
   console.log(`lop: ${nang.length} phép nặng (trình duyệt, CSDL) để làn ghim chạy lại: ${nang.join(" ")}`);
   if (no.length) console.log(`lop: nợ vùng T3, lát T2 không sửa (mục Cổng Bằng chứng): ${no.join(" ")}`);
   if (hoan.length) console.log(`lop: ${hoanRows.length} phép hỏng hoãn ở ${hoan.length} hồ sơ, tệp y như main (rang/hoan.txt, hàng quet-lai-lop-bai-do-tren-main): ${hoan.join(" ")}`);
+  console.log(`lop: cây = bảng + danh sách chuyển (${chuyen.c5} tệp C5, ${chuyen.c1c2} phép C1/C2 ở ${chuyen.ho} hồ sơ) · mọi dòng danh sách có trên main ${s8(goc)} · hàng quet-lai-lop-bai-do-tren-main nhận`);
 }
 
 // ── E5 · AC-5 · the five C4 spots, each with a real red run ─────────────────────
@@ -514,16 +558,32 @@ function c4() {
     else if (/^DO pha-cach-ly-dich-nang-cap-do/m.test(o)) DO("c4", `(i) cach-ly-dich không đỏ trên bản phá: ${dong(o.split("\n").filter((l) => l.includes("pha-cach-ly-dich")).join("\n"))}`);
     else DO("c4", `(i) cach-ly-dich đỏ vì lý do khác: ${dong(o)}`);
   }
-  // (ii) VP11: the comparisons printed equal the comparisons made, none of the grid against itself.
+  // (ii) VP11: the count is written before the run (32), not worked out from the list it counts. Green: 32 of 32 and the
+  // group's own red cases pass. Red, on the copy: the list loses one history cell, as a careless edit would, and the
+  // case must stop on «measured 30 of 32 cells» — the branch round 3 found could never run.
   {
-    const r = pw("tests/e2e/chuan-hoa-mau.spec.ts", "AC-2 · ");
+    const SPEC = "tests/e2e/chuan-hoa-mau.spec.ts";
+    const r = pw(SPEC, "AC-2 · ");
     const o = ra(r);
     const m = /AC-2 colour comparisons made: (\d+) of (\d+)/.exec(o);
-    if (r.status === 0 && m && m[1] === m[2]) {
-      dat++;
-      console.log(`c4: (ii) so màu ${m[1]} lần in ra = ${m[2]} lần so thật`);
-    } else if (m && m[1] !== m[2]) DO("c4", `(ii) số ô in ra ${m[1]} khác số ô so thật ${m[2]}`);
-    else DO("c4", `(ii) đỏ vì lý do khác: ${dong(o)}`);
+    if (!(r.status === 0 && m && m[1] === "32" && m[2] === "32")) DO("c4", `(ii) lượt xanh không in 32 of 32: ${m ? `${m[1]} of ${m[2]}` : dong(o)}`);
+    else {
+      const p = join(cay, SPEC);
+      const goc = readFileSync(p, "utf8");
+      const phaTxt = goc.replace(/\n {2}\["1202", "Incomplete"\],\n\];/, "\n];");
+      if (phaTxt === goc) DO("c4", "(ii) bản phá không bớt được ô lịch sử 1202 (spec đã đổi?)");
+      else {
+        writeFileSync(p, phaTxt);
+        const rd = pw(SPEC, "AC-2 · .*grid, phone card");
+        writeFileSync(p, goc);
+        const od = ra(rd);
+        if (rd.status !== 0 && /measured 30 of 32 cells/.test(od)) {
+          dat++;
+          console.log(`c4: (ii) so màu 32 of 32 ghi sẵn · bản phá bớt một ô → «measured 30 of 32 cells»`);
+        } else if (rd.status === 0) DO("c4", "(ii) bớt một ô mà bài vẫn xanh");
+        else DO("c4", `(ii) đỏ vì lý do khác: ${dong(od)}`);
+      }
+    }
   }
   // (iii) VP11: a real padlock drawn again on the page, read by the page reader → the check goes red (the test asserts it).
   {
@@ -576,12 +636,20 @@ function pha() {
     ["khong-noi-bo-phep", ["--khong-noi", "--khoang"], " bỏ phép ", (c) => sua(c, kyRoi, (t) => t.replace(/\n {2}- id: \S+\n[\s\S]*?(?=\n {2}- id: |\s*$)/, ""))],
     ["khong-noi-hai-dong", ["--khong-noi", "--khoang"], "có 2 dòng sổ mới", (c) => sua(c, kyRoi.replace("evals.yaml", "decisions.jsonl"), (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
     ["lane-mac-dinh-n", ["--lane-helpers"], "DO lane-helpers: tests/db-helpers-lane.test.ts exit 1", (c) => sua(c, "tests/db/helpers.ts", (t) => t.replace('DB_LANE: laneVar("DB_LANE")', 'DB_LANE: process.env["DB_LANE"] ?? "n"'))],
+    ["lane-bai-db-mac-dinh", ["--lane-helpers"], "DO lane-helpers: tests/db-helpers-lane.test.ts exit 1", (c) => sua(c, "tests/db/migrate-so-thieu.db.test.ts", (t) => t.replace('const LANE = laneVar("DB_LANE");', 'const LANE = process.env["DB_LANE"] ?? "c";'))],
     ["adopt-thieu-dong", ["--adopt-checks"], "DO adopt-checks: bảng lớp thiếu dòng E6", (c) => sua(c, BANG, (t) => t.replace(/^AC8\tdesign-assembly-adopt-checks\tE6\t[^\n]*\n/m, ""))],
     // Round 1 findings: an empty «dinh» reads HEAD; a red E7 must stay red on the next run, not heal by writing first.
     ["khoang-dinh-trong", ["--tu-kiem-neo"], "khoang.txt đã commit không ghim đỉnh", (c) => sua(c, `_acceptance/${SLUG}/rang/khoang.txt`, (t) => t.replace(/^dinh.*$/m, "dinh"))],
     ["khong-noi-lech-hai-lan", ["--khong-noi", "--khoang"], "DO khong-noi: khong-noi.diff lệch khoảng commit", (c) => sua(c, `_acceptance/${SLUG}/khong-noi.diff`, (t) => `${t}+ a line the range does not have\n`), 2],
     // Option 1 (2026-12-09): a deferred record the PR still changes is red, not counted as deferred.
     ["hoan-con-doi", ["--lop", "--chua-chay-lai"], "DO lop: hồ sơ hoãn mà PR vẫn đổi", (c) => sua(c, `_acceptance/${docHoan(c)[0]}/decisions.jsonl`, (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
+    // Round 3, option 1: a shape the table and the transfer list do not have — a new test with a lane default, the shape
+    // of the incident — is red; writing it into the transfer list does not hide it, because main at the base lacks it.
+    ["lop-dang-moi", ["--lop", "--chua-chay-lai"], "DO lop: cây có chỗ mà bảng lẫn danh sách chuyển không có: C5 tests/zz-dang-moi.ts:1", (c) => writeFileSync(join(c, "tests", "zz-dang-moi.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\n')],
+    ["lop-chuyen-giau", ["--lop", "--chua-chay-lai"], "DO lop: danh sách chuyển có chỗ main", (c) => {
+      writeFileSync(join(c, "tests", "zz-dang-moi.ts"), 'export const lane = process.env["DB_LANE"] ?? "zz";\n');
+      sua(c, CHUYEN, (t) => `${t}C5\t\t\ttests/zz-dang-moi.ts\t1\n`);
+    }],
   ];
   let dung = 0;
   // Positive control on the same footing as the breaks: an unbroken copy, its tip pinned the same way, must be green on
