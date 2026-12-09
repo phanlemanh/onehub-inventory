@@ -388,7 +388,7 @@ export function SecondColumn({
         </div>
       </aside>
       {/* Zero-width block after the column: the edge control and the fold stand on the column's edge. */}
-      <div className="group/edge relative w-0 self-stretch">
+      <div className="relative w-0 self-stretch">
         {open ? (
           <ColumnEdge
             width={shownWidth}
@@ -411,7 +411,10 @@ export function SecondColumn({
           data-slot="second-column-rail-target"
           className="group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer items-center"
           onClick={(event) => {
-            if (event.target instanceof Element && event.target.closest("button")) return;
+            // Only a press on the target's own empty part is handed on. The hint renders through a portal, so its
+            // click bubbles here in React although it is outside this box in the page.
+            const own = event.target instanceof Node && event.currentTarget.contains(event.target);
+            if (!own || (event.target instanceof Element && event.target.closest("button"))) return;
             event.currentTarget.querySelector<HTMLElement>("button")?.click();
           }}
         >
