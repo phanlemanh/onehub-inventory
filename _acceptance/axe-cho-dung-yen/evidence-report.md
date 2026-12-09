@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f15d5fe24920c7718b9f75fdb7db328334ccfbb2
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-09
 ---
 
 # Evidence Report: axe-cho-dung-yen

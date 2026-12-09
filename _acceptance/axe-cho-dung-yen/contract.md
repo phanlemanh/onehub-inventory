@@ -5,7 +5,7 @@ slug: axe-cho-dung-yen
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: signed-off
 veto_state: mo
 veto_opened_at: 2026-12-08
 approved_by:
@@ -98,3 +98,16 @@ chuyển động hữu hạn đứng ngay trước hay là ca đối chứng.
   - E2b và E15b của `tin-rao-giu-gia-tri-rieng` không được chấm lại ở hàng này. Khung chụp của hai eval ấy không chứa
     phần được chấm (E15b ở 320/360: phần tin rao; E2b ở 1024: thông báo «Đã đổi…» và nút «Hoàn tác»), kể cả ở ảnh ký
     29/11; đưa phần ấy vào khung cần thêm dòng ngoài phép của AC-3. Một hàng mới cho hồ sơ tin rao sửa bước chụp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-09:
+  - Ngoài-1: công cụ đếm chỗ chờ không nhận thân một bài kiểm thử làm ranh giới, nên một lần quét mới đặt thẳng vào thân
+    bài mà quên chờ vẫn có thể được báo xanh nhờ lời chờ của bài khác.
+  - Ngoài-3: cùng lỗ ấy với hàm gọi lại của bài kiểm thử: lời chờ ở bài khác vẫn được tính cho lần quét mới.
+  - Ngoài-5: một lần quét không chờ nằm trong thân bài được tính xanh nhờ lời chờ của hàm đứng trước nó.
+  - Ngoài-6: lượt ghim lại hồ sơ sổ chủ nhà dời mốc bằng chứng qua một thay đổi trên vùng của E9U mà chưa ai kiểm lại;
+    không eval nào của hàng này kiểm nó (nợ chung của hồ sơ sổ chủ nhà).
+  - Ngoài-7: ranh giới hàm của công cụ đếm chỗ chờ chỉ được thử trên một dạng mở hàm; dạng hàm gọi lại của bài kiểm thử
+    lọt.
+  - Mù-1: bộ kiểm giao diện toàn kho `make e2e` không có kết quả trong lượt chấm vì quá 30 phút chờ; chủ kho nhận lượt
+    chạy riêng 42,3 phút xanh (2159 đạt, 0 đỏ) trên 9d1dc647 làm bằng chứng (sổ d-20261209T051927Z-27).
+  - E6: lượt ghim sau khi lấy main `701f309a` không chấm lại E6 trên ảnh. Phần máy của nó (E3, E4, E5, E8, E14b của hồ
+    sơ tin rao) đã chạy xanh trên Mac mini ở `851bf6a5`.
