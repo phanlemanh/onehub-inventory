@@ -80,10 +80,10 @@ evals:
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-6
-    executor: test
-    cmd: npx vitest run tests/db-helpers-lane.test.ts --coverage.enabled=false --reporter=verbose
+    executor: script
+    cmd: node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --lane-helpers
     layer: backend-effect
-    paths: ["tests/db/helpers.ts", "tests/db-helpers-lane.test.ts"]
+    paths: ["tests/db/helpers.ts", "tests/db-helpers-lane.test.ts", "_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs"]
     expected: >-
       exit 0: bài «thiếu DB_LANE thì dừng trước migrate.sh» đạt (không tiến trình con nào được gọi, câu lỗi có «DB_LANE»), và bài
       quét «mọi chỗ gọi đặt DB_LANE» đạt. Đỏ khi đặt lại mặc định "n" (bản phá ghi trong bằng chứng).

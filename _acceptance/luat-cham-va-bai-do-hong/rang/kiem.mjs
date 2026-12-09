@@ -5,6 +5,7 @@
 //   --lop                  E3  AC-3  bảng lớp = lệnh quét, commit trước sửa, sàn, phép cấy, mỗi «hỏng» đã neo
 //   --dem-migration        E4  AC-4  số tệp migration của #135 lấy từ cây
 //   --c4                   E5  AC-5  năm chỗ C4: mỗi chỗ một lượt đỏ thật
+//   --lane-helpers         E6  AC-6  bài tests/db-helpers-lane.test.ts, một tệp, mã thoát của nó (lệnh cũ của E6, nay qua tệp này)
 //   --khong-noi --khoang   E7  AC-7  hồ sơ đã ký bị sửa: không bỏ phép, giữ thứ tự, đúng một dòng sổ; ghi khong-noi.diff
 //   --adopt-checks         E8  AC-8  E4 E6 E7 của design-assembly-adopt-checks xanh, bảng lớp ghi «đã sửa ở #136»
 //   --tu-kiem-neo          E9  AC-9  rang/ không đọc tham chiếu sống; bản chép có commit sau đỉnh vẫn xanh
@@ -498,7 +499,7 @@ function c4() {
   if (red === before) console.log(`c4: ${dat}/5 chỗ có lượt đỏ thật`);
 }
 
-// ── --pha · the red direction of E1, E2, E7, E8 on copies ─────────────────────────
+// ── --pha · the red direction of E1, E2, E6, E7, E8 on copies ─────────────────────────
 // Each break is applied to a fresh copy of HEAD and committed there (the range's head is the copy's HEAD); the mode
 // must exit 1 with its pinned message. E3, E4, E9 carry their own breaks (planted shapes, hard-coded count, after-tip).
 function pha() {
@@ -516,6 +517,7 @@ function pha() {
     ["agents-doi-dong", ["--agents", "--khoang"], "DO agents: dòng bị đổi hay bỏ", (c) => sua(c, "AGENTS.md", (t) => t.replace("- Never commit secrets.", "- Never commit secret values."))],
     ["khong-noi-bo-phep", ["--khong-noi", "--khoang"], "DO khong-noi:", (c) => sua(c, kyRoi, (t) => t.replace(/\n {2}- id: \S+\n[\s\S]*?(?=\n {2}- id: |\s*$)/, ""))],
     ["khong-noi-hai-dong", ["--khong-noi", "--khoang"], "có 2 dòng sổ mới", (c) => sua(c, kyRoi.replace("evals.yaml", "decisions.jsonl"), (t) => `${t}{"id":"d-pha","type":"fix","decision":"${SLUG} pha"}\n`)],
+    ["lane-mac-dinh-n", ["--lane-helpers"], "DO lane-helpers: tests/db-helpers-lane.test.ts exit 1", (c) => sua(c, "tests/db/helpers.ts", (t) => t.replace('DB_LANE: laneVar("DB_LANE")', 'DB_LANE: process.env["DB_LANE"] ?? "n"'))],
     ["adopt-thieu-dong", ["--adopt-checks"], "DO adopt-checks: bảng lớp thiếu dòng E6", (c) => sua(c, BANG, (t) => t.replace(/^AC8\tdesign-assembly-adopt-checks\tE6\t[^\n]*\n/m, ""))],
   ];
   let dung = 0;
@@ -532,6 +534,18 @@ function pha() {
   console.log(`pha: ${dung}/${ca.length} bản phá đỏ đúng thông điệp ghim`);
 }
 
+// ── E6 · AC-6 · the lane test of the database helpers, one file ──────────────────
+// The command E6 had before, run through this file so the evidence names a script (verifier rule of the gate's hook).
+function laneHelpers() {
+  const r = spawnSync("npx", ["vitest", "run", "tests/db-helpers-lane.test.ts", "--coverage.enabled=false", "--reporter=verbose"], {
+    cwd: ROOT,
+    stdio: "inherit",
+  });
+  if (r.error) fail(`vitest: ${r.error.message}`);
+  if (r.status !== 0) DO("lane-helpers", `tests/db-helpers-lane.test.ts exit ${r.status}`);
+  else console.log("lane-helpers: tests/db-helpers-lane.test.ts exit 0");
+}
+
 // ── dispatch ─────────────────────────────────────────────────────────────────────
 const modes = {
   "--luat": () => luat(ROOT, { make: !has("--khong-make") }),
@@ -543,6 +557,7 @@ const modes = {
   "--lop": () => lop(),
   "--c4": () => c4(),
   "--pha": () => pha(),
+  "--lane-helpers": () => laneHelpers(),
 };
 const chon = Object.keys(modes).filter(has);
 if (chon.length !== 1) fail(`chọn đúng một chế độ: ${Object.keys(modes).join(" ")}`);
