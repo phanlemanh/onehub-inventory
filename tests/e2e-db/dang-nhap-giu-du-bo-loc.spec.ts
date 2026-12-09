@@ -21,11 +21,9 @@ import { inventoryOpeningFor, inventoryRows } from "../../src/modules/listings/u
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
+import { chupAnh } from "../e2e/sua-trang";
 
-const EVIDENCE = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../_acceptance/dang-nhap-giu-du-bo-loc/evidence",
-);
+const HERE = dirname(fileURLToPath(import.meta.url));
 const PICTURES = process.env["GIU_BO_LOC_ANH"] === "1";
 
 // The same rows and catalog the screen reads, built here without the screen's own files (as tests/e2e-db/dia-ly.spec.ts).
@@ -163,7 +161,7 @@ async function footerCount(page: Page): Promise<number> {
 
 const chipCount = (page: Page) => strip(page).locator('[data-slot="filter-chip"]').count();
 
-/** For E3: the picture after sign-in, and one line per filter the address opened carries. */
+/** For E3: the picture after sign-in, and one line per filter the address opened carries. Only behind the capture flag. */
 async function picture(
   page: Page,
   info: TestInfo,
@@ -171,12 +169,14 @@ async function picture(
   opened: string,
   expected: string[],
 ) {
-  if (!PICTURES || !["360", "1440"].includes(info.project.name)) return;
-  mkdirSync(EVIDENCE, { recursive: true });
+  if (process.env["GIU_BO_LOC_ANH"] !== "1") return;
+  if (!["360", "1440"].includes(info.project.name)) return;
+  const evidence = join(HERE, "../../_acceptance/dang-nhap-giu-du-bo-loc/evidence");
+  mkdirSync(evidence, { recursive: true });
   const file = `${name}-${info.project.name}.png`;
-  await page.screenshot({ path: join(EVIDENCE, file) });
+  await chupAnh(page, { path: join(evidence, file) });
   appendFileSync(
-    join(EVIDENCE, "bo-loc-mong-doi.txt"),
+    join(evidence, "bo-loc-mong-doi.txt"),
     `${file}\n  opened: ${opened}\n${expected.map((line) => `  filter: ${line}`).join("\n")}\n`,
   );
 }
