@@ -85,3 +85,6 @@ Mỗi dòng một lần đổi phạm vi sau khi bản này chốt; không sửa
   (`_acceptance/luu-goc-nhin-cot-hai/`, chủ kho mở hàng riêng 2026-11-12); sửa hàng loạt và đổi đầu chủ hàng loạt vẫn hoãn.
 - 2026-12-04 — `L8` tách một phần: gọi điều chỉnh giá vào lộ trình ở hàng 14a «Ghi cuộc gọi» (chế độ cuộc gọi của hồ sơ
   căn) và 14b «Căn cứ trả giá», chủ kho quyết 2026-12-04 «Mở hàng mới»; H8 chỉ còn ba màn Hôm nay riêng theo vai.
+- 2026-12-09 — `L5`, `L6` mở lại: chủ kho chốt «Chốt như mẫu» (AI vào MVP theo năm điều kiện) và «Mở thấp tầng trong MVP»
+  ở phiên thảo luận Nạp tệp; phần AI là hàng NT-E, phần thấp tầng là hàng NT-F và NT-G của đợt `nap-tep-1`
+  (`docs/plan/pham-vi-nap-tep-1.md`). H5 và H6 giữ mã để bảng phủ của đợt này còn đủ, nhưng không còn chờ điều kiện nào.
