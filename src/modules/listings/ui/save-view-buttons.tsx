@@ -15,6 +15,7 @@ import { SAVED_VIEWS_BASE_PATH, type SavedView } from "../saved-view";
 import { JSON_HEADERS, readOutcome, savedViewHref, storedView } from "./saved-view-api";
 import type { SavedViewCopy } from "./saved-view-copy";
 import { ViewNameDialog } from "./view-name-dialog";
+import { TOOLBAR_LABEL } from "./views-button";
 
 /**
  * In the phone toolbar a view button shows its icon alone on the toolbar's 44 px square, sized by this wrapper as the
@@ -73,8 +74,8 @@ function SaveViewDialog({
           ) : (
             <>
               <BookmarkIcon aria-hidden="true" />
-              {/* Icon only while the record is open beside the grid, floating or pinned (BH session 2026-11-27, Hỏi-7). */}
-              <span className="in-data-record-beside:sr-only">{copy.labels.add}</span>
+              {/* Icon only while the record is open beside the grid (Hỏi-7) or the toolbar is narrow (round 5 of IA-3). */}
+              <span className={TOOLBAR_LABEL}>{copy.labels.add}</span>
             </>
           ),
         }}

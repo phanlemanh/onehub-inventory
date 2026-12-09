@@ -27,6 +27,15 @@ export { VIEW_NAME_ON_BUTTON_MAX, viewsButtonLabel } from "./views-button-label"
  * grid differs from what was saved, its «…» to rename or remove, a sentence while there is none. Pressing the open view
  * again opens it afresh.
  */
+
+/**
+ * The words of a saved-view button on a computer's toolbar. Icon only while the record is open beside the grid (Hỏi-7 of
+ * the BH session), and while the toolbar's box is narrower than 42rem, so the bar keeps one line at 1024 and the rows
+ * keep their height (owner, 2026-12-09, round 5 of IA-3: «thanh công cụ 1024: chỉ biểu tượng khi hẹp»). The name stays
+ * for assistive tech, and the button's title shows it on hover.
+ */
+export const TOOLBAR_LABEL = "in-data-record-beside:sr-only @max-2xl/toolbar:sr-only";
+
 export function ViewsButton({
   views,
   open,
@@ -67,7 +76,7 @@ export function ViewsButton({
         >
           <LayersIcon aria-hidden="true" />
           {/* Icon only while the record is open beside the grid, as the save-view button does (Hỏi-7 of the BH session). */}
-          {inToolbar ? null : <span className="in-data-record-beside:sr-only">{words}</span>}
+          {inToolbar ? null : <span className={TOOLBAR_LABEL}>{words}</span>}
         </PopoverTrigger>
         <PopoverContent align="end" data-slot="views-list">
           {/* The list's heading: where the keyboard goes once its last view is removed (ledger row focus-after-action). */}

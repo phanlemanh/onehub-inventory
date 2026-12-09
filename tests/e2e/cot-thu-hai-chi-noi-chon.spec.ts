@@ -631,6 +631,26 @@ function assertNoOverflow(scrollWidth: number, clientWidth: number, width: numbe
     throw new Error(`page overflows by ${scrollWidth - clientWidth} px at ${width}`);
 }
 
+/**
+ * The owner's round-5 answer («thanh công cụ 1024: chỉ biểu tượng khi hẹp», 2026-12-09): on a computer the grid's toolbar
+ * stays on one line, so the rows keep their height. `tops` are the top edges of the toolbar's buttons.
+ */
+function assertToolbarOneLine(tops: readonly number[], width: number): void {
+  if (tops.length === 0) throw new Error(`no toolbar button shown at ${width}`);
+  const lines = new Set(tops.map((t) => Math.round(t / 8))).size;
+  if (Math.max(...tops) - Math.min(...tops) > 4)
+    throw new Error(`toolbar wraps at ${width}: ${lines} lines`);
+}
+
+async function toolbarTops(page: Page): Promise<number[]> {
+  return (
+    page
+      // The whole box: the sheet's tools and the region's own action (views, save view) on the right.
+      .locator('[data-slot="toolbar-box"]:visible button:visible')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+  );
+}
+
 async function pickPlace(page: Page, name: string): Promise<void> {
   const entry = page.locator(COLUMN).getByRole("link", { name, exact: true });
   await entry.click();
@@ -675,6 +695,30 @@ test.describe("IA-3 · the column and the chips", () => {
       measured += 1;
     }
     assertCount(measured, 6);
+  });
+
+  test("round 5 · the grid's toolbar stays on one line on a computer", async ({ page }) => {
+    for (const width of [1024, 1440]) {
+      await page.context().clearCookies();
+      // A role that may save views, so «Thêm góc nhìn» stands beside «Góc nhìn»: the longest toolbar a computer shows.
+      await page.setViewportSize({ width, height: 768 });
+      await page.goto("/inventory?role=BuyerAgent");
+      // The full-screen toggle joins the box once the page has mounted, and it is the button that pushed the views to a
+      // second line: measure after the widest set stands in the box.
+      const box = page.locator('[data-slot="toolbar-box"]:visible');
+      await expect(box.locator('[data-slot="full-screen-toggle"]')).toBeVisible();
+      await expect(box.locator('[data-slot="views-button"]')).toBeVisible();
+      await expect(box.locator('[data-slot="save-view"]')).toBeVisible();
+      assertToolbarOneLine(await toolbarTops(page), width);
+    }
+  });
+
+  test("round 5 · the one-line check fails on a wrapped toolbar and on no button", async () => {
+    expect(() => assertToolbarOneLine([212, 212, 213], 1024)).not.toThrow();
+    expect(() => assertToolbarOneLine([212, 212, 248], 1024)).toThrow(
+      "toolbar wraps at 1024: 2 lines",
+    );
+    expect(() => assertToolbarOneLine([], 1024)).toThrow("no toolbar button shown at 1024");
   });
 
   test("AC-1 · the place checks fail on a status group, a view entry, a tall list and a short count", async () => {

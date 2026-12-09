@@ -2166,7 +2166,12 @@ export function DataRegion({
               {lead}
             </div>
           ) : null}
-          <div ref={stripBoxRef} data-slot="toolbar-box" className="empty:hidden">
+          {/* A named container: a toolbar button may drop its words when the box is narrow (round 5 of IA-3). */}
+          <div
+            ref={stripBoxRef}
+            data-slot="toolbar-box"
+            className="@container/toolbar empty:hidden"
+          >
             {toolbar(sheetTools)}
           </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
