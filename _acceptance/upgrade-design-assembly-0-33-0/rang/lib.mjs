@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   appendFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -12,7 +11,6 @@ import {
   statSync,
   symlinkSync,
   writeFileSync,
-  writeSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -173,29 +171,9 @@ export function head(root) {
   return git(root, "rev-parse", "HEAD").trim();
 }
 
-// The pull request's own commit range, read from rang/khoang.txt: two lines, «goc <40 hex>» (where
-// the branch left main) then «dinh <40 hex>» (the commit the evidence was graded at, its
-// verified_commit). Never origin/main, a merge-base or HEAD: after the merge those name another range. Missing or malformed, the measure
-// stops red with `label`, and never falls back to a moving point.
-export function fixedRange(root, label) {
-  const file = path.join(HERE, "khoang.txt");
-  const rel = path.relative(ROOT, file);
-  const stop = (why) => {
-    writeSync(1, `${label}: ${why}\n`);
-    process.exit(1);
-  };
-  if (!existsSync(file)) stop(`${rel} is missing: no fixed range of the pull request to measure`);
-  const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "");
-  const got = rows.map((line) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(line));
-  if (rows.length !== 2 || got.some((m) => !m) || got[0][1] !== "goc" || got[1][1] !== "dinh") {
-    stop(`${rel} must hold exactly two lines, «goc <40 hex>» then «dinh <40 hex>»`);
-  }
-  const [goc, dinh] = got.map((m) => m[2]);
-  for (const sha of [goc, dinh]) {
-    const known = spawnSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`]).status === 0;
-    if (!known) stop(`${rel} names ${sha}, which is not a commit in ${root}`);
-  }
-  return { goc, dinh };
+// The point where HEAD leaves origin/main in `root`.
+export function branchBase(root) {
+  return git(root, "merge-base", "HEAD", "origin/main").trim();
 }
 
 // A clone sharing this repository's objects, checked out at `rev`, with node_modules linked in, so

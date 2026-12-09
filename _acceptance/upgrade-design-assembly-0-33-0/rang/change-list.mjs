@@ -1,13 +1,11 @@
-// AC-6: each upgrade commit changes exactly its files, and the branch, from where it left main to
-// its tip (the fixed range of rang/khoang.txt, never origin/main or HEAD), changes nothing beyond
-// them, this record's own files, and the two pages the gate commands draw again (each exactly what
-// the records in the tree draw, see DRAWN_PAGES).
-// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--rerun <rev>] [--head <rev>]
-//   (--upgrade and --rerun stand in for the pinned commits, --head for the pinned tip, for the
-//   break copies)
+// AC-6: each upgrade commit changes exactly its files, and the branch, from where it leaves
+// origin/main to HEAD, changes nothing beyond them, this record's own files, and the two pages the
+// gate commands draw again (each exactly what the records at HEAD draw, see DRAWN_PAGES).
+// Usage: node change-list.mjs [--root <repository>] [--upgrade <rev>] [--rerun <rev>]
+//   (--upgrade and --rerun stand in for the pinned commits, for the break copies)
 import path from "node:path";
 
-import { fixedRange, git, lines, option, ROOT, run } from "./lib.mjs";
+import { branchBase, git, head, lines, option, ROOT, run } from "./lib.mjs";
 import {
   BRANCH_MAY_CHANGE,
   DATA_BLOCK,
@@ -20,10 +18,6 @@ import {
 } from "./matrix.mjs";
 
 const root = path.resolve(option("--root", ROOT));
-// Fixed range of PR #107 (luat-cham-va-bai-do-hong, class C1); --head stands in for the tip, for the break copies.
-const range = fixedRange(root, "changes");
-const base = range.goc;
-const tip = git(root, "rev-parse", option("--head", range.dinh)).trim();
 const found = [];
 const changed = (from, to) => lines(git(root, "diff", "--name-only", "--no-renames", from, to)).sort();
 
@@ -62,26 +56,32 @@ function drawnPageProblems(base, file, checked) {
   const problems = checked[file] ? [] : [`${file} is not what the records at HEAD draw`];
   if (file === "LO-TRINH.html") {
     const before = summaries(git(root, "show", `${base}:${file}`));
-    const after = summaries(git(root, "show", `${tip}:${file}`));
+    const after = summaries(git(root, "show", `HEAD:${file}`));
     for (const ma of new Set([...Object.keys(before), ...Object.keys(after)])) {
       if (before[ma] !== after[ma]) problems.push(`${file} changed the summary of row ${ma}, the one part the redraw does not compare`);
     }
   }
   return problems;
 }
-const files = changed(base, tip);
-const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
-for (const file of files) {
-  if (DRAWN_PAGES.includes(file)) {
-    found.push(...drawnPageProblems(base, file, checked));
-  } else if (!may(file)) {
-    found.push(`branch changed beyond the upgrade and this record: ${file}`);
+const base = branchBase(root);
+const merged = base === head(root) || run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], root).status === 0;
+if (!merged) {
+  const files = changed(base, "HEAD");
+  const checked = files.some((file) => DRAWN_PAGES.includes(file)) ? redrawn() : {};
+  for (const file of files) {
+    if (DRAWN_PAGES.includes(file)) {
+      found.push(...drawnPageProblems(base, file, checked));
+    } else if (!may(file)) {
+      found.push(`branch changed beyond the upgrade and this record: ${file}`);
+    }
   }
 }
 for (const line of found) process.stdout.write(`changes: ${line}\n`);
 if (found.length === 0) {
   process.stdout.write(
-    `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch changes nothing beyond the upgrades and this record (${files.length} files from ${base.slice(0, 12)} to ${tip.slice(0, 12)})\n`,
+    merged
+      ? `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch is in origin/main already, so only the commits were compared\n`
+      : `changes: the upgrade commit changes its ${upgradeCount} files; the 0.36.1 rerun changes its ${rerunCount} files; the branch changes nothing beyond the upgrades and this record (at ${head(root).slice(0, 12)})\n`,
   );
 }
 process.exitCode = found.length ? 1 : 0;

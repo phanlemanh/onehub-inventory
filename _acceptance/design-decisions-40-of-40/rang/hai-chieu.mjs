@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// Both ways of every measure in do.mjs: on a fresh clone the measure is green, and with one
+// Both ways of every measure in do.mjs: on a fresh clone of HEAD the measure is green, and with one
 // thing broken (and committed, where the measure reads git) it is red with its pinned words.
-// The clone is of HEAD for the measures that read the tree, and of PR #124's head for the three that
-// measure the PR's change (dong-gan, tep-nhanh, dong-khac); both come from rang/khoang.txt.
 //
 //   node _acceptance/design-decisions-40-of-40/rang/hai-chieu.mjs [--only <case>]
 //
@@ -10,7 +8,7 @@
 // copies do.mjs and the drawn component manifest in, breaks one thing and runs the measure. Exit 0 when every case behaves; 1 names
 // the case that did not; 2 when a clone could not be made.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,24 +16,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..", "..");
 const SLUG = "design-decisions-40-of-40";
-
-/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
-function khoang() {
-  const cannot = (why) => (console.error(`hai-chieu: could not run: ${why}`), process.exit(2));
-  const p = join(HERE, "khoang.txt");
-  if (!existsSync(p)) cannot(`_acceptance/${SLUG}/rang/khoang.txt is missing (two lines «goc <sha>», «dinh <sha>»)`);
-  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
-  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
-  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
-    cannot(`_acceptance/${SLUG}/rang/khoang.txt must be exactly «goc <40 hex>» then «dinh <40 hex>»`);
-  for (const [, , sha] of m)
-    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`khoang.txt names ${sha.slice(0, 8)}, not a commit here`);
-  return { goc: m[0][2], dinh: m[1][2] };
-}
-// Fixed range of PR #124 (luat-cham-va-bai-do-hong, class C1).
-const { goc: BASE, dinh: PR_HEAD } = khoang();
-// Measures of do.mjs that read the PR's change base..head rather than the tree.
-const RANGE_MEASURES = new Set(["dong-gan", "tep-nhanh", "dong-khac"]);
+const BASE = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 
 const edit = (file, from, to) => (dir) => {
   const path = join(dir, file);
@@ -85,15 +66,13 @@ for (const [id, measure, breakIt, words] of chosen) {
   const dir = mkdtempSync(join(tmpdir(), `${SLUG}-`));
   try {
     execFileSync("git", ["clone", "-q", "--shared", ROOT, dir], { stdio: "pipe" });
-    const at = RANGE_MEASURES.has(measure) ? PR_HEAD : execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
-    execFileSync("git", ["checkout", "-q", at], { cwd: dir, stdio: "pipe" });
+    execFileSync("git", ["checkout", "-q", execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim()], { cwd: dir, stdio: "pipe" });
     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
     // The component manifest is drawn by make and kept out of git; a fresh clone takes this tree's copy.
     cpSync(join(ROOT, "design/component-registry.json"), join(dir, "design/component-registry.json"));
     mkdirSync(join(dir, "_acceptance", SLUG, "rang"), { recursive: true });
     cpSync(doFile, join(dir, "_acceptance", SLUG, "rang", "do.mjs"));
-    // --head HEAD is the clone's own head: the PR's head before the break, the committed break after it.
-    const run = () => spawnSync("node", [join(dir, "_acceptance", SLUG, "rang", "do.mjs"), measure, "--base", BASE, "--head", "HEAD"], { cwd: dir, encoding: "utf8" });
+    const run = () => spawnSync("node", [join(dir, "_acceptance", SLUG, "rang", "do.mjs"), measure, "--base", BASE], { cwd: dir, encoding: "utf8" });
     const before = run();
     breakIt(dir);
     const commit = ["-c", "user.email=probe@example.invalid", "-c", "user.name=probe", "commit", "-qam", "probe"];

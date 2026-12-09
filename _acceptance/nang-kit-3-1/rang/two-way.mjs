@@ -12,7 +12,7 @@ import * as docCommands from "./doc-commands.mjs";
 import * as dot from "./dot.mjs";
 import * as gateBranch from "./gate-branch.mjs";
 import * as gateControl from "./gate-control.mjs";
-import { atHead, commitAll, coreRoot, fetchKit, git, khoang, repoRoot, runGate, show, worktree } from "./kit.mjs";
+import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
 import { DOC_FILES, NEW_KIT, OLD_KIT } from "./matrix.mjs";
 import * as productMap from "./product-map.mjs";
 import * as settings from "./settings.mjs";
@@ -20,8 +20,7 @@ import * as tag from "./tag.mjs";
 import * as troLy from "./tro-ly.mjs";
 
 const ROOT = repoRoot();
-// Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): BASE = goc, TIP = dinh of rang/khoang.txt.
-const { goc: BASE, dinh: TIP } = khoang(ROOT);
+const BASE = mergeBase(ROOT);
 const lines = (r) => [].concat(r.line);
 
 const green = new Map();
@@ -79,7 +78,7 @@ test("E1 settings (a): red on the settings of main", async () => {
 
 test("E1 settings (b): red when a second line changes", async () => {
   await greenOnce("settings", () => settings.measure());
-  const s = JSON.parse(show(TIP, ".claude/settings.json"));
+  const s = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8"));
   s.enabledPlugins["superpowers@claude-plugins-official"] = false;
   redWith(
     settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market(), "v3.0.0"),
@@ -168,7 +167,7 @@ test("E6 gate-control (c): red when the two kits print different verdict lines o
 test("E7 gate-branch (a): red on main + the settings change without a record", async () => {
   await greenOnce("gate-branch", () => gateBranch.measure({ save: false }));
   await withWorktree(BASE, async (dir) => {
-    const patch = git(ROOT, "diff", BASE, TIP, "--", ".claude/settings.json");
+    const patch = git(ROOT, "diff", BASE, "HEAD", "--", ".claude/settings.json");
     execFileSync("git", ["-C", dir, "apply"], { input: `${patch}\n` });
     commitAll(dir, "chore: probe settings without a record");
     redWith(await gateBranch.measure({ root: dir, base: BASE, save: false }), "gate-branch: VIOLATION not naming nang-kit-3-1");
@@ -176,16 +175,14 @@ test("E7 gate-branch (a): red on main + the settings change without a record", a
 });
 
 test("E7 gate-branch (b): --signed is red on the real gate output while this record is unsigned", () => {
-  const out = atHead((dir, { goc }) => {
-    const kit = ciKit(dir);
-    return runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out;
-  });
+  const kit = ciKit(ROOT);
+  const { out } = runGate(coreRoot(kit, fetchKit(kit)), ROOT, ["--base", "origin/main"]);
   assert.equal(gateBranch.judge(out).ok, true, "fixture: the unsigned gate output is not green without --signed");
   redWith(gateBranch.judge(out, { signed: true }), "gate-branch: --signed wants 0 VIOLATION");
 });
 
 test("E7 gate-branch (c): red when ci.yml names a kit tag outside the matrix", () => {
-  const ci = show(TIP, ".github/workflows/ci.yml");
+  const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const broken = ci.replace(/KIT_TAG: v3\.[01]\.0/, "KIT_TAG: v9.9.9");
   assert.notEqual(broken, ci, "fixture: KIT_TAG not found");
   const dir = tempRoot({ ".github/workflows/ci.yml": broken });

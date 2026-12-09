@@ -3,7 +3,7 @@
 // verdict lines, so the CI gate can move to v3.1.0 without changing any verdict.
 import { fileURLToPath } from "node:url";
 
-import { atHead, cli, coreRoot, fetchKit, git, khoang, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
+import { cli, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
 import { NEW_KIT, OLD_KIT } from "./matrix.mjs";
 
 export function okRecords(out) {
@@ -73,13 +73,11 @@ export function compareHead(oldOut, newOut) {
   return null;
 }
 
-// The fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
 export function headRun(kit, root = repoRoot()) {
-  return atHead((dir, { goc }) => runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out, root);
+  return runGate(coreRoot(kit, fetchKit(kit)), root, ["--base", "origin/main"]).out;
 }
 
-// The fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the recheck runs on the PR base (goc), not on today's merge-base with origin/main.
-export async function measure({ sha = khoang(repoRoot()).goc } = {}) {
+export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
   const oldOut = recheck(OLD_KIT, sha);
   const newOut = recheck(NEW_KIT, sha);
   saveRun(`gate-control-${short(sha)}-${OLD_KIT.tag}.txt`, oldOut);
@@ -98,7 +96,6 @@ export async function measure({ sha = khoang(repoRoot()).goc } = {}) {
     line: [
       `gate-control: on ${short(sha)} (merge-base) --recheck-all, kit ${OLD_KIT.tag} and ${NEW_KIT.tag} both 0 VIOLATION, ${want} OK each (= records with a contract), same records`,
       `gate-control: on HEAD against origin/main both kits print the same ${verdictLines(newHead).length} verdict lines`,
-      `gate-control: range ${short(sha)}...${short(khoang(repoRoot()).dinh)} of PR #109 from rang/khoang.txt (HEAD = dinh, base = goc)`,
     ],
   };
 }

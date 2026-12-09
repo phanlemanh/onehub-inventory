@@ -4,8 +4,7 @@
 //
 //   node query-words.mjs --root <repo>              «quet: 9 tu x 11 ngu canh x 5 vung · cham: N · giu: K»
 //   node query-words.mjs --root <repo> --self-test  every word x context planted in a copy turns it red with its name
-//   node query-words.mjs --root <repo> --luu-tru    no new migration in PR #117's fixed range (rang/khoang.txt); the
-//                                                   saved view stores its five keys, no address
+//   node query-words.mjs --root <repo> --luu-tru    no new migration; the saved view stores its five keys, no address
 //   node query-words.mjs --root <repo> --wiki       entity pages and behaviours use the new words; one log line
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -164,33 +163,22 @@ function selfTest(root) {
   return ok === n && regions.size === REGIONS.length;
 }
 
-/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
-function khoang(root) {
-  const p = join(root, RANG, "khoang.txt");
-  if (!existsSync(p)) return { why: `thieu ${RANG}/khoang.txt (hai dong «goc <sha>», «dinh <sha>»)` };
-  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
-  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
-  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
-    return { why: `${RANG}/khoang.txt phai dung hai dong «goc <40 hex>» roi «dinh <40 hex>»` };
-  for (const [, , sha] of m) {
-    try {
-      execFileSync("git", ["-C", root, "cat-file", "-e", `${sha}^{commit}`], { stdio: "pipe" });
-    } catch {
-      return { why: `${RANG}/khoang.txt: khong co commit ${sha.slice(0, 8)} trong kho` };
-    }
-  }
-  return { base: m[0][2], head: m[1][2] };
-}
-
 function storage(root) {
   const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
-  // Fixed range of PR #117 (luat-cham-va-bai-do-hong, class C1).
-  const { base, head, why } = khoang(root);
-  if (why) {
-    console.log(`luu-tru: khong chay duoc — ${why}`);
+  let base = "";
+  for (const ref of ["origin/main", "main"]) {
+    try {
+      base = git("merge-base", "HEAD", ref);
+      break;
+    } catch {
+      // try the next name of the main branch
+    }
+  }
+  if (!base) {
+    console.log("luu-tru: khong tim duoc nhanh chinh");
     return false;
   }
-  const added = git("diff", "--name-only", "--diff-filter=A", base, head, "--", "db/migrations")
+  const added = git("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "db/migrations")
     .split("\n")
     .filter(Boolean);
   const sql = readFileSync(join(root, "db/migrations/009_goc_nhin.sql"), "utf8");

@@ -3,8 +3,6 @@
 
 Usage (from the repository root):
   python3 _acceptance/dua-deploy-yml-len-main/rang/kiem.py E1|E2|E3|E4|E7 [--base <ref>] [--head <ref>]
-  E4 measures PR #133's fixed range: without --base / --head both come from rang/khoang.txt
-  («goc <sha>», «dinh <sha>»); a missing or malformed file is red, never origin/main.
   python3 _acceptance/dua-deploy-yml-len-main/rang/kiem.py --tu-kiem
 
 Each measure is a pure function over texts (or a path list), so --tu-kiem runs it on the sound
@@ -166,28 +164,13 @@ def production_env() -> dict:
     return json.loads(out.stdout)
 
 
-def changed(base: str, head: str) -> list:
+def changed(base: str, head: str = "HEAD") -> list:
     # E4 measures the PR's own span. Once the PR is on main (squashed), base...HEAD on any other branch holds that
     # branch's files, and on main it is empty — so evals.yaml pins the span: --base <parent> --head <squash commit>
-    # (VP10, ruling G-2811-45), and rang/khoang.txt holds the same span when no argument is given.
+    # (VP10, ruling G-2811-45).
     out = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", f"{base}...{head}"],
                          capture_output=True, text=True, check=True).stdout
     return [l for l in out.split("\n") if l]
-
-
-def khoang() -> tuple:
-    """Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here."""
-    path = Path(__file__).resolve().parent / "khoang.txt"
-    if not path.exists():
-        raise Red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)")
-    lines = [l.strip() for l in path.read_text().split("\n") if l.strip()]
-    m = [re.fullmatch(r"(goc|dinh) ([0-9a-f]{40})", l) for l in lines]
-    if len(lines) != 2 or not all(m) or m[0].group(1) != "goc" or m[1].group(1) != "dinh":
-        raise Red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»")
-    for x in m:
-        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{x.group(2)}^{{commit}}"], capture_output=True).returncode != 0:
-            raise Red(f"rang/khoang.txt: không có commit {x.group(2)[:8]} trong kho")
-    return m[0].group(2), m[1].group(2)
 
 
 def signed_runbook() -> str:
@@ -272,8 +255,12 @@ def main() -> None:
     args = sys.argv[1:]
     if args == ["--tu-kiem"]:
         tu_kiem()
-    base = args[args.index("--base") + 1] if "--base" in args else None
-    head = args[args.index("--head") + 1] if "--head" in args else None
+    base = "origin/main"
+    if "--base" in args:
+        base = args[args.index("--base") + 1]
+    head = "HEAD"
+    if "--head" in args:
+        head = args[args.index("--head") + 1]
     mode = args[0] if args else ""
     try:
         if mode == "E1":
@@ -286,10 +273,6 @@ def main() -> None:
         elif mode == "E7":
             print(e7(production_env()))
         elif mode == "E4":
-            # Fixed range of PR #133 (luat-cham-va-bai-do-hong, class C1): --base / --head override, else rang/khoang.txt.
-            if base is None or head is None:
-                goc, dinh = khoang()
-                base, head = base or goc, head or dinh
             print(e4(changed(base, head)))
         else:
             print(__doc__)

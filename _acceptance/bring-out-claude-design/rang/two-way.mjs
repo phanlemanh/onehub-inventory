@@ -5,33 +5,30 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { fixedRange, HERE, option, ROOT, run, workClone } from "./lib.mjs";
+import { HERE, option, ROOT, run, workClone } from "./lib.mjs";
 import { LAYOUT, LEDGER, PLUG, PLUGIN_DIR, PUSHED, STYLESHEET, THEME, WAITING } from "./matrix.mjs";
 
 const only = option("--only");
 let failed = 0;
 
 // Runs a measure of this folder on `dir`; `want` is a line it must print, `exit` the code it must end with.
-function expect(label, want, exit, script, dir, env = {}, args = []) {
-  const r = run("node", [path.join(HERE, script), "--root", dir, ...args], ROOT, env);
+function expect(label, want, exit, script, dir, env = {}) {
+  const r = run("node", [path.join(HERE, script), "--root", dir], ROOT, env);
   const ok = r.status === exit && r.out.includes(want);
   if (!ok) failed += 1;
   process.stdout.write(`${ok ? "held" : "FAILED"}: ${script.replace(".mjs", "")}: ${label}\n`);
   if (!ok) process.stdout.write(`  wanted exit ${exit} and «${want}»; got exit ${r.status}:\n${r.out}\n`);
 }
 // A clone at HEAD with `edit(dir)` applied, committed when `commit` is set; the measure runs on it,
-// then the clone goes. change-list.mjs measures the pull request's fixed range instead (PR #125,
-// luat-cham-va-bai-do-hong, class C1): its clone is the pinned tip, and a break committed on it is
-// measured with --head HEAD, the clone's own HEAD.
+// then the clone goes.
 function onClone(label, want, exit, script, edit = null, commit = false, env = {}) {
-  const pinned = script === "change-list.mjs";
-  const clone = workClone(ROOT, pinned ? fixedRange(ROOT, "two-way").dinh : "HEAD");
+  const clone = workClone(ROOT);
   try {
     if (edit) {
       edit(clone.dir);
       if (commit) clone.commit(`break: ${label}`);
     }
-    expect(label, want, exit, script, clone.dir, env, pinned && commit ? ["--head", "HEAD"] : []);
+    expect(label, want, exit, script, clone.dir, env);
   } finally {
     clone.remove();
   }
@@ -135,8 +132,7 @@ const cases = {
     red("change-list.mjs", "branch changes Makefile", "changes: branch changed beyond the export and this record: Makefile", (dir) => put(dir, "Makefile", `${text(dir, "Makefile")}\n# changed\n`), true);
     red("change-list.mjs", "branch removes a ledger line of main", "changes: branch removed lines from design/decisions.yaml: «# Determinism ledger: one line per design decision.", swap(LEDGER, "# Determinism ledger: one line per design decision. Rules: docs/design-standard-proposal.md.\n", ""), true);
     red("change-list.mjs", "branch edits a wiki log line of main", "changes: branch changed an existing wiki log line: wiki/log/", (dir) => {
-      // A wiki log line of main where the branch left it (the fixed range), not of main as it is now.
-      const file = run("git", ["ls-tree", "--name-only", fixedRange(ROOT, "two-way").goc, "wiki/log/"], dir).out.split("\n").find((f) => f.endsWith(".md"));
+      const file = run("git", ["ls-tree", "--name-only", "origin/main", "wiki/log/"], dir).out.split("\n").find((f) => f.endsWith(".md"));
       put(dir, file, `${text(dir, file)}\n`);
     }, true);
   },

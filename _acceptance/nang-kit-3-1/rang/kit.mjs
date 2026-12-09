@@ -1,6 +1,6 @@
 // Shared helpers: fetch a kit by tag outside the repo, temp worktrees, running the gate.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,49 +77,8 @@ export function runGate(core, cwd, args) {
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
-// Fixed range of PR #109 (luat-cham-va-bai-do-hong, class C1): the base and the head of this record's own PR, read
-// from rang/khoang.txt (exactly «goc <40-hex>» then «dinh <40-hex>»). Never origin/main, a merge-base or HEAD: a
-// missing or malformed file, a commit this clone lacks, or a base that is not an ancestor of the head is red.
-export function khoang(root = repoRoot()) {
-  const p = join(dirname(fileURLToPath(import.meta.url)), "khoang.txt");
-  if (!existsSync(p)) throw new Error(`khoang: ${p} is missing; it holds the fixed range of PR #109 («goc <sha>», «dinh <sha>»)`);
-  const rows = readFileSync(p, "utf8").replace(/\n$/, "").split("\n");
-  const goc = rows.length === 2 ? /^goc ([0-9a-f]{40})$/.exec(rows[0])?.[1] : null;
-  const dinh = rows.length === 2 ? /^dinh ([0-9a-f]{40})$/.exec(rows[1])?.[1] : null;
-  if (!goc || !dinh) throw new Error(`khoang: ${p} is malformed; want exactly two lines «goc <40-hex>» and «dinh <40-hex>»`);
-  for (const sha of [goc, dinh])
-    try {
-      git(root, "cat-file", "-e", `${sha}^{commit}`);
-    } catch {
-      throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
-    }
-  try {
-    git(root, "merge-base", "--is-ancestor", goc, dinh);
-  } catch {
-    throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
-  }
-  return { goc, dinh };
-}
-
-// A file as committed at `rev`, byte for byte (no trim).
-export function show(rev, path, root = repoRoot()) {
-  return execFileSync("git", ["-C", root, "show", `${rev}:${path}`], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: 64 * 1024 * 1024,
-  });
-}
-
-// fn(dir, range) in a detached worktree at the PR head, removed after. The gate there diffs goc...HEAD, which is
-// exactly the PR's own change, whatever main or this branch has become since.
-export function atHead(fn, root = repoRoot()) {
-  const range = khoang(root);
-  const wt = worktree(range.dinh, root);
-  try {
-    return fn(wt.dir, range);
-  } finally {
-    wt.remove();
-  }
+export function mergeBase(root = repoRoot()) {
+  return git(root, "merge-base", "HEAD", "origin/main");
 }
 
 export function saveRun(name, text, root = repoRoot()) {

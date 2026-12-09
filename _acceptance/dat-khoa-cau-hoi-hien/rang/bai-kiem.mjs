@@ -29,6 +29,19 @@ function copy(name, change) {
     process.exit(2);
   }
   writeFileSync(join(dir, "dat-khoa.mjs"), change ? src.split(NEW_ORDER).join(OLD_ORDER) : src);
+  // Sibling modules the source imports (./x.mjs), followed through their own imports, go into the copy unchanged:
+  // a copy that misses one fails on the import, not on the assertion (cea25104 added ./kiem-nhanh.mjs).
+  const seen = new Set();
+  const follow = (text) => {
+    for (const [, rel] of text.matchAll(/from\s+["']\.\/([^"']+)["']/g)) {
+      if (seen.has(rel) || rel === "dat-khoa.mjs") continue;
+      seen.add(rel);
+      const from = join(dirname(SOURCE), rel);
+      copyFileSync(from, join(dir, rel));
+      follow(readFileSync(from, "utf8"));
+    }
+  };
+  follow(src);
   copyFileSync(TEST, join(dir, "dat-khoa-ask.test.ts"));
   writeFileSync(join(dir, "vitest.config.mjs"), "export default { test: { include: ['*.test.ts'] } };\n");
   const r = spawnSync("npx", ["vitest", "run", "--root", dir, "--config", join(dir, "vitest.config.mjs")], {
