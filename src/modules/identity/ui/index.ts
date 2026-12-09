@@ -8,3 +8,5 @@ export {
   type ButtonDecision,
 } from "./permitted-action";
 export { MembersList, type ListedMember } from "./members-list";
+export { PermissionTable, permissionWords, type PermissionTableWords } from "./permission-table";
+export { AdminLogList, ADMIN_LOG_API } from "./admin-log-list";

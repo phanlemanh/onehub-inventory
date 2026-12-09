@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 
+import { BangQuyenShowcase } from "./bang-quyen-va-nhat-ky";
 import { BehaviorShowcase } from "./behavior-showcase";
 import { ContactsShowcase } from "./contacts-showcase";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
@@ -19,6 +20,8 @@ const BEHAVIOR_SLUG = "hanh-vi-trong-luoi-khung";
 const RECORD_SLUG = "ho-so-can";
 /** The Contacts screen of row 13a on the sample company, for its scope gate (_acceptance/lien-he-tren-luoi). */
 const CONTACTS_SLUG = "lien-he-tren-luoi";
+/** The permission table and admin log of row 19a, three options each, for its scope gate (_acceptance/bang-quyen-va-nhat-ky). */
+const PERMISSIONS_SLUG = "bang-quyen-va-nhat-ky";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -36,6 +39,7 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { state, columns, permission } = await searchParams;
   if (slug === CONTACTS_SLUG) return <ContactsShowcase searchParams={searchParams} />;
+  if (slug === PERMISSIONS_SLUG) return <BangQuyenShowcase searchParams={searchParams} />;
   if (slug === RECORD_SLUG) {
     const { khe } = (await searchParams) as { khe?: string };
     return (

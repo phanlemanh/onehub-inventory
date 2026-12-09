@@ -12,6 +12,9 @@ import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
+import { createAdminLogHandlers } from "@/modules/identity/admin-log-http";
+import { createPermissionsHandlers } from "@/modules/identity/permission-page-http";
+import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
@@ -58,8 +61,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // seven contact doors (two of viewContacts, one of createContact, two of updateContact, one each of removeContact and
 // mergeContacts) × 4 roles; plus row 3c's history door of viewListings × 4 roles; row 16: + 2 doors (POST and GET
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
-// plus row 16's +8.
-const API_CELLS = 180;
+// plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
+const API_CELLS = 188;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -168,6 +171,15 @@ async function apiWorld(suffix: string) {
   });
   const NO_VIEW = "00000000-0000-4000-8000-0000000000ff";
   const EMPTY_VIEW = { filters: {}, sort: [], grouped: false, hidden: [] };
+  // Row 19a: the permission table and the admin log through the same door.
+  const permissions = createPermissionsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+  });
+  const adminLog = createAdminLogHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    unitCodes: listingUnitCodes,
+  });
   const signIn = async (who: Person, company: string): Promise<string> => {
     const email = w.email[who];
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
@@ -190,6 +202,11 @@ async function apiWorld(suffix: string) {
   /** Calls one API door as the signed-in person. */
   const call = (door: string, cookie: string, n: number): Promise<Response> => {
     switch (door) {
+      // Row 19a: the permission table and the admin log, read only.
+      case "GET /api/v1/permissions":
+        return permissions.read(req(`${ORIGIN}/api/v1/permissions`, "GET", undefined, cookie));
+      case "GET /api/v1/admin-log":
+        return adminLog.read(req(`${ORIGIN}/api/v1/admin-log`, "GET", undefined, cookie));
       case "GET /api/v1/members":
         return members.list(req(`${ORIGIN}/api/v1/members`, "GET", undefined, cookie));
       case "POST /api/v1/members":
