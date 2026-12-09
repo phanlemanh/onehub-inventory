@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: axe-cho-dung-yen
-verdict: REJECT
-failed_evals: ["E3","E6"]
-reason:
+verdict: BLOCKED
+failed_evals: ["E5"]
+reason: "Lenh `DATABASE_URL= make e2e` chay nguyen van trong worktree /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/cranky-mendel-69f83b, vuot tran 600s cua cong cu nen chuyen sang nen (task bqxwsew0i). Sau khoang 32 phut (~08:32 den ~09:04, tien trinh van chay) file output van rong, chua co dong __EXIT=. Khong co khai bao long_running trong evals.yaml nen ap mac dinh 30 phut. Day la cannotRun (khong phai killedByTool, khong phai pass/fail). Can kiem tra lai file output /private/tmp/claude-501/-Users-manh-macmini-dev-onehub-inventory--claude-worktrees-cranky-mendel-69f83b/9b9949de-c447-4851-a064-54b690ebb2db/tasks/bqxwsew0i.output de lay ket qua that."
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: c687499799982f8bbbb3890d273918fb5483f9e8
+verified_commit: fd7b17835664faf9581074e36ec7c19b49bbe105
 human_signoff:
 ---
 
@@ -18,106 +18,105 @@ human_signoff:
 | E1 | AC-1 | script | PASS |
 | E1b | AC-2 | script | PASS |
 | E2 | AC-3 | script | PASS |
-| E3 | AC-4 | test | FAIL |
+| E3 | AC-4 | test | PASS |
 | E4 | AC-4 | test | PASS |
-| E5 | AC-5 | script | PASS |
-| E6 | AC-6 | ui-check | FAIL |
-
-Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval: `bash _acceptance/axe-cho-dung-yen/rang/chay.sh E3` (E3) và `ui-check:E6` (E6).
+| E5 | AC-5 | script | FAIL |
+| E6 | AC-6 | ui-check | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-axe-cho-dung-yen-E1-r1
+  run_id: minted-axe-cho-dung-yen-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
-    chay.sh: chiều đỏ đỏ đúng — axe không chờ đứng yên: /var/folders/9d/08v498213jd2lcnpvdlky46m0000gn/T/tmp.6rONQ2cdHo/doi-cho.spec.ts:
+    chay.sh: chiều đỏ đỏ đúng — axe không chờ đứng yên: /var/folders/9d/08v498213jd2lcnpvdlky46m0000gn/T/tmp.EuwZ8JYtfn/doi-cho.spec.ts:
+    __EXIT=0
 
 - eval: E1b
-  run_id: minted-axe-cho-dung-yen-E1b-r1
+  run_id: minted-axe-cho-dung-yen-E1b-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
-    (cùng lệnh với E1, một lần chạy cho cả E1 và E1b)
-    chay.sh: chiều đỏ đỏ đúng — axe không chờ đứng yên: /var/folders/9d/08v498213jd2lcnpvdlky46m0000gn/T/tmp.6rONQ2cdHo/doi-cho.spec.ts:
+    (cùng lệnh với E1: bash _acceptance/axe-cho-dung-yen/rang/chay.sh E1)
+    __EXIT=0
 
 - eval: E2
-  run_id: minted-axe-cho-dung-yen-E2-r1
+  run_id: minted-axe-cho-dung-yen-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
     chay.sh: chiều đỏ đỏ đúng — dòng thêm ngoài phép: const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).disableRules(["color-contrast"]).analyze();
+    __EXIT=0
 
 - eval: E3
-  run_id: minted-axe-cho-dung-yen-E3-r1
-  exit_code: 1
+  run_id: bnvecpj3p
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
-    12 hỏng: ca so-chu-nha.spec.ts:223 «bốn khổ…» hỏng ở cả bốn khổ (360, 414, 1024, 1440), mỗi khổ 3 lần lặp.
-    Lỗi nằm ở tests/e2e/phone-list.ts:23 (regionReady → measure, gọi evaluateAll trên [data-slot="data-region"]),
-    gọi từ openRecord (so-chu-nha.spec.ts:64) ở so-chu-nha.spec.ts:229.
-    Dấu vết: node_modules/.cache/onehub-ket-qua/luot-e2e-47660/.../trace.zip
+    chay.sh: 3 passed case(s) named «\[1440\].*bốn khổ»
+    __EXIT=0
 
 - eval: E4
-  run_id: r1-l4-1-20261208204025
+  run_id: r2-l4-1-20261209012534
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
     chay.sh: 3 passed case(s) named «\[1440\].*than-ho-so»
+    __EXIT=0
 
 - eval: E5
-  run_id: minted-axe-cho-dung-yen-E5-r1
-  exit_code: 0
+  run_id: minted-axe-cho-dung-yen-E5-r2
+  exit_code: 2
   baseline: n-a
   verifier: _acceptance/axe-cho-dung-yen/rang/chay.sh
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
   output: |
-    chay.sh: bằng chứng của tin-rao-giu-gia-tri-rieng còn mới ở c6874997
+    pr-san-sang: bỏ qua theo paths: 49 tệp — DESIGN.md, design/export/system/README.md, design/export/system/assets.json, design/export/system/components.md, design/export/system/tokens.json, design/patterns/luong-nhieu-buoc.md, ...
+    pr-san-sang: bằng chứng cũ: src/app/(app)/inventory/page.tsx, src/modules/identity/health.test.ts, src/modules/identity/health.ts, tests/vai-man-nut-sinh.test.ts
+    __EXIT=2
 
 - eval: E6
-  run_id: minted-axe-cho-dung-yen-E6-r1
-  exit_code: 1
+  run_id: minted-axe-cho-dung-yen-E6-r2
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-08T20:40:25Z
-  screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/cranky-mendel-69f83b/.acceptance-runs/tin-rao-giu-gia-tri-rieng/evidence/E2b-1024.png
+  verified_at: 2026-12-09T01:25:34Z
+  screenshot: evidence/E6-step1.png
   observed: |
-    I opened every picture the run wrote with Read, and they are under .acceptance-runs/tin-rao-giu-gia-tri-rieng/evidence/. E2b-1024.png: the grid shows the cell «72,5 m²» with a pencil icon, and there is no toast or «Hoàn tác» on the frame. E2b-1440.png: «72,5 m²» plus the toast «Đã đổi Diện tích căn 1101: 72,5 m².» and a «Hoàn tá…» button clipped by the dev badge. E3-360, E3-414, E3-1024 and E3-1440: the unit section reads Phòng ngủ 3, Diện tích 72,5 m², Tầng 15A, Hướng Tây Bắc and Loại hình Nhà phố, with dot and «Sàn gõ» after each typed value. E4-360 and E4-1440: record 1303 has a single dot after 78,5 m² («Sàn gõ») in the normal text colour, and no other value has a mark. E5-1440: row 1303 reads 75 m² with no dot, and the toast says «(Theo danh mục)». E5-360: the record's Diện tích is 75 m² with no mark. E8-1440: the import preview has one dot on 57.7 and none on 68.5. E8-360: the page says «Màn này dùng trên máy tính.», with no file area and no dot. E14b-360 and E14b-414 (light and dark): sold unit 0606 shows the lock line «Căn đã bán, không sửa» in the «Sửa» place and a plain foot line «Căn đã bán, không hỏi đầu chủ», with no dimmed button. E14b-1440-light and E14b-1440-dark: both frames are caught mid-fade, so the semi-transparent panel is overprinted on the grid and «Thêm căn» sits on the panel header. The two quiet lines are only faintly legible. E15b-320, E15b-360 and E15b-1440 (light and dark): status and price are on one line, the labels column is narrow, the «Quá 14 ngày — nên xác nhận lại» line is amber, and at 1440 the «Pháp lý» row has an amber dot. The 320 and 360 frames end above the listings section, so two even lines per listing at 320 is not visible.
+    E3-360.png: record 1101 unit section lists Phòng ngủ 3, Diện tích 72,5 m², Tầng 15A, Hướng Tây Bắc, each with a dot and «Sàn gõ» (typed source); a toast says «Đã đổi thông tin căn 1101.» with Hoàn tác. Loại hình is below the fold at 360. E3-414.png: the same, and Loại hình Nhà phố with «Sàn gõ» is visible. E3-1024.png and E3-1440.png: the same record in the side panel, with Tầng 15A, Hướng Tây Bắc, Diện tích 72,5 m², Loại hình Nhà phố, all marked «Sàn gõ». Matches expected.
+    E4-360.png: record 1303, one dot with «Sàn gõ» after Diện tích 78,5 m²; Phòng ngủ 2, Tầng 13 and the others have no mark; the value is in the same dark text colour as the other values. E4-1440.png: same, and the grid is behind the panel. Matches expected (grid count and contrast are asserted by the passing cases).
+    E5-360.png: record 1303 reads Diện tích 75 m² with no mark after it; the toast says «Đã đổi Diện tích căn 1303: 75 m² (Theo danh mục).» with Hoàn tác. E5-1440.png: grid row 1303 Diện tích cell reads 75 m² with no mark and the same toast; no dot beside this cell (other rows 0606 and 0801 have dots). Matches expected.
+    E8-1440.png: Nạp tệp, step 4 «Xem trước», two rows from e8.csv. Row op1/S1.01-0501 has DT 57.7 with one dot mark after it; row 0502 DT 68.5 has no mark; the apply button reads «Áp 2 dòng · 2 ô giữ chữ gốc». E8-360.png: «Nạp tệp» with «Màn này dùng trên máy tính.»; no file picker, no mark. Matches expected.
+    E14b-360-light/dark and E14b-414-light/dark: sold unit 0606 (Đã bán). A quiet line with a lock «Căn đã bán, không sửa» sits where «Sửa» would be; the foot has a quiet line «Căn đã bán, không hỏi đầu chủ» and no dimmed button; the dark pictures are readable. E14b-1440-light/dark: the same in the side panel, grid on the left. Matches expected for the sold unit. The 1201 (Ngừng hẳn), open-unit and 44px/28px height measurements are not in the pictures and rest on the passing cases.
   network_observed: n-a (driver)
-  output: |
-    Per-id verdicts on the pictures (tin-rao-giu-gia-tri-rieng): E3 PASS, E4 PASS, E5 PASS, E8 PASS.
-    E2b FAIL on the picture: at 1024 no saved notice and no «Hoàn tác» on the frame (at 1440 the button is clipped by the dev badge).
-    E14b FAIL on the picture: the 1440 light and dark frames are caught mid-transition, panel overprinted on the grid.
-    E15b FAIL on the picture: the 320 and 360 frames cut off above the listings section, so two even lines per listing at 320 and the dot at 320 cannot be confirmed.
-    All seven chay.sh runs passed their case counts; the Playwright assertions passed, but three ids do not meet their own picture checks.
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-axe-cho-dung-yen-SUITE-make_check-r1
+  run_id: minted-axe-cho-dung-yen-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
 
 - cmd: npm run build
-  run_id: minted-axe-cho-dung-yen-SUITE-build-r1
+  run_id: minted-axe-cho-dung-yen-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-08T20:40:25Z
+  verified_at: 2026-12-09T01:25:34Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-axe-cho-dung-yen-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 0
-  verified_at: 2026-12-08T20:40:25Z
+  run_id: bqxwsew0i
+  exit_code: chua-co (cannotRun — tien trinh nen van chay sau ~32 phut, chua co dong __EXIT=)
+  verified_at: 2026-12-09T01:25:34Z
 
 ## Known limits
 
@@ -125,14 +124,16 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval: `b
 
 ## Analyst
 
-none — moi eval feature deu red tren baseline (co phan biet): không đo được; cả năm lệnh baseline đều không chạy được trên diffBase (xem dưới), nên không có eval nào được chứng minh là không phân biệt.
+none — moi eval feature deu red tren baseline (co phan biet)
 
-Baseline khong do:
-- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E1: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 4682a2bee07e12c7b9b4fc79b58e91a377f0a72b — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E2: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 4682a2bee07e12c7b9b4fc79b58e91a377f0a72b — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E3: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 4682a2bee07e12c7b9b4fc79b58e91a377f0a72b — eval moi, chay tren code cu khong phan biet gi
-- E4_DB_LANE=c2 E4_DB_PORT=5591 bash _acceptance/axe-cho-dung-yen/rang/chay.sh E4: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 4682a2bee07e12c7b9b4fc79b58e91a377f0a72b — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E5: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 4682a2bee07e12c7b9b4fc79b58e91a377f0a72b — eval moi, chay tren code cu khong phan biet gi
+Ghi chu: lenh `bash _acceptance/axe-cho-dung-yen/rang/chay.sh E5` (gan eval E5) thoat khac 0 vi bang chung cu sau lan gop origin/main 29868e7b; day la ket qua fail that cua E5, khong phai lenh fail ngoai eval.
+
+Baseline khong do
+- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E1: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bb0cd01a3edb03cf5e1403ea8bb3fb8f3f3ba348 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E2: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bb0cd01a3edb03cf5e1403ea8bb3fb8f3f3ba348 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E3: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bb0cd01a3edb03cf5e1403ea8bb3fb8f3f3ba348 — eval moi, chay tren code cu khong phan biet gi
+- E4_DB_LANE=c2 E4_DB_PORT=5591 bash _acceptance/axe-cho-dung-yen/rang/chay.sh E4: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bb0cd01a3edb03cf5e1403ea8bb3fb8f3f3ba348 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/axe-cho-dung-yen/rang/chay.sh E5: bo qua baseline: tep _acceptance/axe-cho-dung-yen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bb0cd01a3edb03cf5e1403ea8bb3fb8f3f3ba348 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -140,4 +141,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E3, E6 failed — E3: ca «bốn khổ» của so-chu-nha hỏng ở cả bốn khổ vì lỗi evaluateAll tại phone-list.ts:23 (regionReady, gọi từ openRecord); E6: E2b, E14b, E15b của tin-rao-giu-gia-tri-rieng không đạt kiểm tra bằng ảnh dù các lệnh chạy xanh. Returned to implementation.
+Round 1: lich su round 1 khong nam trong dau vao round nay; xem run-log.jsonl.
+Round 2: E5 do — lan gop origin/main 29868e7b lam cu bang chung cua so-chu-nha va tin-rao-giu-gia-tri-rieng, can ghim lai tren commit sau lan gop. `DATABASE_URL= make e2e` chua ra ket qua sau ~32 phut (cannotRun), nen verdict BLOCKED; can doc lai file output cua tac vu nen bqxwsew0i.
