@@ -205,6 +205,20 @@ vì nó dùng luật L3 mà hàng này đưa vào AGENTS.md.
 **Không gồm:** 4 phép lỗi thật. Chủ của chúng sửa: #235 thì Mac Studio; deploy.yml thì chủ kho hoặc hàng 15. Hàng mới chỉ
 chờ các bản sửa ấy.
 
+**Cỡ việc (máy ước):** 9 hồ sơ với 68 phép đỏ, thêm 8 phép xanh giả, thêm khoảng 900 chỗ mới. Lệnh quét trên main ngày 09/12
+đếm được C1 872, C2 124, C5 51 chỗ, phần lớn ở các hồ sơ ký sau 29/11. Để so: hàng này xử 151 dòng bảng lớp ở 13 hồ sơ và
+tốn hai lượt chấm khoảng 49 phút mỗi lượt, cộng một làn ghim lại. Hàng mới lớn hơn khoảng 7 lần. Máy khuyên cắt thành 2–3 hàng
+T2 theo lớp: một hàng cho 9 hồ sơ hoãn cùng 8 phép xanh giả, một hàng cho C1, một hàng cho C2 và C5. Mỗi hàng ước 2 lượt chấm
+khoảng 50 phút cộng một làn ghim lại. Đây là số ước, chưa đo.
+
+**Không mở thì sao:**
+
+- 9 hồ sơ giữ đỏ như main hôm nay. Dãy nào cần sửa tệp đo của chúng sẽ bị làn ghim chặn, rồi phải tự gỡ ngay giữa hàng của mình.
+- Khoảng 900 chỗ vẫn có thể hỏng âm thầm khi kho đổi.
+- 8 phép xanh giả vẫn báo xanh trên máy này.
+
+Lát này vẫn gộp được, vì lối 1 không cần hàng mới.
+
 **Việc đứng chờ hàng mới:**
 
 - Mọi dãy cần sửa tệp đo của 9 hồ sơ ấy. Trước khi có hàng mới, làn ghim sẽ chặn họ.
@@ -227,6 +241,13 @@ dòng mỗi tệp so sánh. Ba điểm hội đồng nêu:
    đây là kết quả đúng của phép, không phải một đổi thật.
 
 ## Dòng trả lời
+
+**Máy khuyên: lối 1 · mở · không nới · không nới.**
+
+- **Lối 1:** đây là lối duy nhất cho PR gộp được mà không thêm đỏ mới.
+- **Mở:** không mở thì đỏ cũ chặn dãy khác, và khoảng 900 chỗ vẫn có thể hỏng âm thầm.
+- **44 thành 32 ô là không nới:** 12 ô bị bỏ là lưới tự so với chính nó, không đo gì; bản mới thêm một ca đỏ.
+- **30 s thành 60 s là không nới:** chỉ cho chờ lâu hơn; số ô đo, ngưỡng màu và lần thử lại giữ nguyên.
 
 Chủ kho điền vào các ô `___`. Máy không điền thay.
 
