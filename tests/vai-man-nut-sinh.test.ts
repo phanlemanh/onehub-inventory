@@ -70,6 +70,7 @@ describe("doc-giao-dien-mo-dun", () => {
     expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
       "addListingOwner",
       "addListingPhoto",
+      "continueImport",
       "createListing",
       "editView",
       "importListings",
@@ -79,6 +80,7 @@ describe("doc-giao-dien-mo-dun", () => {
       // Row IA-3: the saved views' «…» (rename, remove) moved from the frame's second column to the «Góc nhìn» button.
       "removeView",
       "saveView",
+      "undoImport",
       "updateListing",
       "updateListingPhoto",
       "viewListings",

@@ -11,7 +11,11 @@ mau_dang_chay:
   tep: src/app/(app)/nhap-tep/page.tsx
 khe_bat_buoc: [heading, stepper, body, footer]
 cam_ngoai_khuon: [Card]
-ngoai_le: []
+ngoai_le:
+  - tep: src/modules/imports/ui/paste-add-dialog.tsx
+    ly_do: "Hộp xem trước khi dán vào dòng trống của Bảng hàng (hàng 12b) — một hộp thoại một lần áp mở trên lưới, không có thanh bước; nó gọi lại phép đọc và lần nhập của ImportWizard chứ không phải một màn nhiều bước."
+  - tep: src/modules/imports/ui/paste-add-provider.tsx
+    ly_do: "Lớp context bọc quanh lưới Bảng hàng để dòng trống mở hộp dán (hàng 12b) — không vẽ màn nào, chỉ giữ khối dán đang xem."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 

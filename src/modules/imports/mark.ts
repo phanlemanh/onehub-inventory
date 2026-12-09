@@ -136,17 +136,31 @@ function labelFor(target: StandardTarget, layer: LayerView): string {
   return layer.labels.find((l) => l.concept === concept)?.label ?? label(concept);
 }
 
-/** Each column's target and mark, in the order template → company label → standard label → header dictionary. */
+/**
+ * Each column's target and mark, in the order template → company label → standard label → header dictionary.
+ *
+ * A template is the company's memory for the columns a request leaves open. A pinned request leaves none open: it
+ * names a target for every column and asks to learn none of their headers, so no template answers it. That is a block
+ * pasted into the grid's add row, each column pinned by the grid column it sits under (AC-6 of them-can-tren-luoi): a
+ * file once imported with the same header row must not write what the paste's preview says it drops. The file wizard
+ * never sends such a request for a file a template answers (a template's column offers no learning to turn off), so a
+ * file import is answered as before.
+ */
 export function matchColumns(
   headers: readonly string[],
   layer: LayerView,
   choices: Choices,
 ): ColumnMatch[] {
   const signature = templateSignature([...headers]);
-  const template = layer.templates.find(
-    (t) =>
-      t.signature.length === signature.length && t.signature.every((s, i) => s === signature[i]),
-  );
+  const pinned =
+    headers.length > 0 && headers.every((_, index) => choices.columns[index]?.learnLabel === false);
+  const template = pinned
+    ? undefined
+    : layer.templates.find(
+        (t) =>
+          t.signature.length === signature.length &&
+          t.signature.every((s, i) => s === signature[i]),
+      );
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
     const f = fold(header);

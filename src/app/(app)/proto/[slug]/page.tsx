@@ -66,6 +66,8 @@ export default async function ProtoPage({ params, searchParams }: Props) {
       </>
     );
   }
+  if (slug === "them-can-tren-luoi")
+    return (await import("./them-can-tren-luoi")).proto(searchParams);
   if (slug !== FRAME_SLUG) return <PageHeader title={slug} />;
 
   if (state === "slow") await new Promise((resolve) => setTimeout(resolve, SLOW_MS));

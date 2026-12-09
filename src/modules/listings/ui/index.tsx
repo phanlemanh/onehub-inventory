@@ -103,3 +103,5 @@ export type {
 // VP10-4: the inventory head's one button, and the draft of a new unit record.
 export { InventoryHeadAction } from "./inventory-head-action";
 export { type DraftWords } from "./listing-record-draft";
+export { AddRow, type AddRowProps } from "./add-row";
+export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";
