@@ -13,3 +13,11 @@ export {
   type Scope,
   type Visibility,
 } from "./permissions";
+export {
+  ACTION_LABEL_KEY,
+  actionTitle,
+  permissionGroups,
+  ROLE_ORDER,
+  type PermissionGroup,
+  type PermissionRow,
+} from "./permission-page";
