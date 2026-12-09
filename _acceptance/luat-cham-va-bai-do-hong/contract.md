@@ -5,9 +5,9 @@ slug: luat-cham-va-bai-do-hong
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
-approved_by: Manh Phan
-approved_at: 2026-11-29
+status: draft
+approved_by:
+approved_at:
 design_doc: _acceptance/luat-cham-va-bai-do-hong/design.md
 ---
 
@@ -46,7 +46,8 @@ ghi trong `rang/khoang.txt` (`design.md`, mục «Phép của chính lát»).
   - bảng được commit trước commit sửa đầu tiên của lát;
   - số «hỏng» đạt sàn theo đo của giám sát (C1 ≥ 12 hồ sơ, C2 ≥ 4 hồ sơ), hoặc bảng có dòng đối chiếu nói vì sao khác;
   - trên bản chép có cấy một phép mang mỗi dáng của mỗi lớp, lệnh quét thấy từng phép cấy;
-  - mỗi phép «hỏng» đã được neo khoảng commit cố định hay điều kiện bất biến, và còn xanh trên main.
+  - mỗi phép «hỏng» đã được neo khoảng commit cố định hay điều kiện bất biến, và còn xanh trên main — trừ phép của các hồ
+    sơ hoãn có tên trong `rang/hoan.txt`: mỗi hồ sơ hoãn có dòng trong bảng, và PR không đổi tệp nào của nó.
 
   C3 và C4 không có lệnh quét: lát chỉ sửa các chỗ đã gom (AC-4, AC-5).
 - AC-4: Given `migration-vai-chu-khong-sieu-cap` (C3), When đếm migration, Then các số tệp lấy từ cây, không viết cứng: trên
@@ -91,14 +92,20 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
   chỗ đã gom.
 - Thu hẹp vùng rộng có sẵn (`**`, `src/**`) của 45 hồ sơ.
 - Sửa kit. Chủ kho mở riêng ở kho kit.
+- Neo phép «hỏng» của 8 hồ sơ có phép còn đỏ trên main (chủ kho chọn lối 1 ở thẻ Lối ra, 09/12): bring-out-claude-design,
+  design-decisions-40-of-40, dua-deploy-yml-len-main, english-query-words, nang-kit-3-1, upgrade-design-assembly-0-33-0,
+  0-69-0, 0-76-0. Tệp của chúng giữ y như main; hàng `quet-lai-lop-bai-do-tren-main` nhận lại (phần neo đã làm ở commit
+  7ca536f6). Hai lỗi thật của main trong số này (#235 ở english-query-words, #204 ở dua-deploy-yml-len-main) không thuộc
+  hàng ấy.
 
 ## Notes
 
 - Hạng T2. PR chạm `AGENTS.md` (mức high của `governance/autonomy.yaml`) nên chủ kho gộp. Máy không tự gộp PR này.
 - L4 không có trong gói 28/11; nó là câu «luật thứ tư» cho chủ kho ở cổng này.
 - Sửa ở AC-3–AC-6 chỉ siết hay neo. Phép nào phải nới để xanh thì dừng và hỏi, không sửa.
-- Ghim riêng sau khi làm: mỗi hồ sơ đã ký mà lát sửa bài của nó. Ước khoảng 15 hồ sơ: khoảng 12 hồ sơ công cụ nhỏ của C1, và
-  ba hồ sơ lớn — `chuan-hoa-he-design` (VP11, hai tệp bài trình duyệt của nó đổi ở AC-5), `migration-vai-chu-khong-sieu-cap`,
-  `dat-khoa-cau-hoi-hien`. Ước khoảng một giờ máy, chưa đo (làn gần nhất của VP11 cùng bảy hồ sơ khác: 37,6 phút). Số chốt khi
-  bảng lớp đã viết.
+- Ghim riêng sau khi làm: mỗi hồ sơ đã ký mà lát sửa bài của nó. Sau lối 1 còn 5 hồ sơ: `chuan-hoa-he-design` (VP11, hai tệp
+  bài trình duyệt của nó đổi ở AC-5), `migration-vai-chu-khong-sieu-cap`, `dat-khoa-cau-hoi-hien` (giữ vì AC-5 (v) nằm ở đó),
+  `nang-kit-3-1-1`, `sua-ba-luat-lint-giao-dien`. Phép nặng của chúng chỉ làn ghim đo.
+- Lượt chấm 2 trả về (09/12): 51 phép đã neo vẫn đỏ, 47 phép trong số đó đỏ cả trên main. Chủ kho chọn lối 1 — thu vế cuối của
+  AC-3 về các hồ sơ không hoãn — và mở hàng mới cho phần hoãn (`lop-tren-main.md`).
 - Số đo trên main d14549be (`do-29-11.md`). Lúc làm, lệnh quét tính lại trên main khi ấy.

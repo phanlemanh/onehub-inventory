@@ -42,15 +42,18 @@ evals:
     layer: backend-effect
     paths: ["_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs", "_acceptance/luat-cham-va-bai-do-hong/bang-lop.tsv", "_acceptance/*/evals.yaml", "_acceptance/*/rang/**", "tests/**"]
     expected: >-
-      exit 0, in «lop: C1 <a> phép ở <ha> hồ sơ (<h1> hỏng đã neo · <o1> ổn) · C2 <b> phép ở <hb> hồ sơ (…) · C5 <c> chỗ (…) ·
-      bảng = lệnh quét · bảng commit trước sửa · sàn đạt · <m>/<m> phép cấy được thấy · <h> phép đã neo xanh trên main». Lệnh
+      exit 0, in «lop: C1 <a> phép ở <ha> hồ sơ (<h1> hỏng đã neo · <d1> hỏng hoãn · <o1> ổn) · C2 <b> phép ở <hb> hồ sơ (…) · C5
+      <c> chỗ (…) · bảng = lệnh quét · bảng commit trước sửa · sàn đạt · <m>/<m> phép cấy được thấy · <h> phép đã neo xanh trên
+      main» và «lop: <d> phép hỏng hoãn ở 8 hồ sơ, tệp y như main (rang/hoan.txt, …): <8 tên>». Phép của hồ sơ hoãn không neo,
+      không chạy lại. Lệnh
       quét tự tìm lại cả lớp, không đọc bảng để biết tìm gì. Sàn: hồ sơ C1 «hỏng» ≥ 12, hồ sơ C2 ≥ 4 (đo của giám sát 28/11),
       trừ khi bảng có dòng `doi-chieu-G` nói vì sao khác. Phép cấy trên bản chép: mỗi biến thể thước sống (`merge-base … HEAD`,
       `origin/main...HEAD`, `--base origin/main`, `@{u}`), một bài `git ls-files` so số cứng, một mặc định `?? "<dãy>"`. Mỗi phép
       «hỏng» đã neo được chạy lại trên main. Chiều đỏ: «DO lop: quét thấy mà bảng không có: <hồ sơ>:<phép>», «DO lop: bảng có mà
       quét không thấy: <…>», «DO lop: bảng commit sau sửa đầu tiên», «DO lop: <lớp> dưới sàn (<n> < <sàn>) không có dòng
       đối chiếu», «DO lop: phép cấy <dáng> không được thấy», «DO lop: <hồ sơ>:<phép> hỏng chưa neo», «DO lop: <hồ sơ>:<phép> đã
-      neo mà đỏ trên main (exit <m>)».
+      neo mà đỏ trên main (exit <m>)», «DO lop: hồ sơ hoãn không có trong bảng: <hồ sơ>», «DO lop: hồ sơ hoãn mà PR vẫn đổi:
+      <hồ sơ> (<tệp>)» (bản phá hoan-con-doi).
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4
