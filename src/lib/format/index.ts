@@ -88,6 +88,19 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   return date ? plain(dateTimeFormat.format(date)) : EMPTY;
 }
 
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: TIME_ZONE,
+});
+
+/** The hour of a moment in Vietnam time: «14:30» (row 19a, a line of the admin log under its day). */
+export function formatTime(value: string | Date | null | undefined): string {
+  const date = toDate(value);
+  return date ? plain(timeFormat.format(date)) : EMPTY;
+}
+
 /** A ten-digit mobile number in groups of four, three and three; anything else is shown as given. */
 export function formatPhone(value: string | null | undefined): string {
   if (value === null || value === undefined || value.trim() === "") return EMPTY;
