@@ -1,5 +1,5 @@
 {
-  "$description": "Written from the design ledgers at d9b61c9edb0d. Do not change it here: change a ledger, then write it again with make design-exports.",
+  "$description": "Written from the design ledgers at f04aca80a234. Do not change it here: change a ledger, then write it again with make design-exports.",
   "typefaces": [
     {
       "key": "sans",
