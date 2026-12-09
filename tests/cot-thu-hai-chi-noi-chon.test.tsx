@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NAV, navFor } from "../src/app/(app)/nav";
 import { TouchTarget } from "../src/components/candidate/touch-target";
 import type { NavSection } from "../src/components/templates/app-shell";
-import { flattenLinks } from "../src/components/templates/nav-items";
+import { groupedSearch } from "../src/components/templates/app-shell/second-column";
+import { flattenLinks, linkHref, type NavLink } from "../src/components/templates/nav-items";
 import {
   STATUS_ORDER,
   type ColumnFilters,
@@ -332,5 +333,41 @@ describe("touch target that spills past its edge", () => {
     expect(chips.length).toBe(STATUS_ORDER.length + 1);
     for (const chip of chips)
       expect(chip.closest('[data-slot="touch-target"]')?.hasAttribute("data-spill")).toBe(true);
+  });
+});
+
+describe("a place's link is the same on the server and in the page", () => {
+  // Round 6 of IA-3: the server hands the second column its address with repeated parameters gathered in one place,
+  // the page keeps the order of its address bar; a place link that keeps the address must not tell them apart, or the
+  // hydration guard of row 1u turns the browser run red.
+  const PLACE: NavLink = {
+    href: "/inventory?place=b1",
+    title: "[Toà 1]",
+    keepAddress: { except: ["place"] },
+  };
+  const AS_TYPED =
+    "filter=Listing.buildingName%3AS1.0&status=Active%2CPending&filter=Listing.listPrice%3A%3C%3D5";
+  const AS_SERVER =
+    "filter=Listing.buildingName%3AS1.0&filter=Listing.listPrice%3A%3C%3D5&status=Active%2CPending";
+
+  it("gathers repeated parameters in the order their name first appears", () => {
+    expect(groupedSearch(new URLSearchParams(AS_TYPED))).toBe(AS_SERVER);
+    expect(groupedSearch(new URLSearchParams(AS_SERVER))).toBe(AS_SERVER);
+    expect(groupedSearch(new URLSearchParams(""))).toBe("");
+  });
+
+  it("the kept link reads the same from either order", () => {
+    const fromPage = linkHref(PLACE, "/inventory", groupedSearch(new URLSearchParams(AS_TYPED)));
+    const fromServer = linkHref(PLACE, "/inventory", groupedSearch(new URLSearchParams(AS_SERVER)));
+    expect(fromPage).toBe(fromServer);
+    expect(new URL(fromPage, "http://x").searchParams.getAll("filter")).toHaveLength(2);
+    expect(new URL(fromPage, "http://x").searchParams.get("place")).toBe("b1");
+  });
+
+  it("the check fails on the address read as it stands", () => {
+    // Without gathering, the two orders give two links: the comparison above would see it.
+    expect(linkHref(PLACE, "/inventory", AS_TYPED)).not.toBe(
+      linkHref(PLACE, "/inventory", AS_SERVER),
+    );
   });
 });

@@ -117,6 +117,18 @@ export function openLinkIndex(links: readonly NavLink[], pathname: string, searc
   return best >= 0 ? best : links.findIndex((l) => isCurrent(pathname, l.href));
 }
 
+/**
+ * The open address with its repeated parameters gathered in one place, in the order each name first appears. The
+ * server hands `useSearchParams` its address already gathered, the page keeps the order of its address bar; a link that
+ * keeps the address reads this one so both write the same href (round 6 of IA-3, the hydration guard of row 1u).
+ */
+export function groupedSearch(params: Pick<URLSearchParams, "keys" | "getAll">): string {
+  const gathered = new URLSearchParams();
+  for (const key of new Set(params.keys()))
+    for (const value of params.getAll(key)) gathered.append(key, value);
+  return gathered.toString();
+}
+
 /** The places inside the open screen, or a sentence when it has none. */
 export function SecondColumnNav({
   items,
@@ -126,7 +138,7 @@ export function SecondColumnNav({
   roles?: readonly Role[];
 }) {
   const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const search = groupedSearch(useSearchParams());
   const { isMobile, setOpenMobile } = useSidebar();
   const permitted = useActionPermission();
   const place = usePlaceChange();
