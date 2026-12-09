@@ -2574,6 +2574,208 @@
         "src/modules/sharing/**"
       ],
       "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai)"
+    },
+    {
+      "ma": "NT-A",
+      "cau_giao": "Đầu chủ nạp một bảng tính nhiều trang và thấy máy đã chọn sẵn trang nhiều căn nhất, đã tìm đúng dòng tiêu đề, đã coi ô lỗi công thức là ô trống có dấu, và chỉ hỏi một lần nghĩa của mỗi màu tô",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho nạp thử bảng hàng thật của một sàn ngày 09/12: màn chỉ đọc trang đầu (trang phụ, tiêu đề hỏng) trong khi trang có khoảng 1.500 căn nằm ở trang khác, và nói «nếu một người bình thường tôi nghĩ sẽ dừng lại tại bước này». Giải pháp chủ kho chốt «Chốt như mẫu» ngày 09/12; màu là dữ liệu nằm trong bảy chỗ sót chủ kho nhận («Nhận cả hai»). Hàng này sửa trên màn đã có của hàng 11, không cần thêm gì từ 7e",
+      "hang": "T3",
+      "dung_tren": [
+        "11"
+      ],
+      "slug": "nap-tep-doc-dung-hinh-dang",
+      "bat_khi": "Tệp nhiều trang: máy đọc hết, chọn sẵn trang nhiều căn nhất, hiện tên và số dòng mỗi trang để đổi, trang cùng tiêu đề thì đề xuất gộp; dòng tiêu đề tìm trong mười dòng đầu, người đổi bằng cách bấm dòng khác, chữ ô gộp ở tiêu đề phủ các cột bên dưới; ô #REF!, #N/A, #VALUE! thành ô trống mang dấu giữ nguyên, không chặn; dòng tô màu, chữ gạch ngang và dòng ẩn được gom theo màu, hỏi một lần mỗi màu (trạng thái tin, trường riêng hay bỏ qua) và nhớ vào mẫu nhập; lần sau cùng dạng không hỏi lại; trên bộ tệp thử có đáp án không ô nào mất",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "HD1",
+        "HD2",
+        "HD3",
+        "HD4"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Làm được ngay: hàng 11 đã giao. Ứng viên tách nếu Cổng Phạm vi thấy màu tô làm cỡ vượt mục tiêu"
+    },
+    {
+      "ma": "NT-B",
+      "cau_giao": "Đầu chủ ghép cột bằng cách trả lời «sản phẩm cần biết gì, lấy từ cột nào» với giá trị ví dụ, máy đã đoán sẵn theo giá trị và cột lạ tự thành trường riêng, nên lần đầu chỉ còn vài câu hỏi",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Màn hôm nay nhận ra 3 trên 19 cột của tệp thật và bày 16 câu «Tên cột lạ». Chủ kho chọn lối C trong ba lối bày ghép cột của mẫu bấm được («Chốt như mẫu», 09/12); hai chỗ sót chủ kho nhận («Nhận cả hai»): một thứ nằm ở nhiều cột, và lần sau sàn đổi vài cột",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11"
+      ],
+      "slug": "nap-tep-ghep-cot-theo-chuan",
+      "bat_khi": "Bước ghép cột hỏi theo trường chuẩn, khoảng tám dòng, mỗi dòng có giá trị ví dụ; máy đoán cột theo giá trị (giá, phân khu, ngày, chọn một, có/không) khi tên cột không ra; cột hỏng tên lấy tên ở trang khác cùng dạng; cột lõi không có tự thành trường riêng kiểu máy đoán, trong rào ADR-0018 (20 trường, 30 lựa chọn), phần dư giữ chữ gốc và nói rõ; toà, tầng, căn ở ba cột được ghép thành mã căn; mẫu nhập khớp một phần thì chỉ hỏi cột mới; cột hồ sơ chủ nhà vẫn gói riêng, không nhập; trên bộ tệp thử có đáp án tỉ lệ cột đúng đạt ngưỡng trình ở Cổng Phạm vi, không ô nào mất; không dùng AI ở hàng này",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GH1",
+        "GH2",
+        "GH3",
+        "GH4",
+        "GH5",
+        "GH6"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**"
+      ],
+      "ghi_chu": "Mẫu bấm được của lối C nằm ở Artifact riêng của chủ kho; Cổng Phạm vi trình ảnh trên màn thật"
+    },
+    {
+      "ma": "NT-C",
+      "cau_giao": "Đầu chủ trả lời mỗi nhóm giá trị một lần cho cả cột — biến thể viết đã gộp, ô nhiều nghĩa đã tách, ngày và số kiểu Việt đã đọc đúng — và ghi vào từ điển của sàn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Tệp thật có 53 cách viết ở cột pháp lý, 26 ở cột hoàn thiện, và một cột lẫn pháp lý với tình trạng liên lạc và tình trạng bán. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12); ngày kiểu Việt và số điện thoại lọt ô nằm trong bảy chỗ sót chủ kho nhận («Nhận cả hai»)",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11"
+      ],
+      "slug": "nap-tep-gia-tri-theo-nhom",
+      "bat_khi": "Biến thể (hoa thường, dấu cách thừa, chữ thừa) gộp trước khi hỏi; mỗi nhóm hỏi một lần kèm số ô, trả lời ghi vào từ điển của sàn; ô nhiều nghĩa tách phần chuẩn, phần còn lại vào ghi chú của tin; tín hiệu bán đề xuất đổi trạng thái tin với dấu cần người; giá hiểu là tỷ khi phần lớn trong 1–100, giá lệch xa và ô Excel đổi thành ngày mang dấu cần người, không tự chia; 07/05 đọc là 7 tháng 5, «8,5» là tám phẩy năm; số điện thoại hay địa chỉ lọt vào ô khác được dò theo dạng giá trị và mang dấu cần người; mã căn trùng trong tệp thành một căn hai tin với dấu cần người; lần sau cùng dạng không hỏi lại nhóm nào",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GT1",
+        "GT2",
+        "GT3",
+        "GT4",
+        "GT5",
+        "GT6",
+        "GT7"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**"
+      ]
+    },
+    {
+      "ma": "NT-D",
+      "cau_giao": "Đầu chủ chốt một lần «Tệp này nói về đâu?» mà máy đã đoán sẵn, và thấy trường chuẩn tệp không có đã được máy bổ sung — ô trống điền kèm nguồn, ô sàn đã ghi chỉ đề xuất sửa",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 09/12: «Nhiều thông tin thường bỏ qua nhưng lại rất quan trọng như: Dự án, Phân khu, Bối cảnh chung […] đối với AI thì thông tin này lại rất giá trị để chính xác hơn.»; «Tôi nghĩ nên giúp bổ sung thông tin.»; khi sàn không ghi dự án thì «hệ thống sẽ giúp đề xuất một trường theo chuẩn reso». Ba luật bổ sung: «Đúng ý». Nối tiếp luật 27/11 «tin rao giữ giá trị riêng, Danh bạ chỉ làm giàu» của hàng 3h",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11",
+        "3h",
+        "NT-F"
+      ],
+      "slug": "nap-tep-boi-canh-va-bo-sung",
+      "bat_khi": "Bước chọn tệp có khối «Tệp này nói về đâu?» (dự án, phân khu, loại hàng, đơn vị giá) máy đoán từ tên tệp, mã căn và danh mục, người chốt một lần, mọi dòng mang bối cảnh ấy; bối cảnh nhớ thành vùng làm việc của sàn (dữ liệu trong cấu hình sàn, khoá sàn, qua bộ kiểm cách ly) và lần sau đoán sẵn; dòng tiêu đề nhóm giữa bảng thành bối cảnh của các dòng dưới, không thành căn; tệp nhiều dự án nhận bối cảnh theo trang hay theo cột; trường chuẩn thiếu được bổ sung theo ba luật: ô trống máy điền kèm nguồn và xoá được, ô sàn đã ghi chỉ đề xuất (dấu cần người), chỉ từ bối cảnh đã chốt, danh mục hay chính tệp; mỗi ô một trong bốn dấu và một nhãn nguồn, nguồn dùng lại nguồn giá trị của tin ở 3h, không có dấu thứ năm",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "BC1",
+        "BC2",
+        "BC3",
+        "BC4",
+        "BC5",
+        "BC6"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**",
+        "src/modules/listings/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này"
+    },
+    {
+      "ma": "NT-E",
+      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy chỗ ba tầng đoán không ra đã có đề xuất của AI mang dấu «máy đoán» kèm lý do — AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả ghi vào mẫu nhập; AI chỉ đề xuất, người bấm xác nhận; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt cả bản giải pháp với năm điều kiện của AI: «Chốt như mẫu». Về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025 trước khi bật AI, chủ kho quyết: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — hàng này không chờ bước đối chiếu và màn không thêm bước xin đồng ý; che dữ liệu người trước khi gửi và bộ kiểm rò rỉ vẫn giữ, máy tự làm, người dùng không thấy",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-B",
+        "NT-C",
+        "NT-D"
+      ],
+      "slug": "nap-tep-ai-de-xuat",
+      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ chạy khi mẫu nhập, từ điển và đọc giá trị không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, kèm bối cảnh đã chốt của NT-D; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết năm bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "AI1",
+        "AI2",
+        "AI3"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/ai/**",
+        "evals/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che). Ngưỡng tỉ lệ cột đúng và số câu hỏi còn lại chốt ở Cổng Phạm vi"
+    },
+    {
+      "ma": "NT-F",
+      "cau_giao": "Ontology có các khái niệm của lần nhập và của thấp tầng, đối chiếu RESO, để các hàng Nạp tệp và thấp tầng dùng tên và kiểu sinh ra thay vì tự đặt",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Bốn chỗ sửa cho đúng chuẩn của bản giải pháp chủ kho nhận («Nhận cả hai», 09/12): từ mới vào glossary và nhãn, không mượn tên RESO sai nghĩa. Chủ kho 09/12 «Mở thấp tầng trong MVP»: các khái niệm thấp tầng vào lõi, không còn là trường riêng của sàn. Đổi ontology nên chủ kho soi",
+      "hang": "T3",
+      "dung_tren": [
+        "7d",
+        "7e"
+      ],
+      "slug": "nap-tep-khai-niem-moi",
+      "bat_khi": "Glossary, nhãn và thực thể có: vùng làm việc của sàn, bối cảnh lần nhập, nguồn bổ sung (mở rộng nguồn giá trị của tin ở 3h), hoàn thiện, vị trí lô, số tầng theo RESO StoriesTotal, ngày nhận hàng theo RESO ListingContractDate nếu đối chiếu khớp nghĩa, loại hình thấp tầng (liền kề, song lập, tứ lập, shophouse) đối chiếu RESO PropertySubType; khái niệm RESO không có thì glossary ghi là của ta; giá gốc hợp đồng không dùng OriginalListPrice, hoàn thiện không dùng Furnished; make gen sinh kiểu mới, make ontology xanh; không đổi bảng hay màn nào",
+      "nhom": "nen",
+      "dot": "nap-tep-1",
+      "phu": [
+        "ON1",
+        "ON2",
+        "ON3"
+      ],
+      "vung": [
+        "ontology/**",
+        "src/generated/**",
+        "wiki/entities/**"
+      ],
+      "ghi_chu": "Làm được ngay: 7d và 7e đã giao. Đi trước NT-D và NT-G. Câu còn mở của giải pháp «lõi có ngày nhận hàng chưa, hay là trường riêng» chốt ở Cổng Phạm vi của hàng này"
+    },
+    {
+      "ma": "NT-G",
+      "cau_giao": "Đầu chủ thấy dãy và căn thấp tầng của dự án trong danh mục, lọc Bảng hàng theo phân khu và dãy, và căn chờ khớp thấp tầng tự khớp vào danh mục khi danh mục có căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0075",
+      "hang": "T3",
+      "dung_tren": [
+        "7d",
+        "NT-F"
+      ],
+      "slug": "thap-tang-danh-muc-bang-hang",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: danh mục dùng chung có dãy và căn thấp tầng, mã dạng dãy-số không có tầng; Bảng hàng lọc theo phân khu và dãy; căn chờ khớp thấp tầng khớp vào danh mục mà sàn không phải nhập lại; căn hộ đang có không đổi; bộ kiểm cách ly vẫn xanh",
+      "nhom": "bang-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "TT1",
+        "TT2",
+        "TT3"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
     }
   ],
   "chan_troi": [
@@ -2621,21 +2823,21 @@
       "ma": "H5",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu chủ nhập tệp có AI đề xuất cột",
-      "ly_do": "Đợt 3; nhập không AI đủ cho một sàn. Từ 2026-11-12 phần nhớ mẫu nhập (tất định, không AI) đã vào MVP ở hàng 7e và hàng 11",
+      "ly_do": "Đợt 3; nhập không AI đủ cho một sàn. Từ 2026-11-12 phần nhớ mẫu nhập (tất định, không AI) đã vào MVP ở hàng 7e và hàng 11. 2026-12-09 chủ kho lật: «Chốt như mẫu» — AI vào MVP theo năm điều kiện, là hàng NT-E của đợt nap-tep-1; mục này chỉ còn giữ mã L5 cho bảng phủ đợt mvp-dot-1",
       "phu": [
         "L5"
       ],
-      "mo_lai_khi": "Đợt 2 đạt ngưỡng đã ký"
+      "mo_lai_khi": "Đã mở 2026-12-09: hàng NT-E"
     },
     {
       "ma": "H6",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu chủ quản lý hàng thấp tầng",
-      "ly_do": "MVP chỉ một khu căn hộ",
+      "ly_do": "MVP chỉ một khu căn hộ. 2026-12-09 chủ kho mở lại: «Mở thấp tầng trong MVP» — là hàng NT-F và NT-G của đợt nap-tep-1; mục này chỉ còn giữ mã L6 cho bảng phủ đợt mvp-dot-1",
       "phu": [
         "L6"
       ],
-      "mo_lai_khi": "Có sàn cần bán thấp tầng trong đợt đang mở"
+      "mo_lai_khi": "Đã mở 2026-12-09: hàng NT-F, NT-G"
     },
     {
       "ma": "H7",
@@ -2776,6 +2978,76 @@
         "KN4"
       ],
       "mo_lai_khi": "Sàn thứ hai nối Zalo của sàn"
+    },
+    {
+      "ma": "NTH1",
+      "dot": "nap-tep-1",
+      "cau_giao": "Đầu chủ nạp lại tệp đã nạp để cập nhật căn đã có (giá đổi, đã bán)",
+      "ly_do": "Đây là cách sàn dùng hằng ngày, nhưng cần lần nhập đầu chạy đúng trước; giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS1"
+      ],
+      "mo_lai_khi": "Sàn đầu tiên dùng thật nạp lại cùng một tệp để cập nhật"
+    },
+    {
+      "ma": "NTH2",
+      "dot": "nap-tep-1",
+      "cau_giao": "Cột người phụ trách trong tệp được ghép vào thành viên của sàn",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; hôm nay cột ấy thành trường riêng, không ô nào mất",
+      "phu": [
+        "DS2"
+      ],
+      "mo_lai_khi": "Sàn dùng thật cần người phụ trách đi theo căn khi nạp tệp"
+    },
+    {
+      "ma": "NTH3",
+      "dot": "nap-tep-1",
+      "cau_giao": "Một dòng ghi nhiều căn được tách thành nhiều căn",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; dòng ấy giữ chữ gốc với dấu cần người",
+      "phu": [
+        "DS3"
+      ],
+      "mo_lai_khi": "Tệp thật thứ hai cũng có dòng ghi nhiều căn"
+    },
+    {
+      "ma": "NTH4",
+      "dot": "nap-tep-1",
+      "cau_giao": "Một trang tính có nhiều bảng được đọc thành từng bảng",
+      "ly_do": "Hiếm ở bảng hàng, tệp thật đầu tiên không có; giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS4"
+      ],
+      "mo_lai_khi": "Có tệp thật đặt nhiều bảng trong một trang"
+    },
+    {
+      "ma": "NTH5",
+      "dot": "nap-tep-1",
+      "cau_giao": "Nạp được tệp .xls cũ",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; sàn lưu lại thành .xlsx được",
+      "phu": [
+        "DS5"
+      ],
+      "mo_lai_khi": "Có sàn chỉ có tệp .xls và không lưu lại được"
+    },
+    {
+      "ma": "NTH6",
+      "dot": "nap-tep-1",
+      "cau_giao": "Tải các dòng cần người về bảng tính sửa rồi nạp lại",
+      "ly_do": "Công cụ nhập tệp trong ngành có lối này; giải pháp 09/12 xếp vào «để sau», hôm nay sửa ngay tại ô ở xem trước",
+      "phu": [
+        "DS6"
+      ],
+      "mo_lai_khi": "Dùng thật cho thấy sửa tại xem trước không đủ cho tệp lớn"
+    },
+    {
+      "ma": "NTH7",
+      "dot": "nap-tep-1",
+      "cau_giao": "Nạp bảng không có dòng tiêu đề nào",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS7"
+      ],
+      "mo_lai_khi": "Có tệp thật không có dòng tiêu đề"
     }
   ],
   "da_bac": [
