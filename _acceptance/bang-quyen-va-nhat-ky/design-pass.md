@@ -7,7 +7,7 @@ context: host-embedded
 context_scenes: []
 reaction: nac-1 (anh-gui-kem-trang)
 options: anh/so-roles-1440.png · anh/so-roles-360.png · anh/so-admin-log-1440.png · anh/so-admin-log-360.png
-divergence: open
+divergence: closed — chủ kho duyệt Cổng Phạm vi 09/12 («duyệt», Hỏi-4): lối A cho cả hai trang (evidence/loi-chon-roles.png, evidence/loi-chon-admin-log.png)
 ds_skill: inventory-ui
 states: [roles-ready, roles-forbidden, log-ready, log-filtered, log-empty, log-error, log-loading-more, log-forbidden]
 breakpoints: [mobile-360, mobile-414, tablet-1024, desktop-1440]

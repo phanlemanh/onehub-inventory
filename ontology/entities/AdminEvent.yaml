@@ -34,18 +34,19 @@ rules:
     description: No column holds a phone number, a name or words a person typed; item is a code of at most 80 characters.
     implemented_in: db/migrations/032_nhat_ky_quan_tri.sql
 
-# Lifecycle (row 1t). Lines are written by the database's own triggers, never through an action; whether anyone may change
-# or remove a line is the owner's answer at this row's scope gate (Hỏi-5), so the three cells name this row until then.
+# Lifecycle (row 1t). Lines are written by the database's own triggers, never through an action; the owner answered at
+# row 19a's scope gate (Hỏi-5) that no one adds, changes or removes a line.
 vong_doi:
   them:
-    {
-      hang: "19a",
-      ly_do: "Written only by the database triggers of migration 032; the never-cell awaits Hỏi-5 at the scope gate.",
-    }
+    khong: "No one adds a line by hand: only the database triggers of migration 032 write the log (Hỏi-5)."
+    duyet: "bang-quyen-va-nhat-ky#d-20261209T072711Z-35"
   xem: { co: viewAdminLog, hang: "19a" }
   sua:
-    { hang: "19a", ly_do: "Whether a line may ever be changed is Hỏi-5 of row 19a's scope gate." }
-  go: { hang: "19a", ly_do: "Whether a line may ever be removed is Hỏi-5 of row 19a's scope gate." }
+    khong: "No one changes a line of the log, the company admin included (Hỏi-5)."
+    duyet: "bang-quyen-va-nhat-ky#d-20261209T072711Z-35"
+  go:
+    khong: "No one removes a line of the log, the company admin included (Hỏi-5)."
+    duyet: "bang-quyen-va-nhat-ky#d-20261209T072711Z-35"
 
 code:
   model: src/modules/identity/

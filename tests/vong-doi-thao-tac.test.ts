@@ -67,6 +67,8 @@ const PARTS = [
   "_acceptance/nhap-excel/decisions.jsonl",
   "_acceptance/them-can/decisions.jsonl",
   "_acceptance/gui-link/decisions.jsonl",
+  // Row 19a: its scope gate holds the three never-cells of the admin log.
+  "_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -577,9 +579,9 @@ describe("bang-da-duyet", () => {
       go: "removeListingPhoto",
     },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
-    // Row 19a: the admin log. Lines are written by database triggers; whether one may ever be changed or removed is
-    // Hỏi-5 of row 19a's scope gate, so three cells name that row until the owner answers there.
-    AdminEvent: { them: "hang 19a", xem: "viewAdminLog·19a", sua: "hang 19a", go: "hang 19a" },
+    // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
+    // owner at row 19a's scope gate).
+    AdminEvent: { them: "khong", xem: "viewAdminLog·19a", sua: "khong", go: "khong" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
     FeeItem: {
@@ -674,7 +676,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
     expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
     expect(refs.filter((r) => r === "gui-link#d-20261207T214626Z-39")).toHaveLength(1);
-    expect(refs).toHaveLength(9);
+    // Row 19a's scope gate of 09/12 (Hỏi-5) holds the three cells of the admin log no one adds, changes or removes.
+    expect(refs.filter((r) => r === "bang-quyen-va-nhat-ky#d-20261209T072711Z-35")).toHaveLength(3);
+    expect(refs).toHaveLength(12);
   });
 });
 

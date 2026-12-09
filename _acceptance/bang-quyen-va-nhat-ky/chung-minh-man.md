@@ -21,7 +21,7 @@ Họ và dáng của hai màn là lời chủ kho ở Hỏi-4 (sổ d-13); dòng
 
 | Hướng | Ảnh | Chọn |
 | --- | --- | --- |
-| A — họ Trang cài đặt: nhóm thực thể, mỗi thao tác một hàng, cuối hàng ghi vai và phạm vi | anh/roles-A-1440.png | |
+| A — họ Trang cài đặt: nhóm thực thể, mỗi thao tác một hàng, cuối hàng ghi vai và phạm vi | anh/roles-A-1440.png | chọn |
 | B — họ Trang cài đặt, bốn thẻ vai ở đầu, mỗi thẻ là các việc vai ấy làm được (theo `settings-5`) | anh/roles-B-1440.png | |
 | C — ma trận: cột thao tác ghim, bốn cột vai, ô chữ (theo `settings-11`) | anh/roles-C-1440.png | |
 
