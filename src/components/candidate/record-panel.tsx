@@ -100,7 +100,7 @@ export const SEND_PARAM = "gui";
  * Row 12b (them-can-tren-luoi): the address parameter of a unit code the draft opens with — the code typed in the
  * grid's add row when Enter cannot add the unit alone. The draft fills its code input with it and searches it.
  */
-export const DRAFT_SEED_PARAM = "ma";
+export const DRAFT_SEED_PARAM = "code";
 
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
