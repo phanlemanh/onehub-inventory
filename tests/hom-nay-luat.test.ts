@@ -172,7 +172,7 @@ describe("today queue rule (row 14)", () => {
     const reveals = new Map([[d30.id, "2026-12-09T02:15:00.000Z"]]);
     const queue = todayQueue([d30, d20, d12], new Set([ME]), TODAY, { reveals });
     expect(queue.items.map((i) => i.listing.id)).toEqual([d20.id, d12.id, d30.id]);
-    expect(queue.items[2].revealedAt).toBe("2026-12-09T02:15:00.000Z");
+    expect(queue.items[2]?.revealedAt).toBe("2026-12-09T02:15:00.000Z");
   });
 
   test("pham-vi-tap-nguoi-giu", () => {
