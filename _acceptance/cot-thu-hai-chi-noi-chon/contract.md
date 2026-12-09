@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-08
 design_doc: _acceptance/cot-thu-hai-chi-noi-chon/design.md
@@ -108,3 +108,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ## Notes
 
 - Sổ luật sản phẩm: hàng này không chạm SP-1, SP-3, SP-4 (không dữ liệu rời công ty, không ghi mới).
+- Ngoài-1 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Mô tả nội bộ về góc nhìn đã lưu vẫn nói chúng nằm ở cột thứ hai, trong khi màn hình thật đã đưa chúng vào nút «Góc nhìn». Người dùng không thấy gì sai; chỉ người đọc tài liệu khái niệm bị hiểu nhầm. — `ontology/entities/SavedView.yaml`
+- Ngoài-3 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Nếu việc kéo mép cột bị hệ thống ngắt giữa chừng, cột ở lại bề rộng đang kéo nhưng khi tải lại lại quay về bề rộng cũ. Người dùng thấy cột nhảy bề rộng một lần. — `src/components/templates/app-shell/second-column.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Bài kiểm tra việc thẻ trạng thái sáng đúng theo đường dẫn tự nối dữ liệu thay vì đi qua bảng hàng thật. Nếu bảng đưa sai bộ lọc cho dải thẻ thì bài kiểm tra này vẫn xanh. — `tests/app-shell-status-shortcuts.test.tsx`
+- Ngoài-6 (máy định tuyến 2026-12-09, đề xuất S4 known-limits): Phần kiểm chứng rằng hai lỗi cũ đã đỏ trước khi sửa chỉ dò sự có mặt của vài câu, không đếm theo từng khổ màn hình. Người dùng không bị ảnh hưởng, chỉ là bằng chứng lỗi cũ kém chặt hơn. — `_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh`

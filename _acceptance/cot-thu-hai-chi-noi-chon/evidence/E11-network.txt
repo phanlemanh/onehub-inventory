@@ -1,1 +1,1 @@
-driver: doc anh truc tiep, khong co duong network (dev server 127.0.0.1:3470 khong chay, khong can)
+E11: frames da doc tu evidence/sau va truoc; khong co network (driver doc tep)
