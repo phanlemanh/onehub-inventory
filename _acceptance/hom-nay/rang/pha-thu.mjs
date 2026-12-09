@@ -3,9 +3,9 @@
 // pinned snippet in one source file of the working copy, runs one group and one case of chay.sh, and asks for a non-zero
 // exit with the pinned message in the output; then it puts the file back. A test whose code is not written yet is
 // marked `cho` (waiting on a task) and counts as not passed. Usage: node pha-thu.mjs [test name …]
-import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -18,6 +18,7 @@ const SCREEN = "src/modules/workspace/ui/today-screen.tsx";
 const FOOTER = "src/modules/listings/ui/record-parts/call-footer.tsx";
 const PHONE = "src/modules/workspace/ui/today-phone.tsx";
 const MARKS = "db/migrations/031_dau_mo_so_hom_nay.sql";
+const SOURCE = "src/app/(app)/today/source.ts";
 
 /**
  * One break: file, exact snippet (must occur once), its replacement, optionally a second snippet of the same file (`them`),
@@ -118,10 +119,41 @@ const BAI = [
     ca: "da-mo-so-5-o",
     ghim: "da-mo-so-5-o: ranh giới lịch VN",
   },
-  { ten: "pha-thu-hai-dinh-nghia", cho: "Task 8", ghim: "hang-tuoi-khop-khung: lệch số đếm của khung" },
+  // The line counted by a second definition at the read: its own query, ten days of 24 hours instead of the calendar.
+  {
+    ten: "pha-thu-hai-dinh-nghia",
+    tep: READ,
+    tu: "  return { queue: todayQueue(current, holders, vnDay(now), { reveals }) };",
+    thanh:
+      "  const own = await c.query(\n" +
+      "    \"select count(*)::int as n from listings where list_agent_user_id = $1 and standard_status = 'Active' \" +\n" +
+      "      \"and coalesce(greatest(price_set_at, last_confirmed_at), 'epoch') < now() - interval '10 days'\",\n" +
+      "    [viewerId],\n" +
+      "  );\n" +
+      "  const queue = todayQueue(current, holders, vnDay(now), { reveals });\n" +
+      "  return { queue: { ...queue, due: (own.rows[0] as { n: number }).n } };",
+    nhom: "e2e-db",
+    ca: "hang-tuoi-khop-khung",
+    ghim: "hang-tuoi-khop-khung: lệch số đếm của khung",
+  },
+  // The page takes whose list to read from its address: ?holder= reads that person's units.
   {
     ten: "pha-thu-pham-vi-tu-trinh-duyet",
-    cho: "Task 8",
+    tep: SOURCE,
+    tu: "return { source: await myToday(), standIn: null, owners: { live: true } };",
+    thanh:
+      "return await (async () => {\n" +
+      "      const holder = first(query.holder);\n" +
+      "      const listings = await import(\"@/modules/listings/server\");\n" +
+      "      const identity = await import(\"@/modules/identity/server\");\n" +
+      "      const door = await identity.sessionDoor(\"viewListings\");\n" +
+      "      const roles = (await identity.currentSession())?.roles ?? [];\n" +
+      "      const as = holder && typeof door === \"object\" ? { ...door, ctx: { ...door.ctx, userId: holder } } : door;\n" +
+      "      const read = await listings.todayThrough(as, identity.withCompany, roles, new Date());\n" +
+      "      return { source: read, standIn: null, owners: { live: true } };\n" +
+      "    })();",
+    nhom: "e2e-db",
+    ca: "pham-vi-chi-nguoi-phien",
     ghim: "pham-vi-chi-nguoi-phien: tham số đổi được phạm vi",
   },
   // Two layers keep a company's marks to itself: the function's filter and 022's read policy on the table, which binds
@@ -206,46 +238,94 @@ function broken(text, { tu, thanh, lan = 1 }) {
   return text.slice(0, i) + thanh + text.slice(i + tu.length);
 }
 
-function run(bai) {
+/**
+ * The file a break is applied to, kept outside git while the break stands (.acceptance-runs/ is ignored). A run that ends
+ * any way at all — a stop signal, a crash, a kill no handler sees — leaves this note, and the next run puts the file back
+ * from it before anything else. A break must never stay in the tree: one in a committed migration that reached a commit
+ * would grant or widen what it guards (incident of 2026-12-09, row log).
+ */
+const NOTE = join(ROOT, ".acceptance-runs/hom-nay/pha-thu-dang-pha.json");
+
+function putBack() {
+  if (!existsSync(NOTE)) return null;
+  const { tep, original } = JSON.parse(readFileSync(NOTE, "utf8"));
+  writeFileSync(join(ROOT, tep), original);
+  rmSync(NOTE);
+  return tep;
+}
+
+let child = null;
+function stop(signal) {
+  // The child leads its own process group (detached), so the group goes too: the server and browsers chay.sh started.
+  if (child?.pid) {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      // already gone
+    }
+  }
+  const tep = putBack();
+  if (tep) console.log(`DO dừng giữa chừng (${signal}) — đã trả ${tep} về nguyên trạng`);
+  process.exit(130);
+}
+
+/** Runs one group and case of chay.sh in a child, so a stop signal reaches this process while the child runs. */
+function chay(nhom, ca) {
+  return new Promise((resolve) => {
+    let out = "";
+    child = spawn("bash", [CHAY, nhom, "-t", ca], { cwd: ROOT, detached: true });
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (status) => {
+      child = null;
+      resolve({ status, out });
+    });
+  });
+}
+
+async function run(bai) {
   if (bai.cho) return { ok: false, why: `chờ ${bai.cho}` };
   const path = join(ROOT, bai.tep);
   const original = readFileSync(path, "utf8");
-  let back = false;
-  const restore = () => {
-    if (!back) writeFileSync(path, original);
-    back = true;
-  };
-  process.once("SIGINT", restore);
   try {
     // `them`: a second snippet of the same file, for a break that must take away two layers at once.
     const once = broken(original, bai);
+    mkdirSync(dirname(NOTE), { recursive: true });
+    writeFileSync(NOTE, JSON.stringify({ tep: bai.tep, original }));
     writeFileSync(path, bai.them ? broken(once, bai.them) : once);
-    const r = spawnSync("bash", [CHAY, bai.nhom, "-t", bai.ca], { cwd: ROOT, encoding: "utf8" });
-    const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+    const r = await chay(bai.nhom, bai.ca);
     if (r.status === 0) return { ok: false, why: "ca vẫn xanh trên bản phá" };
-    if (!out.includes(bai.ghim)) return { ok: false, why: `đỏ nhưng thiếu câu ghim «${bai.ghim}»` };
+    if (!r.out.includes(bai.ghim)) return { ok: false, why: `đỏ nhưng thiếu câu ghim «${bai.ghim}»` };
     return { ok: true };
   } catch (e) {
     return { ok: false, why: e instanceof Error ? e.message : String(e) };
   } finally {
-    restore();
-    process.removeListener("SIGINT", restore);
+    writeFileSync(path, original);
+    if (existsSync(NOTE)) rmSync(NOTE);
   }
 }
 
-const chon = process.argv.slice(2);
-const list = chon.length > 0 ? BAI.filter((b) => chon.includes(b.ten)) : BAI;
-const before = git("status", "--porcelain");
-let passed = 0;
-for (const bai of list) {
-  const r = run(bai);
-  if (r.ok) passed += 1;
-  console.log(r.ok ? `ok ${bai.ten}` : `DO ${bai.ten} — ${r.why}`);
+async function main() {
+  const left = putBack();
+  if (left) console.log(`lượt trước dừng giữa chừng — đã trả ${left} về nguyên trạng trước khi chạy`);
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => stop(signal));
+  const chon = process.argv.slice(2);
+  const list = chon.length > 0 ? BAI.filter((b) => chon.includes(b.ten)) : BAI;
+  const before = git("status", "--porcelain");
+  let passed = 0;
+  for (const bai of list) {
+    const r = await run(bai);
+    if (r.ok) passed += 1;
+    console.log(r.ok ? `ok ${bai.ten}` : `DO ${bai.ten} — ${r.why}`);
+  }
+  const after = git("status", "--porcelain");
+  if (after !== before) {
+    console.log("DO cây làm việc đổi sau khi chạy (git status khác lúc đầu)");
+    process.exitCode = 1;
+  }
+  console.log(`pha-thu: ${passed}/${list.length}`);
+  if (passed !== list.length) process.exitCode = 1;
 }
-const after = git("status", "--porcelain");
-if (after !== before) {
-  console.log("DO cây làm việc đổi sau khi chạy (git status khác lúc đầu)");
-  process.exitCode = 1;
-}
-console.log(`pha-thu: ${passed}/${list.length}`);
-if (passed !== list.length) process.exitCode = 1;
+
+// Only as the main script: a file that imports this one (a syntax check, a tool) never applies a break.
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) await main();

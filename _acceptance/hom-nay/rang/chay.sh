@@ -29,7 +29,7 @@ case "$group" in
   axe) pw -g axe "$@" ;;
   # Signed in on the lane's Postgres (E7, Task 6; Task 8 adds its cases): the phone widths; -t <case> becomes -g <case>.
   e2e-db) args=(); while [ "$#" -gt 0 ]; do if [ "$1" = "-t" ]; then args+=(-g "$2"); shift 2; else args+=("$1"); shift; fi; done
-    npx playwright test -c playwright.db.config.ts tests/e2e-db/hom-nay.spec.ts --project=360 --project=414 \
+    npx playwright test -c playwright.db.config.ts tests/e2e-db/hom-nay.spec.ts --project=360 --project=414 --project=1440 \
       --workers=1 --reporter=list "${args[@]}" ;;
   # The company isolation suite on the lane's Postgres (case 38, migration 031); -t is not read.
   cach-ly) CACH_LY_NHAN="l$$" bash db/scripts/cach-ly.sh ;;

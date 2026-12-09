@@ -3,6 +3,9 @@
 // with that number and opens the unit's result panel; the panel comes back after a reload; the tab keeps only the unit
 // and the choice; a unit with no owner's number says so and its result can still be saved; offline the button is off.
 // The same screen without a server is tests/hom-nay-goi.test.tsx. Test data only: «[Tên]» and 0900 000 0xx.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
@@ -55,6 +58,12 @@ async function world(info: TestInfo, tag: string): Promise<World> {
     await owner.query(
       `update listings set price_set_at = now() - interval '20 days', last_confirmed_at = null
         where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'`,
+      [company, id],
+    );
+    // A price to lower and to close at: the sample leaves a few units without one.
+    await owner.query(
+      `update listings set list_price = 3000000000
+        where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active' and list_price is null`,
       [company, id],
     );
   } finally {
@@ -256,6 +265,508 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     for (const v of Object.values(kept)) {
       expect(v.replace(/\D/g, ""), "goi-luu-phien-chi-id: có số trong phiên").not.toContain(DIGITS);
       expect(v).not.toContain(NAME);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Task 8 (E2c, E4, E5, E6, E12b): the result panel writes for real, on a wide screen (1440), where each row opens it with
+// «Ghi cuộc gọi». A save writes the one change through PATCH /api/v1/listings/{id}, which records exactly one event;
+// every save that does not go through records none and keeps the panel's choice.
+
+const WIDE = "1440";
+const line = (page: Page) => page.locator('[data-slot="today-result"]').filter({ visible: true });
+const shown = (page: Page, id: string) => card(page, id).filter({ visible: true });
+const problem = (page: Page) => panel(page).locator('[data-slot="call-problem"]');
+
+/** P signed in on Today at 1440, the list drawn; the ids of the cards on screen, in order. */
+async function openWide(page: Page, w: World): Promise<string[]> {
+  await hideDevBadge(page);
+  await signInWithCode(page, w.agent.email);
+  await expect(
+    list(page)
+      .getByRole("button", { name: /^Ghi cuộc gọi · / })
+      .first(),
+  ).toBeVisible();
+  return cards(page)
+    .filter({ visible: true })
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["listing"] ?? ""));
+}
+
+const openPanel = async (page: Page, id: string) => {
+  await shown(page, id)
+    .getByRole("button", { name: /^Ghi cuộc gọi · / })
+    .click();
+  await expect(panel(page)).toBeVisible();
+};
+const save = (page: Page) => panel(page).getByRole("button", { name: /^Lưu/ }).click();
+
+interface Row {
+  list_price: string | null;
+  standard_status: string;
+  version: number;
+  close_price: string | null;
+  close_date: string | null;
+  withdrawn_reason: string | null;
+  confirmed: boolean;
+}
+const rowOf = async (id: string): Promise<Row> =>
+  (
+    await owner.query<Row>(
+      `select list_price, standard_status, version, close_price, close_date::text as close_date, withdrawn_reason,
+              last_confirmed_at is not null as confirmed
+         from listings where id = $1`,
+      [id],
+    )
+  ).rows[0]!;
+
+const eventsOf = async (id: string) =>
+  (
+    await owner.query<{ kind: string; actor_user_id: string; actor_roles: string[] }>(
+      `select kind, actor_user_id, actor_roles from listing_events
+        where listing_id = $1 and kind <> 'Created' order by seq`,
+      [id],
+    )
+  ).rows;
+
+const vnToday = async () =>
+  (
+    await owner.query<{ d: string }>(
+      "select ((now() at time zone 'Asia/Ho_Chi_Minh')::date)::text as d",
+    )
+  ).rows[0]!.d;
+
+/** N and M of the fresh-stock line «… tươi a/N căn · còn M căn nên gọi»; M is 0 when the line says nothing is left. */
+async function lineCounts(page: Page): Promise<{ held: number; due: number }> {
+  const text = (await line(page).textContent()) ?? "";
+  const m = /tươi (\d+)\/(\d+)[^·]*(?:· còn (\d+))?/.exec(text);
+  expect(m, `dòng kết quả đọc được: «${text}»`).not.toBeNull();
+  return { held: Number(m![2]), due: Number(m![3] ?? 0) };
+}
+
+type Path = "lower" | "keep" | "deposit" | "sold-here" | "sold-elsewhere";
+const KIND: Record<Path, string> = {
+  lower: "PriceChanged",
+  keep: "OwnerConfirmed",
+  deposit: "StatusChanged",
+  "sold-here": "StatusChanged",
+  "sold-elsewhere": "StatusChanged",
+};
+
+/** A lower price 5 % under the one on offer, in full đồng, as a person would type it. */
+const lowerOf = (price: string | null) => String(Math.round(Number(price) * 0.95));
+
+/** Makes the choice of `path` in the open panel; the three deal paths by the keys B then 1–3 (E6). */
+async function choose(page: Page, path: Path, before: Row): Promise<void> {
+  if (path === "lower") {
+    await panel(page)
+      .getByRole("button", { name: /Hạ giá/ })
+      .click();
+    await panel(page).getByLabel("Giá mới").fill(lowerOf(before.list_price));
+    return;
+  }
+  if (path === "keep") {
+    await panel(page)
+      .getByRole("button", { name: /Giữ giá/ })
+      .click();
+    return;
+  }
+  await panel(page).getByRole("heading").first().click();
+  await page.keyboard.press("b");
+  await page.keyboard.press(path === "deposit" ? "1" : path === "sold-here" ? "2" : "3");
+  await expect(panel(page).getByRole("button", { pressed: true })).toHaveCount(2);
+  if (path === "sold-here") {
+    await expect(panel(page).locator('input[type="date"]')).toHaveValue(await vnToday());
+    await panel(page)
+      .locator('input[inputmode="decimal"]')
+      .fill(String(Number(before.list_price)));
+  }
+}
+
+/** What a save of `path` must have left on the listing. */
+function expectSaved(path: Path, before: Row, after: Row, today: string): void {
+  const where = `ket-qua-25-o: ${path} lưu`;
+  if (path === "lower") {
+    expect(after.list_price, `${where} — giá đổi`).toBe(lowerOf(before.list_price));
+    expect(after.confirmed, `${where} — xác nhận lúc lưu`).toBe(true);
+  }
+  if (path === "keep") {
+    expect(after.list_price, `${where} — giá giữ`).toBe(before.list_price);
+    expect(after.confirmed, `${where} — xác nhận lúc lưu`).toBe(true);
+  }
+  if (path === "deposit") expect(after.standard_status, where).toBe("Pending");
+  if (path === "sold-here") {
+    expect(after.standard_status, where).toBe("Closed");
+    expect([after.close_price, after.close_date], `${where} — giá chốt, ngày chốt`).toEqual([
+      before.list_price,
+      today,
+    ]);
+  }
+  if (path === "sold-elsewhere") {
+    expect([after.standard_status, after.withdrawn_reason], where).toEqual([
+      "Withdrawn",
+      "sold_elsewhere",
+    ]);
+  }
+}
+
+/** A save that did not go through: the panel says `why`, keeps its choice, and the listing and its history are as before. */
+async function refused(page: Page, id: string, before: Row, why: RegExp, cell: string) {
+  await expect(problem(page), `ket-qua-25-o: ${cell} — câu báo`).toHaveText(why);
+  await expect(panel(page), `ket-qua-25-o: ${cell} — ngăn còn mở`).toBeVisible();
+  expect(await eventsOf(id), `ket-qua-25-o: ${cell} — có việc ghi`).toEqual([]);
+  const now = await rowOf(id);
+  expect([now.list_price, now.standard_status], `ket-qua-25-o: ${cell} — căn đổi`).toEqual([
+    before.list_price,
+    before.standard_status,
+  ]);
+}
+
+/** P keeps at least `n` units on offer, all due: units kept by the sample's other people are handed to P. */
+async function keepAtLeast(w: World, n: number): Promise<void> {
+  await owner.query("alter table listings disable trigger listings_price_set_at");
+  try {
+    await owner.query(
+      `update listings set list_agent_user_id = $2, price_set_at = now() - interval '20 days', last_confirmed_at = null,
+                           list_price = coalesce(list_price, 3000000000)
+        where id in (select id from listings
+                      where company_id = $1 and standard_status = 'Active' and list_agent_user_id is distinct from $2
+                      order by id
+                      limit greatest(0, $3 - (select count(*) from listings
+                                               where company_id = $1 and standard_status = 'Active'
+                                                 and list_agent_user_id = $2)))`,
+      [w.company, w.agent.id, n],
+    );
+  } finally {
+    await owner.query("alter table listings enable trigger listings_price_set_at");
+  }
+}
+
+const setRoles = (w: World, roles: string) =>
+  owner.query("update company_members set roles = $3 where company_id = $1 and user_id = $2", [
+    w.company,
+    w.agent.id,
+    roles,
+  ]);
+
+test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
+  test.beforeEach(() => {
+    test.skip(
+      test.info().project.name !== WIDE,
+      "the writes are measured once, on the wide screen",
+    );
+  });
+
+  for (const path of ["lower", "keep", "deposit", "sold-here", "sold-elsewhere"] as const) {
+    test(`ket-qua-25-o: ${path} — mất mạng · 400 · 403 · 409 write nothing; the save writes one event`, async ({
+      page,
+      context,
+    }, info) => {
+      const w = await world(info, `kq-${path}`);
+      const id = (await openWide(page, w))[0]!;
+      const before = await rowOf(id);
+      await openPanel(page, id);
+      await choose(page, path, before);
+
+      // Offline: nothing leaves the device (no writes while offline).
+      await context.setOffline(true);
+      await save(page);
+      await refused(page, id, before, /mất kết nối mạng/, `${path} mất mạng`);
+      await context.setOffline(false);
+
+      // 400: the request is sent, with a change the server cannot read.
+      await page.route(
+        `**/api/v1/listings/${id}`,
+        (r) =>
+          r.continue({
+            postData: JSON.stringify({ version: before.version, change: { khong: "hop-le" } }),
+          }),
+        { times: 1 },
+      );
+      await save(page);
+      await refused(page, id, before, /^Chưa lưu: /, `${path} 400`);
+
+      // 403: when they save, the person holds only a role that may not edit a listing (updateListing is for ListAgent,
+      // BuyerAgent and TeamLead in ontology/actions.yaml).
+      await setRoles(w, "{CompanyAdmin}");
+      await save(page);
+      await refused(page, id, before, /vai hiện tại không được sửa/, `${path} 403`);
+      await setRoles(w, "{ListAgent}");
+
+      // 409: the listing changed elsewhere since the page read it.
+      await owner.query("update listings set version = version + 1 where id = $1", [id]);
+      await save(page);
+      await refused(page, id, before, /vừa đổi từ chỗ khác/, `${path} 409`);
+
+      // The save, after the page reads the listing again.
+      await page.reload();
+      await openPanel(page, id);
+      await choose(page, path, before);
+      await save(page);
+      await expect(panel(page)).toHaveCount(0);
+      await expect(
+        shown(page, id),
+        `ket-qua-25-o: ${path} lưu — căn còn trong danh sách`,
+      ).toHaveCount(0);
+      const events = await eventsOf(id);
+      expect(events, `ket-qua-25-o: ${path} lưu — số việc`).toEqual([
+        { kind: KIND[path], actor_user_id: w.agent.id, actor_roles: ["ListAgent"] },
+      ]);
+      expectSaved(path, before, await rowOf(id), await vnToday());
+    });
+  }
+
+  test("ha-gia-hieu-la: «Hiểu là …»; more than 20% asks again; the price on offer is not saved", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "hieu-la");
+    const id = (await openWide(page, w))[0]!;
+    const before = await rowOf(id);
+    const price = Number(before.list_price);
+    await openPanel(page, id);
+    await panel(page)
+      .getByRole("button", { name: /Hạ giá/ })
+      .click();
+    const input = panel(page).getByLabel("Giá mới");
+
+    await input.fill(String(price));
+    await expect(panel(page).locator('[data-slot="price-read"]')).toHaveText(/^Hiểu là /);
+    await save(page);
+    await expect(problem(page), "ha-gia-hieu-la: giá bằng giá cũ").toHaveText(/bằng giá đang chào/);
+
+    await input.fill(String(Math.round(price / 2)));
+    await save(page);
+    await expect(problem(page), "ha-gia-hieu-la: lệch quá 20% không hỏi lại").toHaveText(/quá 20%/);
+    await expect(panel(page).getByRole("button", { name: "Đúng, lưu giá này" })).toBeVisible();
+    expect(await eventsOf(id), "ha-gia-hieu-la: ghi khi chưa xác nhận").toEqual([]);
+    expect((await rowOf(id)).list_price).toBe(before.list_price);
+  });
+
+  test("giu-gia-tro-lai-sau-10-ngay: a price kept today leaves; ten days on, the unit is back", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "tro-lai");
+    const id = (await openWide(page, w))[0]!;
+    await openPanel(page, id);
+    await panel(page)
+      .getByRole("button", { name: /Giữ giá/ })
+      .click();
+    await save(page);
+    await expect(shown(page, id)).toHaveCount(0);
+    await page.reload();
+    await expect(
+      list(page)
+        .getByRole("button", { name: /^Ghi cuộc gọi · / })
+        .first(),
+    ).toBeVisible();
+    await expect(shown(page, id), "giu-gia: căn vừa giữ giá vẫn hiện").toHaveCount(0);
+
+    // The clock moves ten days: the confirmation and the price are both ten Vietnamese days old.
+    await owner.query("alter table listings disable trigger listings_price_set_at");
+    try {
+      await owner.query(
+        `update listings set last_confirmed_at = last_confirmed_at - interval '10 days',
+                             price_set_at = least(price_set_at, last_confirmed_at - interval '10 days')
+          where id = $1`,
+        [id],
+      );
+    } finally {
+      await owner.query("alter table listings enable trigger listings_price_set_at");
+    }
+    await page.reload();
+    await expect(shown(page, id), "giu-gia-tro-lai-sau-10-ngay: căn không trở lại").toHaveCount(1);
+  });
+
+  test("hang-tuoi-khop-khung: the line's M is the frame's rows, on pinned marks either side of 17:00 UTC", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "khop-khung");
+    const mine = (
+      await owner.query<{ id: string }>(
+        `select id from listings where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'
+          order by id`,
+        [w.company, w.agent.id],
+      )
+    ).rows.map((r) => r.id);
+    expect(mine.length, "P giữ ít nhất bốn căn đang chào").toBeGreaterThanOrEqual(4);
+    const [none, at1659, at1700, notActive] = mine as [string, string, string, string];
+    const day = "((now() at time zone 'Asia/Ho_Chi_Minh')::date - 10)";
+    await owner.query("alter table listings disable trigger listings_price_set_at");
+    try {
+      await owner.query(
+        "update listings set price_set_at = now(), last_confirmed_at = now() where id = any($1)",
+        [mine],
+      );
+      await owner.query(
+        "update listings set price_set_at = null, last_confirmed_at = null where id = $1",
+        [none],
+      );
+      await owner.query(
+        `update listings set price_set_at = (${day} + time '16:59') at time zone 'UTC', last_confirmed_at = null
+          where id = $1`,
+        [at1659],
+      );
+      await owner.query(
+        `update listings set price_set_at = (${day} + time '17:00') at time zone 'UTC', last_confirmed_at = null
+          where id = $1`,
+        [at1700],
+      );
+      await owner.query(
+        `update listings set standard_status = 'Pending', price_set_at = null, last_confirmed_at = null
+          where id = $1`,
+        [notActive],
+      );
+    } finally {
+      await owner.query("alter table listings enable trigger listings_price_set_at");
+    }
+    // Pinned: two units to call (both marks empty; 23:59 in Vietnam ten days ago), not the one of 00:00 nine days ago,
+    // not the one no longer on offer.
+    const PINNED = 2;
+    const ids = await openWide(page, w);
+    const { held, due } = await lineCounts(page);
+    expect(due, "hang-tuoi-khop-khung: lệch số đếm của khung").toBe(ids.length);
+    expect(ids.length, "hang-tuoi-khop-khung: số dòng khác số ghim").toBe(PINNED);
+    expect(new Set(ids)).toEqual(new Set([none, at1659]));
+    expect(held, "hang-tuoi-khop-khung: N đếm căn không đang chào").toBe(mine.length - 1);
+  });
+
+  test("hang-tuoi-nam-loi-ghi: five saves in a row move N and M as the rule says, with no reload", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "nam-loi");
+    await keepAtLeast(w, 5);
+    const ids = await openWide(page, w);
+    expect(ids.length, "P có ít nhất năm căn nên gọi").toBeGreaterThanOrEqual(5);
+    await page.evaluate(() => ((window as unknown as { __same?: boolean }).__same = true));
+    const seen = [await lineCounts(page)];
+    const paths: Path[] = ["lower", "keep", "deposit", "sold-here", "sold-elsewhere"];
+    for (const [i, path] of paths.entries()) {
+      const id = ids[i]!;
+      const before = await rowOf(id);
+      await openPanel(page, id);
+      await choose(page, path, before);
+      await save(page);
+      await expect(panel(page)).toHaveCount(0);
+      await expect(shown(page, id)).toHaveCount(0);
+      seen.push(await lineCounts(page));
+    }
+    const [a] = seen as [{ held: number; due: number }];
+    expect(seen, "hang-tuoi-nam-loi-ghi: chuỗi dòng kết quả").toEqual([
+      a,
+      { held: a.held, due: a.due - 1 },
+      { held: a.held, due: a.due - 2 },
+      { held: a.held - 1, due: a.due - 3 },
+      { held: a.held - 2, due: a.due - 4 },
+      { held: a.held - 3, due: a.due - 5 },
+    ]);
+    expect(
+      await page.evaluate(() => (window as unknown as { __same?: boolean }).__same),
+      "hang-tuoi-nam-loi-ghi: trang tải lại",
+    ).toBe(true);
+  });
+
+  /** A second list agent B of P's company, keeping one of P's units, still due. */
+  async function withB(
+    w: World,
+    info: TestInfo,
+  ): Promise<{ id: string; email: string; listing: string }> {
+    const email = `hn-b-${info.project.name}-${Date.now()}@example.test`;
+    const id = (
+      await owner.query<{ id: string }>(
+        "insert into identity.users (email, name) values ($1, '[Tên] B') returning id",
+        [email],
+      )
+    ).rows[0]!.id;
+    await owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên] B', '{ListAgent}')",
+      [w.company, id],
+    );
+    const listing = (
+      await owner.query<{ id: string }>(
+        `update listings set list_agent_user_id = $3
+          where id = (select id from listings where company_id = $1 and list_agent_user_id = $2
+                        and standard_status = 'Active' order by id limit 1)
+          returning id`,
+        [w.company, w.agent.id, id],
+      )
+    ).rows[0]!.id;
+    return { id, email, listing };
+  }
+
+  test("pham-vi-chi-nguoi-phien: B's id in the address and in the body does not change whose list A sees", async ({
+    page,
+  }, info) => {
+    const w = await world(info, "pham-vi");
+    const b = await withB(w, info);
+    const mine = await openWide(page, w);
+    expect(mine, "pham-vi: căn của B nằm trong danh sách của A").not.toContain(b.listing);
+
+    // The answer itself, before any screen draws it: the same request with and without B's id. B's unit may be named
+    // elsewhere in the page (the frame reads the company's inventory for its search); the parameters must not add one
+    // mention of it, nor a card. Both bodies are kept, with the lines that name B's unit.
+    const params = `holder=${b.id}&listAgent=${b.id}&listAgentKey=${b.id}&user=${b.id}&userId=${b.id}&as=${b.id}`;
+    const plain = await (await page.request.post("/", { data: {} })).text();
+    const asked = await (
+      await page.request.post(`/?${params}`, {
+        data: { holder: b.id, listAgentKey: b.id, userId: b.id },
+      })
+    ).text();
+    const dir = join(".acceptance-runs/hom-nay", `pham-vi-${info.project.name}-${Date.now()}`);
+    mkdirSync(dir, { recursive: true });
+    const named = (html: string) =>
+      html
+        .split("\n")
+        .flatMap((l, n) =>
+          l.includes(b.listing) ? [`${n + 1}:${l.split(b.listing).length - 1}`] : [],
+        )
+        .join(" ");
+    writeFileSync(join(dir, "khong-tham-so.html"), plain);
+    writeFileSync(join(dir, "co-tham-so.html"), asked);
+    writeFileSync(
+      join(dir, "dong-ma-b.txt"),
+      `mã căn của B: ${b.listing}\nkhong-tham-so.html dòng:lần ${named(plain)}\nco-tham-so.html dòng:lần ${named(asked)}\n`,
+    );
+    info.annotations.push({ type: "pham-vi", description: dir });
+    const times = (html: string) => html.split(b.listing).length - 1;
+    expect(
+      plain.includes(`data-listing="${mine[0]}"`),
+      "pham-vi: câu trả lời không vẽ danh sách",
+    ).toBe(true);
+    expect(times(asked), "pham-vi-chi-nguoi-phien: tham số đổi được phạm vi (vi sai)").toBe(
+      times(plain),
+    );
+    expect(
+      asked.includes(`data-listing="${b.listing}"`),
+      "pham-vi-chi-nguoi-phien: tham số đổi được phạm vi (thân)",
+    ).toBe(false);
+
+    // The address, in the browser: the cards on screen.
+    for (const key of ["holder", "listAgent", "listAgentKey", "user", "userId", "viewer", "as"]) {
+      await page.goto(`/?${key}=${b.id}`);
+      await expect(
+        list(page)
+          .getByRole("button", { name: /^Ghi cuộc gọi · / })
+          .first(),
+      ).toBeVisible();
+      const ids = await cards(page)
+        .filter({ visible: true })
+        .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["listing"] ?? ""));
+      expect(new Set(ids), `pham-vi-chi-nguoi-phien: tham số đổi được phạm vi (?${key}=)`).toEqual(
+        new Set(mine),
+      );
+    }
+  });
+
+  test("pham-vi-doi-chung-b: B's own session sees the unit B keeps", async ({ browser }, info) => {
+    const w = await world(info, "doi-chung-b");
+    const b = await withB(w, info);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      const ids = await openWide(page, { company: w.company, agent: { id: b.id, email: b.email } });
+      expect(ids, "pham-vi-doi-chung-b: B không thấy căn của mình").toEqual([b.listing]);
+    } finally {
+      await context.close();
     }
   });
 });
