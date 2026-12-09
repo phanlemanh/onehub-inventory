@@ -312,7 +312,7 @@ feature_loop:
     - executors.script.check
     - executors.script.build
     - executors.script.e2e
-  model_evals: ["upgrade-design-assembly-0-7-1/E14"]
+  model_evals: ["upgrade-design-assembly-0-7-1/E14", "cot-thu-hai-chi-noi-chon/E5"]   # E5 of IA-3 runs after every other command, so the E11 capture never writes into _acceptance/ while its guard watches (owner, 2026-12-09: «lối E5: A»)
   repin_budget_min: 140     # a re-pin lane that runs past 140 minutes stops and says «vượt trần»; the longest good lane measured 120 (owner, 2026-11-30: «Mở và dọn»)
   repin_ci_blank_env: [ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL]   # suites run with the variables this machine has and CI does not set empty, as on CI; no test reads them today (owner, 2026-11-30: «Mở và dọn»)
 dev_server:
