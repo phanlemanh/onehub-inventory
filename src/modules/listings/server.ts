@@ -11,6 +11,9 @@ import {
 } from "@/modules/identity/server";
 
 import type { InventoryData } from "./inventory-data";
+import { currentSession } from "@/modules/identity/server";
+import type { Role } from "@/generated/ontology";
+import { noReveals, readToday, type RevealsReader, type TodayData } from "./today-read";
 import { readInventory } from "./inventory-read";
 import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
@@ -238,3 +241,51 @@ export async function mySavedView(id: string): Promise<SavedView | null> {
 
 // Row 10: statements that load a company's listings, run by the table owner (development machine, tests).
 export { listingLoadStatements, type Statement as ListingStatement } from "./load-sql";
+
+// Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
+export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";
+
+/** What the Today read gives a screen: the list, a person who is not a list agent, or why there is none to show. */
+export type MyToday =
+  | { kind: "ready"; data: TodayData }
+  | { kind: "not-list-agent" }
+  | { kind: "signed-out" }
+  | { kind: "forbidden" }
+  | { kind: "unreadable" };
+
+/**
+ * The signed-in list agent's Today (row 14), through the shared door with viewListings and withCompany. A person without
+ * the ListAgent role gets «not-list-agent» and nothing is read; never a throw, so the screen shows its error state.
+ */
+export async function myToday(): Promise<MyToday> {
+  try {
+    const roles = (await currentSession())?.roles ?? [];
+    return await todayThrough(await sessionDoor("viewListings"), withCompany, roles, new Date());
+  } catch (err) {
+    console.error("[hom-nay] không đọc được:", err instanceof Error ? err.message : "không rõ");
+    return { kind: "unreadable" };
+  }
+}
+
+/** The Today read through a door already opened with viewListings; the database tests call it directly. */
+export async function todayThrough(
+  door: OpenedDoor | DoorError,
+  run: typeof withCompany,
+  roles: readonly Role[],
+  now: Date,
+  revealsOf: RevealsReader = noReveals,
+): Promise<MyToday> {
+  try {
+    if (door === "server-error") return { kind: "unreadable" };
+    if (door === "unauthenticated") return { kind: "signed-out" };
+    if (door === "forbidden") return { kind: "forbidden" };
+    if (!roles.includes("ListAgent")) return { kind: "not-list-agent" };
+    const data = await run(door.pool, door.ctx, (c) =>
+      readToday(c, door.ctx.userId, now, revealsOf),
+    );
+    return { kind: "ready", data };
+  } catch (err) {
+    console.error("[hom-nay] không đọc được:", err instanceof Error ? err.message : "không rõ");
+    return { kind: "unreadable" };
+  }
+}

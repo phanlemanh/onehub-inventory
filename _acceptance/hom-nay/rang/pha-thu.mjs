@@ -81,7 +81,7 @@ const BAI = [
     tep: READ,
     tu: "return { queue: todayQueue(current, holders, vnDay(now), { reveals }) };",
     thanh:
-      'const owners = (await c.query("select full_name, phones from contacts")).rows;\n' +
+      'const owners = (await c.query("select full_name, phone_tail from contacts")).rows;\n' +
       "  return { queue: todayQueue(current, holders, vnDay(now), { reveals }), owners } as TodayData;",
     nhom: "db",
     ca: "dau-khong-mang-so",
