@@ -108,11 +108,14 @@ describe("design/ia.md naming rules", () => {
   it("T-3: every screen under /settings names the entry in its head", () => {
     const settings = register().filter((s) => s.route.startsWith(`${SETTINGS_ROUTE}/`));
     expect(settings.map((s) => s.id).sort()).toEqual([
+      // Row 19a: the permission table and the admin log, two places of the company's group (planned until S3).
+      "admin-log",
       "appearance",
       "company-layer",
       "members",
       "my-companies",
       "profile",
+      "roles",
     ]);
     checkHeadsOfPlaces(register());
   });

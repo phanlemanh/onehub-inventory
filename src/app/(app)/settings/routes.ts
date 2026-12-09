@@ -17,6 +17,12 @@ export const APPEARANCE_HREF = `${SETTINGS_ROUTE}/appearance`;
 /** The people of the company (row 9b), once at `/members`. */
 export const MEMBERS_HREF = `${SETTINGS_ROUTE}/members`;
 
+/** Which role may do which action, read only (row 19a). */
+export const ROLES_HREF = `${SETTINGS_ROUTE}/roles`;
+
+/** The company's admin log, read only (row 19a). */
+export const ADMIN_LOG_HREF = `${SETTINGS_ROUTE}/admin-log`;
+
 /** The address of one part of the company layer (row 7e), once `/company-layer?part=<part>`. */
 export function settingsPartHref(part: ShownPart): string {
   return `${SETTINGS_ROUTE}/${part}`;

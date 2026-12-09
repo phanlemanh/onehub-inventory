@@ -1,5 +1,36 @@
 // Generated from ontology/ by tools/ontology_codegen.py. Do not edit: run `make gen`.
 
+export type AdminEventKind = "member-invited" | "member-roles" | "config" | "phone-reveal";
+
+export type AdminEventPart = "fees" | "labels" | "fields" | "aliases" | "templates";
+
+export type AdminEventChange = "add" | "edit" | "retire" | "set";
+
+export type AdminEventRevealFrom = "unit-record" | "contacts";
+
+/** One line of a company's admin log: who did what, when — a person invited, a person's roles changed, a company setting changed, or a phone number revealed. Written by the database in the same transaction as the change, never by the application, and never changed or removed afterwards. It holds codes and ids only, never a phone number or a name (row 19a, decision 0016). Our own. */
+export interface AdminEvent {
+  id: number;
+  /** id of Company */
+  companyId: string;
+  /** ISO datetime */
+  at: string;
+  actor?: string;
+  actorRoles?: string;
+  kind: AdminEventKind;
+  subjectUser?: string;
+  rolesBefore?: string;
+  rolesAfter?: string;
+  part?: AdminEventPart;
+  change?: AdminEventChange;
+  item?: string;
+  revealFrom?: AdminEventRevealFrom;
+  /** id of Listing */
+  listingId?: string;
+  /** id of Contact */
+  contactId?: string;
+}
+
 export type AgreementKind = "catalog_source" | "listing_channel" | "lead_source" | "spreadsheet" | "company_partnership" | "company_api" | "ai_processing" | "catalog_confirmation";
 
 export type AgreementDirection = "inbound" | "outbound";
@@ -555,6 +586,12 @@ export interface InviteMemberInput {
 export interface ChangeMemberRolesInput {
 }
 
+export interface ViewPermissionTableInput {
+}
+
+export interface ViewAdminLogInput {
+}
+
 export interface ReadAgreementsInput {
 }
 
@@ -687,6 +724,10 @@ export interface ActionHandlers {
   inviteMember(input: InviteMemberInput, ctx: ActionContext): Promise<void>;
   /** Change the roles of a person of the company. */
   changeMemberRoles(input: ChangeMemberRolesInput, ctx: ActionContext): Promise<void>;
+  /** See which role may do which action, and at which scope, read from this permission table itself. */
+  viewPermissionTable(input: ViewPermissionTableInput, ctx: ActionContext): Promise<void>;
+  /** Read the company's admin log — invites, role changes, configuration changes and phone reveals. */
+  viewAdminLog(input: ViewAdminLogInput, ctx: ActionContext): Promise<void>;
   /** See the connection agreements of the company. */
   readAgreements(input: ReadAgreementsInput, ctx: ActionContext): Promise<void>;
   /** Add a connection agreement or change one. */
@@ -918,6 +959,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PUT /api/v1/members/[id]/roles"],
       db: ["function app.member_set_roles(uuid, text[])"],
+    },
+  },
+  {
+    name: "viewPermissionTable",
+    description: "See which role may do which action, and at which scope, read from this permission table itself.",
+    entity: "Member",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/permissions"],
+      db: [],
+    },
+  },
+  {
+    name: "viewAdminLog",
+    description: "Read the company's admin log — invites, role changes, configuration changes and phone reveals.",
+    entity: "AdminEvent",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/admin-log"],
+      db: ["table admin_events select", "function app.admin_log_people(uuid[])"],
     },
   },
   {
