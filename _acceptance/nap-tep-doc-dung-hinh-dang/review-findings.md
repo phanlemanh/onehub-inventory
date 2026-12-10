@@ -1,28 +1,35 @@
-# Review findings: nap-tep-doc-dung-hinh-dang (round 2)
+# Review findings: nap-tep-doc-dung-hinh-dang (round 3)
 
 ## Trong hợp đồng
 
-(không có finding nào map được vào AC trong round này)
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **A failing design check (E7) was turned green by exempting the new file from the multi-step template, without the owner's acceptance the earlier exemptions had**
+- **Assertion âm-tính-một-mình (hình dạng 4): E7 xanh vì không đo tệp nào, không có đối chứng dương**
+  Người dùng thấy gì: Một phép kiểm về việc màn Nạp tệp có đi đúng khuôn của các màn nhiều bước có thể báo xanh dù thực tế nó không xét màn nào. Nếu sau này màn này đi lệch khuôn, phép kiểm đó sẽ không báo.
+  Căn cứ: Màn Nạp tệp vẫn đọc và hiển thị đúng như các tiêu chí đã chấm, người dùng không mất dữ liệu hay thấy lỗi; chỉ là một lớp canh giữ thêm về kiểu dáng đang yếu, có thể ghi nhận và bổ sung sau với chi phí thấp.
+  file: `_acceptance/nap-tep-doc-dung-hinh-dang/khuon-cham.json`
+  severity: high
+  Đề xuất: known-limits
+
+- **A failing design check (E7) was turned green by exempting the new file from the multi-step template, without the owner's acceptance the earlier exemptions had (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy khác biệt nào trên màn Nạp tệp. Chỉ là một khối trên màn được miễn khỏi khuôn thiết kế chung mà chủ kho chưa tự nói đồng ý, nên về sau các màn có thể lệch nhau về cách trình bày.
   Căn cứ: Hậu quả nhẹ, không mất dữ liệu và người dùng không gặp lỗi; chỉ cần ghi lại để chủ kho xác nhận hoặc đảo khi tiện, sửa sau vẫn rẻ.
   file: `design/patterns/luong-nhieu-buoc.md`
   severity: medium
   Đề xuất: known-limits
 
-- **E9's red control never runs the server with the rule off, so it cannot fail**
+- **E9's red control never runs the server with the rule off, so it cannot fail (r2)**
   Người dùng thấy gì: Phép thử bảo vệ việc giữ nguyên ô lỗi công thức chưa chắc bắt được lỗi nếu sau này ô lỗi ở cột ghi chú bị đưa nhầm thành chữ trong tin. Hiện tại người dùng vẫn thấy ô lỗi được giữ đúng.
   Căn cứ: Chỉ làm giảm độ tin cậy của phép thử chứ chưa có dữ liệu sai hay mất; nếu hỏng sau này thì người dùng thấy chữ lỗi trong tin và tự sửa được, còn bổ sung phép thử sau không đắt.
   file: `tests/db/nhap-excel.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 3 (asserts a string is present when the promise is a relation): E8 checks the stored sheet name only by echoing a literal and cannot go red**
+- **Shape 3 (asserts a string is present when the promise is a relation): E8 checks the stored sheet name only by echoing a literal and cannot go red (r2)**
   Người dùng thấy gì: Phép thử xác nhận lần nhập ghi đúng tên trang người đã chọn thực ra chỉ kiểm lại chữ do chính nó gửi đi. Nếu sau này tên trang ghi sai thì phép thử có thể không báo, còn hiện nay chưa thấy lỗi nào ở người dùng.
   Căn cứ: Mã ghi tên trang đã có từ trước và chưa thấy sai, nên người dùng chưa mất gì; nếu có sai thì chỉ là nhãn tên trang trong lịch sử nhập, xem lại và sửa được, và viết lại phép thử cho đúng không tốn nhiều.
   file: `tests/db/nhap-excel.db.test.ts`
@@ -43,14 +50,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **paths của E2 và E6 thiếu read-from-file.tsx, tệp dựng chính khối được chấm (r1 · tệp đã đổi)**
+- **paths của E2 và E6 thiếu read-from-file.tsx, tệp dựng chính khối được chấm (r1)**
   Người dùng thấy gì: Kết quả chấm có thể không bị đánh dấu cũ khi khối Đọc từ tệp được sửa. Người dùng cuối không bị ảnh hưởng.
   Căn cứ: Chỉ làm lưới kiểm kém nhạy, sửa một dòng cấu hình và không động đến sản phẩm.
   file: `_acceptance/nap-tep-doc-dung-hinh-dang/evals.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **E6 đọc ảnh doc-tu-tep-1440-sang.png và doc-tu-tep-1024-toi.png, nhưng hai ảnh này chưa được commit ở HEAD (r1 · tệp đã đổi)**
+- **E6 đọc ảnh doc-tu-tep-1440-sang.png và doc-tu-tep-1024-toi.png, nhưng hai ảnh này chưa được commit ở HEAD (r1)**
   Người dùng thấy gì: Ảnh bằng chứng chưa được lưu vào kho nên lần chấm trên bản đã đẩy có thể thiếu ảnh. Người dùng cuối không thấy.
   Căn cứ: Chỉ cần commit ảnh trước khi chấm, không mất dữ liệu người dùng.
   file: `_acceptance/nap-tep-doc-dung-hinh-dang/evals.yaml`

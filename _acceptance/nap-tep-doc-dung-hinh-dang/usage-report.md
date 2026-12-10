@@ -72,3 +72,32 @@ wall: 1969s
 - **claude-opus-5-5**: 3 agent · 34 calls · out 22,988 · in 72 · cache_read 1,232,900 · cache_create 155,264
 - **claude-haiku-5-5**: 8 agent · 32 calls · out 21,381 · in 64 · cache_read 671,462 · cache_create 214,146
 - **claude-sonnet-5-5**: 4 agent · 11 calls · out 14,151 · in 22 · cache_read 239,568 · cache_create 140,395
+### S4 round 3 — wf_49f5f126-3ae (10 agent, 27,824 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 17 | 5,708 | 34 | 520,416 | 1617 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 4,788 | 4 | 38,703 | 31 |
+| review:bugs | claude-opus-5-5 | 10 | 4,666 | 22 | 288,217 | 48 |
+| review:measurement | claude-opus-5-5 | 5 | 4,113 | 10 | 122,927 | 39 |
+| review:conventions | claude-opus-5-5 | 11 | 3,909 | 22 | 329,546 | 40 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,637 | 4 | 22,973 | 203 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,142 | 4 | 22,977 | 11 |
+| triage | claude-sonnet-5-5 | 2 | 845 | 4 | 20,744 | 8 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 680 | 4 | 23,070 | 6 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 336 | 4 | 18,269 | 5 |
+
+
+wall: 1881s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 4 | 9,167 | 589,436 | 1836 | 19:09:56 | 19:40:32 |
+| review | 3 | 12,688 | 740,690 | 49 | 19:09:56 | 19:10:45 |
+| triage | 1 | 845 | 20,744 | 8 | 19:40:32 | 19:40:41 |
+| capture | 1 | 336 | 18,269 | 5 | 19:40:41 | 19:40:45 |
+| synthesize | 1 | 4,788 | 38,703 | 31 | 19:40:46 | 19:41:17 |
+
+- **claude-haiku-5-5**: 4 agent · 23 calls · out 9,167 · in 46 · cache_read 589,436 · cache_create 123,010
+- **claude-sonnet-5-5**: 3 agent · 6 calls · out 5,969 · in 12 · cache_read 77,716 · cache_create 104,328
+- **claude-opus-5-5**: 3 agent · 26 calls · out 12,688 · in 54 · cache_read 740,690 · cache_create 116,514

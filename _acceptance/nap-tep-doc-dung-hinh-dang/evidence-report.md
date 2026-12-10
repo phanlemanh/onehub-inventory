@@ -1,30 +1,29 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-doc-dung-hinh-dang
-verdict: REJECT
+verdict: PASS
 failed_evals: []
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 73fe5d12a635de55b12d5302f0d8084b2267f37d
+verified_commit: fedf4fb4df2c52c4365bfac48fa9900e353f2677
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-doc-dung-hinh-dang
 
-Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lệnh suite không gắn eval nào (`DATABASE_URL= make e2e`) đã đỏ: một ca lọt kiểm tương phản màu ở bảng hàng của trang Inventory (ca `gui-link.spec.ts`, ngoài các trang của feature này). Chi tiết ở mục Evidence, khối lệnh suite.
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-8 | test | PASS |
+| E1 | AC-8 | test | PASS (mang từ vòng 2) |
 | E2 | AC-5 | test | PASS (mang từ vòng 1) |
-| E3 | AC-7 | test | PASS |
-| E4 | AC-7 | script | PASS |
+| E3 | AC-7 | test | PASS (mang từ vòng 2) |
+| E4 | AC-7 | script | PASS (mang từ vòng 2) |
 | E5 | AC-1 | script | PASS (mang từ vòng 1) |
 | E6 | AC-1 | ui-check | PASS (mang từ vòng 1) |
 | E7 | AC-5 | script | PASS |
-| E8 | AC-2 | script | PASS |
-| E9 | AC-8 | script | PASS |
+| E8 | AC-2 | script | PASS (mang từ vòng 2) |
+| E9 | AC-8 | script | PASS (mang từ vòng 2) |
 
 ## Evidence
 
@@ -34,13 +33,14 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:55:50Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E1
-    runs: 1, passes: 1
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-nap-tep-doc-dung-hinh-dang-E2-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:36:54Z
   carried_from_round: 1
@@ -53,9 +53,9 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:55:50Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E3
-    runs: 1, passes: 1
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E4
   run_id: minted-nap-tep-doc-dung-hinh-dang-E4-r2
@@ -63,13 +63,14 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:55:50Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4
-    lệnh này phủ cả E4 và E8; runs: 1, passes: 1
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-nap-tep-doc-dung-hinh-dang-E5-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:36:54Z
   carried_from_round: 1
@@ -79,6 +80,7 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
 - eval: E6
   run_id: minted-nap-tep-doc-dung-hinh-dang-E6-r1
   exit_code: 0
+  baseline: n-a
   verifier: config:executors.design.ui_check
   verified_at: 2026-12-10T17:36:54Z
   carried_from_round: 1
@@ -88,16 +90,15 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
     step2 (1024 dark): same layout and texts, readable on dark; nothing overlaps. step3 (1440 light, sheet Đã bán T11 · 40 dòng chosen): sheet button highlighted, merge sentence names «Quỹ hàng», rows above header dimmed.
     step4 (preview step of o-loi.csv): the line "2 ô lỗi trong tệp — để trống, giữ chữ gốc" shows under the counters, empty Giá and DT cells carry a small dot, button reads "Áp 2 dòng · 3 ô giữ chữ gốc". All matches Expected.
   network_observed: n-a (driver)
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
-  run_id: minted-nap-tep-doc-dung-hinh-dang-E7-r2
+  run_id: minted-nap-tep-doc-dung-hinh-dang-E7-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-10T17:55:50Z
+  verified_at: 2026-12-10T19:09:48Z
   output: |
-    node "$R/scripts/design-floor-khuon.mjs" --kiem --root .
     2 tệp giao diện ngoài bản đồ
 
 - eval: E8
@@ -106,8 +107,9 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:55:50Z
+  carried_from_round: 2
   output: |
-    chạy chung lệnh với E4 (bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4)
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E9
   run_id: minted-nap-tep-doc-dung-hinh-dang-E9-r2
@@ -115,33 +117,26 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh
   verified_at: 2026-12-10T17:55:50Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E9
-    runs: 1, passes: 1
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-make_check-r2
+  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-10T17:55:50Z
+  verified_at: 2026-12-10T19:09:48Z
 
 - cmd: npm run build
-  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-build-r2
+  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-10T17:55:50Z
+  verified_at: 2026-12-10T19:09:48Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-DATABASE_URL_make_e2e-r2
-  exit_code: 2
-  verified_at: 2026-12-10T17:55:50Z
-  note: lệnh suite không gắn eval nào, nên không vào failed_evals. 1 ca đỏ, 2216 ca xanh, 2315 ca bỏ qua. Ca đỏ là `tests/e2e/gui-link.spec.ts:177` (gui-link · Inventory on the sample company · trang thai · bang hang, khổ 1440), do kiểm tương phản màu axe báo `button[data-button="true"]` ở nền sáng. Ca này nằm ngoài các trang của feature Nạp tệp; cần người xem có phải hồi quy do nhánh này gây ra hay đã đỏ sẵn trên main.
-  output: |
-    expect(found).toEqual({}) at tests/e2e/gui-link.spec.ts:352
-    "inventory-open light": ["color-contrast: button[data-button=\"true\"]"]
-    1 failed, 2315 skipped, 2216 passed (27.4m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+  run_id: minted-nap-tep-doc-dung-hinh-dang-SUITE-DATABASE_URL_make_e2e-r3
+  exit_code: 0
+  verified_at: 2026-12-10T19:09:48Z
 
 ## Known limits
 
@@ -149,16 +144,11 @@ Round 2. Tất cả chín eval đều đạt. Verdict là REJECT vì một lện
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh bộ kiểm chứ không phải feature; nên viết lại cho kiểm hành vi mới hoặc xác nhận là chốt hồi quy có chủ ý):
+carried tu round 2 — baseline khong do lai round nay.
 
-- E7 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): xanh cả hai phía.
+Eval khong phan biet (xanh ca tren HEAD lan baseline round 2, chung minh harness chu khong phai feature; nen viet lai de assert hanh vi moi hoac xac nhan la regression-guard co chu y): E7.
 
-Baseline không đo:
-
-- bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d0d53c61bf922dab978f232c1d8f670bd5fb808f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d0d53c61bf922dab978f232c1d8f670bd5fb808f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d0d53c61bf922dab978f232c1d8f670bd5fb808f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d0d53c61bf922dab978f232c1d8f670bd5fb808f — eval moi, chay tren code cu khong phan biet gi
+Lenh suite xanh o ca hai phia la regression-guard binh thuong, khong liet ke.
 
 ## Variance
 
@@ -166,5 +156,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E7 failed (khối Đọc từ tệp nằm ngoài khuôn nhiều bước). Returned to implementation.
-Round 2: chín eval đều đạt (E2, E5, E6 carry-forward từ round 1), nhưng lệnh suite `DATABASE_URL= make e2e` đỏ ở một ca kiểm tương phản màu của bảng hàng Inventory, không gắn eval nào. Verdict REJECT, trả về để xem ca đỏ.
+Round 1 (commit 2b7e5090): REJECT — E7 đỏ vì read-from-file.tsx lệch khuôn ImportWizard; E1–E6 xanh; ba lệnh suite không chạy (chuỗi suite mở sau eval). Bằng chứng ghi ở commit 11bac488.
+Round 2 (commit 73fe5d12): REJECT — chín eval xanh (E8, E9 mới thêm), nhưng `DATABASE_URL= make e2e` đỏ đúng một ca ngoài vùng NT-A: tests/e2e/gui-link.spec.ts:177 «gui-link · Inventory on the sample company › trang thai · bang hang», khổ 1440, axe color-contrast trên `button[data-button="true"]` ở «inventory-open light» (1 đỏ, 2216 xanh, 27,4 phút). Chạy riêng ca ấy ba lần liền tại máy (--repeat-each=3) đều xanh; bài không bị sửa hay nới. Bằng chứng ghi ở commit fedf4fb4.
+Round 3: E7 va ba lenh suite chay lai tren commit fedf4fb4, xanh; E1 den E6, E8, E9 mang sang tu round truoc vi delta khong cham paths cua chung. Verdict PASS.
