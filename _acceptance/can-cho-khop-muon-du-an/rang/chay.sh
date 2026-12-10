@@ -19,7 +19,7 @@ vt() {
 }
 
 case "${1:-}" in
-  E1) vt "muon-du-an" 1 ;;
+  E1) vt "muon-du-an:" 1 ;;
   E2) vt "chua-khop-de-trong" 1 ;;
   E3) vt "giu-ma-va-toa|toa-trong-lay-danh-muc" 2 ;;
   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;

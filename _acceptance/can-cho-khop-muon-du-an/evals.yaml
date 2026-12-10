@@ -8,7 +8,7 @@ evals:
     executor: test
     cmd: bash _acceptance/can-cho-khop-muon-du-an/rang/chay.sh E1
     paths: ["src/modules/listings/inventory-read.ts", "tests/db/can-cho-khop-muon-du-an.db.test.ts", "_acceptance/can-cho-khop-muon-du-an/rang/chay.sh"]
-    expected: "exit 0; dòng 'chay.sh: 1 passed case(s) named «muon-du-an»'; ca 'muon-du-an' xanh: tên dự án và phân khu của căn danh mục đích khác rỗng, căn chờ SA5-99.99 đã khớp mang đúng hai tên ấy"
+    expected: "exit 0; dòng 'chay.sh: 1 passed case(s) named «muon-du-an:»'; ca 'muon-du-an' xanh: tên dự án và phân khu của căn danh mục đích khác rỗng, căn chờ SA5-99.99 đã khớp mang đúng hai tên ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
