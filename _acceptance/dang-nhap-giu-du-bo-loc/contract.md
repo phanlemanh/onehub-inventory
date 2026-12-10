@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/dang-nhap-giu-du-bo-loc/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-10
@@ -76,3 +76,5 @@ giá trị lặp viết bằng chữ Việt cũ, vì vòng sửa chính vòng l�
   chỗ dựng địa chỉ bằng `first()` trong `src/app/(app)/inventory/page.tsx`, ghi số và commit của `main` vào sổ. Khác ba
   lối đã kể thì quay lại Cổng Phạm vi trước khi viết mã. Hai nhật ký chiều đỏ lấy trên `page.tsx` của `main` sau #249.
 - Đường nền hạ tầng chưa đo lúc soạn: dãy C giữ khoá `s4`. Đo khi khoá trống, trước S3.
+- Ngoài-1 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Bài kiểm tra trình duyệt có thể không phát hiện nếu sau này trang làm rơi mất một nơi lọc ngay sau khi đăng nhập xong. Hôm nay sản phẩm vẫn giữ đủ bộ lọc; rủi ro là một lỗi tương lai lọt qua mà không ai biết. — `tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts`
+- Ngoài-4 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Ở màn hình nhỏ, bài kiểm tra chỉ so địa chỉ chứ không đọc số dòng và dải lọc trên lưới. Một lỗi chỉ hiện ở màn hình nhỏ có thể lọt qua. — `tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts`
