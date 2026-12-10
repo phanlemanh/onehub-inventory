@@ -66,6 +66,7 @@ import {
 import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
+import { ViewsButton } from "./views-button";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
@@ -73,6 +74,7 @@ import { useListingCellEdit } from "./use-listing-cell-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import type { GeoNode } from "./geo-tree";
+import { StatusStrip, focusChip, litStatus } from "./status-strip";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
 import { useFilterAddress } from "./use-filter-address";
@@ -156,8 +158,8 @@ export function InventoryGrid({
   addressFilters?: readonly string[];
   /** Said once when the page opens: the address named a listing that is not among the rows (a stale link, row 3f). */
   staleLinkNote?: string;
-  /** The person's saved views (row 2c); null when their roles cannot save one. */
-  savedViews?: readonly SavedView[] | null;
+  /** The person's saved views (row 2c); null when their roles cannot save one, "unreadable" when they could not be read. */
+  savedViews?: readonly SavedView[] | "unreadable" | null;
   /** The saved view the address opens; the grid opens with its arrangement. */
   openView?: SavedView | null;
   /** Words of the saved views, from the label table (needed with `savedViews`). */
@@ -282,7 +284,14 @@ export function InventoryGrid({
     [columns],
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
-  const geo = useGeoPlace({ tree: geoTree, rows, columns, view, active: !openView });
+  const geo = useGeoPlace({
+    tree: geoTree,
+    rows,
+    columns,
+    view,
+    active: !openView,
+    openId: openView?.id ?? null,
+  });
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
   const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
@@ -520,6 +529,16 @@ export function InventoryGrid({
             emptyWhy={emptyWhy}
             initialFilters={initialFilters}
             initialView={geo.view ?? saved}
+            // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
+            lead={
+              <StatusStrip
+                lit={litStatus(view?.filters ?? initialFilters ?? {})}
+                onPick={(status) => {
+                  geo.pickStatus(status);
+                  focusChip(status);
+                }}
+              />
+            }
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
             unappliedFromAddress={
@@ -538,13 +557,22 @@ export function InventoryGrid({
                 ? {
                     allowed: true,
                     node: (
-                      <SaveViewButtons
-                        current={view}
-                        open={openView ?? null}
-                        changed={changed}
-                        taken={savedViews.map((v) => v.name)}
-                        copy={copy}
-                      />
+                      <>
+                        {/* Row IA-3: the saved views left the second column for this button. */}
+                        <ViewsButton
+                          views={savedViews}
+                          open={openView ?? null}
+                          changed={changed}
+                          labels={copy.labels}
+                        />
+                        <SaveViewButtons
+                          current={view}
+                          open={openView ?? null}
+                          changed={changed}
+                          taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
+                          copy={copy}
+                        />
+                      </>
                     ),
                   }
                 : undefined

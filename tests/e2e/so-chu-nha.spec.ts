@@ -248,6 +248,7 @@ test.describe("so-chu-nha", () => {
       const name = (await lines(page).first().locator("span").first().textContent())!.trim();
       await expect(part(page).getByRole("button", { name: C.moreOn(name) })).toBeVisible();
       const axe = async (state: string) => {
+        await dungYen(page);
         const r = await new AxeBuilder({ page }).include('[data-slot="record-owner"]').analyze();
         expect(
           r.violations.map((v) => v.id),

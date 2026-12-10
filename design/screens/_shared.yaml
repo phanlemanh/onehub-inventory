@@ -47,7 +47,8 @@ keys:
   shows: hien
   frame: khung
 khung:
-  nut: [editView, removeView]
+  # Row IA-3: the saved views left the second column for the inventory's «Góc nhìn» button (editView, removeView).
+  nut: []
   nut_chung: [Tìm (⌘K), Đổi sàn, Đăng xuất]
   hien: [SavedView, Listing, Unit]
 # screens: one file per screen beside this one, each named after the screen's id
