@@ -5,7 +5,7 @@ slug: sua-sau-gop-19a
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-10
 design_doc: docs/superpowers/specs/2026-12-10-sua-sau-gop-19a-design.md
@@ -65,6 +65,7 @@ coverage-scan» trong `decisions.jsonl`.
 
 - Đường đo: hàng không đi từ Cổng Đáng (không `opportunity.md`) — không bảng ngưỡng.
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
-  - Ngoài-2: Phép kiểm diff của bài chưa chặn mọi kiểu sửa lạ trong bài Cài đặt; bản này đúng như đã duyệt.
-  - Ngoài-3: Phép kiểm chỉ đếm số khẳng định chứ không đối chiếu từng khẳng định, nên đổi một lấy một có thể lọt.
-  - Ngoài-4: Phép kiểm chỉ dò vài kiểu đổi quen ở bài quyền, chưa có danh sách trắng viết trước.
+  - Ngoài-1: Công cụ chạy ba phép đo cơ sở dữ liệu có công tắc chỉ in lệnh; ai bật công tắc ấy thì ba phép đo báo đạt mà không chạy bài. Hàng quet-lai-lop-bai-do-tren-main gỡ công tắc.
+  - Ngoài-3: Phép kiểm diff của bài chưa chặn mọi kiểu sửa lạ trong bài Cài đặt; bản này đúng như đã duyệt.
+  - Ngoài-4: Phép kiểm chỉ đếm số khẳng định chứ không đối chiếu từng khẳng định, nên đổi một lấy một có thể lọt.
+  - Ngoài-5: Phép kiểm chỉ dò vài kiểu đổi quen ở bài quyền, chưa có danh sách trắng viết trước.

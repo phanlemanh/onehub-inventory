@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: sua-sau-gop-19a
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: db8a8f39b9aa9b8fe3e982e89b0d7f006638c2cb
-human_signoff:
+human_signoff: Manh Phan 2026-12-10
 ---
 
 # Evidence Report: sua-sau-gop-19a
@@ -116,7 +116,7 @@ Vòng 2. Mọi eval máy đạt. E6 (judgment) chờ người quyết ở Cổng
     - domain-correctness: PASS — Trang nêu đủ bốn ý. Gốc chung là các ô e2e-db-phan và cach-ly-bai-db bị bỏ qua khi PR còn nháp (#256). Ngoại lệ «sửa migration đã commit» đi kèm lời chủ kho ngày 10/12 «Mở dãy I». Chủ kho tự áp bản vá vì móc của kho chặn máy. 032 không lên bản chính thức trước bản sửa lỗi chép vai, và trang nêu `bang-quyen-toan-san-360` làm ví dụ cho nơi bản sửa ấy có thể nằm.
     - operational-feasibility: PASS — Trang nêu gốc chung (các ô CI Postgres «e2e-db-phan» và «cach-ly-bai-db» bị bỏ qua khi PR còn nháp, #256 gộp trên kết quả ấy). Trang ghi ngoại lệ «sửa migration đã commit» kèm lời chủ kho 10/12 «Mở dãy I», và ghi chủ kho tự áp bản vá vì móc của kho chặn máy. Trang cũng ghi 032 không được lên bản chính thức trước bản sửa lỗi chép vai, ví dụ `bang-quyen-toan-san-360`. Cả bốn ý đều có mặt, nhưng điều kiện thứ tự chỉ nêu «ví dụ» hàng đó, không khẳng định cứng.
     - spec-alignment: PASS — Trang nêu đủ bốn ý. Gốc chung là các ô `e2e-db-phan` và `cach-ly-bai-db` bị bỏ qua khi PR còn là nháp, và #256 được gộp trên kết quả ấy. Trang ghi ngoại lệ «migration đã commit không sửa» kèm lời chủ kho 10/12 «Mở dãy I». Trang ghi chủ kho tự áp bản vá vì móc của kho chặn máy sửa migration đã commit. Trang ghi 032 không được lên bản chính thức trước bản sửa lỗi chép vai, ví dụ hàng `bang-quyen-toan-san-360`.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-10 — Đạt
 
 ## Known limits
 
