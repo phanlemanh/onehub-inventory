@@ -58,5 +58,14 @@
     "ban_giao_pct": 90,
     "cho_ban_giao_phut": 20,
     "cho_dat_lai_phut": 45
+  },
+  "ghim_lai_chi_dau_hang_gop": true,
+  "may_phu": {
+    "ten": "Mini M6",
+    "ssh": "mini",
+    "kho": "/Users/manh-macmini/dev/onehub-inventory",
+    "thu_muc_worktree": "~/dev/worktrees.noindex",
+    "lenh_chuan_bi": "make setup",
+    "chet_phut": 15
   }
 }
