@@ -16,6 +16,8 @@ ngoai_le:
     ly_do: "Hộp xem trước khi dán vào dòng trống của Bảng hàng (hàng 12b) — một hộp thoại một lần áp mở trên lưới, không có thanh bước; nó gọi lại phép đọc và lần nhập của ImportWizard chứ không phải một màn nhiều bước."
   - tep: src/modules/imports/ui/paste-add-provider.tsx
     ly_do: "Lớp context bọc quanh lưới Bảng hàng để dòng trống mở hộp dán (hàng 12b) — không vẽ màn nào, chỉ giữ khối dán đang xem."
+  - tep: src/modules/imports/ui/read-from-file.tsx
+    ly_do: "Khối «Đọc từ tệp» (hàng NT-A) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: nút trang, nút gộp, bản xem nhanh mười dòng; không có thanh bước, tiêu đề hay chân bước riêng, nên nó không phải một màn nhiều bước."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 
