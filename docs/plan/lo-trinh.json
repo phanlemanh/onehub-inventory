@@ -2776,6 +2776,30 @@
         "db/migrations/**"
       ],
       "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
+    },
+    {
+      "ma": "3i",
+      "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Trả lời hẹn treo của hàng 3h: Cổng Phạm vi 3h (Hỏi-9, 2026-11-27) hoãn ba cột này tới hàng «Bảng hàng đủ cột», nhưng lộ trình chưa từng có hàng tên ấy. Chủ kho 2026-12-10 tại phiên dãy P, khi thấy Bảng hàng thiếu Dự án và Loại hình: «Đồng ý, mở hàng ấy sau NT-D»; tại phiên giám sát cùng ngày: «Đưa hàng «Bảng hàng đủ cột» vào lộ trình». Giá trị đã có sẵn: từ hàng 3h tin rao giữ Loại hình, Tầng, Hướng làm giá trị riêng, và lần nạp tệp ghi chúng với nguồn «nhập từ tệp»; hôm nay chúng chỉ hiện trong chi tiết căn",
+      "hang": "T3",
+      "dung_tren": [
+        "3h",
+        "NT-D"
+      ],
+      "slug": "bang-hang-du-cot",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Bảng hàng có ba cột Loại hình, Tầng, Hướng đọc giá trị riêng của tin rao; ô khác Danh bạ có dấu như các ô của hàng 3h; sửa nhanh trên ô ở máy tính và trong chi tiết căn ở mọi cỡ màn theo luật chỗ sửa 2026-11-17; không thêm số đếm ở cột thứ hai",
+      "nhom": "bang-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/listings/**",
+        "src/app/(app)/inventory/**",
+        "design/patterns/luoi.md",
+        "ontology/labels.yaml",
+        "tests/**"
+      ],
+      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
     }
   ],
   "chan_troi": [
