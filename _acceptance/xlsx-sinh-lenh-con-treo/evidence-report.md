@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: a5e6fe5a336bb32753503e2284e7fd12cb54b75c
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-10
 ---
 
 # Evidence Report: xlsx-sinh-lenh-con-treo

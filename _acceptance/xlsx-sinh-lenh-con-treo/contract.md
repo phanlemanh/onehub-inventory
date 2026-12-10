@@ -5,7 +5,7 @@ slug: xlsx-sinh-lenh-con-treo
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-10
 design_doc: _acceptance/xlsx-sinh-lenh-con-treo/design.md
@@ -62,6 +62,12 @@ Bỏ quét bằng morphological-scan (sổ `descope` «bỏ coverage-scan»). Kh
 - Đổi thư viện nén, hay nén trong cùng tiến trình.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-2: khi không ghi được tệp tạm (ví dụ đĩa đầy), lỗi của bài kiểm nói nhầm là lệnh con bị ngắt; nguyên nhân thật vẫn in ở phần sau.
+  - Ngoài-3: khi bước chấm E5 đỏ vì không đọc được báo cáo, một thư mục nhỏ trong vùng chạy thử bị bỏ lại trên máy chấm.
+  - Ngoài-4: phép chứng «bản hỏng phải đỏ đúng lý do» tìm thông điệp trong toàn bộ đầu ra, nên một ca đỏ ngay bên cạnh cũng khớp.
+  - Mù-1: bộ bài trình duyệt không có kết quả từ tác tử chấm (bị cắt ở 30 phút); bằng chứng là lượt chạy riêng trên a5e6fe5a, 27,0 phút, thoát 0.
 
 - Băm trước khi sửa đo 2026-12-10 trên Mac Studio (node v24.16.0, fflate 0.8.3), HEAD `c45f8ae9`, `xlsx-sinh.ts` trùng
   từng byte với `870dec6d`; hai lần liền cùng số. Băm thô không dùng được: fflate ghi giờ hiện tại vào mỗi mục zip, nên băm
