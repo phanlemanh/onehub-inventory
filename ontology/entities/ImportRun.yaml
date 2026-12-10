@@ -17,6 +17,14 @@ properties:
   createdCount: { type: integer, required: true, min: 0, display: count }
   learned: { type: json, required: true, display: none }
   kept: { type: json, required: true, display: none }
+  contexts:
+    type: json
+    display: none
+    description: >-
+      The import contexts (ImportContext, row NT-F): a list, because one file may hold several projects. Each element
+      names a project, its subdivision when known, the property type (Residential or Land), the price unit, and where it
+      applies — scope File, Sheet or Column, with scopeRef naming the sheet or column. It lives and dies with the import;
+      the column and its writer come with NT-D.
   batchesDone: { type: json, required: true, display: none }
   status: { type: enum, values: [open, done, undone], required: true, display: status }
   createdAt: { type: datetime, required: true, display: datetime }
@@ -57,6 +65,10 @@ rules:
       Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
       listings it kept.
     implemented_in: src/modules/imports/store.ts
+
+# Row NT-F names the import contexts; NT-D adds their column and the import that writes them.
+not_set:
+  later: { contexts: "NT-D" }
 
 code:
   model: src/modules/imports/

@@ -1,0 +1,34 @@
+name: CompanyWorkArea
+description: >-
+  A project a company usually works in — and its subdivision when known — with the kind of property and the price unit
+  its people use there. The next import guesses its context from these rows instead of asking again. Our own concept;
+  RESO has none. Not `Workspace`: the module `workspace` is the app's home and navigation.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  projectName: { type: string, required: true, max: 200, display: text }
+  subdivisionName: { type: string, max: 200, display: text, reso: SubdivisionName }
+  propertyType: { type: enum, values: [Residential, Land], display: select, reso: PropertyType }
+  priceUnit:
+    type: string
+    max: 40
+    display: text
+    description: >-
+      How the company's people write prices in this project, as an import met it (for example a whole price or a price
+      per square metre); NT-D reads it to guess the price unit of the next file.
+  createdAt: { type: datetime, required: true, display: none }
+
+# The table, its row level security and its write door come with roadmap row NT-D (/new-migration); nothing writes a
+# work area before then.
+lifecycle:
+  create: { later: "NT-D" }
+  query: { later: "NT-D" }
+  update: { later: "NT-D" }
+  delete: { later: "NT-D" }
+
+code:
+  model: src/modules/company-config/
+  tests: tests/
+wiki: wiki/entities/company-work-area.md

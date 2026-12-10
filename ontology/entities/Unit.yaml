@@ -24,11 +24,31 @@ properties:
       required: true,
       display: select,
     }
+  # Row NT-F: low-rise attributes. A low-rise unit is the whole house: Stories is its own floors (RESO Stories), not the
+  # building's (StoriesTotal). FinishLevel, LotPosition and LowRiseType are our own concepts (RESO Furnished,
+  # PropertyCondition, LotFeatures, CommonWalls, Duplex and Quadruplex mean something else). None is required; the
+  # catalog load that fills them is row NT-G.
+  stories: { type: integer, min: 1, display: count, reso: Stories }
+  finishLevel:
+    { type: enum, values: [Shell, ExteriorFinished, BasicFinished, Finished], display: select }
+  lotPosition: { type: enum, values: [Corner, Interior, EndUnit], display: select }
+  lowRiseType:
+    { type: enum, values: [Attached, SemiDetached, Quad, Shophouse, Detached], display: select }
 
 rules:
   - id: floor-text
     description: The floor is text in the RESO UnitFloorLocation sense, digits with an optional letter (7, 15A), no leading zero.
     implemented_in: src/modules/catalog/unit-code.ts
+  - id: low-rise-type-sub-type
+    description: >-
+      A unit's low-rise type goes with one RESO PropertySubType: attached houses and shophouses are Townhouse; semi-
+      detached, quad and detached houses are Single Family Residence. The catalog load of row NT-G applies it.
+    pairs:
+      Attached: Townhouse
+      Shophouse: Townhouse
+      SemiDetached: Single Family Residence
+      Quad: Single Family Residence
+      Detached: Single Family Residence
 
 code:
   model: src/modules/catalog/

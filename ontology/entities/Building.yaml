@@ -1,7 +1,8 @@
 name: Building
 description: >-
   A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no
-  companyId. Keyed like onehub-invest buildings.
+  companyId. Keyed like onehub-invest buildings. In a low-rise project the same level is a row of houses (dãy, row
+  NT-F): a row is a Building, and its houses are its units.
 reso: Building (BuildingKey, BuildingName)
 
 properties:
