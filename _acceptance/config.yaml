@@ -309,6 +309,7 @@ feature_loop:
   red_on_base: true        # a repin that meets the same red already recorded on main is labelled, not blocked (owner, 2026-11-26)
   repin_retry: 1           # a red command of a re-pin lane is run once more, alone, and the flaky case is named; never a model eval (owner, 2026-11-28: «Bật»)
   suites_after_evals: true   # the suite chain (make check, build, make e2e) opens only after the parallel eval branch is done; E12 rides that chain (owner, 2026-12-09: «Đồng ý theo khuyến nghị», answering «máy chấm IA-3: ___; bộ kiểm sau eval: ___»)
+  pre_push_premerge: true   # every push from a session (feature-loop PreToolUse hook) and every pr-san-sang.mjs push first runs the pre-merge grid on the tree merged with main; avoidable VIOLATION blocks the push, records waiting by design only print; kit 3.7.0 (owner, 2026-12-10: «Mở PR bật khoá»)
   suite_keys:
     - executors.script.check
     - executors.script.build
