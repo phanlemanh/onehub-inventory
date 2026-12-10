@@ -20,7 +20,11 @@ test.describe("AC-2 · unit code is a real link", () => {
     await signInWithCode(page, chuanHoaPerson("ListAgent").email);
     await page.goto("/inventory");
     await regionReady(page);
-    await secondColumn(page).getByRole("link", { name: "Đang bán" }).click();
+    // Row IA-3: the status shortcut is a chip above the grid; the places stay in the second column.
+    await page
+      .locator('[data-slot="status-strip"]:visible')
+      .getByRole("button", { name: "Đang bán" })
+      .click();
     await page.waitForURL(/status=/);
     await regionReady(page);
     const place = secondColumn(page).locator('a[href*="place="]').first();

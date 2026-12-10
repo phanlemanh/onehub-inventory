@@ -309,6 +309,15 @@ export const CHO: readonly Cho[] = [
     nguon: [{ tep: "design/patterns/luoi.md", trich: "lọc đang chạy là chip" }],
   },
   {
+    // Row IA-3: the status chips above the grid. Their 44 px reach below 768 px is the spilled touch area of the strip,
+    // measured by the row's own AC-4 probe (G-0812-30), not the chip's layout box this map's phone check reads.
+    id: "dai-trang-thai",
+    ten: "Dải thẻ trạng thái trên bảng",
+    chon: '[data-slot="status-strip"]',
+    phone44: false,
+    nguon: [{ tep: ROW, trich: "trạng thái là dải thẻ ngay trên bảng" }],
+  },
+  {
     id: "thanh-buoc",
     ten: "Thanh bước",
     chon: '[data-slot="stepper"]',

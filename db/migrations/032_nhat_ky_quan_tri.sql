@@ -182,7 +182,10 @@ begin
   values (new.company_id, v_actor, v_roles, 'config', v_part, v_change, v_item);
   return null;
 end $f$;
+-- Ngoài siêu vai, Postgres 16+ chỉ cho đổi chủ hàm khi vai mới có quyền CREATE trên schema (quyết định 0052, như 028).
+grant create on schema app to quy_hang_identity;
 alter function app.admin_event_record() owner to quy_hang_identity;
+revoke create on schema app from quy_hang_identity;
 revoke all on function app.admin_event_record() from public;
 
 create trigger company_members_admin_event after insert or update of roles on company_members
@@ -224,7 +227,10 @@ begin
        and exists (select from public.admin_events e
                     where e.company_id = v_company and (e.actor = u.id or e.subject_user = u.id));
 end $f$;
+-- Ngoài siêu vai, Postgres 16+ chỉ cho đổi chủ hàm khi vai mới có quyền CREATE trên schema (quyết định 0052, như 028).
+grant create on schema app to quy_hang_identity;
 alter function app.admin_log_people(uuid[]) owner to quy_hang_identity;
+revoke create on schema app from quy_hang_identity;
 revoke all on function app.admin_log_people(uuid[]) from public;
 grant execute on function app.admin_log_people(uuid[]) to quy_hang_app;
 

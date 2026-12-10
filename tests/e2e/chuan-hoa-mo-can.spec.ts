@@ -133,8 +133,8 @@ const ENTRIES: [string, (page: Page) => Promise<void>][] = [
     "status shortcut then a building searched in the top bar",
     async (page) => {
       await page
-        .locator('[data-slot="app-shell-second-column"]')
-        .getByRole("link", { name: "Đang bán" })
+        .locator('[data-slot="status-strip"]:visible')
+        .getByRole("button", { name: "Đang bán" })
         .click();
       await page.waitForURL(/status=/);
       await regionReady(page);
