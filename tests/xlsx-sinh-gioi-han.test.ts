@@ -1,12 +1,10 @@
 // The child deflate of the .xlsx fixture writer (row xlsx-sinh-lenh-con-treo): a child past its limit is killed with a
 // named error, it reads its part from a file and never from a pipe, no temporary file outlives a call, and its bytes are
 // the bytes fflate writes in this process. Fake children stand in for the real one, so no case waits on a real limit.
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   ChildDeflateTimeout,
@@ -14,6 +12,7 @@ import {
   FFLATE_PATH,
   manyNumbers,
 } from "./fixtures/nhap-excel/xlsx-sinh";
+import { tempDir } from "./support/temp-dir";
 
 /** A part of at least 1 MiB, the size from which the writer deflates in a child. */
 const PART = new TextEncoder().encode(
@@ -61,10 +60,7 @@ const thrown = (call: () => unknown): unknown => {
 
 let tmpRoot = "";
 beforeEach(() => {
-  tmpRoot = mkdtempSync(join(tmpdir(), "xlsx-sinh-gioi-han-"));
-});
-afterEach(() => {
-  rmSync(tmpRoot, { recursive: true, force: true });
+  tmpRoot = tempDir("xlsx-sinh-gioi-han-");
 });
 
 describe("xlsx-sinh: the child deflate is bounded and leaves nothing behind", () => {

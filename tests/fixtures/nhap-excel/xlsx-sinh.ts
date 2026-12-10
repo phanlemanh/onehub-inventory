@@ -4,13 +4,14 @@
 // `styledCells` holds cells that carry a style and no value. `filesReversed` names the sheet files against workbook order,
 // and `prefix` writes every spreadsheet tag with a namespace prefix (x:row, x:c, x:v), as some writers do.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
 import { deflateSync, strToU8, Zip, type ZipInputFile } from "fflate";
+
+import { tempDir } from "../../support/temp-dir";
 
 export type SheetSpec = {
   name: string;
@@ -152,9 +153,21 @@ export type ChildDeflateOptions = {
   limitMs?: number;
   /** The child's program, for tests (default: deflate with fflate at level 9). */
   script?: string;
-  /** Where the temporary directory of the part is made (default: the system's temporary directory). */
+  /** The directory the part's temporary file is written to (default: one folder from tempDir()). */
   tmpRoot?: string;
 };
+
+let partsFolder: string | undefined;
+let partCount = 0;
+
+/**
+ * The folder for the parts' temporary files, made once through the repository's tempDir() (tests/support/temp-dir.ts),
+ * which removes it when the test file ends or the process exits. Each part's file is removed as soon as its child is done.
+ */
+function partsDir(): string {
+  if (partsFolder === undefined || !existsSync(partsFolder)) partsFolder = tempDir("xlsx-sinh-");
+  return partsFolder;
+}
 
 type ChildFailure = NodeJS.ErrnoException & {
   pid?: number;
@@ -187,9 +200,9 @@ export function deflateInChild(
   options: ChildDeflateOptions = {},
 ): Uint8Array<ArrayBuffer> {
   const limitMs = options.limitMs ?? CHILD_LIMIT_MS;
-  const dir = mkdtempSync(join(options.tmpRoot ?? tmpdir(), "xlsx-sinh-"));
+  partCount += 1;
+  const part = join(options.tmpRoot ?? partsDir(), `part-${process.pid}-${partCount}.bin`);
   try {
-    const part = join(dir, "part.bin");
     writeFileSync(part, raw);
     return new Uint8Array(
       execFileSync(
@@ -206,7 +219,7 @@ export function deflateInChild(
   } catch (e) {
     throw childError(e, raw.length, limitMs);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(part, { force: true });
   }
 }
 

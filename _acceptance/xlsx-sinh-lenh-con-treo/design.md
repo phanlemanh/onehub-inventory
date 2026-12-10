@@ -18,9 +18,10 @@ lệnh con mới cắt được nó.
 
 ## Cách sửa (chỉ `xlsx-sinh.ts`)
 
-1. **Bỏ đường stdin.** Phần lớn được ghi ra một tệp tạm trong thư mục riêng tạo bằng `mkdtempSync` dưới thư mục tạm của hệ
-   điều hành. Lệnh con đọc theo đường dẫn ở `argv`, stdin của nó là `ignore`. Thư mục tạm bị xoá ở `finally`, ở cả ca xong,
-   ca quá hạn và ca lệnh con lỗi.
+1. **Bỏ đường stdin.** Phần lớn được ghi ra một tệp tạm riêng cho mỗi lần nén, trong một thư mục lấy một lần qua
+   `tempDir()` (`tests/support/temp-dir.ts`, cửa duy nhất cho thư mục tạm của bài kiểm; hàm ấy xoá thư mục khi tệp kiểm
+   xong hay tiến trình thoát). Lệnh con đọc theo đường dẫn ở `argv`, stdin của nó là `ignore`. Tệp tạm bị xoá ở `finally`,
+   ở cả ca xong, ca quá hạn và ca lệnh con lỗi.
 2. **Giới hạn thời gian.** Hằng có tên `CHILD_LIMIT_MS = 90_000`, nằm dưới giới hạn 120 giây của ca vitest, để lỗi có tên
    hiện ra trước; ca 1.600.000 dòng mất khoảng 30 giây cả hàm khi máy đang chạy bộ kiểm khác (đo 2026-12-10), nên 90 giây
    còn khoảng ba lần dư. Quá hạn thì `execFileSync` cắt lệnh con bằng `SIGKILL` (`killSignal`), và hàm ném `ChildDeflateTimeout`
