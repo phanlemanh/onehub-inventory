@@ -1,0 +1,87 @@
+schema_version: 1
+feature_slug: sua-sau-gop-19a
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E1
+    paths: ["db/migrations/**", "tests/db/chu-khong-sieu-cap.db.test.ts"]
+    expected: >
+      Thoát 0; bốn ca xanh, gồm «đủ migration: vai chủ không siêu cấp áp hết» và «trạng thái cuối giống hệt lúc siêu vai
+      chạy, trừ tên chủ». Chiều đỏ (cùng bài, cây main a0fdf1d4 chưa có cặp grant/revoke): thoát 1, hai ca đỏ, thông
+      điệp «psql:<stdin>:185: ERROR:  permission denied for schema app» — nhật ký
+      .acceptance-runs/sua-sau-gop-19a/do-truoc-chu.log.
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E2
+    paths: ["tests/e2e-db/mot-cho-cai-dat.spec.ts", "src/app/(app)/nav.ts", "db/migrations/032_nhat_ky_quan_tri.sql"]
+    expected: >
+      Thoát 0 ở cả bốn khổ; ca «AC-2 · two groups headed Cá nhân and Sàn» và «AC-3 · a buyer agent sees the company's
+      group without members or import» xanh — ca chặn: Môi giới bên mua KHÔNG thấy Thành viên, Bảng quyền, Nhật ký quản
+      trị. Chiều đỏ: bài ở main (danh sách thiếu hai mục) đỏ ở AC-2 với toEqual lệch
+      «Bảng quyền», «Nhật ký quản trị» — như CI của #263 và #249 (V-0912-23).
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E3
+    paths: ["db/migrations/**", "tests/db/dang-nhap.db.test.ts", "tests/db/moi-nguoi.db.test.ts"]
+    expected: >
+      Thoát 0; «vai-ham-danh-tinh-hep», bản phá «vai-ham-doc-them» (đỏ đúng «vai-ham-danh-tinh-hep: agreements») và
+      «vai-api-khong-ghi-thang» ra đúng kỳ vọng. Chiều đỏ: ở main hai ca đỏ vì ô admin_events (V-0912-24).
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/ci-o-db.sh
+    paths: ["_acceptance/sua-sau-gop-19a/rang/ci-o-db.mjs", "_acceptance/sua-sau-gop-19a/rang/ci-o-db.sh"]
+    expected: >
+      Thoát 0, dòng cuối «ci-o-db: CI passes on <HEAD>»: nhánh chứa origin/main, đầu PR là HEAD; mọi ô SUCCESS trừ hai ô
+      đọc riêng theo tên (gate, e2e); ô tổng e2e-db SUCCESS; và các phần e2e-db-phan chạy xanh theo luật của CI — hoặc
+      mọi phần của chính lượt ấy SUCCESS có cach-ly-bai-db, hoặc khi các phần bị bỏ qua thì e2e-db-khoa nêu lượt xanh được
+      dùng lại và lượt ấy đủ phần success có cach-ly-bai-db, trên một commit của nhánh không thuộc main (G-1012-20). Ca
+      chặn: «no input changed from main» KHÔNG đạt; một phần không success, thiếu cach-ly-bai-db, hay lượt dùng lại nằm
+      trên commit của main → thoát 1 gọi tên. Đối chứng: --luot-dung-lai <lượt của main> đỏ.
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.check
+    paths: ["wiki/**", "_acceptance/sua-sau-gop-19a/**"]
+    expected: >
+      Thoát 0; wiki-lint nhận trang sự cố với bốn mục Symptoms, Root cause, Fix, Lessons. Ca chặn: trang thiếu một mục
+      thì wiki-lint KHÔNG nhận, make check thoát khác 0.
+
+  - id: E6
+    criterion: AC-5
+    executor: judgment
+    inputs: ["wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md"]
+    paths: ["wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md"]
+    question: >
+      Trang có gọi tên gốc chung (các ô e2e-db* bị bỏ qua trên PR nháp của #256), ghi ngoại lệ «sửa migration đã commit»
+      kèm lời chủ kho 10/12 «Mở dãy I», ghi rằng chủ kho tự áp bản vá vì móc của kho chặn máy, và ghi rằng 032 không lên
+      bản chính thức trước hàng bang-quyen-toan-san-360 không?
+    expected: Cả bốn có trong trang, bằng lời thường.
+
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/sua-sau-gop-19a/rang/diff-bai.mjs
+    paths: ["tests/e2e-db/mot-cho-cai-dat.spec.ts", "tests/db/dang-nhap.db.test.ts", "tests/db/moi-nguoi.db.test.ts"]
+    expected: >
+      Thoát 0; một dòng «diff-bai: <tệp> đạt» cho mỗi tệp bài. Chiều đỏ (mỗi luật một bản phá trên bản chép của diff, lệnh
+      chạy kèm --tu-thu): mất một dòng expect → «diff-bai: mất expect»; thêm UPDATE hay DELETE trên admin_events, hay một
+      bảng khác vào danh sách vai danh tính → «diff-bai: ô lạ»; thoát 1.
+
+  - id: E8
+    criterion: AC-4
+    executor: test
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: ["src/**", "tests/e2e/**"]
+    expected: >
+      Thoát 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm. Phép «không
+      lùi», thay ô CI «e2e» chỉ chạy khi đẩy lên main. Thêm sau Cổng 1 theo khuôn E13 của bang-quyen-va-nhat-ky (G-0912-56):
+      lượt chấm 1 bị chặn vì lệnh này chạy quá 30 phút. Ca chặn: một bài trình duyệt đỏ thì thoát KHÁC 0.

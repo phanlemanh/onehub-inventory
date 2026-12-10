@@ -167,6 +167,8 @@ async function photograph(
 
 const COMPANY_ADMIN_ITEMS = [
   "Thành viên",
+  "Bảng quyền",
+  "Nhật ký quản trị",
   "Nhãn riêng",
   "Trường riêng",
   "Từ điển giá trị",
@@ -174,6 +176,8 @@ const COMPANY_ADMIN_ITEMS = [
   "Mẫu nhập",
   "Thuế phí",
 ];
+/** Places only the company admin's actions open (listMembers, viewPermissionTable, viewAdminLog — row 19a). */
+const ADMIN_ONLY_ITEMS = ["Thành viên", "Bảng quyền", "Nhật ký quản trị"];
 
 test.describe("mot-cho-cai-dat", () => {
   test(
@@ -289,7 +293,7 @@ test.describe("mot-cho-cai-dat", () => {
       const groups = await settingsGroups(page);
       expect(groups.map((g) => g.heading)).toEqual(["Cá nhân", "Sàn"]);
       expect(groups[1]!.items.map((i) => i.title)).toEqual(
-        COMPANY_ADMIN_ITEMS.filter((t) => t !== "Thành viên"),
+        COMPANY_ADMIN_ITEMS.filter((t) => !ADMIN_ONLY_ITEMS.includes(t)),
       );
       await photograph(page, info, "cai-dat-dau-khach");
       // The server turns the buyer agent away from the members screen; the column stays, nothing in it lit.
