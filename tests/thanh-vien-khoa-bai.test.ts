@@ -71,6 +71,31 @@ const IA1_NAV_OLD = `  const line = text.split("\\n").find((l) => l.includes('hr
 const IA1_NAV_NEW =
   '  const line = text.split("\\n").find((l) => l.includes("href: MEMBERS_HREF"));';
 
+/**
+ * Row sua-sau-gop-19a (supervisor ruling G-1012-6): the database test of row 9 lists every grant the identity role
+ * holds, and route A, chosen by the owner at the scope gate of 10/12 (Hỏi-1, seal d-20261210T020121Z-15) as he signed
+ * it at row 19a's Hỏi-8 (d-20261209T081725Z-38), lets that role read and add rows to admin_events. These three added
+ * lines, word for word and each once, are the only change allowed; no line may go.
+ */
+export const ROW_19A_IDENTITY_GRANTS = [
+  "    // admin_events: read and add rows only, through the two log functions (row 19a Hỏi-8; sua-sau-gop-19a Hỏi-1).",
+  '      "admin_events:INSERT",',
+  '      "admin_events:SELECT",',
+];
+
+/** Lines of a unified diff of an unchanged-by-rule file that go beyond row 19a's three identity-grant lines. */
+export function beyondRow19a(diff: string): string[] {
+  const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
+  const left = [...ROW_19A_IDENTITY_GRANTS];
+  const bad: string[] = [];
+  for (const l of lines) {
+    const at = l.startsWith("+") ? left.indexOf(l.slice(1)) : -1;
+    if (at >= 0) left.splice(at, 1);
+    else bad.push(l.slice(1));
+  }
+  return bad;
+}
+
 /** Lines of a unified diff that change something beyond the row locator. */
 export function beyondLocator(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
@@ -111,8 +136,38 @@ describe("row 9 tests keep their words (row 9c)", () => {
     expect(() => assertLocatorOnly(git(["diff", "-U0", from!, "--", file]))).not.toThrow();
   });
 
-  it.skipIf(from === null).each(UNCHANGED)("%s is unchanged", (file) => {
-    expect(git(["diff", from!, "--", file])).toBe("");
+  it.skipIf(from === null).each(UNCHANGED)(
+    "%s changes only by row 19a's three identity-grant lines",
+    (file) => {
+      expect(beyondRow19a(git(["diff", "-U0", from!, "--", file]))).toEqual([]);
+    },
+  );
+
+  const row19a = ["--- a/x", "+++ b/x", ...ROW_19A_IDENTITY_GRANTS.map((l) => `+${l}`)];
+
+  it("row 19a's three identity-grant lines are allowed, word for word", () => {
+    expect(beyondRow19a(row19a.join("\n"))).toEqual([]);
+  });
+
+  it("pha thu: UPDATE or DELETE on admin_events is caught", () => {
+    for (const p of ["UPDATE", "DELETE"]) {
+      const diff = [...row19a, `+      "admin_events:${p}",`].join("\n");
+      expect(beyondRow19a(diff)).toEqual([`      "admin_events:${p}",`]);
+    }
+  });
+
+  it("pha thu: another table in the identity role's grants is caught", () => {
+    const diff = [...row19a, '+      "agreements:SELECT",'].join("\n");
+    expect(beyondRow19a(diff)).toEqual(['      "agreements:SELECT",']);
+  });
+
+  it("pha thu: a line taken away, or one of the three added twice, is caught", () => {
+    expect(beyondRow19a([...row19a, '-      "companies:SELECT",'].join("\n"))).toEqual([
+      '      "companies:SELECT",',
+    ]);
+    expect(beyondRow19a([...row19a, `+${ROW_19A_IDENTITY_GRANTS[1]}`].join("\n"))).toEqual([
+      ROW_19A_IDENTITY_GRANTS[1],
+    ]);
   });
 
   it("pha thu: a diff that also changes an expected sentence is caught", () => {

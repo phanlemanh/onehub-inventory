@@ -668,7 +668,10 @@ describe("moi-nguoi (row 9) on a clean database", () => {
           and has_table_privilege('quy_hang_identity', c.oid, p.privilege_type)
         order by 1, 2`,
     );
+    // admin_events: read and add rows only, through the two log functions (row 19a Hỏi-8; sua-sau-gop-19a Hỏi-1).
     expect(rows.map((r) => `${r.t}:${r.p}`)).toEqual([
+      "admin_events:INSERT",
+      "admin_events:SELECT",
       "companies:SELECT",
       "company_members:INSERT",
       "company_members:SELECT",
