@@ -58,6 +58,7 @@ evals:
     criterion: AC-5
     executor: judgment
     inputs: ["wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md"]
+    paths: ["wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md"]
     question: >
       Trang có gọi tên gốc chung (các ô e2e-db* bị bỏ qua trên PR nháp của #256), ghi ngoại lệ «sửa migration đã commit»
       kèm lời chủ kho 10/12 «Mở dãy I», ghi rằng chủ kho tự áp bản vá vì móc của kho chặn máy, và ghi rằng 032 không lên
