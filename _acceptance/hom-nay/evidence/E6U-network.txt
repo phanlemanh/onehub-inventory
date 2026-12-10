@@ -1,2 +1,2 @@
-E6U network (playwright browser_network_requests, non-static): 0 app fetch/XHR requests; 54 static only.
-console errors: 0 of 30 messages.
+
+Note: 53 static requests not shown, run with "static" option to see them.

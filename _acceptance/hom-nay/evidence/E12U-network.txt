@@ -1,11 +1,19 @@
-E12U network (playwright listeners: fetch/xhr/document + any >=400)
-1440-light 200 document GET http://127.0.0.1:3470/login?next=%2F
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
-1440-light 200 document GET http://127.0.0.1:3470/
-360-dark 200 document GET http://127.0.0.1:3470/login?next=%2F
-360-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
-360-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
-360-dark 200 document GET http://127.0.0.1:3470/
-360-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/9dca36e7-783c-519f-a1f4-d094882bd64a/owners
-360-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/c531bb24-60ef-5e4e-8719-bc30a273628e/owners
+E12U network (independent verifier, playwright listeners)
+--1440-light
+200 document GET http://127.0.0.1:4678/login?next=%2F
+200 fetch POST http://127.0.0.1:4678/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4678/api/v1/auth/session
+200 document GET http://127.0.0.1:4678/
+200 document GET http://127.0.0.1:4678/
+CONSOLE-ERRORS:
+--360-dark
+200 document GET http://127.0.0.1:4005/login?next=%2F
+200 fetch POST http://127.0.0.1:4005/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4005/api/v1/auth/session
+200 document GET http://127.0.0.1:4005/
+200 document GET http://127.0.0.1:4005/
+FAILED GET http://127.0.0.1:4005/api/v1/listings/01d88685-86df-54c2-a94f-9a73ce6745d1/owners net::ERR_ABORTED
+FAILED GET http://127.0.0.1:4005/api/v1/listings/3f184e8d-e543-5a1a-bf06-c06f7e1ac75d/owners net::ERR_ABORTED
+200 fetch GET http://127.0.0.1:4005/api/v1/listings/3f184e8d-e543-5a1a-bf06-c06f7e1ac75d/owners
+200 fetch GET http://127.0.0.1:4005/api/v1/listings/01d88685-86df-54c2-a94f-9a73ce6745d1/owners
+CONSOLE-ERRORS:

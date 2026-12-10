@@ -1,70 +1,77 @@
 {
-  "days": {
-    "355b8fc9-e2fc-5de0-b731-0de68cb349d0": 30,
-    "4e7bf075-6037-5d6a-a33c-d6811d529058": 20,
-    "58ee8694-d691-53d7-851c-9abbeff690cd": 12
+ "ids": [
+  "0347ca31-73f6-5dce-818a-7747426c7b0f",
+  "33b88d01-6988-55e0-b473-4c161b79edb2",
+  "620d3a4d-a897-5f7f-9e79-ca28dbb99013"
+ ],
+ "s1_before": [
+  {
+   "id": "0347ca31-73f6-5dce-818a-7747426c7b0f",
+   "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi"
   },
-  "id30": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
-  "s1_before": [
-    {
-      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
-      "text": "S1.05 · 0503 3,83 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi"
-    },
-    {
-      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
-      "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi"
-    },
-    {
-      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
-      "text": "S1.02 · 0801 3 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-    }
-  ],
-  "s1_tel": "tel:0900000010",
-  "s1_after": [
-    {
-      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
-      "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi"
-    },
-    {
-      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
-      "text": "S1.02 · 0801 3 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-    },
-    {
-      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
-      "text": "S1.05 · 0503 3,83 tỷ · Bao phí Đã mở số hôm nay · 16:16 Giá giữ 30 ngày Ghi cuộc gọi"
-    }
-  ],
-  "s2_before": [
-    {
-      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
-      "text": "[MAU] Toà E1 · 1404 Giá giữ 20 ngày · 5,1 tỷ · Bao phí Gọi"
-    },
-    {
-      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
-      "text": "S1.02 · 0801 Giá giữ 12 ngày · 3 tỷ · Bao phí Gọi"
-    },
-    {
-      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
-      "text": "S1.05 · 0503 Giá giữ 30 ngày · 3,83 tỷ · Bao phí Gọi"
-    }
-  ],
-  "s2_dialled": [
-    "tel:0900000011"
-  ],
-  "s2_dlgText": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404 Hạ giá H Giữ giá G Đã cọc / bán B Không nghe máy K Thôi Lưu",
-  "s2_after": [
-    {
-      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
-      "text": "S1.02 · 0801 Giá giữ 12 ngày · 3 tỷ · Bao phí Gọi"
-    },
-    {
-      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
-      "text": "S1.05 · 0503 Giá giữ 30 ngày · 3,83 tỷ · Bao phí Gọi"
-    },
-    {
-      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
-      "text": "[MAU] Toà E1 · 1404 Giá giữ 20 ngày · 5,1 tỷ · Bao phí Gọi"
-    }
-  ],
-  "s2_noReload": "same"
+  {
+   "id": "33b88d01-6988-55e0-b473-4c161b79edb2",
+   "text": "S1.05 · 0503 3,83 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi"
+  },
+  {
+   "id": "620d3a4d-a897-5f7f-9e79-ca28dbb99013",
+   "text": "[MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+  }
+ ],
+ "s1_owner_before": "[Tên] Chủ hôm nay\nChủ bán\nSố chủ nhà:\n•••• ••• 031",
+ "s1_after_click_text": "[Tên] Chủ hôm nay\nChủ bán\n0900 000 031",
+ "s1_after": [
+  {
+   "id": "33b88d01-6988-55e0-b473-4c161b79edb2",
+   "text": "S1.05 · 0503 3,83 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"33b88d01-6988-55e0-b473-4c161b79edb2\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"S1.05 · 0503\">S1.05 · 0503</span><span class=\"truncate text-xs text-muted-foreground\" title=\"3,83 tỷ · Bao phí\">3,83 tỷ · Bao phí</span></span></span></span><span data-part=\"tags\" class=\"me-auto flex min-w-0 shrink-0 flex-wrap gap-1 @2xl:me-0 @2xl:w-72\"><span data-slot=\"badge\" class=\"relative inline-flex shrink-0 items-center justify-center w-fit border font-medium whitespace-nowrap outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*=size-])]:size-3 border-warning/15 bg-warning/10 text-warning-foreground dark:border-warning/25 dark:bg-warning/15 dark:text-warning px-1.25 py-0.5 text-xs h-5 min-w-5 gap-1 rounded-sm\">Giá giữ 20 ngày</span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Ghi cuộc gọi · S1.05 · 0503\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Ghi cuộc gọi</button></span></div></div></div>"
+  },
+  {
+   "id": "620d3a4d-a897-5f7f-9e79-ca28dbb99013",
+   "text": "[MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"620d3a4d-a897-5f7f-9e79-ca28dbb99013\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"[MAU] Toà C1 · 0904\">[MAU] Toà C1 · 0904</span><span class=\"truncate text-xs text-muted-foreground\" title=\"4,86 tỷ · Không bao phí\">4,86 tỷ · Không bao phí</span></span></span></span><span data-part=\"tags\" class=\"me-auto flex min-w-0 shrink-0 flex-wrap gap-1 @2xl:me-0 @2xl:w-72\"><span data-slot=\"badge\" class=\"relative inline-flex shrink-0 items-center justify-center w-fit border font-medium whitespace-nowrap outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*=size-])]:size-3 border-warning/15 bg-warning/10 text-warning-foreground dark:border-warning/25 dark:bg-warning/15 dark:text-warning px-1.25 py-0.5 text-xs h-5 min-w-5 gap-1 rounded-sm\">Giá giữ 12 ngày</span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Ghi cuộc gọi · [MAU] Toà C1 · 0904\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Ghi cuộc gọi</button></span></div></div></div>"
+  },
+  {
+   "id": "0347ca31-73f6-5dce-818a-7747426c7b0f",
+   "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Đã mở số hôm nay · 20:09 Giá giữ 30 ngày Ghi cuộc gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"0347ca31-73f6-5dce-818a-7747426c7b0f\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"[MAU] Toà E1 · 1404\">[MAU] Toà E1 · 1404</span><span class=\"truncate text-xs text-muted-foreground\" title=\"5,1 tỷ · Bao phí\">5,1 tỷ · Bao phí</span></span></span></span><span data-part=\"secondary\" class=\"hidden w-56 shrink-0 text-xs text-muted-foreground @4xl:flex\"><span data-part=\"revealed\" class=\"flex items-center gap-1.5 text-xs text-muted-foreground\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-phone-outgoing size-3.5\" aria-hidden=\"true\"><path d=\"m16 8 6-6\"></path><path d=\"M22 8V2h-6\"></path><path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"></path></svg>Đã mở số hôm nay · 20:09</span></span><span data-part=\"tags\" class=\"me-auto flex min-w-0 shrink-0 flex-wrap gap-1 @2xl:me-0 @2xl:w-72\"><span data-slot=\"badge\" class=\"relative inline-flex shrink-0 items-center justify-center w-fit border font-medium whitespace-nowrap outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*=size-])]:size-3 border-warning/15 bg-warning/10 text-warning-foreground dark:border-warning/25 dark:bg-warning/15 dark:text-warning px-1.25 py-0.5 text-xs h-5 min-w-5 gap-1 rounded-sm\">Giá giữ 30 ngày</span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Ghi cuộc gọi · [MAU] Toà E1 · 1404\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Ghi cuộc gọi</button></span></div></div></div>"
+  }
+ ],
+ "s1_mark30": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Đã mở số hôm nay · 20:09 Giá giữ 30 ngày Ghi cuộc gọi",
+ "s2_before": [
+  {
+   "id": "33b88d01-6988-55e0-b473-4c161b79edb2",
+   "text": "S1.05 · 0503 Giá giữ 20 ngày · 3,83 tỷ · Bao phí Gọi"
+  },
+  {
+   "id": "620d3a4d-a897-5f7f-9e79-ca28dbb99013",
+   "text": "[MAU] Toà C1 · 0904 Giá giữ 12 ngày · 4,86 tỷ · Không bao phí Gọi"
+  },
+  {
+   "id": "0347ca31-73f6-5dce-818a-7747426c7b0f",
+   "text": "[MAU] Toà E1 · 1404 Giá giữ 30 ngày · 5,1 tỷ · Bao phí Đã mở số hôm nay · 20:09 Gọi"
+  }
+ ],
+ "s2_dialog_text": "Kết quả cuộc gọi · S1.05 · 0503\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nThôi\nLưu",
+ "s2_after": [
+  {
+   "id": "620d3a4d-a897-5f7f-9e79-ca28dbb99013",
+   "text": "[MAU] Toà C1 · 0904 Giá giữ 12 ngày · 4,86 tỷ · Không bao phí Gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"620d3a4d-a897-5f7f-9e79-ca28dbb99013\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"[MAU] Toà C1 · 0904\">[MAU] Toà C1 · 0904</span><span class=\"truncate text-xs text-muted-foreground\" title=\"Giá giữ 12 ngày · 4,86 tỷ · Không bao phí\">Giá giữ 12 ngày · 4,86 tỷ · Không bao phí</span></span></span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Gọi · [MAU] Toà C1 · 0904\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Gọi</button></span></div></div></div>"
+  },
+  {
+   "id": "0347ca31-73f6-5dce-818a-7747426c7b0f",
+   "text": "[MAU] Toà E1 · 1404 Giá giữ 30 ngày · 5,1 tỷ · Bao phí Đã mở số hôm nay · 20:09 Gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"0347ca31-73f6-5dce-818a-7747426c7b0f\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"[MAU] Toà E1 · 1404\">[MAU] Toà E1 · 1404</span><span class=\"truncate text-xs text-muted-foreground\" title=\"Giá giữ 30 ngày · 5,1 tỷ · Bao phí\">Giá giữ 30 ngày · 5,1 tỷ · Bao phí</span></span></span><span data-part=\"revealed\" class=\"flex items-center gap-1.5 text-xs text-muted-foreground\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-phone-outgoing size-3.5\" aria-hidden=\"true\"><path d=\"m16 8 6-6\"></path><path d=\"M22 8V2h-6\"></path><path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"></path></svg>Đã mở số hôm nay · 20:09</span></span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Gọi · [MAU] Toà E1 · 1404\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Gọi</button></span></div></div></div>"
+  },
+  {
+   "id": "33b88d01-6988-55e0-b473-4c161b79edb2",
+   "text": "S1.05 · 0503 Giá giữ 20 ngày · 3,83 tỷ · Bao phí Đã mở số hôm nay · 20:09 Gọi",
+   "html": "<div role=\"listitem\" class=\"px-1\" data-listing=\"33b88d01-6988-55e0-b473-4c161b79edb2\"><div data-slot=\"item\" data-variant=\"default\" data-size=\"sm\" class=\"group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 px-3 py-2.5\"><div class=\"flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4\"><span data-part=\"main\" class=\"min-w-0 basis-full @2xl:basis-0 @2xl:flex-1\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"flex min-w-0 items-center gap-3\"><span class=\"flex min-w-0 flex-col gap-1\"><span class=\"truncate text-sm font-medium\" title=\"S1.05 · 0503\">S1.05 · 0503</span><span class=\"truncate text-xs text-muted-foreground\" title=\"Giá giữ 20 ngày · 3,83 tỷ · Bao phí\">Giá giữ 20 ngày · 3,83 tỷ · Bao phí</span></span></span><span data-part=\"revealed\" class=\"flex items-center gap-1.5 text-xs text-muted-foreground\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-phone-outgoing size-3.5\" aria-hidden=\"true\"><path d=\"m16 8 6-6\"></path><path d=\"M22 8V2h-6\"></path><path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"></path></svg>Đã mở số hôm nay · 20:09</span></span></span><span data-part=\"control\" class=\"flex shrink-0 justify-end @2xl:w-24\"><button type=\"button\" tabindex=\"0\" data-slot=\"button\" aria-label=\"Gọi · S1.05 · 0503\" class=\"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*='size-'])]:size-3.5\">Gọi</button></span></div></div></div>"
+  }
+ ],
+ "s2_kept": true,
+ "s2_dialled": [
+  "tel:0900000032"
+ ]
 }

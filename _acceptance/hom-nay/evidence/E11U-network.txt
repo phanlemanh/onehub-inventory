@@ -1,23 +1,22 @@
-E11U network (playwright listeners: fetch/xhr/document + any >=400)
+E11U network (independent verifier run)
 1440-light 200 document GET http://127.0.0.1:3470/login?next=%2F
 1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
 1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
 1440-light 200 document GET http://127.0.0.1:3470/
-1440-light 200 document GET http://127.0.0.1:3470/inventory?record=355b8fc9-e2fc-5de0-b731-0de68cb349d0
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/owners
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/owners
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/events
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/events
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/photos
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/owners/d792dd01-b111-4eb4-94a3-bea5a794c16d/reveal
+1440-light 200 document GET http://127.0.0.1:3470/inventory?record=0347ca31-73f6-5dce-818a-7747426c7b0f
+1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/photos
+1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
+1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/events
+1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
+1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/events
+1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners/784cc283-4483-42d7-99e4-b9b0d0532631/reveal
 1440-light 200 document GET http://127.0.0.1:3470/
 414-dark 200 document GET http://127.0.0.1:3470/login?next=%2F
 414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
 414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
 414-dark 200 document GET http://127.0.0.1:3470/
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/4e7bf075-6037-5d6a-a33c-d6811d529058/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/58ee8694-d691-53d7-851c-9abbeff690cd/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/355b8fc9-e2fc-5de0-b731-0de68cb349d0/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/4e7bf075-6037-5d6a-a33c-d6811d529058/owners
-414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/listings/4e7bf075-6037-5d6a-a33c-d6811d529058/owners/b0ae62b4-85c7-4738-a32f-25bf82b67a3e/reveal
-console errors: 0
+414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners
+414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/620d3a4d-a897-5f7f-9e79-ca28dbb99013/owners
+414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
+414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners
+414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners/aa3580db-7c77-4130-8bdb-8226c67fa186/reveal

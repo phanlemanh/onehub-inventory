@@ -1,27 +1,6 @@
 {
-  "mine": [
-    "12c15af2-e5dd-5458-bdfb-85ea3fe2328a",
-    "2ac1964f-a9ac-559d-805e-1fe67792eff5",
-    "818a2e39-1a86-5e87-acc2-dafc29a677b1"
-  ],
-  "others": [
-    "242380dc-d188-5097-ba0d-57eb96be427c"
-  ],
-  "texts": [
-    {
-      "listing": "818a2e39-1a86-5e87-acc2-dafc29a677b1",
-      "text": "[MAU] Toà C1 · 0904\n4,86 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi",
-      "buttons": [
-        "Ghi cuộc gọi"
-      ]
-    },
-    {
-      "listing": "2ac1964f-a9ac-559d-805e-1fe67792eff5",
-      "text": "[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
-      "buttons": [
-        "Ghi cuộc gọi"
-      ]
-    }
-  ],
-  "frameText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà C1 · 0904\n4,86 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\n[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi"
+ "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+ "bg": "rgb(255, 255, 255)",
+ "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 0503\n3,83 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\n[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+ "items": []
 }
