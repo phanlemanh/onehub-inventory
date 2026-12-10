@@ -32,8 +32,10 @@ import {
   englishQuery,
   geoFiltersFor,
   geoTree,
+  inventoryAddress,
   inventoryFiltersFrom,
   inventoryOpeningFor,
+  inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
   markLookFrom,
@@ -159,17 +161,6 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-/** Where this request came from, so the sign-in page brings the person back to it. */
-function hereOf(query: Record<string, string | string[] | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    const v = first(value);
-    if (v !== undefined) params.set(key, v);
-  }
-  const q = params.toString();
-  return q ? `/inventory?${q}` : "/inventory";
-}
-
 /** Inventory: the signed-in company's listings (row 10), or the sample company where no database is configured. */
 export default async function Page({ searchParams }: Props) {
   const query = await searchParams;
@@ -180,7 +171,8 @@ export default async function Page({ searchParams }: Props) {
   const state = first(query.state);
   const source = await inventorySource();
   // With a database there is no stand-in: no session goes to sign-in, whatever ?role= says (row 10, AC-9).
-  if (source.kind === "signed-out") redirect(loginHref(hereOf(query)));
+  // The sign-in page brings the person back here with every value of every word (row dang-nhap-giu-du-bo-loc).
+  if (source.kind === "signed-out") redirect(loginHref(inventoryAddress(query)));
   const live = source.kind !== "ready" || source.live;
   const role = standInRole(source, first(query[QUERY_WORD.role]), process.env.NODE_ENV);
   // The screen's entry rule, before any listing is shown (row 2b, AC-9): a role the register keeps out sees «not
@@ -239,11 +231,8 @@ export default async function Page({ searchParams }: Props) {
     subdivision: first(query[QUERY_WORD.subdivision]),
   });
   if (opening.recordId !== null && first(query[QUERY_WORD.record]) === undefined) {
-    const next = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      const v = first(value);
-      if (v !== undefined) next.set(key, v);
-    }
+    // Every value of every word stays: a repeated filter or place is not cut to its first value (row dang-nhap-giu-du-bo-loc).
+    const next = inventoryParams(query);
     next.set(QUERY_WORD.record, opening.recordId);
     redirect(`/inventory?${next}`);
   }
