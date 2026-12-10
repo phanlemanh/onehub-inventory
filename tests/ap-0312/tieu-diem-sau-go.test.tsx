@@ -2,7 +2,8 @@
 // Record ap-quyet-dinh-thiet-ke-0312, AC-6 (E8), ledger row decision:focus-after-action: after a row is removed and the list
 // has read again, the keyboard stands in the next row, in the same column; after the last row, in the row before;
 // when no row is left, on the list's heading. Matrix written before the code: 3 lists (the grid's «…» of DataRegion,
-// the company's own fee items, the saved views of the second column) × 3 places (middle, last, only) = 9 cells.
+// the company's own fee items, the saved views of the «Góc nhìn» list — in the second column until row IA-3
+// (cot-thu-hai-chi-noi-chon) moved them to the inventory's toolbar) × 3 places (middle, last, only) = 9 cells.
 //
 // Where the keyboard stands: document.activeElement, except in the grid, which keeps the document focus on its
 // viewport and marks the selected cell (`data-cell-focused`): there it is that cell.
@@ -22,7 +23,7 @@ import { label } from "@/modules/company-config";
 import { FeePart } from "@/modules/company-config/ui/fee-part";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { SavedView } from "@/modules/listings";
-import { savedViewsSection } from "@/modules/listings/ui";
+import { ViewsButton } from "@/modules/listings/ui";
 
 import { tallGridViewport } from "../virtual-viewport";
 
@@ -37,7 +38,7 @@ vi.mock("@/components/candidate/focus-after-remove", async (original) => {
   };
 });
 
-/** The second column's views read again when the screen refreshes: `reload` stands for the server. */
+/** The «Góc nhìn» list's views read again when the screen refreshes: `reload` stands for the server. */
 const server = vi.hoisted(() => ({ reload: () => {} }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/inventory",
@@ -287,11 +288,9 @@ function ViewsHarness({ keys }: { keys: readonly string[] }) {
   return (
     <SessionRoles roles={["ListAgent"]}>
       <PlaceChangeProvider>
-        <AppShell
-          nav={navFor({ savedViews: savedViewsSection(views, LABELS) })}
-          roles={["ListAgent"]}
-        >
+        <AppShell nav={navFor()} roles={["ListAgent"]}>
           <p>Bảng hàng</p>
+          <ViewsButton views={views} open={null} changed={false} labels={LABELS} />
         </AppShell>
       </PlaceChangeProvider>
     </SessionRoles>
@@ -302,7 +301,7 @@ const keyOfView = (href: string | null) =>
   href?.endsWith("a1") ? "k1" : href?.endsWith("b2") ? "k2" : href?.endsWith("c3") ? "k3" : null;
 
 const VIEWS: List = {
-  name: "SecondColumnViews",
+  name: "ViewsButtonList",
   heading: `${label("SavedView")} của tôi`,
   col: "row-actions",
   mount: async (keys) => {
@@ -315,9 +314,8 @@ const VIEWS: List = {
       }),
     );
     render(<ViewsHarness keys={keys} />);
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="app-shell-second-column"]')).not.toBeNull(),
-    );
+    fireEvent.click(document.querySelector<HTMLElement>('[data-slot="views-button"]')!);
+    await waitFor(() => expect(document.querySelector('[data-slot="views-list"]')).not.toBeNull());
   },
   remove: async (key) => {
     const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]")).find(
@@ -330,7 +328,7 @@ const VIEWS: List = {
   spot: () => {
     const a = active();
     if (!a) return "body";
-    if (a.matches('[data-slot="sidebar-group-label"]')) return { heading: a.textContent ?? "" };
+    if (a.matches('[data-slot="popover-title"]')) return { heading: a.textContent ?? "" };
     const li = a.closest("li");
     const row = keyOfView(li?.querySelector("a[href]")?.getAttribute("href") ?? null);
     return row ? { row, col: a.getAttribute("data-slot") ?? a.tagName.toLowerCase() } : "body";

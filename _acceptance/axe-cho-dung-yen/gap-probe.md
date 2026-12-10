@@ -1,0 +1,15 @@
+---
+slug: axe-cho-dung-yen
+at: 2026-12-08T13:54:32Z
+verdict: findings
+p0: 0
+p1: 2
+p2: 2
+---
+## Findings
+| Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
+|---|---|---|---|---|---|
+| P1 | evals | E4 trái với dòng sổ d-7: sổ nói E4 chạy trên Postgres dùng-một-lần và kiểm 0 cơ sở cach_ly_% trước khi chạy, nhưng evals.yaml và chay.sh mặc định dãy C (5581) và không kiểm cơ sở sót. | Người chấm chạy E4 theo mặc định trên dãy C, nơi còn cơ sở cach_ly_ sót; ca đỏ vì cơ sở sót chứ không vì vật, mất một lượt chấm; hoặc xanh trên môi trường khác với môi trường đã duyệt. | Bỏ mặc định dãy C; kiểm pg_database trước khi chạy, thoát 2 với thông điệp ghim khi còn cơ sở cach_ly_%; in dãy đã dùng. | fixed: chay.sh E4 đòi E4_DB_LANE và E4_DB_PORT, không có mặc định; truy vấn pg_database và thoát 2 «còn N cơ sở cach_ly_% sót» khi có; in «E4 chạy trên dãy … 0 cơ sở cach_ly_% sót»; đầu evals.yaml và expected của E4 viết lại theo d-7. |
+| P1 | contract | Coverage nói «78 chỗ khác đã phân loại trong design doc» nhưng design doc chỉ phân loại them-can:789 và nhóm 37 chỗ chờ cố định; câu «dài hơn mọi hoạt ảnh hữu hạn của src/» không được đo; d-8 chép lý do của phần giao diện. | Cổng Phạm vi duyệt «chỉ hai tệp và Hỏi-1» vì tin mọi chỗ quét khác đã xếp loại an toàn, trong khi một chỗ chưa xếp loại vẫn đỏ thất thường. | Bảng đủ 82 chỗ, mỗi chỗ một loại; đo hoặc bỏ câu «dài hơn mọi hoạt ảnh»; sửa d-8 bằng dòng sổ mới. | fixed: design doc thêm ba nhóm của bản quét đầu vào (20 chờ hoạt ảnh, 37 chờ cố định, 25 không chờ) và bảng 25 chỗ không chờ, mỗi chỗ một xếp loại — chỉ them-can:789 là ngoài vùng cùng rủi ro (Hỏi-1); câu về 37 chỗ thu lại thành «dài hơn các hoạt ảnh hữu hạn đã kê», hợp đồng nói rõ hàng không đo mọi hoạt ảnh của src/; dòng sổ d-20261208T135755Z-14 thay d-8 với lý do đúng. Bảng 82 dòng do lệnh sinh: rejected — 57 chỗ đã chờ không cần dòng riêng, bảng 25 chỗ không chờ là phần quyết định. |
+| P2 | evals | Chiều đỏ của E1 chỉ xoá mọi dòng chờ, nên chỉ đo «có chuỗi chờ trong tệp», không đo «chờ trong cùng hàm với lần quét»; lần đỏ trên ae2d5450 chỉ có trong chữ; ranh giới hàm dựa vào regex không có đối chứng. | Dòng chờ đặt ngoài hàm axe, hoặc dòng mở hàm có kiểu trả về khiến regex trượt, kiem-cho đi ngược tới dòng chờ khác và báo xanh. | Thêm chiều đỏ chạy trên bản ở gốc nhánh (đòi đúng hai dòng), và chiều đỏ dời dòng chờ ra khỏi hàm. | fixed: chay.sh E1 thêm chiều đỏ 2 (hai tệp ở gốc nhánh phải đỏ đúng hai lần quét, mỗi tệp một) và chiều đỏ 3 (bản sao dời dòng chờ lên trên dòng mở hàm axe phải đỏ); regex mở hàm nhận cả kiểu trả về. |
+| P2 | evals | E3 không ghim --project và chỉ đếm tổng ≥ 12; không eval nào kiểm ca có chạy cả sáng và tối. | Một khổ không chạy nhưng khổ khác bù số nên E3 vẫn xanh; Cổng Bằng chứng ký «xanh sáng và tối» mà không gì đo. | Ghim bốn --project và đếm ≥ 3 cho từng khổ; đo chủ đề hoặc bỏ «sáng và tối» khỏi AC-4. | fixed: E3 ghim bốn --project, E4 hai, mỗi khổ đếm ≥ 3 ca xanh mang tên; AC-4 thôi hứa «sáng và tối» như một phép đo riêng — mỗi lần chạy, ca đi cả hai qua vòng của chính nó, và E2 giữ vòng ấy không đổi. |

@@ -1,0 +1,8 @@
+{
+  "id": "ia3-savedview-edit",
+  "question": "Sửa góc nhìn đã lưu (SavedView × sửa, editView) làm ở đâu? Hàng IA-3 đưa góc nhìn ra nút «Góc nhìn» trên thanh công cụ Bảng hàng; đổi tên mở hộp thoại.",
+  "recommendation": "bề mặt hộp thoại (dialog), chế độ sửa (edit), xong thì đọc lại tại chỗ (same-surface-read), lưu cả khối (whole)",
+  "basis": "Đổi tên góc nhìn đã là hộp thoại một ô tên trong mã của 2c (saved-view-menu), mở từ menu «…» của từng góc nhìn trong danh sách nút «Góc nhìn»; không có bảng hồ sơ nào cho góc nhìn, nên «panel» máy đề xuất theo Listing, Contact không khớp",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-08"
+}

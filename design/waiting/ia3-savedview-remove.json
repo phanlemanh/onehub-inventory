@@ -1,0 +1,8 @@
+{
+  "id": "ia3-savedview-remove",
+  "question": "Xoá góc nhìn đã lưu (SavedView × xoá, removeView) làm ở đâu? Hàng IA-3 đưa góc nhìn ra nút «Góc nhìn» trên thanh công cụ Bảng hàng.",
+  "recommendation": "bề mặt trong cha (in-parent: ngay trong danh sách của nút «Góc nhìn», có hộp xác nhận), chế độ đọc (read)",
+  "basis": "Lệnh xoá nằm ở menu «…» của từng góc nhìn ngay trong danh sách cha, hỏi xác nhận rồi bỏ mục khỏi danh sách; không mở bề mặt riêng, như ListingPhoto xoá trong cha",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-08"
+}

@@ -1,0 +1,33 @@
+# Red first (G-0812-70): tests/e2e/may-giu-nut.spec.ts:108 on 0f18cc66790d02f18e8b5a1d2dfa2fed05b3b2ec, before the place
+# «dai-trang-thai» was added to tests/e2e/nut-cho-ban-do.ts. Taken from the S4 round 1 run of `DATABASE_URL= make e2e` (E12),
+# run wf_8d107ebd-c3d, log .acceptance-runs/cot-thu-hai-chi-noi-chon/s4-lenh-dai/r1-l11-1-20261208230500.log (out of git).
+
+10) [1024] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × ListAgent
+11) [1024] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × BuyerAgent
+12) [1024] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × TeamLead
+13) [1024] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × CompanyAdmin
+14) [1440] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × ListAgent
+15) [1440] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × BuyerAgent
+16) [1440] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × TeamLead
+17) [1440] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × CompanyAdmin
+2) [360] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × ListAgent
+3) [360] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × BuyerAgent
+4) [360] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × TeamLead
+5) [360] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × CompanyAdmin
+6) [414] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × ListAgent
+7) [414] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × BuyerAgent
+8) [414] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × TeamLead
+9) [414] › tests/e2e/may-giu-nut.spec.ts:108:5 › may giu nut: lan khong phien › inventory × CompanyAdmin
+
+# What the first case reads (the other fifteen read the same seven chips for their role and width):
+    +   "ngoai cho: inventory ListAgent 360 Tất cả hàng [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Chưa đủ để rao [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Đang bán [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Đang giao dịch [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Đã bán [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Tạm ngừng [mo-man]",
+    +   "ngoai cho: inventory ListAgent 360 Ngừng hẳn [mo-man]",
+    + ]
+
+
+# lines «ngoai cho: inventory …» in the log: 112

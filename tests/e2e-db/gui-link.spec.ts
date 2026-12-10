@@ -26,6 +26,7 @@ import {
   standInDevice,
   stripOf,
   tickOf,
+  tickShown,
 } from "../e2e/gui-link-chon";
 import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
@@ -304,7 +305,7 @@ test.describe("gui-link · Inventory on the database", () => {
     // Three units ticked in the order 3, 1, 2 of the screen: the link keeps that order.
     const [c1, c2, c3] = (await sendableShown(page, 3)) as [string, string, string];
     const order = [c3, c1, c2];
-    for (const code of order) await tickOf(page, code).click();
+    for (const code of order) await tickShown(page, code);
     await stripOf(page, phone)
       .getByRole("button", { name: SEND_COPY.sendToCustomer(3) })
       .click();
