@@ -11,8 +11,10 @@ import { describe, expect, it } from "vitest";
 
 const helper = pathToFileURL(join(process.cwd(), "tests/support/temp-dir.ts")).href;
 const child = `
+const { existsSync } = await import("node:fs");
 const { tempDir } = await import(${JSON.stringify(helper)});
-console.log(tempDir("temp-dir-ngoai-vitest-"));
+const dir = tempDir("temp-dir-ngoai-vitest-");
+console.log(JSON.stringify({ dir, existed: existsSync(dir) }));
 `;
 
 describe("temp-dir outside a vitest worker", () => {
@@ -29,9 +31,10 @@ describe("temp-dir outside a vitest worker", () => {
     // Assert
     expect(run.stderr).not.toContain("failed to find the current suite");
     expect(run.status).toBe(0);
-    const dir = run.stdout.trim();
-    expect(dir).toContain("temp-dir-ngoai-vitest-");
-    expect(existsSync(dir)).toBe(false);
+    const { dir, existed } = JSON.parse(run.stdout.trim()) as { dir: string; existed: boolean };
+    expect(dir, "the child printed no folder of its own").toContain("temp-dir-ngoai-vitest-");
+    expect(existed, "the child did not make its folder").toBe(true);
+    expect(existsSync(dir), "the folder outlived the child process").toBe(false);
   });
 
   it("still sees the vitest worker global inside a worker, so files remove their folders at the file's end", () => {
