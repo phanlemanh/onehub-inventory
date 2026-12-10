@@ -1,0 +1,5 @@
+Dự án: [Dự án thấp tầng thử]
+Phân khu [Phân khu 1]: Dãy LD1, Dãy LK1
+Phân khu [Phân khu 2]: Dãy BT1
+Chọn: [Phân khu 1] — lưới 4 dòng (tổng 7)
+Khổ 360 và 414: ảnh thap-tang-<khổ>.png là cột thứ hai mở sau khi chọn; ảnh thap-tang-<khổ>-luoi.png là các thẻ.
