@@ -1,0 +1,70 @@
+{
+  "days": {
+    "355b8fc9-e2fc-5de0-b731-0de68cb349d0": 30,
+    "4e7bf075-6037-5d6a-a33c-d6811d529058": 20,
+    "58ee8694-d691-53d7-851c-9abbeff690cd": 12
+  },
+  "id30": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
+  "s1_before": [
+    {
+      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
+      "text": "S1.05 · 0503 3,83 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi"
+    },
+    {
+      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
+      "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi"
+    },
+    {
+      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
+      "text": "S1.02 · 0801 3 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+    }
+  ],
+  "s1_tel": "tel:0900000010",
+  "s1_after": [
+    {
+      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
+      "text": "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 20 ngày Ghi cuộc gọi"
+    },
+    {
+      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
+      "text": "S1.02 · 0801 3 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+    },
+    {
+      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
+      "text": "S1.05 · 0503 3,83 tỷ · Bao phí Đã mở số hôm nay · 16:16 Giá giữ 30 ngày Ghi cuộc gọi"
+    }
+  ],
+  "s2_before": [
+    {
+      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
+      "text": "[MAU] Toà E1 · 1404 Giá giữ 20 ngày · 5,1 tỷ · Bao phí Gọi"
+    },
+    {
+      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
+      "text": "S1.02 · 0801 Giá giữ 12 ngày · 3 tỷ · Bao phí Gọi"
+    },
+    {
+      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
+      "text": "S1.05 · 0503 Giá giữ 30 ngày · 3,83 tỷ · Bao phí Gọi"
+    }
+  ],
+  "s2_dialled": [
+    "tel:0900000011"
+  ],
+  "s2_dlgText": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404 Hạ giá H Giữ giá G Đã cọc / bán B Không nghe máy K Thôi Lưu",
+  "s2_after": [
+    {
+      "id": "58ee8694-d691-53d7-851c-9abbeff690cd",
+      "text": "S1.02 · 0801 Giá giữ 12 ngày · 3 tỷ · Bao phí Gọi"
+    },
+    {
+      "id": "355b8fc9-e2fc-5de0-b731-0de68cb349d0",
+      "text": "S1.05 · 0503 Giá giữ 30 ngày · 3,83 tỷ · Bao phí Gọi"
+    },
+    {
+      "id": "4e7bf075-6037-5d6a-a33c-d6811d529058",
+      "text": "[MAU] Toà E1 · 1404 Giá giữ 20 ngày · 5,1 tỷ · Bao phí Gọi"
+    }
+  ],
+  "s2_noReload": "same"
+}

@@ -1,0 +1,11 @@
+E12U network (playwright listeners: fetch/xhr/document + any >=400)
+1440-light 200 document GET http://127.0.0.1:3470/login?next=%2F
+1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
+1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
+1440-light 200 document GET http://127.0.0.1:3470/
+360-dark 200 document GET http://127.0.0.1:3470/login?next=%2F
+360-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
+360-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
+360-dark 200 document GET http://127.0.0.1:3470/
+360-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/9dca36e7-783c-519f-a1f4-d094882bd64a/owners
+360-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/c531bb24-60ef-5e4e-8719-bc30a273628e/owners

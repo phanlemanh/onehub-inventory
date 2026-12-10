@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "den": "00999acf715ee967b26325048798434eb2f56549",
+  "base": "f95ee7c0dbc1b62d4b8e59a30c1166cbe0238853",
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "aa59d358b4db604835b24835133cc699516a094e",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "8f3bb7cbf62780db17f98d5260f44690cf7ead2b",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b"
+  },
+  "theo_khuon": [
+    "src/modules/workspace/ui/today-screen.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/listing-record-full.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/listing-record.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [],
+  "ngoai_ban_do": 16,
+  "nhom": [
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}
