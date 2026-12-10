@@ -1138,11 +1138,14 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   expect(bar.connectors).toBe(4);
   expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
   expect(bar.spread, "connectors differ").toBeLessThanOrEqual(1);
-  // Control on the same page: the last step stretched again, as before this row, is caught by the same measure.
-  await suaTrang(page, () =>
-    [...document.querySelectorAll('[data-slot="stepper-item"]')].at(-1)!.classList.add("flex-1"),
-  );
-  expect((await stepBar(page)).gap, "last step stretches").toBeGreaterThan(1);
+  // Control on the same page: the last step stretched again, as before this row, is caught by the same measure. At
+  // 1024 the five labels already fill the row, so a stretched last step leaves no gap there: the control runs at 1440.
+  if (width === "1440") {
+    await suaTrang(page, () =>
+      [...document.querySelectorAll('[data-slot="stepper-item"]')].at(-1)!.classList.add("flex-1"),
+    );
+    expect((await stepBar(page)).gap, "last step stretches").toBeGreaterThan(1);
+  }
   await page.reload();
   await waitReady(page);
 
@@ -1150,6 +1153,19 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   const third = readBlock(page).getByRole("button", { name: C.sheetButton("Quỹ hàng", 1500) });
   await expect(third).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
   await expect(previewRow(page, 4)).toHaveAttribute("data-tieu-de", "true");
+  // Every preview row keeps its badge or button on the row's own line: a long header row is cut with «…», it does not
+  // push the badge under itself (seen at 1024 before the fix).
+  const offLine = async () =>
+    page.locator('[data-slot="xem-nhanh"] [role="listitem"]').evaluateAll((rows) =>
+      rows
+        .filter((row) => {
+          const text = row.querySelector('[data-slot="item-content"]')!.getBoundingClientRect();
+          const side = row.querySelector('[data-slot="item-actions"]')!.getBoundingClientRect();
+          return side.top >= text.bottom - 1;
+        })
+        .map((row) => row.getAttribute("data-dong")),
+    );
+  expect(await offLine(), "badge or button pushed under its row").toEqual([]);
   await expect(previewRow(page, 4).getByText(C.headerBadge)).toBeVisible();
   await fileRead(page);
   await lightAndDark(page, "ST-nhap-tep-da-doc", readBlock(page));

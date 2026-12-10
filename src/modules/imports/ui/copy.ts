@@ -29,7 +29,8 @@ export const IMPORT_COPY = {
   previewLabel: "Mười dòng đầu của trang",
   headerBadge: "Dòng tiêu đề",
   pickHeaderShort: "Lấy làm tiêu đề",
-  pickHeader: (row: number) => `Lấy dòng ${row} làm dòng tiêu đề`,
+  // The visible words first, so the name a screen reader says holds what is on the button (WCAG 2.5.3).
+  pickHeader: (row: number) => `Lấy làm tiêu đề — dòng ${row}`,
   moreCells: (n: number) => `· thêm ${n} ô`,
   /** The header row chosen has no row with a value under it. */
   noRowsUnderHeader: "Không có dòng nào dưới dòng tiêu đề — bấm một dòng cao hơn.",
@@ -43,7 +44,7 @@ export const IMPORT_COPY = {
   apply: (n: number, kept: number) =>
     kept > 0 ? `Áp ${n} dòng · ${kept} ô giữ chữ gốc` : `Áp ${n} dòng`,
   blocked: (n: number) => `Còn ${n} chỗ chặn`,
-  rows: (n: number) => `${n} dòng`,
+  rows: (n: number) => `${n.toLocaleString("vi")} dòng`,
   cells: (n: number) => `${n} ô`,
   learnLabel: (h: string) => `Gọi cột này là «${h}» trên bảng`,
   remember: "Nhớ cho lần sau",

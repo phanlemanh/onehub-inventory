@@ -1,0 +1,41 @@
+{
+  "feature_plain": "Đầu chủ nạp một bảng tính nhiều trang như tệp thật của sàn và đi qua bước Chọn tệp mà không phải sửa tệp: máy chọn sẵn trang nhiều căn nhất, tìm đúng dòng tiêu đề dù phía trên có dòng tên tài liệu hay dòng nhóm, và ô lỗi công thức thành ô trống có dấu thay vì làm mất dữ liệu.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ hiện mọi trang của tệp, mỗi trang một nút mang tên và số dòng; trang nhiều căn nhất được chọn sẵn; trang quá 5.000 dòng hiện mờ kèm lý do."},
+    {"id": "AC-2", "p": "Sẽ dựng lại bảng từ trang người bấm, ghép cột làm lại từ đầu, và lần nhập ghi đúng tên trang ấy."},
+    {"id": "AC-3", "p": "Sẽ gọi tên các trang có cùng tiêu đề và mời «Gộp N trang · M dòng» bằng một lần bấm; mặc định chưa gộp, bỏ gộp được."},
+    {"id": "AC-4", "p": "Sẽ tìm dòng tiêu đề trong mười dòng có chữ đầu tiên, bỏ qua dòng tên tài liệu, dòng trống và dòng nhóm; tệp cũ có tiêu đề ở dòng đầu đọc ra y như hôm nay."},
+    {"id": "AC-5", "p": "Sẽ cho người đổi dòng tiêu đề bằng nút «Lấy làm tiêu đề» ở dòng khác trong bản xem nhanh, bằng chuột hay bàn phím."},
+    {"id": "AC-6", "p": "Sẽ không để cột nào thành cột không tên vì ô gộp: chữ ô gộp phủ các cột bên dưới, dòng nhóm ghép thành «Nhóm · Cột»."},
+    {"id": "AC-7", "p": "Sẽ coi ô lỗi công thức (#REF!, #N/A, …) là ô trống có dấu «Giữ nguyên — ô lỗi trong tệp», không hỏi, không chặn Áp, và giữ chữ gốc trong bản ghi lần nhập."},
+    {"id": "AC-8", "p": "Sẽ đọc đúng bộ tệp thử giả theo hình dạng tệp thật: đúng trang, đúng dòng tiêu đề, đủ 19 cột, đủ 1.500 dòng, và không ô có chữ nào mất trừ cột người đã bỏ."}
+  ],
+  "wont_do": [
+    {"id": "AC-9", "p": "Sẽ KHÔNG để bước «Xong» của thanh năm bước giãn ra: bước cuối chạm mép phải và bốn đoạn nối dài bằng nhau ở 1024 và 1440."},
+    {"id": "OOS-1", "p": "Dòng tô màu, chữ gạch ngang, dòng ẩn và việc nhớ chúng vào mẫu nhập dời sang hàng NT-B (chờ anh xác nhận ở Hỏi-1)."},
+    {"id": "OOS-2", "p": "Chưa nhớ trang và dòng tiêu đề đã chọn cho lần nạp sau; lần sau máy tìm lại theo cùng luật."},
+    {"id": "OOS-3", "p": "Dòng tên tài liệu và dòng nhóm phía trên tiêu đề chưa thành bối cảnh của lần nhập."},
+    {"id": "OOS-4", "p": "Chưa đọc nhiều bảng trong một trang, tệp .xls cũ, bảng không có dòng tiêu đề, hay tiêu đề nằm dưới mười dòng có chữ đầu tiên."},
+    {"id": "OOS-5", "p": "Trang ẩn của tệp hiện như trang thường, không có dấu riêng."},
+    {"id": "OOS-6", "p": "Ghép cột, giá trị và AI đề xuất thuộc các hàng NT sau."}
+  ],
+  "scope_plain": "Hàng này chỉ lo cho máy đọc đúng hình dạng tệp ở bước 1; những gì dưới đây để hàng sau.",
+  "coverage_plain": [
+    {"i": 0, "p": "Hình dạng tệp: một trang, trang hàng ở đầu, ở giữa hay cuối, trang quá dài, hai trang cùng tiêu đề, mọi trang quá dài — mỗi dạng một tệp thử (AC-1 chọn trang, AC-2 đổi trang, AC-3 gộp, AC-8 tệp đáp án)."},
+    {"i": 1, "p": "Chỗ của dòng tiêu đề: dòng đầu, sau dòng tên tài liệu, sau dòng trống, sau dòng nhóm, và dưới mười dòng đầu (không tìm) — mỗi chỗ một ca (AC-4 tìm tiêu đề, AC-5 đổi tiêu đề, AC-6 ô gộp)."},
+    {"i": 2, "p": "Ô gộp: không gộp, gộp ngang ở dòng tiêu đề, gộp ở dòng nhóm, gộp dọc từ dòng nhóm xuống — mỗi kiểu một ca (AC-6 không cột nào mất tên)."},
+    {"i": 3, "p": "Ô lỗi: bảy chữ lỗi, ở tệp Excel và tệp CSV, ở cột giá trị, cột mã căn, cột đã bỏ và cột chỉ giữ chữ gốc (AC-7 ô lỗi thành ô trống có dấu)."},
+    {"i": 4, "p": "Bốn lớp: đọc tệp trong trình duyệt, màn, máy chủ xem trước và ghi trên cơ sở dữ liệu thật, trình duyệt thật ở 1024 và 1440 (mọi tiêu chí)."},
+    {"i": 5, "p": "Cả đường đi của tệp: đếm sớm, đọc, chọn trang và tiêu đề, xem trước, ghi — có ca trang quá dài nằm cạnh trang nhỏ và ca đếm từng ô không mất (AC-1, AC-7, AC-8)."},
+    {"i": 6, "p": "Trang quá dài đứng trước hay sau trang nhỏ, và mọi trang đều quá dài thì vẫn báo tệp quá dài (AC-1)."},
+    {"i": 7, "p": "Hai cách ghi tệp: tệp máy tự viết và tệp theo thói quen của Excel (chữ dùng chung, dòng trống không ghi, ô lỗi kèm công thức) — so từng ô với bộ đọc đang dùng (AC-7, AC-8)."},
+    {"i": 8, "p": "Mọi tệp thử của các hàng nhập trước đọc ra y như cũ (AC-4 tệp cũ không đổi)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự quyết bỏ dòng có mã căn lỗi khỏi lần nhập mà không có căn cứ — bỏ dòng hàng thật là việc của anh. Đã đưa thành Hỏi-4 trên thẻ này."},
+    {"i": 1, "p": "Máy đã bỏ bước quét chống sót ca mà không có lý do đủ, nên bảng phủ thiếu ca. Đã thêm ba trục: đường đi của tệp, trang quá dài theo vị trí, và cách Excel ghi tệp — mỗi trục có ca đo."},
+    {"i": 2, "p": "Chưa có phép đo «không ô nào mất sau xem trước». Đã thêm ca đếm từng ô trong 28.500 ô của tệp thử; thử làm hỏng luật giữ ô lỗi thì ca đỏ, sáu ô mất."},
+    {"i": 3, "p": "Trang quá dài mới chỉ đo ở phần đọc, chưa đo trên màn. Đã thêm hai ca trên màn: trang 6.000 dòng mờ có lý do, trang 40 dòng cạnh nó vẫn đọc được; mọi trang quá dài thì vẫn báo tệp quá dài."},
+    {"i": 4, "p": "Tệp thử, bộ đọc và đáp án cùng một giả định về cách tệp được ghi. Đã thêm tệp thử ghi theo thói quen của Excel và so từng ô với bộ đọc đang dùng. Máy không có Excel nên lần anh nạp tệp thật trên bản thử ngày 14/12 là phép đo còn lại."}
+  ]
+}

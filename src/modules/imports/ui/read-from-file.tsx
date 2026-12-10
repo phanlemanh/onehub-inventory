@@ -51,7 +51,6 @@ export function ReadFromFile({
   const named = book.filter((s) => s.name !== null).length;
   const pick = (i: number) => onShape({ sheet: i, headerRow: info[i]!.headerRow, merged: [] });
   const preview = valuedRows(sheet.rows).slice(0, HEADER_SEARCH_ROWS);
-  const width = Math.max(1, ...preview.map((r) => sheet.rows[r]!.length));
   return (
     <section
       data-slot="doc-tu-tep"
@@ -136,8 +135,10 @@ export function ReadFromFile({
         {preview.map((r) => {
           const header = r === shape.headerRow;
           const above = r < shape.headerRow;
-          const cells = sheet.rows[r]!.slice(0, PREVIEW_CELLS);
-          const more = Math.max(0, width - PREVIEW_CELLS);
+          // The cells with words, in order: the first ones shown, the rest counted.
+          const words = sheet.rows[r]!.map((c) => c.trim()).filter(Boolean);
+          const cells = words.slice(0, PREVIEW_CELLS);
+          const more = words.length - cells.length;
           return (
             <Item
               key={r}
@@ -153,11 +154,8 @@ export function ReadFromFile({
                   className={`flex min-w-0 items-center gap-3 ${above ? "text-muted-foreground" : ""}`}
                 >
                   <span className="w-8 shrink-0 tabular-nums text-muted-foreground">{r + 1}</span>
-                  <span className={`min-w-0 flex-1 truncate ${header ? "font-medium" : ""}`}>
-                    {cells
-                      .map((c) => c.trim())
-                      .filter(Boolean)
-                      .join(" · ")}
+                  <span className={`w-0 min-w-0 flex-1 truncate ${header ? "font-medium" : ""}`}>
+                    {cells.join(" · ")}
                     {more > 0 ? ` ${C.moreCells(more)}` : ""}
                   </span>
                 </div>
