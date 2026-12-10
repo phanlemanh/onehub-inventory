@@ -128,11 +128,14 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
     `mot-bo-loc` (một `filter`, chỉ chạy khi có biến này) chụp `evidence/<ca>-<khổ>.png` sau đăng nhập và nối vào
     `evidence/bo-loc-mong-doi.txt` một dòng cho mỗi ảnh: tên ảnh, địa chỉ đã mở, nhãn cột và giá trị từng bộ lọc.
 - [x] **Step 2:** `npx eslint tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts` và `npx tsc --noEmit -p tsconfig.json` → sạch.
-- [ ] **Step 3: Chiều đỏ** — chỉ sau khi nhánh đã lấy `main` có #249 và giám sát cho chạy trên Postgres của dãy:
+- [x] **Step 3: Chiều đỏ** — chỉ sau khi nhánh đã lấy `main` có #249 và giám sát cho chạy trên Postgres của dãy:
   `make db-up DB_LANE=u DB_PORT=5587` (nếu hộp chưa chạy), rồi
   `bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E2` và `… E6`, nối vào
   `evidence/e2e-do-truoc-khi-sua.txt`. Expected: `nhieu-filter`, `nhieu-noi`, `ky-tu-lap`, `mot-can` đỏ ở cả bốn khổ
   với `repeated value dropped`; `ky-tu-don`, `hai-can` xanh.
+  Đã chạy trên máy mini (giám sát, XONG U-1012-4): đúng như trên, trừ `ky-tu-don` — phần một giá trị qua, biến thể
+  `vung=` lặp của Review Focus 5 (gộp trong ca này) đỏ, vì nó mang giá trị lặp; dòng mong đợi «xanh» ở trên viết sai
+  cho biến thể ấy, bài giữ nguyên.
 - [x] **Step 4: Commit** — `test(inventory): browser cases for filters kept through sign-in`.
 
 ### Task 3: Trang gọi hai hàm (phục vụ E2, E6, E4, E5)
