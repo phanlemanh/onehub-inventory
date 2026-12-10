@@ -59,3 +59,4 @@ Bỏ quét bằng morphological-scan (sổ `descope` «bỏ coverage-scan»). K�
 ## Notes
 
 - Ca nào cũng đọc qua đúng `readInventory` mà trang Bảng hàng gọi, trên Postgres của làn, dưới vai API qua `withCompany`.
+- Ngoài-1 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Bài kiểm tra hiện chưa phân biệt được việc căn chờ khớp lấy tên dự án từ đúng căn đã khớp hay từ một căn khác cùng dự án. Với dữ liệu mẫu hiện tại, người dùng vẫn thấy tên dự án và phân khu đúng trong Bảng hàng. — `tests/db/can-cho-khop-muon-du-an.db.test.ts`
