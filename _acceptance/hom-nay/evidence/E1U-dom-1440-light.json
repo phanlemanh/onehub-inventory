@@ -1,6 +1,19 @@
 {
- "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
- "bg": "rgb(255, 255, 255)",
- "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 0503\n3,83 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\n[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
- "items": []
+ "tag": "1440-light",
+ "info": {
+  "boxText": "Gọi chỉnh giá 2 căn [MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+  "rows": [
+   "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+   "[MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+  ],
+  "buttons": [
+   "Ghi cuộc gọi",
+   "Ghi cuộc gọi"
+  ],
+  "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+  "bg": "rgb(255, 255, 255)",
+  "colorScheme": "light",
+  "scrollW": 1440,
+  "innerW": 1440
+ }
 }

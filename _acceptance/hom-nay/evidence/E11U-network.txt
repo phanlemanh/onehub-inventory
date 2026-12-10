@@ -1,22 +1,23 @@
-E11U network (independent verifier run)
-1440-light 200 document GET http://127.0.0.1:3470/login?next=%2F
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
-1440-light 200 document GET http://127.0.0.1:3470/
-1440-light 200 document GET http://127.0.0.1:3470/inventory?record=0347ca31-73f6-5dce-818a-7747426c7b0f
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/photos
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/events
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
-1440-light 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/events
-1440-light 200 fetch POST http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners/784cc283-4483-42d7-99e4-b9b0d0532631/reveal
-1440-light 200 document GET http://127.0.0.1:3470/
-414-dark 200 document GET http://127.0.0.1:3470/login?next=%2F
-414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
-414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
-414-dark 200 document GET http://127.0.0.1:3470/
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/620d3a4d-a897-5f7f-9e79-ca28dbb99013/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/0347ca31-73f6-5dce-818a-7747426c7b0f/owners
-414-dark 200 fetch GET http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners
-414-dark 200 fetch POST http://127.0.0.1:3470/api/v1/listings/33b88d01-6988-55e0-b473-4c161b79edb2/owners/aa3580db-7c77-4130-8bdb-8226c67fa186/reveal
+E11U network (independent verifier run, Playwright response/requestfailed/console)
+200 document GET http://127.0.0.1:4683/login?next=%2F
+200 fetch POST http://127.0.0.1:4683/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4683/api/v1/auth/session
+200 document GET http://127.0.0.1:4683/
+200 document GET http://127.0.0.1:4683/inventory?record=51fa9b28-fd61-54ad-9bba-19907c55c235
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/photos
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/events
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/events
+200 fetch POST http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners/986cb79c-2d04-4c81-8e04-eb52d8f16306/reveal
+200 document GET http://127.0.0.1:4683/
+200 document GET http://127.0.0.1:4683/login?next=%2F
+200 fetch POST http://127.0.0.1:4683/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4683/api/v1/auth/session
+200 document GET http://127.0.0.1:4683/
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/9d8d7eba-afc0-5b43-80f7-91066d29b922/owners
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
+200 fetch GET http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners
+200 fetch POST http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners/4ee2599a-c9d4-455e-82e2-bdb0833d6916/reveal
+--- console error/warning ---

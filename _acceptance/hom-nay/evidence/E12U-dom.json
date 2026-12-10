@@ -1,54 +1,51 @@
-[
-  {
-    "seed": {
-      "activeKeptByP": 5,
-      "fresh": 3,
-      "due": 2
-    },
-    "dom": {
-      "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
-      "lineRect": {
-        "left": 104,
-        "right": 1400,
-        "top": 128,
-        "height": 20
-      },
-      "lineScrollW": 1296,
-      "lineClientW": 1296,
-      "textRows": 1,
-      "docScrollW": 1440,
-      "innerW": 1440,
-      "lineBeforeList": true,
-      "listText": "Gọi chỉnh giá\n2 căn\nS1.01 · 1101\n2,71 tỷ · Bao phí\nGiá giữ 20 ngày\nGhi cuộc gọi\n[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 20 ngày\nGhi cuộc gọi",
-      "listCount": 2,
-      "bg": "rgb(255, 255, 255)",
-      "dark": false
-    }
+{
+  "seed": {
+    "activeKeptByP": 5,
+    "fresh": 3,
+    "due": 2
   },
-  {
-    "seed": {
-      "activeKeptByP": 5,
-      "fresh": 3,
-      "due": 2
+  "out": [
+    {
+      "label": "1440-light",
+      "dom": {
+        "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
+        "lineRect": {
+          "left": 104,
+          "right": 1400,
+          "top": 128,
+          "height": 20
+        },
+        "scrollW": 1296,
+        "clientW": 1296,
+        "rows": 1,
+        "docScrollW": 1440,
+        "innerW": 1440,
+        "lineBeforeList": true,
+        "listText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà C1 · 0904\n4,86 tỷ · Không bao phí\nGiá giữ 20 ngày\nGhi cuộc gọi\n[MAU] Toà E1 · 1404\n5,1 tỷ · Bao phí\nGiá giữ 20 ngày\nGhi cuộc gọi",
+        "cardCount": 2,
+        "bg": "rgb(255, 255, 255)"
+      }
     },
-    "dom": {
-      "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
-      "lineRect": {
-        "left": 16,
-        "right": 344,
-        "top": 120,
-        "height": 20
-      },
-      "lineScrollW": 328,
-      "lineClientW": 328,
-      "textRows": 1,
-      "docScrollW": 360,
-      "innerW": 360,
-      "lineBeforeList": true,
-      "listText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà E1 · 1606\nGiá giữ 20 ngày · 6,96 tỷ · Không bao phí\nChưa có số chủ nhà\n[MAU] Toà C1 · 0904\nGiá giữ 20 ngày · 4,86 tỷ · Không bao phí\nChưa có số chủ nhà",
-      "listCount": 2,
-      "bg": "rgb(13, 15, 19)",
-      "dark": true
+    {
+      "label": "360-dark",
+      "dom": {
+        "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
+        "lineRect": {
+          "left": 16,
+          "right": 344,
+          "top": 120,
+          "height": 20
+        },
+        "scrollW": 328,
+        "clientW": 328,
+        "rows": 1,
+        "docScrollW": 360,
+        "innerW": 360,
+        "lineBeforeList": true,
+        "listText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà C1 · 0904\nGiá giữ 20 ngày · 4,86 tỷ · Không bao phí\nGọi\n[MAU] Toà E1 · 1404\nGiá giữ 20 ngày · 5,1 tỷ · Bao phí\nGọi",
+        "cardCount": 2,
+        "bg": "rgb(13, 15, 19)"
+      }
     }
-  }
-]
+  ]
+}
