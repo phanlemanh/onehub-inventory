@@ -4,8 +4,9 @@ import type { Listing } from "@/generated/ontology";
 import { todayQueue, type TodayQueue } from "@/modules/listings";
 
 /**
- * The queue once `saved` replaced its listing. M is counted again by the rule; N drops by one when the saved listing left
- * «Active» (the three «Đã cọc / bán» ways), since it no longer counts as kept on offer. Phone reveal marks stay.
+ * The queue once `saved` replaced its listing. M is counted again by the rule. N is a sum over listings and the page holds
+ * only the due ones, so the rule itself says what the saved listing adds to N before and after the save: the three
+ * «Đã cọc / bán» ways leave «Active» and drop out of N, with no second definition here. Phone reveal marks stay.
  */
 export function afterSave(queue: TodayQueue, saved: Listing, today: string): TodayQueue {
   const before = queue.items.find((i) => i.listing.id === saved.id);
@@ -18,8 +19,9 @@ export function afterSave(queue: TodayQueue, saved: Listing, today: string): Tod
     queue.items.flatMap((i) => (i.revealedAt ? [[i.listing.id, i.revealedAt] as const] : [])),
   );
   const next = todayQueue(listings, holders, today, { reveals });
-  const left = before.listing.standardStatus === "Active" && saved.standardStatus !== "Active";
-  return { ...next, held: queue.held - (left ? 1 : 0) };
+  const keptBefore = todayQueue([before.listing], holders, today).held;
+  const keptAfter = todayQueue([saved], holders, today).held;
+  return { ...next, held: queue.held - keptBefore + keptAfter };
 }
 
 /**

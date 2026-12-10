@@ -287,22 +287,36 @@ export function TodayScreen({
   const rows: FramedListRow[] = queue.items.map((item) => {
     const l = item.listing;
     const name = unitNameOf(l);
+    const mark = item.revealedAt ? (
+      <span
+        data-part="revealed"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+      >
+        <PhoneOutgoingIcon aria-hidden className="size-3.5" />
+        {C.revealed(vnTime(item.revealedAt))}
+      </span>
+    ) : undefined;
+    const face = (
+      <ListFace
+        name={name}
+        sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
+        avatar={false}
+      />
+    );
     return {
       id: l.id,
       data: { "data-listing": l.id },
-      main: (
-        <ListFace
-          name={name}
-          sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
-          avatar={false}
-        />
-      ),
-      secondary: item.revealedAt ? (
-        <span className="flex items-center gap-1.5">
-          <PhoneOutgoingIcon aria-hidden className="size-3.5" />
-          {C.revealed(vnTime(item.revealedAt))}
-        </span>
-      ) : undefined,
+      // AC-11: the list's secondary part shows only from 56rem, so on a phone the card carries the mark under its face.
+      main:
+        phone === true && mark ? (
+          <span className="flex min-w-0 flex-col gap-1">
+            {face}
+            {mark}
+          </span>
+        ) : (
+          face
+        ),
+      secondary: phone === true ? undefined : mark,
       tags:
         phone === true ? undefined : (
           <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
