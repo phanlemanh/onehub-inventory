@@ -1967,10 +1967,10 @@
     },
     {
       "ma": "17",
-      "cau_giao": "Khách mở link trên điện thoại, kể cả trong Zalo, và chỉ thấy các căn được gửi với thông tin công khai",
+      "cau_giao": "Người nhận ngoài sàn — khách, hoặc môi giới sàn khác — mở link trên điện thoại hay máy tính, kể cả trong Zalo, và chỉ thấy các căn được gửi với thông tin công khai, trên một trang có dáng của Bảng hàng",
       "vai": "Khách",
       "tieu_chi": 11,
-      "vi_sao": "Luật SP-4: dữ liệu công khai dựng từ luật ẩn",
+      "vi_sao": "Luật SP-4: dữ liệu công khai dựng từ luật ẩn. Chủ kho 2026-12-10 ở Cổng Phạm vi của hàng này: «Thực tế phần share link này tôi cho rằng sẽ rất ít sử dụng và khá phức tạp nếu như thảo luận. Người dùng có xu thế xem trực tiếp qua zalo bằng tin nhắn, đây là con đường chính đã tạo. Phần sharelink này tôi cho rằng dùng nhiều nhất là giao tiếp giữa đầu chủ và đầu khách khi xem nhiều bảng hàng.»; đầu khách nhận link ở trong hay ngoài sàn: «Ngoài sàn»; hướng: «Làm bản nhỏ»",
       "hang": "T3",
       "dung_tren": [
         "16"
@@ -1987,7 +1987,7 @@
         "src/app/s/**",
         "src/modules/sharing/**"
       ],
-      "ghi_chu": "Trang khách và các trạng thái của link là một kết quả, tách ra thì không giao được riêng",
+      "ghi_chu": "Trang khách và các trạng thái của link là một kết quả, tách ra thì không giao được riêng. Bản nhỏ (chủ kho 2026-12-10): khách và môi giới sàn khác đều là người ngoài nên nhận đúng một phần công khai; điện thoại là danh sách thẻ ngang, máy tính là bảng nhiều căn một màn; làm trong vùng của hàng, không tách khối dùng chung với Bảng hàng. Phần «môi giới ngoài sàn thấy nhiều hơn khách» là mục chân trời H3",
       "bat_khi": "Màn mới: hàng dựng màn này để lại nhóm khuôn của màn trong design/patterns/ (nhận diện trỏ tệp của màn, khe bắt buộc, màn mẫu đang chạy) trước khi hàng khác thêm vào nó (chủ kho 2026-11-29 «Chuẩn hoá đi trước»). Trang khách chưa thuộc nhóm khuôn nào"
     },
     {
@@ -2827,7 +2827,7 @@
       "ma": "H3",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu khách xuất bảng và gửi cho nhóm môi giới",
-      "ly_do": "Đợt 3 của kế hoạch mở dần",
+      "ly_do": "Đợt 3 của kế hoạch mở dần. Chủ kho 2026-12-10 (Cổng Phạm vi hàng 17): link gửi dùng nhiều nhất giữa đầu chủ và đầu khách ở ngoài sàn khi xem nhiều bảng hàng; hàng 17 chỉ làm bản nhỏ cho người nhận ngoài sàn với phần công khai. Phần môi giới sàn khác thấy nhiều hơn khách (hoa hồng, pháp lý, tầng đúng, cả bảng hàng của sàn) là kết nối giữa hai sàn và thuộc mục này, sau ra mắt",
       "phu": [
         "L3"
       ],
