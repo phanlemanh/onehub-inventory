@@ -1,0 +1,5 @@
+# E1 chạy từ thư mục khác (cwd = scratchpad, ngoài kho), đỉnh e2565946, 2026-12-10T04:23:01Z
+$ cd <scratchpad> && bash <repo>/_acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E1
+ Test Files  2 passed (2)
+      Tests  81 passed (81)
+exit=0

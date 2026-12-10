@@ -11,7 +11,30 @@ import type { TypedColumn } from "@/components/candidate/column-kind";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 
 import { filtersDiffer, writeFilterAddress } from "./filter-address";
-import { GEO_PARAM } from "./geo-tree";
+import { GEO_PARAM, withoutPlace } from "./geo-tree";
+
+/**
+ * The place to write to `place=`, given the filters the grid opened with and the filters now (row
+ * dang-nhap-giu-du-bo-loc, AC-2). Never changes its arguments.
+ */
+export function placeToWrite(
+  place: string | null | undefined,
+  opening: ColumnFilters,
+  now: ColumnFilters,
+): string | null | undefined {
+  // Several places together, or one the tree does not hold, are no single place: `placeFor` finds none. While the
+  // project and building filters are still those the page read from the address, the address keeps its `place=`.
+  if (place === null && !filtersDiffer(placeOnly(opening), placeOnly(now))) return undefined;
+  return place;
+}
+
+/** The project and building filters alone: what `place=` stands for. */
+function placeOnly(filters: ColumnFilters): ColumnFilters {
+  const rest = withoutPlace(filters);
+  return Object.fromEntries(
+    Object.entries(filters).filter(([field]) => !(field in rest)),
+  ) as ColumnFilters;
+}
 
 /** The address with `place=` set to the place's key, taken away for none, left as it is while the place is unknown. */
 function withPlace(params: URLSearchParams, place: string | null | undefined): URLSearchParams {
@@ -66,7 +89,8 @@ export function useFilterAddress({
     const written = moved.current
       ? writeFilterAddress(url.searchParams, filters, columns)
       : url.searchParams;
-    const next = withPlace(written, placeNow.current).toString();
+    const place = placeToWrite(placeNow.current, first.current ?? {}, filters);
+    const next = withPlace(written, place).toString();
     if (next === url.searchParams.toString()) return;
     url.search = next;
     // Replacing the address keeps the page as it is; the second column reads it and lights the place.
