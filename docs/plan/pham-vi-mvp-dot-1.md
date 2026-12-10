@@ -94,9 +94,8 @@ Mỗi dòng một lần đổi phạm vi sau khi bản này chốt; không sửa
   - `K2` nay đọc là: luật ẩn áp cho thứ được chép hay gửi cho khách. Ở hàng 16a «Chép cho khách».
   - `K3`, `K8` bỏ: không còn trang khách nên không còn gì để mở trong Zalo hay để báo hết hạn. Hai mã nằm ở `da_bac` của lộ
     trình.
-  - `K5`, `K6` chuyển sang hàng ZL-8 của đợt `zalo-1` (`docs/plan/pham-vi-zalo-1.md`). Nửa «lượt mở» của `K6` bỏ vì không
-    còn link để mở.
+  - `K5`, `K6` giao cùng hàng ZL-8 của đợt `zalo-1` (`docs/plan/pham-vi-zalo-1.md`); mục chờ H15 giữ hai mã cho bảng phủ
+    của đợt này. Nửa «lượt mở» của `K6` bỏ vì không còn link để mở.
   - `K1`, `K7` giữ ở hàng 16 đã giao; từ hàng 16a không link mới nào được tạo.
   - Link nội bộ cho người trong sàn là mục chờ H14, không mang mã nào của bản này.
-  - Răng phủ của kit chỉ đếm hàng và mục chờ cùng đợt, nên báo `K3`, `K5`, `K6`, `K8` không có chỗ và báo ZL-8 mang mã lạ
-    ở đợt `zalo-1`. Lần sửa này chưa xử lý việc ấy.
+  - Răng phủ của kit không đếm `da_bac`, nên còn báo `K3`, `K8` không có chỗ. Lần sửa này chưa xử lý việc ấy.

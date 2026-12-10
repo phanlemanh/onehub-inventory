@@ -2537,15 +2537,13 @@
       "dot": "zalo-1",
       "phu": [
         "Z7",
-        "GC1",
-        "K5",
-        "K6"
+        "GC1"
       ],
       "vung": [
         "src/modules/sharing/**",
         "src/modules/contacts/**"
       ],
-      "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai). Từ 2026-12-11 hàng này nhận hai mã của hàng 18 đã rời lộ trình: K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
+      "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai). Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
     },
     {
       "ma": "NT-A",
@@ -2912,6 +2910,17 @@
       "ly_do": "Chủ kho 2026-12-11 tại phiên thảo luận, sau khi so hai lựa chọn giữ link nội bộ hay bỏ: «Chốt, nội bộ để chờ». Trong sàn, người ta dùng chính Bảng hàng; link nội bộ chỉ mở khi có người cần (quyết định 0078)",
       "phu": [],
       "mo_lai_khi": "Anh em trong sàn xin, hoặc sau ra mắt thấy họ hay phải chép nhiều đường dẫn một lúc; đứng sau hàng 16a"
+    },
+    {
+      "ma": "H15",
+      "dot": "mvp-dot-1",
+      "cau_giao": "Đầu khách lưu khách để gửi tiếp và thấy các lần gửi thật ở Đã gửi",
+      "ly_do": "Hàng 18 rời lộ trình cùng trang khách (chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»; quyết định 0078). Hai việc này giao cùng hàng ZL-8 của đợt zalo-1; mục này giữ mã K5, K6 cho bảng phủ đợt mvp-dot-1. Nửa «lượt mở» của K6 bỏ vì không còn link để mở",
+      "phu": [
+        "K5",
+        "K6"
+      ],
+      "mo_lai_khi": "Hàng ZL-8 mở: lưu khách và Đã gửi là phần của hàng ấy"
     },
     {
       "ma": "ZH1",
