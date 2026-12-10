@@ -14,7 +14,28 @@ export const STEP_WORDS = ["Chọn tệp", "Ghép cột", "Giá trị và mã", 
 export const IMPORT_COPY = {
   drop: "Kéo tệp vào đây hoặc bấm để chọn",
   limits: ".xlsx hoặc .csv, tối đa 10 MB và 5.000 dòng. Google Sheet: Tệp → Tải xuống.",
-  otherSheets: "Không đọc các trang tính khác:",
+  /** Row NT-A: the block that says what the machine reads from the file, each choice changed with one press. */
+  readFrom: "Đọc từ tệp",
+  sheetsLabel: "Trang",
+  sheetButton: (name: string, n: number) => `${name} · ${n.toLocaleString("vi")} dòng`,
+  sheetOver: (name: string) => `${name} · hơn ${ROW_LIMIT.toLocaleString("vi")} dòng`,
+  sheetOverWhy: `Trang này hơn ${ROW_LIMIT.toLocaleString("vi")} dòng — tách thành tệp nhỏ hơn rồi nạp.`,
+  sameHeader: (names: string[]) =>
+    `${names.length > 1 ? "Các trang" : "Trang"} ${names.map((n) => `«${n}»`).join(", ")} cùng tiêu đề với trang này.`,
+  merge: (sheets: number, rows: number) =>
+    `Gộp ${sheets} trang · ${rows.toLocaleString("vi")} dòng`,
+  unmerge: "Bỏ gộp",
+  headerHint: "Máy lấy dòng có huy hiệu làm dòng tiêu đề; chọn dòng khác nếu máy nhầm.",
+  previewLabel: "Mười dòng đầu của trang",
+  headerBadge: "Dòng tiêu đề",
+  pickHeaderShort: "Lấy làm tiêu đề",
+  pickHeader: (row: number) => `Lấy dòng ${row} làm dòng tiêu đề`,
+  moreCells: (n: number) => `· thêm ${n} ô`,
+  /** The header row chosen has no row with a value under it. */
+  noRowsUnderHeader: "Không có dòng nào dưới dòng tiêu đề — bấm một dòng cao hơn.",
+  /** Row NT-A, AC-7: cells holding a formula's error, read as empty and kept as written. */
+  formulaErrors: (n: number) => `${n} ô lỗi trong tệp — để trống, giữ chữ gốc`,
+  formulaErrorMark: "Giữ nguyên — ô lỗi trong tệp",
   reading: "Đang đọc tệp…",
   chooseAgain: "Chọn tệp khác",
   next: "Tiếp",
@@ -67,6 +88,9 @@ export const IMPORT_COPY = {
   /** Rows left out because their unit code names several units and nobody chose one (VP11 S4-r2, G-2811-84). */
   notCreated: (n: number) =>
     `${n} dòng chưa nhập — mã ${word("Unit")} trỏ nhiều ${word("Unit")} mà chưa chọn; chữ của các dòng ấy giữ trong bản ghi.`,
+  /** Rows left out because their unit code cell holds a formula's error (row NT-A, AC-7). */
+  errorUnitRows: (n: number) =>
+    `${n} dòng chưa nhập — ô mã ${word("Unit")} là ô lỗi trong tệp; chữ của các dòng ấy giữ trong bản ghi.`,
   recent: `${label("ImportRun")} gần đây`,
   recentFailed: `Chưa đọc được ${word("ImportRun")} gần đây — vẫn nạp tệp được.`,
   offline: "Chưa ghi gì — mất kết nối mạng.",

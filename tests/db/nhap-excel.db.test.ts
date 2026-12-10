@@ -2665,3 +2665,97 @@ describe("ma tran thu tu goi (G-2811-96)", () => {
     expect((await b.state()).listings).toBe(0);
   }, 300_000);
 });
+
+// ---- Row NT-A (nap-tep-doc-dung-hinh-dang), E4: formula errors and the sheet names, written through the real door --
+
+describe("o loi va ten trang (NT-A)", () => {
+  const ERR_HEADERS = [...HEADERS, "DT"];
+  /** Row 0 holds #REF! in its price, row 1 #N/A as its unit code, row 2 #VALUE! in a column only kept as written. */
+  const errorRows = (codes: string[], price0 = "#REF!") => {
+    const base = rowsOf(codes);
+    return [
+      [base[0]![0]!, base[0]![1]!, price0, base[0]![3]!, base[0]![4]!, "70"],
+      ["#N/A", base[1]![1]!, base[1]![2]!, base[1]![3]!, base[1]![4]!, "68"],
+      [base[2]![0]!, base[2]![1]!, base[2]![2]!, base[2]![3]!, base[2]![4]!, "#VALUE!"],
+    ];
+  };
+
+  async function applyNamed(e: Env, rows: string[][]) {
+    const p = await preview(e, "LA", rows, CHOICES, ERR_HEADERS);
+    const open = await e.h.open(
+      req(
+        URL_,
+        "POST",
+        {
+          headers: ERR_HEADERS,
+          rows,
+          choices: CHOICES,
+          fileName: "nhieu-trang.xlsx",
+          sheetName: "Trang hai + Trang ba",
+          expected: { ...p.body.counts, createCount: p.body.createCount },
+        },
+        await e.cookie("LA"),
+      ),
+    );
+    expect(open.status).toBe(201);
+    const { id } = (await open.json()) as { id: string };
+    const res = await e.h.batch(
+      req(
+        `${URL_}/${id}/batches`,
+        "POST",
+        { headers: ERR_HEADERS, rows, choices: CHOICES, batchNo: 0, rowOffset: 0, last: true },
+        await e.cookie("LA"),
+      ),
+      id,
+    );
+    return { p, id, res };
+  }
+
+  it("o loi va ten trang: the sheet names kept, no value from an error cell, its words kept (break pinned)", async () => {
+    const e = await importWorld("o_loi");
+    const rows = errorRows(e.codes);
+    const { p, id, res } = await applyNamed(e, rows);
+    expect(res.status, "formula error not kept").toBe(200);
+    const run = (
+      await e.w.db.owner.query<{
+        sheet_name: string;
+        kept: { row: number; header: string; raw: string; why: string }[];
+      }>(`select sheet_name, kept from import_runs where id = $1`, [id])
+    ).rows[0]!;
+    expect(run.sheet_name).toBe("Trang hai + Trang ba");
+    const listing = (row: number) =>
+      e.w.db.owner.query<{ list_price: string | null }>(
+        "select list_price from listings where id = $1",
+        [listingIdOf(id, row)],
+      );
+    expect(
+      (await listing(0)).rows.map((r) => r.list_price),
+      "a value came from #REF!",
+    ).toEqual([null]);
+    expect((await listing(1)).rows, "the row with #N/A as its unit code made a listing").toEqual(
+      [],
+    );
+    expect(
+      run.kept.filter((k) => k.why === "formula-error").map((k) => [k.row, k.header, k.raw]),
+      "formula error not kept",
+    ).toEqual([
+      [0, "Giá chào", "#REF!"],
+      [1, "Mã căn", "#N/A"],
+      [2, "DT", "#VALUE!"],
+    ]);
+    expect(run.kept).toHaveLength(marked(p).keptCount);
+  });
+
+  it("control: the same table with a price that reads gives the listing that price", async () => {
+    const e = await importWorld("o_loi_doi_chung");
+    const { id, res } = await applyNamed(e, errorRows(e.codes, "4650000000"));
+    expect(res.status).toBe(200);
+    const price = (
+      await e.w.db.owner.query<{ list_price: string | null }>(
+        "select list_price from listings where id = $1",
+        [listingIdOf(id, 0)],
+      )
+    ).rows[0]?.list_price;
+    expect(Number(price)).toBe(4650000000);
+  });
+});
