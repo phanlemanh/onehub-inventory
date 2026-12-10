@@ -1,0 +1,471 @@
+# Chiều đỏ E2 + E6 — chạy trên máy MINI (Mac mini M6), theo XONG U-1012-4 của giám sát; Postgres dãy U 5587, DATABASE_URL= rỗng, --workers=1; trước khi sửa page.tsx (đỉnh c6e43235).
+=== chay.sh E2 (mini, c6e43235, 2026-12-10T04:06:16Z)
+
+Running 16 tests using 1 worker
+
+  ✘   1 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in (1.6s)
+  ✘   2 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in (607ms)
+  ✘   3 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole (571ms)
+  ✘   4 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control) (1.2s)
+  ✘   5 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in (568ms)
+  ✘   6 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in (570ms)
+  ✘   7 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole (561ms)
+  ✘   8 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control) (960ms)
+  ✘   9 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in (566ms)
+  ✘  10 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in (562ms)
+  ✘  11 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole (572ms)
+  ✘  12 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control) (927ms)
+  ✘  13 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in (574ms)
+  ✘  14 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in (568ms)
+  ✘  15 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole (577ms)
+  ✘  16 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control) (926ms)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+
+  1) [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+
+    Error: repeated value dropped: filter — opened ["Listing.listPrice:<=50","Listing.buildingName:S1.03"], got ["Listing.listPrice:<=50"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:197:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-360/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-360/error-context.md
+
+  2) [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:240:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-360/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-360/error-context.md
+
+  3) [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+
+    Error: repeated value dropped: filter — opened ["Listing.buildingName:Toà Đông & 5%","Listing.subdivisionName:Tây:Bắc 100%"], got ["Listing.buildingName:Toà Đông & 5%"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:263:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-360/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-360/error-context.md
+
+  4) [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+
+    Error: repeated value dropped: place
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "Vinhomes Ocean Park 1›The Sapphire 1›S1.03",
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.05",
+      ]
+
+      287 |     new URL(next, "http://x").searchParams.getAll("place"),
+      288 |     "repeated value dropped: place",
+    > 289 |   ).toEqual([nodeOf(BUILDING_A).key, nodeOf(BUILDING_B).key]);
+          |     ^
+      290 | });
+      291 |
+      292 | // ---- AC-5 -----------------------------------------------------------------------------------------------------------
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:289:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--360/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--360/error-context.md
+
+  5) [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+
+    Error: repeated value dropped: filter — opened ["Listing.listPrice:<=50","Listing.buildingName:S1.03"], got ["Listing.listPrice:<=50"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:197:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-414/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-414/error-context.md
+
+  6) [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:240:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-414/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-414/error-context.md
+
+  7) [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+
+    Error: repeated value dropped: filter — opened ["Listing.buildingName:Toà Đông & 5%","Listing.subdivisionName:Tây:Bắc 100%"], got ["Listing.buildingName:Toà Đông & 5%"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:263:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-414/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-414/error-context.md
+
+  8) [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+
+    Error: repeated value dropped: place
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "Vinhomes Ocean Park 1›The Sapphire 1›S1.03",
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.05",
+      ]
+
+      287 |     new URL(next, "http://x").searchParams.getAll("place"),
+      288 |     "repeated value dropped: place",
+    > 289 |   ).toEqual([nodeOf(BUILDING_A).key, nodeOf(BUILDING_B).key]);
+          |     ^
+      290 | });
+      291 |
+      292 | // ---- AC-5 -----------------------------------------------------------------------------------------------------------
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:289:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--414/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--414/error-context.md
+
+  9) [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+
+    Error: repeated value dropped: filter — opened ["Listing.listPrice:<=50","Listing.buildingName:S1.03"], got ["Listing.listPrice:<=50"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:197:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-1024/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-1024/error-context.md
+
+  10) [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:240:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-1024/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-1024/error-context.md
+
+  11) [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+
+    Error: repeated value dropped: filter — opened ["Listing.buildingName:Toà Đông & 5%","Listing.subdivisionName:Tây:Bắc 100%"], got ["Listing.buildingName:Toà Đông & 5%"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:263:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-1024/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-1024/error-context.md
+
+  12) [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+
+    Error: repeated value dropped: place
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "Vinhomes Ocean Park 1›The Sapphire 1›S1.03",
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.05",
+      ]
+
+      287 |     new URL(next, "http://x").searchParams.getAll("place"),
+      288 |     "repeated value dropped: place",
+    > 289 |   ).toEqual([nodeOf(BUILDING_A).key, nodeOf(BUILDING_B).key]);
+          |     ^
+      290 | });
+      291 |
+      292 | // ---- AC-5 -----------------------------------------------------------------------------------------------------------
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:289:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--1024/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--1024/error-context.md
+
+  13) [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+
+    Error: repeated value dropped: filter — opened ["Listing.listPrice:<=50","Listing.buildingName:S1.03"], got ["Listing.listPrice:<=50"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:197:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-90fcd-mns-come-back-after-sign-in-1440/error-context.md
+
+  14) [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:240:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-nh-da393-ter-come-back-after-sign-in-1440/error-context.md
+
+  15) [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+
+    Error: repeated value dropped: filter — opened ["Listing.buildingName:Toà Đông & 5%","Listing.subdivisionName:Tây:Bắc 100%"], got ["Listing.buildingName:Toà Đông & 5%"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:263:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-81cc8-spaces-and-comes-back-whole-1440/error-context.md
+
+  16) [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+
+    Error: repeated value dropped: place
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "Vinhomes Ocean Park 1›The Sapphire 1›S1.03",
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.05",
+      ]
+
+      287 |     new URL(next, "http://x").searchParams.getAll("place"),
+      288 |     "repeated value dropped: place",
+    > 289 |   ).toEqual([nodeOf(BUILDING_A).key, nodeOf(BUILDING_B).key]);
+          |     ^
+      290 | });
+      291 |
+      292 | // ---- AC-5 -----------------------------------------------------------------------------------------------------------
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:289:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71220/dang-nhap-giu-du-bo-loc-ky-b9ebb-one-value-per-word-control--1440/error-context.md
+
+  16 failed
+    [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+    [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+    [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+    [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+    [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+    [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+    [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+    [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+    [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+    [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+    [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+    [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+    [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:186:1 › nhieu-filter: two filters on two columns come back after sign-in
+    [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:221:1 › nhieu-noi: two places, a status and a filter come back after sign-in
+    [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:253:1 › ky-tu-lap: a repeated word with marks, spaces, & and % comes back whole
+    [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:269:1 › ky-tu-don: the same characters, one value per word (control)
+=== E2 exit=1
+=== chay.sh E6 (mini, c6e43235, 2026-12-10T04:06:43Z)
+
+Running 8 tests using 1 worker
+
+  ✘  1 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value (2.6s)
+  ✓  2 [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:335:1 › hai-can: several units found, the page does not move (control) (1.4s)
+  ✘  3 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value (1.4s)
+  ✓  4 [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:335:1 › hai-can: several units found, the page does not move (control) (1.4s)
+  ✘  5 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value (1.6s)
+  ✓  6 [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:335:1 › hai-can: several units found, the page does not move (control) (1.9s)
+  ✘  7 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value (1.6s)
+  ✓  8 [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:335:1 › hai-can: several units found, the page does not move (control) (1.9s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+
+  1) [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:325:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-360/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-360/error-context.md
+
+  2) [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:325:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-414/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-414/error-context.md
+
+  3) [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:325:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-1024/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-1024/error-context.md
+
+  4) [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+
+    Error: repeated value dropped: place — opened ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03","Vinhomes Ocean Park 1›The Sapphire 1›S1.05"], got ["Vinhomes Ocean Park 1›The Sapphire 1›S1.03"]
+
+      64 |   for (const word of new Set(a.keys())) {
+      65 |     if (JSON.stringify(a.getAll(word)) !== JSON.stringify(b.getAll(word)))
+    > 66 |       throw new Error(
+         |             ^
+      67 |         `repeated value dropped: ${word} — opened ${JSON.stringify(a.getAll(word))}, got ${JSON.stringify(b.getAll(word))}`,
+      68 |       );
+      69 |   }
+        at sameWords (<repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:66:13)
+        at <repo>/tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:325:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-71568/dang-nhap-giu-du-bo-loc-mo-e01c7--keeps-every-repeated-value-1440/error-context.md
+
+  4 failed
+    [360] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+    [414] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+    [1024] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+    [1440] › tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts:310:1 › mot-can: one unit found opens its record and keeps every repeated value
+  4 passed (21.7s)
+=== E6 exit=1

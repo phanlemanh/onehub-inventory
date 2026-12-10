@@ -1,0 +1,42 @@
+schema_version: 1
+feature_slug: xlsx-sinh-lenh-con-treo
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh (không thêm khoá vào _acceptance/config.yaml).
+# E1–E4 chạy cả hai chiều ở mỗi lượt chấm (rang/chieu-do.mjs): một bản sao bị phá của xlsx-sinh.ts dưới .acceptance-runs/
+# (bỏ timeout · trả input qua stdin · bỏ bước xoá · đổi level), trỏ vào bằng alias của vitest, phải làm ca của eval đỏ với
+# thông điệp ghim; rồi ca ấy chạy trên tệp thật và phải xanh. Tệp đang theo dõi không bao giờ bị sửa.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E1
+    paths: ["tests/fixtures/nhap-excel/xlsx-sinh.ts", "tests/xlsx-sinh-gioi-han.test.ts", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chieu-do.mjs"]
+    expected: "exit 0; dòng 'E1 chieu do ok: the broken copy fails AC-1 with «…»' rồi 'E1 ok: AC-1 passes on the real xlsx-sinh.ts'; ca 'AC-1' xanh: ChildDeflateTimeout nêu xlsx-sinh.ts, cỡ phần và 300 ms, pid không còn sống; bản bỏ timeout đỏ với 'the child was not cut at its limit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E2
+    paths: ["tests/fixtures/nhap-excel/xlsx-sinh.ts", "tests/xlsx-sinh-gioi-han.test.ts", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chieu-do.mjs"]
+    expected: "exit 0; dòng 'E2 chieu do ok: the broken copy fails AC-2 with «…»' rồi 'E2 ok: AC-2 passes on the real xlsx-sinh.ts'; ca 'AC-2' xanh: lệnh con thấy tệp ở argv đúng cỡ phần, stdin không phải ống; bản trả input qua stdin đỏ với 'the child read its part from a pipe'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E3
+    paths: ["tests/fixtures/nhap-excel/xlsx-sinh.ts", "tests/xlsx-sinh-gioi-han.test.ts", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chieu-do.mjs"]
+    expected: "exit 0; dòng 'E3 chieu do ok: the broken copy fails AC-3 with «…»' rồi 'E3 ok: AC-3 passes on the real xlsx-sinh.ts'; ca 'AC-3' xanh: thư mục tmpRoot rỗng sau ca xong, quá hạn và thoát mã 3; lỗi mã 3 nêu xlsx-sinh.ts và 'code 3'; bản bỏ bước xoá đỏ với 'temporary files left behind'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E4
+    paths: ["tests/fixtures/nhap-excel/xlsx-sinh.ts", "tests/xlsx-sinh-gioi-han.test.ts", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chieu-do.mjs", "_acceptance/xlsx-sinh-lenh-con-treo/rang/bam.mts"]
+    expected: "exit 0; dòng 'E4 chieu do ok: the broken copy fails AC-4 with «…»' rồi 'E4 ok: AC-4 passes on the real xlsx-sinh.ts'; ca 'AC-4' xanh (đầu ra lệnh con bằng từng byte deflateSync level 9 cùng bản fflate) và dòng 'AC-4 ok: the bytes match the hash taken before the fix'; bản đổi level đỏ với 'the child wrote other bytes than fflate'; băm khác đỏ với 'AC-4 HONG: sha256 … differs from the hash before the fix'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E5
+    paths: ["tests/fixtures/nhap-excel/xlsx-sinh.ts", "tests/nhap-tep-qua-nhieu-dong.test.ts", "_acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh", "_acceptance/xlsx-sinh-lenh-con-treo/rang/e5.mjs"]
+    expected: "exit 0; hai dòng 'AC-5 (4) …: passed in <n> ms (child limit 90000 ms)' và 'AC-5 (11b) …: passed in <n> ms …', rồi 'AC-5 ok: <k>/<k> cases passed, none skipped'; một ca đỏ, bị bỏ qua hay vắng thì exit 1 với 'AC-5 HONG: …' nêu ca"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
