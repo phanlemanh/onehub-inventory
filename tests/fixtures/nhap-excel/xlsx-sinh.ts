@@ -4,14 +4,14 @@
 // `styledCells` holds cells that carry a style and no value. `filesReversed` names the sheet files against workbook order,
 // and `prefix` writes every spreadsheet tag with a namespace prefix (x:row, x:c, x:v), as some writers do.
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
 import { deflateSync, strToU8, Zip, type ZipInputFile } from "fflate";
-
-import { tempDir } from "../../support/temp-dir";
 
 export type SheetSpec = {
   name: string;
@@ -153,21 +153,14 @@ export type ChildDeflateOptions = {
   limitMs?: number;
   /** The child's program, for tests (default: deflate with fflate at level 9). */
   script?: string;
-  /** The directory the part's temporary file is written to (default: one folder from tempDir()). */
+  /** The directory the part's temporary file is written to (default: the system's temporary directory). */
   tmpRoot?: string;
 };
 
-let partsFolder: string | undefined;
+// One file per part, never a folder: the repository makes temporary folders only through tests/support/temp-dir.ts, and
+// that helper registers vitest hooks, which throw when Playwright loads this file (tests/e2e-db/nhap-excel.spec.ts) from
+// a process that inherited VITEST. The file is removed as soon as its child is done.
 let partCount = 0;
-
-/**
- * The folder for the parts' temporary files, made once through the repository's tempDir() (tests/support/temp-dir.ts),
- * which removes it when the test file ends or the process exits. Each part's file is removed as soon as its child is done.
- */
-function partsDir(): string {
-  if (partsFolder === undefined || !existsSync(partsFolder)) partsFolder = tempDir("xlsx-sinh-");
-  return partsFolder;
-}
 
 type ChildFailure = NodeJS.ErrnoException & {
   pid?: number;
@@ -201,7 +194,10 @@ export function deflateInChild(
 ): Uint8Array<ArrayBuffer> {
   const limitMs = options.limitMs ?? CHILD_LIMIT_MS;
   partCount += 1;
-  const part = join(options.tmpRoot ?? partsDir(), `part-${process.pid}-${partCount}.bin`);
+  const part = join(
+    options.tmpRoot ?? tmpdir(),
+    `xlsx-sinh-part-${process.pid}-${partCount}-${randomUUID()}.bin`,
+  );
   try {
     writeFileSync(part, raw);
     return new Uint8Array(

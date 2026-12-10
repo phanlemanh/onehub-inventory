@@ -48,19 +48,11 @@ const good = readFileSync(source, "utf8");
 if (good.split(from).length !== 2) {
   console.error(`${id} HONG: the text to break is not in xlsx-sinh.ts exactly once: ${JSON.stringify(from)}`);
   process.exit(1);
-}
-// The copy lives outside tests/, so its relative import of the shared temporary-folder helper points at the real file.
-const HELPER_IMPORT = '"../../support/temp-dir"';
-if (good.split(HELPER_IMPORT).length !== 2) {
-  console.error(`${id} HONG: xlsx-sinh.ts does not import ${HELPER_IMPORT} exactly once`);
-  process.exit(1);
-}
-const helper = JSON.stringify(join(root, "tests/support/temp-dir.ts"));
-const work = join(root, ".acceptance-runs/xlsx-sinh-lenh-con-treo", `pha-${id}-${process.pid}`);
+}const work = join(root, ".acceptance-runs/xlsx-sinh-lenh-con-treo", `pha-${id}-${process.pid}`);
 mkdirSync(work, { recursive: true });
 try {
   const broken = join(work, "xlsx-sinh.ts");
-  writeFileSync(broken, good.replace(from, to).replace(HELPER_IMPORT, helper));
+  writeFileSync(broken, good.replace(from, to));
   const config = join(work, "vitest.config.mts");
   writeFileSync(
     config,

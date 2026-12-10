@@ -18,9 +18,10 @@ lệnh con mới cắt được nó.
 
 ## Cách sửa (chỉ `xlsx-sinh.ts`)
 
-1. **Bỏ đường stdin.** Phần lớn được ghi ra một tệp tạm riêng cho mỗi lần nén, trong một thư mục lấy một lần qua
-   `tempDir()` (`tests/support/temp-dir.ts`, cửa duy nhất cho thư mục tạm của bài kiểm; hàm ấy xoá thư mục khi tệp kiểm
-   xong hay tiến trình thoát). Lệnh con đọc theo đường dẫn ở `argv`, stdin của nó là `ignore`. Tệp tạm bị xoá ở `finally`,
+1. **Bỏ đường stdin.** Phần lớn được ghi ra một tệp tạm riêng cho mỗi lần nén, đặt thẳng trong thư mục tạm của hệ điều
+   hành, tên mang pid, số thứ tự và một mã ngẫu nhiên. Không tạo thư mục: kho chỉ cho tạo thư mục tạm qua `tempDir()`
+   (`tests/support/temp-dir.ts`), mà hàm ấy gắn móc của vitest, nên ném lỗi khi Playwright nạp tệp mẫu từ một tiến trình
+   thừa hưởng biến `VITEST`. Lệnh con đọc theo đường dẫn ở `argv`, stdin của nó là `ignore`. Tệp tạm bị xoá ở `finally`,
    ở cả ca xong, ca quá hạn và ca lệnh con lỗi.
 2. **Giới hạn thời gian.** Hằng có tên `CHILD_LIMIT_MS = 90_000`, nằm dưới giới hạn 120 giây của ca vitest, để lỗi có tên
    hiện ra trước; ca 1.600.000 dòng mất khoảng 30 giây cả hàm khi máy đang chạy bộ kiểm khác (đo 2026-12-10), nên 90 giây

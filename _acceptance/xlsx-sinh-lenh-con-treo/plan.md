@@ -13,7 +13,7 @@ Thiết kế: `_acceptance/xlsx-sinh-lenh-con-treo/design.md`. Hạng T2, làm t
 
 - Files: `tests/fixtures/nhap-excel/xlsx-sinh.ts`
 - `CHILD_LIMIT_MS`, `ChildDeflateTimeout`, `deflateInChild(raw, { limitMs, script, tmpRoot })`: tệp tạm trong
-  thư mục lấy qua `tempDir()` (bài canh `tests/temp-dir-guard.test.ts` cấm `mkdtemp` riêng), stdin `ignore`, `timeout` + `killSignal: "SIGKILL"`, xoá ở `finally`; `deflated` gọi nó cho phần ≥ 1 MiB.
+  thư mục tạm của hệ điều hành, một tệp cho mỗi lần nén, không tạo thư mục (bài canh `tests/temp-dir-guard.test.ts` cấm `mkdtemp` ngoài `tempDir()`, và `tempDir()` không nạp được dưới Playwright), stdin `ignore`, `timeout` + `killSignal: "SIGKILL"`, xoá ở `finally`; `deflated` gọi nó cho phần ≥ 1 MiB.
 - Verify: bài Task 1 xanh; `bash _acceptance/xlsx-sinh-lenh-con-treo/rang/chay.sh E4` in `AC-4 ok`;
   `npx tsc --noEmit -p tsconfig.json`; eslint và prettier trên hai tệp.
 - Phục vụ: E1–E5. `independent: false`.
