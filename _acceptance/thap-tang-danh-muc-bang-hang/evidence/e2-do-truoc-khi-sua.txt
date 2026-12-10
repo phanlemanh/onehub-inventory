@@ -1,0 +1,76 @@
+# E2 chiều đỏ — 2026-12-10T16:53:02Z, commit ba21aa17 cộng bản tạm của src/modules/catalog/load-source.ts: không có giao dịch, các câu lệnh ghi lần lượt, kiểm tham chiếu chỉ chạy sau khi một câu lệnh hỏng
+--- bản tạm (git diff) ---
+diff --git a/src/modules/catalog/load-source.ts b/src/modules/catalog/load-source.ts
+index efc2d9b8..856eb20c 100644
+--- a/src/modules/catalog/load-source.ts
++++ b/src/modules/catalog/load-source.ts
+@@ -41,24 +41,20 @@ export async function loadCatalogSource(owner: OwnerClient, json: unknown): Prom
+   const parsed = parseCatalogSource(json);
+   if (!parsed.ok) return parsed;
+   const { known, existing } = await readStored(owner, parsed.batch);
+-  const errors = checkBatch(parsed.batch, known);
+-  if (errors.length) return { ok: false, errors };
+   const load = toCatalogLoad(parsed.batch, known);
+   const conflicts = conflictsWithExisting(load, existing);
+   if (conflicts.length) return { ok: false, errors: conflicts };
+
+   const counts: LoadCounts = { nodes: 0, buildings: 0, units: 0, aliases: 0 };
+-  await owner.query("begin");
+   try {
+     for (const s of catalogLoadStatements(load)) {
+       const r = await owner.query(s.text, s.values);
+       const table = TABLE_OF.find(([prefix]) => s.text.startsWith(prefix));
+       if (table) counts[table[1]] += r.rowCount ?? 0;
+     }
+-    await owner.query("commit");
+   } catch (err) {
+-    await owner.query("rollback");
+-    return { ok: false, errors: [err instanceof Error ? err.message : String(err)] };
++    const errors = checkBatch(parsed.batch, known);
++    return { ok: false, errors: errors.length ? errors : [err instanceof Error ? err.message : String(err)] };
+   }
+   return { ok: true, counts };
+ }
+--- chạy ---
+$ DB_LANE=u DB_PORT=5587 npx vitest run -c vitest.db.config.ts tests/db/thap-tang-danh-muc-bang-hang.db.test.ts -t 'lenh: hong-toa-tro-nut-khong-co'
+
+ RUN  v5.1.0 /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/docs-mac-mini-grader-abaf20
+
+ ❯ tests/db/thap-tang-danh-muc-bang-hang.db.test.ts (17 tests | 1 failed | 16 skipped) 2313ms
+   ❯ thap-tang E2 (lenh:) (8)
+     × lenh: hong-toa-tro-nut-khong-co — refuses the whole file, names the item and field, writes nothing 2312ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/thap-tang-danh-muc-bang-hang.db.test.ts > thap-tang E2 (lenh:) > lenh: hong-toa-tro-nut-khong-co — refuses the whole file, names the item and field, writes nothing
+AssertionError: expected { catalog_nodes: 3, …(4) } to deeply equal { catalog_nodes: +0, …(4) }
+
+- Expected
++ Received
+
+  {
+    "catalog_aliases": 0,
+    "catalog_buildings": 0,
+-   "catalog_nodes": 0,
++   "catalog_nodes": 3,
+    "catalog_stacks": 0,
+    "catalog_units": 0,
+  }
+
+ ❯ tests/db/thap-tang-danh-muc-bang-hang.db.test.ts:275:53
+    273|       expect(r.status).not.toBe(0);
+    274|       expect(r.stderr).toContain(where);
+    275|       expect(await counts(d.owner, CATALOG_TABLES)).toEqual(before);
+       |                                                     ^
+    276|     });
+    277|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 skipped (17)
+   Start at  23:53:03
+   Duration  2.60s (tests 93%, import 4%, transform 3%)
+
+exit: 1

@@ -1,0 +1,28 @@
+# E1 chiều đỏ — 2026-12-10T16:52:48Z, commit ba21aa17, tạm bỏ src/modules/catalog/catalog-source.ts và load-source.ts
+$ bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E1
+
+ RUN  v5.1.0 /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/docs-mac-mini-grader-abaf20
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/thap-tang-danh-muc-bang-hang.db.test.ts [ tests/db/thap-tang-danh-muc-bang-hang.db.test.ts ]
+Error: Cannot find module './catalog-source' imported from /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/docs-mac-mini-grader-abaf20/src/modules/catalog/index.ts
+ ❯ src/modules/catalog/index.ts:13:1
+     11| export * from "./near";
+     12| // Row NT-G: read and check a catalog-source v1 file (the loader that …
+     13| export * from "./catalog-source";
+       | ^
+     14|
+ ❯ tests/db/thap-tang-danh-muc-bang-hang.db.test.ts:11:1
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  23:52:48
+   Duration  164ms (worker 97%, environment 3%)
+exit: 1
