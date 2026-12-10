@@ -14,6 +14,7 @@ import {
   inventoryAddress,
   inventoryParams,
 } from "../src/modules/listings/ui/query-words";
+import { placeToWrite } from "../src/modules/listings/ui/use-filter-address";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -173,5 +174,41 @@ describe("an old link word keeps its repeated values", () => {
       "Khu A/Toà 1",
     ]);
     expect(english?.getAll("status")).toEqual(["Active"]);
+  });
+});
+
+// The grid's address writer, once the page has opened (AC-2): the place the project and building filters amount to is
+// written to `place=`. Several places together are no single place of the tree, so the writer is told none (null);
+// while those two filters are still the ones the page opened with, the address keeps its `place=` values.
+describe("the grid's address writer keeps the places the page opened with", () => {
+  const PROJECT = "Listing.subdivisionName";
+  const BUILDING = "Listing.buildingName";
+  const twoBuildings = { [PROJECT]: ["Khu A"], [BUILDING]: ["S1.03", "S1.05"] };
+
+  it("two places opened, no single place found, the place filters unchanged: place= is left as it is", () => {
+    const now = { ...twoBuildings, "Listing.listPrice": "<=50" };
+    expect(placeToWrite(null, twoBuildings, now), "repeated value dropped: place").toBeUndefined();
+  });
+
+  it("a place the address names that the tree does not hold: left as it is while nothing changed", () => {
+    expect(placeToWrite(null, {}, { "Listing.listPrice": "<=50" })).toBeUndefined();
+  });
+
+  it("the person changed the building filter: the places go", () => {
+    expect(
+      placeToWrite(null, twoBuildings, { [PROJECT]: ["Khu A"], [BUILDING]: ["S1.03"] }),
+    ).toBeNull();
+  });
+
+  it("the person cleared the place filters: the places go", () => {
+    expect(placeToWrite(null, twoBuildings, {})).toBeNull();
+  });
+
+  it("a single place found is written whatever the page opened with", () => {
+    expect(placeToWrite("Khu A›S1.03", twoBuildings, twoBuildings)).toBe("Khu A›S1.03");
+  });
+
+  it("an unknown place (undefined) stays unknown", () => {
+    expect(placeToWrite(undefined, twoBuildings, {})).toBeUndefined();
   });
 });
