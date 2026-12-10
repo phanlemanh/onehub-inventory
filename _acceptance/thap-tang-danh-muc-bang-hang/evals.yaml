@@ -1,0 +1,68 @@
+schema_version: 1
+feature_slug: thap-tang-danh-muc-bang-hang
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh. Mỗi lệnh nêu tên ca nó chạy và đỏ khi số ca xanh ít hơn số đòi: bộ lọc tên
+# không khớp ca nào thì vitest vẫn thoát 0. Dữ liệu thấp tầng để thử là một lô viết sẵn trong bài, tên dự án mang nhãn
+# [MAU], không có dữ liệu người thật.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-4, AC-8]
+    executor: test
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E1
+    paths: [src/modules/catalog/catalog-source.ts, src/modules/catalog/load-sql.ts, tests/db/thap-tang-danh-muc-bang-hang.db.test.ts, _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh]
+    expected: "exit 0; dòng 'chay.sh: 4 passed case(s) named «nap:»'. Bốn ca trên Postgres của dãy, lô viết sẵn 1 dự án · 2 phân khu · 3 dãy · 9 căn (Townhouse ×4 gồm liền kề và shophouse, Single Family Residence ×4 gồm song lập và đơn lập, Unimproved Land ×1), nạp bằng đúng hàm lệnh nạp dùng. «nap: lo-moi» (AC-1): catalog_buildings thêm đúng 3 dòng, mỗi dòng complex_key bằng phân khu của tệp; catalog_units thêm đúng 9 dòng, floor và stack đều null, property_sub_type từng căn bằng tệp, property_type 'Land' đúng cho căn Unimproved Land, 'Residential' cho 8 căn kia; catalog_aliases thêm 9 dòng ma_goc mang giá trị '<slug dự án>/<dãy-số>'; số in ra bằng các số ấy. «nap: lo-lai» (AC-2): nạp lần hai cùng lô, số dòng của năm bảng danh mục bằng sau lần một, số in ra đều 0. «nap: can-ho-giu-nguyen» (AC-4): danh mục mẫu căn hộ nạp trước; băm theo từng cột của mọi dòng catalog_nodes, catalog_buildings, catalog_stacks, catalog_units, catalog_aliases có trước bằng nhau trước và sau khi nạp lô thấp tầng. «nap: khong-ghi-du-lieu-san» (AC-8): hai sàn có tin, căn chờ và mã riêng; số dòng của mọi bảng có cột company_id (lấy từ information_schema, không viết tay danh sách) bằng nhau trước và sau khi nạp. Chiều đỏ: trước khi có catalog-source.ts, bài không biên dịch — nhật ký evidence/e1-do-truoc-khi-lam.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3
+    covers: [AC-1, AC-3]
+    executor: script
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E2
+    paths: [db/scripts/nap-danh-muc.ts, src/modules/catalog/catalog-source.ts, tests/db/thap-tang-danh-muc-bang-hang.db.test.ts, _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh]
+    expected: "exit 0; dòng 'chay.sh: 8 passed case(s) named «lenh:»'. Mỗi ca chạy chính tiến trình 'npx tsx db/scripts/nap-danh-muc.ts <tệp> <cơ sở dữ liệu>' trên một tệp ghi tạm bằng tempDir(); tệp viết ra bằng chính hàm ghi lô của bài E1 (một nguồn lô cho E1 và E2). «lenh: tot»: thoát 0, stdout có đủ bốn dòng 'nút: 3', 'dãy: 3', 'căn: 9', 'mã gốc: 9' (1 dự án + 2 phân khu; 9 mã gốc). Bảy ca «lenh: hong-<lớp>» (thieu-truong, tang-sai-mau, toa-tro-nut-khong-co, can-tro-toa-khong-co, khoa-sai-mau, trung-khoa-khac-gia-tri, trang-thai-khac-active), mỗi tệp có cả mục đúng lẫn đúng một mục hỏng: thoát khác 0; stderr nêu chỉ số mục hỏng và tên trường, hay khoá của mục trùng; số dòng năm bảng danh mục bằng nhau trước và sau. Ca trung-khoa-khac-gia-tri nạp lô tốt trước (đối chứng dương: lần ấy thoát 0), rồi nạp lô đổi loại một căn. Chiều đỏ: trước khi lệnh nạp chạy trong một giao dịch, ca toa-tro-nut-khong-co để lại các nút đã ghi — nhật ký evidence/e2-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-6
+    covers: [AC-6, AC-7]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E3
+    paths: [src/modules/catalog/catalog-source.ts, src/modules/catalog/resolve.ts, tests/db/thap-tang-danh-muc-bang-hang.db.test.ts, _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh]
+    expected: "exit 0; dòng 'chay.sh: 5 passed case(s) named «khop:»'. Căn chờ tạo bằng các handler thật của /api/v1/imports (người ListAgent của sàn A, đăng nhập bằng mã), khớp bằng matchPendingUnits thật trong withCompany dưới vai API, đọc bằng readInventory thật. «khop: sau-khi-nap» (AC-6): căn chờ 'LK1-05' nhập khi danh mục chưa có lô thấp tầng → unit_key null sau một lần khớp; nạp lô thấp tầng; khớp lần nữa → unit_key bằng khoá của căn 'LK1-05' trong lô, không có lần nhập thứ hai; readInventory trả căn ấy với subdivisionName và complexName bằng tên dự án và phân khu của lô. «khop: chu-thuong» (AC-7): căn chờ ' lk1-05 ' khớp đúng căn ấy. «khop: hai-du-an» (AC-7): lô thứ hai mang cùng mã 'LK2-01' ở một dự án khác; đối chứng dương trước khi khớp: catalog_aliases có đúng 2 dòng ma_goc mang 'LK2-01' ở 2 dự án khác nhau → căn chờ 'LK2-01' vẫn unit_key null. «khop: can-ho-van-khop» (đối chứng của resolve.ts không đổi): căn chờ mang mã một căn hộ của danh mục mẫu khớp đúng căn ấy khi danh mục có cả lô thấp tầng. «khop: khong-co» (AC-7): căn chờ 'LK9-99' vẫn unit_key null. Đối chứng: ca sau-khi-nap đỏ ở lần khớp thứ hai khi bỏ bước nạp."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-5
+    covers: [AC-5, AC-6]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E4
+    paths: ["src/app/(app)/inventory/page.tsx", "src/app/(app)/inventory-view.ts", src/modules/listings/ui/geo-tree.ts, src/modules/catalog/read-units.ts, tests/e2e-db/thap-tang-danh-muc-bang-hang.spec.ts, _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh]
+    expected: "exit 0; dòng 'chay.sh: 4 passed case(s) named «phan-khu-day»'; tests/e2e-db/thap-tang-danh-muc-bang-hang.spec.ts trên Postgres của dãy, 1 ca × 4 khổ (360, 414, 1024, 1440) = 4 lượt. Lô thấp tầng của E1 nạp vào danh mục; một sàn có 6 tin trên căn của 3 dãy ở 2 phân khu, và 1 tin trên căn chờ 'LK1-05' nhập qua handler /api/v1/imports thật rồi khớp bằng matchPendingUnits thật (không chèn tay). «loc: phan-khu-day»: cột thứ hai có dự án, dưới nó đúng 2 phân khu, dưới mỗi phân khu đúng các dãy có tin; bấm phân khu P1 → số dòng lưới bằng số tin của các dãy trong P1 (biết trước từ lô); bấm dãy LK1 → số dòng bằng số tin của LK1, gồm cả tin trên căn chờ đã khớp; ô lọc Toà liệt đủ 3 tên dãy. Ca «loc: anh» chụp evidence/thap-tang-<khổ>.png cho E5, chỉ chạy qua lệnh 'chay.sh anh' (THAP_TANG_ANH=1) và không tính vào E4."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/geo-tree.ts, tests/e2e-db/thap-tang-danh-muc-bang-hang.spec.ts]
+    steps:
+      - "Open _acceptance/thap-tang-danh-muc-bang-hang/evidence/thap-tang-1440.png then thap-tang-360.png: Bảng hàng at 1440 px and 360 px with the low-rise project's second column open and the complex P1 picked. The images come from one run of `bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh anh` at the graded commit."
+      - "Read evidence/thap-tang-mong-doi.txt, written by the same run: the project name, the two complex names, the row names under each, and the number of grid rows expected for P1."
+      - "In each image, read the second column and the grid; compare with thap-tang-mong-doi.txt."
+    expected: "Ở cả hai khổ: cột thứ hai nêu dự án, hai phân khu và đúng các dãy dưới từng phân khu như thap-tang-mong-doi.txt; P1 sáng là nơi đang chọn; lưới có đúng số dòng của P1; tên dãy không bị cắt chữ giữa từ; không khung lỗi, không trạng thái rỗng."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E6
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    status: not-run
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E6
+    paths: [db/scripts/nap-danh-muc.ts, src/modules/catalog/catalog-source.ts]
+    expected: "Không chạy trong CI hay làn ghim: tệp danh mục thật không vào kho. Lượt chấm S4 chạy bằng tay với NAP_DANH_MUC_THAT=<đường tệp ngoài kho> trên một cơ sở dữ liệu thử dùng một lần: lần một thoát 0 và số dãy, số căn in ra bằng số mục building và unit của tệp (chay.sh đếm bằng jq) và bằng NAP_SO_DAY_NGUON, NAP_SO_CAN_NGUON, số chủ kho nêu cho nguồn gốc trước khi đổi khuôn; lần hai thoát 0 và in số thêm bằng 0. Bằng chứng chỉ ghi băm tệp, các con số và mã thoát, không ghi nội dung căn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
