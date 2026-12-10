@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a87a39fcd8e08d4d952544c5ad49949d3cb75241
+verified_commit: 80703b8cd300c6792876846a48313614b2629fbc
 human_signoff: Phan Le Manh 2026-12-10
 ---
 
@@ -357,3 +357,7 @@ none — every multi-run eval is uniform
 
 Round 1: lịch sử round 1 nằm trong run-log và git, không chép lại ở đây.
 Round 2: toàn bộ 27 eval và hai lệnh suite xanh trên commit a87a39fc; không có judgment item, không có eval phương sai.
+
+### Re-pin lần 1 — 2026-12-10, do «/» giữ khung khi chưa đăng nhập và bộ lọc keepAtLeast, sửa sau chữ ký (G-1012-67, G-1012-79); chạy trên Studio vì bash 3.2 của mini (G-1012-82)
+run_id: repin-20261210T201246Z-22556
+sha: 80703b8cd300c6792876846a48313614b2629fbc · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E1U, E6U, E7U, E11U, E12U · diff chạm vật đo ngoài làn máy: E1U — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
