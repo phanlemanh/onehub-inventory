@@ -115,8 +115,25 @@ const group = (scope: Locator, title: string) =>
   });
 const place = (page: Page) =>
   group(column(page), P1).getByRole("link", { name: BUILDING, exact: true });
+// Row IA-3: the status shortcuts are the chips above the grid, lit by aria-pressed; the saved views are in the list of
+// the «Góc nhìn» button, lit by aria-current.
 const statusEntry = (page: Page, status: ListingStandardStatus) =>
-  column(page).getByRole("link", { name: statusLabel(status), exact: true });
+  page.locator('[data-slot="status-strip"]:visible').getByRole("button", {
+    name: statusLabel(status),
+    exact: true,
+  });
+const viewsList = (page: Page) => page.locator('[data-slot="views-list"]');
+/** A saved view's entry in the «Góc nhìn» list, the list opened first. */
+async function viewEntry(page: Page, name: RegExp): Promise<Locator> {
+  if (!(await viewsList(page).isVisible()))
+    await page.locator('[data-slot="views-button"]:visible').click();
+  await expect(viewsList(page)).toBeVisible();
+  return viewsList(page).getByRole("link", { name });
+}
+async function closeViews(page: Page): Promise<void> {
+  if (await viewsList(page).isVisible()) await page.keyboard.press("Escape");
+  await expect(viewsList(page)).toBeHidden();
+}
 const params = (page: Page) => new URL(page.url()).searchParams;
 
 async function settled(page: Page) {
@@ -216,10 +233,8 @@ test("AC-4 · clear all keeps the place", async ({ page }, info) => {
   await fillStays(page, "Phòng ngủ", "2");
   await strip(page).getByRole("button", { name: "Xoá tất cả" }).click();
   expect(params(page).get("view")).toBe(viewId);
-  await expect(column(page).getByRole("link", { name: /^\[MAU\] S1\.03/ })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(await viewEntry(page, /^\[MAU\] S1\.03/)).toHaveAttribute("aria-current", "true");
+  await closeViews(page);
 
   // Break: the place's own chip removed, as a clear that also took the whole-name lists would leave it.
   await page.goto("/inventory");
@@ -245,10 +260,11 @@ test("AC-7 · a saved view keeps its own address", async ({ page }, info) => {
   await settled(page);
   const saved = page.url();
   const savedCount = await footerCount(page);
-  const entry = column(page).getByRole("link", { name: /^\[MAU\] Sapphire/ });
+  const entry = () => viewEntry(page, /^\[MAU\] Sapphire/);
 
   await fillStays(page, "Phòng ngủ", "2");
-  await expect(entry.locator('[data-slot="place-changed"]')).toHaveCount(1);
+  await expect((await entry()).locator('[data-slot="place-changed"]')).toHaveCount(1);
+  await closeViews(page);
   // Give a write the time it would take, then read: the address is still the view's own.
   await page.waitForTimeout(500);
   expect(params(page).getAll("filter")).toEqual([]);
@@ -259,8 +275,9 @@ test("AC-7 · a saved view keeps its own address", async ({ page }, info) => {
   expect(await region(page).getByLabel("Lọc cột Phòng ngủ").inputValue()).toBe("");
   expect(await region(page).getByLabel("Lọc cột Giá chào").inputValue()).toBe(PRICE_RULE);
   expect(await footerCount(page)).toBe(savedCount);
-  await expect(entry.locator('[data-slot="place-changed"]')).toHaveCount(0);
-  await expect(entry).toHaveAttribute("aria-current", "true");
+  await expect((await entry()).locator('[data-slot="place-changed"]')).toHaveCount(0);
+  await expect(await entry()).toHaveAttribute("aria-current", "true");
+  await closeViews(page);
 });
 
 // ---- AC-10 -----------------------------------------------------------------------------------------------------------
@@ -318,9 +335,9 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
   await expect(sortedHeader).toHaveAttribute("aria-sort", "ascending");
   expect(params(page).get("place") ?? "").toContain(BUILDING);
   expect(params(page).getAll("filter")).toEqual([`${PRICE.field}:${PRICE_RULE}`]);
-  // Row 2d's one lit entry: with a place picked, the place's entry stays lit.
+  // Row 2d's one lit entry: with a place picked, the place's entry stays lit, the only one of the column.
   await expect(place(page)).toHaveAttribute("aria-current", "true");
-  await expect(statusEntry(page, ACTIVE)).not.toHaveAttribute("aria-current", "true");
+  await expect(column(page).locator('a[aria-current="true"]')).toHaveCount(1);
   expect(await footerCount(page)).toBe(wanted(ACTIVE));
 
   // A second status: only the status chip changes.
@@ -330,13 +347,13 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
   checkKept(await chips(page), placeChips, second);
   expect(await footerCount(page)).toBe(wanted(second));
 
-  // The place's chips removed: the status entry being filtered is the lit one.
+  // The place's chips removed: the status chip being filtered is the lit one.
   for (const header of ["Toà", "Dự án"]) {
     const remove = strip(page).getByRole("button", { name: `Bỏ lọc ${header}` });
     if ((await remove.count()) > 0) await remove.click();
   }
   await expect.poll(() => params(page).has("place")).toBe(false);
-  await expect(statusEntry(page, second)).toHaveAttribute("aria-current", "true");
+  await expect(statusEntry(page, second)).toHaveAttribute("aria-pressed", "true");
 
   // Break: the entry's address opened afresh, as the status entries did before this round.
   await page.goto(new URL(`/inventory?status=${ACTIVE}`, page.url()).href);

@@ -5,16 +5,19 @@
 // typed — is written to the address as `?place=` (by use-filter-address.ts), so the column lights that place and a
 // reload or copied link opens it.
 // Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
+// Row IA-3 (AC-2): the status chips above the grid take a status the same way, also while a saved view is open.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
 import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
+import type { ListingStandardStatus } from "@/generated/ontology";
 
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { inventoryFiltersFrom } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
+import { filtersWithStatus } from "./status-strip";
 
 export interface GeoPlace {
   /** Goes up by one each time a place or a status entry is taken in place; the grid keys its region on it. */
@@ -25,6 +28,11 @@ export interface GeoPlace {
   place: string | null | undefined;
   /** True while another entry's address is being opened: nothing may write the address until it has arrived. */
   held: () => boolean;
+  /**
+   * Takes a status chip in place (row IA-3, AC-2): only the status filter changes, null drops it; the place, the other
+   * filters, the sort and an open saved view stay.
+   */
+  pickStatus: (status: ListingStandardStatus | null) => void;
 }
 
 /** The status column, filtered by the status entries of the second column (row 2a). */
@@ -47,6 +55,7 @@ export function useGeoPlace({
   columns,
   view,
   active,
+  openId = null,
 }: {
   tree: readonly GeoNode[] | undefined;
   rows: readonly GridRow[];
@@ -55,26 +64,54 @@ export function useGeoPlace({
   view: GridView | null;
   /** False while a saved view is open: the view keeps the lit entry, and no place is written. */
   active: boolean;
+  /**
+   * The id of the saved view open now, null for none. A pick belongs to the view it was made on: opening another view
+   * drops it, so that view opens its own arrangement (round 4 of IA-3, AC-5).
+   */
+  openId?: string | null;
 }): GeoPlace {
   const { setPick, reopened } = usePlaceChange();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
-  const [state, setState] = useState<Pick<GeoPlace, "picked" | "view"> & { at: number }>({
+  const [state, setState] = useState<
+    Pick<GeoPlace, "picked" | "view"> & { at: number; on: string | null }
+  >({
     picked: 0,
     view: undefined,
     at: reopened,
+    on: openId,
   });
+  const openNow = useRef(openId);
   const latest = useRef(view);
   // The address another entry of the screen is opening: the place is not written back until it has arrived, or the
   // write would cut that navigation short.
   const leaving = useRef<string | null>(null);
   const reopenedNow = useRef(reopened);
+  // A chip pressed before the region reported its arrangement (just after the page opened): kept, and taken as soon
+  // as the arrangement arrives, so the press is not lost.
+  const waiting = useRef<{ status: ListingStandardStatus | null } | null>(null);
   useEffect(() => {
     latest.current = view;
+    if (view === null || waiting.current === null) return;
+    const { status } = waiting.current;
+    waiting.current = null;
+    setState((s) => ({
+      picked: s.picked + 1,
+      view: { ...view, filters: filtersWithStatus(view.filters, status) },
+      at: reopenedNow.current,
+      on: openNow.current,
+    }));
   }, [view]);
   useEffect(() => {
     reopenedNow.current = reopened;
   }, [reopened]);
+  useEffect(() => {
+    if (openNow.current === openId) return;
+    openNow.current = openId;
+    // Opening another view drops the pick for good, not only from sight: the grid is not remounted between saved views,
+    // so a pick kept here would come back when the person returns to the view it was made on (round 5 of IA-3, AC-5).
+    setState((s) => (s.view === undefined ? s : { ...s, view: undefined }));
+  }, [openId]);
 
   useEffect(() => {
     if (!tree || !active) return;
@@ -92,6 +129,7 @@ export function useGeoPlace({
           picked: s.picked + 1,
           view: { ...current, filters: { ...withoutStatus(current.filters), ...wanted } },
           at: reopenedNow.current,
+          on: openNow.current,
         }));
         return true;
       }
@@ -107,6 +145,7 @@ export function useGeoPlace({
             picked: s.picked + 1,
             view: { ...current, filters: {} },
             at: reopenedNow.current,
+            on: openNow.current,
           }));
         }
         return false;
@@ -117,6 +156,7 @@ export function useGeoPlace({
         picked: s.picked + 1,
         view: { ...current, filters: { ...withoutPlace(current.filters), ...geo } },
         at: reopenedNow.current,
+        on: openNow.current,
       }));
       return true;
     });
@@ -136,9 +176,24 @@ export function useGeoPlace({
     return leaving.current !== null;
   }, []);
 
+  const pickStatus = useCallback((status: ListingStandardStatus | null) => {
+    const current = latest.current;
+    if (current === null) {
+      waiting.current = { status };
+      return;
+    }
+    setState((s) => ({
+      picked: s.picked + 1,
+      view: { ...current, filters: filtersWithStatus(current.filters, status) },
+      at: reopenedNow.current,
+      on: openNow.current,
+    }));
+  }, []);
+
   return {
+    pickStatus,
     picked: state.picked,
-    view: state.at === reopened ? state.view : undefined,
+    view: state.at === reopened && state.on === openId ? state.view : undefined,
     place,
     held,
   };

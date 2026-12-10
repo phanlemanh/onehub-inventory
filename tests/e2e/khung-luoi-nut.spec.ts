@@ -128,7 +128,9 @@ test.describe("L3 · the filter row stands level", () => {
  * With the pointer on the second column's edge, away from the handle, the handle's frame shows on screen: the pixel
  * columns at the frame's left and right sides change against the same columns with the pointer away (measured on
  * pixels, not on the declared shadow — VP10 round 2). The strokes in the middle turn on hover too, so only the sides
- * count.
+ * count. Since row IA-3 does the fold the Verve way (owner, 2026-12-09) what lights there is the edge's one-pixel line,
+ * which runs through the handle's left side: the measure is the same pixels, and an edge that does not answer the
+ * pointer still fails it (the break test below).
  */
 async function handleOnEdge(page: Page): Promise<{ framed: boolean; hint: string | null }> {
   const frame = (await page.locator('[data-slot="second-column-rail-frame"]').boundingBox())!;
@@ -148,7 +150,14 @@ async function handleOnEdge(page: Page): Promise<{ framed: boolean; hint: string
   const on = await columnLuminance(page, sides);
   const side = [0, 1, 2, 3, on.length - 4, on.length - 3, on.length - 2, on.length - 1];
   const change = Math.max(...side.map((c) => Math.abs((on[c] ?? 0) - (away[c] ?? 0))));
-  const hint = await page.locator('[data-slot="second-column-rail"]').getAttribute("title");
+  // Row IA-3: the hint is a tooltip shown at once on the handle (like the Verve template), no longer a title.
+  await page.locator('[data-slot="second-column-rail"]').hover();
+  const tip = page.locator('[role="tooltip"]').filter({ visible: true }).first();
+  const shown = await tip
+    .waitFor({ timeout: 2000 })
+    .then(() => true)
+    .catch(() => false);
+  const hint = shown ? ((await tip.textContent()) ?? "").trim() : null;
   return { framed: change >= 8, hint };
 }
 
