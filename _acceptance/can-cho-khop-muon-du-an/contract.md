@@ -5,7 +5,7 @@ slug: can-cho-khop-muon-du-an
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: verified
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2026-12-10
 design_doc: _acceptance/can-cho-khop-muon-du-an/design.md
