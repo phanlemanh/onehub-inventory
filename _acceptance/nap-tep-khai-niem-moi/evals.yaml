@@ -1,0 +1,118 @@
+schema_version: 1
+feature_slug: nap-tep-khai-niem-moi
+# Ma trận viết trước, ở rang/ma-tran.mjs (mọi phép đo đọc nó, không phép đo nào tự kê lại):
+#   10 khái niệm × lớp tệp (glossary · nhãn · thực thể) × thế đứng RESO (reso: <tên> | own: true).
+#   Lần nhập (AC-1): CompanyWorkArea, ImportContext (ImportRun.contexts), giá trị Supplemented của AttributeSource ở 9/9
+#     thuộc tính nguồn của Listing: livingAreaSource, floorSource, bedroomsTotalSource, directionFacesSource,
+#     propertySubTypeSource, storiesSource, finishLevelSource, lotPositionSource, lowRiseTypeSource.
+#   Thấp tầng (AC-2): Stories (reso Stories), FinishLevel, LotPosition, LowRiseType (own), ListingContractDate (reso),
+#     PurchaseContractPrice (own); thuộc tính stories, finishLevel, lotPosition, lowRiseType trên Unit và trên Listing,
+#     bốn thuộc tính nguồn trên Listing; listingContractDate, purchaseContractPrice trên Listing; mọi thuộc tính mới
+#     không bắt buộc.
+#   Nhãn giá trị (AC-2), 13 mục: LowRiseType Attached, SemiDetached, Quad, Shophouse, Detached; FinishLevel Shell,
+#     ExteriorFinished, BasicFinished, Finished; LotPosition Corner, Interior, EndUnit; AttributeSource Supplemented.
+#   Cặp ghép của luật low-rise-type-sub-type (AC-2), 5 cặp: Attached→Townhouse, Shophouse→Townhouse,
+#     SemiDetached→Single Family Residence, Quad→Single Family Residence, Detached→Single Family Residence.
+#   Kiểu sinh (AC-5), 11 mới: CompanyWorkArea, UnitFinishLevel, UnitLotPosition, UnitLowRiseType, ListingFinishLevel,
+#     ListingLotPosition, ListingLowRiseType, ListingStoriesSource, ListingFinishLevelSource, ListingLotPositionSource,
+#     ListingLowRiseTypeSource; 5 cũ có thêm Supplemented: ListingLivingAreaSource, ListingFloorSource,
+#     ListingBedroomsTotalSource, ListingDirectionFacesSource, ListingPropertySubTypeSource.
+#   Tập giá trị theo khuyến nghị Hỏi-5; câu trả lời khác thì sửa ma trận trước khi ký.
+#   Tên RESO cấm (AC-3): OriginalListPrice, Furnished, PropertyCondition, Duplex, Quadruplex trên khái niệm mới.
+#   Dãy (AC-4): Building nói «dãy», Unit.buildingKey bắt buộc, không có thực thể Row.
+#   Không chạm (AC-7): db/migrations/ src/app/ src/modules/ src/components/ design/screens/ tests/; ngoại lệ duy nhất
+#     src/modules/listings/events.ts, chỉ thêm 10 dòng `<thuộc tính>: "value"` vào FIELD_CLASS, không dòng cũ nào đổi.
+# Gốc kho suy từ vị trí của tệp đo (rang/ → ../../..), không ghi cứng.
+# Cặp hai chiều: E11 chép kho vào thư mục tạm, phá đúng một chỗ cho mỗi phép đo E1–E4, E7–E9, và đòi thông điệp ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs on1
+    layer: backend-effect
+    paths: ["ontology/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'on1: 3/3 khái niệm của lần nhập có ở glossary, nhãn và thực thể, đều own: true; CompanyWorkArea.companyId bắt buộc; ImportRun.contexts là danh sách; Supplemented có trong 9/9 thuộc tính nguồn của Listing'. Đỏ khi thiếu một lớp của một khái niệm, kèm tên khái niệm và lớp thiếu (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs on2
+    layer: backend-effect
+    paths: ["ontology/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'on2: 6/6 khái niệm thấp tầng có ở glossary, nhãn và thực thể; reso đúng 2/2 (Stories, ListingContractDate), own 4/4; Unit 4/4 thuộc tính, Listing 6/6 thuộc tính và 4/4 nguồn; 10/10 thuộc tính mới không bắt buộc; nhãn giá trị 13/13; luật low-rise-type-sub-type ghép đúng 5/5 cặp của ma trận'. Đỏ khi một thuộc tính thiếu hay mang reso sai, một giá trị thiếu nhãn, hay một cặp ghép sai đích, kèm tên (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs on3
+    layer: backend-effect
+    paths: ["ontology/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'on3: 0 khái niệm mới mang tên RESO cấm (OriginalListPrice, Furnished, PropertyCondition, Duplex, Quadruplex); LowRiseType không có giá trị Duplex hay Quadruplex'. Đỏ khi một khái niệm mới mang tên cấm, kèm khái niệm và tên (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs day
+    layer: backend-effect
+    paths: ["ontology/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'day: Building nói dãy ở glossary và nhãn (alt Dãy); Unit.buildingKey bắt buộc; không thực thể dãy riêng'. Đỏ khi Building thiếu chữ dãy hay buildingKey thôi bắt buộc (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs kieu-sinh
+    layer: backend-effect
+    paths: ["ontology/**", "src/generated/**", "tools/ontology_codegen.py", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; bộ sinh chạy ở chế độ --check báo tệp sinh trùng; dòng 'kieu-sinh: src/generated/ontology.ts trùng đầu ra của bộ sinh; xuất đủ 11/11 kiểu mới; 5/5 kiểu nguồn cũ có Supplemented'. Đỏ khi tệp sinh lệch ontology, thiếu một kiểu hay một kiểu nguồn thiếu Supplemented, kèm tên kiểu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng 'make check passed' gồm ontology, boundaries và typecheck; không bước nào bị bỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs khong-cham
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng 'khong-cham: 0 tệp đổi trong db/migrations/, src/app/, src/modules/, src/components/, design/screens/, tests/ ngoài ngoại lệ; events.ts chỉ thêm 10/10 dòng xếp loại value, 0 dòng cũ đổi (nền <sha merge-base>)'. Đỏ khi có tệp chạm hay events.ts đổi dòng cũ, kèm đường tệp (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs nhan-giu
+    layer: backend-effect
+    paths: ["ontology/labels.yaml", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'nhan-giu: <n>/<n> mục cũ giữ pref, en, reso, own, kind; alt chỉ thêm; <m> mục mới'. Đỏ khi một mục cũ đổi, kèm tên mục và khoá (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs wiki
+    layer: backend-effect
+    paths: ["wiki/entities/**", "ontology/page-types.yaml", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'wiki: company-work-area.md có đủ mục bắt buộc của khuôn entity; unit, listing, building, import-run nói 4/4 nhóm thuộc tính mới'. Đỏ khi thiếu trang hay thiếu mục, kèm tên (E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: judgment
+    inputs:
+      - _acceptance/nap-tep-khai-niem-moi/design.md
+      - ontology/glossary.md
+    question: "Với mỗi khái niệm mới trong bảng «Đối chiếu RESO DD 2.1» của design.md (số tầng, hoàn thiện, vị trí lô, loại hình thấp tầng, ngày nhận hàng, giá gốc hợp đồng, dãy, vùng làm việc, bối cảnh lần nhập, nguồn bổ sung), dòng của nó trong glossary.md có: (a) định nghĩa đúng một câu tiếng Việt nói nghĩa trong thị trường Việt Nam, (b) ghi «Riêng của ta» khi bảng kết luận là của ta, hay tên RESO đúng khi bảng kết luận trùng nghĩa, (c) cột «Not to be confused with» nêu đúng trường RESO gần mà khác nghĩa mà bảng nêu? Trả lời từng khái niệm."
+    expected: "PASS khi cả mười khái niệm đạt ba điều; FAIL nêu khái niệm và điều trượt"
+    evidence_required: [run_id, verdict, judges, verified_at]
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs hai-chieu
+    long_running: 3
+    layer: backend-effect
+    paths: ["ontology/**", "wiki/entities/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'hai-chieu: 10/10 ca phá đỏ đúng thông điệp ghim' — bỏ CompanyWorkArea khỏi glossary → on1 'thiếu glossary: CompanyWorkArea'; bỏ reso của stories → on2 'reso sai: Unit.stories'; gắn reso OriginalListPrice cho purchaseContractPrice → on3 'tên RESO cấm: Listing.purchaseContractPrice ← OriginalListPrice'; bỏ alt Dãy → day 'Building thiếu dãy'; thêm tệp tests/x.test.ts → khong-cham 'tệp chạm: tests/x.test.ts'; đổi pref của Unit → nhan-giu 'mục cũ đổi: Unit.pref'; bỏ trang company-work-area.md → wiki 'thiếu trang: company-work-area.md'; xoá một kiểu khỏi bản sinh → kieu-sinh 'thiếu kiểu'; bỏ nhãn của SemiDetached → on2 'thiếu nhãn: LowRiseType.SemiDetached'; ghép Shophouse với Single Family Residence → on2 'ghép sai: Shophouse → Single Family Residence'; và vật lành xanh ở cả tám phép đo"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
