@@ -109,6 +109,12 @@ Quét bằng morphological-scan, bốn trục: lô nạp · mã căn của sàn 
 - Cập nhật dòng danh mục đã có khi tệp nguồn đổi (lệnh nạp chỉ thêm và từ chối mục khác dòng có sẵn).
 - Đường đẩy danh mục từ OneHub Invest, và nửa «khớp khi nhập» của Hỏi-4 hàng 7e.
 
+## Vai × Màn
+
+Không màn nào đổi mã, và không vai nào đổi quyền (`screens: []`). Bảng hàng vẽ cây và lọc theo phân khu, dãy bằng mã sẵn có:
+hàng này chỉ thêm dữ liệu vào danh mục dùng chung qua lệnh nạp, chạy bằng tay dưới vai chủ bảng (Hỏi-5). Nút «Khớp với danh
+mục» giữ nguyên quyền của hành động `matchPendingUnits` trong `ontology/actions.yaml`.
+
 ## Notes
 
 - Lời giao của G (G-1012-38, G-1012-39, U-9, U-1012-26): vùng, tệp được duyệt và hai chỗ lệch với lộ trình đã ghi ở sổ

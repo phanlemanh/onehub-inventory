@@ -25,10 +25,10 @@ import { loadCatalogSource } from "../../src/modules/catalog/load-source";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet, SHEET } from "../../tools/e2e_templates/settle";
 import { regionReady } from "../e2e/phone-list";
+import { chupAnh } from "../e2e/sua-trang";
 import { LO_PROJECT, thapTangBatch } from "../db/thap-tang-lo";
 import { signInWithCode } from "./dang-nhap-vai";
 
-const EVIDENCE = join(process.cwd(), "_acceptance/thap-tang-danh-muc-bang-hang/evidence");
 const SLUG_PREFIX = "thu-e4-";
 const PROJECT = LO_PROJECT.name;
 const P1 = "[Phân khu 1]";
@@ -243,66 +243,74 @@ async function rowBuildings(page: Page): Promise<string[]> {
 
 // ---- E4 -------------------------------------------------------------------------------------------------------------
 
-test("loc: phan-khu-day — project, two complexes, their rows; picking a complex and a row", async ({
-  page,
-}, info) => {
-  await lowRiseWorld(page, info);
+test(
+  "loc: phan-khu-day — project, two complexes, their rows; picking a complex and a row",
+  { tag: "@cho" },
+  async ({ page }, info) => {
+    await lowRiseWorld(page, info);
 
-  await expect.poll(() => footerCount(page)).toBe(TOTAL);
-  expect(new Set(await rowBuildings(page))).toEqual(new Set([LK1, LD1, BT1]));
+    await expect.poll(() => footerCount(page)).toBe(TOTAL);
+    expect(new Set(await rowBuildings(page))).toEqual(new Set([LK1, LD1, BT1]));
 
-  checkTree(await drawnTree(await column(page)));
+    checkTree(await drawnTree(await column(page)));
 
-  await pick(page, P1);
-  await expect.poll(() => footerCount(page)).toBe(COUNT[P1]);
-  checkCount(P1, await footerCount(page), COUNT[P1]);
-  expect(new Set(await rowBuildings(page))).toEqual(new Set([LK1, LD1]));
+    await pick(page, P1);
+    await expect.poll(() => footerCount(page)).toBe(COUNT[P1]);
+    checkCount(P1, await footerCount(page), COUNT[P1]);
+    expect(new Set(await rowBuildings(page))).toEqual(new Set([LK1, LD1]));
 
-  await pick(page, LK1);
-  await expect.poll(() => footerCount(page)).toBe(COUNT[LK1]);
-  checkCount(LK1, await footerCount(page), COUNT[LK1]);
-  expect(await rowBuildings(page)).toEqual([LK1, LK1, LK1]);
+    await pick(page, LK1);
+    await expect.poll(() => footerCount(page)).toBe(COUNT[LK1]);
+    checkCount(LK1, await footerCount(page), COUNT[LK1]);
+    expect(await rowBuildings(page)).toEqual([LK1, LK1, LK1]);
 
-  // Breaks: a complex holding another's row, a row missing, and a wrong count are each caught by name.
-  expect(() => checkTree({ [FRAME_COPY.secondColumn.all]: [], [P1]: [LK1], [P2]: [BT1] })).toThrow(
-    `cay sai: ${P1}`,
-  );
-  expect(() =>
-    checkTree({ [FRAME_COPY.secondColumn.all]: [], [P1]: [LD1, LK1], [P2]: [BT1, LK1] }),
-  ).toThrow(`cay sai: ${P2}`);
-  expect(() => checkCount(LK1, 2, COUNT[LK1])).toThrow(`so dong sai: ${LK1}`);
-});
+    // Breaks: a complex holding another's row, a row missing, and a wrong count are each caught by name.
+    expect(() =>
+      checkTree({ [FRAME_COPY.secondColumn.all]: [], [P1]: [LK1], [P2]: [BT1] }),
+    ).toThrow(`cay sai: ${P1}`);
+    expect(() =>
+      checkTree({ [FRAME_COPY.secondColumn.all]: [], [P1]: [LD1, LK1], [P2]: [BT1, LK1] }),
+    ).toThrow(`cay sai: ${P2}`);
+    expect(() => checkCount(LK1, 2, COUNT[LK1])).toThrow(`so dong sai: ${LK1}`);
+  },
+);
 
 // ---- pictures for E5 ------------------------------------------------------------------------------------------------
 
-test("loc: anh — P1 picked, the column open, one picture per width", async ({ page }, info) => {
-  test.skip(process.env["THAP_TANG_ANH"] !== "1", "chỉ chạy qua «chay.sh anh»");
-  await lowRiseWorld(page, info);
-  await pick(page, P1);
-  await expect.poll(() => footerCount(page)).toBe(COUNT[P1]);
-  mkdirSync(EVIDENCE, { recursive: true });
-  if (onPhone(page)) {
-    // The sheet covers the cards on a phone: one picture of the cards, then the main one with the column open.
-    await page.screenshot({ path: join(EVIDENCE, `thap-tang-${info.project.name}-luoi.png`) });
-    // Pressed right after a pick the sheet can close again as the address settles: press until P1 shows lit in it.
-    await expect(async () => {
-      const lit = group(await column(page), PROJECT).getByRole("link", { name: P1, exact: true });
-      await expect(lit).toBeVisible({ timeout: 2000 });
-      await expect(lit).toHaveAttribute("aria-current", "true", { timeout: 2000 });
-    }).toPass({ timeout: 20_000 });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
+test(
+  "loc: anh — P1 picked, the column open, one picture per width",
+  { tag: "@cho" },
+  async ({ page }, info) => {
+    test.skip(process.env["THAP_TANG_ANH"] !== "1", "chỉ chạy qua «chay.sh anh»");
+    // Written only behind the capture flag (tests/canh-ho-so.test.ts): a plain run never touches the record.
+    const EVIDENCE = join(process.cwd(), "_acceptance/thap-tang-danh-muc-bang-hang/evidence");
+    await lowRiseWorld(page, info);
+    await pick(page, P1);
+    await expect.poll(() => footerCount(page)).toBe(COUNT[P1]);
+    mkdirSync(EVIDENCE, { recursive: true });
+    if (onPhone(page)) {
+      // The sheet covers the cards on a phone: one picture of the cards, then the main one with the column open.
+      await chupAnh(page, { path: join(EVIDENCE, `thap-tang-${info.project.name}-luoi.png`) });
+      // Pressed right after a pick the sheet can close again as the address settles: press until P1 shows lit in it.
+      await expect(async () => {
+        const lit = group(await column(page), PROJECT).getByRole("link", { name: P1, exact: true });
+        await expect(lit).toBeVisible({ timeout: 2000 });
+        await expect(lit).toHaveAttribute("aria-current", "true", { timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== "running"),
+      );
+    }
+    await chupAnh(page, { path: join(EVIDENCE, `thap-tang-${info.project.name}.png`) });
+    writeFileSync(
+      join(EVIDENCE, "thap-tang-mong-doi.txt"),
+      [
+        `Dự án: ${PROJECT}`,
+        ...Object.entries(TREE).map(([c, rows]) => `Phân khu ${c}: ${rows.join(", ")}`),
+        `Chọn: ${P1} — lưới ${COUNT[P1]} dòng (tổng ${TOTAL})`,
+        `Khổ 360 và 414: ảnh thap-tang-<khổ>.png là cột thứ hai mở sau khi chọn; ảnh thap-tang-<khổ>-luoi.png là các thẻ.`,
+        "",
+      ].join("\n"),
     );
-  }
-  await page.screenshot({ path: join(EVIDENCE, `thap-tang-${info.project.name}.png`) });
-  writeFileSync(
-    join(EVIDENCE, "thap-tang-mong-doi.txt"),
-    [
-      `Dự án: ${PROJECT}`,
-      ...Object.entries(TREE).map(([c, rows]) => `Phân khu ${c}: ${rows.join(", ")}`),
-      `Chọn: ${P1} — lưới ${COUNT[P1]} dòng (tổng ${TOTAL})`,
-      `Khổ 360 và 414: ảnh thap-tang-<khổ>.png là cột thứ hai mở sau khi chọn; ảnh thap-tang-<khổ>-luoi.png là các thẻ.`,
-      "",
-    ].join("\n"),
-  );
-});
+  },
+);
