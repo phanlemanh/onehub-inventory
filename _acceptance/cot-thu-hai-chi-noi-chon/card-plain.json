@@ -1,0 +1,34 @@
+{
+  "feature_plain": "Trên Bảng hàng, cột thứ hai chỉ còn các khu (Tất cả hàng, dự án rồi toà); lọc trạng thái lên một dải thẻ ngay trên bảng, góc nhìn đã lưu vào nút «Góc nhìn» trên thanh công cụ, và nút gập cột làm như mẫu Verve, sửa lỗi anh thấy.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ để cột thứ hai của Bảng hàng chỉ có «Tất cả hàng» và các dự án với toà — một kiểu mục, không số, không phải cuộn ở màn 1440 × 900; ngăn điện thoại cũng vậy."},
+    {"id": "AC-2", "p": "Sẽ có dải thẻ «Tất cả hàng» và sáu trạng thái ngay trên bảng; bấm một thẻ lọc ngay tại chỗ, giữ khu đang chọn, chữ đang tìm, bộ lọc khác và góc nhìn đang mở."},
+    {"id": "AC-3", "p": "Sẽ cho dải thẻ, ô lọc cột Trạng thái và dải «Đang lọc» đọc cùng một bộ lọc; tải lại hay mở đường dẫn đã chép thấy đúng như trước; đi được bằng bàn phím."},
+    {"id": "AC-4", "p": "Sẽ đặt dải thẻ trên danh sách thẻ căn ở điện thoại, một hàng vuốt ngang, mỗi thẻ đủ to để chạm (44 px)."},
+    {"id": "AC-5", "p": "Sẽ mở góc nhìn đã lưu từ nút «Góc nhìn» trên thanh công cụ: liệt kê, sáng mục đang mở có dấu «đã đổi», đổi tên, xoá, lưu như hàng 2c."},
+    {"id": "AC-6", "p": "Sẽ làm nút gập như Verve: nằm trên mép cột, giữa chiều cao cột, vùng bấm 28 × 48, chữ nhắc hiện ngay, trạng thái gập giữ qua tải lại."},
+    {"id": "AC-7", "p": "Sẽ cho kéo mép cột để đổi bề rộng trong khoảng 192–320 px, bằng chuột hay phím mũi tên."},
+    {"id": "AC-8", "p": "Sẽ sửa hai lỗi nút gập đo được trên bản hiện tại — mép sáng mà bấm không gập, khung sáng lệch khỏi nút — với bài kiểm đỏ trước khi sửa."},
+    {"id": "AC-9", "p": "Sẽ giữ xanh mọi bài kiểm cũ của cột, lối tắt trạng thái và góc nhìn (đổi chỗ đo, không bỏ điều nào), và giữ nguyên cột của Danh bạ, Đã gửi."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Sẽ KHÔNG đổi cột thứ hai của Danh bạ và Đã gửi ở hàng này — Danh bạ là một hàng sau."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG đếm số trên thẻ trạng thái hay mục cột."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG cho chọn nhiều trạng thái bằng dải thẻ — chọn nhiều vẫn ở ô lọc cột."},
+    {"id": "OOS-4", "p": "Sẽ KHÔNG đổi cách lưu, mở lại, đổi tên, xoá hay chia sẻ góc nhìn."},
+    {"id": "OOS-5", "p": "Sẽ KHÔNG đổi thanh bên hay cách cột vào ngăn trên điện thoại."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Bốn chỗ trên màn đều có tiêu chí: cột thứ hai (AC-1), dải thẻ (AC-2 tới AC-4), nút «Góc nhìn» (AC-5), nút gập và mép cột (AC-6 tới AC-8)."},
+    {"i": 1, "p": "Mọi tình huống lọc khi vào màn đã phủ: không lọc, một hay nhiều trạng thái, có khu, có góc nhìn mở, mở từ đường dẫn, góc nhìn đổi chưa lưu."},
+    {"i": 2, "p": "Bốn khổ màn và hai giao diện sáng, tối đều có bài đo."},
+    {"i": 3, "p": "Các màn khác dùng cột thứ hai (Danh bạ, Đã gửi, màn một trang) có bài đo rằng chúng không đổi."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Việc không làm bản bấm thử trước khi duyệt là chuyện anh chấp nhận, không phải máy tự quyết — đã thành câu hỏi Hỏi-4."},
+    {"i": 1, "p": "Bài chứng «đỏ trước khi sửa» cũ có thể bỏ sót một trong hai lỗi — nay phải thấy đủ hai lỗi đỏ ở cả hai khổ, và bài vào trước mọi dòng sửa."},
+    {"i": 2, "p": "Bài đo «bấm thẻ không tải lại trang» cũ không bao giờ đỏ — nay đo bằng dấu trên trang, và thêm bước kiểm thẻ không làm rơi góc nhìn đang mở."},
+    {"i": 3, "p": "Câu trả lời của anh cho Hỏi-1 chưa có bài đo — nay bài chạy đúng nhánh anh chọn."},
+    {"i": 4, "p": "Bài «không bỏ bài cũ» chỉ đếm số bài — nay đếm cả số điều mỗi bài khẳng định và bắt bài bị tắt."}
+  ]
+}

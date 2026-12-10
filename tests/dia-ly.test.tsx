@@ -281,12 +281,13 @@ function checkNoCounts(group: HTMLElement, names: ReadonlySet<string>): void {
 }
 
 describe("E1 / E13 — the second column", () => {
-  it("one group per project after the statuses, no counts, a complex holding its buildings", () => {
+  it("one group per project after «Tất cả hàng», no counts, a complex holding its buildings", () => {
     shell(ROWS);
     const titles = [...column().querySelectorAll('[data-sidebar="group-label"]')].map(
       (e) => e.textContent,
     );
-    const at = titles.indexOf(FRAME_COPY.secondColumn.byStatus);
+    // Row IA-3: the statuses left the column for the chips above the grid; the projects follow the screen's own group.
+    const at = titles.indexOf(label("Inventory"));
     expect(titles.slice(at + 1, at + 4)).toEqual([
       P1,
       "Vinhomes Ocean Park 2 – The Empire",
@@ -303,8 +304,8 @@ describe("E1 / E13 — the second column", () => {
       "S1.03",
       "S1.05",
     ]);
-    // The tree is the column's own entries: the project groups sit in the same list as the status shortcuts.
-    expect(p1.closest("nav")).toBe(groupOf(FRAME_COPY.secondColumn.byStatus).closest("nav"));
+    // The tree is the column's own entries: the project groups sit in the same list as «Tất cả hàng».
+    expect(p1.closest("nav")).toBe(groupOf(label("Inventory")).closest("nav"));
   });
 
   it("break: a count drawn in a new form (badge, «(12)», a bare number) is caught", () => {
@@ -330,8 +331,9 @@ describe("E1 / E13 — the second column", () => {
 
   it("groups without nested entries draw as before", () => {
     shell(ROWS);
-    const status = groupOf(FRAME_COPY.secondColumn.byStatus);
-    expect(status.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(1);
+    // Row IA-3: the screen's own group («Tất cả hàng») is the flat group now that the statuses left the column.
+    const flat = groupOf(label("Inventory"));
+    expect(flat.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(1);
   });
 
   it("no units: one group says so; 60 rows: the sentence is not there", () => {
