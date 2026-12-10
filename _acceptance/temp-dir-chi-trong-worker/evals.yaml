@@ -1,0 +1,27 @@
+schema_version: 1
+feature_slug: temp-dir-chi-trong-worker
+# Each eval runs both directions every grading round (rang/cham.mjs): broken copies of temp-dir.ts in a scratch folder
+# under .acceptance-runs/ must fail with the pinned message; then the measure runs on the real files and must pass.
+# The script finds the repo root from its own place and prints it. Tracked files are never changed.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: node _acceptance/temp-dir-chi-trong-worker/rang/cham.mjs E1
+    paths: ["tests/support/temp-dir.ts", "tests/temp-dir-ngoai-vitest.test.ts", "_acceptance/temp-dir-chi-trong-worker/rang/cham.mjs"]
+    expected: "exit 0; dòng 'E1 chieu do ok: the old VITEST hook copy fails with «failed to find the current suite»', 'E1 chieu do ok: the no exit net copy fails with «the folder outlived the child process»', rồi 'E1 ok: AC-1 passes on the real tests/support/temp-dir.ts (2 cases)'; một bản sao xanh thì exit 1 với 'E1 HONG: the <bản> copy passed'; đỏ vì lý do khác thì 'E1 HONG: the <bản> copy failed, but not with «…»'; đoạn cần đổi vắng khỏi temp-dir.ts thì exit 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: node _acceptance/temp-dir-chi-trong-worker/rang/cham.mjs E2
+    paths: ["tests/support/temp-dir.ts", "_acceptance/temp-dir-chi-trong-worker/rang/cham.mjs"]
+    expected: "exit 0; dòng 'E2 chieu do ok: the old VITEST hook copy fails with «failed to find the current suite»' rồi 'E2 ok: AC-2 passes — playwright --list with VITEST=true loads the real tests/support/temp-dir.ts' (lệnh list in 'Total: 1 test'); bản sao xanh thì exit 1 với 'E2 HONG: the old VITEST hook copy passed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: node _acceptance/temp-dir-chi-trong-worker/rang/cham.mjs E3
+    paths: ["tests/support/temp-dir.ts", "_acceptance/temp-dir-chi-trong-worker/rang/cham.mjs"]
+    expected: "exit 0; dòng 'E3 chieu do ok: the never-a-worker copy fails with «the folder outlived its test file»' rồi 'E3 ok: AC-3 passes — inside a worker the folder goes when its test file ends'; tệp b chạy trước a hay ở worker khác thì ca đỏ với 'b ran before a, or in another worker' và E3 HONG nêu bản sao"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
