@@ -1909,8 +1909,8 @@ export function DataRegion({
   // here and written on the region as `--grid-top`, again when the region's size or the window changes (a toolbar
   // that wraps, the strip, a rotated phone). Its own height does not move its top, so a write never calls for another.
   // A layout effect: the top is read before the first paint and before the plain effect that reads a record from the
-  // address, so a link or a reload scrolls its row into a viewport that already has its height (AC-6 of the row; a
-  // plain effect shrank the viewport after the scroll and cut the row off).
+  // address, so a link or a reload scrolls its row into a viewport that already has its height. A head that still grows
+  // after that scroll shrinks the viewport under the row; `holdRowInView` brings the row back (AC-6 of the row).
   useLayoutEffect(() => {
     const region = regionRef.current;
     if (!region || typeof ResizeObserver === "undefined") return;
@@ -1919,21 +1919,7 @@ export function DataRegion({
       if (!area) return;
       const top = Math.round(area.getBoundingClientRect().top + window.scrollY);
       if (region.style.getPropertyValue("--grid-top") === `${top}px`) return;
-      // A head that grows after a row was brought into view (a link, a reload) shrinks the viewport under that row:
-      // the row of the selected cell that was in view before the new height stays in view after it.
-      const viewport = area.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
-      const row = viewport?.querySelector("td[data-cell-focused]")?.closest("tr");
-      const inView = (r: Element, v: HTMLElement) => {
-        const a = r.getBoundingClientRect();
-        const b = v.getBoundingClientRect();
-        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
-      };
-      const keep = viewport && row && inView(row, viewport) ? row : null;
       region.style.setProperty("--grid-top", `${top}px`);
-      if (keep && viewport) {
-        const below = keep.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
-        if (below > 0) viewport.scrollTop += below;
-      }
     };
     const observer = new ResizeObserver(measure);
     observer.observe(region);

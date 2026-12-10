@@ -291,16 +291,33 @@ test.describe("edge AC-3 · 1023 and 1024", () => {
     }).toPass({ timeout: 3000 });
   });
 
-  test("at 1024 the row's lines do not apply: the grid keeps the height it had before this row", async ({
+  // The row's two lines read the grid's measured top; from 1024 the grid's height must not depend on it. A top forced far
+  // down would shrink the grid by hundreds of px if a line below 1024 still applied. (A taller toolbar no longer serves:
+  // from #249 the lines at 1024 take the measured toolbar off too, by their own rule.)
+  const topFarDown = '[data-slot="data-region"] { --grid-top: 700px !important; }';
+
+  test("at 1024 the row's lines do not apply: the grid's height does not follow the measured top", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await open(page, "/inventory?role=ListAgent");
     const before = await gridFit(page);
-    await themKieu(page, { content: taller });
+    await themKieu(page, { content: topFarDown });
     await page.waitForTimeout(300);
     const after = await gridFit(page);
     expect(after.scroll).toBe(before.scroll);
+  });
+
+  test("break: at 1023 the same forced top does move the grid", async ({ page }) => {
+    await page.setViewportSize({ width: 1023, height: 900 });
+    await open(page, "/inventory?role=ListAgent");
+    const before = await gridFit(page);
+    await themKieu(page, { content: topFarDown });
+    await expect(async () => {
+      const after = await gridFit(page);
+      if (after.scroll >= before.scroll)
+        throw new Error("forced top did not move the grid at 1023");
+    }).toPass({ timeout: 3000 });
   });
 });
 
@@ -402,6 +419,8 @@ test.describe("row from the address · tablet 768", () => {
     await page.goto(`/inventory?role=ListAgent&record=${encodeURIComponent(id)}`);
     await regionReady(page);
     await expect.poll(() => rowInView(page, id), { timeout: 5_000 }).toBe(true);
+    // Past the second in which the grid holds a row just brought into view (#249): a shrink now is nobody's to undo.
+    await page.waitForTimeout(1_200);
     await themKieu(page, {
       content: '[data-slot="data-grid-scroll-area"] { height: 12rem !important; }',
     });
