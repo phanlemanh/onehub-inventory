@@ -1,0 +1,4 @@
+{
+  "feature_plain": "Bài kiểm nào cũng lấy thư mục tạm được, kể cả khi chạy trong một tiến trình con của bộ kiểm, và thư mục vẫn được dọn đúng lúc.",
+  "analyst_plain": "Ba phép đo đều xanh trên mã thật. Ở chiều ngược (bản hỏng phải đỏ), phép so câu báo lỗi kém chặt hơn lời hứa: các mục Ngoài-2, Ngoài-3 và Ngoài-4 nói rõ chỗ ấy."
+}
