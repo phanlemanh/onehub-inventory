@@ -14,7 +14,9 @@ const LIST = { name: "Gọi chỉnh giá" } as const;
 const NOT_LIST_AGENT = ["BuyerAgent", "TeamLead", "CompanyAdmin"] as const;
 /** The WCAG levels the repository's axe checks hold (tests/e2e/frame.spec.ts). */
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const TWO = new Set(["360", "1440"]);
+const AXE_SIZES = new Set(["360", "1024", "1440"]);
+/** The phone layout of Today runs below this width (the screen family's break, trang-chu.md). */
+const PHONE_BELOW = 768;
 
 const axe = async (page: Page, ...scopes: string[]) => {
   await dungYen(page);
@@ -96,9 +98,10 @@ test.describe("Today (row 14)", () => {
     }
   });
 
+  // E10c: axe at 360, 768, 1024 and 1440. The suite has no 768 project, so the 1024 run reads the screen again at 768.
   for (const scheme of ["light", "dark"] as const)
     test(`axe (${scheme}): the list, nothing left, the panel`, async ({ page }, info) => {
-      test.skip(!TWO.has(info.project.name), "1440 and 360");
+      test.skip(!AXE_SIZES.has(info.project.name), "360, 768 (in 1024), 1024 and 1440");
       await page.emulateMedia({ colorScheme: scheme });
       const check = async (what: string) => {
         const r = await axe(page, "main", '[role="dialog"]');
@@ -107,17 +110,9 @@ test.describe("Today (row 14)", () => {
           what,
         ).toEqual([]);
       };
-      // Each read waits for the page to run in the browser (data-hydrated), never for who comes first.
-      await page.goto("/");
-      await pageReady(page);
-      await expect(page.getByRole("list", LIST)).toBeVisible();
-      await check("danh-sach");
-      await page.goto("/?state=empty");
-      await pageReady(page);
-      await check("trong");
-      // On the phone the row opens the panel through «Gọi» (or «Chưa có số chủ nhà»), drawn once the page runs in the
+      // Below 768 the row opens the panel through «Gọi» (or «Chưa có số chủ nhà»), drawn once the page runs in the
       // browser; «Ghi cuộc gọi» is the wide screen's, and the server's first drawing of the phone. A tel: link is caught.
-      const phone = info.project.name === "360";
+      const phone = (page.viewportSize()?.width ?? 0) < PHONE_BELOW;
       if (phone)
         await page.addInitScript(() =>
           document.addEventListener(
@@ -128,13 +123,26 @@ test.describe("Today (row 14)", () => {
             true,
           ),
         );
-      await page.goto("/");
-      await pageReady(page);
-      await page
-        .getByRole("button", { name: phone ? /^(Gọi|Chưa có số chủ nhà) · / : /Ghi cuộc gọi/ })
-        .first()
-        .click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await check("ngan");
+      const width = page.viewportSize()?.width ?? 0;
+      const widths = info.project.name === "1024" ? [width, PHONE_BELOW] : [width];
+      for (const w of widths) {
+        if (w !== width) await page.setViewportSize({ width: w, height: 1024 });
+        // Each read waits for the page to run in the browser (data-hydrated), never for who comes first.
+        await page.goto("/");
+        await pageReady(page);
+        await expect(page.getByRole("list", LIST)).toBeVisible();
+        await check(`danh-sach ${w}`);
+        await page.goto("/?state=empty");
+        await pageReady(page);
+        await check(`trong ${w}`);
+        await page.goto("/");
+        await pageReady(page);
+        await page
+          .getByRole("button", { name: phone ? /^(Gọi|Chưa có số chủ nhà) · / : /Ghi cuộc gọi/ })
+          .first()
+          .click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await check(`ngan ${w}`);
+      }
     });
 });
