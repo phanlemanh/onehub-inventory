@@ -5,7 +5,7 @@ slug: sua-sau-gop-19a
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, ci]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-10
 design_doc: docs/superpowers/specs/2026-12-10-sua-sau-gop-19a-design.md
