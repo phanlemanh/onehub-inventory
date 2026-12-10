@@ -19,3 +19,7 @@ engine: xanh
 ## Dòng vàng
 
 - không có
+
+## Ghi chú
+
+- Nền đỏ có sẵn, ngoài hàng: ba dòng lưới là bằng chứng cũ của hồ sơ khác trên main; dãy U không ghim lại (G, U-29).

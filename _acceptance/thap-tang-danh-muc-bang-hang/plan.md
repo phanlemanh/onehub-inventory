@@ -20,7 +20,7 @@ complex, so Bảng hàng and matching change no code.
 
 - Plan lives in the dossier, not `docs/superpowers/plans/`: `docs/**` is outside this row's area (batch rule 31).
 - Files: only `src/modules/catalog/**`, `db/scripts/nap-danh-muc.ts`, `tests/db/thap-tang*.db.test.ts`,
-  `tests/e2e-db/thap-tang*.spec.ts`, plus `tests/db/thap-tang-lo.ts` once G opens it (Task 3). Never `src/modules/listings/**`,
+  `tests/e2e-db/thap-tang*.spec.ts`, and `tests/db/thap-tang-lo.ts` (G, U-11). Never `src/modules/listings/**`,
   `db/migrations/**`, `db/tests/cach-ly.sql`, `ontology/**`, `wiki/**`.
 - No real data in the repo: names `[Tên]`-style placeholders; the owner's real file never enters the repo, logs or evidence.
 - The loader writes only `catalog_nodes`, `catalog_buildings`, `catalog_stacks`, `catalog_units`, `catalog_aliases`.
@@ -89,9 +89,8 @@ known slugs/keys and existing rows for the file's keys, runs Task 1 checks, then
 ### Task 3: The command and its DB tests (independent: false)
 
 **Files:** Create `db/scripts/nap-danh-muc.ts`, `tests/db/thap-tang-danh-muc-bang-hang.db.test.ts`, and the shared batch
-writer `tests/db/thap-tang-lo.ts` — one batch source for E1, E2 and E4 (the e2e spec cannot import a Vitest file). This
-name is outside the three G approved in U-9: requested from G before Gate 1.5; no code is written into it before G
-answers. Serves E1, E2, E3.
+writer `tests/db/thap-tang-lo.ts` — one batch source for E1, E2 and E4 (the e2e spec cannot import a Vitest file). G opened
+this file for the row (U-11). Serves E1, E2, E3.
 
 - [ ] Command: `npx tsx db/scripts/nap-danh-muc.ts <file.json> <db>`, `DB_PORT` default `5560`, connects as owner
   like `nap-mau-dev.ts`, prints the four lines, errors to stderr, exit 1.
