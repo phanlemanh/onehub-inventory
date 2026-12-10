@@ -6,7 +6,7 @@ owner: phanlemanh84@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: machine-cleared
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: _acceptance/luoi-cao-het-man-dien-thoai/design.md
@@ -70,3 +70,12 @@ trình duyệt thật trên trang mẫu không cơ sở dữ liệu (E1, E2); d�
 - Ngoài-6 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng không thấy gì. Nếu sau này một ca kiểm bị xoá, số chạy lại khớp bản ghi cũ và không ai nhận ra ca đã mất. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
 - Ngoài-7 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Các lưới khác như Liên hệ trên máy tính bảng có thể đổi chiều cao theo bản sửa mà chưa có phép đo nào xác nhận. Nếu có lệch, người dùng sẽ thấy khoảng trống hoặc lưới bị cắt ở màn đó. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
 - Ngoài-8 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng cuối không bị ảnh hưởng. Dòng tóm tắt của công cụ kiểm luôn ghi 2 dòng giữ nguyên dù thực tế đã đổi, nên chỉ mã thoát và số dòng hỏng đáng tin. — `_acceptance/luoi-cao-het-man-dien-thoai/rang/giu-dong.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-11:
+  - Ngoài-1: Bản ghi kỳ vọng của phép kiểm chiều cao ghi 22 ca trong khi tệp kiểm có 23, người chấm có thể báo lệch số nhầm.
+  - Ngoài-2: Công cụ kiểm giữ dòng in số dòng giữ nguyên sai và báo lỗi đọc như lỗi thật.
+  - Ngoài-3: Bản ghi kỳ vọng của phép kiểm giữ hàng ghi 2 ca trong khi bộ lọc chạy 3 ca.
+  - Ngoài-4: Dòng tóm tắt của công cụ kiểm giữ dòng có thể tự mâu thuẫn với kết quả.
+  - Ngoài-5: Khi công cụ kiểm giữ dòng không đọc được lịch sử, nó báo như lời hứa bị phá thay vì báo không đọc được.
+  - Ngoài-6: Hai bản kỳ vọng ghi số ca cố định, nên nếu một ca kiểm bị xoá thì số chạy lại khớp và không ai nhận ra.
+  - Ngoài-7: Mọi lưới dùng chung dưới 1024 (Liên hệ, Nhãn riêng, Bảng hàng, Đã gửi) đều kéo hết màn; bảng ngắn để khoảng trắng dưới các dòng, chân lưới nằm sát đáy, và dải máy tính bảng 768–1023 chưa có phép đo riêng.
+  - Ngoài-8: Dòng kết của công cụ kiểm giữ dòng luôn ghi 2 dòng giữ nguyên, chỉ mã thoát và số dòng hỏng là đáng tin.
