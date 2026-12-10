@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 919539ce7c318d17b6834eef59a6151cee27a142
+verified_commit: 81cf1de1d7f54707724c1949cdde5a3bad1ec555
 human_signoff: Phan Le Manh 2026-12-09
 ---
 
@@ -175,3 +175,7 @@ Round 7: all 12 evals pass on e2468e9959bdd67b4b01f2f1b48abbc9623020b8; suite ma
 ### Re-pin lần 1 — 2026-12-09, do gộp origin/main c0c2f394 sau chữ ký Cổng 2
 run_id: repin-20261209T151135Z-42024
 sha: 919539ce7c318d17b6834eef59a6151cee27a142 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-10, do merged main c45f8ae9 (after #252) into the branch
+run_id: repin-20261210T013509Z-57830
+sha: 81cf1de1d7f54707724c1949cdde5a3bad1ec555 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E11 · chập chờn (đỏ lần đầu, đạt khi chạy lại): cot-thu-hai-chi-noi-chon E9 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
