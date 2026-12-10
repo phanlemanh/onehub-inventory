@@ -37,3 +37,40 @@ wall: 1999s
 - **claude-haiku-5-5**: 8 agent · 32 calls · out 26,768 · in 64 · cache_read 770,142 · cache_create 200,623
 - **claude-opus-5-5**: 3 agent · 47 calls · out 30,907 · in 100 · cache_read 2,256,159 · cache_create 184,685
 - **claude-sonnet-5-5**: 7 agent · 16 calls · out 19,596 · in 34 · cache_read 185,133 · cache_create 239,824
+### S4 round 3 — wf_5417b10d-7d3 (16 agent, 39,952 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 18 | 7,286 | 36 | 517,386 | 1647 |
+| review:conventions | claude-opus-5-5 | 16 | 7,023 | 32 | 791,856 | 74 |
+| synthesize:report | claude-sonnet-5-5 | 5 | 5,824 | 10 | 154,784 | 41 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 4,551 | 6 | 56,230 | 216 |
+| review:bugs | claude-opus-5-5 | 10 | 4,414 | 20 | 406,507 | 46 |
+| review:measurement | claude-opus-5-5 | 7 | 2,861 | 14 | 193,246 | 32 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,679 | 4 | 22,616 | 253 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,112 | 4 | 22,620 | 11 |
+| machine:bash _acceptance/sua-sau-gop-19a/rang/ch | claude-haiku-5-5 | 2 | 1,034 | 4 | 22,667 | 83 |
+| machine:bash _acceptance/sua-sau-gop-19a/rang/ch | claude-haiku-5-5 | 2 | 935 | 4 | 19,173 | 15 |
+| triage | claude-sonnet-5-5 | 2 | 808 | 4 | 20,214 | 8 |
+| judge:E6:operational-feasibility | claude-sonnet-5-5 | 2 | 572 | 4 | 22,433 | 10 |
+| judge:E6:spec-alignment | claude-sonnet-5-5 | 2 | 532 | 4 | 22,431 | 8 |
+| judge:E6:domain-correctness | claude-sonnet-5-5 | 2 | 514 | 4 | 18,672 | 10 |
+| machine:bash _acceptance/sua-sau-gop-19a/rang/ch | claude-haiku-5-5 | 2 | 470 | 4 | 22,667 | 112 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 337 | 4 | 17,911 | 6 |
+
+
+wall: 2079s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 6 | 12,516 | 627,129 | 2024 | 07:01:41 | 07:35:25 |
+| baseline | 1 | 4,551 | 56,230 | 216 | 07:01:41 | 07:05:17 |
+| review | 3 | 14,298 | 1,391,609 | 74 | 07:01:41 | 07:02:55 |
+| judge | 3 | 1,618 | 63,536 | 13 | 07:01:41 | 07:01:54 |
+| triage | 1 | 808 | 20,214 | 8 | 07:35:25 | 07:35:32 |
+| capture | 1 | 337 | 17,911 | 6 | 07:35:32 | 07:35:39 |
+| synthesize | 1 | 5,824 | 154,784 | 41 | 07:35:39 | 07:36:20 |
+
+- **claude-haiku-5-5**: 6 agent · 28 calls · out 12,516 · in 56 · cache_read 627,129 · cache_create 167,616
+- **claude-opus-5-5**: 3 agent · 33 calls · out 14,298 · in 66 · cache_read 1,391,609 · cache_create 173,597
+- **claude-sonnet-5-5**: 7 agent · 18 calls · out 13,138 · in 36 · cache_read 312,675 · cache_create 208,009
