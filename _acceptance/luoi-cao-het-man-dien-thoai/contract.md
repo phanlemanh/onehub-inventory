@@ -6,7 +6,7 @@ owner: phanlemanh84@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: machine-cleared
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: _acceptance/luoi-cao-het-man-dien-thoai/design.md
@@ -62,3 +62,11 @@ trình duyệt thật trên trang mẫu không cơ sở dữ liệu (E1, E2); d�
 - `.claude/launch.json` có một cấu hình chạy cục bộ (cổng 3484) để chụp ảnh: chỉ ở thư mục làm việc, KHÔNG commit (tệp cài đặt máy, ngoài vùng hàng).
 - Ảnh trước/sau trên bản đang chạy (Đã gửi 375, Đã gửi 768, Bảng hàng 768, Bảng hàng 375 không đổi) ở
   `evidence/pham-vi/`.
+- Ngoài-1 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng không thấy gì khác biệt: lưới vẫn cao hết màn như đã hứa. Chỉ là bản ghi kỳ vọng của phép kiểm ghi thiếu một ca, nên người chấm có thể thấy số không khớp và báo đỏ nhầm. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng cuối không bị ảnh hưởng. Công cụ kiểm có thể in số dòng giữ nguyên sai và nhầm lỗi đọc với lỗi thật, khiến người xem kết quả khó phân biệt. — `_acceptance/luoi-cao-het-man-dien-thoai/rang/giu-dong.mjs`
+- Ngoài-3 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng không thấy khác biệt. Người chấm có thể thấy 3 ca chạy trong khi bản ghi nói 2 và tưởng có lỗi. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
+- Ngoài-4 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng cuối không bị ảnh hưởng. Dòng tóm tắt của công cụ kiểm có thể tự mâu thuẫn, làm người đọc băn khoăn. — `_acceptance/luoi-cao-het-man-dien-thoai/rang/giu-dong.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng cuối không bị ảnh hưởng. Khi công cụ kiểm không đọc được dữ liệu, nó báo như thể lời hứa bị phá, nên khó phân biệt sự cố công cụ với lỗi thật. — `_acceptance/luoi-cao-het-man-dien-thoai/rang/giu-dong.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng không thấy gì. Nếu sau này một ca kiểm bị xoá, số chạy lại khớp bản ghi cũ và không ai nhận ra ca đã mất. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
+- Ngoài-7 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Các lưới khác như Liên hệ trên máy tính bảng có thể đổi chiều cao theo bản sửa mà chưa có phép đo nào xác nhận. Nếu có lệch, người dùng sẽ thấy khoảng trống hoặc lưới bị cắt ở màn đó. — `_acceptance/luoi-cao-het-man-dien-thoai/evals.yaml`
+- Ngoài-8 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng cuối không bị ảnh hưởng. Dòng tóm tắt của công cụ kiểm luôn ghi 2 dòng giữ nguyên dù thực tế đã đổi, nên chỉ mã thoát và số dòng hỏng đáng tin. — `_acceptance/luoi-cao-het-man-dien-thoai/rang/giu-dong.mjs`
