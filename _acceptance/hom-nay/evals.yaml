@@ -88,7 +88,7 @@ evals:
   - id: E2b
     criterion: AC-2
     executor: script
-    cmd: config:test.mot_cua
+    cmd: config:executors.test.mot_cua
     layer: backend-effect
     paths: [src/modules/**]
     expected: "exit 0; quét một cửa truy vấn không thấy câu đọc nào của Hôm nay đi ngoài withCompany"
@@ -189,7 +189,7 @@ evals:
   - id: E10
     criterion: AC-10
     executor: script
-    cmd: config:design.khuon
+    cmd: config:executors.design.khuon
     paths: [design/patterns/**, src/modules/workspace/**, src/app/(app)/page.tsx]
     expected: "exit 0; bản đồ khuôn có nhóm «trang-chu» với nhận diện trỏ tệp màn Hôm nay, khe bắt buộc (khung việc, dòng việc có lý do, một nút, ngăn kết quả), khe không bắt buộc (dải kết quả), màn mẫu today; tệp của màn theo khuôn; dòng đếm của bộ đọc (--dem) có nhóm trang-chu với đúng một màn today"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -197,7 +197,7 @@ evals:
   - id: E10b
     criterion: AC-10
     executor: script
-    cmd: config:test.proof_gate
+    cmd: config:executors.test.proof_gate
     paths: [_acceptance/hom-nay/chung-minh-man.md, design/**, tools/proof_gate/**]
     expected: "exit 0; lưới chứng minh màn nhận hồ sơ hom-nay (họ mới, Hướng có ảnh, Ma trận trạng thái của màn mẫu)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -213,7 +213,7 @@ evals:
   - id: E10d
     criterion: AC-10
     executor: script
-    cmd: config:design.floor
+    cmd: config:executors.design.floor
     paths: [src/modules/workspace/ui/**, src/modules/listings/ui/record-parts/call*]
     expected: "exit 0; không mã màu thô trên tệp giao diện vòng chạm"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
