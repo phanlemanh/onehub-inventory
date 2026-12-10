@@ -12,12 +12,32 @@ evals:
 
   - id: E2
     criterion: AC-1
-    covers: [AC-1, AC-2, AC-3]
+    covers: [AC-1]
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E2
     paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts, tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
-    expected: "exit 0; tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 4 ca × 4 khổ = 16 lượt, dữ liệu mẫu mang nhãn MAU. Ca «nhieu-filter» (AC-1): trình duyệt chưa có phiên mở /inventory với hai filter khác cột → địa chỉ là /login, next= giải mã ra một địa chỉ /inventory mà với từng tên tham số, getAll bằng getAll của địa chỉ đã mở; người thử xin mã thật, gõ mã trên chính trang ấy → địa chỉ về /inventory, cùng phép so getAll theo từng tên; dải lọc có đúng hai mục; số dòng của lưới bằng số căn mẫu khớp cả hai bộ lọc (số biết trước từ dữ liệu mẫu, nhỏ hơn số dòng khi chỉ áp bộ lọc đầu). Ca «nhieu-noi» (AC-2): hai place + status + một filter, cùng các phép đọc; số dòng bằng số căn mẫu ở hai nơi ấy, lớn hơn số dòng của riêng nơi đầu. Ca «ky-tu-lap» (AC-3): hai giá trị lặp của cùng một tham số, mang dấu tiếng Việt, khoảng trắng, «&» và «%», về nguyên vẹn (getAll bằng mảng ban đầu), không về «/». Ca «ky-tu-don» (đối chứng): cùng các ký tự ấy, mỗi tham số một giá trị. Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «nhieu-filter», «nhieu-noi» và «ky-tu-lap» đỏ ở phép so getAll tại cả 4 khổ; ca «ky-tu-don» xanh (đối chứng) — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    expected: "exit 0; tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 2 ca × 4 khổ = 8 lượt, dữ liệu mẫu mang nhãn MAU. Ca «nhieu-filter» (AC-1): trình duyệt chưa có phiên mở /inventory với hai filter khác cột → địa chỉ là /login, next= giải mã ra một địa chỉ /inventory mà với từng tên tham số, getAll bằng getAll của địa chỉ đã mở; người thử xin mã thật, gõ mã trên chính trang ấy → địa chỉ về /inventory, cùng phép so getAll theo từng tên; dải lọc có đúng hai mục; số dòng của lưới bằng số căn mẫu khớp cả hai bộ lọc (số biết trước từ dữ liệu mẫu, nhỏ hơn số dòng khi chỉ áp bộ lọc đầu). Ca «ky-tu-don» (đối chứng): cùng các ký tự ấy, mỗi tham số một giá trị. Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «nhieu-filter» đỏ ở phép so getAll tại cả 4 khổ; ca «ky-tu-don» xanh (đối chứng) — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E7
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts, tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
+    expected: "exit 0; tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 1 ca × 4 khổ = 4 lượt, dữ liệu mẫu mang nhãn MAU. Ca «nhieu-noi» (AC-2): hai place + status + một filter, cùng các phép đọc; số dòng bằng số căn mẫu ở hai nơi ấy, lớn hơn số dòng của riêng nơi đầu. Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «nhieu-noi» đỏ ở phép so getAll tại cả 4 khổ — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-3
+    covers: [AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh E8
+    paths: ["src/app/(app)/inventory/page.tsx", src/modules/listings/ui/query-words.ts, tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts, tests/e2e-db/dang-nhap-vai.ts]
+    expected: "exit 0; tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts trên Postgres của dãy, 1 ca × 4 khổ = 4 lượt, dữ liệu mẫu mang nhãn MAU. Ca «ky-tu-lap» (AC-3): hai giá trị lặp của cùng một tham số, mang dấu tiếng Việt, khoảng trắng, «&» và «%», về nguyên vẹn (getAll bằng mảng ban đầu), không về «/». Chiều đỏ: chính tệp đã commit chạy trên page.tsx của main sau #249, trước khi sửa — ca «ky-tu-lap» đỏ ở phép so getAll tại cả 4 khổ — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6

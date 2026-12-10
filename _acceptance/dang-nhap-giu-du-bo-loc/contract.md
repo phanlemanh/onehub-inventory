@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: implemented
 design_doc: _acceptance/dang-nhap-giu-du-bo-loc/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-10

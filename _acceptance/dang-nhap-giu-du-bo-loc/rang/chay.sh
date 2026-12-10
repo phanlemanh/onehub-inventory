@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record dang-nhap-giu-du-bo-loc, one per eval, run from the repository root.
-# Usage: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh <E1|E2|E6|anh>
+# Usage: bash _acceptance/dang-nhap-giu-du-bo-loc/rang/chay.sh <E1|E2|E7|E8|E6|anh>
 # E2 takes no pictures, so a grading run never rewrites the images E3 reads; `anh` takes them, once, before grading.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -13,7 +13,9 @@ pwdb() {
 
 case "${1:-}" in
   E1) vt tests/dang-nhap-giu-du-bo-loc.test.ts tests/old-query-words.test.ts ;;
-  E2) pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts -g 'nhieu-filter|nhieu-noi|ky-tu-lap|ky-tu-don' ;;
+  E2) pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts -g 'nhieu-filter|ky-tu-don' ;;
+  E7) pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts -g 'nhieu-noi' ;;
+  E8) pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts -g 'ky-tu-lap' ;;
   E6) pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts -g 'mot-can|hai-can' ;;
   anh) GIU_BO_LOC_ANH=1 pwdb tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
