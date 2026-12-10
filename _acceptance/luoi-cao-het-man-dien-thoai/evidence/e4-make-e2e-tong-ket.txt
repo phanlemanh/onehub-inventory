@@ -1,0 +1,10 @@
+E4 · DATABASE_URL= make e2e · lượt S4 round 1 trên acddef8e · nhật ký gốc: .acceptance-runs/luoi-cao-het-man-dien-thoai/s4-lenh-dai/r1-l8-1-20261210183251.log (4825 dòng)
+Số ca quá giờ 30 giây (dòng chứa 30000ms hoặc Timeout 30): 0
+Số ca flaky: 0
+--- dòng tổng kết (dòng 4820–cuối) ---
+  2384 skipped
+  2240 passed (27.3m)
+gac-hydration: 0 canh bao
+gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+
+__EXIT=0
