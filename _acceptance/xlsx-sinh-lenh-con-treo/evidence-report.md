@@ -7,7 +7,7 @@ reason: "DATABASE_URL= make e2e: lenh chay qua 30 phut chua xong — khai long_r
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a5e6fe5a336bb32753503e2284e7fd12cb54b75c
+verified_commit: a2a4de8be8be39b653bda70f92de164f9c025af2
 human_signoff: Phan Le Manh 2026-12-10
 ---
 
@@ -109,3 +109,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: BLOCKED — `DATABASE_URL= make e2e` chay qua 30 phut chua xong (long_running: 30), khong co ma thoat that. E1-E5, make check va npm run build xanh. Cach xu ly: chay lai e2e voi gioi han thoi gian dai hon.
+
+### Re-pin lần 1 — 2026-12-10, do lấy main 52d2603b sau khi #266 gộp (G-1012-24)
+run_id: repin-20261210T092144Z-62270
+sha: a2a4de8be8be39b653bda70f92de164f9c025af2 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
