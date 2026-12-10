@@ -1,0 +1,6 @@
+$ node giu-dong.mjs --root . --base 5d1fbb97~1   # trước khi hai dòng chiều cao mang --strip-height
+giu-dong: "--region-height": changed: «"--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",»
+giu-dong: "--region-full-height": changed: «"--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",»
+giu-dong: tests/e2e/gui-link.spec.ts changed by this branch
+giu-dong: base 0a0d5e62 · 2 lines kept · 3 broken
+exit=1
