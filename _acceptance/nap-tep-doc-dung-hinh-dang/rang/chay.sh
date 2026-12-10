@@ -17,6 +17,7 @@ case "${1:-}" in
   E2) vt tests/nhap-tep-hinh-dang-man.test.tsx tests/nhap-excel-man.test.tsx tests/nhap-tep-qua-nhieu-dong-man.test.tsx ;;
   E3) vt tests/nhap-tep-o-loi.test.ts ;;
   E4) lane npx vitest run -c vitest.db.config.ts tests/db/nhap-excel.db.test.ts -t "o loi va ten trang" --reporter=verbose ;;
+  E9) lane npx vitest run -c vitest.db.config.ts tests/db/nhap-excel.db.test.ts -t "dap an qua cua" --reporter=verbose ;;
   E5) pwdb ;;
   anh) HINH_DANG_ANH=1 pwdb ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;

@@ -71,3 +71,23 @@ evals:
     paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, tests/db/nhap-excel.db.test.ts]
+    expected: "exit 0; vế phía máy chủ của AC-2, cùng lệnh với E4: ca «o loi va ten trang» mở lần nhập qua cửa /api/v1/imports thật với sheetName «Trang hai + Trang ba» rồi đọc lại bằng SQL — import_runs.sheet_name đúng tên trang người đã chọn. Vế màn (bảng dựng lại từ trang mới, lựa chọn ghép cột về như mới) do E2 đo. Chiều đỏ: chính ca ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-8
+    covers: [AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E9
+    paths: [src/modules/imports/read-file.ts, src/modules/imports/shape.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/imports-http.ts, tests/db/nhap-excel.db.test.ts, tests/fixtures/nhap-excel/hinh-dang/nhieu-trang.xlsx]
+    expected: "exit 0; vế phía máy chủ của AC-8: ca «dap an qua cua» của tests/db/nhap-excel.db.test.ts trên Postgres của dãy (DB_LANE nt) đọc nhieu-trang.xlsx bằng readTable thật, gửi cả bảng qua cửa xem trước /api/v1/imports/preview dưới vai không sở hữu bảng (cột «SĐT chủ» đã bỏ, mã căn lạ nhận là căn chờ), rồi trên bảng máy chủ trả: 1.499 tin, đếm độc lập 28.500 ô có chữ, mỗi ô hoặc thành giá trị của tin hoặc được giữ chữ gốc (thông điệp ghim 'cells neither a value nor kept on the server'). Đối chứng đỏ trên cùng tệp: bỏ các ô giữ vì lỗi công thức khỏi tập giữ → phép đo liệt ô mất."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -17,6 +17,8 @@ import { fold, label, labelOverrides, templateSignature } from "@/modules/compan
 import { readLayer } from "@/modules/company-config/server";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import {
+  isFormulaError,
+  keptCellsOf,
   markUnit,
   matchColumns,
   NO_CHOICES,
@@ -2757,5 +2759,105 @@ describe("o loi va ten trang (NT-A)", () => {
       )
     ).rows[0]?.list_price;
     expect(Number(price)).toBe(4650000000);
+  });
+});
+
+describe("dap an qua cua (NT-A)", () => {
+  // AC-8 on the server side: the answer-key file, read by the real reader, goes through the preview door of
+  // /api/v1/imports under the API role; every cell with text comes back a value of its listing or kept as written.
+  const readAnswerKey = async () => {
+    const dir = join(
+      dirname(new URL(import.meta.url).pathname),
+      "..",
+      "fixtures",
+      "nhap-excel",
+      "hinh-dang",
+    );
+    const t = await readTable(
+      new Blob([readFileSync(join(dir, "nhieu-trang.xlsx"))]),
+      "nhieu-trang.xlsx",
+    );
+    if (!t.ok) throw new Error(t.problem);
+    return t;
+  };
+
+  it("dap an qua cua: every cell with text of nhieu-trang.xlsx is a value or kept, through the preview door", async () => {
+    const e = await importWorld("dap_an");
+    const t = await readAnswerKey();
+    // The owner's phone can only be dropped (Hỏi-12); the file's units are not in this world's catalog, so each is
+    // taken as a pending unit — the answer a person gives once per unknown code.
+    const phone = t.headers.indexOf("SĐT chủ");
+    const units = Object.fromEntries(
+      t.rows
+        .map((r) => fold(r[0]!))
+        .filter((k) => k !== "" && !isFormulaError(k))
+        .map((k) => [k, { pending: true } as const]),
+    );
+    const choices: Choices = {
+      ...NO_CHOICES,
+      columns: { [phone]: { target: { skip: true } } },
+      units,
+    };
+    const p = await preview(e, "LA", t.rows, choices, t.headers);
+    expect(p.status).toBe(200);
+    const m = marked(p);
+    expect(m.createCount, "the server made no listing of a row").toBe(1_500 - 1);
+    const kept = new Set(keptCellsOf(m, t.rows).map((k) => `${k.row}:${k.col}`));
+    const unitAt = m.columns.findIndex(
+      (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+    );
+    expect(unitAt, "no unit code column").toBeGreaterThanOrEqual(0);
+    let withText = 0;
+    const lost: string[] = [];
+    t.rows.forEach((row, r) =>
+      row.forEach((text, j) => {
+        if (text.trim() === "") return;
+        withText += 1;
+        if (j === phone) return;
+        const cell = m.cells[r]![j]!;
+        const used = m.rows[r]!.fate === "create" && (j === unitAt || cell.value !== null);
+        if (!used && !kept.has(`${r}:${j}`)) lost.push(`${r + 1}:${t.headers[j]}=${text}`);
+      }),
+    );
+    expect(withText).toBe(28_500);
+    expect(lost, "cells neither a value nor kept on the server").toEqual([]);
+  });
+
+  it("break: the same file with the formula-error rule off on the server's table loses the error cells", async () => {
+    const e = await importWorld("dap_an_vo");
+    const t = await readAnswerKey();
+    const phone = t.headers.indexOf("SĐT chủ");
+    const units = Object.fromEntries(
+      t.rows
+        .map((r) => fold(r[0]!))
+        .filter((k) => k !== "" && !isFormulaError(k))
+        .map((k) => [k, { pending: true } as const]),
+    );
+    const p = await preview(
+      e,
+      "LA",
+      t.rows,
+      { ...NO_CHOICES, columns: { [phone]: { target: { skip: true } } }, units },
+      t.headers,
+    );
+    const m = marked(p);
+    // Take the server's answer and drop what the rule kept: the measure must name the cells it then loses.
+    const keptNoErrors = new Set(
+      keptCellsOf(m, t.rows)
+        .filter((k) => k.why !== "formula-error")
+        .map((k) => `${k.row}:${k.col}`),
+    );
+    const unitAt = m.columns.findIndex(
+      (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+    );
+    const lost = t.rows.flatMap((row, r) =>
+      row.flatMap((text, j) => {
+        if (text.trim() === "" || j === phone) return [];
+        const used =
+          m.rows[r]!.fate === "create" && (j === unitAt || m.cells[r]![j]!.value !== null);
+        return used || keptNoErrors.has(`${r}:${j}`) ? [] : [`${r + 1}:${t.headers[j]}`];
+      }),
+    );
+    expect(lost.length, "cells neither a value nor kept on the server").toBeGreaterThan(0);
   });
 });
