@@ -1,0 +1,1 @@
+Roadmap: row 17 is the small page for a recipient outside the firm (customer or another firm's agent), public part only, shaped like the inventory; what an outside agent sees beyond that goes to horizon item H3 — the owner's words of 2026-12-10

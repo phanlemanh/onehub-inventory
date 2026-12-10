@@ -1,0 +1,1 @@
+Bước 1 của nhieu-may-gop-chung-1012: ba khoá gói 3.7.0 khai ở gói đợt studio (và hai khoá ở gói macbook), ghi lưới nhánh chính, thước trước, lệnh đọc thước sau; đề xuất chủ cho ba lớp tệp chung — docs/plan/dot-studio/ba-khoa-3-7-0.md, docs/plan/de-xuat-tep-chung-1012.md
