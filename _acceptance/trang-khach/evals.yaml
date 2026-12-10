@@ -1,0 +1,105 @@
+schema_version: 1
+feature_slug: trang-khach
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/app/s/**, src/modules/sharing/**, db/migrations/036_*.sql, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/e2e-db/trang-khach.spec.ts «danh sach va chi tiet» ở 360 và 414 trên Postgres của dãy I: gieo một link của sàn thử với ba căn đang bán, chọn theo thứ tự 3, 1, 2; mở /s/<mã> trong ngữ cảnh trình duyệt không cookie → 200, không có App Shell (không thanh bên, không thanh dưới), đầu trang «3 căn gửi bạn» và ngày gửi đúng ngày tạo của link đã gieo (dd/mm/yyyy), ba thẻ đúng thứ tự toà của căn 3, 1, 2, mỗi thẻ có ảnh bìa nạp được (naturalWidth > 0), giá và các thông số công khai; chạm thẻ thứ hai → URL /s/<mã>/2, đủ số ảnh Công khai của căn 1, thông số công khai; Lùi → URL /s/<mã>. Chiều đỏ cùng bài: sắp căn theo id thay vì position → 'units out of picked order'; bọc trang trong App Shell → 'app shell on the customer page'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E2
+    layer: backend-effect
+    paths: [src/app/s/**, src/modules/sharing/**, db/migrations/036_*.sql, tests/trang-khach-luat-an.test.ts, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/trang-khach-luat-an.test.ts: toPublicShare nhận một bản ghi mang dấu «NOIBO-<cột>» ở mọi cột không công khai của bảng viết trước (unitNumber, floor đúng, legalStatus, financing, feeInclusion, occupantType, listAgentKey, listAgentFullName, customFields, companyId, id, senderId, recipientName, ảnh Nội bộ) → JSON.stringify kết quả không chứa chuỗi «NOIBO»; nấc tầng: ma trận viết trước '3'→thấp, '10'→thấp, '11'→trung, '15A'→trung, '20'→trung, '21'→cao, '45'→cao, ''/null/'G'→không nấc (đủ 9 ô). tests/e2e-db/trang-khach.spec.ts «ro ri»: gieo căn mang dấu NOIBO ở mọi cột nội bộ, số chủ nhà 0900 000 001, ảnh Nội bộ; tải /s/<mã>, /s/<mã>/1, mọi URL ảnh trang trỏ tới, và mọi phản hồi mạng của trang (HTML, RSC, đầu đáp) → không phản hồi nào chứa «NOIBO», «0900 000 001», mã uuid của căn, của sàn hay của ảnh. Chiều đỏ: thêm legalStatus vào toPublicShare → 'internal value NOIBO-legalStatus reached the page'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E3
+    paths: [src/modules/sharing/**, db/migrations/036_*.sql, tests/db/trang-khach.db.test.ts]
+    expected: "exit 0; tests/db/trang-khach.db.test.ts «luat an mot nguon»: đọc tập cột trả về của app.share_page từ pg_proc (proargnames, proargmodes 't') và so bằng tập PUBLIC_UNIT_FIELDS cộng PUBLIC_SHARE_FIELDS đổi sang tên cột — bằng nhau (có cột sent_at); ca phá trên bản sao hàm trong giao dịch thêm cột unit_number → bài đỏ 'column unit_number is not in the redaction rule'; ca phá bỏ một trường khỏi bản sao danh sách → 'redaction rule field bedrooms has no column'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E4
+    layer: backend-effect
+    paths: [db/migrations/036_*.sql, db/tests/**, tests/db/trang-khach.db.test.ts, tests/db/bang-quyen.db.test.ts]
+    expected: "exit 0; bộ kiểm cách ly (bash db/scripts/cach-ly.sh) in 'ok trang-khach-cach-ly' (sàn A, B mỗi sàn một link: mã của A dưới vai ứng dụng không phiên chỉ trả căn của A; mọi mã của B không trả căn của A; vai identity, login và PUBLIC không chạy được hàm) và 'ok pha-thu-trang-khach-noi-ham' (ca phá db/tests/pha-thu/trang-khach-noi-ham.sql bỏ lọc theo link → bộ kiểm đỏ nêu 'share_page'); tests/db/bang-quyen.db.test.ts: app.share_page có trong REVIEWED_DEFINERS, search_path của hàm là pg_catalog, pg_temp, số hàm đặc quyền tăng đúng một"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E5
+    paths: [src/app/s/**, src/modules/sharing/**, db/migrations/036_*.sql, tests/db/trang-khach.db.test.ts, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/db/trang-khach.db.test.ts «ma khong mo duoc»: ma trận viết trước 5 ca gọi app.share_page — mã 21 ký tự, mã có ký tự lạ, mã đúng dạng không có, chuỗi rỗng, null → cùng kết quả 0 dòng, không lỗi; tests/e2e-db/trang-khach.spec.ts «khong mo duoc» ở 360: /s/<mã sai dạng>, /s/<mã không có>, /s/<mã đúng>/31, /s/<mã đúng>/0, /s/<mã sai dạng>/anh/1/1/thumb, /s/<mã không có>/anh/1/1/thumb → 404, chữ «Link không còn mở được» và «Hỏi lại người gửi», không tên sàn thử, không thẻ căn; thân trang của bốn ca trang giống hệt nhau sau khi bỏ mã; hai ca route ảnh trả cùng mã, cùng đầu đáp Content-Type và Cache-Control, cùng thân. Chiều đỏ: trả 'link-not-found' khác cho mã không có → 'not-openable pages differ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E6
+    layer: backend-effect
+    paths: [src/app/s/**, src/modules/sharing/**, db/migrations/036_*.sql, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/e2e-db/trang-khach.spec.ts «can khong con ban» ở 360: link sáu căn, căn 2..6 lần lượt đổi trạng thái thành Pending, Closed, Hold, Withdrawn, Incomplete bằng truy vấn SAU khi tạo link; mở /s/<mã> → căn 1 bình thường có giá; theo Hỏi-6 (khuyến nghị đã viết trước ở đây; chủ kho chọn lối khác thì sửa dòng này trước S3): căn 2..6 giữ vị trí, opacity < 1, cùng một nhãn «Không còn bán» lấy từ ontology/labels.yaml cho cả năm trạng thái, trang không chứa chữ pref của năm trạng thái nội bộ (Đang giao dịch, Đã bán, Tạm ngừng, Ngừng hẳn, Chưa đủ để rao), không giá, không phải liên kết; /s/<mã>/2 → 404 như AC-5; đổi giá căn 1 rồi tải lại → giá mới (không đệm); đầu đáp Cache-Control chứa no-store. Chiều đỏ: hiện giá của căn Pending → 'price shown on a unit no longer for sale'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E7
+    layer: backend-effect
+    paths: [src/app/s/**, src/modules/sharing/**, src/modules/listings/server.ts, src/modules/listings/photo*.ts, db/migrations/036_*.sql, tests/db/trang-khach.db.test.ts, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/e2e-db/trang-khach.spec.ts «anh»: căn 1 có hai ảnh Công khai, một ảnh Nội bộ, một ảnh Công khai đã gỡ; căn ngoài link có một ảnh Công khai; GET /s/<mã>/anh/1/1/thumb và /full → 200 image/jpeg, Cache-Control no-store; /s/<mã>/anh/1/3 (chỉ có hai ảnh công khai đang dùng) → 404; /s/<mã>/anh/1/1/goc → 404; /s/<mã khác>/anh/1/1/thumb trả ảnh của link kia, không phải của link này (so byte); không URL nào trang trỏ tới trả byte của ảnh Nội bộ hay ảnh đã gỡ (so băm với byte đã gieo); căn 2 chỉ có một ảnh Nội bộ → thẻ của nó hiện «Chưa có ảnh», HTML của /s/<mã> và /s/<mã>/2 không chứa URL /s/<mã>/anh/2/, /s/<mã>/anh/2/1/thumb → 404, đối chứng: thẻ căn 1 có ảnh bìa naturalWidth > 0. Chiều đỏ: bỏ điều kiện visibility = Public → 'internal photo served on the customer page'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E8
+    paths: [src/app/s/**, src/modules/sharing/**, src/proxy.ts, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/e2e-db/trang-khach.spec.ts «zalo» ở 360 với userAgent chứa 'Zalo' (chuỗi của trình duyệt trong Zalo trên Android và iOS, hai ca): javaScriptEnabled false → ba thẻ căn đọc được, chữ «3 căn gửi bạn»; javaScriptEnabled true → như trên; không cookie nào được đặt; thẻ meta robots chứa noindex; ca lỗi máy chủ (biến môi trường của bài làm hàm đọc ném) → 503, «Chưa mở được — thử lại sau», nút «Thử lại». Chiều đỏ: đọc dữ liệu ở trình duyệt thay vì máy chủ → 'content needs JavaScript'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E9
+    paths: [src/app/s/**, public/og/**, src/modules/sharing/**, tests/e2e-db/trang-khach.spec.ts]
+    expected: "exit 0; tests/e2e-db/trang-khach.spec.ts «the xem truoc»: HTML của /s/<mã> có og:title chứa '3 căn', og:description, og:image tuyệt đối; tải og:image → image, kích thước 1200×630 đọc từ đầu tệp, dưới 300 KB; nội dung mọi thẻ meta không chứa dấu NOIBO, toà hay mã căn ngoài luật ẩn. Chiều đỏ: og:title mang recipientName → 'meta tag carries the recipient'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: judgment
+    question: "Nhóm khuôn trang-khach trong design/patterns/trang-khach.md có đủ để hàng khác thêm màn vào nhóm mà không phải hỏi lại không: nhận diện trỏ đúng tệp trang dưới src/app/s/, khe bắt buộc, màn mẫu đang chạy, luật của nhóm (không vỏ, dựng từ luật ẩn, không lưu đệm), Dùng khi và Không dùng; và hai màn share-page, share-page-unit trong design/screens.yaml có audience public?"
+    inputs: [design/patterns/trang-khach.md, design/screens.yaml, docs/superpowers/specs/2026-12-10-trang-khach-design.md, "src/app/s/[code]/page.tsx", "src/app/s/[code]/[position]/page.tsx"]
+    paths: [design/patterns/trang-khach.md, design/screens.yaml]
+    evidence_required: [run_id, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-10
+    executor: ui-check
+    layer: ui-observed
+    cmd: bash _acceptance/trang-khach/rang/chay.sh E11
+    steps:
+      - "Run bash _acceptance/trang-khach/rang/chay.sh E11 from the repository root; exit 0: tests/e2e-db/trang-khach.spec.ts «trang thai» passes at 360, 414, 1024 and 1440 with axe light and dark on both screens, and tools/proof_gate/check.py passes."
+      - "Open _acceptance/trang-khach/evidence/e11-<state>-<size>.png for the seven states of the design doc state table at 360 and 414: each shows the words of its row; unavailable units are dimmed with a status label and no price; the not-openable page names no company; nothing of the App Shell shows."
+    paths: [src/app/s/**, src/modules/sharing/ui/**, ontology/labels.yaml, tests/e2e-db/trang-khach.spec.ts]
+    evidence_required: [run_id, exit_code, verifier, verified_at, output, screenshot]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: [design/patterns/trang-khach.md, src/app/s/**/*.tsx]
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

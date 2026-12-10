@@ -1,0 +1,9 @@
+{
+  "id": "pattern-trang-khach",
+  "question": "Trang khách (/s/<mã>, hàng 17) là một loại màn mới: lập nhóm khuôn trang-khach trong design/patterns/, hay xếp vào nhóm dang-nhap?",
+  "recommendation": "lập nhóm trang-khach: trang ngoài App Shell cho khách không đăng nhập, một cột hẹp, dựng từ luật ẩn, không lưu đệm",
+  "basis": "Câu bắt khi của hàng 17 trong docs/plan/lo-trinh.json nói trang khách chưa thuộc nhóm khuôn nào; nhóm dang-nhap là màn của nhân viên sàn trước khi vào sàn, có ô nhập và nút, khác việc của khách",
+  "hard_to_undo": false,
+  "asked_on": "2026-12-10",
+  "item": "pattern:trang-khach"
+}

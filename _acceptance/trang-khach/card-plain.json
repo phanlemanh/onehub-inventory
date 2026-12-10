@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Khách bấm link môi giới gửi, trên điện thoại hay ngay trong Zalo, thấy đúng các căn được gửi với ảnh, giá và thông số công khai, không cần đăng nhập, và không bao giờ thấy dữ liệu nội bộ của sàn.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ mở link không cần đăng nhập và hiện «3 căn gửi bạn», ngày gửi và từng căn đúng thứ tự người gửi chọn; chạm một căn thì mở trang chi tiết đủ ảnh công khai, có nút lùi về danh sách."},
+    {"id": "AC-2", "p": "Sẽ không để lọt một giá trị nội bộ nào (mã căn, tầng đúng, pháp lý, chủ nhà, người phụ trách, ảnh nội bộ, người gửi, người nhận…) ra trang, dữ liệu ngầm, đường dẫn hay ảnh xem trước; tầng chỉ hiện thành thấp, trung hay cao."},
+    {"id": "AC-3", "p": "Sẽ giữ danh sách trường công khai ở một chỗ duy nhất; ai thêm một cột ra trang mà không thêm vào danh sách ấy (hoặc ngược lại) thì bài kiểm đỏ và gọi tên cột."},
+    {"id": "AC-4", "p": "Sẽ giữ cách ly giữa các sàn: link của sàn A chỉ ra căn của sàn A; bài phá thử nới cửa đọc thì bộ kiểm đỏ."},
+    {"id": "AC-5", "p": "Sẽ hiện một trang chung «Link không còn mở được — Hỏi lại người gửi» cho mọi link sai, không có hay căn không thuộc link, không để lộ link ấy có tồn tại hay không."},
+    {"id": "AC-7", "p": "Sẽ chỉ phát ảnh công khai của đúng căn trong đúng link; căn chỉ có ảnh nội bộ thì hiện «Chưa có ảnh»."},
+    {"id": "AC-8", "p": "Sẽ đọc được trong trình duyệt của Zalo kể cả khi JavaScript tắt, không đòi cookie, không cho máy tìm kiếm lập chỉ mục; máy chủ lỗi thì hiện «Chưa mở được — thử lại sau» và nút «Thử lại»."},
+    {"id": "AC-9", "p": "Sẽ có ảnh và dòng xem trước khi dán link vào Zalo, nói số căn, chỉ mang thông tin công khai."}
+  ],
+  "wont_do": [
+    {"id": "AC-6", "p": "Sẽ KHÔNG để lộ trạng thái nội bộ của căn đã cọc, đã bán hay đang giữ: căn ấy hiện theo câu trả lời Hỏi-6, không giá, không mở chi tiết; giá và trạng thái đọc mới mỗi lần mở."},
+    {"id": "OOS-1", "p": "Tắt link, đếm lượt mở thật và lưu khách để hàng 18 làm."},
+    {"id": "OOS-2", "p": "Nút «Quan tâm» và đếm quan tâm chưa làm — chưa phạm vi MVP nào nhận."},
+    {"id": "OOS-3", "p": "Link tự hết hạn chưa làm — chưa ai xác nhận cần."},
+    {"id": "OOS-4", "p": "Tên sàn, tên và số điện thoại người gửi không lên trang ở hàng này (xem Hỏi-4)."},
+    {"id": "OOS-5", "p": "Thử trên Zalo thật bằng điện thoại: anh làm một lần, gom vào Cổng Bằng chứng."}
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài hàng 17:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi đường khách chạm tới — danh sách, chi tiết, ảnh, ảnh xem trước khi dán link — đều có bài và đều nằm trong bài dò rò rỉ (AC-1, AC-7, AC-9, AC-2)."},
+    {"i": 1, "p": "Link đúng, link sai dạng, link không có, căn không thuộc link đều được thử; link đã tắt để hàng 18 (AC-1, AC-5)."},
+    {"i": 2, "p": "Mọi trạng thái của căn — đang bán, đã cọc, đã bán, đang giữ, đã rút, chưa đủ, không ảnh — đều có ca (AC-1, AC-6, AC-7)."},
+    {"i": 3, "p": "Từng cột nội bộ, ảnh nội bộ, mã nội bộ, người gửi, người nhận đều được gieo dấu và dò trên trang (AC-2, AC-3)."},
+    {"i": 4, "p": "Hai sàn khác nhau và vai không đăng nhập được thử để chứng cách ly (AC-4)."},
+    {"i": 5, "p": "Trình duyệt Zalo có và không có JavaScript, cùng lúc máy chủ lỗi; Zalo thật trên điện thoại là việc anh làm một lần (AC-8)."},
+    {"i": 6, "p": "Bốn khổ màn từ điện thoại tới máy tính, sáng và tối (AC-1, AC-10)."},
+    {"i": 7, "p": "Thước đủ: mỗi đường vào gặp mỗi loại dữ liệu nội bộ ít nhất một lần trong bài dò rò rỉ."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự chọn cách hiện căn không còn bán (một nhãn «Không còn bán» cho mọi trạng thái, bỏ giá, không mở chi tiết) nhưng câu trích làm căn cứ không quyết điều đó. Đây là chuyện tên và chữ khách thấy, nên trả về anh quyết: thành Hỏi-6."},
+    {"i": 1, "p": "Căn không có ảnh công khai chưa có tiêu chí nào. Đã sửa: thêm ca căn chỉ có ảnh nội bộ phải hiện «Chưa có ảnh» và không trỏ ảnh nào."},
+    {"i": 2, "p": "Ngày gửi hiện trên đầu trang nhưng thiết kế không nói nó đi qua cửa đọc nào và bài kiểm không thử. Đã sửa: ngày gửi vào danh sách trường công khai, bài so và bài danh sách đều kiểm."},
+    {"i": 3, "p": "Bài chấm bằng mắt về nhóm khuôn không được đưa tệp trang để xem. Đã sửa: đưa hai tệp trang vào bài."},
+    {"i": 4, "p": "Link sai dạng hay không có chưa được thử trên đường ảnh. Đã sửa: thêm hai ca, đòi cùng trang 404 như trang chính."}
+  ]
+}
