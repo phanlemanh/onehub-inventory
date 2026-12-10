@@ -328,6 +328,33 @@ describe("doc-dung-hinh-dang (E1)", () => {
     expect(sameHeaderOf(b, defaultShape(b, 5000)!, 5000)).toEqual([1]);
   });
 
+  it("(16b) a blank header column at another place is not the same header: no merge, so no value lands in the wrong column", async () => {
+    // Owner's choice at the Evidence Gate, 11/12: «sửa trong NT-A». The names match once blanks are dropped, but a merge
+    // joins rows by column position, so B's «Toà» would land under «Diện tích» and its area in a column with no name.
+    const b = await book([
+      { name: "A", rows: [HEAD, ...rowsOf(5)] },
+      {
+        name: "B",
+        rows: [
+          ["Mã căn", null, "Toà", "Diện tích"],
+          ["C-100", null, "Toà 1", 64],
+          ["C-101", null, "Toà 2", 51],
+        ],
+      },
+      { name: "C", rows: [HEAD, ...rowsOf(3, 200)] },
+    ]);
+    expect(
+      sameHeaderOf(b, defaultShape(b, 5000)!, 5000),
+      "sheet offered for a merge one column off",
+    ).toEqual([2]);
+    // Positive control: the same names in the same places are still offered, trailing blank columns aside.
+    const c = await book([
+      { name: "A", rows: [HEAD, ...rowsOf(5)] },
+      { name: "B", rows: [[...HEAD, null], ...rowsOf(3, 100)] },
+    ]);
+    expect(sameHeaderOf(c, defaultShape(c, 5000)!, 5000)).toEqual([1]);
+  });
+
   it("(17) two sheets merged: rows in workbook order, the sum of rows, the label «A + B»", async () => {
     const b = await book([
       { name: "A", rows: [HEAD, ...rowsOf(2, 1)] },

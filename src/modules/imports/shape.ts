@@ -165,13 +165,21 @@ export function defaultShape(book: readonly BookSheet[], rowLimit: number): Shap
   return best < 0 ? null : { sheet: best, headerRow: info[best]!.headerRow, merged: [] };
 }
 
-const headerKey = (headers: readonly string[]) =>
-  headers
-    .map((h) => fold(h))
-    .filter((h) => h !== "")
-    .join("|");
+/**
+ * The header as a key, column by column: a blank name keeps its place, so two sheets match only when every name stands
+ * in the same column (tableOfShape joins rows by position). Blank columns after the last name are left out.
+ */
+const headerKey = (headers: readonly string[]) => {
+  const names = headers.map((h) => fold(h));
+  while (names.length > 0 && names[names.length - 1] === "") names.pop();
+  return names.join("|");
+};
 
-/** The other sheets whose header, as found, is the same list as the chosen sheet's (case and spaces aside). */
+/**
+ * The other sheets whose header, as found, is the same list as the chosen sheet's, name by name in the same columns
+ * (case and spaces aside). A sheet with a blank column at another place is not offered: its values would land in the
+ * wrong columns (owner's choice at the Evidence Gate of row NT-A, 11/12).
+ */
 export function sameHeaderOf(book: readonly BookSheet[], shape: Shape, rowLimit: number): number[] {
   const info = sheetsInfo(book, rowLimit);
   const key = headerKey(headersAt(book[shape.sheet]!, shape.headerRow));

@@ -54,3 +54,13 @@ AssertionError: expected 'Hướng dẫn' to be 'Quỹ hàng' // Object.is equal
  FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (19) Excel's own habits — shared strings, no row element for blank rows: every cell where read-excel-file puts it
 TypeError: readBook is not a function
       Tests  17 failed | 2 passed (19)
+
+# Lượt 4 chiều đỏ — ca (16b) trên mã trước khi sửa (shape.ts headerKey bỏ ô tiêu đề trống), 11/12
+     × (16b) a blank header column at another place is not the same header: no merge, so no value lands in the wrong column 25ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (16b) a blank header column at another place is not the same header: no merge, so no value lands in the wrong column
+AssertionError: sheet offered for a merge one column off: expected [ 1, 2 ] to deeply equal [ 2 ]
+- Expected
++ Received
++   1,
+      Tests  1 failed | 19 skipped (20)
