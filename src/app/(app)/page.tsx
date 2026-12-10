@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-
 import { PageHeader } from "@/components/templates/page-header";
-import { PageState, loginHref } from "@/components/templates/page-state";
+import { PageState } from "@/components/templates/page-state";
 import { label, labelOverrides } from "@/modules/company-config";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { myCompanyLayer } from "@/modules/company-config/server";
@@ -32,7 +30,9 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Page({ searchParams }: Props) {
   const query = await searchParams;
   const { source, standIn, owners } = await todaySource(query);
-  if (source.kind === "signed-out") redirect(loginHref("/"));
+  // Signed out, «/» stays in the app frame with its title only, as before row 14: signing in sits in the account menu
+  // at the foot of the rail (app-shell-khuon-dau-trang, tests/e2e-db/login.spec.ts «dang-xuat»). No list is read.
+  if (source.kind === "signed-out") return <PageHeader title={label("Today")} />;
   if (source.kind === "forbidden")
     return (
       <div className="flex flex-col gap-6">

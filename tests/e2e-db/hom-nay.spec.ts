@@ -916,3 +916,25 @@ test.describe("hom-nay dấu «Đã mở số hôm nay» (Postgres của dãy, E
     }
   });
 });
+
+// Signed out, «/» stays in the app frame with its title (as before row 14), so signing in is found in the account menu
+// at the foot of the rail (tests/e2e-db/login.spec.ts «dang-xuat»); no list is read for nobody.
+test("chua-dang-nhap-giu-khung: signed out, «/» keeps the frame and its title, no redirect and no list", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== "360" && info.project.name !== WIDE,
+    "one phone and the wide screen (360, 1440)",
+  );
+  await page.goto("/");
+  // The title first: a redirect drawn after the stream starts leaves «/» in the address for a moment, so the address is
+  // read only once the page has settled on its frame.
+  await expect(page.locator('[data-slot="page-header"] h1')).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page, "chua-dang-nhap-giu-khung: chuyển sang trang đăng nhập").toHaveURL(
+    /127\.0\.0\.1:\d+\/$/,
+  );
+  await expect(list(page), "chua-dang-nhap-giu-khung: có danh sách khi chưa đăng nhập").toHaveCount(
+    0,
+  );
+});
