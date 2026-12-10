@@ -1,0 +1,129 @@
+schema_version: 1
+feature_slug: bang-quyen-va-nhat-ky
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E1
+    layer: backend-effect
+    paths: ["src/app/(app)/settings/roles/**", src/modules/identity/**, ontology/actions.yaml, ontology/labels.yaml, src/generated/**, tests/bang-quyen-va-nhat-ky.test.tsx, tests/e2e/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; permission-page.test.ts «trang quyền»: tập dòng hàm dựng bảng của trang trả bằng tập thao tác live của ACTIONS (so tập, không ghim số), mỗi dòng 4 ô, mỗi ô bằng allowedScope(vai, thao tác) so với ma trận viết trước của 6 dòng mẫu (viewOwnerPhone: own, —, company, —; listMembers: —, —, —, company; updateListing; viewListings; readOwnRoles; setFeeSchedule), nhóm theo entity với tiêu đề là nhãn thực thể; bang-quyen-va-nhat-ky.test.tsx «trang quyền» (lối A, chủ kho đổi lời ở d-20261209T095056Z-43): mỗi thao tác một hàng, giá trị nêu các vai được làm theo thứ tự cố định Đầu chủ → Đầu khách → Trưởng nhóm → Quản trị sàn, mỗi vai kèm «Toàn sàn» hoặc «Của tôi», vai không được làm không được nêu, hàng không vai nào được làm đọc «Không», không phần tử button hay input nào trong bảng; e2e «trang quyền» ở 1440 và 360 trên trang mẫu: không yêu cầu mạng nào tới /api/ khi mở, dòng «Xem số chủ nhà» đọc «Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn». Chiều đỏ cùng bài: đảo own và company trong hàm dựng cho 'cell differs from allowedScope'; bỏ một vai được phép khỏi dòng (Trưởng nhóm của «Xem số chủ nhà») cho «reads «Đầu chủ: Của tôi»»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E2
+    paths: [src/modules/identity/**, "src/app/(app)/settings/roles/**", ontology/actions.yaml, ontology/labels.yaml, _acceptance/bang-quyen-va-nhat-ky/rang/pha-thu-trang-quyen.mjs]
+    expected: "exit 0; permission-page.test.ts «không lệch»: một thao tác live không có nhãn trong labels.yaml làm hàm kiểm nhãn ném lỗi nêu tên thao tác; removeListing, eraseContactPersonalData không có dòng; pha-thu-trang-quyen.mjs trên bản chép của kho: (a) đổi ô BuyerAgent của viewContacts sang own rồi make gen → bài «trang quyền» của bản chép thấy ô mới mà không tệp nào dưới src/app/(app)/settings/roles đổi; (b) thêm thao tác live «probeAction» không nhãn → bài đỏ với tên probeAction; (c) đổi updateListing sang planned → dòng rời bảng; rg trên src/app/(app)/settings/roles không thấy tên thao tác hay chữ company/own viết tay. Chiều đỏ: chép tay một ô vào trang cho 'hand-written cell'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E3
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; nhat-ky-quan-tri.db.test.ts «ai mở trang quyền»: app.allowed('viewPermissionTable') dưới phiên của bốn vai khớp ô viết trước theo lời chủ kho ở Hỏi-1 (ghim trước khi dựng); e2e-db «ai mở trang quyền» ở 1440 với bốn phiên thật: người có ô thấy mục «Bảng quyền» trong nhóm Sàn của cột thứ hai và mở được bảng; người không có ô không thấy mục, gõ /settings/roles thấy «Không đủ quyền», trang không có bảng nào. Chiều đỏ: cho ListAgent ô company trên bản nháp làm ca ListAgent đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E4
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; tests/db «vai» trên Postgres của dãy: mời qua POST /api/v1/members thêm đúng một dòng kind member-invited (actor A, actor_roles của A, subject_user, roles_after {BuyerAgent}); đổi vai qua PUT …/roles thêm một dòng member-roles với roles_before, roles_after đúng; PUT y bộ cũ không thêm dòng; PUT bị từ chối (vai không hợp lệ, hay người không có ô) không thêm dòng (đếm trước, sau); gọi thẳng app.member_set_roles và update company_members của chủ bảng đều thêm dòng; phiên không đặt app.user_id thêm dòng actor null; dòng và thay đổi cùng giao dịch: rollback thì cả hai mất; e2e-db «ghi đổi vai»: đổi vai trên màn Thành viên rồi mở Nhật ký thấy dòng «Đổi vai …» trên cùng. Chiều đỏ: bỏ trigger trên company_members ở bản nháp cho 'role change left no event'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E5
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; tests/db «cấu hình»: mỗi việc của AC-5 qua lệnh API của lớp riêng và PUT /api/v1/company/fee-schedule thêm đúng một dòng kind config với part (labels, fields, aliases, templates, fees), change (add, edit, retire, set) và item là mã của mục (ngày hiệu lực với fees), bảng viết trước 5 việc × (part, change, item); item không chứa chữ người gõ (giá trị nhãn, tên trường); ghép hàng chờ khớp căn không thêm dòng; lệnh bị từ chối không thêm dòng. Chiều đỏ: bỏ trigger trên company_fields cho 'field change left no event'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E6
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; tests/db «mở số»: trên cơ sở dữ liệu nạp tới 031 với 3 dòng owner_phone_reveals và 2 dòng contact_phone_reveals rồi chạy 032 → 5 dòng kind phone-reveal đúng actor và at của dấu cũ, reveal_from unit-record kèm listing_id hay contacts; chạy lại phần chép không thêm dòng; POST …/owners/[id]/reveal và POST /api/v1/contacts/[id]/reveal mỗi lần thêm đúng một dòng; information_schema của admin_events không có cột nào ngoài danh sách viết trước, không cột phone hay name; theo lời chủ kho ở Hỏi-3 (ghim trước khi dựng). Chiều đỏ: bỏ trigger trên contact_phone_reveals cho 'contact reveal left no event'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E7
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; admin-log.test.ts «đọc nhật ký»: câu của từng loại dòng ra đúng chữ viết trước (đổi vai, thêm nhãn riêng, mở số ở hồ sơ căn, người đã rời sàn, Hệ thống); GET handler trả 400 cho loai lạ, trang kế theo con trỏ; tests/db «đọc nhật ký» với 120 dòng sinh bằng trigger thật (mời, đổi vai, đổi cấu hình, mở số qua API), cộng một dòng ghi khi phiên không đặt app.user_id và một người làm đã bị gỡ khỏi company_members: GET trả tên «Hệ thống» cho dòng không người và tên theo Hỏi-6 (ghim trước khi dựng) cho người đã rời; GET trả 50 dòng mới nhất trước (so tập mã viết trước), con trỏ trả 50 kế rồi 20 rồi không con trỏ; ?kind=roles giữ đúng tập dòng vai; e2e «đọc nhật ký» (mẫu) ở 1440 và 360: mở không yêu cầu mạng nào, chọn «Mở số» đổi địa chỉ thành ?kind=phone-reveal và giữ đúng tập dòng, «Xem thêm» gửi đúng một GET /api/v1/admin-log và thêm 50 dòng, hết dòng thì nút mất, loại trống hiện câu trống; e2e-db «đọc nhật ký»: tên người làm là tên trong danh sách thành viên. Chiều đỏ: xếp cũ trước cho 'oldest first'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E8
+    layer: backend-effect
+    paths: [db/migrations/032_*, src/modules/identity/**, src/modules/company-config/**, src/app/api/v1/admin-log/**, "src/app/(app)/settings/admin-log/**", tests/db/nhat-ky-quan-tri.db.test.ts, tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts]
+    expected: "exit 0; tests/db «ai đọc nhật ký»: bốn vai × (GET /api/v1/admin-log, select admin_events dưới vai API) khớp ô viết trước theo Hỏi-2 (ghim trước khi dựng): có ô 200 và đủ dòng, không ô 403 và 0 dòng; «chỉ thêm»: insert, update, delete trên admin_events dưới vai API, vai đăng nhập, anon, authenticated đều bị từ chối 42501 và số dòng không đổi; has_table_privilege viết trước; «hai hàm» (G-0912-25, Hỏi-8): app.admin_log_people với mã người chỉ thuộc sàn khác trả rỗng, thiếu viewAdminLog trả rỗng, kết quả chỉ hai cột user_id và name, has_function_privilege('public', hàm, 'EXECUTE') false cho cả hai hàm, hai hàm có chủ quy_hang_identity và search_path ghim; e2e-db «ai đọc nhật ký» ở 1440 với bốn phiên: người có ô thấy mục «Nhật ký quản trị» và bảng; người không có ô không thấy mục, gõ /settings/admin-log thấy «Không đủ quyền», không dòng nào. Chiều đỏ: grant update on admin_events cho vai API trên bản nháp cho 'API role edits the log'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E9
+    layer: backend-effect
+    paths: [db/migrations/032_*, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/admin-log/**, tests/db/cach-ly.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/so-chu-nha-ra-ngoai.test.ts]
+    expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt, ca admin_events in «ok»; bản phá thử bỏ điều kiện sàn ở luật đọc admin_events làm ca ấy in «HỎNG» nêu tên bảng; tests/db «sàn khác»: người sàn B đọc admin_events của A được 0 dòng, GET của B chỉ ra dòng của B; tests/db «không số»: JSON của GET không chứa chuỗi 10 chữ số, cột item có check độ dài ≤ 80; «hai hàm»: company_id của dòng nhật ký bằng company_id của dòng nguồn khi app.company_id của phiên đặt sàn khác; so-chu-nha-ra-ngoai.test.ts và product-invariants.test.ts còn xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E10
+    paths: ["src/app/(app)/settings/roles/**", "src/app/(app)/settings/admin-log/**", src/modules/identity/ui/**, tests/e2e/bang-quyen-va-nhat-ky.spec.ts, _acceptance/bang-quyen-va-nhat-ky/chung-minh-man.md]
+    expected: "exit 0; e2e «bốn khổ» ở 360, 414, 1024, 1440 trên trang mẫu: mỗi trạng thái của bảng trạng thái (?state=) hiện đúng câu viết trước; ở mọi khổ, kể cả 360, trang không cuộn ngang, tên thao tác dài xuống dòng chứ không bị cắt (lối A, chủ kho đổi lời ở d-20261209T095056Z-43); e2e «axe» không vi phạm ở sáng và tối cho hai trang; proof_gate/check.py xanh với chung-minh-man.md của hàng. Chiều đỏ: trang tràn ngang ở 360 (bảng quyền rộng hơn màn) cho 'the page scrolls sideways'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh E11
+    paths: [ontology/**, src/generated/**, design/screens/roles.yaml, design/screens/admin-log.yaml, design/structure.yaml, db/migrations/032_*, src/modules/identity/**, tests/vai-man-nut-sinh.test.ts, tests/vai-man-so-man.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
+    expected: "exit 0; make ontology xanh; permission-table.test.ts: viewPermissionTable, viewAdminLog live, có doors api và db, scope đúng ô Hỏi-1, Hỏi-2; AdminEvent có tệp thực thể và mục từ điển; vai-man-so-man.test.ts, vai-man-nut-sinh.test.ts xanh với hai màn roles, admin-log status built; bang-quyen.db.test.ts khớp từng dòng app.permissions với ô sống; boundaries.test.ts xanh. Chiều đỏ: để viewAdminLog planned cho 'viewAdminLog not live'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10U
+    criterion: AC-10
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/settings/roles/**", "src/app/(app)/settings/admin-log/**", src/modules/identity/ui/**]
+    steps:
+      - "Run bash _acceptance/bang-quyen-va-nhat-ky/rang/chay.sh anh-that (the two real pages signed in as Quản trị sàn of a made-up company, from a checkout of the graded commit); it saves roles-<360|1440>.png and admin-log-<360|1440>.png in .acceptance-runs/bang-quyen-va-nhat-ky/e10u-that/, and at 360, where the App Shell keeps the settings column behind the sidebar button, roles-360-menu.png and admin-log-360-menu.png with that column opened. Answer the first point of the question (the two pages inside Settings, the second column lighting the open item) on these frames only — at 360 on the -menu frames, and every other point on the sample-page frames of the next step — never mix the two (added after Gate 1 by G-0912-50: the sample page has no settings column)."
+      - "Run SHOTS_DIR=.acceptance-runs/bang-quyen-va-nhat-ky/e10u npx playwright test tests/e2e/bang-quyen-va-nhat-ky.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E10U-<state>-<360|1440>.png there for the states quyen, quyen-toi, nhat-ky, nhat-ky-toi, nhat-ky-loc, nhat-ky-trong, khong-quyen; the main loop copies them into _acceptance/bang-quyen-va-nhat-ky/evidence/."
+      - "Open the frames of 360 and 1440 for each state, and the picture of the option the owner chose at Hỏi-4 (_acceptance/bang-quyen-va-nhat-ky/evidence/loi-chon-roles.png, loi-chon-admin-log.png, copied there at the scope gate), and answer every point of the question with yes or no, naming the frame."
+    question: "Trên ảnh hai trang ở 360 và 1440: hai trang nằm trong Cài đặt, cột thứ hai sáng mục đang mở; trang quyền: mỗi dòng nêu đủ vai và phạm vi, đọc được ngay (lối A, chủ kho đổi lời ở d-20261209T095056Z-43); nhóm thực thể có tiêu đề; trang quyền không có nút sửa nào; nhật ký đọc được từng dòng: lúc, người, việc; dòng mở số không có số hay tên khách; ô chọn loại ở trên danh sách; «Không đủ quyền» không lộ dòng hay số đếm; dáng giống ảnh lối đã chọn (loi-chon-roles.png, loi-chon-admin-log.png) về chỗ đặt và kiểu khối; chữ không tràn khỏi ô (ở 360 tên thao tác và các vai dài xuống dòng, không cắt)?"
+    expected: "Ảnh chụp từ bản chạy ở hai khổ cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh"
+    evidence_required: [screenshot, observed]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-cai-dat.md", "src/app/(app)/settings/roles/**/*.tsx", "src/app/(app)/settings/admin-log/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp của hai trang"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: khong-lui
+    covers: []
+    executor: test
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: ["src/app/(app)/settings/**", "src/app/(app)/proto/**", src/modules/identity/ui/**, src/components/templates/**, tests/e2e/**]
+    expected: "exit 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm. Phép «không lùi», KHÔNG phủ tiêu chí nào — các ca của hàng nằm ở E1, E7, E10 và bộ có cơ sở dữ liệu. Thêm sau Cổng 1 (G-0912-56, khuôn E4 của english-query-words-12b): khai lệnh chạy lâu để lượt chạy sống độc lập với tác tử chấm — lượt chấm 2 mất kết quả của lệnh này khi tác tử chết vì mất mạng."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

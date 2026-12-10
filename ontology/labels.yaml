@@ -1047,3 +1047,191 @@ concepts:
     own: true
     pref: Khác
     en: Other
+  # Row 19a: the permission page names every live action by its own label (ontology/actions.yaml name in PascalCase);
+  # an action whose button already has a label keeps it (src/modules/identity/permission-page.ts, ACTION_LABEL_KEY).
+  ReadOwnRoles:
+    kind: action
+    own: true
+    pref: Xem vai của mình
+    en: See own roles
+  ReadCompany:
+    kind: action
+    own: true
+    pref: Xem tên sàn
+    en: See the brokerage name
+  ListMembers:
+    kind: action
+    own: true
+    pref: Xem thành viên
+    en: See members
+  ReadAgreements:
+    kind: action
+    own: true
+    pref: Xem thoả thuận
+    en: See agreements
+  ManageAgreements:
+    kind: action
+    own: true
+    pref: Sửa thoả thuận
+    en: Add or change agreements
+  ReadCatalog:
+    kind: action
+    own: true
+    pref: Xem danh mục
+    en: See the catalog
+  ReadCompanyCodes:
+    kind: action
+    own: true
+    pref: Xem mã của sàn
+    en: See the brokerage's own codes
+  ManageCompanyCodes:
+    kind: action
+    own: true
+    pref: Đặt mã của sàn
+    en: Set the brokerage's own codes
+  ListSavedViews:
+    kind: action
+    own: true
+    pref: Xem góc nhìn
+    en: See saved views
+  EditView:
+    kind: action
+    own: true
+    pref: Sửa góc nhìn
+    en: Change a view
+  ReadCompanyLayer:
+    kind: action
+    own: true
+    pref: Xem tuỳ chỉnh
+    en: See company settings
+  AddCompanyLayer:
+    kind: action
+    own: true
+    pref: Thêm tuỳ chỉnh
+    en: Add a company setting
+  EditCompanyLayer:
+    kind: action
+    own: true
+    pref: Sửa tuỳ chỉnh
+    en: Change a company setting
+  RetireCompanyLayer:
+    kind: action
+    own: true
+    pref: Ngừng tuỳ chỉnh
+    en: Stop using a company setting
+  ReadFeeSchedule:
+    kind: action
+    own: true
+    pref: Xem thuế phí
+    en: See fees and taxes
+  SetFeeSchedule:
+    kind: action
+    own: true
+    pref: Đặt thuế phí
+    en: Set fees and taxes
+  ViewListings:
+    kind: action
+    own: true
+    pref: Xem căn
+    en: See units
+  UpdateListing:
+    kind: action
+    own: true
+    pref: Sửa căn
+    en: Change a unit
+  ActivateListing:
+    kind: action
+    own: true
+    pref: Đưa căn lên bán
+    lease: Đưa căn cho thuê
+    en: Put a unit on sale
+  UpdateListingPhoto:
+    kind: action
+    own: true
+    pref: Sắp xếp ảnh
+    en: Arrange photos
+  ViewInternalPhotos:
+    kind: action
+    own: true
+    pref: Xem ảnh nội bộ
+    en: See internal photos
+  ImportListings:
+    kind: action
+    own: true
+    pref: Nạp tệp căn
+    en: Import a unit file
+  ViewImports:
+    kind: action
+    own: true
+    pref: Xem các lần nạp
+    en: See imports
+  ContinueImport:
+    kind: action
+    own: true
+    pref: Nạp tiếp
+    en: Continue an import
+  UndoImport:
+    kind: action
+    own: true
+    pref: Hoàn tác lần nạp
+    en: Undo an import
+  ViewOwnerPhone:
+    kind: action
+    own: true
+    pref: Xem số chủ nhà
+    en: See owner numbers
+  CreateShareLink:
+    kind: action
+    own: true
+    pref: Gửi link
+    en: Send a link to a customer
+  ListShareLinks:
+    kind: action
+    own: true
+    pref: Xem link đã gửi
+    en: See sent links
+  ViewContacts:
+    kind: action
+    own: true
+    pref: Xem liên hệ
+    en: See contacts
+  UpdateContact:
+    kind: action
+    own: true
+    pref: Sửa liên hệ
+    en: Change a contact
+  ViewPermissionTable:
+    kind: action
+    own: true
+    pref: Xem bảng quyền
+    en: See what each role can do
+  ViewAdminLog:
+    kind: action
+    own: true
+    pref: Xem nhật ký
+    en: See the admin log
+  PermissionTable:
+    kind: surface
+    own: true
+    pref: Bảng quyền
+    en: What each role can do
+  AdminLog:
+    kind: surface
+    own: true
+    pref: Nhật ký quản trị
+    en: Admin log
+  AdminEvent:
+    kind: entity
+    own: true
+    pref: Sự kiện quản trị
+    en: Admin event
+  ScopeCompany:
+    kind: value
+    own: true
+    pref: Toàn sàn
+    en: Whole brokerage
+  ScopeOwn:
+    kind: value
+    own: true
+    pref: Của tôi
+    en: Own

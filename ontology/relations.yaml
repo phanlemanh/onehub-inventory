@@ -73,6 +73,11 @@ relations:
     cardinality: one-to-many
     description: The reveals of one contact's numbers from the Contacts screen.
   - from: Company
+    name: holds_admin_event
+    to: AdminEvent
+    cardinality: one-to-many
+    description: A company holds the lines of its admin log (row 19a).
+  - from: Company
     name: holds_unit_link
     to: ListingUnit
     cardinality: one-to-many

@@ -1,0 +1,1 @@
+Row 19a: Settings › Bảng quyền shows the permission table read-only, and Settings › Nhật ký quản trị lists the append-only admin log written by database triggers (invite, role change, company settings, owner phone reveal), for the company admin only — PR #256
