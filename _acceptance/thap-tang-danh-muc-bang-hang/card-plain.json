@@ -1,0 +1,43 @@
+{
+  "feature_plain": "Sàn bán liền kề, shophouse, biệt thự sẽ có danh mục thấp tầng thật, lọc được Bảng hàng theo phân khu và dãy, và khớp căn chờ thấp tầng vào danh mục bằng một lần bấm.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ nạp được danh mục một dự án thấp tầng từ một tệp: dãy nằm dưới đúng phân khu, căn không có tầng, đúng loại (liền kề, shophouse, song lập, đơn lập, lô đất), và lệnh báo đã thêm bao nhiêu."},
+    {"id": "AC-2", "p": "Sẽ không nhân đôi gì khi nạp lại cùng một tệp."},
+    {"id": "AC-3", "p": "Sẽ từ chối trọn một tệp hỏng (thiếu trường, sai mẫu, trỏ tới thứ không có, trùng mà khác giá trị, căn đã gộp hay đã bỏ) và nói rõ mục nào hỏng, không ghi nửa chừng."},
+    {"id": "AC-4", "p": "Sẽ giữ nguyên mọi căn hộ đang có trong danh mục khi nạp thấp tầng."},
+    {"id": "AC-5", "p": "Sẽ cho người xem Bảng hàng bấm một phân khu hay một dãy ở cột thứ hai để lưới chỉ còn tin của nơi ấy, ở cả bốn khổ màn."},
+    {"id": "AC-6", "p": "Sẽ khớp căn chờ thấp tầng của sàn vào danh mục khi sàn bấm «Khớp với danh mục» một lần sau khi nạp, không phải nhập lại tệp; tin ấy hiện dưới đúng dự án và phân khu."},
+    {"id": "AC-7", "p": "Sẽ khớp mã viết chữ thường hay thừa khoảng trắng, nhưng để nguyên căn chờ khi mã có ở hai dự án hay không có trong danh mục."},
+    {"id": "AC-8", "p": "Sẽ không đụng vào dữ liệu riêng của sàn nào khi nạp danh mục."},
+    {"id": "AC-9", "p": "Sẽ nạp được danh mục thật chủ kho đưa vào một cơ sở dữ liệu thử, với số dãy, số căn khớp cả tệp lẫn nguồn gốc; tệp không vào kho."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Chưa lưu số tầng, mức hoàn thiện, vị trí lô, loại thấp tầng; phần này sang hàng kế sau khi NT-F (#268) vào main (Hỏi-4)."},
+    {"id": "OOS-2", "p": "Không tự khớp căn chờ lúc nạp danh mục; sàn bấm nút có sẵn (Hỏi-1)."},
+    {"id": "OOS-3", "p": "Cột vẫn ghi «Toà» cho cả dãy; sàn chọn nhãn «Dãy» sau khi NT-F vào."},
+    {"id": "OOS-4", "p": "Không nạp danh mục lên staging hay production; đó là bước riêng sau khi gộp, chờ lời chủ kho."},
+    {"id": "OOS-5", "p": "Sàn mẫu MAU không có thấp tầng (Hỏi-2)."},
+    {"id": "OOS-6", "p": "Không đoán mã dạng dãy-số và không coi «LK1-5» là «LK1-05»."},
+    {"id": "OOS-7", "p": "Không sửa căn đã có trong danh mục khi tệp nguồn đổi; lệnh chỉ báo và từ chối."},
+    {"id": "OOS-8", "p": "Chưa nhận danh mục từ OneHub Invest, và chưa khớp tự động lúc sàn nhập tệp."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không gian phủ quét theo bốn trục: tệp nạp, mã căn sàn gõ, nơi người thấy, loại căn."},
+    {"i": 1, "p": "Bảng chi tiết các ô Core / Later / Never nằm trong tài liệu thiết kế."},
+    {"i": 3, "p": "Tệp nạp: mới (AC-1), nạp lại (AC-2), hỏng hay trỏ tới thứ không có (AC-3)."},
+    {"i": 4, "p": "Tệp nạp trùng khoá mà khác giá trị, hay mang căn đã gộp, đã bỏ: lệnh từ chối (AC-3)."},
+    {"i": 5, "p": "Mã sàn gõ: trùng (AC-6), khác chữ hoa hay khoảng trắng, có ở hai dự án, không có (AC-7)."},
+    {"i": 6, "p": "Mã khác số 0 đầu để sau: sàn thêm mã riêng của mình."},
+    {"i": 7, "p": "Nơi người thấy: danh mục và lệnh nạp (AC-1–3, AC-9), cây lọc Bảng hàng (AC-5), nút Khớp (AC-6), dữ liệu riêng của sàn (AC-8)."},
+    {"i": 8, "p": "Loại căn: căn hộ giữ nguyên (AC-4), liền kề, biệt thự, lô đất (AC-1)."},
+    {"i": 9, "p": "Đối chiếu chuẩn ngành RESO cho tên toà, loại căn, phân khu (AC-1)."},
+    {"i": 10, "p": "Cấp «dãy» dưới phân khu là giả định: không tìm thấy sản phẩm cùng loại có tên để đối chiếu — chủ kho gạch nếu thấy sai."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Thiết kế chưa nói mã «LK1-05» của sàn gặp mã gốc có tên dự án đứng trước bằng cách nào. Đã ghi: phép so đang có đã bỏ phần tên dự án, nên không sửa luật khớp; thêm phép đo căn hộ vẫn khớp như cũ và đếm trước hai mã ở hai dự án."},
+    {"i": 1, "p": "Lý do chọn khuôn tệp trích một câu không quyết điều ấy, và tiêu chí danh mục thật chỉ so với tệp đã đổi khuôn. Đã ghi: lý do mới (khoá ổn định để nạp lại không nhân đôi), và so ba số: nguồn gốc, tệp đổi khuôn, số lệnh in."},
+    {"i": 2, "p": "Nạp lại tệp đã sửa thì im lặng không đổi gì, và căn đã gộp hay đã bỏ chưa có luật. Đã ghi: lệnh từ chối và nêu khoá ở cả hai ca, thêm hai lớp lỗi vào tiêu chí tệp hỏng."},
+    {"i": 3, "p": "Lệnh nạp chạy bằng vai chủ bảng, khớp dấu hiệu của luật cách ly SP-1, mà chưa nói ra. Đưa lên thẻ thành Hỏi-5 cho chủ kho."},
+    {"i": 4, "p": "Phép đo trên trình duyệt đếm sai số ca, căn chờ của nó chưa nói tạo bằng gì, và lệnh nạp chưa đo đủ bốn dòng in ra. Đã sửa cả ba."}
+  ]
+}

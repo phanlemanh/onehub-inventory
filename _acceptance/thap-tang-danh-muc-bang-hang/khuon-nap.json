@@ -15,5 +15,13 @@
     "luoi": "design/patterns/luoi.md",
     "luong-nhieu-buoc": "design/patterns/luong-nhieu-buoc.md",
     "trang-cai-dat": "design/patterns/trang-cai-dat.md"
+  },
+  "chon": {
+    "nhom": "luoi",
+    "tep": "design/patterns/luoi.md",
+    "mau": {
+      "tep": "src/app/(app)/proto/[slug]/grid-showcase.tsx",
+      "bam": "bdecd139b28064b7f206d5566ecd70b0ec52a658"
+    }
   }
 }
