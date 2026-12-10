@@ -173,6 +173,6 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
 
 `independent: false`.
 
-- [ ] **Step 1:** `make log m="Bảng hàng giữ đủ bộ lọc qua đăng nhập và khi tìm ra một căn — PR #264"` (sau trả lời `U-8`).
-- [ ] **Step 2:** Khối `DESIGN-FLOOR-S3` của feature-loop.
+- [x] **Step 1:** `make log m="Bảng hàng giữ đủ bộ lọc qua đăng nhập và khi tìm ra một căn — PR #264"` (sau trả lời `U-8`).
+- [x] **Step 2:** Khối `DESIGN-FLOOR-S3` của feature-loop.
 - [ ] **Step 3:** Dưới khoá của đợt hoặc khi giám sát cho: `make check`. Xanh → hợp đồng `status: implemented`, sang S4.
