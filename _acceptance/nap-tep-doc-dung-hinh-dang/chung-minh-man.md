@@ -51,7 +51,7 @@ Màn đã qua ma trận ở hàng 11 (`_acceptance/nhap-excel/chung-minh-man.md`
 | Badge | trong-kho | | | | |
 | Button | trong-kho | | | | |
 | Select | trong-kho | | | | |
-| solution-crm-6 | reui | `node tools/reui_catalog/tra.mjs import wizard csv --loai block` | solution-crm-6 | — (được chọn ở hàng 11) | chọn khối |
+| ImportWizard | trong-kho | `design/intake.yaml` — dòng ImportWizard (nguồn solution-crm-6, hồ sơ nhap-excel, duyệt 17/11) | | | |
 
 ### Vùng
 
