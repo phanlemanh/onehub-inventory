@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-khai-niem-moi
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 548d44eadce32b88f826b2f0d49d0bf8f95fcabf
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-10
 ---
 
 # Evidence Report: nap-tep-khai-niem-moi
@@ -140,7 +140,7 @@ human_signoff:
     - domain-correctness: PASS — Cả mười khái niệm đối chiếu với glossary.md đều đạt: có định nghĩa tiếng Việt một câu; dòng «của ta» đều ghi «Riêng của ta» (FinishLevel, LotPosition, LowRiseType, PurchaseContractPrice, CompanyWorkArea, ImportContext, AttributeSource); Stories và ListingContractDate dùng đúng tên RESO; dãy dùng lại dòng Building; cột «Not to be confused with» nêu đúng trường RESO gần mà khác nghĩa.
     - operational-feasibility: PASS — Cả mười khái niệm có dòng glossary khớp bảng kết luận, cột «Not to be confused with» đúng. Một chỗ chưa trọn: dãy dùng lại dòng Building, nghĩa «dãy» chỉ là một vế thêm vào định nghĩa toà (dòng dài hơn một câu) và không có dòng riêng; judge coi là đạt vì bảng kết luận là dùng lại cấp toà.
     - spec-alignment: PASS — Cả mười khái niệm có dòng glossary với một câu định nghĩa tiếng Việt, khớp kết luận của bảng (tên RESO cho Stories, ListingContractDate; «Riêng của ta» cho phần còn lại; dãy ghi vào dòng Building); cột «Not to be confused with» nêu đúng các trường gần mà khác nghĩa.
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-10 — Đạt
 
 ## Known limits
 

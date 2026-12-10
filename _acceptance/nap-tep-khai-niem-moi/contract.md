@@ -5,7 +5,7 @@ slug: nap-tep-khai-niem-moi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-khai-niem-moi/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-10
@@ -106,6 +106,15 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   ngưỡng của `opportunity.md` viết theo khuyến nghị; câu trả lời khác thì sửa đúng tiêu chí ấy, dòng ngưỡng ấy và ma trận
   của `rang/ma-tran.mjs` trước khi ký.
 - Hỏi-2 không đổi tệp nào của hàng này: câu trả lời đi vào hợp đồng của NT-G.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-1: Bốn trường nguồn mới chưa đi kèm thuộc tính của nó trong lịch sử đổi thông tin; NT-D thêm chúng khi bắt đầu ghi.
+  - Ngoài-2: Mô hình đã có nguồn «Máy bổ sung» nhưng mã và bảng hiện chỉ nhận gõ tay hoặc từ tệp; hàng ghi giá trị ấy nới cả hai.
+  - Ngoài-3: Mô hình mô tả thuộc tính thấp tầng mà bảng chưa có cột; các hàng sau thêm cột.
+  - Ngoài-4: Luật ghép loại hình thấp tầng với loại nhà mới là dữ liệu mô tả, chưa công cụ nào đọc; NT-G dùng nó từ một chỗ.
+  - Ngoài-5: Phép đo «dãy» chỉ tìm chữ trong cả dòng từ điển của «toà», không riêng ô định nghĩa.
+  - Ngoài-6: Phép đo mười dòng xếp loại đếm số dòng thêm nhưng không đòi đủ mười.
+  - Ngoài-7: Phép đo giữ nhãn cũ chỉ so năm thông tin đã nêu trong hợp đồng.
+  - Ngoài-8: Phép đo «không có thực thể dãy riêng» chỉ tìm một tên tệp.
 - Vùng tệp cần mở thêm (hỏi giám sát trước S3, yêu cầu A-23 và một yêu cầu bổ sung): `ontology/glossary.md`,
   `src/generated/**` (`ontology.ts`, `display.ts`, `labels.ts`), `architecture/modules.yaml`, `wiki/log/*.md`,
   `src/modules/listings/events.ts`.
