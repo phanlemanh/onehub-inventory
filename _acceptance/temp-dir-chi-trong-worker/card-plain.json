@@ -1,0 +1,20 @@
+{
+  "feature_plain": "Bài kiểm nào cũng lấy thư mục tạm được, kể cả khi chạy trong một tiến trình con của bộ kiểm, và thư mục vẫn được dọn đúng lúc.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho tiến trình con mang dấu của bộ kiểm lấy thư mục tạm mà không lỗi, và thư mục mất khi tiến trình ấy kết thúc."},
+    {"id": "AC-2", "p": "Sẽ cho lệnh liệt kê bài trình duyệt chạy được khi nó được gọi từ bên trong bộ kiểm, như ở CI."},
+    {"id": "AC-3", "p": "Sẽ giữ việc dọn thư mục ngay khi mỗi tệp bài kiểm xong, không để dồn tới khi bộ kiểm dừng."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa các nơi gọi tiến trình con."},
+    {"id": "OOS-2", "p": "Không đổi lưới dọn cuối cùng hay cách đặt tên thư mục tạm."},
+    {"id": "OOS-3", "p": "Không sửa bài trình duyệt hay phần hỗ trợ bài cơ sở dữ liệu."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phương án «chỉ dọn khi bộ kiểm dừng» chưa được nêu và giá của cách đã chọn chưa ghi — nay ghi rõ: cách ấy trái lời hứa dọn sau mỗi tệp; cách chọn dựa vào một tên nội bộ của công cụ kiểm, có ca canh báo đỏ nếu tên ấy đổi."},
+    {"i": 1, "p": "Phía bộ kiểm chỉ kiểm có dấu, chưa kiểm thư mục thật sự được dọn sau mỗi tệp — nay có phép đo hai tệp chạy liền, và bản hỏng phải đỏ."},
+    {"i": 2, "p": "Phép đo «thư mục đã mất» chưa chứng thư mục từng có — nay tiến trình con báo thư mục có thật khi nó còn chạy, và bản bỏ lưới dọn phải đỏ."},
+    {"i": 3, "p": "Đường gây lỗi thật trên CI (lệnh liệt kê bài trình duyệt) chưa được đo — nay có phép đo chạy đúng lệnh ấy."},
+    {"i": 4, "p": "Chưa ghi phép đo tìm gốc kho thế nào — nay nó tự tìm từ vị trí của nó và in ra."}
+  ]
+}
