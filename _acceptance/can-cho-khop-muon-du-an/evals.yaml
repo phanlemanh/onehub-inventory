@@ -1,0 +1,33 @@
+schema_version: 1
+feature_slug: can-cho-khop-muon-du-an
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Mỗi lệnh nêu tên ca nó chạy và
+# đỏ khi không ca nào chạy: bộ lọc không khớp ca nào thì vitest vẫn thoát 0.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/can-cho-khop-muon-du-an/rang/chay.sh E1
+    paths: ["src/modules/listings/inventory-read.ts", "tests/db/can-cho-khop-muon-du-an.db.test.ts", "_acceptance/can-cho-khop-muon-du-an/rang/chay.sh"]
+    expected: "exit 0; dòng 'chay.sh: 1 passed case(s) named «muon-du-an»'; ca 'muon-du-an' xanh: tên dự án và phân khu của căn danh mục đích khác rỗng, căn chờ SA5-99.99 đã khớp mang đúng hai tên ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/can-cho-khop-muon-du-an/rang/chay.sh E2
+    paths: ["src/modules/listings/inventory-read.ts", "tests/db/can-cho-khop-muon-du-an.db.test.ts", "_acceptance/can-cho-khop-muon-du-an/rang/chay.sh"]
+    expected: "exit 0; dòng 'chay.sh: 1 passed case(s) named «chua-khop-de-trong»'; ca xanh: căn chờ SA5-99.99 có mặt trong lời đọc (đối chứng dương) mà không có subdivisionName hay complexName"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/can-cho-khop-muon-du-an/rang/chay.sh E3
+    paths: ["src/modules/listings/inventory-read.ts", "tests/db/can-cho-khop-muon-du-an.db.test.ts", "_acceptance/can-cho-khop-muon-du-an/rang/chay.sh"]
+    expected: "exit 0; dòng 'chay.sh: 2 passed case(s) named «giu-ma-va-toa|toa-trong-lay-danh-muc»'; theo Hỏi-1 (a): căn đã khớp giữ unitNumber SA5-99.99 và chữ toà của tệp (khác tên toà danh mục); căn nhập với ô toà trống thì buildingName là tên toà danh mục"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-1
+    executor: test
+    cmd: config:executors.test.bang_hang_that_unit
+    paths: ["src/modules/listings/inventory-read.ts"]
+    expected: "exit 0; bộ kiểm đơn vị của module listings và Bảng hàng thật không đổi kết quả"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
