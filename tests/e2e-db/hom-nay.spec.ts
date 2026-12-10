@@ -72,13 +72,13 @@ async function world(info: TestInfo, tag: string): Promise<World> {
   return { company, agent: { id, email } };
 }
 
-/** One owner of `listing` with DIGITS, written straight into the tables, as P recorded it. */
-async function seedOwner(w: World, listing: string): Promise<string> {
+/** One owner of `listing` with `digits` (DIGITS by default), written straight into the tables, as P recorded it. */
+async function seedOwner(w: World, listing: string, digits = DIGITS): Promise<string> {
   const contact = crypto.randomUUID();
   await owner.query(
     `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by)
      values ($1, $2, $3, '{Seller}', $4, $4, $5)`,
-    [contact, w.company, NAME, DIGITS, w.agent.id],
+    [contact, w.company, NAME, digits, w.agent.id],
   );
   await owner.query(
     `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by)
@@ -769,6 +769,150 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       expect(ids, "pham-vi-doi-chung-b: B không thấy căn của mình").toEqual([b.listing]);
     } finally {
       await context.close();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E11b (AC-11): the mark «Đã mở số hôm nay» on the page. On a phone, «Gọi» reveals the number, and once the panel closes
+// the card carries the mark and moves under every unit not yet revealed, with no reload. On a wide screen «Ghi cuộc gọi»
+// reveals nothing, so no mark and no move. The mark never carries the owner's name or number.
+
+/** The three numbers of the three owners: 0900 000 0xx. */
+const THREE_DIGITS = ["0900000031", "0900000032", "0900000033"] as const;
+
+/**
+ * P keeps exactly three units on Today, with prices held 30, 20 and 12 days, each with an owner and a number; every other
+ * unit P keeps was priced yesterday, so it is off the list. The ids, longest held first.
+ */
+async function threeHeld(w: World): Promise<[string, string, string]> {
+  const ids = (
+    await owner.query<{ id: string }>(
+      `select id from listings where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'
+        order by id limit 3`,
+      [w.company, w.agent.id],
+    )
+  ).rows.map((r) => r.id) as [string, string, string];
+  expect(ids, "P giữ ít nhất ba căn «Đang bán»").toHaveLength(3);
+  await owner.query("alter table listings disable trigger listings_price_set_at");
+  try {
+    await owner.query(
+      `update listings set price_set_at = now() - interval '1 day'
+        where company_id = $1 and list_agent_user_id = $2 and not (id = any ($3::uuid[]))`,
+      [w.company, w.agent.id, ids],
+    );
+    for (const [i, days] of [30, 20, 12].entries()) {
+      await owner.query(
+        "update listings set price_set_at = now() - make_interval(days => $2) where id = $1",
+        [ids[i], days],
+      );
+    }
+  } finally {
+    await owner.query("alter table listings enable trigger listings_price_set_at");
+  }
+  for (const [i, id] of ids.entries()) await seedOwner(w, id, THREE_DIGITS[i]);
+  return ids;
+}
+
+/** The ids of the cards on screen, in order. */
+const order = (page: Page) =>
+  cards(page)
+    .filter({ visible: true })
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["listing"] ?? ""));
+const markOf = (page: Page, id: string) =>
+  onScreen(page, id).locator('[data-part="revealed"]').filter({ visible: true });
+const allReveals = async (w: World) =>
+  Number(
+    (
+      await owner.query<{ n: string }>(
+        "select count(*) as n from owner_phone_reveals where company_id = $1",
+        [w.company],
+      )
+    ).rows[0]!.n,
+  );
+
+/** A flag on the window that a reload would wipe. */
+const pin = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { __kept?: boolean }).__kept = true;
+  });
+const pinned = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept === true);
+
+/** On a phone: «Gọi» on the card of `id`, then K («Không nghe máy») closes the panel. */
+async function callThenNoAnswer(page: Page, id: string): Promise<void> {
+  await onScreen(page, id)
+    .getByRole("button", { name: /^Gọi · / })
+    .click();
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("k");
+  await expect(panel(page)).toHaveCount(0);
+}
+
+test.describe("hom-nay dấu «Đã mở số hôm nay» (Postgres của dãy, E11b)", () => {
+  test("da-mo-so-doi-cho-360: «Gọi» then K moves the card under the rest with its mark, no reload", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "360", "the phone's «Gọi» (360)");
+    const w = await world(info, "doi-cho");
+    const [d30, d20, d12] = await threeHeld(w);
+    const ids = await openToday(page, w);
+    expect(ids, "da-mo-so-doi-cho-360: thứ tự đầu").toEqual([d30, d20, d12]);
+    await pin(page);
+
+    await callThenNoAnswer(page, d30);
+    await expect
+      .poll(() => order(page), { message: "da-mo-so-doi-cho-360: sau căn 30" })
+      .toEqual([d20, d12, d30]);
+    await expect(markOf(page, d30), "da-mo-so-doi-cho-360: căn 30 không mang dấu").toHaveCount(1);
+
+    await callThenNoAnswer(page, d20);
+    await expect
+      .poll(() => order(page), { message: "da-mo-so-doi-cho-360: sau căn 20" })
+      .toEqual([d12, d30, d20]);
+    await expect(markOf(page, d30), "da-mo-so-doi-cho-360: căn 30 mất dấu").toHaveCount(1);
+    await expect(markOf(page, d20), "da-mo-so-doi-cho-360: căn 20 không mang dấu").toHaveCount(1);
+    await expect(markOf(page, d12), "da-mo-so-doi-cho-360: căn 12 mang dấu").toHaveCount(0);
+    expect(await pinned(page), "da-mo-so-doi-cho-360: trang đã tải lại").toBe(true);
+    expect(await dialled(page)).toEqual([`tel:${THREE_DIGITS[0]}`, `tel:${THREE_DIGITS[1]}`]);
+  });
+
+  test("ghi-cuoc-goi-1440-khong-dau: «Ghi cuộc gọi» then K keeps the order, no mark, no new reveal", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== WIDE, "«Ghi cuộc gọi» of the wide screen (1440)");
+    const w = await world(info, "ghi-khong-dau");
+    const [d30, d20, d12] = await threeHeld(w);
+    const ids = await openWide(page, w);
+    expect(ids, "ghi-cuoc-goi-1440-khong-dau: thứ tự đầu").toEqual([d30, d20, d12]);
+    await openPanel(page, d30);
+    await page.keyboard.press("k");
+    await expect(panel(page)).toHaveCount(0);
+    expect(await order(page), "ghi-cuoc-goi-1440-khong-dau: thứ tự đổi").toEqual([d30, d20, d12]);
+    await expect(
+      list(page).locator('[data-part="revealed"]').filter({ visible: true }),
+      "ghi-cuoc-goi-1440-khong-dau: có dấu",
+    ).toHaveCount(0);
+    expect(await allReveals(w), "ghi-cuoc-goi-1440-khong-dau: có vết mở số mới").toBe(0);
+  });
+
+  test("dau-khong-mang-so-dom: with the panel closed, the list's DOM holds neither the owner's name nor number", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "360", "the phone's «Gọi» (360)");
+    const w = await world(info, "dau-dom");
+    const [d30] = await threeHeld(w);
+    await openToday(page, w);
+    await callThenNoAnswer(page, d30);
+    await expect(markOf(page, d30)).toHaveCount(1);
+    // The number was revealed in this tab (the tel: link), so its absence from the list is the mark's doing.
+    expect(await dialled(page)).toEqual([`tel:${THREE_DIGITS[0]}`]);
+    const html = await list(page).evaluateAll((els) => els.map((e) => e.outerHTML).join(""));
+    expect(html, "dau-khong-mang-so-dom: có tên chủ nhà").not.toContain(NAME);
+    for (const digits of THREE_DIGITS) {
+      const spaced = `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+      expect(html, "dau-khong-mang-so-dom: có số chủ nhà").not.toContain(digits);
+      expect(html, "dau-khong-mang-so-dom: có số chủ nhà").not.toContain(spaced);
     }
   });
 });
