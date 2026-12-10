@@ -58,4 +58,4 @@ vong_doi:
   sua:
     khong: "A sent link is not edited."
     duyet: "kiem-vong-doi-thao-tac#d-20261115T042837Z-14"
-  go: { hang: "16a", ly_do: "Settled at row 16a, which stops creating links." }
+  go: { hang: "18", ly_do: "Turning a sent link off." }

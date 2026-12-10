@@ -412,18 +412,14 @@ describe("o-hang-va-khong-co-can-cu", () => {
 
   it("an unknown row is red", () => {
     const dir = copy();
-    share(dir, 'go: { hang: "16a"', 'go: { hang: "99z"');
+    share(dir, 'go: { hang: "18"', 'go: { hang: "99z"');
     expectRed(dir, "ShareLink.go: hang 99z khong co trong lo trinh");
   });
 
   it("a row without a reason is red", () => {
     const dir = copy();
-    share(
-      dir,
-      'go: { hang: "16a", ly_do: "Settled at row 16a, which stops creating links." }',
-      'go: { hang: "16a" }',
-    );
-    expectRed(dir, "ShareLink.go: hang 16a thieu ly_do");
+    share(dir, 'go: { hang: "18", ly_do: "Turning a sent link off." }', 'go: { hang: "18" }');
+    expectRed(dir, "ShareLink.go: hang 18 thieu ly_do");
   });
 
   it("khong without a reason is red", () => {
@@ -525,7 +521,7 @@ describe("bang-da-duyet", () => {
     // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
     Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     // Row 16 (gui-link) built the two cells it was approved for: they now point at live actions.
-    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "hang 16a" },
+    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "hang 18" },
     // Row 13a built the five cells it was approved for: they now point at live actions.
     Contact: {
       them: "createContact",
@@ -644,8 +640,7 @@ describe("bang-da-duyet", () => {
     // Row 13a closed these two gaps: the cells now point at the live actions.
     expect(life("Contact").xem.co).toBe("viewContacts");
     expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
-    // Decision 0078 (2026-12-11) took row 18 off the roadmap: the cell waits for row 16a.
-    expect(life("ShareLink").go.hang).toBe("16a");
+    expect(life("ShareLink").go.hang).toBe("18");
     // Row 13 closed this gap: the cell now points at the live action.
     expect(life("ListingOwner").go.co).toBe("removeListingOwner");
   });
@@ -735,7 +730,7 @@ describe("xem-theo-vai", () => {
     expect(r.out).toContain(
       "- go: removeView — Đầu chủ của tôi, Đầu khách của tôi, Trưởng nhóm của tôi, Quản trị sàn chặn",
     );
-    expect(r.out).toContain("- go: hàng 16a — Settled at row 16a, which stops creating links.");
+    expect(r.out).toContain("- go: hàng 18 — Turning a sent link off.");
     const dir = copy();
     breakFile(dir, ent("Member"), (t) => t.replace("  sua: { co: changeMemberRoles }\n", ""));
     expect(run(dir, "--report").status).toBe(0);
