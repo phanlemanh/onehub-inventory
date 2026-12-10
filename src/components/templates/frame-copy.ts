@@ -82,6 +82,7 @@ export const FRAME_COPY = {
     byStatus: "Theo trạng thái",
     collapse: "Gập cột thứ hai",
     expand: "Mở cột thứ hai",
+    resize: "Đổi bề rộng cột thứ hai",
   },
   appError: {
     title: "Ứng dụng chưa mở được",

@@ -9,14 +9,12 @@ import { createElement } from "react";
 
 import type { NavItem, NavLink, NavSection } from "@/components/templates/app-shell";
 import { flattenLinks, visibleNav } from "@/components/templates/nav-items";
-import { STATUS_ORDER } from "@/components/candidate/grid-view";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
 import { CONTACT_TYPES } from "@/modules/contacts";
 import { CONTACTS_COPY, contactsTypeHref } from "@/modules/contacts/ui";
-import { inventoryStatusHref } from "@/modules/listings/ui";
 
 import type { Role } from "@/generated/ontology";
 
@@ -36,27 +34,18 @@ const icon = (Icon: typeof SendIcon) => createElement(Icon, { "aria-hidden": tru
 const COPY = FRAME_COPY.secondColumn;
 
 /**
- * The App Shell's entries for one person: the inventory's second column gains one group per project of the places
- * the grid holds (row 2d) after the status shortcuts, then their saved views (row 2c) when their roles can list them;
- * the settings entry keeps its two groups (row IA-1).
+ * The App Shell's entries for one person: the inventory's second column lists places only (row IA-3) — «Tất cả hàng»,
+ * then one group per project of the places the grid holds (row 2d); the status shortcuts moved to the chip strip above
+ * the grid and the saved views to the toolbar's views button. The settings entry keeps its two groups (row IA-1).
  */
 export function navFor({
-  savedViews,
   geography,
 }: {
-  savedViews?: NavSection | null;
   geography?: readonly NavSection[] | null;
 } = {}): NavItem[] {
   return NAV.map((item) => {
     if (item.href === "/inventory") {
-      return {
-        ...item,
-        sections: [
-          ...(item.sections ?? []),
-          ...(geography ?? []),
-          ...(savedViews ? [savedViews] : []),
-        ],
-      };
+      return { ...item, sections: [...(item.sections ?? []), ...(geography ?? [])] };
     }
     return item;
   });
@@ -168,14 +157,6 @@ export const NAV: NavItem[] = [
             title: `${COPY.all} ${label("Listing").toLocaleLowerCase("vi")}`,
           },
         ],
-      },
-      {
-        title: COPY.byStatus,
-        // One order for statuses everywhere (STATUS_ORDER); each shortcut opens the grid filtered to its status.
-        items: STATUS_ORDER.map((status) => ({
-          href: inventoryStatusHref(status),
-          title: label(`Status${status}`),
-        })),
       },
     ],
   },
