@@ -258,7 +258,7 @@ human_signoff:
   run_id: minted-hom-nay-E1U-r2
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui_check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-10T13:51:17Z
   screenshot: evidence/E1U-step2-1024-light.png
   observed: |
@@ -270,7 +270,7 @@ human_signoff:
   run_id: minted-hom-nay-E6U-r2
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui_check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-10T13:51:17Z
   screenshot: evidence/E6U-step1.png
   observed: |
@@ -282,7 +282,7 @@ human_signoff:
   run_id: E7U-20261210
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui_check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-10T13:51:17Z
   screenshot: evidence/E7U-step1-360-light.png
   observed: |
@@ -294,7 +294,7 @@ human_signoff:
   run_id: E11U-r2-verifier-20261210
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui_check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-10T13:51:17Z
   screenshot: evidence/E11U-step1.png
   observed: |
@@ -306,7 +306,7 @@ human_signoff:
   run_id: minted-hom-nay-E12U-r2
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui_check
+  verifier: config:executors.ui-check
   verified_at: 2026-12-10T13:51:17Z
   screenshot: evidence/E12U-step1.png
   observed: |
