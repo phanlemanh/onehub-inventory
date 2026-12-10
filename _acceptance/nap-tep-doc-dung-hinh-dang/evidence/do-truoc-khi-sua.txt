@@ -1,0 +1,56 @@
+# E1 chiều đỏ: tests/nhap-tep-hinh-dang.test.ts trên src/modules/imports/read-file.ts của c45f8ae9 (trước khi sửa), các tệp khác của nhánh df0c2342; 2026-12-10T04:58:21Z
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (1) three sheets, the units on the third: that sheet is chosen 10ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (2) sheets of 30 and 1,500 rows: the 1,500 one 12ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (3) a tie in rows: the earlier sheet 1ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (4) a sheet of 6,000 rows and one of 40: the 40 one, the other marked over the limit 30ms
+ ✓ tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (5) every sheet over the limit: too many rows 122ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (6) the header on the first row with a value: row 0 and the table tableOf gave 1ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (7) a title row, a blank row, then the header: the header found, the title not a data row 2ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (8) a group row with merged cells over the header: the row under it, columns «Nhóm · Cột» 1ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (9) a merged cell across the header row: its words name every column of the range 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (10) a cell merged down from the group row into the header row: the column takes its words 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (11) a column under the group with no name: it takes the group's words 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (12) rows past the tenth row with a value never change the header, however many words they hold 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (13) a header row a person chose: the table follows it 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (14) seven error values of .xlsx cells, at their row and column, the last column too 1ms
+ ✓ tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (15) error values in a .csv are kept as written 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (16) sheets with the same header, case and spaces aside; not a sheet one column off 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (17) two sheets merged: rows in workbook order, the sum of rows, the label «A + B» 0ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (18) nhieu-trang.xlsx: the answer key's sheet, header and columns, and no cell lost 45ms
+ × tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (19) Excel's own habits — shared strings, no row element for blank rows: every cell where read-excel-file puts it 1ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (1) three sheets, the units on the third: that sheet is chosen
+AssertionError: picked the first sheet: expected 'Hướng dẫn' to be 'Quỹ hàng' // Object.is equality
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (2) sheets of 30 and 1,500 rows: the 1,500 one
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (3) a tie in rows: the earlier sheet
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (4) a sheet of 6,000 rows and one of 40: the 40 one, the other marked over the limit
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (6) the header on the first row with a value: row 0 and the table tableOf gave
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (7) a title row, a blank row, then the header: the header found, the title not a data row
+AssertionError: header is the title row: expected [ 'QUỸ HÀNG [Tên]', '', '' ] to deeply equal [ 'Mã căn', 'Toà', 'Diện tích' ]
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (8) a group row with merged cells over the header: the row under it, columns «Nhóm · Cột»
+AssertionError: expected [ '', '', 'Diện tích', '' ] to deeply equal [ 'Mã căn', 'Toà', …(2) ]
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (9) a merged cell across the header row: its words name every column of the range
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (10) a cell merged down from the group row into the header row: the column takes its words
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (11) a column under the group with no name: it takes the group's words
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (12) rows past the tenth row with a value never change the header, however many words they hold
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (13) a header row a person chose: the table follows it
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (14) seven error values of .xlsx cells, at their row and column, the last column too
+AssertionError: formula error cell lost: expected [ '', '', '', '', '', '', '' ] to deeply equal [ '#REF!', '#N/A', '#VALUE!', …(4) ]
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (16) sheets with the same header, case and spaces aside; not a sheet one column off
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (17) two sheets merged: rows in workbook order, the sum of rows, the label «A + B»
+TypeError: readBook is not a function
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (18) nhieu-trang.xlsx: the answer key's sheet, header and columns, and no cell lost
+AssertionError: expected 'Hướng dẫn' to be 'Quỹ hàng' // Object.is equality
+ FAIL  tests/nhap-tep-hinh-dang.test.ts > doc-dung-hinh-dang (E1) > (19) Excel's own habits — shared strings, no row element for blank rows: every cell where read-excel-file puts it
+TypeError: readBook is not a function
+      Tests  17 failed | 2 passed (19)
