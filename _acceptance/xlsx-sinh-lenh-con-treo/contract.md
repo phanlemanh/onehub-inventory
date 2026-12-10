@@ -5,9 +5,9 @@ slug: xlsx-sinh-lenh-con-treo
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-10
 design_doc: _acceptance/xlsx-sinh-lenh-con-treo/design.md
 ---
 
@@ -38,8 +38,8 @@ Source input: hàng `xlsx-sinh-lenh-con-treo` của `hang-viec.json` đợt stud
 - AC-4: Given một phần ≥ 1 MiB dựng từ `manyNumbers`, When nén bằng `deflateInChild`, Then đầu ra bằng từng byte đầu ra của
   `deflateSync(raw, { level: 9 })` nạp bằng `createRequire` từ đúng đường fflate lệnh con dùng; và SHA-256 của
   `xlsxOf([{ name: "Bảng hàng", rows: manyNumbers(1600000) }])`, với trường giờ và ngày DOS của zip đặt về 0, ở HEAD bằng
-  `a8baee62ba46c976c4f5c86531a843aa8a424a24d6afa871f871c08985f36d26`, băm đo trước khi sửa (cách đo này chờ chủ kho phê ở
-  Cổng Phạm vi — sổ, câu về trường giờ của zip).
+  `a8baee62ba46c976c4f5c86531a843aa8a424a24d6afa871f871c08985f36d26`, băm đo trước khi sửa (cách đo này chủ kho phê ở
+  Cổng Phạm vi ngày 2026-12-10 — sổ, câu về trường giờ của zip).
 - AC-5: Given bài `tests/nhap-tep-qua-nhieu-dong.test.ts`, When chạy nó ở HEAD, Then mọi ca xanh và không ca nào bị bỏ
   qua, kể cả hai ca 1.600.000 dòng (4) và (11b), và thời gian của hai ca ấy được in cạnh `CHILD_LIMIT_MS`.
 
