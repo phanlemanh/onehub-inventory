@@ -104,6 +104,7 @@ evals:
     inputs:
       - _acceptance/nap-tep-khai-niem-moi/design.md
       - ontology/glossary.md
+    paths: ["_acceptance/nap-tep-khai-niem-moi/design.md", "ontology/glossary.md", "ontology/glossary/**"]
     question: "Với mỗi khái niệm mới trong bảng «Đối chiếu RESO DD 2.1» của design.md (số tầng, hoàn thiện, vị trí lô, loại hình thấp tầng, ngày nhận hàng, giá gốc hợp đồng, dãy, vùng làm việc, bối cảnh lần nhập, nguồn bổ sung), dòng của nó trong glossary.md có: (a) định nghĩa đúng một câu tiếng Việt nói nghĩa trong thị trường Việt Nam, (b) ghi «Riêng của ta» khi bảng kết luận là của ta, hay tên RESO đúng khi bảng kết luận trùng nghĩa, (c) cột «Not to be confused with» nêu đúng trường RESO gần mà khác nghĩa mà bảng nêu? Trả lời từng khái niệm."
     expected: "PASS khi cả mười khái niệm đạt ba điều; FAIL nêu khái niệm và điều trượt"
     evidence_required: [run_id, verdict, judges, verified_at]
