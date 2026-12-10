@@ -4,7 +4,7 @@ evals:
   - id: E1
     criterion: AC-1
     executor: test
-    cmd: DB_LANE=${DB_LANE:-i} DB_PORT=${DB_PORT:-5592} npx vitest run -c vitest.db.config.ts tests/db/chu-khong-sieu-cap.db.test.ts --reporter=verbose
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E1
     paths: ["db/migrations/**", "tests/db/chu-khong-sieu-cap.db.test.ts"]
     expected: >
       Thoát 0; bốn ca xanh, gồm «đủ migration: vai chủ không siêu cấp áp hết» và «trạng thái cuối giống hệt lúc siêu vai
@@ -15,7 +15,7 @@ evals:
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: DB_LANE=${DB_LANE:-i} DB_PORT=${DB_PORT:-5592} npx playwright test -c playwright.db.config.ts tests/e2e-db/mot-cho-cai-dat.spec.ts
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E2
     paths: ["tests/e2e-db/mot-cho-cai-dat.spec.ts", "src/app/(app)/nav.ts", "db/migrations/032_nhat_ky_quan_tri.sql"]
     expected: >
       Thoát 0 ở cả bốn khổ; ca «AC-2 · two groups headed Cá nhân and Sàn» và «AC-3 · a buyer agent sees the company's
@@ -26,7 +26,7 @@ evals:
   - id: E3
     criterion: AC-3
     executor: test
-    cmd: DB_LANE=${DB_LANE:-i} DB_PORT=${DB_PORT:-5592} npx vitest run -c vitest.db.config.ts tests/db/dang-nhap.db.test.ts tests/db/moi-nguoi.db.test.ts --reporter=verbose
+    cmd: bash _acceptance/sua-sau-gop-19a/rang/chay.sh E3
     paths: ["db/migrations/**", "tests/db/dang-nhap.db.test.ts", "tests/db/moi-nguoi.db.test.ts"]
     expected: >
       Thoát 0; «vai-ham-danh-tinh-hep», bản phá «vai-ham-doc-them» (đỏ đúng «vai-ham-danh-tinh-hep: agreements») và
@@ -48,7 +48,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: script
-    cmd: make check
+    cmd: config:executors.script.check
     paths: ["wiki/**", "_acceptance/sua-sau-gop-19a/**"]
     expected: >
       Thoát 0; wiki-lint nhận trang sự cố với bốn mục Symptoms, Root cause, Fix, Lessons. Ca chặn: trang thiếu một mục
