@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1816e265afdba7a806bc38fe3baba21dc237d71f
+verified_commit: ef0b75dbf1861bd28c7bad8d6ac06a290f3be408
 human_signoff: Manh Phan 2026-12-10
 ---
 
@@ -194,3 +194,7 @@ none — every multi-run eval is uniform
 
 Round 1: có mục trong hợp đồng ở lượt đầu; chủ kho sửa E13 và E14 để có chiều đỏ thật, ghi trong lịch sử commit của hồ sơ.
 Round 2: mọi eval máy xanh, E11 không chạy theo hồ sơ; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-10, do gộp main (c45f8ae9) vào nhánh sau chữ ký Cổng 2 — PR #265
+run_id: repin-20261210T014115Z-27747
+sha: ef0b75dbf1861bd28c7bad8d6ac06a290f3be408 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · không chạy theo hồ sơ: E11 · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
