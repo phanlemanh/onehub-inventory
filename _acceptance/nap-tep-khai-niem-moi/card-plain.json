@@ -1,0 +1,124 @@
+{
+ "feature_plain": "Các việc Nạp tệp và Bảng hàng thấp tầng sắp làm có sẵn tên, nhãn và kiểu chung cho vùng làm việc của sàn, bối cảnh lần nhập, giá trị máy bổ sung, và các thông tin của nhà thấp tầng — đã đối chiếu chuẩn RESO, nên không việc nào tự đặt tên riêng.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ có ba khái niệm mới của lần nhập, đủ ở từ điển, nhãn và mô hình: vùng làm việc của sàn (gắn với một sàn), bối cảnh của lần nhập (một lần nhập mang được nhiều bối cảnh, mỗi cái áp cho cả tệp, một trang hay một cột), và nguồn «Máy bổ sung» cho mọi giá trị riêng của tin."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ có các thông tin nhà thấp tầng — số tầng, mức hoàn thiện, vị trí lô, loại hình, ngày nhận hàng, giá gốc hợp đồng — trên căn của danh mục và trên tin của sàn, đều không bắt buộc, mỗi giá trị có nhãn; loại hình ghép với loại nhà của RESO (liền kề, shophouse là nhà phố; song lập, tứ lập, đơn lập là nhà riêng)."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ gọi dãy của thấp tầng là cấp toà sẵn có của danh mục (nhãn «Dãy»), không thêm cấp mới — theo câu trả lời Hỏi-1."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ sinh lại kiểu dùng trong mã cho đúng mô hình mới: mười một kiểu mới, năm kiểu nguồn cũ có thêm «Máy bổ sung»."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ qua trọn bộ kiểm của kho, kể cả kiểm mô hình, ranh giới giữa các phần và kiểm kiểu."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ giữ nguyên chữ của mọi nhãn đang hiện trên màn; chỉ thêm nhãn mới và tên gọi khác."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có trang giải thích cho vùng làm việc của sàn, và trang của căn, tin, toà, lần nhập nói các thông tin mới."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ có mỗi định nghĩa trong từ điển một câu, đúng nghĩa ở thị trường Việt Nam, và chỉ rõ trường RESO gần tên mà khác nghĩa (người chấm đọc)."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG mượn tên RESO sai nghĩa: giá gốc hợp đồng không là giá chào ban đầu, hoàn thiện không là nội thất hay tình trạng xây, song lập và tứ lập không là nhà đa hộ."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG đổi bảng dữ liệu, màn hình hay ca kiểm nào; ngoại lệ duy nhất là thêm mười dòng vào bảng xếp loại lịch sử căn, để lịch sử biết giữ giá trị cũ → mới của mười thông tin mới (không có dòng ấy thì bộ kiểm đỏ)."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG dựng bảng, cửa ghi hay màn cho các khái niệm mới — ba việc Nạp tệp và thấp tầng sau làm."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG làm mã căn dạng dãy-số và luật số tầng trong mã căn thấp tầng — việc Bảng hàng thấp tầng làm."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG tách từ điển thành từng tệp nhỏ — việc riêng của kho."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG thêm thao tác ghi nào: mọi khái niệm mới khai «làm sau»."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG đổi chữ nhãn đang dùng trên màn — các việc màn Nạp tệp đang thêm chữ song song."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ đặt tên và nghĩa; dữ liệu thật, màn và cửa ghi thuộc các việc sau:",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Trục khái niệm: đủ mười khái niệm mà phạm vi đợt Nạp tệp (ON1–ON3) và câu giao của hàng gọi tên."
+  },
+  {
+   "i": 1,
+   "p": "Trục lớp: mỗi khái niệm có ở từ điển, nhãn, mô hình, kiểu sinh và trang giải thích — đúng luật kho «thêm khái niệm thì thêm vào mô hình»."
+  },
+  {
+   "i": 2,
+   "p": "Trục đối chiếu RESO: mỗi khái niệm được xếp trùng-nghĩa, của-ta, hay gần-tên-khác-nghĩa (tránh), theo trang RESO DD 2.1 đọc ngày 10/12."
+  },
+  {
+   "i": 3,
+   "p": "Làm ngay: mười khái niệm ở ba lớp chữ (AC-1, AC-2, AC-4), kiểu sinh (AC-5), trang (AC-9), đối chiếu RESO (AC-2, AC-3, AC-10)."
+  },
+  {
+   "i": 4,
+   "p": "Để sau: bảng và cửa ghi của vùng làm việc, bối cảnh, giá trị bổ sung; cột thấp tầng trên bảng; lọc theo dãy; mã căn dãy-số; số tầng cả toà cho chung cư."
+  },
+  {
+   "i": 5,
+   "p": "Không bao giờ: mượn tên nhà đa hộ, nội thất, giá chào ban đầu của RESO; gọi vùng làm việc là «Workspace» (trùng phần Hôm nay); để thông tin thấp tầng làm trường riêng của sàn."
+  },
+  {
+   "i": 6,
+   "p": "Tập giá trị của loại hình, hoàn thiện và vị trí lô lên thẻ thành Hỏi-5."
+  },
+  {
+   "i": 7,
+   "p": "Để sau thêm: nguồn kiểm được mà máy dùng để bổ sung, và «Máy bổ sung» đứng trước hay sau giá trị gõ tay hay từ tệp — việc Nạp tệp sau quyết."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Thiếu: máy tự chọn tập giá trị của loại hình, hoàn thiện, vị trí lô mà không hỏi anh. Đã xử: thành Hỏi-5 trên thẻ, kèm khuyến nghị bốn mức hoàn thiện và mỗi căn một vị trí lô."
+  },
+  {
+   "i": 1,
+   "p": "Thiếu: hai lựa chọn máy ghi «có căn cứ» mà câu trích không quyết thật. Đã xử: «Máy bổ sung» áp cho cả chín nguồn, khái niệm nguồn kiểm được dời cho việc Nạp tệp sau; bối cảnh lần nhập thành danh sách để một tệp mang nhiều dự án."
+  },
+  {
+   "i": 2,
+   "p": "Thiếu: mô hình rộng ra có thể làm đỏ kiểm kiểu ở chỗ hàng không được chạm. Đã xử: chạy thử — đỏ đúng một chỗ (bảng xếp loại lịch sử căn), thêm mười dòng thì xanh và 29 ca liên quan xanh; xin giám sát mở tệp ấy."
+  },
+  {
+   "i": 3,
+   "p": "Thiếu: phép đo không đếm từng nhãn giá trị và không ghim cặp loại hình ↔ loại nhà RESO. Đã xử: phép đo đếm 13 nhãn, 5 cặp, 11 kiểu; thêm hai ca phá «thiếu nhãn» và «ghép sai»."
+  },
+  {
+   "i": 4,
+   "p": "Thiếu: ngưỡng sống/chết còn ghi số tầng cả toà và bốn loại hình, chưa có hạn. Đã xử: ngưỡng viết theo khuyến nghị Hỏi-4/Hỏi-5, hạn 13/12, mỗi vế ngưỡng chỉ rõ phép đo nào đo nó."
+  }
+ ]
+}
