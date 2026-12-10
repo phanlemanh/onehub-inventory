@@ -7,7 +7,7 @@ reason: "DATABASE_URL= make e2e — lệnh chạy quá 30 phút chưa xong (bắ
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f15d5fe24920c7718b9f75fdb7db328334ccfbb2
+verified_commit: 5b75cac8d5bf3b05febc36e225ecba89094d7d9e
 human_signoff: Phan Le Manh 2026-12-09
 ---
 
@@ -140,3 +140,7 @@ Round 3: E5 đạt sau repin (bằng chứng của tin-rao-giu-gia-tri-rieng cò
 ### Re-pin lần 1 — 2026-12-09, do main 701f309a (#238) và 9e34103c (#257, #259) chạm paths E3/E4/E6 sau pin 7a153965; tin-rao ghim lại ở f15d5fe2
 run_id: repin-20261209T120206Z-34835
 sha: f15d5fe24920c7718b9f75fdb7db328334ccfbb2 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-10, do ghim lai sau khi gop main c0c2f394 (#256) va a0fdf1d4 (#262) va sau khi ghim lai so-chu-nha, tin-rao-giu-gia-tri-rieng (5b75cac8)
+run_id: repin-20261209T234355Z-49129
+sha: 5b75cac8d5bf3b05febc36e225ecba89094d7d9e · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E6 · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
