@@ -14,6 +14,7 @@
     "rss_gb": 8
   },
   "s4_tran_gom_phut": 60,
+  "gop_khong_chay_lai_ci": true,
   "bao_ve": [
     "db/migrations/**",
     "package-lock.json",
