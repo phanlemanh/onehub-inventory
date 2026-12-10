@@ -222,7 +222,7 @@ evals:
     criterion: AC-10
     executor: test
     cmd: bash _acceptance/hom-nay/rang/chay.sh unit
-    paths: [design/ia.md, design/screens.yaml, design/screens/**, design/patterns/trang-chu.md, tests/hom-nay-ho-trang.test.ts]
+    paths: [design/ia.md, design/screens/**, design/patterns/trang-chu.md, tests/hom-nay-ho-trang.test.ts]
     expected: "exit 0; ca 'sau-ho-trang': luật C-7 của design/ia.md nêu sáu họ có «Trang chủ», sổ màn có khoá họ của nó và màn today ghi khoá ấy; bảng danh sách việc và bảng chỉ số của nhóm khuôn trỏ nhau đủ hai chiều («Gọi chỉnh giá» → «Hàng tươi» và ngược lại), khoá nào được trỏ cũng có dòng của nó. Chiều đỏ: pha-thu-khai-mot-chieu → «sau-ho-trang: chỉ số không có danh sách»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
