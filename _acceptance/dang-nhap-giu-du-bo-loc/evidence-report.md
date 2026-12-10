@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 2d99776f1acd6747369ff32f0fa9ee49cde0ac78
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-10
 ---
 
 # Evidence Report: dang-nhap-giu-du-bo-loc

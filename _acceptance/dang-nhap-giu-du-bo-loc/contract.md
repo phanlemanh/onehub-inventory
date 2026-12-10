@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/dang-nhap-giu-du-bo-loc/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-10
@@ -81,3 +81,10 @@ giá trị lặp viết bằng chữ Việt cũ, vì vòng sửa chính vòng l�
 - Ngoài-1 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Sản phẩm vẫn giữ đủ bộ lọc sau khi đăng nhập như đã hứa. Chỉ có phần mô tả bài kiểm tra ghi sai rằng ca đối chứng xanh trước khi sửa, nên người đọc hồ sơ có thể hiểu nhầm. — `_acceptance/dang-nhap-giu-du-bo-loc/evals.yaml`
 - Ngoài-2 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Người dùng vẫn được đưa về Bảng hàng với đủ bộ lọc. Chỉ có lời mô tả ca đối chứng trong hồ sơ kiểm thử không khớp nhật ký, có thể làm người chấm sau này băn khoăn. — `_acceptance/dang-nhap-giu-du-bo-loc/evals.yaml`
 - Ngoài-4 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Sản phẩm giữ đủ bộ lọc như cam kết. Điểm yếu chỉ là ca đối chứng của bài kiểm tra không thật sự xanh trước khi sửa, nên bài kiểm tra kém sắc hơn mô tả. — `_acceptance/dang-nhap-giu-du-bo-loc/evals.yaml`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-1: Lời mô tả bài kiểm tra E2 còn ghi ca đối chứng xanh trước khi sửa, trong khi nhật ký cho thấy nó đỏ; sản phẩm không bị ảnh hưởng.
+  - Ngoài-2: Lời mô tả chiều đỏ của E2 không khớp nhật ký đã trích, nên người chấm sau có thể băn khoăn; người dùng vẫn về Bảng hàng với đủ bộ lọc.
+  - Ngoài-4: Ca đối chứng của E2 không thật sự xanh trên bản lỗi, nên bài kiểm tra kém sắc hơn lời mô tả.
+  - Ngoài-5: Bài kiểm tra trình duyệt đọc địa chỉ trước khi lưới ghi lại địa chỉ, nên một lỗi sau này làm rơi nơi lọc ngay sau đăng nhập có thể lọt qua.
+  - Ngoài-7: Ca đối chứng có cả một giá trị lặp nên cũng đỏ trên bản lỗi; bằng chứng trước khi sửa không tách được ca nhiều giá trị khỏi ca một giá trị.
+  - Ngoài-8: Ở màn hình nhỏ bài kiểm tra chỉ so địa chỉ, không đọc số dòng và dải lọc trên lưới.
