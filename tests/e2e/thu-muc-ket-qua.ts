@@ -24,13 +24,30 @@ export function thuMucKetQua(loai: LoaiLuot, run: string): string {
   return join(GOC_KET_QUA, `luot-${loai}-${run}`);
 }
 
+interface LuotCu {
+  name: string;
+  mtime: number;
+}
+
+/** The last write time of a run folder, or null when another run deleted it after this one listed the root. */
+function luotCon(goc: string, name: string): LuotCu | null {
+  try {
+    return { name, mtime: statSync(join(goc, name)).mtimeMs };
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 /** Deletes the run folders the keeping rule lets go; returns their names, oldest first. */
 export function donKetQuaCu(root = process.cwd(), now = Date.now()): string[] {
   const goc = join(root, GOC_KET_QUA);
   if (!existsSync(goc)) return [];
+  // Two runs started at once both clean this root: a folder listed here may be gone before its time is read (12-08).
   const runs = readdirSync(goc, { withFileTypes: true })
     .filter((e) => e.isDirectory() && TEN_LUOT.test(e.name))
-    .map((e) => ({ name: e.name, mtime: statSync(join(goc, e.name)).mtimeMs }))
+    .map((e) => luotCon(goc, e.name))
+    .filter((r): r is LuotCu => r !== null)
     .sort((a, b) => b.mtime - a.mtime);
   const han = now - GIU_GIO * 3_600_000;
   const bo = runs.slice(GIU_LUOT).filter((r) => r.mtime < han);
