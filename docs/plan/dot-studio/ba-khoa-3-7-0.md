@@ -41,19 +41,29 @@ sống `<gốc kho>/.acceptance-runs/dieu-phoi-studio/dieu-phoi.config.json` tr�
 10/12 bằng bộ đọc của gói 3.7.0 và 3.6.0 trên hai gói đợt: 3.7.0 nhận, 3.6.0 từ chối. Đợt macbook mở 07/12 chạy lõi 3.6.0;
 đợt studio mở trước 3.7.0 (PR #265, 10/12), nên lõi của nó cũng cũ hơn 3.7.0 trừ khi đã `chay` lại sau đó.
 
+Nâng lõi chưa đủ. Phiên nào mở khi máy còn gói 3.6.0 vẫn chạy hook của gói ấy (`hook-chan-s4.mjs`), và hook gọi bộ đọc
+cấu hình 3.6.0 lên bản sống ở mỗi lệnh chấm, ghim lại hay đường nền. Gặp `ghim_lai_chi_dau_hang_gop` hay `may_phu`, bộ đọc
+báo «khoá lạ» và hook **chặn lệnh** (mã 2). Lịch 30′ gọi `han-muc`, `danh-thuc`, `tiep-tuc` theo đường dẫn 3.6.0 cũng vướng
+như vậy. Giám sát Mac Studio tìm ra điều này trên #243 (18:33 10/12), bằng cách đọc mã của gói 3.6.0. Vì vậy hai khoá sau
+chỉ thêm khi không còn phiên hay lịch nào chạy trên gói cũ.
+
 Người áp: **phiên giám sát đợt studio**, trên Mac Studio (luật 29: giám sát tự quyết việc vận hành đợt; máy này không với
 tới sổ của máy kia, luật 17). Thứ tự:
 
-1. `claude plugin list` trên Mac Studio cho `dispatch@delivery-loop` 3.7.0. Trên mini, cùng bản ở phạm vi người dùng (sổ
+1. Thêm `gop_khong_chay_lai_ci` vào bản sống lúc nào cũng được: lõi và hook 3.6.0 đều biết khoá này.
+2. `claude plugin list` trên Mac Studio cho `dispatch@delivery-loop` 3.7.0. Trên mini, cùng bản ở phạm vi người dùng (sổ
    tay `docs/van-hanh/mac-mini.md`, mục «Kit delivery-loop ở phạm vi người dùng»; việc của máy, qua phiên `Mini M6`).
-2. Chờ lúc không dãy nào giữ khoá `s4`, `ghim-lai` hay `merge` (luật 15).
-3. Dừng bộ phát lịch đúng tiến trình của nó: `kill $(cat <thư mục đợt>/phat-lich.pid)` (luật 6).
-4. THÊM ba khoá vào bản sống, giữ nguyên mọi khoá khác. Không chép gói đè lên bản sống. Giá trị: như ở gói cạnh tệp này.
+3. Chờ lúc không dãy nào giữ khoá `s4`, `ghim-lai` hay `merge` (luật 15), và không dãy nào đang giữa lượt chấm hay ghim.
+4. Dừng bộ phát lịch đúng tiến trình của nó: `kill $(cat <thư mục đợt>/phat-lich.pid)` (luật 6).
 5. `node <gói dispatch 3.7.0>/scripts/dieu-phoi.mjs chay` từ checkout chính: chép lõi 3.7.0 rồi chạy bộ phát lịch.
-6. `chan-doan`: mục `ban-goi` phải «đủ». Ghi giờ xong bước 5 làm `TU` của mục 4 dưới.
-7. Lượt ghim đầu tiên giao cho mini: ghim cùng commit ấy một lần trên Mac Studio và so kết quả (thử `MP7` của bản phạm vi).
-8. Sửa luật 34 của đợt cho hai đường dùng mini không chạy chồng: từ lúc này bộ phát lịch giao lượt `ghim-lai` và
-   `duong-nen` cho mini qua khe phụ của gói, còn luật 34 cho dãy tự chạy việc nặng trên mini bằng tay, ngoài khoá ấy.
+6. Mở lại mọi phiên dãy trên gói 3.7.0 và dựng lại lịch 30′ theo đường dẫn của gói ấy. Dãy nào đang dở lượt chấm thì chờ
+   nó xong rồi mới đổi phiên.
+7. Khi bước 6 xong hết: THÊM `ghim_lai_chi_dau_hang_gop` và `may_phu` vào bản sống, giữ nguyên mọi khoá khác. Không chép gói
+   đè lên bản sống. Giá trị: như ở gói cạnh tệp này.
+8. `chan-doan`: mục `ban-goi` phải «đủ». Ghi giờ xong bước 7 làm `TU` của mục 4 dưới.
+9. Lượt ghim đầu tiên giao cho mini: ghim cùng commit ấy một lần trên Mac Studio và so kết quả (thử `MP7` của bản phạm vi).
+10. Sửa luật 34 của đợt cho hai đường dùng mini không chạy chồng: từ lúc này bộ phát lịch giao lượt `ghim-lai` và
+    `duong-nen` cho mini qua khe phụ của gói, còn luật 34 cho dãy tự chạy việc nặng trên mini bằng tay, ngoài khoá ấy.
 
 Khoá đầu áp ngay cũng không hại: gặp `main` đỏ thì lệnh gộp đi lối cũ như hôm nay, kèm một dòng lý do đếm được.
 
@@ -62,7 +72,8 @@ Khoá đầu áp ngay cũng không hại: gặp `main` đỏ thì lệnh gộp �
 Đợt macbook (MacBook Pro, gói `docs/plan/dot-macbook/`): bật cùng hai khoá `gop_khong_chay_lai_ci` và
 `ghim_lai_chi_dau_hang_gop`, không `may_phu` (mini là máy chấm của đợt studio, quyết định 0073). Lý do: một máy gộp nhanh
 còn máy kia vẫn gộp `main` vào rồi chờ CI thì máy kia chịu thêm lần `main` dời; và sổ của đợt macbook nằm trên máy có
-phiên đọc được, nên số trước và sau của nó đo được tại chỗ. Người áp: phiên giám sát đợt macbook, cùng bước 2–6 ở trên.
+phiên đọc được, nên số trước và sau của nó đo được tại chỗ. Người áp: phiên giám sát đợt macbook, cùng bước 1–8 ở trên,
+bỏ phần nói về mini và `may_phu`.
 
 ## 3. Thước trước
 
@@ -84,7 +95,7 @@ studio vì vậy chỉ đọc được trên Mac Studio, do phiên giám sát đ
 Đoạn dưới chỉ đọc; chạy từ checkout chính đã `git fetch origin`:
 
 ```bash
-DOT=<gốc kho>/.acceptance-runs/dieu-phoi-studio TU=<giờ xong bước 5, UTC ISO> GOC=<gốc kho> python3 -I - <<'PY'
+DOT=<gốc kho>/.acceptance-runs/dieu-phoi-studio TU=<giờ xong bước 7 của mục 2, UTC ISO> GOC=<gốc kho> python3 -I - <<'PY'
 import json, os, subprocess, collections
 from datetime import datetime
 from pathlib import Path
