@@ -24,9 +24,10 @@ Source input: `docs/plan/lo-trinh.json` hàng NT-F · `docs/plan/pham-vi-nap-tep
 
 ## Criteria
 
-- AC-1: Given nhánh của hàng, When đọc glossary, nhãn và thực thể, Then có đủ khái niệm của lần nhập, mỗi khái niệm ở cả
-  ba lớp và ghi là của ta: vùng làm việc của sàn (`CompanyWorkArea`, thực thể có `companyId` bắt buộc), bối cảnh lần nhập
-  (`ImportContext`, danh sách `contexts` của `ImportRun`, mỗi phần tử có tầm áp cả tệp, một trang hay một cột), nguồn bổ
+- AC-1: Given nhánh của hàng, When đọc glossary, nhãn và thực thể, Then có đủ khái niệm của lần nhập, mỗi khái niệm ở
+  các lớp của nó và ghi là của ta: vùng làm việc của sàn (`CompanyWorkArea`, thực thể có `companyId` bắt buộc), bối cảnh lần nhập
+  (`ImportContext`, ở glossary và nhãn; định nghĩa nói hình phần tử, có tầm áp cả tệp, một trang hay một cột; danh sách
+  `contexts` của `ImportRun` đến cùng cột của nó ở NT-D, chủ kho đồng ý 10/12), nguồn bổ
   sung (giá trị `Supplemented` của nguồn giá trị, có ở cả chín thuộc tính nguồn của `Listing`: năm cũ và bốn thấp tầng).
 - AC-2: Given nhánh của hàng, When đọc glossary, nhãn và thực thể, Then có đủ khái niệm thấp tầng: số tầng (RESO
   `Stories`), hoàn thiện (`FinishLevel`: bốn mức), vị trí lô (`LotPosition`: ba vị trí, mỗi căn một giá trị), loại hình thấp

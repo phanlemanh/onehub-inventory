@@ -270,8 +270,6 @@ export interface ImportRun {
   createdCount: number;
   learned: Record<string, unknown> | unknown[];
   kept: Record<string, unknown> | unknown[];
-  /** The import contexts (ImportContext, row NT-F): a list, because one file may hold several projects. Each element names a project, its subdivision when known, the property type (Residential or Land), the price unit, and where it applies — scope File, Sheet or Column, with scopeRef naming the sheet or column. It lives and dies with the import; the column and its writer come with NT-D. */
-  contexts?: Record<string, unknown> | unknown[];
   batchesDone: Record<string, unknown> | unknown[];
   status: ImportRunStatus;
   /** ISO datetime */

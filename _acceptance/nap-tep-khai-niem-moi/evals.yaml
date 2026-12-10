@@ -2,7 +2,7 @@ schema_version: 1
 feature_slug: nap-tep-khai-niem-moi
 # Ma trận viết trước, ở rang/ma-tran.mjs (mọi phép đo đọc nó, không phép đo nào tự kê lại):
 #   10 khái niệm × lớp tệp (glossary · nhãn · thực thể) × thế đứng RESO (reso: <tên> | own: true).
-#   Lần nhập (AC-1): CompanyWorkArea, ImportContext (ImportRun.contexts), giá trị Supplemented của AttributeSource ở 9/9
+#   Lần nhập (AC-1): CompanyWorkArea, ImportContext (glossary và nhãn; ImportRun.contexts đến ở NT-D), giá trị Supplemented của AttributeSource ở 9/9
 #     thuộc tính nguồn của Listing: livingAreaSource, floorSource, bedroomsTotalSource, directionFacesSource,
 #     propertySubTypeSource, storiesSource, finishLevelSource, lotPositionSource, lowRiseTypeSource.
 #   Thấp tầng (AC-2): Stories (reso Stories), FinishLevel, LotPosition, LowRiseType (own), ListingContractDate (reso),
@@ -31,7 +31,7 @@ evals:
     cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs on1
     layer: backend-effect
     paths: ["ontology/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
-    expected: "exit 0; dòng 'on1: 3/3 khái niệm của lần nhập có ở glossary, nhãn và thực thể, đều own: true; CompanyWorkArea.companyId bắt buộc; ImportRun.contexts là danh sách; Supplemented có trong 9/9 thuộc tính nguồn của Listing'. Đỏ khi thiếu một lớp của một khái niệm, kèm tên khái niệm và lớp thiếu (E11)"
+    expected: "exit 0; dòng 'on1: 3/3 khái niệm của lần nhập có ở glossary và nhãn, đều own: true; CompanyWorkArea là thực thể, companyId bắt buộc; ImportContext nói ba tầm áp, ImportRun chưa có contexts (NT-D thêm cùng cột); Supplemented có trong 9/9 thuộc tính nguồn của Listing'. Đỏ khi thiếu một lớp của một khái niệm, kèm tên khái niệm và lớp thiếu; đỏ khi ImportRun đã có contexts ở hàng này, vì import_runs chưa có cột (E11 của hàng 11)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2

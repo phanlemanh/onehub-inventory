@@ -66,14 +66,17 @@ function on1() {
   if (!ent) errors.push(`thiếu thực thể: ${M.ON1.entity}`);
   else if (ent.properties?.companyId?.required !== true) errors.push(`${M.ON1.entity}.companyId không bắt buộc`);
   const c = M.ON1.contexts;
-  if (entity(c.entity).properties?.[c.property]?.type !== c.type) errors.push(`thiếu thực thể: ${c.entity}.${c.property}`);
+  const def = g.get(c.term) ?? "";
+  for (const s of c.scopes) if (g.has(c.term) && !def.includes(s)) errors.push(`thiếu tầm áp: ${c.term} chưa nói ${s}`);
+  if (entity(c.entity).properties?.[c.property]) errors.push(`${c.entity}.${c.property} không có cột: để NT-D thêm cùng cột`);
   const lp = entity("Listing").properties ?? {};
   const ok = M.NGUON_LISTING.filter((p) => sameSet(lp[p]?.values, M.GIA_TRI_NGUON));
   for (const p of M.NGUON_LISTING) if (!ok.includes(p)) errors.push(`thiếu Supplemented: Listing.${p}`);
   done(
     errors,
-    `on1: 3/3 khái niệm của lần nhập có ở glossary, nhãn và thực thể, đều own: true; ${M.ON1.entity}.companyId bắt buộc; ` +
-      `ImportRun.contexts là danh sách; Supplemented có trong ${ok.length}/${M.NGUON_LISTING.length} thuộc tính nguồn của Listing`,
+    `on1: 3/3 khái niệm của lần nhập có ở glossary và nhãn, đều own: true; ${M.ON1.entity} là thực thể, companyId bắt buộc; ` +
+      `ImportContext nói ba tầm áp, ImportRun chưa có contexts (NT-D thêm cùng cột); ` +
+      `Supplemented có trong ${ok.length}/${M.NGUON_LISTING.length} thuộc tính nguồn của Listing`,
   );
 }
 
@@ -298,7 +301,7 @@ function haiChieu() {
   const tmp = mkdtempSync(join(tmpdir(), "nt-f-hai-chieu-"));
   const copy = join(tmp, "kho");
   const errors = [];
-  git(["worktree", "add", "--detach", copy, "HEAD"]);
+  git(["worktree", "add", "--quiet", "--detach", copy, "HEAD"]);
   try {
     for (const f of changedFiles(ROOT, "HEAD")) {
       const src = join(ROOT, f);

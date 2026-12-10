@@ -30,9 +30,12 @@ Hàng này không đổi bảng, không đổi màn, không đổi hành vi: ch�
 - `CompanyWorkArea` (nhãn «Vùng làm việc»): thực thể mới của sàn, có `companyId` bắt buộc. Một dòng là một dự án (và phân
   khu khi biết) sàn hay làm, kèm loại hàng và đơn vị giá quen dùng. Lần nhập sau đoán sẵn bối cảnh từ đây (`BC2`). Vòng đời:
   `later` — NT-D dựng bảng và cửa ghi. Tên không dùng `Workspace`: kho đã có module `workspace` (Hôm nay, điều hướng).
-- `ImportContext` (nhãn «Bối cảnh lần nhập»): danh sách `contexts` trên `ImportRun`. Mỗi phần tử gồm dự án, phân khu, loại
-  hàng, đơn vị giá và tầm áp (cả tệp, một trang, một cột). Kiểu `json` như `learned` và `kept` của lần nhập; hình
-  của phần tử ghi trong mô tả thuộc tính. Danh sách vì `BC4` đòi nhiều dự án trong một tệp. Không phải thực thể riêng: nó sống và chết cùng lần nhập.
+- `ImportContext` (nhãn «Bối cảnh lần nhập»): ở glossary và nhãn. Định nghĩa nói hình của một phần tử: dự án, phân khu,
+  loại hàng, đơn vị giá và tầm áp (cả tệp, một trang, một cột). Danh sách vì `BC4` đòi nhiều dự án trong một tệp. Không
+  phải thực thể riêng: nó sống và chết cùng lần nhập. Thuộc tính `contexts` của `ImportRun` (kiểu `json` như `learned` và
+  `kept`) KHÔNG vào ở hàng này: `tests/nhap-excel-ontology.test.ts` của hàng 11 đòi mỗi thuộc tính của `ImportRun` có cột
+  trong `import_runs`, và hàng này không thêm migration. Nó đến cùng cột của nó ở NT-D (chủ kho đồng ý 10/12, xem mục
+  «NT-D thừa hưởng»).
 - Nguồn bổ sung: thêm giá trị `Supplemented` («Máy bổ sung») vào nguồn giá trị (`AttributeSource`) của cả chín thuộc tính
   nguồn trên `Listing` (năm cũ của hàng 3h, bốn mới của thấp tầng) — đúng lời «mở rộng nguồn giá trị của tin ở 3h». Một khái
   niệm nguồn, một tập giá trị. Nguồn kiểm được mà máy dùng để bổ sung (bối cảnh, vùng làm việc, danh mục) là việc của NT-D,
@@ -117,6 +120,23 @@ nguồn cũ thêm `Supplemented`.
   (góc, giữa, đầu dãy), mỗi căn một giá trị. Lối khác: bốn loại hình như lời chủ kho (đơn lập rơi về ô giữ nguyên chữ); ba
   mức hoàn thiện; vị trí lô nhiều giá trị như `LotFeatures` của RESO. Giá nếu thiếu một giá trị: căn của tệp thật rơi về ô
   giữ nguyên chữ và NT-D mở lại ontology.
+
+## NT-D thừa hưởng
+
+Những việc hàng này để lại cho NT-D, để hàng NT-D không sót (giám sát A-1012-3, chủ kho đồng ý 10/12):
+
+1. Thuộc tính `contexts` của `ImportRun` (danh sách `ImportContext`, kiểu `json`, hình phần tử theo định nghĩa glossary)
+   cùng cột của nó trong `import_runs`, trong MỘT migration (số 034, giám sát đã giữ cho NT-D trên #255). Khi thêm, sửa
+   phép đo `on1` của hồ sơ này cho thôi đòi `ImportRun` chưa có `contexts`.
+2. Giá trị `Supplemented` trong ràng buộc của bảng `listings` cho chín cột nguồn, và thứ hạng của nó khi gặp `Typed` và
+   `File`.
+3. Bảng `company_work_areas` cho `CompanyWorkArea` (`companyId`, cách ly theo dòng, `/new-migration`) và các cửa tạo, xem,
+   sửa, xoá; xoá bốn dòng `later: "NT-D"` ở `lifecycle` của thực thể khi dựng.
+4. Mười thuộc tính mới của `Listing` (`stories`, `finishLevel`, `lotPosition`, `lowRiseType`, bốn cột nguồn của chúng,
+   `listingContractDate`, `purchaseContractPrice`): cột, cửa ghi, và xoá dòng `not_set: later: NT-D` tương ứng.
+5. Loại hình lấy từ đâu khi nạp tệp (chủ kho hỏi qua G-1012-4).
+6. Lựa chọn bộ trường của chủ kho (10/12, «bộ trường chung»): cho đợt ra mắt mọi loại hình dùng chung một bộ trường, ô
+   không áp dụng để trống, loại hình là thuộc tính lọc được. Bộ trường riêng theo loại hình là hàng sau ra mắt.
 
 ## Luật sản phẩm
 

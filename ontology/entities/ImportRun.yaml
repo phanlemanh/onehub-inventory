@@ -17,14 +17,6 @@ properties:
   createdCount: { type: integer, required: true, min: 0, display: count }
   learned: { type: json, required: true, display: none }
   kept: { type: json, required: true, display: none }
-  contexts:
-    type: json
-    display: none
-    description: >-
-      The import contexts (ImportContext, row NT-F): a list, because one file may hold several projects. Each element
-      names a project, its subdivision when known, the property type (Residential or Land), the price unit, and where it
-      applies — scope File, Sheet or Column, with scopeRef naming the sheet or column. It lives and dies with the import;
-      the column and its writer come with NT-D.
   batchesDone: { type: json, required: true, display: none }
   status: { type: enum, values: [open, done, undone], required: true, display: status }
   createdAt: { type: datetime, required: true, display: datetime }
@@ -66,9 +58,8 @@ rules:
       listings it kept.
     implemented_in: src/modules/imports/store.ts
 
-# Row NT-F names the import contexts; NT-D adds their column and the import that writes them.
-not_set:
-  later: { contexts: "NT-D" }
+# Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
+# its column of import_runs in row NT-D (migration 034): the model says only what the table holds (row 11, E11).
 
 code:
   model: src/modules/imports/

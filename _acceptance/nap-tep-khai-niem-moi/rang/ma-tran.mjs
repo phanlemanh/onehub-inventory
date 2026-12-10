@@ -9,7 +9,9 @@ export const ON1 = {
   glossaryMentions: { AttributeSource: "Supplemented" },
   labels: ["CompanyWorkArea", "ImportContext", "SourceSupplemented"],
   entity: "CompanyWorkArea",
-  contexts: { entity: "ImportRun", property: "contexts", type: "json" },
+  // ImportContext lives in the glossary and labels; its list `contexts` on ImportRun comes with its column in NT-D, so
+  // the measure asks that the definition names the three scopes and that ImportRun has no `contexts` yet.
+  contexts: { term: "ImportContext", scopes: ["cả tệp", "một trang", "một cột"], entity: "ImportRun", property: "contexts" },
 };
 
 /** The nine source properties of Listing that take Supplemented (AC-1). */
