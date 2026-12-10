@@ -1,5 +1,5 @@
 # Chỗ chuyển sang hàng quet-lai-lop-bai-do-tren-main (lối 1 sau lượt 3). Máy sinh, không sửa tay: rang/chuyen.mjs --write.
-# Lệnh quét trên cây của nhánh, gốc c0c2f394d9502d27ac1b868dc776f3a304b0e167 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
+# Lệnh quét trên cây của nhánh, gốc 52d2603b27ad42872bcc4b81e8742e0ea23e98b6 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
 # (mỗi lớp theo hồ sơ, phép, tệp và chữ của dòng, đếm từng bản). Mỗi dòng một chỗ quét thấy; mọi dòng có cả trên main ở gốc ấy (E3).
 lop	ho_so	phep	tep	dong
 C1	autonomy-change-skill	E2	_acceptance/autonomy-change-skill/rang/matrix.mjs	52
@@ -71,6 +71,12 @@ C1	autonomy-proof-gate	E7	_acceptance/autonomy-proof-gate/rang/two-way.mjs	109
 C1	autonomy-proof-gate	E7	_acceptance/autonomy-proof-gate/rang/two-way.mjs	111
 C1	autonomy-proof-gate	E7	_acceptance/autonomy-proof-gate/rang/lib.mjs	59
 C1	autonomy-proof-gate	E7	_acceptance/autonomy-proof-gate/rang/lib.mjs	60
+C1	axe-cho-dung-yen	E1	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
+C1	axe-cho-dung-yen	E1b	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
+C1	axe-cho-dung-yen	E2	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
+C1	axe-cho-dung-yen	E3	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
+C1	axe-cho-dung-yen	E4	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
+C1	axe-cho-dung-yen	E5	_acceptance/axe-cho-dung-yen/rang/chay.sh	35
 C1	bo-thu-dang-nhap-duoi-tran	E2	_acceptance/bo-thu-dang-nhap-duoi-tran/rang/khong-noi.mjs	55
 C1	bo-thu-dang-nhap-duoi-tran	E6	_acceptance/bo-thu-dang-nhap-duoi-tran/rang/khong-noi.mjs	55
 C1	bo-thu-dang-nhap-duoi-tran	E7	_acceptance/bo-thu-dang-nhap-duoi-tran/rang/khong-noi.mjs	55
@@ -83,6 +89,15 @@ C1	clear-lint-warnings	E6	_acceptance/clear-lint-warnings/rang/probes-untouched.
 C1	clear-lint-warnings	E6	_acceptance/clear-lint-warnings/rang/probes-untouched.mjs	21
 C1	clear-lint-warnings	E6	_acceptance/clear-lint-warnings/rang/probes-untouched.mjs	27
 C1	clear-lint-warnings	E6	_acceptance/clear-lint-warnings/rang/probes-untouched.mjs	28
+C1	cot-thu-hai-chi-noi-chon	E1	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E2	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E3	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E4	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E5	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E6	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E7	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E8	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
+C1	cot-thu-hai-chi-noi-chon	E9	_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	73
 C1	declare-design-assembly-plugin	E2	_acceptance/declare-design-assembly-plugin/rang/do.mjs	70
 C1	declare-design-assembly-plugin	E2	_acceptance/declare-design-assembly-plugin/rang/do.mjs	156
 C1	declare-design-assembly-plugin	E2	_acceptance/declare-design-assembly-plugin/rang/two-way.mjs	24
@@ -405,6 +420,67 @@ C1	nang-kit-3-6-0	E10	_acceptance/nang-kit-3-6-0/rang/signed-cards.mjs	54
 C1	nang-kit-3-6-0	E12	_acceptance/nang-kit-3-6-0/rang/kit.mjs	106
 C2	nang-kit-3-6-0	E13	_acceptance/nang-kit-3-6-0/rang/key-reads.mjs	36
 C1	nang-kit-3-6-0	E13	_acceptance/nang-kit-3-6-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E1	_acceptance/nang-kit-3-7-0/rang/settings.mjs	33
+C1	nang-kit-3-7-0	E1	_acceptance/nang-kit-3-7-0/rang/settings.mjs	47
+C1	nang-kit-3-7-0	E1	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E2	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/ci-line.mjs	47
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/ci-line.mjs	53
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	121
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	127
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	135
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	159
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	165
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	174
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	343
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	379
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	380
+C1	nang-kit-3-7-0	E3	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	402
+C1	nang-kit-3-7-0	E4	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C2	nang-kit-3-7-0	E5	_acceptance/nang-kit-3-7-0/rang/kit-diff.mjs	162
+C1	nang-kit-3-7-0	E5	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E6	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	83
+C1	nang-kit-3-7-0	E6	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	103
+C1	nang-kit-3-7-0	E6	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	104
+C1	nang-kit-3-7-0	E6	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E7	_acceptance/nang-kit-3-7-0/rang/signed-cards.mjs	40
+C1	nang-kit-3-7-0	E7	_acceptance/nang-kit-3-7-0/rang/signed-cards.mjs	54
+C1	nang-kit-3-7-0	E7	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E8	_acceptance/nang-kit-3-7-0/rang/gate-branch.mjs	23
+C1	nang-kit-3-7-0	E8	_acceptance/nang-kit-3-7-0/rang/gate-branch.mjs	27
+C1	nang-kit-3-7-0	E8	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	121
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	127
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	135
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	159
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	165
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	174
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	343
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	379
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	380
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/two-way.mjs	402
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/ci-line.mjs	47
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/ci-line.mjs	53
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/dot-and-scope.mjs	111
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/gate-branch.mjs	23
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/gate-branch.mjs	27
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	83
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	103
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/gate-control.mjs	104
+C2	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/key-reads.mjs	51
+C2	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/kit-diff.mjs	162
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/settings.mjs	33
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/settings.mjs	47
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/signed-cards.mjs	40
+C1	nang-kit-3-7-0	E10	_acceptance/nang-kit-3-7-0/rang/signed-cards.mjs	54
+C1	nang-kit-3-7-0	E12	_acceptance/nang-kit-3-7-0/rang/dot-and-scope.mjs	111
+C1	nang-kit-3-7-0	E12	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C2	nang-kit-3-7-0	E13	_acceptance/nang-kit-3-7-0/rang/key-reads.mjs	51
+C1	nang-kit-3-7-0	E13	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nang-kit-3-7-0	E14	_acceptance/nang-kit-3-7-0/rang/dot-and-scope.mjs	111
+C1	nang-kit-3-7-0	E14	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	23
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	27
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	32
@@ -552,6 +628,11 @@ C1	sp-3-viet-lai	E9	_acceptance/sp-3-viet-lai/rang/two-way.mjs	16
 C1	sp-3-viet-lai	E9	_acceptance/sp-3-viet-lai/rang/two-way.mjs	115
 C1	sp-3-viet-lai	E9	_acceptance/sp-3-viet-lai/rang/commit-rieng.mjs	11
 C1	sp-3-viet-lai	E9	_acceptance/sp-3-viet-lai/rang/pham-vi.mjs	9
+C1	sua-sau-gop-19a	E4	_acceptance/sua-sau-gop-19a/rang/ci-o-db.mjs	26
+C1	sua-sau-gop-19a	E4	_acceptance/sua-sau-gop-19a/rang/ci-o-db.mjs	56
+C1	sua-sau-gop-19a	E4	_acceptance/sua-sau-gop-19a/rang/ci-o-db.mjs	70
+C1	sua-sau-gop-19a	E4	_acceptance/sua-sau-gop-19a/rang/ci-o-db.mjs	71
+C1	sua-sau-gop-19a	E7	_acceptance/sua-sau-gop-19a/rang/diff-bai.mjs	27
 C1	upgrade-design-assembly-0-109-0	E2	_acceptance/upgrade-design-assembly-0-109-0/rang/lib.mjs	165
 C1	upgrade-design-assembly-0-109-0	E2	_acceptance/upgrade-design-assembly-0-109-0/rang/lib.mjs	176
 C1	upgrade-design-assembly-0-109-0	E2	_acceptance/upgrade-design-assembly-0-109-0/rang/lib.mjs	191
@@ -861,6 +942,7 @@ C5	chuan-hoa-he-design-2		_acceptance/chuan-hoa-he-design-2/rang/chay.sh	8
 C5	chuan-hoa-he-design-2		_acceptance/chuan-hoa-he-design-2/rang/chay.sh	9
 C5	chuan-hoa-he-design-3		_acceptance/chuan-hoa-he-design-3/rang/chay.sh	8
 C5	chuan-hoa-he-design-3		_acceptance/chuan-hoa-he-design-3/rang/chay.sh	9
+C5	cot-thu-hai-chi-noi-chon		_acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh	29
 C5	cua-ghi-theo-cot		_acceptance/cua-ghi-theo-cot/rang/chay.sh	7
 C5	dang-nhap-bao-thieu-ma-lan-sau		_acceptance/dang-nhap-bao-thieu-ma-lan-sau/rang/chay.sh	10
 C5	gui-link		_acceptance/gui-link/rang/chay.sh	14
@@ -876,6 +958,9 @@ C5	mot-cho-cai-dat		_acceptance/mot-cho-cai-dat/rang/chay.sh	7
 C5	nhap-tep-khi-may-chu-loi		_acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh	10
 C5	nhap-tep-qua-nhieu-dong		_acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh	10
 C5	so-chu-nha		_acceptance/so-chu-nha/rang/chay.sh	9
+C5	sua-sau-gop-19a		_acceptance/sua-sau-gop-19a/rang/chay.sh	11
+C5	sua-sau-gop-19a		_acceptance/sua-sau-gop-19a/rang/chay.sh	12
+C5	sua-sau-gop-19a		_acceptance/sua-sau-gop-19a/rang/chay.sh	13
 C5	them-can-tren-luoi		_acceptance/them-can-tren-luoi/rang/chay.sh	14
 C5	them-can		_acceptance/them-can/rang/chay.sh	15
 C5	tin-rao-giu-gia-tri-rieng		_acceptance/tin-rao-giu-gia-tri-rieng/rang/chay.sh	9
