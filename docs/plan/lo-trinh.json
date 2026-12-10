@@ -1975,16 +1975,42 @@
         "16"
       ],
       "slug": "chep-cho-khach",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ngăn «Gửi cho khách» thay «Tạo link» và «Chép link» bằng «Chép cho khách»; chữ chép ra dựng từ luật ẩn, chỉ có phần công khai (loại hình, phòng ngủ, toà, dự án, diện tích, hướng, nội thất, tầng chỉ ghi cao hay thấp, giá), và có bài kiểm đỏ khi một trường nội bộ lọt ra; ô link ẩn đi và không link mới nào được tạo; bảng lần gửi và migration 029 giữ nguyên",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ngăn «Gửi cho khách» thay «Tạo link» và «Chép link» bằng «Chép cho khách»; chữ chép ra dựng từ luật ẩn, chỉ có phần công khai (loại hình, phòng ngủ, toà, dự án, diện tích, hướng, nội thất, tầng chỉ ghi cao hay thấp, giá), và có bài kiểm đỏ khi một trường nội bộ lọt ra; ô link ẩn đi và không link mới nào được tạo; bảng lần gửi và migration 029 giữ nguyên; hàng này cũng đổi ô «gỡ» trong vòng đời của link chia sẻ (đang trỏ hàng 18) theo lời chốt ở Cổng Phạm vi về số phận các link đã gửi, rồi xoá hàng 18 khỏi lộ trình",
       "nhom": "phat-khach",
       "dot": "mvp-dot-1",
       "phu": [
         "K2"
       ],
       "vung": [
-        "src/modules/sharing/**"
+        "src/modules/sharing/**",
+        "ontology/entities/ShareLink.yaml",
+        "tests/vong-doi-thao-tac.test.ts",
+        "docs/plan/lo-trinh.json"
       ],
       "ghi_chu": "Dáng của «Chép cho khách» chốt bằng hình ở Cổng Phạm vi. Chép kèm ảnh trên máy tính bị giới hạn; đường gửi ảnh trên máy tính là hàng ZL-8. Lời của SP-4 («trang khách» thành «ra ngoài sàn») chờ chủ kho, chỉ chủ kho sửa tệp ấy. Ẩn «Đã gửi» khỏi trình đơn tới khi có ZL-8 là một khuyến nghị nằm trong gói, chưa được chốt riêng"
+    },
+    {
+      "ma": "18",
+      "cau_giao": "Đầu khách thấy link đã gửi với lượt mở thật và lưu khách để gửi tiếp; tắt được link đã gửi",
+      "vai": "Đầu khách",
+      "tieu_chi": 9,
+      "vi_sao": "Nối màn Đã gửi với dữ liệu thật. Cổng Phạm vi của hàng 1t ngày 2026-11-15, bảng vòng đời đã duyệt: tắt link trỏ về hàng này",
+      "hang": "T3",
+      "dung_tren": [
+        "6",
+        "16a",
+        "13a"
+      ],
+      "slug": "da-gui-va-luu-khach",
+      "bat_khi": "Link đã gửi tắt được trên màn Đã gửi («tắt link»); link đã tắt thì người nhận mở không còn xem được",
+      "nhom": "phat-khach",
+      "dot": "mvp-dot-1",
+      "phu": [],
+      "vung": [
+        "src/modules/sharing/**",
+        "src/modules/contacts/**"
+      ],
+      "ghi_chu": "ĐÃ BỎ theo quyết định 0078 (chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»). Không mở vòng cho hàng này. Hàng còn nằm trong lộ trình chỉ vì ô «gỡ» trong vòng đời của link chia sẻ (ontology/entities/ShareLink.yaml) còn trỏ tới nó, và đổi ô ấy phải đi qua cổng của một hàng: hàng 16a đổi ô theo lời chốt ở Cổng Phạm vi của nó rồi xoá hàng này. Lượt mở và tắt link bỏ; lưu khách và Đã gửi giao cùng hàng ZL-8 (mã K5, K6 ở mục chờ H15). Ghi chú cũ: Bề mặt Liên hệ: khách lưu ở hàng này là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a, nên đứng sau 13a; nút của hàng này ở màn Đã gửi (khuôn Lưới)"
     },
     {
       "ma": "18a",

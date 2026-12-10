@@ -52,7 +52,8 @@ hai lựa chọn, chủ kho chốt: «Chốt, nội bộ để chờ».
 
 ## Consequences
 
-- Hàng 17 và 18 rời lộ trình. Thêm hàng 16a «Chép cho khách». Hàng ZL-8 không còn gửi link, và nhận việc lưu khách cùng
+- Hàng 17 rời lộ trình. Hàng 18 đã bỏ; nó còn giữ chỗ trong lộ trình tới khi hàng 16a đổi ô «gỡ» trong vòng đời của link chia sẻ
+  qua cổng của mình rồi xoá nó. Thêm hàng 16a «Chép cho khách». Hàng ZL-8 không còn gửi link, và nhận việc lưu khách cùng
   màn Đã gửi đọc dữ liệu thật; lượt mở và tắt link bỏ hẳn. Chi tiết ở `docs/plan/lo-trinh.json` và mục «Sửa đổi» của
   `docs/plan/pham-vi-mvp-dot-1.md`.
 - Bảng lần gửi và `db/migrations/029_lan_gui.sql` giữ nguyên. Từ hàng 16a, ô link ẩn đi và không link mới nào được tạo.
