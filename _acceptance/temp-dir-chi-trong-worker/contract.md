@@ -5,7 +5,7 @@ slug: temp-dir-chi-trong-worker
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 veto_state: mo
 veto_opened_at: 2026-12-10
 approved_by:
@@ -58,3 +58,7 @@ Bỏ quét bằng morphological-scan (sổ `descope` «bỏ coverage-scan»): kh
 - Spec Playwright và `tests/db/helpers.ts`: không sửa.
 
 ## Notes
+
+- Ngoài-1 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Mỗi lần chấm lại, máy chấm giữ lại thêm một thư mục tạm rỗng không ai dọn. Người dùng sản phẩm không bị ảnh hưởng, chỉ máy chấm tích rác chậm theo số lần chấm. — `_acceptance/temp-dir-chi-trong-worker/rang/cham.mjs`
+- Ngoài-2 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Bộ chấm có thể báo bản sao hỏng đã đỏ đúng lý do trong khi nó đỏ vì một lỗi khác. Người dùng sản phẩm không thấy gì, nhưng kết luận chấm ở nửa này kém chắc hơn lời hứa. — `_acceptance/temp-dir-chi-trong-worker/rang/cham.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-10, đề xuất S4 known-limits): Bài kiểm về tiến trình con có thể cho là bản hỏng đã đỏ đúng lý do dù nó đỏ vì lỗi khác gần đó. Người dùng sản phẩm không thấy ảnh hưởng nào. — `tests/temp-dir-ngoai-vitest.test.ts`
