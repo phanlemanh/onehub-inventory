@@ -64,3 +64,7 @@ coverage-scan» trong `decisions.jsonl`.
 ## Notes
 
 - Đường đo: hàng không đi từ Cổng Đáng (không `opportunity.md`) — không bảng ngưỡng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-2: Phép kiểm diff của bài chưa chặn mọi kiểu sửa lạ trong bài Cài đặt; bản này đúng như đã duyệt.
+  - Ngoài-3: Phép kiểm chỉ đếm số khẳng định chứ không đối chiếu từng khẳng định, nên đổi một lấy một có thể lọt.
+  - Ngoài-4: Phép kiểm chỉ dò vài kiểu đổi quen ở bài quyền, chưa có danh sách trắng viết trước.

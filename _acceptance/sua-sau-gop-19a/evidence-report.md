@@ -113,7 +113,7 @@ human_signoff:
   required_evidence:
     - Văn bản AC-5 trong `_acceptance/sua-sau-gop-19a/contract.md`, để xem điều kiện thứ tự yêu cầu đích danh hàng `bang-quyen-toan-san-360` hay chỉ cần nêu bản sửa lỗi chép vai.
     - Nếu hợp đồng đòi đích danh hàng: trang `wiki/incidents/2026-12-09-ba-no-sau-gop-19a.md` phải ghi rõ «032 không lên bản chính thức trước hàng bang-quyen-toan-san-360», không dùng chữ «ví dụ». Có câu đó thì verdict đổi thành PASS.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-10 — Đạt
 
 ## Known limits
 
