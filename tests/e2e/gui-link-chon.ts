@@ -42,6 +42,32 @@ export const tickOf = (page: Page, code: string) =>
   page
     .getByRole("checkbox", { name: SEND_COPY.pickLabel(code, UNIT), exact: true })
     .filter({ visible: true });
+/**
+ * Ticks a unit's box after bringing its row back into the grid's view when it is no longer drawn. The grid draws only
+ * the rows near its view, so reaching a lower row first scrolls an upper one off the page; row IA-3 made the grid one
+ * strip shorter, and at 1440 the upper row of «tao link» was scrolled out. The scroll box steps down from the top,
+ * half a view at a time, until the row is drawn; a box already drawn is ticked as it is.
+ */
+export async function tickShown(page: Page, code: string): Promise<void> {
+  const box = tickOf(page, code);
+  if ((await box.count()) === 0) {
+    const viewport = page
+      .getByRole("grid")
+      .first()
+      .locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]");
+    for (let step = 0; (await box.count()) === 0; step += 1) {
+      const moved = await viewport.evaluate(async (el, step) => {
+        const top = step === 0 ? 0 : el.scrollTop + Math.max(1, Math.floor(el.clientHeight / 2));
+        if (step > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight) return false;
+        el.scrollTop = top;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return true;
+      }, step);
+      if (!moved) break;
+    }
+  }
+  await box.click();
+}
 /** The codes of the units whose tick boxes are on the page, in the order shown. */
 export async function shownCodes(page: Page): Promise<string[]> {
   const names = await page

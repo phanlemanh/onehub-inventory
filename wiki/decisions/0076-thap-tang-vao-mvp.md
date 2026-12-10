@@ -18,7 +18,7 @@ sources:
 
 ## Status
 
-Bản nháp, chờ người quyết. Người quyết: ___ · Ngày: ___
+Accepted, 2026-12-09. Chủ kho ký ở phiên giám sát đợt studio, nguyên văn: «ký quyết định 0076». Người quyết: Phan Le Manh · Ngày: 2026-12-09
 
 Trang này thay phần «MVP vẫn chỉ làm căn hộ […] thấp tầng chờ điều kiện mở của mục H6» trong Consequences của 0020. Trang
 0020 giữ nguyên; các phần khác của nó vẫn đứng.

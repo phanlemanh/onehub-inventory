@@ -1,8 +1,8 @@
 "use client";
 
-import { BookmarkIcon } from "lucide-react";
+import { BookmarkIcon, CopyPlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
 import { useInPhoneToolbar } from "@/components/candidate/phone-list";
@@ -15,6 +15,19 @@ import { SAVED_VIEWS_BASE_PATH, type SavedView } from "../saved-view";
 import { JSON_HEADERS, readOutcome, savedViewHref, storedView } from "./saved-view-api";
 import type { SavedViewCopy } from "./saved-view-copy";
 import { ViewNameDialog } from "./view-name-dialog";
+import { TOOLBAR_LABEL } from "./views-button";
+
+/**
+ * In the phone toolbar a view button shows its icon alone on the toolbar's 44 px square, sized by this wrapper as the
+ * toolbar's own icon buttons are (row IA-3, G-0812-28); elsewhere the button stands as it is.
+ */
+export function PhoneSquare({ children }: { children: ReactNode }) {
+  return useInPhoneToolbar() ? (
+    <span className="flex [&>button]:size-11">{children}</span>
+  ) : (
+    <>{children}</>
+  );
+}
 
 /** Names the grid's arrangement and saves it as a new view, then opens it (behind saveView). */
 function SaveViewDialog({
@@ -30,56 +43,67 @@ function SaveViewDialog({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc» (AC-11).
+  // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc» (AC-11); there it
+  // shows its icon alone, named by its label, so the cards' toolbar fits 360 (row IA-3, supervisor G-0812-28).
   const inToolbar = useInPhoneToolbar();
+  const words = asNew ? copy.labels.saveAsNew : copy.labels.add;
   return (
-    <ViewNameDialog
-      open={open}
-      onOpenChange={setOpen}
-      copy={copy}
-      trigger={{
-        render: (
-          <Button
-            variant={inToolbar ? "ghost" : "outline"}
-            size={inToolbar ? "lg" : "sm"}
-            data-slot={asNew ? "save-view-as-new" : "save-view"}
-            title={asNew ? undefined : copy.labels.add}
-          />
-        ),
-        label: asNew ? (
-          copy.labels.saveAsNew
-        ) : (
-          <>
-            <BookmarkIcon aria-hidden="true" />
-            {/* Icon only while the record is open beside the grid, floating or pinned (BH session 2026-11-27, Hỏi-7). */}
-            <span className="in-data-record-beside:sr-only">{copy.labels.add}</span>
-          </>
-        ),
-      }}
-      title={asNew ? copy.labels.saveAsNew : copy.labels.add}
-      // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
-      {...(asNew ? {} : { submitLabel: copy.labels.save })}
-      description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
-      taken={taken}
-      send={(name) =>
-        readOutcome(
-          fetch(SAVED_VIEWS_BASE_PATH, {
-            method: "POST",
-            headers: JSON_HEADERS,
-            body: JSON.stringify({
-              screen: "inventory",
-              name,
-              view: storedView(view ?? EMPTY_VIEW),
+    <PhoneSquare>
+      <ViewNameDialog
+        open={open}
+        onOpenChange={setOpen}
+        copy={copy}
+        trigger={{
+          render: (
+            <Button
+              variant={inToolbar ? "ghost" : "outline"}
+              size={inToolbar ? "icon-lg" : "sm"}
+              data-slot={asNew ? "save-view-as-new" : "save-view"}
+              aria-label={inToolbar ? words : undefined}
+              title={asNew && !inToolbar ? undefined : words}
+            />
+          ),
+          label: inToolbar ? (
+            asNew ? (
+              <CopyPlusIcon aria-hidden="true" />
+            ) : (
+              <BookmarkIcon aria-hidden="true" />
+            )
+          ) : asNew ? (
+            copy.labels.saveAsNew
+          ) : (
+            <>
+              <BookmarkIcon aria-hidden="true" />
+              {/* Icon only while the record is open beside the grid (Hỏi-7) or the toolbar is narrow (round 5 of IA-3). */}
+              <span className={TOOLBAR_LABEL}>{copy.labels.add}</span>
+            </>
+          ),
+        }}
+        title={asNew ? copy.labels.saveAsNew : copy.labels.add}
+        // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
+        {...(asNew ? {} : { submitLabel: copy.labels.save })}
+        description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
+        taken={taken}
+        send={(name) =>
+          readOutcome(
+            fetch(SAVED_VIEWS_BASE_PATH, {
+              method: "POST",
+              headers: JSON_HEADERS,
+              body: JSON.stringify({
+                screen: "inventory",
+                name,
+                view: storedView(view ?? EMPTY_VIEW),
+              }),
             }),
-          }),
-        )
-      }
-      onDone={({ view: saved }) => {
-        notifyResult({ message: copy.saved(saved.name) });
-        router.push(savedViewHref(saved.id));
-        router.refresh();
-      }}
-    />
+          )
+        }
+        onDone={({ view: saved }) => {
+          notifyResult({ message: copy.saved(saved.name) });
+          router.push(savedViewHref(saved.id));
+          router.refresh();
+        }}
+      />
+    </PhoneSquare>
   );
 }
 
@@ -97,32 +121,38 @@ function SaveChangesButton({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const inToolbar = useInPhoneToolbar();
+  const words = busy ? copy.busy : problem ? FRAME_COPY.retry : copy.labels.saveChanges;
   return (
     <>
-      <Button
-        size={inToolbar ? "lg" : "sm"}
-        data-slot="save-view-changes"
-        disabled={busy || !view}
-        onClick={async () => {
-          if (!view) return;
-          setBusy(true);
-          const outcome = await readOutcome(
-            fetch(`${SAVED_VIEWS_BASE_PATH}/${encodeURIComponent(open.id)}`, {
-              method: "PATCH",
-              headers: JSON_HEADERS,
-              body: JSON.stringify({ view: storedView(view) }),
-            }),
-          );
-          setBusy(false);
-          if (outcome.ok) {
-            setProblem(null);
-            notifyResult({ message: copy.changesSaved(open.name) });
-            router.refresh();
-          } else setProblem(outcome.error === "refused" ? FRAME_COPY.refusedAction : copy.failed);
-        }}
-      >
-        {busy ? copy.busy : problem ? FRAME_COPY.retry : copy.labels.saveChanges}
-      </Button>
+      <PhoneSquare>
+        <Button
+          size={inToolbar ? "icon-lg" : "sm"}
+          data-slot="save-view-changes"
+          // On a phone the icon alone, still the primary button, named by its words (G-0812-28).
+          aria-label={inToolbar ? words : undefined}
+          title={inToolbar ? words : undefined}
+          disabled={busy || !view}
+          onClick={async () => {
+            if (!view) return;
+            setBusy(true);
+            const outcome = await readOutcome(
+              fetch(`${SAVED_VIEWS_BASE_PATH}/${encodeURIComponent(open.id)}`, {
+                method: "PATCH",
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ view: storedView(view) }),
+              }),
+            );
+            setBusy(false);
+            if (outcome.ok) {
+              setProblem(null);
+              notifyResult({ message: copy.changesSaved(open.name) });
+              router.refresh();
+            } else setProblem(outcome.error === "refused" ? FRAME_COPY.refusedAction : copy.failed);
+          }}
+        >
+          {inToolbar ? <SaveIcon aria-hidden="true" /> : words}
+        </Button>
+      </PhoneSquare>
       {problem ? (
         <span role="alert" data-slot="save-view-error" className="text-sm text-destructive">
           {problem}

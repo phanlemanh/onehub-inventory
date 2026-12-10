@@ -219,8 +219,10 @@ const REGION_HEIGHTS = {
   // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
   // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
   // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
-  "--region-height": "calc(100dvh - 17.625rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 10rem - var(--strip-height, 0px))",
+  // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
+  // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
+  "--region-height": "calc(100dvh - 15.375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 7.75rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -654,6 +656,42 @@ function RecordCodeLink({
   );
 }
 
+/** How long a row just brought into view is kept there while the region settles its height (round 5 of IA-3). */
+const HOLD_IN_VIEW_MS = 1000;
+/** A person moving the grid themselves: any of these ends the hold, so the grid is never scrolled against them. */
+const OWN_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/** The hold running in each region, so bringing another row into view ends the one before. */
+const holdsInView = new WeakMap<HTMLElement, () => void>();
+
+/**
+ * Keeps a row just brought into view there while the region settles: the toolbar and the strips above the grid are
+ * measured a frame after the page mounts, and the viewport shrinks under a row that sat at its bottom edge. When the
+ * viewport shrinks within a second, the row is brought back; a viewport that keeps its height or grows is left alone,
+ * and a wheel, touch, press or key of the person's own ends the hold.
+ */
+function holdRowInView(box: HTMLElement, cellOf: () => HTMLElement | null): void {
+  holdsInView.get(box)?.();
+  const viewport = box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+  if (!viewport || typeof ResizeObserver === "undefined") return;
+  let height = viewport.clientHeight;
+  const observer = new ResizeObserver(() => {
+    const now = viewport.clientHeight;
+    const shrank = now < height;
+    height = now;
+    if (shrank) cellOf()?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  });
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const move of OWN_MOVES) box.removeEventListener(move, stop, true);
+    if (holdsInView.get(box) === stop) holdsInView.delete(box);
+  };
+  const timer = setTimeout(stop, HOLD_IN_VIEW_MS);
+  for (const move of OWN_MOVES) box.addEventListener(move, stop, true);
+  observer.observe(viewport);
+  holdsInView.set(box, stop);
+}
+
 /**
  * Brings a row into the grid's view: its cell when the row is drawn, else the scroll box moves to where the row sits
  * (the body draws only the rows in view) and the cell is brought in once drawn.
@@ -663,7 +701,7 @@ function RecordCodeLink({
  * box and puts it back at the top, over a scroll made before. So until the cell is drawn, each frame measures again and
  * puts the box back where the row sits when it is not there, for a second at most.
  */
-function scrollRowIntoView(
+export function scrollRowIntoView(
   box: HTMLElement | null,
   rowId: string,
   columnId: string,
@@ -678,6 +716,7 @@ function scrollRowIntoView(
   if (now) {
     // A test document without layout has no scrolling to do.
     now.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    holdRowInView(box, cellOf);
     return;
   }
   let tries = 60;
@@ -685,6 +724,7 @@ function scrollRowIntoView(
     const cell = cellOf();
     if (cell) {
       cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      holdRowInView(box, cellOf);
       return;
     }
     const index = indexOf();
@@ -806,6 +846,7 @@ export function DataRegion({
   emptyAction,
   action,
   headAction,
+  lead,
   rowActions,
   record,
   editable = false,
@@ -838,6 +879,12 @@ export function DataRegion({
    * so the region shows the same button in its toolbar there — one button, two places by mode (ruling V-1211-6).
    */
   headAction?: ReactNode;
+  /**
+   * A row drawn above the toolbar, such as the inventory's status chips (row IA-3, AC-2); on a phone, above the cards.
+   * Its height is taken off the grid's viewport with the «Đang lọc» strip's (`--strip-height`). Without it the region
+   * draws and measures as before.
+   */
+  lead?: ReactNode;
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /** Rows open in the record panel. */
@@ -1832,18 +1879,30 @@ export function DataRegion({
   const regionRef = useRef<HTMLElement>(null);
   // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
   // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
+  // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
+  // and gap, and a region with the strip alone measures exactly as before.
+  const measuredBoxes = useRef(new Set<HTMLElement>());
   const stripBoxRef = useCallback((box: HTMLDivElement | null) => {
     if (!box || typeof ResizeObserver === "undefined") return;
     const region = box.closest<HTMLElement>('[data-slot="data-region"]');
-    const observer = new ResizeObserver(() => {
-      const height = box.getBoundingClientRect().height;
-      const gap = parseFloat(getComputedStyle(box.parentElement ?? box).rowGap) || 0;
-      region?.style.setProperty("--strip-height", `${height > 0 ? height + gap : 0}px`);
-    });
+    const boxes = measuredBoxes.current;
+    boxes.add(box);
+    const measure = () => {
+      let total = 0;
+      for (const each of boxes) {
+        const height = each.getBoundingClientRect().height;
+        const gap = parseFloat(getComputedStyle(each.parentElement ?? each).rowGap) || 0;
+        total += height > 0 ? height + gap : 0;
+      }
+      region?.style.setProperty("--strip-height", `${total}px`);
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(box);
     return () => {
       observer.disconnect();
-      region?.style.removeProperty("--strip-height");
+      boxes.delete(box);
+      if (boxes.size === 0) region?.style.removeProperty("--strip-height");
+      else measure();
     };
   }, []);
   // Below 1024 the grid's viewport starts where the grid's top sits on screen (row luoi-cao-het-man-dien-thoai): read
@@ -2018,6 +2077,11 @@ export function DataRegion({
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
+      {lead ? (
+        <div data-slot="region-lead" className="min-w-0 px-4 pb-2">
+          {lead}
+        </div>
+      ) : null}
       <PhoneList
         list={list as RegionPhoneList<TableRow>}
         data={data}
@@ -2185,7 +2249,19 @@ export function DataRegion({
             })()
           : null}
         <div className="flex flex-col gap-2 p-3 empty:hidden">
-          {toolbar(sheetTools)}
+          {lead ? (
+            <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
+              {lead}
+            </div>
+          ) : null}
+          {/* A named container: a toolbar button may drop its words when the box is narrow (round 5 of IA-3). */}
+          <div
+            ref={stripBoxRef}
+            data-slot="toolbar-box"
+            className="@container/toolbar empty:hidden"
+          >
+            {toolbar(sheetTools)}
+          </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
           </div>

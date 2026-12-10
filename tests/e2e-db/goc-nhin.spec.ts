@@ -1,5 +1,6 @@
 // Row 2c (luu-goc-nhin-cot-hai), evals E2, E5, E6, E7 on this lane's Postgres: a person arranges the inventory, saves
-// the arrangement as a view in the App Shell's second column and opens it again.
+// the arrangement as a view and opens it again. Since row IA-3 (cot-thu-hai-chi-noi-chon, E5) the views live in the
+// «Góc nhìn» button of the inventory's toolbar, not in the App Shell's second column; every case runs there.
 //   saved view round trip — two filters, a sort, groups and two hidden columns; saved, then opened three ways
 //     (the entry, a reload, a new browser session of the same person): rows, order, groups, columns equal, and the region
 //     has no search box (row 2e); the requests sent and the stored row carry exactly the four things of a view
@@ -8,8 +9,8 @@
 //   save changes · save as new · reselect discards changes — E5, with its two breaks.
 //   rename — E6, with its break.
 //   remove — E7: the last item, a line before it, red; the confirmation starts on «Thôi»; Esc sends nothing.
-//   phone sheet — 360: the view is in the sheet's second column on first paint and opens the same rows.
-//   axe — E16: the inventory with a view in the second column and its «…» open, and with the remove confirmation open,
+//   phone toolbar — 360: the view is in the «Góc nhìn» list of the cards' toolbar and opens the same rows.
+//   axe — E16: the inventory with the «Góc nhìn» list and a view's «…» open, and with the remove confirmation open,
 //     light and dark: no serious violation. Break: the «…» without its name → axe reports «button-name».
 import { existsSync, readFileSync } from "node:fs";
 
@@ -25,9 +26,10 @@ import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { seedSampleInventory } from "../db/can-mau";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
+import { VIEW_NAME_ON_BUTTON_MAX } from "../../src/modules/listings/ui/views-button-label";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
-import { chupAnh, suaTrang } from "../e2e/sua-trang";
+import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 
 // The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
 const SAVE = label("AddSavedView");
@@ -104,6 +106,35 @@ async function signIn(page: Page, email: string, next = "/") {
 
 const region = (page: Page) => page.locator('[data-slot="data-region"]');
 const secondColumn = (page: Page) => page.locator('[data-slot="app-shell-second-column"]');
+/** The «Góc nhìn» button of the region's toolbar (row IA-3), on a phone in the cards' toolbar. */
+const viewsButton = (page: Page) => page.locator('[data-slot="views-button"]:visible');
+const viewsList = (page: Page) => page.locator('[data-slot="views-list"]');
+
+/** The remove confirmation; the «Góc nhìn» list is a dialog too (it has a title), so the role alone names both. */
+const confirmDialog = (page: Page) =>
+  page
+    .getByRole("alertdialog")
+    .or(page.getByRole("dialog"))
+    .and(page.locator(':not([data-slot="views-list"])'));
+
+/** Opens the «Góc nhìn» list when it is not open yet, and returns it. */
+async function openViews(page: Page): Promise<Locator> {
+  if (!(await viewsList(page).isVisible())) await viewsButton(page).click();
+  await expect(viewsList(page)).toBeVisible();
+  return viewsList(page);
+}
+
+async function closeViews(page: Page): Promise<void> {
+  if (await viewsList(page).isVisible()) await page.keyboard.press("Escape");
+  await expect(viewsList(page)).toBeHidden();
+}
+
+/** How many «đã đổi» marks the list shows, read with the list open and closed again after. */
+async function changedMarks(page: Page): Promise<number> {
+  const n = await (await openViews(page)).locator('[data-slot="place-changed"]').count();
+  await closeViews(page);
+  return n;
+}
 
 /** Below 768 px the inventory shows listing cards, not a table (row 2b, _acceptance/bang-hang-the-dien-thoai). */
 const onPhone = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
@@ -219,21 +250,30 @@ function expectedUnits(): string[] {
 }
 
 async function saveAs(page: Page, name: string, button = SAVE) {
+  // «Lưu thành mới» starts on an address that already names a view: wait for a different one, not for any.
+  const before = new URL(page.url()).searchParams.get("view");
   await region(page).getByRole("button", { name: button }).click();
   const dialog = page.locator('[data-slot="view-name-dialog"]');
   await dialog.getByLabel("Tên").fill(name);
   await dialog.getByLabel("Tên").press("Enter");
   await expect(dialog).toBeHidden();
-  await page.waitForURL((u) => u.searchParams.has("view"));
-  // On a phone the second column rides in the closed sheet; the entry is checked where it shows.
-  if (await secondColumn(page).isVisible())
-    await expect(entry(page, name)).toHaveAttribute("aria-current", "true");
+  await page.waitForURL((u) => u.searchParams.has("view") && u.searchParams.get("view") !== before);
+  // The button names the open view, and its list lights it (row IA-3, Hỏi-1). The name comes from the server, so the
+  // button reading it means the page has the new list before the list is opened.
+  await expect(viewsButton(page)).toContainText(
+    `${label("SavedView")}: ${name.slice(0, VIEW_NAME_ON_BUTTON_MAX - 1)}`,
+  );
+  await openViews(page);
+  await expect(entry(page, name)).toHaveAttribute("aria-current", "true");
+  await closeViews(page);
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A view's entry; its accessible name may end with the «đã đổi» mark. */
+/** A view's line in the «Góc nhìn» list (open it first); its accessible name may end with the «đã đổi» mark. */
 const entry = (page: Page, name: string) =>
-  secondColumn(page).getByRole("link", { name: new RegExp(`^${escaped(name)}( đã đổi)?$`) });
+  viewsList(page).getByRole("link", { name: new RegExp(`^${escaped(name)}( đã đổi)?$`) });
+/** A view's «…» in the «Góc nhìn» list (open it first). */
+const viewMore = (page: Page, name: RegExp) => viewsList(page).getByRole("button", { name });
 
 async function storedViews(userId: string) {
   return (
@@ -303,6 +343,7 @@ test("saved view round trip", async ({ page, browser }, info) => {
   // (a) another entry, then the view's entry
   await secondColumn(page).getByRole("link", { name: ALL, exact: true }).click();
   await page.waitForURL((u) => !u.searchParams.has("view"));
+  await openViews(page);
   await entry(page, NAME).click();
   await page.waitForURL((u) => u.searchParams.has("view"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME);
@@ -341,13 +382,13 @@ test("save changes · save as new · reselect discards changes", async ({ page }
   await arrange(page);
   await saveAs(page, NAME);
   const saved = await snapshot(page);
-  const changedMark = entry(page, NAME).locator('[data-slot="place-changed"]');
 
   // Reselect discards changes.
   await fillStays(page, region(page).getByLabel("Lọc cột Phòng ngủ"), "2");
-  await expect(changedMark).toHaveCount(1);
+  await expect.poll(() => changedMarks(page)).toBe(1);
+  await openViews(page);
   await entry(page, NAME).click();
-  await expect(changedMark).toHaveCount(0);
+  await expect.poll(() => changedMarks(page)).toBe(0);
   checkReopened(await snapshot(page), saved);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME);
   // Break: had the grid kept its state on the same address, the rows would still be the filtered ones.
@@ -361,10 +402,10 @@ test("save changes · save as new · reselect discards changes", async ({ page }
 
   // Save changes.
   await fillStays(page, region(page).getByLabel("Lọc cột Phòng ngủ"), "2");
-  await expect(changedMark).toHaveCount(1);
+  await expect.poll(() => changedMarks(page)).toBe(1);
   const two = await snapshot(page);
   await region(page).getByRole("button", { name: SAVE_CHANGES }).click();
-  await expect(changedMark).toHaveCount(0);
+  await expect.poll(() => changedMarks(page)).toBe(0);
   await page.reload();
   checkReopened(await snapshot(page), two);
   const [row] = await storedViews(me.id);
@@ -383,9 +424,9 @@ test("save changes · save as new · reselect discards changes", async ({ page }
   // Save as new: the old view keeps its sort.
   await region(page).locator('thead th[data-col-id="Listing.listPrice"] button').first().click();
   await page.getByRole("menuitem", { name: "Tăng dần" }).click();
-  await expect(changedMark).toHaveCount(1);
+  await expect.poll(() => changedMarks(page)).toBe(1);
   await saveAs(page, "[MAU] Hai phòng ngủ", SAVE_AS_NEW);
-  await expect(secondColumn(page).locator('[data-slot="second-column-trailing"]')).toHaveCount(2);
+  await expect((await openViews(page)).locator('[data-slot="row-actions"]')).toHaveCount(2);
   await entry(page, NAME).click();
   await page.waitForURL((u) => u.searchParams.get("view") === row!.id);
   checkReopened(await snapshot(page), two);
@@ -405,17 +446,19 @@ test("rename", async ({ page }, info) => {
   await saveAs(page, NAME);
   const before = await snapshot(page);
   const [stored] = await storedViews(me.id);
-  await secondColumn(page)
-    .getByRole("button", { name: new RegExp(escaped(NAME)) })
-    .click();
+  await openViews(page);
+  await viewMore(page, new RegExp(escaped(NAME))).click();
   await page.getByRole("menuitem", { name: RENAME }).click();
   const dialog = page.locator('[data-slot="view-name-dialog"]');
   await dialog.getByLabel("Tên").fill("[MAU] Khu S1");
   await dialog.getByLabel("Tên").press("Enter");
   await expect(dialog).toBeHidden();
+  await openViews(page);
   await expect(entry(page, "[MAU] Khu S1")).toHaveAttribute("aria-current", "true");
+  await closeViews(page);
   checkReopened(await snapshot(page), before);
   await page.reload();
+  await openViews(page);
   await expect(entry(page, "[MAU] Khu S1")).toBeVisible();
   const [after] = await storedViews(me.id);
   expect(after!.name).toBe("[MAU] Khu S1");
@@ -429,13 +472,13 @@ test("rename", async ({ page }, info) => {
   // A long name (40 characters, the most a name may have) is cut with «…» on one line and shown whole on hover.
   const LONG = "[MAU] Toà S1.01 và S1.02 đang bán gấp ạ!";
   expect([...LONG]).toHaveLength(40);
-  await secondColumn(page)
-    .getByRole("button", { name: /Khu S1/ })
-    .click();
+  await openViews(page);
+  await viewMore(page, /Khu S1/).click();
   await page.getByRole("menuitem", { name: RENAME }).click();
   await dialog.getByLabel("Tên").fill(LONG);
   await dialog.getByLabel("Tên").press("Enter");
   await expect(dialog).toBeHidden();
+  await openViews(page);
   const long = entry(page, LONG);
   await expect(long).toHaveAttribute("title", LONG);
   const cut = await long.locator("span.truncate").evaluate((el) => ({
@@ -456,11 +499,12 @@ test("remove", async ({ page }, info) => {
   await arrange(page);
   await saveAs(page, NAME);
   const href = new URL(page.url()).pathname + new URL(page.url()).search;
-  const more = secondColumn(page).getByRole("button", {
-    name: new RegExp(escaped(NAME)),
-  });
+  const more = async () => {
+    await openViews(page);
+    await viewMore(page, new RegExp(escaped(NAME))).click();
+  };
 
-  await more.click();
+  await more();
   const items = page.getByRole("menuitem");
   await expect(items.last()).toHaveText(REMOVE);
   await expect(page.getByRole("menu").locator('[role="separator"]')).toHaveCount(1);
@@ -479,7 +523,7 @@ test("remove", async ({ page }, info) => {
     if (r.method() === "DELETE" && r.url().includes("/api/v1/saved-views/")) deletes += 1;
   });
   await items.last().click();
-  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  const confirm = confirmDialog(page);
   await expect(confirm).toBeVisible();
   const focusOnCancel = (text: string | null) => {
     if (text?.trim() !== FRAME_COPY.confirm.cancel) throw new Error("confirm focus not on cancel");
@@ -498,11 +542,13 @@ test("remove", async ({ page }, info) => {
   await expect(confirm).toBeHidden();
   expect(deletes).toBe(0);
 
-  await more.click();
+  await more();
   await page.getByRole("menuitem", { name: REMOVE }).click();
   await confirm.getByRole("button", { name: REMOVE }).click();
   await page.waitForURL((u) => u.pathname === "/inventory" && !u.searchParams.has("view"));
+  await expect((await openViews(page)).locator('[data-slot="views-empty"]')).toBeVisible();
   await expect(entry(page, NAME)).toHaveCount(0);
+  await closeViews(page);
   await expect(secondColumn(page).getByRole("link", { name: ALL, exact: true })).toHaveAttribute(
     "aria-current",
     "true",
@@ -522,18 +568,19 @@ test("remove", async ({ page }, info) => {
   await arrange(page);
   await saveAs(page, "[MAU] Hai");
   const here = page.url();
-  await secondColumn(page)
-    .getByRole("button", { name: /\[MAU\] Một/ })
-    .click();
+  await openViews(page);
+  await viewMore(page, /\[MAU\] Một/).click();
   await page.getByRole("menuitem", { name: REMOVE }).click();
   await confirm.getByRole("button", { name: REMOVE }).click();
+  await openViews(page);
+  await expect(entry(page, "[MAU] Hai")).toBeVisible();
   await expect(entry(page, "[MAU] Một")).toHaveCount(0);
   expect(page.url()).toBe(here);
 });
 
 // ---- E2, phone ---------------------------------------------------------------------------------------------------------
 
-test("phone sheet", { tag: "@cho" }, async ({ page }, info) => {
+test("phone toolbar", { tag: "@cho" }, async ({ page }, info) => {
   test.skip(info.project.name !== "360", "measured at 360");
   const me = await person(info, "dt");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -544,13 +591,89 @@ test("phone sheet", { tag: "@cho" }, async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/inventory");
   await settled(page);
+  // The second column, in the phone sheet, holds no view since row IA-3; the cards' toolbar has the button.
   await openSheet(page);
-  const link = page.getByRole("dialog").getByRole("link", { name: NAME, exact: true });
+  await expect(page.getByRole("dialog").getByRole("link", { name: NAME })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const link = (await openViews(page)).getByRole("link", { name: NAME, exact: true });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(viewsList(page)).toBeHidden();
   await page.waitForURL((u) => u.searchParams.has("view"));
   expect((await snapshot(page)).units).toEqual(wide.units);
+});
+
+// ---- the cards' toolbar fits a phone (row IA-3, G-0812-28 d) ---------------------------------------------------------
+// A long-named view open and changed, not saved: the cards' toolbar holds «Lọc», the grouping, «Góc nhìn» and the two
+// saves of row 2c, and still neither wraps nor pushes the page sideways at 360 and 414.
+
+const LONG_NAME = "[MAU] Toà S1.01 đang bán, giá giảm dần";
+
+type ToolbarFit = { sideways: number; height: number; right: number; width: number };
+
+async function toolbarFit(page: Page): Promise<ToolbarFit> {
+  return page.evaluate(() => {
+    const bar = [...document.querySelectorAll<HTMLElement>('[data-slot="phone-toolbar"]')].find(
+      (el) => el.getBoundingClientRect().width > 0,
+    )!;
+    const right = Math.max(
+      ...[...bar.querySelectorAll("button")].map((b) => b.getBoundingClientRect().right),
+    );
+    const scroller = document.scrollingElement!;
+    return {
+      sideways: scroller.scrollWidth - scroller.clientWidth,
+      height: bar.getBoundingClientRect().height,
+      right,
+      width: scroller.clientWidth,
+    };
+  });
+}
+
+function assertToolbarFits(fit: ToolbarFit): void {
+  if (fit.sideways > 0) throw new Error(`page scrolls ${fit.sideways}px sideways at ${fit.width}`);
+  if (fit.right > fit.width) throw new Error(`toolbar ends at ${fit.right}, past ${fit.width}`);
+  if (fit.height > 60) throw new Error(`toolbar wraps at ${fit.width}: ${fit.height}px`);
+}
+
+async function longViewChanged(page: Page, info: TestInfo): Promise<void> {
+  const me = await person(info, "rong");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, me.email);
+  await page.goto("/inventory");
+  await settled(page);
+  await saveAs(page, LONG_NAME);
+  await page.waitForURL((u) => u.searchParams.has("view"));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await settled(page);
+  await page.locator('[data-slot="group-toggle"]').filter({ visible: true }).click();
+  await expect(
+    page.locator('[data-slot="save-view-changes"]').filter({ visible: true }),
+  ).toBeVisible();
+}
+
+test("phone toolbar width: a long-named view changed and not saved fits 360 and 414", async ({
+  page,
+}, info) => {
+  // Sets its own widths, so it measures the same 360 and 414 under every project (G-0812-70: no gate, nothing skipped).
+  await longViewChanged(page, info);
+  for (const width of [360, 414]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(async () => assertToolbarFits(await toolbarFit(page))).toPass({ timeout: 3000 });
+  }
+});
+
+test("phone toolbar width: break, a toolbar button wider than the phone is caught", async ({
+  page,
+}, info) => {
+  // Sets its own widths, so it measures the same 360 and 414 under every project (G-0812-70: no gate, nothing skipped).
+  await longViewChanged(page, info);
+  expect(() => assertToolbarFits({ sideways: 0, height: 72, right: 300, width: 360 })).toThrow(
+    "toolbar wraps at 360",
+  );
+  await themKieu(page, { content: '[data-slot="views-button"] { min-width: 320px !important; }' });
+  const fit = await toolbarFit(page);
+  expect(() => assertToolbarFits(fit)).toThrow(/scrolls|past 360/);
 });
 
 // ---- E16 --------------------------------------------------------------------------------------------------------------
@@ -571,20 +694,18 @@ test.describe("axe", () => {
     [
       "«…» of a view open",
       async (page) => {
-        await secondColumn(page)
-          .getByRole("button", { name: new RegExp(escaped(NAME)) })
-          .click();
+        await openViews(page);
+        await viewMore(page, new RegExp(escaped(NAME))).click();
         await expect(page.getByRole("menu")).toBeVisible();
       },
     ],
     [
       "remove confirmation open",
       async (page) => {
-        await secondColumn(page)
-          .getByRole("button", { name: new RegExp(escaped(NAME)) })
-          .click();
+        await openViews(page);
+        await viewMore(page, new RegExp(escaped(NAME))).click();
         await page.getByRole("menuitem", { name: REMOVE }).click();
-        await expect(page.getByRole("alertdialog").or(page.getByRole("dialog"))).toBeVisible();
+        await expect(confirmDialog(page)).toBeVisible();
       },
     ],
   ];
@@ -600,9 +721,7 @@ test.describe("axe", () => {
         await saveAs(page, NAME);
         await page.emulateMedia({ colorScheme: scheme });
         // What is measured must be on screen first: a scan of a screen without it would pass on nothing.
-        await expect(
-          secondColumn(page).locator('[data-slot="second-column-trailing"]'),
-        ).toHaveCount(1);
+        await expect((await openViews(page)).locator('[data-slot="row-actions"]')).toHaveCount(1);
         await open(page);
         await page.waitForTimeout(200);
         expect(await seriousViolations(page)).toEqual([]);
@@ -616,7 +735,7 @@ test.describe("axe", () => {
     await saveAs(page, NAME);
     // Both sources of a name go: since row VP12 the «…» also carries its name as a hover hint (`title`), and a title
     // alone still names a button, so taking only the label off would leave a named button.
-    await suaTrang(secondColumn(page).locator('[data-slot="row-actions"]').first(), (el) => {
+    await suaTrang((await openViews(page)).locator('[data-slot="row-actions"]').first(), (el) => {
       el.removeAttribute("aria-label");
       el.removeAttribute("title");
     });
@@ -631,7 +750,8 @@ test.describe("axe", () => {
 // phone sheet covers it), the «…» menu, the naming dialog and the remove confirmation. On 360 and 414 the second column rides in the phone sheet, opened first.
 test("E15 frames", { tag: "@cho" }, async ({ page }, info) => {
   test.skip(!process.env["GOC_NHIN_ANH"], "frames only when asked");
-  const dir = "_acceptance/luu-goc-nhin-cot-hai/evidence";
+  // GOC_NHIN_ANH_DIR sends them elsewhere: row IA-3 takes its views frame for E11 from here.
+  const dir = process.env["GOC_NHIN_ANH_DIR"] ?? "_acceptance/luu-goc-nhin-cot-hai/evidence";
   const width = info.project.name;
   const phone = Number(width) < 768;
   const me = await person(info, `anh-${width}`);
@@ -643,7 +763,10 @@ test("E15 frames", { tag: "@cho" }, async ({ page }, info) => {
   if (phone) {
     const first = (await storedViews(me.id)).find((v) => v.name === NAME)!;
     await page.goto(`/inventory?view=${first.id}`);
-  } else await entry(page, NAME).click();
+  } else {
+    await openViews(page);
+    await entry(page, NAME).click();
+  }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME);
   await fillStays(page, region(page).getByLabel("Lọc cột Phòng ngủ"), "2");
   await expect(region(page).getByRole("button", { name: SAVE_CHANGES })).toBeVisible();
@@ -658,16 +781,15 @@ test("E15 frames", { tag: "@cho" }, async ({ page }, info) => {
     // The region's toolbar with both save buttons, before anything covers it (on a phone the sheet would).
     await expect(region(page).getByRole("button", { name: SAVE_CHANGES })).toBeInViewport();
     await shot("thanh-cong-cu");
-    if (phone) await openSheet(page);
-    await shot("cot-thu-hai");
-    const column = phone ? page.getByRole("dialog") : secondColumn(page);
-    await column.getByRole("button", { name: new RegExp(escaped(NAME)) }).click();
+    await openViews(page);
+    await shot("goc-nhin");
+    await viewMore(page, new RegExp(escaped(NAME))).click();
     await expect(page.getByRole("menu")).toBeVisible();
     await shot("menu");
     await page.getByRole("menuitem", { name: REMOVE }).click();
     await shot("xac-nhan-xoa");
     await page.keyboard.press("Escape");
-    if (phone) await page.keyboard.press("Escape");
+    await closeViews(page);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await region(page).getByRole("button", { name: SAVE_AS_NEW }).click();
     await expect(page.locator('[data-slot="view-name-dialog"]')).toBeVisible();

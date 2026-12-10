@@ -232,6 +232,14 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await expect(strip.getByRole("status")).toContainText(SEND_COPY.stripPicked(2, UNIT));
       await expect(strip.getByRole("button", { name: SEND_COPY.sendToCustomer(2) })).toBeVisible();
       await expect(strip.getByRole("button", { name: SEND_COPY.clear })).toBeVisible();
+      // The grid draws only the rows near the view: ticking b scrolled a's row out of it. Bring it back to read its box,
+      // then return, so the unit taken near b below is still drawn.
+      const scroller = page
+        .locator('[data-slot="data-grid-scroll-area"] [data-slot="scroll-area-viewport"]')
+        .filter({ visible: true })
+        .first();
+      const scrolledTo = phone ? 0 : await scroller.evaluate((el) => el.scrollTop);
+      if (!phone) await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
       await expect(tickOf(page, a)).toHaveAttribute("aria-checked", "true");
       if (!phone) {
         // The boxes take the numbers' place (AC-7): no row shows its number, the header shows its box and no «#».
@@ -270,6 +278,7 @@ test.describe("gui-link · Inventory on the sample company", () => {
       } else {
         expect(await phoneProblems(page, a)).toEqual([]);
       }
+      if (!phone) await scroller.evaluate((el, top) => el.scrollTo({ top }), scrolledTo);
       await at("inventory-selecting", colorScheme);
 
       // ST-inv-not-sendable: a unit that may not go is ticked too; it is counted apart and left out of the button.
@@ -326,6 +335,8 @@ test.describe("gui-link · Inventory on the sample company", () => {
       // The open record's row (the owner 08/12 15:32 «Làm dấu rõ hơn»): opened from its code, it keeps its number and
       // is drawn apart, its tint and its 4 px edge; no open button stands in the number column.
       if (!phone) {
+        // a's row went out of the drawn rows again while b, then stay, were ticked: bring it back to open it.
+        await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
         await page
           .locator(`[data-record-open]`, { hasText: new RegExp(`^${a}$`) })
           .first()
