@@ -1,0 +1,30 @@
+{
+  "feature_plain": "Bài kiểm nhập tệp Excel rất lớn không còn làm treo cả lượt chấm: bước nén tệp mẫu chạy riêng có hạn giờ, quá hạn thì bị dừng và báo đúng tên lỗi.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ dừng bước nén tệp mẫu khi nó chạy quá hạn giờ, và báo lỗi có tên thay vì đứng im (AC-1, hạn giờ có hiệu lực)." },
+    { "id": "AC-2", "p": "Sẽ đưa dữ liệu cho bước nén qua một tệp tạm, không qua dòng nhập — chính dòng nhập là chỗ từng gây treo (AC-2, bỏ dòng nhập)." },
+    { "id": "AC-3", "p": "Sẽ xoá tệp tạm sau mỗi lần nén, dù nén xong, quá hạn hay hỏng (AC-3, không để rác)." },
+    { "id": "AC-4", "p": "Sẽ cho ra đúng từng byte tệp Excel mẫu như trước bản sửa, nên mọi bài kiểm nhập Excel vẫn đo trên cùng một tệp (AC-4, tệp mẫu không đổi)." }
+  ],
+  "wont_do": [
+    { "id": "AC-5", "p": "Sẽ KHÔNG làm đỏ hay bỏ qua ca nào của bài kiểm nhập tệp quá nhiều dòng, kể cả hai ca 1.600.000 dòng; thời gian của hai ca ấy được in cạnh hạn giờ (AC-5, bài cũ vẫn xanh)." },
+    { "id": "OOS-1", "p": "Không sửa bài kiểm nhập Excel trên trình duyệt — nó chỉ dùng lại tệp mẫu." },
+    { "id": "OOS-2", "p": "Không sửa bộ dựng tệp mẫu cũ và các tệp Excel mẫu đã có trong kho." },
+    { "id": "OOS-3", "p": "Không đổi thư viện nén, và không chuyển bước nén về chạy chung với bài kiểm." }
+  ],
+  "coverage_plain": [
+    { "i": 0, "p": "Bộ tiêu chí kê tay ba ngả ra của bước nén thay vì chạy công cụ quét không gian lựa chọn — việc nhỏ, chỉ một hàm." },
+    { "i": 1, "p": "Bảng dưới là các trục đã phủ và tiêu chí nào giữ từng trục." },
+    { "i": 2, "p": "Bước nén có ba kết cục: xong (AC-4, byte đúng), quá hạn (AC-1, bị dừng), hỏng (AC-3, vẫn dọn)." },
+    { "i": 3, "p": "Dữ liệu vào đi qua tệp tạm, dòng nhập bị bỏ hẳn (AC-2)." },
+    { "i": 4, "p": "Tệp tạm được dọn sau cả ba kết cục (AC-3)." },
+    { "i": 5, "p": "Byte ra được so hai cách: so ngay với bản nén trong bài kiểm, và so dấu vân tay tệp mẫu trước/sau bản sửa (AC-4)." },
+    { "i": 6, "p": "Bài kiểm cũ đang dùng tệp mẫu chạy lại trọn và không ca nào bị bỏ (AC-5)." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Phản biện thấy sổ ghi «chỉ có một cách» đo dấu vân tay tệp mẫu, nhưng còn cách thứ hai (cố định giờ ghi trong tệp ngay lúc dựng). Đã xử: thành câu Hỏi-1 trên thẻ này cho anh chọn; máy khuyên chỉ bỏ giờ lúc đo." },
+    { "i": 1, "p": "Phản biện thấy con số 90 giây của hạn giờ chưa có số đo lưu lại làm căn cứ. Đã xử: lưu sáu lần đo (chậm nhất 32,6 giây), thành câu Hỏi-2 cho anh chốt, và lượt chấm sẽ in thời gian thật cạnh hạn giờ." },
+    { "i": 2, "p": "Phản biện thấy các tiêu chí hứa chứng minh «bản hỏng thì đỏ» nhưng lệnh chấm chỉ chạy bản đúng. Đã sửa: lệnh chấm tự dựng bản hỏng riêng, đòi nó đỏ với đúng lời báo, rồi mới chạy bản thật; đã chạy xanh cả hai chiều." },
+    { "i": 3, "p": "Phản biện thấy bài kiểm cũ vẫn xanh nếu hai ca lớn bị bỏ qua lặng lẽ. Đã sửa: lệnh chấm đỏ khi có ca bị bỏ và đòi đích danh hai ca 1.600.000 dòng chạy qua." }
+  ]
+}
