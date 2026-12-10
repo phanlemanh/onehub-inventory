@@ -149,20 +149,25 @@ với chúng. Trang `/inventory` thôi tự dựng địa chỉ bằng `first()`
 **Interfaces:**
 - Consumes: `inventoryAddress`, `inventoryParams` của Task 1.
 
-- [ ] **Step 1: Đếm lại** (bước của hợp đồng, Notes): `grep -c "redirect(" "src/app/(app)/inventory/page.tsx"` và mọi
+- [x] **Step 1: Đếm lại** (bước của hợp đồng, Notes): `grep -c "redirect(" "src/app/(app)/inventory/page.tsx"` và mọi
   chỗ dựng `URLSearchParams` từ `query` bằng `first(`. Ghi số và `git rev-parse origin/main` vào sổ. Số lời gọi
   `redirect` khác 3, hoặc có chỗ dựng địa chỉ thứ ba → dừng, quay lại Cổng Phạm vi.
 - [x] **Step 2:** Đọc tài liệu Next (Global Constraints), ghi tên trang vào sổ.
-- [ ] **Step 3:** `hereOf(query)` trả `inventoryAddress(query)` (bỏ hẳn `hereOf` nếu chỉ còn một dòng gọi). Nhánh một
+- [x] **Step 3:** `hereOf(query)` trả `inventoryAddress(query)` (bỏ hẳn `hereOf` nếu chỉ còn một dòng gọi). Nhánh một
   căn: `const next = inventoryParams(query); next.set(QUERY_WORD.record, opening.recordId);
   redirect(`/inventory?${next}`)`. `first()` giữ cho các chỗ đọc một giá trị.
-- [ ] **Step 4:** `bash …/chay.sh E1`, `E2`, `E6` → PASS cả ba; `npx eslint` và `tsc` trên hai tệp sửa → sạch;
+- [x] **Step 4:** `bash …/chay.sh E1`, `E2`, `E6` → PASS cả ba; `npx eslint` và `tsc` trên hai tệp sửa → sạch;
   `python3 tools/boundaries.py` → sạch.
-- [ ] **Step 5:** `GIU_BO_LOC_ANH=1` qua `bash …/chay.sh anh` → bốn ảnh và `bo-loc-mong-doi.txt`; mở từng ảnh, đọc
+- [x] **Step 5:** `GIU_BO_LOC_ANH=1` qua `bash …/chay.sh anh` → bốn ảnh và `bo-loc-mong-doi.txt`; mở từng ảnh, đọc
   dải lọc đối chiếu tệp.
-- [ ] **Step 6:** Từ một thư mục khác gốc kho chạy `bash <đường tuyệt đối>/rang/chay.sh E1` → PASS; dán dòng thoát vào
+- [x] **Step 6:** Từ một thư mục khác gốc kho chạy `bash <đường tuyệt đối>/rang/chay.sh E1` → PASS; dán dòng thoát vào
   `evidence/chay-tu-thu-muc-khac.txt` (việc để lại của gap-probe F5).
-- [ ] **Step 7: Commit** — `fix(inventory): keep every filter of the address through sign-in`.
+- [x] **Step 7: Commit** — `fix(inventory): keep every filter of the address through sign-in`.
+- [x] **Bước thêm (lời chủ kho, sổ `d-20261210T041641Z-20`):** sau `c3ceb11b`, E2/E6 trên mini còn đỏ ở 360/414 vì bộ
+  ghi địa chỉ phía trình duyệt xoá mọi `place=` khi hai nơi gộp không khớp một nút cây. Vùng mở sang
+  `src/modules/listings/ui/use-filter-address.ts`; `placeToWrite` để nguyên `place=` khi bộ lọc dự án/toà còn như lúc
+  trang mở; sáu ca đơn vị mới trong `tests/dang-nhap-giu-du-bo-loc.test.ts`, chiều đỏ ở `evidence/do-bo-ghi-dia-chi.txt`;
+  commit `e2565946`. E2/E6 hai lượt liền + lượt ảnh trên mini: xanh hết (`evidence/e2e-sau-khi-sua.txt`).
 
 ### Task 4: Ghi chép và sàn thiết kế
 
