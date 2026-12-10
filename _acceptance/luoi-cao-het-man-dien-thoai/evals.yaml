@@ -73,3 +73,12 @@ evals:
     paths: [src/components/candidate/**, src/components/templates/**, "src/app/(app)/**", src/modules/**/ui/**, tests/e2e/**]
     expected: "exit 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm, ở bốn khổ 360, 414, 1024, 1440. Phép «không lùi» cho mọi lưới dùng chung vùng này: nhiều ca đọc vị trí và chiều cao của lưới, chân lưới, dòng cuối. Không phủ tiêu chí nào — AC-1..AC-5 do E1, E2, E3 chứng; việc e2e của CI chỉ chạy khi push lên main nên đây là chỗ có số của make e2e trên bản này."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: khong-lui
+    covers: []
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi. Thêm sau ký theo khối design-floor-khuon.mjs --goi-y-eval --nhom luoi, không phủ tiêu chí nào và không đổi kỳ vọng đã ký."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
