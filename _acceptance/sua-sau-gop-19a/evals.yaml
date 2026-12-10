@@ -69,3 +69,14 @@ evals:
       Thoát 0; một dòng «diff-bai: <tệp> đạt» cho mỗi tệp bài. Chiều đỏ (mỗi luật một bản phá trên bản chép của diff, lệnh
       chạy kèm --tu-thu): mất một dòng expect → «diff-bai: mất expect»; thêm UPDATE hay DELETE trên admin_events, hay một
       bảng khác vào danh sách vai danh tính → «diff-bai: ô lạ»; thoát 1.
+
+  - id: E8
+    criterion: AC-4
+    executor: test
+    cmd: config:executors.script.e2e
+    long_running: 45
+    paths: ["src/**", "tests/e2e/**"]
+    expected: >
+      Thoát 0; bộ kiểm trình duyệt của kho (make e2e, DATABASE_URL trống như CI) xanh trọn trên bản đã chấm. Phép «không
+      lùi», thay ô CI «e2e» chỉ chạy khi đẩy lên main. Thêm sau Cổng 1 theo khuôn E13 của bang-quyen-va-nhat-ky (G-0912-56):
+      lượt chấm 1 bị chặn vì lệnh này chạy quá 30 phút. Ca chặn: một bài trình duyệt đỏ thì thoát KHÁC 0.
