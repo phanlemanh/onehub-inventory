@@ -212,8 +212,17 @@ describe("Reveal marks of today on Today (row 14, AC-11)", () => {
 
   let seq = 0;
 
-  /** One mark for `listing` of `company`, by `user`, at the instant the SQL `at` gives; a contact of that company. */
-  async function mark(company: string, listing: string, user: string, at: string): Promise<void> {
+  /**
+   * One mark for `listing` of `company`, by `user`, at the instant the SQL `at` gives; a contact of that company. With
+   * `keyOff`, the mark alone is written with the foreign keys' triggers off, so it may name a listing of another company.
+   */
+  async function mark(
+    company: string,
+    listing: string,
+    user: string,
+    at: string,
+    keyOff = false,
+  ): Promise<void> {
     const o = w.db.owner;
     const contact = (
       await o.query<{ id: string }>(
@@ -227,11 +236,19 @@ describe("Reveal marks of today on Today (row 14, AC-11)", () => {
         ],
       )
     ).rows[0]!.id;
-    await o.query(
-      `insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id, revealed_at)
-       values ($1, $2, $3, $4, ${at})`,
-      [company, listing, contact, user],
-    );
+    await o.query("begin");
+    try {
+      if (keyOff) await o.query("set local session_replication_role = replica");
+      await o.query(
+        `insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id, revealed_at)
+         values ($1, $2, $3, $4, ${at})`,
+        [company, listing, contact, user],
+      );
+      await o.query("commit");
+    } catch (e) {
+      await o.query("rollback");
+      throw e;
+    }
   }
 
   /** The start of today on the Vietnam calendar, as SQL. */
@@ -258,16 +275,10 @@ describe("Reveal marks of today on Today (row 14, AC-11)", () => {
     await mark(w.A, mine, w.id.LA, VN_TODAY);
     await mark(w.A, yesterday, w.id.LA, `${VN_TODAY} - interval '1 minute'`);
     await mark(w.A, other, w.id.TL, "now()");
-    // The fifth cell: LA's own mark in company B, on a listing of B, asked for from a session in A.
-    const crossed = (
-      await w.db.owner.query<{ id: string }>(
-        "select id from listings where company_id = $1 and list_agent_user_id = $2 limit 1",
-        [w.B, lb],
-      )
-    ).rows[0]!.id;
-    await mark(w.B, crossed, w.id.LA, "now()");
-    const cells = [none, mine, yesterday, other, crossed];
-    expect(cells).toHaveLength(5);
+    // The fifth cell: X belongs to both companies; X's mark carries company B's id on a listing of A. The foreign key
+    // (listing_id, company_id) forbids that row, so the owner writes it with the key's triggers off: only the read's
+    // own company filter can keep it out of A.
+    await mark(w.B, none, w.id.X, "now()", true);
     const queue = await readA();
     const at = (id: string) => queue.items.find((i) => i.listing.id === id)?.revealedAt ?? null;
     expect(at(none), "da-mo-so-5-o: căn chưa mở số mang dấu").toBeNull();
@@ -278,16 +289,16 @@ describe("Reveal marks of today on Today (row 14, AC-11)", () => {
       queue.items.filter((i) => i.revealedAt !== null).map((i) => i.listing.id),
       "da-mo-so-5-o: dấu ở căn khác",
     ).toEqual([mine]);
-    let fromA = -1;
-    await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, async (c) => {
-      fromA = (await myRevealsToday(c, [crossed])).size;
-    });
-    expect(fromA, "da-mo-so-5-o: vết sàn khác hiện dấu").toBe(0);
-    let fromB = -1;
-    await withCompany(w.pool, { userId: lb, companyId: w.B }, async (c) => {
-      fromB = (await myRevealsToday(c, ids)).size;
-    });
-    expect(fromB, "da-mo-so-5-o: vết sàn khác hiện dấu").toBe(0);
+    const asX = async (company: string) => {
+      let n = -1;
+      await withCompany(w.pool, { userId: w.id.X, companyId: company }, async (c) => {
+        n = (await myRevealsToday(c, [none])).size;
+      });
+      return n;
+    };
+    // Control: the row is there and the reader finds it from B, so a 0 from A is the company filter at work.
+    expect(await asX(w.B), "da-mo-so-5-o: đối chứng — vết của X ở sàn B không đọc được").toBe(1);
+    expect(await asX(w.A), "da-mo-so-5-o: vết sàn khác hiện dấu").toBe(0);
   });
 
   it("vet-ranh-gioi-lich-vn", async () => {
