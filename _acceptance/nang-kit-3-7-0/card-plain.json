@@ -1,0 +1,49 @@
+{
+  "feature_plain": "Kho chuyển sang bộ công cụ nghiệm thu bản 3.7.0 ở cả phiên làm việc lẫn bước kiểm của CI, để sau đó bật được máy chấm phụ (Mac mini) cho đợt ở Studio — vòng này chỉ đổi số bản, chưa bật gì mới.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ ghim bộ công cụ của phiên vào đúng bản 3.7.0, chỉ đổi đúng một dòng, và bật đúng sáu gói của bản ấy."},
+    {"id": "AC-2", "p": "Sẽ chứng bản 3.7.0 trên GitHub trỏ đúng commit đã kiểm, năm gói mang số 3.7.0, gói vẽ hình giữ 3.0.0."},
+    {"id": "AC-3", "p": "Sẽ chứng bước kiểm của CI đổi đúng một dòng sang 3.7.0, và dòng ấy đúng là bản vá anh áp."},
+    {"id": "AC-4", "p": "Sẽ cài thử bản 3.7.0 ở chỗ tạm và qua đủ 8/8 mục kiểm cài của chính bản ấy."},
+    {"id": "AC-5", "p": "Sẽ chứng phần bộ công cụ đổi đúng 38 tệp đã kê, hai tệp «chép lại» đi kèm tự động vì kho không giữ bản chép, và bốn lệnh kho gọi vẫn có ở 3.7.0."},
+    {"id": "AC-6", "p": "Sẽ chứng bước chặn gộp chạy luật thật và cho qua đúng 146 hồ sơ cũ như bản 3.6.0, không chặn oan hồ sơ nào."},
+    {"id": "AC-7", "p": "Sẽ chứng thẻ ký của cả 146 hồ sơ đã ký giống hệt từng byte giữa hai bản."},
+    {"id": "AC-8", "p": "Sẽ chứng bước chặn gộp chạy bằng bản 3.7.0 trên nhánh này và chỉ chặn vì chính hồ sơ này cho tới khi anh ký."},
+    {"id": "AC-9", "p": "Sẽ chạy bộ kiểm chung của kho (make check) và đòi xanh."},
+    {"id": "AC-10", "p": "Sẽ chứng mỗi phép đo của hồ sơ biết báo đỏ khi vật hỏng, không chỉ xanh khi vật lành."},
+    {"id": "AC-11", "p": "Sẽ chứng mọi công tắc mới của 3.7.0 vẫn tắt, ba gói đợt của kho vẫn mở được dưới cả hai bản, và không phép đo nào phủ cả kho mà không khai lý do."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Sẽ KHÔNG cài hay cập nhật bộ công cụ trên máy nào — cài 3.7.0 trên Studio, MacBook, mini là việc của anh sau khi gộp."},
+    {"id": "OOS-2", "p": "Sẽ KHÔNG bật máy chấm phụ, ghim lại theo phần đổi hay ghim lại ở đầu hàng gộp — PR thứ hai làm việc đó sau khi PR này gộp."},
+    {"id": "OOS-3", "p": "Sẽ KHÔNG sửa hồ sơ đã ký, kho bộ công cụ, hay việc của phiên khác trên mini."},
+    {"id": "OOS-4", "p": "Sẽ KHÔNG đẩy nhánh hay mở PR từ mini — phiên Studio đẩy và mở PR, anh gộp."}
+  ],
+  "scope_plain": "Vòng này chỉ đổi số bản ở hai chỗ ghim; mọi thứ mới của 3.7.0 để tắt.",
+  "coverage_plain": [
+    {"i": 0, "p": "Độ phủ kê theo từng phần bộ công cụ đổi và ai đọc nó; không quét thêm (đã ghi lý do trong sổ)."},
+    {"i": 2, "p": "Chỗ ghim của phiên — AC-1 đo; cài đúng bản trên máy là việc của anh sau gộp."},
+    {"i": 3, "p": "Bản 3.7.0 và số bản sáu gói — AC-2 đo."},
+    {"i": 4, "p": "Chỗ ghim của CI, mà một phép đo cũ (nang-kit-3-0) đòi trùng với chỗ ghim của phiên — AC-3, AC-8 đo."},
+    {"i": 5, "p": "Cài sạch bản 3.7.0 theo đúng bước «Cài» của ghi chú phát hành — AC-4 đo."},
+    {"i": 6, "p": "Hai tệp CI phải chép lại — AC-5 chứng kho không giữ bản chép nên tự đi theo bản."},
+    {"i": 7, "p": "Bốn lệnh kho gọi vào bộ công cụ — AC-5 chứng còn ở 3.7.0."},
+    {"i": 8, "p": "Bước chặn gộp trên mọi hồ sơ cũ — AC-6 đo."},
+    {"i": 9, "p": "Thẻ ký của hồ sơ đã ký — AC-7 đo."},
+    {"i": 10, "p": "Sổ công tắc: các công tắc mới và cũ vẫn tắt — AC-11 đo."},
+    {"i": 11, "p": "Gói đợt của kho vẫn mở được — AC-11 đo."},
+    {"i": 12, "p": "Luật mới cấm phép đo phủ cả kho không khai lý do — AC-11 đo."},
+    {"i": 13, "p": "Bước kiểm của CI trên nhánh này — AC-8 đo phần chạy tại máy; nhật ký CI thật không đọc được ở mini (hạn chế 3)."},
+    {"i": 14, "p": "Bộ kiểm chung của kho — AC-9."},
+    {"i": 15, "p": "Phép đo của hồ sơ biết báo đỏ — AC-10."},
+    {"i": 16, "p": "Bốn đổi hành vi không qua công tắc (chủ yếu trong đợt) — không có tiêu chí; đợt đầu sau khi cài 3.7.0 là phép thử thật (hạn chế 5)."},
+    {"i": 17, "p": "Bản cài trên máy — ngoài phạm vi; công cụ tìm bản cài đọc sổ cài, không đọc chỗ ghim."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phép đo bước chặn gộp trên hồ sơ cũ chưa đòi «có luật nào chạy» — đã sửa: nay đòi số luật > 0 và có bài thử đỏ khi bằng 0."},
+    {"i": 1, "p": "Lối A của Hỏi-1 hứa «không phải ghim lại» mà quên ca phải gộp nhánh chính vào nhánh — đã sửa: ghi điều kiện và thêm hạn chế 7 kèm bước kiểm cho Studio trước khi đẩy."},
+    {"i": 2, "p": "Lo công cụ tìm bản cài đọc chỗ ghim mới rồi gãy đợt — bác: nó đọc sổ cài của máy, chạy trên nhánh này vẫn ra bản 3.6.0."},
+    {"i": 3, "p": "Thông điệp hai phép đo ghi «origin/main» dễ hiểu nhầm là đỉnh nhánh chính — bác: phép đo so với điểm rẽ nhánh, chỉ là chữ."},
+    {"i": 4, "p": "Mô tả một phép đo đếm sai số bài thử đỏ (12 thay vì 13) — đã sửa chữ; đủ 13 bài thử có thật."}
+  ]
+}
