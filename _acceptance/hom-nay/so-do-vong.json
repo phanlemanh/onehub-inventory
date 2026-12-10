@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "hom-nay",
-  "ghi_luc": "2026-12-10T16:23:05Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-10T22:30:42Z",
+  "vong_cham": 3,
   "luot": [
     {
       "vong": 1,
@@ -16,6 +16,11 @@
     },
     {
       "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
       "verdict": "PASS",
       "tang": []
     }
@@ -36,10 +41,14 @@
     {
       "nguon": "r1",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "repin-do:repin-20261210T191254Z-16567",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 1,
@@ -54,18 +63,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      275,
+      71
     ],
     "thuoc": [
-      4,
-      4
+      6,
+      6
     ],
-    "nhat": 1
+    "nhat": 3
   },
   "gio_may": {
-    "gio_may": 63.14,
-    "gio_cho": 20.05,
-    "phan_tram_tuan": 124.1
+    "gio_may": 71.03,
+    "gio_cho": 24.98,
+    "phan_tram_tuan": 189.79
   }
 }

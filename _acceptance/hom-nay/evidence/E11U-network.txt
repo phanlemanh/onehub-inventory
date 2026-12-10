@@ -1,23 +1,28 @@
-E11U network (independent verifier run, Playwright response/requestfailed/console)
-200 document GET http://127.0.0.1:4683/login?next=%2F
-200 fetch POST http://127.0.0.1:4683/api/v1/auth/code
-200 fetch POST http://127.0.0.1:4683/api/v1/auth/session
-200 document GET http://127.0.0.1:4683/
-200 document GET http://127.0.0.1:4683/inventory?record=51fa9b28-fd61-54ad-9bba-19907c55c235
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/photos
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/events
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/events
-200 fetch POST http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners/986cb79c-2d04-4c81-8e04-eb52d8f16306/reveal
-200 document GET http://127.0.0.1:4683/
-200 document GET http://127.0.0.1:4683/login?next=%2F
-200 fetch POST http://127.0.0.1:4683/api/v1/auth/code
-200 fetch POST http://127.0.0.1:4683/api/v1/auth/session
-200 document GET http://127.0.0.1:4683/
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/9d8d7eba-afc0-5b43-80f7-91066d29b922/owners
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/51fa9b28-fd61-54ad-9bba-19907c55c235/owners
-200 fetch GET http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners
-200 fetch POST http://127.0.0.1:4683/api/v1/listings/8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c/owners/4ee2599a-c9d4-455e-82e2-bdb0833d6916/reveal
---- console error/warning ---
+E11U network (verifier run, Playwright response/requestfailed/console)
+200 document GET http://127.0.0.1:3470/login?next=%2F [1440]
+200 image GET http://127.0.0.1:3470/brand/logo-mark.svg [1440]
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/code [1440]
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/session [1440]
+200 document GET http://127.0.0.1:3470/ [1440]
+304 image GET http://127.0.0.1:3470/brand/logo-mark.svg [1440]
+200 document GET http://127.0.0.1:3470/inventory?record=630e8f1b-ebee-5efc-9a6f-9e7da33b7452 [1440]
+304 image GET http://127.0.0.1:3470/brand/logo-mark.svg [1440]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/photos [1440]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/owners [1440]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/owners [1440]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/events [1440]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/events [1440]
+200 fetch POST http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/owners/eb8cf920-8eaa-4753-b06d-c3526dd58b18/reveal [1440]
+200 document GET http://127.0.0.1:3470/ [1440]
+304 image GET http://127.0.0.1:3470/brand/logo-mark.svg [1440]
+200 document GET http://127.0.0.1:3470/login?next=%2F [414]
+200 image GET http://127.0.0.1:3470/brand/logo-mark.svg [414]
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/code [414]
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/session [414]
+200 document GET http://127.0.0.1:3470/ [414]
+304 image GET http://127.0.0.1:3470/brand/logo-mark.svg [414]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/630e8f1b-ebee-5efc-9a6f-9e7da33b7452/owners [414]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/d0c2089d-263d-5569-885a-d0d26dbfa5cb/owners [414]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/c4b0c1b8-3ceb-5528-b810-1171143deb99/owners [414]
+200 fetch GET http://127.0.0.1:3470/api/v1/listings/c4b0c1b8-3ceb-5528-b810-1171143deb99/owners [414]
+200 fetch POST http://127.0.0.1:3470/api/v1/listings/c4b0c1b8-3ceb-5528-b810-1171143deb99/owners/e029f137-3049-4edc-ae3f-480748da3a67/reveal [414]

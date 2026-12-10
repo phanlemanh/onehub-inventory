@@ -1,48 +1,15 @@
 {
  "ids": [
-  "51fa9b28-fd61-54ad-9bba-19907c55c235",
-  "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c",
-  "9d8d7eba-afc0-5b43-80f7-91066d29b922"
+  "630e8f1b-ebee-5efc-9a6f-9e7da33b7452",
+  "c4b0c1b8-3ceb-5528-b810-1171143deb99",
+  "d0c2089d-263d-5569-885a-d0d26dbfa5cb"
  ],
- "d30": "51fa9b28-fd61-54ad-9bba-19907c55c235",
- "d20": "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c",
- "d12": "9d8d7eba-afc0-5b43-80f7-91066d29b922",
- "s1_first_order": [
-  "51fa9b28-fd61-54ad-9bba-19907c55c235",
-  "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c",
-  "9d8d7eba-afc0-5b43-80f7-91066d29b922"
- ],
- "s1_revealed_text": "[Tên] Chủ hôm nay\nChủ bán\n0900 000 031",
  "s1_order": [
-  "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c",
-  "9d8d7eba-afc0-5b43-80f7-91066d29b922",
-  "51fa9b28-fd61-54ad-9bba-19907c55c235"
+  "c4b0c1b8-3ceb-5528-b810-1171143deb99",
+  "d0c2089d-263d-5569-885a-d0d26dbfa5cb",
+  "630e8f1b-ebee-5efc-9a6f-9e7da33b7452"
  ],
- "s1_mark_text": "Đã mở số hôm nay · 21:06",
- "s1_card30": "S1.05 · 0503\n3,83 tỷ · Bao phí\nĐã mở số hôm nay · 21:06\nGiá giữ 30 ngày\nGhi cuộc gọi",
- "s1_html_has_name": false,
- "s1_html_has_digits": false,
- "s2_order_before": [
-  "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c",
-  "9d8d7eba-afc0-5b43-80f7-91066d29b922",
-  "51fa9b28-fd61-54ad-9bba-19907c55c235"
- ],
- "s2_order": [
-  "9d8d7eba-afc0-5b43-80f7-91066d29b922",
-  "51fa9b28-fd61-54ad-9bba-19907c55c235",
-  "8a6c3fe9-5b07-5bf8-80a4-e8486b2b014c"
- ],
- "s2_mark20": "Đã mở số hôm nay · 21:06",
- "s2_mark30": "Đã mở số hôm nay · 21:06",
- "s2_pinned": true,
- "s2_dialled": [
-  "tel:0900000032"
- ],
- "s2_html_has_name": false,
- "s2_html_has_digits": false,
- "s2_card_texts": [
-  "[MAU] Toà E1 · 1404\nGiá giữ 12 ngày · 5,1 tỷ · Bao phí\nGọi",
-  "S1.05 · 0503\nGiá giữ 30 ngày · 3,83 tỷ · Bao phí\nĐã mở số hôm nay · 21:06\nGọi",
-  "S1.02 · 0801\nGiá giữ 20 ngày · 3 tỷ · Bao phí\nĐã mở số hôm nay · 21:06\nGọi"
+ "s1_mark": [
+  "Đã mở số hôm nay · 05:06"
  ]
 }

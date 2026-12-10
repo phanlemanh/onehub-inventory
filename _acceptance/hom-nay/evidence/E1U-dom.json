@@ -1,0 +1,78 @@
+[
+ {
+  "tag": "1024-light",
+  "info": {
+   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+   "rows": [
+    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+   ],
+   "buttons": [
+    "Ghi cuộc gọi",
+    "Ghi cuộc gọi"
+   ],
+   "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+   "bg": "rgb(255, 255, 255)",
+   "scrollW": 1024,
+   "innerW": 1024,
+   "pageText": false
+  }
+ },
+ {
+  "tag": "1440-light",
+  "info": {
+   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+   "rows": [
+    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+   ],
+   "buttons": [
+    "Ghi cuộc gọi",
+    "Ghi cuộc gọi"
+   ],
+   "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+   "bg": "rgb(255, 255, 255)",
+   "scrollW": 1440,
+   "innerW": 1440,
+   "pageText": false
+  }
+ },
+ {
+  "tag": "1024-dark",
+  "info": {
+   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+   "rows": [
+    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+   ],
+   "buttons": [
+    "Ghi cuộc gọi",
+    "Ghi cuộc gọi"
+   ],
+   "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+   "bg": "rgb(13, 15, 19)",
+   "scrollW": 1024,
+   "innerW": 1024,
+   "pageText": false
+  }
+ },
+ {
+  "tag": "1440-dark",
+  "info": {
+   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+   "rows": [
+    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+   ],
+   "buttons": [
+    "Ghi cuộc gọi",
+    "Ghi cuộc gọi"
+   ],
+   "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+   "bg": "rgb(13, 15, 19)",
+   "scrollW": 1440,
+   "innerW": 1440,
+   "pageText": false
+  }
+ }
+]

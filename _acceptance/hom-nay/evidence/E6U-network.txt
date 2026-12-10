@@ -1,16 +1,4 @@
-55. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-56. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-111. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-112. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-113. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-114. [GET] http://127.0.0.1:3470/ => [FAILED] net::ERR_CONNECTION_REFUSED
-222. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-223. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-224. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-225. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-226. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-227. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-228. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-229. [GET] http://127.0.0.1:3470/login?next=%2F => [FAILED] net::ERR_CONNECTION_REFUSED
-
-Note: 240 static requests not shown, run with "static" option to see them.
+E6U network (playwright MCP, server DATABASE_URL blank, /?role=ListAgent)
+non-static requests: none; 54 static requests, none failed.
+console errors: 0.
+no 4xx/5xx, no third-party failures.

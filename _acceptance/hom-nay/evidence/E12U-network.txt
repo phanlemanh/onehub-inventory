@@ -1,9 +1,9 @@
-E12U network (independent verifier, playwright listeners)
-200 document GET http://127.0.0.1:4191/login?next=%2F
-200 fetch POST http://127.0.0.1:4191/api/v1/auth/code
-200 fetch POST http://127.0.0.1:4191/api/v1/auth/session
-200 document GET http://127.0.0.1:4191/
-200 document GET http://127.0.0.1:4191/
-FAILED GET http://127.0.0.1:4191/api/v1/listings/7c15d11b-5662-5acc-a289-2dc7d819099f/owners net::ERR_ABORTED
-FAILED GET http://127.0.0.1:4191/api/v1/listings/964ea8e1-baad-5f9f-8873-2ccda098bc7d/owners net::ERR_ABORTED
-CONSOLE-ERRORS:
+200 document GET http://127.0.0.1:4243/login?next=%2F
+200 fetch POST http://127.0.0.1:4243/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4243/api/v1/auth/session
+200 document GET http://127.0.0.1:4243/
+200 document GET http://127.0.0.1:4243/
+FAILED GET http://127.0.0.1:4243/api/v1/listings/01311381-3182-50b1-beb2-934550105fc7/owners net::ERR_ABORTED
+FAILED GET http://127.0.0.1:4243/api/v1/listings/018ab6bc-f597-50fb-a2c0-43e6a8ac6008/owners net::ERR_ABORTED
+200 fetch GET http://127.0.0.1:4243/api/v1/listings/018ab6bc-f597-50fb-a2c0-43e6a8ac6008/owners
+200 fetch GET http://127.0.0.1:4243/api/v1/listings/01311381-3182-50b1-beb2-934550105fc7/owners

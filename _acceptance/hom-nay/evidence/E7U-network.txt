@@ -1,10 +1,6 @@
 E7U network (playwright listeners: fetch/xhr/document + any >=400)
 360-light 200 document GET http://127.0.0.1:3470/
-360-light FAILED tel:0900000038 net::ERR_ABORTED
 360-dark 200 document GET http://127.0.0.1:3470/
-360-dark FAILED tel:0900000038 net::ERR_ABORTED
 414-light 200 document GET http://127.0.0.1:3470/
-414-light FAILED tel:0900000038 net::ERR_ABORTED
 414-dark 200 document GET http://127.0.0.1:3470/
-414-dark FAILED tel:0900000038 net::ERR_ABORTED
 console errors: 0
