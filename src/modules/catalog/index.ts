@@ -9,3 +9,5 @@ export * from "./resolve";
 export * from "./directions";
 // Row 12: codes one keystroke away from a typed code that finds no unit.
 export * from "./near";
+// Row NT-G: read and check a catalog-source v1 file (the loader that writes it is db/scripts/nap-danh-muc.ts).
+export * from "./catalog-source";
