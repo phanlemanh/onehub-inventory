@@ -431,6 +431,9 @@ async function keepAtLeast(w: World, n: number): Promise<void> {
                            list_price = coalesce(list_price, 3000000000)
         where id in (select id from listings
                       where company_id = $1 and standard_status = 'Active' and list_agent_user_id is distinct from $2
+                        -- only units someone keeps: an unkept unit has no keeper's name, and listings_keeper_named
+                        -- refuses a keeper without one
+                        and list_agent_user_id is not null
                       order by id
                       limit greatest(0, $3 - (select count(*) from listings
                                                where company_id = $1 and standard_status = 'Active'
