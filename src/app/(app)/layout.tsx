@@ -4,39 +4,39 @@ import { AppShell } from "@/components/templates/app-shell";
 import { PlaceChangeProvider } from "@/components/templates/app-shell/place-change";
 import {
   COLUMN_COOKIE,
+  COLUMN_WIDTH_COOKIE,
   columnOpenFromCookie,
+  columnWidthFromCookie,
 } from "@/components/templates/app-shell/column-cookie";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
-import { mySavedViews } from "@/modules/listings/server";
-import { UnitJump, geoSections, geoTree, savedViewsSection } from "@/modules/listings/ui";
+import { UnitJump, geoSections, geoTree } from "@/modules/listings/ui";
 
 import { AccountMenu } from "./account-menu";
 import { CompanySwitch } from "./company-switch";
 import { inventorySource } from "./inventory-source";
 import { placesOf, rowsOf, searchRowsOf } from "./inventory-view";
 import { navFor, searchShownFor } from "./nav";
-import { savedViewLabels } from "./saved-view-labels";
 import { PROFILE_HREF } from "./settings/routes";
 
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
 export default async function FrameLayout({ children }: { children: React.ReactNode }) {
   const session = await currentSession();
-  const columnOpen = columnOpenFromCookie((await cookies()).get(COLUMN_COOKIE)?.value);
+  const jar = await cookies();
+  const columnOpen = columnOpenFromCookie(jar.get(COLUMN_COOKIE)?.value);
+  const columnWidth = columnWidthFromCookie(jar.get(COLUMN_WIDTH_COOKIE)?.value);
   // The same read as the inventory page in this render (React cache): the search and the tree show only its rows.
   const source = await inventorySource();
   const data = source.kind === "ready" ? source.data : null;
   const rows = data ? rowsOf(data) : [];
-  // Read on the server so the second column, on the desktop and in the phone sheet, has them on the first paint; a
-  // save, rename or removal refreshes the page (row 2c).
+  // The places are shown to a signed-in person, and on the sample company of a development machine (row IA-3: the
+  // column holds places only, so the sample must have them to be measured).
+  const placesShown = session !== null || (source.kind === "ready" && !source.live);
   const nav = navFor({
-    savedViews: session
-      ? savedViewsSection(await mySavedViews("inventory"), savedViewLabels())
-      : null,
     // The inventory by place (row 2d): one group per project, its complexes and buildings, read from the grid's rows.
-    geography: session
+    geography: placesShown
       ? geoSections(geoTree(rows, data ? placesOf(data) : []), {
           all: FRAME_COPY.secondColumn.all,
           emptyTitle: label("Subdivision"),
@@ -63,6 +63,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
           nav={nav}
           roles={roles}
           columnOpen={columnOpen}
+          columnWidth={columnWidth}
           search={
             canSearch ? (
               <UnitJump

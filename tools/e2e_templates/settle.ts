@@ -94,7 +94,8 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "thanh-ben-theo-bang · man-thanh-vien-theo-bang",
     "tu-choi-403-cau-rieng",
   ],
-  "tests/e2e-db/goc-nhin.spec.ts": ["phone sheet", "E15 frames"],
+  "tests/e2e-db/goc-nhin.spec.ts": ["phone toolbar", "E15 frames"],
+  "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts": ["AC-1 · column holds places only"],
   "tests/e2e-db/app-shell-verve.spec.ts": [
     "signed in, the account menu shows name and a long email whole, the company, the looks and sign-out",
     "a person in two companies finds switching first in the account menu",

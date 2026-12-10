@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "bac": "M2",
+  "ly_do": "nguồn design/tokens.json · design/component-registry.json",
+  "tri_thuc": {
+    "trang_thai": "khong-doc",
+    "ly_do": "tải bản ghim a7ad5f1 không được: fatal: unable to access 'https://github.com/jangtrinh/design-os.git/': Failed to connect to github.com port 443 after 3013 ms: Couldn't connect to server",
+    "goc": null,
+    "chi_muc": null,
+    "tep": []
+  },
+  "reuse_plan": null,
+  "flow": null,
+  "dong": [
+    "Bậc kho: M2 — nguồn design/tokens.json · design/component-registry.json",
+    "Tri thức thiết kế: không đọc được ở đây — tải bản ghim a7ad5f1 không được: fatal: unable to access 'https://github.com/jangtrinh/design-os.git/': Failed to connect to github.com port 443 after 3013 ms: Couldn't connect to server"
+  ]
+}

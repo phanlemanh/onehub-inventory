@@ -526,8 +526,9 @@ async function readToolbar(page: Page) {
  * gives its place to the two saves of row 2c (record ap-quyet-dinh-thiet-ke-0312, ledger line on E20).
  */
 const TOOLBAR = {
-  unchanged: ["Lọc", "Nhóm theo Toà", "Thêm góc nhìn"],
-  changed: ["Lọc", "Nhóm theo Toà", "Lưu thay đổi", "Lưu thành mới"],
+  // Row IA-3 (G-0812-28): the views button stands before the saves, its icon alone, named «Góc nhìn».
+  unchanged: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Thêm góc nhìn"],
+  changed: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Lưu thay đổi", "Lưu thành mới"],
 };
 
 test("hang cong cu dien thoai: the phone toolbar's buttons are one family", async ({ browser }) => {

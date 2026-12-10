@@ -1,0 +1,134 @@
+schema_version: 1
+feature_slug: nang-kit-3-7-0
+# Ma trận viết trước: _acceptance/nang-kit-3-7-0/rang/matrix.mjs.
+#   Kit mới: phanlemanh/delivery-loop thẻ v3.7.0 (có chú thích 093d89db) — bóc tới b80a7fe3caf7e447ed41e1fcf7c95d8a27031899.
+#   Kit cũ: thẻ v3.6.0 (có chú thích 81ec4f68) — bóc tới d3c1dc912752d9b785448bf2210dac8996e68967.
+#   Gốc lõi: <kit>/plugins/acceptance-gate. Chợ: delivery-loop, sáu plugin; năm ở 3.7.0, diagram-design ở 3.0.0.
+#   Tệp đổi dưới plugins/ giữa v3.6.0 và v3.7.0: 38 (danh sách trong matrix.mjs).
+#   Mọi phép đo kéo kit theo thẻ vào os.tmpdir(), ngoài kho. Cặp hai chiều: rang/two-way.mjs.
+#   Bản vá ci-kit-tag.patch chưa áp vào .github/workflows/ci.yml (chủ kho áp): tới lúc ấy E3 và E8 đỏ với dòng ghim đầu
+#   của chúng; chiều xanh của E3 và E8 chứng trong two-way.mjs trên vật lành dựng từ merge-base + bản vá.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/settings.mjs
+    layer: backend-effect
+    paths: [".claude/settings.json", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; dòng 'settings: marketplace delivery-loop (phanlemanh/delivery-loop) at ref v3.7.0; the only line changed from origin/main; 6 plugins on, equal to the kit v3.7.0 marketplace'. Chiều đỏ (two-way; vật lành dựng từ settings của merge-base đổi đúng dòng ref): settings của merge-base: 'settings: marketplace not pinned to v3.7.0'; vật lành thêm một dòng đổi: 'settings: differs from origin/main in 2 lines'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/tag.mjs
+    layer: backend-effect
+    paths: ["_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; dòng 'tag: v3.7.0 on phanlemanh/delivery-loop peels to b80a7fe3; 6 plugin versions as in the matrix (5 at 3.7.0)'. Chiều đỏ (two-way): thẻ bóc ra d3c1dc91: 'tag: v3.7.0 on phanlemanh/delivery-loop is d3c1dc91, want b80a7fe3'; plugin.json của v3.6.0: 'tag: acceptance-gate is 3.6.0, want 3.7.0'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/ci-line.mjs
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/nang-kit-3-7-0/ci-kit-tag.patch", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0 khi chủ kho đã áp bản vá; dòng 'ci-line: ci.yml differs from origin/main only in KIT_TAG of the gate job, v3.6.0 -> v3.7.0; ci-kit-tag.patch applied to the base gives HEAD'. Trước khi áp (cây hôm nay, 09/12): exit 1, dòng 'ci-line: KIT_TAG of the gate job is v3.6.0, want v3.7.0'. Chiều đỏ (two-way; vật lành dựng từ ci.yml của merge-base đổi đúng dòng KIT_TAG, xanh với bản vá giữ trong hồ sơ): ci.yml của merge-base: 'ci-line: KIT_TAG of the gate job is v3.6.0, want v3.7.0'; vật lành thêm một dòng đổi: 'ci-line: ci.yml differs from origin/main in 2 lines'; bản vá đổi sang v3.7.1: 'ci-line: ci-kit-tag.patch does not give the ci.yml of HEAD'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/kiem-ban-cai.mjs
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; dòng 'kiem-ban-cai: kiem-ban-cai.mjs of v3.7.0 --ref v3.7.0 exit 0: TỔNG KẾT: ĐẠT 8/8 — v3.7.0 (b80a7fe3) cài đúng tag' (8 mục của thẻ, đo 09/12; lệnh claude tìm ở PATH trước, rồi ở bản của ứng dụng dưới ~/Library/Application Support/Claude/claude-code/<phiên bản mới nhất>, đặt đầu PATH của tiến trình con; cấu hình CLAUDE_CONFIG_DIR tạm). Chiều đỏ (two-way): cùng lệnh với nguồn cài là cây của v3.6.0 (--nguon-cai): 'kiem-ban-cai: kiem-ban-cai.mjs of v3.7.0 --ref v3.7.0 exit 1'; dòng tổng kết 7/8: 'kiem-ban-cai: passed 7 of 8 checks'; dòng tổng kết ĐẠT 0/0: 'kiem-ban-cai: passed 0 checks, want at least 1'; trong cùng bài (a): bộ đệm kéo kit mang thẻ tự gắn ở đúng commit không được dùng lại, thông điệp ghim 'cache rule: a locally made tag at the pinned commit is reused as if it were the real tag' — ba bài, bốn chiều đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/kit-diff.mjs
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/config.yaml", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; ba dòng: 'kit-diff: v3.6.0..v3.7.0 changes the 38 files of the matrix under plugins/; the 2 re-copy files (scripts/hop-thu/hinh-dang.mjs, scripts/so-khoa.cjs) are among them, both already at v3.6.0' · 'kit-diff: INIT-CI-COPY-LIST of v3.7.0 is the list of v3.6.0 unchanged (41 entries) and carries both re-copy files; no copy of them in the repo; the gate job fetches refs/tags/$KIT_TAG and runs pre-merge-check.sh of that checkout' · 'kit-diff: 4 kit executors (script.product_map, design.floor, design.khuon, design.ui_check) run files under acceptance-gate/scripts or lib, all present in v3.7.0'. Chiều đỏ (two-way): danh sách tệp thiếu dispatch/scripts/may-phu.mjs: 'kit-diff: changed files differ from the matrix'; cây có thêm scripts/lib/evidence-core.cjs: 'kit-diff: repo carries a copy of lib/evidence-core.cjs from INIT-CI-COPY-LIST', cây có thêm scripts/hop-thu/hinh-dang.mjs: 'kit-diff: repo carries a copy of scripts/hop-thu/hinh-dang.mjs from INIT-CI-COPY-LIST'; ci.yml kéo refs/heads/main thay cho thẻ: 'kit-diff: the gate job does not fetch the kit by refs/tags/$KIT_TAG'; config.yaml có design.floor trỏ commands/signoff.md: 'kit-diff: executor design.floor runs commands/signoff.md, outside acceptance-gate/scripts and lib'; một tệp chép lại vắng khỏi tập tệp đổi: 'kit-diff: scripts/<tệp> did not change between v3.6.0 and v3.7.0'; một tệp chép lại vắng ở thẻ cũ: 'kit-diff: scripts/<tệp> is not at v3.6.0, want a changed file'; một tệp chép lại vắng khỏi khối chép: 'kit-diff: scripts/<tệp> is not in INIT-CI-COPY-LIST of v3.7.0' (mỗi bài chạy cho cả hai tệp); khối chép của thẻ cũ khác một dòng: 'kit-diff: INIT-CI-COPY-LIST of v3.7.0 is not the list of v3.6.0'; khối chép của v3.7.0 thêm một mục: 'kit-diff: INIT-CI-COPY-LIST has 42 entries, want 41' — chín bài, mười ba chiều đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/gate-control.mjs
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/**", ".claude/settings.json", ".github/workflows/ci.yml"]
+    expected: "exit 0; dòng 'gate-control: on <sha> (merge-base) --recheck-all, kit v3.6.0 and v3.7.0 both 0 VIOLATION, <k> OK each (= records with a contract), same records' với k = số _acceptance/*/contract.md ở <sha> đếm bằng git ls-tree (lúc soạn 146 trên 4a94bd2e), và dòng 'gate-control: on HEAD against origin/main both kits print the same <m> verdict lines'. Chiều đỏ (two-way, từ đầu ra thật của kit v3.7.0): bớt một dòng OK ở một bên: 'gate-control: OK records differ'; bỏ mọi dòng OK ở cả hai bên: 'gate-control: OK 0 records, want <k>'; thêm một dòng VIOLATION vào một bên trên HEAD: 'gate-control: verdict lines on HEAD differ between kits'; dòng 'pre-merge-check: rules ran=<r>' của một lượt merge-base đổi thành r = 0: 'gate-control: kit v3.7.0 ran no rules'. Mỗi lượt merge-base phải in 'pre-merge-check: rules ran=<r>' với r > 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/signed-cards.mjs
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/**"]
+    expected: "exit 0; dòng 'signed-cards: <k> records signed-off or machine-cleared at <sha> (merge-base); gate cards of kit v3.6.0 and v3.7.0 byte-identical for all <k>' với k = số hồ sơ ở hai trạng thái ấy đếm bằng git show trên <sha> = git merge-base HEAD origin/main tính lúc chấm (lúc soạn, trên 4a94bd2e, k = 146: 134 signed-off, 12 machine-cleared; gate-card.js không đổi giữa hai thẻ, nên vòng này không ghim danh sách thẻ được phép khác). Chiều đỏ (two-way, từ thẻ thật): thẻ v3.7.0 của một hồ sơ thêm một byte: 'signed-cards: card of <slug> differs between kits'; tập thẻ dựng thiếu một hồ sơ: 'signed-cards: built <k-1> cards, want <k>'; thẻ v3.7.0 của một hồ sơ dừng với mã thoát 2: 'signed-cards: card of <slug> did not render with kit v3.7.0 (exit 2)'; cây không có hồ sơ đã ký nào: 'signed-cards: no signed record at <sha> (merge-base), want at least 1'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/gate-branch.mjs
+    long_running: 5
+    layer: backend-effect
+    paths: ["**"]
+    vung_toan_kho: "lưới trước-gộp đọc cả cây của nhánh so với nhánh chính — mọi tệp đổi đều có thể đổi lời phán của nó"
+    expected: "exit 0 khi chủ kho đã áp bản vá; dòng 'gate-branch: kit v3.7.0 (KIT_TAG of ci.yml) ran <r> rules on HEAD against origin/main; <n> VIOLATION lines, all naming nang-kit-3-7-0' với r > 0 và, trước chữ ký, n >= 1. Trước khi áp (cây hôm nay, 09/12): exit 1, dòng 'ci-tag: KIT_TAG of the gate job is v3.6.0, want v3.7.0'. Chiều đỏ (two-way): merge-base + bản vá ci-kit-tag.patch và dòng ref của .claude/settings.json, không hồ sơ: 'gate-branch: VIOLATION not naming nang-kit-3-7-0'; đầu ra cổng trên cây đích (worktree của HEAD + bản vá khi ci.yml chưa mang + thư mục hồ sơ, commit) qua --signed: 'gate-branch: --signed wants 0 VIOLATION'; ci.yml KIT_TAG v9.9.9: 'ci-tag: KIT_TAG of the gate job is v9.9.9, want v3.7.0'; đầu ra cây đích mà dòng rules ran đổi thành 0: 'gate-branch: no rules ran'; đầu ra cây đích bỏ mọi dòng VIOLATION (chưa ký): 'gate-branch: before signature wants at least 1 VIOLATION naming nang-kit-3-7-0'. Lượt S5 sau chữ ký: cùng lệnh với --signed đòi n = 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-8
+    executor: script
+    status: not-run
+    cmd: node _acceptance/nang-kit-3-7-0/rang/ci-run.mjs
+    long_running: 3
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/nang-kit-3-7-0/rang/**"]
+    # not-run: máy đo vòng này không đăng nhập GitHub và không đẩy nhánh; CI của chính PR là chốt của lớp này.
+    expected: "Khai not-run: máy đo không có đăng nhập GitHub và không đẩy nhánh, CI của PR là chốt. Khi chạy: exit 0; dòng 'ci-run: gate job of run <id> on <head sha> ran with KIT_TAG v3.7.0; pre-merge-check rules ran=<r>' với r > 0, đọc bằng gh run list --commit <HEAD> rồi gh run view --log của việc gate. Lượt được đọc: workflow tên CI trên đúng sha của HEAD, lượt đã xong mới nhất (pull_request trước push), nhận mọi kết luận kể cả failure. Nhật ký đổi KIT_TAG thành v3.6.0: 'ci-run: gate job ran with KIT_TAG v3.6.0, want v3.7.0'; nhật ký bỏ dòng rules ran: 'ci-run: gate job printed no rules ran line' (hai chiều này cần gh, vòng này không thử). Không có lần chạy nào trên HEAD: 'ci-run: no CI run on <head sha>' (thoát 2, không phải xanh). Chọn lượt (two-way, danh sách dựng theo khuôn gh run list, không gọi gh): lượt mới hơn của workflow khác trên cùng commit không che lượt CI, và chỉ có lượt của workflow khác thì 'ci-run: no CI run on <head sha>'; lượt CI chưa xong: 'ci-run: CI run <id> on <head sha> not finished (<status>)' (thoát 2), còn lượt đã xong thắng lượt chạy lại đang dở"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["**"]
+    vung_toan_kho: "make check là bộ kiểm chung của cả kho (lint, typecheck, test, ontology) — cố ý đo mọi tệp"
+    expected: "exit 0 (make check: lint, typecheck, test, ontology và các bước khác của CHECK_TARGETS). Chiều đỏ: thuộc bộ kiểm của kho, không phải phép đo mới của hồ sơ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: node --test _acceptance/nang-kit-3-7-0/rang/two-way.mjs
+    long_running: 20
+    layer: backend-effect
+    paths: ["_acceptance/**", ".claude/settings.json", ".github/workflows/ci.yml", "docs/plan/*/dieu-phoi.config.json"]
+    expected: "exit 0; node --test in 'pass 60' và 'fail 0': với mỗi chiều đỏ kê ở expected của E1–E8, E11, E12, E13, E14 một bài «xanh trên vật lành, đỏ trên bản phá với đúng thông điệp ghim» (E1 hai, E2 hai, E3 ba, E4 ba, E5 chín, E6 bốn, E7 bốn, E8 năm, E11 hai — chỉ hai bài chọn lượt không gọi gh, E12 tám, E13 mười, E14 bảy, cộng một bài ma trận: danh sách 38 tệp của matrix.mjs bằng git diff --name-only v3.6.0 v3.7.0 -- plugins/ rút từ bản kéo thật). Vật lành của E1, E3 và của E8 (a), (c) dựng từ merge-base, ma trận và bản vá; E8 (b), (d), (e) đọc cổng chạy trên cây đích (worktree của HEAD, áp bản vá khi ci.yml chưa mang, chép thư mục hồ sơ rồi commit) nên không chờ bản vá, nhưng đi theo lời phán của cổng về hồ sơ như nó đang có; E6 (c) chạy hai kit trên HEAD"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/keys-kiem.mjs
+    layer: backend-effect
+    paths: ["_acceptance/config.yaml", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; dòng 'keys-kiem: so-khoa.cjs --kiem of v3.6.0 (74 keys) and v3.7.0 (76): 0 red, 0 yellow, route_out_of_contract, merge_on_signoff, red_on_base «bật» in both; v3.7.0 adds only pre_push_premerge, repin_scope, both «vắng»; the 5 opt-in keys of 3.6.0 and 3.5.0 (suites_from_ci, suites_from_ci_workflow, suites_after_evals, duong_nen_doc_lai, suite_paths) still «vắng» in both; shared rows read the same; _acceptance/config.yaml unchanged'; bản chữ của lệnh kiểm lưu ở .acceptance-runs/nang-kit-3-7-0/so-khoa-kiem.txt. Ba khoá gói đợt mới của 3.7.0 (ghim_lai_chi_dau_hang_gop, may_phu, lan_db) thuộc dieu-phoi.config.json, --kiem không kê — E14 đo chúng. Chiều đỏ (two-way): cấu hình viết do_san_tren_nen: false cạnh red_on_base: true: 'keys-kiem: v3.6.0: 1 red line'; merge_on_signoff: false: 'keys-kiem: v3.6.0: feature_loop.merge_on_signoff reads as'; băm tệp cấu hình trước và sau khác nhau: 'keys-kiem: so-khoa.cjs --kiem changed _acceptance/config.yaml'; sổ v3.7.0 thiếu repin_scope: 'keys-kiem: v3.7.0 adds rows'; pre_push_premerge đọc «bật»: 'keys-kiem: feature_loop.pre_push_premerge reads as «bật», want «vắng»'; lệnh kiểm in một cờ vàng: 'keys-kiem: v3.7.0: 1 yellow flags, want 0'; khoá suite_keys đọc khác giữa hai kit: 'keys-kiem: feature_loop.suite_keys reads «vắng — hành vi cũ» under v3.6.0'; cấu hình bật suites_after_evals: true: 'keys-kiem: v3.6.0: feature_loop.suites_after_evals reads as «bật», want «vắng»'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/key-reads.mjs
+    layer: backend-effect
+    paths: ["_acceptance/config.yaml", "_acceptance/*/evals.yaml", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; hai dòng: 'key-reads: 3 keys on read true by v3.6.0 and v3.7.0; the gate's red_on_base reader is on with both; so-khoa.cjs --chuan-hoa exit 0' · 'key-reads: the 2 opt-in keys of v3.7.0 and the 5 of 3.6.0 and 3.5.0 read absent; scripts/doc-ci-trang-thai.cjs reads suites_from_ci as off, scripts/truoc-khi-day.mjs reads pre_push_premerge as off, scripts/lib/lan-khoa.mjs reads repin_scope as full; no evals.yaml declares carry_inputs'. Chiều đỏ (two-way): bộ đọc v3.7.0 trả null cho route_out_of_contract: 'key-reads: v3.7.0 reads feature_loop.route_out_of_contract as null, want true'; cấu hình red_on_base: false: 'key-reads: v3.6.0 reads feature_loop.red_on_base as false, want true'; cấu hình bật duong_nen_doc_lai: 'key-reads: v3.7.0 reads feature_loop.duong_nen_doc_lai as true, want absent'; cấu hình viết hai tên khác giá trị: 'key-reads: so-khoa.cjs --chuan-hoa exit 3'; một evals.yaml khai carry_inputs: 'key-reads: 1 record(s) declare carry_inputs: probe'; cấu hình khai suites_from_ci bằng một khối danh sách: 'key-reads: v3.7.0 reads feature_loop.suites_from_ci as [\"executors.script.check quick\"], want absent'; bộ đọc chung doc-ci-trang-thai.cjs báo khoá bật: 'key-reads: scripts/doc-ci-trang-thai.cjs of v3.7.0 reads suites_from_ci as on, want off'; cấu hình đặt repin_scope: diff: 'key-reads: v3.7.0 reads feature_loop.repin_scope as diff, want absent'; bộ đọc của móc trước khi đẩy báo khoá bật (bộ đọc thật đọc pre_push_premerge: true là bật): 'key-reads: scripts/truoc-khi-day.mjs of v3.7.0 reads pre_push_premerge as on, want off'; bộ đọc của làn ghim lại báo diff: 'key-reads: scripts/lib/lan-khoa.mjs of v3.7.0 reads repin_scope as diff, want full'. Đối chứng dương: ba bài của bộ đọc doc-ci-trang-thai.cjs, truoc-khi-day.mjs và lan-khoa.mjs cho chính bộ đọc thật đọc một cấu hình bật khoá, đòi nó đọc ra bật (hay diff), rồi đưa đúng giá trị ấy vào phép chấm — không giá trị nào gõ tay"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E14
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/nang-kit-3-7-0/rang/dot-and-scope.mjs
+    layer: backend-effect
+    paths: ["docs/plan/*/dieu-phoi.config.json", "_acceptance/config.yaml", "_acceptance/*/evals.yaml", "_acceptance/nang-kit-3-7-0/rang/**"]
+    expected: "exit 0; hai dòng: 'dot-and-scope: 3 dot packages (dot-macbook, dot-nen, dot-studio) pass the config check of dispatch v3.6.0 and v3.7.0; none declares ghim_lai_chi_dau_hang_gop, may_phu, lan_db, suc_khoe.ap_luc_can_so_do' · 'dot-and-scope: scripts/vung-phu-kho.cjs of v3.7.0 --base <sha8> (merge-base) exit 0 with the rule on (risk_tiers.stale_scope: paths): vung-phu-kho: <h> hồ sơ · 0 eval mới phủ cả kho (so <sha8>)' với h = số hồ sơ có evals.yaml trong cây, kể cả hồ sơ này khi chưa commit (lúc soạn 147 trên 4a94bd2e). Kiểm hình dạng là kiemCauHinh của plugins/dispatch/scripts/hinh-dang.mjs ở mỗi thẻ. Chiều đỏ (two-way): gói đợt đầu tiên thêm may_phu (qua được v3.7.0): 'dot-and-scope: docs/plan/dot-macbook/dieu-phoi.config.json fails the config check of dispatch v3.6.0: dieu-phoi.config.json: khoá lạ may_phu'; gói đợt thêm suc_khoe.ap_luc_can_so_do (qua được cả hai thẻ — suc_khoe không có kiểm khoá lạ và so-khoa.cjs không có dòng cho nó): 'dot-and-scope: docs/plan/dot-macbook/dieu-phoi.config.json declares suc_khoe.ap_luc_can_so_do'; một hồ sơ mới có eval paths: [\"**\"] không khai vung_toan_kho (cùng eval có vung_toan_kho thì thoát 0): 'dot-and-scope: scripts/vung-phu-kho.cjs of v3.7.0 exit 1: VUNG-PHU-KHO probe/E1: «**» phủ cả kho'; cấu hình stale_scope: off: 'dot-and-scope: the vung-phu-kho rule is off'; cây không có gói đợt: 'dot-and-scope: no dot package under docs/plan, want at least 1'; lượt quét thật bỏ một hồ sơ có evals.yaml (thoát 0): 'dot-and-scope: scripts/vung-phu-kho.cjs of v3.7.0 scanned <h-1> records, want <h> (records with an evals.yaml in the tree)'; lượt quét thoát 0 mà không in dòng tổng kết: 'dot-and-scope: scripts/vung-phu-kho.cjs of v3.7.0 exit 0 with no summary line'. Dòng tổng kết phải có và <h> phải bằng số hồ sơ có evals.yaml trong cây"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
