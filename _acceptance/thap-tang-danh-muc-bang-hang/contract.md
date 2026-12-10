@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: []
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-10
 design_doc: _acceptance/thap-tang-danh-muc-bang-hang/design.md
 ---
 
