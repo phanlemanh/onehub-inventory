@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "dang-nhap-giu-du-bo-loc",
-  "ghi_luc": "2026-12-10T05:47:31Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-10T07:24:37Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "PASS",
       "tang": []
     }
@@ -31,14 +36,14 @@
       0
     ],
     "thuoc": [
-      0,
-      0
+      26,
+      4
     ],
-    "nhat": 0
+    "nhat": 1
   },
   "gio_may": {
-    "gio_may": 5.69,
-    "gio_cho": 1.93,
-    "phan_tram_tuan": 5.22
+    "gio_may": 7.62,
+    "gio_cho": 1.92,
+    "phan_tram_tuan": 8.36
   }
 }
