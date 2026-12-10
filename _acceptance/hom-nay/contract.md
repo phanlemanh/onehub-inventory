@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [today, inventory]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-09
 design_doc: docs/superpowers/specs/2026-12-08-hom-nay-design.md
@@ -219,3 +219,11 @@ Máy đã quyết — anh lật được:
   - `design/screens/_shared.yaml`: chỉ thêm khoá họ `home` (hàng IA-3 của dãy U đang chạm tệp này, giữ cả hai phía);
   - `design/ia.md`: đúng một dòng C-7; chữ quyết «năm họ thành sáu» chép nguyên văn lời anh, máy không viết thay;
   - `design/structure.yaml`: một dòng, chỉ khi lưới đòi và sau khi #238 vào main.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
+  - Ngoài-2: Luật «ai có Hôm nay» được viết lại ở một chỗ thứ hai với vai «Đầu chủ» gõ cứng, nên đổi vai sau này phải sửa cả hai chỗ.
+  - Ngoài-3: Chữ «Ghi cuộc gọi» và tên danh sách «Gọi chỉnh giá» gõ thẳng trong mã, chưa lấy từ bộ chữ chung, nên công ty chưa đổi tên được.
+  - Ngoài-4: Trên công ty mẫu dùng dữ liệu mẫu, lưu kết quả cuộc gọi báo lỗi; công ty thật không bị.
+  - Ngoài-5: Bản vá tạm script chấm ở lượt 2 bỏ chốt chạy đúng thư mục cho bài kiểm dài; lần này đã kiểm tay rằng nó chạy đúng thư mục.
+  - Ngoài-6: Bài kiểm dấu «Đã mở số hôm nay» chỉ xem dấu có mặt, chưa xem dấu mang giờ của lần mở muộn nhất.
+  - Ngoài-7: Bài kiểm «mất mạng» khẳng định không có gì được gửi mà không bấm nút nào trước.
+  - Ngoài-8: Bài kiểm «không đọc số chủ nhà» đếm bằng 0 mà chưa có ca chứng bộ đếm đếm được.
