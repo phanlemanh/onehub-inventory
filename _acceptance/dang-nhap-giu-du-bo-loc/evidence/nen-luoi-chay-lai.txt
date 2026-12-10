@@ -1,0 +1,21 @@
+Chạy lại RIÊNG chân «lưới» của đường nền, trên Mac Studio, ngày 2026-12-10.
+Cây: commit 11be3a591287808fb6e8fad41b625ed68189fd96 (đúng cây đường nền đã đo trên mini), ở một worktree tạm.
+Lệnh, đúng như chân «lưới» của script đường nền gọi:
+  bash <acceptance-gate 3.6.0>/scripts/pre-merge-check.sh <cay 11be3a59> --base <gốc so> --no-t1-escape
+
+1. Gốc so ĐÚNG: a0fdf1d4 (merge-base của 11be3a59 với origin/main lúc đo) -> mã thoát 0, 0 dòng VIOLATION
+  T1-ESCAPE: NOT ENFORCED reason=push-event-no-pr-premise
+  pre-merge-check: T1-escape: KHÔNG cưỡng chế trong lần chạy này (xem dòng marker NOT ENFORCED ở trên)
+  pre-merge-check: rules ran=3 declared-off=1 expected=4
+  pre-merge-check: clean
+
+2. Gốc so mà mini đã dùng: 4a94bd2eeef30f247614974c248a7618da812002 (main cũ trên mini, cách main 28 commit) -> mã thoát 1, 1 dòng VIOLATION
+  VIOLATION [dang-nhap-giu-du-bo-loc]: hồ sơ có bằng chứng nhưng status chưa arm cổng — status=draft; PR đổi code chịu cổng (architecture/modules.yaml…) mà hồ sơ trong PR chưa arm. Cổng chỉ chấm hồ sơ ở implemented/verified/signed-off, hồ sơ này đang tàng hình. Đặt status: implemented để cổng chấm, hoặc gỡ evidence-report.md / tác
+  T1-ESCAPE: NOT ENFORCED reason=push-event-no-pr-premise
+  pre-merge-check: T1-escape: KHÔNG cưỡng chế trong lần chạy này (xem dòng marker NOT ENFORCED ở trên)
+  pre-merge-check: rules ran=3 declared-off=1 expected=4
+  pre-merge-check: 1 violation(s) — merge blocked
+
+Đọc: với gốc so đúng, cây đường nền qua lưới sạch. Với gốc so của mini, 28 commit của các PR khác lọt vào «diff của PR»
+nên lưới coi hồ sơ nháp này là đang che mã chịu cổng. Trên mini dòng log ghi «mã 1, 0 vi phạm»; ở đây cùng gốc so cho
+«mã 1, 1 vi phạm». Chỗ lệch 0 so với 1 chưa giải thích được: dãy U chưa đọc đầu ra của lưới trên mini.

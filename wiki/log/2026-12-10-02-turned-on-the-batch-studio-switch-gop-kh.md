@@ -1,0 +1,1 @@
+turned on the batch studio switch gop_khong_chay_lai_ci: a green PR whose files do not overlap the commits that reached main since its CI base merges without taking main again; CI on main after the merge is the net (owner decision 2026-10-23, asked again 2026-12-10)

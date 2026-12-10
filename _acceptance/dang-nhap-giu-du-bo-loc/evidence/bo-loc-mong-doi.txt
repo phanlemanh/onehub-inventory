@@ -1,0 +1,14 @@
+nhieu-filter-360.png
+  opened: /inventory?filter=Listing.listPrice%3A%3C%3D50&filter=Listing.buildingName%3AS1.03
+  filter: Giá chào: <=50
+  filter: Toà: S1.03
+mot-bo-loc-360.png
+  opened: /inventory?filter=Listing.listPrice%3A%3C%3D50
+  filter: Giá chào: <=50
+nhieu-filter-1440.png
+  opened: /inventory?filter=Listing.listPrice%3A%3C%3D50&filter=Listing.buildingName%3AS1.03
+  filter: Giá chào: <=50
+  filter: Toà: S1.03
+mot-bo-loc-1440.png
+  opened: /inventory?filter=Listing.listPrice%3A%3C%3D50
+  filter: Giá chào: <=50
