@@ -59,32 +59,45 @@ function edit(dir: string, rel: string, change: (text: string) => string): void 
 const STRAY = '\nexport const strayButton = { action: "manageCompanyCodes" };\n';
 
 describe("doc-giao-dien-mo-dun", () => {
-  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11) and Thêm căn (VP10-4) found in the code, other listing buttons declared ahead", () => {
+  it("inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11), Thêm căn (VP10-4) and the photo buttons (row 15) found in the code, other listing buttons declared ahead", () => {
     const inv = section(ROOT, "inventory");
     // VP10-4 (Hỏi-2): the head's chooser draws «Thêm căn» (createListing) once the draft save slot is filled, so the
     // code has the button and it is no longer «dự kiến».
     // Row 13: the owner part draws «Ghi chủ nhà», «Hiện số» and «Gỡ khỏi căn», so the three owner actions are found
-    // in the code and viewOwnerPhone is no longer «dự kiến».
+    // in the code and viewOwnerPhone is no longer «dự kiến». Row 15: the «Hình ảnh» part draws «Thêm ảnh»
+    // (addListingPhoto) and each photo's «…» (updateListingPhoto, removeListingPhoto); seeing the internal tab
+    // (viewInternalPhotos) is a view, not a button, so it stays declared ahead. Row 16 (gui-link): the selection
+    // strip draws «Gửi cho khách» (createShareLink), so it is found in the code and no longer «dự kiến».
     expect(inv.actions.filter((a) => !inv.planned.includes(a)).sort()).toEqual([
       "addListingOwner",
+      "addListingPhoto",
+      "continueImport",
       "createListing",
+      "createShareLink",
       "editView",
       "importListings",
       "readCatalog",
       "removeListingOwner",
+      "removeListingPhoto",
+      // Row IA-3: the saved views' «…» (rename, remove) moved from the frame's second column to the «Góc nhìn» button.
+      "removeView",
       "saveView",
+      "undoImport",
       "updateListing",
+      "updateListingPhoto",
       "viewListings",
       "viewOwnerPhone",
     ]);
-    expect(inv.planned).toEqual(["activateListing", "removeListing"]);
+    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewInternalPhotos"]);
   });
 });
 
 describe("khong-gan-ca-mo-dun", () => {
-  it("today names no listing action; the frame has the saved-view menu", () => {
-    expect(section(ROOT, "today").actions).toEqual([]);
-    expect(section(ROOT, "khung").actions.sort()).toEqual(["editView", "removeView"]);
+  // Row 14 (hom-nay) fills Today: «Ghi cuộc gọi» saves through updateListing and «Gọi» reveals through viewOwnerPhone.
+  it("today names exactly its two actions; the frame holds no saved-view menu, the inventory screen does", () => {
+    expect(section(ROOT, "today").actions.sort()).toEqual(["updateListing", "viewOwnerPhone"]);
+    // Row IA-3: the second column lists places only; the saved-view menu is on the inventory's «Góc nhìn» button.
+    expect(section(ROOT, "khung").actions.sort()).toEqual([]);
   });
 
   it("the real tree passes --check", () => {
@@ -140,14 +153,22 @@ describe("giu-moi-man", () => {
     // The frame first, then the screens in the order of their ids: the register is one file per screen (design/screens).
     expect(sections(ROOT).map((s) => s.id)).toEqual([
       "khung",
+      // Row 19a: the admin log and the permission table, places of the company's group (planned until its S3).
+      "admin-log",
+      // Row IA-1: the look of the app, the first place of the settings entry.
+      "appearance",
       "company-layer",
       "contacts",
       "inventory",
       "members",
+      // Row IA-2: the person's companies and profile, in the person's group of the settings entry.
+      "my-companies",
       "nhap-tep",
       "not-found",
+      "profile",
       "proto",
       "proto-permitted-actions",
+      "roles",
       "sent",
       "sign-in",
       "today",
@@ -157,10 +178,11 @@ describe("giu-moi-man", () => {
 
 describe("bang-du-muc", () => {
   // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
-  it("the generated file: 12 sections, 4 columns, 4 role rows each", () => {
+  // Row 19a adds the sections of its two planned screens.
+  it("the generated file: 17 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(12);
+    expect(heads).toHaveLength(17);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
@@ -188,7 +210,7 @@ describe("nut-khong-co-trong-bang", () => {
   it("pha: a declared button outside the permission table is red", () => {
     const dir = copy();
     edit(dir, "design/screens.yaml", (t) =>
-      t.replace(/(- id: today[\s\S]*?nut: )\[\]/, "$1[khongCo]"),
+      t.replace(/(- id: today[\s\S]*?nut: )\[/, "$1[khongCo, "),
     );
     const r = run(dir, "--check");
     expect(r.status).not.toBe(0);

@@ -6,3 +6,4 @@ export * from "./targets";
 export * from "./mark";
 export * from "./table";
 export * from "./learned";
+export * from "./shape";

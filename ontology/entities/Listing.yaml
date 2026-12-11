@@ -29,6 +29,10 @@ properties:
   # Whether the list price already holds the company's fee items (row 19, thue-phi): Included (Bao phí) or Excluded
   # (Không bao phí). Our own; RESO 2.1 has no such field. Stored on the listings table from row 10.
   feeInclusion: { type: enum, values: [Included, Excluded], display: select }
+  # When the list price or the fee inclusion last changed (row 19b, _acceptance/lich-su-muc-thue-phi): Về tay is worked
+  # out under the fee schedule version in force at this moment. Set by the database (trigger listings_price_set_at), never
+  # by a write path; other edits keep it. Our own; RESO PriceChangeTimestamp covers the price only.
+  priceSetAt: { type: datetime, display: none }
   legalStatus: { type: string, display: text }
   financing: { type: string, display: text }
   # Who keeps the listing (row 10): the user id of a Member of the same company, empty when nobody keeps it yet. The name
@@ -40,14 +44,16 @@ properties:
   # The company's own values of five unit attributes (row 3h, _acceptance/tin-rao-giu-gia-tri-rieng): same RESO names as
   # the catalog unit (Unit), so a listing reads them with the same meaning. No own value follows the catalog; the catalog
   # never overwrites one and the company never edits the catalog. Each value remembers its AttributeSource (who wrote it).
+  # Supplemented (row NT-F) is a value the machine fills in from what it can check; the listings table stores it from
+  # NT-D (a migration), and its rank against Typed and File is NT-D's to set.
   livingArea: { type: number, min: 0, display: area, reso: LivingArea }
-  livingAreaSource: { type: enum, values: [Typed, File], display: none }
+  livingAreaSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   floor: { type: string, display: text, reso: UnitFloorLocation }
-  floorSource: { type: enum, values: [Typed, File], display: none }
+  floorSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   bedroomsTotal: { type: integer, min: 0, display: count, reso: BedroomsTotal }
-  bedroomsTotalSource: { type: enum, values: [Typed, File], display: none }
+  bedroomsTotalSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   directionFaces: { type: string, display: text, reso: DirectionFaces }
-  directionFacesSource: { type: enum, values: [Typed, File], display: none }
+  directionFacesSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   propertySubType:
     {
       type: enum,
@@ -55,7 +61,22 @@ properties:
       display: select,
       reso: PropertySubType,
     }
-  propertySubTypeSource: { type: enum, values: [Typed, File], display: none }
+  propertySubTypeSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  # Row NT-F: the company's own values of the four low-rise attributes of Unit, each with its AttributeSource, and two
+  # facts of the listing itself: the day the company took the unit to offer (RESO ListingContractDate) and the price on
+  # the owner's original purchase contract (our own; not RESO OriginalListPrice, the first price agreed with the agent).
+  stories: { type: integer, min: 1, display: count, reso: Stories }
+  storiesSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  finishLevel:
+    { type: enum, values: [Shell, ExteriorFinished, BasicFinished, Finished], display: select }
+  finishLevelSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  lotPosition: { type: enum, values: [Corner, Interior, EndUnit], display: select }
+  lotPositionSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  lowRiseType:
+    { type: enum, values: [Attached, SemiDetached, Quad, Shophouse, Detached], display: select }
+  lowRiseTypeSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  listingContractDate: { type: date, display: date, reso: ListingContractDate }
+  purchaseContractPrice: { type: integer, min: 0, display: money }
   # The company's own columns (row 7e), keyed by CustomField code; each value fits its field's kind. Stored on the
   # listings table from row 10.
   customFields: { type: json, display: none }
@@ -84,6 +105,21 @@ rules:
   - id: own-value-beats-catalog
     description: For each of the five unit attributes a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together (row 3h).
     implemented_in: src/modules/listings/unit-attributes.ts
+
+# Row NT-F names these ten properties; no action writes them yet. The import that fills them is row NT-D, and the
+# listings table gains their columns there.
+not_set:
+  later:
+    stories: "NT-D"
+    storiesSource: "NT-D"
+    finishLevel: "NT-D"
+    finishLevelSource: "NT-D"
+    lotPosition: "NT-D"
+    lotPositionSource: "NT-D"
+    lowRiseType: "NT-D"
+    lowRiseTypeSource: "NT-D"
+    listingContractDate: "NT-D"
+    purchaseContractPrice: "NT-D"
 
 code:
   model: src/modules/listings/

@@ -9,13 +9,7 @@ import {
   type SortingState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import {
-  Columns3Icon,
-  ListTreeIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  PanelRightOpenIcon,
-} from "lucide-react";
+import { Columns3Icon, ListTreeIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -54,7 +48,7 @@ import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-tabl
 import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 import {
@@ -70,11 +64,14 @@ import {
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { CellEditor } from "./cell-editor";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
+import { FilterMark, FilterStrip, stripChips, type StripNote } from "./filter-strip";
+import { moneyDealsOf } from "./filter-words";
 import { GRID_COPY, GRID_I18N } from "./grid-copy";
 import {
   GROUP_ID_PREFIX,
   STATUS_ORDER,
   cellText,
+  clearedFilters,
   filterIsEmpty,
   filterModeFor,
   filterRows,
@@ -99,6 +96,7 @@ import {
   type RecordView,
 } from "./record-panel";
 import { RegionTitle, RegionToolbar } from "./region-header";
+import { RowPickProvider, useRowPick, type RowPick } from "./row-pick";
 import { RowActions, type RecordAction } from "./row-actions";
 import {
   RegionEmpty,
@@ -166,15 +164,33 @@ export type RegionPaste = {
 
 export type RegionStatus = "ready" | "loading" | "error" | "partial" | "forbidden";
 
+/**
+ * Row 12b (them-can-tren-luoi): what the add row under the grid is told of the rows above it — the ids of the rows the
+ * region holds, of the rows the filters leave, and the fields of the columns shown, in the order the grid shows them.
+ * A unit just added is in `rowIds` only once the rows were read again: before that the row cannot say the filters hide
+ * it.
+ */
+export type AddRowContext = {
+  rowIds: ReadonlySet<string>;
+  shownIds: ReadonlySet<string>;
+  visibleFields: readonly FieldKey[];
+};
+
+/** The add row's place: the grid's last row (the table's appended row), or the line under the empty region. */
+const ADD_ROW_SLOT = "grid-add-row";
+
 /** Row heights of the two densities (h-8, h-12, plus the 1px row border), for the virtual body to place rows before measuring them. */
 const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
 
 /**
  * Viewport height of the grid: rows scroll inside it in one run, like a sheet; the page itself does not scroll. From
  * 1024 the grid takes the screen less the App Shell's top bar, the page header, the toolbar and the footer, so the
- * footer (row count, selection hint) stays on screen; a height the region sets once as a custom property.
+ * footer (row count, selection hint) stays on screen; a height the region sets once as a custom property. Below 1024
+ * (row luoi-cao-het-man-dien-thoai) the grid runs from its measured top to the foot of the work area: the phone's and
+ * the tablet's own lines of the region's heights.
  */
-const VIEWPORT_HEIGHT_CLASS = "h-96 lg:h-(--region-height)";
+const VIEWPORT_HEIGHT_CLASS =
+  "h-(--region-phone-height) md:h-(--region-tablet-height) lg:h-(--region-height)";
 
 /**
  * A toolbar button's words while the record is open beside the grid, floating or pinned (owner, BH session 2026-11-27;
@@ -191,12 +207,22 @@ const FLOAT_LABEL = "in-data-record-beside:sr-only";
 const FULL_SCREEN_HEIGHT_CLASS =
   "group-data-full-screen/region:h-(--region-full-height) lg:group-data-full-screen/region:h-(--region-full-height)";
 const REGION_HEIGHTS = {
+  // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
+  // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
+  // foot of the work area. Phone: the footer and the frame's bottom 42, the content's 16 padding and the room kept for
+  // the bottom bar 64 = 122 px. Tablet: 42, 16 and the inset's 8 margin = 66 px. Never under 16rem, so a phone on its
+  // side still shows rows and the page scrolls instead.
+  "--region-phone-height": "max(16rem, calc(100dvh - var(--grid-top, 13.75rem) - 7.625rem))",
+  "--region-tablet-height": "max(16rem, calc(100dvh - var(--grid-top, 13.5rem) - 4.125rem))",
   // The screen less everything around the rows, top to bottom (owner, BH session 2026-11-27: the grid ends 16 px above
   // the work area's bottom, like every other edge of the content): the inset's 8 px margin, the top bar 48, the content's
   // 16 padding, the page header 32 and the 16 gap, the region's head down to the column headers 96, the footer and the
   // frame's bottom 42, the content's 16 padding and the inset's 8 margin = 282 px.
-  "--region-height": "calc(100dvh - 17.625rem)",
-  "--region-full-height": "calc(100dvh - 10rem)",
+  // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
+  // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
+  // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
+  "--region-height": "calc(100dvh - 15.375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 7.75rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -237,8 +263,51 @@ export const ROW_ACTIONS_ID = "row-actions";
 /** Width of the row-actions column, in ch: the «…» button and its padding. */
 const ROW_ACTIONS_CH = 6;
 
+/**
+ * The width the columns share, in ch of the grid's text: the region's width less the row numbers, the «…» column when
+ * the rows have actions, and the divider. Null until the width is read. Row 13a, round 5: without the «…» kept out, the
+ * spare width filled the region and the last column slid under the pinned «…» at 1440.
+ */
+export function columnRoomCh(
+  widthCh: number | null,
+  baseChPx: number,
+  chPx: number,
+  rowNumberCh: number,
+  hasRowActions: boolean,
+): number | null {
+  if (widthCh === null) return null;
+  return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? ROW_ACTIONS_CH : 0) - 1;
+}
+
+/**
+ * The narrowest the grid can be drawn in normal text, in ch: the row numbers and the columns at their floors, plus the
+ * «…» column and the divider when the rows have actions, the same parts `columnRoomCh` keeps out. Row 13a, round 6:
+ * measured without them, a grid a few ch too wide stayed in normal text and its last column slid under the «…».
+ */
+export function minimumGridCh(
+  rowNumberCh: number,
+  columnsCh: number,
+  hasRowActions: boolean,
+): number {
+  return rowNumberCh + columnsCh + (hasRowActions ? ROW_ACTIONS_CH + 1 : 0);
+}
+
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
 const PINNED_SHARE = 0.7;
+
+/**
+ * The widest the first frozen column may be on a narrow region with row actions, in ch of the grid's text: the row
+ * numbers, the first column and the «…» stay within the frozen share, so the columns sliding under them keep room to be
+ * read (row 13a, a contact's long name filled a phone). Never below the column's own floor; its text is cut with «…».
+ * `roomCh` is the region's width in the same ch.
+ */
+export function frozenFirstColumnCapCh(
+  roomCh: number,
+  rowNumberCh: number,
+  floorCh: number,
+): number {
+  return Math.max(floorCh, roomCh * PINNED_SHARE - rowNumberCh - ROW_ACTIONS_CH);
+}
 
 /** What one row offers in its «…»: the actions by permission-table name, whether the row is the viewer's own. */
 export interface RegionRowActions {
@@ -385,46 +454,155 @@ function OpenRowMark({ id }: { id: string }) {
     <span
       data-record-open-row=""
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-primary"
+      className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-primary"
     />
   ) : null;
 }
 
 /**
- * The open row's tint (VP11-2, AC-6): the accent token, which is solid, so frozen cells still cover what scrolls under
- * them. The row's left edge is the open-row mark itself, drawn in the row-number cell.
+ * The open row's tint (VP11-2, AC-6): the row-open token, the secondary blue laid 60 % over the background, a solid tint
+ * in light and dark, so frozen cells still cover what scrolls under them and the row reads apart from a ticked row (muted)
+ * and a hovered one. The owner 08/12 found the accent tint all but invisible on the dark card, where accent and muted
+ * are one grey («Làm dấu rõ hơn»). Full secondary took the status badges of that row under 4.5:1 (4.26 at the least, in
+ * dark; S4 round 1 of gui-link), so the token keeps every badge on it at 4.5:1. The row's left edge is the open-row mark
+ * itself, 4 px of the primary colour, drawn in the row-number cell.
  */
-const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-accent";
+const OPEN_ROW_TINT = "[&_tr:has([data-record-open-row])>td]:bg-row-open";
+
+// ---- Row 16 (gui-link): ticking rows in the number column, only for a region given `rowSelection` ------------------
 
 /**
- * The open button of a row (VP11-2, AC-3, Hỏi-2): in the row-number cell, shown on the row under the pointer, or on a
- * device that cannot hover on the selected row. Never a Tab stop: the space key already opens the selected row.
+ * The tick box's width in ch of the grid's text (16 px). The box takes the number's place, centred where the number is,
+ * never beside it (AC-7, the owner 08/12); no grid has an open button in this column any more (the owner 08/12, in
+ * place of VP11-2 AC-3), so the column is as wide as the wider of the two and keeps that width in every state.
  */
-function RowOpenButton({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+const TICK_BOX_CH = 2;
+
+/** A ticked row's tint: the muted token, solid, so frozen cells still cover what scrolls under them. */
+// A row both open and ticked keeps the open row's tint: the open record is the one thing on screen to find.
+const TICKED_ROW_TINT =
+  "[&_tr:has([data-row-ticked]):not(:has([data-record-open-row]))>td]:bg-muted";
+
+/** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
+interface RowTicks {
+  shownIds: readonly string[];
+  /** Ticks or unticks a row; with Shift, every shown row from the last row ticked to this one, the same way. */
+  tick(id: string, range: boolean): void;
+}
+const RowTicksContext = createContext<RowTicks | null>(null);
+
+/** Shift+Space and nothing else held. */
+const shiftSpace = (event: KeyboardEvent<HTMLElement>) =>
+  event.key === " " && event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
+
+/**
+ * One row's tick box, in its number's place: shown on the row under the pointer, on a touch device, while it has the
+ * keyboard, and on every row once any row is ticked — and the number is not shown then (RowNumberText). Never a Tab
+ * stop: Shift+Space ticks the selected cell's row.
+ */
+function RowTick({ id, code }: { id: string; code: string }) {
+  const pick = useRowPick();
+  const ticks = useContext(RowTicksContext);
+  if (!pick || !ticks) return null;
+  const ticked = pick.ticked(id);
   return (
-    // The kit's button keeps its own look; where it sits and when it shows belong to this wrapper.
-    <span className="absolute inset-y-0 right-0 flex items-center opacity-0 in-[tr:hover]:opacity-100 pointer-coarse:in-[tr:has([data-cell-focused])]:opacity-100 has-focus-visible:opacity-100">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={GRID_COPY.openRecord}
-              data-slot="row-open"
-              data-row-open={id}
-              data-cell-interactive=""
-              tabIndex={-1}
-              onClick={() => onOpen(id)}
-            />
-          }
-        >
-          {/* 14 px, as the ledger row icon-sizes holds (the kit's icon-xs draws 12 px); the button stays 24 px. */}
-          <PanelRightOpenIcon aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipContent>{GRID_COPY.openRecord}</TooltipContent>
-      </Tooltip>
+    <span
+      data-slot="row-tick"
+      className={cn(
+        "absolute inset-0 flex items-center justify-center",
+        pick.count > 0
+          ? "opacity-100"
+          : "opacity-0 in-[tr:hover]:opacity-100 has-focus-visible:opacity-100 pointer-coarse:opacity-100",
+      )}
+    >
+      <Checkbox
+        checked={ticked}
+        aria-label={pick.label(code)}
+        data-row-ticked={ticked ? "" : undefined}
+        data-cell-interactive=""
+        tabIndex={-1}
+        onClick={(event) => {
+          event.preventDefault();
+          ticks.tick(id, event.shiftKey);
+        }}
+      />
     </span>
+  );
+}
+
+/**
+ * A row's number, where its tick box is not shown: hidden on the row under the pointer, on a touch device and while the
+ * cell has the keyboard when the grid has ticks, and gone from every row once any row is ticked (AC-7: the box takes the
+ * number's place). On a grid that opens records the open button also takes its place on the hovered row (VP11-2).
+ */
+function RowNumberText({ n, selectable }: { n: number | undefined; selectable: boolean }) {
+  const around = useRowPick();
+  const pick = selectable ? around : null;
+  if (pick && pick.count > 0) return null;
+  return (
+    <span
+      data-slot="row-number"
+      data-row-number={n}
+      className={cn(
+        "text-muted-foreground tabular-nums",
+        pick &&
+          "in-[tr:hover]:invisible pointer-coarse:invisible in-[td:has(:focus-visible)]:invisible",
+      )}
+    >
+      {n}
+    </span>
+  );
+}
+
+/**
+ * The number column's header on a grid with ticks: «#», and the box for the rows shown in its place on the pointer, on a
+ * touch device, while it has the keyboard and once any row is ticked. The box is placed against the header cell as the
+ * rows' boxes are against theirs (RowTick), not inside the header's padding, so the column's boxes stand on one line.
+ */
+function RowNumberHeader() {
+  const pick = useRowPick();
+  const anyTicked = (pick?.count ?? 0) > 0;
+  return (
+    <>
+      <span
+        className={cn(
+          "absolute inset-0 flex items-center justify-center",
+          !anyTicked &&
+            "opacity-0 in-[th:hover]:opacity-100 pointer-coarse:opacity-100 has-focus-visible:opacity-100",
+        )}
+      >
+        <AllRowsTick />
+      </span>
+      {anyTicked ? null : (
+        <span
+          data-slot="row-number-sign"
+          className="in-[th:hover]:invisible pointer-coarse:invisible in-[th:has(:focus-visible)]:invisible"
+        >
+          {GRID_COPY.rowNumberHeader}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** The number column's header box: ticks every row shown, or unticks them when all are; hidden rows keep theirs. */
+function AllRowsTick() {
+  const pick = useRowPick();
+  const ticks = useContext(RowTicksContext);
+  if (!pick || !ticks) return null;
+  const shownTicked = ticks.shownIds.filter((id) => pick.ticked(id)).length;
+  const all = ticks.shownIds.length > 0 && shownTicked === ticks.shownIds.length;
+  return (
+    <Checkbox
+      data-slot="row-tick-all"
+      checked={all}
+      indeterminate={!all && shownTicked > 0}
+      aria-label={pick.labelAll}
+      onClick={(event) => {
+        event.preventDefault();
+        pick.toggleShown(ticks.shownIds);
+      }}
+    />
   );
 }
 
@@ -478,6 +656,42 @@ function RecordCodeLink({
   );
 }
 
+/** How long a row just brought into view is kept there while the region settles its height (round 5 of IA-3). */
+const HOLD_IN_VIEW_MS = 1000;
+/** A person moving the grid themselves: any of these ends the hold, so the grid is never scrolled against them. */
+const OWN_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/** The hold running in each region, so bringing another row into view ends the one before. */
+const holdsInView = new WeakMap<HTMLElement, () => void>();
+
+/**
+ * Keeps a row just brought into view there while the region settles: the toolbar and the strips above the grid are
+ * measured a frame after the page mounts, and the viewport shrinks under a row that sat at its bottom edge. When the
+ * viewport shrinks within a second, the row is brought back; a viewport that keeps its height or grows is left alone,
+ * and a wheel, touch, press or key of the person's own ends the hold.
+ */
+function holdRowInView(box: HTMLElement, cellOf: () => HTMLElement | null): void {
+  holdsInView.get(box)?.();
+  const viewport = box.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+  if (!viewport || typeof ResizeObserver === "undefined") return;
+  let height = viewport.clientHeight;
+  const observer = new ResizeObserver(() => {
+    const now = viewport.clientHeight;
+    const shrank = now < height;
+    height = now;
+    if (shrank) cellOf()?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  });
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const move of OWN_MOVES) box.removeEventListener(move, stop, true);
+    if (holdsInView.get(box) === stop) holdsInView.delete(box);
+  };
+  const timer = setTimeout(stop, HOLD_IN_VIEW_MS);
+  for (const move of OWN_MOVES) box.addEventListener(move, stop, true);
+  observer.observe(viewport);
+  holdsInView.set(box, stop);
+}
+
 /**
  * Brings a row into the grid's view: its cell when the row is drawn, else the scroll box moves to where the row sits
  * (the body draws only the rows in view) and the cell is brought in once drawn.
@@ -487,7 +701,7 @@ function RecordCodeLink({
  * box and puts it back at the top, over a scroll made before. So until the cell is drawn, each frame measures again and
  * puts the box back where the row sits when it is not there, for a second at most.
  */
-function scrollRowIntoView(
+export function scrollRowIntoView(
   box: HTMLElement | null,
   rowId: string,
   columnId: string,
@@ -502,6 +716,7 @@ function scrollRowIntoView(
   if (now) {
     // A test document without layout has no scrolling to do.
     now.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    holdRowInView(box, cellOf);
     return;
   }
   let tries = 60;
@@ -509,6 +724,7 @@ function scrollRowIntoView(
     const cell = cellOf();
     if (cell) {
       cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      holdRowInView(box, cellOf);
       return;
     }
     const index = indexOf();
@@ -630,6 +846,7 @@ export function DataRegion({
   emptyAction,
   action,
   headAction,
+  lead,
   rowActions,
   record,
   editable = false,
@@ -641,6 +858,9 @@ export function DataRegion({
   hiddenAtFirst,
   phoneList,
   cellMark,
+  unappliedFromAddress,
+  rowSelection,
+  addRow,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -659,6 +879,12 @@ export function DataRegion({
    * so the region shows the same button in its toolbar there — one button, two places by mode (ruling V-1211-6).
    */
   headAction?: ReactNode;
+  /**
+   * A row drawn above the toolbar, such as the inventory's status chips (row IA-3, AC-2); on a phone, above the cards.
+   * Its height is taken off the grid's viewport with the «Đang lọc» strip's (`--strip-height`). Without it the region
+   * draws and measures as before.
+   */
+  lead?: ReactNode;
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /** Rows open in the record panel. */
@@ -691,6 +917,22 @@ export function DataRegion({
    * for none. It never changes the cell's words or colour; a control inside it carries `data-cell-interactive`.
    */
   cellMark?: (row: GridRow, field: FieldKey) => ReactNode;
+  /**
+   * Filters the page address named that this region could not apply (row VP11-3, AC-8): told as a removable note in
+   * the «Đang lọc» strip, never counted as a filter.
+   */
+  unappliedFromAddress?: { count: number; onRemove: () => void };
+  /**
+   * Row 16 (gui-link): rows the screen lets a person tick for one action — a tick box before each row number, one in the
+   * number column's header for the rows shown, Shift+Space and Shift+click, and the screen's strip under the toolbar.
+   * Absent, the region draws no tick at all and stays as it was.
+   */
+  rowSelection?: RowPick;
+  /**
+   * Row 12b: the screen's add row, drawn as the table's last row after every group (outside the virtual rows), and
+   * under the empty region's words; never while loading, after an error, or in the phone list.
+   */
+  addRow?: (ctx: AddRowContext) => ReactNode;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -870,8 +1112,8 @@ export function DataRegion({
     () => new Map(columns.map((column) => [column.field, filterOptions(column, rows)])),
     [columns, rows],
   );
-  // The row-number column counts too: digits of the last row number plus padding.
-  const rowNumberCh = String(rows.length).length + 3;
+  // The row-number column counts too: digits of the last row number, or a tick box where it is wider, plus padding.
+  const rowNumberCh = Math.max(String(rows.length).length, rowSelection ? TICK_BOX_CH : 0) + 3;
   /**
    * The narrowest a column may be, in ch of the given text size: a number's rule, a short code, and for the first
    * column its whole title and sort button (fixed pixels, so dense text needs more ch). Applied BEFORE the spare room is
@@ -890,8 +1132,12 @@ export function DataRegion({
     },
     [columns, baseChPx],
   );
-  const totalMinCh =
-    rowNumberCh + fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0);
+  const hasRowActions = rowActions !== undefined;
+  const totalMinCh = minimumGridCh(
+    rowNumberCh,
+    fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0),
+    hasRowActions,
+  );
   // Full screen is for seeing the most rows, as on a sheet: rows stay dense there whatever the width.
   const density = fullScreen
     ? "dense"
@@ -905,7 +1151,7 @@ export function DataRegion({
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
   const widths = useMemo(() => {
     const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
-    const room = widthCh === null ? null : (widthCh * baseChPx) / chPx - rowNumberCh - 1;
+    const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
     // When the floors push the columns past the room (dense text still too wide, as on a font a little wider than
     // here), the columns that already cut their text — a long project name — give the difference back first, never
     // below their own floor; columns that show their text whole keep it (row 2e: eight columns at 1440 on CI).
@@ -946,11 +1192,23 @@ export function DataRegion({
     baseChPx,
     chPx,
     rowNumberCh,
+    hasRowActions,
     floorCh,
     isGrouped,
     columns,
     groupColumn,
   ]);
+
+  // On a narrow region with row actions the two pinned sides would cover each other (a phone): only the row numbers and
+  // the first column stay frozen there (below), and that first column is held to the rest of the frozen share.
+  const pinnedCh =
+    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
+  const pinnedTooWide =
+    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
+  const firstCapCh =
+    pinnedTooWide && widthCh !== null
+      ? frozenFirstColumnCapCh((widthCh * baseChPx) / chPx, rowNumberCh, floorCh(0, chPx))
+      : null;
 
   // Header cells, kept apart from the widths: a header renderer is a component to the table, so a new one each time the
   // widths move (a scroll bar coming or going as rows filter out) would draw the filter boxes again and drop the focus
@@ -963,11 +1221,21 @@ export function DataRegion({
             id: column.field,
             header: ({ column: tableColumn }) => (
               <div data-slot="sheet-header" className="flex w-full min-w-0 flex-col py-1">
-                <DataGridColumnHeader
-                  column={tableColumn}
-                  title={column.header}
-                  className={column.align === "right" ? "ms-auto" : undefined}
-                />
+                {/* The mark of a filtered column after its title (row VP11-3, AC-5); it reads the column's filter
+                    itself, so this renderer stays the same function while a box is typed in. */}
+                <div
+                  className={cn(
+                    "flex min-w-0 items-center gap-1",
+                    column.align === "right" && "justify-end",
+                  )}
+                >
+                  <DataGridColumnHeader
+                    column={tableColumn}
+                    title={column.header}
+                    className={column.align === "right" ? "ms-auto" : undefined}
+                  />
+                  <FilterMark column={tableColumn} />
+                </div>
                 <ColumnFilterCell
                   spec={column}
                   column={tableColumn}
@@ -1035,6 +1303,7 @@ export function DataRegion({
   );
   const selectCellRef = useRef<((id: string) => void) | null>(null);
   const firstField = columns[0]?.field;
+  const selectable = rowSelection !== undefined;
   const returnFocusToCell = useCallback((id: string) => {
     selectCellRef.current?.(id);
     return false;
@@ -1073,6 +1342,37 @@ export function DataRegion({
     handOverKeyRef.current = handOverKey;
   });
 
+  // Row 16: the rows shown, in the order shown (through the groups), for the header box and a Shift+click range; the
+  // last row ticked is where a range starts.
+  const shownIds = useMemo(
+    () =>
+      selectable
+        ? data.flatMap((row) =>
+            isGroup(row) ? (row.subRows ?? []).map((sub) => sub.id) : [row.id],
+          )
+        : [],
+    [data, selectable],
+  );
+  const tickAnchor = useRef<string | null>(null);
+  const rowTicks: RowTicks | null = rowSelection
+    ? {
+        shownIds,
+        tick: (id, range) => {
+          const from = tickAnchor.current === null ? -1 : shownIds.indexOf(tickAnchor.current);
+          const to = shownIds.indexOf(id);
+          tickAnchor.current = id;
+          if (!range || from < 0 || to < 0) {
+            rowSelection.toggle(id);
+            return;
+          }
+          // The range takes the clicked row's new state: ticks the rows not ticked, or unticks the ticked ones.
+          const on = !rowSelection.ticked(id);
+          const span = shownIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+          rowSelection.toggleShown(span.filter((r) => rowSelection.ticked(r) !== on));
+        },
+      }
+    : null;
+
   // The group label sits in the grouping column, or in the first data column shown when that one is hidden.
   const visibleFields = columns
     .map((column) => column.field)
@@ -1087,7 +1387,8 @@ export function DataRegion({
     () => [
       helper.display({
         id: ROW_NUMBER_ID,
-        header: GRID_COPY.rowNumberHeader,
+        // Row 16: a region with rows to tick has the box for the rows shown in the place of the column's sign.
+        header: selectable ? () => <RowNumberHeader /> : GRID_COPY.rowNumberHeader,
         size: Math.floor(rowNumberCh * chPx),
         enableHiding: false,
         enableSorting: false,
@@ -1095,45 +1396,42 @@ export function DataRegion({
         cell: (info) => {
           if (isGroup(info.row.original)) return null;
           const n = info.row.original.rowNumber;
-          const number = (
-            <span
-              data-slot="row-number"
-              data-row-number={n}
-              className={cn(
-                "text-muted-foreground tabular-nums",
-                // The open button takes the number's place on the row under the pointer (VP11-2, AC-3).
-                opensRecord &&
-                  "in-[tr:hover]:invisible pointer-coarse:in-[tr:has([data-cell-focused])]:invisible",
-              )}
-            >
-              {n}
-            </span>
-          );
-          if (!opensRecord) return number;
-          const id = info.row.original.id;
+          // Row 16: the tick box at the cell's left, named by the row's first column (its code); the number is not
+          // shown while the box is (RowNumberText).
+          const tick = selectable ? (
+            <RowTick
+              id={info.row.original.id}
+              code={firstField ? String(info.row.original[firstField] ?? "") : ""}
+            />
+          ) : null;
+          const number = <RowNumberText n={n} selectable={selectable} />;
           return (
             <>
+              {tick}
               {/* Placed against the cell, not the number, so it draws the row's left edge. */}
-              <OpenRowMark id={id} />
-              <span className="relative inline-flex items-center justify-end">
-                {number}
-                <RowOpenButton id={id} onOpen={(open) => openRef.current?.(open)} />
-              </span>
+              {opensRecord ? <OpenRowMark id={info.row.original.id} /> : null}
+              {number}
             </>
           );
         },
         meta: {
           headerTitle: GRID_COPY.rowNumberLabel,
-          headerClassName: "text-right",
+          // Row 16: the header's box is placed against the header cell, as the rows' boxes are against theirs; a frozen
+          // header is sticky already.
+          headerClassName: "relative text-center",
           // A frozen cell is sticky already; a plain one is placed so the open-row mark sits against it.
-          cellClassName: "relative text-right",
+          cellClassName: "relative text-center",
         },
       }),
       ...columns.map((column, index) =>
         helper.accessor((row: TableRow) => row[column.field], {
           id: column.field,
           header: headers[index],
-          size: Math.floor((widths[index] ?? column.widthCh) * chPx),
+          size: Math.floor(
+            (index === 0 && firstCapCh !== null
+              ? Math.min(widths[index] ?? column.widthCh, firstCapCh)
+              : (widths[index] ?? column.widthCh)) * chPx,
+          ),
           // The first column names the row (the unit code) and always stays; any other may be hidden.
           enableHiding: index !== 0,
           // Filters are the region's own rules (grid-view.ts); the table runs none of its own.
@@ -1281,12 +1579,14 @@ export function DataRegion({
       editable,
       opensRecord,
       widths,
+      firstCapCh,
       rowNumberCh,
       headers,
       groupLabelField,
       groupCountField,
       canEdit,
       cellMark,
+      selectable,
     ],
   );
 
@@ -1297,10 +1597,6 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
-  const pinnedCh =
-    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
-  const pinnedTooWide =
-    rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
   const shownPinning: ColumnPinningState = {
     start: pinnedTooWide
       ? (columnPinning.start ?? []).filter((id) => id === ROW_NUMBER_ID || id === firstField)
@@ -1392,7 +1688,18 @@ export function DataRegion({
   // The keys of a selected cell: one rule, src/components/candidate/grid-keys.ts. «edit» is left to the grid, which
   // opens the editor through onCellEditRequest as F2 does; an editor's own keys never come here (it is outside the body).
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (rowSelection && shiftSpace(event)) {
+      // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
+      const id = table.getFocusedCell?.()?.row.id;
+      if (!id || id.startsWith(GROUP_ID_PREFIX)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      rowTicks?.tick(id, false);
+      return;
+    }
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    // The add row's input keeps its own keys: Enter there adds, never acts on the cell selected before.
+    if ((event.target as Element).closest?.(`[data-slot="${ADD_ROW_SLOT}"]`)) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     const focused = table.getFocusedCell?.();
     const id = focused?.row.id;
@@ -1475,6 +1782,8 @@ export function DataRegion({
   const selectionRef = useRef<DataGridCellSelectionSnapshot | null>(null);
   const pastedBlock = useRef<{ rows: number; columns: number; lines: string[][] } | null>(null);
   const onPasteCapture = (event: ClipboardEvent<HTMLDivElement>) => {
+    // A paste into the add row is the add row's own (row 12b), never a paste onto the grid's cells.
+    if ((event.target as Element).closest?.(`[data-slot="${ADD_ROW_SLOT}"]`)) return;
     // The grid's own reader of Excel's text: a quoted cell may hold tabs and line breaks and is still one cell.
     const lines = parseDataGridClipboardText(event.clipboardData.getData("text/plain"));
     pastedBlock.current = {
@@ -1560,8 +1869,116 @@ export function DataRegion({
     });
   };
 
-  const clearFilters = () => setColumnFilters([]);
   const narrowed = activeFilterCount > 0;
+  // One clear rule for «Xoá tất cả» and the no-match block's «Xoá lọc» (row VP11-3, L4): every typed and chosen filter
+  // goes; the place picked in the second column stays, and so do sort, grouping and hidden columns.
+  const cleared = clearedFilters(filters, columns);
+  const hasClearable = columns.some(
+    (c) => !filterIsEmpty(filters[c.field]) && filterIsEmpty(cleared[c.field]),
+  );
+  const regionRef = useRef<HTMLElement>(null);
+  // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
+  // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
+  // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
+  // and gap, and a region with the strip alone measures exactly as before.
+  const measuredBoxes = useRef(new Set<HTMLElement>());
+  const stripBoxRef = useCallback((box: HTMLDivElement | null) => {
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const region = box.closest<HTMLElement>('[data-slot="data-region"]');
+    const boxes = measuredBoxes.current;
+    boxes.add(box);
+    const measure = () => {
+      let total = 0;
+      for (const each of boxes) {
+        const height = each.getBoundingClientRect().height;
+        const gap = parseFloat(getComputedStyle(each.parentElement ?? each).rowGap) || 0;
+        total += height > 0 ? height + gap : 0;
+      }
+      region?.style.setProperty("--strip-height", `${total}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+      boxes.delete(box);
+      if (boxes.size === 0) region?.style.removeProperty("--strip-height");
+      else measure();
+    };
+  }, []);
+  // Below 1024 the grid's viewport starts where the grid's top sits on screen (row luoi-cao-het-man-dien-thoai): read
+  // here and written on the region as `--grid-top`, again when the region's size or the window changes (a toolbar
+  // that wraps, the strip, a rotated phone). Its own height does not move its top, so a write never calls for another.
+  // A layout effect: the top is read before the first paint and before the plain effect that reads a record from the
+  // address, so a link or a reload scrolls its row into a viewport that already has its height. A head that still grows
+  // after that scroll shrinks the viewport under the row; `holdRowInView` brings the row back (AC-6 of the row).
+  useLayoutEffect(() => {
+    const region = regionRef.current;
+    if (!region || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const area = region.querySelector<HTMLElement>('[data-slot="data-grid-scroll-area"]');
+      if (!area) return;
+      const top = Math.round(area.getBoundingClientRect().top + window.scrollY);
+      if (region.style.getPropertyValue("--grid-top") === `${top}px`) return;
+      region.style.setProperty("--grid-top", `${top}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      region.style.removeProperty("--grid-top");
+    };
+  }, []);
+  /** Focus on a column's filter control: its box under the header, or on a phone the «Lọc» button. */
+  const focusFilterOf = (field: string | undefined) =>
+    requestAnimationFrame(() => {
+      const region = regionRef.current;
+      if (!region) return;
+      const box = [
+        ...region.querySelectorAll<HTMLElement>(
+          field === undefined
+            ? '[data-slot="column-filter"] :is(input, button)'
+            : `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
+        ),
+        ...region.querySelectorAll<HTMLElement>('[data-slot="phone-filter-button"]'),
+        // A test DOM without layout has no checkVisibility: there every control counts as seen.
+      ].find((el) => typeof el.checkVisibility !== "function" || el.checkVisibility());
+      box?.focus();
+    });
+  const clearAll = () => {
+    setColumnFilters(
+      Object.entries(cleared)
+        .filter(([, value]) => !filterIsEmpty(value))
+        .map(([id, value]) => ({ id, value })),
+    );
+    focusFilterOf(undefined);
+  };
+  const deals = useMemo(() => moneyDealsOf(rows), [rows]);
+  const chips = stripChips(columns, filters, { options, deals }, (field) =>
+    setColumnFilters((state) => state.filter((entry) => entry.id !== field)),
+  );
+  // The no-match sentence names the filters on in the words of their chips (AC-9).
+  const chipWords = chips.map((chip) => chip.text);
+  const note: StripNote | undefined =
+    unappliedFromAddress && unappliedFromAddress.count > 0
+      ? {
+          text: GRID_COPY.strip.unapplied(unappliedFromAddress.count),
+          removeLabel: GRID_COPY.strip.removeUnapplied(unappliedFromAddress.count),
+          onRemove: unappliedFromAddress.onRemove,
+        }
+      : undefined;
+  // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
+  const strip =
+    chips.length > 0 || note ? (
+      <FilterStrip
+        chips={chips}
+        note={note}
+        onClearAll={hasClearable && shown.length > 0 ? clearAll : undefined}
+        onEmptied={focusFilterOf}
+      />
+    ) : null;
 
   const showsRows = headerShowsRows(status);
   const gridShown =
@@ -1588,12 +2005,6 @@ export function DataRegion({
   const sheetTools =
     showsRows && rows.length > 0 ? (
       <div data-slot="sheet-tools" className="flex flex-wrap items-center gap-2">
-        {/* With no row left the body offers «Xoá lọc» itself; one button, not two. */}
-        {narrowed && shown.length > 0 ? (
-          <Button variant="ghost" size="sm" data-slot="clear-filters" onClick={clearFilters}>
-            {GRID_COPY.sheet.clearFilters}
-          </Button>
-        ) : null}
         {groupColumn ? (
           <Button
             variant={isGrouped ? "secondary" : "outline"}
@@ -1652,13 +2063,19 @@ export function DataRegion({
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
+      {lead ? (
+        <div data-slot="region-lead" className="min-w-0 px-4 pb-2">
+          {lead}
+        </div>
+      ) : null}
       <PhoneList
         list={list as RegionPhoneList<TableRow>}
         data={data}
         columns={columns}
         column={(field) => table.getColumn(field)}
         options={options}
-        activeFields={columns.filter((c) => !filterIsEmpty(filters[c.field])).map((c) => c.field)}
+        strip={strip}
+        filterCount={chips.length}
         count={
           narrowed
             ? GRID_COPY.filteredCount(shown.length, rows.length)
@@ -1698,11 +2115,28 @@ export function DataRegion({
           set: (v) => setSorting(v ? [{ id: v.field, desc: v.desc }] : []),
         }}
         onOpen={openRecord}
-        onClear={clearFilters}
-        noMatch={<RegionNoMatch onClear={clearFilters} />}
+        noMatch={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
       />
     </DataGrid>
   );
+  // Row 12b: the columns shown in the grid's order (pinned ones first, as a paste lays a block over them) and the rows
+  // the filters leave, for the add row under the grid.
+  const shownFields = addRow
+    ? [
+        ...table.getStartVisibleLeafColumns(),
+        ...table.getCenterVisibleLeafColumns(),
+        ...table.getEndVisibleLeafColumns(),
+      ]
+        .map((column) => column.id as FieldKey)
+        .filter((field) => columns.some((c) => c.field === field))
+    : [];
+  const addRowContent = addRow
+    ? addRow({
+        rowIds: new Set(rows.map((row) => row.id)),
+        shownIds: new Set(shown.map((row) => row.id)),
+        visibleFields: shownFields,
+      })
+    : null;
   let body: ReactNode;
   if (status === "forbidden") body = <RegionForbidden />;
   else if (status === "loading")
@@ -1710,7 +2144,18 @@ export function DataRegion({
   else if (status === "error") body = <RegionError onRetry={onRetry} />;
   else if (status === "partial" && rows.length === 0)
     body = <RegionPartialEmpty onRetry={onRetry} />;
-  else if (rows.length === 0) body = <RegionEmpty why={emptyWhy} action={emptyAction} />;
+  else if (rows.length === 0)
+    body = (
+      <>
+        <RegionEmpty why={emptyWhy} action={emptyAction} />
+        {/* Never on a phone width (AC-9); before the width is known, CSS keeps it under 768px hidden. */}
+        {addRow && !isPhone ? (
+          <div data-slot={ADD_ROW_SLOT} className="hidden border-t px-3 py-2 md:block">
+            {addRowContent}
+          </div>
+        ) : null}
+      </>
+    );
   else if (phoneList && isPhone) body = phoneGrid(phoneList);
   else
     body = (
@@ -1720,7 +2165,18 @@ export function DataRegion({
         i18n={GRID_I18N}
         // A filter that leaves no row keeps the toolbar and the filter row where they are (row 2c,
         // Ngoài-4 of 2a): only the table's body says so, and each rule can still be mended on its own.
-        emptyMessage={<RegionNoMatch onClear={clearFilters} />}
+        emptyMessage={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
+        // Row 12b: the add row is the table body's last row, after every group, outside the virtual rows; the grid's
+        // keys walk into it with ArrowDown and back with ArrowUp.
+        appendRow={
+          addRow ? (
+            <tr data-slot={ADD_ROW_SLOT}>
+              <td colSpan={Math.max(table.getVisibleLeafColumns().length, 1)} className="p-0">
+                {addRowContent}
+              </td>
+            </tr>
+          ) : undefined
+        }
         onCellSelectionChange={onSelection}
         onCellsChange={cellEdit?.paste ? onCellsChange : undefined}
         onCellEditRequest={
@@ -1778,7 +2234,26 @@ export function DataRegion({
               );
             })()
           : null}
-        <div className="p-3 empty:hidden">{toolbar(sheetTools)}</div>
+        <div className="flex flex-col gap-2 p-3 empty:hidden">
+          {lead ? (
+            <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
+              {lead}
+            </div>
+          ) : null}
+          {/* A named container: a toolbar button may drop its words when the box is narrow (round 5 of IA-3). */}
+          <div
+            ref={stripBoxRef}
+            data-slot="toolbar-box"
+            className="@container/toolbar empty:hidden"
+          >
+            {toolbar(sheetTools)}
+          </div>
+          <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
+            {strip}
+          </div>
+        </div>
+        {/* Row 16: the screen's strip for the ticked rows, across the region under its toolbar. */}
+        {rowSelection?.strip}
         <DataGridContainer>
           <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
             {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
@@ -1840,6 +2315,7 @@ export function DataRegion({
         )
       ) : null}
       <section
+        ref={regionRef}
         data-slot="data-region"
         // VP4: set once the browser has taken over the server's HTML and drawn one layout only. Tests that read the
         // region wait for it (tests/e2e/phone-list.ts); the frames before it are watched by tests/e2e/bang-loe.spec.ts.
@@ -1900,9 +2376,17 @@ export function DataRegion({
                 ref={boxRef}
                 data-slot="data-region-body"
                 data-density={density}
-                className={cn("w-0 min-w-full", OPEN_ROW_TINT)}
+                className={cn("w-0 min-w-full", OPEN_ROW_TINT, selectable && TICKED_ROW_TINT)}
               >
-                <OpenRowContext.Provider value={openRow}>{body}</OpenRowContext.Provider>
+                <OpenRowContext.Provider value={openRow}>
+                  {rowSelection ? (
+                    <RowPickProvider value={rowSelection}>
+                      <RowTicksContext.Provider value={rowTicks}>{body}</RowTicksContext.Provider>
+                    </RowPickProvider>
+                  ) : (
+                    body
+                  )}
+                </OpenRowContext.Provider>
               </div>
             </FramePanel>
           </Frame>
@@ -1917,8 +2401,13 @@ export { GRID_COPY };
 // before leaving a record with something typed, and a state's own foot. Screens reach the panel through this door only.
 export {
   RecordFoot,
+  DRAFT_SEED_PARAM,
   draftHref,
   openDraftAddress,
+  openRecordAddress,
+  openSeededDraftAddress,
+  seededDraftHref,
+  useDraftSeed,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,

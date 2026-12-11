@@ -41,6 +41,9 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   listMembers: { CompanyAdmin: "company" },
   inviteMember: { CompanyAdmin: "company" },
   changeMemberRoles: { CompanyAdmin: "company" },
+  // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
+  viewPermissionTable: { CompanyAdmin: "company" },
+  viewAdminLog: { CompanyAdmin: "company" },
   readAgreements: {
     ListAgent: "company",
     BuyerAgent: "company",
@@ -108,6 +111,21 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   viewImports: { ListAgent: "company", TeamLead: "company" },
   continueImport: { ListAgent: "own", TeamLead: "company" },
   undoImport: { ListAgent: "own", TeamLead: "company" },
+  // Row 15 (anh-va-san-sang-ban, owner's scope gate 2026-12-05, Hỏi-7): the keeper and the team lead add, change and
+  // remove the photos and see the Private tab (one action split into three of the same cells, supervisor's ruling 05/12).
+  addListingPhoto: { ListAgent: "own", TeamLead: "company" },
+  updateListingPhoto: { ListAgent: "own", TeamLead: "company" },
+  removeListingPhoto: { ListAgent: "own", TeamLead: "company" },
+  viewInternalPhotos: { ListAgent: "own", TeamLead: "company" },
+  // Row 13a (lien-he-tren-luoi, owner's scope approval 2026-12-07): five of row 9e's draft rows go live, cells unchanged.
+  viewContacts: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+  createContact: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
+  updateContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+  removeContact: { ListAgent: "own", BuyerAgent: "own", TeamLead: "company" },
+  mergeContacts: { TeamLead: "company" },
+  // Row 16 (gui-link), Hỏi-1 at the scope gate of 08/12: each sender keeps to their own links; the team lead reads all.
+  createShareLink: { BuyerAgent: "own", ListAgent: "own", TeamLead: "own" },
+  listShareLinks: { BuyerAgent: "own", ListAgent: "own", TeamLead: "company" },
 };
 // Row 9e (bo-nut-theo-quyen): the seven draft rows the owner chose at the scope gate, written before the table.
 const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
@@ -122,12 +140,17 @@ const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
 // Written before the code: API doors of live rows, and the exempt API doors.
 const API_DOORS = [
   "GET /api/v1/members",
+  "GET /api/v1/permissions",
+  "GET /api/v1/admin-log",
   "POST /api/v1/members",
   "PUT /api/v1/members/[id]/roles",
   // Row 2c (K-19): saved views.
   "GET /api/v1/saved-views",
   "POST /api/v1/saved-views",
   "PATCH /api/v1/saved-views/[id]",
+  // Row 16 (gui-link): the share link door.
+  "GET /api/v1/share-links",
+  "POST /api/v1/share-links",
   // Row 7e: the company layer.
   "GET /api/v1/company-layer",
   "POST /api/v1/company-layer/[part]",
@@ -147,11 +170,29 @@ const API_DOORS = [
   "GET /api/v1/imports/list-agents",
   "POST /api/v1/imports/[id]/batches",
   "POST /api/v1/imports/[id]/undo",
+  // Row 3c: a unit's history, read like the listing.
+  "GET /api/v1/listings/[id]/events",
+  // Row 12: searching a unit by its code for adding a unit.
+  "GET /api/v1/catalog/units",
+  "POST /api/v1/listings",
   // Row 13: the owners of a listing.
   "GET /api/v1/listings/[id]/owners",
   "POST /api/v1/listings/[id]/owners",
   "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
   "DELETE /api/v1/listings/[id]/owners/[ownerId]",
+  // Row 15: the photos of a listing.
+  "GET /api/v1/listings/[id]/photos",
+  "POST /api/v1/listings/[id]/photos",
+  "PATCH /api/v1/listing-photos/[photoId]",
+  "GET /api/v1/listing-photos/[photoId]/[variant]",
+  // Row 13a: the company's contacts.
+  "GET /api/v1/contacts",
+  "POST /api/v1/contacts",
+  "POST /api/v1/contacts/lookup",
+  "PATCH /api/v1/contacts/[id]",
+  "DELETE /api/v1/contacts/[id]",
+  "POST /api/v1/contacts/[id]/reveal",
+  "POST /api/v1/contacts/[id]/merge",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -202,10 +243,10 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 32 × 15 = 480 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3)", () => {
+  it("every live action × every set of roles gets the widest scope: 45 × 15 = 675 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(480);
+    expect(r.count).toBe(675);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {
@@ -216,12 +257,26 @@ describe("cong-quyen-15-to-hop", () => {
 });
 
 describe("dong-nhap-9e", () => {
-  it("the seven draft rows of row 9e are the hand-written cells, planned, without doors", () => {
+  it("the seven draft rows of row 9e keep the hand-written cells; planned ones have no doors", () => {
+    // Row 13a took five of them live with their doors and the same cells; two stay planned.
+    const live13a = [
+      "viewContacts",
+      "createContact",
+      "updateContact",
+      "removeContact",
+      "mergeContacts",
+    ];
     for (const [name, cells] of Object.entries(DRAFT_CELLS_9E)) {
       const spec = ACTIONS.find((a) => a.name === name);
-      expect(spec?.status, name).toBe("planned");
       expect(spec?.scope, name).toEqual(cells);
-      expect([...(spec?.doors.api ?? []), ...(spec?.doors.db ?? [])], name).toEqual([]);
+      const doors = [...(spec?.doors.api ?? []), ...(spec?.doors.db ?? [])];
+      if (live13a.includes(name)) {
+        expect(spec?.status, name).toBe("live");
+        expect(doors.length, name).toBeGreaterThan(0);
+      } else {
+        expect(spec?.status, name).toBe("planned");
+        expect(doors, name).toEqual([]);
+      }
     }
   });
 

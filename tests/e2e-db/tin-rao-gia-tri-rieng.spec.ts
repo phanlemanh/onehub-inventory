@@ -15,6 +15,7 @@ import { formatArea } from "../../src/lib/format";
 import { IMPORT_COPY } from "../../src/modules/imports/ui/copy";
 import { sampleId } from "../../src/modules/listings";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
+import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { moSuaO, oCua } from "../e2e/support/mo-sua-o";
 import { chupAnh, pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
@@ -382,6 +383,8 @@ test("khoa-ba-trang-thai: sold and withdrawn keep «Sửa» and «Hỏi đầu c
       const foot = page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true });
       await expect(foot).toHaveCount(1);
       await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+      // A picture taken while the record fades in shows the panel over the grid.
+      await dungYen(page);
       if (locked === SOLD)
         await chupAnh(page, {
           path: `${ANH}/E14b-${info.project.name}-${theme}.png`,
@@ -467,6 +470,8 @@ test("o-dien-tich: the area cell saves «72,5» as typed, keeps it after a reloa
 
 /** The serious and critical accessibility faults of the page. */
 async function axeFaults(page: Page): Promise<string[]> {
+  // A scan taken mid-animation reads blended colours as a contrast fault.
+  await dungYen(page);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   return violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -534,8 +539,11 @@ test("than-ho-so: status and price on one line, a fixed label column, two even l
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
       expect(labels.length, "label column measured").toBeGreaterThan(0);
       const want = width >= 768 ? 120 : 104;
+      // Rounded to the browser's layout unit (1/64 px): getBoundingClientRect adds float noise (2^-14 px) at a fractional x.
       for (const lw of labels)
-        expect(Math.abs(lw - want), `cột nhãn ${width}`).toBeLessThanOrEqual(8);
+        expect(Math.abs(Math.round(lw * 64) / 64 - want), `cột nhãn ${width}`).toBeLessThanOrEqual(
+          8,
+        );
       // (D) under 360 each listing takes two even lines.
       const items = await r.locator('[data-slot="listings-of-unit"] li').evaluateAll((els) =>
         els.map((el) => {

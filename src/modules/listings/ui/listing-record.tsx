@@ -12,11 +12,18 @@ import { Fragment, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import { RECORD_CALL_FOOTER } from "./record-parts/order";
+import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
 import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
 import { RecordMoreMenu } from "./record-more-menu";
-import { inventoryColumns, type InventoryField } from "./inventory-rows";
+import {
+  inventoryColumns,
+  NET_BASIS_FIELD,
+  type InventoryField,
+  type NetBasis,
+} from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
 
 /** The catalog properties a person may report wrong (row 3e): the shared unit catalog's, not the company's own. */
@@ -31,6 +38,7 @@ import {
   ListingRecordFull,
   type ListingRecordData,
   type RecordLabels,
+  type RecordListing,
 } from "./listing-record-full";
 
 /** The facts the card shows in its three-up row, in order (after product-grid-4's specs row). */
@@ -50,6 +58,8 @@ export interface ListingView {
   transaction?: "sale" | "lease";
   fields: readonly { column: TypedColumn; value: unknown }[];
   facts: readonly { column: TypedColumn; value: unknown }[];
+  /** Row 19b: the words of the net-to-seller line the page composed for this row (part 3 of the record); optional. */
+  netBasis?: NetBasis | null;
 }
 
 /**
@@ -97,7 +107,23 @@ export function listingView(
     transaction: row.transaction,
     fields: columns.map((column) => ({ column, value: row[column.field] })),
     facts: CARD_FACTS.map(pick),
+    netBasis: (row[NET_BASIS_FIELD] as NetBasis | null | undefined) ?? null,
   };
+}
+
+/**
+ * The building's name in the square where a photo would be (row 2b). On a phone grid whose units can be ticked it is
+ * the tick box's ground (row 16, lối P2), so it is drawn by itself too.
+ */
+export function BuildingTile({ name }: { name: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
+    >
+      {name}
+    </span>
+  );
 }
 
 /**
@@ -164,12 +190,7 @@ export function ListingCard({
         className="size-16 shrink-0 rounded-md object-cover"
       />
     ) : noPhoto === "tile" ? (
-      <span
-        aria-hidden="true"
-        className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
-      >
-        {building}
-      </span>
+      <BuildingTile name={building} />
     ) : null;
     return (
       <div
@@ -315,10 +336,19 @@ export function reportFieldsOf(view: ListingView): { name: string; shown: string
 export interface FullRecordInput {
   records: Readonly<Record<string, ListingRecordData>>;
   labels: RecordLabels;
+  /** The slots' words, by concept code (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
   /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
   draft?: DraftWords;
+}
+
+/** The record's listing as the call result panel saves it (row 14): only one read with its version can be saved. */
+function callable(
+  l: RecordListing | undefined,
+): (Pick<RecordListing, "id" | "listPrice" | "standardStatus"> & { version: number }) | null {
+  return l?.version === undefined ? null : { ...l, version: l.version };
 }
 
 /**
@@ -350,6 +380,8 @@ export function listingRecord(
         />
       ) : undefined;
       const data = full?.records[row.id];
+      // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
+      const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
         title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
         body:
@@ -357,9 +389,12 @@ export function listingRecord(
             <ListingRecordFull
               key={view.id}
               view={view}
+              {...(keeper !== undefined ? { keeper } : {})}
               data={data}
               labels={full.labels}
+              {...(full.words ? { words: full.words } : {})}
               report={report}
+              keeper={full.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
             />
           ) : (
             <ListingRecordBody
@@ -369,18 +404,29 @@ export function listingRecord(
             />
           ),
         footer: words ? (
-          <AskListAgent
-            key={view.id}
-            listing={{
-              id: view.id,
-              unitNumber: view.unitNumber,
-              buildingName: building,
-              status: view.status as ListingStandardStatus,
-              ...(view.transaction ? { transaction: view.transaction } : {}),
-            }}
-            keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
-            words={words}
-          />
+          // Row 14 (AC-8): the list agent keeping the unit gets «Ghi cuộc gọi»; everyone else keeps AskListAgent.
+          (full?.keepers ? full.keepers[view.id] : sampleKeeperOf(view.id))?.kind === "viewer" &&
+          callable(data?.listings.find((l) => l.id === view.id)) ? (
+            <RECORD_CALL_FOOTER.Component
+              key={`call:${view.id}`}
+              listing={callable(data?.listings.find((l) => l.id === view.id))!}
+              keeper={{ kind: "viewer" }}
+              unitName={[building, view.unitNumber].filter((part) => part !== "").join(" · ")}
+            />
+          ) : (
+            <AskListAgent
+              key={view.id}
+              listing={{
+                id: view.id,
+                unitNumber: view.unitNumber,
+                buildingName: building,
+                status: view.status as ListingStandardStatus,
+                ...(view.transaction ? { transaction: view.transaction } : {}),
+              }}
+              keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
+              words={words}
+            />
+          )
         ) : undefined,
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.
         // The template's head slot (VP10 slice 2): row 12's «…» before the link, only when the viewer has an action.
@@ -398,6 +444,7 @@ export function listingRecord(
                   open:
                     data.listings[0] !== undefined &&
                     OPEN_STATUSES.includes(data.listings[0].standardStatus),
+                  ...(keeper !== undefined ? { keeper } : {}),
                 }}
               />
               <CopyLink id={view.id} />

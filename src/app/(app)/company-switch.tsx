@@ -25,21 +25,35 @@ interface CompanyRef {
 
 /**
  * The one way to change the company a person works in: the session moves to it and the screen reloads its data.
- * The account menu and the company name of the App Shell (row 1o) both use it.
+ * The account menu, the company name of the App Shell (row 1o) and My companies (row IA-2) use it; `switchTo` answers
+ * whether the move happened and, when it did not, why — so a page can say what to do next.
  */
+export type SwitchOutcome = "done" | "not-member" | "signed-out" | "server" | "offline";
+
 export function useSwitchCompany(currentId: string | undefined) {
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
-  async function switchTo(companyId: string) {
-    if (companyId === currentId) return;
+  async function switchTo(companyId: string): Promise<SwitchOutcome> {
+    if (companyId === currentId) return "done";
     setSwitching(true);
-    const res = await fetch(`${AUTH_BASE_PATH}/session/company`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ companyId }),
-    });
-    setSwitching(false);
-    if (res.ok) router.refresh();
+    try {
+      const res = await fetch(`${AUTH_BASE_PATH}/session/company`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ companyId }),
+      });
+      if (res.ok) {
+        router.refresh();
+        return "done";
+      }
+      if (res.status === 401) return "signed-out";
+      if (res.status === 403) return "not-member";
+      return "server";
+    } catch {
+      return "offline";
+    } finally {
+      setSwitching(false);
+    }
   }
   return { switching, switchTo };
 }

@@ -1,5 +1,36 @@
 // Generated from ontology/ by tools/ontology_codegen.py. Do not edit: run `make gen`.
 
+export type AdminEventKind = "member-invited" | "member-roles" | "config" | "phone-reveal";
+
+export type AdminEventPart = "fees" | "labels" | "fields" | "aliases" | "templates";
+
+export type AdminEventChange = "add" | "edit" | "retire" | "set";
+
+export type AdminEventRevealFrom = "unit-record" | "contacts";
+
+/** One line of a company's admin log: who did what, when — a person invited, a person's roles changed, a company setting changed, or a phone number revealed. Written by the database in the same transaction as the change, never by the application, and never changed or removed afterwards. It holds codes and ids only, never a phone number or a name (row 19a, decision 0016). Our own. */
+export interface AdminEvent {
+  id: number;
+  /** id of Company */
+  companyId: string;
+  /** ISO datetime */
+  at: string;
+  actor?: string;
+  actorRoles?: string;
+  kind: AdminEventKind;
+  subjectUser?: string;
+  rolesBefore?: string;
+  rolesAfter?: string;
+  part?: AdminEventPart;
+  change?: AdminEventChange;
+  item?: string;
+  revealFrom?: AdminEventRevealFrom;
+  /** id of Listing */
+  listingId?: string;
+  /** id of Contact */
+  contactId?: string;
+}
+
 export type AgreementKind = "catalog_source" | "listing_channel" | "lead_source" | "spreadsheet" | "company_partnership" | "company_api" | "ai_processing" | "catalog_confirmation";
 
 export type AgreementDirection = "inbound" | "outbound";
@@ -24,7 +55,7 @@ export interface Agreement {
   specialTerms: boolean;
 }
 
-/** A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no companyId. Keyed like onehub-invest buildings. */
+/** A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no companyId. Keyed like onehub-invest buildings. In a low-rise project the same level is a row of houses (dãy, row NT-F): a row is a Building, and its houses are its units. */
 export interface Building {
   buildingKey: string;
   /** id of Subdivision */
@@ -103,6 +134,22 @@ export interface CompanyValueAlias {
   retiredAt?: string;
 }
 
+export type CompanyWorkAreaPropertyType = "Residential" | "Land";
+
+/** A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`, `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the module `workspace` is the app's home and navigation. */
+export interface CompanyWorkArea {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  subdivisionName: string;
+  complexName?: string;
+  propertyType?: CompanyWorkAreaPropertyType;
+  /** How the company's people write prices in this project, as an import met it (for example a whole price or a price per square metre); NT-D reads it to guess the price unit of the next file. */
+  priceUnit?: string;
+  /** ISO datetime */
+  createdAt: string;
+}
+
 /** A subdivision of a project (phân khu), child of exactly one Subdivision; shared catalog, no companyId. Stored in catalog_nodes with node_type complex. */
 export interface Complex {
   slug: string;
@@ -110,6 +157,8 @@ export interface Complex {
   /** id of Subdivision */
   subdivisionSlug: string;
 }
+
+export type ContactLeadSource = "Referral" | "SocialZalo" | "SocialFacebook" | "Portal" | "Canvass" | "Other";
 
 /** One person a company works with; owner, buyer, tenant and landlord are types of contact, not separate records. */
 export interface Contact {
@@ -119,7 +168,36 @@ export interface Contact {
   fullName?: string;
   contactTypes: string;
   phones?: string;
+  /** The member in charge; the adder until a team lead hands it over */
   ownerMemberKey?: string;
+  /** Last three digits of the first number, the only part a list carries */
+  phoneTail?: string;
+  /** How many numbers the contact keeps */
+  phoneCount?: number;
+  email?: string;
+  leadSource?: ContactLeadSource;
+  notes?: string;
+  version?: number;
+  createdBy?: string;
+  /** ISO datetime */
+  createdAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
+  /** id of Contact */
+  mergedInto?: string;
+}
+
+/** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
+export interface ContactPhoneReveal {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Contact */
+  contactId: string;
+  userId: string;
+  /** ISO datetime */
+  revealedAt: string;
 }
 
 export type CustomFieldKind = "text" | "number" | "date" | "single_select" | "boolean";
@@ -160,6 +238,18 @@ export interface FeeItem {
   retiredBy?: string;
   /** ISO datetime */
   retiredAt?: string;
+}
+
+/** One fee schedule a company has applied, kept whole (every item: code, kind, name, rate, switched on or off) with the moment it started to apply. A save that changes the schedule adds one; none is ever edited or removed, and a version ends when the next one starts. The first version of each company starts «from before» (no start), holding the schedule in force when row 19b came in. Về tay of a listing is worked out under the version in force when its price was set (Listing.priceSetAt). Internal; the customer page never reads it (SP-4). */
+export interface FeeScheduleVersion {
+  id: number;
+  /** id of Company */
+  companyId: string;
+  items: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  validFrom?: string;
+  changedBy?: string;
+  changedByName?: string;
 }
 
 export type ImportRunStatus = "open" | "done" | "undone";
@@ -220,17 +310,31 @@ export type ListingOccupantType = "Owner" | "Tenant" | "Vacant";
 
 export type ListingFeeInclusion = "Included" | "Excluded";
 
-export type ListingLivingAreaSource = "Typed" | "File";
+export type ListingLivingAreaSource = "Typed" | "File" | "Supplemented";
 
-export type ListingFloorSource = "Typed" | "File";
+export type ListingFloorSource = "Typed" | "File" | "Supplemented";
 
-export type ListingBedroomsTotalSource = "Typed" | "File";
+export type ListingBedroomsTotalSource = "Typed" | "File" | "Supplemented";
 
-export type ListingDirectionFacesSource = "Typed" | "File";
+export type ListingDirectionFacesSource = "Typed" | "File" | "Supplemented";
 
 export type ListingPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
 
-export type ListingPropertySubTypeSource = "Typed" | "File";
+export type ListingPropertySubTypeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingStoriesSource = "Typed" | "File" | "Supplemented";
+
+export type ListingFinishLevel = "Shell" | "ExteriorFinished" | "BasicFinished" | "Finished";
+
+export type ListingFinishLevelSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotPosition = "Corner" | "Interior" | "EndUnit";
+
+export type ListingLotPositionSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophouse" | "Detached";
+
+export type ListingLowRiseTypeSource = "Typed" | "File" | "Supplemented";
 
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
@@ -253,6 +357,8 @@ export interface Listing {
   furnished?: ListingFurnished;
   occupantType?: ListingOccupantType;
   feeInclusion?: ListingFeeInclusion;
+  /** ISO datetime */
+  priceSetAt?: string;
   legalStatus?: string;
   financing?: string;
   listAgentKey?: string;
@@ -268,7 +374,40 @@ export interface Listing {
   directionFacesSource?: ListingDirectionFacesSource;
   propertySubType?: ListingPropertySubType;
   propertySubTypeSource?: ListingPropertySubTypeSource;
+  stories?: number;
+  storiesSource?: ListingStoriesSource;
+  finishLevel?: ListingFinishLevel;
+  finishLevelSource?: ListingFinishLevelSource;
+  lotPosition?: ListingLotPosition;
+  lotPositionSource?: ListingLotPositionSource;
+  lowRiseType?: ListingLowRiseType;
+  lowRiseTypeSource?: ListingLowRiseTypeSource;
+  /** ISO date */
+  listingContractDate?: string;
+  purchaseContractPrice?: number;
   customFields?: Record<string, unknown> | unknown[];
+}
+
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+
+/** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
+export interface ListingEvent {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** Order of writing across the company; breaks ties between events of the same instant. */
+  seq: number;
+  kind: ListingEventKind;
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  change: Record<string, unknown> | unknown[];
+  /** id of Member */
+  actorUserId: string;
+  /** The roles the person held in the company when the event was written; a later role change leaves it. */
+  actorRoles: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  occurredAt: string;
 }
 
 export type ListingOwnerContactType = "Seller" | "Landlord";
@@ -291,7 +430,7 @@ export interface ListingOwner {
   removedBy?: string;
 }
 
-/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link: a ListingUnit (catalog) or a ListingPendingUnit, never both. */
+/** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved. */
 export interface ListingPendingUnit {
   id: string;
   /** id of Company */
@@ -300,6 +439,31 @@ export interface ListingPendingUnit {
   listingId: string;
   /** id of PendingUnit */
   pendingUnitId: string;
+  /** ISO datetime */
+  movedAt?: string;
+}
+
+export type ListingPhotoPermission = "Public" | "Private";
+
+/** One photo of a listing, inside one company, in one of two tabs: Public (Gửi được, may go to a customer) or Private (Nội bộ, only the agent keeping the unit and the team lead see it). The server keeps a large and a small copy with every hidden metadata block removed, never the original file. Removing a photo marks it; the bytes are kept 30 days for undo, then erased (row 15, _acceptance/anh-va-san-sang-ban). */
+export interface ListingPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  permission: ListingPhotoPermission;
+  preferredPhotoYN: boolean;
+  order: number;
+  mimeType: string;
+  imageWidth: number;
+  imageHeight: number;
+  addedBy: string;
+  /** ISO datetime */
+  addedAt: string;
+  removedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
@@ -378,6 +542,8 @@ export interface ShareLink {
   id: string;
   /** id of Company */
   companyId: string;
+  senderId: string;
+  code: string;
   recipientName?: string;
   listingCount: number;
   /** ISO datetime */
@@ -406,6 +572,12 @@ export type UnitPropertyType = "Residential" | "Land";
 
 export type UnitPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
 
+export type UnitFinishLevel = "Shell" | "ExteriorFinished" | "BasicFinished" | "Finished";
+
+export type UnitLotPosition = "Corner" | "Interior" | "EndUnit";
+
+export type UnitLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophouse" | "Detached";
+
 /** A physical apartment, house or plot in the shared catalog; shared by every company, so it has no company_id. */
 export interface Unit {
   unitKey: string;
@@ -427,6 +599,10 @@ export interface Unit {
   directionFaces?: string;
   propertyType: UnitPropertyType;
   propertySubType: UnitPropertySubType;
+  stories?: number;
+  finishLevel?: UnitFinishLevel;
+  lotPosition?: UnitLotPosition;
+  lowRiseType?: UnitLowRiseType;
 }
 
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
@@ -459,6 +635,12 @@ export interface InviteMemberInput {
 }
 
 export interface ChangeMemberRolesInput {
+}
+
+export interface ViewPermissionTableInput {
+}
+
+export interface ViewAdminLogInput {
 }
 
 export interface ReadAgreementsInput {
@@ -521,6 +703,18 @@ export interface UpdateListingInput {
 export interface ActivateListingInput {
 }
 
+export interface AddListingPhotoInput {
+}
+
+export interface UpdateListingPhotoInput {
+}
+
+export interface RemoveListingPhotoInput {
+}
+
+export interface ViewInternalPhotosInput {
+}
+
 export interface ImportListingsInput {
 }
 
@@ -540,6 +734,12 @@ export interface AddListingOwnerInput {
 }
 
 export interface RemoveListingOwnerInput {
+}
+
+export interface CreateShareLinkInput {
+}
+
+export interface ListShareLinksInput {
 }
 
 export interface RemoveListingInput {
@@ -575,6 +775,10 @@ export interface ActionHandlers {
   inviteMember(input: InviteMemberInput, ctx: ActionContext): Promise<void>;
   /** Change the roles of a person of the company. */
   changeMemberRoles(input: ChangeMemberRolesInput, ctx: ActionContext): Promise<void>;
+  /** See which role may do which action, and at which scope, read from this permission table itself. */
+  viewPermissionTable(input: ViewPermissionTableInput, ctx: ActionContext): Promise<void>;
+  /** Read the company's admin log — invites, role changes, configuration changes and phone reveals. */
+  viewAdminLog(input: ViewAdminLogInput, ctx: ActionContext): Promise<void>;
   /** See the connection agreements of the company. */
   readAgreements(input: ReadAgreementsInput, ctx: ActionContext): Promise<void>;
   /** Add a connection agreement or change one. */
@@ -615,6 +819,14 @@ export interface ActionHandlers {
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Add photos to a listing (own scope is the unit one keeps). */
+  addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
+  updateListingPhoto(input: UpdateListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one keeps). */
+  removeListingPhoto(input: RemoveListingPhotoInput, ctx: ActionContext): Promise<void>;
+  /** See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps). */
+  viewInternalPhotos(input: ViewInternalPhotosInput, ctx: ActionContext): Promise<void>;
   /** Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for oneself; company scope picks a list agent of the company). */
   importListings(input: ImportListingsInput, ctx: ActionContext): Promise<void>;
   /** See the company's recent imports and what each one added, taught and kept as written. */
@@ -629,15 +841,19 @@ export interface ActionHandlers {
   addListingOwner(input: AddListingOwnerInput, ctx: ActionContext): Promise<void>;
   /** Remove an owner recorded by mistake from a listing; the contact stays, who removed it and when is kept (own scope is the unit one keeps). */
   removeListingOwner(input: RemoveListingOwnerInput, ctx: ActionContext): Promise<void>;
+  /** Create a link that carries up to 30 ready units for one customer (own scope is the links one sends). */
+  createShareLink(input: CreateShareLinkInput, ctx: ActionContext): Promise<void>;
+  /** See the links sent to customers (own scope is the links one sent). */
+  listShareLinks(input: ListShareLinksInput, ctx: ActionContext): Promise<void>;
   /** Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps). */
   removeListing(input: RemoveListingInput, ctx: ActionContext): Promise<void>;
   /** See the contacts of the company. */
   viewContacts(input: ViewContactsInput, ctx: ActionContext): Promise<void>;
   /** Add a contact. */
   createContact(input: CreateContactInput, ctx: ActionContext): Promise<void>;
-  /** Change a contact's details (own scope is a contact one created). */
+  /** Change a contact's details (own scope is a contact one is in charge of). */
   updateContact(input: UpdateContactInput, ctx: ActionContext): Promise<void>;
-  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one created). */
+  /** Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of). */
   removeContact(input: RemoveContactInput, ctx: ActionContext): Promise<void>;
   /** Merge two records of the same contact into one. */
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
@@ -797,6 +1013,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "viewPermissionTable",
+    description: "See which role may do which action, and at which scope, read from this permission table itself.",
+    entity: "Member",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/permissions"],
+      db: [],
+    },
+  },
+  {
+    name: "viewAdminLog",
+    description: "Read the company's admin log — invites, role changes, configuration changes and phone reveals.",
+    entity: "AdminEvent",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/admin-log"],
+      db: ["table admin_events select", "function app.admin_log_people(uuid[])"],
+    },
+  },
+  {
     name: "readAgreements",
     description: "See the connection agreements of the company.",
     entity: "Agreement",
@@ -870,7 +1134,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/catalog/units"],
       db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
     },
   },
@@ -1160,7 +1424,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items select"],
+      db: ["table company_fee_items select", "table company_fee_schedule_versions select"],
     },
   },
   {
@@ -1184,7 +1448,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PUT /api/v1/company/fee-schedule"],
-      db: ["table company_fee_items insert", "table company_fee_items update"],
+      db: ["table company_fee_items insert", "table company_fee_items update", "table company_fee_schedule_versions insert"],
     },
   },
   {
@@ -1236,8 +1500,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select"],
+      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
   {
@@ -1261,8 +1525,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
-      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert"],
+      api: ["POST /api/v1/listings"],
+      db: ["table listings insert", "table listing_units insert", "table listing_pending_units insert", "table listing_events insert"],
     },
   },
   {
@@ -1288,7 +1552,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)"],
+      db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)", "table listing_pending_units update (moved_at)", "table listing_events insert"],
     },
   },
   {
@@ -1314,6 +1578,106 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "addListingPhoto",
+    description: "Add photos to a listing (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "create",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/photos"],
+      db: ["table listing_photos insert", "table photo_bytes insert", "table photo_bytes delete"],
+    },
+  },
+  {
+    name: "updateListingPhoto",
+    description: "Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "update",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listing-photos/[photoId]"],
+      db: ["table listing_photos update"],
+    },
+  },
+  {
+    name: "removeListingPhoto",
+    description: "Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "delete",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listing-photos/[photoId]"],
+      db: ["table listing_photos update", "table photo_bytes delete"],
+    },
+  },
+  {
+    name: "viewInternalPhotos",
+    description: "See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).",
+    entity: "ListingPhoto",
+    kind: "query",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      db: ["table listing_photos select", "table photo_bytes select"],
     },
   },
   {
@@ -1438,7 +1802,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
-      db: ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert"],
     },
   },
   {
@@ -1492,6 +1856,58 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "createShareLink",
+    description: "Create a link that carries up to 30 ready units for one customer (own scope is the links one sends).",
+    entity: "ShareLink",
+    kind: "create",
+    roles: ["BuyerAgent", "ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      ListAgent: "own",
+      TeamLead: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/share-links"],
+      db: ["table share_link insert", "table share_link_listing insert"],
+    },
+  },
+  {
+    name: "listShareLinks",
+    description: "See the links sent to customers (own scope is the links one sent).",
+    entity: "ShareLink",
+    kind: "query",
+    roles: ["BuyerAgent", "ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/share-links"],
+      db: ["table share_link select", "table share_link_listing select"],
+    },
+  },
+  {
     name: "removeListing",
     description: "Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps).",
     entity: "Listing",
@@ -1535,11 +1951,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"],
+      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "function app.contact_for_phone(text)", "function app.contact_members()"],
     },
   },
   {
@@ -1561,16 +1977,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "company",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts"],
+      db: ["table contacts insert"],
     },
   },
   {
     name: "updateContact",
-    description: "Change a contact's details (own scope is a contact one created).",
+    description: "Change a contact's details (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "update",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1587,16 +2003,16 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["PATCH /api/v1/contacts/[id]", "POST /api/v1/contacts/[id]/reveal"],
+      db: ["table contacts update", "function app.contact_phones(uuid)", "table contact_phone_reveals insert"],
     },
   },
   {
     name: "removeContact",
-    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one created).",
+    description: "Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of).",
     entity: "Contact",
     kind: "delete",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -1613,11 +2029,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       BuyerAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["DELETE /api/v1/contacts/[id]"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1637,11 +2053,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts/[id]/merge"],
+      db: ["table contacts update"],
     },
   },
   {
@@ -1765,8 +2181,9 @@ export function can(role: Role, action: ActionSpec): boolean {
 
 /** Personal-data properties per entity (`pii: true` in the ontology). */
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  Contact: ["fullName", "phones"],
+  Contact: ["fullName", "phones", "email", "notes"],
   FeeItem: ["changedByName"],
+  FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
   ShareLink: ["recipientName"],

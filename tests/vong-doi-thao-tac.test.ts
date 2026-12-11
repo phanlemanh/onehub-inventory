@@ -65,6 +65,10 @@ const PARTS = [
   "docs/plan/lo-trinh.json",
   "_acceptance/kiem-vong-doi-thao-tac/decisions.jsonl",
   "_acceptance/nhap-excel/decisions.jsonl",
+  "_acceptance/them-can/decisions.jsonl",
+  "_acceptance/gui-link/decisions.jsonl",
+  // Row 19a: its scope gate holds the three never-cells of the admin log.
+  "_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -114,6 +118,14 @@ describe("man-khai-hien", () => {
         "sign-in",
         "today",
         "company-layer",
+        // Row IA-1: the look of the app.
+        "appearance",
+        // Row IA-2: the person's profile and companies.
+        "profile",
+        "my-companies",
+        // Row 19a: the permission table and the admin log (planned until its S3).
+        "roles",
+        "admin-log",
       ].sort(),
     );
   });
@@ -141,11 +153,22 @@ describe("may-thay-man-hien", () => {
   cleanedGroup();
   it("what each screen shows, read from the code and the button table, is the table written beforehand", () => {
     const want: Record<string, string[]> = {
-      khung: ["Listing", "SavedView", "Unit"],
-      today: [],
-      inventory: ["ImportRun", "Listing", "ListingOwner", "SavedView", "Unit"],
+      khung: ["Listing", "Unit"],
+      // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
+      today: ["Listing", "ListingOwner"],
+      // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
+      inventory: [
+        "ImportRun",
+        "Listing",
+        "ListingOwner",
+        "ListingPhoto",
+        "SavedView",
+        "ShareLink",
+        "Unit",
+      ],
       sent: ["ShareLink"],
-      contacts: ["Contact"],
+      // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
+      contacts: ["Contact", "ListingOwner"],
       "company-layer": [
         "CompanyLabel",
         "CompanyValueAlias",
@@ -161,9 +184,17 @@ describe("may-thay-man-hien", () => {
       "nhap-tep": ["ImportRun"],
       // Row VP13: the not-found page shows no record.
       "not-found": [],
+      // Row IA-1: the look of the app shows no record.
+      appearance: [],
+      // Row IA-2: the profile and the companies read the session, no record of a company table.
+      profile: [],
+      "my-companies": [],
+      // Row 19a: the entity of each screen's entry action (planned until its S3).
+      roles: ["Member"],
+      "admin-log": ["AdminEvent"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(10);
+    expect(Object.keys(screens).length).toBe(15);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -226,9 +257,7 @@ describe("du-bon-o", () => {
 
   it("an empty own cell is red", () => {
     const dir = copy();
-    breakFile(dir, ent("Contact"), (t) =>
-      t.replace('gop: { co: mergeContacts, hang: "13a" }', "gop: {}"),
-    );
+    breakFile(dir, ent("Contact"), (t) => t.replace("gop: { co: mergeContacts }", "gop: {}"));
     expectRed(dir, "Contact.gop: o phai la co, hang hoac khong");
   });
 
@@ -298,8 +327,8 @@ describe("o-co-tro-nut-that", () => {
     const dir = copy();
     breakFile(dir, ent("ShareLink"), (t) =>
       t.replace(
-        'xem: { hang: "16", ly_do: "There is no read permission for sent links yet; row 16 adds it." }',
-        'xem:\n    hang: "16"\n    ly_do: "x"\n    chan:\n      TeamLead: { hang: "16", ly_do: "x" }',
+        / {2}xem:\n {4}co: listShareLinks\n(?: {4}.*\n)+?(?= {2}sua:)/,
+        '  xem:\n    hang: "16"\n    ly_do: "x"\n    chan:\n      TeamLead: { hang: "16", ly_do: "x" }\n',
       ),
     );
     expectRed(dir, "ShareLink.xem: chan chi co hieu luc o o xem co thao tac");
@@ -384,18 +413,14 @@ describe("o-hang-va-khong-co-can-cu", () => {
 
   it("an unknown row is red", () => {
     const dir = copy();
-    share(dir, 'them: { hang: "16"', 'them: { hang: "99z"');
-    expectRed(dir, "ShareLink.them: hang 99z khong co trong lo trinh");
+    share(dir, 'go: { hang: "18"', 'go: { hang: "99z"');
+    expectRed(dir, "ShareLink.go: hang 99z khong co trong lo trinh");
   });
 
   it("a row without a reason is red", () => {
     const dir = copy();
-    share(
-      dir,
-      'them: { hang: "16", ly_do: "Row 16 creates and sends the link." }',
-      'them: { hang: "16" }',
-    );
-    expectRed(dir, "ShareLink.them: hang 16 thieu ly_do");
+    share(dir, 'go: { hang: "18", ly_do: "Turning a sent link off." }', 'go: { hang: "18" }');
+    expectRed(dir, "ShareLink.go: hang 18 thieu ly_do");
   });
 
   it("khong without a reason is red", () => {
@@ -494,14 +519,17 @@ describe("bang-da-duyet", () => {
       sua: "hang 18b",
       go: "removeListingOwner",
     },
-    Unit: { them: "hang 12", xem: "readCatalog", sua: "khong", go: "khong" },
-    ShareLink: { them: "hang 16", xem: "hang 16", sua: "khong", go: "hang 18" },
+    // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
+    Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
+    // Row 16 (gui-link) built the two cells it was approved for: they now point at live actions.
+    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "hang 18" },
+    // Row 13a built the five cells it was approved for: they now point at live actions.
     Contact: {
-      them: "createContact·13a",
-      xem: "viewContacts·13a",
-      sua: "updateContact·13a",
-      go: "removeContact·13a",
-      gop: "mergeContacts·13a",
+      them: "createContact",
+      xem: "viewContacts",
+      sua: "updateContact",
+      go: "removeContact",
+      gop: "mergeContacts",
       xoa_du_lieu_ca_nhan: "eraseContactPersonalData·18b",
     },
     CompanyLabel: {
@@ -529,7 +557,7 @@ describe("bang-da-duyet", () => {
       go: "retireCompanyLayer",
     },
     PendingUnit: {
-      them: "hang 12",
+      them: "addCompanyLayer",
       xem: "readCompanyLayer",
       sua: "editCompanyLayer",
       go: "retireCompanyLayer",
@@ -543,7 +571,18 @@ describe("bang-da-duyet", () => {
       sua: "continueImport",
       go: "undoImport",
     },
+    // Row 15 (anh-va-san-sang-ban): photos are added, seen, changed and removed on the unit record; the three photo
+    // actions come from one, split by the supervisor on 05/12. The owner sees these four cells at row 15's evidence gate.
+    ListingPhoto: {
+      them: "addListingPhoto",
+      xem: "viewListings",
+      sua: "updateListingPhoto",
+      go: "removeListingPhoto",
+    },
     Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
+    // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
+    // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.
+    AdminEvent: { them: "khong", xem: "viewAdminLog", sua: "khong", go: "khong" },
     // Row 19 (G N-1511-3): added and retired inside the one save of the whole fee schedule; the owner sees these four
     // cells at row 19's evidence gate.
     FeeItem: {
@@ -586,7 +625,7 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(64);
+    expect(cells).toBe(72); // row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -599,8 +638,9 @@ describe("bang-da-duyet", () => {
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
     expect(life("Listing").rieng.nhan.hang).toBe("18a");
     expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18a");
-    expect(life("Contact").xem.hang).toBe("13a");
-    expect(life("Contact").rieng.gop.hang).toBe("13a");
+    // Row 13a closed these two gaps: the cells now point at the live actions.
+    expect(life("Contact").xem.co).toBe("viewContacts");
+    expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
     expect(life("ShareLink").go.hang).toBe("18");
     // Row 13 closed this gap: the cell now points at the live action.
     expect(life("ListingOwner").go.co).toBe("removeListingOwner");
@@ -630,10 +670,16 @@ describe("bang-da-duyet", () => {
       expect(line?.stage, ref).toBe("gate1");
       expect(line?.decided_by, ref).toBeTruthy();
     }
-    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports.
+    // The 1t scope gate holds five cells; row 11's line of 27/11 holds the two who do not see imports; row 12's scope
+    // gate of 29/11 holds the catalog unit that no company adds; row 16's scope gate of 08/12 (Hỏi-1) holds the company
+    // admin who does not read share links.
     expect(refs.filter((r) => r === GATE)).toHaveLength(5);
     expect(refs.filter((r) => r === IMPORT_GATE)).toHaveLength(2);
-    expect(refs).toHaveLength(7);
+    expect(refs.filter((r) => r === "them-can#d-20261129T141448Z-51")).toHaveLength(1);
+    expect(refs.filter((r) => r === "gui-link#d-20261207T214626Z-39")).toHaveLength(1);
+    // Row 19a's scope gate of 09/12 (Hỏi-5) holds the three cells of the admin log no one adds, changes or removes.
+    expect(refs.filter((r) => r === "bang-quyen-va-nhat-ky#d-20261209T072711Z-35")).toHaveLength(3);
+    expect(refs).toHaveLength(12);
   });
 });
 
@@ -644,7 +690,8 @@ describe("xem-theo-vai", () => {
     const want: Record<string, string[]> = {
       khung: all,
       inventory: all,
-      sent: all,
+      // Row 16 d-74: Sent opens with listShareLinks, which the company admin does not hold (row 16 AC-4, AC-5).
+      sent: ["ListAgent", "BuyerAgent", "TeamLead"],
       "company-layer": all,
       members: ["CompanyAdmin"],
       contacts: ["ListAgent", "BuyerAgent", "TeamLead"],

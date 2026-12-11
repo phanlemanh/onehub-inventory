@@ -281,12 +281,13 @@ function checkNoCounts(group: HTMLElement, names: ReadonlySet<string>): void {
 }
 
 describe("E1 / E13 — the second column", () => {
-  it("one group per project after the statuses, no counts, a complex holding its buildings", () => {
+  it("one group per project after «Tất cả hàng», no counts, a complex holding its buildings", () => {
     shell(ROWS);
     const titles = [...column().querySelectorAll('[data-sidebar="group-label"]')].map(
       (e) => e.textContent,
     );
-    const at = titles.indexOf(FRAME_COPY.secondColumn.byStatus);
+    // Row IA-3: the statuses left the column for the chips above the grid; the projects follow the screen's own group.
+    const at = titles.indexOf(label("Inventory"));
     expect(titles.slice(at + 1, at + 4)).toEqual([
       P1,
       "Vinhomes Ocean Park 2 – The Empire",
@@ -303,8 +304,8 @@ describe("E1 / E13 — the second column", () => {
       "S1.03",
       "S1.05",
     ]);
-    // The tree is the column's own entries: the project groups sit in the same list as the status shortcuts.
-    expect(p1.closest("nav")).toBe(groupOf(FRAME_COPY.secondColumn.byStatus).closest("nav"));
+    // The tree is the column's own entries: the project groups sit in the same list as «Tất cả hàng».
+    expect(p1.closest("nav")).toBe(groupOf(label("Inventory")).closest("nav"));
   });
 
   it("break: a count drawn in a new form (badge, «(12)», a bare number) is caught", () => {
@@ -330,8 +331,9 @@ describe("E1 / E13 — the second column", () => {
 
   it("groups without nested entries draw as before", () => {
     shell(ROWS);
-    const status = groupOf(FRAME_COPY.secondColumn.byStatus);
-    expect(status.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(1);
+    // Row IA-3: the screen's own group («Tất cả hàng») is the flat group now that the statuses left the column.
+    const flat = groupOf(label("Inventory"));
+    expect(flat.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(1);
   });
 
   it("no units: one group says so; 60 rows: the sentence is not there", () => {
@@ -466,16 +468,24 @@ describe("one filter state", () => {
 
   it("editing a box that holds a complex's buildings by hand: no rows, said so, with the way out", async () => {
     // Known limit (Ngoài-1): the edited text is a «contains» rule no building matches; the region says there is no
-    // matching row and offers «Xoá lọc», which brings every row back.
+    // matching row and offers «Xoá lọc». Since row VP11-3 (AC-9, one clear rule with «Xoá tất cả», L4) it clears the
+    // typed rule and keeps the place still picked: the project's list stays, and its rows come back.
     shell(ROWS);
     fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
     await waitFor(() => expect(box("Toà").value).toBe("S1.01, S1.02, S1.03, S1.05"));
+    const project = box("Dự án").value;
+    expect(project).not.toBe("");
     fireEvent.change(box("Toà"), { target: { value: "S1.01, S1.02, S1.03, S1.0" } });
     await waitFor(() => expect(document.body.textContent).toContain(GRID_COPY.noMatch.title));
     const clear = screen.getByRole("button", { name: GRID_COPY.clearFilter });
     checkWayOut(document.body.textContent ?? "", clear);
     fireEvent.click(clear);
-    await waitFor(() => expect(allCount()).toBe("60"));
+    const inProject = ROWS.filter((r) =>
+      project.split(", ").includes(String(r["Listing.subdivisionName"])),
+    );
+    await waitFor(() => expect(allCount()).toBe(String(inProject.length)));
+    expect(box("Toà").value).toBe("");
+    expect(box("Dự án").value).toBe(project);
   });
 
   it("break: an empty grid with no words or no way out is caught", () => {

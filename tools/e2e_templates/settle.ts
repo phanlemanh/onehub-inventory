@@ -94,7 +94,8 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "thanh-ben-theo-bang · man-thanh-vien-theo-bang",
     "tu-choi-403-cau-rieng",
   ],
-  "tests/e2e-db/goc-nhin.spec.ts": ["phone sheet", "E15 frames"],
+  "tests/e2e-db/goc-nhin.spec.ts": ["phone toolbar", "E15 frames"],
+  "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts": ["AC-1 · column holds places only"],
   "tests/e2e-db/app-shell-verve.spec.ts": [
     "signed in, the account menu shows name and a long email whole, the company, the looks and sign-out",
     "a person in two companies finds switching first in the account menu",
@@ -119,5 +120,25 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "tests/e2e/thanh-duoi.spec.ts": [
     "x tren tam: the sheet's × and Esc close it, focus back on the menu button",
+  ], // Row IA-1: the settings entry, read in the phone sheet.
+  "tests/e2e-db/mot-cho-cai-dat.spec.ts": [
+    "AC-1 · the rail holds the working screens and the settings entry at its end",
+    "AC-2 · two groups headed «Cá nhân» and «Sàn», by role",
+    "AC-3 · a buyer agent sees the company's group without members or import",
+    "AC-4 · the import screen sits right above the import templates for importers",
+    "AC-4 · each of the nine places lights the settings entry and exactly its own entry",
+    "AC-9 · no serious issue light and dark, no sideways scroll, a long name never reaches a group heading",
+    // Row 16 d-76: Sent's frame for a role that lists share links, read in the phone sheet.
+    "Row 16 · Sent in the App Shell for a role that lists share links: entry, click, mark, tab, second column",
   ],
+  // Row 16 (gui-link): the five states of Sent waited on and scanned in light and dark (E7).
+  "tests/e2e/gui-link.spec.ts": ["trang thai"],
+  // Row IA-2: the person's group of the settings entry, read in the phone sheet.
+  "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts": [
+    "AC-1 AC-2 · the person's group holds three places and the entry opens Profile",
+    "AC-4 AC-5 · My companies lists both and moves the session to the other, with its role",
+    "AC-6 · one company: the page and no switch; no company chosen: a switch on every row",
+  ],
+  // Row 19a: E10U's pictures open the phone sheet to show the settings column at 360.
+  "tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts": ["ảnh cạnh màn mẫu"],
 };

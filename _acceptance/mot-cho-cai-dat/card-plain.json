@@ -1,0 +1,37 @@
+{
+  "feature_plain": "Mọi cài đặt về một chỗ: dải biểu tượng chỉ còn Hôm nay, Bảng hàng, Đã gửi và một mục Cài đặt cuối dải; mở ra là nhóm «Cá nhân» (Giao diện) và nhóm «Sàn» (Thành viên, sáu phần Tuỳ chỉnh của sàn, Nạp tệp); đầu trang đọc «Cài đặt › ‹chỗ›».",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ để dải biểu tượng của mọi vai có Hôm nay, Bảng hàng, Đã gửi và Cài đặt (bánh răng) ở cuối, không còn Thành viên hay Tuỳ chỉnh của sàn; không khoá số mục, để hàng 13a thêm Liên hệ; thanh đáy điện thoại giữ nguyên." },
+    { "id": "AC-2", "p": "Sẽ mở Cài đặt vào trang Giao diện, cột thứ hai có hai nhóm: nhóm đầu «Cá nhân», nhóm sau «Sàn» — chữ cố định, không lấy tên người hay tên sàn; mọi mục cùng một kiểu, không số." },
+    { "id": "AC-3", "p": "Sẽ chỉ hiện mỗi mục với vai có quyền: Thành viên cho Quản trị sàn, Nạp tệp cho Đầu chủ và Trưởng nhóm (ngay trên Mẫu nhập); gõ thẳng địa chỉ không có quyền thì thấy «Không đủ quyền» mà cột vẫn còn." },
+    { "id": "AC-4", "p": "Sẽ cho mỗi chỗ một địa chỉ dưới /settings; mở chỗ nào thì mục Cài đặt và đúng mục ấy sáng, kể cả Nạp tệp ở địa chỉ cũ /nhap-tep; đầu trang đọc «Cài đặt › ‹tên mục vừa bấm›», thẻ trình duyệt mang tên mục, không còn tiêu đề «Tuỳ chỉnh của sàn»." },
+    { "id": "AC-5", "p": "Sẽ chuyển liên kết cũ (/members, /company-layer, có hay không ?part=) tới địa chỉ mới ngay ở phản hồi đầu tiên; người chưa đăng nhập đăng nhập xong về đúng chỗ mới." },
+    { "id": "AC-6", "p": "Sẽ thêm mục «Cài đặt» vào menu tài khoản, dẫn vào Giao diện; menu vẫn giữ hàng chọn sáng tối, nay tên «Chế độ màu», và Đăng xuất." },
+    { "id": "AC-7", "p": "Sẽ có trang Giao diện, đầu trang «Cài đặt › Giao diện», một hàng «Chế độ màu» với ba lựa chọn Sáng, Tối, Theo thiết bị; chọn là đổi ngay, giữ qua tải lại, Theo thiết bị thì đi theo máy." },
+    { "id": "AC-8", "p": "Sẽ lấy chữ «Cài đặt», «Cá nhân», «Giao diện», «Chế độ màu» từ bảng nhãn (khái niệm mới), không gõ cứng, và không nơi nào hiện «Cài đặt sàn»." },
+    { "id": "AC-9", "p": "Sẽ giữ Giao diện, Thành viên, Nhãn riêng không lỗi truy cập nặng ở cả sáng và tối, không cuộn ngang trên điện thoại, người hay sàn có tên dài thì đầu nhóm vẫn là «Cá nhân», «Sàn»." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "Chưa làm Hồ sơ cá nhân, Các sàn của tôi và đổi sàn trong nhóm «Cá nhân» — để hàng IA-2." },
+    { "id": "OOS-2", "p": "Chưa làm Thông báo trong nhóm «Cá nhân» — sau MVP." },
+    { "id": "OOS-3", "p": "Không đụng cột thứ hai của Bảng hàng, dải thẻ trạng thái, nút «Góc nhìn» — hàng IA-3." },
+    { "id": "OOS-4", "p": "Không đổi địa chỉ Nạp tệp và không đổi bên trong các màn Thành viên, Tuỳ chỉnh của sàn, Thuế phí, Nạp tệp — chỉ đổi chỗ vào và đầu trang «Cài đặt › ‹chỗ›»." },
+    { "id": "OOS-5", "p": "Chưa có Hồ sơ sàn — chờ hàng H4." }
+  ],
+  "scope_plain": "Hàng này chỉ dời lối vào và địa chỉ; nội dung từng màn giữ nguyên.",
+  "coverage_plain": [
+    { "i": 0, "p": "Mục Cài đặt được soi ở mọi chỗ nó xuất hiện: dải, cột thứ hai, ngăn ☰ điện thoại, thanh đáy, menu tài khoản (AC-1, AC-2, AC-6)." },
+    { "i": 1, "p": "Bốn vai × chín mục, mỗi ô viết tay trước rồi so với màn thật (AC-2, AC-3)." },
+    { "i": 2, "p": "Mọi kiểu địa chỉ: gốc, địa chỉ mới, địa chỉ cũ có và không có ?part=, chữ lạ, chưa đăng nhập (AC-4, AC-5)." },
+    { "i": 3, "p": "Ba lớp: dữ liệu điều hướng, màn, cửa quyền phía máy chủ (AC-2, AC-3, AC-5)." },
+    { "i": 4, "p": "Bốn khổ màn hình × sáng và tối (AC-1, AC-9)." },
+    { "i": 5, "p": "Chữ: lấy từ bảng nhãn, chữ cấm «Cài đặt sàn», tên dài (AC-8, AC-9)." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Phản biện chỉ ra máy đã tự chọn sơ đồ địa chỉ dựa trên câu trích không quyết được việc này. Đã xử: đưa lên thẻ thành Hỏi-3 để anh chọn." },
+    { "i": 1, "p": "Phản biện chỉ ra cách chuyển tiếp cũ có thể chạy ở phía trình duyệt thay vì trả mã 308 thật. Đã xử: địa chỉ cũ trả 308 ngay ở máy chủ, phép đo đòi 308 ở phản hồi đầu." },
+    { "i": 2, "p": "Chưa có phép đo trên màn thật rằng mở mỗi chỗ thì đúng một mục sáng, nhất là Nạp tệp. Đã xử: phép đo trình duyệt soi cả chín địa chỉ." },
+    { "i": 3, "p": "Tiêu chí trang Giao diện chưa nói «Theo thiết bị» làm gì, nên nối nhầm sang Sáng vẫn lọt. Đã xử: tiêu chí nói rõ, phép đo giả lập máy tối rồi sáng." },
+    { "i": 4, "p": "Chưa đo việc cột thứ hai còn khi gặp «Không đủ quyền». Đã xử: tiêu chí và phép đo đòi cột vẫn còn, không mục nào sáng." }
+  ]
+}

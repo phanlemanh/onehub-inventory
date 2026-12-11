@@ -1,0 +1,25 @@
+{
+ "s1": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nGiá mới\n\nHiểu là 2,95 tỷ · trước 5,1 tỷ · −42,2%\n\nThôi\nLưu",
+ "s2": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nChọn một trong ba (phím 1–3).\n1. Đã cọc\n→ Đang giao dịch\n2. Sàn mình bán\n→ Đã bán\n3. Chủ bán nơi khác\n→ Ngừng hẳn\nThôi\nLưu",
+ "s3": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nChọn một trong ba (phím 1–3).\n1. Đã cọc\n→ Đang giao dịch\n2. Sàn mình bán\n→ Đã bán\n3. Chủ bán nơi khác\n→ Ngừng hẳn\nGiá chốt\nNgày bán\nThôi\nLưu",
+ "s3inputs": [
+  {
+   "type": "text",
+   "name": "",
+   "req": false,
+   "aria": null,
+   "val": "",
+   "label": null,
+   "ph": ""
+  },
+  {
+   "type": "date",
+   "name": "",
+   "req": false,
+   "aria": null,
+   "val": "2026-12-11",
+   "label": null,
+   "ph": ""
+  }
+ ]
+}

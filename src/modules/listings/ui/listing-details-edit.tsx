@@ -9,6 +9,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
 
+import type { CellEditLabels } from "./cell-edit-copy";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
@@ -25,7 +26,13 @@ export interface ListingDetails {
 
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  write: (id: string, change: ListingChange, at: string) => Promise<WriteOutcome>;
+  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
+  write: (
+    id: string,
+    change: ListingChange,
+    at: string,
+    via?: "record-ready",
+  ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**
    * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
@@ -36,6 +43,8 @@ export interface DetailsEditApi {
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */
   tick: number;
+  /** Row 4's words of the grid's cells, for the record's quick edit on a phone (row 3d); without them it stays read-only. */
+  editLabels?: CellEditLabels;
 }
 
 /** The grid's write lent to its records (row 3g); row 3h's unit attributes edit through it too. */
@@ -65,6 +74,12 @@ export function useListingDetails(id: string, read: ListingDetails): ListingDeta
         occupantType: saved.occupantType,
       }
     : read;
+}
+
+/** The status of one listing as the record shows it: the saved one when the record's button moved it (row 15). */
+export function useListingStatus<S extends string>(id: string, read: S): S {
+  const api = useContext(DetailsEditContext);
+  return (api?.saved(id)?.standardStatus as S | undefined) ?? read;
 }
 
 /** The asking price of one listing as the record shows it: the saved one when the grid saved it since the page was read. */

@@ -50,6 +50,11 @@ concepts:
     own: true
     pref: Dấu mở số
     en: Phone reveal mark
+  ContactPhoneReveal:
+    kind: entity
+    own: true
+    pref: Dấu mở số liên hệ
+    en: Contact phone reveal mark
   ListingUnit:
     kind: entity
     own: true
@@ -66,6 +71,7 @@ concepts:
     reso: BuildingName
     pref: Toà
     en: Building
+    alt: [Dãy]
   Complex:
     kind: entity
     reso: ComplexName
@@ -134,6 +140,16 @@ concepts:
     own: true
     pref: Lần nạp tệp
     en: Import
+  CompanyWorkArea:
+    kind: entity
+    own: true
+    pref: Vùng làm việc
+    en: Work area
+  ImportContext:
+    kind: field
+    own: true
+    pref: Bối cảnh lần nhập
+    en: Import context
   PageNotFound:
     kind: surface
     own: true
@@ -347,13 +363,75 @@ concepts:
     own: true
     pref: Trang khách
     en: Customer page
+  # Row 15 (Hỏi-9): «Sẵn sàng bán» names a state, so it is a status label, not a button; the button is MoveToStatus
+  # followed by the label of StatusActive («Đưa lên Đang bán», lease «Đưa lên Đang cho thuê»).
   ReadyToList:
-    kind: action
+    kind: status
     own: true
     pref: Sẵn sàng bán
     lease: Sẵn sàng cho thuê
     en: Ready to list
     avoid: [Duyệt]
+  NotReadyToList:
+    kind: status
+    own: true
+    pref: Chưa sẵn sàng bán
+    lease: Chưa thể cho thuê
+    en: Not ready to list
+  # The first words of a button that names a status label after them; the screen joins the two labels, so a company's
+  # own word for the status reaches the button too. One label of its own would capitalise a word mid-label.
+  MoveToStatus:
+    kind: action
+    own: true
+    pref: Đưa lên
+    en: Move to
+  # Photos of a listing (row 15, RESO Media). The two tabs follow RESO Media.Permission.
+  ListingPhoto:
+    kind: entity
+    reso: Media
+    pref: Ảnh của căn
+    en: Listing photo
+  PhotosSection:
+    kind: surface
+    own: true
+    pref: Hình ảnh
+    en: Photos
+  PhotoPublic:
+    kind: value
+    reso: Permission.Public
+    pref: Gửi được
+    en: Shareable
+  PhotoPrivate:
+    kind: value
+    reso: Permission.Private
+    pref: Nội bộ
+    en: Internal
+  CoverPhoto:
+    kind: value
+    reso: PreferredPhotoYN
+    pref: Bìa
+    en: Cover
+  AddPhotos:
+    kind: action
+    own: true
+    pref: Thêm ảnh
+    en: Add photos
+  SetCoverPhoto:
+    kind: action
+    own: true
+    pref: Đặt làm ảnh bìa
+    en: Set as cover
+  # «Chuyển sang Nội bộ» and «Chuyển sang Gửi được»: the screen joins this label with PhotoPrivate or PhotoPublic.
+  MovePhotoToTab:
+    kind: action
+    own: true
+    pref: Chuyển sang
+    en: Move to
+  RemovePhoto:
+    kind: action
+    own: true
+    pref: Xoá ảnh
+    en: Remove photo
   ListPrice:
     kind: field
     reso: ListPrice
@@ -379,6 +457,16 @@ concepts:
     own: true
     pref: Về tay
     en: Net to seller
+  FeeScheduleVersion:
+    kind: entity
+    own: true
+    pref: Mức thuế phí
+    en: Fee schedule version
+  PriceSetAt:
+    kind: field
+    own: true
+    pref: Lúc đặt giá
+    en: Price set at
   StandardStatus:
     kind: field
     reso: StandardStatus
@@ -467,6 +555,11 @@ concepts:
     own: true
     pref: Theo danh mục
     en: From the catalog
+  SourceSupplemented:
+    kind: value
+    own: true
+    pref: Máy bổ sung
+    en: Filled in by the machine
   DiffersFromCatalog:
     kind: status
     own: true
@@ -558,6 +651,16 @@ concepts:
     own: true
     pref: Các lần chào
     en: Listings of the unit
+  ListingEvent:
+    kind: entity
+    own: true
+    pref: Việc đã ghi
+    en: Recorded event
+  ListingHistory:
+    kind: surface
+    own: true
+    pref: Lịch sử
+    en: History
   WithdrawnReason:
     kind: field
     own: true
@@ -789,6 +892,36 @@ concepts:
     pref: Tuỳ chỉnh của sàn
     en: Company settings
     avoid: [Lớp riêng, Cài đặt sàn]
+  Settings:
+    kind: surface
+    own: true
+    pref: Cài đặt
+    en: Settings
+  PersonalSettings:
+    kind: surface
+    own: true
+    pref: Cá nhân
+    en: Personal
+  Appearance:
+    kind: surface
+    own: true
+    pref: Giao diện
+    en: Appearance
+  Profile:
+    kind: surface
+    own: true
+    pref: Hồ sơ của tôi
+    en: Profile
+  MyCompanies:
+    kind: surface
+    own: true
+    pref: Các sàn của tôi
+    en: My companies
+  ColorMode:
+    kind: field
+    own: true
+    pref: Chế độ màu
+    en: Color mode
   ValueDictionary:
     kind: surface
     own: true
@@ -840,3 +973,375 @@ concepts:
     own: true
     pref: Đổi tên mẫu
     en: Rename
+  NewContact:
+    kind: surface
+    own: true
+    pref: Liên hệ mới
+    en: New contact
+  SaveContact:
+    kind: action
+    own: true
+    pref: Lưu liên hệ
+    en: Save contact
+  ContactFullName:
+    kind: field
+    own: true
+    pref: Tên liên hệ
+    en: Name
+  ContactTypes:
+    kind: field
+    own: true
+    pref: Loại liên hệ
+    en: Type
+  ContactPhones:
+    kind: field
+    own: true
+    pref: Số liên hệ
+    en: Phone numbers
+  OwnerOfUnits:
+    kind: field
+    own: true
+    pref: Chủ nhà căn
+    en: Owner of
+  CreatedByMember:
+    kind: field
+    own: true
+    pref: Người tạo
+    en: Created by
+  MergeContactWith:
+    kind: action
+    own: true
+    pref: Gộp với…
+    en: Merge with…
+  ContactEmail:
+    kind: field
+    reso: Email
+    pref: Email liên hệ
+    en: Email
+  LeadSource:
+    kind: field
+    reso: LeadSource
+    pref: Nguồn liên hệ
+    en: Lead source
+  ContactNotes:
+    kind: field
+    reso: Notes
+    pref: Ghi chú liên hệ
+    en: Notes
+  ContactOwnerMember:
+    kind: field
+    reso: OwnerMemberKey
+    pref: Người phụ trách
+    en: Assigned member
+  LeadSourceReferral:
+    kind: value
+    own: true
+    pref: Được giới thiệu
+    en: Referral
+  LeadSourceSocialZalo:
+    kind: value
+    own: true
+    pref: Zalo
+    en: Zalo
+  LeadSourceSocialFacebook:
+    kind: value
+    own: true
+    pref: Facebook
+    en: Facebook
+  LeadSourcePortal:
+    kind: value
+    own: true
+    pref: Trang tin đăng
+    en: Listing portal
+  LeadSourceCanvass:
+    kind: value
+    own: true
+    pref: Đi tuyến
+    en: Canvassing
+  LeadSourceOther:
+    kind: value
+    own: true
+    pref: Khác
+    en: Other
+  # Row 19a: the permission page names every live action by its own label (ontology/actions.yaml name in PascalCase);
+  # an action whose button already has a label keeps it (src/modules/identity/permission-page.ts, ACTION_LABEL_KEY).
+  ReadOwnRoles:
+    kind: action
+    own: true
+    pref: Xem vai của mình
+    en: See own roles
+  ReadCompany:
+    kind: action
+    own: true
+    pref: Xem tên sàn
+    en: See the brokerage name
+  ListMembers:
+    kind: action
+    own: true
+    pref: Xem thành viên
+    en: See members
+  ReadAgreements:
+    kind: action
+    own: true
+    pref: Xem thoả thuận
+    en: See agreements
+  ManageAgreements:
+    kind: action
+    own: true
+    pref: Sửa thoả thuận
+    en: Add or change agreements
+  ReadCatalog:
+    kind: action
+    own: true
+    pref: Xem danh mục
+    en: See the catalog
+  ReadCompanyCodes:
+    kind: action
+    own: true
+    pref: Xem mã của sàn
+    en: See the brokerage's own codes
+  ManageCompanyCodes:
+    kind: action
+    own: true
+    pref: Đặt mã của sàn
+    en: Set the brokerage's own codes
+  ListSavedViews:
+    kind: action
+    own: true
+    pref: Xem góc nhìn
+    en: See saved views
+  EditView:
+    kind: action
+    own: true
+    pref: Sửa góc nhìn
+    en: Change a view
+  ReadCompanyLayer:
+    kind: action
+    own: true
+    pref: Xem tuỳ chỉnh
+    en: See company settings
+  AddCompanyLayer:
+    kind: action
+    own: true
+    pref: Thêm tuỳ chỉnh
+    en: Add a company setting
+  EditCompanyLayer:
+    kind: action
+    own: true
+    pref: Sửa tuỳ chỉnh
+    en: Change a company setting
+  RetireCompanyLayer:
+    kind: action
+    own: true
+    pref: Ngừng tuỳ chỉnh
+    en: Stop using a company setting
+  ReadFeeSchedule:
+    kind: action
+    own: true
+    pref: Xem thuế phí
+    en: See fees and taxes
+  SetFeeSchedule:
+    kind: action
+    own: true
+    pref: Đặt thuế phí
+    en: Set fees and taxes
+  ViewListings:
+    kind: action
+    own: true
+    pref: Xem căn
+    en: See units
+  UpdateListing:
+    kind: action
+    own: true
+    pref: Sửa căn
+    en: Change a unit
+  ActivateListing:
+    kind: action
+    own: true
+    pref: Đưa căn lên bán
+    lease: Đưa căn cho thuê
+    en: Put a unit on sale
+  UpdateListingPhoto:
+    kind: action
+    own: true
+    pref: Sắp xếp ảnh
+    en: Arrange photos
+  ViewInternalPhotos:
+    kind: action
+    own: true
+    pref: Xem ảnh nội bộ
+    en: See internal photos
+  ImportListings:
+    kind: action
+    own: true
+    pref: Nạp tệp căn
+    en: Import a unit file
+  ViewImports:
+    kind: action
+    own: true
+    pref: Xem các lần nạp
+    en: See imports
+  ContinueImport:
+    kind: action
+    own: true
+    pref: Nạp tiếp
+    en: Continue an import
+  UndoImport:
+    kind: action
+    own: true
+    pref: Hoàn tác lần nạp
+    en: Undo an import
+  ViewOwnerPhone:
+    kind: action
+    own: true
+    pref: Xem số chủ nhà
+    en: See owner numbers
+  CreateShareLink:
+    kind: action
+    own: true
+    pref: Gửi link
+    en: Send a link to a customer
+  ListShareLinks:
+    kind: action
+    own: true
+    pref: Xem link đã gửi
+    en: See sent links
+  ViewContacts:
+    kind: action
+    own: true
+    pref: Xem liên hệ
+    en: See contacts
+  UpdateContact:
+    kind: action
+    own: true
+    pref: Sửa liên hệ
+    en: Change a contact
+  ViewPermissionTable:
+    kind: action
+    own: true
+    pref: Xem bảng quyền
+    en: See what each role can do
+  ViewAdminLog:
+    kind: action
+    own: true
+    pref: Xem nhật ký
+    en: See the admin log
+  PermissionTable:
+    kind: surface
+    own: true
+    pref: Bảng quyền
+    en: What each role can do
+  AdminLog:
+    kind: surface
+    own: true
+    pref: Nhật ký quản trị
+    en: Admin log
+  AdminEvent:
+    kind: entity
+    own: true
+    pref: Sự kiện quản trị
+    en: Admin event
+  ScopeCompany:
+    kind: value
+    own: true
+    pref: Toàn sàn
+    en: Whole brokerage
+  ScopeOwn:
+    kind: value
+    own: true
+    pref: Của tôi
+    en: Own
+  # Row NT-F (nap-tep-khai-niem-moi): low-rise concepts against RESO. FinishLevel, LotPosition and LowRiseType are our
+  # own (RESO Furnished, PropertyCondition, Duplex and Quadruplex mean something else); PurchaseContractPrice is not
+  # OriginalListPrice.
+  Stories:
+    kind: field
+    reso: Stories
+    pref: Số tầng
+    en: Stories
+  FinishLevel:
+    kind: field
+    own: true
+    pref: Hoàn thiện
+    en: Finish level
+  FinishShell:
+    kind: value
+    own: true
+    pref: Thô
+    en: Shell
+  FinishExteriorFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện ngoài
+    en: Exterior finished
+  FinishBasicFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện cơ bản
+    en: Basic finish
+  FinishFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện đầy đủ
+    en: Fully finished
+  LotPosition:
+    kind: field
+    own: true
+    pref: Vị trí lô
+    en: Lot position
+  LotCorner:
+    kind: value
+    own: true
+    pref: Lô góc
+    en: Corner lot
+  LotInterior:
+    kind: value
+    own: true
+    pref: Lô giữa
+    en: Interior lot
+  LotEndUnit:
+    kind: value
+    own: true
+    pref: Đầu dãy
+    en: End of row
+  LowRiseType:
+    kind: field
+    own: true
+    pref: Loại thấp tầng
+    en: Low-rise type
+  LowRiseAttached:
+    kind: value
+    own: true
+    pref: Liền kề
+    en: Attached
+  LowRiseSemiDetached:
+    kind: value
+    own: true
+    pref: Song lập
+    en: Semi-detached
+  LowRiseQuad:
+    kind: value
+    own: true
+    pref: Tứ lập
+    en: Quad
+  LowRiseShophouse:
+    kind: value
+    own: true
+    pref: Shophouse
+    en: Shophouse
+  LowRiseDetached:
+    kind: value
+    own: true
+    pref: Đơn lập
+    en: Detached
+  ListingContractDate:
+    kind: field
+    reso: ListingContractDate
+    pref: Ngày nhận hàng
+    en: Listing contract date
+  PurchaseContractPrice:
+    kind: field
+    own: true
+    pref: Giá gốc hợp đồng
+    en: Purchase contract price
+    avoid: [Giá chào ban đầu]

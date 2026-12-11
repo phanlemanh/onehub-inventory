@@ -45,8 +45,9 @@ import {
 
 import type { LearnedItem } from "../learned";
 import { isOwnerHeader, NO_CHOICES, type Choices, type Mark } from "../mark";
-import { readTable } from "../read-file";
-import type { MarkedTable } from "../table";
+import { readShape, readTable } from "../read-file";
+import type { BookSheet, Shape } from "../shape";
+import { formulaErrorsOf, type MarkedTable } from "../table";
 import {
   FILE_VALUE_OF as ATTRIBUTE_OF,
   STANDARD_TARGETS,
@@ -54,6 +55,7 @@ import {
   type Target,
 } from "../targets";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS, WHY_WORDS } from "./copy";
+import { ReadFromFile } from "./read-from-file";
 
 const MARK_VARIANT: Record<
   Mark,
@@ -76,7 +78,9 @@ type Table = {
 type Banner = "offline" | "changed" | "failed" | null;
 
 const JSON_HEADERS = { "content-type": "application/json" };
-async function answer<T>(request: Promise<Response>): Promise<{ status: number; body: T | null }> {
+export async function answer<T>(
+  request: Promise<Response>,
+): Promise<{ status: number; body: T | null }> {
   try {
     const r = await request;
     return { status: r.status, body: (await r.json().catch(() => null)) as T | null };
@@ -107,6 +111,10 @@ export function ImportWizard({
 } = {}) {
   const [step, setStep] = useState(1);
   const [table, setTable] = useState<Table | null>(null);
+  // Row NT-A: the file's sheets as read, and which sheet and header row the table is built from.
+  const [book, setBook] = useState<{ sheets: BookSheet[]; fileName: string } | null>(null);
+  const [shape, setShape] = useState<Shape | null>(null);
+  const [shapeProblem, setShapeProblem] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [marked, setMarked] = useState<MarkedTable | null>(null);
   const [choices, setChoices] = useState<Choices>(NO_CHOICES);
@@ -151,7 +159,11 @@ export function ImportWizard({
 
   // `keep` is the banner that stays once the preview is read again: after a conflict the person must still see why
   // the counts moved.
+  // Only the newest preview may land: a press of another sheet, header row or choice before the earlier answer came back
+  // makes that answer stale, and a stale one would show one table's marks over another's rows (row NT-A, round 4).
+  const asked = useRef(0);
   const refresh = useCallback(async (t: Table, c: Choices, keep: Banner = null) => {
+    const mine = ++asked.current;
     setBusy(true);
     const r = await answer<MarkedTable>(
       fetch("/api/v1/imports/preview", {
@@ -164,6 +176,7 @@ export function ImportWizard({
         }),
       }),
     );
+    if (mine !== asked.current) return;
     setBusy(false);
     if (r.status === 0) return setBanner("offline");
     if (r.status !== 200 || !r.body) return setBanner("failed");
@@ -176,8 +189,38 @@ export function ImportWizard({
     if (table) void refresh(table, next);
   };
 
+  /** Build the table of one shape of the file and read the preview again from fresh choices (row NT-A, AC-2). */
+  async function applyShape(sheets: BookSheet[], fileName: string, next: Shape) {
+    asked.current += 1;
+    setBusy(false);
+    setShape(next);
+    setShapeProblem(null);
+    setMarked(null);
+    setChoices(NO_CHOICES);
+    const t = readShape(sheets, next);
+    if (!t.ok) {
+      setTable(null);
+      return setShapeProblem(
+        t.problem === "header-only" ? C.noRowsUnderHeader : PROBLEM_WORDS[t.problem],
+      );
+    }
+    const tab = {
+      headers: t.headers,
+      rows: t.rows,
+      sheet: t.sheet,
+      otherSheets: t.otherSheets,
+      fileName,
+    };
+    setTable(tab);
+    await refresh(tab, NO_CHOICES);
+  }
+
   async function onFile(file: File) {
+    asked.current += 1;
     setProblem(null);
+    setShapeProblem(null);
+    setBook(null);
+    setShape(null);
     setBusy(true);
     // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
     let t: Awaited<ReturnType<typeof readTable>>;
@@ -188,7 +231,15 @@ export function ImportWizard({
     } finally {
       setBusy(false);
     }
-    if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
+    if (!t.ok) {
+      setTable(null);
+      setMarked(null);
+      return setProblem(PROBLEM_WORDS[t.problem]);
+    }
+    if (t.book && t.shape) {
+      setBook({ sheets: t.book, fileName: file.name });
+      setShape(t.shape);
+    }
     const tab = {
       headers: t.headers,
       rows: t.rows,
@@ -261,7 +312,13 @@ export function ImportWizard({
                 className="group/stepper-nav inline-flex min-w-full flex-row"
               >
                 {STEP_WORDS.map((w, i) => (
-                  <StepperItem key={w} step={i + 1} className="relative flex-1">
+                  <StepperItem
+                    key={w}
+                    step={i + 1}
+                    // Row NT-A, AC-9: the last step keeps its own width (the stepper's own not-last rule), and the
+                    // others share the room by their content, so the four connectors come out the same length.
+                    className="relative not-last:flex-auto"
+                  >
                     <StepperTrigger aria-controls={STEP_PANEL}>
                       <StepperIndicator>{i + 1}</StepperIndicator>
                       {/* One line each: the panel scrolls sideways when the bar is too narrow, so a step name
@@ -354,10 +411,19 @@ export function ImportWizard({
                     </Button>
                   </div>
                 ) : null}
-                <RecentImports />
-                {table?.otherSheets.length ? (
-                  <p className="text-muted-foreground text-sm">{`${C.otherSheets} ${table.otherSheets.join(", ")}`}</p>
+                {book && shape ? (
+                  <ReadFromFile
+                    book={book.sheets}
+                    shape={shape}
+                    onShape={(next) => void applyShape(book.sheets, book.fileName, next)}
+                  />
                 ) : null}
+                {shapeProblem ? (
+                  <p role="alert" data-state="tieu-de-loi" className="text-sm text-destructive">
+                    {shapeProblem}
+                  </p>
+                ) : null}
+                <RecentImports />
               </div>
             ) : null}
             {step === 2 && marked ? (
@@ -606,6 +672,7 @@ export function ImportWizard({
                     {C.notCreated(marked.notCreatedCount)}
                   </p>
                 ) : null}
+                <FormulaErrorLines marked={marked} rows={table!.rows} />
                 {/* Width 0, at least the full row: the rows scroll inside the list instead of widening the page. */}
                 <div
                   role="list"
@@ -662,13 +729,20 @@ export function ImportWizard({
                               )}
                             />
                           ) : null;
+                        // Row NT-A, AC-7: a formula's error shows empty, its mark says it is kept as written.
+                        const error = cell?.why === "formula-error";
                         return (
                           <span
                             key={c.index}
-                            title={cell ? MARK_WORDS[cell.mark] : ""}
+                            data-o-loi={error || undefined}
+                            title={error ? C.formulaErrorMark : cell ? MARK_WORDS[cell.mark] : ""}
                             className={`w-40 shrink-0 truncate px-3 py-2 ${differs ? "flex items-center gap-1" : ""} ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
                           >
-                            {differs ? <span className="truncate">{r[c.index]}</span> : r[c.index]}
+                            {error ? null : differs ? (
+                              <span className="truncate">{r[c.index]}</span>
+                            ) : (
+                              r[c.index]
+                            )}
                             {differs}
                           </span>
                         );
@@ -685,6 +759,9 @@ export function ImportWizard({
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
                   </p>
+                ) : null}
+                {marked && table ? (
+                  <FormulaErrorLines marked={marked} rows={table.rows} cellsLine={false} />
                 ) : null}
                 {marked && marked.keptCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="giu-chu-goc">
@@ -781,7 +858,7 @@ export function ImportWizard({
 }
 
 /** Writes the batches of an open import, 200 rows each; a batch that fails stops with the rows written so far kept. */
-function ApplyBatches(props: {
+export function ApplyBatches(props: {
   /** Something is being written: the only thing that disables the button (ledger row submit-not-disabled). */
   busy: boolean;
   /** Something is missing: pressing calls `onBlocked` and writes nothing. */
@@ -966,5 +1043,32 @@ function RecentImports() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Row NT-A, AC-7: how many cells hold a formula's error, and the rows they leave out (their unit code is one). */
+function FormulaErrorLines({
+  marked,
+  rows,
+  cellsLine = true,
+}: {
+  marked: MarkedTable;
+  rows: readonly (readonly string[])[];
+  cellsLine?: boolean;
+}) {
+  const errors = formulaErrorsOf(marked, rows);
+  return (
+    <>
+      {cellsLine && errors.cells > 0 ? (
+        <p className="text-muted-foreground text-sm" data-state="o-loi">
+          {C.formulaErrors(errors.cells)}
+        </p>
+      ) : null}
+      {errors.unitRows > 0 ? (
+        <p className="text-muted-foreground text-sm" data-state="ma-loi">
+          {C.errorUnitRows(errors.unitRows)}
+        </p>
+      ) : null}
+    </>
   );
 }

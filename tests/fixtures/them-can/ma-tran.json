@@ -1,0 +1,201 @@
+{
+  "about": "Roadmap row 12 them-can, E7 (AC-5): the value matrix written before the code, from the design doc's table «Xem trước rồi ghi». Every value the draft takes, in every case, is either written where `column` says (`writes`) or kept for the reason `keeps` gives; each cell is compared with the value read back as the database owner. Tokens: $catalog.upi the catalog unit chosen; $pending.new a pending unit this case made; $pending.reuse the company's pending unit in use; $code.trimmed the typed code without the spaces at its ends; $self the person adding; $keeper the list agent the team lead chose. {stamp} is replaced by the test's own tag. Test data only.",
+  "values": ["unit", "pendingUnit", "code", "building", "unitText", "keeper", "price", "status"],
+  "columns": {
+    "unit": "listing_units.upi",
+    "pendingUnit": "listing_pending_units.pending_unit_id",
+    "code": "company_pending_units.raw_code",
+    "building": "company_pending_units.building_text",
+    "unitText": "company_pending_units.unit_text",
+    "keeper": "listings.list_agent_user_id",
+    "price": "listings.list_price",
+    "status": "listings.standard_status"
+  },
+  "cases": {
+    "catalog-price": { "who": "ListAgent", "unit": "catalog", "price": "4,65 tỷ" },
+    "catalog-no-price": { "who": "ListAgent", "unit": "catalog", "price": "" },
+    "pending-new-full": {
+      "who": "ListAgent",
+      "unit": "new",
+      "code": "  ZZ-{stamp}-DU  ",
+      "building": "Toà của sàn",
+      "unitText": "12.08",
+      "price": "950tr"
+    },
+    "pending-new-code-only": {
+      "who": "ListAgent",
+      "unit": "new",
+      "code": "ZZ-{stamp}-MA-RIENG",
+      "price": ""
+    },
+    "pending-reuse": {
+      "who": "ListAgent",
+      "unit": "reuse",
+      "code": "ZZ-{stamp}-DUNG-LAI",
+      "reuseBuilding": "[Toà] ZZ",
+      "reuseUnit": "12.08",
+      "price": "3 tỷ"
+    },
+    "teamlead-other": {
+      "who": "TeamLead",
+      "unit": "catalog",
+      "keeper": "ListAgent",
+      "price": "3,2 tỷ"
+    }
+  },
+  "cells": [
+    { "case": "catalog-price", "value": "unit", "writes": "$catalog.upi" },
+    {
+      "case": "catalog-price",
+      "value": "pendingUnit",
+      "keeps": "căn Danh mục: không có căn chờ",
+      "expect": null
+    },
+    {
+      "case": "catalog-price",
+      "value": "code",
+      "keeps": "căn Danh mục: mã chọn từ gợi ý, không tạo căn chờ",
+      "expect": null
+    },
+    {
+      "case": "catalog-price",
+      "value": "building",
+      "keeps": "căn Danh mục: toà đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    {
+      "case": "catalog-price",
+      "value": "unitText",
+      "keeps": "căn Danh mục: căn đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    { "case": "catalog-price", "value": "keeper", "writes": "$self" },
+    { "case": "catalog-price", "value": "price", "writes": "4650000000" },
+    { "case": "catalog-price", "value": "status", "writes": "Incomplete" },
+
+    { "case": "catalog-no-price", "value": "unit", "writes": "$catalog.upi" },
+    {
+      "case": "catalog-no-price",
+      "value": "pendingUnit",
+      "keeps": "căn Danh mục: không có căn chờ",
+      "expect": null
+    },
+    {
+      "case": "catalog-no-price",
+      "value": "code",
+      "keeps": "căn Danh mục: mã chọn từ gợi ý, không tạo căn chờ",
+      "expect": null
+    },
+    {
+      "case": "catalog-no-price",
+      "value": "building",
+      "keeps": "căn Danh mục: toà đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    {
+      "case": "catalog-no-price",
+      "value": "unitText",
+      "keeps": "căn Danh mục: căn đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    { "case": "catalog-no-price", "value": "keeper", "writes": "$self" },
+    { "case": "catalog-no-price", "value": "price", "keeps": "trống → null", "expect": null },
+    { "case": "catalog-no-price", "value": "status", "writes": "Incomplete" },
+
+    {
+      "case": "pending-new-full",
+      "value": "unit",
+      "keeps": "căn tay: Danh mục chưa có căn",
+      "expect": null
+    },
+    { "case": "pending-new-full", "value": "pendingUnit", "writes": "$pending.new" },
+    { "case": "pending-new-full", "value": "code", "writes": "$code.trimmed" },
+    { "case": "pending-new-full", "value": "building", "writes": "Toà của sàn" },
+    { "case": "pending-new-full", "value": "unitText", "writes": "12.08" },
+    { "case": "pending-new-full", "value": "keeper", "writes": "$self" },
+    { "case": "pending-new-full", "value": "price", "writes": "950000000" },
+    { "case": "pending-new-full", "value": "status", "writes": "Incomplete" },
+
+    {
+      "case": "pending-new-code-only",
+      "value": "unit",
+      "keeps": "căn tay: Danh mục chưa có căn",
+      "expect": null
+    },
+    { "case": "pending-new-code-only", "value": "pendingUnit", "writes": "$pending.new" },
+    { "case": "pending-new-code-only", "value": "code", "writes": "$code.trimmed" },
+    {
+      "case": "pending-new-code-only",
+      "value": "building",
+      "keeps": "trống → null",
+      "expect": null
+    },
+    {
+      "case": "pending-new-code-only",
+      "value": "unitText",
+      "keeps": "trống → null",
+      "expect": null
+    },
+    { "case": "pending-new-code-only", "value": "keeper", "writes": "$self" },
+    { "case": "pending-new-code-only", "value": "price", "keeps": "trống → null", "expect": null },
+    { "case": "pending-new-code-only", "value": "status", "writes": "Incomplete" },
+
+    {
+      "case": "pending-reuse",
+      "value": "unit",
+      "keeps": "căn chờ: Danh mục chưa có căn",
+      "expect": null
+    },
+    { "case": "pending-reuse", "value": "pendingUnit", "writes": "$pending.reuse" },
+    {
+      "case": "pending-reuse",
+      "value": "code",
+      "keeps": "trùng căn chờ đang dùng → dùng lại, không ghi lại",
+      "expect": "$code.trimmed"
+    },
+    {
+      "case": "pending-reuse",
+      "value": "building",
+      "keeps": "trùng căn chờ đang dùng → dùng lại, không ghi lại",
+      "expect": "[Toà] ZZ"
+    },
+    {
+      "case": "pending-reuse",
+      "value": "unitText",
+      "keeps": "trùng căn chờ đang dùng → dùng lại, không ghi lại",
+      "expect": "12.08"
+    },
+    { "case": "pending-reuse", "value": "keeper", "writes": "$self" },
+    { "case": "pending-reuse", "value": "price", "writes": "3000000000" },
+    { "case": "pending-reuse", "value": "status", "writes": "Incomplete" },
+
+    { "case": "teamlead-other", "value": "unit", "writes": "$catalog.upi" },
+    {
+      "case": "teamlead-other",
+      "value": "pendingUnit",
+      "keeps": "căn Danh mục: không có căn chờ",
+      "expect": null
+    },
+    {
+      "case": "teamlead-other",
+      "value": "code",
+      "keeps": "căn Danh mục: mã chọn từ gợi ý, không tạo căn chờ",
+      "expect": null
+    },
+    {
+      "case": "teamlead-other",
+      "value": "building",
+      "keeps": "căn Danh mục: toà đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    {
+      "case": "teamlead-other",
+      "value": "unitText",
+      "keeps": "căn Danh mục: căn đọc từ Danh mục, không ghi",
+      "expect": null
+    },
+    { "case": "teamlead-other", "value": "keeper", "writes": "$keeper" },
+    { "case": "teamlead-other", "value": "price", "writes": "3200000000" },
+    { "case": "teamlead-other", "value": "status", "writes": "Incomplete" }
+  ]
+}

@@ -23,6 +23,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
+import { readyToList, type ReadyCondition } from "./ready";
 import {
   SOURCE_OF,
   UNIT_ATTRIBUTE_FIELDS,
@@ -86,7 +87,14 @@ export type ListingChange =
   | CustomFieldChange
   | UnitAttributesChange
   | UnitMoveChange
+  | OwnerConfirmedChange
   | RecordChange;
+
+/**
+ * «Đã xác nhận với chủ nhà» (row 3c, AC-6): the person confirmed the listing with the owner just now. No value changes:
+ * lastConfirmedAt becomes now and the history gets one event. Same permission as any edit (Gate 1.5, point a).
+ */
+export type OwnerConfirmedChange = { field: "ownerConfirmed" };
 
 /** The parts of a listing one record change saves together, in the order they are applied. */
 export const RECORD_PARTS = ["listPrice", "unitAttributes", "details"] as const;
@@ -128,7 +136,9 @@ export type Invalid =
   /** A part of a record change breaks its own rule (VP10-4): the first such part, and why; no part is saved. */
   | { rule: "record"; part: RecordPart; why: Invalid }
   /** A record change that names no part. */
-  | { rule: "record-empty" };
+  | { rule: "record-empty" }
+  /** The record's move-to-Active button (row 15, via "record-ready") on a listing that misses these, in order. */
+  | { rule: "not-ready"; missing: ReadyCondition[] };
 
 export type SaveOutcome =
   | { kind: "saved"; listing: Listing }
@@ -175,6 +185,8 @@ export interface SaveRequest {
   change: ListingChange;
   /** When the edit happened: an edit of price or status counts as confirmed with the owner now. */
   at: string;
+  /** Row 15: the record's move-to-Active button, whose move the door checks with readyToList (AC-10). */
+  via?: "record-ready";
 }
 
 export interface ListingSaveDoor {
@@ -204,6 +216,11 @@ export function applyChange(
     next = withPart(next, "financing", change.financing);
     next = withPart(next, "occupantType", change.occupantType);
     return { ok: true, listing: next };
+  }
+  if (change.field === "ownerConfirmed") {
+    // A sold or withdrawn listing is no longer offered: nothing to confirm with its owner.
+    if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
+    return { ok: true, listing: confirmed };
   }
   if (change.field === "unit") {
     // The link moves with the listing's details: a sold or withdrawn listing stays on the unit it was sold on.
@@ -362,6 +379,17 @@ export function sampleSaveDoor(
       const listing = store.get(id);
       if (!listing) return { kind: "conflict" };
       if (listing.version !== version) return { kind: "conflict", current: listing };
+      // Row 15: the record's button moves to Active only a listing the rule finds ready, as the server does.
+      if (
+        request.via === "record-ready" &&
+        change.field === "standardStatus" &&
+        change.standardStatus === "Active" &&
+        (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+      ) {
+        const ready = readyToList(listing);
+        if (!ready.ready)
+          return { kind: "invalid", why: { rule: "not-ready", missing: ready.missing } };
+      }
       const next = applyChange(listing, change, at);
       if (!next.ok) return { kind: "invalid", why: next.why };
       store.set(id, next.listing);

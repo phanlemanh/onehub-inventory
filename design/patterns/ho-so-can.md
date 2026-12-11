@@ -47,23 +47,29 @@ nơi.
 
 ## Khe
 
-| Chỗ        | Khe                                                 | Hàng    | Ví dụ                                                    |
-| ---------- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
-| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng      | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
-| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi         | 12      | «Gắn sang căn khác»                                      |
-| Đầu thân   | `record-edit` — một «Sửa» cho cả hồ sơ              | VP10-4  | «Sửa»; căn khoá thì dòng lý do `record-edit-locked`      |
-| Đầu phần 4 | `record-ready` — nút theo trạng thái                | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
-| Đầu phần 5 | nút của phần                                        | 3e      | «Báo sai thông tin»                                      |
-| Đầu phần 6 | `record-confirm` — nút của phần                     | 3c      | «Đã xác nhận với chủ nhà»                                |
-| Đáy hồ sơ  | `record-footer` — đúng một nút                      | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
-| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
-| Đầu phần 9 | nút của phần Chủ nhà                                | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
+| Chỗ        | Khe                                                                                        | Hàng    | Ví dụ                                                    |
+| ---------- | ------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng                                             | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi                                                | 12      | «Gắn sang căn khác»                                      |
+| Đầu thân   | `record-edit` — một «Sửa» cho cả hồ sơ                                                     | VP10-4  | «Sửa»; căn khoá thì dòng lý do `record-edit-locked`      |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái                                                       | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
+| Đầu phần 5 | nút của phần                                                                               | 3e      | «Báo sai thông tin»                                      |
+| Đầu phần 6 | `record-confirm` — nút của phần                                                            | 3c      | «Đã xác nhận với chủ nhà»                                |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
+| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
+| Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
+| Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b     | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»         |
 
 Luật của khe:
 
 - Mỗi khe nội dung là một tệp riêng dưới `src/modules/listings/ui/record-parts/`. Hàng điền khe chỉ sửa tệp của mình;
   khung không biết nội dung khe. Khe rỗng không để lại tiêu đề, vạch hay khoảng trống.
 - Mỗi khe nhận cùng một bộ đầu vào (`RecordPartProps`); dữ liệu riêng của khe đọc qua cửa công khai của mô-đun chủ dữ liệu.
+  Bộ đầu vào có người giữ căn nhìn từ người đang xem (`keeper`, máy chủ tính sẵn; vắng ở màn mẫu): nút chỉ dành cho người
+  giữ căn khai `mine = keeper?.kind === "viewer"` (G-2911-142).
+  Chữ của khe đến qua `words` (`RecordWords`): bảng thuần mã khái niệm → chữ, trang dựng bằng `label()` giữ nhãn riêng của
+  sàn; chữ có biến thể cho thuê nằm thêm ở khoá `lease:<mã>`. Màn mẫu không truyền bảng: khe cần chữ thì không vẽ gì
+  (G-3011-27).
 - Nút đầu phần đi qua khối đầu phần chung (`RECORD_SECTION_HEADER`): 44 px trên điện thoại, 28 px từ 768 px.
 - Một nút chính trong ngăn (chủ kho 27/11: «mỗi khung nhìn một nút chính, ngăn là khung nhìn riêng»): nút xanh đặc chỉ ở
   đáy; mọi nút đầu phần là nút viền, kể cả «Sẵn sàng bán».

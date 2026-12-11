@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0f23f2ef866808ae4de8ebfc734c91131d120d9e
+verified_commit: d347c194f7d5eb8ebc3afe9ea9c14bf26cafeda4
 human_signoff: Manh Phan 2026-12-07
 ---
 
@@ -183,3 +183,23 @@ Round 1: REJECT, tra ve cho implementation.
 Round 2: E2, E5, E6 failed — tra ve cho implementation.
 Round 3: E1, E2, E4, E5, E6 failed — tra ve cho implementation.
 Round 4: tat ca eval chay lai (E1, E2, E4, E5, E6) va cac lenh suite xanh; E3, E7, E8, E9, E9U, E10, E11 carry-forward tu round 3. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-08, do lượt ghim thứ năm (cuối) chủ kho cấp cho #208 trên 3b8b346e (sau sửa E1, E15 và chạy lẻ bốn bài đỏ cho xanh)
+run_id: repin-20261208T025116Z-41646
+sha: 3b8b346e2ebaf51d32089d067cbe8cc8496030de · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-08, do axe-cho-dung-yen: axe chờ trang đứng yên trong so-chu-nha.spec.ts
+run_id: repin-20261208T173253Z-22732
+sha: 5e62b46092f364a7b9ac2f0edd60d30243d89598 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · diff chạm vật đo ngoài làn máy: E9U — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): so-chu-nha E6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-09, do axe-cho-dung-yen: lấy main bb0cd01a (#235, #248) trước vòng 2
+run_id: repin-20261209T012725Z-32030
+sha: fd7b17835664faf9581074e36ec7c19b49bbe105 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 4 — 2026-12-09, do main 701f309a (#238 gửi link) chạm paths sau pin fd7b1783
+run_id: repin-20261209T054838Z-70621
+sha: 851bf6a5153ee76196ad2928cfaf4af32470d391 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 5 — 2026-12-09, do ghim lai sau khi gop main c0c2f394 (#256) va a0fdf1d4 (#262) vao nhanh #252; lan repin-20261209T215051Z-27938 do vi ban do: thieu container db-c13, db-r va thieu DATABASE_URL= rong
+run_id: repin-20261209T225140Z-64039
+sha: d347c194f7d5eb8ebc3afe9ea9c14bf26cafeda4 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E9U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

@@ -35,6 +35,8 @@ families:
   list-frame: Danh sách khung
   dang-nhap: Đăng nhập
   luong-nhieu-buoc: Luồng nhiều bước
+  settings-page: Trang cài đặt
+  home: Trang chủ
 audiences: [staff, public, dev]
 statuses: [built, planned]
 # How the design-assembly tool reads this ledger's own key names (its walking plan of the role × screen browser test,
@@ -45,7 +47,8 @@ keys:
   shows: hien
   frame: khung
 khung:
-  nut: [editView, removeView]
+  # Row IA-3: the saved views left the second column for the inventory's «Góc nhìn» button (editView, removeView).
+  nut: []
   nut_chung: [Tìm (⌘K), Đổi sàn, Đăng xuất]
   hien: [SavedView, Listing, Unit]
 # screens: one file per screen beside this one, each named after the screen's id

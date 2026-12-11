@@ -106,6 +106,7 @@ const mobile = (info: TestInfo) => Number(info.project.name) < 768;
 
 /** The «Thành viên» entries of the sidebar; on a phone the sidebar sheet is opened first. */
 async function navMembers(page: Page, info: TestInfo) {
+  await page.goto("/settings");
   await shellReady(page);
   if (mobile(info)) await openSheet(page);
   return page.getByRole("link", { name: MEMBER, exact: true });
@@ -147,7 +148,7 @@ test("thanh-ben-theo-bang · man-thanh-vien-theo-bang", { tag: "@cho" }, async (
       sees ? 1 : 0,
     );
     await closeSheet(page, info);
-    await page.goto("/members");
+    await page.goto("/settings/members");
     if (sees) await expect(page.locator('[data-state="ready"]'), key).toBeVisible();
     else
       await expect(
@@ -162,13 +163,13 @@ test("thanh-ben-theo-bang · man-thanh-vien-theo-bang", { tag: "@cho" }, async (
 /** The members entry of the sidebar, as src/app/(app)/nav.ts declares it. */
 function membersEntry(): NavItem {
   const text = readFileSync(join("src", "app", "(app)", "nav.ts"), "utf8");
-  const line = text.split("\n").find((l) => l.includes('href: "/members"'));
+  const line = text.split("\n").find((l) => l.includes("href: MEMBERS_HREF"));
   const named = line?.match(/action: "(\w+)"/)?.[1];
   // Only a row of the permission table counts; an unknown name leaves the entry without an action.
   const action = ACTIONS.find((a) => a.name === named)?.name;
   const roles = line?.match(/roles: \[([^\]]*)\]/)?.[1];
   return {
-    href: "/members",
+    href: "/settings/members",
     title: MEMBER,
     ...(action ? { action } : {}),
     ...(roles ? { roles: roles.split(",").map((r) => r.trim().replace(/"/g, "") as Role) } : {}),
@@ -201,7 +202,7 @@ test("thanh-ben-theo-o", async ({ page: _page }, info) => {
   expect(followsCell(entry, withTeamLead)).toEqual([]);
   expect(allowedScope(["TeamLead"], "listMembers", withTeamLead)).toBe("company");
   // Break: an entry naming the role instead of the action does not follow the changed cell.
-  const hardCoded: NavItem = { href: "/members", title: MEMBER, roles: ["CompanyAdmin"] };
+  const hardCoded: NavItem = { href: "/settings/members", title: MEMBER, roles: ["CompanyAdmin"] };
   expect(followsCell(hardCoded, withTeamLead)).toEqual(["thanh-ben-theo-o: TeamLead"]);
 });
 
@@ -229,7 +230,7 @@ test("tu-choi-403-cau-rieng", { tag: "@cho" }, async ({ page }, info) => {
 
   // Invite.
   await signIn(page, people["P"]!.email);
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
   await page.getByRole("button", { name: INVITE }).click();
   const invite = page.locator('[data-slot="invite-dialog"]');
@@ -255,7 +256,7 @@ test("tu-choi-403-cau-rieng", { tag: "@cho" }, async ({ page }, info) => {
   // Change roles.
   refusals.length = 0;
   await signIn(page, people["Q"]!.email);
-  await page.goto("/members");
+  await page.goto("/settings/members");
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
   await page
     .locator(`[data-member="${people["R"]!.email}"]`)

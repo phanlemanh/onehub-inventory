@@ -311,17 +311,11 @@ test.describe("sheet frozen columns", () => {
 test.describe("status shortcuts", () => {
   test.skip(() => !["1440", "360"].includes(width()), "shortcuts are measured at 1440 and 360");
 
+  // Row IA-3: the status shortcuts are the chips above the grid (on a phone, above the cards), not the second column.
+  const chips = (page: Page) =>
+    page.locator('[data-slot="status-strip"]').filter({ visible: true }).first();
   async function openShortcut(page: Page, title: string): Promise<void> {
-    if (width() === "360")
-      await page
-        .getByRole("button", { name: /thanh bên|Mở|menu/i })
-        .first()
-        .click();
-    await page
-      .getByRole("link", { name: title, exact: true })
-      .filter({ visible: true })
-      .first()
-      .click();
+    await chips(page).getByRole("button", { name: title, exact: true }).click();
   }
   async function allStatuses(page: Page): Promise<string[]> {
     // Row 2b: on a phone every row is a card in the page (no virtual window), each with its status badge.
@@ -369,8 +363,8 @@ test.describe("status shortcuts", () => {
       await expect(page.locator('[data-slot="region-footer-count"]')).toHaveText(
         `${statuses.length} / 60 dòng`,
       );
-      // On the phone the sheet closes once a shortcut is chosen; the lit link is still the chosen one.
-      await expect(page.locator('a[aria-current="true"]').first()).toHaveText(
+      // The lit chip is the chosen one.
+      await expect(chips(page).locator('[aria-pressed="true"]').first()).toHaveText(
         statusLabel(status as never),
       );
       if (status === "Active") {
@@ -543,7 +537,8 @@ test.describe("sheet tab stops", () => {
         checkPhoneStops(
           stops,
           typed
-            ? ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá lọc"]
+            ? // Row VP11-3 (AC-1, AC-4): the chip row is the «Đang lọc» strip, cleared by its «Xoá tất cả».
+              ["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá tất cả"]
             : ["Lọc", "Nhóm theo Toà"],
           cards,
         );
@@ -803,8 +798,12 @@ test.describe("no match keeps filters", () => {
 test.describe("leaving full screen restores the shell", () => {
   test.skip(() => width() !== "1440", "measured at 1440");
 
-  /** Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). */
-  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": true, "/inventory": true };
+  /**
+   * Whether a screen has a second column: one with no places has none (owner, row VP13 Hỏi-1, lối A). Row 16 d-76: a
+   * page with no session holds no listShareLinks, so Đã gửi's entry, and the column it brings, is not in its App Shell;
+   * Đã gửi's column for a role that lists share links: tests/e2e-db/mot-cho-cai-dat.spec.ts («Row 16 · Sent …»).
+   */
+  const HAS_COLUMN: Record<string, boolean> = { "/": false, "/sent": false, "/inventory": true };
 
   async function checkShell(page: Page, withColumn: boolean): Promise<void> {
     const parts = await page.evaluate(

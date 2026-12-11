@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
-// Row 2c (luu-goc-nhin-cot-hai), E4 and E10: the App Shell's second column with «Tất cả căn», the status shortcuts and the
-// person's saved views; the inventory's save buttons and the naming dialog.
-//   one-entry-lit — five addresses written ahead: exactly one entry carries aria-current, the right one; a view that is
-//     gone lights «Tất cả». Break: lighting by address prefix → «more than one item active: 2».
-//   changed — the open view's entry is marked while the grid differs from what was saved, and only then the region offers
-//     «Lưu thay đổi» and «Lưu thành mới».
+// Row 2c (luu-goc-nhin-cot-hai), E4 and E10, moved by row IA-3 (cot-thu-hai-chi-noi-chon, E5): the person's saved views
+// left the App Shell's second column for the «Góc nhìn» button of the inventory's toolbar; the save buttons and the
+// naming dialog stay where they were. Every case of 2c runs on the views button.
+//   one view lit — five addresses written ahead: the button names the open view and its list lights exactly that one;
+//     a view that is gone lights none. Break: lighting by address prefix → «more than one item active: 2»; a list that
+//     does not mark the open view → «open view <id> not marked».
+//   changed — the open view's line is marked while the grid differs from what was saved, and only then the region
+//     offers «Lưu thay đổi» and «Lưu thành mới».
 //   naming — an empty name keeps the dialog open with the sentence under the field; a failed save (500) keeps the typed
 //     name with an error and «Thử lại»; a refusal (403) shows the sentence of row 9e; no view yet shows the hint.
 //     Break: a dialog that closes on a failed save → «typed name lost on failed save».
+//   column — the second column holds no saved view → «saved view still in the column».
+//   label — Hỏi-1 chose «kèm tên»: «Góc nhìn: <24 first characters>…» → «views button reads <a>, Hỏi-1 chose <b>».
 import { renderToString } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,7 +31,7 @@ import {
   InventoryGrid,
   inventoryRows,
   savedViewCopy,
-  savedViewsSection,
+  viewsButtonLabel,
   type InventoryField,
 } from "../src/modules/listings/ui";
 import { tallGridViewport } from "./virtual-viewport";
@@ -131,14 +135,11 @@ const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f.split(".")[
 >;
 void typedColumn;
 
-function shell(views: SavedView[] | null, open: SavedView | null = null) {
+function shell(views: SavedView[] | "unreadable" | null, open: SavedView | null = null) {
   return render(
     <SessionRoles roles={["ListAgent"]}>
       <PlaceChangeProvider>
-        <AppShell
-          nav={navFor({ savedViews: savedViewsSection(views, LABELS) })}
-          roles={["ListAgent"]}
-        >
+        <AppShell nav={navFor()} roles={["ListAgent"]}>
           <InventoryGrid
             title="Hàng"
             headers={HEADERS}
@@ -158,7 +159,15 @@ function shell(views: SavedView[] | null, open: SavedView | null = null) {
 
 const column = () =>
   document.querySelector<HTMLElement>('[data-slot="app-shell-second-column"]') as HTMLElement;
-const lit = () => [...column().querySelectorAll<HTMLElement>('a[aria-current="true"]')];
+const button = () => document.querySelector<HTMLElement>('[data-slot="views-button"]')!;
+/** The views list, opened from the button when it is not open yet. */
+function list(): HTMLElement {
+  const shown = document.querySelector<HTMLElement>('[data-slot="views-list"]');
+  if (shown) return shown;
+  fireEvent.click(button());
+  return document.querySelector<HTMLElement>('[data-slot="views-list"]')!;
+}
+const lit = () => [...list().querySelectorAll<HTMLElement>('a[aria-current="true"]')];
 
 /** Exactly one entry lit; throws with how many when not. */
 function checkOneLit(links: readonly HTMLElement[]): HTMLElement {
@@ -166,49 +175,106 @@ function checkOneLit(links: readonly HTMLElement[]): HTMLElement {
   return links[0]!;
 }
 
-describe("one entry lit", () => {
-  const MATRIX: [string, string, string][] = [
-    ["", "", ALL_TITLE],
-    ["status=Active", "", "Đang bán"],
-    [`view=${G1!.id}`, "", G1!.name],
-    [`view=${G2!.id}`, "", G2!.name],
-    ["view=khong-co", "", ALL_TITLE],
+/** The open view is the lit line of the list. */
+function checkOpenMarked(open: SavedView, links: readonly HTMLElement[]): void {
+  if (links.length !== 1 || !links[0]!.textContent?.includes(open.name))
+    throw new Error(`open view ${open.id} not marked`);
+}
+
+/** The second column names no saved view. */
+function checkColumnClean(text: string, views: readonly SavedView[]): void {
+  if (views.some((v) => text.includes(v.name))) throw new Error("saved view still in the column");
+}
+
+/** The button's words follow Hỏi-1 «kèm tên»: the label, then the open view's name cut at 24 characters. */
+function checkButtonWords(read: string, open: SavedView | null): void {
+  const name = open
+    ? open.name.length > 24
+      ? `: ${open.name.slice(0, 23)}…`
+      : `: ${open.name}`
+    : "";
+  const want = `${LABELS.view}${name}`;
+  if (read !== want) throw new Error(`views button reads ${read}, Hỏi-1 chose ${want}`);
+}
+
+describe("views button · one view lit", () => {
+  const MATRIX: [string, SavedView | null][] = [
+    ["", null],
+    ["status=Active", null],
+    [`view=${G1!.id}`, G1!],
+    [`view=${G2!.id}`, G2!],
+    ["view=khong-co", null],
   ];
 
-  it.each(MATRIX)("/inventory?%s", (search, _, want) => {
+  it.each(MATRIX)("/inventory?%s", (search, open) => {
     where.search = search;
-    shell(VIEWS, VIEWS.find((v) => search.endsWith(v.id)) ?? null);
-    const one = checkOneLit(lit());
-    expect(one.textContent).toContain(want);
+    shell(VIEWS, open);
+    checkButtonWords(button().textContent!.trim(), open);
+    if (open) checkOpenMarked(open, lit());
+    else expect(lit()).toHaveLength(0);
+    checkColumnClean(column().textContent!, VIEWS);
+    expect(
+      checkOneLit([...column().querySelectorAll<HTMLElement>('a[aria-current="true"]')])
+        .textContent,
+    ).toContain(ALL_TITLE);
   });
 
-  it("5 addresses written ahead, the views group drawn like the other entries", () => {
+  it("5 addresses written ahead, the list holds every view in order with its «…» and no count", () => {
     expect(MATRIX).toHaveLength(5);
     shell(VIEWS);
-    const group = within(column())
-      .getByText(COPY.mine)
-      .closest('[data-sidebar="group"]') as HTMLElement;
-    expect(group.querySelectorAll('[data-sidebar="menu-sub-button"]')).toHaveLength(3);
-    expect(group.querySelectorAll('[data-slot="row-actions"]')).toHaveLength(3);
-    expect(group.textContent).not.toMatch(/\d+ (căn|dòng)/);
+    const items = [...list().querySelectorAll<HTMLElement>('[data-slot="views-item"]')];
+    expect(items.map((i) => i.querySelector("a")!.textContent!.trim())).toEqual(
+      VIEWS.map((v) => v.name),
+    );
+    expect(list().querySelectorAll('[data-slot="row-actions"]')).toHaveLength(3);
+    expect(list().textContent).not.toMatch(/\d+ (căn|dòng)/);
+    expect(within(list()).getByRole("navigation", { name: COPY.mine })).toBeTruthy();
   });
 
   it("the check fails when entries light by address prefix", () => {
     where.search = `view=${G1!.id}`;
     shell(VIEWS, G1!);
     const here = `/inventory?${where.search}`;
-    const byPrefix = [...column().querySelectorAll<HTMLAnchorElement>("a[href]")].filter((a) =>
-      here.startsWith(a.getAttribute("href")!),
-    );
+    const byPrefix = [
+      ...list().querySelectorAll<HTMLAnchorElement>("a[href]"),
+      column().querySelector<HTMLAnchorElement>("a[href]")!,
+    ].filter((a) => here.startsWith(a.getAttribute("href")!));
     expect(() => checkOneLit(byPrefix)).toThrow("more than one item active: 2");
+  });
+
+  it("the checks fail on an unmarked open view, a view left in the column and the wrong words", () => {
+    expect(() => checkOpenMarked(G1!, [])).toThrow(`open view ${G1!.id} not marked`);
+    expect(() => checkColumnClean(`${ALL_TITLE} ${G2!.name}`, VIEWS)).toThrow(
+      "saved view still in the column",
+    );
+    expect(() => checkButtonWords(LABELS.view, G1!)).toThrow(
+      `views button reads ${LABELS.view}, Hỏi-1 chose ${LABELS.view}: ${G1!.name}`,
+    );
+  });
+
+  it("a long name is cut at 24 characters on the button, and no open view reads the label alone", () => {
+    const long = { ...G1!, name: "[MAU] Toà S1.01 hai phòng ngủ" + "x".repeat(2) };
+    expect(long.name.length).toBeGreaterThanOrEqual(30);
+    expect(viewsButtonLabel(LABELS.view, long)).toBe(`${LABELS.view}: ${long.name.slice(0, 23)}…`);
+    expect(viewsButtonLabel(LABELS.view, null)).toBe(LABELS.view);
+    shell([...VIEWS, long], long);
+    checkButtonWords(button().textContent!.trim(), long);
+  });
+
+  it("choosing a line closes the list and goes to its address", async () => {
+    shell(VIEWS);
+    const link = within(list()).getByRole("link", { name: G2!.name });
+    expect(link.getAttribute("href")).toBe(`/inventory?view=${G2!.id}`);
+    fireEvent.click(link);
+    await waitFor(() => expect(document.querySelector('[data-slot="views-list"]')).toBeNull());
   });
 });
 
-describe("changed mark and save buttons", () => {
+describe("views button · changed mark and save buttons", () => {
   it("marks the open view while the grid differs from what was saved, and only then offers both saves", () => {
     where.search = `view=${G1!.id}`;
     shell(VIEWS, G1!);
-    const mark = () => column().querySelectorAll('[data-slot="place-changed"]');
+    const mark = () => list().querySelectorAll('[data-slot="place-changed"]');
     expect(mark()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: LABELS.saveChanges })).toBeNull();
     expect(screen.getByRole("button", { name: LABELS.add })).toBeTruthy();
@@ -235,7 +301,7 @@ describe("changed mark and save buttons", () => {
   });
 });
 
-describe("naming dialog", () => {
+describe("views button · naming dialog", () => {
   const dialog = () => document.querySelector<HTMLElement>('[data-slot="view-name-dialog"]');
   const nameBox = () => within(dialog()!).getByLabelText(COPY.nameLabel) as HTMLInputElement;
   async function openSave() {
@@ -322,21 +388,31 @@ describe("naming dialog", () => {
     expect(Object.keys(body.view).sort()).toEqual(["filters", "grouped", "hidden", "sort"]);
   });
 
-  it("no view yet shows the hint in the group", () => {
+  it("no view yet shows the hint in the list", () => {
     shell([]);
-    expect(within(column()).getByText(COPY.empty)).toBeTruthy();
+    expect(within(list()).getByText(COPY.empty)).toBeTruthy();
+    expect(list().querySelectorAll('[data-slot="views-item"]')).toHaveLength(0);
   });
 });
 
-describe("views come with the first paint", () => {
-  it("the server's markup already holds every view, in the desktop column and the phone sheet's (no loading state)", () => {
+describe("views button · comes with the first paint", () => {
+  it("the server's markup already holds the button with the open view's name, and the column no view (no loading state)", () => {
     const html = renderToString(
       <SessionRoles roles={["ListAgent"]}>
         <PlaceChangeProvider>
-          <AppShell
-            nav={navFor({ savedViews: savedViewsSection(VIEWS, LABELS) })}
-            roles={["ListAgent"]}
-          />
+          <AppShell nav={navFor()} roles={["ListAgent"]}>
+            <InventoryGrid
+              title="Hàng"
+              headers={HEADERS}
+              rows={rows}
+              state="ready"
+              emptyWhy="x"
+              reloadLabel="Tải lại"
+              savedViews={VIEWS}
+              openView={G1!}
+              viewLabels={LABELS}
+            />
+          </AppShell>
         </PlaceChangeProvider>
       </SessionRoles>,
     );
@@ -344,28 +420,46 @@ describe("views come with the first paint", () => {
     const desktop = doc.querySelector('[data-slot="app-shell-second-column"]')!;
     const sheet = doc.querySelector('[data-sidebar="sidebar"] .md\\:hidden')!;
     for (const place of [desktop, sheet]) {
-      for (const v of VIEWS) expect(place.textContent).toContain(v.name);
+      checkColumnClean(place.textContent!, VIEWS);
       expect(place.querySelector('[data-sidebar="menu-skeleton"]')).toBeNull();
     }
+    const openers = [...doc.querySelectorAll('[data-slot="views-button"]')];
+    // The computer's toolbar shows the words; the phone's cards toolbar the icon alone, named by the views label and
+    // titled with the open view (row IA-3, G-0812-28).
+    const wide = openers.find((b) => !b.closest('[data-slot="phone-toolbar"]'))!;
+    checkButtonWords(wide.textContent!.trim(), G1!);
+    const phone = openers.find((b) => b.closest('[data-slot="phone-toolbar"]'))!;
+    expect(phone.textContent!.trim()).toBe("");
+    expect(phone.getAttribute("aria-label")).toBe(LABELS.view);
+    expect(phone.getAttribute("title")).toBe(`${LABELS.view}: ${G1!.name}`);
   });
 });
 
-describe("views that could not be read", () => {
-  it("the group says so and the rest of the shell still works", () => {
-    shell([]);
-    cleanup();
-    render(
-      <SessionRoles roles={["ListAgent"]}>
-        <PlaceChangeProvider>
-          <AppShell
-            nav={navFor({ savedViews: savedViewsSection("unreadable", LABELS) })}
-            roles={["ListAgent"]}
-          />
-        </PlaceChangeProvider>
-      </SessionRoles>,
-    );
-    expect(within(column()).getByText(COPY.unreadable)).toBeTruthy();
+describe("views button · views that could not be read", () => {
+  it("the list says so and the rest of the shell still works", () => {
+    shell("unreadable");
+    expect(within(list()).getByText(COPY.unreadable)).toBeTruthy();
+    expect(list().querySelectorAll('[data-slot="views-item"]')).toHaveLength(0);
     expect(within(column()).getByRole("link", { name: ALL_TITLE })).toBeTruthy();
-    expect(within(column()).getByRole("link", { name: "Đang bán" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: LABELS.add })).toBeTruthy();
+  });
+
+  it("saving stays open: a name the unread list may hold goes to the server, which checks it again", async () => {
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 500 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    shell("unreadable");
+    fireEvent.click(screen.getByRole("button", { name: LABELS.add }));
+    const dialog = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-slot="view-name-dialog"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const box = within(dialog).getByLabelText(COPY.nameLabel) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: G1!.name } });
+    await act(async () => {
+      fireEvent.submit(box.closest("form")!);
+    });
+    expect(within(dialog).queryByText(COPY.nameErrors["name-taken"])).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

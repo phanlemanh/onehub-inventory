@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "den": "1893b5fde7c01d1ce6d239408eeed4cb652731a7",
+  "base": "bf066f8c4331f86ea48173759729765d1ecad995",
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "b09b245e2b69747a4d0e5403b9641e6ecd1ec13c",
+    "luoi": "6b8c84c46ff2e9199b817ee1eb7dc640af232340",
+    "luong-nhieu-buoc": "8f3bb7cbf62780db17f98d5260f44690cf7ead2b"
+  },
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/app/(app)/sent/page.tsx",
+      "khoi": "DataRegion",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "luoi"
+    },
+    {
+      "tep": "src/modules/listings/ui/listing-record.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [
+    "src/app/(app)/inventory/page.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 18,
+  "nhom": [
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat"
+  ]
+}

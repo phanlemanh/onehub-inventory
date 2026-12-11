@@ -3,15 +3,19 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
+import { LABELS, type ConceptCode } from "@/generated/labels";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
+import { PasteAddProvider } from "@/modules/imports/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
+import { InventorySend } from "@/modules/sharing/ui";
 
 import { feeHeaders, withFees } from "../inventory-fees";
+import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
 import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
@@ -28,8 +32,10 @@ import {
   englishQuery,
   geoFiltersFor,
   geoTree,
+  inventoryAddress,
   inventoryFiltersFrom,
   inventoryOpeningFor,
+  inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
   markLookFrom,
@@ -91,6 +97,20 @@ const OWNER_WORDS: OwnerWords = {
 };
 
 /** Labels of the full unit record (row 3b), from the label table. */
+/**
+ * The words of the record's slots: every concept's label as this company shows it, and its lease variant under
+ * `lease:<code>` when the label table has one (record-parts/types.ts, RecordWords). Plain data for the client record.
+ */
+function recordWords(overrides: Partial<Record<ConceptCode, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const code of Object.keys(LABELS) as ConceptCode[]) {
+    out[code] = label(code, { overrides });
+    if ((LABELS[code] as { lease?: string }).lease)
+      out[`lease:${code}`] = label(code, { overrides, transaction: "lease" });
+  }
+  return out;
+}
+
 const RECORD_LABELS: RecordLabels = {
   unit: label("Unit"),
   unitKind: label("UnitKind"),
@@ -141,17 +161,6 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-/** Where this request came from, so the sign-in page brings the person back to it. */
-function hereOf(query: Record<string, string | string[] | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    const v = first(value);
-    if (v !== undefined) params.set(key, v);
-  }
-  const q = params.toString();
-  return q ? `/inventory?${q}` : "/inventory";
-}
-
 /** Inventory: the signed-in company's listings (row 10), or the sample company where no database is configured. */
 export default async function Page({ searchParams }: Props) {
   const query = await searchParams;
@@ -162,7 +171,8 @@ export default async function Page({ searchParams }: Props) {
   const state = first(query.state);
   const source = await inventorySource();
   // With a database there is no stand-in: no session goes to sign-in, whatever ?role= says (row 10, AC-9).
-  if (source.kind === "signed-out") redirect(loginHref(hereOf(query)));
+  // The sign-in page brings the person back here with every value of every word (row dang-nhap-giu-du-bo-loc).
+  if (source.kind === "signed-out") redirect(loginHref(inventoryAddress(query)));
   const live = source.kind !== "ready" || source.live;
   const role = standInRole(source, first(query[QUERY_WORD.role]), process.env.NODE_ENV);
   // The screen's entry rule, before any listing is shown (row 2b, AC-9): a role the register keeps out sees «not
@@ -185,7 +195,8 @@ export default async function Page({ searchParams }: Props) {
     myFeeSchedule(),
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.
-  const headers = headersFor({ overrides: labelOverrides(layer?.labels ?? []) });
+  const overrides = labelOverrides(layer?.labels ?? []);
+  const headers = headersFor({ overrides });
   // Each own column carries its field's kind and choices, so its cell edits and takes a paste by kind (row 3g).
   const fieldOf = new Map((layer?.fields ?? []).map((f) => [f.code, f]));
   const customColumns = customColumnsOf(layer?.fields ?? []).map((c) => ({
@@ -195,8 +206,9 @@ export default async function Page({ searchParams }: Props) {
     ...(fieldOf.get(c.code)?.kind === "text" ? { limit: TEXT_VALUE_LIMIT } : {}),
   }));
   const missing = viewId !== undefined && openView === null;
-  // Views that could not be read still leave saving open; the server checks names again.
-  const savedViews = listed === "unreadable" ? [] : listed;
+  // Views that could not be read still leave saving open (the server checks names again), and the views button
+  // says they could not be read (row IA-3).
+  const savedViews = listed;
   const viewLabels = savedViewLabels();
   const viewCopy = savedViewCopy(viewLabels);
   const listings = data?.current ?? [];
@@ -209,6 +221,7 @@ export default async function Page({ searchParams }: Props) {
     ],
     listings,
     fees?.items ?? null,
+    fees?.versions,
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
   // through the record's own address (row 3), so the back button and «Chép đường dẫn» work as usual.
@@ -218,11 +231,8 @@ export default async function Page({ searchParams }: Props) {
     subdivision: first(query[QUERY_WORD.subdivision]),
   });
   if (opening.recordId !== null && first(query[QUERY_WORD.record]) === undefined) {
-    const next = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      const v = first(value);
-      if (v !== undefined) next.set(key, v);
-    }
+    // Every value of every word stays: a repeated filter or place is not cut to its first value (row dang-nhap-giu-du-bo-loc).
+    const next = inventoryParams(query);
     next.set(QUERY_WORD.record, opening.recordId);
     redirect(`/inventory?${next}`);
   }
@@ -305,6 +315,8 @@ export default async function Page({ searchParams }: Props) {
           source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
         }
         live={live}
+        // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
+        addRow={live}
         readFailed={source.kind === "unreadable"}
         noActivate={noActivate}
         emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
@@ -315,6 +327,9 @@ export default async function Page({ searchParams }: Props) {
           href: IMPORT_HREF,
         }}
         filters={filters}
+        addressFilters={
+          openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
+        }
         geoTree={tree}
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
@@ -328,6 +343,8 @@ export default async function Page({ searchParams }: Props) {
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},
           labels: RECORD_LABELS,
+          // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
+          ...(data ? { words: recordWords(overrides) } : {}),
           keepers: data?.keepers,
           draft: DRAFT_WORDS,
         }}
@@ -350,7 +367,11 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {page}
+      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send.
+          Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
+      <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
+        <PasteAddProvider>{page}</PasteAddProvider>
+      </InventorySend>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;

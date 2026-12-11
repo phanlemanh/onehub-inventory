@@ -15,8 +15,11 @@ function removeAll(): void {
 
 // Imported at the top of a vitest file, so this hook belongs to that file's root suite. Playwright's database tests
 // share tests/db/helpers.ts and load this file too, where vitest hooks cannot be called: there the folders go when the
-// worker process exits.
-if (process.env["VITEST"]) afterAll(removeAll);
+// worker process exits. The test is the worker's own global, not the VITEST variable: a child process inherits the
+// variable (tools/e2e_templates/e2e-templates.test.ts runs `playwright --list` from vitest) but is no worker.
+const inVitestWorker =
+  typeof (globalThis as { __vitest_worker__?: unknown }).__vitest_worker__ !== "undefined";
+if (inVitestWorker) afterAll(removeAll);
 process.once("exit", removeAll);
 
 /** A new empty folder in the system's temporary folder, removed when the test file ends. */

@@ -1,0 +1,18 @@
+# Row IA-1: the look of the app (light, dark, following the device), the first place of the person's group of the
+# settings entry; /settings opens it. Its head reads «Cài đặt › Giao diện» like every place of the entry (design/ia.md
+# rule T-3), so the register names the entry; the row on it is «Chế độ màu».
+id: appearance
+route: /settings/appearance
+title: Settings
+family: settings-page
+audience: staff
+status: built
+vao: null
+nut: []
+nut_chung: [Sáng, Tối, Theo thiết bị]
+hien: []
+# Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
+nut_ngoai_le:
+  - nut: Theo thiết bị
+    luat: khac kieu
+    ly_do: "Ba nút chọn chế độ màu là một nhóm chọn một (radiogroup, hàng IA-1, lối «ba nút liền» chủ kho duyệt ở Cổng Phạm vi 07/12): nút đang chọn tô nền, hai nút kia viền — khác kiểu là chính cách nhóm cho thấy lựa chọn. Máy đi màn ở trạng thái mặc định nên nút đang chọn là «Theo thiết bị»; chỉ miễn luật cùng kiểu, chỗ và cỡ vẫn chấm"

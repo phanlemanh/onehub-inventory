@@ -11,11 +11,26 @@ import {
 } from "@/modules/identity/server";
 
 import type { InventoryData } from "./inventory-data";
+import { currentSession } from "@/modules/identity/server";
+import { myRevealsToday } from "@/modules/contacts/server";
+import type { Role } from "@/generated/ontology";
+import { noReveals, readToday, type RevealsReader, type TodayData } from "./today-read";
 import { readInventory } from "./inventory-read";
+import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
+import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
+import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
 import { listSavedViews, readSavedView, type RunAs } from "./saved-views";
 import { createSavedViewsHandlers, type SavedViewsHandlers } from "./saved-views-http";
+import { createUnitSearchHandlers, type UnitSearchHandlers } from "./unit-search";
+export {
+  addListing,
+  createAddListingHandlers,
+  type AddListingDeps,
+  type AddListingHandlers,
+} from "./add-listing";
+import { createAddListingHandlers, type AddListingHandlers } from "./add-listing";
 
 export {
   createSavedViewsHandlers,
@@ -24,6 +39,27 @@ export {
 } from "./saved-views-http";
 
 export { createListingsHandlers, type ListingsDeps, type ListingsHandlers } from "./listings-http";
+// The one writer of a listing's history (row 3c): rows 12 and 15 call it, never a second insert.
+export { recordListingEvents } from "./record-events";
+export {
+  createEventsHandlers,
+  HISTORY_LIMIT,
+  type EventView,
+  type EventsDeps,
+  type EventsHandlers,
+  type HistoryBody,
+} from "./events-http";
+
+// Row 12 (them-can): searching a unit by its code for adding a unit, with the open listing on it.
+export {
+  createUnitSearchHandlers,
+  searchUnits,
+  type FoundUnit,
+  type NearUnit,
+  type UnitSearch,
+  type UnitSearchDeps,
+  type UnitSearchHandlers,
+} from "./unit-search";
 
 // Row 11 (nhap-excel): the create door of listings and the removal of an import's untouched listings.
 export {
@@ -35,13 +71,95 @@ export {
   type Queryable,
 } from "./create";
 
+// Row 15 (anh-va-san-sang-ban): the photo server and its swappable byte store (decision 0064).
+export {
+  postgresPhotoStore,
+  photoStoreFromEnv,
+  type PhotoKey,
+  type PhotoStore,
+} from "./photo-store";
+export { supabasePhotoStore } from "./photo-store-supabase";
+export {
+  addPhoto,
+  listPhotos,
+  movePhoto,
+  PhotoError,
+  purgeAllDue,
+  purgeRemovedPhotos,
+  readPhotoBytes,
+  removePhoto,
+  restorePhoto,
+  setCover,
+  type ListingPhotoView,
+  type PhotoActor,
+  type PhotoErrorCode,
+  type PhotoTab,
+  type PhotoVariant,
+  type PurgeAllSummary,
+  type RunInCompany,
+} from "./photos-server";
+
+// Row 15 Task 5: the /api/v1 doors of listing photos.
+export {
+  createPhotoHandlers,
+  PHOTO_BODY_LIMIT,
+  type PhotoDeps,
+  type PhotoHandlers,
+  type PhotosErrorCode,
+} from "./photos-http";
+
+// Row 15 AC-9: public photo data, the input of the customer page (row 17).
+export { publicPhotos, type PublicPhoto } from "./public-photos";
+
 let handlers: SavedViewsHandlers | undefined;
 let listingHandlers: ListingsHandlers | undefined;
+let unitSearch: UnitSearchHandlers | undefined;
+let addHandlers: AddListingHandlers | undefined;
+
+/** The handler behind POST /api/v1/listings (row 12): one listing added by hand. */
+export function addListingHandlers(): AddListingHandlers {
+  addHandlers ??= createAddListingHandlers({ door: actionDoor, withCompany });
+  return addHandlers;
+}
+
+/** The handler behind GET /api/v1/catalog/units (row 12). */
+export function unitSearchHandlers(): UnitSearchHandlers {
+  unitSearch ??= createUnitSearchHandlers({ door: actionDoor, withCompany });
+  return unitSearch;
+}
 
 /** The handlers behind /api/v1/listings (row 10). */
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let historyHandlers: EventsHandlers | undefined;
+
+/** The handler behind GET /api/v1/listings/{id}/events (row 3c): a unit's history. */
+export function eventsHandlers(): EventsHandlers {
+  historyHandlers ??= createEventsHandlers({ door: actionDoor, withCompany });
+  return historyHandlers;
+}
+
+let photoHandlersCache: PhotoHandlers | undefined;
+let liveStore: "postgres" | PhotoStore | undefined;
+
+/**
+ * The handlers behind /api/v1/listings/[id]/photos and /api/v1/listing-photos (row 15). The byte store is chosen from
+ * the environment on first use (decision 0064): the bucket when its key is set, else photo_bytes on the transaction's
+ * client. A key without its URL throws inside the handler's guard, which answers 500.
+ */
+export function photoHandlers(): PhotoHandlers {
+  photoHandlersCache ??= createPhotoHandlers({
+    door: actionDoor,
+    withCompany,
+    store: (client) => {
+      liveStore ??= photoStoreFromEnv();
+      return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
+    },
+  });
+  return photoHandlersCache;
 }
 
 /** What the inventory read gives a screen: the company's inventory, or why there is none to show. */
@@ -124,3 +242,61 @@ export async function mySavedView(id: string): Promise<SavedView | null> {
 
 // Row 10: statements that load a company's listings, run by the table owner (development machine, tests).
 export { listingLoadStatements, type Statement as ListingStatement } from "./load-sql";
+
+// Row 16 (gui-link): which listings may go into a share link, answered by the module that owns the rule (decision 0072).
+export { checkSendable, type SendCheck } from "./send-check";
+export { listingUnitCodes } from "./unit-codes";
+
+// Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
+export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";
+
+/** What the Today read gives a screen: the list, a person who is not a list agent, or why there is none to show. */
+export type MyToday =
+  | { kind: "ready"; data: TodayData }
+  | { kind: "not-list-agent" }
+  | { kind: "signed-out" }
+  | { kind: "forbidden" }
+  | { kind: "unreadable" };
+
+/**
+ * The signed-in list agent's Today (row 14), through the shared door with viewListings and withCompany. A person without
+ * the ListAgent role gets «not-list-agent» and nothing is read; never a throw, so the screen shows its error state.
+ */
+export async function myToday(): Promise<MyToday> {
+  try {
+    const roles = (await currentSession())?.roles ?? [];
+    return await todayThrough(
+      await sessionDoor("viewListings"),
+      withCompany,
+      roles,
+      new Date(),
+      myRevealsToday,
+    );
+  } catch (err) {
+    console.error("[hom-nay] không đọc được:", err instanceof Error ? err.message : "không rõ");
+    return { kind: "unreadable" };
+  }
+}
+
+/** The Today read through a door already opened with viewListings; the database tests call it directly. */
+export async function todayThrough(
+  door: OpenedDoor | DoorError,
+  run: typeof withCompany,
+  roles: readonly Role[],
+  now: Date,
+  revealsOf: RevealsReader = noReveals,
+): Promise<MyToday> {
+  try {
+    if (door === "server-error") return { kind: "unreadable" };
+    if (door === "unauthenticated") return { kind: "signed-out" };
+    if (door === "forbidden") return { kind: "forbidden" };
+    if (!roles.includes("ListAgent")) return { kind: "not-list-agent" };
+    const data = await run(door.pool, door.ctx, (c) =>
+      readToday(c, door.ctx.userId, now, revealsOf),
+    );
+    return { kind: "ready", data };
+  } catch (err) {
+    console.error("[hom-nay] không đọc được:", err instanceof Error ? err.message : "không rõ");
+    return { kind: "unreadable" };
+  }
+}

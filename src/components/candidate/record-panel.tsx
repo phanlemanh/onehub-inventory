@@ -90,6 +90,18 @@ export const RECORD_PARAM = "record";
  */
 export const DRAFT_PARAM = "them";
 
+/**
+ * Row 16 (gui-link): with DRAFT_PARAM, the address of the send panel — a second kind of draft in the same panel, «Gửi
+ * cho khách» for the units ticked on the grid. Every other address of the panel drops it: one panel at a time.
+ */
+export const SEND_PARAM = "gui";
+
+/**
+ * Row 12b (them-can-tren-luoi): the address parameter of a unit code the draft opens with — the code typed in the
+ * grid's add row when Enter cannot add the unit alone. The draft fills its code input with it and searches it.
+ */
+export const DRAFT_SEED_PARAM = "code";
+
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
@@ -97,7 +109,31 @@ const ADDRESS_EVENT = "record-address";
 export function draftHref(pathname: string, search: string): string {
   const next = new URLSearchParams(search);
   next.delete(RECORD_PARAM);
+  next.delete(SEND_PARAM);
+  next.delete(DRAFT_SEED_PARAM);
   next.set(DRAFT_PARAM, "1");
+  return `${pathname}?${next}`;
+}
+
+/** Row 16: the address of the same page with the send panel open (a draft of the second kind). */
+export function sendHref(pathname: string, search: string): string {
+  const next = new URLSearchParams(draftHref(pathname, search).slice(pathname.length));
+  next.set(SEND_PARAM, "1");
+  return `${pathname}?${next}`;
+}
+
+/** Row 16: whether the open draft of `search` is the send panel. */
+export function sendOpenIn(search: string): boolean {
+  const next = new URLSearchParams(search);
+  return next.get(DRAFT_PARAM) === "1" && next.get(SEND_PARAM) === "1";
+}
+
+/** Row 12b: the address of the draft opened with a code (DRAFT_SEED_PARAM); an empty code is the plain draft. */
+export function seededDraftHref(pathname: string, search: string, seed: string): string {
+  const href = draftHref(pathname, search);
+  if (seed.trim() === "") return href;
+  const next = new URLSearchParams(href.slice(href.indexOf("?")));
+  next.set(DRAFT_SEED_PARAM, seed.trim());
   return `${pathname}?${next}`;
 }
 
@@ -109,6 +145,8 @@ export function draftHref(pathname: string, search: string): string {
 export function recordHref(pathname: string, search: string, id: string): string {
   const next = new URLSearchParams(search);
   next.delete(DRAFT_PARAM);
+  next.delete(SEND_PARAM);
+  next.delete(DRAFT_SEED_PARAM);
   next.set(RECORD_PARAM, id);
   return `${pathname}?${next}`;
 }
@@ -143,12 +181,82 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The code the draft is open with (DRAFT_SEED_PARAM), trimmed; empty for the plain draft. */
+const readDraftSeed = (): string =>
+  (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
+
+/**
+ * Row 12b: the code the draft is open with, read again whenever the page moves its address — the add row stays usable
+ * beside the open draft, and Enter there on another code gives the open draft that code.
+ */
+export function useDraftSeed(): string {
+  return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
+}
+
 /** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
 export function openDraftAddress(): void {
   window.history.pushState(
     window.history.state,
     "",
     `${draftHref(window.location.pathname, window.location.search)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/** Row 16: opens the send panel in place, a new history entry, so the browser's back closes it. */
+export function openSendAddress(): void {
+  window.history.pushState(
+    window.history.state,
+    "",
+    `${sendHref(window.location.pathname, window.location.search)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/** Row 12b: opens the draft in place with the code typed in the add row, as openDraftAddress opens the plain one. */
+export function openSeededDraftAddress(seed: string): void {
+  window.history.pushState(
+    window.history.state,
+    "",
+    `${seededDraftHref(window.location.pathname, window.location.search, seed)}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/**
+ * Row 16: closes the send panel once its message left, or when the address opens it with nothing ticked (a reload):
+ * the entry becomes the page without the panel, so the browser's back does not open the finished send again.
+ */
+export function closeSendAddress(): void {
+  const next = new URLSearchParams(window.location.search);
+  next.delete(DRAFT_PARAM);
+  next.delete(SEND_PARAM);
+  const query = next.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+const sendOpenNow = () => sendOpenIn(window.location.search);
+const sendClosedOnServer = () => false;
+
+/** Row 16: whether the address has the send panel open, read again on every move of the page's address. */
+export function useSendOpen(): boolean {
+  return useSyncExternalStore(subscribeAddress, sendOpenNow, sendClosedOnServer);
+}
+
+/**
+ * Opens a record in place of the draft once the draft is saved (row 12, AC-1): the draft's history entry becomes the
+ * record's, so the same panel shows the new record and the browser's back goes where the person was before the draft.
+ */
+export function openRecordAddress(id: string): void {
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${recordHref(window.location.pathname, window.location.search, id)}${window.location.hash}`,
   );
   window.dispatchEvent(new Event(ADDRESS_EVENT));
 }
@@ -379,6 +487,8 @@ export function useRecordAddress(
       onMove?.(id, false);
       write((next) => {
         next.delete(DRAFT_PARAM);
+        next.delete(SEND_PARAM);
+        next.delete(DRAFT_SEED_PARAM);
         if (id === null) next.delete(param);
         else next.set(param, id);
       }, how?.replace);
@@ -387,7 +497,11 @@ export function useRecordAddress(
   );
   const closeDraft = useCallback(() => {
     setDraftOpen(false);
-    write((next) => next.delete(DRAFT_PARAM));
+    write((next) => {
+      next.delete(DRAFT_PARAM);
+      next.delete(SEND_PARAM);
+      next.delete(DRAFT_SEED_PARAM);
+    });
   }, [write]);
   return { openId, navigate, draftOpen, closeDraft };
 }

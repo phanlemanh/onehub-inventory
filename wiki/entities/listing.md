@@ -48,6 +48,19 @@ người, không hiện là giữ rồi rơi mất khi ghi. «Gắn sang căn kh
 khớp đã khớp vào căn ấy. Đọc lại lần nhập cũ đọc và ghi qua cửa chung bằng quyền của người đã nhập; người nhập không còn
 quyền xem thì lần nhập để nguyên và được đếm.
 
+Thêm một căn bằng tay (hàng 12, `createListing`, `POST /api/v1/listings`): «Thêm căn» ở đầu Bảng hàng mở bản nháp
+trong ngăn hồ sơ; người gõ mã căn, chọn căn của danh mục, căn chờ khớp của sàn hay tạo căn tay từ mã đã gõ, rồi «Lưu
+căn». Một giao dịch `withCompany` ghi căn chờ (nếu có) và lần chào; căn đã có lần chào đang mở bị từ chối với câu «<mã>
+đã có tin đang mở». Đầu chủ thêm cho chính mình, Trưởng nhóm chọn được người giữ, không chọn thì là chính mình. Lần chào
+đã đóng gần nhất của căn có thể «Lấy lại thông tin» cho lần chào mới
+([0068](../decisions/0068-listings-depends-on-company-config.md), [0070](../decisions/0070-ban-nhap-them-can.md)).
+
+Sẵn sàng bán (hàng 15, `readyToList`): lần chào Chưa đủ để rao hay Tạm ngừng đủ điều kiện lên Đang bán khi có mã căn,
+giá chào, pháp lý và hiện trạng (`READY_CONDITIONS`); chữ trống hay chỉ dấu cách tính là thiếu; ảnh không đổi kết quả.
+Hồ sơ căn hiện nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán» kèm điều thiếu cho mọi vai, nút «Đưa lên Đang bán» chỉ khi đủ
+và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nút ghi (`via: "record-ready"`) và trả 400
+`listing-not-ready` kèm danh sách thiếu.
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -58,7 +71,8 @@ gõ hay dán của trường riêng ở `custom-rules.ts`; một luật đọc k
 trị hiệu lực và luật đọc ở `unit-attributes.ts`, ô thuộc tính ở `ui/attribute-cells.ts`, dấu khác danh mục ở
 `ui/attribute-differs-mark.tsx`, hộp «Sửa» của khối căn ở `ui/unit-attributes-edit.tsx`, dán ở `ui/listing-paste.ts`,
 ghi giá trị tệp ở `create.ts` (`setFileValues`), đọc lại lần nhập cũ ở `src/modules/imports/reread.ts`; cột ở
-`db/migrations/020_tin_rao_gia_tri_rieng.sql`.
+`db/migrations/020_tin_rao_gia_tri_rieng.sql`. Hàng 15: luật Sẵn sàng bán ở `ready.ts` (xuất qua `index.ts`, dùng được ở
+trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của căn ở [listing-photo](listing-photo.md).
 
 ## History
 
@@ -108,3 +122,19 @@ dán trên ô, thân hồ sơ căn bốn nhóm A–D, dòng lý do thay nút b�
 Hàng 3h, 28/11/2026 (lượt chấm 1–2): đọc lại lần nhập cũ chạy qua `withCompany` bằng quyền người đã nhập; chỉ bước liệt kê
 lần nhập chưa đọc dùng quyền chủ, là quyết định của chủ kho ở Cổng Bằng chứng (SP-1). Bản xem trước và bước ghi chung luật
 `attributeFits`; «Gắn sang căn khác» đếm cả căn chờ khớp. Sổ: `_acceptance/tin-rao-giu-gia-tri-rieng/decisions.jsonl`.
+
+Hàng 3c, 29/11/2026: mỗi lần chào có lịch sử — [ListingEvent](listing-event.md), sổ chỉ thêm ghi cùng giao dịch với mỗi
+lần tạo, đổi giá, đổi trạng thái, đổi thông tin, đổi căn và xác nhận với chủ nhà. Bảng lần chào vẫn là nguồn giá trị.
+Hồ sơ: `_acceptance/lich-su-cua-can/`, quyết định [0057](../decisions/0057-lich-su-tin-rao.md).
+
+Hàng 15, 05/12/2026: luật Sẵn sàng bán (`readyToList`) một chỗ cho nút và máy chủ; nhãn «Sẵn sàng bán» / «Chưa sẵn sàng bán»
+cùng nút «Đưa lên Đang bán» ở phần 4 của hồ sơ căn; ảnh của căn ([listing-photo](listing-photo.md)).
+
+Hàng 12, 06/12/2026: thêm một căn bằng tay từ Bảng hàng — bản nháp trong ngăn hồ sơ, nhóm «Có phải căn này?», lấy lại
+lần chào trước, «Gắn sang căn khác» bật trên màn thật. Sổ: `_acceptance/them-can/decisions.jsonl`.
+
+Hàng NT-F, 10/12/2026: thêm `stories`, `finishLevel`, `lotPosition`, `lowRiseType` (giá trị riêng của sàn, mỗi cái
+kèm nguồn), `listingContractDate` (ngày sàn nhận căn để chào, RESO `ListingContractDate`) và `purchaseContractPrice`
+(giá trên hợp đồng mua bán gốc của chủ — của ta, không phải RESO `OriginalListPrice`). Chín thuộc tính nguồn nhận thêm
+giá trị `Supplemented` («Máy bổ sung»); bảng `listings` chỉ nhận nó từ NT-D, và thứ hạng của nó so với `Typed`, `File`
+do NT-D đặt. Chưa thao tác nào ghi mười thuộc tính mới (`not_set: later` trong tệp thực thể).

@@ -1,0 +1,7 @@
+ten: SettingsRow
+tep: src/components/candidate/settings-row.tsx
+nguon: settings-3
+nhu_cau: hang-cai-dat
+mo_ta: Một hàng của trang cài đặt — tên và câu mô tả bên trái, giá trị hay điều khiển ở cuối hàng; các hàng của một chỗ chung một khung
+ho_so: ho-so-va-cac-san-cua-toi
+duyet: 2026-12-08

@@ -23,6 +23,8 @@ interface Row {
   close_date: string | null;
   withdrawn_reason: Listing["withdrawnReason"] | null;
   fee_inclusion: Listing["feeInclusion"] | null;
+  /** Row 19b: when the list price or fee inclusion last changed (migration 024's trigger). */
+  price_set_at: Date | null;
   furnished: Listing["furnished"] | null;
   occupant_type: Listing["occupantType"] | null;
   legal_status: string | null;
@@ -59,7 +61,7 @@ export const PENDING_UNIT = "pending:";
 const OWN_COLUMNS = `
   l.id, l.company_id, l.standard_status, l.list_price, l.close_price, to_char(l.close_date, 'YYYY-MM-DD') as close_date,
   l.withdrawn_reason, l.fee_inclusion, l.furnished, l.occupant_type, l.legal_status, l.financing, l.custom_fields,
-  l.list_agent_user_id, l.list_agent_full_name, l.original_entry_timestamp, l.last_confirmed_at, l.version,
+  l.list_agent_user_id, l.list_agent_full_name, l.original_entry_timestamp, l.last_confirmed_at, l.version, l.price_set_at,
   l.living_area, l.living_area_source, l.floor, l.floor_source, l.bedrooms_total, l.bedrooms_total_source,
   l.direction_faces, l.direction_faces_source, l.property_sub_type, l.property_sub_type_source`;
 
@@ -72,7 +74,7 @@ export const LISTING_COLUMNS = `${OWN_COLUMNS},
 export const LISTING_FROM = `
   listings l
   left join listing_units u on u.listing_id = l.id
-  left join listing_pending_units lp on lp.listing_id = l.id
+  left join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
   left join company_pending_units cpu on cpu.id = lp.pending_unit_id`;
 
 /**
@@ -89,7 +91,7 @@ const READ_LISTINGS = `
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key
-      from listings l join listing_pending_units lp on lp.listing_id = l.id
+      from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
    order by r.original_entry_timestamp desc, r.id`;
@@ -115,6 +117,7 @@ export function toListing(
   if (r.close_date !== null) out.closeDate = r.close_date;
   if (r.withdrawn_reason) out.withdrawnReason = r.withdrawn_reason;
   if (r.fee_inclusion) out.feeInclusion = r.fee_inclusion;
+  if (r.price_set_at) out.priceSetAt = r.price_set_at.toISOString();
   if (r.furnished) out.furnished = r.furnished;
   if (r.occupant_type) out.occupantType = r.occupant_type;
   if (r.legal_status !== null) out.legalStatus = r.legal_status;
@@ -168,7 +171,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
-  // A pending unit is shown by the company's own code and the tower text of its file.
+  // A pending unit is shown by the company's own code and the tower text of its file. Matched, it also borrows the
+  // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
   for (const r of listingRows)
     if (
       r.upi.startsWith(PENDING_UNIT) &&
@@ -179,7 +183,9 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       units.push({
         upi: r.upi,
         unitNumber: r.pending_code,
-        buildingName: r.pending_building ?? "",
+        buildingName: r.pending_building ?? m?.buildingName ?? "",
+        ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
+        ...(m?.complexName ? { complexName: m.complexName } : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),

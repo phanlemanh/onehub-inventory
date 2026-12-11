@@ -5,12 +5,14 @@
 // updateListing otherwise) before any data is touched; the rules of the move are the ones of edit-rules, run through
 // applyChange; the write names the version the person edited, so a change made in between is a conflict, never
 // overwritten. The database checks the company, the permission table and the keeper rule again (migration 013).
+// Row 15 (AC-10): the record's move-to-Active button sends `via: "record-ready"`, and its move to Active is checked by
+// readyToList on the locked row; without `via` (the grid) the move goes as before (Hỏi-3).
 import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
-import type { Listing } from "../../generated/ontology";
+import type { CustomFieldKind, Listing } from "../../generated/ontology";
 
 import { readCatalogUnits } from "../catalog/server";
 
@@ -21,8 +23,11 @@ import {
   toListing,
   type ListingRow,
 } from "./inventory-read";
+import { eventsOf } from "./events";
+import { recordListingEvents } from "./record-events";
+import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
-import { STANDARD_STATUSES } from "./sample";
+import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
@@ -31,7 +36,8 @@ import {
   WITHDRAWN_REASONS,
 } from "./edit-rules";
 
-export type ListingsErrorCode = DoorError | "not-found" | "bad-request" | "invalid" | "conflict";
+export type ListingsErrorCode =
+  DoorError | "not-found" | "bad-request" | "invalid" | "conflict" | "listing-not-ready";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -40,6 +46,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   "bad-request": 400,
   invalid: 400,
   conflict: 409,
+  "listing-not-ready": 400,
   "server-error": 500,
 };
 
@@ -108,6 +115,8 @@ const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("unitAttributes"), ...UNIT_ATTRIBUTES }).strict(),
   // Row 3h, «Gắn sang căn khác»: the unit of the shared catalog the listing points at from now on.
   z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
+  // Row 3c, «Đã xác nhận với chủ nhà»: no value, only the confirmation and its event.
+  z.object({ field: z.literal("ownerConfirmed") }).strict(),
   // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
   z
     .object({
@@ -121,7 +130,14 @@ const Change = z.discriminatedUnion("field", [
       (r) => r.listPrice !== undefined || r.unitAttributes !== undefined || r.details !== undefined,
     ),
 ]);
-const Body = z.object({ version: z.number().int().min(1), change: Change }).strict();
+const Body = z
+  .object({
+    version: z.number().int().min(1),
+    change: Change,
+    // Row 15: the record's move-to-Active button; its move to Active must pass readyToList on the server too.
+    via: z.literal("record-ready").optional(),
+  })
+  .strict();
 
 /** What the handler needs from the identity module: its shared door and its query door. */
 export interface ListingsDeps {
@@ -142,6 +158,11 @@ export interface ChangeOptions {
    * route: listings does not depend on company-config (architecture/modules.yaml). Absent: no custom value is taken.
    */
   customCheck?: () => Promise<CustomCheck>;
+  /**
+   * The kind of each of the company's own fields, by code (row 3c): the history keeps old → new only for a number, a
+   * date, a choice or yes/no; a text, or a field not named here, is kept by name. From the same layer as customCheck.
+   */
+  customKinds?: () => Promise<Readonly<Record<string, CustomFieldKind>>>;
 }
 
 export interface ListingsHandlers {
@@ -158,6 +179,7 @@ type Outcome =
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
   | { kind: "invalid"; why: unknown }
+  | { kind: "not-ready"; missing: ReadyCondition[] }
   | { kind: "forbidden" };
 
 /** The action of the permission table a change runs. */
@@ -169,7 +191,9 @@ export const actionOf = (change: ListingChange): ActionName =>
 /**
  * Moves the listing's unit link (row 3h, AC-10), or says why not: the unit is not in the catalog or is the same one, or
  * the company already has an open listing on it, on the catalog link or on a pending unit matched to it (named by its unit
- * number). The unique index of 013 still guards a race on the catalog link.
+ * number). The unique index of 013 still guards a race on the catalog link. A listing on a pending unit of the company
+ * (row 12, AC-8, migration 025) moves too: its pending link is closed and marked moved, the pending unit stays as it is,
+ * and the listing gets a catalog link.
  */
 async function moveUnit(
   c: DbClient,
@@ -177,8 +201,7 @@ async function moveUnit(
   from: string,
   to: string,
 ): Promise<Invalid | null> {
-  // A listing on a pending unit (row 11) has no catalog link to move: the pending unit is matched instead.
-  if (to === from || from.startsWith(PENDING_UNIT)) return { rule: "unit" };
+  if (to === from) return { rule: "unit" };
   const [unit] = await readCatalogUnits(c, [to]);
   if (!unit) return { rule: "unit" };
   // A pending unit matched to the catalog since keeps its open listing on the pending link: it counts for that catalog
@@ -194,8 +217,32 @@ async function moveUnit(
     [to, id],
   );
   if ((taken.rowCount ?? 0) > 0) return { rule: "unit-open", unitNumber: unit.unitNumber };
-  await c.query("update listing_units set upi = $2 where listing_id = $1", [id, to]);
+  if (!from.startsWith(PENDING_UNIT)) {
+    await c.query("update listing_units set upi = $2 where listing_id = $1", [id, to]);
+    return null;
+  }
+  // Row 12: off the pending unit, onto the catalog unit, in the caller's transaction (migration 025).
+  const moved = await c.query(
+    `update listing_pending_units set moved_at = now(), open = false
+      where listing_id = $1 and moved_at is null`,
+    [id],
+  );
+  if (moved.rowCount !== 1) return { rule: "unit" };
+  // Open by the one list of open statuses (sample.ts), not a copy of it written into the query.
+  await c.query(
+    `insert into listing_units (listing_id, company_id, upi, open)
+     select l.id, l.company_id, $2, l.standard_status = any($3::text[])
+       from listings l where l.id = $1`,
+    [id, to, [...OPEN_STATUSES]],
+  );
   return null;
+}
+
+/** The unit number of a locked listing row: its catalog unit's, or the company's own code of its pending unit. */
+async function unitNumberOf(c: DbClient, row: ListingRow): Promise<string | undefined> {
+  if (row.upi.startsWith(PENDING_UNIT)) return row.pending_code ?? undefined;
+  const [unit] = await readCatalogUnits(c, [row.upi]);
+  return unit?.unitNumber;
 }
 
 export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
@@ -237,6 +284,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
+          // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
+          if (
+            input.via === "record-ready" &&
+            change.field === "standardStatus" &&
+            change.standardStatus === "Active" &&
+            (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+          ) {
+            const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
+            if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
+          }
           const next = applyChange(listing, change, at, custom);
           if (!next.ok) return { kind: "invalid", why: next.why };
           const l = next.listing;
@@ -284,6 +341,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           );
           // A role whose cell does not let it change listings sees no row to change.
           if (r.rowCount !== 1) return { kind: "forbidden" };
+          // Row 3c: the history of this change, in the same transaction; a change of no value writes none.
+          const kinds = change.field === "customField" ? await options.customKinds?.() : undefined;
+          await recordListingEvents(
+            c,
+            id,
+            eventsOf(listing, l, change, {
+              ...(kinds ? { customKinds: kinds } : {}),
+              ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
+            }),
+          );
           return { kind: "saved", listing: l };
         });
         switch (outcome.kind) {
@@ -293,6 +360,8 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             return error("conflict", { current: outcome.current });
           case "invalid":
             return error("invalid", { why: outcome.why });
+          case "not-ready":
+            return error("listing-not-ready", { missing: outcome.missing });
           default:
             return error(outcome.kind);
         }

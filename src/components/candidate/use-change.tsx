@@ -35,6 +35,18 @@ export class FieldError extends Error {
   }
 }
 
+/**
+ * A change the server did not take, after the screen has already said why (e.g. «Chưa xoá được …»). The door reads it
+ * as not done: no «done» notice, and `run` answers false instead of throwing, so the caller puts focus back as on a
+ * cancel (row 13a, a refused remove used to read «Đã xoá»).
+ */
+export class ChangeRefused extends Error {
+  constructor(readonly why: string) {
+    super(`change refused: ${why}`);
+    this.name = "ChangeRefused";
+  }
+}
+
 interface ChangeBase {
   /** The verb on the confirm button, verb plus noun from the labels: the button names exactly what happens. */
   verb: string;
@@ -45,6 +57,9 @@ interface ChangeBase {
   apply: Work;
   /** The change sends something outside the company (a link, a message): always confirmed. */
   leavesCompany?: boolean;
+  /** The change removes something: the confirm button is red. No caller sets it yet: the red button reads under
+   *  4.5:1 (axe color-contrast), so it waits for the owner's fix of that variant (G-0712-43, row 13a). */
+  danger?: boolean;
 }
 
 /** What a screen declares about one change; the shared door decides how it behaves. */
@@ -80,6 +95,7 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
         await change.apply();
       });
     } catch (error) {
+      if (error instanceof ChangeRefused) return false;
       if (error instanceof FieldError) error.channel = notify("field", { message: error.message });
       throw error;
     }
@@ -131,7 +147,9 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
           <DialogClose render={<Button variant="outline" />}>
             {FRAME_COPY.confirm.cancel}
           </DialogClose>
-          <Button onClick={() => close(true)}>{pending?.verb}</Button>
+          <Button variant={pending?.danger ? "destructive" : "default"} onClick={() => close(true)}>
+            {pending?.verb}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

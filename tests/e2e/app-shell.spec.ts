@@ -11,15 +11,25 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 
 import { LABELS } from "../../src/generated/labels";
+import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { chupAnh, themKieu } from "./sua-trang";
 
+/** The inventory opened on a status (a chip above the grid since row IA-3), as its own address. */
+const STATUS_PLACE = "/inventory?status=Active";
+/**
+ * The screens a page with no session reaches, each with the rail entry it marks. Row 16 d-76 (G-0812-104): Đã gửi needs
+ * listShareLinks, which no session holds, so the third screen is the inventory opened on a status; Đã gửi's own
+ * frame is read signed in (tests/e2e-db/mot-cho-cai-dat.spec.ts, «Row 16 · Sent …»).
+ */
 const SCREENS = [
-  { href: "/", title: LABELS.Today.pref },
-  { href: "/inventory", title: LABELS.Inventory.pref },
-  { href: "/sent", title: LABELS.Sent.pref },
+  { href: "/", entry: "/", title: LABELS.Today.pref },
+  { href: "/inventory", entry: "/inventory", title: LABELS.Inventory.pref },
+  { href: STATUS_PLACE, entry: "/inventory", title: LABELS.Inventory.pref },
 ] as const;
+/** The rail: the working screens, then the settings entry at its end for every role (row IA-1, AC-1). */
+const RAIL = [...new Set(SCREENS.map((x) => x.entry)), "/settings"];
 
-/** Written first: the second column of each screen (status names from ontology/labels.yaml). */
+/** Written first: the second column of each screen; the status names (ontology/labels.yaml) now name the chips. */
 const STATUS_NAMES = [
   LABELS.StatusIncomplete.pref,
   LABELS.StatusActive.pref,
@@ -29,10 +39,20 @@ const STATUS_NAMES = [
   LABELS.StatusWithdrawn.pref,
 ];
 const ALL_LISTINGS = `Tất cả ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
+const INVENTORY_PLACES = [
+  ALL_LISTINGS,
+  ...SAMPLE_SUBDIVISIONS.flatMap((x) => [
+    "Tất cả",
+    ...(x.complex ? [x.complex.name] : []),
+    ...x.buildings.map((b) => b.name),
+  ]),
+];
 const SECOND_COLUMN: Record<string, readonly string[]> = {
   "/": [],
-  "/inventory": [ALL_LISTINGS, ...STATUS_NAMES],
-  "/sent": ["Tất cả link"],
+  // Places only (row IA-3, AC-1): the statuses moved to the chips above the grid; the sample company's projects, each
+  // with «Tất cả», its complex and its buildings. The inventory opened on a status keeps the same column.
+  "/inventory": INVENTORY_PLACES,
+  [STATUS_PLACE]: INVENTORY_PLACES,
 };
 const NO_SUB_ITEMS = "Màn này chưa có mục con.";
 
@@ -102,24 +122,28 @@ type Geometry = {
   edge: { x: number; y: number; width: number; height: number };
   fold: { x: number; y: number; width: number; height: number };
   content: { x: number };
+  column: { y: number; height: number };
 };
 
 async function shellGeometry(page: Page): Promise<Geometry> {
   const edge = (await page.locator('[data-slot="app-shell-second-column-edge"]').boundingBox())!;
-  const fold = (await page.locator('[data-slot="second-column-rail"]').boundingBox())!;
+  // The fold's 28 × 48 target (row IA-3, AC-6), not the smaller button inside it.
+  const fold = (await page.locator('[data-slot="second-column-rail-target"]').boundingBox())!;
   const content = (await page.locator('[data-slot="app-shell-content"]').boundingBox())!;
-  return { edge, fold, content: { x: content.x } };
+  const column = (await page.locator('[data-slot="app-shell-second-column"]').boundingBox())!;
+  return { edge, fold, content: { x: content.x }, column: { y: column.y, height: column.height } };
 }
 
-/** The edge runs the window's height, the fold sits on it mid-window, and the screen starts right after it. */
+/** The edge runs the window's height, the fold's left side stands on it at the column's middle (the Verve template,
+ * row IA-3 AC-6, owner 2026-12-09; until IA-3 it stood there mid-window), and the screen starts right after it. */
 function assertOnEdge(g: Geometry, windowHeight: number): void {
   if (g.edge.height < windowHeight - 80) throw new Error("second column edge stops short");
   const right = g.edge.x + g.edge.width;
   if (
     Math.abs(g.fold.x - right) > 2 ||
-    Math.abs(g.fold.y + g.fold.height / 2 - windowHeight / 2) > 2
+    Math.abs(g.fold.y + g.fold.height / 2 - (g.column.y + g.column.height / 2)) > 2
   )
-    throw new Error("fold not on the column edge mid-window");
+    throw new Error("fold not on the column edge at the column's middle");
   if (g.content.x - right > 2) throw new Error("a gutter stands between the column and the screen");
 }
 
@@ -201,9 +225,9 @@ test.describe("App Shell on a computer", () => {
         await page.goto(s.href);
         await expect(page.locator("h1")).toHaveText(s.title);
         const state = await railState(page);
-        expect(state.map((e) => e.href)).toEqual(SCREENS.map((x) => x.href));
+        expect(state.map((e) => e.href)).toEqual(RAIL);
         expect(state.every((e) => e.name.length > 0)).toBe(true);
-        assertCurrent(state, s.href);
+        assertCurrent(state, s.entry);
         // A screen with no places has no second column (owner, row VP13 Hỏi-1, lối A).
         if (SECOND_COLUMN[s.href]!.length) await expect(column(page)).toBeVisible();
         else await expect(column(page)).toHaveCount(0);
@@ -216,10 +240,11 @@ test.describe("App Shell on a computer", () => {
 
   test("a click on the rail opens that screen in the same App Shell", async ({ page }) => {
     await page.goto("/");
-    await rail(page).nth(2).click();
-    await expect(page).toHaveURL(/\/sent$/);
-    await expect(page.locator("h1")).toHaveText(LABELS.Sent.pref);
-    assertCurrent(await railState(page), "/sent");
+    // Row 16 d-76: Bảng hàng, the working entry after Hôm nay a page with no session shows (Đã gửi: signed in).
+    await rail(page).nth(1).click();
+    await expect(page).toHaveURL(/\/inventory$/);
+    await expect(page.locator("h1")).toHaveText(LABELS.Inventory.pref);
+    assertCurrent(await railState(page), "/inventory");
   });
 
   test("the current-entry check fails when the mark is on another screen", async ({ page }) => {
@@ -234,7 +259,13 @@ test.describe("App Shell on a computer", () => {
       await expect(page.locator("h1")).toHaveText(s.title);
       const names = await column(page).locator("a").allTextContents();
       expect(names.map((n) => n.trim())).toEqual(SECOND_COLUMN[s.href]);
-      expect(names.some((n) => /\d/.test(n))).toBe(false);
+      // No count beside an entry: a count stands as its own element holding only digits (a place's name may hold them).
+      const counts = await column(page)
+        .locator("a *")
+        .evaluateAll((els) =>
+          els.filter((e) => e.children.length === 0 && /^\d+$/.test((e.textContent ?? "").trim())),
+        );
+      expect(counts.length > 0).toBe(false);
       // No column at all where there are no places, so no «no sub-items» sentence either (row VP13 Hỏi-1, lối A).
       if (SECOND_COLUMN[s.href]!.length === 0) {
         await expect(column(page)).toHaveCount(0);
@@ -242,10 +273,15 @@ test.describe("App Shell on a computer", () => {
       }
     }
     await page.goto("/inventory");
-    await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    // A status of the second column opens the inventory filtered on it. Written out, not built from the source's own
-    // link maker, so the test does not read back what it checks. Until VP11-2 (12-06) this line wanted the address
-    // without the status, already true before the click: it passed only when read before the page moved.
+    // Row IA-3: a status is a chip above the grid now, not an entry of the column; it filters the inventory the same.
+    await page
+      .locator('[data-slot="status-strip"]')
+      .filter({ visible: true })
+      .getByRole("button", { name: STATUS_NAMES[1]! })
+      .click();
+    // Written out, not built from the source's own link maker, so the test does not read back what it checks. Until
+    // VP11-2 (12-06) this line wanted the address without the status, already true before the click: it passed only
+    // when read before the page moved.
     await expect(page).toHaveURL(/\/inventory\?status=Active$/);
   });
 
@@ -340,7 +376,7 @@ test.describe("App Shell on a computer", () => {
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   });
 
-  test("the second column's edge runs the whole height on every screen, its fold on that edge mid-window", async ({
+  test("the second column's edge runs the whole height on every screen, its fold on that edge at the column's middle", async ({
     page,
   }) => {
     const height = page.viewportSize()!.height;
@@ -357,15 +393,20 @@ test.describe("App Shell on a computer", () => {
   test("the edge check fails on a short edge, a fold off the edge and a gutter before the screen", async () => {
     const good: Geometry = {
       edge: { x: 72, y: 56, width: 225, height: 835 },
-      fold: { x: 296, y: 435, width: 28, height: 28 },
+      fold: { x: 297, y: 441, width: 28, height: 48 },
       content: { x: 297 },
+      column: { y: 48, height: 835 },
     };
     expect(() => assertOnEdge(good, 899)).not.toThrow();
     expect(() => assertOnEdge({ ...good, edge: { ...good.edge, height: 240 } }, 899)).toThrow(
       "second column edge stops short",
     );
+    // Centred on the edge, as IA-3 first stood it: half over the column, not where Verve stands it.
+    expect(() => assertOnEdge({ ...good, fold: { ...good.fold, x: 283 } }, 899)).toThrow(
+      "fold not on the column edge at the column's middle",
+    );
     expect(() => assertOnEdge({ ...good, fold: { ...good.fold, y: 150 } }, 899)).toThrow(
-      "fold not on the column edge mid-window",
+      "fold not on the column edge at the column's middle",
     );
     expect(() => assertOnEdge({ ...good, content: { x: 321 } }, 899)).toThrow(
       "a gutter stands between the column and the screen",
@@ -388,12 +429,13 @@ test.describe("App Shell on a computer", () => {
     const open = page.getByRole("button", { name: "Mở cột thứ hai" });
     await expect(open).toBeFocused();
     await expect.poll(() => strokeTurns(open.locator("span span"))).toEqual(["-40deg", "40deg"]);
-    // Folded, the fold stands on the screen's left edge, mid-window.
-    const height = page.viewportSize()!.height;
+    // Folded, the fold's left side stands on the screen's left edge, at the column's middle (the Verve template, row
+    // IA-3 AC-6; until IA-3 it stood there mid-window).
     const at = (await open.boundingBox())!;
     const content = (await page.locator('[data-slot="app-shell-content"]').boundingBox())!;
+    const folded = (await column(page).boundingBox())!;
     expect(Math.abs(at.x - content.x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(at.y + at.height / 2 - height / 2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(at.y + at.height / 2 - (folded.y + folded.height / 2))).toBeLessThanOrEqual(2);
   });
 
   test("the fold's strokes bend when the mouse rests on it", async ({ page }) => {
@@ -457,8 +499,10 @@ test.describe("App Shell on a computer", () => {
     await page.goto("/inventory");
     await expect(page.locator("h1")).toHaveText(LABELS.Inventory.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(ALL_LISTINGS);
-    await column(page).getByRole("link", { name: STATUS_NAMES[1]! }).click();
-    await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(STATUS_NAMES[1]!);
+    // Row IA-3: the column holds places only, so the place named is a building of the sample company.
+    const building = SAMPLE_SUBDIVISIONS[0]!.buildings[0]!.name;
+    await column(page).getByRole("link", { name: building, exact: true }).click();
+    await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(building);
     await page.goto("/");
     await expect(page.locator("h1")).toHaveText(LABELS.Today.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveCount(0);
@@ -501,7 +545,8 @@ test.describe("App Shell on a phone", () => {
       await page.goto("/inventory");
       await openSheet(page);
       const sheet = page.locator('[data-mobile="true"]');
-      await expect(sheet.getByRole("link", { name: LABELS.Sent.pref, exact: true })).toBeVisible();
+      // Row 16 d-76: the choice is Hôm nay, a screen a page with no session reaches (Đã gửi: signed in).
+      await expect(sheet.getByRole("link", { name: LABELS.Today.pref, exact: true })).toBeVisible();
       // The account menu rides at the foot of the sheet's rail.
       await expect(sheet.getByRole("button", { name: "Tài khoản" })).toBeVisible();
       for (const name of SECOND_COLUMN["/inventory"]!) {
@@ -520,8 +565,8 @@ test.describe("App Shell on a phone", () => {
         })
         .toBe("in view");
       if (width === 360) await shot(page, "sheet-360-light");
-      await sheet.getByRole("link", { name: LABELS.Sent.pref, exact: true }).click();
-      await expect(page.locator("h1")).toHaveText(LABELS.Sent.pref);
+      await sheet.getByRole("link", { name: LABELS.Today.pref, exact: true }).click();
+      await expect(page.locator("h1")).toHaveText(LABELS.Today.pref);
       await expect(sheet).toHaveCount(0);
       assertSheetClosed(await page.locator('[data-mobile="true"] a').count());
     },

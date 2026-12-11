@@ -1,0 +1,113 @@
+schema_version: 1
+feature_slug: cot-thu-hai-chi-noi-chon
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E1
+    paths: ["src/app/(app)/nav.ts", "src/app/(app)/layout.tsx", "src/components/templates/app-shell/**", "src/modules/listings/ui/geo-tree*", "tests/cot-thu-hai-chi-noi-chon.test.tsx", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; đơn vị «places only»: navFor của Bảng hàng dựng từ hàng mẫu có hai dự án và một góc nhìn đã lưu trả đúng «Tất cả hàng» rồi một nhóm mỗi dự án (tên nhóm và mục lấy từ geoSections thật của kho, không chuỗi viết tay), không nhóm nào có tiêu đề «Theo trạng thái» hay tiêu đề nhóm góc nhìn của 2c, không href nào mang status= hay view=. e2e «AC-1 · column holds places only» trên Bảng hàng mẫu ở 1024 và 1440, sáng và tối (4 ca) + ngăn điện thoại ở 360 và 414 (2 ca), bài đếm đúng 6: mục của cột bằng «Tất cả hàng» + các mục dự án và toà của sàn mẫu, mọi mục cùng data-slot, không chữ số đứng riêng trong mục; ở 1440 × 900 phần tử danh sách của cột có scrollHeight ≤ clientHeight. Chiều đỏ trên cùng hàm đo: trả lại nhóm trạng thái vào NAV cho 'column has a non-place group «Theo trạng thái»'; trả savedViewsSection cho 'column has a non-place entry ?view='; danh sách cao hơn khung cho 'column scrolls at 1440×900: <cao> > <khung>'; bài đếm khác 6 cho 'measured <n> of 6 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E2
+    paths: ["src/modules/listings/ui/status-strip*", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/use-geo-place.ts", "tests/cot-thu-hai-chi-noi-chon.test.tsx", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; đơn vị «status strip»: dải dựng với bộ lọc viết sẵn trong bài — không lọc, từng trạng thái của STATUS_ORDER, hai trạng thái — kỳ vọng thẻ sáng tính từ STATUS_ORDER và nhãn từ label() của kho: 7 nút theo đúng thứ tự «Tất cả hàng» rồi STATUS_ORDER, aria-pressed=true đúng ở thẻ kỳ vọng (không thẻ nào khi hai trạng thái), không chữ số trong nhãn; bấm thẻ gọi đúng một lần lệnh thay bộ lọc Trạng thái với [trạng thái ấy] và không gọi điều hướng; «Tất cả hàng» gọi bỏ bộ lọc Trạng thái và không chạm nơi, ô gõ, bộ lọc khác. e2e «AC-2 · status strip filters in place» ở 1024 và 1440: chọn một toà ở cột, gõ một chữ vào ô tìm, bấm «Đang bán» → mọi dòng của lưới đọc «Đang bán», toà vẫn sáng ở cột, ô tìm giữ chữ, dấu window.__ia3 gắn trước khi bấm vẫn còn sau khi bấm (trang không tải lại); bấm «Tất cả hàng» ở dải → các trạng thái khác trở lại, toà vẫn sáng; mở một góc nhìn (?view= của sàn mẫu, hay góc nhìn giả trong đơn vị khi sàn mẫu không có) rồi bấm «Đang bán» → view= còn trên đường dẫn và nút «Góc nhìn» vẫn đánh dấu góc nhìn ấy. Chiều đỏ: thẻ dùng href mở lại trang cho 'chip <s> reloaded the page'; thẻ bỏ nơi đang chọn cho 'chip <s> dropped the place'; thêm số đếm cho 'chip <s> shows a count'; thẻ bỏ góc nhìn đang mở cho 'chip <s> dropped the open view'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E3
+    paths: ["src/modules/listings/ui/status-strip*", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/filter-address.ts", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; e2e «AC-3 · one status filter» ở 1440: (a) bấm thẻ «Tạm ngừng» → ô lọc cột Trạng thái mở ra có đúng «Tạm ngừng» được chọn, dải «Đang lọc» có một mục Trạng thái đọc «Tạm ngừng», đường dẫn có status=Hold; (b) trong ô lọc cột thêm «Đang bán» → không thẻ nào aria-pressed=true; (c) bỏ mục Trạng thái ở «Đang lọc» → «Tất cả hàng» sáng; (d) chép đường dẫn có status=Active, mở trang mới → «Đang bán» sáng và mọi dòng đọc «Đang bán»; (e) Tab tới thẻ «Đang giao dịch», Space → thẻ sáng, lọc đổi. Chiều đỏ: dải giữ trạng thái riêng không đọc bộ lọc của lưới cho 'strip lit <a> while the column filter holds <b>'; đường dẫn không mở lại thẻ cho 'reload lit <a>, expected <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E4
+    paths: ["src/modules/listings/ui/status-strip*", "src/modules/listings/ui/inventory-grid.tsx", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; e2e «AC-4 · phone strip» ở 360 và 414 (2 ca, bài đếm đúng 2): dải nằm trên phần tử danh sách thẻ căn (đáy dải ≤ đỉnh danh sách), mọi thẻ cao ≥ 44 px (getBoundingClientRect), document.documentElement.scrollWidth ≤ clientWidth, dải tự cuộn ngang (scrollWidth > clientWidth của dải ở 360); bấm «Đang bán» → mọi thẻ căn trên danh sách đọc «Đang bán». Chiều đỏ: thẻ 28 px cho 'chip <s> is <h> px tall at <w>'; dải xuống dòng làm trang tràn cho 'page overflows by <n> px at <w>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E5
+    paths: ["src/modules/listings/ui/saved-view*", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/second-column-views.test.tsx", "tests/cot-thu-hai-chi-noi-chon.test.tsx", "tests/e2e-db/goc-nhin.spec.ts"]
+    expected: "exit 0; đơn vị «views button» (jsdom, fetch giả): nút tên bắt đầu bằng label('SavedView') trên thanh công cụ; mở trình đơn → các mục bằng tên của danh sách góc nhìn viết sẵn trong bài, đúng thứ tự; góc nhìn đang mở có aria-checked hay dấu sáng và khi changed=true có dấu «đã đổi» bằng chữ của saved-view-copy; chọn một mục → router.push đúng một lần với ?view=<id>; danh sách rỗng → câu trống của saved-view-copy; danh sách không đọc được → câu không đọc được. Các ca đổi tên, xoá, lỗi tên của tests/second-column-views.test.tsx chạy trên nút mới, số ca không ít hơn trên main 870dec6d (bài đếm in số ca và đỏ 'views cases <n> fewer than main <m>'). Bộ trình duyệt có cơ sở dữ liệu tests/e2e-db/goc-nhin.spec.ts (dãy U, DB_LANE=u, DB_PORT=5587): lưu, mở lại, lưu thay đổi, lưu thành mới, đổi tên, xoá, ngăn điện thoại, axe — đi qua nút «Góc nhìn». Nhãn nút theo Hỏi-1, hai nhánh viết sẵn: nhánh «kèm tên» — mở góc nhìn tên dài 30 ký tự thì nút đọc label('SavedView') + ': ' + 24 ký tự đầu + «…», không mở góc nhìn nào thì nút đọc đúng label('SavedView'); nhánh «chỉ nhãn» — nút luôn đọc đúng label('SavedView'); bài chạy nhánh mà sổ ghi chủ kho đã chọn ở Cổng Phạm vi. Chiều đỏ: nhãn sai nhánh cho 'views button reads <a>, Hỏi-1 chose <b>'; mục góc nhìn còn ở cột thứ hai cho 'saved view still in the column'; nút không đánh dấu góc nhìn đang mở cho 'open view <id> not marked'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E6
+    paths: ["src/components/templates/app-shell/**", "src/components/templates/frame-copy.ts", "tests/e2e/app-shell.spec.ts", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; e2e «AC-6 · fold handle like Verve» ở 1024 và 1440 (bài đếm đúng 2 khổ × 5 bước): (a) hộp của nút gập rộng 28 ± 1, cao 48 ± 1; tâm ngang trong 2 px quanh mép phải của cột; tâm dọc trong 2 px quanh tâm dọc của cột; (b) đưa chuột vào nút → một phần tử role=tooltip chữ «Gập cột thứ hai» hiện trong 150 ms (đo bằng performance.now giữa hover và lúc thấy), nút không có thuộc tính title; (c) bấm → cột rộng 0, lưới rộng thêm đúng bề rộng cũ của cột ± 2; chữ nhắc đọc «Mở cột thứ hai» khi tiêu điểm bằng Tab; (d) tải lại → cột vẫn gập; (e) bấm lại → cột mở. Fixture 28×28 cũ của tests/e2e/app-shell.spec.ts:17 đổi thành 28×48 trong cùng bài. Chiều đỏ: size icon-sm cho 'fold hit area <w>×<h>, expected 28×48'; chữ nhắc bằng title cho 'no tooltip within 150 ms'; nút giữa cửa sổ khi cột ngắn hơn cửa sổ cho 'fold centre <y> is <d> px off the column centre'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E7
+    paths: ["src/components/templates/app-shell/**", "src/components/ui/resizable.tsx", "src/app/(app)/layout.tsx", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; e2e «AC-7 · drag the edge» ở 1440: kéo mép cột sang phải 60 px → cột rộng 284 ± 2, lưới hẹp đi tương ứng; kéo 400 px → cột 320 ± 1 (kẹp); kéo sang trái 400 px → 192 ± 1 (kẹp, không gập); tiêu điểm vào mép (role=separator) rồi ArrowLeft hai lần → hẹp đi 32 ± 1; tải lại → bề rộng như lúc rời (khi Hỏi-2 chọn nhớ; chọn không nhớ thì về 224); trang không tràn ngang ở mọi bước. Chiều đỏ: bề rộng cố định w-56 cho 'edge drag left the column at 224'; không kẹp cho 'column <w> px beyond 192–320'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E8
+    paths: ["src/components/templates/app-shell/**", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "_acceptance/cot-thu-hai-chi-noi-chon/rang/**"]
+    expected: "exit 0; (1) e2e «AC-8 · owner's fold bug» xanh trên HEAD ở 1024 và 1440, L1 và L2 là hai ca riêng (bài đếm đúng 2 khổ × 2 lỗi = 4 ca): (L1) chuột tới mép cột ở y = tâm nút − 150 (trong cột), thấy mép đổi màu, bấm → data-state của cột thành closed; (L2) chuột vào nút → thứ gì sáng quanh nút (nền, bóng, viền, khung) đều trùng hộp nút ±1 px mỗi cạnh, và như Verve lúc trỏ không có khung nào; tiêu điểm bằng bàn phím phải sáng một vòng và vòng ấy trùng hộp nút ±1 px (khẳng định dương, chủ kho «Cấp» vòng 4), thông điệp ghim 'keyboard focus paints no ring around the fold'; thông điệp ghim 'edge lit at y=<y> but a click there did not fold' và 'hover frame <w>×<h> at <dy> px off the button <w>×<h>'; (2) tệp rang/ac8-do.sha ghi commit đưa bài vào; commit ấy là tổ tiên của HEAD, và git diff 870dec6d <sha> -- src/ rỗng (bài vào trước mọi bản sửa); (3) rang/ac8-do.log là đầu ra của chính bài ấy chạy ở commit đó, có dòng '4 failed' và mỗi thông điệp ghim của L1, L2 ở cả hai khổ (giới hạn khai: nhật ký do lượt S3 ghi, E8 không chạy lại bài ở commit cũ vì phải dựng lại cây và máy chủ). Chiều đỏ: commit bài đã chứa bản sửa cho 'AC-8 test landed with the fix'; nhật ký đỏ vắng cho 'no red run on main recorded'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh
+    cmd: bash _acceptance/cot-thu-hai-chi-noi-chon/rang/chay.sh E9
+    paths: ["tests/**", "src/app/(app)/nav.ts", "src/components/templates/app-shell/**", "src/modules/listings/ui/**"]
+    expected: "exit 0; bài cũ đổi chỗ đo, không bị bỏ: với từng tệp tests/app-shell.test.tsx, tests/app-shell-status-shortcuts.test.tsx, tests/second-column-views.test.tsx, tests/dia-ly.test.tsx, src/modules/listings/ui/geo-tree.test.ts, tests/e2e/app-shell.spec.ts, tests/e2e-db/dia-ly.spec.ts, tests/e2e-db/goc-nhin.spec.ts, số khối it()/test() và số lời expect( trên HEAD ≥ số trên main 870dec6d (đếm bằng grep trên git show), không có .skip/.todo/.fixme/.only mới so với main; in bảng tệp · khối · expect ở main và HEAD, đỏ 'tests dropped from <tệp>: <main> → <head>', 'assertions dropped from <tệp>: <main> → <head>' hay 'new skip in <tệp>'; các tệp ấy chạy xanh; Danh bạ ở 1440 vẫn có nhóm «Theo loại» trong cột, Đã gửi vẫn có cột, một màn một trang không có cột (bài :392 của vp13 chạy xanh trong bộ có cơ sở dữ liệu)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-strip*"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/nav.ts", "src/components/templates/app-shell/**", "src/modules/listings/ui/status-strip*", "src/modules/listings/ui/inventory-grid.tsx"]
+    steps:
+      - "Open _acceptance/cot-thu-hai-chi-noi-chon/evidence/sau/ : bang-hang-1440-sang.png, bang-hang-1440-toi.png, bang-hang-1024-sang.png, bang-hang-414-sang.png, ngan-360-sang.png (navigation sheet open), goc-nhin-1440-sang.png (views menu open with one open view changed), gap-hover-1440-sang.png (pointer on the fold handle), gap-dong-1440-sang.png (column folded), keo-1440-sang.png (column dragged wider)."
+      - "Open the matching frame in evidence/truoc/ (same screen on main 870dec6d)."
+    expected: "Sau: cột thứ hai chỉ có «Tất cả hàng» và các dự án với toà, không «Theo trạng thái», không «Góc nhìn của tôi», không số, không thanh cuộn ở 1440; ngay trên bảng một dải thẻ «Tất cả hàng» và sáu trạng thái, một thẻ sáng, đọc được ở sáng và tối; ở 414 dải nằm trên danh sách thẻ, không cắt chữ ngoài phần cuộn ngang; trình đơn «Góc nhìn» liệt góc nhìn, một mục sáng có dấu «đã đổi»; nút gập lúc nghỉ là một vạch mảnh ở mép cột, khi trỏ tách thành hai nét uốn thành mũi tên, như Verve, giữa chiều cao cột, chữ nhắc cạnh nút; gập thì lưới rộng hết; kéo thì cột rộng hơn. Trước: cột có bốn kiểu mục và thanh cuộn; nút gập vuông nhỏ không chữ nhắc."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối, gồm bài axe của Bảng hàng) xanh, nên hàng này không làm vỡ màn nào khác. Lệnh ấy đã là bộ test của mọi lượt chấm (feature_loop.suite_keys); ô này chỉ khai thời lượng tối đa, vì bước chấm chỉ đọc long_running từ một eval cùng lệnh. Số đo thật: `make e2e` của đường nền chạy khoảng 36 phút trên Mac Studio, nên khai 60 phút. Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -167,7 +167,7 @@ test.describe("khuon tao moi", () => {
         const current = await page
           .locator("a[aria-current]:visible")
           .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-        expect(current, `${role}: the lit entries`).toContain("/company-layer");
+        expect(current, `${role}: the lit entries`).toContain("/settings");
         expect(current, `${role}: the lit link`).toContain("/nhap-tep");
         const links = await columnLinks(page);
         expect(columnProblems(links, true, role)).toEqual([]);
@@ -180,7 +180,7 @@ test.describe("khuon tao moi", () => {
       }
       for (const role of ["CompanyAdmin", "BuyerAgent"] as const) {
         const page = await as(browser, role, info);
-        await settle(page, "/company-layer");
+        await settle(page, "/settings/labels");
         if (isPhone(page)) await openSheet(page);
         expect(columnProblems(await columnLinks(page), false, role)).toEqual([]);
         await page.goto("/nhap-tep");
@@ -195,7 +195,7 @@ test.describe("khuon tao moi", () => {
     test.skip(info.project.name !== "1440", "once");
     const healthy = [
       { text: IMPORT, href: "/nhap-tep", current: false },
-      { text: TEMPLATES, href: "/company-layer?part=import-templates", current: false },
+      { text: TEMPLATES, href: "/settings/templates", current: false },
     ];
     expect(columnProblems(healthy, true, "ListAgent")).toEqual([]);
     expect(columnProblems(healthy, false, "CompanyAdmin")).toEqual([
@@ -212,7 +212,7 @@ test.describe("khuon tao moi", () => {
     async ({ browser }, info) => {
       test.skip(process.env["KHUON_ANH"] !== "1", "pictures on demand");
       const page = await as(browser, "ListAgent", info);
-      await settle(page, "/company-layer");
+      await settle(page, "/settings/labels");
       if (isPhone(page)) await openSheet(page);
       await picture(page, `company-layer-${info.project.name}.png`);
       if (["360", "1440"].includes(info.project.name))

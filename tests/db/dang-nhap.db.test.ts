@@ -194,19 +194,27 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
         where grantee = 'quy_hang_identity' and table_schema = 'public' order by 1, 2`,
     )
   ).rows;
+  // Row 9 (migration 003, owner's choice at its scope gate, Hỏi-4): the identity role also inserts and updates
+  // company_members through the four member functions. Row 19a (migration 032, Hỏi-8; owner's choice again at the
+  // scope gate of sua-sau-gop-19a, Hỏi-1): it reads and adds rows to admin_events through the two log functions.
+  // Nothing else, and no DELETE anywhere.
+  const allowedByTable: Record<string, string[]> = {
+    admin_events: ["INSERT", "SELECT"],
+    companies: ["SELECT"],
+    company_members: ["INSERT", "SELECT", "UPDATE"],
+  };
   for (const g of grants) {
-    // Row 9 (migration 003, owner's choice at its scope gate, Hỏi-4): the identity role also inserts and updates
-    // company_members through the four member functions. Nothing else, and no DELETE anywhere.
-    const allowed = g.t === "company_members" ? ["SELECT", "INSERT", "UPDATE"] : ["SELECT"];
-    if (!["companies", "company_members"].includes(g.t) || !allowed.includes(g.p)) {
+    if (!allowedByTable[g.t]?.includes(g.p)) {
       throw new Error(`vai-ham-danh-tinh-hep: ${g.t}`);
     }
   }
   if (
     JSON.stringify([...new Set(grants.map((g) => g.t))]) !==
-    JSON.stringify(["companies", "company_members"])
+    JSON.stringify(Object.keys(allowedByTable))
   ) {
-    throw new Error("vai-ham-danh-tinh-hep: thiếu quyền đọc hai bảng sàn");
+    throw new Error(
+      "vai-ham-danh-tinh-hep: thiếu quyền của vai danh tính trên bảng sàn hoặc sổ nhật ký",
+    );
   }
   const owned = await count(
     w.db.owner,
@@ -572,8 +580,14 @@ describe("dang-nhap (Postgres của dãy)", () => {
   it("vai-ham-danh-tinh-hep", async () => {
     // Six sign-in functions of row 8, four member functions of row 9 (migration 003), and row 11's list agents for a
     // company-wide importer (migration 016; owner's choice, _acceptance/nhap-excel/decisions.jsonl d-20261117T064233Z-63),
-    // and row 13's contact of a number (migration 022; owner's choice at Hỏi-3, _acceptance/so-chu-nha/decisions.jsonl d-20261204T233728Z-10).
-    expect(await checkIdentityRoleNarrow(w)).toBe(12);
+    // and row 13's contact of a number (migration 022; owner's choice at Hỏi-3, _acceptance/so-chu-nha/decisions.jsonl d-20261204T233728Z-10),
+    // and row 13a's numbers of one contact and members of the company (migration 028: app.contact_phones, in the
+    // contract signed at Gate 1; app.contact_members, P-4, _acceptance/lien-he-tren-luoi/decisions.jsonl
+    // d-20261207T072248Z-38, signed by the owner at the head of the Gate 2 card), row 14's own reveal marks of today
+    // (migration 031: app.my_reveals_today, in the plan the owner approved at Gate 1.5, _acceptance/hom-nay/decisions.jsonl
+    // d-20261209T014624Z-45), and row 19a's two log functions (migration 032: app.admin_event_record,
+    // app.admin_log_people; Hỏi-8, _acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38).
+    expect(await checkIdentityRoleNarrow(w)).toBe(17);
   });
 });
 

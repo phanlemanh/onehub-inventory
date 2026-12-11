@@ -3,7 +3,8 @@
 //   E4 four places — a project, a complex, a building in it, a building straight under its project: the footer reads the
 //     count written ahead and the place is the one lit entry. Break: an unlit place → «nut khong sang: <nơi>».
 //   E7 both ways — typing in the building box after a complex unlights the tree; typing «S1.02» whole lights S1.02;
-//     «Xoá lọc» lights «Tất cả hàng». Each step compares the grid's rows with the lit place's. Break: «cay lech bang».
+//     «Xoá tất cả» (VP11-3, AC-4: it keeps the project the pick left) lights that project. Each step compares the grid's
+//     rows with the lit place's. Break: «cay lech bang».
 //   E8 other filters — with status Active on, a building keeps the status filter; all 10 places still show. Breaks:
 //     «mat loc khac», «noi bien mat: <nơi>». VP5: the same press before the page comes alive (its scripts held back,
 //     so the browser follows the entry's own address) keeps the status filter too. Break: the place's bare address,
@@ -242,10 +243,19 @@ test("E7 the tree follows the filter boxes", async ({ page }, info) => {
   await box.fill("S1.02");
   await expect.poll(() => litNames(column(page))).toEqual(["S1.02"]);
   await checkSame(page, nodeOf("S1.02"));
-  await region(page).getByRole("button", { name: "Xoá lọc" }).first().click();
-  await expect.poll(() => litNames(column(page))).toEqual([ALL]);
-  expect(await footerCount(page)).toBe(60);
-  // Break: a tree that does not hear the boxes would still light S1.02 over 60 rows.
+  // VP11-3 (AC-4): «Xoá tất cả» of the strip clears the typed building and keeps the whole-name project the pick left.
+  await region(page)
+    .locator('[data-slot="filter-strip"]')
+    .getByRole("button", { name: "Xoá tất cả" })
+    .click();
+  await expect.poll(() => litNames(column(page))).toEqual([FRAME_COPY.secondColumn.all]);
+  await expect(place(column(page), P1, FRAME_COPY.secondColumn.all)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(await footerCount(page)).toBe(36);
+  await checkSame(page, nodeOf(P1));
+  // Break: a tree that does not hear the boxes would still light S1.02 over 36 rows.
   await expect(checkSame(page, nodeOf("S1.02"))).rejects.toThrow("cay lech bang");
 });
 
@@ -327,7 +337,7 @@ function checkAllRows(count: number, lit: readonly string[]): void {
     throw new Error("tat ca hang con loc noi");
 }
 
-test("«Tất cả hàng» after a pick drops the place; a status entry keeps its own filter", async ({
+test("«Tất cả hàng» after a pick drops the place; a status entry changes only its column", async ({
   page,
 }, info) => {
   atWidth(info, "1440");
@@ -349,13 +359,20 @@ test("«Tất cả hàng» after a pick drops the place; a status entry keeps it
 
   await page.goto("/inventory?status=Active", { waitUntil: "networkidle" });
   await settled(page);
-  const active = ROWS.filter((r) => r["Listing.standardStatus"] === "Active").length;
+  const active = ROWS.filter(
+    (r) => r["Listing.standardStatus"] === "Active" && r["Listing.buildingName"] === "S1.03",
+  ).length;
   await place(column(page), P1, "S1.03").click();
   await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
-  await column(page).getByRole("link", { name: ACTIVE, exact: true }).click();
+  // VP11-3 (AC-10): a status changes only the status filter; the place stays picked and its entry stays lit. Row IA-3:
+  // the status is a chip above the grid, no longer an entry of the column.
+  await page
+    .locator('[data-slot="status-strip"]:visible')
+    .getByRole("button", { name: ACTIVE, exact: true })
+    .click();
   await expect.poll(() => footerCount(page)).toBe(active);
-  await expect.poll(() => litNames(column(page))).toEqual([ACTIVE]);
-  expect(new URL(page.url()).searchParams.has("place")).toBe(false);
+  await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
+  expect(new URL(page.url()).searchParams.get("place") ?? "").toContain("S1.03");
   checkKept(await statusBox(page).textContent());
   // Break: the grid still on the place after the press.
   expect(() => checkAllRows(10, ["S1.03"])).toThrow("tat ca hang con loc noi");
@@ -432,9 +449,10 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
   await page.waitForURL((u) => u.searchParams.has("view"));
   await column(page).getByRole("link", { name: ALL }).click();
   await expect.poll(() => footerCount(page)).toBe(60);
-  await column(page)
-    .getByRole("link", { name: /^Sapphire/ })
-    .click();
+  // Row IA-3: the saved views are in the list of the «Góc nhìn» button, no longer in the column.
+  const views = page.locator('[data-slot="views-list"]');
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await views.getByRole("link", { name: /^Sapphire/ }).click();
   await expect.poll(() => footerCount(page)).toBe(36);
   expect(await region(page).getByLabel("Lọc cột Toà").inputValue()).toBe(
     "S1.01, S1.02, S1.03, S1.05",
@@ -445,13 +463,54 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
     "S1.01, S1.02, S1.03, S1.05",
   );
   await expect(region(page).getByLabel("Lọc cột Dự án")).toHaveAttribute("title", P1);
-  checkLit(await litNames(column(page)), "Sapphire");
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await expect(views).toBeVisible();
+  checkLit(await litNames(views), "Sapphire");
+  await page.keyboard.press("Escape");
 
   await page.goto("/inventory?place=khong-co");
   await settled(page);
   expect(await footerCount(page)).toBe(60);
   checkLit(await litNames(column(page)), ALL);
   expect(() => checkLit([ALL], "The Sapphire 1")).toThrow("nut khong sang");
+});
+
+// Row IA-3 (ruling G-0812-10): the saved view of a place opens from the «Góc nhìn» button and is the one lit there. Its
+// own case, so it is measured on any database: E9 compares the building names in the database's row order first.
+test("IA-3 · a saved place opens from the «Góc nhìn» button, lit there", async ({ page }, info) => {
+  atWidth(info, "1440");
+  await signIn(page, await person(info, "ia3"));
+  await place(column(page), P1, "The Sapphire 1").click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("place"))
+    .toBe(nodeOf("The Sapphire 1").key);
+  await region(page)
+    .getByRole("button", { name: label("AddSavedView") })
+    .click();
+  const dialog = page.locator('[data-slot="view-name-dialog"]');
+  await dialog.getByLabel("Tên").fill("Sapphire");
+  await dialog.getByLabel("Tên").press("Enter");
+  await page.waitForURL((u) => u.searchParams.has("view"));
+  await column(page).getByRole("link", { name: ALL }).click();
+  await expect.poll(() => footerCount(page)).toBe(60);
+
+  const views = page.locator('[data-slot="views-list"]');
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await views.getByRole("link", { name: /^Sapphire/ }).click();
+  await expect.poll(() => footerCount(page)).toBe(36);
+  // The view's buildings, whatever order the database gave them in.
+  const buildings = (await region(page).getByLabel("Lọc cột Toà").inputValue()).split(", ").sort();
+  expect(buildings).toEqual(["S1.01", "S1.02", "S1.03", "S1.05"]);
+  await page.locator('[data-slot="views-button"]:visible').click();
+  await expect(views).toBeVisible();
+  checkLit(await litNames(views), "Sapphire");
+  await page.keyboard.press("Escape");
+  // The column keeps places only: no saved view among its entries.
+  expect(
+    await column(page)
+      .getByRole("link", { name: /^Sapphire/ })
+      .count(),
+  ).toBe(0);
 });
 
 // ---- E11 -----------------------------------------------------------------------------------------------------------
@@ -462,7 +521,9 @@ test("E11 phone sheet closes on a pick", { tag: "@cho" }, async ({ page }, info)
   await openSheet(page);
   const sheet = page.locator('[data-mobile="true"]');
   const labels = await sheet.locator('[data-sidebar="group-label"]').allTextContents();
-  expect(labels.indexOf(P1)).toBeGreaterThan(labels.indexOf(FRAME_COPY.secondColumn.byStatus));
+  // Row IA-3: the projects follow the screen's own group («Tất cả hàng»); the statuses left the column.
+  expect(labels[0]).toBe(label("Inventory"));
+  expect(labels.indexOf(P1)).toBeGreaterThan(labels.indexOf(label("Inventory")));
   await place(sheet, P2, "[MAU] Toà E1").click();
   await expect(sheet).toBeHidden();
   // Below 768 px the rows are cards (row 2b): count the cards and read the building on each.

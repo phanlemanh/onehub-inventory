@@ -24,10 +24,12 @@ import {
   type RecordStandIns,
 } from "../src/modules/listings/ui";
 import { listingDraftView } from "../src/modules/listings/ui/listing-record-draft";
+import { RECORD_DRAFT_SAVE } from "../src/modules/listings/ui/record-parts/order";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/proto/ho-so-can",
   useSearchParams: () => new URLSearchParams("role=ListAgent"),
+  useRouter: () => ({ refresh: () => {} }),
 }));
 
 beforeAll(() => {
@@ -142,9 +144,16 @@ describe("AC-1 · the head on the showcase", () => {
   });
 
   it("without the save slot filled the head keeps the import button only", () => {
-    render(<Page standIns={{}} />);
-    expect(document.querySelector('a[href="/nhap-tep"]')?.textContent).toBe("x");
-    expect(createButton()).toBeNull();
+    // Row 12 fills the save slot; the frame's own rule is checked with it held empty for this case only.
+    const filled = RECORD_DRAFT_SAVE.filled;
+    RECORD_DRAFT_SAVE.filled = false;
+    try {
+      render(<Page standIns={{}} />);
+      expect(document.querySelector('a[href="/nhap-tep"]')?.textContent).toBe("x");
+      expect(createButton()).toBeNull();
+    } finally {
+      RECORD_DRAFT_SAVE.filled = filled;
+    }
   });
 });
 

@@ -1,6 +1,6 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
-import type { ReadProblem } from "../read-file";
+import { ROW_LIMIT, type ReadProblem } from "../read-file";
 import { label } from "@/modules/company-config";
 
 import type { LearnedItem } from "../learned";
@@ -14,7 +14,29 @@ export const STEP_WORDS = ["Chọn tệp", "Ghép cột", "Giá trị và mã", 
 export const IMPORT_COPY = {
   drop: "Kéo tệp vào đây hoặc bấm để chọn",
   limits: ".xlsx hoặc .csv, tối đa 10 MB và 5.000 dòng. Google Sheet: Tệp → Tải xuống.",
-  otherSheets: "Không đọc các trang tính khác:",
+  /** Row NT-A: the block that says what the machine reads from the file, each choice changed with one press. */
+  readFrom: "Đọc từ tệp",
+  sheetsLabel: "Trang",
+  sheetButton: (name: string, n: number) => `${name} · ${n.toLocaleString("vi")} dòng`,
+  sheetOver: (name: string) => `${name} · hơn ${ROW_LIMIT.toLocaleString("vi")} dòng`,
+  sheetOverWhy: `Trang này hơn ${ROW_LIMIT.toLocaleString("vi")} dòng — tách thành tệp nhỏ hơn rồi nạp.`,
+  sameHeader: (names: string[]) =>
+    `${names.length > 1 ? "Các trang" : "Trang"} ${names.map((n) => `«${n}»`).join(", ")} cùng tiêu đề với trang này.`,
+  merge: (sheets: number, rows: number) =>
+    `Gộp ${sheets} trang · ${rows.toLocaleString("vi")} dòng`,
+  unmerge: "Bỏ gộp",
+  headerHint: "Máy lấy dòng có huy hiệu làm dòng tiêu đề; chọn dòng khác nếu máy nhầm.",
+  previewLabel: "Mười dòng đầu của trang",
+  headerBadge: "Dòng tiêu đề",
+  pickHeaderShort: "Lấy làm tiêu đề",
+  // The visible words first, so the name a screen reader says holds what is on the button (WCAG 2.5.3).
+  pickHeader: (row: number) => `Lấy làm tiêu đề — dòng ${row}`,
+  moreCells: (n: number) => `· thêm ${n} ô`,
+  /** The header row chosen has no row with a value under it. */
+  noRowsUnderHeader: "Không có dòng nào dưới dòng tiêu đề — bấm một dòng cao hơn.",
+  /** Row NT-A, AC-7: cells holding a formula's error, read as empty and kept as written. */
+  formulaErrors: (n: number) => `${n} ô lỗi trong tệp — để trống, giữ chữ gốc`,
+  formulaErrorMark: "Giữ nguyên — ô lỗi trong tệp",
   reading: "Đang đọc tệp…",
   chooseAgain: "Chọn tệp khác",
   next: "Tiếp",
@@ -22,7 +44,7 @@ export const IMPORT_COPY = {
   apply: (n: number, kept: number) =>
     kept > 0 ? `Áp ${n} dòng · ${kept} ô giữ chữ gốc` : `Áp ${n} dòng`,
   blocked: (n: number) => `Còn ${n} chỗ chặn`,
-  rows: (n: number) => `${n} dòng`,
+  rows: (n: number) => `${n.toLocaleString("vi")} dòng`,
   cells: (n: number) => `${n} ô`,
   learnLabel: (h: string) => `Gọi cột này là «${h}» trên bảng`,
   remember: "Nhớ cho lần sau",
@@ -67,6 +89,9 @@ export const IMPORT_COPY = {
   /** Rows left out because their unit code names several units and nobody chose one (VP11 S4-r2, G-2811-84). */
   notCreated: (n: number) =>
     `${n} dòng chưa nhập — mã ${word("Unit")} trỏ nhiều ${word("Unit")} mà chưa chọn; chữ của các dòng ấy giữ trong bản ghi.`,
+  /** Rows left out because their unit code cell holds a formula's error (row NT-A, AC-7). */
+  errorUnitRows: (n: number) =>
+    `${n} dòng chưa nhập — ô mã ${word("Unit")} là ô lỗi trong tệp; chữ của các dòng ấy giữ trong bản ghi.`,
   recent: `${label("ImportRun")} gần đây`,
   recentFailed: `Chưa đọc được ${word("ImportRun")} gần đây — vẫn nạp tệp được.`,
   offline: "Chưa ghi gì — mất kết nối mạng.",
@@ -77,6 +102,59 @@ export const IMPORT_COPY = {
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
   phone: "Màn này dùng trên máy tính.",
+};
+
+/** A text pasted into a sentence, quoted. */
+const quoted = (text: string) => `«${text}»`;
+
+/**
+ * Row 12b (them-can-tren-luoi): the words of PasteAddDialog, the preview of a block pasted into the inventory's add
+ * row. The words of the import it goes through (apply, retry, picker, undo) are IMPORT_COPY's own.
+ */
+export const PASTE_ADD_COPY = {
+  title: (n: number) => `Thêm ${word("Unit")} từ ${n} dòng dán`,
+  reading: "Đang xem trước khối dán…",
+  counts: (add: number, pending: number, blocked: number) =>
+    [
+      `${add} dòng sẽ thêm`,
+      pending > 0 ? `${pending} dòng sẽ tạo ${word("PendingUnit")}` : null,
+      blocked > 0 ? `${blocked} dòng bị chặn` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  willAdd: "Sẽ thêm",
+  willPend: `Sẽ tạo ${word("PendingUnit")}`,
+  blocked: "Bị chặn",
+  /** The name of the region the pasted rows scroll in. */
+  rowsRegion: "Các dòng đã dán",
+  /** The rows past the import's limit (AC-11d): counted at the top, never cut silently. */
+  over: (n: number) =>
+    `${n} dòng cuối vượt trần ${ROW_LIMIT.toLocaleString("vi")} dòng — không xem và không ghi; dán phần ấy lần sau.`,
+  /** The pasted columns the write drops (Hỏi-5), each with the text pasted into it. */
+  skipped: (columns: readonly { header: string; samples: readonly string[] }[]) =>
+    `Không ghi các cột: ${columns
+      .map((c) =>
+        c.samples.length > 0
+          ? `${quoted(c.header)} (đã dán ${c.samples.map(quoted).join(", ")})`
+          : quoted(c.header),
+      )
+      .join("; ")} — các cột này lấy từ ${word("Catalog")} hay do máy ghi.`,
+  /** Why a pasted row is blocked, by the reason of its first cell that stops it. */
+  why: {
+    "many-units": `mã có ở nhiều toà — gõ đủ mã toà`,
+    "already-listed": `${word("Unit")} đã có tin rao đang mở`,
+    "duplicate-unit": "mã lặp trong khối dán",
+    "price-unread": `${label("ListPrice")} không đọc được`,
+    "no-unit-code": `chưa có mã ${word("Unit")}`,
+  } as Readonly<Record<string, string>>,
+  /** Any other reason: a cell the import could not read. */
+  whyOther: "có ô không đọc được — sửa trong Sheet rồi dán lại",
+  /** The rows the list leaves out, after the first ones and every blocked one. */
+  moreRows: (n: number) => `và ${n} dòng nữa không bị chặn`,
+  /** The name the import of a paste keeps in place of a file name. */
+  fileName: `Dán vào ${label("Inventory")}`,
+  applied: (n: number) => `Đã thêm ${n} ${word("Unit")}`,
+  nothingToApply: `Không dòng nào thành ${word("Unit")} mới — sửa trong Sheet rồi dán lại.`,
 };
 
 export const MARK_WORDS: Record<Mark, string> = {

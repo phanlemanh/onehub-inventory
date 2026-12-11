@@ -61,6 +61,29 @@ actions:
       api: ["PUT /api/v1/members/[id]/roles"]
       db: ["function app.member_set_roles(uuid, text[])"]
 
+  - name: viewPermissionTable
+    description: See which role may do which action, and at which scope, read from this permission table itself.
+    entity: Member
+    kind: query
+    status: live
+    scope: { CompanyAdmin: company }
+    # Row bang-quyen-va-nhat-ky (decision 0016): the cell is the owner's word at the scope gate (Hỏi-1). The page builds
+    # the table from the generated actions; the API door answers the same table.
+    doors:
+      api: ["GET /api/v1/permissions"]
+
+  - name: viewAdminLog
+    description: Read the company's admin log — invites, role changes, configuration changes and phone reveals.
+    entity: AdminEvent
+    kind: query
+    status: live
+    scope: { CompanyAdmin: company }
+    # Row bang-quyen-va-nhat-ky: the cell is the owner's word at the scope gate (Hỏi-2). Only the database's triggers
+    # write the log (Hỏi-5); names come through app.admin_log_people (Hỏi-8).
+    doors:
+      api: ["GET /api/v1/admin-log"]
+      db: ["table admin_events select", "function app.admin_log_people(uuid[])"]
+
   - name: readAgreements
     description: See the connection agreements of the company.
     entity: Agreement
@@ -86,6 +109,7 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      api: ["GET /api/v1/catalog/units"]
       db:
         [
           "table catalog_nodes select",
@@ -240,7 +264,7 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
       api: ["GET /api/v1/company/fee-schedule"]
-      db: ["table company_fee_items select"]
+      db: ["table company_fee_items select", "table company_fee_schedule_versions select"]
 
   - name: setFeeSchedule
     description: >-
@@ -252,7 +276,12 @@ actions:
     scope: { CompanyAdmin: company }
     doors:
       api: ["PUT /api/v1/company/fee-schedule"]
-      db: ["table company_fee_items insert", "table company_fee_items update"]
+      db:
+        [
+          "table company_fee_items insert",
+          "table company_fee_items update",
+          "table company_fee_schedule_versions insert",
+        ]
 
   - name: matchPendingUnits
     description: Match the company's pending units with units the shared catalog now has; the catalog never changes.
@@ -276,11 +305,26 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
+      # Row 3c: a unit's history is read like the listing. Row 15 (Task 5): the photo list and the bytes of a photo open
+      # this door; Private ones also need viewInternalPhotos.
+      api:
+        [
+          "GET /api/v1/listings/[id]/events",
+          "GET /api/v1/listings/[id]/photos",
+          "GET /api/v1/listing-photos/[photoId]/[variant]",
+        ]
+      # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
+      # viewInternalPhotos. Row 14 (hom-nay, migration 031): Today's mark «Đã mở số hôm nay», the person's own reveal
+      # marks of today.
       db:
         [
           "table listings select",
           "table listing_units select",
           "table listing_pending_units select",
+          "table listing_events select",
+          "table listing_photos select",
+          "table photo_bytes select",
+          "function app.my_reveals_today(uuid[])",
         ]
 
   - name: createListing
@@ -290,11 +334,13 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     doors:
+      api: ["POST /api/v1/listings"]
       db:
         [
           "table listings insert",
           "table listing_units insert",
           "table listing_pending_units insert",
+          "table listing_events insert",
         ]
 
   - name: updateListing
@@ -307,13 +353,15 @@ actions:
       api: ["PATCH /api/v1/listings/[id]"]
       # Row 9f: the column grants of the listing's unit links. upi is «Gắn sang căn khác» (migration 020); the two open
       # columns are kept by the trigger listing_open_sync, which runs as the caller (013, 015). The update rule of both
-      # tables asks updateListing.
+      # tables asks updateListing. Row 12: moved_at marks a pending link closed by «Gắn sang căn khác» (migration 025).
       db:
         [
           "table listings update",
           "table listing_units update (upi)",
           "table listing_units update (open)",
           "table listing_pending_units update (open)",
+          "table listing_pending_units update (moved_at)",
+          "table listing_events insert",
         ]
 
   - name: activateListing
@@ -324,6 +372,57 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
+
+  # Row 15 (anh-va-san-sang-ban), cells chosen by the owner at its scope gate on 2026-12-05 (Hỏi-7): the agent keeping
+  # the unit and the team lead add, change and remove the photos and see the Private tab; the Public tab is read with
+  # viewListings. One action of the scope gate split into three of the same cells (supervisor's ruling 05/12, the
+  # owner sees it at the row's evidence gate), so the lifecycle check sees add, change and remove. Doors: migration 026
+  # and src/modules/listings/photos-http.ts. Bytes are added before their photo row in the same transaction; the keeper
+  # is checked on the row.
+  - name: addListingPhoto
+    description: Add photos to a listing (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: create
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["POST /api/v1/listings/[id]/photos"]
+      # Bytes written for a photo whose row then fails are removed again in the same call.
+      db: ["table listing_photos insert", "table photo_bytes insert", "table photo_bytes delete"]
+
+  - name: updateListingPhoto
+    description: Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: update
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["PATCH /api/v1/listing-photos/[photoId]"]
+      db: ["table listing_photos update"]
+
+  - name: removeListingPhoto
+    description: >-
+      Remove a photo and undo the removal; the bytes of a photo removed 30 days ago are erased (own scope is the unit one
+      keeps).
+    entity: ListingPhoto
+    kind: delete
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api: ["PATCH /api/v1/listing-photos/[photoId]"]
+      db: ["table listing_photos update", "table photo_bytes delete"]
+
+  - name: viewInternalPhotos
+    description: See the Private (Nội bộ) photos of a listing (own scope is the unit one keeps).
+    entity: ListingPhoto
+    kind: query
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      # The photo list and the bytes show a Private photo only when this door opens on the listing.
+      api: ["GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"]
+      # The same reads as the Public photos of viewListings; the rule of the rows lets Private ones through only here.
+      db: ["table listing_photos select", "table photo_bytes select"]
 
   - name: importListings
     description: >-
@@ -381,8 +480,7 @@ actions:
     doors:
       api:
         ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"]
-      db:
-        ["table listing_owners select", "table contacts select", "table owner_phone_reveals insert"]
+      db: ["table listing_owners select", "table owner_phone_reveals insert"]
 
   - name: addListingOwner
     description: Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).
@@ -409,6 +507,29 @@ actions:
       api: ["DELETE /api/v1/listings/[id]/owners/[ownerId]"]
       db: ["table listing_owners update"]
 
+  # Row 16 (gui-link): a member sends units to a customer as one link. Cells approved at the row's scope gate (Hỏi-1,
+  # 2026-12-08): the sender is always the signed-in person; a team lead reads every link of the company, the others
+  # only their own; the company admin neither sends nor reads. Doors: migration 029 and src/modules/sharing/server.ts.
+  - name: createShareLink
+    description: Create a link that carries up to 30 ready units for one customer (own scope is the links one sends).
+    entity: ShareLink
+    kind: create
+    status: live
+    scope: { BuyerAgent: own, ListAgent: own, TeamLead: own }
+    doors:
+      api: ["POST /api/v1/share-links"]
+      db: ["table share_link insert", "table share_link_listing insert"]
+
+  - name: listShareLinks
+    description: See the links sent to customers (own scope is the links one sent).
+    entity: ShareLink
+    kind: query
+    status: live
+    scope: { BuyerAgent: own, ListAgent: own, TeamLead: company }
+    doors:
+      api: ["GET /api/v1/share-links"]
+      db: ["table share_link select", "table share_link_listing select"]
+
   # Draft rows of row 9e (bo-nut-theo-quyen), cells chosen by the owner at its scope gate on 2026-11-12: «Xoá» means the
   # row leaves the list and who removed it and when is kept (decision 0016, amended in the same change); contacts follow
   # common CRM practice — everyone reads, the creator and the team lead change and remove, only the team lead merges and
@@ -424,36 +545,82 @@ actions:
     description: See the contacts of the company.
     entity: Contact
     kind: query
-    status: planned
+    status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
+    # Row 13a (lien-he-tren-luoi): the list gives the last three digits only (Hỏi-1 lối D) — every column but phones and
+    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11).
+    doors:
+      api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"]
+      db:
+        [
+          "table contacts select (id)",
+          "table contacts select (company_id)",
+          "table contacts select (full_name)",
+          "table contacts select (contact_types)",
+          "table contacts select (created_by)",
+          "table contacts select (created_at)",
+          "table contacts select (version)",
+          "table contacts select (updated_at)",
+          "table contacts select (updated_by)",
+          "table contacts select (removed_at)",
+          "table contacts select (removed_by)",
+          "table contacts select (merged_into)",
+          "table contacts select (phone_tail)",
+          "table contacts select (phone_count)",
+          "table contacts select (owner_member)",
+          "table contacts select (email)",
+          "table contacts select (lead_source)",
+          "table contacts select (notes)",
+          "function app.contact_for_phone(text)",
+          "function app.contact_members()",
+        ]
 
   - name: createContact
     description: Add a contact.
     entity: Contact
     kind: create
-    status: planned
+    status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
+    doors:
+      api: ["POST /api/v1/contacts"]
+      db: ["table contacts insert"]
 
   - name: updateContact
-    description: Change a contact's details (own scope is a contact one created).
+    description: Change a contact's details (own scope is a contact one is in charge of).
     entity: Contact
     kind: update
-    status: planned
+    status: live
     scope: { ListAgent: own, BuyerAgent: own, TeamLead: company }
+    # Own scope is the member in charge (owner_member, RESO OwnerMemberKey). The full numbers go out through reveal, which
+    # writes a ContactPhoneReveal in the same transaction (Hỏi-2 lối R1 with its guard: app.contact_phones).
+    doors:
+      api: ["PATCH /api/v1/contacts/[id]", "POST /api/v1/contacts/[id]/reveal"]
+      db:
+        [
+          "table contacts update",
+          "function app.contact_phones(uuid)",
+          "table contact_phone_reveals insert",
+        ]
 
   - name: removeContact
-    description: Remove a contact from the list; who removed it and when is kept (own scope is a contact one created).
+    description: Remove a contact from the list; who removed it and when is kept (own scope is a contact one is in charge of).
     entity: Contact
     kind: delete
-    status: planned
+    status: live
     scope: { ListAgent: own, BuyerAgent: own, TeamLead: company }
+    doors:
+      api: ["DELETE /api/v1/contacts/[id]"]
+      db: ["table contacts update"]
 
   - name: mergeContacts
     description: Merge two records of the same contact into one.
     entity: Contact
     kind: command
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/contacts/[id]/merge"]
+      db: ["table contacts update"]
 
   - name: eraseContactPersonalData
     description: Erase a contact's name and phone number at that person's request; the rest of the history is kept.

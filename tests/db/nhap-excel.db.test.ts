@@ -17,6 +17,8 @@ import { fold, label, labelOverrides, templateSignature } from "@/modules/compan
 import { readLayer } from "@/modules/company-config/server";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import {
+  isFormulaError,
+  keptCellsOf,
   markUnit,
   matchColumns,
   NO_CHOICES,
@@ -1765,8 +1767,10 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
         "python3",
         [
           "-c",
-          "import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))",
+          // The repository's own YAML reader (tools/repo_ontology.py): no PyYAML needed.
+          "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[2]+'/tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))))",
           join(import.meta.dirname, "..", "..", "ontology", "entities", "ImportRun.yaml"),
+          join(import.meta.dirname, "..", ".."),
         ],
         { encoding: "utf8" },
       ),
@@ -2662,4 +2666,198 @@ describe("ma tran thu tu goi (G-2811-96)", () => {
     expect(await b.send(1)).toMatchObject({ status: 409, error: "closed" });
     expect((await b.state()).listings).toBe(0);
   }, 300_000);
+});
+
+// ---- Row NT-A (nap-tep-doc-dung-hinh-dang), E4: formula errors and the sheet names, written through the real door --
+
+describe("o loi va ten trang (NT-A)", () => {
+  const ERR_HEADERS = [...HEADERS, "DT"];
+  /** Row 0 holds #REF! in its price, row 1 #N/A as its unit code, row 2 #VALUE! in a column only kept as written. */
+  const errorRows = (codes: string[], price0 = "#REF!") => {
+    const base = rowsOf(codes);
+    return [
+      [base[0]![0]!, base[0]![1]!, price0, base[0]![3]!, base[0]![4]!, "70"],
+      ["#N/A", base[1]![1]!, base[1]![2]!, base[1]![3]!, base[1]![4]!, "68"],
+      [base[2]![0]!, base[2]![1]!, base[2]![2]!, base[2]![3]!, base[2]![4]!, "#VALUE!"],
+    ];
+  };
+
+  async function applyNamed(e: Env, rows: string[][]) {
+    const p = await preview(e, "LA", rows, CHOICES, ERR_HEADERS);
+    const open = await e.h.open(
+      req(
+        URL_,
+        "POST",
+        {
+          headers: ERR_HEADERS,
+          rows,
+          choices: CHOICES,
+          fileName: "nhieu-trang.xlsx",
+          sheetName: "Trang hai + Trang ba",
+          expected: { ...p.body.counts, createCount: p.body.createCount },
+        },
+        await e.cookie("LA"),
+      ),
+    );
+    expect(open.status).toBe(201);
+    const { id } = (await open.json()) as { id: string };
+    const res = await e.h.batch(
+      req(
+        `${URL_}/${id}/batches`,
+        "POST",
+        { headers: ERR_HEADERS, rows, choices: CHOICES, batchNo: 0, rowOffset: 0, last: true },
+        await e.cookie("LA"),
+      ),
+      id,
+    );
+    return { p, id, res };
+  }
+
+  it("o loi va ten trang: the sheet names kept, no value from an error cell, its words kept (break pinned)", async () => {
+    const e = await importWorld("o_loi");
+    const rows = errorRows(e.codes);
+    const { p, id, res } = await applyNamed(e, rows);
+    expect(res.status, "formula error not kept").toBe(200);
+    const run = (
+      await e.w.db.owner.query<{
+        sheet_name: string;
+        kept: { row: number; header: string; raw: string; why: string }[];
+      }>(`select sheet_name, kept from import_runs where id = $1`, [id])
+    ).rows[0]!;
+    expect(run.sheet_name).toBe("Trang hai + Trang ba");
+    const listing = (row: number) =>
+      e.w.db.owner.query<{ list_price: string | null }>(
+        "select list_price from listings where id = $1",
+        [listingIdOf(id, row)],
+      );
+    expect(
+      (await listing(0)).rows.map((r) => r.list_price),
+      "a value came from #REF!",
+    ).toEqual([null]);
+    expect((await listing(1)).rows, "the row with #N/A as its unit code made a listing").toEqual(
+      [],
+    );
+    expect(
+      run.kept.filter((k) => k.why === "formula-error").map((k) => [k.row, k.header, k.raw]),
+      "formula error not kept",
+    ).toEqual([
+      [0, "Giá chào", "#REF!"],
+      [1, "Mã căn", "#N/A"],
+      [2, "DT", "#VALUE!"],
+    ]);
+    expect(run.kept).toHaveLength(marked(p).keptCount);
+  });
+
+  it("control: the same table with a price that reads gives the listing that price", async () => {
+    const e = await importWorld("o_loi_doi_chung");
+    const { id, res } = await applyNamed(e, errorRows(e.codes, "4650000000"));
+    expect(res.status).toBe(200);
+    const price = (
+      await e.w.db.owner.query<{ list_price: string | null }>(
+        "select list_price from listings where id = $1",
+        [listingIdOf(id, 0)],
+      )
+    ).rows[0]?.list_price;
+    expect(Number(price)).toBe(4650000000);
+  });
+});
+
+describe("dap an qua cua (NT-A)", () => {
+  // AC-8 on the server side: the answer-key file, read by the real reader, goes through the preview door of
+  // /api/v1/imports under the API role; every cell with text comes back a value of its listing or kept as written.
+  const readAnswerKey = async () => {
+    const dir = join(
+      dirname(new URL(import.meta.url).pathname),
+      "..",
+      "fixtures",
+      "nhap-excel",
+      "hinh-dang",
+    );
+    const t = await readTable(
+      new Blob([readFileSync(join(dir, "nhieu-trang.xlsx"))]),
+      "nhieu-trang.xlsx",
+    );
+    if (!t.ok) throw new Error(t.problem);
+    return t;
+  };
+
+  it("dap an qua cua: every cell with text of nhieu-trang.xlsx is a value or kept, through the preview door", async () => {
+    const e = await importWorld("dap_an");
+    const t = await readAnswerKey();
+    // The owner's phone can only be dropped (Hỏi-12); the file's units are not in this world's catalog, so each is
+    // taken as a pending unit — the answer a person gives once per unknown code.
+    const phone = t.headers.indexOf("SĐT chủ");
+    const units = Object.fromEntries(
+      t.rows
+        .map((r) => fold(r[0]!))
+        .filter((k) => k !== "" && !isFormulaError(k))
+        .map((k) => [k, { pending: true } as const]),
+    );
+    const choices: Choices = {
+      ...NO_CHOICES,
+      columns: { [phone]: { target: { skip: true } } },
+      units,
+    };
+    const p = await preview(e, "LA", t.rows, choices, t.headers);
+    expect(p.status).toBe(200);
+    const m = marked(p);
+    expect(m.createCount, "the server made no listing of a row").toBe(1_500 - 1);
+    const kept = new Set(keptCellsOf(m, t.rows).map((k) => `${k.row}:${k.col}`));
+    const unitAt = m.columns.findIndex(
+      (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+    );
+    expect(unitAt, "no unit code column").toBeGreaterThanOrEqual(0);
+    let withText = 0;
+    const lost: string[] = [];
+    t.rows.forEach((row, r) =>
+      row.forEach((text, j) => {
+        if (text.trim() === "") return;
+        withText += 1;
+        if (j === phone) return;
+        const cell = m.cells[r]![j]!;
+        const used = m.rows[r]!.fate === "create" && (j === unitAt || cell.value !== null);
+        if (!used && !kept.has(`${r}:${j}`)) lost.push(`${r + 1}:${t.headers[j]}=${text}`);
+      }),
+    );
+    expect(withText).toBe(28_500);
+    expect(lost, "cells neither a value nor kept on the server").toEqual([]);
+  });
+
+  it("break: the same file with the formula-error rule off on the server's table loses the error cells", async () => {
+    const e = await importWorld("dap_an_vo");
+    const t = await readAnswerKey();
+    const phone = t.headers.indexOf("SĐT chủ");
+    const units = Object.fromEntries(
+      t.rows
+        .map((r) => fold(r[0]!))
+        .filter((k) => k !== "" && !isFormulaError(k))
+        .map((k) => [k, { pending: true } as const]),
+    );
+    const p = await preview(
+      e,
+      "LA",
+      t.rows,
+      { ...NO_CHOICES, columns: { [phone]: { target: { skip: true } } }, units },
+      t.headers,
+    );
+    const m = marked(p);
+    // Take the server's answer and drop what the rule kept: the measure must name the cells it then loses.
+    const keptNoErrors = new Set(
+      keptCellsOf(m, t.rows)
+        .filter((k) => k.why !== "formula-error")
+        .map((k) => `${k.row}:${k.col}`),
+    );
+    const unitAt = m.columns.findIndex(
+      (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+    );
+    const lost = t.rows.flatMap((row, r) =>
+      row.flatMap((text, j) => {
+        if (text.trim() === "" || j === phone) return [];
+        const used =
+          m.rows[r]!.fate === "create" && (j === unitAt || m.cells[r]![j]!.value !== null);
+        return used || keptNoErrors.has(`${r}:${j}`) ? [] : [`${r + 1}:${t.headers[j]}`];
+      }),
+    );
+    expect(lost.length, "cells neither a value nor kept on the server").toBeGreaterThan(0);
+  });
 });

@@ -1,0 +1,13 @@
+# Row IA-2: the companies the signed-in person belongs to, one settings row each; the company worked in wears «Đang
+# làm», every other has «Đổi sang», through the one door that changes the company. Its head reads «Cài đặt › Các sàn
+# của tôi» (design/ia.md rule T-3).
+id: my-companies
+route: /settings/companies
+title: Settings
+family: settings-page
+audience: staff
+status: built
+vao: null
+nut: []
+nut_chung: [Đổi sang]
+hien: []

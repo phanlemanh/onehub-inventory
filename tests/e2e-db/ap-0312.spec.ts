@@ -246,13 +246,14 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
 
 /**
  * Hand-written from Gate 1 Hỏi-1 and the permission table (ontology/actions.yaml): every role opens Hôm nay, Bảng hàng
- * and Đã gửi, then the account. The company's admin screens and the import screen stay in the sheet.
+ * and Đã gửi, then the account. The company's admin screens and the import screen stay in the sheet. Row 16 d-74/d-75:
+ * Đã gửi needs listShareLinks, which the company admin does not hold.
  */
 const BAR_OF: Record<Role, string[]> = {
   ListAgent: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
   BuyerAgent: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
   TeamLead: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
-  CompanyAdmin: ["Hôm nay", "Bảng hàng", "Đã gửi", LOGIN_COPY.account],
+  CompanyAdmin: ["Hôm nay", "Bảng hàng", LOGIN_COPY.account],
 };
 
 test("thanh duoi theo vai: each role's bottom bar, out of the record's way, never over the last card", async ({
@@ -525,8 +526,9 @@ async function readToolbar(page: Page) {
  * gives its place to the two saves of row 2c (record ap-quyet-dinh-thiet-ke-0312, ledger line on E20).
  */
 const TOOLBAR = {
-  unchanged: ["Lọc", "Nhóm theo Toà", "Thêm góc nhìn"],
-  changed: ["Lọc", "Nhóm theo Toà", "Lưu thay đổi", "Lưu thành mới"],
+  // Row IA-3 (G-0812-28): the views button stands before the saves, its icon alone, named «Góc nhìn».
+  unchanged: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Thêm góc nhìn"],
+  changed: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Lưu thay đổi", "Lưu thành mới"],
 };
 
 test("hang cong cu dien thoai: the phone toolbar's buttons are one family", async ({ browser }) => {

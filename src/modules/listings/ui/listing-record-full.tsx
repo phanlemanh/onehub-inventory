@@ -30,6 +30,7 @@ import type {
 } from "@/generated/ontology";
 
 import { detailsLocked } from "../edit-rules";
+import type { Keeper } from "../inventory-data";
 import { completeness, unitKind, type CompletenessPart } from "../record";
 import { OPEN_STATUSES } from "../sample";
 import {
@@ -40,15 +41,23 @@ import {
   type UnitAttributeValues,
 } from "../unit-attributes";
 
-import { useListingDetails, useListingPrice } from "./listing-details-edit";
+import { useListingDetails, useListingPrice, useListingStatus } from "./listing-details-edit";
+
 import type { ListingView } from "./listing-record";
 import { useRecordEdit, type EditKey } from "./listing-record-edit";
 import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./record-copy";
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
-import { RECORD_BUTTON_SLOTS, RECORD_PARTS, RECORD_QUICK_EDIT } from "./record-parts/order";
+import {
+  RECORD_BUTTON_SLOTS,
+  RECORD_MORE_IN_VIEW,
+  RECORD_PARTS,
+  RECORD_QUICK_EDIT,
+  RECORD_READY_LABEL,
+} from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
+import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
 import { useAttributeRevert, useOwnAttributes } from "./unit-attributes-edit";
 
@@ -68,6 +77,8 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
+  /** The version a save is checked against (row 14, «Ghi cuộc gọi»); internal screens only, never the customer page. */
+  version?: number | undefined;
 }
 
 /** What the record reads of one grid row: the unit from the shared catalog and its listings, newest first. */
@@ -173,6 +184,19 @@ function SlotPart({
   return <Part {...props} />;
 }
 
+type QuickEdit = ReturnType<typeof RECORD_QUICK_EDIT.use>;
+
+/** Row 3d's quick edit of the summary's price and status: its hook runs here, as the frame returns early above it. */
+function QuickEditSummary({
+  props,
+  children,
+}: {
+  props: RecordPartProps;
+  children: (quick: QuickEdit) => ReactNode;
+}) {
+  return children(RECORD_QUICK_EDIT.use(props));
+}
+
 /**
  * The photos at the top: edge to edge on a phone, inside the body's padding from 768 px. The frame draws that edge only
  * around what the slot gives, so an empty slot leaves nothing in the page (AC-3). Slot parts are plain function
@@ -264,15 +288,26 @@ export function ListingRecordFull({
   data,
   labels,
   report,
+  keeper,
+  words: slotWords,
 }: {
   view: ListingView;
   data: ListingRecordData;
   labels: RecordLabels;
+  /** The slots' words (record-parts/types.ts, RecordWords); absent on a sample screen. */
+  words?: RecordWords;
   /** ReportUnitError on the unit's properties (row 3e); absent without the button words. */
   report?: ReactNode;
+  /**
+   * Who keeps the listing, as the viewer sees it (the server's keepers): null when no one keeps it; row 15 reads it as the
+   * own scope of the photo and ready buttons. Absent on a sample screen.
+   */
+  keeper?: Keeper | null;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
+  // The head's «…» acts on the listing in view (row 12): it reads the pick, forgotten when the record closes.
+  useLayoutEffect(() => () => RECORD_MORE_IN_VIEW.forget(view.id), [view.id]);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
@@ -285,12 +320,14 @@ export function ListingRecordFull({
   });
   // The asking price as the record's one «Lưu» last saved it (VP10-4), else as the page read it.
   const listPrice = useListingPrice(read?.id ?? "", read?.listPrice);
+  // The status as the record's move-to-Active button last saved it (row 15), else as the page read it.
+  const savedStatus = useListingStatus(read?.id ?? "", read?.standardStatus ?? "Active");
   // The unit attributes as the grid last saved them (row 3h), over the catalog's.
   const own = useOwnAttributes(read?.id ?? "", read?.own);
   const words = labels.attributes;
   const revert = useAttributeRevert(read?.id ?? "", data.unit.unitNumber, own, words!);
   const isNewest = (read?.id ?? newestId) === newestId;
-  const status = read?.standardStatus ?? "Active";
+  const status = savedStatus;
   // Only the open, newest listing is edited (row 3g's lock); a sold or withdrawn one says why in the button's place.
   const editable = isNewest && !detailsLocked(status);
   const lockedWhy =
@@ -320,6 +357,7 @@ export function ListingRecordFull({
   const pick = (id: string) =>
     edit.leave(() => {
       setPickedId(id);
+      RECORD_MORE_IN_VIEW.pick(view.id, id);
       const body = top.current?.closest<HTMLElement>('[data-slot="record-panel-body"]');
       if (body) body.scrollTop = 0;
     });
@@ -328,6 +366,7 @@ export function ListingRecordFull({
   const picked: RecordListing = {
     ...read,
     ...parts,
+    standardStatus: savedStatus,
     listPrice,
     ...(confirmedDays === undefined ? {} : { confirmedDays }),
   };
@@ -399,13 +438,28 @@ export function ListingRecordFull({
   };
   const days = picked.confirmedDays;
   // What every slot of the template receives (design/patterns/ho-so-can.md); the slots render nothing until filled.
-  const partProps: RecordPartProps = { view, data, listing: picked, isNewest, open };
+  const partProps: RecordPartProps = {
+    view,
+    data,
+    listing: picked,
+    isNewest,
+    open,
+    ...(keeper !== undefined ? { keeper } : {}),
+    ...(slotWords !== undefined ? { words: slotWords } : {}),
+  };
   const frame: Record<string, ReactNode> = {};
-  frame["record-summary"] = (
+  // Row 3d wraps the status and the price in its quick edit on a phone, and adds its sheet (QuickEditSummary).
+  const summary = (quick: QuickEdit) => (
     <div data-slot="record-summary" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
         <span data-slot="record-status">
-          <TypedCell kind="status" value={picked.standardStatus} transaction={picked.transaction} />
+          {quick.status(
+            <TypedCell
+              kind="status"
+              value={picked.standardStatus}
+              transaction={picked.transaction}
+            />,
+          )}
         </span>
         {edit.editing ? null : (
           <span
@@ -415,11 +469,13 @@ export function ListingRecordFull({
             aria-label={labels.listPrice}
             className="shrink-0 text-lg font-semibold tabular-nums outline-none"
           >
-            <TypedCell
-              kind="money"
-              value={picked.listPrice ?? null}
-              transaction={picked.transaction}
-            />
+            {quick.price(
+              <TypedCell
+                kind="money"
+                value={picked.listPrice ?? null}
+                transaction={picked.transaction}
+              />,
+            )}
           </span>
         )}
       </div>
@@ -431,32 +487,22 @@ export function ListingRecordFull({
         </p>
       ) : null}
       <SlotPart slot={RECORD_QUICK_EDIT.slot} Own={RECORD_QUICK_EDIT.Component} props={partProps} />
+      {quick.layer}
     </div>
   );
-  // Freshness and completeness, with row 15's ready-to-list button at the part's head.
+  frame["record-summary"] = <QuickEditSummary props={partProps}>{summary}</QuickEditSummary>;
+  // Freshness and completeness, with row 15's ready-to-list line at the part's end.
   frame["listing-confirmation"] = (
     <>
-      {/* Part 4 has no title: its head is this first line, and row 15's one button sits at its end (template,
-          «Đầu phần 4»). Empty, the head adds nothing. */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
-            {confirmationSentence(days)}
+      <div className="flex flex-col gap-0.5">
+        <p data-slot="listing-confirmation" className="text-xs text-muted-foreground">
+          {confirmationSentence(days)}
+        </p>
+        {days !== null && days > STALE_CONFIRMATION_DAYS ? (
+          <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
+            {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
           </p>
-          {days !== null && days > STALE_CONFIRMATION_DAYS ? (
-            <p data-slot="confirmation-stale" className="text-xs text-warning-foreground">
-              {RECORD_COPY.staleConfirmation(STALE_CONFIRMATION_DAYS)}
-            </p>
-          ) : null}
-        </div>
-        <RecordSlotHead>
-          <RecordSlotAction
-            slot={RECORD_BUTTON_SLOTS.ready.slot}
-            use={RECORD_BUTTON_SLOTS.ready.use}
-            standIn="ready"
-            props={partProps}
-          />
-        </RecordSlotHead>
+        ) : null}
       </div>
       {isNewest ? null : (
         <div
@@ -517,6 +563,25 @@ export function ListingRecordFull({
           </p>
         </div>
       )}
+      {/* Row 15 (Hỏi-9, figure 7 B): at the part's end, the ready-to-list label of a listing not yet on sale, and beside
+          it the move-to-Active button (template, «Đầu phần 4» slot). Without the label the line adds nothing. */}
+      <div
+        data-slot="record-ready-line"
+        className="hidden flex-wrap items-center justify-between gap-2 has-[[data-slot=record-ready-label]]:flex"
+      >
+        <SlotPart
+          slot={RECORD_READY_LABEL.slot}
+          Own={RECORD_READY_LABEL.Component}
+          props={partProps}
+        />
+        <RecordSlotHead>
+          <RecordSlotAction
+            slot={RECORD_BUTTON_SLOTS.ready.slot}
+            use={RECORD_BUTTON_SLOTS.ready.use}
+            props={partProps}
+          />
+        </RecordSlotHead>
+      </div>
     </>
   );
   /** A line the edit state keeps as read text (T4): the building, the project, the kind of unit. */

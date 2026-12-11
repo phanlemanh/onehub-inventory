@@ -5,9 +5,12 @@ family: grid
 audience: staff
 status: built
 vao: null
+# Row 19b: part 3 of the unit record (slot record-net) shows the line «Về tay … · theo mức từ <ngày>: …», with «mức cũ»
+# when the schedule it used is no longer in force; composed by the page from the company's fee schedule versions.
 nut:
   - saveView
   - editView
+  - removeView
   - createListing
   - updateListing
   - activateListing
@@ -18,9 +21,16 @@ nut:
   - readCatalog
   - viewListings
   - importListings
+  - continueImport
+  - undoImport
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
+  - viewInternalPhotos
+  - createShareLink
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
-hien: [Listing, Unit, ListingOwner, SavedView, ImportRun]
+hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
 # The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of
@@ -38,11 +48,29 @@ states:
   - ho-so-khong-quyen
   - ho-so-khoa
   - ho-so-hai-nut-dien-thoai
+  - sua-nhanh-gia
+  - sua-nhanh-trang-thai
+  - sua-nhanh-loi
   - ho-so-ban-nhap
   - ho-so-bo-ban-nhap
   - ho-so-dang-sua
   - ho-so-sua-loi
   - ho-so-bo-thay-doi
+  - dang-loc
+  - loc-khong-ap-duoc
+  # The add row at the bottom of the grid and the paste-to-add preview (row 12b, the state table of
+  # docs/superpowers/specs/2026-12-08-them-can-tren-luoi-design.md).
+  - dong-trong
+  - dang-go
+  - nhieu-toa
+  - vua-them
+  - khong-co
+  - da-co-tin
+  - xem-truoc-dan
+  - da-ap
+  - tran-day
+  - loi
+  - dien-thoai
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

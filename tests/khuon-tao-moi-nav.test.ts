@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NAV, entryRefused } from "../src/app/(app)/nav";
+import { SETTINGS_ROUTE } from "../src/app/(app)/settings/routes";
 import { openLinkIndex } from "../src/components/templates/app-shell/second-column";
 import {
   currentEntry,
@@ -19,7 +20,6 @@ import {
 } from "../src/components/templates/nav-items";
 import type { Role } from "../src/generated/ontology";
 import { label } from "../src/modules/company-config";
-import { LAYER_ROUTE } from "../src/modules/company-config/ui";
 import { actionVisibility, allowedScope } from "../src/modules/identity";
 import { pageHeadAction, type PageHeadAction } from "../src/modules/listings";
 
@@ -33,10 +33,16 @@ const IMPORTERS: readonly Role[] = ["ListAgent", "TeamLead"];
 const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean) =>
   actionVisibility(roles, action as never, mine) === "show";
 
-/** The titles of the company layer's second column for one role, as the column draws them. */
+/**
+ * The titles of the company's group of the settings entry's second column for one role, as the column draws them.
+ * Row IA-1 moved the company layer's places into that group, the last one of the column.
+ */
 function layerTitles(nav: readonly NavItem[], role: Role): string[] {
-  const layer = currentEntry(nav, [role], LAYER_ROUTE, permittedFor([role]));
-  return (layer?.sections ?? []).flatMap((s) => flattenLinks(s.items)).map((l) => l.title);
+  const layer = currentEntry(nav, [role], SETTINGS_ROUTE, permittedFor([role]));
+  return (layer?.sections ?? [])
+    .slice(-1)
+    .flatMap((s) => flattenLinks(s.items))
+    .map((l) => l.title);
 }
 
 /** What breaks AC-2 for one role in an entry list, in words. */
@@ -56,7 +62,7 @@ function importNavProblems(nav: readonly NavItem[], role: Role): string[] {
   if (refused === importer) out.push(`${IMPORT_HREF} ${refused ? "refuses" : "lets in"} ${role}`);
   if (importer) {
     const open = currentEntry(nav, [role], IMPORT_HREF, permitted);
-    if (open?.href !== LAYER_ROUTE)
+    if (open?.href !== SETTINGS_ROUTE)
       out.push(`${IMPORT_HREF} lights ${open?.href ?? "no rail entry"} for ${role}`);
     const links = (open?.sections ?? []).flatMap((s) => flattenLinks(s.items));
     if (links[openLinkIndex(links, IMPORT_HREF, "")]?.title !== IMPORT)
@@ -79,7 +85,7 @@ function headProblems(choose: (filled: boolean) => PageHeadAction | null, role: 
 /** The entry list with the company layer's places changed by `change`. */
 function layerChanged(change: (links: readonly NavLink[]) => NavLink[]): NavItem[] {
   return NAV.map((item) =>
-    item.href === LAYER_ROUTE
+    item.href === SETTINGS_ROUTE
       ? { ...item, sections: (item.sections ?? []).map((s) => ({ ...s, items: change(s.items) })) }
       : item,
   );
@@ -101,7 +107,15 @@ describe("khong-con-o-dai, cot-hai-tuy-chinh, luat-vao-man (AC-2)", () => {
     const tail = [TEMPLATES, label("FeeSchedule")];
     expect(layerTitles(NAV, "ListAgent")).toEqual([...head, IMPORT, ...tail]);
     expect(layerTitles(NAV, "TeamLead")).toEqual([...head, IMPORT, ...tail]);
-    expect(layerTitles(NAV, "CompanyAdmin")).toEqual([...head, ...tail]);
+    // Row IA-1: the company's group opens with the members, shown to the company admin alone; row 19a puts the
+    // permission table and the admin log right after it, for the company admin alone too.
+    expect(layerTitles(NAV, "CompanyAdmin")).toEqual([
+      label("Member"),
+      label("PermissionTable"),
+      label("AdminLog"),
+      ...head,
+      ...tail,
+    ]);
     expect(layerTitles(NAV, "BuyerAgent")).toEqual([...head, ...tail]);
     expect(ROLES.map((r) => entryRefused(NAV, IMPORT_HREF, [r]))).toEqual([
       false,
@@ -125,7 +139,8 @@ describe("khong-con-o-dai, cot-hai-tuy-chinh, luat-vao-man (AC-2)", () => {
 
     it("«Nạp tệp» after «Mẫu nhập»", () => {
       const after = layerChanged((links) => {
-        const link = links.find((l) => l.href === IMPORT_HREF)!;
+        const link = links.find((l) => l.href === IMPORT_HREF);
+        if (!link) return [...links]; // the person's group holds no import link
         const rest = links.filter((l) => l !== link);
         const t = rest.findIndex((l) => l.title === TEMPLATES);
         return [...rest.slice(0, t + 1), link, ...rest.slice(t + 1)];

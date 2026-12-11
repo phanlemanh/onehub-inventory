@@ -1,0 +1,1 @@
+release-please quét 200 commit gần nhất thay vì 5000: kho chưa có bản phát hành nên mỗi lần đẩy lên main nó đi hết lịch sử, tốn hơn 4000 lượt gọi API trên hạn mức 5000 mỗi giờ của tài khoản, và luồng Release đỏ 35 / 54 lượt từ 06/12; ghi chú của bản phát hành đầu chỉ còn 200 commit gần nhất cho tới khi nâng độ sâu cho lượt ra bản đầu — PR #279

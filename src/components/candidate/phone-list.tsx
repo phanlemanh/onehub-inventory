@@ -5,7 +5,7 @@
 // buttons — filter (with the number of active filters), group, and «…» for the region's own action (save view). The
 // filter sheet opens from the bottom with «Sắp theo» first, then every column's filter box; active filters show as
 // chips. Filters, sort, grouping, the record and the states stay the region's: this is the same table, drawn as cards.
-import { ListTreeIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { ListTreeIcon, SlidersHorizontalIcon } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -44,6 +45,51 @@ export interface RegionPhoneList<Row> {
   card: (row: Row) => ReactNode;
   /** The row's short name (the unit's label and code): it names the row's «…». */
   label: (row: Row) => string;
+  /**
+   * Row 16 (gui-link), off when absent: ticking rows on a phone. The card's tile (photo or building) becomes a tick box
+   * at its top left, outside the card's link, so the rest of the card still opens the record; the card itself is drawn
+   * without its tile.
+   */
+  select?: RegionPhoneSelect<Row>;
+}
+
+/** Ticking rows on a phone card (row 16): what each card's tick box shows and does. */
+export interface RegionPhoneSelect<Row> {
+  ticked: (row: Row) => boolean;
+  toggle: (row: Row) => void;
+  /** The tick box's name, «Chọn căn <mã>». */
+  label: (row: Row) => string;
+  /** What the box shows: the card's tile (the unit's photo or its building). */
+  tile: (row: Row) => ReactNode;
+}
+
+/**
+ * The tick box of a phone card (row 16, lối P2): the store's Checkbox at the top left of the card's 64 px tile, beside
+ * the card's link, never inside it. A tap anywhere on the tile is handed to the box, as TouchTarget hands its edge on,
+ * so the whole tile is the target (64 × 64 px) and the rest of the card still opens the record.
+ */
+function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Row> }) {
+  const forward = (event: MouseEvent<HTMLSpanElement>) => {
+    if ((event.target as Element).closest('[data-slot="checkbox"]')) return;
+    event.currentTarget.querySelector<HTMLElement>('[data-slot="checkbox"]')?.click();
+  };
+  return (
+    // The wrapper is not a control of its own: the box inside keeps the focus, the name and the keys.
+    <span
+      data-slot="phone-card-select"
+      className="relative ml-4 size-16 shrink-0"
+      onClick={forward}
+    >
+      {select.tile(row)}
+      <span className="absolute top-1 left-1 flex rounded-sm bg-background">
+        <Checkbox
+          checked={select.ticked(row)}
+          onCheckedChange={() => select.toggle(row)}
+          aria-label={select.label(row)}
+        />
+      </span>
+    </span>
+  );
 }
 
 /** The phone list's sort: one column, up or down; it is the region's own sort. */
@@ -153,14 +199,14 @@ export function PhoneList<Row extends PhoneRow>({
   columns,
   column,
   options,
-  activeFields,
+  strip,
+  filterCount,
   count,
   group,
   more,
   rowAction,
   sort,
   onOpen,
-  onClear,
   noMatch,
 }: {
   list: RegionPhoneList<Row>;
@@ -168,8 +214,13 @@ export function PhoneList<Row extends PhoneRow>({
   columns: readonly TypedColumn[];
   column: ColumnOf<Row>;
   options: ReadonlyMap<string, readonly FilterOption[]>;
-  /** Columns with a filter on. */
-  activeFields: readonly string[];
+  /**
+   * The region's «Đang lọc» strip (row VP11-3): the same chips, in the same words, as on a computer; null when no
+   * filter is on.
+   */
+  strip: ReactNode;
+  /** How many columns are filtered: «Lọc» counts them. */
+  filterCount: number;
   /** «60 dòng» or «24 / 60 dòng». */
   count: string;
   group?: { label: string; on: boolean; toggle: () => void };
@@ -182,15 +233,13 @@ export function PhoneList<Row extends PhoneRow>({
   rowAction?: (row: Row) => ReactNode;
   sort?: PhoneSort;
   onOpen?: (id: string) => void;
-  onClear: () => void;
   noMatch: ReactNode;
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
   // The card carries the same address as the grid's unit code (VP11-2, AC-2): the page with the record open.
   const recordHref = useRecordHref();
-  const active = columns.filter((c) => activeFields.includes(c.field));
   const filterName =
-    active.length > 0 ? GRID_COPY.sheet.filterOn(active.length) : GRID_COPY.sheet.filter;
+    filterCount > 0 ? GRID_COPY.sheet.filterOn(filterCount) : GRID_COPY.sheet.filter;
   const open = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     // A plain click opens the record in place (the record keeps its own address); a modified click opens a new tab.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -199,13 +248,14 @@ export function PhoneList<Row extends PhoneRow>({
   };
   const item = (row: Row) => (
     <li key={row.id} className="flex items-center">
+      {list.select ? <CardTick row={row} select={list.select} /> : null}
       <a
         href={recordHref(row.id)}
         data-slot="phone-card"
         data-row-id={row.id}
         data-record-open={row.id}
         onClick={open(row.id)}
-        className="flex min-w-0 flex-1 px-4 py-2.5 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className={`flex min-w-0 flex-1 py-2.5 pr-4 ${list.select ? "pl-3" : "pl-4"} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
       >
         {list.card(row)}
       </a>
@@ -230,7 +280,7 @@ export function PhoneList<Row extends PhoneRow>({
           {/* «Lọc» says its name and how many columns are filtered (L5; row 2b's «Lọc (kèm số ô đang lọc)»). */}
           <IconButton
             label={filterName}
-            pressed={active.length > 0}
+            pressed={filterCount > 0}
             slot="phone-filter-button"
             onClick={() => setSheet("filters")}
             words
@@ -255,26 +305,9 @@ export function PhoneList<Row extends PhoneRow>({
           ) : null}
         </div>
       </div>
-      {active.length > 0 ? (
-        <div
-          data-slot="phone-filter-chips"
-          className="flex flex-wrap items-center gap-2 border-b px-4 py-2"
-        >
-          {active.map((c) => (
-            <Button
-              key={c.field}
-              variant="secondary"
-              size="sm"
-              aria-label={GRID_COPY.phone.removeFilter(c.header)}
-              onClick={() => column(c.field)?.setFilterValue(undefined)}
-            >
-              {c.header}
-              <XIcon aria-hidden="true" />
-            </Button>
-          ))}
-          <Button variant="ghost" size="sm" data-slot="clear-filters" onClick={onClear}>
-            {GRID_COPY.sheet.clearFilters}
-          </Button>
+      {strip ? (
+        <div data-slot="phone-filter-chips" className="border-b px-4 py-2">
+          {strip}
         </div>
       ) : null}
       {data.length === 0 ? (

@@ -5,6 +5,10 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
+import { createdEvent, type CreatedSource } from "./events";
+import { recordListingEvents } from "./record-events";
+import { REUSABLE_STATUSES } from "./reuse";
+import { listingUnitCodes } from "./unit-codes";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
 /** A query client of the caller's transaction (the identity module's DbClient). */
@@ -15,7 +19,7 @@ export interface Queryable {
 export interface NewListing {
   id: string;
   /** A catalog unit (upi) or a pending unit of the company. */
-  unit: { upi: string } | { pendingUnitId: string };
+  unit: ListingUnitRef;
   listAgentUserId: string;
   listAgentFullName: string;
   standardStatus: ListingStandardStatus;
@@ -29,6 +33,11 @@ export interface NewListing {
   customFields: Record<string, unknown>;
   /** The owner confirmation date the file gave (YYYY-MM-DD), else null: an import is not a fresh confirmation. */
   lastConfirmedAt: string | null;
+  /**
+   * Row 12b (AC-10): the request carried a price, even an empty one. createListingFrom takes the earlier listing's price
+   * only when no price was given; absent, as for the listings of an import, none was.
+   */
+  priceGiven?: boolean;
   /**
    * Row 3h: what the file said of the unit's five attributes, read; each becomes an own value from a file (source
    * «File»). A value outside the attribute's rule is left out, never written: the import keeps its cell as written.
@@ -64,11 +73,14 @@ const FILL_FILE_VALUES = `
                                          else property_sub_type_source end
    where id = $1`;
 
-/** Add listings of one import, each with its one unit link, in the caller's transaction. */
+/**
+ * Add listings, each with its one unit link, in the caller's transaction: those of one import, or one listing a person
+ * added by hand (row 12), which no import carries (`importRunId` null).
+ */
 export async function createListings(
   c: Queryable,
   companyId: string,
-  importRunId: string,
+  importRunId: string | null,
   items: readonly NewListing[],
 ): Promise<{ created: string[] }> {
   const created: string[] = [];
@@ -104,17 +116,12 @@ export async function createListings(
         ...fileParams(l.fileValues),
       ],
     );
-    const open = OPEN.includes(l.standardStatus);
-    if ("upi" in l.unit)
-      await c.query(
-        `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)`,
-        [l.id, companyId, l.unit.upi, open],
-      );
-    else
-      await c.query(
-        `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)`,
-        [l.id, companyId, l.unit.pendingUnitId, open],
-      );
+    await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
+    // Row 3c: each new listing's history starts with its one «Tạo lần chào», in the same transaction.
+    // A listing added by hand (row 12) carries no import run, so its source is «Typed».
+    const source: CreatedSource =
+      importRunId === null ? { kind: "Typed" } : { kind: "File", importRunId };
+    await recordListingEvents(c, l.id, [createdEvent(source)]);
     created.push(l.id);
   }
   return { created };
@@ -173,19 +180,67 @@ export async function removeImportListings(
   );
   const removed = (del.rows as { id: string }[]).map((r) => r.id);
   const kept = all.filter((r) => !removed.includes(r.id)).map((r) => r.id);
-  // The code a person knows each kept listing by: the catalog unit's building and number, or the pending unit's code
-  // as the file wrote it.
-  const codes = await c.query(
-    `select coalesce(cu.building_name || ' ' || cu.unit_number, cpu.raw_code, '') as code
-       from listings l
-       left join listing_units lu on lu.listing_id = l.id
-       left join catalog_units cu on cu.upi = lu.upi
-       left join listing_pending_units lp on lp.listing_id = l.id
-       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
-      where l.id = any($1::uuid[])
-      order by l.original_entry_timestamp, l.id`,
-    [kept],
-  );
-  const keptCodes = (codes.rows as { code: string }[]).map((r) => r.code);
+  // The code a person knows each kept listing by (unit-codes.ts).
+  const keptCodes = (await listingUnitCodes(c, kept)).map((r) => r.code);
   return { removed, kept, keptCodes };
+}
+
+/** A unit a listing goes on: a catalog unit (upi) or a pending unit of the company. */
+export type ListingUnitRef = { upi: string } | { pendingUnitId: string };
+
+/**
+ * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is given, the
+ * four details of row 3g, its custom values and its own unit values of row 3h with their sources. Written in one
+ * insert from the earlier row, so a list agent who may not change listings still adds it; the earlier listing is
+ * read, never changed. Nothing of its status, fees, keeper, confirmation or import comes along.
+ */
+export async function createListingFrom(
+  c: Queryable,
+  companyId: string,
+  l: NewListing,
+  previousId: string,
+): Promise<void> {
+  const r = await c.query(
+    `insert into listings (id, company_id, standard_status, list_price, legal_status, furnished, financing,
+       occupant_type, custom_fields, list_agent_user_id, list_agent_full_name, living_area, living_area_source,
+       floor, floor_source, bedrooms_total, bedrooms_total_source, direction_faces, direction_faces_source,
+       property_sub_type, property_sub_type_source)
+     select $1, $2, $3, coalesce($4, case when $9::boolean then null else o.list_price end), o.legal_status,
+            o.furnished, o.financing, o.occupant_type, o.custom_fields, $5, $6, o.living_area, o.living_area_source,
+            o.floor, o.floor_source, o.bedrooms_total, o.bedrooms_total_source, o.direction_faces,
+            o.direction_faces_source, o.property_sub_type, o.property_sub_type_source
+       from listings o where o.id = $7 and o.standard_status = any($8::text[])`,
+    [
+      l.id,
+      companyId,
+      l.standardStatus,
+      l.listPrice,
+      l.listAgentUserId,
+      l.listAgentFullName,
+      previousId,
+      [...REUSABLE_STATUSES],
+      l.priceGiven === true,
+    ],
+  );
+  if (r.rowCount !== 1) throw new Error(`createListingFrom: no closed listing ${previousId}`);
+  await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
+}
+
+async function linkUnit(
+  c: Queryable,
+  companyId: string,
+  listingId: string,
+  unit: ListingUnitRef,
+  open: boolean,
+): Promise<void> {
+  if ("upi" in unit)
+    await c.query(
+      `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)`,
+      [listingId, companyId, unit.upi, open],
+    );
+  else
+    await c.query(
+      `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)`,
+      [listingId, companyId, unit.pendingUnitId, open],
+    );
 }

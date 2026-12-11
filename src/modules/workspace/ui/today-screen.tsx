@@ -1,0 +1,374 @@
+"use client";
+
+// The Today screen (row 14, hom-nay), the reference screen of the «Trang chủ» page family (design/patterns/trang-chu.md):
+// the fresh-stock line above the «Gọi chỉnh giá» frame, one row per unit to call, and the call result panel of the
+// listings module. Saving a result works the list out again with the list's own rule, so the line and the frame's count
+// move together (AC-12).
+import { PhoneOutgoingIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
+import {
+  FramedList,
+  ListFace,
+  type FramedListEmpty,
+  type FramedListRow,
+} from "@/components/candidate/framed-list";
+import { Badge } from "@/components/reui/badge";
+import { PageHeader } from "@/components/templates/page-header";
+import { PageState } from "@/components/templates/page-state";
+import { Button } from "@/components/ui/button";
+import type { ConceptCode } from "@/generated/labels";
+import type { Listing } from "@/generated/ontology";
+import { formatMoney } from "@/lib/format";
+import { label } from "@/modules/company-config";
+import { useOwnerDoor } from "@/modules/contacts/ui";
+import { PermittedAction } from "@/modules/identity/ui";
+import { vnDay, type ListingSaveDoor, type TodayData, type TodayItem } from "@/modules/listings";
+import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
+
+import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
+import { TODAY_COPY as C, resultLine, vnTime, type Word } from "./today-copy";
+import { dialInBrowser, startCall, useOnline } from "./today-phone";
+import { afterReveal, afterSave } from "./today-state";
+
+/** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
+export type TodayState =
+  | { kind: "ready"; data: TodayData }
+  | { kind: "not-list-agent" }
+  | { kind: "unreadable" }
+  | { kind: "loading" };
+
+/** Rows of the waiting frame (ST-today-loading): five, in the list's own place. */
+/** The type of the result line, shared with its invisible stand-in in the waiting frame. */
+const RESULT_TYPE = "text-sm font-medium text-foreground";
+const WAITING_ROWS = 5;
+
+/**
+ * The waiting frame: the list's frame with five grey rows, shown only after a second (design/states.md). Above it an
+ * invisible line of the result's own type keeps the frame where the list will stand, so nothing moves when it arrives.
+ */
+function Waiting({ title }: { title: string }) {
+  return (
+    <div className="onehub-reveal-after-1s flex flex-col gap-6" aria-hidden="true">
+      <p className={`invisible ${RESULT_TYPE}`}>&nbsp;</p>
+      <FramedList slot="today-waiting" title={title} rows={[]} waiting={WAITING_ROWS} />
+    </div>
+  );
+}
+
+export interface TodayScreenProps {
+  state: TodayState;
+  /** The company's own words for concepts (row 7e). */
+  overrides?: Partial<Record<ConceptCode, string>>;
+  /** Where the empty state's link to the inventory goes. */
+  inventoryHref?: string;
+  /** The save door of the call result panel; tests pass a fake one. */
+  door?: ListingSaveDoor;
+  /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
+  dial?: (href: string) => void;
+}
+
+/** «building · unit number» of a listing. */
+export function unitNameOf(l: Listing): string {
+  return [l.buildingName, l.unitNumber].filter(Boolean).join(" · ") || l.id;
+}
+
+function priceLine(l: Listing, w: Word): string {
+  const fee =
+    l.feeInclusion === "Included"
+      ? w("FeeIncluded")
+      : l.feeInclusion === "Excluded"
+        ? w("FeeExcluded")
+        : null;
+  return fee ? `${formatMoney(l.listPrice)} · ${fee}` : formatMoney(l.listPrice);
+}
+
+function reasonOf(item: TodayItem): string {
+  return item.reason === "never-confirmed" ? C.neverConfirmed : C.priceHeld(item.heldDays ?? 0);
+}
+
+/** What an empty frame says: what happened, then why with the one link out (design/language.md). */
+function emptyOf(title: string, why: string, href: string, w: Word): FramedListEmpty {
+  return {
+    title,
+    why: (
+      <>
+        {why} <Link href={href}>{C.openInventory(w)}</Link>
+      </>
+    ),
+  };
+}
+
+export function TodayScreen({
+  state,
+  overrides,
+  inventoryHref = "/inventory",
+  door,
+  dial = dialInBrowser,
+}: TodayScreenProps) {
+  const router = useRouter();
+  const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
+  const [queue, setQueue] = useState(state.kind === "ready" ? state.data.queue : null);
+  const [from, setFrom] = useState(state);
+  const [active, setActive] = useState<Listing | null>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const focusTo = useRef<string | null>(null);
+  // The phone (below 768, AC-7): «Gọi» reveals and dials; the call in progress is kept for the tab (call-session.ts).
+  const phone = usePhoneLayout();
+  const online = useOnline();
+  const owners = useOwnerDoor();
+  const [noPhone, setNoPhone] = useState<ReadonlySet<string>>(() => new Set());
+  const [calling, setCalling] = useState<string | null>(null);
+  const [callProblem, setCallProblem] = useState<string | null>(null);
+  const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
+  const asked = useRef(new Set<string>());
+  const revealed = useRef<{ id: string; at: string } | null>(null);
+
+  // A new read from the server (a refresh) replaces what the screen holds.
+  if (from !== state) {
+    setFrom(state);
+    setQueue(state.kind === "ready" ? state.data.queue : null);
+  }
+
+  // After the panel closes, the focus goes back to the row's button, or to the next row when the unit left the list.
+  useEffect(() => {
+    if (active !== null || focusTo.current === null) return;
+    buttons.current.get(focusTo.current)?.focus();
+    focusTo.current = null;
+  }, [active, queue]);
+
+  // A call kept by this tab opens its panel again after a reload, with the choice made so far (AC-7). Checked once,
+  // when the tab's storage can first be read; later the panel's own open and close decide.
+  const kept = useKeptCall();
+  const [restored, setRestored] = useState(false);
+  if (!restored && kept !== undefined && queue !== null) {
+    setRestored(true);
+    const item = kept ? queue.items.find((i) => i.listing.id === kept.listingId) : undefined;
+    if (item) {
+      setFirstChoice(kept?.choice ?? null);
+      setActive(item.listing);
+    }
+  }
+
+  // On a phone, whether each unit has an owner's number, so its card says so before the tap (ST-today-chua-co-so). The
+  // owners' list gives the last digits only: nothing is revealed and no number reaches the page.
+  useEffect(() => {
+    if (phone !== true || owners === null || queue === null) return;
+    for (const item of queue.items) {
+      const id = item.listing.id;
+      if (asked.current.has(id)) continue;
+      asked.current.add(id);
+      void owners.list(id).then((read) => {
+        if (read !== null && read !== "forbidden" && read.owners.length === 0)
+          setNoPhone((s) => new Set(s).add(id));
+      });
+    }
+  }, [phone, owners, queue]);
+
+  const header = <PageHeader title={w("Today")} />;
+
+  if (state.kind === "loading")
+    return (
+      <div className="flex flex-col gap-6" data-state="loading" aria-busy="true">
+        {header}
+        <Waiting title={C.list} />
+      </div>
+    );
+
+  if (state.kind === "unreadable")
+    return (
+      <div className="flex flex-col gap-6" data-state="error">
+        {header}
+        <PageState kind="error" onRetry={() => router.refresh()} />
+      </div>
+    );
+
+  if (state.kind === "not-list-agent" || queue === null)
+    return (
+      <div className="flex flex-col gap-6" data-state="not-list-agent">
+        {header}
+        <FramedList
+          slot="today-list"
+          title={C.list}
+          rows={[]}
+          empty={emptyOf(C.notListAgent(w), C.notListAgentWhy, inventoryHref, w)}
+        />
+      </div>
+    );
+
+  const line = resultLine(queue.held, queue.due, w);
+
+  function done(outcome: CallOutcome) {
+    if (outcome.kind !== "saved" || queue === null || active === null) return;
+    const next = afterSave(queue, outcome.listing, vnDay(new Date()));
+    const at = queue.items.findIndex((i) => i.listing.id === active.id);
+    const stays = next.items.some((i) => i.listing.id === active.id);
+    const target = stays ? active.id : next.items[Math.min(at, next.items.length - 1)]?.listing.id;
+    setQueue(next);
+    focusTo.current = target ?? null;
+  }
+
+  async function call(l: Listing) {
+    setCallProblem(null);
+    keepCall({ listingId: l.id, choice: null });
+    if (!noPhone.has(l.id)) {
+      setCalling(l.id);
+      const started = await startCall(l.id, {
+        door: owners,
+        online: () => navigator.onLine,
+        dial,
+        now: () => new Date(),
+      });
+      setCalling(null);
+      if (started.kind === "offline") return forgetCall();
+      if (started.kind === "no-phone") setNoPhone((s) => new Set(s).add(l.id));
+      if (started.kind === "failed") setCallProblem(C.revealFailed);
+      if (started.kind === "dialled") revealed.current = { id: l.id, at: started.at };
+    }
+    setFirstChoice(null);
+    setActive(l);
+  }
+
+  function closed(l: Listing) {
+    focusTo.current ??= l.id;
+    forgetCall();
+    // A number revealed from this card: the card takes its mark and moves down as the panel closes (AC-11).
+    const shown = revealed.current;
+    revealed.current = null;
+    if (shown !== null && shown.id === l.id)
+      setQueue((q) => (q === null ? q : afterReveal(q, shown.id, shown.at, vnDay(new Date()))));
+    setActive(null);
+  }
+
+  const phoneButton = (l: Listing, name: string) => {
+    const none = noPhone.has(l.id);
+    const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
+    // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
+    // screen (the rule «hai nut chinh» of tests/e2e/may-giu-nut.spec.ts; the family's slot one-button, trang-chu.md).
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={`${text} · ${name}`}
+        disabled={!online || calling !== null}
+        aria-busy={calling === l.id || undefined}
+        ref={(el) => {
+          if (el) buttons.current.set(l.id, el);
+          else buttons.current.delete(l.id);
+        }}
+        onClick={() => void call(l)}
+      >
+        {text}
+      </Button>
+    );
+  };
+
+  const wideButton = (l: Listing, name: string) => (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-label={`${C.record} · ${name}`}
+      ref={(el) => {
+        if (el) buttons.current.set(l.id, el);
+        else buttons.current.delete(l.id);
+      }}
+      onClick={() => {
+        setFirstChoice(null);
+        setActive(l);
+      }}
+    >
+      {C.record}
+    </Button>
+  );
+
+  const rows: FramedListRow[] = queue.items.map((item) => {
+    const l = item.listing;
+    const name = unitNameOf(l);
+    const mark = item.revealedAt ? (
+      <span
+        data-part="revealed"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+      >
+        <PhoneOutgoingIcon aria-hidden className="size-3.5" />
+        {C.revealed(vnTime(item.revealedAt))}
+      </span>
+    ) : undefined;
+    const face = (
+      <ListFace
+        name={name}
+        sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
+        avatar={false}
+      />
+    );
+    return {
+      id: l.id,
+      data: { "data-listing": l.id },
+      // AC-11: the list's secondary part shows only from 56rem, so on a phone the card carries the mark under its face.
+      main:
+        phone === true && mark ? (
+          <span className="flex min-w-0 flex-col gap-1">
+            {face}
+            {mark}
+          </span>
+        ) : (
+          face
+        ),
+      secondary: phone === true ? undefined : mark,
+      tags:
+        phone === true ? undefined : (
+          <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
+            {reasonOf(item)}
+          </Badge>
+        ),
+      control: (
+        <PermittedAction action="updateListing">
+          {phone === true ? phoneButton(l, name) : wideButton(l, name)}
+        </PermittedAction>
+      ),
+    };
+  });
+
+  return (
+    <div className="flex flex-col gap-6" data-state={queue.due > 0 ? "ready" : "empty"}>
+      {header}
+      {line ? (
+        <p data-slot="today-result" className={RESULT_TYPE}>
+          {line}
+        </p>
+      ) : null}
+      {callProblem ? (
+        <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
+          {callProblem}
+        </p>
+      ) : null}
+      <FramedList
+        slot="today-list"
+        title={C.list}
+        count={C.count(queue.due, w)}
+        rows={rows}
+        empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
+      />
+      {active ? (
+        <PermittedAction action="updateListing">
+          <CallResultPanel
+            listing={active}
+            unitName={unitNameOf(active)}
+            words={w}
+            open
+            door={door}
+            side={phone === true ? "bottom" : "right"}
+            initialChoice={firstChoice}
+            onChoice={(choice) => {
+              if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
+            }}
+            onClose={() => closed(active)}
+            onDone={done}
+          />
+        </PermittedAction>
+      ) : null}
+    </div>
+  );
+}

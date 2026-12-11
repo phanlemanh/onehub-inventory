@@ -53,6 +53,49 @@ const VP13_SUBMIT_NEW = '{ name: "Gửi lời mời", exact: true }';
 const VP13_EMPTY_OLD = `  await expect(dialog.getByText("Email chưa đúng khuôn, ví dụ ten@congty.vn.")).toBeVisible();`;
 const VP13_EMPTY_NEW = "  await expect(dialog.getByText(/^Chưa gõ email\\./)).toBeVisible();";
 
+/**
+ * Row IA-1 (supervisor rulings G-0712-8 and I-0712-7): the members screen moved under the settings entry. Its address
+ * swaps word for word (`/members` → `/settings/members`, also escaped in a sign-in address); the members entry is
+ * looked up after opening `/settings`, the one added line; and the nav lookup finds the address by its name. These,
+ * word for word, are the only other changes allowed. The forbidden screen's leak check keeps reading all of `main`,
+ * the settings column and the top bar included (S4-r2 of row IA-1: the column's group headings are fixed words).
+ */
+export function ia1Address(line: string): string {
+  return line
+    .replaceAll('"/members"', '"/settings/members"')
+    .replaceAll("%2Fmembers", "%2Fsettings%2Fmembers");
+}
+const IA1_OPEN_SETTINGS = '  await page.goto("/settings");';
+const IA1_TEXT_OLD = '  const text = await page.locator("main").innerText();';
+const IA1_NAV_OLD = `  const line = text.split("\\n").find((l) => l.includes('href: "/members"'));`;
+const IA1_NAV_NEW =
+  '  const line = text.split("\\n").find((l) => l.includes("href: MEMBERS_HREF"));';
+
+/**
+ * Row sua-sau-gop-19a (supervisor ruling G-1012-6): the database test of row 9 lists every grant the identity role
+ * holds, and route A, chosen by the owner at the scope gate of 10/12 (Hỏi-1, seal d-20261210T020121Z-15) as he signed
+ * it at row 19a's Hỏi-8 (d-20261209T081725Z-38), lets that role read and add rows to admin_events. These three added
+ * lines, word for word and each once, are the only change allowed; no line may go.
+ */
+export const ROW_19A_IDENTITY_GRANTS = [
+  "    // admin_events: read and add rows only, through the two log functions (row 19a Hỏi-8; sua-sau-gop-19a Hỏi-1).",
+  '      "admin_events:INSERT",',
+  '      "admin_events:SELECT",',
+];
+
+/** Lines of a unified diff of an unchanged-by-rule file that go beyond row 19a's three identity-grant lines. */
+export function beyondRow19a(diff: string): string[] {
+  const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
+  const left = [...ROW_19A_IDENTITY_GRANTS];
+  const bad: string[] = [];
+  for (const l of lines) {
+    const at = l.startsWith("+") ? left.indexOf(l.slice(1)) : -1;
+    if (at >= 0) left.splice(at, 1);
+    else bad.push(l.slice(1));
+  }
+  return bad;
+}
+
 /** Lines of a unified diff that change something beyond the row locator. */
 export function beyondLocator(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
@@ -61,6 +104,9 @@ export function beyondLocator(diff: string): string[] {
   // The shared door's import is allowed once, and only alongside the one line it serves.
   const importAt = added.indexOf(SHELL_WAIT_IMPORT);
   if (importAt >= 0 && removed.includes(SHELL_WAIT_OLD)) added.splice(importAt, 1);
+  // Row IA-1's one added line, wherever it stands.
+  for (let at = added.indexOf(IA1_OPEN_SETTINGS); at >= 0; at = added.indexOf(IA1_OPEN_SETTINGS))
+    added.splice(at, 1);
   const bad: string[] = [];
   removed.forEach((r, i) => {
     const a = added[i];
@@ -69,7 +115,9 @@ export function beyondLocator(diff: string): string[] {
       (r.replaceAll("li[data-member", "[data-member") === a ||
         (r === SHELL_WAIT_OLD && a === SHELL_WAIT_NEW) ||
         (r.includes(VP13_SUBMIT_OLD) && r.replace(VP13_SUBMIT_OLD, VP13_SUBMIT_NEW) === a) ||
-        (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW));
+        (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW) ||
+        (ia1Address(r) !== r && ia1Address(r) === a) ||
+        (r === IA1_NAV_OLD && a === IA1_NAV_NEW));
     if (!allowed) bad.push(r);
   });
   added.slice(removed.length).forEach((a) => bad.push(a));
@@ -88,8 +136,38 @@ describe("row 9 tests keep their words (row 9c)", () => {
     expect(() => assertLocatorOnly(git(["diff", "-U0", from!, "--", file]))).not.toThrow();
   });
 
-  it.skipIf(from === null).each(UNCHANGED)("%s is unchanged", (file) => {
-    expect(git(["diff", from!, "--", file])).toBe("");
+  it.skipIf(from === null).each(UNCHANGED)(
+    "%s changes only by row 19a's three identity-grant lines",
+    (file) => {
+      expect(beyondRow19a(git(["diff", "-U0", from!, "--", file]))).toEqual([]);
+    },
+  );
+
+  const row19a = ["--- a/x", "+++ b/x", ...ROW_19A_IDENTITY_GRANTS.map((l) => `+${l}`)];
+
+  it("row 19a's three identity-grant lines are allowed, word for word", () => {
+    expect(beyondRow19a(row19a.join("\n"))).toEqual([]);
+  });
+
+  it("pha thu: UPDATE or DELETE on admin_events is caught", () => {
+    for (const p of ["UPDATE", "DELETE"]) {
+      const diff = [...row19a, `+      "admin_events:${p}",`].join("\n");
+      expect(beyondRow19a(diff)).toEqual([`      "admin_events:${p}",`]);
+    }
+  });
+
+  it("pha thu: another table in the identity role's grants is caught", () => {
+    const diff = [...row19a, '+      "agreements:SELECT",'].join("\n");
+    expect(beyondRow19a(diff)).toEqual(['      "agreements:SELECT",']);
+  });
+
+  it("pha thu: a line taken away, or one of the three added twice, is caught", () => {
+    expect(beyondRow19a([...row19a, '-      "companies:SELECT",'].join("\n"))).toEqual([
+      '      "companies:SELECT",',
+    ]);
+    expect(beyondRow19a([...row19a, `+${ROW_19A_IDENTITY_GRANTS[1]}`].join("\n"))).toEqual([
+      ROW_19A_IDENTITY_GRANTS[1],
+    ]);
   });
 
   it("pha thu: a diff that also changes an expected sentence is caught", () => {
@@ -164,6 +242,51 @@ describe("row 9 tests keep their words (row 9c)", () => {
 
   it("pha thu: the import alone, without the line it serves, is caught", () => {
     const diff = ["--- a/x", "+++ b/x", `+${SHELL_WAIT_IMPORT}`].join("\n");
+    expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
+  });
+
+  it("row IA-1's address swaps, its one added line and its nav lookup swap are allowed, word for word", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `+${IA1_OPEN_SETTINGS}`,
+      '-  await page.goto("/members");',
+      "-  await expect(page).toHaveURL(/\\/login\\?next=%2Fmembers$/);",
+      `-${IA1_NAV_OLD}`,
+      '+  await page.goto("/settings/members");',
+      "+  await expect(page).toHaveURL(/\\/login\\?next=%2Fsettings%2Fmembers$/);",
+      `+${IA1_NAV_NEW}`,
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).not.toThrow();
+  });
+
+  it("pha thu: the members address swapped for another one is caught", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      '-  await page.goto("/members");',
+      '+  await page.goto("/settings/labels");',
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
+  });
+
+  it("pha thu: the leak check read from a narrower place than the screen is caught", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `-${IA1_TEXT_OLD}`,
+      '+  const text = await page.locator("h1").innerText();',
+    ].join("\n");
+    expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
+  });
+
+  it("pha thu: the leak check read from the content beside the settings column only is caught", () => {
+    const diff = [
+      "--- a/x",
+      "+++ b/x",
+      `-${IA1_TEXT_OLD}`,
+      `+  const text = await page.locator('[data-slot="app-shell-content"]').innerText();`,
+    ].join("\n");
     expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
   });
 });

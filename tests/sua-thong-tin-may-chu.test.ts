@@ -57,10 +57,18 @@ const CHECK: CustomCheck = (code, value) => {
 
 function handlers(opts: { door?: string; found?: ReturnType<typeof row> | null } = {}) {
   const writes: unknown[][] = [];
+  /** Row 3c: the events written after a saved change, apart from the listing's own write. */
+  const events: unknown[][] = [];
   const client: DbClient = {
     query: async (text, params) => {
+      if (/app\.member_roles\(\)/.test(text))
+        return { rows: [{ roles: ["ListAgent"] }], rowCount: 1 };
       if (/^\s*select/.test(text))
         return { rows: opts.found === null ? [] : [opts.found ?? row()], rowCount: 1 };
+      if (/insert into listing_events/.test(text)) {
+        events.push(params ?? []);
+        return { rows: [], rowCount: 1 };
+      }
       writes.push(params ?? []);
       return { rows: [], rowCount: 1 };
     },
@@ -88,7 +96,7 @@ function handlers(opts: { door?: string; found?: ReturnType<typeof row> | null }
       ID,
       { customCheck: async () => CHECK },
     );
-  return { patch, writes };
+  return { patch, writes, events };
 }
 
 /** The written row's columns, by the order of the update in listings-http.ts. */
@@ -281,6 +289,7 @@ describe("sua-thong-tin-can · bốn vai", () => {
       const res = await t.patch({ field: "details", legalStatus: "Sổ hồng" });
       expect(res.status, `vai-4-o: ${role}`).toBe(status);
       expect(t.writes.length, `vai-4-o: ${role} ghi`).toBe(status === 200 ? 1 : 0);
+      expect(t.events.length, `vai-4-o: ${role} ghi việc`).toBe(status === 200 ? 1 : 0);
       cells += 1;
     }
     expect(cells).toBe(4);

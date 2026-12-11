@@ -95,14 +95,13 @@
       ]
     },
     {
-      "ten": "Gửi link cho khách: Đầu khách gửi căn và theo được link đã gửi",
+      "ten": "Gửi căn cho khách: Đầu khách chép hoặc gửi phần công khai của căn cho khách",
       "ngay": "2026-12-18",
       "loai": "phat-hanh",
       "hang": [
         "6",
         "16",
-        "17",
-        "18"
+        "16a"
       ]
     },
     {
@@ -1873,7 +1872,7 @@
       "cau_giao": "Đầu chủ bấm «Ghi cuộc gọi» ở đáy hồ sơ căn và, trong lúc gọi chủ nhà, tính giá chủ báo ra về tay theo thuế phí của sàn, ghi kết quả cuộc gọi, các phần còn thiếu và ghi chú bằng phím, rồi lưu một lần vào lịch sử của căn",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lấy từ Quỹ hàng: màn gọi điều chỉnh giá hàng 29 (PR #92, dd8e4545, ký 03/11) và tính giá, danh sách hỏi của hàng 28 (PR #84, d1b596ce, ký 02/11); thêm ghi chú cuộc gọi mà Quỹ hàng đã cắt (Hỏi-6 hàng 29). Đổi khi mang sang: chế độ của hồ sơ thay trang riêng; một lần lưu thay ghi từng lựa chọn trên máy (chưa có ngoại tuyến); phí đọc từ thuế phí của sàn thay ba tỉ lệ cố định; chữ theo bảng nhãn. Cuộc gọi với chủ nhà, kết quả và ghi chú là khái niệm mới của mô hình nghiệp vụ (RESO không có), nêu ở PR",
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lấy từ Quỹ hàng: màn gọi điều chỉnh giá hàng 29 (PR #92, dd8e4545, ký 03/11) và tính giá, danh sách hỏi của hàng 28 (PR #84, d1b596ce, ký 02/11); thêm ghi chú cuộc gọi mà Quỹ hàng đã cắt (Hỏi-6 hàng 29). Đổi khi mang sang: chế độ của hồ sơ thay trang riêng; một lần lưu thay ghi từng lựa chọn trên máy (chưa có ngoại tuyến); phí đọc từ thuế phí của sàn thay ba tỉ lệ cố định; chữ theo bảng nhãn. Cuộc gọi với chủ nhà, kết quả và ghi chú là khái niệm mới của mô hình nghiệp vụ (RESO không có), nêu ở PR",
       "hang": "T3",
       "dung_tren": [
         "14",
@@ -1882,7 +1881,7 @@
         "VP10-4"
       ],
       "slug": "ghi-cuoc-goi",
-      "bat_khi": "Ở 1024 và 1440, sáng và tối: người giữ căn bấm «Ghi cuộc gọi» thì ngăn hồ sơ mở rộng hết màn, đầu màn có giá chào kèm điều kiện phí, số ngày lên bảng, đổi giá, xác nhận và mức đủ; tính giá chủ báo ⇄ về tay hai chiều theo thuế phí của sàn, đổi điều kiện phí bằng phím, sửa môi giới cho lần tính mà không lưu; bốn kết quả của hàng 14 chọn bằng phím, giá gõ theo cách nói của nghề kèm «Hiểu là…», hỏi lại khi lệch quá 20% như sửa trên ô; các phần còn thiếu của mức đủ chọn bằng Tab và số; ghi chú cuộc gọi; «Lưu cuộc gọi» ghi mọi thay đổi và một dòng cuộc gọi (kết quả, ghi chú, người gọi, lúc gọi) vào lịch sử một lần, có khoá sàn, sàn khác không đọc được; mất mạng thì giữ trên màn, báo cần mạng, không lưu trên máy; ghi chú không ra trang khách (SP-4); vai không giữ căn không thấy nút; dưới 1024 hai cột xếp một cột; khái niệm cuộc gọi được khai trong mô hình nghiệp vụ và có lần chuyển lược đồ",
+      "bat_khi": "Ở 1024 và 1440, sáng và tối: người giữ căn bấm «Ghi cuộc gọi» thì hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768, bảng bên cạnh giữ ít nhất 480; đầu ngăn có giá chào kèm điều kiện phí, số ngày lên bảng, đổi giá, xác nhận và mức đủ; tính giá chủ báo ⇄ về tay hai chiều theo thuế phí của sàn, đổi điều kiện phí bằng phím, sửa môi giới cho lần tính mà không lưu; bốn kết quả của hàng 14 chọn bằng phím, giá gõ theo cách nói của nghề kèm «Hiểu là…», hỏi lại khi lệch quá 20% như sửa trên ô; các phần còn thiếu của mức đủ chọn bằng Tab và số; ghi chú cuộc gọi; «Lưu cuộc gọi» ghi mọi thay đổi và một dòng cuộc gọi (kết quả, ghi chú, người gọi, lúc gọi) vào lịch sử một lần, có khoá sàn, sàn khác không đọc được; mất mạng thì giữ trên màn, báo cần mạng, không lưu trên máy; ghi chú không ra trang khách (SP-4); vai không giữ căn không thấy nút; hai cột khi mỗi cột được từ 320, ngăn hẹp hơn thì xếp một cột; khái niệm cuộc gọi được khai trong mô hình nghiệp vụ và có lần chuyển lược đồ",
       "nhom": "giu-tuoi",
       "dot": "mvp-dot-1",
       "vung": [
@@ -1891,14 +1890,14 @@
         "db/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Bề mặt hồ sơ căn: hàng điền chế độ mở từ khe «Ghi cuộc gọi» ở đáy hồ sơ mà hàng 14 dựng; về tay dùng khe của hàng 19b, lịch sử dùng phần của hàng 3c. Bố cục hai cột là phác thảo ở trang khảo sát; Cổng Phạm vi trình bằng ảnh trên màn thật. Bản điện thoại chỉ là ngăn ghi kết quả sau cuộc gọi của hàng 14. Căn cứ trả giá (so trong toà, giá đáy) tách sang 14b theo luật cỡ và luật không chạm hai lớp khó đảo"
+      "ghi_chu": "Bề mặt hồ sơ căn: hàng điền chế độ mở từ khe «Ghi cuộc gọi» ở đáy hồ sơ mà hàng 14 dựng; về tay dùng khe của hàng 19b, lịch sử dùng phần của hàng 3c. Bố cục hai cột là phác thảo ở trang khảo sát; Cổng Phạm vi trình bằng ảnh trên màn thật. Độ rộng của chế độ gọi (ba phần năm vùng làm việc, tối đa 768, cùng luật với ngăn xem hai phần năm tối đa 512 của quyết định 0024 và 0031) ghi vào sổ quyết định thiết kế khi mở hàng. Bản điện thoại chỉ là ngăn ghi kết quả sau cuộc gọi của hàng 14. Căn cứ trả giá (so trong toà, giá đáy) tách sang 14b theo luật cỡ và luật không chạm hai lớp khó đảo"
     },
     {
       "ma": "14b",
       "cau_giao": "Đầu chủ đang ở «Ghi cuộc gọi» thấy dải giá căn cùng loại trong toà quy về tay và giá đáy chủ từng nói, và ghi được giá đáy mới kèm ngày",
       "vai": "Đầu chủ",
       "tieu_chi": 8,
-      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
       "hang": "T3",
       "dung_tren": [
         "14a",
@@ -1966,29 +1965,29 @@
       ]
     },
     {
-      "ma": "17",
-      "cau_giao": "Khách mở link trên điện thoại, kể cả trong Zalo, và chỉ thấy các căn được gửi với thông tin công khai",
-      "vai": "Khách",
-      "tieu_chi": 11,
-      "vi_sao": "Luật SP-4: dữ liệu công khai dựng từ luật ẩn",
+      "ma": "16a",
+      "cau_giao": "Đầu khách chọn căn rồi chép phần công khai của từng căn để gửi cho khách, hoặc trên điện thoại bấm gửi qua bảng chia sẻ kèm ảnh Gửi được; không còn tạo link",
+      "vai": "Đầu khách",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-11 tại phiên giám sát: «Mở phiên độc lập thảo luận về hướng 17 Trang Khách tôi muốn đổi hoàn toàn hướng chia sẻ link cho đầu khách hoặc nội bộ. Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.»; cùng ngày tại phiên thảo luận, sau bản phân tích (bỏ hàng 17, bỏ lượt mở và tắt link của hàng 18, hàng 16 thành «Chép cho khách», trong sàn dùng chính Bảng hàng): «Phân tích 2 lựa chọn giữ link nội bộ với bỏ như hướng trên.» rồi «Chốt, nội bộ để chờ». Luật SP-3 (người luôn là người bấm gửi) và SP-4 (phần nội bộ không ra ngoài) vẫn đứng; quyết định 0078",
       "hang": "T3",
       "dung_tren": [
         "16"
       ],
-      "slug": "trang-khach",
+      "slug": "chep-cho-khach",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ngăn «Gửi cho khách» thay «Tạo link» và «Chép link» bằng «Chép cho khách»; chữ chép ra dựng từ luật ẩn, chỉ có phần công khai (loại hình, phòng ngủ, toà, dự án, diện tích, hướng, nội thất, tầng chỉ ghi cao hay thấp, giá), và có bài kiểm đỏ khi một trường nội bộ lọt ra; ô link ẩn đi và không link mới nào được tạo; bảng lần gửi và migration 029 giữ nguyên; hàng này cũng đổi ô «gỡ» trong vòng đời của link chia sẻ (đang trỏ hàng 18) theo lời chốt ở Cổng Phạm vi về số phận các link đã gửi, rồi xoá hàng 18 khỏi lộ trình",
       "nhom": "phat-khach",
       "dot": "mvp-dot-1",
       "phu": [
-        "K2",
-        "K3",
-        "K8"
+        "K2"
       ],
       "vung": [
-        "src/app/s/**",
-        "src/modules/sharing/**"
+        "src/modules/sharing/**",
+        "ontology/entities/ShareLink.yaml",
+        "tests/vong-doi-thao-tac.test.ts",
+        "docs/plan/lo-trinh.json"
       ],
-      "ghi_chu": "Trang khách và các trạng thái của link là một kết quả, tách ra thì không giao được riêng",
-      "bat_khi": "Màn mới: hàng dựng màn này để lại nhóm khuôn của màn trong design/patterns/ (nhận diện trỏ tệp của màn, khe bắt buộc, màn mẫu đang chạy) trước khi hàng khác thêm vào nó (chủ kho 2026-11-29 «Chuẩn hoá đi trước»). Trang khách chưa thuộc nhóm khuôn nào"
+      "ghi_chu": "Dáng của «Chép cho khách» chốt bằng hình ở Cổng Phạm vi. Chép kèm ảnh trên máy tính bị giới hạn; đường gửi ảnh trên máy tính là hàng ZL-8. Lời của SP-4 («trang khách» thành «ra ngoài sàn») chờ chủ kho, chỉ chủ kho sửa tệp ấy. Ẩn «Đã gửi» khỏi trình đơn tới khi có ZL-8 là một khuyến nghị nằm trong gói, chưa được chốt riêng"
     },
     {
       "ma": "18",
@@ -1999,22 +1998,19 @@
       "hang": "T3",
       "dung_tren": [
         "6",
-        "17",
+        "16a",
         "13a"
       ],
       "slug": "da-gui-va-luu-khach",
       "bat_khi": "Link đã gửi tắt được trên màn Đã gửi («tắt link»); link đã tắt thì người nhận mở không còn xem được",
       "nhom": "phat-khach",
       "dot": "mvp-dot-1",
-      "phu": [
-        "K5",
-        "K6"
-      ],
+      "phu": [],
       "vung": [
         "src/modules/sharing/**",
         "src/modules/contacts/**"
       ],
-      "ghi_chu": "Bề mặt Liên hệ: khách lưu ở hàng này là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a, nên đứng sau 13a; nút của hàng này ở màn Đã gửi (khuôn Lưới)"
+      "ghi_chu": "ĐÃ BỎ theo quyết định 0078 (chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»). Không mở vòng cho hàng này. Hàng còn nằm trong lộ trình chỉ vì ô «gỡ» trong vòng đời của link chia sẻ (ontology/entities/ShareLink.yaml) còn trỏ tới nó, và đổi ô ấy phải đi qua cổng của một hàng: hàng 16a đổi ô theo lời chốt ở Cổng Phạm vi của nó rồi xoá hàng này. Lượt mở và tắt link bỏ; lưu khách và Đã gửi giao cùng hàng ZL-8 (mã K5, K6 ở mục chờ H15). Ghi chú cũ: Bề mặt Liên hệ: khách lưu ở hàng này là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a, nên đứng sau 13a; nút của hàng này ở màn Đã gửi (khuôn Lưới)"
     },
     {
       "ma": "18a",
@@ -2025,7 +2021,7 @@
       "dung_tren": [
         "9a",
         "13",
-        "18",
+        "13a",
         "9e",
         "10"
       ],
@@ -2049,11 +2045,10 @@
       "cau_giao": "Đầu chủ sửa được liên hệ và gỡ căn tạo nhầm, còn yêu cầu xoá dữ liệu cá nhân của một người được xử lý xong mà lịch sử vẫn đúng",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "Quyết định 0016 và Nghị định 356 Điều 5: sửa và xoá theo yêu cầu có thời hạn; đứng sau hàng 18 để phủ cả chủ nhà lẫn khách",
+      "vi_sao": "Quyết định 0016 và Nghị định 356 Điều 5: sửa và xoá theo yêu cầu có thời hạn; đứng sau hàng 13a để phủ cả chủ nhà lẫn khách",
       "dung_tren": [
         "9a",
         "13",
-        "18",
         "9e",
         "13a"
       ],
@@ -2146,7 +2141,7 @@
       "vi_sao": "Đọc kết quả đợt, thay trang vận hành đầy đủ",
       "hang": "T2",
       "dung_tren": [
-        "18"
+        "16a"
       ],
       "slug": "so-do-dot-bo-sheet",
       "bat_khi": "Lệnh in đúng số trên dữ liệu mẫu có đáp án; số chỉ là tổng hợp, không có tên hay số điện thoại",
@@ -2320,6 +2315,28 @@
       "ghi_chu": "Dãy H, sau hàng 1w (sổ đợt G-2911-112). Không có màn. Mã 1x là mã kế của họ hàng nền về bộ kiểm (1s … 1w). Đứng trên 19b vì `FeeScheduleVersion` chỉ có trên main khi 19b vào. Tiêu chí là số máy ước"
     },
     {
+      "ma": "1z",
+      "cau_giao": "Trên máy của kho, một lệnh chạy trọn bộ kiểm trên cơ sở dữ liệu theo cách CI chia — co-phien tám phần, ba phần một lúc, bai-db song song — và cho cùng kết quả từng bài với lượt nối đuôi, để một dãy thôi chờ 71 phút mỗi lượt",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Số đo 11/12 trên máy chấm phụ (12 nhân): `make ci-db` trọn mất 71 phút ở hai lượt (`31215652`, `8bbd6511`), trong đó bước co-phien 2879 và 2961 giây, bước bai-db 1020 và 991 giây. Bước co-phien chạy 2042 bài bằng một thợ (`playwright.db.config.ts`), bước bai-db chạy từng tệp một (`vitest.db.config.ts`, `fileParallelism: false`), nên tải máy quanh 3 trên 12 nhân. CI đã chia bước co-phien thành tám phần từ hàng 1w (`.github/workflows/ci.yml`, ma trận `e2e-db-phan`), mỗi phần có cổng, cơ sở dữ liệu, thư mục build và hộp thư riêng; trên máy của kho chưa có lệnh nào chạy theo cách ấy. Trong 24 giờ tới trưa 11/12 một dãy chạy hai lượt `ci-db` trọn và hai lượt co-phien, tức 236 phút máy. Một bài chỉ đỏ trong lượt nối đuôi 48 phút và xanh 3/3 khi chạy riêng (tin A-1112-6 của sổ đợt studio). Chủ kho duyệt phương án này ngày 2026-12-11 («Duyệt B, C và D», theo tin của giám sát đợt studio)",
+      "hang": "T2",
+      "dung_tren": [
+        "1s",
+        "1w"
+      ],
+      "slug": "ci-db-chia-phan-tren-may",
+      "nhom": "nen",
+      "dot": "nen",
+      "vung": [
+        "mk/db.mk",
+        "db/scripts/ci-db.sh",
+        "db/scripts/ci-db-chia-phan.sh"
+      ],
+      "bat_khi": "Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ",
+      "ghi_chu": "Tách từ phương án D của bản phân tích máy chấm phụ ngày 2026-12-11 (sổ đợt studio). Không có màn. Mã 1z là mã kế của họ hàng nền về bộ kiểm (1s … 1x); mã 1y đã thuộc hàng khác. Chưa gắn mốc nào. Ước, chưa đo: 40–45 phút mỗi lượt trọn thay cho 71 phút. Vùng tệp cố ý hẹp: chưa khai tệp nào dưới `tests/`, bài thử của lệnh mới nằm ở tệp nào do Cổng Phạm vi chốt. Lệnh mới chỉ vào lượt chấm và làn ghim lại khi lệnh trong `_acceptance/config.yaml` hay trong hồ sơ trỏ tới nó; việc ấy ngoài hàng này. Tiêu chí là số máy ước"
+    },
+    {
       "ma": "V-1",
       "cau_giao": "Làn ghim lại hồ sơ đã ký đọc kết quả bộ có đăng nhập trên GitHub của đúng bản thay vì chạy lại tại máy, và hồ sơ đã ký khai vùng tệp nên chỉ cũ khi tệp của chính nó đổi",
       "vai": "nen",
@@ -2369,6 +2386,479 @@
         "tests/db/chu-khong-sieu-cap.db.test.ts",
         "docs/plan/dot-nen/giu-quyen.txt"
       ]
+    },
+    {
+      "ma": "ZL-1",
+      "cau_giao": "Quản trị sàn nối Zalo của sàn bằng quét mã, thấy kết nối còn sống hay đã mất, và ngắt được",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Số Zalo của sàn», và «Dựng chạy thử nghiệm với môi trường hiện nay, khi đi vào quy mô trên nhiều sàn thì hạ tầng máy chủ hoàn toàn ở Việt Nam.» Mọi hàng sau của đợt đứng trên kết nối này, và rủi ro kỹ thuật của lối nối không chính thức nằm cả ở đây nên làm trước",
+      "hang": "T3",
+      "dung_tren": [
+        "9",
+        "22"
+      ],
+      "slug": "noi-zalo-cua-san",
+      "bat_khi": "Trên bản thử, với một số Zalo thử: quét mã xong thì trạng thái thành «đã nối» và một tin nhắn tới số ấy được ghi nhận trong vòng một phút; dịch vụ bị dừng rồi chạy lại thì tự nối lại, không phải quét lại; phiên bị Zalo thu hồi thì trạng thái thành «hết phiên» và Quản trị sàn thấy lời báo ngay trong sản phẩm; chỉ Quản trị sàn thấy nút nối và ngắt; chìa phiên được mã hoá, không nằm trong bảng dữ liệu của sàn, không hiện trong nhật ký; sàn này không đọc được kết nối của sàn khác; không dòng mã nào tự gửi tin",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "KN1",
+        "KN2",
+        "KN3"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "services/zalo/**",
+        "src/app/(app)/settings/**",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là đăng nhập (phiên Zalo của sàn); quyền dùng vai Quản trị sàn có sẵn. Thư mục services/zalo và mô-đun messaging là dự kiến: cần dòng mới trong architecture/modules.yaml và một trang quyết định. Chữ của SP-3 còn nói «tài khoản Zalo của chính mình»: chủ kho sửa trước Cổng Bằng chứng của hàng này"
+    },
+    {
+      "ma": "ZL-2",
+      "cau_giao": "Đầu chủ mở Hộp thư, đọc tin chủ nhà của căn mình giữ nhắn tới Zalo của sàn, và tự bấm gửi câu trả lời",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Chủ nhà trước», «Lối A» (Hộp thư là một màn riêng), «Ở lại sàn», «Không, tên chỉ trong sổ». Đây là hàng đầu tiên người dùng thấy được hộp thư; ai thấy cuộc nào lấy từ người giữ căn đã có, chưa thêm quyền mới",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "13"
+      ],
+      "slug": "hop-thu-doc-va-tra-loi",
+      "bat_khi": "Tin chủ nhà nhắn tới hiện trong cuộc trò chuyện của đúng liên hệ theo số điện thoại; Đầu chủ chỉ thấy cuộc của chủ nhà có căn mình giữ; mỗi tin đi là một lần bấm «Gửi» và mang tên người bấm, chủ nhà không thấy tên ấy; tin gửi lỗi nói rõ là chưa đi và không tự gửi lại; đánh dấu Xong thì không gửi gì, chủ nhà nhắn lại thì cuộc tự mở lại; ghi chú nội bộ lưu trong cuộc và không có đường ra ngoài; chưa nối Zalo thì màn nói rõ và chỉ tới người nối được; người nghỉ việc thì cuộc trò chuyện vẫn ở sàn; chạy được ở khổ 360 và giao diện tối",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT1",
+        "HT2",
+        "HT3",
+        "HT4"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/app/(app)/inbox/**",
+        "src/app/(app)/nav.ts",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau"
+    },
+    {
+      "ma": "ZL-3",
+      "cau_giao": "Trưởng nhóm thấy cuộc trò chuyện chưa giao, giao cho một người, và mỗi vai chỉ thấy đúng phần của mình trong Hộp thư",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "9e",
+        "18a"
+      ],
+      "slug": "hop-thu-giao-va-quyen",
+      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT5",
+        "HT6",
+        "HT7"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/identity/**",
+        "src/app/(app)/inbox/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là quyền"
+    },
+    {
+      "ma": "ZL-4",
+      "cau_giao": "Đầu chủ ghi số chủ nhà thì thấy số ấy có Zalo không, và tự bấm gửi lời mời kết bạn từ Zalo của sàn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Cơ hội Z3 ở docs/zalo-inbox/co-hoi.md: chủ nhà mới chưa là bạn của số sàn thì chưa nhắn được trọn vẹn; biết ngay số có Zalo đỡ một lần hỏi. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "13"
+      ],
+      "slug": "so-co-zalo-va-ket-ban",
+      "bat_khi": "Ở chỗ ghi số chủ nhà, số có Zalo thì hiện tên và ảnh Zalo để đối chiếu, số không có thì nói rõ; tên và ảnh ấy chỉ hiện tại chỗ, không lưu; chưa là bạn thì có «Kết bạn» kèm lời chào người soạn, mỗi lời mời một lần bấm; đã mời thì thấy «đã mời», không mời lại được ngay; chưa nối Zalo thì chỗ ấy không hiện gì thừa; không có lối tra hàng loạt nhiều số một lần",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z3"
+      ],
+      "vung": [
+        "src/modules/contacts/**"
+      ]
+    },
+    {
+      "ma": "ZL-5",
+      "cau_giao": "Đầu chủ bấm «Nhắn» ở một việc của Hôm nay, sửa câu hỏi điền sẵn rồi tự bấm gửi, và thấy câu trả lời của chủ nhà ngay ở việc ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "14"
+      ],
+      "slug": "nhan-chu-nha-tu-hom-nay",
+      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z1"
+      ],
+      "vung": [
+        "src/modules/workspace/**"
+      ]
+    },
+    {
+      "ma": "ZL-6",
+      "cau_giao": "Đầu chủ bấm một lần để ghi câu trả lời của chủ nhà thành kết quả cuộc gọi mà máy gợi ý",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Cơ hội Z2, bậc giá trị cao: chủ nhà nhắn «vẫn giữ giá» hay «bớt còn 3,3 tỷ» thì căn được xác nhận ngay, không phải chép tay. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-5",
+        "14a"
+      ],
+      "slug": "tra-loi-thanh-ket-qua-goi",
+      "bat_khi": "Tin trả lời của chủ nhà có một gợi ý kết quả («Còn», «Đổi giá chào thành …») cho đúng căn; người bấm thì mới ghi, ghi như một kết quả cuộc gọi và tính là vừa xác nhận căn; người sửa được gợi ý trước khi ghi và bỏ qua được; máy không chắc thì không gợi ý; máy từ chối hay lỗi thì người vẫn ghi tay như thường; không gì được gửi ra ngoài; nội dung tin không vào nhật ký của máy; bộ đo trên tin mẫu có đáp án đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z2"
+      ],
+      "vung": [
+        "src/modules/listings/**",
+        "src/ai/**",
+        "evals/**"
+      ]
+    },
+    {
+      "ma": "ZL-7",
+      "cau_giao": "Đầu chủ kèm thẻ căn vào tin nhắn và đưa ảnh chủ nhà gửi vào ảnh của căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-08: «Có, vào ảnh Nội bộ». Thẻ căn và ảnh là hai chiều nối cuộc trò chuyện với căn: thẻ đi ra chỉ mang phần gửi được, ảnh đi vào thì vào nhóm Nội bộ trước",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-2",
+        "15"
+      ],
+      "slug": "the-can-va-anh-chu-gui",
+      "bat_khi": "Thẻ căn kèm vào tin chỉ mang phần gửi được, dựng từ luật che, không lấy từ dữ liệu nội bộ; ảnh chủ nhà gửi có nút đưa vào ảnh của căn, chọn được căn khi chủ nhà có nhiều căn; ảnh vào nhóm Nội bộ và chỉ sang «Gửi được» khi người phụ trách chuyển; ảnh đã đưa mang dấu và không đưa trùng; ảnh hỏng hay quá cỡ thì nói rõ; ảnh vào rồi thì điều kiện Sẵn sàng bán của căn tính lại như ảnh tải tay",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "HT8",
+        "Z4"
+      ],
+      "vung": [
+        "src/modules/listings/**"
+      ]
+    },
+    {
+      "ma": "ZL-8",
+      "cau_giao": "Đầu khách gửi các căn đã chọn qua Zalo của sàn ngay trong ngăn «Gửi cho khách», kèm ảnh và tin dựng từ luật ẩn, lưu được khách thành liên hệ, và thấy các lần gửi này ở Đã gửi",
+      "vai": "Đầu khách",
+      "tieu_chi": 10,
+      "vi_sao": "Ý của chủ kho 2026-12-08: «nếu tích hợp zalo thì bảng hàng có thể copy mang luôn cả thông tin và hình ảnh để gửi cho người dùng», rồi «Dựng thử cho tôi cùng ngăn» và «Mở sẵn như vậy». Đối chiếu với hàng 16 ở docs/zalo-inbox/co-hoi.md mục 6: không lệch quyết định nào, dùng lại ngăn, chữ và quyền của hàng 16. Chủ kho 2026-12-11 tại phiên giám sát: «Mở phiên độc lập thảo luận về hướng 17 Trang Khách tôi muốn đổi hoàn toàn hướng chia sẻ link cho đầu khách hoặc nội bộ. Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.»; cùng ngày tại phiên thảo luận, sau bản phân tích (bỏ hàng 17, bỏ lượt mở và tắt link của hàng 18, hàng 16 thành «Chép cho khách», trong sàn dùng chính Bảng hàng): «Phân tích 2 lựa chọn giữ link nội bộ với bỏ như hướng trên.» rồi «Chốt, nội bộ để chờ»: tin không còn mang link, và hàng này nhận việc lưu khách và màn Đã gửi đọc dữ liệu thật từ hàng 18 đã rời lộ trình (quyết định 0078)",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-1",
+        "ZL-4",
+        "16",
+        "16a",
+        "13a"
+      ],
+      "slug": "gui-can-qua-zalo-cua-san",
+      "bat_khi": "Ngăn «Gửi cho khách» của hàng 16 có thêm «Gửi qua»: bảng chia sẻ của máy, hay Zalo của sàn; sàn đã nối Zalo thì mở sẵn ở «Zalo của sàn · Ảnh và tin», chưa nối thì chỉ có lối của hàng 16a; cách gửi là ảnh và tin, không còn link; ảnh và tin chỉ mang phần gửi được; người thấy trước đúng thứ người nhận sẽ thấy; mỗi người nhận một lần bấm, không gửi nhóm; người nhận chưa là bạn thì chỉ sang kết bạn; quá ngưỡng số căn kèm ảnh thì nói rõ, lời gợi ý thay cho «chỉ gửi link» do Cổng Phạm vi của hàng định; lần gửi hiện ở Đã gửi cùng chỗ với lần gửi của hàng 16, có dấu tin đã đến hay chưa",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z7",
+        "GC1"
+      ],
+      "vung": [
+        "src/modules/sharing/**",
+        "src/modules/contacts/**"
+      ],
+      "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai). Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
+    },
+    {
+      "ma": "NT-A",
+      "cau_giao": "Đầu chủ nạp một bảng tính nhiều trang và thấy máy đã chọn sẵn trang nhiều căn nhất, đã tìm đúng dòng tiêu đề, đã coi ô lỗi công thức là ô trống có dấu, và chỉ hỏi một lần nghĩa của mỗi màu tô",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho nạp thử bảng hàng thật của một sàn ngày 09/12: màn chỉ đọc trang đầu (trang phụ, tiêu đề hỏng) trong khi trang có khoảng 1.500 căn nằm ở trang khác, và nói «nếu một người bình thường tôi nghĩ sẽ dừng lại tại bước này». Giải pháp chủ kho chốt «Chốt như mẫu» ngày 09/12; màu là dữ liệu nằm trong bảy chỗ sót chủ kho nhận («Nhận cả hai»). Hàng này sửa trên màn đã có của hàng 11, không cần thêm gì từ 7e",
+      "hang": "T3",
+      "dung_tren": [
+        "11"
+      ],
+      "slug": "nap-tep-doc-dung-hinh-dang",
+      "bat_khi": "Tệp nhiều trang: máy đọc hết, chọn sẵn trang nhiều căn nhất, hiện tên và số dòng mỗi trang để đổi, trang cùng tiêu đề thì đề xuất gộp; dòng tiêu đề tìm trong mười dòng đầu, người đổi bằng cách bấm dòng khác, chữ ô gộp ở tiêu đề phủ các cột bên dưới; ô #REF!, #N/A, #VALUE! thành ô trống mang dấu giữ nguyên, không chặn; dòng tô màu, chữ gạch ngang và dòng ẩn được gom theo màu, hỏi một lần mỗi màu (trạng thái tin, trường riêng hay bỏ qua) và nhớ vào mẫu nhập; lần sau cùng dạng không hỏi lại; trên bộ tệp thử có đáp án không ô nào mất",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "HD1",
+        "HD2",
+        "HD3",
+        "HD4"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Làm được ngay: hàng 11 đã giao. Ứng viên tách nếu Cổng Phạm vi thấy màu tô làm cỡ vượt mục tiêu"
+    },
+    {
+      "ma": "NT-B",
+      "cau_giao": "Đầu chủ ghép cột bằng cách trả lời «sản phẩm cần biết gì, lấy từ cột nào» với giá trị ví dụ, máy đã đoán sẵn theo giá trị và cột lạ tự thành trường riêng, nên lần đầu chỉ còn vài câu hỏi",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Màn hôm nay nhận ra 3 trên 19 cột của tệp thật và bày 16 câu «Tên cột lạ». Chủ kho chọn lối C trong ba lối bày ghép cột của mẫu bấm được («Chốt như mẫu», 09/12); hai chỗ sót chủ kho nhận («Nhận cả hai»): một thứ nằm ở nhiều cột, và lần sau sàn đổi vài cột",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11"
+      ],
+      "slug": "nap-tep-ghep-cot-theo-chuan",
+      "bat_khi": "Bước ghép cột hỏi theo trường chuẩn, khoảng tám dòng, mỗi dòng có giá trị ví dụ; máy đoán cột theo giá trị (giá, phân khu, ngày, chọn một, có/không) khi tên cột không ra; cột hỏng tên lấy tên ở trang khác cùng dạng; cột lõi không có tự thành trường riêng kiểu máy đoán, trong rào ADR-0018 (20 trường, 30 lựa chọn), phần dư giữ chữ gốc và nói rõ; toà, tầng, căn ở ba cột được ghép thành mã căn; mẫu nhập khớp một phần thì chỉ hỏi cột mới; cột hồ sơ chủ nhà vẫn gói riêng, không nhập; trên bộ tệp thử có đáp án tỉ lệ cột đúng đạt ngưỡng trình ở Cổng Phạm vi, không ô nào mất; không dùng AI ở hàng này",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GH1",
+        "GH2",
+        "GH3",
+        "GH4",
+        "GH5",
+        "GH6"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**"
+      ],
+      "ghi_chu": "Mẫu bấm được của lối C nằm ở Artifact riêng của chủ kho; Cổng Phạm vi trình ảnh trên màn thật"
+    },
+    {
+      "ma": "NT-C",
+      "cau_giao": "Đầu chủ trả lời mỗi nhóm giá trị một lần cho cả cột — biến thể viết đã gộp, ô nhiều nghĩa đã tách, ngày và số kiểu Việt đã đọc đúng — và ghi vào từ điển của sàn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Tệp thật có 53 cách viết ở cột pháp lý, 26 ở cột hoàn thiện, và một cột lẫn pháp lý với tình trạng liên lạc và tình trạng bán. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12); ngày kiểu Việt và số điện thoại lọt ô nằm trong bảy chỗ sót chủ kho nhận («Nhận cả hai»)",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11"
+      ],
+      "slug": "nap-tep-gia-tri-theo-nhom",
+      "bat_khi": "Biến thể (hoa thường, dấu cách thừa, chữ thừa) gộp trước khi hỏi; mỗi nhóm hỏi một lần kèm số ô, trả lời ghi vào từ điển của sàn; ô nhiều nghĩa tách phần chuẩn, phần còn lại vào ghi chú của tin; tín hiệu bán đề xuất đổi trạng thái tin với dấu cần người; giá hiểu là tỷ khi phần lớn trong 1–100, giá lệch xa và ô Excel đổi thành ngày mang dấu cần người, không tự chia; 07/05 đọc là 7 tháng 5, «8,5» là tám phẩy năm; số điện thoại hay địa chỉ lọt vào ô khác được dò theo dạng giá trị và mang dấu cần người; mã căn trùng trong tệp thành một căn hai tin với dấu cần người; lần sau cùng dạng không hỏi lại nhóm nào",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GT1",
+        "GT2",
+        "GT3",
+        "GT4",
+        "GT5",
+        "GT6",
+        "GT7"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**"
+      ]
+    },
+    {
+      "ma": "NT-D",
+      "cau_giao": "Đầu chủ chốt một lần «Tệp này nói về đâu?» mà máy đã đoán sẵn, và thấy trường chuẩn tệp không có đã được máy bổ sung — ô trống điền kèm nguồn, ô sàn đã ghi chỉ đề xuất sửa",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 09/12: «Nhiều thông tin thường bỏ qua nhưng lại rất quan trọng như: Dự án, Phân khu, Bối cảnh chung […] đối với AI thì thông tin này lại rất giá trị để chính xác hơn.»; «Tôi nghĩ nên giúp bổ sung thông tin.»; khi sàn không ghi dự án thì «hệ thống sẽ giúp đề xuất một trường theo chuẩn reso». Ba luật bổ sung: «Đúng ý». Nối tiếp luật 27/11 «tin rao giữ giá trị riêng, Danh bạ chỉ làm giàu» của hàng 3h",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11",
+        "3h",
+        "NT-F"
+      ],
+      "slug": "nap-tep-boi-canh-va-bo-sung",
+      "bat_khi": "Bước chọn tệp có khối «Tệp này nói về đâu?» (dự án, phân khu, loại hàng, đơn vị giá) máy đoán từ tên tệp, mã căn và danh mục, người chốt một lần, mọi dòng mang bối cảnh ấy; bối cảnh nhớ thành vùng làm việc của sàn (dữ liệu trong cấu hình sàn, khoá sàn, qua bộ kiểm cách ly) và lần sau đoán sẵn; dòng tiêu đề nhóm giữa bảng thành bối cảnh của các dòng dưới, không thành căn; tệp nhiều dự án nhận bối cảnh theo trang hay theo cột; trường chuẩn thiếu được bổ sung theo ba luật: ô trống máy điền kèm nguồn và xoá được, ô sàn đã ghi chỉ đề xuất (dấu cần người), chỉ từ bối cảnh đã chốt, danh mục hay chính tệp; mỗi ô một trong bốn dấu và một nhãn nguồn, nguồn dùng lại nguồn giá trị của tin ở 3h, không có dấu thứ năm",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "BC1",
+        "BC2",
+        "BC3",
+        "BC4",
+        "BC5",
+        "BC6"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**",
+        "src/modules/listings/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này"
+    },
+    {
+      "ma": "NT-E",
+      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy chỗ ba tầng đoán không ra đã có đề xuất của AI mang dấu «máy đoán» kèm lý do — AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả ghi vào mẫu nhập; AI chỉ đề xuất, người bấm xác nhận; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt cả bản giải pháp với năm điều kiện của AI: «Chốt như mẫu». Về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025 trước khi bật AI, chủ kho quyết: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — hàng này không chờ bước đối chiếu và màn không thêm bước xin đồng ý; che dữ liệu người trước khi gửi và bộ kiểm rò rỉ vẫn giữ, máy tự làm, người dùng không thấy",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-B",
+        "NT-C",
+        "NT-D"
+      ],
+      "slug": "nap-tep-ai-de-xuat",
+      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ chạy khi mẫu nhập, từ điển và đọc giá trị không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, kèm bối cảnh đã chốt của NT-D; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết năm bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "AI1",
+        "AI2",
+        "AI3"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/ai/**",
+        "evals/**"
+      ],
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che). Ngưỡng tỉ lệ cột đúng và số câu hỏi còn lại chốt ở Cổng Phạm vi"
+    },
+    {
+      "ma": "NT-F",
+      "cau_giao": "Ontology có các khái niệm của lần nhập và của thấp tầng, đối chiếu RESO, để các hàng Nạp tệp và thấp tầng dùng tên và kiểu sinh ra thay vì tự đặt",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Bốn chỗ sửa cho đúng chuẩn của bản giải pháp chủ kho nhận («Nhận cả hai», 09/12): từ mới vào glossary và nhãn, không mượn tên RESO sai nghĩa. Chủ kho 09/12 «Mở thấp tầng trong MVP»: các khái niệm thấp tầng vào lõi, không còn là trường riêng của sàn. Đổi ontology nên chủ kho soi",
+      "hang": "T3",
+      "dung_tren": [
+        "7d",
+        "7e"
+      ],
+      "slug": "nap-tep-khai-niem-moi",
+      "bat_khi": "Glossary, nhãn và thực thể có: vùng làm việc của sàn, bối cảnh lần nhập, nguồn bổ sung (mở rộng nguồn giá trị của tin ở 3h), hoàn thiện, vị trí lô, số tầng theo RESO StoriesTotal, ngày nhận hàng theo RESO ListingContractDate nếu đối chiếu khớp nghĩa, loại hình thấp tầng (liền kề, song lập, tứ lập, shophouse) đối chiếu RESO PropertySubType; khái niệm RESO không có thì glossary ghi là của ta; giá gốc hợp đồng không dùng OriginalListPrice, hoàn thiện không dùng Furnished; make gen sinh kiểu mới, make ontology xanh; không đổi bảng hay màn nào",
+      "nhom": "nen",
+      "dot": "nap-tep-1",
+      "phu": [
+        "ON1",
+        "ON2",
+        "ON3"
+      ],
+      "vung": [
+        "ontology/**",
+        "src/generated/**",
+        "wiki/entities/**"
+      ],
+      "ghi_chu": "Làm được ngay: 7d và 7e đã giao. Đi trước NT-D và NT-G. Câu còn mở của giải pháp «lõi có ngày nhận hàng chưa, hay là trường riêng» chốt ở Cổng Phạm vi của hàng này"
+    },
+    {
+      "ma": "NT-G",
+      "cau_giao": "Đầu chủ thấy dãy và căn thấp tầng của dự án trong danh mục, lọc Bảng hàng theo phân khu và dãy, và căn chờ khớp thấp tầng tự khớp vào danh mục khi danh mục có căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0076",
+      "hang": "T3",
+      "dung_tren": [
+        "7d",
+        "NT-F"
+      ],
+      "slug": "thap-tang-danh-muc-bang-hang",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: danh mục dùng chung có dãy và căn thấp tầng, mã dạng dãy-số không có tầng; Bảng hàng lọc theo phân khu và dãy; căn chờ khớp thấp tầng khớp vào danh mục mà sàn không phải nhập lại; căn hộ đang có không đổi; bộ kiểm cách ly vẫn xanh",
+      "nhom": "bang-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "TT1",
+        "TT2",
+        "TT3"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
+    },
+    {
+      "ma": "NT-H",
+      "cau_giao": "Đầu chủ nạp một bảng tính viết bằng Excel 365 và thấy ô lỗi kiểu mới (#SPILL!, #CALC! và các lỗi khác Excel 365 ghi) được coi như ô lỗi công thức của NT-A — ô trống có dấu, giữ nguyên chữ lỗi — thay vì thành chữ thường sinh câu hỏi hay căn thừa",
+      "vai": "Đầu chủ",
+      "tieu_chi": 4,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-13) thấy bộ đọc chỉ biết bảy lỗi công thức cũ, nên ô lỗi kiểu mới của Excel 365 đi vào lần nhập như chữ. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-loi-excel-moi",
+      "bat_khi": "Ô mang lỗi kiểu mới của Excel 365 — đọc từ ô lỗi của tệp xlsx hay từ chữ đúng dạng lỗi trong tệp csv — thành ô trống mang dấu giữ nguyên chữ lỗi, như bảy lỗi cũ ở NT-A; không sinh câu hỏi giá trị, không thành căn hay tên căn; chữ chỉ giống lỗi (có chữ khác đi kèm) vẫn là chữ; bộ tệp thử có ô lỗi kiểu mới không ô nào mất",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-13 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Chưa gắn mốc nào"
+    },
+    {
+      "ma": "NT-I",
+      "cau_giao": "Đầu chủ nạp một bảng tính có trang đầu rất dài mà các căn nằm ở trang khác, và vẫn chọn được trang có căn thay vì cả tệp bị từ chối; khi một trang quá dài, câu báo nói đúng trang nào và ngưỡng nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-14) thấy phép đếm sớm của tệp xlsx chỉ đếm trang đầu và từ chối cả tệp khi trang ấy quá 50.000 dòng, dù NT-A đã cho chọn trang khác; câu báo lại nói «hơn 5.000 dòng», sai với ngưỡng vừa áp. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-trang-dau-qua-dai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: trang đầu quá dài không làm cả tệp bị từ chối khi tệp còn trang khác vừa ngưỡng; trang quá dài hiện trong danh sách trang với tên và số dòng nhưng không chọn được, kèm lý do; câu báo nói đúng ngưỡng đang áp; tệp không có trang nào vừa ngưỡng vẫn bị từ chối rõ ràng như hôm nay; tệp lớn vẫn được từ chối mà không đọc trọn, màn không treo",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "3i",
+      "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Trả lời hẹn treo của hàng 3h: Cổng Phạm vi 3h (Hỏi-9, 2026-11-27) hoãn ba cột này tới hàng «Bảng hàng đủ cột», nhưng lộ trình chưa từng có hàng tên ấy. Chủ kho 2026-12-10 tại phiên dãy P, khi thấy Bảng hàng thiếu Dự án và Loại hình: «Đồng ý, mở hàng ấy sau NT-D»; tại phiên giám sát cùng ngày: «Đưa hàng «Bảng hàng đủ cột» vào lộ trình». Giá trị đã có sẵn: từ hàng 3h tin rao giữ Loại hình, Tầng, Hướng làm giá trị riêng, và lần nạp tệp ghi chúng với nguồn «nhập từ tệp»; hôm nay chúng chỉ hiện trong chi tiết căn",
+      "hang": "T3",
+      "dung_tren": [
+        "3h",
+        "NT-D"
+      ],
+      "slug": "bang-hang-du-cot",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Bảng hàng có ba cột Loại hình, Tầng, Hướng đọc giá trị riêng của tin rao; ô khác Danh bạ có dấu như các ô của hàng 3h; sửa nhanh trên ô ở máy tính và trong chi tiết căn ở mọi cỡ màn theo luật chỗ sửa 2026-11-17; không thêm số đếm ở cột thứ hai",
+      "nhom": "bang-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/listings/**",
+        "src/app/(app)/inventory/**",
+        "design/patterns/luoi.md",
+        "ontology/labels.yaml",
+        "tests/**"
+      ],
+      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
     }
   ],
   "chan_troi": [
@@ -2396,7 +2886,7 @@
       "ma": "H3",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu khách xuất bảng và gửi cho nhóm môi giới",
-      "ly_do": "Đợt 3 của kế hoạch mở dần",
+      "ly_do": "Đợt 3 của kế hoạch mở dần. Chủ kho 2026-12-10 (Cổng Phạm vi hàng 17): link gửi dùng nhiều nhất giữa đầu chủ và đầu khách ở ngoài sàn khi xem nhiều bảng hàng. Phần môi giới sàn khác thấy nhiều hơn khách (hoa hồng, pháp lý, tầng đúng, cả bảng hàng của sàn) là kết nối giữa hai sàn và thuộc mục này, sau ra mắt. Theo quyết định của chủ kho 2026-12-11 (quyết định 0078), cho tới khi mục này mở, môi giới sàn khác được coi như khách: nhận bản chép hoặc tin Zalo, chỉ phần công khai",
       "phu": [
         "L3"
       ],
@@ -2416,21 +2906,21 @@
       "ma": "H5",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu chủ nhập tệp có AI đề xuất cột",
-      "ly_do": "Đợt 3; nhập không AI đủ cho một sàn. Từ 2026-11-12 phần nhớ mẫu nhập (tất định, không AI) đã vào MVP ở hàng 7e và hàng 11",
+      "ly_do": "Đợt 3; nhập không AI đủ cho một sàn. Từ 2026-11-12 phần nhớ mẫu nhập (tất định, không AI) đã vào MVP ở hàng 7e và hàng 11. 2026-12-09 chủ kho lật: «Chốt như mẫu» — AI vào MVP theo năm điều kiện, là hàng NT-E của đợt nap-tep-1; mục này chỉ còn giữ mã L5 cho bảng phủ đợt mvp-dot-1",
       "phu": [
         "L5"
       ],
-      "mo_lai_khi": "Đợt 2 đạt ngưỡng đã ký"
+      "mo_lai_khi": "Đã mở 2026-12-09: hàng NT-E"
     },
     {
       "ma": "H6",
       "dot": "mvp-dot-1",
       "cau_giao": "Đầu chủ quản lý hàng thấp tầng",
-      "ly_do": "MVP chỉ một khu căn hộ",
+      "ly_do": "MVP chỉ một khu căn hộ. 2026-12-09 chủ kho mở lại: «Mở thấp tầng trong MVP» — là hàng NT-F và NT-G của đợt nap-tep-1; mục này chỉ còn giữ mã L6 cho bảng phủ đợt mvp-dot-1",
       "phu": [
         "L6"
       ],
-      "mo_lai_khi": "Có sàn cần bán thấp tầng trong đợt đang mở"
+      "mo_lai_khi": "Đã mở 2026-12-09: hàng NT-F, NT-G"
     },
     {
       "ma": "H7",
@@ -2501,12 +2991,179 @@
         "R1"
       ],
       "mo_lai_khi": "Có sàn mang dữ liệu thật ở Quỹ hàng cần đưa sang"
+    },
+    {
+      "ma": "H14",
+      "dot": "mvp-dot-1",
+      "cau_giao": "Đầu khách chép một link mở Bảng hàng chỉ có các căn đã chọn, đúng thứ tự, cho người trong sàn (phải đăng nhập, mỗi người thấy theo quyền của mình)",
+      "ly_do": "Chủ kho 2026-12-11 tại phiên thảo luận, sau khi so hai lựa chọn giữ link nội bộ hay bỏ: «Chốt, nội bộ để chờ». Trong sàn, người ta dùng chính Bảng hàng; link nội bộ chỉ mở khi có người cần (quyết định 0078)",
+      "phu": [],
+      "mo_lai_khi": "Anh em trong sàn xin, hoặc sau ra mắt thấy họ hay phải chép nhiều đường dẫn một lúc; đứng sau hàng 16a"
+    },
+    {
+      "ma": "H15",
+      "dot": "mvp-dot-1",
+      "cau_giao": "Đầu khách lưu khách để gửi tiếp và thấy các lần gửi thật ở Đã gửi",
+      "ly_do": "Hàng 18 rời lộ trình cùng trang khách (chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»; quyết định 0078). Hai việc này giao cùng hàng ZL-8 của đợt zalo-1; mục này giữ mã K5, K6 cho bảng phủ đợt mvp-dot-1. Nửa «lượt mở» của K6 bỏ vì không còn link để mở",
+      "phu": [
+        "K5",
+        "K6"
+      ],
+      "mo_lai_khi": "Hàng ZL-8 mở: lưu khách và Đã gửi là phần của hàng ấy"
+    },
+    {
+      "ma": "ZH1",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ hẹn xem nhà trên hồ sơ căn và tạo nhắc hẹn trong cuộc trò chuyện Zalo",
+      "ly_do": "Lịch xem chưa có trong Inventory, và Zalo tự nhắc chủ nhà vào giờ hẹn nên chủ kho cần xét với luật «người luôn bấm gửi»",
+      "phu": [
+        "Z5"
+      ],
+      "mo_lai_khi": "Lộ trình có hàng lịch xem và chủ kho đã xét việc Zalo tự nhắc"
+    },
+    {
+      "ma": "ZH2",
+      "dot": "zalo-1",
+      "cau_giao": "Quản trị sàn soạn câu mẫu của sàn, người nhắn chèn vào ô soạn",
+      "ly_do": "Bậc giá trị vừa; chưa biết người dùng gõ lặp câu nào",
+      "phu": [
+        "Z6"
+      ],
+      "mo_lai_khi": "Hộp thư dùng thật hai tuần và thấy cùng một câu được gõ lặp"
+    },
+    {
+      "ma": "ZH3",
+      "dot": "zalo-1",
+      "cau_giao": "Người cầm điện thoại của số sàn thấy nhãn theo người được giao trên Zalo",
+      "ly_do": "Bậc giá trị thấp",
+      "phu": [
+        "Z8"
+      ],
+      "mo_lai_khi": "Có trả lời trùng giữa điện thoại của số sàn và Hộp thư"
+    },
+    {
+      "ma": "ZH4",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ hoãn một cuộc trò chuyện tới giờ và được nhắc",
+      "ly_do": "Chưa có trong mẫu; Hôm nay đã là nơi nhắc việc",
+      "phu": [
+        "HT9"
+      ],
+      "mo_lai_khi": "Hộp thư dùng thật cho thấy cuộc bị quên khi chủ nhà hẹn trả lời sau"
+    },
+    {
+      "ma": "ZH5",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu khách đọc và trả lời khách của mình trong Hộp thư",
+      "ly_do": "Chủ kho chọn «Chủ nhà trước»; quan hệ với khách thuộc ai chưa chốt",
+      "phu": [
+        "GC2"
+      ],
+      "mo_lai_khi": "Hàng ZL-8 dùng thật và chủ kho mở Hộp thư cho phía khách"
+    },
+    {
+      "ma": "ZH6",
+      "dot": "zalo-1",
+      "cau_giao": "Đầu chủ duyệt căn chờ khớp mà máy đọc từ bài trong nhóm môi giới",
+      "ly_do": "Dữ liệu cá nhân của người ngoài sàn và điều khoản Zalo nặng; chủ kho cần xét riêng",
+      "phu": [
+        "Z9"
+      ],
+      "mo_lai_khi": "Chủ kho xét riêng và cho mở"
+    },
+    {
+      "ma": "ZH7",
+      "dot": "zalo-1",
+      "cau_giao": "Dịch vụ giữ kết nối Zalo chạy hoàn toàn trên hạ tầng ở Việt Nam",
+      "ly_do": "Chủ kho 2026-12-08: chạy thử với môi trường hiện nay, nhiều sàn thì hạ tầng ở Việt Nam; hôm nay mới có một sàn",
+      "phu": [
+        "KN4"
+      ],
+      "mo_lai_khi": "Sàn thứ hai nối Zalo của sàn"
+    },
+    {
+      "ma": "NTH1",
+      "dot": "nap-tep-1",
+      "cau_giao": "Đầu chủ nạp lại tệp đã nạp để cập nhật căn đã có (giá đổi, đã bán)",
+      "ly_do": "Đây là cách sàn dùng hằng ngày, nhưng cần lần nhập đầu chạy đúng trước; giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS1"
+      ],
+      "mo_lai_khi": "Sàn đầu tiên dùng thật nạp lại cùng một tệp để cập nhật"
+    },
+    {
+      "ma": "NTH2",
+      "dot": "nap-tep-1",
+      "cau_giao": "Cột người phụ trách trong tệp được ghép vào thành viên của sàn",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; hôm nay cột ấy thành trường riêng, không ô nào mất",
+      "phu": [
+        "DS2"
+      ],
+      "mo_lai_khi": "Sàn dùng thật cần người phụ trách đi theo căn khi nạp tệp"
+    },
+    {
+      "ma": "NTH3",
+      "dot": "nap-tep-1",
+      "cau_giao": "Một dòng ghi nhiều căn được tách thành nhiều căn",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; dòng ấy giữ chữ gốc với dấu cần người",
+      "phu": [
+        "DS3"
+      ],
+      "mo_lai_khi": "Tệp thật thứ hai cũng có dòng ghi nhiều căn"
+    },
+    {
+      "ma": "NTH4",
+      "dot": "nap-tep-1",
+      "cau_giao": "Một trang tính có nhiều bảng được đọc thành từng bảng",
+      "ly_do": "Hiếm ở bảng hàng, tệp thật đầu tiên không có; giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS4"
+      ],
+      "mo_lai_khi": "Có tệp thật đặt nhiều bảng trong một trang"
+    },
+    {
+      "ma": "NTH5",
+      "dot": "nap-tep-1",
+      "cau_giao": "Nạp được tệp .xls cũ",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»; sàn lưu lại thành .xlsx được",
+      "phu": [
+        "DS5"
+      ],
+      "mo_lai_khi": "Có sàn chỉ có tệp .xls và không lưu lại được"
+    },
+    {
+      "ma": "NTH6",
+      "dot": "nap-tep-1",
+      "cau_giao": "Tải các dòng cần người về bảng tính sửa rồi nạp lại",
+      "ly_do": "Công cụ nhập tệp trong ngành có lối này; giải pháp 09/12 xếp vào «để sau», hôm nay sửa ngay tại ô ở xem trước",
+      "phu": [
+        "DS6"
+      ],
+      "mo_lai_khi": "Dùng thật cho thấy sửa tại xem trước không đủ cho tệp lớn"
+    },
+    {
+      "ma": "NTH7",
+      "dot": "nap-tep-1",
+      "cau_giao": "Nạp bảng không có dòng tiêu đề nào",
+      "ly_do": "Giải pháp 09/12 xếp vào «để sau»",
+      "phu": [
+        "DS7"
+      ],
+      "mo_lai_khi": "Có tệp thật không có dòng tiêu đề"
     }
   ],
   "da_bac": [
     {
       "ma": "x1",
       "ly_do": "Đội và Lịch xem không mang sang: bên Quỹ hàng mới là trang giữ chỗ"
+    },
+    {
+      "ma": "K3",
+      "ly_do": "Trang khách mở đúng trong trình duyệt của Zalo: bỏ cùng trang khách. Chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»; quyết định 0078"
+    },
+    {
+      "ma": "K8",
+      "ly_do": "Trang khách báo rõ khi link hết hạn hoặc đã thu hồi: không còn link gửi cho khách nên không còn gì để báo. Chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»; quyết định 0078"
     }
   ]
 }

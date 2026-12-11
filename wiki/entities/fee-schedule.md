@@ -1,9 +1,19 @@
 ---
 type: entity
 title: FeeItem (Khoản phí) và FeeSchedule (Thuế phí)
-links: [ontology/entities/FeeItem.yaml, ontology/entities/Listing.yaml]
+links:
+  [
+    ontology/entities/FeeItem.yaml,
+    ontology/entities/FeeScheduleVersion.yaml,
+    ontology/entities/Listing.yaml,
+  ]
 sources:
-  ["_acceptance/thue-phi/contract.md", "docs/superpowers/specs/2026-11-14-thue-phi-design.md"]
+  [
+    "_acceptance/thue-phi/contract.md",
+    "docs/superpowers/specs/2026-11-14-thue-phi-design.md",
+    "_acceptance/lich-su-muc-thue-phi/contract.md",
+    "docs/superpowers/specs/2026-11-29-lich-su-muc-thue-phi-design.md",
+  ]
 summary: khoản của thuế phí của sàn, và Về tay
 ---
 
@@ -15,6 +25,9 @@ Thuế phí của một sàn là các khoản tính bằng phần trăm của Gi
 theo luật (Thuế thu nhập cá nhân 2%, Lệ phí trước bạ 0,5%) và các khoản riêng của sàn (mặc định Phí môi giới 1%). Nội bộ;
 trang khách không đọc (SP-4).
 
+Mức thuế phí (`FeeScheduleVersion`, hàng 19b) là một mức sàn đã áp, giữ trọn các khoản cùng lúc bắt đầu áp. Mỗi lần chào
+có Lúc đặt giá (`Listing.priceSetAt`): lúc Giá chào hay Điều kiện phí đổi lần cuối.
+
 ## Rules
 
 - Khoản theo luật chỉ bật hay tắt, không đổi tên, không đổi tỉ lệ, không bỏ.
@@ -25,7 +38,11 @@ trang khách không đọc (SP-4).
   đang dùng.
 - Tổng các khoản đang bật tối đa 10%; ít nhất một khoản bật. Tỉ lệ lưu bằng phần vạn số nguyên.
 - Về tay = Giá chào × (1 − tổng tỉ lệ đang bật), làm tròn xuống tới đồng, cho lần chào Bao phí; Không bao phí thì bằng Giá
-  chào; thiếu giá, thiếu Điều kiện phí hay cho thuê thì trống.
+  chào; thiếu giá, thiếu Điều kiện phí hay cho thuê thì trống. Tỉ lệ là của mức đang áp lúc đặt giá (hàng 19b): đổi mức
+  không đổi Về tay của giá đã đặt; giá đặt lại (đổi Giá chào hay Điều kiện phí) thì theo mức mới.
+- Lưu làm đổi mức (kể cả đổi tên khoản riêng) thêm một mức mới, lúc bắt đầu lấy giờ của cơ sở dữ liệu sau khoá của sàn;
+  Lưu không đổi gì hay bị từ chối thì không thêm. Mức đã áp không sửa, không xoá; một mức hết áp khi mức kế bắt đầu. Mức
+  đầu của mỗi sàn là «từ trước», bằng mức đang áp lúc hàng 19b vào; sàn chưa có mức nào thì theo mức mặc định của lõi.
 - Bảng chỉ giữ khoản sàn đã đổi hay thêm; khoản không có dòng là mặc định. Không xoá: trả về mặc định hay bỏ khoản là ghi
   người và lúc ngừng dùng; mã khoản không dùng lại.
 
@@ -38,6 +55,9 @@ nhập để tính cột Về tay. Tên người sửa lấy qua cửa công kha
 `src/modules/identity/server.ts`), không đọc bảng thành viên; `tests/thue-phi-ranh-gioi.test.ts` giữ điều này.
 
 ## History
+
+Hàng 19b (lich-su-muc-thue-phi), 29/11/2026: thêm mức thuế phí đã áp và lúc đặt giá; Về tay tính theo mức lúc đặt
+giá. Chủ kho ký phạm vi và kế hoạch cùng ngày.
 
 Thêm ở hàng 19 (thue-phi), 14/11/2026; chủ kho duyệt phạm vi và kế hoạch cùng ngày (Hỏi-7 B: sàn thêm khoản riêng).
 

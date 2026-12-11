@@ -304,7 +304,9 @@ describe("AC-4 an owner link carries an owner role", () => {
 // ——— AC-5: the sample data is unchanged ——————————————————————————————————————————————————————————
 
 // Row 3b: re-pinned after the offer details and creation time joined every sample listing (ids, statuses, prices unchanged).
-const ROW_1_DIGEST = "e97a72da56f940a36ebc0501f782f8188ea754a1d406edd47429c0d6cce94623";
+// Row 13a: re-pinned after the last sample seller took a long full name (the Contacts grid's long-text state); ids,
+// roles, units and numbers unchanged.
+const ROW_1_DIGEST = "8f29356cc31c0e49452eb1efcd4cb909aec0e90614cfd096cd3538fca09822c4";
 const digest = (s: Sample) => createHash("sha256").update(JSON.stringify(s)).digest("hex");
 
 describe("AC-5 the sample data is byte-identical to the signed sample-data row", () => {
@@ -340,8 +342,22 @@ const APPROVED_DEPENDENCIES = new Set([
   "imports → listings",
   "listings → identity",
   "listings → catalog",
+  // Row 12 (them-can): adding a unit reads the company's code lookup and adds a pending unit in the same transaction
+  // (wiki/decisions/0068-listings-depends-on-company-config.md).
+  "listings → company-config",
   "company-config → identity",
   "company-config → catalog",
+  // Row 16 (gui-link): the share link doors ask identity for the permission door and listings for the ready rule
+  // (wiki/decisions/0072-goi-dua-vao-quyen-va-tin-can.md).
+  "sharing → identity",
+  "sharing → listings",
+  // Row 14 (hom-nay): Today reads the list agent's queue from listings, reveals an owner phone through contacts, and
+  // opens the identity and company-config doors for the session and the company's words
+  // (wiki/decisions/0074-workspace-dua-vao-hang-va-lien-he.md).
+  "workspace → identity",
+  "workspace → company-config",
+  "workspace → listings",
+  "workspace → contacts",
 ]);
 
 interface ModuleMap {

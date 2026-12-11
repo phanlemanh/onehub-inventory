@@ -69,3 +69,139 @@ rows:
     screen: inventory
     pattern: ho-so-can
     decided: "«so-chu-nha duyệt», 2026-12-05"
+  - entity: Contact
+    task: view
+    actions:
+      - viewContacts
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: create
+    actions:
+      - createContact
+    surface: panel
+    mode: draft
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: edit
+    actions:
+      - updateContact
+    surface: panel
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: remove
+    actions:
+      - removeContact
+    surface: panel
+    mode: read
+    screen: contacts
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: Contact
+    task: merge
+    actions:
+      - mergeContacts
+    surface: dialog
+    mode: edit
+    screen: contacts
+    then: same-surface-read
+    save: whole
+    decided: "«duyệt» — Cổng Phạm vi lien-he-tren-luoi, Hỏi-3 theo lối khuyên: thêm ở hồ sơ nháp trong ngăn, sửa trong ngăn một «Sửa», gỡ và gộp ở «…» của dòng và của hồ sơ, 2026-12-07"
+  - entity: ListingPhoto
+    task: view
+    actions:
+      - viewInternalPhotos
+    surface: in-parent
+    mode: read
+    screen: inventory
+    pattern: ho-so-can
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: create
+    actions:
+      - addListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: edit
+    actions:
+      - updateListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ListingPhoto
+    task: remove
+    actions:
+      - removeListingPhoto
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: part
+    entry:
+      - parent
+    decided: "«Đồng ý (05/12/2026: thêm, sửa, xoá ảnh và xem ngăn Nội bộ đều ngay trong phần «Hình ảnh» của hồ sơ căn, mỗi việc lưu ngay khi bấm)», 2026-12-05"
+  - entity: ShareLink
+    task: create
+    actions:
+      - createShareLink
+    surface: panel
+    mode: draft
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt (08/12/2026, Cổng Phạm vi hàng 16: tích căn trên Bảng hàng, bấm «Gửi cho khách», ghi tên khách trong ngăn rồi «Tạo link»; lối C2 chủ kho tự tả 04:08: «Đúng ý của tôi là C2…»)», 2026-12-07"
+  - entity: ShareLink
+    task: view
+    actions:
+      - listShareLinks
+    surface: panel
+    mode: read
+    screen: sent
+    decided: "«Duyệt (08/12/2026, Cổng Phạm vi hàng 16: «Sẽ cho Đã gửi của sàn thật đọc lần gửi thật; sàn chưa gửi gì thì mời “Gửi căn”»)», 2026-12-07"
+  - entity: Member
+    task: view
+    actions:
+      - readOwnRoles
+      - listMembers
+      - viewPermissionTable
+    surface: page
+    mode: read
+    pattern: trang-cai-dat
+    decided: "«duyệt — /acceptance-gate:approve bang-quyen-va-nhat-ky duyệt, Cổng Phạm vi hàng 19a, nhận lời khuyên Hỏi-7: trang riêng của Cài đặt, chỉ đọc, khuôn trang cài đặt», 2026-12-09"
+  - entity: AdminEvent
+    task: view
+    actions:
+      - viewAdminLog
+    surface: page
+    mode: read
+    screen: admin-log
+    pattern: trang-cai-dat
+    decided: "«duyệt — /acceptance-gate:approve bang-quyen-va-nhat-ky duyệt, Cổng Phạm vi hàng 19a, nhận lời khuyên Hỏi-7: trang riêng của Cài đặt, chỉ đọc, khuôn trang cài đặt», 2026-12-09"

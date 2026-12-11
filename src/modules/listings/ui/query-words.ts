@@ -15,6 +15,10 @@ export const QUERY_WORD = {
   place: "place",
   /** A saved view (row 2c). */
   view: "view",
+  /** The status column's filter, `status=Active,Pending` (rows 2a, VP11-3). */
+  status: "status",
+  /** Any other column's filter, `filter=<field>:<value>`, once per value (row VP11-3). */
+  filter: "filter",
   /** Development only, on the sample company: the role that stands in for the session's (rows 4, 10). */
   role: "role",
   /** Development only, on the sample company: `?sample=edge` adds the edge rows (row 2b). */
@@ -42,13 +46,24 @@ export const OLD_LINK_WORD: Readonly<
   "goc-nhin": QUERY_WORD.view,
 };
 
+type Query = Record<string, string | string[] | undefined>;
+
+/** Every value of one word, in order. The one place that reads a repeated word: a redirect must lose none of them. */
+function appendAll(
+  params: URLSearchParams,
+  name: string,
+  value: string | string[] | undefined,
+): void {
+  for (const one of ([] as (string | undefined)[]).concat(value)) {
+    if (one !== undefined) params.append(name, one);
+  }
+}
+
 /**
  * The address's parameters with every old link word renamed, or null when there is none. Values and order are kept;
  * a repeated word keeps all its values; where the new word is also present it wins and the old one is dropped.
  */
-export function englishQuery(
-  query: Record<string, string | string[] | undefined>,
-): URLSearchParams | null {
+export function englishQuery(query: Query): URLSearchParams | null {
   const keys = Object.keys(query);
   if (!keys.some((key) => Object.hasOwn(OLD_LINK_WORD, key))) return null;
   const params = new URLSearchParams();
@@ -57,10 +72,24 @@ export function englishQuery(
       ? OLD_LINK_WORD[key as keyof typeof OLD_LINK_WORD]
       : undefined;
     if (renamed !== undefined && renamed in query) continue;
-    const name = renamed ?? key;
-    for (const value of ([] as (string | undefined)[]).concat(query[key])) {
-      if (value !== undefined) params.append(name, value);
-    }
+    appendAll(params, renamed ?? key, query[key]);
   }
   return params;
+}
+
+/**
+ * Every parameter of an inventory address, each word with all its values in order, for a redirect that must lose none
+ * of them (row dang-nhap-giu-du-bo-loc): the sign-in redirect and the one-unit search redirect. An absent word is left
+ * out; an empty value is kept.
+ */
+export function inventoryParams(query: Query): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [word, value] of Object.entries(query)) appendAll(params, word, value);
+  return params;
+}
+
+/** The inventory address that carries `query`: where a redirect sends the person, or brings them back to. */
+export function inventoryAddress(query: Query): string {
+  const q = inventoryParams(query).toString();
+  return q ? `/inventory?${q}` : "/inventory";
 }

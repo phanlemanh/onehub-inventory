@@ -20,10 +20,15 @@ import { pageReady, suaTrang } from "./sua-trang";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PROTO = "/proto/khung-va-giao-dien";
 const MENDED_FLAG = "frame-proto-mended";
+/**
+ * The screens a page with no session reaches, each with the rail entry it marks. Row 16 d-76 (G-0812-104): Đã gửi needs
+ * listShareLinks, which no session holds, so the third screen is a place of the inventory's second column, marked on
+ * its rail entry; Đã gửi's own frame is read signed in (tests/e2e-db/mot-cho-cai-dat.spec.ts, «Row 16 · Sent …»).
+ */
 const SCREENS = [
-  { href: "/", title: "Hôm nay" },
-  { href: "/inventory", title: "Bảng hàng" },
-  { href: "/sent", title: "Đã gửi" },
+  { href: "/", entry: "/", title: "Hôm nay" },
+  { href: "/inventory", entry: "/inventory", title: "Bảng hàng" },
+  { href: "/inventory?status=Active", entry: "/inventory", title: "Bảng hàng" },
 ] as const;
 const PHONE = new Set(["360", "414"]);
 
@@ -152,7 +157,7 @@ test.describe("frame", () => {
       await expect(page.locator("h1")).toHaveText(screen.title);
       // On a phone the navigation lives in the sheet: open it to see the mark.
       if (PHONE.has(info.project.name)) await openSheet(page);
-      await assertCurrentScreen(page, screen.href, screen.title);
+      await assertCurrentScreen(page, screen.entry, screen.title);
     }
   });
 
@@ -165,7 +170,8 @@ test.describe("frame", () => {
       if (PHONE.has(info.project.name)) await openSheet(page);
       await suaTrang(page, () => {
         document.querySelector('[aria-current="page"]')?.removeAttribute("aria-current");
-        document.querySelector('a[href="/sent"]')?.setAttribute("aria-current", "page");
+        // Row 16 d-76: Hôm nay, an entry a page with no session shows (Đã gửi is not on its rail).
+        document.querySelector('a[href="/"]')?.setAttribute("aria-current", "page");
       });
       await expect(assertCurrentScreen(page, "/inventory", "Bảng hàng")).rejects.toThrow(
         "current screen mark",

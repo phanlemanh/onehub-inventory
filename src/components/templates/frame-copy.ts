@@ -37,8 +37,11 @@ export const FRAME_COPY = {
   goHome: "Về trang đầu",
   theme: {
     button: "Đổi giao diện",
-    /** The row of the account menu that holds the three looks. */
-    row: "Giao diện",
+    /**
+     * The row that holds the three looks, in the account menu and on the settings place Appearance: named for what it
+     * chooses, not for the place (row IA-1, design/ia.md rule T-4).
+     */
+    row: LABELS.ColorMode.pref,
     light: "Sáng",
     dark: "Tối",
     system: "Theo thiết bị",
@@ -79,6 +82,7 @@ export const FRAME_COPY = {
     byStatus: "Theo trạng thái",
     collapse: "Gập cột thứ hai",
     expand: "Mở cột thứ hai",
+    resize: "Đổi bề rộng cột thứ hai",
   },
   appError: {
     title: "Ứng dụng chưa mở được",

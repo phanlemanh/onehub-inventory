@@ -26,8 +26,9 @@ const MATRIX: { roles: Role[]; wanted: string[]; items?: NavItem[]; name?: strin
   { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng", "Đã gửi"] },
   { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng", "Đã gửi"] },
   { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng", "Đã gửi"] },
-  { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng", "Đã gửi"] },
-  { roles: [], wanted: ["Hôm nay", "Bảng hàng", "Đã gửi"] },
+  // Row 16 d-74: Đã gửi needs listShareLinks; the company admin, and a person with no role, hold none.
+  { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng"] },
+  { roles: [], wanted: ["Hôm nay", "Bảng hàng"] },
   { roles: ["BuyerAgent"], wanted: ["Bảng hàng"], items: ONLY_INVENTORY, name: "Bảng hàng only" },
 ];
 

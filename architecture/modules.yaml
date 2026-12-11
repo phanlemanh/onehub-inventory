@@ -8,11 +8,20 @@
 modules:
   - name: identity
     description: Accounts, sessions, companies, members and roles
-    owns: [Company, Member]
+    owns: [Company, Member, AdminEvent]
     depends_on: []
   - name: company-config
     description: Per-company settings, labels, custom statuses and fields, value aliases, templates
-    owns: [CompanyLabel, CustomField, CompanyValueAlias, PendingUnit, ImportTemplate, FeeItem]
+    owns:
+      [
+        CompanyLabel,
+        CustomField,
+        CompanyValueAlias,
+        PendingUnit,
+        ImportTemplate,
+        FeeItem,
+        CompanyWorkArea,
+      ]
     depends_on: [identity, catalog] # row 7e: the shared action door and withCompany; the catalog's code lookup, decision 0029
   - name: agreements
     description: Connection kinds and agreements
@@ -24,16 +33,17 @@ modules:
     depends_on: []
   - name: listings
     description: Listings, status, pricing and fees, freshness, events, photos
-    owns: [Listing, ListingUnit, SavedView, ListingPendingUnit]
-    depends_on: [identity, catalog, contacts] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039; row 13: the record's owner part, decision 0063
+    owns: [Listing, ListingUnit, SavedView, ListingPendingUnit, ListingPhoto]
+    depends_on: [identity, catalog, company-config, contacts] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039; row 12: adding a unit finds or adds the company's pending unit in the same transaction, decision 0068; row 13: the record's owner part, decision 0063
   - name: contacts
     description: Contacts, phones and duplicate detection
-    owns: [Contact, ListingOwner, OwnerPhoneReveal]
+    owns: [Contact, ListingOwner, OwnerPhoneReveal, ContactPhoneReveal]
     depends_on: [identity] # row 13: the shared action door and withCompany, decision 0063
   - name: sharing
     description: Share links, the public customer page and redaction
     owns: [ShareLink]
-    depends_on: []
+    # Row 16 (decision 0072): the write door asks identity for the permission door and listings for the ready rule.
+    depends_on: [identity, listings]
   - name: imports
     description: Data import, including the AI-assisted planning call
     owns: [ImportRun]
@@ -41,4 +51,5 @@ modules:
   - name: workspace
     description: Today queues, navigation and team views
     owns: []
-    depends_on: []
+    # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
+    depends_on: [identity, company-config, listings, contacts]

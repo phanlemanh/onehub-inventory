@@ -1,0 +1,13 @@
+# Row IA-2: who the signed-in person is — their name and email, to look at only — the first place of the person's group
+# of the settings entry. Its head reads «Cài đặt › Hồ sơ» like every place of the entry (design/ia.md rule T-3), so the
+# register names the entry. The reference screen of the «trang cài đặt» family (design/patterns/trang-cai-dat.md).
+id: profile
+route: /settings/profile
+title: Settings
+family: settings-page
+audience: staff
+status: built
+vao: null
+nut: []
+nut_chung: []
+hien: []

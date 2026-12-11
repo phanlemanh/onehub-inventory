@@ -1,0 +1,143 @@
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://localhost:3826
+[WebServer] - Network:       http://169.254.190.52:3826
+[WebServer] - Environments: .env.local, .env
+[WebServer] ✓ Ready in 333ms
+[WebServer] ✓ Running next.config.ts took 63ms
+[WebServer]
+[WebServer]   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+[WebServer]   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+[WebServer]
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/60550/next/types/**/*.ts'
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/60550/next/dev/types/**/*.ts'
+[WebServer]   	- exclude was set to ['node_modules']
+[WebServer]
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer] [lien-he] viewContacts user=- contact=- result=server-error
+[WebServer] [chu-nha] viewOwnerPhone user=- listing=lam-nong result=server-error
+lam-nong: 14 trang, 36 api, 20.7s, 0 khong lam nong duoc
+
+Running 16 tests using 2 workers
+
+  -   1 [360] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+  -   2 [414] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+  -   3 [360] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+  -   4 [414] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+  -   5 [360] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:84:3 › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open
+  -   6 [414] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:84:3 › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open
+  -   7 [360] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:91:3 › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button
+  -   8 [414] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:91:3 › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button
+  ✘   9 [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1) (1.4s)
+  ✘  10 [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1) (1.5s)
+  ✘  11 [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2) (1.1s)
+  ✘  12 [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2) (1.1s)
+  ✓  13 [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:84:3 › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open (569ms)
+  ✓  14 [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:84:3 › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open (582ms)
+  ✓  15 [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:91:3 › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button (530ms)
+  ✓  16 [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:91:3 › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button (522ms)
+
+
+  1) [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+
+    Error: second column edge lit at (296, 236) but a click there did not fold (data-state open)
+
+      26 | function assertEdgeFolds(point: { x: number; y: number }, stateAfter: string | null): void {
+      27 |   if (stateAfter !== "closed")
+    > 28 |     throw new Error(
+         |           ^
+      29 |       `second column edge lit at (${Math.round(point.x)}, ${Math.round(point.y)}) but a click there did not fold (data-state ${stateAfter})`,
+      30 |     );
+      31 | }
+        at assertEdgeFolds (/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:28:11)
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:75:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1024/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1024/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1024/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+
+    Error: fold hover frame 28×32 at y 368 sits off the button 28×28 at y 372
+
+      40 |   );
+      41 |   if (off > 1)
+    > 42 |     throw new Error(
+         |           ^
+      43 |       `fold hover frame ${frame.width}×${frame.height} at y ${frame.y} sits off the button ${button.width}×${button.height} at y ${button.y}`,
+      44 |     );
+      45 | }
+        at assertFrameOnButton (/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:42:11)
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:81:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1024/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1024/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1024/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+
+    Error: second column edge lit at (296, 302) but a click there did not fold (data-state open)
+
+      26 | function assertEdgeFolds(point: { x: number; y: number }, stateAfter: string | null): void {
+      27 |   if (stateAfter !== "closed")
+    > 28 |     throw new Error(
+         |           ^
+      29 |       `second column edge lit at (${Math.round(point.x)}, ${Math.round(point.y)}) but a click there did not fold (data-state ${stateAfter})`,
+      30 |     );
+      31 | }
+        at assertEdgeFolds (/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:28:11)
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:75:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-e6d3f-e-fold-folds-the-column-L1--1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+
+    Error: fold hover frame 28×32 at y 434 sits off the button 28×28 at y 438
+
+      40 |   );
+      41 |   if (off > 1)
+    > 42 |     throw new Error(
+         |           ^
+      43 |       `fold hover frame ${frame.width}×${frame.height} at y ${frame.y} sits off the button ${button.width}×${button.height} at y ${button.y}`,
+      44 |     );
+      45 | }
+        at assertFrameOnButton (/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:42:11)
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-hypatia-970aa2/tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:81:5
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-60550/cot-thu-hai-chi-noi-chon-I-f32df-d-is-the-fold-s-own-box-L2--1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+    [1024] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+    [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:56:3 › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+    [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:78:3 › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+  8 skipped
+  4 passed (32.8s)

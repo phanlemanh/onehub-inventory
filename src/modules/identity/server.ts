@@ -35,3 +35,17 @@ export { sessionContext, type CompanyRef, type Session } from "./login";
 export { captureSender, codeEmail, type CodeSender, type SentMail } from "./sender";
 export { healthOf, type Health, type HealthDeps } from "./health";
 export { liveHealth } from "./runtime";
+export {
+  createAdminLogHandlers,
+  readAdminLog,
+  type AdminLogBody,
+  type AdminLogDeps,
+  type AdminLogHandlers,
+  type UnitCodes,
+} from "./admin-log-http";
+export {
+  createPermissionsHandlers,
+  type PermissionsBody,
+  type PermissionsDeps,
+  type PermissionsHandlers,
+} from "./permission-page-http";
