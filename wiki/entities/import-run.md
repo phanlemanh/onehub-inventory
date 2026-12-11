@@ -55,6 +55,16 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp), `why` (lý do giữ) và, khi màn xem trước
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
+- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ gom về trường riêng.
+  Máy tự quyết khi tên cột gợi ý và giá trị ô cùng chỉ một trường; chỉ hỏi người khi hai nguồn lệch.
+- Mẫu nhập khớp một phần: tệp có ít nhất một nửa tên cột trùng mẫu cũ thì các cột trùng lấy theo mẫu, cột đổi tên đi
+  qua luật thường; lần áp sau ghi mẫu mới cho dòng tiêu đề mới.
+- Tên cột hỏng (trống hay là một con số, như «11.5») mượn tên cùng vị trí của trang khác cùng dạng trong tệp; màn ghi
+  «tên lấy từ trang …». Trang khác số cột thì không mượn.
+- Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
+  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn.
+- Quá 20 trường riêng (ADR-0018): cột vượt trần giữ chữ gốc ở mọi dòng (`kept`, lý do `field-overflow`).
+- Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Không AI.
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
@@ -62,7 +72,7 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 
 ## Where in the code
 
-`src/modules/imports/` (luật dấu, lưu lần nhập, cửa `/api/v1/imports`), bảng `import_runs` ở migration 015, dấu vân
+`src/modules/imports/` (luật dấu, lưu lần nhập, cửa `/api/v1/imports`; ghép mã căn ở `compose.ts`, mượn tên cột ở `shape.ts`), bảng `import_runs` ở migration 015, dấu vân
 tay của bảng đã mở ở migration 017. Lần chào tạo
 qua cửa server của `src/modules/listings/`; phần học qua `src/modules/company-config/` và `src/modules/catalog/`.
 
@@ -78,3 +88,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-10 — Hàng NT-A «Nạp tệp đọc đúng hình dạng» (`_acceptance/nap-tep-doc-dung-hinh-dang/`): chọn sẵn trang nhiều
   căn nhất, tìm dòng tiêu đề trong mười dòng có chữ đầu, ô lỗi công thức thành ô trống có dấu; thanh bước không còn
   kéo dài bước cuối.
+- 2026-12-11 — Hàng NT-B «Nạp tệp ghép cột theo chuẩn» (`_acceptance/nap-tep-ghep-cot-theo-chuan/`): bước Ghép cột theo
+  trường chuẩn, mẫu nhập khớp một phần, mượn tên cột hỏng, mã căn ghép từ toà · tầng · căn, cột vượt trần giữ chữ gốc,
+  cửa nhập chặn cột chủ nhà.
