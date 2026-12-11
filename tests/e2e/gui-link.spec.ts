@@ -331,6 +331,8 @@ test.describe("gui-link · Inventory on the sample company", () => {
       expect(shares.length).toBeGreaterThanOrEqual(2);
       expect([...new Set(shares.map((s) => s.url))], "one link shared").toEqual([url]);
       await at("inventory-sent", colorScheme);
+      // The «Đã gửi» toast fades out on its own; measured mid-fade it fails contrast under load (2/24 red, 12/12).
+      await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
 
       // The open record's row (the owner 08/12 15:32 «Làm dấu rõ hơn»): opened from its code, it keeps its number and
       // is drawn apart, its tint and its 4 px edge; no open button stands in the number column.
