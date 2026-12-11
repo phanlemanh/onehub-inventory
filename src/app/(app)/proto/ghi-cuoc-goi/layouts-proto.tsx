@@ -88,6 +88,9 @@ function LayoutA(s: CallSlots) {
 
 /** B: the result is fixed on top across the panel; everything else is one row of tabs, one task at a time. */
 function LayoutB(s: CallSlots) {
+  // The comparison is row 14b's: it shows only in the preview state, beside the price on a wide panel.
+  const preview = s.showCompareNow;
+  const besidePrice = preview && s.twoColumns;
   return (
     <div className="flex flex-col gap-4">
       {s.result}
@@ -102,17 +105,17 @@ function LayoutB(s: CallSlots) {
               </Badge>
             ) : null}
           </TabsTrigger>
-          <TabsTrigger value="compare">So giá</TabsTrigger>
           <TabsTrigger value="history">Lịch sử</TabsTrigger>
+          {preview ? <TabsTrigger value="compare">So giá</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="price">
-          <div className={s.twoColumns ? "grid grid-cols-2 gap-6" : "flex flex-col gap-4"}>
+          <div className={besidePrice ? "grid grid-cols-2 gap-6" : "flex flex-col gap-4"}>
             {s.price}
-            {s.twoColumns ? s.compareCompact : null}
+            {besidePrice ? s.compareCompact : null}
           </div>
         </TabsContent>
         <TabsContent value="missing">{s.missingRows}</TabsContent>
-        <TabsContent value="compare">{s.compare}</TabsContent>
+        {preview ? <TabsContent value="compare">{s.compare}</TabsContent> : null}
         <TabsContent value="history">
           <HistoryList />
         </TabsContent>
@@ -182,6 +185,6 @@ export function CallBody({ layout, ...slots }: CallSlots & { layout: CallLayout 
 export const LAYOUT_NAMES: Record<CallLayout, string> = {
   "hien-tai": "Bản hiện tại",
   a: "A · Tab bên trái",
-  b: "B · Kết quả cố định + tab ngang",
+  b: "B · đã chọn",
   c: "C · Hai thẻ cân, không tab",
 };

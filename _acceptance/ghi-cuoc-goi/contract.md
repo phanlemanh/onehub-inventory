@@ -30,7 +30,8 @@ không chạm: hàng này không gửi gì ra ngoài sàn.
 Vùng làm việc hẹp hơn 800 (điện thoại, khổ 768) và màn Hôm nay giữ ngăn kết quả của hàng 14, không đổi.
 
 Source input: ô cơ hội `_acceptance/ghi-cuoc-goi/opportunity.md` (build, Manh Phan, 2026-12-11) · hàng 14a của
-`docs/plan/lo-trinh.json` · lời chủ kho ngày 2026-12-11 «Chọn A», «Gộp vào 14a», «A thay hết màn» · trang tri thức
+`docs/plan/lo-trinh.json` · lời chủ kho ngày 2026-12-11 «Chọn A», «Gộp vào 14a», «A thay hết màn», «Tạm chốt theo khuyến nghị và dựng mẫu cho tôi
+để tôi hình dung chính xác» và «Chọn B» (bố cục, vòng 3 của `design-pass.md`) · trang tri thức
 `docs/tri-thuc/wiki/chu-de/ho-so-can.md` · Quỹ hàng hàng 28 (PR #84, d1b596ce) và hàng 29 (PR #92, dd8e4545).
 
 ## Criteria
@@ -41,15 +42,19 @@ Source input: ô cơ hội `_acceptance/ghi-cuoc-goi/opportunity.md` (build, Man
   480; đáy có đúng hai nút «Thôi» và «Lưu cuộc gọi»; «Thôi» hay Esc khi chưa nhập gì thì về Xem ngay, khi đã nhập thì hỏi
   «Bỏ thay đổi?»; rời Gọi thì ngăn về đúng độ rộng trước đó. Vùng làm việc hẹp hơn 800 lúc bấm (320 của ngăn cộng 480 của bảng không
   vừa — khổ 768 thuộc nhóm này) thì nút mở ngăn kết quả của hàng 14 như cũ.
-- AC-2: Given hồ sơ căn đang ở trạng thái Gọi, When ngăn rộng từ 672 trở lên, Then các khối xếp hai cột, mỗi cột từ 320:
-  cột trái Tính giá (để nói với chủ); cột phải Kết quả cuộc gọi, Còn thiếu, Ghi chú (để ghi); When ngăn hẹp hơn 672,
-  Then các khối xếp một cột theo thứ tự Tính giá, Kết quả cuộc gọi, Còn thiếu, Ghi chú; vào Gọi thì con trỏ đứng ở
-  nhóm Kết quả cuộc gọi; ở 1024 và 1440, sáng và tối, trang không cuộn ngang, không chữ
-  nào bị cắt, và phép quét axe (WCAG 2.2 AA) không báo lỗi nào trên trạng thái Gọi.
+- AC-2: Given hồ sơ căn đang ở trạng thái Gọi, Then ngay dưới đầu ngăn là nhóm Kết quả cuộc gọi, luôn thấy, không nằm
+  trong tab nào: bốn nút một hàng khi ngăn rộng từ 672, hai hàng hai nút khi hẹp hơn; dưới nhóm ấy là một hàng tab
+  «Tính giá» · «Còn thiếu» · «Lịch sử», mở sẵn tab Tính giá; tab Còn thiếu mang số mục còn thiếu, không mang số khi căn
+  đã đủ; ô Ghi chú cuộc gọi đứng ở đáy, ngay trên hai nút, thấy được ở mọi tab; đổi tab không mất giá trị nào đã nhập ở
+  tab khác; vào Gọi thì con trỏ đứng ở nhóm Kết quả cuộc gọi; ở 1024 và 1440, sáng và tối, trang không cuộn ngang, không
+  chữ nào bị cắt, và phép quét axe (WCAG 2.2 AA) không báo lỗi nào trên trạng thái Gọi.
 - AC-3: Given căn có giá chào, điều kiện phí, lúc vào kho, lúc đặt giá, lúc xác nhận và một số mục của mức đủ, When hồ
   sơ ở trạng thái Gọi, Then đầu ngăn hiện tên căn và năm dữ kiện: giá chào kèm điều kiện phí; số ngày lên bảng; «đổi
   giá N ngày trước»; «xác nhận N ngày trước» hoặc «chưa xác nhận» khi căn chưa từng xác nhận; mức đủ «k/5» kèm tên các
-  mục còn thiếu; mọi số ngày đếm theo lịch Việt Nam (UTC+7), không theo múi giờ của máy.
+  mục còn thiếu; dưới năm dữ kiện một dòng «Gọi lần trước · N ngày trước · <kết quả> · «<ghi chú>»» lấy từ cuộc gọi
+  mới nhất của căn, hoặc «Chưa gọi lần nào»; tab Lịch sử liệt kê các việc và các cuộc gọi của căn, mới nhất trước, cùng
+  nguồn và cùng luật đọc ghi chú với phần «Lịch sử» của trạng thái Xem; mọi số ngày đếm theo lịch Việt Nam (UTC+7),
+  không theo múi giờ của máy.
 - AC-4: Given căn bán có giá chào và sàn có bảng thuế phí hiện hành, When người dùng gõ «Giá chủ báo» ở khối Tính giá,
   Then «Về tay» bằng đúng kết quả của hàm về tay đã có với bảng thuế phí ấy, kèm từng khoản và số tiền; When gõ «Về
   tay», Then «Giá chủ báo» là giá nhỏ nhất, làm tròn lên một triệu, mà về tay của nó không dưới số đã gõ; Alt+1 và
@@ -59,21 +64,22 @@ Source input: ô cơ hội `_acceptance/ghi-cuoc-goi/opportunity.md` (build, Man
 - AC-5: Given hồ sơ ở trạng thái Gọi và con trỏ không ở ô chữ, When bấm H, G, B hay K, Then lựa chọn tương ứng («Hạ
   giá», «Giữ giá», «Đã cọc / bán», «Không nghe máy») được chọn, bấm lại thì bỏ chọn, bấm chuột cho cùng kết quả; chữ
   cái gõ trong ô chữ không chọn gì; chọn H mở ô giá nhận cách nói của nghề («2,7 tỷ», «950 triệu») và hiện «Hiểu là …
-  · trước … · ±x%»; giá mới lệch quá 20 % so với giá chào thì «Lưu cuộc gọi» hỏi lại «Giá đổi … — quá 20%. Đúng giá
+  · trước … · ±x%»; ô giá mới và ô «Giá chủ báo» của tab Tính giá là một số: mở ô giá mới thì nó mang sẵn số ở
+  «Giá chủ báo», gõ ô này thì ô kia đổi theo; giá mới lệch quá 20 % so với giá chào thì «Lưu cuộc gọi» hỏi lại «Giá đổi … — quá 20%. Đúng giá
   này chứ?» trước khi gửi; chữ không đọc được thành giá thì lỗi đứng dưới ô và không gửi; chọn B mở ba lối chọn bằng 1,
   2, 3 khi con trỏ ở nhóm kết quả, lối «Sàn mình bán» bắt buộc giá chốt.
 - AC-6: Given căn còn thiếu một số trong bốn mục thông tin của mức đủ (nội thất, pháp lý, tài chính, hiện trạng), When
-  hồ sơ ở trạng thái Gọi, Then khối Còn thiếu hiện đúng các mục còn thiếu, mỗi mục một nhóm; Tab và Shift+Tab đi giữa
-  các nhóm; phím số chọn câu trả lời của nhóm đang có con trỏ, Delete bỏ câu trả lời; phím số bấm khi con trỏ ở ngoài
-  mọi nhóm không chọn gì; căn đã đủ năm mục thì khối là một dòng «Đã đủ năm mục»; chưa bấm «Lưu cuộc gọi» thì không
-  yêu cầu ghi nào gửi đi.
+  mở tab Còn thiếu, Then tab hiện đúng các mục còn thiếu, mỗi mục một dòng: tên mục bên trái, các câu trả lời đánh số
+  bên phải; Tab và Shift+Tab đi giữa các dòng; phím số chọn câu trả lời của dòng đang có con trỏ, Delete bỏ câu trả
+  lời; phím số bấm khi con trỏ ở ngoài mọi dòng không chọn gì; căn đã đủ năm mục thì tab là một dòng «Đã đủ năm mục»;
+  chưa bấm «Lưu cuộc gọi» thì không yêu cầu ghi nào gửi đi.
 - AC-7 (cross-layer): Given Đầu chủ giữ căn đã chọn một kết quả, trả lời một số mục còn thiếu và gõ ghi chú, When bấm
   «Lưu cuộc gọi» hay Ctrl/⌘+Enter, Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` gửi đi và trong một giao dịch:
   căn nhận mọi thay đổi (giá mới, trạng thái, các mục thông tin), phiên bản tăng đúng một; sổ việc của căn có đúng các
   việc mà cùng những thay đổi ấy vẫn sinh ra khi sửa thường («Đổi giá», «Đổi trạng thái», «Đổi thông tin», «Xác nhận
   với chủ nhà» khi giữ giá); bảng `owner_calls` có thêm đúng một dòng mang kết quả, ghi chú, người gọi, vai và lúc gọi;
   hồ sơ về Xem và phần «Lịch sử» có dòng «Gọi chủ nhà · <kết quả>». Kết quả «Không nghe máy» chỉ thêm dòng cuộc gọi:
-  giá trị của căn, lúc xác nhận và phiên bản không đổi, sổ việc không thêm việc nào; chọn kết quả này thì khối Còn thiếu
+  giá trị của căn, lúc xác nhận và phiên bản không đổi, sổ việc không thêm việc nào; chọn kết quả này thì tab Còn thiếu
   khoá lại, câu trả lời đã chọn còn hiện nhưng yêu cầu không mang mục thông tin nào; máy chủ nhận «Không nghe máy» kèm
   mục thông tin thì trả 400 và không ghi gì. Thiếu kết quả thì không gửi và báo
   «Chọn kết quả cuộc gọi». Máy chủ từ chối bất kỳ phần nào thì không dòng nào được ghi, ở cả ba bảng.
@@ -109,9 +115,9 @@ Theo vai `ListAgent` (Đầu chủ), luật «người giữ căn» của hàng 
 ## Đường đo
 
 - Ngưỡng của ô cơ hội là câu «bật khi» của hàng 14a, còn chữ «[đề xuất]» chờ chủ kho xác nhận (Hỏi-6). Mỗi vế của câu
-  ấy có tiêu chí đo: mở trạng thái Gọi và độ rộng — AC-1; hai cột, một cột — AC-2; năm dữ kiện đầu ngăn — AC-3; tính
+  ấy có tiêu chí đo: mở trạng thái Gọi và độ rộng — AC-1; kết quả luôn thấy, hàng tab, ghi chú ở đáy — AC-2; năm dữ kiện, lần gọi trước và tab Lịch sử — AC-3; tính
   giá hai chiều, đổi điều kiện phí bằng phím, sửa môi giới không lưu — AC-4; bốn kết quả bằng phím, «Hiểu là…», hỏi
-  lại quá 20 % — AC-5; mục còn thiếu bằng Tab và số — AC-6; ghi chú và một lần lưu vào lịch sử — AC-7; khoá sàn, khái
+  lại quá 20 %, một số cho giá mới — AC-5; mục còn thiếu bằng Tab và số — AC-6; ghi chú và một lần lưu vào lịch sử — AC-7; khoá sàn, khái
   niệm trong mô hình, lần chuyển lược đồ — AC-8; mất mạng giữ trên màn, không lưu trên máy — AC-9; ghi chú không ra
   ngoài, vai không giữ căn không thấy nút — AC-10.
 - Số sau khi bật, không thêm màn: số dòng `owner_calls` mỗi tuần theo kết quả; tỉ lệ cuộc gọi có ghi chú; tỉ lệ «Không
@@ -140,9 +146,9 @@ Trục và thước CE:
 - Thời gian: ngày lên bảng, đổi giá, xác nhận ở ranh giới 17:00 UTC; mốc trống. [CE: hàm ngày đã có của kho, ca ranh
   giới múi giờ]
 - Khổ × giao diện: 360 · 414 · 768 · 1024 · 1440 × sáng và tối × ngăn nổi và ghim; vùng làm việc dưới và từ 800. [CE:
-  bốn khổ của `## Khổ so` trong khuôn hồ sơ căn, cộng ngưỡng 672 của hai cột và ngưỡng 800 của vùng làm việc]
-- Phím × chỗ con trỏ: chữ cái, số, Tab, Delete, Alt+1/2, Ctrl/⌘+Enter, Esc × con trỏ ở nhóm kết quả, nhóm còn thiếu, ô
-  chữ, ngoài mọi nhóm. [CE: ba lỗi phím đã gặp ở Quỹ hàng viết thành ca]
+  bốn khổ của `## Khổ so` trong khuôn hồ sơ căn, cộng ngưỡng 672 của hàng bốn nút kết quả và ngưỡng 800 của vùng làm việc]
+- Phím × chỗ con trỏ: chữ cái, số, Tab, Delete, Alt+1/2, Ctrl/⌘+Enter, Esc × con trỏ ở nhóm kết quả, dòng còn thiếu, ô
+  chữ, hàng tab, ngoài mọi nhóm. [CE: ba lỗi phím đã gặp ở Quỹ hàng viết thành ca]
 
 Xuyên mọi ô: dữ liệu cá nhân trong ghi chú (không ra ngoài sàn, có đường xoá ở tầng quản trị) · không lưu trên máy ·
 tương phản AA sáng và tối · không nhãn viết cứng trong `src/`.
@@ -156,7 +162,8 @@ tương phản AA sáng và tối · không nhãn viết cứng trong `src/`.
 
 ## Out of scope
 
-- Không làm lịch sử trả giá, giá đáy chủ từng nói và so giá trong toà: hàng 14b `can-cu-tra-gia`.
+- Không làm lịch sử trả giá, giá đáy chủ từng nói và so giá trong toà: hàng 14b `can-cu-tra-gia`. Tab «So giá» trong
+  bản mẫu là phần xem trước của 14b, dữ liệu mẫu; hàng 14b thêm nó vào hàng tab này.
 - Không đổi ngăn kết quả của hàng 14 trên điện thoại và ở màn Hôm nay: hai chỗ ấy vẫn ghi như cũ và chưa ghi dòng
   cuộc gọi. Cho mọi lối ghi cùng sinh dòng cuộc gọi là việc của một hàng sau.
 - Không sửa, không xoá cuộc gọi hay ghi chú từ màn. Xoá theo yêu cầu về dữ liệu cá nhân làm ở tầng quản trị.
@@ -200,6 +207,9 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
 - Lệch so với câu giao: câu giao nói ghi «vào lịch sử của căn». Dòng cuộc gọi hiện trong phần «Lịch sử» nhưng lưu ở
   bảng `owner_calls`, không ở sổ việc `listing_events` — theo quyết định 0057.
 - Lệch so với Quỹ hàng: xem bảng «Từ Quỹ hàng» của bản thiết kế.
+- Bố cục: bản đầu xếp hai cột (trái Tính giá, phải Kết quả, Còn thiếu, Ghi chú). Chủ kho thấy chưa gọn và chưa cân; máy
+  dựng ba phương án A, B, C trên bản bấm được và chủ kho «Chọn B». Ba thay đổi đi cùng đã được «Tạm chốt theo khuyến
+  nghị»: dòng «Gọi lần trước» ở đầu ngăn, một số cho giá mới và giá chủ báo, ghi chú ghim ở đáy.
 - Sáu trạng thái `ho-so-goi-*` của bảng trạng thái chưa có trong sổ màn `design/screens/inventory.yaml`; S3 thêm
   chúng. Tới lúc ấy phép so bảng với sổ màn báo sáu dòng đỏ, đúng như chờ đợi.
 - Chiều đỏ của các phép đo (hai mươi cặp phá thử ở đầu `evals.yaml`) là eval E11 của lượt chấm: `rang/pha-thu.mjs` chạy

@@ -129,16 +129,19 @@ function Group({
   hint,
   children,
   slot,
+  quiet = false,
 }: {
   title: string;
   hint?: string;
   children: ReactNode;
   slot: string;
+  /** Inside a tab of the same name the heading is read by screen readers only. */
+  quiet?: boolean;
 }) {
   return (
     <section data-slot={slot} aria-label={title} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className={quiet ? "sr-only" : "text-sm font-semibold"}>{title}</h3>
         {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
       </div>
       {children}
@@ -296,7 +299,12 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
   const lastCallText = CHOICES.find((c) => c.id === LAST_CALL.result)!.text;
 
   const priceBlock = (
-    <Group slot="call-price" title="Tính giá" hint="để nói với chủ · không lưu">
+    <Group
+      slot="call-price"
+      title="Tính giá"
+      hint="để nói với chủ · không lưu"
+      quiet={layout === "a" || layout === "b"}
+    >
       <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
         {(["Included", "Excluded"] as const).map((v, i) => (
           <Button
@@ -555,6 +563,7 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
     <Group
       slot="call-missing"
       title="Còn thiếu"
+      quiet={layout === "b"}
       hint={missing.length ? "Tab giữa dòng · số để chọn" : undefined}
     >
       {missing.length === 0 ? (

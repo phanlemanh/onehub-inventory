@@ -60,9 +60,9 @@ thêm (khuôn hồ sơ cấm ngăn trượt trong hồ sơ, và không đủ ch�
 ### 3.2 Độ rộng và số cột
 
 - Rộng = nhỏ nhất của ba số: 768, ba phần năm vùng làm việc, vùng làm việc trừ 480. Không dưới 320.
-- Ngăn từ 672 trở lên: hai cột, mỗi cột từ 320 (hai cột 320 và một khe 32). Hẹp hơn: một cột.
-- Ở 1024 (thanh bên thu gọn, vùng làm việc 944) ngăn 464, một cột; ở 1440 (vùng 1360) ngăn 768, hai cột. Số đo thật
-  ở `design-pass.md`.
+- Ngăn từ 672 trở lên: bốn nút kết quả một hàng. Hẹp hơn: hai hàng hai nút. Phần còn lại của ngăn là một cột ở mọi
+  độ rộng (§3.3).
+- Ở 1024 (thanh bên thu gọn, vùng làm việc 944) ngăn 464; ở 1440 (vùng 1360) ngăn 768. Số đo thật ở `design-pass.md`.
 - Rời trạng thái Gọi thì ngăn về đúng độ rộng trước đó (nổi hay ghim).
 - Trạng thái Gọi chỉ mở khi vùng làm việc từ 800 (320 của ngăn cộng 480 của bảng — hai số chủ kho đã cho). Vùng hẹp
   hơn, ví dụ khổ 768 (vùng 688) hay thanh bên mở rộng ở khổ nhỏ, thì nút mở ngăn kết quả của hàng 14 như cũ. Ngưỡng tính
@@ -72,21 +72,24 @@ thêm (khuôn hồ sơ cấm ngăn trượt trong hồ sơ, và không đủ ch�
 Luật độ rộng cùng họ với quyết định 0024 và 0031. Dòng mới của sổ quyết định thiết kế (`design/decisions.yaml`) do dãy
 ghi trong PR của hàng, qua lối của design-assembly, dẫn nguyên văn lời chủ kho «Chọn A» ngày 11/12.
 
-### 3.3 Bố cục
+### 3.3 Bố cục — phương án B «Kết quả cố định + tab ngang»
 
-Đầu ngăn (cả chiều rộng): tên căn, rồi một dòng năm dữ kiện.
+Chủ kho chọn bố cục này trên bản bấm được («Chọn B», vòng 3 của `design-pass.md`; hai phương án bỏ là A «tab bên trái»
+và C «hai thẻ cân, không tab»). Bản hai cột của lượt đầu bị chê «chưa gọn gàng và chưa cân đối».
 
-| Cột trái — để nói với chủ, không lưu | Cột phải — để ghi, sẽ lưu |
-| ------------------------------------ | ------------------------- |
-| Tính giá                             | Kết quả cuộc gọi          |
-|                                      | Còn thiếu                 |
-|                                      | Ghi chú cuộc gọi          |
+| Vùng             | Có gì                                                              |
+| ---------------- | ------------------------------------------------------------------ |
+| Đầu ngăn         | tên căn, năm dữ kiện (§3.4), dòng «Gọi lần trước»                  |
+| Kết quả cuộc gọi | bốn nút, luôn thấy, không nằm trong tab                            |
+| Hàng tab         | «Tính giá» (mở sẵn) · «Còn thiếu» kèm số mục còn thiếu · «Lịch sử» |
+| Đáy              | ô Ghi chú cuộc gọi, rồi «Thôi» và «Lưu cuộc gọi»                   |
 
-Một cột: đầu → Tính giá → Kết quả cuộc gọi → Còn thiếu → Ghi chú. Đáy: «Thôi», «Lưu cuộc gọi».
+Vì sao: lúc đang gọi, việc chính là chọn kết quả, nên nhóm ấy đứng trên cùng ở mọi khổ; mỗi lúc chỉ một việc phụ mở ra,
+nên ngăn 464 ở khổ 1024 không phải cuộn. Ghi chú ở đáy vì người gõ nó suốt cuộc gọi, ở tab nào cũng vậy. Đánh đổi: Còn
+thiếu nằm sau một tab; số trên tab nhắc là còn mục.
 
-Trái để nói, phải để ghi là lời của hàng 14a («cột trái để nói với chủ và cột phải để ghi»); thứ tự một cột theo thứ tự
-câu «bật khi» của hàng. Vào Gọi thì con trỏ đứng ở nhóm Kết quả cuộc gọi, nên H G B K chạy ngay dù khối Tính giá đứng
-trước.
+Tab là `Tabs` của kho (theo mẫu ReUI `c-tabs-1`). Đổi tab không mất giá trị đã nhập ở tab khác. Vào Gọi thì con trỏ
+đứng ở nhóm Kết quả cuộc gọi, nên H G B K chạy ngay. Tab «So giá» của hàng 14b sẽ đứng thứ tư trong hàng tab này.
 
 ### 3.4 Đầu ngăn: năm dữ kiện
 
@@ -95,6 +98,10 @@ trước.
 3. Đổi giá: «đổi giá N ngày trước», tính từ lúc đặt giá.
 4. Xác nhận: «xác nhận N ngày trước», hoặc «chưa xác nhận».
 5. Mức đủ: «k/5» kèm tên các mục còn thiếu.
+
+Dưới năm dữ kiện là dòng «Gọi lần trước · N ngày trước · <kết quả> · «<ghi chú>»» của cuộc gọi mới nhất, hoặc «Chưa
+gọi lần nào». Người gọi thấy ngay lần trước chủ hẹn gì. Người ở trạng thái Gọi luôn là người giữ căn, nên luôn được đọc
+ghi chú (§3.11).
 
 Số ngày đếm theo UTC+7, cùng hàm ngày đã có của kho. Căn cho thuê hiện giá thuê; khối Tính giá ẩn với căn cho thuê vì
 bảng thuế phí chỉ tính cho bán.
@@ -114,7 +121,8 @@ bảng thuế phí chỉ tính cho bán.
 Bốn lựa chọn của hàng 14, cùng phím: H «Hạ giá», G «Giữ giá», B «Đã cọc / bán», K «Không nghe máy». Chữ cái chỉ chạy
 khi con trỏ không ở ô chữ. Bấm chuột cũng chọn được. Chọn lại lựa chọn đang chọn thì bỏ chọn.
 
-- H mở ô giá mới. Giá gõ theo cách nói của nghề («2,7 tỷ», «950 triệu»). Dưới ô: «Hiểu là … · trước … · ±x%». Lệch
+- H mở ô giá mới. Ô này và ô «Giá chủ báo» của tab Tính giá là một số: mở ra nó mang sẵn số đang tính, gõ ô nào ô kia
+  đổi theo — không còn hai con số giá cho cùng một cuộc gọi. Giá gõ theo cách nói của nghề («2,7 tỷ», «950 triệu»). Dưới ô: «Hiểu là … · trước … · ±x%». Lệch
   quá 20 % thì hỏi lại trước khi lưu, đúng luật sửa giá trên ô của bảng.
 - B mở ba lối, chọn bằng 1–3 khi con trỏ ở nhóm kết quả: «Đã cọc», «Sàn mình bán» (bắt buộc giá chốt, ngày bán mặc
   định hôm nay), «Chủ bán nơi khác».
@@ -123,23 +131,25 @@ khi con trỏ không ở ô chữ. Bấm chuột cũng chọn được. Chọn l
 
 ### 3.7 Còn thiếu
 
-Hiện các mục của mức đủ mà căn chưa có, trong bốn mục thông tin: nội thất, pháp lý, tài chính, hiện trạng. Tab và
-Shift+Tab đi giữa các nhóm. Phím số chọn câu trả lời của nhóm đang có con trỏ. Delete bỏ câu trả lời.
+Tab «Còn thiếu» hiện các mục của mức đủ mà căn chưa có, trong bốn mục thông tin: nội thất, pháp lý, tài chính, hiện
+trạng. Mỗi mục một dòng: tên mục bên trái, câu trả lời đánh số bên phải; pháp lý và tài chính có thêm «Gõ khác…» mở ô
+chữ. Tab và Shift+Tab đi giữa các dòng. Phím số chọn câu trả lời của dòng đang có con trỏ. Delete bỏ câu trả lời.
 
 - Nội thất và hiện trạng: ba giá trị đã có của kho.
 - Pháp lý và tài chính là chữ tự do trong kho (tối đa 200 ký tự), không có tập giá trị. Để «chọn bằng Tab và số» như
   hàng 14a nói, mỗi nhóm có vài câu gợi ý chọn bằng số; chọn một câu là điền đúng chữ ấy vào ô, gõ tay vẫn được. Các
   câu gợi ý là đề xuất của máy, chủ kho chốt ở Hỏi-7: pháp lý «Sổ hồng», «Đang chờ sổ», «Hợp đồng mua bán»; tài chính
   «Không vay», «Đang vay ngân hàng».
-- Căn đủ cả năm mục: một dòng «Đã đủ năm mục».
-- Phím số chỉ chạy khi con trỏ ở trong nhóm. Ở ngoài nhóm phím số không làm gì.
-- Chọn «Không nghe máy»: khối Còn thiếu khoá lại kèm một dòng «Không nghe máy — không ghi mục nào»; câu trả lời đã
+- Căn đủ cả năm mục: một dòng «Đã đủ năm mục», tab không mang số.
+- Phím số chỉ chạy khi con trỏ ở trong một dòng. Ở ngoài mọi dòng phím số không làm gì.
+- Chọn «Không nghe máy»: tab Còn thiếu khoá lại kèm một dòng «Không nghe máy — không ghi mục nào»; câu trả lời đã
   chọn vẫn hiện nhưng không gửi đi. Đổi sang kết quả khác thì khối mở lại với các câu trả lời ấy. Máy chủ trả 400 khi
   kết quả này đi kèm mục thông tin (§3.9), nên màn không bao giờ gửi chúng.
 
 ### 3.8 Ghi chú và nơi nó sống
 
-Ghi chú là chữ tự do, tối đa 500 ký tự (Hỏi-5), không bắt buộc.
+Ghi chú là chữ tự do, tối đa 500 ký tự (Hỏi-5), không bắt buộc. Ô ghi chú ghim ở đáy ngăn, hai dòng, mở rộng khi
+gõ.
 
 Ghi chú **không** vào sổ việc `listing_events`. Sổ việc chỉ thêm, không ai xoá được, và quyết định 0057 đã cấm chữ tự
 do ở đó vì chữ tự do có thể mang tên hay số điện thoại. Vì vậy hàng này khai một khái niệm mới, **cuộc gọi chủ nhà**
@@ -229,8 +239,8 @@ nào trong tập ấy. Đối chứng dương: cùng phép đi từ tệp đọc
 - Suôn sẻ: hồ sơ căn đang Xem → «Ghi cuộc gọi» ở đáy → trạng thái Gọi → tính giá khi cần, chọn kết quả, hỏi mục
   thiếu, ghi chú →
   «Lưu cuộc gọi» → về Xem, «Lịch sử» có dòng mới (điểm ra: hồ sơ căn ấy).
-- Biên: căn đủ năm mục (khối Còn thiếu một dòng) · căn cho thuê (không có Tính giá) · ngăn hẹp hơn 672 (một cột) ·
-  vùng làm việc dưới 800 (ngăn kết quả của hàng 14) · «Không nghe máy» (khối Còn thiếu khoá lại) · người không giữ căn (không có nút).
+- Biên: căn đủ năm mục (tab Còn thiếu một dòng, không số) · căn cho thuê (không có tab Tính giá) · ngăn hẹp hơn 672
+  (nút kết quả hai hàng) · vùng làm việc dưới 800 (ngăn kết quả của hàng 14) · «Không nghe máy» (tab Còn thiếu khoá lại) · người không giữ căn (không có nút).
 - Lỗi & quay lại: lưu hỏng → ở lại Gọi, ô giữ nguyên, câu báo lý do → sửa hay thử lại; «Thôi» hay Esc khi đã nhập →
   hỏi «Bỏ thay đổi?» → về Xem.
 
@@ -244,30 +254,30 @@ nào trong tập ấy. Đối chứng dương: cùng phép đi từ tệp đọc
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                     | Màn       | Hiển thị gì                                                                                                                  | Người làm gì tiếp   |
-| ------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| ST-inventory-loading           | inventory | khung bảng đang tải, như hôm nay                                                                                             | chờ                 |
-| ST-inventory-empty             | inventory | bảng trống, như hôm nay                                                                                                      | thêm căn            |
-| ST-inventory-error             | inventory | câu báo lỗi của bảng, như hôm nay                                                                                            | thử lại             |
-| ST-inventory-no-results        | inventory | không căn nào khớp lọc, như hôm nay                                                                                          | bỏ lọc              |
-| ST-inventory-ho-so-dang-goi    | inventory | ngăn rộng ba phần năm; đầu năm dữ kiện; trái Tính giá, phải Kết quả cuộc gọi, Còn thiếu, Ghi chú; đáy «Thôi», «Lưu cuộc gọi» | chọn kết quả, lưu   |
-| ST-inventory-ho-so-goi-mot-cot | inventory | ngăn hẹp hơn 672: các khối xếp một cột, Tính giá ở đầu                                                                       | như trên            |
-| ST-inventory-ho-so-goi-hoi-lai | inventory | giá mới lệch quá 20 %: «Giá đổi … — quá 20%. Đúng giá này chứ?»                                                              | xác nhận hay gõ lại |
-| ST-inventory-ho-so-goi-loi     | inventory | lưu hỏng: ô giữ nguyên, câu báo cần mạng, căn vừa đổi, hết phiên hay không đủ quyền                                          | thử lại, tải lại    |
-| ST-inventory-ho-so-goi-bo      | inventory | hỏi «Bỏ thay đổi?» khi rời lúc đã nhập                                                                                       | bỏ hay ở lại        |
-| ST-inventory-ho-so-goi-du      | inventory | căn đủ năm mục: Còn thiếu là một dòng «Đã đủ năm mục»                                                                        | chọn kết quả, lưu   |
+| Trạng thái                     | Màn       | Hiển thị gì                                                                                                                                        | Người làm gì tiếp   |
+| ------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| ST-inventory-loading           | inventory | khung bảng đang tải, như hôm nay                                                                                                                   | chờ                 |
+| ST-inventory-empty             | inventory | bảng trống, như hôm nay                                                                                                                            | thêm căn            |
+| ST-inventory-error             | inventory | câu báo lỗi của bảng, như hôm nay                                                                                                                  | thử lại             |
+| ST-inventory-no-results        | inventory | không căn nào khớp lọc, như hôm nay                                                                                                                | bỏ lọc              |
+| ST-inventory-ho-so-dang-goi    | inventory | ngăn rộng ba phần năm; đầu năm dữ kiện và lần gọi trước; Kết quả cuộc gọi; tab Tính giá · Còn thiếu · Lịch sử; đáy Ghi chú, «Thôi», «Lưu cuộc gọi» | chọn kết quả, lưu   |
+| ST-inventory-ho-so-goi-hep     | inventory | ngăn hẹp hơn 672: bốn nút kết quả thành hai hàng hai nút                                                                                           | như trên            |
+| ST-inventory-ho-so-goi-hoi-lai | inventory | giá mới lệch quá 20 %: «Giá đổi … — quá 20%. Đúng giá này chứ?»                                                                                    | xác nhận hay gõ lại |
+| ST-inventory-ho-so-goi-loi     | inventory | lưu hỏng: ô giữ nguyên, câu báo cần mạng, căn vừa đổi, hết phiên hay không đủ quyền                                                                | thử lại, tải lại    |
+| ST-inventory-ho-so-goi-bo      | inventory | hỏi «Bỏ thay đổi?» khi rời lúc đã nhập                                                                                                             | bỏ hay ở lại        |
+| ST-inventory-ho-so-goi-du      | inventory | căn đủ năm mục: tab Còn thiếu là một dòng «Đã đủ năm mục», không số                                                                                | chọn kết quả, lưu   |
 
 <!-- UX-STATE-TABLE>>> -->
 
 ### 4. Hành vi
 
 - Phím: H G B K chọn kết quả khi con trỏ không ở ô chữ; 1–3 chọn lối của B hay câu trả lời của nhóm đang có con trỏ;
-  Tab và Shift+Tab đi giữa nhóm; Delete bỏ câu trả lời; Alt+1, Alt+2 đổi điều kiện phí ở Tính giá; Ctrl/⌘+Enter lưu;
+  Tab và Shift+Tab đi giữa các dòng còn thiếu; Delete bỏ câu trả lời; Alt+1, Alt+2 đổi điều kiện phí ở Tính giá; Ctrl/⌘+Enter lưu;
   Esc rời.
 - Con trỏ: vào Gọi thì con trỏ ở nhóm Kết quả cuộc gọi; lưu hỏng thì con trỏ về câu báo; về Xem thì con trỏ về nút
   «Ghi cuộc gọi».
 - Giới hạn: ghi chú 500 ký tự, có số đếm khi còn dưới 50; pháp lý và tài chính 200 ký tự; môi giới 0–5 %, bước 0,1.
-- Khổ: vùng làm việc từ 800 mới có Gọi; ngăn = min(768, 3/5 vùng làm việc, vùng làm việc − 480); hai cột khi ngăn từ 672.
+- Khổ: vùng làm việc từ 800 mới có Gọi; ngăn = min(768, 3/5 vùng làm việc, vùng làm việc − 480); bốn nút kết quả một hàng khi ngăn từ 672.
 - Không cuộn ngang ở 1024 và 1440; sáng và tối đều đạt tương phản AA.
 
 ### 5. Xuất xứ component
@@ -277,8 +287,9 @@ nào trong tập ấy. Đối chứng dương: cùng phép đi từ tệp đọc
 | Khung hồ sơ căn (`RecordColumn`, `RecordFoot`, hỏi rời)    | mở rộng                           | thêm trạng thái Gọi và độ rộng của nó, cùng khuôn với Sửa |
 | Nhóm kết quả của hàng 14 (`call-result`, `call-rules`)     | dùng                              | cùng bốn lựa chọn, cùng phím, cùng luật                   |
 | `ToggleGroup`, `Kbd`, `Input`, `Textarea`, `Field` của kho | dùng                              | nhóm chọn bằng phím, ô giá, ghi chú                       |
+| `Tabs` của kho (mẫu ReUI `c-tabs-1`)                       | dùng                              | hàng tab Tính giá · Còn thiếu · Lịch sử (phương án B)     |
 | Khối Tính giá                                              | ghép                              | từ ô nhập và hàm về tay đã có; chưa có khối sẵn trong kho |
-| Khối Còn thiếu                                             | ghép                              | từ `ToggleGroup` và luật mức đủ đã có                     |
+| Khối Còn thiếu                                             | ghép                              | mỗi mục một dòng, từ `Button` và luật mức đủ đã có        |
 | Dòng cuộc gọi trong «Lịch sử»                              | mở rộng                           | thêm một loại dòng vào phần lịch sử đã có                 |
 
 ### 6. Khuôn IA đã chọn + căn cứ

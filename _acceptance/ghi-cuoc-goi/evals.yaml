@@ -26,6 +26,7 @@ feature_slug: ghi-cuoc-goi
 #   AC-1  do-rong-15-o      vùng làm việc 800 · 976 · 1184 · 1392 × trước đó nổi · ghim · ghim rộng nhất (12 ô Gọi)
 #                           cộng vùng 688 · 700 · 799 → không mở Gọi, nút mở ngăn kết quả của hàng 14 (3 ô)
 #   AC-3  dau-ngan-10-o     năm dữ kiện × có mốc · không có mốc; cộng ca ranh giới 17:00 UTC
+#   AC-3  goi-lan-truoc-3-o có cuộc gọi trước có ghi chú · có cuộc gọi không ghi chú · chưa gọi lần nào
 #   AC-4  tinh-nguoc-24-o   bao phí · không bao phí × môi giới 0 · mặc định · 5 % × giá 1 triệu · 950 triệu · 2,75 tỷ · 120 tỷ
 #   AC-5  phim-ket-qua-16-o bốn chữ cái × con trỏ ở nhóm kết quả · nhóm còn thiếu · ô chữ · ngoài mọi nhóm
 #   AC-6  con-thieu-16-o    bốn mục × có · thiếu (16 tổ hợp có/thiếu)
@@ -51,7 +52,7 @@ feature_slug: ghi-cuoc-goi
 #   pha-thu-bao-da-luu-som      → «loi-luu-6-o: báo đã lưu khi máy chủ chưa trả»
 #   pha-thu-khong-loc-vai       → «nut-48-o: người không giữ thấy nút»
 #   pha-thu-sharing-doc         → «ra-ngoai: thư mục ra ngoài tới được dữ liệu cuộc gọi»
-#   pha-thu-hai-cot-600         → «hai-cot-tu-672: cột hẹp hơn 320»
+#   pha-thu-ket-qua-671         → «ket-qua-tu-672: bốn nút một hàng ở ngăn hẹp hơn 672»
 #   pha-thu-bo-nhan-ket-qua     → «khai-niem-cuoc-goi: thiếu nhãn của kết quả»
 #   pha-thu-k-gui-muc           → «k-bo-muc-thong-tin: gửi mục thông tin kèm Không nghe máy»
 #   pha-thu-go-nhap-xoa-goi     → «go-nhap-giu-can-co-cuoc-goi: căn có cuộc gọi bị xoá»
@@ -64,7 +65,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh luat
     paths: [src/components/candidate/record-pin.ts, src/modules/listings/ui/record-parts/call-mode-rules.ts, tests/ghi-cuoc-goi-luat.test.ts]
-    expected: "exit 0; ca 'do-rong-15-o' (15 ô, hằng 15): vùng làm việc từ 800 thì độ rộng Gọi = min(768, 3/5 vùng làm việc, vùng làm việc − 480), không dưới 320 (12 ô); vùng 688, 700, 799 thì không mở Gọi mà mở ngăn kết quả của hàng 14 (3 ô); rời Gọi trả đúng độ rộng trước đó; ca 'hai-cot-tu-672' (ngăn 672 hai cột, 671 một cột, không cột nào dưới 320). Chiều đỏ: pha-thu-rong-het-man → «do-rong-15-o: ngăn rộng quá 768»; pha-thu-bang-duoi-480 → «do-rong-15-o: bảng còn dưới 480»; pha-thu-hai-cot-600 → «hai-cot-tu-672: cột hẹp hơn 320» (cặp chạy ở E11)"
+    expected: "exit 0; ca 'do-rong-15-o' (15 ô, hằng 15): vùng làm việc từ 800 thì độ rộng Gọi = min(768, 3/5 vùng làm việc, vùng làm việc − 480), không dưới 320 (12 ô); vùng 688, 700, 799 thì không mở Gọi mà mở ngăn kết quả của hàng 14 (3 ô); rời Gọi trả đúng độ rộng trước đó; ca 'ket-qua-tu-672' (ngăn 672 bốn nút kết quả một hàng, 671 hai hàng hai nút). Chiều đỏ: pha-thu-rong-het-man → «do-rong-15-o: ngăn rộng quá 768»; pha-thu-bang-duoi-480 → «do-rong-15-o: bảng còn dưới 480»; pha-thu-ket-qua-671 → «ket-qua-tu-672: bốn nút một hàng ở ngăn hẹp hơn 672» (cặp chạy ở E11)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E1U
@@ -101,7 +102,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh e2e
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e/ghi-cuoc-goi.spec.ts]
-    expected: "exit 0; ca 'hai-cot-tu-672' (ngăn 672 → hai cột, mỗi cột từ 320, trái Tính giá, phải Kết quả, Còn thiếu, Ghi chú; ngăn 671 → một cột theo thứ tự Tính giá, Kết quả, Còn thiếu, Ghi chú; vào Gọi con trỏ ở nhóm Kết quả) và 'khong-cuon-ngang' ở 1024 và 1440, sáng và tối. Chiều đỏ của luật cột đo ở E1 (pha-thu-hai-cot-600, chạy ở E11)"
+    expected: "exit 0; ca 'ket-qua-va-tab' (nhóm Kết quả nằm ngoài hàng tab và thấy được khi mở từng tab; hàng tab đúng thứ tự Tính giá, Còn thiếu, Lịch sử, mở sẵn Tính giá; tab Còn thiếu mang số mục còn thiếu, không số khi đủ; ô Ghi chú thấy được ở mọi tab; vào Gọi con trỏ ở nhóm Kết quả), 'doi-tab-giu-gia-tri' (gõ giá chủ báo, trả lời một mục, gõ ghi chú, đi qua ba tab rồi về: ba giá trị còn nguyên), 'tab-lich-su-cung-nguon' (tab Lịch sử có đúng các dòng của «Lịch sử» ở Xem, cùng thứ tự) và 'khong-cuon-ngang' ở 1024 và 1440, sáng và tối. Chiều đỏ của luật bốn nút đo ở E1 (pha-thu-ket-qua-671, chạy ở E11)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2A
@@ -119,8 +120,9 @@ evals:
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
       - "Mở trạng thái Gọi ở 1440 và 1024, sáng và tối; chụp"
+      - "Mở lần lượt ba tab Tính giá, Còn thiếu, Lịch sử; chụp mỗi tab"
       - "Ở 1440 ghim ngăn rồi kéo vạch chia cho ngăn hẹp dần qua 672; chụp trước và sau"
-    expected: "1440: hai cột, trái Tính giá, phải Kết quả cuộc gọi, Còn thiếu, Ghi chú; 1024: một cột, Tính giá ở đầu; không chữ nào bị cắt, không thanh cuộn ngang; tối và sáng đều đọc rõ"
+    expected: "nhóm Kết quả cuộc gọi ngay dưới đầu ngăn ở mọi tab: 1440 bốn nút một hàng, 1024 hai hàng hai nút; hàng tab Tính giá, Còn thiếu (kèm số), Lịch sử; ô Ghi chú ở đáy trên hai nút ở mọi tab; không chữ nào bị cắt, không thanh cuộn ngang; tối và sáng đều đọc rõ"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E2F
@@ -136,7 +138,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh luat
     paths: [src/modules/listings/ui/record-parts/call-mode-rules.ts, src/modules/listings/record.ts, tests/ghi-cuoc-goi-luat.test.ts]
-    expected: "exit 0; ca 'dau-ngan-10-o' (10 ô, hằng 10) và 'ranh-gioi-17-gio-utc' (mốc 16:59 và 17:00 UTC cho hai số ngày khác nhau). Chiều đỏ: pha-thu-ngay-theo-may → «dau-ngan-10-o: ngày đếm theo múi giờ của máy»"
+    expected: "exit 0; ca 'dau-ngan-10-o' (10 ô, hằng 10), 'goi-lan-truoc-3-o' (3 ô, hằng 3: dòng «Gọi lần trước» lấy cuộc gọi mới nhất, có và không ghi chú; căn chưa gọi thì «Chưa gọi lần nào») và 'ranh-gioi-17-gio-utc' (mốc 16:59 và 17:00 UTC cho hai số ngày khác nhau). Chiều đỏ: pha-thu-ngay-theo-may → «dau-ngan-10-o: ngày đếm theo múi giờ của máy»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3U
@@ -145,9 +147,9 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
-      - "Dữ liệu mẫu: một căn vào kho 40 ngày trước, đặt giá 23 ngày trước, chưa xác nhận, thiếu nội thất và hiện trạng"
+      - "Dữ liệu mẫu: một căn vào kho 40 ngày trước, đặt giá 23 ngày trước, chưa xác nhận, thiếu nội thất và hiện trạng, có một cuộc gọi «Giữ giá» 3 ngày trước kèm ghi chú"
       - "Mở trạng thái Gọi của căn ấy ở 1440; chụp đầu ngăn"
-    expected: "đầu ngăn có tên căn và năm dữ kiện: giá chào kèm điều kiện phí; 40 ngày lên bảng; «đổi giá 23 ngày trước»; «chưa xác nhận»; mức đủ «3/5» kèm tên hai mục còn thiếu"
+    expected: "đầu ngăn có tên căn và năm dữ kiện: giá chào kèm điều kiện phí; 40 ngày lên bảng; «đổi giá 23 ngày trước»; «chưa xác nhận»; mức đủ «3/5» kèm tên hai mục còn thiếu; dưới đó dòng «Gọi lần trước · 3 ngày trước · Giữ giá · «<ghi chú>»»"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E4
@@ -172,7 +174,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, src/modules/listings/ui/record-parts/call-rules.ts, tests/ghi-cuoc-goi-man.test.tsx]
-    expected: "exit 0; ca 'phim-ket-qua-16-o' (16 ô, hằng 16: chữ cái chỉ chọn khi con trỏ không ở ô chữ), 'bam-lai-bo-chon', 'chuot-nhu-phim', 'hieu-la' (2,7 tỷ và 950 triệu đọc đúng, có giá trước và phần trăm), 'hoi-lai-qua-20' (20 % không hỏi, 20,1 % hỏi), 'gia-khong-doc-duoc' (lỗi dưới ô, 0 yêu cầu), 'ba-loi-1-2-3' (Sàn mình bán thiếu giá chốt thì không gửi). Chiều đỏ: pha-thu-chu-trong-o-chu → «phim-ket-qua-16-o: chữ trong ô chữ chọn kết quả»"
+    expected: "exit 0; ca 'phim-ket-qua-16-o' (16 ô, hằng 16: chữ cái chỉ chọn khi con trỏ không ở ô chữ), 'bam-lai-bo-chon', 'chuot-nhu-phim', 'hieu-la' (2,7 tỷ và 950 triệu đọc đúng, có giá trước và phần trăm), 'hoi-lai-qua-20' (20 % không hỏi, 20,1 % hỏi), 'gia-khong-doc-duoc' (lỗi dưới ô, 0 yêu cầu), 'ba-loi-1-2-3' (Sàn mình bán thiếu giá chốt thì không gửi), 'mot-so-gia' (mở ô giá mới thì mang sẵn số ở Giá chủ báo; gõ ô giá mới thì Giá chủ báo đổi theo và ngược lại). Chiều đỏ: pha-thu-chu-trong-o-chu → «phim-ket-qua-16-o: chữ trong ô chữ chọn kết quả»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -180,7 +182,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
     paths: [src/modules/listings/ui/record-parts/call-missing*.tsx, src/modules/listings/record.ts, tests/ghi-cuoc-goi-man.test.tsx]
-    expected: "exit 0; ca 'con-thieu-16-o' (16 ô, hằng 16: khối hiện đúng các mục còn thiếu của từng tổ hợp; đủ cả thì một dòng «Đã đủ năm mục»), 'tab-va-so' (Tab, Shift+Tab đi giữa nhóm; số chọn câu trả lời của nhóm đang có con trỏ; Delete bỏ) và 'chua-luu-khong-gui' (0 yêu cầu ghi trước «Lưu cuộc gọi») và 'k-bo-muc-thong-tin' (trả lời hai mục rồi chọn K: khối Còn thiếu khoá, câu trả lời còn hiện; lưu → đúng một yêu cầu, không mang mục thông tin nào; đổi lại H thì khối mở với câu trả lời cũ). Chiều đỏ: pha-thu-so-ngoai-nhom → «con-thieu-16-o: phím số ngoài nhóm chọn câu trả lời»; pha-thu-k-gui-muc → «k-bo-muc-thong-tin: gửi mục thông tin kèm Không nghe máy»"
+    expected: "exit 0; ca 'con-thieu-16-o' (16 ô, hằng 16: tab Còn thiếu hiện đúng các mục còn thiếu của từng tổ hợp, mỗi mục một dòng, và mang đúng số ấy; đủ cả thì một dòng «Đã đủ năm mục»), 'tab-va-so' (Tab, Shift+Tab đi giữa dòng; số chọn câu trả lời của dòng đang có con trỏ; Delete bỏ) và 'chua-luu-khong-gui' (0 yêu cầu ghi trước «Lưu cuộc gọi») và 'k-bo-muc-thong-tin' (trả lời hai mục rồi chọn K: tab Còn thiếu khoá, câu trả lời còn hiện; lưu → đúng một yêu cầu, không mang mục thông tin nào; đổi lại H thì tab mở với câu trả lời cũ). Chiều đỏ: pha-thu-so-ngoai-nhom → «con-thieu-16-o: phím số ngoài nhóm chọn câu trả lời»; pha-thu-k-gui-muc → «k-bo-muc-thong-tin: gửi mục thông tin kèm Không nghe máy»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7

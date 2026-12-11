@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "ghi-cuoc-goi" };
 /**
  * Development-only clickable prototype of row 14a (ghi-cuoc-goi) for its scope gate: the call mode of the unit record over
  * the real inventory screen of the sample company. `?state=` fixes a state for screenshots (dang-goi, hoi-lai, loi, bo, du, so-gia); `?layout=` picks a layout
- * for the owner's choice (hien-tai, a, b, c).
+ * for the owner's choice (hien-tai, a, b, c); b, the one he chose, is the default.
  */
 export default async function CallModeProtoPage({ searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -25,7 +25,7 @@ export default async function CallModeProtoPage({ searchParams }: Props) {
   const layout: CallLayout =
     typeof q["layout"] === "string" && (CALL_LAYOUTS as readonly string[]).includes(q["layout"])
       ? (q["layout"] as CallLayout)
-      : "hien-tai";
+      : "b";
   return (
     <>
       <InventoryPage searchParams={searchParams} />
