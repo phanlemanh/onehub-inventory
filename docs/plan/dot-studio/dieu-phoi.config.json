@@ -63,7 +63,7 @@
   "may_phu": {
     "ten": "Mini M6",
     "ssh": "mini",
-    "kho": "/Users/manh-macmini/dev/onehub-inventory",
+    "kho": "/Users/manhpl/dev/onehub-inventory",
     "thu_muc_worktree": "~/dev/worktrees.noindex",
     "lenh_chuan_bi": "make setup",
     "chet_phut": 15
