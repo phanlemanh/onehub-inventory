@@ -68,9 +68,8 @@ evals:
     steps:
       - "Open _acceptance/nap-tep-ghep-cot-theo-chuan/evidence/ghep-cot-1440-sang.png and ghep-cot-1024-toi.png: the column step of the import screen with the real-shaped test file. The images come from one run of `bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh anh` at the graded commit; E7 takes no pictures."
       - "Open evidence/ghep-cot-mo-goi-1440-sang.png: the same step with the custom-field and owner rows open."
-      - "Open evidence/mau-to-1440-sang.png: the values step with the row-mark group."
-      - "In each image read the four column heads, every row's need, column, examples and mark, the yellow rows and their buttons, the three folded rows, and the colour group."
-      - "Open tests/fixtures/nhap-excel/ghep-cot/dap-an.json: for dang-that.xlsx it lists the yellow rows, the count of each folded row, and each row mark with its colour code and row count. Compare the images with it."
+      - "In each image read the four column heads, every row's need, column, examples and mark, the yellow rows and their buttons, and the three folded rows."
+      - "Open tests/fixtures/nhap-excel/ghep-cot/dap-an.json: for dang-that.xlsx it lists the yellow rows and the count of each folded row. Compare the images with it."
     expected: "Bảng bốn cột đọc được: mỗi dòng một thứ sản phẩm cần biết, cột, ba ví dụ, dấu Máy sửa kèm nguồn hay dòng vàng Cần người với hai nút; đếm «Còn N câu» khớp số dòng vàng; số dòng vàng, số ở ba dòng gập khớp dap-an.json; chữ đọc rõ trên nền sáng và tối, không chữ đè nhau, không ô cắt chữ."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 

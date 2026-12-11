@@ -1,6 +1,6 @@
 # Nạp tệp ghép cột theo chuẩn (hàng NT-B) — thiết kế
 
-Hồ sơ: `_acceptance/nap-tep-ghep-cot-theo-chuan/` · hàng NT-B của `docs/plan/lo-trinh.json` (mã GH1–GH6, và HD4 dời từ NT-A)
+Hồ sơ: `_acceptance/nap-tep-ghep-cot-theo-chuan/` · hàng NT-B của `docs/plan/lo-trinh.json` (mã GH1–GH6; HD4 dời từ NT-A rồi chủ kho bỏ ở Cổng Phạm vi 11/12, nay ở danh sách để sau NTH8)
 
 ## Vấn đề
 
@@ -8,7 +8,7 @@ Ngày 09/12/2026 chủ kho nạp thử bảng hàng thật của một sàn (19 
 bước Ghép cột vẫn chỉ nhận ra 3 trên 19 cột: nó đọc tên cột, không đọc giá trị, và bày mỗi cột lạ một câu «Tên cột lạ» —
 16 câu cho lần đầu. Chủ kho chọn lối C của mẫu bấm được («Chốt như mẫu», 09/12): bước này hỏi theo thứ sản phẩm cần biết,
 không theo cột của tệp, và máy điền sẵn. Hai chỗ sót chủ kho nhận («Nhận cả hai»): một thứ nằm ở nhiều cột (toà, tầng, căn),
-và lần sau sàn đổi vài cột. Ở Cổng Phạm vi NT-A (10/12) chủ kho dời phần màu tô, chữ gạch ngang và dòng ẩn (HD4) sang hàng này.
+và lần sau sàn đổi vài cột. Ở Cổng Phạm vi NT-A (10/12) chủ kho dời phần màu tô, chữ gạch ngang và dòng ẩn (HD4) sang hàng này; ở Cổng Phạm vi NT-B (11/12) chủ kho bỏ nó khỏi hàng này.
 
 ## Phạm vi
 
@@ -18,7 +18,6 @@ và lần sau sàn đổi vài cột. Ở Cổng Phạm vi NT-A (10/12) chủ kh
 - GH4 — cột lõi không có tự thành trường riêng của sàn, kiểu máy đoán, trong rào ADR-0018.
 - GH5 — toà, tầng, căn ở ba cột ghép thành mã căn.
 - GH6 — mẫu nhập khớp một phần thì chỉ hỏi cột mới.
-- HD4 — màu tô, chữ gạch ngang, dòng ẩn là dữ liệu: gom theo dấu, hỏi nghĩa một lần mỗi dấu, nhớ vào mẫu nhập (Hỏi-1).
 - Bộ tệp thử có đáp án theo hình dạng tệp thật, ngưỡng trình ở Cổng Phạm vi (Hỏi-3).
 
 Không AI ở hàng này. Không đối chiếu luật, không thêm bước cho người dùng (lời 09/12).
@@ -97,8 +96,7 @@ trong bản ghi lần nhập với một lý do — trừ cột chủ nhà và c
 
 `tests/fixtures/nhap-excel/ghep-cot/` — tệp do `tao.mjs` sinh, dữ liệu `[Tên]` và `0900 000 0xx`, mỗi tệp kèm đáp án (cột → trường
 đúng, câu được phép): (1) dạng tệp thật 19 cột: hai trang, trang phụ tên hỏng, cột phân khu và dãy theo mã, cột phí N/BP, cột
-pháp lý chữ tắt, cột có ảnh có/không, cột ngày, cột chọn một 1–4, bốn cột chủ nhà, một cột số thứ tự không tên, dòng tô bốn màu,
-dòng gạch ngang, dòng ẩn; (2) cùng tệp lần hai; (3) cùng tệp đổi tên hai cột và thêm một cột; (4) toà, tầng, căn ba cột;
+pháp lý chữ tắt, cột có ảnh có/không, cột ngày, cột chọn một 1–4, bốn cột chủ nhà, một cột số thứ tự không tên; (2) cùng tệp lần hai; (3) cùng tệp đổi tên hai cột và thêm một cột; (4) toà, tầng, căn ba cột;
 (5) 24 cột lạ (vượt trần); (6) tên cột chuẩn sạch (đối chứng: không đổi so với hôm nay). Phép đo tính: tỉ lệ cột đúng, số cột
 máy tự quyết sai, số câu ở bước Ghép cột lần đầu và lần sau, và số ô mất.
 
@@ -109,9 +107,9 @@ máy tự quyết sai, số câu ở bước Ghép cột lần đầu và lần 
 ### 1. Luồng
 
 - Suôn sẻ: Nạp tệp → chọn tệp → (bước 1 của NT-A) → Tiếp → Ghép cột: bảng «sản phẩm cần biết» điền sẵn, vài dòng vàng → trả lời
-  từng dòng một chạm → Tiếp → Giá trị và mã (thêm nhóm «Màu tô trong tệp») → Xem trước → Áp (điểm ra: Xong như hôm nay).
+  từng dòng một chạm → Tiếp → Giá trị và mã → Xem trước → Áp (điểm ra: Xong như hôm nay).
 - Biên: tệp mẫu nhập khớp trọn (0 dòng vàng, Tiếp đi ngay); tệp không cột nào ra (mọi dòng lõi «Tệp không có», «Mã căn» vàng);
-  sàn đã đủ 20 trường riêng (mọi cột lạ giữ chữ gốc, câu nói rõ); tệp .csv (không có nhóm màu).
+  sàn đã đủ 20 trường riêng (mọi cột lạ giữ chữ gốc, câu nói rõ).
 - Lỗi & quay lại: chọn nhầm cột → đổi ô chọn ở dòng ấy; cột số thứ tự chọn lại được ở ô «Lấy từ cột»; cột tên và số điện thoại chủ nhà không lấy lại được (Hỏi-12 của hàng 11, máy chủ chặn); quay lại bước 1 bằng thanh bước.
 
 ### 2. Kiểm kê màn
@@ -130,7 +128,6 @@ máy tự quyết sai, số câu ở bước Ghép cột lần đầu và lần 
 | ST-nhap-tep-ghep-can-nguoi | nhap-tep | Bước 2: dòng vàng với câu lý do và nút trả lời một chạm; «Còn N câu»                | Trả lời rồi Tiếp            |
 | ST-nhap-tep-ghep-vuot-tran | nhap-tep | Bước 2: «N cột vượt trần 20 trường riêng — giữ chữ gốc» trong dòng gập trường riêng | Tiếp, hoặc bỏ bớt cột       |
 | ST-nhap-tep-ghep-khong-ma  | nhap-tep | Bước 2: dòng «Mã căn» vàng «Tệp không có cột mã căn», Tiếp tắt                      | Chọn cột hay ba cột để ghép |
-| ST-nhap-tep-mau-to         | nhap-tep | Bước 3: nhóm «Màu tô trong tệp», mỗi dấu một dòng (ô màu · N dòng) và ô chọn nghĩa  | Chọn nghĩa hay để mặc định  |
 
 <!-- UX-STATE-TABLE>>> -->
 
@@ -175,5 +172,5 @@ nhóm ở bước 3, không thêm bước — luồng hiển nhiên, không tra 
   thêm dòng; ai gộp sau ghép lại.
 - `tests/e2e-db/nhap-excel.spec.ts`: PR #263 (V-2) cũng sửa. Hàng này thêm ca ở cuối tệp, báo giám sát một dòng khi chạm.
 - `src/modules/imports/ui/import-wizard*`: lỗi thanh bước «5 Xong» đã sửa ở NT-A; hàng sua-loi-luot-xem-0912 không còn việc ở đây.
-- `docs/plan/lo-trinh.json`: chuyển mã HD4 từ NT-A sang NT-B (PR #288 cũng sửa tệp ấy, khác dòng).
-- `db/migrations/`: một migration mới thêm cột `row_marks` cho bảng mẫu nhập (chỉ khi Hỏi-1 gồm HD4).
+- `docs/plan/lo-trinh.json`: HD4 rời NT-B sang danh sách để sau (NTH8) theo lời chủ kho ở Cổng Phạm vi 11/12.
+- `db/migrations/`: không migration nào (HD4 đã bỏ).
