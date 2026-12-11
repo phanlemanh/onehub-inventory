@@ -16,6 +16,10 @@ import { fileURLToPath } from "node:url";
 
 import { adapterOf } from "./adapters/index.mjs";
 import { importClosure, readSources, SOURCE_FOLDER } from "./governance.mjs";
+import { readState } from "./check.mjs";
+import { readLedger } from "./ledger.mjs";
+import { AS_IT_IS, outsidePlugs } from "./owner-calls.mjs";
+import { branchLists, plugPairs } from "./plug-pairs.mjs";
 import { REGISTRY } from "./patterns.mjs";
 import { ledgerText } from "./screen-fragments.mjs";
 import {
@@ -278,7 +282,11 @@ function grepOf(screens) {
 // `base`, with what is not committed and what git does not know yet.
 function changedFiles(root, base) {
   const git = (...args) =>
-    spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 1 << 30 });
+    spawnSync("git", ["-C", root, ...args], {
+      encoding: "utf8",
+      maxBuffer: 1 << 30,
+      env: { ...process.env, ...AS_IT_IS },
+    });
   // A list git could not give whole is refused, never read as fewer changes.
   const listed = (...args) => {
     const run = git(...args);
@@ -296,11 +304,13 @@ function changedFiles(root, base) {
   }
   let from = base;
   if (from === undefined) {
-    const main = ["origin/HEAD", "main", "master"].find(
-      (name) => git("rev-parse", "--verify", "--quiet", name).status === 0,
+    // By full names: a tag or a branch named origin/HEAD or main never stands for the main branch.
+    const ref = ["refs/remotes/origin/HEAD", "refs/heads/main", "refs/heads/master"].find(
+      (name) => git("rev-parse", "--verify", "--quiet", `${name}^{commit}`).status === 0,
     );
-    if (!main) throw new Refusal("no main branch to measure from: give --base or --files");
-    from = git("merge-base", "HEAD", main).stdout.trim();
+    if (!ref) throw new Refusal("no main branch to measure from: give --base or --files");
+    const main = ref.replace(/^refs\/(?:heads|remotes)\//, "");
+    from = git("merge-base", "HEAD", ref).stdout.trim();
     if (!from) throw new Refusal(`this branch shares no history with ${main}: give --base`);
   } else if (
     from.startsWith("-") ||
@@ -370,6 +380,40 @@ function textOf(result) {
   return `${lines.join("\n")}\n`;
 }
 
+// Each screen the branch adds or changes with each plug from outside the owner chose that it owes a
+// line for, read as the gate reads it, so the pairs are the ones its verdict names (spec 0032,
+// criterion 14). Only where the owner chose a plug from outside: elsewhere the answer is as before.
+// The branch is read only then, and with nothing fetched: this command only reads.
+function pairsOf(root) {
+  // A decision ledger that cannot be read is the gate's to name; here it gives no pairs.
+  let rows;
+  try {
+    rows = readLedger(root) ?? [];
+  } catch {
+    return {};
+  }
+  if (outsidePlugs(rows).length === 0) return {};
+  // A shallow checkout lacks the history the gate fetches to find where the branch left the main
+  // one: no pair is said, and why, rather than pairs the gate may not name.
+  const shallow = spawnSync("git", ["-C", root, "rev-parse", "--is-shallow-repository"], {
+    encoding: "utf8",
+  });
+  if (shallow.status === 0 && shallow.stdout.trim() === "true") {
+    const why =
+      "this checkout is shallow: the gate fetches the history it needs to compare the branch, and this command fetches nothing";
+    return { plug_pairs: null, plug_pairs_problem: why };
+  }
+  const state = readState(root, { fetch: false });
+  // No branch read (outside git, or no check of the branch): the gate asks nothing either. A branch
+  // that cannot be compared gives no pair and says why.
+  if (state.branch?.problem) {
+    const why = `what this branch writes cannot be compared: ${state.branch.problem}`;
+    return { plug_pairs: null, plug_pairs_problem: why };
+  }
+  const touched = state.branch?.screens_touched ?? [];
+  return { plug_pairs: plugPairs(rows, touched, branchLists(state.waiting, state.branch)) };
+}
+
 function main(args) {
   const call = readCall(args);
   if (call.problem) {
@@ -389,6 +433,8 @@ function main(args) {
     changed: files,
     ...found,
     grep: found.all ? null : grepOf(found.screens),
+    // The text for a person does not show the pairs, so they are read only for a machine.
+    ...(call["--json"] ? pairsOf(call.target) : {}),
   };
   stdout.write(call["--json"] ? `${JSON.stringify(result, null, 2)}\n` : textOf(result));
   return 0;
