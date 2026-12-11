@@ -18,9 +18,13 @@ import {
   type LayerView,
   type MarkedTable,
 } from "@/modules/imports";
-import { examplesOf } from "@/modules/imports/guess";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+
+/** The first three distinct values of a column in file order — written here, not imported, so the test runs on the
+ * code before the row (red before) and fails at the step, not at an import. */
+const firstThree = (cells: readonly string[]) =>
+  [...new Set(cells.map((c) => c.trim()).filter(Boolean))].slice(0, 3);
 
 const DIR = join(import.meta.dirname, "fixtures", "nhap-excel", "ghep-cot");
 const KEY = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as Record<
@@ -134,7 +138,7 @@ describe("ghep-cot-chuan (E2)", () => {
     const priceAt = sent.headers.indexOf("Giá bán");
     expect(priceAt).toBe(7);
     const shown = within(price).getAllByRole("cell")[2]!.textContent;
-    expect(shown).toBe(examplesOf(sent.rows.map((r) => r[priceAt] ?? "")).join(" · "));
+    expect(shown).toBe(firstThree(sent.rows.map((r) => r[priceAt] ?? "")).join(" · "));
     expect(new Set(shown!.split(" · ")).size).toBe(3);
     expect(within(unit).getAllByRole("cell")[2]!.textContent!.split(" · ")).toHaveLength(3);
     // The price column's name came from the other sheet of the same shape.

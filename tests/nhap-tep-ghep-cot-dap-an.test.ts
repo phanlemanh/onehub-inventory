@@ -246,8 +246,10 @@ describe("ghep-cot dap-an (E3)", () => {
   });
 
   // The clean-header file must map exactly as the code before the row did (no regression on files that already worked).
-  // The record is written by the red-before run on the copy of the code before the fix (plan task 7, step 3).
-  it.skipIf(!existsSync(BEFORE))("ten-chuan-sach.xlsx maps exactly as before the fix", async () => {
+  // The record was written by the red-before run on the copy of the code before the fix (plan task 7, step 3); a
+  // missing record is red, never a skip.
+  it("ten-chuan-sach.xlsx maps exactly as before the fix", async () => {
+    expect(existsSync(BEFORE), "the record of the code before the fix is missing").toBe(true);
     const before = JSON.parse(readFileSync(BEFORE, "utf8")) as Record<
       string,
       { i: number; key: string }[]
