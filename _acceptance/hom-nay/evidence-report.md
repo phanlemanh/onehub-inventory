@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 18555c1a549b1ab7e61d5109bd9db89c7add9ea0
+verified_commit: a06976a38ba3e8f890815a1f7b9fb98d26896578
 human_signoff: Phan Le Manh 2026-12-11
 ---
 
@@ -476,3 +476,7 @@ Không ai thêm lời dặn cho tác tử chấm, không sửa thước, không 
 Round 1: không có dữ liệu trong tải của vòng này; xem run-log.jsonl.
 Round 2: E1, E3, E8, E10b, E10c, E10d được chấm ngày 2026-12-10 và mang sang vòng 3 vì delta không chạm paths của chúng.
 Round 3: một lần chấm trước đó bị trả lại (E7U); chấm lại ở 18555c1a thì mọi eval xanh. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-11, do main 534f1874 và 2ca9dc40 gộp vào sau chữ ký; #261 đổi data-region.tsx và luoi-cao-het-man.spec.ts trong vùng hom-nay
+run_id: repin-20261211T053223Z-85485
+sha: a06976a38ba3e8f890815a1f7b9fb98d26896578 · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E1U, E6U, E7U, E11U, E12U · chập chờn (đỏ lần đầu, đạt khi chạy lại): hom-nay E9b · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
