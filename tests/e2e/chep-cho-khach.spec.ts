@@ -19,6 +19,7 @@ import { label } from "../../src/modules/company-config";
 import { COPY_COPY, copyAllText } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
+import { phoneButtonProblems } from "./chep-cho-khach-nut";
 import { dungYen } from "./dung-yen";
 import { stripOf, tickShown } from "./gui-link-chon";
 import { regionReady } from "./phone-list";
@@ -132,23 +133,6 @@ export function writeProblems(requests: readonly { method: string; url: string }
 /** No link field and no «Tạo link» anywhere in the panel. */
 export function linkProblems(found: { linkFields: number; createButtons: number }): string[] {
   return found.linkFields + found.createButtons > 0 ? ["link field still in the panel"] : [];
-}
-
-/**
- * On a phone every «Gửi», «Chép» and «Chép tất cả» fits a finger. Round 3 t11: a list that found no button proves
- * nothing, so every unit box on screen must have given at least one button of its own to measure.
- */
-export function phoneButtonProblems(
-  buttons: readonly { name: string; height: number }[],
-  boxes: number,
-): string[] {
-  const perUnit = buttons.filter((b) => b.name !== COPY_COPY.copyAll).length;
-  return [
-    ...(perUnit < boxes ? [`phone buttons measured for ${perUnit} of ${boxes} unit boxes`] : []),
-    ...buttons
-      .filter((b) => b.height < 44)
-      .map((b) => `phone button under 44 px: ${b.name} ${Math.round(b.height)}`),
-  ];
 }
 
 /** Long text (a long project name, a long message) wraps inside its box: nothing in the panel scrolls sideways. */
