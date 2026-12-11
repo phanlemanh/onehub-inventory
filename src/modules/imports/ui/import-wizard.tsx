@@ -23,7 +23,6 @@ import {
   StepperTrigger,
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,17 +43,13 @@ import {
 } from "@/modules/listings/ui";
 
 import type { LearnedItem } from "../learned";
-import { isOwnerHeader, NO_CHOICES, type Choices, type Mark } from "../mark";
+import { NO_CHOICES, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
 import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, type MarkedTable } from "../table";
-import {
-  FILE_VALUE_OF as ATTRIBUTE_OF,
-  STANDARD_TARGETS,
-  TARGET_CONCEPT,
-  type Target,
-} from "../targets";
-import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS, WHY_WORDS } from "./copy";
+import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
+import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
+import { ColumnMapping } from "./column-mapping";
 import { ReadFromFile } from "./read-from-file";
 
 const MARK_VARIANT: Record<
@@ -426,104 +421,13 @@ export function ImportWizard({
                 <RecentImports />
               </div>
             ) : null}
-            {step === 2 && marked ? (
-              // Width 0, at least the full row: the rows scroll inside the list instead of widening the page.
-              <div role="list" className="w-0 min-w-full overflow-x-auto rounded-xl border text-sm">
-                {marked.columns.map((c) => (
-                  <div
-                    role="listitem"
-                    key={c.index}
-                    className="flex min-w-max items-center gap-3 border-b px-3 py-2 last:border-0"
-                  >
-                    <span className="w-40 shrink-0 font-medium">{c.header || "—"}</span>
-                    <Select
-                      value={c.target ? JSON.stringify(c.target) : null}
-                      onValueChange={(v) =>
-                        v &&
-                        choose({
-                          ...choices,
-                          columns: {
-                            ...choices.columns,
-                            [c.index]: { target: JSON.parse(String(v)) as Target },
-                          },
-                        })
-                      }
-                      items={[
-                        ...(isOwnerHeader(c.header)
-                          ? []
-                          : [
-                              ...STANDARD_TARGETS.map((t) => ({
-                                value: JSON.stringify({ standard: t }),
-                                label: label(TARGET_CONCEPT[t]),
-                              })),
-                              {
-                                value: JSON.stringify({
-                                  newField: {
-                                    name: c.header.slice(0, 40),
-                                    kind: "text",
-                                    options: [],
-                                  },
-                                }),
-                                label: `${label("CustomField")}: ${c.header}`,
-                              },
-                            ]),
-                        { value: JSON.stringify({ skip: true }), label: C.skipColumn },
-                      ]}
-                    >
-                      <SelectTrigger aria-label={`${C.targetHead}: ${c.header}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {/* An owner's name or phone column can only be dropped (Hỏi-12). */}
-                        {isOwnerHeader(c.header) ? null : (
-                          <>
-                            {STANDARD_TARGETS.map((t) => (
-                              <SelectItem key={t} value={JSON.stringify({ standard: t })}>
-                                {label(TARGET_CONCEPT[t])}
-                              </SelectItem>
-                            ))}
-                            <SelectItem
-                              value={JSON.stringify({
-                                newField: {
-                                  name: c.header.slice(0, 40),
-                                  kind: "text",
-                                  options: [],
-                                },
-                              })}
-                            >
-                              {`${label("CustomField")}: ${c.header}`}
-                            </SelectItem>
-                          </>
-                        )}
-                        <SelectItem value={JSON.stringify({ skip: true })}>
-                          {C.skipColumn}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Badge variant={MARK_VARIANT[c.mark]}>{MARK_WORDS[c.mark]}</Badge>
-                    <span className="text-muted-foreground">{WHY_WORDS[c.why] ?? c.why}</span>
-                    {c.learnLabel !== null ? (
-                      <label className="flex items-center gap-2">
-                        <Checkbox
-                          // The person's own choice shows at once; the preview it starts confirms it.
-                          checked={choices.columns[c.index]?.learnLabel ?? c.learnLabel}
-                          onCheckedChange={(v) =>
-                            c.target &&
-                            choose({
-                              ...choices,
-                              columns: {
-                                ...choices.columns,
-                                [c.index]: { target: c.target, learnLabel: v === true },
-                              },
-                            })
-                          }
-                        />
-                        {C.learnLabel(c.header)}
-                      </label>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+            {step === 2 && marked && table ? (
+              <ColumnMapping
+                columns={marked.columns}
+                rows={table.rows}
+                choices={choices}
+                choose={choose}
+              />
             ) : null}
             {step === 3 && marked ? (
               <div className="flex flex-col gap-3">

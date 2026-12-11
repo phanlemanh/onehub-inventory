@@ -30,8 +30,9 @@ Không AI ở hàng này. Không đối chiếu luật, không thêm bước cho
 `matchColumns` hôm nay chỉ đọc tên cột. Hàng này thêm một tầng đọc giá trị, chạy sau mọi tầng theo tên (mẫu nhập, nhãn của
 sàn, nhãn chuẩn, từ điển tên cột) và trước khi bày câu hỏi:
 
-1. **Cột chủ nhà và số thứ tự.** Tên cột thuộc hồ sơ chủ nhà (tên, số điện thoại, ngân hàng, xác nhận chủ nhà — thêm hai
-   cụm sau vào bộ nhận ra cột chủ nhà) thì tự bỏ, không hỏi; máy chủ vẫn chặn mọi lời gọi đưa cột ấy vào tin. Cột không tên
+1. **Cột chủ nhà và số thứ tự.** Cột tên hay số điện thoại chủ nhà (bộ nhận ra của hàng 11, Hỏi-12, không thêm cụm nào)
+   thì tự bỏ, không hỏi; máy chủ vẫn chặn mọi lời gọi đưa cột ấy vào tin. Cột «Ngân hàng» không phải dữ liệu người, đi luật cột lạ
+   thành trường riêng. Cột «Xác nhận chủ nhà» có chữ «chủ nhà» nên luật hàng 11 gói nó; nới hay không là Hỏi-4. Cột không tên
    (hay tên «STT», «#») mà giá trị là dãy 1, 2, 3… tăng đều thì là số thứ tự, tự bỏ. Hai thứ gói chung một dòng gập.
 2. **Tên cột hỏng lấy ở trang khác cùng dạng (GH3).** Tên hỏng là: rỗng, chỉ là số («11.5»), hay tên máy đặt («Column1»,
    «Cột 3»). Trang khác của cùng tệp được coi là cùng dạng khi cùng số cột và ít nhất một nửa số cột còn lại trùng tên ở cùng
@@ -109,7 +110,7 @@ máy tự quyết sai, số câu ở bước Ghép cột lần đầu và lần 
   từng dòng một chạm → Tiếp → Giá trị và mã (thêm nhóm «Màu tô trong tệp») → Xem trước → Áp (điểm ra: Xong như hôm nay).
 - Biên: tệp mẫu nhập khớp trọn (0 dòng vàng, Tiếp đi ngay); tệp không cột nào ra (mọi dòng lõi «Tệp không có», «Mã căn» vàng);
   sàn đã đủ 20 trường riêng (mọi cột lạ giữ chữ gốc, câu nói rõ); tệp .csv (không có nhóm màu).
-- Lỗi & quay lại: chọn nhầm cột → đổi ô chọn ở dòng ấy; mở dòng gập để lấy lại cột bị gói; quay lại bước 1 bằng thanh bước.
+- Lỗi & quay lại: chọn nhầm cột → đổi ô chọn ở dòng ấy; cột số thứ tự chọn lại được ở ô «Lấy từ cột»; cột tên và số điện thoại chủ nhà không lấy lại được (Hỏi-12 của hàng 11, máy chủ chặn); quay lại bước 1 bằng thanh bước.
 
 ### 2. Kiểm kê màn
 

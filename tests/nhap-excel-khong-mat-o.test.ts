@@ -76,9 +76,8 @@ describe("khong-mat-o", () => {
 
   it("break: a column without a target leaves its cells without a mark", async () => {
     const got = await run("ban.xlsx", NO_CHOICES);
-    const broken = got.cells.map((r) =>
-      r.map((c, j) => (got.columns[j]!.why === "unknown" ? undefined : c)),
-    );
+    // A column the marking forgot (since NT-B every column gets a target or a reason, so the hole is made by hand).
+    const broken = got.cells.map((r) => r.map((c, j) => (j === 7 ? undefined : c)));
     const hole = broken.findIndex((r) => r.some((c, j) => c === undefined && j === 7));
     expect(() => {
       if (hole >= 0) throw new Error(`cell without mark: ban.xlsx row ${hole + 1} col View`);

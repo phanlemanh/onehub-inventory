@@ -65,7 +65,7 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
 
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
 export function markTable(table: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
-  const columns = matchColumns(table.headers, ctx.layer, choices);
+  const columns = matchColumns(table.headers, ctx.layer, choices, table.rows);
   const unitAt = unitColumn(columns);
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
@@ -83,7 +83,9 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
       if (!c.target)
         return text.trim() === ""
           ? { mark: "keep", value: null, why: "empty" }
-          : { mark: "ask", value: null, why: c.why };
+          : c.why === "field-overflow"
+            ? { mark: "keep", value: null, why: "field-overflow" }
+            : { mark: "ask", value: null, why: c.why };
       if (c.index === unitAt)
         return markUnit(text, ctx.units.get(fold(text)), choices.units[fold(text)]);
       return markValue(c.target as Target, text, {
@@ -215,6 +217,8 @@ export function keptCellsOf(
       const why = (w: string) => out.push({ row: r, col: j, why: w });
       // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
       if (cell.why === "formula-error") return why("formula-error");
+      // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
+      if (cell.why === "field-overflow") return why("field-overflow");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");
       if (j === unitAt) return;
       const t = col.target;

@@ -1,0 +1,41 @@
+{
+  "feature_plain": "Bước Ghép cột hỏi theo thứ sản phẩm cần biết, máy đoán sẵn cột theo cả tên lẫn giá trị, nên tệp thật lần đầu chỉ còn vài câu thay vì mười sáu.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ bày bước Ghép cột thành bảng «sản phẩm cần biết — lấy từ cột nào — ví dụ trong tệp — máy đoán thế nào», dòng cần người tô vàng."},
+    {"id": "AC-2", "p": "Sẽ đoán cột theo giá trị khi tên cột không nói gì: phần đầu mã căn, giá, ngày, có/không, chọn một, số, chữ."},
+    {"id": "AC-3", "p": "Sẽ lấy tên cho cột hỏng tên từ trang cùng dạng trong tệp, và máy chủ ghi đúng như màn hiện."},
+    {"id": "AC-4", "p": "Sẽ biến cột không có trong chuẩn thành trường riêng của sàn, trong giới hạn 20 trường, 30 lựa chọn; phần dư giữ chữ gốc và nói rõ."},
+    {"id": "AC-5", "p": "Sẽ ghép mã căn từ ba cột toà, tầng, căn khi tệp không có cột mã căn."},
+    {"id": "AC-6", "p": "Sẽ chỉ hỏi cột mới khi sàn nạp lại tệp cùng dạng đã đổi vài cột."},
+    {"id": "AC-7", "p": "Sẽ gom cột tên, số điện thoại chủ nhà và cột số thứ tự vào một dòng riêng, không nhập, không hỏi; máy chủ chặn mọi lời đưa chúng vào tin."},
+    {"id": "AC-8", "p": "Sẽ gom dòng theo màu tô, chữ gạch ngang, dòng ẩn và hỏi một lần mỗi dấu nghĩa là gì, nhớ cho lần sau (nếu anh chọn gồm ở Hỏi-1)."},
+    {"id": "AC-9", "p": "Sẽ đạt ngưỡng anh ký ở Hỏi-3 trên bộ tệp thử có đáp án."},
+    {"id": "AC-10", "p": "Sẽ không làm mất ô nào: mọi ô có chữ hoặc thành giá trị của tin, hoặc được giữ chữ gốc kèm lý do."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Chưa làm khối «Tệp này nói về đâu?» và phần máy bổ sung theo chuẩn — hàng NT-D."},
+    {"id": "OOS-2", "p": "Chưa gộp cách viết khác nhau, tách ô nhiều nghĩa, đọc ngày và số kiểu Việt — hàng NT-C."},
+    {"id": "OOS-3", "p": "Không dùng AI ở hàng này — hàng NT-E; chỗ mẫu ghi AI thì thành câu cho người hay trường riêng."},
+    {"id": "OOS-4", "p": "Chưa thêm trường chuẩn cho phân khu, dãy, ngày nhận hàng — NT-F và NT-G; tạm lưu trường riêng (Hỏi-2)."},
+    {"id": "OOS-5", "p": "Hoàn tác lần nhập không xoá trường riêng lần nhập đã tạo — Quản trị sàn tự bỏ ở Cài đặt."},
+    {"id": "OOS-6", "p": "Màu chữ, viền, định dạng số không tính là dấu của dòng."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi cách máy biết nghĩa một cột — mẫu nhập, nhãn của sàn, từ điển tên, trang khác, giá trị, ghép ba cột, trường riêng, chủ nhà, số thứ tự — mỗi cách một ca đo (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7)."},
+    {"i": 1, "p": "Mọi loại giá trị máy đoán được, kể cả cột rỗng và cột quá 30 giá trị, mỗi loại một ca (AC-2, AC-4)."},
+    {"i": 2, "p": "Khi hai cột tranh một thứ hay máy phân vân giữa hai thứ, máy hỏi chứ không tự đè (AC-2)."},
+    {"i": 3, "p": "Trường riêng từ 0 tới đủ 20, và cột quá 30 giá trị (AC-4)."},
+    {"i": 4, "p": "Màu ở ô mã căn hay ô khác, gạch cả dòng hay một ô, dòng ẩn, tệp chữ không có màu (AC-8)."},
+    {"i": 5, "p": "Ba cách tệp Excel ghi màu; tệp thử dựng theo đặc tả, chưa qua Excel thật (AC-8)."},
+    {"i": 6, "p": "Đo ở bốn tầng: phép tính trên trình duyệt, màn, máy chủ có cơ sở dữ liệu, trình duyệt thật hai khổ màn (mọi tiêu chí)."},
+    {"i": 7, "p": "Lần nhập đầu, nạp lại đúng tệp, nạp tệp đổi vài cột (AC-6, AC-9)."},
+    {"i": 8, "p": "Mọi tệp thử của các hàng nhập tệp trước vẫn ghép như cũ (AC-9)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự nới luật cột chủ nhà cho «Ngân hàng» và «Xác nhận chủ nhà» — việc ấy là của anh. Đã rút lại: «Ngân hàng» thành trường riêng; «Xác nhận chủ nhà» vẫn bị luật cũ gói, thành Hỏi-4."},
+    {"i": 1, "p": "Bảng ca đo thiếu vài trường hợp (cột rỗng, hai cột tranh một thứ, màu hay gạch chỉ ở một ô, đủ 20 trường). Đã thêm, bảng đủ 24 ca."},
+    {"i": 2, "p": "Màu trong tệp thử dựng tay theo đặc tả, chưa qua Excel thật; tệp thật có thể ghi màu kiểu khác. Đã thêm ba cách ghi màu vào bảng đo; phần qua Excel thật để tệp của anh ở buổi nghiệm thu."},
+    {"i": 3, "p": "Tên cột lấy từ trang khác chưa có phép đo ở máy chủ. Đã thêm ca nạp thật đọc lại cơ sở dữ liệu, kèm đối chứng."},
+    {"i": 4, "p": "Bước chấm ảnh hỏi những điều nó không có gì để so. Đã cho nó so với bảng đáp án, bỏ vế «giống mẫu»."}
+  ]
+}

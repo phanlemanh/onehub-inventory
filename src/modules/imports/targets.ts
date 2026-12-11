@@ -152,9 +152,14 @@ export const OWNER_PHRASES = [
   "chu so huu",
 ].map(fold);
 
+/** Whole headers that name a person on their own («Tên», «Họ tên»): not as words inside a longer header. */
+const OWNER_WHOLE = new Set(["ten", "ho ten", "ho va ten"]);
+
 /** Whether a folded header names the owner or a phone (see OWNER_PHRASES). */
 export function isOwnerFolded(folded: string): boolean {
-  const padded = ` ${folded.replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const bare = folded.replace(/[^a-z0-9]+/g, " ").trim();
+  if (OWNER_WHOLE.has(bare)) return true;
+  const padded = ` ${bare} `;
   return OWNER_PHRASES.some((p) => padded.includes(` ${p} `));
 }
 

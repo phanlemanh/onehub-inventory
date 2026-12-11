@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
-lane() { DB_LANE="${DB_LANE:-p}" DB_PORT="${DB_PORT:-5595}" "$@"; }
+lane() { DB_LANE="${DB_LANE:-p}" DB_PORT="${DB_PORT:-5573}" "$@"; }
 vdb() { lane npx vitest run -c vitest.db.config.ts tests/db/nhap-tep-ghep-cot.db.test.ts -t "$1" --reporter=verbose; }
 pwdb() {
   lane npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap-excel.spec.ts -g "ghep cot theo chuan" \

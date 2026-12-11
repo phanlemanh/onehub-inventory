@@ -12,7 +12,7 @@
 //   nguoi giu trong than  — ap-0312 E7: the team lead's list agent picker is in the step body, label above.
 //   chan buoc             — decision:commit-place-by-container: on a wide screen the step buttons sit in one row at the
 //                           right end of the footer, never stacked in its middle.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -1241,4 +1241,53 @@ test("hinh dang anh: the pictures of the block, the merge offer and the error li
   await toPreview(page);
   await expect(page.locator('[data-state="o-loi"]')).toHaveText(C.formulaErrors(2));
   await snap("o-loi-1440-sang", "light");
+});
+
+// Row NT-B: the column step by what the product needs to know, on a file of the real file's shape. GHEP_COT_ANH takes
+// the pictures of the scope gate and of the grader; a grading run of E7 takes none.
+const GHEP_COT_ANH = process.env["GHEP_COT_ANH"];
+test("ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !GHEP_COT_ANH || !["1024", "1440"].includes(width),
+    "pictures for a gate or grading round only",
+  );
+  test.setTimeout(180_000);
+  if (process.env["GHEP_COT_ANH"] === undefined) return;
+  const dir = join(process.cwd(), "_acceptance/nap-tep-ghep-cot-theo-chuan/evidence");
+  mkdirSync(dir, { recursive: true });
+  const snap = async (name: string, scheme: "light" | "dark") => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    // Same width, a window tall enough for the whole step: a full-page picture of a long page puts the frame's
+    // sticky bar in the middle of it.
+    await page.setViewportSize({ width: Number(width), height: 2200 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bottom = await page
+      .getByRole("button", { name: new RegExp(`^${C.next}`) })
+      .evaluate((b) => b.getBoundingClientRect().bottom);
+    await chupAnh(page, {
+      path: join(dir, `${name}.png`),
+      clip: { x: 0, y: 0, width: Number(width), height: Math.ceil(bottom) + 24 },
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+  };
+  await emptyInventory();
+  await openScreen(page);
+  await choose(page, "ghep-cot/dang-that.xlsx");
+  await fileRead(page);
+  await next(page).click();
+  const step = page.locator('[data-slot="ghep-cot-chuan"]');
+  await expect(step).toBeVisible({ timeout: 10_000 });
+  if (width === "1440") await snap("ghep-cot-1440-sang", "light");
+  else await snap("ghep-cot-1024-toi", "dark");
+  if (width !== "1440") return;
+  // Open every folded row; each click re-renders the list, so take the first closed one each time.
+  const closed = step.locator('[data-slot="goi-cot"][aria-expanded="false"]');
+  while ((await closed.count()) > 0) await closed.first().click();
+  await snap("ghep-cot-mo-goi-1440-sang", "light");
 });

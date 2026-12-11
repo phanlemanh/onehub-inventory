@@ -213,4 +213,70 @@ writeFileSync(
     { name: "Quỹ hàng", rows: [...HINH_DANG_TOP, ...quyHang], merges: HINH_DANG_MERGES },
   ]),
 );
-console.log("wrote 8 files");
+
+// Row NT-B: a file of the real file's shape (19 columns, a side sheet with broken headers), fake data only.
+const GHEP_HEADERS = [
+  "",
+  "Khu",
+  "mã dãy",
+  "Mã căn",
+  "Loại căn",
+  "diện tích",
+  "Giá gốc (HDMB)",
+  "Giá bán",
+  "Phí CN",
+  "Tình trạng căn",
+  "LÀM SỔ CHƯA",
+  "Có ảnh chưa",
+  "Ngày nhập",
+  "Loại",
+  "Ghi chú",
+  "SĐT",
+  "TÊN",
+  "Ngân hàng",
+  "Xác nhận chủ nhà",
+];
+const KHU = ["VT", "AD", "TĐ", "PB"];
+const LOAI_CAN = ["LK", "LK", "LK", "SH", "LK-XK", "LK GÓC", "SL", "TL"];
+const PHI = ["N", "N", "N", "N", "BP", "N", "bp"];
+const HOAN_THIEN = ["T", "T", "T", "HT5T", "HT2T", "ht5t", "HT3T", "T"];
+const SO = ["chưa sổ", "ĐLS", "có sổ", "ĐLS T12/24", "CHƯA SỔ", "đls"];
+const ANH = ["chưa có ảnh", "có ảnh", "chưa có ảnh", "k có ảnh", "có video"];
+const ghepRow = (k) => {
+  const khu = KHU[k % 4];
+  const day = `${khu}${(k % 19) + 1}`;
+  const can = `${day}-${String((Math.floor(k / 19) % 80) + 1).padStart(2, "0")}`;
+  return [
+    k,
+    khu,
+    day,
+    can,
+    LOAI_CAN[k % LOAI_CAN.length],
+    [60, 75, 54, 90, 120][k % 5],
+    [9, 11, 8, 10.5, 14][k % 5],
+    [13, 12.5, 15, 17, 22][k % 5],
+    PHI[k % PHI.length],
+    HOAN_THIEN[k % HOAN_THIEN.length],
+    SO[k % SO.length],
+    ANH[k % ANH.length],
+    { date: `2026-0${(k % 9) + 1}-${String((k % 27) + 1).padStart(2, "0")}` },
+    (k % 4) + 1,
+    k % 7 === 0 ? "Chủ cần bán gấp" : "",
+    `0900 000 0${String(k % 100).padStart(2, "0")}`,
+    "[Tên]",
+    k % 3 === 0 ? "Ngân hàng A" : "",
+    k % 5 === 0 ? "đã xác nhận" : "",
+  ];
+};
+const ghepMain = Array.from({ length: 1515 }, (_, k) => ghepRow(k + 1));
+const ghepSide = Array.from({ length: 120 }, (_, k) => ghepRow(k + 1));
+const GHEP_SIDE_HEADERS = GHEP_HEADERS.map((h, i) => (i === 1 ? "" : i === 7 ? "11.5" : h));
+writeFileSync(
+  join(HERE, "ghep-cot", "dang-that.xlsx"),
+  xlsx([
+    { name: "Trang tính1", rows: [GHEP_SIDE_HEADERS, ...ghepSide] },
+    { name: "Trang tính2", rows: [GHEP_HEADERS, ...ghepMain] },
+    { name: "Trang tính3", rows: [] },
+  ]),
+);
+console.log("wrote 9 files");
