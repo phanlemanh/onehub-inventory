@@ -31,8 +31,18 @@ mot() { # one eval: label, then the command exactly as evals.yaml writes it
   else local st=$?; echo "bay-thu: $nhan ĐỎ (mã $st) — dừng, nhả s4, báo G; không chạy làn ghim" >&2; exit "$st"; fi
 }
 
+tien_de() { # G-1112-77: the kit the evals use must be CI's, and the machine must be on mains power
+  local ban
+  ban="$(node -p 'require(process.argv[1]).version' "$CLAUDE_PLUGIN_ROOT/.claude-plugin/plugin.json")"
+  echo "bộ máy: $CLAUDE_PLUGIN_ROOT — acceptance-gate $ban"
+  [ "$ban" = "3.7.0" ] || { echo "bộ máy $ban khác 3.7.0 của CI — dừng" >&2; exit 2; }
+  pmset -g batt | head -1 | grep -q "AC Power" \
+    || { echo "máy đang chạy pin — cắm điện rồi chạy lại; lượt 90 phút sẽ chết khi máy ngủ" >&2; exit 2; }
+}
+
 case "${1:-}" in
   bay-thu)
+    tien_de
     [ "$(git rev-parse HEAD)" = "$(git ls-remote origin "refs/heads/$(git branch --show-current)" | cut -f1)" ] \
       || { echo "bay-thu: đầu nhánh chưa lên GitHub — dat-khoa E7 sẽ đỏ; chờ chủ kho đưa nhánh lên và CI xanh" >&2; exit 2; }
     make db-up DB_LANE="$DB_LANE" DB_PORT="$DB_PORT" >/dev/null # chay.sh needs the lane's Postgres up (LUAT.md, line V)
@@ -45,6 +55,7 @@ case "${1:-}" in
   ghim)
     shift
     [ "$#" -gt 0 ] || { echo "ghim: kê các hồ sơ lưới trước-gộp báo cũ" >&2; exit 3; }
+    tien_de
     args=(); for s in "$@"; do args+=(--slug "$s"); done
     node "$FL/scripts/repin-lane.mjs" --root . --ag-root "$AG" "${args[@]}" \
       --reason "luat-cham-va-bai-do-hong took main $(git rev-parse --short origin/main); lane V database, CI kit root" --write
