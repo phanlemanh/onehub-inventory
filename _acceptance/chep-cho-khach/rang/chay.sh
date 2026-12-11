@@ -7,7 +7,9 @@ cd "$(dirname "$0")/../../.."
 need() { for f in "$@"; do [ -f "$f" ] || { echo "chưa dựng: $f"; exit 1; }; done; }
 unit() { local f="$1"; shift; need "$f"; npx vitest run "$f" --coverage.enabled=false --reporter=verbose "$@"; }
 e2e() { need tests/e2e/chep-cho-khach.spec.ts; DATABASE_URL= npx playwright test tests/e2e/chep-cho-khach.spec.ts -g "$1" --reporter=list; }
-base() { git merge-base HEAD origin/main; }
+# AC-6 measured on fixed facts, not on a branch point (which turns empty once the row is merged): migration 029 keeps
+# the bytes it had when the row opened, and it stays the only migration that names the send table.
+SENDS_029_SHA256=f8cc386a0200bf249d73fbfc3e74bb7c3926a083cbdbaa78e555ed91a31ccb51
 
 case "${1:-}" in
   E1) unit tests/chep-cho-khach-luat-an.test.ts -t "luật ẩn" ;;
@@ -16,7 +18,10 @@ case "${1:-}" in
   E4) unit tests/chep-cho-khach-ngan.test.tsx -t "chép" && e2e "chép" ;;
   E5) unit tests/chep-cho-khach-chia-se.test.tsx ;;
   E6)
-    if [ -n "$(git diff "$(base)" -- db/migrations)" ]; then echo "migrations changed"; exit 1; fi
+    got="$(shasum -a 256 db/migrations/029_lan_gui.sql | cut -d' ' -f1)"
+    [ "$got" = "$SENDS_029_SHA256" ] || { echo "migration 029 changed: $got"; exit 1; }
+    others="$(grep -l "share_send\|share_link" db/migrations/*.sql | grep -v 029_lan_gui.sql || true)"
+    [ -z "$others" ] || { echo "another migration touches the send table: $others"; exit 1; }
     unit tests/chep-cho-khach-ngan.test.tsx -t "không link" && e2e "không link" ;;
   E7)
     unit tests/vong-doi-thao-tac.test.ts

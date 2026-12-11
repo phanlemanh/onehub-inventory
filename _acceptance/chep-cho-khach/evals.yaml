@@ -49,7 +49,7 @@ evals:
     cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E6
     layer: backend-effect
     paths: [src/modules/sharing/ui/**, db/migrations/**, tests/chep-cho-khach-ngan.test.tsx, tests/e2e/chep-cho-khach.spec.ts]
-    expected: "exit 0; git diff <điểm chung với origin/main> -- db/migrations rỗng; tests/chep-cho-khach-ngan.test.tsx «không link» với fetch giả: mở ngăn, chép, gửi, bỏ căn, đóng → fetch giả không nhận yêu cầu nào tới /api/v1/share-links; tests/e2e/chep-cho-khach.spec.ts «không link» ở 360: ghi mọi request suốt luồng → không request POST nào. Chiều đỏ: gọi createLink khi mở ngăn → 'panel wrote a share link'"
+    expected: "exit 0; migration 029 giữ đúng băm ghim lúc mở hàng và là migration duy nhất nhắc bảng lần gửi (mốc cố định, không tính điểm rẽ nhánh); chiều đỏ: sửa 029 → 'migration 029 changed', thêm migration nhắc bảng lần gửi → 'another migration touches the send table'; tests/chep-cho-khach-ngan.test.tsx «không link» với fetch giả: mở ngăn, chép, gửi, bỏ căn, đóng → fetch giả không nhận yêu cầu nào tới /api/v1/share-links; tests/e2e/chep-cho-khach.spec.ts «không link» ở 360: ghi mọi request suốt luồng → không request POST nào. Chiều đỏ: gọi createLink khi mở ngăn → 'panel wrote a share link'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7

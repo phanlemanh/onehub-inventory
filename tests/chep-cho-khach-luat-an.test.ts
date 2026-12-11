@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
+import type { CatalogAttributes } from "@/modules/listings";
 import {
   PUBLIC_UNIT_FIELDS,
   floorBand,
@@ -120,6 +121,46 @@ describe("luật ẩn — chữ chép chỉ mang phần công khai (E1)", () => 
     // A whole matrix: one canary per key outside the public values, counted against the generated type.
     expect(canaries.size).toBe(keys.length - Object.keys(PUBLIC_VALUES).length);
     const text = publicUnitText(publicUnit(listing), WORDS);
+    for (const [key, values] of canaries)
+      for (const v of values)
+        expect(text.includes(v), `internal field reached the copy: ${key}`).toBe(false);
+  });
+
+  // Row 16a takes the five unit attributes from the catalog when the listing holds none (as the grid does). The sweep
+  // runs again on such a unit: a catalog unit carrying the five plus keys of its own (its UPI, code, owner, notes) gives
+  // the five and nothing else; no canary of the listing or of the catalog unit reaches the copy.
+  it("sweeps again when the five come from the catalog: only the five cross, no other catalog key", () => {
+    const { listing, canaries } = canaryListing();
+    const bare: Record<string, unknown> = { ...listing };
+    for (const f of ["livingArea", "floor", "bedroomsTotal", "directionFaces", "propertySubType"])
+      delete bare[f];
+    const extra = {
+      upi: "CANH-upi",
+      unitNumber: "CANH-ma-can",
+      ownerName: "[Tên]",
+      ownerPhone: "0900 000 002",
+      notes: "CANH-ghi-chu-danh-ba",
+      companyId: "CANH-company",
+    };
+    const catalogUnit = {
+      ...extra,
+      livingArea: 68.5,
+      floor: "15A",
+      bedroomsTotal: 2,
+      directionFaces: "Đông Nam",
+      propertySubType: "Condominium",
+    } as unknown as CatalogAttributes;
+    const text = publicUnitText(publicUnit(bare as unknown as Listing, catalogUnit), WORDS);
+    expect(text).toBe(
+      [
+        "Căn hộ · 2 phòng ngủ · 68,5 m²",
+        "Toà [Toà A] · Dự án [Dự án B]",
+        "Hướng Đông Nam · Một phần nội thất · Tầng trung",
+        "Giá chào 3,2 tỷ",
+      ].join("\n"),
+    );
+    for (const [key, v] of Object.entries(extra))
+      expect(text.includes(v), `catalog field reached the copy: ${key}`).toBe(false);
     for (const [key, values] of canaries)
       for (const v of values)
         expect(text.includes(v), `internal field reached the copy: ${key}`).toBe(false);
