@@ -67,5 +67,9 @@
     "thu_muc_worktree": "~/dev/worktrees.noindex",
     "lenh_chuan_bi": "make setup",
     "chet_phut": 15
+  },
+  "lan_db": {
+    "len": "make db-up DB_LANE=$DB_LANE DB_PORT=$DB_PORT",
+    "xuong": "make db-down DB_LANE=$DB_LANE DB_PORT=$DB_PORT"
   }
 }
