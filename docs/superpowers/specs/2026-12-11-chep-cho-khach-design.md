@@ -90,15 +90,19 @@ gửi, sửa `PRODUCT-INVARIANTS.md` (lời SP-4 «trang khách» → «ra ngoà
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                   | Màn       | Hiển thị gì                                                  | Người làm gì tiếp       |
-| ---------------------------- | --------- | ------------------------------------------------------------ | ----------------------- |
-| ST-inventory-copy-ready      | inventory | Ngăn mở: danh sách căn, xem trước chữ khách nhận, nút «Chép» | Chép hoặc bỏ bớt căn    |
-| ST-inventory-copy-done       | inventory | «Đã chép — dán vào Zalo để gửi.»; căn đã chép có dấu         | Dán vào Zalo; đóng ngăn |
-| ST-inventory-copy-blocked    | inventory | Khối chữ chọn sẵn, «Chưa chép được — chọn chữ rồi chép tay.» | Chép tay                |
-| ST-inventory-share-loading   | inventory | Nút «Gửi» chờ, «Đang chuẩn bị ảnh…»                          | Chờ                     |
-| ST-inventory-share-no-photo  | inventory | «Chưa tải được ảnh — gửi chữ trước.»                         | Gửi chỉ chữ             |
-| ST-inventory-share-cancelled | inventory | Ngăn như trước khi bấm                                       | Bấm «Gửi» lại           |
-| ST-inventory-excluded        | inventory | «0905 không gửi được vì đang giao dịch.»                     | Bỏ căn ấy               |
+| Trạng thái                   | Màn       | Hiển thị gì                                                                | Người làm gì tiếp       |
+| ---------------------------- | --------- | -------------------------------------------------------------------------- | ----------------------- |
+| ST-inventory-loading         | inventory | Bảng hàng đang tải, như hiện có; nút «Gửi cho khách» chưa hiện             | Chờ                     |
+| ST-inventory-empty           | inventory | Bảng hàng chưa có căn, như hiện có; không có căn để tích nên không mở ngăn | Thêm căn                |
+| ST-inventory-error           | inventory | Bảng hàng tải lỗi, như hiện có; ngăn không mở                              | Tải lại                 |
+| ST-inventory-no-results      | inventory | Lọc không ra căn, như hiện có; căn đã tích vẫn giữ, ngăn mở được           | Bỏ lọc                  |
+| ST-inventory-copy-ready      | inventory | Ngăn mở: danh sách căn, xem trước chữ khách nhận, nút «Chép»               | Chép hoặc bỏ bớt căn    |
+| ST-inventory-copy-done       | inventory | «Đã chép — dán vào Zalo để gửi.»; căn đã chép có dấu                       | Dán vào Zalo; đóng ngăn |
+| ST-inventory-copy-blocked    | inventory | Khối chữ chọn sẵn, «Chưa chép được — chọn chữ rồi chép tay.»               | Chép tay                |
+| ST-inventory-share-loading   | inventory | Nút «Gửi» chờ, «Đang chuẩn bị ảnh…»                                        | Chờ                     |
+| ST-inventory-share-no-photo  | inventory | «Chưa tải được ảnh — gửi chữ trước.»                                       | Gửi chỉ chữ             |
+| ST-inventory-share-cancelled | inventory | Ngăn như trước khi bấm                                                     | Bấm «Gửi» lại           |
+| ST-inventory-excluded        | inventory | «0905 không gửi được vì đang giao dịch.»                                   | Bỏ căn ấy               |
 
 <!-- UX-STATE-TABLE>>> -->
 

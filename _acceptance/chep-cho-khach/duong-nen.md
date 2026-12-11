@@ -36,4 +36,6 @@ engine: xanh
   main 534f1874 cộng phần của hàng. Dòng «DO SAN executors.script.check ma 2» ở trên là đỏ môi trường, không phải đỏ của main.
 - Dựng (`npm run build`) trên commit b759dc9f: **xanh** (mã 0). Dòng «DO SAN executors.script.build ma 1» ở trên cũng là đỏ
   môi trường của cùng bộ đệm.
-- Hai ca e2e hiệu chuẩn 1440: đo lại riêng trong lượt s4.
+- Hai ca e2e hiệu chuẩn 1440 («vung hieu-chuan › vung chu-dai» và «› pha vung khong-khop: go nut Xoa loc») chạy lại riêng
+  trong lượt s4 lúc máy không chồng tải: **xanh** cả hai (cùng 22 ca «vung» khác ở 1440). Đỏ ở đường nền là đỏ do tải (lượt
+  chạy chồng lượt chấm của dãy P), không phải đỏ có sẵn trên main.
