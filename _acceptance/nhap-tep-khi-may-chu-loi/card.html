@@ -5,7 +5,9 @@
 <li>Kit lúc chấm: acceptance-gate 3.5.0. Thẻ này dựng bằng acceptance-gate 3.7.0.</li>
 <li>Ngày 04/12 anh đã chọn cho bảy mục ngoài hợp đồng: sáu mục «ghi Known limits», Ngoài-4 «chấp nhận, không sửa». Các lựa chọn ấy đã ghi trong sổ quyết định, và dòng ký bên dưới điền sẵn đúng như vậy. Điều còn thiếu là chữ ký: hàng đã gộp vào <code>main</code> (PR #179) khi chưa ký.</li>
 <li>So với <code>main</code> hôm nay (<code>0b1cc7c4</code>): bằng chứng <strong>CŨ</strong>. Sau ngày chấm, màn Nạp tệp và bài kiểm trình duyệt của nó đã đổi qua các PR #180, #184, #185, #235 và #275 (7 tệp trong vùng các phép đo kiểm). Cả năm phép đo E1–E5 đều chạm phần đã đổi.</li>
-<li>Vì thế: nếu anh ký, hồ sơ được <strong>ghim lại một lần</strong> trên <code>main</code> mới nhất ngay trước khi gộp PR ký. Lượt ghim chạy lại bốn phép đo máy (E1, E2, E4, E5) và các bộ kiểm chung. Riêng <strong>E3 là phép nhìn ảnh màn</strong>: lượt ghim không chạy lại nó, mà màn đã đổi, nên kit đòi một lượt chấm lại riêng cho E3 trước khi gộp. Ghim hay chấm lại đỏ thì PR không gộp, và anh được báo.</li>
+<li>Vì thế hồ sơ sẽ được <strong>chấm lại phần đã đổi</strong> trên <code>main</code> mới nhất: chạy lại cả năm phép đo, gồm E3 là phép nhìn ảnh màn, vì chính màn ấy đã đổi. Giám sát đang xếp lượt chấm này. Khuyên anh <strong>chờ kết quả rồi hãy ký</strong>; thẻ sẽ được trình lại trên bằng chứng mới. Chấm lại đỏ thì PR không gộp, và anh được báo.</li>
+<li>Không ký thì hồ sơ vẫn hợp lệ: «máy đã thông» là trạng thái kết thúc mà lưới trước khi gộp chấp nhận. Chữ ký là việc anh chọn làm.</li>
+<li>Muốn ký thì thêm <code>; Ký: ___</code> vào cuối dòng lệnh bên dưới. Không có chữ «Ký» thì máy chỉ ghi lại bảy lựa chọn, không ghi chữ ký nào. Khi anh ký, máy tự chép sáu mục «ghi Known limits» vào phần hạn chế đã biết của hợp đồng, dẫn đúng lựa chọn ngày 04/12; anh không phải chọn lại.</li>
 </ul>
 </section>
 <style>
