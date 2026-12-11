@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { sampleInventoryData } from "@/app/(app)/inventory-sample-data";
+import { catalogAttributesOf } from "@/app/(app)/inventory-view";
 import type { Listing } from "@/generated/ontology";
 import {
   customerCopies,
@@ -64,5 +65,41 @@ describe("cửa chép cho khách — căn không gửi được không tới ph�
   it("gives nothing when no ticked unit may go", () => {
     expect(customerCopies([notReady, notActive], WORDS)).toEqual([]);
     expect(customerCopies([], WORDS)).toEqual([]);
+  });
+});
+
+// The grid shows a unit's effective attributes: the listing's own value, else its catalog unit's (row 3h, ontology
+// rule own-value-beats-catalog). The copy reads the same five through the same rule, or a customer would receive less
+// than the person sees on the grid (seen at the scope gate: the sample units copied with no sub type, bedrooms, area,
+// direction or floor, because their listings hold no own value of the five).
+describe("cửa chép cho khách — năm thuộc tính của căn đọc như Bảng hàng (AC-1)", () => {
+  const catalog = catalogAttributesOf(sampleInventoryData());
+  const go = SAMPLE.filter((l) => notSendableWhy(l) === null);
+  const withCatalog = go.find((l) => {
+    const c = catalog[l.id];
+    return (
+      l.bedroomsTotal == null && c?.bedroomsTotal != null && c.floor != null && c.livingArea != null
+    );
+  });
+
+  it("fills the five from the catalog unit when the listing holds no own value", () => {
+    if (!withCatalog)
+      throw new Error("the sample company has no sendable unit whose five come from the catalog");
+    const c = catalog[withCatalog.id]!;
+    const [out] = customerCopies([withCatalog], WORDS, catalog);
+    expect(out?.copyText, `copy of ${withCatalog.id} lacks the catalog's bedrooms`).toContain(
+      `${c.bedroomsTotal} phòng ngủ`,
+    );
+    expect(out?.copyText, `copy of ${withCatalog.id} lacks the floor band`).toMatch(
+      /Tầng (thấp|trung|cao)/,
+    );
+    expect(out?.copyText).not.toContain(String(c.floor));
+  });
+
+  it("keeps the listing's own value over the catalog's", () => {
+    if (!withCatalog) throw new Error("no fixture");
+    const own: Listing = { ...withCatalog, bedroomsTotal: 9, bedroomsTotalSource: "Typed" };
+    const [out] = customerCopies([own], WORDS, catalog);
+    expect(out?.copyText).toContain("9 phòng ngủ");
   });
 });

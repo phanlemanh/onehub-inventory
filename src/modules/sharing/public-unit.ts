@@ -6,6 +6,7 @@
 // listings module's public photo rule, and the phone only caps and names what it received.
 import type { Listing, ListingFurnished, ListingPropertySubType } from "@/generated/ontology";
 import { formatArea, formatCount, formatMoney } from "@/lib/format";
+import { effectiveAttributes, type CatalogAttributes } from "@/modules/listings";
 
 /** Floor band of a unit, from the leading digits of its floor: low up to 10, middle 11–20, high from 21. */
 export type FloorBand = "low" | "middle" | "high";
@@ -54,12 +55,21 @@ export interface PublicWords {
   price: string;
 }
 
+/** How many floor bands the text uses: three (recommended at Hỏi-1) or two (the roadmap sentence). */
+export type FloorBands = 2 | 3;
+
 /** The band of a floor as written on the listing («15A» → middle); null when it has no leading number above 0. */
-export function floorBand(floor: string | null | undefined): FloorBand | null {
+export function floorBand(
+  floor: string | null | undefined,
+  bands: FloorBands = 3,
+): FloorBand | null {
   const digits = /^\s*(\d+)/.exec(floor ?? "")?.[1];
   if (digits === undefined) return null;
   const n = Number(digits);
   if (n <= 0) return null;
+  // Two bands (the roadmap sentence, Hỏi-1's other way): low up to 15, high above. Shown side by side at the scope
+  // gate; the way the owner does not choose is removed after it.
+  if (bands === 2) return n <= 15 ? "low" : "high";
   if (n <= 10) return "low";
   if (n <= 20) return "middle";
   return "high";
@@ -70,17 +80,25 @@ const text = (v: unknown): string | null =>
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 
-/** The public part of a listing: each public field read by name, nothing copied wholesale. */
-export function publicUnit(listing: Listing): PublicUnit {
+/**
+ * The public part of a listing: each public field read by name, nothing copied wholesale. The five unit attributes are
+ * the listing's effective ones, as the grid shows them (row 3h): its own value, else its catalog unit's.
+ */
+export function publicUnit(
+  listing: Listing,
+  catalogUnit?: CatalogAttributes | null,
+  bands: FloorBands = 3,
+): PublicUnit {
+  const e = effectiveAttributes(listing, catalogUnit);
   const unit: PublicUnit = {
-    propertySubType: listing.propertySubType ?? null,
-    bedrooms: num(listing.bedroomsTotal),
+    propertySubType: e.propertySubType.value,
+    bedrooms: num(e.bedroomsTotal.value),
     building: text(listing.buildingName),
     project: text(listing.subdivisionName),
-    livingArea: num(listing.livingArea),
-    directionFaces: text(listing.directionFaces),
+    livingArea: num(e.livingArea.value),
+    directionFaces: text(e.directionFaces.value),
     furnished: listing.furnished ?? null,
-    floorBand: floorBand(listing.floor),
+    floorBand: floorBand(e.floor.value, bands),
     price: num(listing.listPrice),
   };
   return unit;

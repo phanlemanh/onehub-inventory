@@ -87,3 +87,11 @@ evals:
     paths: [src/modules/sharing/**, "src/app/(app)/inventory-send-input.ts", tests/chep-cho-khach-cua-chep.test.ts, tests/chep-cho-khach-ngan.test.tsx]
     expected: "exit 0; tầng luật: tests/chep-cho-khach-cua-chep.test.ts viết trước, đỏ trước — customerCopies nhận một căn gửi được, một căn chưa đủ để rao, một căn không còn chào, một căn gửi được (căn mẫu) → chỉ hai căn gửi được, đúng thứ tự, chữ bằng đúng chữ luật ẩn dựng; không căn nào gửi được → rỗng; chiều đỏ (cửa thiếu bước lọc, đã chạy) 'unsendable unit reached the copy: <id> (not-ready)'. Tầng màn: tests/chep-cho-khach-ngan.test.tsx «không gửi được» viết trước: hai căn gửi được, một căn đang giao dịch và một căn chưa Sẵn sàng bán tích cùng lúc → câu «… không gửi được …» nêu cả hai căn; xem trước, bộ nhớ tạm giả sau «Chép tất cả» và text của share giả bằng đúng chữ của hai căn còn lại (quan hệ bằng nhau) — đây cũng là phép đo ý trang khách của them-can E1 (căn chưa đủ để rao không tới phần khách đọc). Chiều đỏ: để căn đang giao dịch vào danh sách chép → 'unsendable unit reached the copy: <id>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E11
+    paths: [src/modules/sharing/ui/**, "src/app/(app)/inventory/**", tests/e2e/chep-cho-khach.spec.ts]
+    expected: "exit 0; tests/e2e/chep-cho-khach.spec.ts «đo máy» chạy ở 360, 414, 1024 và 1440 trên sàn mẫu, mỗi trạng thái của bảng trạng thái (sẵn sàng chép, đã chép, chép bị chặn, đang chuẩn bị ảnh, ảnh lỗi, đã huỷ, có căn không gửi được) dựng bằng thiết bị giả: chữ của trạng thái khớp đúng chữ của bảng (lấy từ cùng hằng chữ của ngăn), không ô link, không «Tạo link»; ở 360 và 414 mọi nút «Gửi», «Chép», «Chép tất cả» cao ít nhất 44 px (đo hộp thật); axe 0 vi phạm ở sáng và tối. Đây là chốt máy của AC-9 cho làn ghim lại (E9 là mắt người). Chiều đỏ: hạ nút về cao 32 px ở điện thoại → 'phone button under 44 px: <tên nút> <cao>'; để lại ô link → 'link field still in the panel'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -133,7 +133,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     const withFiles = Array.isArray(files) && files.length > 0;
     // No await before this call: the share sheet needs the person's press.
     void device!.share!({
-      text: `${greeting}\n\n${unit.copyText}`,
+      text: unit.copyText,
       ...(withFiles ? { files } : {}),
     }).then(
       () => {
@@ -159,9 +159,16 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
                   </span>
                 </ItemDescription>
               ) : null}
-              <p className="text-sm whitespace-pre-line" data-slot="copy-unit-text">
-                {x.copyText}
-              </p>
+              {/* The unit's line above is for the sender; only the box below is copied or shared. */}
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{COPY_COPY.preview}</span>
+                <p
+                  data-slot="copy-unit-text"
+                  className="border-border bg-muted/40 rounded-md border p-2 text-sm whitespace-pre-line"
+                >
+                  {x.copyText}
+                </p>
+              </div>
             </ItemContent>
             <ItemActions>
               <div className="flex flex-col items-stretch gap-1 [&>button]:min-h-11 md:[&>button]:min-h-8">
@@ -174,7 +181,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
                 <Button
                   size="sm"
                   variant={canShareFiles ? "outline" : "default"}
-                  onClick={() => copy(`${greeting}\n\n${x.copyText}`, [x.id])}
+                  onClick={() => copy(x.copyText, [x.id])}
                 >
                   <CopyIcon aria-hidden />
                   {COPY_COPY.copyOne}

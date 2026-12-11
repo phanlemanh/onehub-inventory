@@ -1,18 +1,28 @@
-// The one door of the copy and share path (roadmap row 16a, _acceptance/chep-cho-khach AC-1, AC-10; PRODUCT-INVARIANTS
-// SP-4): given the units a person ticked, it drops every unit that may not go — not ready to list, no longer offered —
-// with the same rule the write door uses (notSendableWhy), and only then builds each remaining unit's public text with
-// the redaction rule. Screens call this door; they never call publicUnit on their own, so no screen has to hide a unit.
+// The one door of the copy and share path (roadmap row 16a, AC-10): it takes the ticked units, drops every unit that
+// may not go with the write door's own rule, and only then builds what a customer reads through the redaction rule.
+// Screens call this door, never the redaction rule bare. Measured in tests/chep-cho-khach-cua-chep.test.ts.
 import type { Listing } from "@/generated/ontology";
+import type { CatalogAttributes } from "@/modules/listings";
 
 import { notSendableWhy } from "./pick";
-import { publicUnit, publicUnitText, type PublicWords } from "./public-unit";
+import { publicUnit, publicUnitText, type FloorBands, type PublicWords } from "./public-unit";
 
-/** One unit as a customer reads it: its id (for the panel, never copied) and its public text. */
 export type CustomerCopy = { id: string; copyText: string };
 
-/** The ticked units that may go, in the order given, each with the text the redaction rule builds. */
-export function customerCopies(listings: readonly Listing[], words: PublicWords): CustomerCopy[] {
+/**
+ * The public text of each unit that may go, in the order given. `catalog` holds, by listing id, what the catalog says
+ * of the listing's unit; a listing without its own value of one of the five takes the catalog's, as the grid does.
+ */
+export function customerCopies(
+  listings: readonly Listing[],
+  words: PublicWords,
+  catalog: Readonly<Record<string, CatalogAttributes>> = {},
+  bands: FloorBands = 3,
+): CustomerCopy[] {
   return listings
     .filter((l) => notSendableWhy(l) === null)
-    .map((l) => ({ id: l.id, copyText: publicUnitText(publicUnit(l), words) }));
+    .map((l) => ({
+      id: l.id,
+      copyText: publicUnitText(publicUnit(l, catalog[l.id], bands), words),
+    }));
 }
