@@ -12,7 +12,8 @@ lane() { DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" "$@"; }
 
 case "${1:-}" in
   --list) for g in $NHOM; do echo "$g"; done ;;
-  luat) vt tests/ghi-cuoc-goi-luat.test.ts ;;
+  # The day counts follow the Vietnam calendar: the same file passes under a far time zone too.
+  luat) vt tests/ghi-cuoc-goi-luat.test.ts && TZ=America/Los_Angeles vt tests/ghi-cuoc-goi-luat.test.ts ;;
   tinh-gia) vt tests/ghi-cuoc-goi-tinh-gia.test.ts ;;
   man) vt tests/ghi-cuoc-goi-man.test.tsx ;;
   db) lane npx vitest run -c vitest.db.config.ts tests/db/ghi-cuoc-goi.db.test.ts --reporter=verbose ;;

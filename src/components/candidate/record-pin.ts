@@ -66,6 +66,29 @@ export function pinAvailable(room: number): boolean {
   return room >= PIN_MIN_AREA;
 }
 
+/** The call mode's widest record, in px (row 14a, AC-1): wider than this the calc block gains nothing. */
+export const CALL_MAX_WIDTH = 768;
+/** The narrowest work area the call mode opens in: a 320 px record beside a 480 px grid. */
+export const CALL_MIN_AREA = PIN_MIN_AREA;
+/** The narrowest grid the call mode leaves beside the record. */
+export const CALL_GRID_FLOOR = PIN_MIN_GRID;
+
+/**
+ * The record's width in the call mode (row 14a, AC-1): three fifths of the work area, at most 768 px, and at least 480 px
+ * left for the grid in the data region `room`; never under the 320 px floor. It does not depend on how the record was
+ * shown before (floating, pinned, pinned at its widest), and it never changes the pin cookie.
+ */
+export function callWidth(area: number, room: number = area): number {
+  return Math.round(
+    Math.max(PIN_MIN_WIDTH, Math.min(CALL_MAX_WIDTH, area * PIN_MAX_SHARE, room - CALL_GRID_FLOOR)),
+  );
+}
+
+/** Whether the call mode is offered: the data region holds a 320 px record beside a 480 px grid. */
+export function callAvailable(room: number): boolean {
+  return room >= CALL_MIN_AREA;
+}
+
 function cookieValue(): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
