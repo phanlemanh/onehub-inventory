@@ -255,11 +255,12 @@ Trong vùng của hàng (`src/modules/listings/**`, `src/modules/contacts/**`, `
 - `db/migrations/0NN_gia_day_chu_noi.sql` (số kế tiếp sau 034), `db/tests/cach-ly.sql` (tệp trục, chỉ thêm ca của mình),
   `db/scripts/cach-ly.sh` nếu cần nêu bảng mới.
 
-Ngoài vùng của hàng, cần giám sát nới:
+Ngoài vùng của hàng, giám sát đã nhận cho giai đoạn dựng (12/12):
 
 - `src/app/api/v1/listings/[id]/comparables/route.ts`, `src/app/api/v1/listings/[id]/floor-prices/route.ts` — hai cửa
   đọc mới.
 - `design/patterns/ho-so-can.md`, `design/screens/inventory.yaml` — tab thứ tư và sáu trạng thái `ho-so-goi-so-gia-*`.
+  `design/screens/inventory.yaml` đang do PR #288 giữ: không chạm tới khi giám sát báo #288 đã gộp.
 - `design/intake.yaml` — một dòng cho thanh dải và danh sách căn so.
 - `tests/can-cu-tra-gia-*.test.ts(x)`, `tests/e2e/can-cu-tra-gia.spec.ts`, `tests/e2e-db/can-cu-tra-gia.spec.ts`.
 - `wiki/entities/owner-floor-price.md`, một trang `wiki/decisions/`, mục nhật ký qua `make log`.
