@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b4083d4dac208215a315adf0952ed97100d1fe2c
+verified_commit: 6e197e6d2fce86e8716fd53a65bfa87c8a0ac723
 human_signoff: Phan Le Manh 2026-12-11
 ---
 
@@ -193,3 +193,7 @@ Round 3: sửa ở commit 4f9aa5bd (CompanyWorkArea đặt tên trường như d
 ### Re-pin lần 1 — 2026-12-11, do lấy main 1c411a0d sau vòng 3 (G-1112-33), trên Studio
 run_id: repin-20261211T074353Z-32384
 sha: b4083d4dac208215a315adf0952ed97100d1fe2c · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · AC không có chốt máy: AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-11, do ghim lần cuối sau khi #251 vào main 24c3d89d
+run_id: repin-20261211T111001Z-22387
+sha: 6e197e6d2fce86e8716fd53a65bfa87c8a0ac723 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · AC không có chốt máy: AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
