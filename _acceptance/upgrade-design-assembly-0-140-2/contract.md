@@ -5,6 +5,7 @@ slug: upgrade-design-assembly-0-140-2
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs, ui]
+screens: []
 status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-11
@@ -91,6 +92,12 @@ coverage-scan».
 | `.claude/rules/design-assembly.md` (mục mới cho phiên dựng màn) | AC-6 (có mặt trong ma trận); nội dung là chữ cho tác tử, không có bên đọc máy |
 | `wiki/log/2026-12-11-07-n-ng-c-ng-c-design-assembly-trong-kho-t.md` | AC-6 |
 | Job `quick` của CI và hai cảnh báo CodeQL | Ngoài phép đo trên máy: CI chứng trên đúng HEAD đã chấm; hai cảnh báo là mục cho người (Notes) |
+
+## Vai × Màn
+
+Hợp đồng không khai màn sản phẩm (`screens: []`): lần nâng không dựng, không đổi màn nào và không đổi ai vào màn nào. Tệp
+giao diện duy nhất nó chạm là khối độ dài cuối `src/app/globals.css`, và AC-8 chứng khối ấy không khớp phần tử nào trên
+màn nào; mọi vai thấy mọi màn y như trước lần nâng, bảng quyền giữ nguyên.
 
 ## Out of scope
 
