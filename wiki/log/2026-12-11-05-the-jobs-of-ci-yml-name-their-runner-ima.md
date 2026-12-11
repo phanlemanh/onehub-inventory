@@ -1,0 +1,1 @@
+The jobs of ci.yml name their runner image by version (ubuntu-24.04), so the browser jobs stop landing on the Ubuntu 26.04 image where the Playwright Chromium install exits 100; the other five workflows keep ubuntu-latest until a row with an acceptance record pins them and adds the guard test — owner's word 11/12
