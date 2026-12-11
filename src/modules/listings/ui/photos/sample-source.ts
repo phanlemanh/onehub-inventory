@@ -5,6 +5,7 @@
 // (photos-server.ts): the first shareable photo of a listing without a cover becomes it, a cover moved or removed hands it to
 // the oldest shareable photo left, a photo moved back goes last, an internal photo is never the cover.
 import { PHOTO_LIMITS } from "../../photos";
+import type { PhotoRow } from "../../public-photo-order";
 import { SAMPLE_ID_PREFIX } from "../../sample";
 
 import type { PhotoChange, PhotoSource, PhotoTab, PhotoView, UploadOutcome } from "./source";
@@ -71,6 +72,8 @@ const sampleNumber = (listingId: string): number | null => {
 /**
  * The photos a sample listing starts with: the third sample listing (unit 1202, the scope gate's figures) has eight
  * shareable and two internal; every third listing after it three shareable; the others none, so the empty part shows too.
+ * Unit 0703 (listing 18), which may go to a customer, also keeps two internal pages: row 16a's pictures show that they
+ * never join the photos sent with it.
  */
 function seed(listingId: string): { tab: PhotoTab; href: string }[] {
   const n = sampleNumber(listingId);
@@ -80,10 +83,41 @@ function seed(listingId: string): { tab: PhotoTab; href: string }[] {
       ...Array.from({ length: 8 }, (_, i) => ({ tab: "Public" as const, href: room(i) })),
       ...Array.from({ length: 2 }, (_, i) => ({ tab: "Private" as const, href: paper(i) })),
     ];
-  return Array.from({ length: 3 }, (_, i) => ({ tab: "Public" as const, href: room(n + i) }));
+  const rooms = Array.from({ length: 3 }, (_, i) => ({
+    tab: "Public" as const,
+    href: room(n + i),
+  }));
+  if (n === 18)
+    return [
+      ...rooms,
+      ...Array.from({ length: 2 }, (_, i) => ({ tab: "Private" as const, href: paper(i) })),
+    ];
+  return rooms;
 }
 
 const DAY = "2026-11-20T09:00:00.000Z";
+
+/**
+ * Every photo a sample listing starts with, both tabs, as the table would hold them, and their drawn bytes: what the
+ * photos sent with a unit (row 16a) read on the sample company, through the same public photo rule as the server.
+ */
+export function samplePhotoRows(listingId: string): {
+  rows: PhotoRow[];
+  href(photoId: string): string;
+} {
+  const drawn = seed(listingId);
+  const rows = drawn.map((s, i) => ({
+    id: `sample-share-${listingId}-${i + 1}`,
+    permission: s.tab,
+    is_cover: s.tab === "Public" && i === 0,
+    width: PHOTO_LIMITS.fullEdge,
+    height: (PHOTO_LIMITS.fullEdge * 3) / 4,
+    placed_at: i,
+    removed_at: null,
+  }));
+  const hrefs = new Map(rows.map((r, i) => [r.id, drawn[i]!.href]));
+  return { rows, href: (photoId) => hrefs.get(photoId) ?? "" };
+}
 
 /** A source over this page's memory; each call makes a fresh one, so two pages never share it. */
 export function samplePhotoSource(): PhotoSource {

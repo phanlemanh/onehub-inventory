@@ -4,7 +4,9 @@
 // «chép» (E4) — what is copied is what the boxes show, in the order ticked, and only the unit pressed is marked;
 // «không link» (E6) — no link control, and no request writes a link or a send while copying, sharing, removing, closing;
 // «không gửi được» (E10) — a unit in a transaction or not ready to list is named once at the top and reaches neither the
-// boxes, the clipboard nor the share sheet. Each measure returns its problems in words, and a break case shows it red.
+// boxes, the clipboard nor the share sheet; «ảnh gửi kèm» (E12) — each unit's photos, from the listings module's one
+// photo door, sit in its box in the rule's order, go down on a computer by place, and a unit without them says so.
+// Each measure returns its problems in words, and a break case shows it red.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -261,5 +263,70 @@ describe("không gửi được", () => {
     await open(1);
     copied.push(`1. ${T.u1}\n\n2. 0905`);
     expect(unsendableProblems()).toEqual(["unsendable unit reached the copy: 0905"]);
+  });
+});
+
+describe("ảnh gửi kèm", () => {
+  /** Unit 0703 has three shareable photos; 1304's photos fail to load. Every byte path answers a small image. */
+  function photoServer() {
+    fetchSpy.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/listings/u1/photos?for=share")
+        return Response.json({
+          photos: [3, 1, 2].map((k) => ({ order: k - 1, href: `/p/u1-${k}` })),
+        });
+      if (path.includes("/photos?for=share")) return new Response("{}", { status: 500 });
+      return new Response(new Blob([path], { type: "image/jpeg" }));
+    });
+    let n = 0;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:x/${++n}` }));
+  }
+
+  it("shows each unit's photos in the rule's order inside the box, takes them down on a computer, says when none came", async () => {
+    photoServer();
+    const downloads: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    render(<Page />);
+    tick("0703");
+    tick("1304");
+    await open(2);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const imgs = within(card("0703")).getAllByRole("img");
+    expect(imgs.map((i) => i.getAttribute("alt"))).toEqual([
+      "Ảnh 1 của căn 0703",
+      "Ảnh 2 của căn 0703",
+      "Ảnh 3 của căn 0703",
+    ]);
+    expect(
+      imgs.every((i) =>
+        i
+          .closest("[data-slot=copy-unit-photos]")
+          ?.parentElement?.textContent?.includes(COPY_COPY.preview),
+      ),
+    ).toBe(true);
+    await act(async () => {
+      fireEvent.click(within(card("0703")).getByRole("button", { name: COPY_COPY.downloadN(3) }));
+    });
+    expect(downloads).toEqual(["can-1-anh-1.jpg", "can-1-anh-2.jpg", "can-1-anh-3.jpg"]);
+    expect(within(card("1304")).getByText(COPY_COPY.noPhotos)).toBeTruthy();
+    expect(within(card("1304")).queryByRole("button", { name: /Tải/ })).toBeNull();
+    click.mockRestore();
+  });
+
+  it("a unit with no shareable photo says it goes with text only", async () => {
+    fetchSpy.mockImplementation(async () => Response.json({ photos: [] }));
+    render(<Page />);
+    tick("0703");
+    await open(1);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(within(card("0703")).getByText(COPY_COPY.noPhotosYet(u))).toBeTruthy();
+    expect(within(card("0703")).queryAllByRole("img")).toHaveLength(0);
   });
 });

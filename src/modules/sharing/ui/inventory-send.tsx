@@ -14,6 +14,7 @@ import {
   type RowPick,
 } from "@/components/candidate/row-pick";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
+import { sharePhotos } from "@/modules/listings/ui";
 
 import {
   dropFromPick,
@@ -22,7 +23,7 @@ import {
   togglePickVisible,
   type NotSendableWhy,
 } from "../pick";
-import { sharePhotoFiles, type SharedPhoto } from "../public-unit";
+import { sharePhotoFiles } from "../public-unit";
 
 import { useCopyPanel } from "./copy-panel";
 import { SEND_COPY } from "./send-copy";
@@ -44,7 +45,7 @@ export interface InventorySendProps {
   notSendable: Readonly<Record<string, { why: NotSendableWhy; words: string }>>;
   /** The label of a unit, lower case. */
   unitWord: string;
-  /** The company's real listings: their photos come through /api/v1. Otherwise the sample company. */
+  /** The company's real listings: their photos come through /api/v1. Otherwise the sample company's drawn photos. */
   live: boolean;
   children: ReactNode;
 }
@@ -87,13 +88,10 @@ function SendSession({ units, notSendable, unitWord: u, live, children }: Invent
     [pick, units, notSendable],
   );
 
-  // The photos that may go with a unit: chosen on the server by the public photo rule (AC-3). The sample company has
-  // no photo door yet: its units go with text only (row 16a Task 3 adds it).
+  // The photos that may go with a unit: chosen by the listings module's public photo rule, on the server for a real
+  // company and over the drawn photos for the sample one (AC-3, AC-11); at most ten, named by place.
   async function loadPhotos(id: string, position: number): Promise<File[]> {
-    if (!live) return [];
-    const res = await fetch(`/api/v1/listings/${id}/photos?for=share`);
-    if (!res.ok) throw new Error("photos");
-    const { photos } = (await res.json()) as { photos: SharedPhoto[] };
+    const photos = await sharePhotos(id, live);
     return Promise.all(
       sharePhotoFiles(photos, position).map(async (f) => {
         const blob = await (await fetch(f.href)).blob();

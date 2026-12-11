@@ -13,6 +13,13 @@ export * from "./save-door";
 export * from "./paste-rules";
 // Row 12: taking back an earlier listing's details, and whether that starts ticked.
 export * from "./reuse";
+// The public photo rule (rows 15 and 16a): which photos may go out, in order; the server and the sample company share it.
+export {
+  fullPhotoHref,
+  publicPhotoOrder,
+  type PhotoRow,
+  type PublicPhoto,
+} from "./public-photo-order";
 // Saved views (row 2c): what a view holds and the one name rule, shared by the naming dialog and the API.
 export {
   checkViewName,
