@@ -246,7 +246,7 @@ jobs:
       # Red or green: a red part's report is what `make bai-do RUN=<run>` reads to run its red tests on a lane.
       - name: Report of this part
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-db-${{ matrix.phan }}
           path: ci-db-out/*.json
