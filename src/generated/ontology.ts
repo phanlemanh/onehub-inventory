@@ -136,13 +136,13 @@ export interface CompanyValueAlias {
 
 export type CompanyWorkAreaPropertyType = "Residential" | "Land";
 
-/** A project a company usually works in — and its subdivision when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Not `Workspace`: the module `workspace` is the app's home and navigation. */
+/** A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`, `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the module `workspace` is the app's home and navigation. */
 export interface CompanyWorkArea {
   id: string;
   /** id of Company */
   companyId: string;
-  projectName: string;
-  subdivisionName?: string;
+  subdivisionName: string;
+  complexName?: string;
   propertyType?: CompanyWorkAreaPropertyType;
   /** How the company's people write prices in this project, as an import met it (for example a whole price or a price per square metre); NT-D reads it to guess the price unit of the next file. */
   priceUnit?: string;

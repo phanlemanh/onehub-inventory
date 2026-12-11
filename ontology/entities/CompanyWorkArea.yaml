@@ -1,15 +1,17 @@
 name: CompanyWorkArea
 description: >-
-  A project a company usually works in — and its subdivision when known — with the kind of property and the price unit
-  its people use there. The next import guesses its context from these rows instead of asking again. Our own concept;
-  RESO has none. Not `Workspace`: the module `workspace` is the app's home and navigation.
+  A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when
+  known — with the kind of property and the price unit its people use there. The next import guesses its context from
+  these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`,
+  `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the
+  module `workspace` is the app's home and navigation.
 reso: none (our own)
 
 properties:
   id: { type: uuid, required: true, unique: true, display: none }
   companyId: { type: ref, target: Company, required: true, display: none }
-  projectName: { type: string, required: true, max: 200, display: text }
-  subdivisionName: { type: string, max: 200, display: text, reso: SubdivisionName }
+  subdivisionName: { type: string, required: true, max: 200, display: text, reso: SubdivisionName }
+  complexName: { type: string, max: 200, display: text, reso: ComplexName }
   propertyType: { type: enum, values: [Residential, Land], display: select, reso: PropertyType }
   priceUnit:
     type: string

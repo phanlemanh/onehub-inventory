@@ -18,6 +18,8 @@ hướng.
 
 ## Rules
 
+- Tên trường theo `Listing`, `Subdivision` và `Complex`: dự án là `subdivisionName` (RESO `SubdivisionName`), phân khu
+  là `complexName` (RESO `ComplexName`). Một tên RESO không mang hai nghĩa trong kho.
 - Mỗi dòng thuộc đúng một sàn từ lúc ghi và không chuyển sang sàn khác (quan hệ `works_in` của `Company`).
 - Khác bối cảnh lần nhập ([import-run](import-run.md), danh sách `contexts`): bối cảnh sống và mất cùng một lần nạp tệp;
   vùng làm việc là của sàn, dùng lại cho nhiều lần nạp.
@@ -31,4 +33,6 @@ Module sở hữu là `company-config` (`architecture/modules.yaml`); bảng đ�
 
 ## History
 
-Thêm ở hàng NT-F (nap-tep-khai-niem-moi), 10/12/2026; chủ kho duyệt phạm vi và kế hoạch cùng ngày.
+Thêm ở hàng NT-F (nap-tep-khai-niem-moi), 10/12/2026; chủ kho duyệt phạm vi và kế hoạch cùng ngày. Lượt chấm 2 (11/12)
+bắt hai tên trường lệch kho (`projectName`, và `subdivisionName` mang nghĩa phân khu); đổi thành `subdivisionName` và
+`complexName` trước khi có bảng.
