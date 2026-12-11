@@ -1,0 +1,609 @@
+"use client";
+// Development-only clickable prototype of the call mode of the unit record (row 14a, ghi-cuoc-goi, S1-D), laid over the
+// real inventory screen of the sample company so the scope gate sees the width beside the grid. Mock data, no write:
+// «Lưu cuộc gọi» only says what the real save would send. The production build answers this route «not found».
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+
+import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { ConceptCode } from "@/generated/labels";
+import { formatMoney, formatMoneyPrecise } from "@/lib/format";
+import {
+  label,
+  formatRatePercent,
+  parseRatePercent,
+  OWN_RATE_MAX,
+  OWN_RATE_STEP,
+} from "@/modules/company-config";
+import { COMPLETENESS_PARTS, priceAsksAgain, readPrice } from "@/modules/listings";
+
+import {
+  CALL_TWO_COLUMNS_FROM,
+  NOTE_LIMIT,
+  SAMPLE_CALL,
+  SAMPLE_CALL_COMPLETE,
+  SUGGESTIONS,
+  callWidth,
+  feeLines,
+  netOf,
+  priceForNet,
+  type CallState,
+  type Inclusion,
+} from "./call-proto-data";
+
+const w = (code: ConceptCode) => label(code);
+const FEE_CONCEPT: Record<string, ConceptCode> = {
+  pit: "PersonalIncomeTax",
+  registration: "RegistrationFee",
+  brokerage: "BrokerageFee",
+};
+
+type Choice = "lower" | "keep" | "deal" | "no-answer";
+type Deal = "deposit" | "sold-here" | "sold-elsewhere";
+const CHOICES: readonly { id: Choice; key: string; text: string }[] = [
+  { id: "lower", key: "H", text: "Hạ giá" },
+  { id: "keep", key: "G", text: "Giữ giá" },
+  { id: "deal", key: "B", text: "Đã cọc / bán" },
+  { id: "no-answer", key: "K", text: "Không nghe máy" },
+];
+const DEALS: readonly { id: Deal; text: () => string }[] = [
+  { id: "deposit", text: () => "Đã cọc" },
+  { id: "sold-here", text: () => `${w("Company")} mình bán` },
+  { id: "sold-elsewhere", text: () => w("WithdrawnSoldElsewhere") },
+];
+type Part = "furnished" | "legalStatus" | "financing" | "occupantType";
+const PART_OPTIONS: Record<Part, readonly { value: string; text: () => string }[]> = {
+  furnished: [
+    { value: "Furnished", text: () => w("FurnishedFull") },
+    { value: "Partially", text: () => w("FurnishedPartial") },
+    { value: "Unfurnished", text: () => w("FurnishedNone") },
+  ],
+  legalStatus: SUGGESTIONS.legalStatus.map((s) => ({ value: s, text: () => s })),
+  financing: SUGGESTIONS.financing.map((s) => ({ value: s, text: () => s })),
+  occupantType: [
+    { value: "Owner", text: () => w("OccupantOwner") },
+    { value: "Tenant", text: () => w("OccupantTenant") },
+    { value: "Vacant", text: () => w("OccupantVacant") },
+  ],
+};
+const PART_CONCEPT: Record<Part | "listPrice", ConceptCode> = {
+  listPrice: "ListPrice",
+  furnished: "Furnished",
+  legalStatus: "LegalStatus",
+  financing: "Financing",
+  occupantType: "OccupantType",
+};
+const FREE_TEXT: readonly Part[] = ["legalStatus", "financing"];
+
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+
+/** Where the work area is: the panel stands at its right edge, under the top bar, like the record. */
+function useWorkArea() {
+  const [box, setBox] = useState({ width: 0, right: 0, top: 0 });
+  useEffect(() => {
+    const read = () => {
+      const area = document.querySelector('[data-slot="sidebar-inset"]')?.getBoundingClientRect();
+      const bar = document
+        .querySelector('[data-slot="app-shell-top-bar"]')
+        ?.getBoundingClientRect();
+      const width = area ? area.width : window.innerWidth;
+      setBox({
+        width,
+        right: area ? window.innerWidth - area.right : 0,
+        top: bar ? bar.bottom : (area?.top ?? 0),
+      });
+    };
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return box;
+}
+
+function Group({
+  title,
+  hint,
+  children,
+  slot,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+  slot: string;
+}) {
+  return (
+    <section data-slot={slot} aria-label={title} className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Key({ children }: { children: ReactNode }) {
+  return <kbd className="rounded border px-1 text-xs text-muted-foreground">{children}</kbd>;
+}
+
+export function CallModeProto({ state }: { state: CallState }) {
+  const unit = state === "du" ? SAMPLE_CALL_COMPLETE : SAMPLE_CALL;
+  const area = useWorkArea();
+  const width = callWidth(area.width);
+  const twoColumns = width >= CALL_TWO_COLUMNS_FROM;
+
+  const [inclusion, setInclusion] = useState<Inclusion>(unit.inclusion);
+  const [brokerageText, setBrokerageText] = useState("1");
+  const brokerage = (() => {
+    const bp = parseRatePercent(brokerageText);
+    return bp !== null && bp >= 0 && bp <= OWN_RATE_MAX && bp % OWN_RATE_STEP === 0 ? bp : null;
+  })();
+  const [grossText, setGrossText] = useState(formatMoneyPrecise(unit.listPrice));
+  const [netText, setNetText] = useState("");
+  const [from, setFrom] = useState<"gross" | "net">("gross");
+
+  const [choice, setChoice] = useState<Choice | null>(
+    state === "hoi-lai" ? "lower" : state === "loi" ? "keep" : null,
+  );
+  const [deal, setDeal] = useState<Deal | null>(null);
+  const [priceText, setPriceText] = useState(state === "hoi-lai" ? "3,5 tỷ" : "");
+  const [parts, setParts] = useState<Partial<Record<Part, string>>>({});
+  const [note, setNote] = useState(
+    state === "loi" || state === "bo"
+      ? "Chủ hẹn gọi lại sau 18 giờ, muốn giữ giá tới cuối tháng."
+      : "",
+  );
+  const [problem, setProblem] = useState<string | null>(
+    state === "hoi-lai"
+      ? "Giá đổi −24,7% — quá 20%. Đúng giá này chứ?"
+      : state === "loi"
+        ? "Chưa lưu — mất kết nối mạng. Mọi thứ đã nhập vẫn giữ trên màn; có mạng lại thì bấm «Lưu cuộc gọi»."
+        : null,
+  );
+  const [asking, setAsking] = useState(state === "bo");
+  const [saved, setSaved] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state === "dang-goi" || state === "du") resultRef.current?.focus();
+  }, [state]);
+
+  // The two-way sum: the side typed last drives the other.
+  const gross = from === "gross" ? readPrice(grossText) : null;
+  const net = from === "net" ? readPrice(netText) : null;
+  const sumPrice =
+    brokerage === null
+      ? null
+      : from === "gross"
+        ? gross?.ok
+          ? gross.value
+          : null
+        : net?.ok
+          ? priceForNet(net.value, inclusion, brokerage)
+          : null;
+  const sumNet =
+    brokerage === null || sumPrice === null ? null : netOf(sumPrice, inclusion, brokerage);
+
+  const missing = COMPLETENESS_PARTS.filter((p) => p !== "listPrice" && !unit[p]) as Part[];
+  const dirty = choice !== null || note.trim() !== "" || Object.keys(parts).length > 0;
+  const lowerRead = readPrice(priceText);
+
+  const pickChoice = (next: Choice) => {
+    setChoice((now) => (now === next ? null : next));
+    setProblem(null);
+  };
+
+  const save = () => {
+    if (!choice) return setProblem("Chọn một kết quả cuộc gọi (H, G, B hay K) rồi lưu.");
+    if (
+      choice === "lower" &&
+      lowerRead.ok &&
+      !problem &&
+      priceAsksAgain(unit.listPrice, lowerRead.value)
+    )
+      return setProblem(`Giá đổi quá 20%. Đúng giá này chứ?`);
+    setProblem(null);
+    setSaved(
+      `Bản mẫu: «Lưu cuộc gọi» sẽ gửi một thay đổi «call» — kết quả «${CHOICES.find((c) => c.id === choice)!.text}»` +
+        `${Object.keys(parts).length ? `, ${Object.keys(parts).length} mục còn thiếu` : ""}${note.trim() ? ", ghi chú" : ""}. Không ghi gì ở đây.`,
+    );
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey && (e.code === "Digit1" || e.code === "Digit2")) {
+      e.preventDefault();
+      setInclusion(e.code === "Digit1" ? "Included" : "Excluded");
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      save();
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (dirty) setAsking(true);
+      return;
+    }
+    if (isTyping(e.target) || e.altKey || e.metaKey || e.ctrlKey) return;
+    const group = (e.target as HTMLElement).closest<HTMLElement>("[data-part]");
+    if (group && /^[1-9]$/.test(e.key)) {
+      const part = group.dataset["part"] as Part;
+      const option = PART_OPTIONS[part][Number(e.key) - 1];
+      if (option) setParts((p) => ({ ...p, [part]: option.value }));
+      return;
+    }
+    if (group && (e.key === "Delete" || e.key === "Backspace")) {
+      const part = group.dataset["part"] as Part;
+      setParts(({ [part]: _gone, ...rest }) => rest);
+      return;
+    }
+    const inResult = (e.target as HTMLElement).closest('[data-slot="call-result"]');
+    if (inResult && choice === "deal" && /^[1-3]$/.test(e.key)) {
+      setDeal(DEALS[Number(e.key) - 1]!.id);
+      return;
+    }
+    const hit = CHOICES.find((c) => c.key.toLowerCase() === e.key.toLowerCase());
+    if (hit) {
+      e.preventDefault();
+      pickChoice(hit.id);
+    }
+  };
+
+  const facts = [
+    `${formatMoney(unit.listPrice)} · ${w(unit.inclusion === "Included" ? "FeeIncluded" : "FeeExcluded")}`,
+    `lên bảng ${unit.daysOnBoard} ngày`,
+    `đổi giá ${unit.priceSetDaysAgo} ngày trước`,
+    unit.confirmedDaysAgo === null
+      ? "chưa xác nhận"
+      : `xác nhận ${unit.confirmedDaysAgo} ngày trước`,
+    `${w("Completeness")} ${5 - missing.length}/5${missing.length ? ` · thiếu ${missing.map((p) => w(PART_CONCEPT[p]).toLocaleLowerCase("vi")).join(", ")}` : ""}`,
+  ];
+
+  const priceBlock = (
+    <Group slot="call-price" title="Tính giá" hint="để nói với chủ · không lưu">
+      <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
+        {(["Included", "Excluded"] as const).map((v, i) => (
+          <Button
+            key={v}
+            type="button"
+            size="sm"
+            variant={inclusion === v ? "default" : "outline"}
+            aria-pressed={inclusion === v}
+            aria-keyshortcuts={`Alt+${i + 1}`}
+            onClick={() => setInclusion(v)}
+          >
+            <span className="flex w-full items-center justify-between gap-2">
+              <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
+              <span className="text-xs opacity-70">Alt {i + 1}</span>
+            </span>
+          </Button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">Giá chủ báo</span>
+        <Input
+          inputMode="decimal"
+          autoComplete="off"
+          value={
+            from === "gross" ? grossText : sumPrice === null ? "" : formatMoneyPrecise(sumPrice)
+          }
+          onChange={(e) => {
+            setFrom("gross");
+            setGrossText(e.target.value);
+          }}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">{w("NetToSeller")}</span>
+        <Input
+          inputMode="decimal"
+          autoComplete="off"
+          value={from === "net" ? netText : sumNet === null ? "" : formatMoneyPrecise(sumNet)}
+          onChange={(e) => {
+            setFrom("net");
+            setNetText(e.target.value);
+          }}
+        />
+        {from === "net" && sumPrice !== null ? (
+          <span className="text-xs text-muted-foreground">
+            Giá chủ báo làm tròn lên một triệu: {formatMoneyPrecise(sumPrice)}
+          </span>
+        ) : null}
+      </label>
+      <label className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-muted-foreground">{w("BrokerageFee")} %</span>
+        <span className="w-20">
+          <Input
+            inputMode="decimal"
+            aria-invalid={brokerage === null}
+            value={brokerageText}
+            onChange={(e) => setBrokerageText(e.target.value)}
+          />
+        </span>
+      </label>
+      {brokerage === null ? (
+        <p className="text-xs text-destructive">Môi giới từ 0 đến 5 %, bước 0,1.</p>
+      ) : sumPrice !== null ? (
+        <ul
+          data-slot="call-fee-lines"
+          className="flex flex-col gap-0.5 text-xs text-muted-foreground"
+        >
+          {feeLines(sumPrice, inclusion, brokerage).map((l) => (
+            <li key={l.code} className="flex justify-between gap-2 tabular-nums">
+              <span>
+                {w(FEE_CONCEPT[l.code] ?? "BrokerageFee")} {formatRatePercent(l.rateBasisPoints)} %
+              </span>
+              <span>−{formatMoneyPrecise(l.amount)}</span>
+            </li>
+          ))}
+          {inclusion === "Excluded" ? <li>Không bao phí: về tay bằng giá chủ báo.</li> : null}
+        </ul>
+      ) : null}
+    </Group>
+  );
+
+  const resultBlock = (
+    <div
+      ref={resultRef}
+      tabIndex={-1}
+      data-slot="call-result"
+      role="group"
+      aria-label="Kết quả cuộc gọi"
+      className="flex flex-col gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <h3 className="text-sm font-semibold">Kết quả cuộc gọi</h3>
+      <div className="grid grid-cols-2 gap-2">
+        {CHOICES.map((c) => (
+          <Button
+            key={c.id}
+            type="button"
+            variant={choice === c.id ? "default" : "outline"}
+            aria-pressed={choice === c.id}
+            aria-keyshortcuts={c.key}
+            onClick={() => pickChoice(c.id)}
+          >
+            <span className="flex w-full items-center justify-between gap-2">
+              <span>{c.text}</span>
+              <span className="text-xs opacity-70">{c.key}</span>
+            </span>
+          </Button>
+        ))}
+      </div>
+      {choice === "lower" ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Giá mới</span>
+          <Input
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Gõ như 4,65 tỷ hoặc 950 triệu"
+            value={priceText}
+            onChange={(e) => {
+              setPriceText(e.target.value);
+              setProblem(null);
+            }}
+          />
+          <span data-slot="price-read" className="text-xs text-muted-foreground">
+            {priceText.trim() === ""
+              ? "Gõ như 4,65 tỷ hoặc 950 triệu"
+              : lowerRead.ok
+                ? `Hiểu là ${formatMoney(lowerRead.value)} · trước ${formatMoney(unit.listPrice)} · ${(((lowerRead.value - unit.listPrice) / unit.listPrice) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1, signDisplay: "always" })}%`
+                : `Chưa hiểu «${priceText.trim()}»`}
+          </span>
+        </label>
+      ) : null}
+      {choice === "deal" ? (
+        <div className="flex flex-col gap-1.5">
+          {DEALS.map((d, i) => (
+            <Button
+              key={d.id}
+              type="button"
+              size="sm"
+              variant={deal === d.id ? "default" : "outline"}
+              aria-pressed={deal === d.id}
+              onClick={() => setDeal(d.id)}
+            >
+              <span className="flex w-full items-center justify-between">
+                <span>
+                  {i + 1}. {d.text()}
+                </span>
+              </span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {choice === "no-answer" ? (
+        <p className="text-xs text-muted-foreground">
+          Ghi một dòng cuộc gọi; không đổi gì của căn, không tính là đã xác nhận (Hỏi-1).
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const missingBlock = (
+    <Group
+      slot="call-missing"
+      title="Còn thiếu"
+      hint={missing.length ? "Tab giữa nhóm · số để chọn" : undefined}
+    >
+      {missing.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Đã đủ năm mục.</p>
+      ) : (
+        missing.map((part) => (
+          <div
+            key={part}
+            data-part={part}
+            tabIndex={0}
+            role="group"
+            aria-label={w(PART_CONCEPT[part])}
+            className="flex flex-col gap-1.5 rounded-md p-1 outline-none focus-within:ring-2 focus-within:ring-ring"
+          >
+            <span className="text-xs text-muted-foreground">{w(PART_CONCEPT[part])}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {PART_OPTIONS[part].map((o, i) => (
+                <Button
+                  key={o.value}
+                  type="button"
+                  size="xs"
+                  tabIndex={-1}
+                  variant={parts[part] === o.value ? "default" : "outline"}
+                  aria-pressed={parts[part] === o.value}
+                  onClick={() => setParts((p) => ({ ...p, [part]: o.value }))}
+                >
+                  {i + 1}. {o.text()}
+                </Button>
+              ))}
+            </div>
+            {FREE_TEXT.includes(part) ? (
+              <Input
+                tabIndex={-1}
+                maxLength={200}
+                placeholder="hoặc gõ"
+                value={parts[part] ?? ""}
+                onChange={(e) => setParts((p) => ({ ...p, [part]: e.target.value }))}
+              />
+            ) : null}
+          </div>
+        ))
+      )}
+    </Group>
+  );
+
+  const noteBlock = (
+    <Group slot="call-note" title="Ghi chú cuộc gọi" hint={`${note.length}/${NOTE_LIMIT}`}>
+      <Textarea
+        rows={3}
+        maxLength={NOTE_LIMIT}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Chủ nói gì cần nhớ cho lần gọi sau"
+      />
+      <p className="text-xs text-muted-foreground">
+        Chỉ người xem được số chủ nhà đọc được ghi chú (Hỏi-3).
+      </p>
+    </Group>
+  );
+
+  if (area.width === 0) return null;
+  return (
+    <div
+      data-slot="record-panel"
+      data-record-mode="call"
+      data-call-width={width}
+      data-call-columns={twoColumns ? 2 : 1}
+      role="dialog"
+      aria-label={`Ghi cuộc gọi · ${unit.unitName}`}
+      style={
+        {
+          "--call-w": `${width}px`,
+          "--call-right": `${area.right}px`,
+          "--call-top": `${area.top}px`,
+        } as CSSProperties
+      }
+      className="fixed top-(--call-top) right-(--call-right) bottom-0 z-50 flex w-(--call-w) flex-col border-l bg-popover text-sm text-popover-foreground shadow-record-float"
+      onKeyDown={onKeyDown}
+    >
+      <header className="flex flex-col gap-1 border-b px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold">{unit.unitName}</h2>
+          <Badge variant="primary-light">Ghi cuộc gọi</Badge>
+          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+            Bản mẫu · {width}px · {twoColumns ? "hai cột" : "một cột"}
+          </span>
+        </div>
+        <p data-slot="call-facts" className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+          {facts.map((f, i) => (
+            <span key={f}>
+              {i ? "· " : ""}
+              {i === 0 ? <span className="font-medium text-foreground">{f}</span> : f}
+            </span>
+          ))}
+        </p>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {twoColumns ? (
+          <div className="grid grid-cols-2 gap-8">
+            <div data-slot="call-column-talk" className="flex flex-col gap-4">
+              {priceBlock}
+            </div>
+            <div data-slot="call-column-write" className="flex flex-col gap-5">
+              {resultBlock}
+              {missingBlock}
+              {noteBlock}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {priceBlock}
+            {resultBlock}
+            {missingBlock}
+            {noteBlock}
+          </div>
+        )}
+      </div>
+      <footer className="flex flex-col gap-2 border-t p-4">
+        {problem ? (
+          <p role="status" data-slot="call-problem" className="text-sm text-destructive">
+            {problem}
+          </p>
+        ) : null}
+        {saved ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {saved}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-end gap-2">
+          <span className="me-auto hidden text-xs text-muted-foreground md:inline">
+            <Key>H</Key> <Key>G</Key> <Key>B</Key> <Key>K</Key> kết quả · <Key>⌘ Enter</Key> lưu
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => (dirty ? setAsking(true) : undefined)}
+          >
+            Thôi
+          </Button>
+          <Button type="button" onClick={save}>
+            {problem?.includes("Đúng giá này") ? "Đúng, lưu giá này" : "Lưu cuộc gọi"}
+          </Button>
+        </div>
+      </footer>
+      <Dialog open={asking} onOpenChange={(next) => (next ? undefined : setAsking(false))}>
+        <DialogContent showCloseButton={false} role="alertdialog">
+          <DialogHeader>
+            <DialogTitle>Bỏ thay đổi?</DialogTitle>
+            <DialogDescription>
+              Kết quả, các mục đã chọn và ghi chú của cuộc gọi này chưa lưu.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="destructive" onClick={() => setAsking(false)}>
+              Bỏ thay đổi
+            </Button>
+            <Button type="button" autoFocus onClick={() => setAsking(false)}>
+              Ở lại
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
