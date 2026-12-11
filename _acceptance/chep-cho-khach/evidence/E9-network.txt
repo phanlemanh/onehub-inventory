@@ -1,1 +1,1 @@
-no browser-tool network; driver=playwright test run
+no browser-tool network reader; playwright suite run
