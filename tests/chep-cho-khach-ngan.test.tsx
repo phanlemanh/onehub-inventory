@@ -334,6 +334,51 @@ describe("ảnh gửi kèm", () => {
     expect(within(card("0703")).getByText(COPY_COPY.noPhotos)).toBeTruthy();
   });
 
+  it("each opening asks the photo rule again: a photo made Private since goes no more, a failed load is retried", async () => {
+    // First opening: 0703 has three shareable photos and 1304's list fails. Between the two openings one photo of 0703
+    // turns Private (the rule lists two) and 1304's list answers.
+    let second = false;
+    fetchSpy.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/listings/u1/photos?for=share")
+        return Response.json({
+          photos: (second ? [1, 2] : [1, 2, 3]).map((k) => ({ order: k - 1, href: `/p/u1-${k}` })),
+        });
+      if (path === "/api/v1/listings/u2/photos?for=share")
+        return second
+          ? Response.json({ photos: [{ order: 0, href: "/p/u2-1" }] })
+          : new Response("{}", { status: 500 });
+      return new Response(new Blob([path], { type: "image/jpeg" }));
+    });
+    let n = 0;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:x/${++n}` }));
+    const settle = () =>
+      act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+    render(<Page />);
+    tick("0703");
+    tick("1304");
+    await open(2);
+    await settle();
+    expect(within(card("0703")).getAllByRole("img")).toHaveLength(3);
+    expect(within(card("1304")).getByText(COPY_COPY.noPhotos)).toBeTruthy();
+    await act(async () => {
+      window.history.replaceState(null, "", "/inventory");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    second = true;
+    await open(2);
+    await settle();
+    expect(
+      within(card("0703")).getAllByRole("img"),
+      "a photo made Private still goes",
+    ).toHaveLength(2);
+    expect(within(card("1304")).getAllByRole("img"), "a failed load is never retried").toHaveLength(
+      1,
+    );
+    expect(within(card("1304")).queryByText(COPY_COPY.noPhotos)).toBeNull();
+  });
+
   it("a unit with no shareable photo says it goes with text only", async () => {
     fetchSpy.mockImplementation(async () => Response.json({ photos: [] }));
     render(<Page />);

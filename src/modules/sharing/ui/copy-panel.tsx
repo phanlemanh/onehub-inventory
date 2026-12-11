@@ -66,6 +66,8 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<ReadonlySet<string>>(new Set());
   const [manual, setManual] = useState<string | null>(null);
+  // What the panel draws of the unit photos: the files and their local addresses, in state so the row redraws.
+  const [shown, setShown] = useState<ReadonlyMap<string, ShownPhotos>>(new Map());
   const [openedAt, setOpenedAt] = useState(props.opening ?? 0);
   if (openedAt !== (props.opening ?? 0)) {
     setOpenedAt(props.opening ?? 0);
@@ -74,6 +76,9 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     setNotice(null);
     setCopied(new Set());
     setManual(null);
+    // A new opening asks the photo rule again (AC-3): what was shown is let go, so a photo made Private since is never
+    // drawn nor shared, and a load that failed before is tried again.
+    setShown(new Map());
   }
 
   const canShareFiles = useMemo(() => {
@@ -84,13 +89,18 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     }
   }, [device]);
 
-  // Photos load when the panel opens, so the share sheet opens inside the press, before any await.
+  // Photos load when the panel opens, so the share sheet opens inside the press, before any await. They are kept for
+  // one opening only: the next opening loads them again from the public photo rule.
   const photos = useRef(new Map<string, File[] | "loi">());
-  // What the panel draws of them: the files and their local addresses, in state so the row redraws.
-  const [shown, setShown] = useState<ReadonlyMap<string, ShownPhotos>>(new Map());
+  const photosOf = useRef(props.opening ?? 0);
   const key = units.map((x) => x.id).join(",");
+  const opening = props.opening ?? 0;
   useEffect(() => {
     if (!props.loadPhotos) return;
+    if (photosOf.current !== opening) {
+      photosOf.current = opening;
+      photos.current = new Map();
+    }
     let live = true;
     units.forEach((x, i) => {
       if (photos.current.has(x.id)) return;
@@ -111,8 +121,8 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the set of units changes; loadPhotos is a new function each render
-  }, [key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when the set of units changes or the panel opens again; loadPhotos is a new function each render
+  }, [key, opening]);
 
   const over = Math.max(0, units.length - SEND_MAX_LISTINGS);
   const greeting = message ?? defaultCopyMessage(units.length, u);
