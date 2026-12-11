@@ -1,5 +1,5 @@
 # Chỗ chuyển sang hàng quet-lai-lop-bai-do-tren-main (lối 1 sau lượt 3). Máy sinh, không sửa tay: rang/chuyen.mjs --write.
-# Lệnh quét trên cây của nhánh, gốc af1b22f862b930425bffcc6e1f42d3ad60a69c3c (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
+# Lệnh quét trên cây của nhánh, gốc a4d0ce1bd15257eb349b111680d8e9624c777330 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
 # (mỗi lớp theo hồ sơ, phép, tệp và chữ của dòng, đếm từng bản). Mỗi dòng một chỗ quét thấy; mọi dòng có cả trên main ở gốc ấy (E3).
 lop	ho_so	phep	tep	dong
 C1	autonomy-change-skill	E2	_acceptance/autonomy-change-skill/rang/matrix.mjs	52
