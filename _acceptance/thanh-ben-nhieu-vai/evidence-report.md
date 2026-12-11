@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 96ec0702a8499f020e2613d8095081a8aa5f8b0c
+verified_commit: 44f9e1b2402984f1d42818726010eb5048703718
 human_signoff: Phan Le Manh 2026-12-11
 ---
 
@@ -114,3 +114,7 @@ none — every multi-run eval is uniform
 Round 1: E4 failed (make check) — returned to implementation.
 Round 2: E4 failed again (make check) — returned to implementation.
 Round 3: E1-E6 all passed, build and e2e suites green — verdict PASS.
+
+### Re-pin lần 1 — 2026-12-11, do ghim một lần ở đầu hàng gộp sau chữ ký Cổng Bằng chứng, main af1b22f8
+run_id: repin-20261211T164021Z-70011
+sha: 44f9e1b2402984f1d42818726010eb5048703718 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ)
