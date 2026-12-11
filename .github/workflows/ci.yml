@@ -288,7 +288,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Reports of every part
         if: needs.e2e-db-khoa.outputs.chay == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: e2e-db-*
           path: ci-db-out
