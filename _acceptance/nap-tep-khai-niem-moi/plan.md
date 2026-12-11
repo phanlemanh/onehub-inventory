@@ -110,3 +110,23 @@ thước đo; đọc YAML qua `python3` + `tools/repo_ontology.load_yaml_file` (
 - [ ] **Bước 3:** `make log m="NT-F: import and low-rise concepts in the ontology — PR #268"`; commit
   `docs(wiki): log NT-F ontology concepts`.
 - [ ] **Bước 4:** hợp đồng sang `implemented`, xin khoá `s4`, chạy S4.
+
+### Task 5: Bốn cột thấp tầng của danh mục chung (phục vụ E7, E11, E12) · `independent: false`
+
+Thêm sau chữ ký 10/12: chủ kho chọn «Thêm migration» ngày 11/12, Cổng Phạm vi duyệt lại cùng ngày (AC-11).
+
+**Files:**
+- Create: `db/migrations/033_can_thap_tang.sql` (bốn cột không bắt buộc, ràng buộc tập giá trị, không dòng cấp quyền).
+- Modify: `tests/db/danh-muc.db.test.ts` — đúng một chỗ: thêm bốn tên vào `READABLE.catalog_units`.
+- Create: `_acceptance/nap-tep-khai-niem-moi/rang/cot-danh-muc.sh` (E12).
+- Modify: `rang/ma-tran.mjs` (`MIGRATION_MOI`, `BAI_DANH_MUC`), `rang/khai-niem.mjs` (`khong-cham` nhận hai ngoại lệ, hai
+  ca phá mới cho `hai-chieu`), `wiki/entities/unit.md`.
+
+- [x] **Bước 1:** migration theo `/new-migration`; trên Postgres riêng `tests/db/danh-muc.db.test.ts` xanh 20/20, áp lần hai
+  0 migration, vai API đọc bốn cột và không thêm hay sửa được.
+- [x] **Bước 2:** E12 `bash …/rang/cot-danh-muc.sh` xanh; phá thử bỏ `EndUnit` khỏi `lot_position` → đỏ «tập giá trị sai ở
+  lot_position».
+- [x] **Bước 3:** E7 `khong-cham` xanh với ba ngoại lệ; E11 `hai-chieu` → `12/12` (thêm «tệp chạm:
+  db/migrations/099_x.sql» và «danh-muc.db.test.ts đổi dòng cũ»).
+- [ ] **Bước 4:** `make ci-db` trọn trên mini xanh (hay chỉ đỏ ở ca có sẵn trên main, báo giám sát); hợp đồng sang
+  `implemented`; xin khoá `s4`, chấm vòng mới.
