@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs, ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-11
 design_doc: docs/superpowers/specs/2026-12-11-upgrade-design-assembly-0-140-2-design.md
@@ -124,3 +124,8 @@ màn nào; mọi vai thấy mọi màn y như trước lần nâng, bảng quy�
     đã lọc bằng `^[\w.-]+\/[\w.-]+$` ở dòng 364, nên không chứa `\` hay ký tự regex nào khác ngoài `.`.
   - `tools/design-assembly/waiting.mjs:794` (`.replace("*", "every")` chỉ thay `*` đầu tiên): một quy tắc hợp lệ khớp
     regex `RULE` ở dòng 790–791, và `RULE` chỉ cho đúng một `*` (thực thể `structure:*`), nên không còn `*` thứ hai.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-11:
+  - Ngoài-1: trang luật cho tác tử AI nói hàng danh sách đã nhận chiều cao `--list-row`, nhưng chưa hàng nào của kho nhận nó; đưa chiều cao vào bảng là việc riêng.
+  - Ngoài-2: phép đo của hồ sơ chạy đỏ thì để lại bản sao kho trong thư mục tạm của máy dev; xoá tay được.
+  - Ngoài-3: trong bản sao đo, vài phép soát so nhánh với nhánh chính không thấy thay đổi; cổng thật trên CI không bị ảnh hưởng.
+  - Ngoài-4: phép đo độ dài chưa có ca riêng cho độ dày viền focus (`--focus-ring-width`).

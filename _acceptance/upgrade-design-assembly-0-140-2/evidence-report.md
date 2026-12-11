@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: a01f1df221c4a10215ca59494381f02e602ce45b
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-11
 ---
 
 # Evidence Report: upgrade-design-assembly-0-140-2
