@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4f9aa5bde080d464e87a2f7aeb9febbb05012d1b
+verified_commit: b4083d4dac208215a315adf0952ed97100d1fe2c
 human_signoff:
 ---
 
@@ -189,3 +189,7 @@ none — mọi eval nhiều lần chạy đều đồng nhất (không eval nào
 Round 1: lịch sử nằm trong run-log.jsonl của feature.
 Round 2: REJECT — finding mức cao ở AC-3: CompanyWorkArea.subdivisionName gán cho tên RESO SubdivisionName nghĩa của phân khu. Returned to implementation.
 Round 3: sửa ở commit 4f9aa5bd (CompanyWorkArea đặt tên trường như danh mục); mọi eval máy đạt, E10 còn một phiếu chưa chốt nên PENDING-JUDGMENT, chờ người quyết ở Cổng 2.
+
+### Re-pin lần 1 — 2026-12-11, do lấy main 1c411a0d sau vòng 3 (G-1112-33), trên Studio
+run_id: repin-20261211T074353Z-32384
+sha: b4083d4dac208215a315adf0952ed97100d1fe2c · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · AC không có chốt máy: AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
