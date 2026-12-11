@@ -3,10 +3,10 @@ schema_version: 1
 slug: can-cu-tra-gia
 feature: Đầu chủ đang ở «Ghi cuộc gọi» thấy dải giá căn cùng loại trong toà quy về tay và giá đáy chủ từng nói, và ghi được giá đáy mới kèm ngày
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build         # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-11T23:21:00Z     # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -30,3 +30,7 @@ Vì sao: Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nh�
 - Kết quả nào là SỐNG: [đề xuất] Trong «Ghi cuộc gọi»: dải thấp – giữa – cao của căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, chỉ căn của chính sàn, quy về tay, kèm vị trí căn đang gọi; toà chưa có căn so được thì nói rõ; không gợi ý mức hạ; giá đáy chủ từng nói và ngày nói chỉ hiện cho vai thấy thông tin chủ nhà, vai khác không thấy khối và máy chủ không trả giá trị; ghi giá đáy mới kèm ngày; giá đáy không lưu trên máy, không ra trang khách (SP-4) và có khoá sàn (SP-1); khái niệm giá đáy được khai trong mô hình nghiệp vụ
 - Kết quả nào là CHẾT: [đề xuất] chưa đạt «Trong «Ghi cuộc gọi»: dải thấp – giữa – cao của căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, chỉ căn của chính sàn, quy về tay, kèm vị trí căn đang gọi; toà chưa có căn so được thì nói rõ; không gợi ý mức hạ; giá đáy chủ từng nói và ngày nói chỉ hiện cho vai thấy thông tin chủ nhà, vai khác không thấy khối và máy chủ không trả giá trị; ghi giá đáy mới kèm ngày; giá đáy không lưu trên máy, không ra trang khách (SP-4) và có khoá sàn (SP-1); khái niệm giá đáy được khai trong mô hình nghiệp vụ» khi hết timebox
 - Timebox: [đề xuất] 2026-12-14 (mốc Bỏ Sheet: Đầu chủ làm trọn việc hằng ngày trên Bảng hàng)
+
+## Cổng Đáng
+
+Chủ kho gõ trong phiên phạm vi 14b, 2026-12-12 (giờ Việt Nam), nguyên văn «14b: build». Ngưỡng ở mục trên vẫn là đề xuất của máy; chủ kho xác nhận hay sửa ở Cổng Phạm vi.
