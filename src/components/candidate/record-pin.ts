@@ -124,3 +124,32 @@ export function useRecordPin() {
   }, []);
   return { state, set };
 }
+
+// Row 14a (ghi-cuoc-goi, AC-1): a state of the record that needs its own width — the call mode — holds the column at
+// callWidth while it is open, floating or pinned alike, and lets it go back to the width it had. The hold is not a pin:
+// it writes no cookie, and the person's pinned width is the same after.
+const holdListeners = new Set<() => void>();
+let holding = false;
+
+function holdSnapshot(): boolean {
+  return holding;
+}
+
+function holdSubscribe(listener: () => void) {
+  holdListeners.add(listener);
+  return () => holdListeners.delete(listener);
+}
+
+function setHolding(next: boolean) {
+  if (holding === next) return;
+  holding = next;
+  for (const listener of holdListeners) listener();
+}
+
+/** Whether a state of the record holds the column at the call width, and the two ways to change it. */
+export function useRecordWidthHold(): { held: boolean; hold: () => void; release: () => void } {
+  const held = useSyncExternalStore(holdSubscribe, holdSnapshot, () => false);
+  const hold = useCallback(() => setHolding(true), []);
+  const release = useCallback(() => setHolding(false), []);
+  return { held, hold, release };
+}

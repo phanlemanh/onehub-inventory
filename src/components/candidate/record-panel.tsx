@@ -45,6 +45,8 @@ import {
   pinAvailable,
   widestPin,
   useRecordPin,
+  callWidth,
+  useRecordWidthHold,
   type PinState,
 } from "./record-pin";
 
@@ -881,7 +883,7 @@ const REGION_TOOLS = '[data-slot="region-toolbar"]';
 const DATA_REGION = '[data-slot="data-region"]';
 
 /** The data region's width without a pinned column: its own width plus the margin it gives up to the column. */
-function regionRoom(): number {
+export function regionRoom(): number {
   const region = document.querySelector<HTMLElement>(DATA_REGION);
   if (!region) return 0;
   return (
@@ -1034,7 +1036,13 @@ function RecordColumn({
   const area = bounds.width;
   // Unpinned before, the column keeps the floating record's width, so pinning does not reflow the record.
   const pinnedWidth = clampPinWidth(pin.width ?? floatWidth(bounds.window), area, bounds.room);
-  const width = pinned ? pinnedWidth : floatWidth(bounds.window);
+  // Row 14a: the call mode holds the column at its own width; letting go gives back the width it had.
+  const held = useRecordWidthHold().held && shown;
+  const width = held
+    ? callWidth(area, bounds.room)
+    : pinned
+      ? pinnedWidth
+      : floatWidth(bounds.window);
   // The column follows the state: pinned width from the cookie, the float's own width otherwise.
   useEffect(() => {
     if (!shown || area === 0) return;
@@ -1043,12 +1051,12 @@ function RecordColumn({
   // The data region makes room for the pinned column; nothing to make room for when it floats or is closed.
   useEffect(() => {
     const root = document.documentElement;
-    if (pinned) root.style.setProperty("--record-pinned", `${pinnedWidth}px`);
+    if (pinned) root.style.setProperty("--record-pinned", `${width}px`);
     else root.style.removeProperty("--record-pinned");
     return () => {
       root.style.removeProperty("--record-pinned");
     };
-  }, [pinned, pinnedWidth]);
+  }, [pinned, width]);
   // While the record is open beside the grid, floating or pinned, the region's toolbar buttons drop their words and
   // keep their icon, name and hover hint (owner, BH session 2026-11-27, and scope gate of khung-luoi-va-ngan-chi-tiet,
   // Hỏi-7: pinned too, so the toolbar stays on one line).
@@ -1103,9 +1111,9 @@ function RecordColumn({
     >
       <ResizablePanelGroup
         orientation="horizontal"
-        disabled={!pinned}
+        disabled={!pinned || held}
         onLayoutChanged={(layout, meta) => {
-          if (!pinned || !meta.isUserInteraction) return;
+          if (!pinned || held || !meta.isUserInteraction) return;
           // The new layout, as shares of the work area: the panel's own size may still be the old one here.
           const share = layout["record-column"];
           if (share === undefined) return;

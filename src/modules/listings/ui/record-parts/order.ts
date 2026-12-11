@@ -5,6 +5,10 @@
 import type { ComponentType } from "react";
 
 import { RecordCallFooter, type CallFooterProps } from "./call-footer";
+import { CallMode, type CallModeProps } from "./call-mode";
+
+/** Whether the record of a listing is in its call mode (row 14a): the frame reads the slot's state through this door. */
+export { useCallModeOf } from "./call-mode-store";
 import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
@@ -134,3 +138,10 @@ export const RECORD_CALL_FOOTER: {
   row: "14";
   Component: ComponentType<CallFooterProps>;
 } = { slot: "record-footer", row: "14", Component: RecordCallFooter };
+
+/** The record's call mode (row 14a, ghi-cuoc-goi): drawn in place of the reading parts while the record is in it. */
+export const RECORD_CALL_MODE: {
+  slot: "record-call-mode";
+  row: "14a";
+  Component: ComponentType<CallModeProps>;
+} = { slot: "record-call-mode", row: "14a", Component: CallMode };
