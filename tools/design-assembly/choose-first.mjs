@@ -17,7 +17,7 @@ import path from "node:path";
 
 import { componentsOf } from "./components.mjs";
 import { INTAKE_LEDGER, isByHand } from "./intake-ledger.mjs";
-import { branchBase } from "./owner-calls.mjs";
+import { branchBase, fileAtBase } from "./owner-calls.mjs";
 import { joinFound } from "./screen-fragments.mjs";
 import { FRAGMENTS_SHARED, fragmentsFolder, isFragment } from "./screen-ledger.mjs";
 import { KINDS_FOLDER, readKinds, readPages } from "./screens.mjs";
@@ -54,11 +54,17 @@ const words = (value) =>
 const fileOf = (value) => (words(value) ? path.posix.normalize(words(value)) : null);
 
 // The intake ledger at the base, in whichever shape it was kept there: one file, or one file per
-// block beside a shared part. Null where the base has neither.
+// block beside a shared part. Null where the base has neither. A file the base has that git cannot
+// read, as in a partial clone read with nothing fetched, is thrown, never taken as missing.
+// This file reads the history itself, as it did from 0.109.0 to 0.128.0: it is one of the set of
+// tool files that read git history which Inventory's rule at 0.112.0 pins (AC-7; shipped 0.109.0 to
+// 0.121.x, while 0.122.0 to 0.128.0 also had release-notes.mjs). Keeping that set from here on is
+// the machine's choice, which the owner can strike (decision 0184). What git cannot show goes to
+// `fileAtBase`, which tells an absence from a file it cannot read.
 function intakeAtBase(git, base, file) {
   const show = (name) => {
-    const run = git("show", `${base}:./${name}`);
-    return run.status === 0 ? run.stdout : null;
+    const shown = git("show", `${base}:./${name}`);
+    return shown.status === 0 ? shown.stdout : fileAtBase(git, base, name);
   };
   const folder = fragmentsFolder(file);
   const listed = git("ls-tree", "--name-only", "-z", base, "--", `${folder}/`);
@@ -78,8 +84,9 @@ function intakeAtBase(git, base, file) {
 // What the check reads from the repository at `root`: its own components, the names its stores
 // hold beside the intake ledger, and what the main branch had where this branch left it: the
 // component files and the intake ledger. `base` is null where nothing is compared, with `note`
-// saying why, or with `problem` where git is there and cannot say.
-export function readChoice(root, check = CHOOSE_FIRST_CHECK) {
+// saying why, or with `problem` where git is there and cannot say. With `fetch` false a shallow
+// checkout is not fetched into.
+export function readChoice(root, check = CHOOSE_FIRST_CHECK, { fetch = true } = {}) {
   const { read, components } = componentsOf(root);
   const own = components
     .filter((component) => component.source === "own")
@@ -95,7 +102,7 @@ export function readChoice(root, check = CHOOSE_FIRST_CHECK) {
       ].filter((name) => words(name) !== ""),
     ),
   ];
-  const found = branchBase(root, { main: check.main ?? null });
+  const found = branchBase(root, { main: check.main ?? null, fetch });
   const unread = { components: own, held, base: null };
   if (found === null) return { ...unread, note: NOT_IN_GIT };
   if (found.problem) return { ...unread, problem: found.problem };
@@ -105,12 +112,18 @@ export function readChoice(root, check = CHOOSE_FIRST_CHECK) {
   if (listed && listed.status !== 0) {
     return { ...unread, problem: `git could not list ${read} at ${base}` };
   }
+  let intake;
+  try {
+    intake = intakeAtBase(git, base, check.intake ?? INTAKE_LEDGER);
+  } catch (error) {
+    return { ...unread, problem: error.message };
+  }
   return {
     components: own,
     held,
     base: {
       files: listed ? listed.stdout.split("\0").filter(Boolean) : [],
-      intake: intakeAtBase(git, base, check.intake ?? INTAKE_LEDGER),
+      intake,
     },
     ...(found.fetched ? { note: found.fetched } : {}),
   };
