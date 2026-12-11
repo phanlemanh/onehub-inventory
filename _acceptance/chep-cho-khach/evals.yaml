@@ -113,3 +113,14 @@ evals:
     paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Proposed after round 3 (G-1112-97), waiting on the owner's word: the repo's whole browser suite, already a suite of
+  # every round, ran past the grader's 30-minute cap in rounds 2 and 3. This cell declares 60 minutes for that command.
+  - id: E14
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**", "tests/e2e-db/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối) xanh. Ô này khai thời lượng tối đa 60 phút cho lệnh đã là bộ test của mọi lượt chấm, theo cùng mẫu với NT-A và NT-F (lượt chấm vòng 2 và 3 của hàng này BLOCKED vì quá 30 phút). Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
