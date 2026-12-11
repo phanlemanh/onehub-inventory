@@ -1,9 +1,9 @@
 // Row 14 (hom-nay), AC-3 – AC-6: what each outcome of a call to the owner writes. One rule for the Today list and the
-// record's footer (Task 7): the panel never builds a change by itself. «Không nghe máy» writes nothing (Hỏi-3).
+// record's footer (Task 7): the panel never builds a change by itself. «no answer» writes nothing (Hỏi-3).
 import type { ListingChange } from "../../save-door";
 
 export type CallChoice = "lower" | "keep" | "deal" | "no-answer";
-/** The three ways of «Đã cọc / bán» (Hỏi-8). */
+/** The three ways of «deposit / sold» (Hỏi-8). */
 export type DealPath = "deposit" | "sold-here" | "sold-elsewhere";
 
 export const CALL_CHOICES: readonly CallChoice[] = ["lower", "keep", "deal", "no-answer"];
@@ -23,7 +23,7 @@ export const DEAL_KEYS: Readonly<Record<string, DealPath>> = {
 };
 
 export interface CallInput {
-  /** The new price of «Hạ giá». */
+  /** The new price of «lower». */
   price?: number;
   deal?: DealPath;
   /** The close price and date of the sold-here path: the price is required, the date defaults to today. */

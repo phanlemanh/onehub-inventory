@@ -113,7 +113,8 @@ export function CompareBlock({
       </div>
 
       <p className="text-sm">
-        Căn này <span className="font-medium tabular-nums">{formatMoney(listPrice)}</span>{" "}
+        {label("Unit")} này{" "}
+        <span className="font-medium tabular-nums">{formatMoney(listPrice)}</span>{" "}
         <span className="text-muted-foreground">({perM2Text(own)})</span>, cao hơn giữa{" "}
         <span className="font-medium text-warning-foreground dark:text-warning">
           {percentText(above)}
@@ -147,18 +148,18 @@ export function CompareBlock({
         <>
           <div
             role="table"
-            aria-label="Căn cùng toà, cùng số phòng ngủ"
+            aria-label={`${label("Unit")} cùng toà, cùng số phòng ngủ`}
             className="text-xs tabular-nums"
           >
             <div role="row" className="flex gap-x-2 py-1 text-muted-foreground">
               <span role="columnheader" className="w-10 shrink-0">
-                Căn
+                {label("Unit")}
               </span>
               <span role="columnheader" className="w-16 shrink-0">
                 {label("LivingArea")}
               </span>
               <span role="columnheader" className="min-w-0 flex-1">
-                Trạng thái
+                {label("StandardStatus")}
               </span>
               <span role="columnheader" className="w-16 shrink-0 text-right">
                 Giá
@@ -197,10 +198,10 @@ export function CompareBlock({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Căn cứ: {base} căn {label("StatusClosed").toLocaleLowerCase("vi")} hoặc{" "}
+            Dựa trên {base} căn {label("StatusClosed").toLocaleLowerCase("vi")} hoặc{" "}
             {label("StatusPending").toLocaleLowerCase("vi")} trong 6 tháng, cùng toà, cùng số phòng
-            ngủ. Căn {label("StatusActive").toLocaleLowerCase("vi")} là căn chủ nhà phải cạnh tranh,
-            không vào dải.
+            ngủ. {label("Unit")} {label("StatusActive").toLocaleLowerCase("vi")} là căn chủ nhà phải
+            cạnh tranh, không vào dải.
           </p>
 
           <div className="flex flex-col gap-0.5 rounded-md border border-dashed px-2.5 py-2 text-xs">

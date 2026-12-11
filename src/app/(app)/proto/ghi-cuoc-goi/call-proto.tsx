@@ -64,13 +64,13 @@ const FEE_CONCEPT: Record<string, ConceptCode> = {
 type Choice = "lower" | "keep" | "deal" | "no-answer";
 type Deal = "deposit" | "sold-here" | "sold-elsewhere";
 const CHOICES: readonly { id: Choice; key: string; text: string }[] = [
-  { id: "lower", key: "H", text: "Hạ giá" },
-  { id: "keep", key: "G", text: "Giữ giá" },
-  { id: "deal", key: "B", text: "Đã cọc / bán" },
-  { id: "no-answer", key: "K", text: "Không nghe máy" },
+  { id: "lower", key: "H", text: w("OwnerCallPriceLowered") },
+  { id: "keep", key: "G", text: w("OwnerCallPriceKept") },
+  { id: "deal", key: "B", text: `${w("OwnerCallDeposited")} / bán` },
+  { id: "no-answer", key: "K", text: w("OwnerCallNoAnswer") },
 ];
 const DEALS: readonly { id: Deal; text: () => string }[] = [
-  { id: "deposit", text: () => "Đã cọc" },
+  { id: "deposit", text: () => w("OwnerCallDeposited") },
   { id: "sold-here", text: () => `${w("Company")} mình bán` },
   { id: "sold-elsewhere", text: () => w("WithdrawnSoldElsewhere") },
 ];
@@ -381,7 +381,7 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
               <span>−{formatMoneyPrecise(l.amount)}</span>
             </li>
           ))}
-          {inclusion === "Excluded" ? <li>Không bao phí: về tay bằng giá chủ báo.</li> : null}
+          {inclusion === "Excluded" ? <li>{w("FeeExcluded")}: về tay bằng giá chủ báo.</li> : null}
         </ul>
       ) : null}
     </Group>
@@ -725,17 +725,17 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
       <Dialog open={asking} onOpenChange={(next) => (next ? undefined : setAsking(false))}>
         <DialogContent showCloseButton={false} role="alertdialog">
           <DialogHeader>
-            <DialogTitle>Bỏ thay đổi?</DialogTitle>
+            <DialogTitle>{w("DiscardChanges")}?</DialogTitle>
             <DialogDescription>
               Kết quả, các mục đã chọn và ghi chú của cuộc gọi này chưa lưu.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="destructive" onClick={() => setAsking(false)}>
-              Bỏ thay đổi
+              {w("DiscardChanges")}
             </Button>
             <Button type="button" autoFocus onClick={() => setAsking(false)}>
-              Ở lại
+              {w("StayInDialog")}
             </Button>
           </DialogFooter>
         </DialogContent>

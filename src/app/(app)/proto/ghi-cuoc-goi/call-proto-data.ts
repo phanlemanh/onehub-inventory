@@ -3,6 +3,7 @@
 // src/components/candidate/record-pin.ts and the reverse sum next to netToSeller in company-config, with their tests.
 import { DEFAULT_OWN_ITEM, defaultFeeSchedule, netToSeller } from "@/modules/company-config";
 import type { ListingFurnished, ListingOccupantType } from "@/generated/ontology";
+import { label } from "@/modules/company-config";
 
 /** The widest call panel, in px (Tailwind `3xl`). */
 export const CALL_MAX_WIDTH = 768;
@@ -168,20 +169,20 @@ export function bandPerM2(
 export const CALL_STATES = ["dang-goi", "hoi-lai", "loi", "bo", "du", "so-gia"] as const;
 export type CallState = (typeof CALL_STATES)[number];
 
-/** The unit's recent history, calls and board events mixed by time (the «Lịch sử» tab of layouts A and B, mock). */
+/** The unit's recent history, calls and board events mixed by time (the history tab of layouts A and B, mock). */
 export const HISTORY_SAMPLE: readonly { when: string; what: string; note?: string }[] = [
   {
     when: "3 ngày trước",
-    what: "Gọi chủ nhà · Giữ giá",
+    what: `Gọi chủ nhà · ${label("OwnerCallPriceKept")}`,
     note: "Chủ hẹn cuối tháng xem lại giá, muốn về tay trên 4,4 tỷ.",
   },
   { when: "12 ngày trước", what: "Đổi giá 4,8 tỷ → 4,65 tỷ" },
   {
     when: "12 ngày trước",
-    what: "Gọi chủ nhà · Hạ giá",
+    what: `Gọi chủ nhà · ${label("OwnerCallPriceLowered")}`,
     note: "Đồng ý hạ nếu khách xem trong tuần.",
   },
-  { when: "23 ngày trước", what: "Lên bảng · Đang bán" },
+  { when: "23 ngày trước", what: `Lên bảng · ${label("StatusActive")}` },
 ];
 
 /** The layouts shown side by side for the owner's choice, by `?layout=`; «hien-tai» is the layout before this round. */

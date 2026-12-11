@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { label } from "@/modules/company-config";
 
 import { HISTORY_SAMPLE, type CallLayout } from "./call-proto-data";
 
@@ -51,14 +52,14 @@ function Card({ children, slot }: { children: ReactNode; slot: string }) {
   );
 }
 
-/** A: two columns; the talk column becomes tabs (Tính giá · So giá · Lịch sử), the write column stays whole. */
+/** A: two columns; the talk column becomes tabs (Tính giá · So giá · history), the write column stays whole. */
 function LayoutA(s: CallSlots) {
   const talk = (
     <Tabs defaultValue="price" data-slot="call-talk-tabs">
       <TabsList variant="line">
         <TabsTrigger value="price">Tính giá</TabsTrigger>
         <TabsTrigger value="compare">So giá</TabsTrigger>
-        <TabsTrigger value="history">Lịch sử</TabsTrigger>
+        <TabsTrigger value="history">{label("ListingHistory")}</TabsTrigger>
       </TabsList>
       <TabsContent value="price">{s.price}</TabsContent>
       <TabsContent value="compare">{s.compare}</TabsContent>
@@ -105,7 +106,7 @@ function LayoutB(s: CallSlots) {
               </Badge>
             ) : null}
           </TabsTrigger>
-          <TabsTrigger value="history">Lịch sử</TabsTrigger>
+          <TabsTrigger value="history">{label("ListingHistory")}</TabsTrigger>
           {preview ? <TabsTrigger value="compare">So giá</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="price">
