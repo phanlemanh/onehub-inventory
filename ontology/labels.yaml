@@ -71,6 +71,7 @@ concepts:
     reso: BuildingName
     pref: Toà
     en: Building
+    alt: [Dãy]
   Complex:
     kind: entity
     reso: ComplexName
@@ -139,6 +140,16 @@ concepts:
     own: true
     pref: Lần nạp tệp
     en: Import
+  CompanyWorkArea:
+    kind: entity
+    own: true
+    pref: Vùng làm việc
+    en: Work area
+  ImportContext:
+    kind: field
+    own: true
+    pref: Bối cảnh lần nhập
+    en: Import context
   PageNotFound:
     kind: surface
     own: true
@@ -544,6 +555,11 @@ concepts:
     own: true
     pref: Theo danh mục
     en: From the catalog
+  SourceSupplemented:
+    kind: value
+    own: true
+    pref: Máy bổ sung
+    en: Filled in by the machine
   DiffersFromCatalog:
     kind: status
     own: true
@@ -1235,3 +1251,97 @@ concepts:
     own: true
     pref: Của tôi
     en: Own
+  # Row NT-F (nap-tep-khai-niem-moi): low-rise concepts against RESO. FinishLevel, LotPosition and LowRiseType are our
+  # own (RESO Furnished, PropertyCondition, Duplex and Quadruplex mean something else); PurchaseContractPrice is not
+  # OriginalListPrice.
+  Stories:
+    kind: field
+    reso: Stories
+    pref: Số tầng
+    en: Stories
+  FinishLevel:
+    kind: field
+    own: true
+    pref: Hoàn thiện
+    en: Finish level
+  FinishShell:
+    kind: value
+    own: true
+    pref: Thô
+    en: Shell
+  FinishExteriorFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện ngoài
+    en: Exterior finished
+  FinishBasicFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện cơ bản
+    en: Basic finish
+  FinishFinished:
+    kind: value
+    own: true
+    pref: Hoàn thiện đầy đủ
+    en: Fully finished
+  LotPosition:
+    kind: field
+    own: true
+    pref: Vị trí lô
+    en: Lot position
+  LotCorner:
+    kind: value
+    own: true
+    pref: Lô góc
+    en: Corner lot
+  LotInterior:
+    kind: value
+    own: true
+    pref: Lô giữa
+    en: Interior lot
+  LotEndUnit:
+    kind: value
+    own: true
+    pref: Đầu dãy
+    en: End of row
+  LowRiseType:
+    kind: field
+    own: true
+    pref: Loại thấp tầng
+    en: Low-rise type
+  LowRiseAttached:
+    kind: value
+    own: true
+    pref: Liền kề
+    en: Attached
+  LowRiseSemiDetached:
+    kind: value
+    own: true
+    pref: Song lập
+    en: Semi-detached
+  LowRiseQuad:
+    kind: value
+    own: true
+    pref: Tứ lập
+    en: Quad
+  LowRiseShophouse:
+    kind: value
+    own: true
+    pref: Shophouse
+    en: Shophouse
+  LowRiseDetached:
+    kind: value
+    own: true
+    pref: Đơn lập
+    en: Detached
+  ListingContractDate:
+    kind: field
+    reso: ListingContractDate
+    pref: Ngày nhận hàng
+    en: Listing contract date
+  PurchaseContractPrice:
+    kind: field
+    own: true
+    pref: Giá gốc hợp đồng
+    en: Purchase contract price
+    avoid: [Giá chào ban đầu]
