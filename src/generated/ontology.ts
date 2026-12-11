@@ -1501,7 +1501,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
   {

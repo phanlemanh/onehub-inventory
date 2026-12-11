@@ -11,7 +11,9 @@ import {
   FrameTitle,
 } from "@/components/reui/frame";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Item } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The framed list of the «danh sách khung» family (design/patterns/danh-sach-khung.md, row 9c), laid out after the
@@ -88,6 +90,41 @@ export function ListFace({
   );
 }
 
+/** What an empty frame says (design/states.md «Trống»): what is empty, then why and what to do next. */
+export interface FramedListEmpty {
+  title: string;
+  /** The reason and, at most, one link inside the words (an empty state offers no button unless it fills the list). */
+  why: ReactNode;
+}
+
+/** One grey row of the waiting frame: the main part's two lines and the end column, where the real row puts them. */
+function WaitingRow({ controlWidth }: { controlWidth: "fixed" | "fit" }) {
+  return (
+    <div role="listitem" className="px-1" data-part="waiting">
+      <Item size="sm">
+        <div className="flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4">
+          <span data-part="main" className={`${COL.main} flex flex-col gap-1.5`}>
+            <span className="grid h-4 w-40">
+              <Skeleton />
+            </span>
+            <span className="grid h-3 w-28">
+              <Skeleton />
+            </span>
+          </span>
+          <span
+            data-part="control"
+            className={controlWidth === "fit" ? COL.controlFit : COL.control}
+          >
+            <span className="grid h-7 w-24">
+              <Skeleton />
+            </span>
+          </span>
+        </div>
+      </Item>
+    </div>
+  );
+}
+
 export function FramedList({
   title,
   count,
@@ -96,6 +133,8 @@ export function FramedList({
   footer,
   slot,
   controlWidth = "fixed",
+  waiting,
+  empty,
 }: {
   /** The frame's name and the list's accessible name. */
   title: string;
@@ -110,7 +149,16 @@ export function FramedList({
   slot?: string;
   /** The end column's width: the same 6rem on every row (default), or as wide as each row's control (row 19). */
   controlWidth?: "fixed" | "fit";
+  /**
+   * While the rows are on their way (design/states.md «Chờ tải», row 14): this many grey rows in place of `rows`, in the
+   * same frame, so nothing moves when the list arrives. The caller shows the frame only after a second.
+   */
+  waiting?: number;
+  /** What the frame says when `rows` is empty (row 14); without it an empty list draws an empty panel, as before. */
+  empty?: FramedListEmpty;
 }) {
+  const isWaiting = waiting !== undefined && waiting > 0;
+  const isEmpty = !isWaiting && rows.length === 0 && empty !== undefined;
   return (
     <Frame spacing="default" data-slot={slot ?? "framed-list"}>
       <FrameHeader className="flex-row flex-wrap items-center justify-between gap-3">
@@ -122,8 +170,27 @@ export function FramedList({
       </FrameHeader>
       <FramePanel className="@container p-0">
         {/* One line between rows, as the block draws it; Item keeps its own spacing. */}
-        <div role="list" aria-label={title} className="flex flex-col divide-y">
-          {rows.map((r) => (
+        {isEmpty ? (
+          <Empty data-slot="framed-list-empty">
+            <EmptyHeader>
+              <EmptyTitle>{empty.title}</EmptyTitle>
+              <EmptyDescription>{empty.why}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
+        <div
+          role="list"
+          aria-label={title}
+          aria-busy={isWaiting ? true : undefined}
+          hidden={isEmpty}
+          className="flex flex-col divide-y"
+        >
+          {isWaiting
+            ? Array.from({ length: waiting }, (_, i) => (
+                <WaitingRow key={`waiting-${i}`} controlWidth={controlWidth} />
+              ))
+            : null}
+          {(isWaiting ? [] : rows).map((r) => (
             <div key={r.id} role="listitem" className="px-1" {...r.data}>
               <Item size="sm">
                 <div className="flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4">
