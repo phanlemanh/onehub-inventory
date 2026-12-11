@@ -4,7 +4,9 @@
 <li>Bản đã chấm: commit <code>96ec0702</code> ngày 11/11/2026, lượt chấm thứ 3 ĐẠT (hai lượt trước đỏ vì lỗi hạ tầng, không phải lỗi của hàng).</li>
 <li>Kit lúc chấm: kit nghiệm thu bản tháng 11, cài từ chợ cũ <code>acceptance-gate-kit</code>; hồ sơ không ghi số phiên bản. Thẻ này dựng bằng acceptance-gate 3.7.0.</li>
 <li>So với <code>main</code> hôm nay (<code>0b1cc7c4</code>): bằng chứng <strong>CŨ</strong>. Sau ngày chấm có 20 tệp mà các phép đo E1–E6 kiểm đã đổi (thanh bên, khung ứng dụng, bài kiểm vai, kiểu vai sinh từ mô hình nghiệp vụ). Mã của hàng đã nằm trên <code>main</code> từ 11/11.</li>
-<li>Vì thế: nếu anh ký, hồ sơ được <strong>ghim lại một lần</strong> trên <code>main</code> mới nhất ngay trước khi gộp PR ký. Lượt ghim chạy lại cả sáu phép đo máy (đều là bài kiểm hay lệnh, không có phép đo bằng mắt) và các bộ kiểm chung. Ghim đỏ thì PR không gộp, hồ sơ quay về chấm lại và anh được báo.</li>
+<li>Hồ sơ sẽ được <strong>ghim lại một lần</strong> trên <code>main</code> mới nhất: chạy lại cả sáu phép đo máy (đều là bài kiểm hay lệnh, không có phép đo bằng mắt) và các bộ kiểm chung. Giám sát đang xếp lượt này. Khuyên anh <strong>chờ kết quả ghim rồi hãy ký</strong>; thẻ sẽ được trình lại trên bằng chứng mới. Ghim đỏ thì PR không gộp, và anh được báo.</li>
+<li>Không ký thì hồ sơ vẫn hợp lệ: «máy đã thông, cửa phủ quyết mở» là trạng thái kết thúc mà lưới trước khi gộp chấp nhận. Chữ ký là việc anh chọn làm.</li>
+<li>Muốn ký thì thêm <code>; Ký: ___</code> vào cuối dòng lệnh bên dưới. Gõ đúng dòng máy in mà không có chữ «Ký» thì máy chỉ ghi «đi tiếp», không ghi chữ ký nào. Muốn phủ quyết thì thay <code>đi tiếp</code> bằng <code>kéo lại: &lt;lý do&gt;</code>.</li>
 </ul>
 </section>
 <style>
