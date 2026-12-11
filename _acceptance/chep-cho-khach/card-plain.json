@@ -40,6 +40,10 @@
     {
       "id": "AC-10",
       "p": "Sẽ bỏ căn đang giao dịch hay chưa đủ để rao khỏi phần chép và gói chia sẻ, chỉ nêu tên căn và lý do; một cửa duy nhất làm việc này cho mọi màn."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ cho thấy trong thẻ mỗi căn đúng các ảnh «Gửi được» sẽ đi kèm (ảnh bìa trước, nhiều nhất 10, không ảnh «Nội bộ») và — theo lời chốt ở Hỏi-5 — trên máy tính có «Tải ảnh» tải đúng các ảnh ấy; hàng ảnh, tệp tải và gói chia sẻ cùng lấy từ một cửa ảnh của máy chủ."
     }
   ],
   "wont_do": [

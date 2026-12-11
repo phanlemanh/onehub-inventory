@@ -35,5 +35,6 @@ case "${1:-}" in
   E9) e2e "trạng thái" ;;
   E10) unit tests/chep-cho-khach-cua-chep.test.ts && unit tests/chep-cho-khach-ngan.test.tsx -t "không gửi được" ;;
   E11) e2e "đo máy" ;;
-  *) echo "usage: chay.sh E1..E11" >&2; exit 2 ;;
+  E12) unit tests/chep-cho-khach-ngan.test.tsx -t "ảnh gửi kèm" ;;
+  *) echo "usage: chay.sh E1..E12" >&2; exit 2 ;;
 esac

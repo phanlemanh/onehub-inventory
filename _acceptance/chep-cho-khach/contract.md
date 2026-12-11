@@ -62,9 +62,15 @@ Source input: hàng 16a của `docs/plan/lo-trinh.json`, ô cơ hội `opportuni
   chia sẻ; một cửa duy nhất của mô-đun gửi khách nhận các căn đã tích, tự bỏ căn không gửi được bằng luật sẵn có (luật
   của cửa ghi) rồi mới qua luật ẩn; màn chỉ gọi cửa ấy.
 
+- AC-11 (cross-layer): Given căn gửi được có ba ảnh «Gửi được» và hai ảnh «Nội bộ», When Đầu khách mở ngăn, Then theo
+  lời chốt ở Hỏi-5 (khuyến nghị: thẻ căn hiện hàng ảnh nhỏ «Gửi được» sẽ đi kèm, ảnh bìa trước, nhiều nhất 10, và trên máy
+  tính có «Tải ảnh» tải đúng các ảnh ấy tên `can-<n>-anh-<k>.jpg`; lối tối thiểu: chỉ hàng ảnh nhỏ) hàng ảnh, tệp tải và
+  gói chia sẻ cùng lấy từ một đường — cửa ảnh `?for=share` của mô-đun căn; không ảnh «Nội bộ» nào, không mã ảnh nào tới
+  trình duyệt hay tên tệp; căn chưa có ảnh «Gửi được» nói rõ chỉ gửi chữ.
+
 ## Coverage
 
-Bỏ quét không gian — không gian tiêu chí đã do chủ kho cắt ở hàng lộ trình (`bat_khi`) và quyết định 0078; mười tiêu chí
+Bỏ quét không gian — không gian tiêu chí đã do chủ kho cắt ở hàng lộ trình (`bat_khi`) và quyết định 0078; mười một tiêu chí
 phủ đúng các vế của `bat_khi` (xem sổ `descope` «bỏ coverage-scan»).
 
 ## Vai × Màn
@@ -79,7 +85,7 @@ của bảng quyền, chỉ đổi việc ngăn làm.
 ## Out of scope
 
 - Trang khách, link nội bộ (mục chờ H14).
-- Gửi qua Zalo của sàn, ảnh khi chép trên máy tính, lưu khách, ghi lần gửi vào Đã gửi (hàng ZL-8).
+- Gửi qua Zalo của sàn, ảnh dán cùng chữ khi chép trên máy tính (Hỏi-5 chỉ thêm «Tải ảnh» nếu chủ kho chọn), lưu khách, ghi lần gửi vào Đã gửi (hàng ZL-8).
 - Sửa lời SP-4 trong `PRODUCT-INVARIANTS.md` (chỉ chủ kho).
 - Migration mới; đóng cửa ghi Lần gửi.
 

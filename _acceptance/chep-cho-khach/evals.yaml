@@ -24,7 +24,7 @@ evals:
     cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E3
     layer: backend-effect
     paths: [src/modules/sharing/**, src/modules/listings/photos-http.ts, src/modules/listings/public-photos.ts, "src/app/api/v1/listings/[id]/photos/**", tests/chep-cho-khach-anh.test.ts]
-    expected: "exit 0; tests/chep-cho-khach-anh.test.ts vòng kín viết trước: cửa ảnh thật (createPhotoHandlers) gọi với ?for=share bởi người xem được ảnh nội bộ, bảng ảnh giả có 12 ảnh Gửi được (bìa ở vị trí 5), 3 ảnh Nội bộ (một là bìa) và 1 ảnh đã gỡ → thân trả lời không chứa mã ảnh Nội bộ hay ảnh đã gỡ nào, 12 ảnh, ảnh đầu là bìa; đầu ra ấy qua sharePhotoFiles → 10 tệp, tên can-1-anh-1.jpg … can-1-anh-10.jpg không chứa mã; căn chỉ có ảnh Nội bộ hoặc không ảnh → rỗng. Chiều đỏ: cửa bỏ qua ?for=share (trả danh sách nhìn thấy) → 'private photo reached the share: <id>'; đặt tên tệp theo mã ảnh → 'photo file name carries an id'"
+    expected: "exit 0; tests/chep-cho-khach-anh.test.ts vòng kín viết trước: cửa ảnh thật (createPhotoHandlers) gọi với ?for=share bởi người xem được ảnh nội bộ, bảng ảnh giả có 12 ảnh Gửi được (bìa ở vị trí 5), 3 ảnh Nội bộ (một là bìa) và 1 ảnh đã gỡ → thân trả lời không chứa mã ảnh Nội bộ hay ảnh đã gỡ nào, 12 ảnh, ảnh đầu là bìa; đầu ra ấy qua sharePhotoFiles → 10 tệp, tên can-1-anh-1.jpg … can-1-anh-10.jpg không chứa mã; căn chỉ có ảnh Nội bộ hoặc không ảnh → rỗng. Chiều đỏ: cửa bỏ qua ?for=share (trả danh sách nhìn thấy) → 'private photo reached the share: <id>'; đặt tên tệp theo mã ảnh → 'photo file name carries an id'. Đường «Tải ảnh» và hàng ảnh nhỏ (AC-11) dùng đúng các tệp cửa này trả: ca thêm — tải ảnh của căn có ảnh Nội bộ → không tệp tải nào mang mã hay nội dung ảnh Nội bộ; chiều đỏ: «Tải ảnh» đọc danh sách ảnh nhìn thấy → 'private photo reached the download: <id>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -94,4 +94,13 @@ evals:
     cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E11
     paths: [src/modules/sharing/ui/**, "src/app/(app)/inventory/**", tests/e2e/chep-cho-khach.spec.ts]
     expected: "exit 0; tests/e2e/chep-cho-khach.spec.ts «đo máy» chạy ở 360, 414, 1024 và 1440 trên sàn mẫu, mỗi trạng thái của bảng trạng thái (sẵn sàng chép, đã chép, chép bị chặn, đang chuẩn bị ảnh, ảnh lỗi, đã huỷ, có căn không gửi được) dựng bằng thiết bị giả: chữ của trạng thái khớp đúng chữ của bảng (lấy từ cùng hằng chữ của ngăn), không ô link, không «Tạo link»; ở 360 và 414 mọi nút «Gửi», «Chép», «Chép tất cả» cao ít nhất 44 px (đo hộp thật); axe 0 vi phạm ở sáng và tối. Đây là chốt máy của AC-9 cho làn ghim lại (E9 là mắt người). Chiều đỏ: hạ nút về cao 32 px ở điện thoại → 'phone button under 44 px: <tên nút> <cao>'; để lại ô link → 'link field still in the panel'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-11
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E12
+    layer: backend-effect
+    paths: [src/modules/sharing/ui/**, src/modules/listings/photos-http.ts, src/modules/listings/public-photos.ts, tests/chep-cho-khach-ngan.test.tsx]
+    expected: "exit 0; tests/chep-cho-khach-ngan.test.tsx «ảnh gửi kèm» với nguồn ảnh giả trả ba tệp cho căn 1 và lỗi cho căn 2, máy tính không chia sẻ được tệp: thẻ căn 1 hiện đúng ba ảnh theo thứ tự tệp (alt can-1-anh-1.jpg …), thẻ căn 2 nói «Chưa tải được ảnh — gửi chữ trước.»; theo lời chốt Hỏi-5 — có «Tải ảnh» thì bấm nó tạo đúng ba lần tải mang tên can-1-anh-k.jpg, không lần tải nào khác; lối tối thiểu thì không có nút «Tải ảnh». Ngăn không gọi nguồn ảnh nào ngoài hàm nạp ảnh của cửa ?for=share (spy đếm). Chiều đỏ: thẻ căn vẽ ảnh từ danh sách ảnh nhìn thấy → 'photo row not from the share door'; tải mang tên theo mã ảnh → 'download name carries an id'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
