@@ -32,7 +32,9 @@ case "${1:-}" in
       if (bad.length) { console.error("row 18 still in the roadmap: " + bad.map((r) => r.ma).join(",")); process.exit(1); }'
     if grep -q "row 18" ontology/entities/ShareLink.yaml; then echo "ShareLink.yaml still names row 18"; exit 1; fi ;;
   E8) unit tests/chep-cho-khach-trinh-don.test.ts ;;
-  E9) e2e "trạng thái" ;;
+  # E9 is the person's eye: the run leaves one picture per state at 360 and 1440 in the record's evidence folder.
+  E9) mkdir -p _acceptance/chep-cho-khach/evidence
+      CHEP_CHUP="$PWD/_acceptance/chep-cho-khach/evidence" e2e "trạng thái" ;;
   E10) unit tests/chep-cho-khach-cua-chep.test.ts && unit tests/chep-cho-khach-ngan.test.tsx -t "không gửi được" ;;
   E11) e2e "đo máy" ;;
   E12) unit tests/chep-cho-khach-ngan.test.tsx -t "ảnh gửi kèm" ;;

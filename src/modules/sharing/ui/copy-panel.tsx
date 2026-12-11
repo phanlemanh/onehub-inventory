@@ -292,7 +292,8 @@ function CopyUnitCard({
 }) {
   const n = got && got !== "loi" ? got.files.length : 0;
   return (
-    <Item variant="outline" size="sm" data-slot="copy-unit">
+    // The group is a list (ItemGroup draws role="list"), so each unit is one of its items.
+    <Item variant="outline" size="sm" data-slot="copy-unit" role="listitem">
       <ItemContent>
         <div className="flex flex-col gap-2">
           <div className="flex min-h-8 items-center gap-2">

@@ -104,3 +104,12 @@ evals:
     paths: [src/modules/sharing/ui/**, src/modules/listings/photos-http.ts, src/modules/listings/public-photos.ts, tests/chep-cho-khach-ngan.test.tsx]
     expected: "exit 0; tests/chep-cho-khach-ngan.test.tsx «ảnh gửi kèm» với nguồn ảnh giả trả ba tệp cho căn 1 và lỗi cho căn 2, máy tính không chia sẻ được tệp: thẻ căn 1 hiện đúng ba ảnh theo thứ tự tệp (alt can-1-anh-1.jpg …), thẻ căn 2 nói «Chưa tải được ảnh — gửi chữ trước.»; theo lời chốt Hỏi-5 — có «Tải ảnh» thì bấm nó tạo đúng ba lần tải mang tên can-1-anh-k.jpg, không lần tải nào khác; lối tối thiểu thì không có nút «Tải ảnh». Ngăn không gọi nguồn ảnh nào ngoài hàm nạp ảnh của cửa ?for=share (spy đếm). Chiều đỏ: thẻ căn vẽ ảnh từ danh sách ảnh nhìn thấy → 'photo row not from the share door'; tải mang tên theo mã ảnh → 'download name carries an id'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Added at S3 (d-20261211T071315Z-44): s4-args asks a record touching the grid family to carry the template check of design/patterns.
+  - id: E13
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
