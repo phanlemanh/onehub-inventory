@@ -1872,7 +1872,7 @@
       "cau_giao": "Đầu chủ bấm «Ghi cuộc gọi» ở đáy hồ sơ căn và, trong lúc gọi chủ nhà, tính giá chủ báo ra về tay theo thuế phí của sàn, ghi kết quả cuộc gọi, các phần còn thiếu và ghi chú bằng phím, rồi lưu một lần vào lịch sử của căn",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lấy từ Quỹ hàng: màn gọi điều chỉnh giá hàng 29 (PR #92, dd8e4545, ký 03/11) và tính giá, danh sách hỏi của hàng 28 (PR #84, d1b596ce, ký 02/11); thêm ghi chú cuộc gọi mà Quỹ hàng đã cắt (Hỏi-6 hàng 29). Đổi khi mang sang: chế độ của hồ sơ thay trang riêng; một lần lưu thay ghi từng lựa chọn trên máy (chưa có ngoại tuyến); phí đọc từ thuế phí của sàn thay ba tỉ lệ cố định; chữ theo bảng nhãn. Cuộc gọi với chủ nhà, kết quả và ghi chú là khái niệm mới của mô hình nghiệp vụ (RESO không có), nêu ở PR",
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lấy từ Quỹ hàng: màn gọi điều chỉnh giá hàng 29 (PR #92, dd8e4545, ký 03/11) và tính giá, danh sách hỏi của hàng 28 (PR #84, d1b596ce, ký 02/11); thêm ghi chú cuộc gọi mà Quỹ hàng đã cắt (Hỏi-6 hàng 29). Đổi khi mang sang: chế độ của hồ sơ thay trang riêng; một lần lưu thay ghi từng lựa chọn trên máy (chưa có ngoại tuyến); phí đọc từ thuế phí của sàn thay ba tỉ lệ cố định; chữ theo bảng nhãn. Cuộc gọi với chủ nhà, kết quả và ghi chú là khái niệm mới của mô hình nghiệp vụ (RESO không có), nêu ở PR",
       "hang": "T3",
       "dung_tren": [
         "14",
@@ -1881,7 +1881,7 @@
         "VP10-4"
       ],
       "slug": "ghi-cuoc-goi",
-      "bat_khi": "Ở 1024 và 1440, sáng và tối: người giữ căn bấm «Ghi cuộc gọi» thì ngăn hồ sơ mở rộng hết màn, đầu màn có giá chào kèm điều kiện phí, số ngày lên bảng, đổi giá, xác nhận và mức đủ; tính giá chủ báo ⇄ về tay hai chiều theo thuế phí của sàn, đổi điều kiện phí bằng phím, sửa môi giới cho lần tính mà không lưu; bốn kết quả của hàng 14 chọn bằng phím, giá gõ theo cách nói của nghề kèm «Hiểu là…», hỏi lại khi lệch quá 20% như sửa trên ô; các phần còn thiếu của mức đủ chọn bằng Tab và số; ghi chú cuộc gọi; «Lưu cuộc gọi» ghi mọi thay đổi và một dòng cuộc gọi (kết quả, ghi chú, người gọi, lúc gọi) vào lịch sử một lần, có khoá sàn, sàn khác không đọc được; mất mạng thì giữ trên màn, báo cần mạng, không lưu trên máy; ghi chú không ra trang khách (SP-4); vai không giữ căn không thấy nút; dưới 1024 hai cột xếp một cột; khái niệm cuộc gọi được khai trong mô hình nghiệp vụ và có lần chuyển lược đồ",
+      "bat_khi": "Ở 1024 và 1440, sáng và tối: người giữ căn bấm «Ghi cuộc gọi» thì hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768, bảng bên cạnh giữ ít nhất 480; đầu ngăn có giá chào kèm điều kiện phí, số ngày lên bảng, đổi giá, xác nhận và mức đủ; tính giá chủ báo ⇄ về tay hai chiều theo thuế phí của sàn, đổi điều kiện phí bằng phím, sửa môi giới cho lần tính mà không lưu; bốn kết quả của hàng 14 chọn bằng phím, giá gõ theo cách nói của nghề kèm «Hiểu là…», hỏi lại khi lệch quá 20% như sửa trên ô; các phần còn thiếu của mức đủ chọn bằng Tab và số; ghi chú cuộc gọi; «Lưu cuộc gọi» ghi mọi thay đổi và một dòng cuộc gọi (kết quả, ghi chú, người gọi, lúc gọi) vào lịch sử một lần, có khoá sàn, sàn khác không đọc được; mất mạng thì giữ trên màn, báo cần mạng, không lưu trên máy; ghi chú không ra trang khách (SP-4); vai không giữ căn không thấy nút; hai cột khi mỗi cột được từ 320, ngăn hẹp hơn thì xếp một cột; khái niệm cuộc gọi được khai trong mô hình nghiệp vụ và có lần chuyển lược đồ",
       "nhom": "giu-tuoi",
       "dot": "mvp-dot-1",
       "vung": [
@@ -1890,14 +1890,14 @@
         "db/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Bề mặt hồ sơ căn: hàng điền chế độ mở từ khe «Ghi cuộc gọi» ở đáy hồ sơ mà hàng 14 dựng; về tay dùng khe của hàng 19b, lịch sử dùng phần của hàng 3c. Bố cục hai cột là phác thảo ở trang khảo sát; Cổng Phạm vi trình bằng ảnh trên màn thật. Bản điện thoại chỉ là ngăn ghi kết quả sau cuộc gọi của hàng 14. Căn cứ trả giá (so trong toà, giá đáy) tách sang 14b theo luật cỡ và luật không chạm hai lớp khó đảo"
+      "ghi_chu": "Bề mặt hồ sơ căn: hàng điền chế độ mở từ khe «Ghi cuộc gọi» ở đáy hồ sơ mà hàng 14 dựng; về tay dùng khe của hàng 19b, lịch sử dùng phần của hàng 3c. Bố cục hai cột là phác thảo ở trang khảo sát; Cổng Phạm vi trình bằng ảnh trên màn thật. Độ rộng của chế độ gọi (ba phần năm vùng làm việc, tối đa 768, cùng luật với ngăn xem hai phần năm tối đa 512 của quyết định 0024 và 0031) ghi vào sổ quyết định thiết kế khi mở hàng. Bản điện thoại chỉ là ngăn ghi kết quả sau cuộc gọi của hàng 14. Căn cứ trả giá (so trong toà, giá đáy) tách sang 14b theo luật cỡ và luật không chạm hai lớp khó đảo"
     },
     {
       "ma": "14b",
       "cau_giao": "Đầu chủ đang ở «Ghi cuộc gọi» thấy dải giá căn cùng loại trong toà quy về tay và giá đáy chủ từng nói, và ghi được giá đáy mới kèm ngày",
       "vai": "Đầu chủ",
       "tieu_chi": 8,
-      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: ngăn hồ sơ căn mở rộng hết màn trên máy tính, cột trái để nói với chủ, cột phải để ghi, một «Lưu» như lối A của VP10-4. Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
+      "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
       "hang": "T3",
       "dung_tren": [
         "14a",
@@ -2749,6 +2749,47 @@
         "db/migrations/**"
       ],
       "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
+    },
+    {
+      "ma": "NT-H",
+      "cau_giao": "Đầu chủ nạp một bảng tính viết bằng Excel 365 và thấy ô lỗi kiểu mới (#SPILL!, #CALC! và các lỗi khác Excel 365 ghi) được coi như ô lỗi công thức của NT-A — ô trống có dấu, giữ nguyên chữ lỗi — thay vì thành chữ thường sinh câu hỏi hay căn thừa",
+      "vai": "Đầu chủ",
+      "tieu_chi": 4,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-13) thấy bộ đọc chỉ biết bảy lỗi công thức cũ, nên ô lỗi kiểu mới của Excel 365 đi vào lần nhập như chữ. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-loi-excel-moi",
+      "bat_khi": "Ô mang lỗi kiểu mới của Excel 365 — đọc từ ô lỗi của tệp xlsx hay từ chữ đúng dạng lỗi trong tệp csv — thành ô trống mang dấu giữ nguyên chữ lỗi, như bảy lỗi cũ ở NT-A; không sinh câu hỏi giá trị, không thành căn hay tên căn; chữ chỉ giống lỗi (có chữ khác đi kèm) vẫn là chữ; bộ tệp thử có ô lỗi kiểu mới không ô nào mất",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-13 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Chưa gắn mốc nào"
+    },
+    {
+      "ma": "NT-I",
+      "cau_giao": "Đầu chủ nạp một bảng tính có trang đầu rất dài mà các căn nằm ở trang khác, và vẫn chọn được trang có căn thay vì cả tệp bị từ chối; khi một trang quá dài, câu báo nói đúng trang nào và ngưỡng nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-14) thấy phép đếm sớm của tệp xlsx chỉ đếm trang đầu và từ chối cả tệp khi trang ấy quá 50.000 dòng, dù NT-A đã cho chọn trang khác; câu báo lại nói «hơn 5.000 dòng», sai với ngưỡng vừa áp. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-trang-dau-qua-dai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: trang đầu quá dài không làm cả tệp bị từ chối khi tệp còn trang khác vừa ngưỡng; trang quá dài hiện trong danh sách trang với tên và số dòng nhưng không chọn được, kèm lý do; câu báo nói đúng ngưỡng đang áp; tệp không có trang nào vừa ngưỡng vẫn bị từ chối rõ ràng như hôm nay; tệp lớn vẫn được từ chối mà không đọc trọn, màn không treo",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
     },
     {
       "ma": "3i",

@@ -4,6 +4,15 @@ title: ImportScreen
 family: luong-nhieu-buoc
 audience: staff
 status: built
+# The states of the state table of docs/superpowers/specs/2026-12-10-nap-tep-doc-dung-hinh-dang-design.md (row NT-A).
+states:
+  - chua-chon
+  - dang-doc
+  - da-doc
+  - goi-y-gop
+  - trang-qua-tran
+  - tep-loi
+  - o-loi
 vao: importListings
 nut: [importListings, continueImport, undoImport]
 nut_chung: [Quay lại, Tiếp]

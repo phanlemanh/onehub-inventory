@@ -100,6 +100,28 @@ export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
 
+/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
+export const FORMULA_ERRORS = [
+  "#REF!",
+  "#N/A",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NULL!",
+  "#NUM!",
+] as const;
+
+/**
+ * A cell that holds a formula's error, not a value: read as an empty cell and kept as written on the import's record
+ * (row NT-A, AC-7). Only the error spelled exactly, spaces around it aside: «#N/A còn» is text, not an error.
+ */
+export function isFormulaError(raw: string): boolean {
+  return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());
+}
+
+/** The mark of a cell holding a formula's error: empty, no question, kept as written. */
+export const FORMULA_ERROR_MARK: CellMark = { mark: "keep", value: null, why: "formula-error" };
+
 const LABELABLE = new Set([
   "Unit",
   "Building",

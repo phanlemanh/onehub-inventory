@@ -1,4 +1,5 @@
 // The Nạp tệp screen in the browser (row 11, nhap-excel) on this lane's Postgres:
+//   hinh dang             — NT-A E5: a workbook of three sheets, its header under a title row, the step bar's last step.
 //   DB_LANE=d DB_PORT=5571 npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap-excel.spec.ts
 // People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts); this file never signs in by itself.
 //   tep khong len may chu — E2: the file is read in the page; only JSON {headers, rows} reaches /api/v1/imports/preview.
@@ -1098,4 +1099,146 @@ test("chup bang hang: the empty inventory, then the E15 file on it, for the grad
   await openInventoryAs(page, "BuyerAgent");
   await shot(page, "inventory-dau-khach-1440");
   await emptyInventory();
+});
+
+// ---- Row NT-A (nap-tep-doc-dung-hinh-dang), E5 and the pictures E6 reads -----------------------------------------
+
+/** How far the last step's button ends from the row's right edge, and how much the four connectors differ, in px. */
+async function stepBar(page: Page) {
+  return page.evaluate(() => {
+    const nav = document.querySelector('[data-slot="stepper-nav"]')!;
+    const items = [...nav.querySelectorAll('[data-slot="stepper-item"]')];
+    const lastButton = items.at(-1)!.querySelector("button")!.getBoundingClientRect();
+    const seps = [...nav.querySelectorAll('[data-slot="stepper-separator"]')].map(
+      (s) => s.getBoundingClientRect().width,
+    );
+    return {
+      gap: Math.abs(nav.getBoundingClientRect().right - lastButton.right),
+      spread: Math.max(...seps) - Math.min(...seps),
+      connectors: seps.length,
+    };
+  });
+}
+
+const readBlock = (page: Page) => page.locator('[data-slot="doc-tu-tep"]');
+const previewRow = (page: Page, sheetRow: number) =>
+  readBlock(page).locator(`[data-dong="${sheetRow}"]`);
+
+test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is for a computer (below 768 it says so); the step bar is measured at the two desktop widths",
+  );
+  test.setTimeout(180_000);
+  await openScreen(page);
+  const bar = await stepBar(page);
+  expect(bar.connectors).toBe(4);
+  expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
+  expect(bar.spread, "connectors differ").toBeLessThanOrEqual(1);
+  // Control on the same page: the last step stretched again, as before this row, is caught by the same measure. At
+  // 1024 the five labels already fill the row, so a stretched last step leaves no gap there: the control runs at 1440.
+  if (width === "1440") {
+    await suaTrang(page, () =>
+      [...document.querySelectorAll('[data-slot="stepper-item"]')].at(-1)!.classList.add("flex-1"),
+    );
+    expect((await stepBar(page)).gap, "last step stretches").toBeGreaterThan(1);
+  }
+  await page.reload();
+  await waitReady(page);
+
+  await choose(page, "hinh-dang/nhieu-trang.xlsx");
+  const third = readBlock(page).getByRole("button", { name: C.sheetButton("Quỹ hàng", 1500) });
+  await expect(third).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
+  await expect(previewRow(page, 4)).toHaveAttribute("data-tieu-de", "true");
+  // Every preview row keeps its badge or button on the row's own line: a long header row is cut with «…», it does not
+  // push the badge under itself (seen at 1024 before the fix).
+  const offLine = async () =>
+    page.locator('[data-slot="xem-nhanh"] [role="listitem"]').evaluateAll((rows) =>
+      rows
+        .filter((row) => {
+          const text = row.querySelector('[data-slot="item-content"]')!.getBoundingClientRect();
+          const side = row.querySelector('[data-slot="item-actions"]')!.getBoundingClientRect();
+          return side.top >= text.bottom - 1;
+        })
+        .map((row) => row.getAttribute("data-dong")),
+    );
+  expect(await offLine(), "badge or button pushed under its row").toEqual([]);
+  await expect(previewRow(page, 4).getByText(C.headerBadge)).toBeVisible();
+  await fileRead(page);
+  await lightAndDark(page, "ST-nhap-tep-da-doc", readBlock(page));
+
+  await next(page).click();
+  await expect(page.locator('[role="tabpanel"] [role="listitem"]')).toHaveCount(19);
+  await page.getByRole("button", { name: C.back }).click();
+  // Keyboard: from the row above the header, Tab passes the header row (it has no button) to the next row's button,
+  // and Enter makes that row the header.
+  await previewRow(page, 3).getByRole("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(previewRow(page, 5).getByRole("button")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(previewRow(page, 5)).toHaveAttribute("data-tieu-de", "true");
+  await fileRead(page);
+  await next(page).click();
+  await expect(page.locator('[role="tabpanel"] [role="listitem"]').first()).toContainText("Q-0001");
+});
+
+const HINH_DANG_ANH = process.env["HINH_DANG_ANH"];
+test("hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !HINH_DANG_ANH || !["1024", "1440"].includes(width),
+    "pictures for a grading round only",
+  );
+  test.setTimeout(180_000);
+  // The scope gate's two layouts of the sheet chooser (Hỏi-2) are drawn by one run each, «A» or «B» in HINH_DANG_LOI;
+  // a grading round leaves it empty.
+  const loi = process.env.HINH_DANG_LOI ? `-${process.env.HINH_DANG_LOI}` : "";
+  const snap = async (name: string, scheme: "light" | "dark") => {
+    if (process.env["HINH_DANG_ANH"] === undefined) return;
+    const dir = join(process.cwd(), "_acceptance/nap-tep-doc-dung-hinh-dang/evidence");
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    await chupAnh(page, { path: join(dir, `${name}.png`), fullPage: true });
+    await page.emulateMedia({ colorScheme: "light" });
+  };
+  await emptyInventory();
+  await openScreen(page);
+  await choose(page, "hinh-dang/nhieu-trang.xlsx");
+  await fileRead(page);
+  if (width === "1440") await snap(`doc-tu-tep${loi}-1440-sang`, "light");
+  else await snap(`doc-tu-tep${loi}-1024-toi`, "dark");
+  if (width !== "1440" || loi === "-B") return;
+  await readBlock(page)
+    .getByRole("button", { name: C.sheetButton("Đã bán T11", 40) })
+    .click();
+  await fileRead(page);
+  await snap("goi-y-gop-1440-sang", "light");
+  await page.goto("/nhap-tep");
+  await waitReady(page);
+  // Two unit codes of the sample catalog, so the preview asks nothing and only the errors stand out.
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  const codes = (
+    await db
+      .query<{ value: string }>(
+        "select value from catalog_aliases where kind = 'ma_goc' and left(object_key, 4) = 'unt_' order by value limit 2",
+      )
+      .finally(() => db.end())
+  ).rows.map((r) => r.value);
+  await choose(
+    page,
+    "o-loi.csv",
+    `Mã căn,Giá,DT\n${codes[0]},#REF!,70\n${codes[1]},4650000000,#N/A\n`,
+  );
+  await fileRead(page);
+  await toPreview(page);
+  await expect(page.locator('[data-state="o-loi"]')).toHaveText(C.formulaErrors(2));
+  await snap("o-loi-1440-sang", "light");
 });

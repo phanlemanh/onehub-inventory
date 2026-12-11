@@ -1,0 +1,42 @@
+# E5 chiều đỏ: nhóm «hinh dang:» của tests/e2e-db/nhap-excel.spec.ts trên src/modules/imports và màn nhap-tep của c45f8ae9 (trước khi sửa), bài của nhánh b0457c5b; 2026-12-10T04:58:53Z
+Running 4 tests using 1 worker
+  -  1 [360] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+  -  2 [414] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+  ✘  3 [1024] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge (2.5s)
+  ✘  4 [1440] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge (752ms)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+  1) [1024] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+    Error: last step stretches
+    expect(received).toBeLessThanOrEqual(expected)
+    Expected: <= 1
+    Received:    26.8125
+      1137 |   const bar = await stepBar(page);
+      1138 |   expect(bar.connectors).toBe(4);
+    > 1139 |   expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
+           |                                          ^
+      1140 |   expect(bar.spread, "connectors differ").toBeLessThanOrEqual(1);
+      1141 |   // Control on the same page: the last step stretched again, as before this row, is caught by the same measure. At
+      1142 |   // 1024 the five labels already fill the row, so a stretched last step leaves no gap there: the control runs at 1440.
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/tests/e2e-db/nhap-excel.spec.ts:1139:42
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-84794/nhap-excel-hinh-dang-nhieu-8e71d--bar-ends-at-the-row-s-edge-1024/error-context.md
+  2) [1440] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+    Error: last step stretches
+    expect(received).toBeLessThanOrEqual(expected)
+    Expected: <= 1
+    Received:    68.421875
+      1137 |   const bar = await stepBar(page);
+      1138 |   expect(bar.connectors).toBe(4);
+    > 1139 |   expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
+           |                                          ^
+      1140 |   expect(bar.spread, "connectors differ").toBeLessThanOrEqual(1);
+      1141 |   // Control on the same page: the last step stretched again, as before this row, is caught by the same measure. At
+      1142 |   // 1024 the five labels already fill the row, so a stretched last step leaves no gap there: the control runs at 1440.
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7/tests/e2e-db/nhap-excel.spec.ts:1139:42
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-84794/nhap-excel-hinh-dang-nhieu-8e71d--bar-ends-at-the-row-s-edge-1440/error-context.md
+  2 failed
+    [1024] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+    [1440] › tests/e2e-db/nhap-excel.spec.ts:1127:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+  2 skipped

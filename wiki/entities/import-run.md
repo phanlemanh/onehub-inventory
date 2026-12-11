@@ -25,6 +25,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 
 ## Rules
 
+- Tệp nhiều trang: máy chọn sẵn trang có nhiều dòng căn nhất trong giới hạn số dòng (bằng nhau thì trang đứng trước),
+  người đổi được trang; trang có cùng dòng tiêu đề được gộp khi người chọn và tổng số dòng còn trong giới hạn (hàng NT-A,
+  `src/modules/imports/shape.ts`).
+- Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
+  trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
+- Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
+  nhập (`kept`, lý do `formula-error`); dòng có ô lỗi ở cột mã căn không thành tin, được đếm riêng trên màn và không chặn
+  Áp.
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
@@ -63,3 +71,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   chỉ bỏ được, Trưởng nhóm chọn Đầu chủ trên màn, chặn mã quá dài và trường riêng bị từ chối ở bước xem trước.
 - 2026-11-28 — Từ hai phát hiện của lượt chấm 1 hàng VP11: giá trị đã chọn cho trường chọn-một mới không còn mất khi
   không bấm «nhớ»; ô giá bán, ngày bán giữ chữ gốc trong bản ghi lần nhập thay vì bị bỏ.
+- 2026-12-10 — Hàng NT-A «Nạp tệp đọc đúng hình dạng» (`_acceptance/nap-tep-doc-dung-hinh-dang/`): chọn sẵn trang nhiều
+  căn nhất, tìm dòng tiêu đề trong mười dòng có chữ đầu, ô lỗi công thức thành ô trống có dấu; thanh bước không còn
+  kéo dài bước cuối.
