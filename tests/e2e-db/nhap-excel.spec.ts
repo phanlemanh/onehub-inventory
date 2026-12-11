@@ -1225,7 +1225,7 @@ test("hinh dang anh: the pictures of the block, the merge offer and the error li
   await page.goto("/nhap-tep");
   await waitReady(page);
   // Two unit codes of the sample catalog, so the preview asks nothing and only the errors stand out.
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   const codes = (
     await db
