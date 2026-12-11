@@ -49,7 +49,7 @@ case "${1:-}" in
     # chay.sh needs the lane's Postgres up (LUAT.md, line V); a container left up by an earlier dry run is reused.
     docker ps -q --filter "name=^onehub-inventory-db-$DB_LANE\$" | grep -q . \
       || make db-up DB_LANE="$DB_LANE" DB_PORT="$DB_PORT" >/dev/null
-    mot "chuan-hoa-he-design E5"'bash _acceptance/chuan-hoa-he-design/rang/chay.sh E5'
+    mot "chuan-hoa-he-design E5" 'bash _acceptance/chuan-hoa-he-design/rang/chay.sh E5'
     mot "chuan-hoa-he-design E14 (cũng là sua-ba-luat-lint-giao-dien E9)" \
       'R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-s4.mjs" --root .'
     mot "dat-khoa-cau-hoi-hien E7" 'node _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs'
