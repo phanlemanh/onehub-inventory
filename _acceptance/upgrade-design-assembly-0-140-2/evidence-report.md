@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a01f1df221c4a10215ca59494381f02e602ce45b
+verified_commit: 2953217327ec98f25d745a33aa1e43e198140e5e
 human_signoff: Phan Le Manh 2026-12-11
 ---
 
@@ -234,3 +234,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: tất cả 17 eval đạt; không có eval nào thất bại.
+
+### Re-pin lần 1 — 2026-12-11, do ghim một lần ở đầu hàng gộp sau chữ ký Cổng Bằng chứng, main 0b1cc7c4
+run_id: repin-20261211T145522Z-39063
+sha: 2953217327ec98f25d745a33aa1e43e198140e5e · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ a01f1df (paths không giao phần đổi, không chạy lại): E3←minted-upgrade-design-assembly-0-140-2-E3-r1, E4←minted-upgrade-design-assembly-0-140-2-E4-r1, E5←minted-upgrade-design-assembly-0-140-2-E5-r1, E6←minted-upgrade-design-assembly-0-140-2-E6-r1, E7←r1-l7-1-20261211102608, E9←minted-upgrade-design-assembly-0-140-2-E9-r1, E13←minted-upgrade-design-assembly-0-140-2-E13-r1 · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E2 (vùng bị chạm: design/export/system/README.md), E8 (vùng bị chạm: design/export/system/README.md), E10 (vùng bị chạm: DESIGN.md), E11 (vùng bị chạm: DESIGN.md), E12 (vùng bị chạm: design/export/system/README.md), E14 (vùng bị chạm: src/app/(app)/inventory-view.ts), E15 (vùng bị chạm: src/app/(app)/inventory-view.ts), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E17 (vùng bị chạm: _acceptance/config.yaml)
