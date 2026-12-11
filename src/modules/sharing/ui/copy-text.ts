@@ -7,24 +7,28 @@ const ZALO = LABELS.LeadSourceSocialZalo.pref;
 
 export const COPY_COPY = {
   panelTitle: (n: number, u: string) => `Gửi cho khách · ${n} ${u}`,
-  message: "Lời nhắn",
   unitsHeading: (n: number, u: string) => `${capitalize(u)} sẽ gửi (${n})`,
   preview: "Khách sẽ nhận",
   copyOne: "Chép",
+  copyText: "Chép chữ",
   copyAll: "Chép tất cả",
-  copyForCustomer: "Chép cho khách",
   share: "Gửi",
   done: "Đã chép",
   copied: `Đã chép — dán vào ${ZALO} để gửi.`,
-  copyBlocked: "Máy không cho chép tự động — chọn đoạn chữ dưới đây rồi chép.",
+  copyBlocked: "Chưa chép được — chọn chữ rồi chép tay.",
   noPhotos: "Chưa tải được ảnh — gửi chữ trước.",
-  photoHint: `Ảnh «${LABELS.PhotoPublic.pref}» đi kèm khi bạn gửi từ điện thoại.`,
+  noPhotosYet: (u: string) =>
+    `${capitalize(u)} chưa có ảnh «${LABELS.PhotoPublic.pref}» — chỉ gửi chữ.`,
+  preparingPhotos: "Đang chuẩn bị ảnh…",
+  photoAlt: (k: number, unit: string, u: string) => `Ảnh ${k} của ${u} ${unit}`,
+  downloadN: (n: number) => `Tải ${n} ảnh`,
+  // Layout B′ (Hỏi-4): the message sits beside the one button that takes it, and says so.
+  messageWithAll: "Lời nhắn — chỉ đi kèm «Chép tất cả»",
+  addMessage: "Thêm lời nhắn",
+  excludedNotice: (items: readonly { code: string; why: string }[]) =>
+    `Đã bỏ ${items.map((i) => `${i.code} (${i.why})`).join(", ")} — không gửi được.`,
   limit: (max: number, over: number, u: string) =>
     `Một lần gửi tối đa ${max} ${u} — bỏ bớt ${over} ${u}.`,
-  excluded: (items: readonly { code: string; why: string }[], u: string) =>
-    items.length === 1
-      ? `${items[0]!.code} không gửi được vì ${items[0]!.why}.`
-      : `${items.length} ${u} không gửi được: ${items.map((i) => `${i.code} (${i.why})`).join(", ")}.`,
   removeLabel: (code: string, u: string) => `Bỏ ${u} ${code} khỏi lần gửi`,
 } as const;
 

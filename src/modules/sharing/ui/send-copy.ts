@@ -33,7 +33,7 @@ export const SEND_COPY = {
   linkHint: `Bấm «Gửi» để chọn ${ZALO}, Tin nhắn hay Mail trên máy của bạn.`,
   createError: "Chưa tạo được link. Kiểm tra mạng rồi bấm «Tạo link» lần nữa.",
   limit: (max: number, over: number, u: string) =>
-    `Một link tối đa ${max} ${u} — bỏ bớt ${over} ${u}.`,
+    `Một lần gửi tối đa ${max} ${u} — bỏ bớt ${over} ${u}.`,
   copied: `Đã chép tin và link — dán vào ${ZALO} để gửi.`,
   shareFailed: "Không mở được bảng chia sẻ — chép link bằng tay.",
   /** The toast after a send. It opens with the name of the Sent screen, where the send now is. */

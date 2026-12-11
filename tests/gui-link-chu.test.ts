@@ -39,7 +39,7 @@ describe("SEND_COPY", () => {
         u,
       ),
     ).toBe(`2 ${u} không gửi được: 0905 (đang giao dịch), 1203 (chưa có giá).`);
-    expect(C.limit(30, 2, u)).toBe(`Một link tối đa 30 ${u} — bỏ bớt 2 ${u}.`);
+    expect(C.limit(30, 2, u)).toBe(`Một lần gửi tối đa 30 ${u} — bỏ bớt 2 ${u}.`);
   });
 
   it("the toast after a send opens with the name of the Sent screen", () => {
