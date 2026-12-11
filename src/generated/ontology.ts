@@ -55,7 +55,7 @@ export interface Agreement {
   specialTerms: boolean;
 }
 
-/** A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no companyId. Keyed like onehub-invest buildings. */
+/** A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no companyId. Keyed like onehub-invest buildings. In a low-rise project the same level is a row of houses (dãy, row NT-F): a row is a Building, and its houses are its units. */
 export interface Building {
   buildingKey: string;
   /** id of Subdivision */
@@ -132,6 +132,22 @@ export interface CompanyValueAlias {
   createdAt: string;
   /** ISO datetime */
   retiredAt?: string;
+}
+
+export type CompanyWorkAreaPropertyType = "Residential" | "Land";
+
+/** A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`, `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the module `workspace` is the app's home and navigation. */
+export interface CompanyWorkArea {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  subdivisionName: string;
+  complexName?: string;
+  propertyType?: CompanyWorkAreaPropertyType;
+  /** How the company's people write prices in this project, as an import met it (for example a whole price or a price per square metre); NT-D reads it to guess the price unit of the next file. */
+  priceUnit?: string;
+  /** ISO datetime */
+  createdAt: string;
 }
 
 /** A subdivision of a project (phân khu), child of exactly one Subdivision; shared catalog, no companyId. Stored in catalog_nodes with node_type complex. */
@@ -294,17 +310,31 @@ export type ListingOccupantType = "Owner" | "Tenant" | "Vacant";
 
 export type ListingFeeInclusion = "Included" | "Excluded";
 
-export type ListingLivingAreaSource = "Typed" | "File";
+export type ListingLivingAreaSource = "Typed" | "File" | "Supplemented";
 
-export type ListingFloorSource = "Typed" | "File";
+export type ListingFloorSource = "Typed" | "File" | "Supplemented";
 
-export type ListingBedroomsTotalSource = "Typed" | "File";
+export type ListingBedroomsTotalSource = "Typed" | "File" | "Supplemented";
 
-export type ListingDirectionFacesSource = "Typed" | "File";
+export type ListingDirectionFacesSource = "Typed" | "File" | "Supplemented";
 
 export type ListingPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
 
-export type ListingPropertySubTypeSource = "Typed" | "File";
+export type ListingPropertySubTypeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingStoriesSource = "Typed" | "File" | "Supplemented";
+
+export type ListingFinishLevel = "Shell" | "ExteriorFinished" | "BasicFinished" | "Finished";
+
+export type ListingFinishLevelSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotPosition = "Corner" | "Interior" | "EndUnit";
+
+export type ListingLotPositionSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophouse" | "Detached";
+
+export type ListingLowRiseTypeSource = "Typed" | "File" | "Supplemented";
 
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
@@ -344,6 +374,17 @@ export interface Listing {
   directionFacesSource?: ListingDirectionFacesSource;
   propertySubType?: ListingPropertySubType;
   propertySubTypeSource?: ListingPropertySubTypeSource;
+  stories?: number;
+  storiesSource?: ListingStoriesSource;
+  finishLevel?: ListingFinishLevel;
+  finishLevelSource?: ListingFinishLevelSource;
+  lotPosition?: ListingLotPosition;
+  lotPositionSource?: ListingLotPositionSource;
+  lowRiseType?: ListingLowRiseType;
+  lowRiseTypeSource?: ListingLowRiseTypeSource;
+  /** ISO date */
+  listingContractDate?: string;
+  purchaseContractPrice?: number;
   customFields?: Record<string, unknown> | unknown[];
 }
 
@@ -531,6 +572,12 @@ export type UnitPropertyType = "Residential" | "Land";
 
 export type UnitPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
 
+export type UnitFinishLevel = "Shell" | "ExteriorFinished" | "BasicFinished" | "Finished";
+
+export type UnitLotPosition = "Corner" | "Interior" | "EndUnit";
+
+export type UnitLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophouse" | "Detached";
+
 /** A physical apartment, house or plot in the shared catalog; shared by every company, so it has no company_id. */
 export interface Unit {
   unitKey: string;
@@ -552,6 +599,10 @@ export interface Unit {
   directionFaces?: string;
   propertyType: UnitPropertyType;
   propertySubType: UnitPropertySubType;
+  stories?: number;
+  finishLevel?: UnitFinishLevel;
+  lotPosition?: UnitLotPosition;
+  lowRiseType?: UnitLowRiseType;
 }
 
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
@@ -1450,7 +1501,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
   {

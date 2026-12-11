@@ -1,0 +1,19 @@
+{
+ "tag": "1440-dark",
+ "info": {
+  "boxText": "Gọi chỉnh giá 2 căn [MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi",
+  "rows": [
+   "[MAU] Toà E1 · 1404 5,1 tỷ · Bao phí Giá giữ 30 ngày Ghi cuộc gọi",
+   "[MAU] Toà C1 · 0904 4,86 tỷ · Không bao phí Giá giữ 12 ngày Ghi cuộc gọi"
+  ],
+  "buttons": [
+   "Ghi cuộc gọi",
+   "Ghi cuộc gọi"
+  ],
+  "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+  "bg": "rgb(13, 15, 19)",
+  "colorScheme": "dark",
+  "scrollW": 1440,
+  "innerW": 1440
+ }
+}

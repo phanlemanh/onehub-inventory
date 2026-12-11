@@ -1,0 +1,78 @@
+// Words of the call result panel (row 14, hom-nay, AC-3 – AC-6, AC-9), as the contract fixed them. Concept words come
+// from the label table through `w` (a status, the close price and date, the company, the sold-elsewhere reason); the
+// words here are the panel's own sentences and the four choices, which are not concepts of the model.
+import type { ConceptCode } from "../../../../generated/labels";
+import { formatMoney } from "../../../../lib/format";
+
+import type { CallChoice, DealPath } from "./call-rules";
+
+/** A concept's word from the label table. */
+export type Word = (code: ConceptCode) => string;
+
+/** Why a save did not go through; the panel keeps what the person chose and typed (AC-9). */
+export type CallFailure = "offline" | "conflict" | "refused" | "expired" | "fault" | "invalid";
+
+const percent = (previous: number, next: number) => {
+  const z = Math.round(((next - previous) / previous) * 1000) / 10;
+  return `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toLocaleString("vi-VN")}%`;
+};
+
+export const CALL_COPY = {
+  /** The button that opens the panel, on Today and at the foot of the record. */
+  open: "Ghi cuộc gọi",
+  title: (unit: string) => `Kết quả cuộc gọi · ${unit}`,
+  choice: {
+    lower: "Hạ giá",
+    keep: "Giữ giá",
+    deal: "Đã cọc / bán",
+    "no-answer": "Không nghe máy",
+  } satisfies Record<CallChoice, string>,
+  /** The key shown beside each choice (AC-3). */
+  key: { lower: "H", keep: "G", deal: "B", "no-answer": "K" } satisfies Record<CallChoice, string>,
+  deal: (path: DealPath, w: Word): string =>
+    path === "deposit"
+      ? "Đã cọc"
+      : path === "sold-here"
+        ? `${w("Company")} mình bán`
+        : w("WithdrawnSoldElsewhere"),
+  /** Where each deal path moves the listing. */
+  dealTo: (path: DealPath, w: Word): string =>
+    `→ ${w(path === "deposit" ? "StatusPending" : path === "sold-here" ? "StatusClosed" : "StatusWithdrawn")}`,
+  dealAsk: "Chọn một trong ba (phím 1–3).",
+  newPrice: "Giá mới",
+  priceHint: "Gõ như 4,65 tỷ hoặc 950 triệu",
+  notUnderstood: (text: string) => `Chưa hiểu «${text.trim()}» — gõ như 4,65 tỷ hoặc 950 triệu.`,
+  /** «Hiểu là X · trước Y · −z%» (spec §3.2). */
+  readAs: (next: number, previous: number | undefined) =>
+    previous === undefined || previous <= 0
+      ? `Hiểu là ${formatMoney(next)}`
+      : `Hiểu là ${formatMoney(next)} · trước ${formatMoney(previous)} · ${percent(previous, next)}`,
+  unchanged: "Giá mới bằng giá đang chào — không có gì để lưu.",
+  askAgain: (previous: number, next: number) =>
+    `Giá đổi ${percent(previous, next)} — quá 20%. Đúng giá này chứ?`,
+  confirmPrice: "Đúng, lưu giá này",
+  closePriceNeeded: (w: Word) => `Cần ${w("ClosePrice").toLocaleLowerCase("vi")} để ghi.`,
+  save: "Lưu",
+  busy: "Đang lưu",
+  cancel: "Thôi",
+  /** «Không nghe máy»: nothing is written (Hỏi-3). */
+  noAnswer: (unit: string) => `Chưa ghi gì — ${unit} vẫn ở danh sách để gọi lại.`,
+  saved: (choice: CallChoice, unit: string) =>
+    choice === "lower"
+      ? `Đã ghi giá mới cho ${unit}.`
+      : choice === "keep"
+        ? `Đã ghi: chủ nhà giữ giá ${unit}.`
+        : `Đã ghi kết quả của ${unit}.`,
+  failed: (why: CallFailure, w: Word): string =>
+    why === "offline"
+      ? "Chưa lưu — mất kết nối mạng. Lựa chọn vẫn giữ nguyên; có mạng lại thì bấm lưu lại."
+      : why === "conflict"
+        ? "Chưa lưu: lần chào này vừa đổi từ chỗ khác. Đóng ngăn, tải lại trang rồi ghi lại."
+        : why === "refused"
+          ? "Chưa lưu: vai hiện tại không được sửa lần chào này."
+          : why === "expired"
+            ? `Chưa lưu: phiên đã hết. ${w("SignIn")} lại rồi ghi lại.`
+            : why === "invalid"
+              ? "Chưa lưu: lần chào này không còn chuyển được sang trạng thái ấy."
+              : "Chưa lưu — máy chủ báo lỗi. Lựa chọn vẫn giữ nguyên; thử lại sau ít phút.",
+};

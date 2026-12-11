@@ -1,0 +1,144 @@
+{
+ "feature_plain": "Đầu chủ mở Hôm nay, thấy mình đang giữ bao nhiêu căn có giá còn tươi và những căn giá đứng yên từ 10 ngày, gọi chủ nhà rồi ghi chủ nhà nói gì; trên điện thoại một chạm «Gọi» mở số và mở sẵn ngăn ghi kết quả. Đây là viên gạch đầu của Trang chủ.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện danh sách «Gọi chỉnh giá» gồm căn Đang bán của chính Đầu chủ, giá đứng yên từ 10 ngày; căn chưa gọi hôm nay đứng trên, trong đó căn giữ lâu nhất đứng đầu; mỗi dòng có lý do «Giá giữ N ngày», giá và một nút «Ghi cuộc gọi»."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ chỉ cho Đầu chủ thấy căn của chính mình trong sàn của mình, không cách nào từ trình duyệt đổi được phạm vi ấy; người không phải Đầu chủ thấy câu «Hôm nay dành cho Đầu chủ»."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ mở ngăn bốn kết quả Hạ giá · Giữ giá · Đã cọc / bán · Không nghe máy, chọn được bằng phím; Esc đóng mà không ghi gì."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho «Hạ giá» hiện «Hiểu là …» trước khi lưu, hỏi lại khi giá lệch hơn 20%, không lưu khi giá không đổi; căn rời danh sách sau khi lưu."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho «Giữ giá» ghi là vừa xác nhận với chủ nhà; căn rời danh sách và quay lại sau 10 ngày nếu không có gì đổi."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho «Đã cọc / bán» hỏi thêm ba lối (Đã cọc, Sàn mình bán, Chủ bán nơi khác) và đổi trạng thái căn tương ứng; «Sàn mình bán» bắt buộc giá chốt."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ cho «Gọi» trên điện thoại mở số chủ nhà (có ghi vết), gọi điện và mở sẵn ngăn kết quả, giữ ngăn khi quay lại từ cuộc gọi; căn chưa có số hay mất mạng thì nói rõ."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ có nút «Ghi cuộc gọi» ở đáy hồ sơ căn Đang bán, chỉ cho Đầu chủ đang giữ căn ấy, mở cùng ngăn kết quả."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có đủ trạng thái đang tải, trống («Hôm nay không còn việc» kèm «Mở Bảng hàng»), lỗi có «Thử lại»; lưu bị từ chối thì ngăn giữ nguyên lựa chọn."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ lập họ trang thứ sáu «Trang chủ» với khuôn có sẵn chỗ cho dải kết quả và các danh sách việc, để hàng sau chỉ điền thêm; màn qua được kiểm tra trợ năng sáng và tối ở bốn khổ, không chữ viết cứng."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ đánh dấu «Đã mở số hôm nay · giờ» trên căn Đầu chủ đã mở số chủ nhà trong ngày và xếp căn ấy xuống dưới — trên điện thoại ngay khi đóng ngăn sau «Gọi»; trên máy tính chỉ khi đã mở số ở hồ sơ căn. Chỉ tính lần mở của chính mình, dấu không lộ số hay tên chủ nhà."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ có một dòng kết quả ở đầu màn «Hàng tươi 15/20 căn · còn 5 căn nên gọi», luôn khớp số của danh sách và đổi ngay khi ghi xong một cuộc gọi; người không phải Đầu chủ không thấy dòng này."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm bốn nhóm việc khác của Quỹ hàng và Hôm nay riêng cho Đầu khách, Trưởng nhóm (hàng L8, L2)."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG cho sàn chỉnh ngưỡng 7–14 ngày ở hàng này — Hỏi-2."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG lưu «Không nghe máy», không đếm lần gọi, không ghi chú cuộc gọi — Hỏi-3, phần lưu về hàng 14a."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG làm màn lúc gọi trên máy tính (hàng 14a) và dải giá, giá đáy (hàng 14b)."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG ghi khi mất mạng, không bản đọc ngoại tuyến."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG gợi ý mức hạ giá, không xếp ưu tiên bằng AI."
+  },
+  {
+   "id": "OOS-7",
+   "p": "KHÔNG làm dải kết quả đủ ba, bốn số, không đổi tên mục «Hôm nay» thành «Trang chủ», không cột thứ hai — đề xuất thành hàng «Kết quả của tôi»."
+  },
+  {
+   "id": "OOS-8",
+   "p": "KHÔNG làm góc nhìn Nhóm, Sàn và mục tiêu trên chỉ số — sản phẩm chưa có khái niệm nhóm; đề xuất thành hàng sau."
+  },
+  {
+   "id": "OOS-9",
+   "p": "KHÔNG chặn hay hỏi lại «Giữ giá» khi chưa mở số; thay vào đó đo tỉ lệ lần xác nhận có mở số cùng ngày — Hỏi-12."
+  }
+ ],
+ "scope_plain": "Những phần hàng này để ngoài, mỗi phần nêu hàng nào nhận:",
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Phép đo «chỉ thấy căn của mình» chỉ gọi thẳng hàm đọc, không đi qua trang thật. Đã đổi sang một yêu cầu thật mang mã người khác, kèm ca đối chứng người kia thấy căn của họ."
+  },
+  {
+   "i": 1,
+   "p": "Đường đo của ô cơ hội còn đếm khuôn theo tên cũ «hom-nay». Đã sửa sang «trang-chu» và ghim dòng đếm."
+  },
+  {
+   "i": 2,
+   "p": "Chưa nói dấu đã mở số hiện lúc nào, và dữ liệu thử không chỉ căn nào được mở số. Đã nói rõ: điện thoại dời ngay khi đóng ngăn, máy tính không đổi; ghim ba căn 30 · 20 · 12 ngày với thứ tự mong đợi."
+  },
+  {
+   "i": 3,
+   "p": "Phép thử «dòng kết quả và danh sách đếm khác nhau» không chạy tới chỗ có thể lệch. Đã ghim dữ liệu dễ làm lệch (mốc rỗng, ranh giới ngày, căn không Đang bán) trên màn thật."
+  },
+  {
+   "i": 4,
+   "p": "Bốn dạng của dòng kết quả chỉ đo ở hàm tính, chưa đo chữ trên màn; chưa thử lối «Đã cọc / bán» làm giảm tổng. Đã đo chữ trên màn và thêm cả năm lối ghi."
+  },
+  {
+   "i": 5,
+   "p": "Việc không chặn «Giữ giá» khi chưa mở số còn một lối khác là hỏi lại một câu. Đã chuyển thành Hỏi-12 cho anh chọn."
+  },
+  {
+   "i": 6,
+   "p": "Trên máy tính «Ghi cuộc gọi» không mở số nên dấu và số đối chứng không phủ trọn. Đã ghi giới hạn này ở Hỏi-9 và Đường đo, thêm ca đo máy tính không đổi thứ tự."
+  },
+  {
+   "i": 7,
+   "p": "Hai ô đo dấu (sàn khác, không lộ tên số) xanh được cả khi làm sai. Đã ghim dữ liệu một người thuộc hai sàn và chủ nhà mẫu, thêm hai phép phá thử."
+  },
+  {
+   "i": 8,
+   "p": "Bảng vai nói Trưởng nhóm giữ căn thì có nút, trái phép đo; vai khác chưa được nhìn trên màn. Đã thống nhất nút theo vai Đầu chủ và thêm ô đo ba vai còn lại."
+  },
+  {
+   "i": 9,
+   "p": "Luật «danh sách khai chỉ số» chỉ được dò bằng chữ. Đã đổi sang đọc hai bảng khai báo trỏ nhau đủ hai chiều."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Giả định: một Đầu chủ giữ tối đa vài trăm căn, danh sách đọc một lần tối đa 500 dòng; chưa đo trên dữ liệu thật."
+  },
+  {
+   "i": 1,
+   "p": "Giả định: căn chưa từng có ngày đặt giá hay ngày xác nhận tính là giữ đủ lâu, hiện «Chưa từng xác nhận giá» như Quỹ hàng."
+  }
+ ]
+}

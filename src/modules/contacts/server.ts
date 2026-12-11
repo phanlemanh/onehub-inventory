@@ -11,6 +11,8 @@ import { createOwnersHandlers, type OwnersHandlers } from "./owners-http";
 
 export type { ContactsHandlers } from "./contacts-http";
 export type { OwnersHandlers } from "./owners-http";
+// Row 14 (hom-nay): the viewer's own phone reveals of today, for Today's mark (app.my_reveals_today, migration 031).
+export { myRevealsToday } from "./reveals-today";
 
 let handlers: OwnersHandlers | undefined;
 let contacts: ContactsHandlers | undefined;

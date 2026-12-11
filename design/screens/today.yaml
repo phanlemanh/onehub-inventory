@@ -1,10 +1,10 @@
 id: today
 route: /
 title: Today
-family: null
+family: home
 audience: staff
 status: built
 vao: null
-nut: []
+nut: [updateListing, viewOwnerPhone]
 nut_chung: []
-hien: []
+hien: [Listing, ListingOwner]
