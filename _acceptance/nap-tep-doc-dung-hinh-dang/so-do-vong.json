@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-doc-dung-hinh-dang",
-  "ghi_luc": "2026-12-10T19:55:36Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-11T03:18:11Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -23,6 +23,18 @@
       "vong": 3,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "BLOCKED",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 5,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -37,10 +49,14 @@
     {
       "nguon": "r2",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r4",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 2,
+    "bai-kiem-ha-tang": 3,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -55,11 +71,11 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      104,
-      0
+      237,
+      12
     ],
     "thuoc": [
-      21,
+      31,
       0
     ],
     "nhat": 0

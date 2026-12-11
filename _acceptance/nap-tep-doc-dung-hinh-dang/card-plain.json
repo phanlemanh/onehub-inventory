@@ -1,4 +1,4 @@
 {
-  "feature_plain": "Khi đầu chủ nạp tệp Excel của mình, màn Nạp tệp tự chọn trang có nhiều căn nhất, tìm đúng dòng tiêu đề kể cả khi có dòng tên tài liệu phía trên, và biến ô lỗi công thức thành ô trống có dấu, giữ nguyên chữ gốc để không mất dữ liệu.",
+  "feature_plain": "Khi đầu chủ nạp tệp Excel của mình, màn Nạp tệp tự chọn trang có nhiều căn nhất, tìm đúng dòng tiêu đề kể cả khi có dòng tên tài liệu phía trên, cho người đổi trang hay dòng tiêu đề bằng một lần bấm, và để trống ô lỗi công thức nhưng giữ chữ gốc để không mất dữ liệu.",
   "analyst_plain": "Phép kiểm khuôn thiết kế của màn nhiều bước xanh cả trên mã mới lẫn mã cũ, nên nó chỉ là chốt giữ hiện trạng, không chứng được điều gì mới của hàng này."
 }
