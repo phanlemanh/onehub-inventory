@@ -162,8 +162,9 @@ export async function setFileValues(
 }
 
 /**
- * Remove the listings of one import that nobody changed since (version 1); the ones changed stay and are named. The
- * database lets the delete through only for an import not undone and only when undoImport allows it.
+ * Remove the listings of one import that nobody changed since (version 1) and nobody called the owner about; the others
+ * stay and are named. The database lets the delete through only for an import not undone and only when undoImport
+ * allows it.
  */
 export async function removeImportListings(
   c: Queryable,
@@ -174,8 +175,12 @@ export async function removeImportListings(
     [importRunId],
   );
   const all = rows as { id: string; version: number }[];
+  // A listing someone called the owner about is kept like one someone changed (row 14a, Hỏi-8): its calls stay. Every
+  // role reads the company's calls (viewListings), so this sees them all.
   const del = await c.query(
-    `delete from listings where import_run_id = $1 and version = 1 returning id`,
+    `delete from listings l where l.import_run_id = $1 and l.version = 1
+       and not exists (select from owner_calls o where o.listing_id = l.id)
+     returning l.id`,
     [importRunId],
   );
   const removed = (del.rows as { id: string }[]).map((r) => r.id);
