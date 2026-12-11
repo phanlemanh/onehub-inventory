@@ -5,7 +5,9 @@ slug: upgrade-design-assembly-0-140-2
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs, ui]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-11
 design_doc: docs/superpowers/specs/2026-12-11-upgrade-design-assembly-0-140-2-design.md
 ---
 
