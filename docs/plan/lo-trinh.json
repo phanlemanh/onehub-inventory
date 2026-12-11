@@ -2774,6 +2774,47 @@
       "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
     },
     {
+      "ma": "NT-H",
+      "cau_giao": "Đầu chủ nạp một bảng tính viết bằng Excel 365 và thấy ô lỗi kiểu mới (#SPILL!, #CALC! và các lỗi khác Excel 365 ghi) được coi như ô lỗi công thức của NT-A — ô trống có dấu, giữ nguyên chữ lỗi — thay vì thành chữ thường sinh câu hỏi hay căn thừa",
+      "vai": "Đầu chủ",
+      "tieu_chi": 4,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-13) thấy bộ đọc chỉ biết bảy lỗi công thức cũ, nên ô lỗi kiểu mới của Excel 365 đi vào lần nhập như chữ. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-loi-excel-moi",
+      "bat_khi": "Ô mang lỗi kiểu mới của Excel 365 — đọc từ ô lỗi của tệp xlsx hay từ chữ đúng dạng lỗi trong tệp csv — thành ô trống mang dấu giữ nguyên chữ lỗi, như bảy lỗi cũ ở NT-A; không sinh câu hỏi giá trị, không thành căn hay tên căn; chữ chỉ giống lỗi (có chữ khác đi kèm) vẫn là chữ; bộ tệp thử có ô lỗi kiểu mới không ô nào mất",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-13 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Chưa gắn mốc nào"
+    },
+    {
+      "ma": "NT-I",
+      "cau_giao": "Đầu chủ nạp một bảng tính có trang đầu rất dài mà các căn nằm ở trang khác, và vẫn chọn được trang có căn thay vì cả tệp bị từ chối; khi một trang quá dài, câu báo nói đúng trang nào và ngưỡng nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Lượt soi của NT-A (mục Ngoài-14) thấy phép đếm sớm của tệp xlsx chỉ đếm trang đầu và từ chối cả tệp khi trang ấy quá 50.000 dòng, dù NT-A đã cho chọn trang khác; câu báo lại nói «hơn 5.000 dòng», sai với ngưỡng vừa áp. Chủ kho chọn «mở hợp đồng mới» cho mục này khi ký Cổng Bằng chứng của NT-A ngày 2026-12-11",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-A"
+      ],
+      "slug": "nap-tep-trang-dau-qua-dai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: trang đầu quá dài không làm cả tệp bị từ chối khi tệp còn trang khác vừa ngưỡng; trang quá dài hiện trong danh sách trang với tên và số dòng nhưng không chọn được, kèm lý do; câu báo nói đúng ngưỡng đang áp; tệp không có trang nào vừa ngưỡng vẫn bị từ chối rõ ràng như hôm nay; tệp lớn vẫn được từ chối mà không đọc trọn, màn không treo",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
