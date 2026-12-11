@@ -14,6 +14,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import type { ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 import { removeImportListings } from "@/modules/listings/create";
+import { createEventsHandlers } from "@/modules/listings/events-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -123,6 +124,21 @@ async function patch(who: Person, id: string, body: unknown): Promise<number> {
     id,
   );
   return res.status;
+}
+
+/** Reads the unit's history as `who`: its calls. */
+async function calls(who: Person, id: string) {
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const res = await createEventsHandlers({ door, withCompany }).read(
+    new Request(`${ORIGIN}/api/v1/listings/${id}/events`, {
+      headers: { cookie: await cookie(who) },
+    }),
+    id,
+  );
+  expect(res.status).toBe(200);
+  return (
+    (await res.json()) as { calls: { outcome: string; note: string | null; isMe: boolean }[] }
+  ).calls;
 }
 
 const DETAILS = { legalStatus: "Sổ hồng riêng" };
@@ -317,4 +333,49 @@ describe("go-nhap-giu-can-co-cuoc-goi (Hỏi-8)", () => {
       "go-nhap-giu-can-co-cuoc-goi: đối chứng — căn không có cuộc gọi không bị xoá",
     ).toEqual([untouched]);
   });
+});
+
+describe("ghi-chu-theo-quyen", () => {
+  // viewOwnerPhone: ListAgent on the listings they keep, TeamLead on all; BuyerAgent and CompanyAdmin not at all (022).
+  const readers = [
+    { who: "LA", sees: true, why: "keeper" },
+    { who: "TL", sees: true, why: "team lead" },
+    { who: "BA", sees: false, why: "buyer agent" },
+    { who: "CA", sees: false, why: "company admin" },
+    { who: "X", sees: false, why: "list agent who does not keep it" },
+  ] as const;
+  let id = "";
+  beforeAll(async () => {
+    id = await listing();
+    const body = {
+      version: 1,
+      change: { field: "call", outcome: "PriceKept", note: "Chủ hẹn tuần sau" },
+    };
+    expect(await patch("LA", id, body)).toBe(200);
+    expect(
+      await patch("LA", id, { version: 2, change: { field: "call", outcome: "NoAnswer" } }),
+    ).toBe(200);
+  });
+
+  it.each(readers)(
+    "$who ($why) reads the calls, the note only with the owner's phone",
+    async ({ who, sees }) => {
+      const got = await calls(who, id);
+      expect(
+        got.map((c) => c.outcome),
+        "ghi-chu-theo-quyen: thiếu cuộc gọi",
+      ).toEqual(["NoAnswer", "PriceKept"]);
+      expect(got.every((c) => c.isMe === (who === "LA"))).toBe(true);
+      if (sees)
+        expect(
+          got[1]?.note,
+          "ghi-chu-theo-quyen: người được xem số chủ nhà không thấy ghi chú",
+        ).toBe("Chủ hẹn tuần sau");
+      else
+        expect(
+          got.map((c) => c.note),
+          "ghi-chu-theo-quyen: người không được xem số chủ nhà đọc được ghi chú",
+        ).toEqual([null, null]);
+    },
+  );
 });

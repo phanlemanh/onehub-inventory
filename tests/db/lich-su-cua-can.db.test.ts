@@ -671,7 +671,8 @@ describe("tao-tin-tay-mot-viec", () => {
 
 // ---- Read path (E10): GET /api/v1/listings/{id}/events.
 
-const BODY_KEYS = ["events", "startedOn", "truncated"];
+// Row 14a (ghi-cuoc-goi) adds the unit's calls to the owner to the same read.
+const BODY_KEYS = ["calls", "events", "startedOn", "truncated"];
 const EVENT_KEYS = ["actorRoles", "change", "isMe", "kind", "listingNumber", "occurredAt"];
 
 describe("cua-doc-3-ca", () => {
