@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Launch commands for the re-pin turn of luat-cham-va-bai-do-hong (G-1012-38, condition 3).
+# The red lane repin-20261210T085705Z-81556 lost 91 machine minutes to three launch mistakes:
+#   DB_LANE unset; CLAUDE_PLUGIN_ROOT pointed at feature-loop; the head was not on GitHub for dat-khoa E7.
+# This file fixes the environment once, so no turn types it again by hand.
+#
+#   bash lenh-ghim-lai.sh bay-thu            five-minute dry run: one eval of each red family, stops at the first red
+#   bash lenh-ghim-lai.sh ghim <slug> ...    the re-pin lane, only for the records the pre-merge grid calls stale
+#
+# Run it while holding s4, with giu-nhip as the outermost command (the chan-s4 hook requires it):
+#   node /Users/manhphan/dev/delivery-loop/plugins/dispatch/scripts/giu-nhip.mjs -- bash _acceptance/luat-cham-va-bai-do-hong/lenh-ghim-lai.sh bay-thu
+set -euo pipefail
+
+ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# Lane V's own database (tests/support/lane.ts). There is no default lane.
+export DB_LANE=v DB_PORT=5593
+# The evals read CLAUDE_PLUGIN_ROOT as the acceptance-gate root, as CI sets it (ci.yml, KIT_TAG v3.7.0).
+# Never point it at feature-loop. tools/kit-root.mjs would fall back to the plugin cache, an older kit than CI.
+AG=/Users/manhphan/dev/delivery-loop/plugins/acceptance-gate
+FL=/Users/manhphan/dev/delivery-loop/plugins/feature-loop
+export CLAUDE_PLUGIN_ROOT="$AG"
+# The repin lane blanks DATABASE_URL itself for the suites; keep it blank for the dry run too.
+export DATABASE_URL=
+
+mot() { # one eval: label, then the command exactly as evals.yaml writes it
+  local nhan="$1"; shift
+  local t0=$SECONDS
+  if bash -c "$*"; then echo "bay-thu: $nhan xanh ($((SECONDS - t0)) s)"
+  else local st=$?; echo "bay-thu: $nhan ĐỎ (mã $st) — dừng, nhả s4, báo G; không chạy làn ghim" >&2; exit "$st"; fi
+}
+
+case "${1:-}" in
+  bay-thu)
+    [ "$(git rev-parse HEAD)" = "$(git ls-remote origin "refs/heads/$(git branch --show-current)" | cut -f1)" ] \
+      || { echo "bay-thu: đầu nhánh chưa lên GitHub — dat-khoa E7 sẽ đỏ; chờ chủ kho đưa nhánh lên và CI xanh" >&2; exit 2; }
+    make db-up DB_LANE="$DB_LANE" DB_PORT="$DB_PORT" >/dev/null # chay.sh needs the lane's Postgres up (LUAT.md, line V)
+    mot "chuan-hoa-he-design E5"'bash _acceptance/chuan-hoa-he-design/rang/chay.sh E5'
+    mot "chuan-hoa-he-design E14 (cũng là sua-ba-luat-lint-giao-dien E9)" \
+      'R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-s4.mjs" --root .'
+    mot "dat-khoa-cau-hoi-hien E7" 'node _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs'
+    echo "bay-thu: ba họ đỏ cũ đều xanh — làn ghim chạy được"
+    ;;
+  ghim)
+    shift
+    [ "$#" -gt 0 ] || { echo "ghim: kê các hồ sơ lưới trước-gộp báo cũ" >&2; exit 3; }
+    args=(); for s in "$@"; do args+=(--slug "$s"); done
+    node "$FL/scripts/repin-lane.mjs" --root . --ag-root "$AG" "${args[@]}" \
+      --reason "luat-cham-va-bai-do-hong took main $(git rev-parse --short origin/main); lane V database, CI kit root" --write
+    ;;
+  *) echo "usage: lenh-ghim-lai.sh bay-thu | ghim <slug> ..." >&2; exit 3 ;;
+esac
