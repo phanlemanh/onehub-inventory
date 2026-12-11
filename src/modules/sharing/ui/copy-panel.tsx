@@ -20,6 +20,7 @@ import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { photoFileName } from "../public-unit";
 import { SEND_MAX_LISTINGS, SEND_MESSAGE_MAX } from "../send";
 
 import { COPY_COPY, copyAllText, defaultCopyMessage } from "./copy-text";
@@ -151,8 +152,18 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     );
   }
 
+  /** The files of a unit named by its place in the send now: a unit above taken out with «×» moves it up (AC-3). */
+  function atPlace(unit: CopyUnit, files: readonly File[]): File[] {
+    const position = units.findIndex((x) => x.id === unit.id) + 1;
+    return files.map((f, i) => {
+      const name = photoFileName(position, i + 1);
+      return f.name === name ? f : new File([f], name, { type: f.type });
+    });
+  }
+
   function share(unit: CopyUnit) {
-    const files = photos.current.get(unit.id);
+    const loaded = photos.current.get(unit.id);
+    const files = Array.isArray(loaded) ? atPlace(unit, loaded) : loaded;
     const withFiles = Array.isArray(files) && files.length > 0;
     // No await before this call: the share sheet needs the person's press.
     void device!.share!({
@@ -171,7 +182,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   function download(unit: CopyUnit) {
     const got = shown.get(unit.id);
     if (!got || got === "loi") return;
-    got.files.forEach((f, i) => {
+    atPlace(unit, got.files).forEach((f, i) => {
       const link = document.createElement("a");
       link.href = got.urls[i]!;
       link.download = f.name;

@@ -14,24 +14,33 @@ import { useRowPick } from "../src/components/candidate/row-pick";
 import { SessionRoles } from "../src/modules/identity/ui";
 import { InventorySend, SEND_COPY, type InventorySendProps } from "../src/modules/sharing/ui";
 import { COPY_COPY, copyAllText, defaultCopyMessage } from "../src/modules/sharing/ui/copy-text";
+import type { Listing } from "../src/generated/ontology";
+import { pageSend, ruleText, sendListing } from "./support/send-units";
 
 const u = "căn";
-const T = {
-  u1: "Căn hộ · 2 phòng ngủ · 70 m²\n[Tòa A] · [Dự án]\nTầng trung\nGiá 3,2 tỷ",
-  u2: "Căn hộ · 1 phòng ngủ · 48 m²\n[Tòa B] · [Dự án]\nTầng cao\nGiá 2,1 tỷ",
-  u3: "Căn hộ · 3 phòng ngủ · 98 m²\n[Tòa A] · [Dự án]\nTầng thấp\nGiá 5 tỷ",
-};
-const UNITS: InventorySendProps["units"] = {
-  u1: { id: "u1", code: "0703", building: "[Tòa A]", copyText: T.u1 },
-  u2: { id: "u2", code: "1304", building: "[Tòa B]", copyText: T.u2 },
-  u3: { id: "u3", code: "0601", building: "[Tòa A]", copyText: T.u3 },
-  x1: { id: "x1", code: "0905", building: "[Tòa A]" },
-  x2: { id: "x2", code: "1210", building: "[Tòa B]" },
-};
-const NOT_SENDABLE: InventorySendProps["notSendable"] = {
-  x1: { why: "not-active", words: "đang giao dịch" },
-  x2: { why: "not-ready", words: "chưa sẵn sàng bán" },
-};
+// Round 3 t9: the panel is fed what the page's door builds (tests/support/send-units.ts), never strings typed in the
+// panel's shape. T is the rule's text for each listing, computed apart from the page.
+const LISTINGS: Listing[] = [
+  sendListing("u1", "0703", "[Tòa A]", { bedroomsTotal: 2, livingArea: 70, floor: "12" }),
+  sendListing("u2", "1304", "[Tòa B]", {
+    bedroomsTotal: 1,
+    livingArea: 48,
+    floor: "25",
+    listPrice: 2_100_000_000,
+  }),
+  sendListing("u3", "0601", "[Tòa A]", {
+    bedroomsTotal: 3,
+    livingArea: 98,
+    floor: "6",
+    listPrice: 5_000_000_000,
+  }),
+  sendListing("x1", "0905", "[Tòa A]", { standardStatus: "Pending" }),
+  sendListing("x2", "1210", "[Tòa B]", { legalStatus: "" }),
+];
+const PAGE = pageSend(LISTINGS);
+const UNITS: InventorySendProps["units"] = PAGE.units;
+const NOT_SENDABLE: InventorySendProps["notSendable"] = PAGE.notSendable;
+const T = { u1: ruleText(LISTINGS[0]!), u2: ruleText(LISTINGS[1]!), u3: ruleText(LISTINGS[2]!) };
 
 function Grid() {
   const pick = useRowPick()!;
@@ -114,6 +123,10 @@ const card = (code: string) => cards().find((c) => c.textContent?.startsWith(cod
 const boxTexts = () =>
   [...document.querySelectorAll("[data-slot=copy-unit-text]")].map((p) => p.textContent ?? "");
 const message = () => (document.getElementById("copy-message") as HTMLTextAreaElement).value;
+/** The message as the panel holds it: the box when shown, the default greeting while a phone folds it. */
+const greeting = (n: number) =>
+  (document.getElementById("copy-message") as HTMLTextAreaElement | null)?.value ??
+  defaultCopyMessage(n, u);
 const copyAllButton = () => screen.getByRole("button", { name: COPY_COPY.copyAll });
 
 /** What is wrong with «Chép tất cả»: the clipboard must hold the message, then each box's text, numbered as shown. */
@@ -134,12 +147,20 @@ function linkProblems(calls: readonly unknown[][]): string[] {
   return problems;
 }
 
-/** What of an unsendable unit reached the boxes, the clipboard or the share sheet. */
-function unsendableProblems(): string[] {
-  const reached = [...boxTexts(), ...copied, ...shared.map((s) => s.text ?? "")].join("\n");
-  return ["0905", "1210"]
-    .filter((code) => reached.includes(code))
-    .map((code) => `unsendable unit reached the copy: ${code}`);
+/**
+ * What of an unsendable unit reached the boxes, the clipboard or the share sheet (round 3 t10). An unsendable unit has
+ * no public text, so a leak shows as an extra or empty entry, never as its code: each place must EQUAL the texts of the
+ * units that may go, in order.
+ */
+function unsendableProblems(go: readonly string[] = [T.u1, T.u2]): string[] {
+  const problems: string[] = [];
+  if (JSON.stringify(boxTexts()) !== JSON.stringify(go))
+    problems.push("unsendable unit reached the boxes");
+  if (copied.length > 0 && copied.at(-1) !== copyAllText(greeting(go.length), go))
+    problems.push("unsendable unit reached the clipboard");
+  if (shared.length > 0 && JSON.stringify(shared.map((x) => x.text)) !== JSON.stringify(go))
+    problems.push("unsendable unit reached the share sheet");
+  return problems;
 }
 
 describe("chép", () => {
@@ -251,6 +272,9 @@ describe("không gửi được", () => {
     expect(screen.getByText(COPY_COPY.unitsHeading(2, u))).toBeTruthy();
     expect(boxTexts()).toEqual([T.u1, T.u2]);
     await click(copyAllButton());
+    expect(copied.at(-1), "clipboard is not the two sendable units").toBe(
+      copyAllText(greeting(2), [T.u1, T.u2]),
+    );
     await click(within(card("0703")).getByRole("button", { name: COPY_COPY.share }));
     await click(within(card("1304")).getByRole("button", { name: COPY_COPY.share }));
     expect(shared.map((s) => s.text)).toEqual([T.u1, T.u2]);
@@ -261,8 +285,9 @@ describe("không gửi được", () => {
     render(<Page />);
     tick("0703");
     await open(1);
-    copied.push(`1. ${T.u1}\n\n2. 0905`);
-    expect(unsendableProblems()).toEqual(["unsendable unit reached the copy: 0905"]);
+    // What the real fault gives: the unsendable unit has no public text, so it leaks as an empty numbered entry.
+    copied.push(copyAllText(greeting(1), [T.u1, ""]));
+    expect(unsendableProblems([T.u1])).toEqual(["unsendable unit reached the clipboard"]);
   });
 });
 
@@ -316,6 +341,36 @@ describe("ảnh gửi kèm", () => {
     expect(within(card("1304")).getByText(COPY_COPY.noPhotos)).toBeTruthy();
     expect(within(card("1304")).queryByRole("button", { name: /Tải/ })).toBeNull();
     click.mockRestore();
+  });
+
+  // Round 3 t5 (AC-3): files are named by the unit's place in the send, and the place moves up when a unit above is
+  // taken out with «×». The files loaded at the old place must not leave under the old name.
+  it("a unit that moves up after «×» takes its photos down and shares them under its new place", async () => {
+    fetchSpy.mockImplementation(async (path: string) => {
+      const m = /^\/api\/v1\/listings\/(u\d)\/photos\?for=share$/.exec(path);
+      if (m)
+        return Response.json({
+          photos: [0, 1].map((k) => ({ order: k, href: `/p/${m[1]}-${k}` })),
+        });
+      return new Response(new Blob([path], { type: "image/jpeg" }));
+    });
+    let n = 0;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:x/${++n}` }));
+    device("phone");
+    render(<Page />);
+    tick("0703");
+    tick("1304");
+    await open(2);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await click(screen.getByRole("button", { name: COPY_COPY.removeLabel("0703", u) }));
+    expect(cards().map((c) => c.textContent?.slice(0, 4))).toEqual(["1304"]);
+    await click(within(card("1304")).getByRole("button", { name: COPY_COPY.share }));
+    expect(
+      (shared.at(-1)?.files ?? []).map((f) => f.name),
+      "photo file kept the name of its old place",
+    ).toEqual(["can-1-anh-1.jpg", "can-1-anh-2.jpg"]);
   });
 
   it("photo bytes the server refuses count as not loaded: no broken picture, the text goes alone", async () => {

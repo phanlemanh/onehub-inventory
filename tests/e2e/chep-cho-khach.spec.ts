@@ -134,13 +134,21 @@ export function linkProblems(found: { linkFields: number; createButtons: number 
   return found.linkFields + found.createButtons > 0 ? ["link field still in the panel"] : [];
 }
 
-/** On a phone every «Gửi», «Chép» and «Chép tất cả» fits a finger. */
+/**
+ * On a phone every «Gửi», «Chép» and «Chép tất cả» fits a finger. Round 3 t11: a list that found no button proves
+ * nothing, so every unit box on screen must have given at least one button of its own to measure.
+ */
 export function phoneButtonProblems(
   buttons: readonly { name: string; height: number }[],
+  boxes: number,
 ): string[] {
-  return buttons
-    .filter((b) => b.height < 44)
-    .map((b) => `phone button under 44 px: ${b.name} ${Math.round(b.height)}`);
+  const perUnit = buttons.filter((b) => b.name !== COPY_COPY.copyAll).length;
+  return [
+    ...(perUnit < boxes ? [`phone buttons measured for ${perUnit} of ${boxes} unit boxes`] : []),
+    ...buttons
+      .filter((b) => b.height < 44)
+      .map((b) => `phone button under 44 px: ${b.name} ${Math.round(b.height)}`),
+  ];
 }
 
 /** Long text (a long project name, a long message) wraps inside its box: nothing in the panel scrolls sideways. */
@@ -422,7 +430,13 @@ test.describe("chep-cho-khach · đo máy", () => {
       await page.emulateMedia({ colorScheme });
       await walkStates(page, phone, async (state) => {
         const here = [...linkProblems(await linksIn(page))];
-        if (phone) here.push(...phoneButtonProblems(await phoneButtons(page)));
+        if (phone)
+          here.push(
+            ...phoneButtonProblems(
+              await phoneButtons(page),
+              await page.locator("[data-slot=copy-unit]").filter({ visible: true }).count(),
+            ),
+          );
         here.push(...overflowProblems(await overflowIn(page)));
         await page.mouse.move(0, 0);
         await dungYen(page);
@@ -437,9 +451,11 @@ test.describe("chep-cho-khach · đo máy", () => {
     expect(overflowProblems([{ slot: "copy-unit-text", over: 40 }])).toEqual([
       "text overflows its box: copy-unit-text 40 px",
     ]);
-    expect(phoneButtonProblems([{ name: COPY_COPY.share, height: 32 }])).toEqual([
+    expect(phoneButtonProblems([{ name: COPY_COPY.share, height: 32 }], 1)).toEqual([
       `phone button under 44 px: ${COPY_COPY.share} 32`,
     ]);
+    // A locator that finds nothing is named, not passed.
+    expect(phoneButtonProblems([], 2)).toEqual(["phone buttons measured for 0 of 2 unit boxes"]);
     expect(linkProblems({ linkFields: 0, createButtons: 1 })).toEqual([
       "link field still in the panel",
     ]);

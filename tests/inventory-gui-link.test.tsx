@@ -11,20 +11,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRowPick } from "../src/components/candidate/row-pick";
 import type { Role } from "../src/generated/ontology";
 import { SessionRoles } from "../src/modules/identity/ui";
-import { InventorySend, SEND_COPY, type InventorySendProps } from "../src/modules/sharing/ui";
-import { COPY_COPY } from "../src/modules/sharing/ui/copy-text";
+import { InventorySend, SEND_COPY } from "../src/modules/sharing/ui";
+import { COPY_COPY, copyAllText, defaultCopyMessage } from "../src/modules/sharing/ui/copy-text";
+
+import { pageSend, ruleText, sendListing } from "./support/send-units";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 const u = "căn";
-const UNITS: InventorySendProps["units"] = {
-  a: { id: "a", code: "1101", building: "[Tòa A]", copyText: "Căn hộ · 2 PN · 70 m²" },
-  b: { id: "b", code: "0905", building: "[Tòa A]" },
-  c: { id: "c", code: "1202", building: "[Tòa B]", copyText: "Căn hộ · 3 PN · 98 m²" },
-};
-const NOT_SENDABLE: InventorySendProps["notSendable"] = {
-  b: { why: "not-active", words: "đang giao dịch" },
-};
+// Round 3 t9: the panel gets what the page's door builds from listings, not strings in the panel's shape.
+const LISTINGS = [
+  sendListing("a", "1101", "[Tòa A]", { bedroomsTotal: 2, livingArea: 70 }),
+  sendListing("b", "0905", "[Tòa A]", { standardStatus: "Pending" }),
+  sendListing("c", "1202", "[Tòa B]", { bedroomsTotal: 3, livingArea: 98 }),
+];
+const { units: UNITS, notSendable: NOT_SENDABLE } = pageSend(LISTINGS);
 
 /** What the grid does with the pick: ticks units, shows the strip and, while the address opens it, the panel. */
 function Grid() {
@@ -146,9 +147,15 @@ describe("«Gửi cho khách» on Inventory", () => {
     );
     await press(COPY_COPY.copyAll);
     expect(copied).toHaveLength(1);
-    expect(copied[0]).toContain("1. Căn hộ · 2 PN · 70 m²");
-    expect(copied[0]).toContain("2. Căn hộ · 3 PN · 98 m²");
-    expect(copied[0]).not.toContain("0905");
+    // Round 3 t10: equality, not «does not contain the code» — an unsendable unit has no text and would leak as an
+    // empty entry, never as its code.
+    expect(copied[0]).toBe(
+      copyAllText(
+        (document.getElementById("copy-message") as HTMLTextAreaElement | null)?.value ??
+          defaultCopyMessage(2, u),
+        [ruleText(LISTINGS[0]!), ruleText(LISTINGS[2]!)],
+      ),
+    );
   });
 
   it("reopen starts fresh (Review Focus 4)", async () => {

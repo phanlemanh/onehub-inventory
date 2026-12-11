@@ -127,6 +127,11 @@ export const SHARE_PHOTOS_MAX = 10;
  */
 export type SharedPhoto = { order: number; href: string };
 
+/** The name of photo `index` (1-based) of the unit at `position` (1-based) in a send: named by place. */
+export function photoFileName(position: number, index: number): string {
+  return `can-${position}-anh-${index}.jpg`;
+}
+
 /** The files of the unit at `position` (1-based): in the rule's order (cover first), at most ten, named by place. */
 export function sharePhotoFiles(
   photos: readonly SharedPhoto[],
@@ -135,5 +140,5 @@ export function sharePhotoFiles(
   return [...photos]
     .sort((a, b) => a.order - b.order)
     .slice(0, SHARE_PHOTOS_MAX)
-    .map((p, i) => ({ href: p.href, fileName: `can-${position}-anh-${i + 1}.jpg` }));
+    .map((p, i) => ({ href: p.href, fileName: photoFileName(position, i + 1) }));
 }

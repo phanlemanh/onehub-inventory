@@ -15,11 +15,17 @@ import { SessionRoles } from "../src/modules/identity/ui";
 import { InventorySend, SEND_COPY, type InventorySendProps } from "../src/modules/sharing/ui";
 import { COPY_COPY } from "../src/modules/sharing/ui/copy-text";
 
+import { pageSend, ruleText, sendListing } from "./support/send-units";
+
 const u = "căn";
-const TEXT = "Căn hộ · 2 phòng ngủ · 70 m²\n[Tòa A] · [Dự án]\nTầng trung\nGiá 3,2 tỷ";
-const UNITS: InventorySendProps["units"] = {
-  u1: { id: "u1", code: "0703", building: "[Tòa A]", copyText: TEXT },
-};
+// Round 3 t9: the text is what the page's door builds for the listing, not a string in the panel's shape.
+const LISTING = sendListing("u1", "0703", "[Tòa A]", {
+  bedroomsTotal: 2,
+  livingArea: 70,
+  floor: "12",
+});
+const UNITS: InventorySendProps["units"] = pageSend([LISTING]).units;
+const TEXT = ruleText(LISTING);
 
 function Grid() {
   const pick = useRowPick()!;

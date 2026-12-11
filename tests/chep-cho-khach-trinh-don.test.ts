@@ -2,9 +2,30 @@
 // Shell's real entry list through the permission table's real rule, for each role that used to see it, in the sidebar
 // (rail and second columns) and the phone's bottom bar. The screen keeps its page and its register row. A break case puts
 // the entry back and the measure names it.
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import type { ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+// Round 3 t12: «its address still opens» is measured on the Sent page itself, not on a file existing. No database here:
+// the page reads the sample company, as /sent does off production.
+vi.mock("server-only", () => ({}));
+vi.mock("../src/modules/identity/server", async (orig) => ({
+  ...(await orig<object>()),
+  databaseConfigured: () => false,
+}));
+vi.mock("../src/app/(app)/inventory-source", async (orig) => ({
+  ...(await orig<object>()),
+  inventorySource: async () => ({
+    kind: "ready",
+    data: { current: [], earlier: [], listingUnits: [], units: [], keepers: {} },
+    live: false,
+  }),
+}));
+
+import SentPage from "../src/app/(app)/sent/page";
+import { PageState } from "../src/components/templates/page-state";
+import { SentGrid } from "../src/modules/sharing/ui";
 
 import { NAV, navEntries } from "../src/app/(app)/nav";
 import { bottomBarItems, visibleNav, type NavItem } from "../src/components/templates/nav-items";
@@ -35,8 +56,19 @@ describe("trình đơn không còn «Đã gửi» (E8)", () => {
     },
   );
 
-  it("the Sent screen keeps its page and its register row: its address still opens", () => {
-    expect(existsSync("src/app/(app)/sent/page.tsx")).toBe(true);
+  it("the Sent screen keeps its page and its register row: its address still opens", async () => {
+    const tree = (await SentPage({ searchParams: Promise.resolve({}) })) as ReactElement;
+    const parts = [tree, ...[(tree.props as { children?: unknown }).children].flat()].filter(
+      (x): x is ReactElement => typeof x === "object" && x !== null && "type" in x,
+    );
+    expect(
+      parts.some((x) => x.type === PageState),
+      "/sent answers a page state instead of its screen",
+    ).toBe(false);
+    expect(
+      parts.some((x) => x.type === SentGrid),
+      "/sent does not draw the Sent grid",
+    ).toBe(true);
     expect(readFileSync("design/screens.yaml", "utf8")).toMatch(
       /route: \/sent\n(?:.*\n){3}\s+status: built/,
     );

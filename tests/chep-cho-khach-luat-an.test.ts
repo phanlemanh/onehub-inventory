@@ -7,6 +7,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { GridRow } from "@/components/candidate/data-region";
+import { inventorySendInput } from "@/app/(app)/inventory-send-input";
+import { sampleInventoryData } from "@/app/(app)/inventory-sample-data";
+import { catalogAttributesOf } from "@/app/(app)/inventory-view";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import type { Listing } from "@/generated/ontology";
 import type { CatalogAttributes } from "@/modules/listings";
 import {
@@ -183,6 +188,50 @@ describe("luật ẩn — chữ chép chỉ mang phần công khai (E1)", () => 
       WORDS,
     );
     expect(text).toBe("Toà [Toà A]");
+  });
+
+  // Round 3 t8: the rule alone was measured, not what the page hands the panel. The page's door, inventorySendInput, must
+  // give each unit a copy text EQUAL to the rule's text for the same listing and catalog unit (a relation, not a
+  // «contains»), never one the grid row could have produced; and that text still carries no canary.
+  it("the page's copy text equals the rule's text for each unit, on the canary unit and on the sample company", () => {
+    const { listing, canaries } = canaryListing();
+    const unit = { ...listing, id: "can-canh", standardStatus: "Active" } as Listing;
+    const row = {
+      id: unit.id,
+      "Listing.unitNumber": unit.unitNumber,
+      "Listing.buildingName": unit.buildingName,
+      "Listing.floor": unit.floor,
+      "Listing.listPrice": unit.listPrice,
+    } as unknown as GridRow;
+    const got = inventorySendInput([unit], [row]).units[unit.id]?.copyText;
+    expect(got, "copy text not built by the redaction rule").toBe(
+      publicUnitText(publicUnit(unit), PUBLIC_UNIT_WORDS),
+    );
+    expect(leak(got ?? "", canaries), "internal field reached the page's copy text").toBeNull();
+
+    const data = sampleInventoryData();
+    const catalog = catalogAttributesOf(data);
+    const rows = data.current.map(
+      (l) =>
+        ({
+          id: l.id,
+          "Listing.unitNumber": l.unitNumber,
+          "Listing.buildingName": l.buildingName,
+        }) as unknown as GridRow,
+    );
+    const page = inventorySendInput(data.current, rows, catalog).units;
+    const sendable = data.current.filter((l) => l.standardStatus === "Active");
+    expect(sendable.length).toBeGreaterThan(0);
+    let compared = 0;
+    for (const l of data.current) {
+      const text = page[l.id]?.copyText;
+      if (text === undefined) continue;
+      compared += 1;
+      expect(text, `copy text not built by the redaction rule: ${l.id}`).toBe(
+        publicUnitText(publicUnit(l, catalog[l.id]), PUBLIC_UNIT_WORDS),
+      );
+    }
+    expect(compared, "no unit of the sample company reached the comparison").toBeGreaterThan(0);
   });
 
   it("turns red with the field's name when a builder lets an internal field through", () => {
