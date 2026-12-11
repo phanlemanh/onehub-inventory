@@ -25,12 +25,7 @@ import type { Role } from "../../src/generated/ontology";
 import { sampleCatalog } from "../../src/modules/catalog";
 import type { LearnedItem } from "../../src/modules/imports";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
-import {
-  IMPORT_COPY as C,
-  MAPPING_COPY as M,
-  PROBLEM_WORDS,
-  STEP_WORDS,
-} from "../../src/modules/imports/ui/copy";
+import * as copy from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 
 import { label } from "../../src/modules/company-config";
@@ -39,6 +34,11 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
 import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
+
+// A namespace import, so the NT-B case loads on the code before the row (red before) and fails at the step, not at a
+// name the old copy module lacks.
+const { IMPORT_COPY: C, PROBLEM_WORDS, STEP_WORDS } = copy;
+const M = copy.MAPPING_COPY;
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -838,6 +838,31 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
 // ---- E15 · the inventory's way in, and the imported listings on it (AC-11) -------------------------------------------
 
 /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
+/**
+ * Row NT-B: the company as on its first import — no template, custom field, label or spelling learned by an earlier
+ * case — so a case that meets the yellow row or the folded counts does not depend on the cases run before it.
+ */
+async function firstImport(): Promise<void> {
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    const company = "(select id from companies where name = $1)";
+    for (const table of [
+      "company_import_templates",
+      "company_fields",
+      "company_labels",
+      "company_value_aliases",
+      "company_catalog_aliases",
+    ])
+      await db.query(
+        `update ${table} set retired_at = now() where company_id = ${company} and retired_at is null`,
+        [COMPANY],
+      );
+  } finally {
+    await db.end();
+  }
+}
+
 async function emptyInventory(): Promise<void> {
   const db = new pg.Client({ connectionString: OWNER_URL });
   await db.connect();
@@ -1270,6 +1295,7 @@ test("ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to
     >
   )["dang-that.xlsx"]!;
   await emptyInventory();
+  await firstImport();
   await openScreen(page);
   await choose(page, "ghep-cot/dang-that.xlsx");
   await fileRead(page);
@@ -1353,6 +1379,7 @@ test("ghep cot theo chuan anh: the column step of a real-shaped file, for the ga
     await page.emulateMedia({ colorScheme: "light" });
   };
   await emptyInventory();
+  await firstImport();
   await openScreen(page);
   await choose(page, "ghep-cot/dang-that.xlsx");
   await fileRead(page);

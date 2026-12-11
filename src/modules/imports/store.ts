@@ -574,7 +574,10 @@ async function learnAtEnd(
     learned.aliasIds.push(...more.aliasIds);
     if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
   }
-  // Values of the custom fields created here, written onto this import's listings without a new version.
+  // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
+  // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes
+  // (row NT-B, E7 on the real-shaped file).
+  const cellLayer = await readLayer(run);
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
     const [row, col] = cellKey.split(":").map(Number);
     const t = marked.columns[col!]?.target;
@@ -585,7 +588,7 @@ async function learnAtEnd(
     if (!code) throw new Error("import: custom field refused");
     // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1).
     const m: CellMark = markValue(t as Target, raw, {
-      layer: await readLayer(run),
+      layer: cellLayer,
       today: today(),
       choice: input.choices.values[valueKey(col!, raw)],
     });

@@ -136,11 +136,16 @@ async function apply(e: Env, who: Person, t: Table, choices: Choices, fileName =
       p,
     };
   const { id } = (await open.json()) as { id: string };
+  // The last batch carries every cell of the columns that become new fields, as the screen sends them.
+  const fresh = p.m.columns.filter((c) => c.target && "newField" in c.target).map((c) => c.index);
+  const allNewFieldCells = Object.fromEntries(
+    t.rows.flatMap((r, i) => fresh.map((j) => [`${i}:${j}`, r[j] ?? ""])),
+  );
   const res = await e.h.batch(
     req(
       `${URL_}/${id}/batches`,
       "POST",
-      { ...body, batchNo: 0, rowOffset: 0, last: true },
+      { ...body, batchNo: 0, rowOffset: 0, last: true, allNewFieldCells },
       await e.cookie(who),
     ),
     id,
@@ -258,15 +263,18 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
 
   it("(c) the same file again with two columns renamed and one added: 0 questions on the shared names, a new template kept", async () => {
     const e = await importWorld("mau");
-    const codes = await catalogCodes(e, 8);
+    // Sixteen units: the second file lists eight others, so none of its rows is already listed by the first.
+    const codes = await catalogCodes(e, 16);
     const first: Table = {
       headers: ["Mã căn", "Giá bán", "Diện tích", "Phân khu", "Lời nhắn"],
-      rows: codes.map((c, k) => [c, "4,5 tỷ", String(60 + k), ["PK1", "PK2"][k % 2]!, `nhắn ${k}`]),
+      rows: codes
+        .slice(0, 8)
+        .map((c, k) => [c, "4,5 tỷ", String(60 + k), ["PK1", "PK2"][k % 2]!, `nhắn ${k}`]),
     };
     expect((await apply(e, "LA", first, NO_CHOICES)).status).toBe(200);
     const second: Table = {
       headers: ["Mã căn", "Giá bán", "DT (m2)", "Khu vực", "Lời nhắn", "Hướng"],
-      rows: first.rows.map((r) => [...r, "Đông"]),
+      rows: first.rows.map((r, k) => [codes[8 + k]!, ...r.slice(1), "Đông"]),
     };
     const p = await preview(e, "LA", second, NO_CHOICES);
     expect(p.status).toBe(200);
@@ -325,7 +333,8 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
       ]);
     const e = await importWorld("muon_ten");
     const codes = await catalogCodes(e, 3);
-    const codesRows = codes.map((c, k) => [c, String(60 + k), String(4.2 + k / 10)]);
+    // «4,2 tỷ»: a bare «4,2» is not a price by the product's rule (readPrice), whatever the header says.
+    const codesRows = codes.map((c, k) => [c, String(60 + k), `4,${2 + k} tỷ`]);
     const same = await readTable(
       book([
         ["Mã căn", "Diện tích", "Giá bán"],
@@ -337,6 +346,9 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
     expect(same.headers).toEqual(["Mã căn", "Diện tích", "Giá bán"]);
     const r = await apply(e, "LA", { headers: same.headers, rows: same.rows }, NO_CHOICES);
     expect(r.status).toBe(200);
+    expect(r.p.m.columns[2]!.why, "read by the borrowed name, not guessed from the values").toBe(
+      "header-dictionary",
+    );
     const price = (
       await e.w.db.owner.query<{ list_price: string }>(
         "select list_price from listings where id = $1",
@@ -346,13 +358,13 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
     expect(Number(price)).toBe(4.2e9);
     expect((await fieldsOf(e, e.w.A)).map((f) => f.name)).not.toContain("11.5");
 
-    // Control: the other sheet has another number of columns, so «11.5» stays and becomes a field of that name.
+    // Control: the other sheet has another number of columns, so «11.5» stays and nothing is borrowed.
     const e2 = await importWorld("muon_ten_doi_chung");
     const codes2 = await catalogCodes(e2, 3);
     codesRows.splice(
       0,
       codesRows.length,
-      ...codes2.map((c, k) => [c, String(60 + k), String(4.2 + k / 10)]),
+      ...codes2.map((c, k) => [c, String(60 + k), `4,${2 + k}`]),
     );
     const other = await readTable(
       book([
@@ -363,10 +375,9 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
     );
     if (!other.ok) throw new Error("not read");
     expect(other.headers).toEqual(["Mã căn", "Diện tích", "11.5"]);
-    expect(
-      (await apply(e2, "LA", { headers: other.headers, rows: other.rows }, NO_CHOICES)).status,
-    ).toBe(200);
-    expect((await fieldsOf(e2, e2.w.A)).map((f) => f.name)).toContain("11.5");
+    // Nothing borrowed: the column keeps «11.5» and is decided by its values (matrix case 2), not by a name.
+    const q = await preview(e2, "LA", { headers: other.headers, rows: other.rows }, NO_CHOICES);
+    expect(q.m.columns[2]!.why, "a sheet of another shape lent its name").toBe("value-guess");
   });
 });
 
@@ -374,7 +385,7 @@ describe("san khac khong thay (SP-1)", () => {
   it("company A's new field and template are not seen by company B, whose own import makes its own field", async () => {
     const e = await importWorld("cach_ly");
     await e.w.db.owner.query(
-      "update company_members set roles = '{TeamLead}' where company_id = $1 and user_id = $2",
+      "update company_members set roles = '{TeamLead,ListAgent}' where company_id = $1 and user_id = $2",
       [e.w.B, e.w.id.Y],
     );
     const codes = await catalogCodes(e, 4);
@@ -431,7 +442,16 @@ describe("bo tep thu qua cua (E6)", () => {
                   kind: word.slice(4) as "text",
                   options:
                     word === "new:single_select"
-                      ? [...new Set(t.rows.map((r) => (r[c.index] ?? "").trim()).filter(Boolean))]
+                      ? [
+                          // One option per folded spelling, the first as written: the guesser's rule (guess.ts).
+                          ...new Map(
+                            t.rows
+                              .map((r) => (r[c.index] ?? "").trim())
+                              .filter(Boolean)
+                              .reverse()
+                              .map((v) => [fold(v), v]),
+                          ).values(),
+                        ]
                       : [],
                 },
               },

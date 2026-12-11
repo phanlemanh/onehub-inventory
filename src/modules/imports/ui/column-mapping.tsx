@@ -238,7 +238,10 @@ export function ColumnMapping({
               <span role="cell" className="min-w-0 *:max-w-full">
                 {columnSelect(t, current ?? tie)}
               </span>
-              <span role="cell" className="truncate font-mono text-xs text-muted-foreground">
+              <span
+                role="cell"
+                className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
+              >
                 {at ? examples(at.index) : "—"}
               </span>
               <span
@@ -294,7 +297,10 @@ export function ColumnMapping({
             <span role="cell" className="text-muted-foreground">
               {c.header || `Cột ${c.index + 1}`}
             </span>
-            <span role="cell" className="truncate font-mono text-xs text-muted-foreground">
+            <span
+              role="cell"
+              className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
+            >
               {examples(c.index)}
             </span>
             <span
@@ -344,7 +350,7 @@ export function ColumnMapping({
                     ? M.kinds[kind]
                     : label("CustomField")}
               </span>
-              <span className="truncate font-mono text-xs text-muted-foreground">
+              <span className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word">
                 {examples(c.index)}
               </span>
               <span className="col-span-2 flex flex-wrap items-center gap-2">
