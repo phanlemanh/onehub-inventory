@@ -229,7 +229,7 @@ describe("thanh-ben-khop-so-man", () => {
       "/contacts",
       "/inventory",
       "/nhap-tep",
-      "/sent",
+      // Row 16a (Hỏi-3): «Đã gửi» left the menu; its screen keeps its address and its register row.
       "/settings/admin-log",
       "/settings/appearance",
       "/settings/companies",
