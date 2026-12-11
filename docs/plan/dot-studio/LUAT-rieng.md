@@ -161,3 +161,63 @@ nó đều đi qua module Bảng hàng.
     mini. Giám sát xin (không ra lệnh) phiên ấy lùi khi một lượt chấm hay trọn bộ e2e đang chạy, nhắn «giữ máy» khi tải
     Studio quá 20 hoặc đợt báo ép bộ nhớ, và nhắn «máy rảnh» khi xong.
     - Ca dẫn tới luật: lượt chạy của Design Assembly trùng giờ với trọn bộ e2e của #267.
+
+### Luật dọn máy
+
+Số 41 và 42 là hai luật chỉ có trong bản sống của đợt studio (khe mini tạm; chạy thử eval máy trước lượt chấm), chưa
+vào gói. Luật dưới đây giữ số 43 của bản sống.
+
+43. **Giám sát tự dọn hai máy trong phạm vi hẹp (lời chủ kho gõ tại phiên phân tích mini, 2026-12-11).** Nguyên văn:
+    «Ghi luật 43»; vào gói đợt theo lời «Mở PR đưa luật 43 vào gói đợt».
+    - **Phạm vi.** Máy: Mac Studio và Mac mini của đợt. Ai: phiên giám sát; các dãy vẫn theo luật 6. Thứ được dọn: chỉ
+      thứ do kho `onehub-inventory` sinh ra trên hai máy ấy (worktree và nhánh cục bộ của kho, container và volume
+      `onehub-inventory-db-*`, tệp tạm của làn trong `~/dev/worktrees.noindex`).
+    - **Luật chung.** Giám sát tự dọn khi đủ CẢ ba điều, kiểm bằng máy ngay trước khi làm: (1) thứ ấy thuộc kho này;
+      (2) dựng lại được từ git hoặc từ một lệnh `make`; (3) không ai còn dùng: không phiên, không tiến trình, không kết
+      nối, không hồ sơ đã ký nào gọi tên nó. Thiếu một điều thì hỏi chủ kho, nêu đích danh.
+    - **Tự làm, rồi báo một dòng:**
+      - T-1. Gỡ worktree của PR đã gộp: đỉnh nằm trong `origin/main`, cây sạch, không phiên app nào đứng trong cây,
+        không tiến trình nào chạy trong cây. `git worktree remove`, không `--force`.
+      - T-2. Gỡ worktree của PR đã gộp mà cây bẩn chỉ vì tệp bằng chứng: như T-1, và mọi tệp bẩn nằm dưới
+        `_acceptance/<hồ sơ>/` hoặc `.acceptance-runs/`, bản đã ký của chúng đã ở `main`. `--force` được; dòng báo nêu
+        tên từng tệp mất theo.
+      - T-3. Xoá nhánh cục bộ đã gộp: đỉnh nhánh là tổ tiên của `origin/main`, nhánh không gắn worktree nào. Xoá đúng
+        nhánh ấy theo mã commit đã kiểm.
+      - T-4. Hạ Postgres của một làn (`make db-down DB_LANE=<làn>`) và gỡ container của đợt đã thoát: hàng của dãy ấy đã
+        gộp, hoặc dãy trả lời trên sổ tin là không dùng, hoặc không dãy nào nhận sau một giờ hỏi; không kết nối nào đang
+        mở; không hồ sơ đã ký trên `main` nào gọi tên làn ấy.
+      - T-5. Xoá volume dữ liệu của chính container vừa gỡ ở T-4, theo tên lấy từ container ấy trước khi gỡ.
+      - T-6. `docker volume prune` trên mini, chỉ khi mọi container trên mini là của kho này.
+      - T-7. Xoá `.next`, `test-results`, `playwright-report` trong một worktree của kho khi không tiến trình nào chạy
+        trong cây ấy.
+      - T-8. Xoá tệp tạm của một hàng đã gộp trong `~/dev/worktrees.noindex`: tên tệp mang đúng tên hàng, liệt kê trước
+        khi xoá, xoá theo danh sách tên.
+      - T-9. Dừng tiến trình do chính giám sát khởi, bằng `kill <PID>` với PID đã ghi lúc khởi.
+      - T-10. Soát máy chỉ đọc và viết danh sách dọn.
+      - Dòng báo vào nhật ký của giám sát: mã việc, tên thứ đã dọn, dung lượng thu hồi, phép kiểm đã qua. Chủ kho không
+        phải trả lời dòng này.
+    - **Hỏi chủ kho trước, mỗi lần, nêu đích danh:**
+      - thứ của dự án khác hoặc không rõ của ai: container, volume, image của dự án khác; volume có tên; volume vô danh
+        trên Studio; scratchpad của phiên khác;
+      - worktree hay nhánh còn commit chưa vào `main`; cây có tệp chưa commit ngoài tệp bằng chứng;
+      - container mà một hồ sơ đã ký còn gọi tên: giữ tới khi đóng đợt;
+      - cài, nâng hay gỡ phần mềm trên máy; đổi cấu hình máy hay Docker; dừng container của dự án khác;
+      - khởi động lại máy, Docker hay app;
+      - lưu trữ phiên (đoạn uỷ quyền của luật đợt xếp quyền `session` vào nhóm vẫn hỏi; luật này không đổi điều đó);
+      - xoá bộ đệm dùng chung: `~/.npm`, bộ đệm Playwright, bộ đệm Homebrew, `~/.claude/projects`;
+      - mọi việc T-1 tới T-9 mà phép kiểm không qua.
+    - **Không bao giờ:**
+      - `pkill -f`, `pkill -P`, `killall`; dừng tiến trình không phải của mình (luật 6);
+      - `docker system prune`; `docker volume prune` trên Studio; lệnh xoá theo mẫu rộng thay cho danh sách tên đã kiểm;
+      - xoá nhánh trên GitHub; xoá nhánh còn commit chưa gộp; `reset`, `stash` hay `checkout` lên cây của phiên khác;
+      - đụng tệp `.env*`, khoá bí mật, chuỗi khoá, tệp quyền của Claude; đăng nhập dịch vụ;
+      - dọn trên một máy khi lượt chấm, làn ghim lại hay trọn bộ e2e đang chạy trên máy ấy (soát chỉ đọc thì được);
+      - tự nới luật này.
+    - **Ngưỡng đang đếm.** Dây ngắt: một lần dọn theo luật này làm đỏ một lượt, hoặc xoá thứ có người còn cần, thì luật
+      dừng ngay; giám sát báo chủ kho và mọi việc dọn về lại lối hỏi từng lần. Thước: số câu hỏi chủ kho về các việc
+      T-1 tới T-9; hai ngày 10–11/12 là 3 câu, sau luật này phải là 0.
+    - Luật 6 giữ nguyên cho các dãy. Luật này chỉ thêm quyền cho giám sát, trong đúng phạm vi ở trên.
+    - Ca dẫn tới luật: hai ngày 10–11/12 giám sát hỏi chủ kho năm lần về dọn máy; mọi mục «dọn ngay được» của hai danh
+      sách dọn trong sổ đợt đều được duyệt đúng như đề nghị.
+    - T-7 chưa có ca nào trong hai danh sách dọn; phiên phân tích thêm vì một làn ghim lại đỏ do `.next` cũ. Chủ kho bỏ
+      được.
