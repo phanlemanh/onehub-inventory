@@ -1,6 +1,6 @@
 "use client";
 // Row 14 (hom-nay), AC-3 – AC-6, AC-9: the panel «Kết quả cuộc gọi», opened from Today and from the record's foot. Four
-// choices by mouse or by H G B K; Esc closes without a write; «Không nghe máy» writes nothing; every write is the one
+// choices by mouse or by H G B K; Esc closes without a write; «no answer» writes nothing; every write is the one
 // change of call-rules.ts through the listing save door (PATCH /api/v1/listings/{id}). A save that does not go through
 // keeps the choice and what was typed, and says why. On a phone the panel is the kit's bottom sheet, from 768 a side sheet.
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";

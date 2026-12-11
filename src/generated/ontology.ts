@@ -488,6 +488,27 @@ export interface Member {
   invitedAt?: string;
 }
 
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
+
+/** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
+export interface OwnerCall {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or the owner did not answer. */
+  outcome: OwnerCallOutcome;
+  /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
+  note?: string;
+  /** id of Member */
+  callerUserId: string;
+  /** The roles the person held in the company when the call was saved; a later role change leaves it. */
+  callerRoles: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  calledAt: string;
+}
+
 /** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
 export interface OwnerPhoneReveal {
   id: string;
@@ -2186,6 +2207,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
+  OwnerCall: ["note"],
   ShareLink: ["recipientName"],
 };
 

@@ -218,3 +218,11 @@ relations:
       A listing's history: what people did on it, in order (row 3c). An event belongs to its listing from the moment it
       is written and leaves only with it.
     lifecycle: { via: ListingEvent }
+  - from: Listing
+    name: has_owner_calls
+    to: OwnerCall
+    cardinality: one-to-many
+    description: >-
+      The calls the list agent made to the listing's owner (row 14a). A call belongs to its listing from the moment it
+      is saved and leaves only with it.
+    lifecycle: { via: OwnerCall }
