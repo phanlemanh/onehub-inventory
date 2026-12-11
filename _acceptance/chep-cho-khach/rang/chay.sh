@@ -28,6 +28,6 @@ case "${1:-}" in
     if grep -q "row 18" ontology/entities/ShareLink.yaml; then echo "ShareLink.yaml still names row 18"; exit 1; fi ;;
   E8) unit tests/chep-cho-khach-trinh-don.test.ts ;;
   E9) e2e "trạng thái" ;;
-  E10) unit tests/chep-cho-khach-ngan.test.tsx -t "không gửi được" ;;
+  E10) unit tests/chep-cho-khach-cua-chep.test.ts && unit tests/chep-cho-khach-ngan.test.tsx -t "không gửi được" ;;
   *) echo "usage: chay.sh E1..E10" >&2; exit 2 ;;
 esac

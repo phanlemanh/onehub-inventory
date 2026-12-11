@@ -34,4 +34,6 @@ engine: xanh
 
 - 2026-12-11 08:5x · kiểm kiểu (`make typecheck`) sau khi chuyển bộ đệm `.next/dev/types` cũ ra ngoài: **xanh** (mã 0), trên
   main 534f1874 cộng phần của hàng. Dòng «DO SAN executors.script.check ma 2» ở trên là đỏ môi trường, không phải đỏ của main.
-- Dựng (`npm run build`) và hai ca e2e hiệu chuẩn 1440: đo lại ở bước kế (dựng không trình duyệt; hai ca e2e trong lượt s4).
+- Dựng (`npm run build`) trên commit b759dc9f: **xanh** (mã 0). Dòng «DO SAN executors.script.build ma 1» ở trên cũng là đỏ
+  môi trường của cùng bộ đệm.
+- Hai ca e2e hiệu chuẩn 1440: đo lại riêng trong lượt s4.

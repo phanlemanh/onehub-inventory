@@ -59,7 +59,8 @@ Source input: hàng 16a của `docs/plan/lo-trinh.json`, ô cơ hội `opportuni
   nút cao ≥ 44 px ở điện thoại, axe 0 vi phạm ở sáng và tối.
 - AC-10: Given Đầu khách tích hai căn gửi được và một căn đang giao dịch (hoặc chưa Sẵn sàng bán), When mở ngăn, chép tất
   cả hay gửi, Then căn không gửi được chỉ hiện ở câu «… không gửi được vì …» và vắng khỏi xem trước, bộ nhớ tạm và gói
-  chia sẻ; luật «gửi được» là luật sẵn có của mô-đun gửi khách, áp ở máy chủ khi dựng danh sách căn của ngăn.
+  chia sẻ; một cửa duy nhất của mô-đun gửi khách nhận các căn đã tích, tự bỏ căn không gửi được bằng luật sẵn có (luật
+  của cửa ghi) rồi mới qua luật ẩn; màn chỉ gọi cửa ấy.
 
 ## Coverage
 

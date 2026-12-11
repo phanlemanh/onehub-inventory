@@ -31,3 +31,4 @@ export {
   type PublicWords,
   type SharedPhoto,
 } from "./public-unit";
+export { customerCopies, type CustomerCopy } from "./customer-copy";
