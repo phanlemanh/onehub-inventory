@@ -1,5 +1,5 @@
 # Chỗ chuyển sang hàng quet-lai-lop-bai-do-tren-main (lối 1 sau lượt 3). Máy sinh, không sửa tay: rang/chuyen.mjs --write.
-# Lệnh quét trên cây của nhánh, gốc 24c3d89d7d214a06fcc1d1e233f683f66f5755d2 (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
+# Lệnh quét trên cây của nhánh, gốc e2012e7ef8714f61e9988faed1259742ea65c95f (rang/khoang.txt), trừ mọi chỗ bang-lop.tsv đã có
 # (mỗi lớp theo hồ sơ, phép, tệp và chữ của dòng, đếm từng bản). Mỗi dòng một chỗ quét thấy; mọi dòng có cả trên main ở gốc ấy (E3).
 lop	ho_so	phep	tep	dong
 C1	autonomy-change-skill	E2	_acceptance/autonomy-change-skill/rang/matrix.mjs	52
@@ -502,6 +502,24 @@ C2	nang-kit-3-7-0	E13	_acceptance/nang-kit-3-7-0/rang/key-reads.mjs	51
 C1	nang-kit-3-7-0	E13	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
 C1	nang-kit-3-7-0	E14	_acceptance/nang-kit-3-7-0/rang/dot-and-scope.mjs	111
 C1	nang-kit-3-7-0	E14	_acceptance/nang-kit-3-7-0/rang/kit.mjs	106
+C1	nap-tep-khai-niem-moi	E1	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E1	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E2	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E2	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E3	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E3	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E4	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E4	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E5	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E5	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E7	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E7	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E8	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E8	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E9	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E9	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
+C1	nap-tep-khai-niem-moi	E11	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	30
+C2	nap-tep-khai-niem-moi	E11	_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs	182
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	23
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	27
 C1	pin-reui-source	E2	_acceptance/pin-reui-source/rang/gate-line.mjs	32
@@ -980,6 +998,7 @@ C5	may-giu-nut		_acceptance/may-giu-nut/rang/chay.sh	28
 C5	migrate-doc-so-duoi-tai		_acceptance/migrate-doc-so-duoi-tai/rang/chay.sh	10
 C5	mot-cho-cai-dat		_acceptance/mot-cho-cai-dat/rang/chay.sh	7
 C5	nap-tep-doc-dung-hinh-dang		_acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh	9
+C5	nap-tep-khai-niem-moi		_acceptance/nap-tep-khai-niem-moi/rang/cot-danh-muc.sh	16
 C5	nhap-tep-khi-may-chu-loi		_acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh	10
 C5	nhap-tep-qua-nhieu-dong		_acceptance/nhap-tep-qua-nhieu-dong/rang/chay.sh	10
 C5	so-chu-nha		_acceptance/so-chu-nha/rang/chay.sh	9
