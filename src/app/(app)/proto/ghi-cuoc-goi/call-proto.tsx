@@ -36,17 +36,23 @@ import { COMPLETENESS_PARTS, priceAsksAgain, readPrice } from "@/modules/listing
 
 import {
   CALL_TWO_COLUMNS_FROM,
+  COMPARABLES,
+  LAST_CALL,
   NOTE_LIMIT,
   SAMPLE_CALL,
   SAMPLE_CALL_COMPLETE,
   SUGGESTIONS,
+  bandPerM2,
   callWidth,
   feeLines,
   netOf,
   priceForNet,
+  type CallLayout,
   type CallState,
   type Inclusion,
 } from "./call-proto-data";
+import { CompareBlock } from "./compare-proto";
+import { CallBody, LAYOUT_NAMES } from "./layouts-proto";
 
 const w = (code: ConceptCode) => label(code);
 const FEE_CONCEPT: Record<string, ConceptCode> = {
@@ -144,7 +150,7 @@ function Key({ children }: { children: ReactNode }) {
   return <kbd className="rounded border px-1 text-xs text-muted-foreground">{children}</kbd>;
 }
 
-export function CallModeProto({ state }: { state: CallState }) {
+export function CallModeProto({ state, layout }: { state: CallState; layout: CallLayout }) {
   const unit = state === "du" ? SAMPLE_CALL_COMPLETE : SAMPLE_CALL;
   const area = useWorkArea();
   const width = callWidth(area.width);
@@ -156,7 +162,9 @@ export function CallModeProto({ state }: { state: CallState }) {
     const bp = parseRatePercent(brokerageText);
     return bp !== null && bp >= 0 && bp <= OWN_RATE_MAX && bp % OWN_RATE_STEP === 0 ? bp : null;
   })();
-  const [grossText, setGrossText] = useState(formatMoneyPrecise(unit.listPrice));
+  const [grossText, setGrossText] = useState(
+    state === "hoi-lai" ? "3,5 tỷ" : formatMoneyPrecise(unit.listPrice),
+  );
   const [netText, setNetText] = useState("");
   const [from, setFrom] = useState<"gross" | "net">("gross");
 
@@ -164,7 +172,7 @@ export function CallModeProto({ state }: { state: CallState }) {
     state === "hoi-lai" ? "lower" : state === "loi" ? "keep" : null,
   );
   const [deal, setDeal] = useState<Deal | null>(null);
-  const [priceText, setPriceText] = useState(state === "hoi-lai" ? "3,5 tỷ" : "");
+  const [noteOpen, setNoteOpen] = useState(false);
   const [parts, setParts] = useState<Partial<Record<Part, string>>>({});
   const [note, setNote] = useState(
     state === "loi" || state === "bo"
@@ -204,6 +212,9 @@ export function CallModeProto({ state }: { state: CallState }) {
 
   const missing = COMPLETENESS_PARTS.filter((p) => p !== "listPrice" && !unit[p]) as Part[];
   const dirty = choice !== null || note.trim() !== "" || Object.keys(parts).length > 0;
+  // One source for the new price (proposal 2 of the layout review): «Giá mới» is the asking price of «Tính giá».
+  const priceText =
+    from === "gross" ? grossText : sumPrice === null ? "" : formatMoneyPrecise(sumPrice);
   const lowerRead = readPrice(priceText);
 
   const pickChoice = (next: Choice) => {
@@ -268,15 +279,21 @@ export function CallModeProto({ state }: { state: CallState }) {
     }
   };
 
-  const facts = [
-    `${formatMoney(unit.listPrice)} · ${w(unit.inclusion === "Included" ? "FeeIncluded" : "FeeExcluded")}`,
-    `lên bảng ${unit.daysOnBoard} ngày`,
-    `đổi giá ${unit.priceSetDaysAgo} ngày trước`,
-    unit.confirmedDaysAgo === null
-      ? "chưa xác nhận"
-      : `xác nhận ${unit.confirmedDaysAgo} ngày trước`,
-    `${w("Completeness")} ${5 - missing.length}/5${missing.length ? ` · thiếu ${missing.map((p) => w(PART_CONCEPT[p]).toLocaleLowerCase("vi")).join(", ")}` : ""}`,
+  // The head facts, each a label over its value, read at a glance before the call (layout review: split the dotted line).
+  const facts: readonly { name: string; value: string }[] = [
+    {
+      name: w("ListPrice"),
+      value: `${formatMoney(unit.listPrice)} · ${w(unit.inclusion === "Included" ? "FeeIncluded" : "FeeExcluded")}`,
+    },
+    { name: "Lên bảng", value: `${unit.daysOnBoard} ngày` },
+    { name: "Đổi giá", value: `${unit.priceSetDaysAgo} ngày trước` },
+    {
+      name: "Xác nhận",
+      value: unit.confirmedDaysAgo === null ? "chưa" : `${unit.confirmedDaysAgo} ngày trước`,
+    },
+    { name: w("Completeness"), value: `${5 - missing.length}/5` },
   ];
+  const lastCallText = CHOICES.find((c) => c.id === LAST_CALL.result)!.text;
 
   const priceBlock = (
     <Group slot="call-price" title="Tính giá" hint="để nói với chủ · không lưu">
@@ -286,7 +303,7 @@ export function CallModeProto({ state }: { state: CallState }) {
             key={v}
             type="button"
             size="sm"
-            variant={inclusion === v ? "default" : "outline"}
+            variant={inclusion === v ? "secondary" : "outline"}
             aria-pressed={inclusion === v}
             aria-keyshortcuts={`Alt+${i + 1}`}
             onClick={() => setInclusion(v)}
@@ -309,6 +326,7 @@ export function CallModeProto({ state }: { state: CallState }) {
           onChange={(e) => {
             setFrom("gross");
             setGrossText(e.target.value);
+            setProblem(null);
           }}
         />
       </label>
@@ -371,7 +389,11 @@ export function CallModeProto({ state }: { state: CallState }) {
       className="flex flex-col gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <h3 className="text-sm font-semibold">Kết quả cuộc gọi</h3>
-      <div className="grid grid-cols-2 gap-2">
+      <div
+        className={
+          layout === "b" && twoColumns ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"
+        }
+      >
         {CHOICES.map((c) => (
           <Button
             key={c.id}
@@ -390,14 +412,18 @@ export function CallModeProto({ state }: { state: CallState }) {
       </div>
       {choice === "lower" ? (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Giá mới</span>
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="text-muted-foreground">Giá mới</span>
+            <span className="text-xs text-muted-foreground">cùng số với Giá chủ báo</span>
+          </span>
           <Input
             inputMode="decimal"
             autoComplete="off"
             placeholder="Gõ như 4,65 tỷ hoặc 950 triệu"
             value={priceText}
             onChange={(e) => {
-              setPriceText(e.target.value);
+              setFrom("gross");
+              setGrossText(e.target.value);
               setProblem(null);
             }}
           />
@@ -487,18 +513,107 @@ export function CallModeProto({ state }: { state: CallState }) {
     </Group>
   );
 
+  // Pinned above the action bar (proposal 3 of the layout review): two lines, four while the cursor is in it.
   const noteBlock = (
-    <Group slot="call-note" title="Ghi chú cuộc gọi" hint={`${note.length}/${NOTE_LIMIT}`}>
+    <Group
+      slot="call-note"
+      title="Ghi chú cuộc gọi"
+      hint={`${note.length}/${NOTE_LIMIT} · chỉ người xem được số chủ nhà đọc`}
+    >
       <Textarea
-        rows={3}
+        rows={noteOpen || note.length > 80 ? 4 : 2}
         maxLength={NOTE_LIMIT}
         value={note}
+        onFocus={() => setNoteOpen(true)}
+        onBlur={() => setNoteOpen(false)}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Chủ nói gì cần nhớ cho lần gọi sau"
       />
-      <p className="text-xs text-muted-foreground">
-        Chỉ người xem được số chủ nhà đọc được ghi chú (Hỏi-3).
-      </p>
+    </Group>
+  );
+
+  // Row 14b preview: units of the same building and bedroom count on the company's own board, plus the market line
+  // OneHub Invest would bring once decision 0065 allows it. Mock data, shown only in state «so-gia».
+  const band = bandPerM2(COMPARABLES);
+  const compareProps = band
+    ? {
+        band,
+        livingArea: unit.livingArea,
+        listPrice: unit.listPrice,
+        netOfPrice: (p: number) => (brokerage === null ? null : netOf(p, inclusion, brokerage)),
+        onUse: (p: number) => {
+          setFrom("gross");
+          setGrossText(formatMoneyPrecise(p));
+        },
+      }
+    : null;
+  const compareBlock = compareProps ? <CompareBlock {...compareProps} /> : null;
+  const compareCompact = compareProps ? <CompareBlock {...compareProps} compact /> : null;
+
+  // The missing parts as one row each, label beside its choices (layouts A, B and C: shorter than the stacked groups).
+  const missingRows = (
+    <Group
+      slot="call-missing"
+      title="Còn thiếu"
+      hint={missing.length ? "Tab giữa dòng · số để chọn" : undefined}
+    >
+      {missing.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Đã đủ năm mục.</p>
+      ) : (
+        <div className="flex flex-col">
+          {missing.map((part) => (
+            <div
+              key={part}
+              data-part={part}
+              tabIndex={0}
+              role="group"
+              aria-label={w(PART_CONCEPT[part])}
+              className="flex items-start gap-3 rounded-md border-t py-2 outline-none first:border-t-0 focus-within:ring-2 focus-within:ring-ring"
+            >
+              <span className="w-20 shrink-0 pt-1 text-xs text-muted-foreground">
+                {w(PART_CONCEPT[part])}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                {PART_OPTIONS[part].map((o, i) => (
+                  <Button
+                    key={o.value}
+                    type="button"
+                    size="xs"
+                    tabIndex={-1}
+                    variant={parts[part] === o.value ? "default" : "outline"}
+                    aria-pressed={parts[part] === o.value}
+                    onClick={() => setParts((p) => ({ ...p, [part]: o.value }))}
+                  >
+                    {i + 1}. {o.text()}
+                  </Button>
+                ))}
+                {FREE_TEXT.includes(part) ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    tabIndex={-1}
+                    onClick={() => setParts((p) => ({ ...p, [part]: "" }))}
+                  >
+                    Gõ khác…
+                  </Button>
+                ) : null}
+                {FREE_TEXT.includes(part) &&
+                parts[part] !== undefined &&
+                !PART_OPTIONS[part].some((o) => o.value === parts[part]) ? (
+                  <Input
+                    autoFocus
+                    maxLength={200}
+                    placeholder="Gõ như chủ nói"
+                    value={parts[part] ?? ""}
+                    onChange={(e) => setParts((p) => ({ ...p, [part]: e.target.value }))}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </Group>
   );
 
@@ -521,47 +636,59 @@ export function CallModeProto({ state }: { state: CallState }) {
       className="fixed top-(--call-top) right-(--call-right) bottom-0 z-50 flex w-(--call-w) flex-col border-l bg-popover text-sm text-popover-foreground shadow-record-float"
       onKeyDown={onKeyDown}
     >
-      <header className="flex flex-col gap-1 border-b px-4 py-3">
+      <header className="flex flex-col gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold">{unit.unitName}</h2>
           <Badge variant="primary-light">Ghi cuộc gọi</Badge>
-          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-            Bản mẫu · {width}px · {twoColumns ? "hai cột" : "một cột"}
-          </span>
+          <Badge variant="warning-light" size="sm">
+            Bản mẫu · {LAYOUT_NAMES[layout]}
+          </Badge>
         </div>
-        <p data-slot="call-facts" className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-          {facts.map((f, i) => (
-            <span key={f}>
-              {i ? "· " : ""}
-              {i === 0 ? <span className="font-medium text-foreground">{f}</span> : f}
-            </span>
+        <dl data-slot="call-facts" className="flex flex-wrap gap-x-5 gap-y-1">
+          {facts.map((f) => (
+            <div key={f.name} className="flex flex-col">
+              <dt className="text-xs text-muted-foreground">{f.name}</dt>
+              <dd className="text-sm font-medium tabular-nums">{f.value}</dd>
+            </div>
           ))}
+        </dl>
+        <p
+          data-slot="call-last"
+          className="flex min-w-0 items-baseline gap-2 rounded-md bg-muted px-2.5 py-1.5 text-xs"
+        >
+          <span className="shrink-0 font-medium">Gọi lần trước</span>
+          <span className="shrink-0 text-muted-foreground">
+            {LAST_CALL.daysAgo} ngày trước · {lastCallText}
+          </span>
+          <span className="truncate">«{LAST_CALL.note}»</span>
         </p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {twoColumns ? (
-          <div className="grid grid-cols-2 gap-8">
-            <div data-slot="call-column-talk" className="flex flex-col gap-4">
-              {priceBlock}
-            </div>
-            <div data-slot="call-column-write" className="flex flex-col gap-5">
-              {resultBlock}
-              {missingBlock}
-              {noteBlock}
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-5">
-            {priceBlock}
-            {resultBlock}
-            {missingBlock}
-            {noteBlock}
-          </div>
-        )}
+        <CallBody
+          layout={layout}
+          price={priceBlock}
+          compare={compareBlock}
+          compareCompact={compareCompact}
+          result={resultBlock}
+          missing={missingBlock}
+          missingRows={missingRows}
+          missingCount={missing.length}
+          twoColumns={twoColumns}
+          showCompareNow={state === "so-gia"}
+        />
       </div>
-      <footer className="flex flex-col gap-2 border-t p-4">
+      <footer className="flex flex-col gap-3 border-t p-4">
+        {noteBlock}
         {problem ? (
-          <p role="status" data-slot="call-problem" className="text-sm text-destructive">
+          <p
+            role="status"
+            data-slot="call-problem"
+            className={
+              problem.includes("Đúng giá này")
+                ? "rounded-md border border-warning/15 bg-warning/10 px-2.5 py-1.5 text-sm text-warning-foreground dark:border-warning/25 dark:bg-warning/15 dark:text-warning"
+                : "text-sm text-destructive"
+            }
+          >
             {problem}
           </p>
         ) : null}
