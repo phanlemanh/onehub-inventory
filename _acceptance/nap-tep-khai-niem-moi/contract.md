@@ -5,7 +5,7 @@ slug: nap-tep-khai-niem-moi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-khai-niem-moi/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-11
@@ -116,14 +116,29 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   ngưỡng của `opportunity.md` viết theo khuyến nghị; câu trả lời khác thì sửa đúng tiêu chí ấy, dòng ngưỡng ấy và ma trận
   của `rang/ma-tran.mjs` trước khi ký.
 - Hỏi-2 không đổi tệp nào của hàng này: câu trả lời đi vào hợp đồng của NT-G.
-- Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
-  - Ngoài-1: Bốn trường nguồn mới chưa đi kèm thuộc tính của nó trong lịch sử đổi thông tin; NT-D thêm chúng khi bắt đầu ghi.
-  - Ngoài-2: Mô hình đã có nguồn «Máy bổ sung» nhưng mã và bảng hiện chỉ nhận gõ tay hoặc từ tệp; hàng ghi giá trị ấy nới cả hai.
-  - Ngoài-4: Luật ghép loại hình thấp tầng với loại nhà mới là dữ liệu mô tả, chưa công cụ nào đọc; NT-G dùng nó từ một chỗ.
-  - Ngoài-5: Phép đo «dãy» chỉ tìm chữ trong cả dòng từ điển của «toà», không riêng ô định nghĩa.
-  - Ngoài-6: Phép đo mười dòng xếp loại đếm số dòng thêm nhưng không đòi đủ mười.
-  - Ngoài-7: Phép đo giữ nhãn cũ chỉ so năm thông tin đã nêu trong hợp đồng.
-  - Ngoài-8: Phép đo «không có thực thể dãy riêng» chỉ tìm một tên tệp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-11 (thay khối của chữ ký 2026-12-10; số mục theo thẻ vòng 3):
+  - Ngoài-1: Phép kiểm tên RESO chỉ chặn năm tên đã biết, nên một tên RESO hợp lệ gán sai nghĩa về sau vẫn qua.
+  - Ngoài-2: Phép kiểm cột danh mục có thể báo đạt khi không đọc được tập giá trị mong đợi.
+  - Ngoài-3: Bốn trường nguồn mới chưa đi kèm thuộc tính của nó trong lịch sử đổi thông tin; NT-D thêm khi bắt đầu ghi.
+  - Ngoài-4: Phép kiểm cột danh mục không đòi đủ ba tập giá trị đã được so.
+  - Ngoài-5: Phép kiểm «không chạm» in số dòng thêm nhưng không đòi đủ mười và đủ bốn.
+  - Ngoài-6: Phép kiểm «không có thực thể dãy riêng» chỉ tìm một tên đoán trước.
+  - Ngoài-7: Mô hình đã có nguồn «Máy bổ sung» nhưng mã hiện chỉ nhận gõ tay hoặc từ tệp; hàng ghi giá trị ấy nới ra.
+  - Ngoài-8: Luật ghép loại hình thấp tầng với loại nhà mới là dữ liệu mô tả, chưa công cụ nào đọc; NT-G dùng nó từ một chỗ.
+  - Ngoài-9: Giá gốc hợp đồng bằng 0 được nhận thay vì bị từ chối; người dùng sửa lại được.
+  - Ngoài-10: Dòng tóm tắt các trường RESO của tin chưa có hai trường mới (số tầng, ngày nhận hàng).
+  - Ngoài-11: Phép kiểm «không bắt buộc» chỉ soi mười trong mười bốn thuộc tính mới.
+  - Ngoài-12: Phép kiểm tên RESO chưa soi các trường nguồn mới và «Vùng làm việc».
+  - Ngoài-13: Phép kiểm «không có thực thể dãy riêng» chỉ tìm một tên tệp.
+  - Ngoài-14: Phép kiểm «lần nhập chưa có bối cảnh» chưa có ca thử phá.
+  - Ngoài-15: Lịch sử đổi thông tin có thể hiện hai dòng cho một lần đổi khi bốn trường nguồn mới bắt đầu được ghi.
+  - Ngoài-16: Ghi nguồn «Máy bổ sung» trước khi mã nới ra sẽ bị từ chối, không mất dữ liệu.
+  - Ngoài-17: Mô hình mô tả một số thuộc tính thấp tầng của tin mà bảng chưa có cột; các hàng sau thêm.
+  - Ngoài-18: Luật ghép loại hình thấp tầng chưa có máy nào kiểm.
+  - Ngoài-19: Phép kiểm «dãy» tìm chữ trong cả dòng từ điển của «toà», không riêng ô định nghĩa.
+  - Ngoài-20: Phép kiểm mười dòng xếp loại đếm số dòng thêm nhưng không đòi đủ mười.
+  - Ngoài-21: Phép kiểm giữ nhãn cũ chỉ so năm thông tin đã nêu trong hợp đồng.
+  - Ngoài-22: Phép kiểm «không có thực thể dãy riêng» chỉ tìm một tên tệp «dãy».
 - Vùng tệp cần mở thêm (hỏi giám sát trước S3, yêu cầu A-23 và một yêu cầu bổ sung): `ontology/glossary.md`,
   `src/generated/**` (`ontology.ts`, `display.ts`, `labels.ts`), `architecture/modules.yaml`, `wiki/log/*.md`,
   `src/modules/listings/events.ts`.

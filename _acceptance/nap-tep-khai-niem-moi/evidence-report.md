@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-khai-niem-moi
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: b4083d4dac208215a315adf0952ed97100d1fe2c
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-11
 ---
 
 # Evidence Report: nap-tep-khai-niem-moi
@@ -146,7 +146,7 @@ Vòng 3. Mọi eval máy đạt (E1-E7, E9, E11 chạy lại; E8, E12 mang từ 
     - Quyết định của chủ hàng hoặc người duyệt (ghi trong design.md hoặc contract.md) rằng khái niệm «Dãy» được tính là đã có dòng trong glossary.md khi chỉ có dòng `Building` (dòng 25) mang nghĩa dãy. Nếu quyết định này có, mục (a) cho «Dãy» được chấp nhận và phán quyết chuyển PASS.
     - Hoặc dòng `Building` ở ontology/glossary/Building.md (nguồn của dòng 25 trong ontology/glossary.md) được viết lại thành đúng một câu tiếng Việt có nghĩa «toà, và dãy ở thấp tầng». Nếu có, mục (a) cho «Dãy» đạt.
     - Nếu người duyệt coi `StructureType` là bắt buộc phải có trong cột «Not to be confused with» của `LowRiseType`, thì cần dòng `LowRiseType` trong ontology/glossary/LowRiseType.md nêu thêm `StructureType`. Khi đó mục (c) cho khái niệm này mới đạt trọn.
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-11 — Đạt
 
 ### Lệnh suite (hồi quy)
 
