@@ -77,6 +77,8 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
+  /** The version a save is checked against (row 14, «Ghi cuộc gọi»); internal screens only, never the customer page. */
+  version?: number | undefined;
 }
 
 /** What the record reads of one grid row: the unit from the shared catalog and its listings, newest first. */

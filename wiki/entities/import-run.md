@@ -6,6 +6,7 @@ links:
     ontology/entities/ImportRun.yaml,
     ontology/entities/ImportTemplate.yaml,
     ontology/entities/PendingUnit.yaml,
+    ontology/entities/CompanyWorkArea.yaml,
   ]
 sources:
   [
@@ -55,6 +56,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
 - Không AI.
+- Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
+  tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
+  của nó ở NT-D (migration 034), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
 
 ## Where in the code
 

@@ -63,6 +63,16 @@ export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   directionFacesSource: "value",
   propertySubType: "value",
   propertySubTypeSource: "value",
+  stories: "value",
+  storiesSource: "value",
+  finishLevel: "value",
+  finishLevelSource: "value",
+  lotPosition: "value",
+  lotPositionSource: "value",
+  lowRiseType: "value",
+  lowRiseTypeSource: "value",
+  listingContractDate: "value",
+  purchaseContractPrice: "value",
   // Per field, by the kind of the company's field (see CUSTOM_VALUE_KINDS).
   customFields: "value",
 };

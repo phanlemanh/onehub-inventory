@@ -1,9 +1,9 @@
 # Components
 
-Written from the design ledgers at 70342ab7253c. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at bf1111dde356. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
-- **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
+- **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
@@ -15,7 +15,7 @@ Written from the design ledgers at 70342ab7253c. Do not change it here: change a
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
 - **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, askBeforeDiscard
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
-- **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth
+- **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose

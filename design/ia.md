@@ -17,7 +17,7 @@ của mẫu Verve CRM.
 | C-4 | Mỗi mục hiện theo quyền của chính nó. Nhóm không còn mục nào thì không vẽ.                                                                                                        | Hàng IA-1                                                 |
 | C-5 | Mỗi chỗ một địa chỉ dưới gốc của mục dải. Địa chỉ cũ chuyển tiếp vĩnh viễn ngay ở phản hồi đầu của máy chủ.                                                                       | Hàng IA-1 (Hỏi-3)                                         |
 | C-6 | Màn rộng: dải và cột thứ hai. Điện thoại: thanh đáy và ngăn ☰ ở thanh trên; ngăn hiện cả các nhóm của cột thứ hai.                                                               | `navigation-in-frame` (2026-12-03)                        |
-| C-7 | Năm họ trang: Lưới, Danh sách trong khung, Luồng nhiều bước, Đăng nhập, Hồ sơ.                                                                                                    | Bảng quyết định bằng hình 2026-12-03, câu 20a–20f         |
+| C-7 | Sáu họ trang: Lưới, Danh sách trong khung, Luồng nhiều bước, Đăng nhập, Hồ sơ, Trang chủ (chủ kho «/acceptance-gate:approve hom-nay duyệt», Hỏi-6).                               | Cổng Phạm vi hom-nay, d-20261209T002953Z-42               |
 | C-8 | Cài đặt của người nằm ở nhóm **Cá nhân**, của sàn ở nhóm **Sàn**. Menu tài khoản giữ lối tắt đổi nhanh (Chế độ màu) và mục **Cài đặt**; lối tắt và trang dùng chung một lựa chọn. | Chủ kho 2026-12-07                                        |
 
 ## B. Quy tắc đặt tên

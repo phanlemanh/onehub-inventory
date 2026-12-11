@@ -1,0 +1,37 @@
+--- /private/tmp/claude-501/s/631435934693/scratchpad/acceptance-verify.orig.js	2026-12-10 20:22:00
++++ /private/tmp/claude-501/s/631435934693/scratchpad/acceptance-verify.js	2026-12-10 20:22:57
+@@ -979,7 +979,7 @@
+ // lỗi ở lượt 3 (giết nhầm pid tái dùng) và lượt 4 (zsh chạy thẳng lệnh cuối của subshell nên pid không mang
+ // dòng lệnh khởi chạy — phép kiểm danh tính luôn trượt). Nhãn lượt trong tên nhật ký một mình đã chặn việc
+ // đọc kết quả cũ; lệnh dài của một lượt bị cắt ngang còn chạy chồng lượt chấm lại là giới hạn đã khai.
+-const BOC_NEN = (lenh, ten) => `D="${NEN_DIR}"; mkdir -p "$D"; [ -f "${args.repoRoot}/.acceptance-runs/.gitignore" ] || printf '*\\n' > "${args.repoRoot}/.acceptance-runs/.gitignore"; L="$D/${ten}.log"; rm -f "$L" "$L.xong" "$L.qua-han"; date +%s > "$L.bat-dau.t" && mv -f "$L.bat-dau.t" "$L.bat-dau"; ( ${lenh}\n) > "$L" 2>&1 & P=$!; echo "$P" > "$L.pid"; wait "$P"; rc=$?; printf '\\n${EXIT_MARK}%s\\n' "$rc" >> "$L"; echo "$rc" > "$L.xong"; (exit $rc)`
++const BOC_NEN = (lenh, ten) => `D="${NEN_DIR}"; mkdir -p "$D"; L="$D/${ten}.log"; rm -f "$L" "$L.xong" "$L.qua-han"; date +%s > "$L.bat-dau.t" && mv -f "$L.bat-dau.t" "$L.bat-dau"; node /Users/manh-macmini/dev/onehub-inventory/.acceptance-runs/dieu-phoi-studio/loi/giu-nhip.mjs -- env ${lenh} > "$L" 2>&1 & P=$!; echo "$P" > "$L.pid"; wait "$P"; rc=$?; printf '\\n${EXIT_MARK}%s\\n' "$rc" >> "$L"; echo "$rc" > "$L.xong"; (exit $rc)`
+ // Mốc bắt đầu thiếu (bước khởi chạy chưa chạy / hỏng) → lệnh chờ TỰ ghi mốc ở lần chờ đầu, nên số phút
+ // khai luôn chặn trên mọi ca — không lượt chấm nào treo (S4-r2 finding t2). Tự `mkdir -p`: lần chờ đầu có thể
+ // chạy TRƯỚC bước khởi chạy tạo thư mục — không ghi được mốc thì hạn rơi về 0 và «quá hạn» giả ngay.
+@@ -1362,7 +1362,7 @@
+ const promptLenhDai = (lenhGhim, cmd, __i, phut) => {
+   const goc = `r${args.round}-l${distinctCmds.indexOf(cmd) + 1}-${__i + 1}`
+   const ten = `${goc}-${NHAN_LUOT}`
+-  return `Ban la verifier doc lap, KHONG phai nguoi viet code nay (doer ≠ grader). Lenh can kiem khai chay toi ${phut} phut — DAI hon tran 600 giay cua cong cu chay lenh, nen KHONG chay no o dang thuong. Lam DUNG hai buoc, chep NGUYEN VAN tung lenh (cho dung da GHIM trong lenh — khong tach ve cd ra, khong sua ve || exit 97, khong tin cwd hien tai cua ban).\n\nBUOC 1 — KHOI CHAY: goi Bash voi run_in_background=true (cong cu khong co tham so do thi goi thuong — no tu day lenh sang nen o 600 giay, ket qua khong doi). Lenh tu ghi TOAN BO dau ra vao nhat ky ${NEN_DIR}/${ten}.log va ket bang dong \`${EXIT_MARK}<n>\`:\n\n${BOC_NEN(lenhGhim, ten)}\n\nKHONG doc tep dau ra nen cua cong cu (no TRONG toi khi lenh xong — do KHONG phai dau hieu lenh chet); chi doc nhat ky qua lenh cho o buoc 2.\n\nBUOC 2 — CHO: goi Bash (timeout 600000) lenh sau; LAP LAI DUNG lenh do moi khi dong cuoi la ${DAU_CHUA_XONG}:\n\n${CHO_NEN(ten, phut)}\n\nDoc ket qua cua lan cho CUOI:\n- dong cuoi la \`${EXIT_MARK}<n>\` → lenh da xong: outputTail = NGUYEN VAN dau ra lan cho do (PHAI giu dong \`${EXIT_MARK}<n>\`), exitCode = <n>, cannotRun=false.\n- dong cuoi la ${DAU_QUA_HAN} → lenh vuot ${phut} phut da khai, lenh cho DA dung tien trinh: cannotRun=true, killedByTool=false, reason "vuot thoi luong khai ${phut} phut — chua co dong ${EXIT_MARK}", outputTail = NGUYEN VAN dau ra lan cho do. KHONG doan PASS/FAIL tu dau ra do dang.\nrun_id neu nhat ky co in (khong co thi de chuoi rong).\n${DUOI_LENH_MAY}`
++  return `Ban la verifier doc lap, KHONG phai nguoi viet code nay (doer ≠ grader). Lenh can kiem khai chay toi ${phut} phut — DAI hon tran 600 giay cua cong cu chay lenh, nen KHONG chay no o dang thuong. Lam DUNG hai buoc, chep NGUYEN VAN tung lenh (cho dung da GHIM trong lenh — khong tach ve cd ra, khong sua ve || exit 97, khong tin cwd hien tai cua ban).\n\nBUOC 1 — KHOI CHAY: goi Bash voi run_in_background=true (cong cu khong co tham so do thi goi thuong — no tu day lenh sang nen o 600 giay, ket qua khong doi). Lenh tu ghi TOAN BO dau ra vao nhat ky ${NEN_DIR}/${ten}.log va ket bang dong \`${EXIT_MARK}<n>\`:\n\n${BOC_NEN(cmd, ten)}\n\nKHONG doc tep dau ra nen cua cong cu (no TRONG toi khi lenh xong — do KHONG phai dau hieu lenh chet); chi doc nhat ky qua lenh cho o buoc 2.\n\nBUOC 2 — CHO: goi Bash (timeout 600000) lenh sau; LAP LAI DUNG lenh do moi khi dong cuoi la ${DAU_CHUA_XONG}:\n\n${CHO_NEN(ten, phut)}\n\nDoc ket qua cua lan cho CUOI:\n- dong cuoi la \`${EXIT_MARK}<n>\` → lenh da xong: outputTail = NGUYEN VAN dau ra lan cho do (PHAI giu dong \`${EXIT_MARK}<n>\`), exitCode = <n>, cannotRun=false.\n- dong cuoi la ${DAU_QUA_HAN} → lenh vuot ${phut} phut da khai, lenh cho DA dung tien trinh: cannotRun=true, killedByTool=false, reason "vuot thoi luong khai ${phut} phut — chua co dong ${EXIT_MARK}", outputTail = NGUYEN VAN dau ra lan cho do. KHONG doan PASS/FAIL tu dau ra do dang.\nrun_id neu nhat ky co in (khong co thi de chuoi rong).\n${DUOI_LENH_MAY}`
+ }
+ const agentCuaLenh = (cmd, __i) => {
+   // Chỗ đứng ghim MỘT lần cho cả hai nhánh (RS5 đếm lời gọi CD_GUARD theo lane).
+@@ -1379,6 +1379,7 @@
+ // `evidence/…` rơi vào cwd của tác tử (không phải hồ sơ). Báo cáo mang lại đường tương đối.
+ const EVD = `${args.repoRoot}/_acceptance/${args.slug}/evidence`
+ // ui-check (#477 lỗi 5): người chấm biết URL bản dev đã giải, vắng thì nói thẳng — không để nó đoán cổng.
++const DEV_SERVER_LUAT = 'Neu tu khoi dev server: dat NEXT_DIST_DIR=node_modules/.cache/<ten-rieng>/next VA NEXT_TSCONFIG=node_modules/.cache/<ten-rieng>/tsconfig.json — truoc khi khoi, ghi tep tsconfig.json do bang node -e: compilerOptions chep tu tsconfig.json cua kho, paths {"@/*":["../../../src/*"]}, include ["../../../next-env.d.ts","../../../src"] (y nhu playwright.config.ts). KHONG de next dev chay thieu NEXT_TSCONFIG: no viet lai tsconfig.json cua kho va lam do make check. Dung server CHI theo PID cua chinh ban (kill <pid>); CAM pkill/killall theo mau ten (next-server, next dev) — may dung chung voi day khac.\n'
+ const DEV_SERVER_DONG = typeof args.devServerUrl === 'string' && args.devServerUrl.trim()
+   ? `Dev server (config:dev_server.url da giai): ${args.devServerUrl.trim()} — dung URL nay cho moi buoc mo trang.\n`
+   : 'Dev server: config chưa khai dev_server.url — doc _acceptance/config.yaml va steps de tim URL; khong doan cong.\n'
+@@ -1527,7 +1528,7 @@
+   () => tuanTu(uiEvals.map(e => () => // <<<UI-TUAN-TU-KIM>>>
+     agentT(
+       `Ban la verifier UI doc lap, KHONG phai nguoi viet code nay (doer ≠ grader). Repo: ${args.repoRoot} — MOI lenh shell ban chay trong steps phai o dang \`${CD_GUARD(`"${args.repoRoot}"`)} && <lenh>\`: cho dung dat trong CHINH lenh (giu nguyen ve || exit 97), khong tin cwd hien tai (thu muc trung ten o noi khac la moi nhu).\n` +
+-      `${DEV_SERVER_DONG}` +
++      `${DEV_SERVER_DONG}${DEV_SERVER_LUAT}` +
+       `Eval ${e.id} (criterion ${e.criterion}) — lam DUNG cac steps sau, theo thu tu:\n` +
+       `${(e.steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n')}\n` +
+       `Expected: ${e.expected}\n\n` +
