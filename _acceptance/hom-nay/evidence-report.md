@@ -355,6 +355,122 @@ Baseline khong do:
 
 none — every multi-run eval is uniform
 
+## Hồ sơ các lượt của vòng 3 (dãy L ghi)
+
+Vòng 3 có bốn lượt khởi; ba lượt chạy tới phán quyết. Phán quyết PASS ở đầu báo cáo này là của lượt cuối, `wf_e7b84ea2-8b3`.
+
+1. **Lượt bị trả: `wf_01573009-72e`** (PASS tại `d659074c`). Lượt này khởi thiếu 8 khoá args, nên chủ kho trả thẻ: «Trả lại: chạy lại vòng 3» (sổ `d-20261210T233459Z-80`).
+   - Lượt này nêu **một chỗ trong hợp đồng, mức vừa (AC-9)**, `src/modules/listings/server.ts:267`: nếu bước đọc phiên đăng nhập lỗi đúng lúc mở Hôm nay, Đầu chủ thấy câu «Hôm nay dành cho Người giữ căn» thay cho câu báo lỗi có nút «Thử lại».
+   - Hai lượt sau (`wf_32d8321b-89b` và `wf_e7b84ea2-8b3`) ra 0 chỗ trong hợp đồng, trong khi `git diff --stat d659074c 18555c1a -- src/` rỗng: mã ở chỗ ấy không đổi. Chỗ ấy không được sửa; nó chỉ không được lượt sau nêu lại.
+2. **Lượt khởi hụt: `wf_a23f9c9c-00e`.** Khởi lúc 2026-12-10T23:38:01Z, dừng sau 5,5 giây, không có phán quyết, cây không đổi. Lượt này chạy bản script bọc (kit thêm một dòng). Giám sát chọn lối 2 (G-1012-92: script giữ nguyên byte, args đi qua lời gọi), nên lượt bị dừng. Run-log ghi lượt này một dòng `kind: khoi-hong`.
+3. **Lượt REJECT: `wf_32d8321b-89b`** tại `96b0285b`. Khởi lúc 2026-12-10T23:41:51Z và chạy 30,6 phút. Sổ của lượt ở commit `01f8f0b0`.
+   - Script là bản sao nguyên byte của `acceptance-verify.js` 3.6.0, sha256 `525280c1d92f7443091a07a71d950b7de2804d22335d9f43e577aab89688ef5d`.
+   - Args là `s4-args-r3b.json` do kit sinh tại `96b0285b`, bỏ đúng 5 khoá chỉ dùng trong tệp: `cayChup`, `generated_at`, `generated_sha`, `mainBranchInfo`, `thuocChup`.
+4. **Lượt cuối: `wf_e7b84ea2-8b3`** tại `18555c1a`. Khởi lúc 2026-12-11T00:27:00Z, chạy 34,9 phút, PASS.
+   - Cùng script nguyên byte, sha256 như trên.
+   - Args là `s4-args-r3c.json` do kit sinh tại `18555c1a`, bỏ đúng 5 khoá chỉ dùng trong tệp như trên.
+
+### Hai phép đối chiếu args của lượt `wf_32d8321b-89b`
+
+**Phép 1 — trong phút đầu, lúc 23:42:20Z.** So input nguyên văn của lời gọi Workflow, lấy từ transcript phiên, với tệp kit sinh:
+
+```
+python3 -I $S/args_from_transcript.py <transcript phiên L>.jsonl $S/passed-r3b.json
+python3 -I $S/compare_args.py $S/passed-r3b.json _acceptance/hom-nay/s4-args-r3b.json
+```
+
+Kết quả:
+- truyền 27 khoá, kit sinh 32 khoá;
+- phần kit sinh mà không truyền đúng bằng 5 khoá chỉ dùng trong tệp;
+- không có khoá nào được truyền mà kit không sinh;
+- 27/27 khoá trùng từng byte;
+- `VERDICT MATCH`.
+
+**Phép 2 — khi lượt xong.** So với bản ghi của lượt:
+
+```
+python3 -I $S/compare_args.py <workflows>/wf_32d8321b-89b.json _acceptance/hom-nay/s4-args-r3b.json
+```
+
+Kết quả giống phép 1: 27/27 khoá trùng từng byte, `VERDICT MATCH`, thoát 0.
+
+Nhật ký của lượt có 0 dòng «CO VANG» và 0 dòng «duong doc-cu».
+
+### Vì sao lượt `wf_32d8321b-89b` REJECT
+
+Cả hai chỗ đỏ đều do chính lượt chấm dựng môi trường, không phải do sản phẩm.
+
+- **E7U.** Lượt dựng máy chủ `127.0.0.1:3470` lúc 06:45:40 +07: `next dev -p 3470`, cwd là worktree L, pid 15493, cha 15468.
+  - Máy chủ không đặt `DATABASE_URL=` trống. Next nạp `.env.local`, nên «/» đi nhánh có cơ sở dữ liệu.
+  - Tác tử E7U chỉ gọi `GET /`, không đăng nhập. `E7U-network.txt` có 4 dòng `200 document GET /` và không có dòng `/login` nào.
+  - Khi chưa đăng nhập, «/» chỉ có tiêu đề. Đó đúng là hành vi đã sửa sau chữ ký.
+  - Ở lượt bị trả, 3470 là máy chủ dữ liệu mẫu, nên cùng thao tác thấy 4 thẻ.
+  - Đầu chủ đã đăng nhập vẫn xanh ở cả hai eval phủ cùng chỗ: E7 (`goi-3-o`, e2e-db) và khung E11U bước 2 ở 414.
+  - Giám sát tự kiểm lại (G-1112-1): 3470 trả «/» chỉ có «Đăng nhập», không có «Gọi».
+- **`make check` thoát 2.** Chỉ Prettier báo lỗi, ở tệp chưa theo dõi `.e12u-scratch/e12u.spec.ts`. Tác tử ui-check E12U tạo thư mục nháp này trong worktree lúc 07:02 +07. `npm run build` vẫn xanh.
+
+Nội dung `.e12u-scratch/` trước khi xoá, 6 tệp, 36 KB (sha256):
+
+```
+61ad441229de505152dfdd7eb96600706f96724e6fc73efd679c8b3a1c1234d7  playwright.config.ts
+017b7b60f54219b6ef11ac75620a235009ae87394bb90a5418e409e756f2f119  e12u.spec.ts
+e22df5d0991eb28c09093b1e678b3fa8cd1fab48185d38e67cf79fb6e63ad5ea  node_modules/.cache/onehub-ket-qua/luot-e2e-db-28573/.last-run.json
+dbda1480b66bace8022eefab28ac204182816e1474e2f8e92afc413561989c1e  node_modules/.cache/onehub-ket-qua/luot-e2e-db-29218/.last-run.json
+e22df5d0991eb28c09093b1e678b3fa8cd1fab48185d38e67cf79fb6e63ad5ea  node_modules/.cache/onehub-ket-qua/luot-e2e-db-31677/.last-run.json
+20fb0459bfe37eddea32c0b25dae3b45346eaa94b7dc3c1ecae879265ee5c70d  node_modules/.cache/onehub-ket-qua/luot-e2e-db-29218/e12u-E12U-e12u/error-context.md
+```
+
+Giám sát quyết (G-1112-1): chấm lại vòng 3 thêm một lần. Đây là quyết định về ngân sách lượt chấm, không phải lời của chủ kho.
+
+Trước lượt ấy, dãy L làm hai việc:
+- xoá `.e12u-scratch/`;
+- dựng lại 3470 bằng `DATABASE_URL= next dev -p 3470`, như các vòng trước.
+
+Rồi chạy thử, ghi kết quả ở mục dưới:
+- `make check` phải thoát 0;
+- `GET /` trên 3470 phải có thẻ mẫu kèm «Gọi».
+
+Nếu lượt ấy REJECT vì bất kỳ lý do gì, vòng dừng và thẻ «Lối ra» về chủ kho.
+
+### Chạy thử trước lượt chấm cuối (2026-12-11, tại `01f8f0b0`)
+
+- `.e12u-scratch/` đã xoá. Một bản sao nằm ngoài kho, trong thư mục nháp của phiên L.
+- Máy chủ cũ đã dừng: pid 15375 (`npm run dev`, mồ côi), 15468 và 15493. 3470 dựng lại bằng `DATABASE_URL= npx next dev -p 3470` trong worktree L.
+- `make check` thoát 0. Dòng cuối: «make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance».
+- `GET /` trên 3470:
+  - Ở khổ 375, mở trong khung trình duyệt và không đăng nhập: 4 thẻ mẫu, mỗi thẻ đúng một nút «Gọi» (`[MAU] Toà E1 · 1404`, `S1.02 · 0801`, `[MAU] Toà C1 · 0904`, `S1.05 · 0503`). Không có chữ «Đăng nhập» trong thân trang.
+  - HTML máy chủ trả về có `today-list` và `today-result`. Nút «Gọi» chỉ hiện ở khổ điện thoại, nên `curl` không thấy nút này.
+
+### Hai phép đối chiếu args của lượt cuối `wf_e7b84ea2-8b3`
+
+**Phép 1 — trong phút đầu, lúc 00:27:04Z.** So input nguyên văn của lời gọi Workflow, lấy từ transcript phiên, với tệp kit sinh:
+
+```
+python3 -I $S/args_from_transcript.py <transcript phiên L>.jsonl $S/passed-r3c.json
+python3 -I $S/compare_args.py $S/passed-r3c.json _acceptance/hom-nay/s4-args-r3c.json
+```
+
+Kết quả: truyền 27 khoá, kit sinh 32 khoá; phần kit sinh mà không truyền đúng bằng 5 khoá chỉ dùng trong tệp; 27/27 khoá trùng từng byte; `VERDICT MATCH`.
+
+So với args của lượt REJECT, chỉ 6 khoá theo lượt đổi: `invokedAt` (2026-12-11T00:23:21Z), `invokedSha` (`18555c1a549b1ab7e61d5109bd9db89c7add9ea0`), `vungVat`, `diffFiles`, `fileDoTrongDiff`, `deltaFiles`.
+
+**Phép 2 — khi lượt xong.** So với bản ghi của lượt:
+
+```
+python3 -I $S/compare_args.py <workflows>/wf_e7b84ea2-8b3.json _acceptance/hom-nay/s4-args-r3c.json
+```
+
+Kết quả giống phép 1: 27/27 khoá trùng từng byte, `VERDICT MATCH`, thoát 0. Nhật ký của lượt có 0 dòng «CO VANG» và 0 dòng «duong doc-cu».
+
+Không ai thêm lời dặn cho tác tử chấm, không sửa thước, không thêm mục bỏ qua. Không lấy `main` mới (`8ba67b48`) giữa vòng.
+
+### Kết quả lượt cuối
+
+- 0 eval đỏ, 0 lệnh đỏ, 0 chỗ trong hợp đồng.
+- Một chỗ ngoài hợp đồng mới, mức vừa: `so-do-vong.json` còn ghi vòng 3 PASS sau lượt REJECT, và `round_metrics.py kiem` chỉ đếm số vòng. Phần sổ đã ghi lại bằng `round_metrics.py ghi` sau lượt này (vòng 3 nay ghi PASS theo dòng tổng cuối của vòng); việc `kiem` chỉ đếm số vòng vẫn còn.
+- Đối chứng trên mã cũ (baseline) không chạy được: bộ giữ cô lập thư mục làm việc từ chối lệnh. Làn phụ, không đổi phán quyết.
+- Dòng `gio-may` của `do-vong` ghi 72,9 giờ máy và 92 % hạn mức tuần cho cửa sổ từ 2026-12-06. Số này chưa được kiểm: cửa sổ đọc gồm phiên của mọi dãy trong kho, trong khi hạn mức tuần đọc được lúc ấy là 32 %.
+
 ## Iterations
 
 Round 1: không có dữ liệu trong tải của vòng này; xem run-log.jsonl.
