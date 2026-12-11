@@ -20,3 +20,17 @@ các mã băm tệp bên trong (dạng `"<tệp>": "<64 hex>"`) thành khoá, v�
 làm hỏng chính phép đối chiếu băm. Sổ bỏ qua của bộ quét thuộc vùng quản trị nên vòng này không sửa. Bằng chứng còn lại
 trong git là bảng băm ở trên, cộng băm của bản diff: `5e48f6724f53dba71da2cf7f4caf2b9b7c6cc0176e8f56cab8c230f7c958cce6`. Dựng lại được: chạy lại lệnh tham số trên commit
 42f29e8b và lệnh chép ở đầu tệp, rồi so băm.
+
+## Bản diff rút gọn trong git
+
+`kich-ban-rut-gon.diff` là `kich-ban.diff` giữ nguyên thân diff (dòng đầu, vị trí chèn, ngữ cảnh), riêng giá trị
+gán `args` thay bằng một dòng trỏ «nội dung = s4-args.json, sha256 <băm>». Băm kịch bản gốc và bản sao ở bảng trên.
+Dựng lại bản đầy đủ trên commit `42f29e8bca6bb64e905e885f141720146eafb57b`:
+
+1. `node <feature-loop>/scripts/s4-args.mjs --slug chep-cho-khach --root . --out s4-args.json`. Trường
+   `generated_at` mang giờ chạy nên băm chỉ khớp khi dùng đúng tệp tham số đã lưu trên máy chấm.
+2. `L=$(grep -n "^if (typeof args === 'string') {" acceptance-verify.js | head -1 | cut -d: -f1)`, rồi
+   `{ head -n $((L-1)) acceptance-verify.js; printf 'args = '; cat s4-args.json; printf ';\n'; tail -n +$L acceptance-verify.js; } > ban-sao.js`.
+3. So băm `ban-sao.js` với dòng «bản sao đã chạy»; `diff` hai tệp cho lại bản đầy đủ.
+
+Móc trước-commit của kho cắt dấu cách cuối dòng: một dòng ngữ cảnh rỗng của `kich-ban-rut-gon.diff` mất dấu cách đầu dòng, nên bản rút gọn để đọc, không để áp bằng `patch`. Bản đầy đủ dựng lại theo ba bước trên.
