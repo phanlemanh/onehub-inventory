@@ -193,6 +193,14 @@ relations:
     cardinality: one-to-many
     description: A company holds the sheet shapes it imported and where each column went.
   - from: Company
+    name: works_in
+    to: CompanyWorkArea
+    cardinality: one-to-many
+    description: >-
+      The projects a company usually works in (row NT-F); the next import guesses its context from them. A work area
+      belongs to its company from the moment it is written and never moves to another.
+    lifecycle: { via: CompanyWorkArea }
+  - from: Company
     name: holds_share_link
     to: ShareLink
     cardinality: one-to-many
