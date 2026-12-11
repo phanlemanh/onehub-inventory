@@ -6,10 +6,10 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: draft
+status: approved
 design_doc: _acceptance/bo-chip-cho-nha-dia-chi/design.md
-approved_by:
-approved_at:
+approved_by: Manh Phan
+approved_at: 2026-12-12
 ---
 
 # Acceptance Contract: bo-chip-cho-nha-dia-chi
