@@ -12,6 +12,14 @@ import {
 import readXlsxFile, { InvalidInputError } from "read-excel-file/universal";
 
 import { readCsv } from "./csv";
+import {
+  defaultShape,
+  tableOfShape,
+  valuedRows,
+  type BookSheet,
+  type Merge,
+  type Shape,
+} from "./shape";
 
 export const FILE_LIMIT_BYTES = 10 * 1024 * 1024;
 export const ROW_LIMIT = 5000;
@@ -33,7 +41,16 @@ export type ReadProblem =
   | "not-utf8";
 
 export type ReadTable =
-  | { ok: true; sheet: string | null; otherSheets: string[]; headers: string[]; rows: string[][] }
+  | {
+      ok: true;
+      sheet: string | null;
+      otherSheets: string[];
+      headers: string[];
+      rows: string[][];
+      /** Row NT-A: every sheet as read and the shape the table was built from, for the screen to offer the others. */
+      book?: BookSheet[];
+      shape?: Shape;
+    }
   | { ok: false; problem: ReadProblem };
 
 /** An Excel file saved with a password, and the old .xls, are compound files, not zip: they start with these bytes. */
@@ -235,8 +252,55 @@ function finish(
   return { ok: true, sheet, otherSheets, ...table };
 }
 
-/** Read a chosen file into a table of strings, or say why it cannot be read. */
-export async function readTable(file: Blob, name: string): Promise<ReadTable> {
+/** «A1» → [row 0, column 0]; null when the reference is not a cell's. */
+function cellAt(ref: string): [number, number] | null {
+  const m = /^\$?([A-Z]{1,3})\$?(\d+)$/.exec(ref.trim().toUpperCase());
+  if (!m) return null;
+  let col = 0;
+  for (const ch of m[1]!) col = col * 26 + (ch.charCodeAt(0) - 64);
+  return [Number(m[2]) - 1, col - 1];
+}
+
+/** A cell whose formula failed: the reader of values gives nothing for it, its part says the error (row NT-A, AC-7). */
+const ERROR_CELL = /<(?:[\w.-]+:)?c\b([^>]*?\bt="e"[^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?c>)/g;
+const VALUE = /<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?v>/;
+const MERGE = /<(?:[\w.-]+:)?mergeCell\b[^>]*>/g;
+
+/** What the reader of values does not give for one sheet part: its error cells, by place, and its merged ranges. */
+function partExtras(xml: string): { errors: [number, number, string][]; merges: Merge[] } {
+  const errors: [number, number, string][] = [];
+  for (const m of xml.matchAll(ERROR_CELL)) {
+    const ref = attr(` ${m[1]}`, "r");
+    const at = ref ? cellAt(ref) : null;
+    const v = m[2] ? VALUE.exec(m[2])?.[1] : undefined;
+    if (at && v !== undefined) errors.push([at[0], at[1], unescapeXml(v).trim()]);
+  }
+  const merges: Merge[] = [];
+  for (const [tag] of xml.matchAll(MERGE)) {
+    const [a, b] = (attr(tag, "ref") ?? "").split(":");
+    const from = a ? cellAt(a) : null;
+    const to = b ? cellAt(b) : from;
+    if (from && to)
+      merges.push({
+        r0: Math.min(from[0], to[0]),
+        c0: Math.min(from[1], to[1]),
+        r1: Math.max(from[0], to[0]),
+        c1: Math.max(from[1], to[1]),
+      });
+  }
+  return { errors, merges };
+}
+
+/** The rows with a value a .csv is split into at most: the header and one row past the limit (row 11b). */
+const CSV_CAP = ROW_LIMIT + 2;
+
+export type ReadBook = { ok: true; book: BookSheet[] } | { ok: false; problem: ReadProblem };
+
+/**
+ * Read a chosen file into its sheets, every row at its place with blank rows kept, error cells as the error they
+ * show, and the merged ranges (row NT-A). A .csv is one sheet with no name. No sheet is chosen here: shape.ts does that.
+ */
+export async function readBook(file: Blob, name: string): Promise<ReadBook> {
   const lower = name.toLowerCase();
   const kind = lower.endsWith(".xlsx") ? "xlsx" : lower.endsWith(".csv") ? "csv" : null;
   if (!kind) return { ok: false, problem: "wrong-type" };
@@ -252,29 +316,78 @@ export async function readTable(file: Blob, name: string): Promise<ReadTable> {
     } catch {
       return { ok: false, problem: "not-utf8" };
     }
-    // Split no further than the header and one row past the limit: that is enough to refuse the file (row 11b).
-    return finish(tableOf(readCsv(text, ROW_LIMIT + 2)), null, []);
+    // Split no further than the header and one row past the limit (row 11b). A file that reaches that cap goes on past
+    // it: refused as too long rather than read cut short, wherever its header row turns out to be (row NT-A).
+    const rows = readCsv(text, CSV_CAP).map((r) => r.map((c) => c ?? ""));
+    if (valuedRows(rows).length >= CSV_CAP) return { ok: false, problem: "too-many-rows" };
+    return { ok: true, book: [{ name: null, rows, merges: [] }] };
   }
   if (COMPOUND_FILE.every((b, i) => bytes[i] === b)) return { ok: false, problem: "locked" };
   // Counted before it is read through: a sheet of many short rows is refused without the full reader (row 11b).
   if (countValueRows(bytes, EARLY_ROW_LIMIT)?.over) return { ok: false, problem: "too-many-rows" };
   let sheets: { sheet: string; data: unknown[][] }[];
+  let parts: { name: string; path: string }[] | null = null;
+  let xml: Record<string, Uint8Array> = {};
   try {
     sheets = (await readXlsxFile(bytes.buffer)) as { sheet: string; data: unknown[][] }[];
+    parts = sheetsOf(bytes);
+    if (parts) {
+      const wanted = new Set(parts.map((p) => p.path));
+      xml = unzipSync(bytes, { filter: (f) => wanted.has(f.name) });
+    }
   } catch (e) {
     if (e instanceof InvalidInputError || e instanceof Error)
       return { ok: false, problem: "broken" };
     throw e;
   }
-  const tables = sheets.map((s) => ({
-    name: s.sheet,
-    table: tableOf(s.data.map((r) => r.map(cellText))),
-  }));
-  const first = tables.find((t) => t.table.headers.length > 0);
-  if (!first) return { ok: false, problem: "empty" };
+  const book = sheets.map((s, i): BookSheet => {
+    const rows = s.data.map((r) => r.map(cellText));
+    const part = parts?.find((p) => p.name === s.sheet) ?? parts?.[i];
+    const bytesOf = part ? xml[part.path] : undefined;
+    if (!bytesOf) return { name: s.sheet, rows, merges: [] };
+    const { errors, merges } = partExtras(strFromU8(bytesOf));
+    for (const [r, c, text] of errors) {
+      while (rows.length <= r) rows.push([]);
+      const row = rows[r]!;
+      while (row.length <= c) row.push("");
+      if (row[c]!.trim() === "") row[c] = text;
+    }
+    return { name: s.sheet, rows, merges };
+  });
+  return { ok: true, book };
+}
+
+/** The longest sheet name the import's record keeps (imports-http.ts sheetName). */
+const SHEET_LABEL_LIMIT = 200;
+
+/** The table of one shape of a book, checked as every read table is: not empty, not header only, within the limit. */
+export function readShape(book: readonly BookSheet[], shape: Shape | null): ReadTable {
+  if (!shape) {
+    // No sheet within the limit has a header: over the limit if one with a header is, else empty.
+    const over = book.some((s) => defaultShape([s], Number.MAX_SAFE_INTEGER) !== null);
+    return { ok: false, problem: over ? "too-many-rows" : "empty" };
+  }
+  const t = tableOfShape(book, shape);
+  const label =
+    t.sheetLabel && t.sheetLabel.length > SHEET_LABEL_LIMIT
+      ? `${t.sheetLabel.slice(0, SHEET_LABEL_LIMIT - 1)}…`
+      : t.sheetLabel;
+  const used = new Set([shape.sheet, ...shape.merged]);
   return finish(
-    first.table,
-    first.name,
-    tables.filter((t) => t !== first).map((t) => t.name),
+    { headers: t.headers, rows: t.rows },
+    label,
+    book.filter((s, i) => !used.has(i) && s.name !== null).map((s) => s.name!),
   );
+}
+
+/**
+ * Read a chosen file into a table of strings, or say why it cannot be read: the sheet with the most data rows within the
+ * limit, from the header row the machine finds (row NT-A, shape.ts).
+ */
+export async function readTable(file: Blob, name: string): Promise<ReadTable> {
+  const b = await readBook(file, name);
+  if (!b.ok) return b;
+  const shape = defaultShape(b.book, ROW_LIMIT);
+  const t = readShape(b.book, shape);
+  return t.ok && shape ? { ...t, book: b.book, shape } : t;
 }
