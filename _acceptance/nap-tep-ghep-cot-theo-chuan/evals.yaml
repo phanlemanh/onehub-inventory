@@ -38,6 +38,42 @@ evals:
     expected: "exit 0; ca «truong rieng ma ghep mau mot phan chu nha» của tests/db/nhap-tep-ghep-cot.db.test.ts trên Postgres của dãy (DB_LANE p) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng: (a) sàn có 18 trường riêng, tệp có 4 cột lạ (một cột ngày, một cột 1–4, hai cột chữ) → Áp xong đọc bằng SQL: đúng 2 trường mới, kiểu ngày và chọn một với 4 lựa chọn, giá trị từng dòng nằm trong trường; kept của lần nhập có mọi ô có chữ của 2 cột vượt trần với why field-overflow; (b) tệp toà, tầng, căn ba cột → tin gắn căn của mã ghép (căn chờ khớp mang đúng mã ghép); (c) nạp lại tệp đổi tên hai cột, thêm một cột → xem trước trả 0 câu cho các cột trùng tên (why template), mẫu mới ghi cho dòng tiêu đề mới; (d) lời Áp gửi cột SĐT vào một trường riêng → 422 owner-column, không tin nào mang chữ của cột ấy; (e) tệp hai trang cùng dạng mà trang chọn có cột tên «11.5» → Áp xong đọc bằng SQL thấy giá chào của tin lấy từ cột ấy (tên mượn «Giá bán» của trang kia) và không trường riêng nào tên «11.5»; đối chứng: trang khác số cột → giữ tên «11.5», cột thành trường riêng tên «11.5». Đối chứng dương: tệp không cột lạ → không tạo trường nào. Chiều đỏ: chính ca ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+
+  - id: E11
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (e) tệp hai trang cùng dạng mà trang chọn có cột tên «11.5» → Áp xong đọc bằng SQL thấy giá chào của tin lấy từ cột ấy (tên mượn «Giá bán» của trang kia, why header-dictionary) và không trường riêng nào tên «11.5»; đối chứng: trang khác số cột → giữ tên «11.5», cột đoán theo giá trị (why value-guess) của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (b) tệp toà, tầng, căn ba cột không có cột mã căn → Áp xong tin gắn căn của mã ghép (căn chờ khớp mang đúng mã ghép) của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-6
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (c) nạp lại tệp đổi tên hai cột, thêm một cột → xem trước trả 0 câu cho các cột trùng tên (why template), mẫu mới ghi cho dòng tiêu đề mới của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (d) lời Áp gửi cột SĐT vào một trường riêng → 422 owner-column, không tin nào mang chữ của cột ấy của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-9
     covers: [AC-9, AC-8]
