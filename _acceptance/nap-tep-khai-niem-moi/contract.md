@@ -5,10 +5,10 @@ slug: nap-tep-khai-niem-moi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: draft
+status: approved
 design_doc: _acceptance/nap-tep-khai-niem-moi/design.md
-approved_by:
-approved_at:
+approved_by: Phan Le Manh
+approved_at: 2026-12-11
 ---
 
 # Acceptance Contract: nap-tep-khai-niem-moi
