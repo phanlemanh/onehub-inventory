@@ -21,9 +21,9 @@ Hàng 16a chỉ đổi thân và chân của ngăn «Gửi cho khách» trên B�
 
 | Cho | Ứng viên | Ảnh | Chọn |
 | --- | --- | --- | --- |
-| màn | card-9 | figures/ung-vien-card-9.png | |
-| màn | coupon-2 | figures/ung-vien-coupon-2.png | |
-| màn | profile-6 | figures/ung-vien-profile-6.png | |
+| màn | card-9 | evidence/ung-vien/card-9.png | |
+| màn | coupon-2 | evidence/ung-vien/coupon-2.png | |
+| màn | profile-6 | evidence/ung-vien/profile-6.png | |
 
 Ba ứng viên cho phần «mỗi căn một dòng có nút chép» trong thân ngăn (tra `node tools/reui_catalog/tra.mjs share copy`,
 `copy clipboard text`). `card-9` có các ô thông tin mỗi ô một nút chép — gần lối B nhất. `coupon-2` là lưới mã chép một chạm,

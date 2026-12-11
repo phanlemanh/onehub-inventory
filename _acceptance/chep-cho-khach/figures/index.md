@@ -9,4 +9,4 @@ nút «Gửi».
 | loi-a-360.png, loi-a-414.png, loi-a-1440.png | Lối A: danh sách gọn, một khối «Khách sẽ nhận», chép hay gửi cả lần |
 | loi-b-360.png, loi-b-414.png, loi-b-1440.png | Lối B (khuyên): mỗi căn một khối chữ khách nhận, «Chép» / «Gửi» từng căn, «Chép tất cả» |
 | loi-b-da-chep-360.png, loi-b-da-chep-414.png, loi-b-da-chep-1440.png | Lối B sau khi «Chép» căn đầu: dấu «Đã chép» và câu báo |
-| ung-vien-card-9.png, ung-vien-coupon-2.png, ung-vien-profile-6.png | Ba khối ReUI ứng viên (ảnh xem trước của ReUI) |
+| ../evidence/ung-vien/card-9.png, ../evidence/ung-vien/coupon-2.png, ../evidence/ung-vien/profile-6.png | Ba khối ReUI ứng viên (ảnh xem trước của ReUI) |
