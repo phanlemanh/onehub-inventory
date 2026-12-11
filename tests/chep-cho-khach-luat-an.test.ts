@@ -1,0 +1,192 @@
+// Roadmap row 16a (_acceptance/chep-cho-khach, E1 and E2, PRODUCT-INVARIANTS SP-4): the text a person copies for a
+// customer is built by the redaction rule of the sharing module, and nothing of a unit outside the public list reaches
+// it. Written before the rule. The matrix is whole: every key of the generated Listing type that is not public gets its
+// own canary value, read from src/generated/ontology.ts when the test runs, so a field added later is swept too.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import type { Listing } from "@/generated/ontology";
+import {
+  PUBLIC_UNIT_FIELDS,
+  floorBand,
+  publicUnit,
+  publicUnitText,
+  type PublicWords,
+} from "@/modules/sharing";
+
+const ROOT = join(import.meta.dirname, "..");
+
+/** The keys of the generated Listing interface, in order, read from the file the generator wrote. */
+function listingKeys(): string[] {
+  const src = readFileSync(join(ROOT, "src/generated/ontology.ts"), "utf8");
+  const block = /export interface Listing \{([\s\S]*?)\n\}/.exec(src)?.[1];
+  if (!block) throw new Error("Listing interface not found in src/generated/ontology.ts");
+  return [...block.matchAll(/^\s{2}([A-Za-z][A-Za-z0-9]*)\??:/gm)].map((m) => m[1]!);
+}
+
+/** Words the rule writes with; the page passes the label table's words, the test passes its own. */
+const WORDS: PublicWords = {
+  subType: {
+    Condominium: "Căn hộ",
+    Townhouse: "Nhà phố",
+    "Single Family Residence": "Nhà riêng",
+    "Unimproved Land": "Đất nền",
+  },
+  furnished: {
+    Furnished: "Đầy đủ nội thất",
+    Partially: "Một phần nội thất",
+    Unfurnished: "Không nội thất",
+  },
+  bedrooms: "phòng ngủ",
+  building: "Toà",
+  project: "Dự án",
+  direction: "Hướng",
+  floor: "Tầng",
+  band: { low: "thấp", middle: "trung", high: "cao" },
+  price: "Giá chào",
+};
+
+/** The public part of a unit as the approved list allows it (Hỏi-1, design doc §2). */
+const PUBLIC_VALUES = {
+  propertySubType: "Condominium",
+  bedroomsTotal: 2,
+  buildingName: "[Toà A]",
+  subdivisionName: "[Dự án B]",
+  livingArea: 68.5,
+  directionFaces: "Đông Nam",
+  furnished: "Partially",
+  floor: "15A",
+  listPrice: 3_200_000_000,
+} as const;
+
+/** A canary for every non-public key: a string or a number nobody would write on its own. */
+function canaryListing(): { listing: Listing; canaries: Map<string, string[]> } {
+  const canaries = new Map<string, string[]>();
+  const listing: Record<string, unknown> = { ...PUBLIC_VALUES };
+  const publicKeys = new Set<string>(Object.keys(PUBLIC_VALUES));
+  listingKeys().forEach((key, i) => {
+    if (publicKeys.has(key)) return;
+    if (key === "customFields") {
+      listing[key] = { chuNha: "[Tên]", soChuNha: "0900 000 001", ghiChu: "CANH-ghi-chu-noi-bo" };
+      canaries.set(key, ["[Tên]", "0900 000 001", "CANH-ghi-chu-noi-bo"]);
+      return;
+    }
+    if (key === "version" || key === "closePrice") {
+      const n = 917_000_000 + i * 1_013;
+      listing[key] = n;
+      canaries.set(key, [String(n), new Intl.NumberFormat("vi-VN").format(n)]);
+      return;
+    }
+    if (/At$|Date$|Timestamp$/.test(key)) {
+      listing[key] = `1987-0${(i % 9) + 1}-1${i % 9}T04:05:06.000Z`;
+      canaries.set(key, ["1987"]);
+      return;
+    }
+    const value = `CANH-${key}`;
+    listing[key] = value;
+    canaries.set(key, [value]);
+  });
+  return { listing: listing as unknown as Listing, canaries };
+}
+
+/** The first non-public key whose canary is in the text, or null. */
+function leak(text: string, canaries: Map<string, string[]>): string | null {
+  for (const [key, values] of canaries) if (values.some((v) => text.includes(v))) return key;
+  return null;
+}
+
+describe("luật ẩn — chữ chép chỉ mang phần công khai (E1)", () => {
+  it("lists the public fields the owner approved, and only those", () => {
+    expect([...PUBLIC_UNIT_FIELDS].sort()).toEqual(
+      [
+        "building",
+        "bedrooms",
+        "directionFaces",
+        "floorBand",
+        "furnished",
+        "livingArea",
+        "price",
+        "project",
+        "propertySubType",
+      ].sort(),
+    );
+  });
+
+  it("sweeps every non-public key of Listing: no canary reaches the copy", () => {
+    const { listing, canaries } = canaryListing();
+    const keys = listingKeys();
+    // A whole matrix: one canary per key outside the public values, counted against the generated type.
+    expect(canaries.size).toBe(keys.length - Object.keys(PUBLIC_VALUES).length);
+    const text = publicUnitText(publicUnit(listing), WORDS);
+    for (const [key, values] of canaries)
+      for (const v of values)
+        expect(text.includes(v), `internal field reached the copy: ${key}`).toBe(false);
+  });
+
+  it("writes the public part in the pinned shape (positive control, same fixture)", () => {
+    const { listing } = canaryListing();
+    expect(publicUnitText(publicUnit(listing), WORDS)).toBe(
+      [
+        "Căn hộ · 2 phòng ngủ · 68,5 m²",
+        "Toà [Toà A] · Dự án [Dự án B]",
+        "Hướng Đông Nam · Một phần nội thất · Tầng trung",
+        "Giá chào 3,2 tỷ",
+      ].join("\n"),
+    );
+  });
+
+  it("drops a missing public field instead of writing a dash", () => {
+    const text = publicUnitText(
+      publicUnit({ buildingName: "[Toà A]" } as unknown as Listing),
+      WORDS,
+    );
+    expect(text).toBe("Toà [Toà A]");
+  });
+
+  it("turns red with the field's name when a builder lets an internal field through", () => {
+    // The measure itself: a leaky builder on the same fixture must be named, or the sweep above proves nothing.
+    const { listing, canaries } = canaryListing();
+    const leaky = `${publicUnitText(publicUnit(listing), WORDS)}\n${listing.unitNumber}`;
+    expect(leak(leaky, canaries)).toBe("unitNumber");
+    expect(leak(publicUnitText(publicUnit(listing), WORDS), canaries)).toBeNull();
+  });
+});
+
+describe("nấc tầng — không bao giờ ghi số tầng (E2)", () => {
+  const table: [string, "low" | "middle" | "high" | null][] = [
+    ["1", "low"],
+    ["7", "low"],
+    ["10", "low"],
+    ["11", "middle"],
+    ["15A", "middle"],
+    ["20", "middle"],
+    ["21", "high"],
+    ["28", "high"],
+    ["45", "high"],
+    ["", null],
+    ["B2", null],
+    ["0", null],
+  ];
+  it.each(table)("floor %j → band %j", (floor, band) => {
+    expect(floorBand(floor)).toBe(band);
+  });
+
+  it.each(table.filter(([f]) => /\d/.test(f)))("floor %j never appears as a word", (floor) => {
+    const text = publicUnitText(
+      publicUnit({ ...PUBLIC_VALUES, floor, bedroomsTotal: 3 } as unknown as Listing),
+      WORDS,
+    );
+    const word = new RegExp(`(^|[^0-9A-Za-z])${floor}($|[^0-9A-Za-z])`);
+    expect(word.test(text), `exact floor reached the copy: ${floor}`).toBe(false);
+  });
+
+  it("leaves the floor out when the cell has no number", () => {
+    const text = publicUnitText(
+      publicUnit({ ...PUBLIC_VALUES, floor: "" } as unknown as Listing),
+      WORDS,
+    );
+    expect(text).not.toContain("Tầng");
+  });
+});

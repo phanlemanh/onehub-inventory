@@ -35,6 +35,15 @@ const PINNED: readonly string[] = [
   "readPick",
   "togglePick",
   "togglePickVisible",
+  // Row 16a (chep-cho-khach): the redaction rule builds what a customer reads when a person copies or shares a unit. A
+  // unit «Chưa đủ để rao» never reaches it: the pick drops it first (notSendableWhy). That is E1's customer-page point,
+  // measured by chep-cho-khach E10 (a not-ready unit is absent from the preview, the clipboard and the share).
+  "floorBand",
+  "PUBLIC_UNIT_FIELDS",
+  "publicUnit",
+  "publicUnitText",
+  "SHARE_PHOTOS_MAX",
+  "sharePhotoFiles",
 ];
 
 const WATCH_MESSAGE =
