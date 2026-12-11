@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a06976a38ba3e8f890815a1f7b9fb98d26896578
+verified_commit: 5fa89b74072089a2e0e4099278106906c238946e
 human_signoff: Phan Le Manh 2026-12-11
 ---
 
@@ -480,3 +480,7 @@ Round 3: một lần chấm trước đó bị trả lại (E7U); chấm lại �
 ### Re-pin lần 1 — 2026-12-11, do main 534f1874 và 2ca9dc40 gộp vào sau chữ ký; #261 đổi data-region.tsx và luoi-cao-het-man.spec.ts trong vùng hom-nay
 run_id: repin-20261211T053223Z-85485
 sha: a06976a38ba3e8f890815a1f7b9fb98d26896578 · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E1U, E6U, E7U, E11U, E12U · chập chờn (đỏ lần đầu, đạt khi chạy lại): hom-nay E9b · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 2 — 2026-12-11, do main c378cd80 gộp vào sau lần ghim a06976a3; #275 đổi src/modules/imports/** và design/ trong paths của E2b, E9b, E10, E10b, E10e; lượt trên mini đỏ E9b vì ca settle dưới tải (G-1112-43)
+run_id: repin-20261211T092439Z-50717
+sha: 5fa89b74072089a2e0e4099278106906c238946e · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E1U, E6U, E7U, E11U, E12U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
