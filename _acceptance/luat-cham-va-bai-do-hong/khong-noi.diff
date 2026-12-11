@@ -1433,7 +1433,7 @@ index 477c5d40..d908f8ae 100644
      try {
        for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);
 diff --git a/tests/e2e-db/nhap-excel.spec.ts b/tests/e2e-db/nhap-excel.spec.ts
-index 5c2f5864..f383a2a7 100644
+index 5c2f5864..44f8ed14 100644
 --- a/tests/e2e-db/nhap-excel.spec.ts
 +++ b/tests/e2e-db/nhap-excel.spec.ts
 @@ -33,10 +33,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
@@ -1505,6 +1505,15 @@ index 5c2f5864..f383a2a7 100644
    await db.connect();
    try {
      for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])
+@@ -1223,7 +1225,7 @@ test("hinh dang anh: the pictures of the block, the merge offer and the error li
+   await page.goto("/nhap-tep");
+   await waitReady(page);
+   // Two unit codes of the sample catalog, so the preview asks nothing and only the errors stand out.
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   const codes = (
+     await db
 diff --git a/tests/e2e-db/thue-phi.spec.ts b/tests/e2e-db/thue-phi.spec.ts
 index 30ed1904..ed381776 100644
 --- a/tests/e2e-db/thue-phi.spec.ts
