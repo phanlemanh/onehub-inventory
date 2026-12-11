@@ -1433,10 +1433,10 @@ index 477c5d40..d908f8ae 100644
      try {
        for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);
 diff --git a/tests/e2e-db/nhap-excel.spec.ts b/tests/e2e-db/nhap-excel.spec.ts
-index 98835606..c3d5f2ee 100644
+index 5c2f5864..f383a2a7 100644
 --- a/tests/e2e-db/nhap-excel.spec.ts
 +++ b/tests/e2e-db/nhap-excel.spec.ts
-@@ -32,10 +32,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
+@@ -33,10 +33,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
  import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
  import { signInWithCode } from "./dang-nhap-vai";
@@ -1451,7 +1451,7 @@ index 98835606..c3d5f2ee 100644
  const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
  const COMPANY = "[Sàn thử nạp tệp]";
  const personOf = (role: Role) => ({
-@@ -48,7 +50,7 @@ let made: Promise<void> | null = null;
+@@ -49,7 +51,7 @@ let made: Promise<void> | null = null;
  /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
  function makeWorld(): Promise<void> {
    made ??= (async () => {
@@ -1460,7 +1460,7 @@ index 98835606..c3d5f2ee 100644
      await db.connect();
      try {
        const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
-@@ -391,7 +393,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
+@@ -392,7 +394,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
 
  /** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
  async function listingCount(): Promise<number> {
@@ -1469,7 +1469,7 @@ index 98835606..c3d5f2ee 100644
    await db.connect();
    try {
      const { rows } = await db.query<{ n: string }>(
-@@ -643,7 +645,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+@@ -644,7 +646,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
    await page.getByRole("option", { name: personOf("ListAgent").name }).click();
    await apply.click();
    await expect(page.locator('[data-state="xong"]')).toBeVisible();
@@ -1478,7 +1478,7 @@ index 98835606..c3d5f2ee 100644
    await db.connect();
    try {
      const { rows } = await db.query<{ email: string }>(
-@@ -741,7 +743,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
+@@ -742,7 +744,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
    await page.getByRole("option", { name: personOf("ListAgent").name }).click();
    await page.getByRole("button", { name: /^Áp/ }).click();
    await expect(page.locator('[data-state="xong"]')).toBeVisible();
@@ -1487,7 +1487,7 @@ index 98835606..c3d5f2ee 100644
    await db.connect();
    try {
      const { rows } = await db.query<{ email: string }>(
-@@ -832,7 +834,7 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
+@@ -833,7 +835,7 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
 
  /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
  async function emptyInventory(): Promise<void> {
@@ -1496,7 +1496,7 @@ index 98835606..c3d5f2ee 100644
    await db.connect();
    try {
      const company = "(select id from companies where name = $1)";
-@@ -938,7 +940,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
+@@ -939,7 +941,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   * import templates too, so the same file shape asks its column questions again.
   */
  async function retireLabels(templates = false): Promise<void> {
