@@ -1,78 +1,216 @@
-[
- {
-  "tag": "1024-light",
-  "info": {
-   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
-   "rows": [
-    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
-    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-   ],
-   "buttons": [
-    "Ghi cuộc gọi",
-    "Ghi cuộc gọi"
-   ],
-   "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
-   "bg": "rgb(255, 255, 255)",
-   "scrollW": 1024,
-   "innerW": 1024,
-   "pageText": false
+{
+  "seed": [
+    {
+      "id": "09d5023f-2ce6-5609-97aa-7d76b05888b4",
+      "mine": true,
+      "d": 9
+    },
+    {
+      "id": "0b81afcf-d6bb-5f42-be6f-420226324822",
+      "mine": true,
+      "d": 12
+    },
+    {
+      "id": "10571fed-ebba-5a44-925f-93fa59c2f4f3",
+      "mine": true,
+      "d": 30
+    },
+    {
+      "id": "2cdd10e1-3c20-5d89-b943-54c87a51415f",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "2cf44df7-e7ab-518e-8805-9b8a65c1b3a7",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "4b083fb8-d610-50ba-af02-77bf2de5851e",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "4bb0728a-56d8-5b9c-aee9-547d3b40d998",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "56d2427b-a359-521f-8755-756d13ab89fa",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "672d8420-3b51-5360-93df-5fc1e47d3438",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "6d9cdb86-81b4-57fb-9ef3-6fbcda20bc0e",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "81911f31-2133-5bfa-a499-d322512e04f0",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "83ed7de1-43f2-59f7-841a-73dcd9719991",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "8a1d511c-e03f-58f8-bd14-5a097bd463f9",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "96345af9-2ae7-52af-9d3f-4ea16a11e8bb",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "9fac8412-c37d-5121-b077-d81240358361",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "a3284a09-7a28-5054-90dd-73192014fd3e",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "aafd927f-2a20-5657-9e06-f5b31e722143",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "b473e28f-f3b4-53f9-8280-7241ab2ee8c6",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "c7043ff9-90ce-544e-a5a8-bd7d6376ea5f",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "d0f8aa02-5289-5445-89de-ab8684a44232",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "d75174ad-626e-5ee8-ab25-4d8977efefa7",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "de94b4b8-6d69-5481-a02c-e9000dd16749",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "f357f238-f67f-5200-8ba5-4d5aedce8320",
+      "mine": false,
+      "d": 40
+    },
+    {
+      "id": "fb330a1e-7e99-5f3a-9551-b1cc4eba8257",
+      "mine": false,
+      "d": 40
+    }
+  ],
+  "1024-light": {
+    "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "rows": [
+      {
+        "id": "10571fed-ebba-5a44-925f-93fa59c2f4f3",
+        "text": "S1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      },
+      {
+        "id": "0b81afcf-d6bb-5f42-be6f-420226324822",
+        "text": "S1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      }
+    ],
+    "bg": "rgb(255, 255, 255)",
+    "dark": false,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+    "overflow": 0
+  },
+  "1024-dark": {
+    "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "rows": [
+      {
+        "id": "10571fed-ebba-5a44-925f-93fa59c2f4f3",
+        "text": "S1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      },
+      {
+        "id": "0b81afcf-d6bb-5f42-be6f-420226324822",
+        "text": "S1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      }
+    ],
+    "bg": "rgb(13, 15, 19)",
+    "dark": true,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+    "overflow": 0
+  },
+  "1440-light": {
+    "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "rows": [
+      {
+        "id": "10571fed-ebba-5a44-925f-93fa59c2f4f3",
+        "text": "S1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      },
+      {
+        "id": "0b81afcf-d6bb-5f42-be6f-420226324822",
+        "text": "S1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      }
+    ],
+    "bg": "rgb(255, 255, 255)",
+    "dark": false,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+    "overflow": 0
+  },
+  "1440-dark": {
+    "frameText": "Gọi chỉnh giá\n2 căn\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "rows": [
+      {
+        "id": "10571fed-ebba-5a44-925f-93fa59c2f4f3",
+        "text": "S1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      },
+      {
+        "id": "0b81afcf-d6bb-5f42-be6f-420226324822",
+        "text": "S1.03 · 0703\n4,43 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+        "buttons": [
+          "Ghi cuộc gọi"
+        ]
+      }
+    ],
+    "bg": "rgb(13, 15, 19)",
+    "dark": true,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+    "overflow": 0
   }
- },
- {
-  "tag": "1440-light",
-  "info": {
-   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
-   "rows": [
-    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
-    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-   ],
-   "buttons": [
-    "Ghi cuộc gọi",
-    "Ghi cuộc gọi"
-   ],
-   "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
-   "bg": "rgb(255, 255, 255)",
-   "scrollW": 1440,
-   "innerW": 1440,
-   "pageText": false
-  }
- },
- {
-  "tag": "1024-dark",
-  "info": {
-   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
-   "rows": [
-    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
-    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-   ],
-   "buttons": [
-    "Ghi cuộc gọi",
-    "Ghi cuộc gọi"
-   ],
-   "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
-   "bg": "rgb(13, 15, 19)",
-   "scrollW": 1024,
-   "innerW": 1024,
-   "pageText": false
-  }
- },
- {
-  "tag": "1440-dark",
-  "info": {
-   "boxText": "Gọi chỉnh giá 2 căn S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi [MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi",
-   "rows": [
-    "S1.03 · 0901 3,14 tỷ · Không bao phí Giá giữ 30 ngày Ghi cuộc gọi",
-    "[MAU] Toà E1 · 1103 4,05 tỷ · Bao phí Giá giữ 12 ngày Ghi cuộc gọi"
-   ],
-   "buttons": [
-    "Ghi cuộc gọi",
-    "Ghi cuộc gọi"
-   ],
-   "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
-   "bg": "rgb(13, 15, 19)",
-   "scrollW": 1440,
-   "innerW": 1440,
-   "pageText": false
-  }
- }
-]
+}

@@ -1,190 +1,42 @@
 {
   "360-light": {
-    "count": 4,
-    "items": [
-      {
-        "text": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000002e",
-        "h": 103
-      },
-      {
-        "text": "S1.02 · 0801\nGiá giữ 39 ngày · — · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000000b",
-        "h": 103
-      },
-      {
-        "text": "[MAU] Toà C1 · 0904\nGiá giữ 35 ngày · 4,86 tỷ · Không bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-000000000033",
-        "h": 103
-      },
-      {
-        "text": "S1.05 · 0503\nGiá giữ 33 ngày · 3,83 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000001a",
-        "h": 102
-      }
-    ],
+    "status": 200,
+    "heading": "Hôm nay",
+    "body": "Bỏ qua tới nội dung chính\nToggle Sidebar\nGõ mã căn…\nHôm nay\nHôm nay\nBảng hàng\nTài khoản",
+    "items": [],
     "overflow": 0,
-    "dark": "inter_69b6e63f-module__wnUbja__variable light bg=rgb(255, 255, 255)",
-    "firstText": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-    "dlgInfo": [
-      {
-        "label": null,
-        "labelledby": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404",
-        "text": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nThôi\nLưu"
-      }
-    ]
+    "dark": false,
+    "btnCount": 0,
+    "dlg": null
   },
   "360-dark": {
-    "count": 4,
-    "items": [
-      {
-        "text": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000002e",
-        "h": 103
-      },
-      {
-        "text": "S1.02 · 0801\nGiá giữ 39 ngày · — · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000000b",
-        "h": 103
-      },
-      {
-        "text": "[MAU] Toà C1 · 0904\nGiá giữ 35 ngày · 4,86 tỷ · Không bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-000000000033",
-        "h": 103
-      },
-      {
-        "text": "S1.05 · 0503\nGiá giữ 33 ngày · 3,83 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000001a",
-        "h": 102
-      }
-    ],
+    "status": 200,
+    "heading": "Hôm nay",
+    "body": "Bỏ qua tới nội dung chính\nToggle Sidebar\nGõ mã căn…\nHôm nay\nHôm nay\nBảng hàng\nTài khoản",
+    "items": [],
     "overflow": 0,
-    "dark": "inter_69b6e63f-module__wnUbja__variable dark bg=rgb(13, 15, 19)",
-    "firstText": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-    "dlgInfo": [
-      {
-        "label": null,
-        "labelledby": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404",
-        "text": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nThôi\nLưu"
-      }
-    ]
+    "dark": true,
+    "btnCount": 0,
+    "dlg": null
   },
   "414-light": {
-    "count": 4,
-    "items": [
-      {
-        "text": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000002e",
-        "h": 103
-      },
-      {
-        "text": "S1.02 · 0801\nGiá giữ 39 ngày · — · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000000b",
-        "h": 103
-      },
-      {
-        "text": "[MAU] Toà C1 · 0904\nGiá giữ 35 ngày · 4,86 tỷ · Không bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-000000000033",
-        "h": 103
-      },
-      {
-        "text": "S1.05 · 0503\nGiá giữ 33 ngày · 3,83 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000001a",
-        "h": 102
-      }
-    ],
+    "status": 200,
+    "heading": "Hôm nay",
+    "body": "Bỏ qua tới nội dung chính\nToggle Sidebar\nGõ mã căn…\nHôm nay\nHôm nay\nBảng hàng\nTài khoản",
+    "items": [],
     "overflow": 0,
-    "dark": "inter_69b6e63f-module__wnUbja__variable light bg=rgb(255, 255, 255)",
-    "firstText": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-    "dlgInfo": [
-      {
-        "label": null,
-        "labelledby": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404",
-        "text": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nThôi\nLưu"
-      }
-    ]
+    "dark": false,
+    "btnCount": 0,
+    "dlg": null
   },
   "414-dark": {
-    "count": 4,
-    "items": [
-      {
-        "text": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000002e",
-        "h": 103
-      },
-      {
-        "text": "S1.02 · 0801\nGiá giữ 39 ngày · — · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000000b",
-        "h": 103
-      },
-      {
-        "text": "[MAU] Toà C1 · 0904\nGiá giữ 35 ngày · 4,86 tỷ · Không bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-000000000033",
-        "h": 103
-      },
-      {
-        "text": "S1.05 · 0503\nGiá giữ 33 ngày · 3,83 tỷ · Bao phí\nGọi",
-        "buttons": [
-          "Gọi"
-        ],
-        "listing": "4d415500-0001-4000-8000-00000000001a",
-        "h": 102
-      }
-    ],
+    "status": 200,
+    "heading": "Hôm nay",
+    "body": "Bỏ qua tới nội dung chính\nToggle Sidebar\nGõ mã căn…\nHôm nay\nHôm nay\nBảng hàng\nTài khoản",
+    "items": [],
     "overflow": 0,
-    "dark": "inter_69b6e63f-module__wnUbja__variable dark bg=rgb(13, 15, 19)",
-    "firstText": "[MAU] Toà E1 · 1404\nGiá giữ 40 ngày · 5,1 tỷ · Bao phí\nGọi",
-    "dlgInfo": [
-      {
-        "label": null,
-        "labelledby": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404",
-        "text": "Kết quả cuộc gọi · [MAU] Toà E1 · 1404\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nThôi\nLưu"
-      }
-    ]
+    "dark": true,
+    "btnCount": 0,
+    "dlg": null
   }
 }

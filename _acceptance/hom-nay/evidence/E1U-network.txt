@@ -1,4 +1,11 @@
-1024-light: no failed app requests, no console errors
-1440-light: no failed app requests, no console errors
-1024-dark: no failed app requests, no console errors
-1440-dark: no failed app requests, no console errors
+E1U network (playwright listeners)
+200 document GET http://127.0.0.1:3470/login?next=%2F
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/code
+200 fetch POST http://127.0.0.1:3470/api/v1/auth/session
+200 document GET http://127.0.0.1:3470/
+200 document GET http://127.0.0.1:3470/
+200 document GET http://127.0.0.1:3470/
+200 document GET http://127.0.0.1:3470/
+200 document GET http://127.0.0.1:3470/
+200 document GET http://127.0.0.1:3470/
+CONSOLE-ERRORS:

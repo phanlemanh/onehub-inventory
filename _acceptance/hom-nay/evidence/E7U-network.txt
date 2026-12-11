@@ -1,6 +1,4 @@
-E7U network (playwright listeners: fetch/xhr/document + any >=400)
-360-light 200 document GET http://127.0.0.1:3470/
-360-dark 200 document GET http://127.0.0.1:3470/
-414-light 200 document GET http://127.0.0.1:3470/
-414-dark 200 document GET http://127.0.0.1:3470/
-console errors: 0
+200 GET http://127.0.0.1:3470/ [360-light]
+200 GET http://127.0.0.1:3470/ [360-dark]
+200 GET http://127.0.0.1:3470/ [414-light]
+200 GET http://127.0.0.1:3470/ [414-dark]
