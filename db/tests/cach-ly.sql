@@ -698,8 +698,8 @@ end $$;
 --     identity exception the owner approved: row 8 (dang-nhap-ma-email#d-20261111T052230Z-14), row 9
 --     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63), row 13
 --     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20) and row 13a
---     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names). A 15th function needs the
---     owner's word first.
+--     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names) and row 14
+--     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today). A 16th function needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -724,6 +724,9 @@ insert into ham_cho_phep values
   -- contacts. Allowed for now by the supervisor (G-0712-17); the owner's word is asked at the evidence gate. Without it
   -- a new migration drops the function and this line goes.
   ('app.contact_members', 'quy_hang_identity', 'lien-he-tren-luoi#d-20261207T072248Z-38'),
+  -- 031_dau_mo_so_hom_nay.sql (hàng 14): the caller's own reveal marks of today, as listing and time, for the listings
+  -- asked; the owner approved the plan that names it at Gate 1.5 (2026-12-09). Case 38 holds it.
+  ('app.my_reveals_today', 'quy_hang_identity', 'hom-nay#d-20261209T014624Z-45'),
   -- 032_nhat_ky_quan_tri.sql (hàng 19a): the triggers' one writer of the admin log, and the names of the people in the
   -- company's admin log for a person who may read it (Hỏi-8, the owner's word at Gate 1.5, 2026-12-09).
   ('app.admin_event_record', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
@@ -2256,5 +2259,75 @@ begin
   select count(*) into n from share_link;
   if n <> 0 then raise exception 'HỎNG gui-link-cach-ly: phiên chưa chọn sàn thấy % link', n; end if;
   raise notice 'ok gui-link-cach-ly — sàn B không đọc ghi link của A, đầu khách chỉ thấy link mình, quản trị sàn không gửi không xem';
+end $$;
+rollback;
+
+-- 38. Reveal marks of today (row 14, hồ sơ hom-nay, AC-11; migration 031): app.my_reveals_today gives P its own marks
+--     of today in A (positive control: the later of two marks of today), never P's mark of yesterday, never another
+--     person's mark in the same company (Q), and nothing of A to B's team lead, whether it asks in B's name or in A's —
+--     not even a mark of its own in A, since it has no viewListings there. The
+--     API role still reads no mark (case 31). P's marks sit 30 minutes either side of midnight on the Vietnam calendar,
+--     so a day counted in UTC is caught at any hour: before 07:00 in Vietnam it counts the mark of yesterday, after it
+--     loses the marks of today.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id, revealed_at) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0101',
+   '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a2',
+   (date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh') + interval '20 minutes'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0101',
+   '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a2',
+   (date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh') + interval '30 minutes'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0102',
+   '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a2',
+   (date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh') - interval '30 minutes'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0102',
+   '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a3', now()),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000d0201',
+   '00000000-0000-4000-8000-0000000d0302', '00000000-0000-4000-8000-0000000000b2', now()),
+  -- A mark in A under B's team lead, who is no member of A (one who left A): the table of permissions keeps it out.
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0101',
+   '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000b2', now());
+set local role quy_hang_app;
+do $$
+declare n int; t timestamptz;
+  hoi constant uuid[] := array['00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-0000000d0102',
+                                '00000000-0000-4000-8000-0000000d0201']::uuid[];
+begin
+  -- Positive control: P in A, its own mark of today on X, the later one; its mark of yesterday on Y does not count.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  select count(*), max(revealed_at) into n, t from app.my_reveals_today(hoi);
+  if n <> 1 then raise exception 'HỎNG dau-mo-so-hom-nay: đối chứng — P thấy % lần chào có dấu (phải 1, căn X)', n; end if;
+  if t <> (date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh') + interval '30 minutes' then
+    raise exception 'HỎNG dau-mo-so-hom-nay: P nhận dấu khác dấu muộn nhất (%)', t;
+  end if;
+  select count(*) into n from app.my_reveals_today(hoi) where listing_id = '00000000-0000-4000-8000-0000000d0102';
+  if n <> 0 then raise exception 'HỎNG dau-mo-so-hom-nay: dấu hôm qua của P vẫn tính'; end if;
+  -- Another person of the same company: Q sees its own mark on Y and not P's mark on X.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from app.my_reveals_today(hoi) where listing_id = '00000000-0000-4000-8000-0000000d0101';
+  if n <> 0 then raise exception 'HỎNG dau-mo-so-hom-nay: Q thấy dấu mở số của P cùng sàn'; end if;
+  select count(*) into n from app.my_reveals_today(hoi) where listing_id = '00000000-0000-4000-8000-0000000d0102';
+  if n <> 1 then raise exception 'HỎNG dau-mo-so-hom-nay: đối chứng — Q không thấy dấu của chính mình'; end if;
+  -- Company B: its team lead, in B's name, gets only its own mark of B; in A's name, nothing.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  select count(*) into n from app.my_reveals_today(hoi) where listing_id <> '00000000-0000-4000-8000-0000000d0201';
+  if n <> 0 then raise exception 'HỎNG dau-mo-so-hom-nay: sàn B thấy % dấu của sàn A', n; end if;
+  select count(*) into n from app.my_reveals_today(hoi) where listing_id = '00000000-0000-4000-8000-0000000d0201';
+  if n <> 1 then raise exception 'HỎNG dau-mo-so-hom-nay: đối chứng — sàn B không thấy dấu của chính mình'; end if;
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.my_reveals_today(hoi);
+  if n <> 0 then raise exception 'HỎNG dau-mo-so-hom-nay: người ngoài sàn A thấy % dấu của mình ở A', n; end if;
+  -- No person or no company in the session: nothing.
+  perform set_config('app.user_id', '', true);
+  select count(*) into n from app.my_reveals_today(hoi);
+  if n <> 0 then raise exception 'HỎNG dau-mo-so-hom-nay: phiên không người thấy % dấu', n; end if;
+  -- The table itself stays closed to the API role.
+  perform pg_temp.phai_loi('dau-mo-so-hom-nay', 'select count(*) from owner_phone_reveals',
+    'permission denied for table owner_phone_reveals');
+  raise notice 'ok dau-mo-so-hom-nay — chỉ dấu hôm nay của chính người của phiên, ở sàn của phiên';
 end $$;
 rollback;

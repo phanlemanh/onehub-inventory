@@ -1,0 +1,42 @@
+{
+  "1024-light": {
+    "status": 200,
+    "frameText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà E1 · 1103\n4,05 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "listTag": "DIV",
+    "dark": false,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+    "overflow": 0,
+    "items": [],
+    "bodyHasOther": false
+  },
+  "1024-dark": {
+    "status": 200,
+    "frameText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà E1 · 1103\n4,05 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "listTag": "DIV",
+    "dark": true,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+    "overflow": 0,
+    "items": [],
+    "bodyHasOther": false
+  },
+  "1440-light": {
+    "status": 200,
+    "frameText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà E1 · 1103\n4,05 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "listTag": "DIV",
+    "dark": false,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable light",
+    "overflow": 0,
+    "items": [],
+    "bodyHasOther": false
+  },
+  "1440-dark": {
+    "status": 200,
+    "frameText": "Gọi chỉnh giá\n2 căn\n[MAU] Toà E1 · 1103\n4,05 tỷ · Bao phí\nGiá giữ 30 ngày\nGhi cuộc gọi\nS1.05 · 1304\n3,7 tỷ · Không bao phí\nGiá giữ 12 ngày\nGhi cuộc gọi",
+    "listTag": "DIV",
+    "dark": true,
+    "htmlClass": "inter_69b6e63f-module__wnUbja__variable dark",
+    "overflow": 0,
+    "items": [],
+    "bodyHasOther": false
+  }
+}
