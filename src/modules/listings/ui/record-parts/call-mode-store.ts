@@ -1,3 +1,4 @@
+"use client";
 // Which listing's record is in its call mode (row 14a, AC-1). The button at the record's foot and the record's body are
 // drawn apart by the frame, so the button tells the body through this one shared value, kept in memory only: nothing
 // goes to the browser's storage, and a reload is back to reading the record.

@@ -3,6 +3,9 @@
 // fake save door. The results by mouse and by H G B K (never while typing), the one price shared by «Giá mới» and the
 // calculator, the calculator that writes nothing, the missing details by row and number, «Không nghe máy» that sends no
 // detail, the six failed saves that keep every field and touch no browser storage, and the foot button's 48 cells.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -592,6 +595,32 @@ describe("foot button (E10)", () => {
     footer("ListAgent", { kind: "viewer" }, "Active");
     fireEvent.click(buttons()[0]!);
     expect(inMode()).toBe(true);
+  });
+
+  it("khe-dung-hook-la-client", () => {
+    // order.ts is read by a server component too (listing-record.tsx): a slot file it imports that calls a React hook
+    // must be a client module, or the page fails to build (seen on the dev server, not in jsdom).
+    const dir = join(process.cwd(), "src/modules/listings/ui/record-parts");
+    const order = readFileSync(join(dir, "order.ts"), "utf8");
+    const files = [...order.matchAll(/from "\.\/([\w-]+)"/g)].map((m) => m[1]!);
+    expect(files).toContain("call-mode-store");
+    for (const name of files) {
+      const path = ["ts", "tsx"]
+        .map((x) => join(dir, `${name}.${x}`))
+        .find((p) => {
+          try {
+            readFileSync(p);
+            return true;
+          } catch {
+            return false;
+          }
+        })!;
+      const text = readFileSync(path, "utf8");
+      if (/\buse(State|Effect|SyncExternalStore|Context|Ref|Memo|Callback|Router)\b/.test(text))
+        expect(text.startsWith('"use client";'), `${name}: dùng hook mà không "use client"`).toBe(
+          true,
+        );
+    }
   });
 
   it("dang-ky", () => {
