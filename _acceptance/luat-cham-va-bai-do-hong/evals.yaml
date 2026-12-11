@@ -161,3 +161,15 @@ evals:
       → <n>/<n> vẫn xanh». Quét chính rang/ của hàng: không lệnh git nào dùng `origin/main`, `merge-base`, `@{u}` ngoài lúc ghi
       khoang.txt. Bản chép: thêm một trang wiki/decisions, một dòng AGENTS.md, một migration giả sau đỉnh, rồi chạy E1, E2, E7. Chiều đỏ: «DO tu-kiem-neo: <tệp>:<dòng> đọc <ref>», «DO tu-kiem-neo: <E> đỏ trên bản chép sau đỉnh: <dòng>».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    layer: backend-effect
+    paths: ["tests/e2e/**", "tests/e2e-db/**", "tests/support/**", "playwright.config.ts", "playwright.db.config.ts", "Makefile", "mk/**"]
+    expected: >-
+      exit 0 của trọn bộ trình duyệt của kho («DATABASE_URL= make e2e», lệnh đã nằm trong chuỗi suite của mọi lượt chấm).
+      Thứ được đo và mức đạt giữ nguyên; ô này chỉ khai thời lượng tối đa 60 phút cho lệnh ấy, vì trần mặc định 30 phút
+      ngắn hơn thời lượng đo được (38,7 phút ở làn ghim 10/12). Chiều đỏ: exit khác 0 của bộ trình duyệt.
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
