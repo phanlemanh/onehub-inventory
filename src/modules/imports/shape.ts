@@ -3,6 +3,8 @@
 // docs/plan/pham-vi-nap-tep-1.md).
 import { fold } from "@/modules/company-config";
 
+import { isBrokenHeader } from "./guess";
+
 /** A merged range of a sheet, 0-based and inclusive. */
 export interface Merge {
   r0: number;
@@ -130,8 +132,11 @@ export function headersAt(sheet: SheetView, h: number): string[] {
 /** The data rows under a header row: every row below it with a value. */
 const dataRows = (sheet: BookSheet, h: number) => sheet.rows.slice(h + 1).filter((r) => !blank(r));
 
-/** Header and rows of one or more sheets; a column with no name and no value anywhere is dropped (as tableOf). */
-function build(headers: readonly string[], rows: readonly (readonly string[])[]) {
+/**
+ * Header and rows of one or more sheets; a column with no name and no value anywhere is dropped (as tableOf). `keep` is
+ * the place in the sheet of each column kept.
+ */
+function buildKeeping(headers: readonly string[], rows: readonly (readonly string[])[]) {
   let w = headers.length;
   for (const r of rows) if (r.length > w) w = r.length;
   const keep: number[] = [];
@@ -140,9 +145,64 @@ function build(headers: readonly string[], rows: readonly (readonly string[])[])
     if (named || rows.some((r) => (r[i] ?? "").trim() !== "")) keep.push(i);
   }
   return {
-    headers: keep.map((i) => (headers[i] ?? "").trim()),
-    rows: rows.map((r) => keep.map((i) => r[i] ?? "")),
+    keep,
+    table: {
+      headers: keep.map((i) => (headers[i] ?? "").trim()),
+      rows: rows.map((r) => keep.map((i) => r[i] ?? "")),
+    },
   };
+}
+
+/** A header column a name came from: its place in the table and the sheet whose header named it. */
+export interface Borrowed {
+  index: number;
+  sheet: string;
+}
+
+/** The names of a header row without the blank columns after the last name. */
+const trimmed = (headers: readonly string[]) => {
+  const out = [...headers];
+  while (out.length > 0 && (out[out.length - 1] ?? "").trim() === "") out.pop();
+  return out;
+};
+
+/**
+ * Row NT-B, GH3 (AC-3): the chosen sheet's header with each broken name (empty, a bare number, a name a program gave)
+ * taken from the same place on another sheet of the same shape — the same number of columns, and at least half of the
+ * chosen sheet's other names equal there. The sheet with the most equal names wins (the earlier one on a tie). A name
+ * that is broken there too, or that the chosen sheet already has, is not taken: no two columns on one name.
+ */
+export function borrowHeaders(
+  book: readonly BookSheet[],
+  shape: Pick<Shape, "sheet" | "headerRow">,
+): { headers: string[]; borrowed: Borrowed[] } {
+  const own = headersAt(book[shape.sheet]!, shape.headerRow);
+  const mine = trimmed(own);
+  const named = mine.map((h, i) => (isBrokenHeader(h) ? -1 : i)).filter((i) => i >= 0);
+  let best: { name: string; names: string[]; hits: number } | undefined;
+  book.forEach((s, i) => {
+    if (i === shape.sheet || s.name === null) return;
+    const h = headerRowOf(s.rows, s.merges);
+    if (h < 0) return;
+    const theirs = trimmed(headersAt(s, h));
+    if (theirs.length !== mine.length) return;
+    const hits = named.filter((k) => fold(theirs[k]!) === fold(mine[k]!)).length;
+    if (named.length === 0 || hits * 2 < named.length) return;
+    if (!best || hits > best.hits) best = { name: s.name, names: theirs, hits };
+  });
+  const headers = [...own];
+  const borrowed: Borrowed[] = [];
+  if (!best) return { headers, borrowed };
+  const taken = new Set(named.map((k) => fold(mine[k]!)));
+  mine.forEach((h, k) => {
+    if (!isBrokenHeader(h)) return;
+    const name = best!.names[k]!.trim();
+    if (isBrokenHeader(name) || taken.has(fold(name))) return;
+    taken.add(fold(name));
+    headers[k] = name;
+    borrowed.push({ index: k, sheet: best!.name });
+  });
+  return { headers, borrowed };
 }
 
 /**
@@ -203,7 +263,7 @@ export function sameHeaderOf(book: readonly BookSheet[], shape: Shape, rowLimit:
 export function tableOfShape(
   book: readonly BookSheet[],
   shape: Shape,
-): { headers: string[]; rows: string[][]; sheetLabel: string | null } {
+): { headers: string[]; rows: string[][]; sheetLabel: string | null; borrowed: Borrowed[] } {
   const order = [shape.sheet, ...shape.merged].sort((a, b) => a - b);
   const rows: string[][] = [];
   for (const i of order) {
@@ -212,8 +272,13 @@ export function tableOfShape(
     for (const r of dataRows(s, h)) rows.push(r.map((c) => c ?? ""));
   }
   const names = order.map((i) => book[i]!.name).filter((n): n is string => n !== null);
+  const b = borrowHeaders(book, shape);
+  const { keep, table } = buildKeeping(b.headers, rows);
   return {
-    ...build(headersAt(book[shape.sheet]!, shape.headerRow), rows),
+    ...table,
     sheetLabel: names.length > 0 ? names.join(" + ") : null,
+    borrowed: b.borrowed
+      .map((x) => ({ index: keep.indexOf(x.index), sheet: x.sheet }))
+      .filter((x) => x.index >= 0),
   };
 }

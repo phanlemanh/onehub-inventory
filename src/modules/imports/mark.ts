@@ -3,6 +3,8 @@
 // server call the same functions, so the numbers on the screen are the numbers the server writes. Unit codes are looked
 // up on the server (lookupInCompany) and passed in as `units`.
 import { isFloor } from "@/modules/catalog";
+
+import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { attributeFits, canMove, readPrice } from "@/modules/listings";
 import {
   PENDING_CODE_LIMIT,
@@ -66,7 +68,8 @@ export type ColumnWhy =
   | "new-field"
   | "sequence"
   | "empty-column"
-  | "field-overflow";
+  | "field-overflow"
+  | "composed";
 
 export interface ColumnMatch {
   index: number;
@@ -79,6 +82,8 @@ export interface ColumnMatch {
   implies?: { feeInclusion: "Excluded" | "Included" };
   /** Row NT-B: the standard fields a tie of the value guess leaves for a person, the first one advised. */
   candidates?: StandardTarget[];
+  /** Row NT-B, GH5: on the stack column, the columns and joiner its unit code is composed from (compose.ts). */
+  composed?: ComposeAt & { joiner: Joiner };
 }
 
 export interface ColumnChoice {
@@ -211,13 +216,14 @@ function guessUnknown(
     if (c.why !== "unknown") continue;
     const cells = rows.map((r) => r[c.index] ?? "");
     const hint = hintOf(c.header, cells, taken);
-    if (hint) {
+    const g = guessColumn(cells, { taken, ...(unitCodes ? { unitCodes } : {}) });
+    // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
+    if (hint && !(g.kind === "standard" && g.target === hint)) {
       // A hint is one question: the person says yes or keeps the column as a custom field.
       taken.add(hint);
       Object.assign(c, { mark: "ask", why: "header-hint", candidates: [hint] });
       continue;
     }
-    const g = guessColumn(cells, { taken, ...(unitCodes ? { unitCodes } : {}) });
     if (g.kind === "empty" || g.kind === "sequence") {
       Object.assign(c, {
         target: { skip: true },
@@ -259,6 +265,55 @@ function guessUnknown(
     });
   }
 }
+
+/**
+ * Row NT-B, GH5 (AC-5): a tower column, a floor column and a stack column (one whose header folds to «can», whose cells are stacks, not
+ * codes) compose the unit code when exactly one catalog form reads every tried row back. Otherwise the stack column is a
+ * custom field and the file has no unit code column: the «Mã căn» row asks the person.
+ */
+function composeCode(out: ColumnMatch[], rows: readonly (readonly string[])[]): void {
+  const of = (t: StandardTarget) =>
+    out.find((c) => c.target && "standard" in c.target && c.target.standard === t);
+  const tower = of("Unit.buildingName");
+  const floor = of("Unit.floor");
+  const unit = of("unitCode");
+  if (!tower || !floor || unit?.why === "chosen") return;
+  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
+  const stack =
+    unit && stackLike(cellsOf(unit))
+      ? unit
+      : unit
+        ? undefined
+        : out.find((c) => STACK_HEADERS.has(fold(c.header)) && c.why !== "owner-column");
+  if (!stack) return;
+  const at = { tower: tower.index, floor: floor.index, stack: stack.index };
+  const found = composeUnitCode(rows, at);
+  if (found) {
+    Object.assign(stack, {
+      target: { standard: "unitCode" },
+      mark: "fixed",
+      why: "composed",
+      learnLabel: null,
+      composed: { ...at, joiner: found.joiner },
+    });
+    return;
+  }
+  Object.assign(stack, {
+    target: {
+      newField: {
+        name: stack.header.trim() || `Cột ${stack.index + 1}`,
+        kind: "text",
+        options: [],
+      },
+    },
+    mark: "fixed",
+    why: "new-field",
+    learnLabel: null,
+  });
+}
+
+/** Headers of a stack column when no unit code column is found by name. */
+const STACK_HEADERS = new Set(["can", "so can", "truc", "truc can"]);
 
 /** The label a header would need to be read as a standard target: the company's own one, else the preferred one. */
 function labelFor(target: StandardTarget, layer: LayerView): string {
@@ -419,6 +474,7 @@ export function matchColumns(
     return { index, header, target: null, mark: "ask", why: "unknown", learnLabel: null };
   });
   if (rows) guessUnknown(out, rows, layer, drafts);
+  if (rows) composeCode(out, rows);
   // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by).
   for (const a of out)
     if (

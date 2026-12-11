@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
-import type { Choices } from "./mark";
+import { isOwnerHeader, type Choices } from "./mark";
 import {
   BATCH_ROWS,
   openImport,
@@ -47,7 +47,8 @@ type Code =
   | "bad-agent"
   | "closed"
   | "batches-missing"
-  | "already-undone";
+  | "already-undone"
+  | "owner-column";
 const STATUS: Record<Code, number> = {
   unauthenticated: 401,
   forbidden: 403,
@@ -61,6 +62,7 @@ const STATUS: Record<Code, number> = {
   closed: 409,
   "batches-missing": 409,
   "already-undone": 409,
+  "owner-column": 422,
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
@@ -149,6 +151,16 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   }
 }
 
+/**
+ * Row NT-B, AC-7 (Hỏi-12 of row 11): a request that sends an owner's column — name, phone, «Xác nhận chủ nhà» — into any
+ * field, standard or custom. The step only offers to drop it; this door refuses anything else before the store runs.
+ */
+const sendsOwnerColumn = (headers: readonly string[], choices: Choices) =>
+  headers.some((h, i) => {
+    const chosen = choices.columns[i];
+    return isOwnerHeader(h) && chosen !== undefined && !("skip" in chosen.target);
+  });
+
 const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   columns: Object.fromEntries(
     Object.entries(c.columns).map(([k, v]) => [Number(k), v]),
@@ -185,6 +197,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       guarded(req, "importListings", async (door, c) => {
         const b = await body(req, OPEN);
         if (!b) return error("bad-request");
+        if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
         const agent = b.listAgentUserId ?? door.ctx.userId;
         if (door.scope === "own" && agent !== door.ctx.userId) return error("forbidden");
         const r = await openImport(
@@ -198,6 +211,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       guarded(req, "continueImport", async (_d, c) => {
         const b = await body(req, BATCH);
         if (!b) return error("bad-request");
+        if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
         const r = await writeBatch(c, id, {
           ...b,
           choices: choicesOf(b.choices),

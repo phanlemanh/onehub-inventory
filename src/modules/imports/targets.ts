@@ -206,6 +206,9 @@ export const VALUE_DICTIONARY: Partial<Record<StandardTarget, Record<string, str
     "lien ke": "Townhouse",
   },
   "Listing.feeInclusion": {
+    // Row NT-B: «N» is a net price, the fees not in it (the design's fee column N/BP).
+    n: "Excluded",
+    net: "Excluded",
     kbp: "Excluded",
     bp: "Included",
     "khong bao phi": "Excluded",

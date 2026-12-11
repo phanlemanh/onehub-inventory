@@ -69,6 +69,8 @@ type Table = {
   sheet: string | null;
   otherSheets: string[];
   fileName: string;
+  /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
+  borrowed?: { index: number; sheet: string }[];
 };
 type Banner = "offline" | "changed" | "failed" | null;
 
@@ -204,6 +206,7 @@ export function ImportWizard({
       rows: t.rows,
       sheet: t.sheet,
       otherSheets: t.otherSheets,
+      ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName,
     };
     setTable(tab);
@@ -240,6 +243,7 @@ export function ImportWizard({
       rows: t.rows,
       sheet: t.sheet,
       otherSheets: t.otherSheets,
+      ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName: file.name,
     };
     setTable(tab);
@@ -427,6 +431,7 @@ export function ImportWizard({
                 rows={table.rows}
                 choices={choices}
                 choose={choose}
+                {...(table.borrowed ? { borrowed: table.borrowed } : {})}
               />
             ) : null}
             {step === 3 && marked ? (

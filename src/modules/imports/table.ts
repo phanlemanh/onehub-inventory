@@ -3,6 +3,7 @@
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { fold } from "@/modules/company-config";
 
+import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
   isFormulaError,
@@ -64,8 +65,10 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
     ?.index ?? -1;
 
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
-export function markTable(table: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
-  const columns = matchColumns(table.headers, ctx.layer, choices, table.rows);
+export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
+  const columns = matchColumns(input.headers, ctx.layer, choices, input.rows);
+  // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
+  const table = { headers: input.headers, rows: composedRows(columns, input.rows) };
   const unitAt = unitColumn(columns);
   const seen = new Set<string>();
   const cells: CellMark[][] = [];

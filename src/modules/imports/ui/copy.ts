@@ -207,7 +207,11 @@ export const MAPPING_COPY = {
     dictionary: "nguồn: từ điển",
     values: "nguồn: đọc giá trị",
     chosen: "nguồn: người chốt",
+    composed: "nguồn: ghép",
   },
+  composed: (tower: string, floor: string, stack: string) =>
+    `ghép từ ${tower} · ${floor} · ${stack}`,
+  borrowed: (sheet: string) => `tên lấy từ trang ${sheet}`,
   why: {
     "value-guess": "Giá trị trong cột khớp trường này",
     "code-part": "Giá trị là phần đầu của mã căn — tạm ở trường riêng",

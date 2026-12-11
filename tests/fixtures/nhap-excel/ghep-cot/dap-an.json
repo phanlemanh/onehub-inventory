@@ -1,0 +1,152 @@
+{
+  "_doc": "Row NT-B answer key, written by hand from the design and the approved contract, not from the machine. Target keys: a standard target, new:<kind> (a new custom field of that kind), compose:<tower|floor|stack> (a part of the composed unit code), owner, sequence, overflow (text kept past the 20 custom fields), skip. allowedQuestions: columns that may be a question without counting as the machine deciding wrong. yellowRows and folded: what the column step shows the first time (E8 compares the pictures with them).",
+  "dang-that.xlsx": {
+    "template": null,
+    "columns": {
+      "0": "sequence",
+      "1": "new:single_select",
+      "2": "new:single_select",
+      "3": "unitCode",
+      "4": "Unit.propertySubType",
+      "5": "Unit.livingArea",
+      "6": "new:number",
+      "7": "Listing.listPrice",
+      "8": "Listing.feeInclusion",
+      "9": "new:single_select",
+      "10": "Listing.legalStatus",
+      "11": "new:boolean",
+      "12": "new:date",
+      "13": "new:single_select",
+      "14": "owner",
+      "15": "owner",
+      "16": "owner",
+      "17": "new:text",
+      "18": "owner"
+    },
+    "allowedQuestions": [9],
+    "maxQuestions": 4,
+    "yellowRows": 1,
+    "borrowed": {
+      "1": "Trang tính2",
+      "7": "Trang tính2"
+    },
+    "folded": {
+      "missing": 11,
+      "custom": 5,
+      "owner": 4,
+      "sequence": 1
+    }
+  },
+  "dang-that-lan-hai.xlsx": {
+    "template": "dang-that.xlsx",
+    "columns": {
+      "0": "sequence",
+      "1": "new:single_select",
+      "2": "new:single_select",
+      "3": "unitCode",
+      "4": "Unit.propertySubType",
+      "5": "Unit.livingArea",
+      "6": "new:number",
+      "7": "Listing.listPrice",
+      "8": "Listing.feeInclusion",
+      "9": "new:single_select",
+      "10": "Listing.legalStatus",
+      "11": "new:boolean",
+      "12": "new:date",
+      "13": "new:single_select",
+      "14": "owner",
+      "15": "owner",
+      "16": "owner",
+      "17": "new:text",
+      "18": "owner"
+    },
+    "allowedQuestions": [],
+    "maxQuestions": 0
+  },
+  "doi-ten-hai-cot.xlsx": {
+    "template": "dang-that.xlsx",
+    "columns": {
+      "0": "sequence",
+      "1": "new:single_select",
+      "2": "new:single_select",
+      "3": "unitCode",
+      "4": "Unit.propertySubType",
+      "5": "Unit.livingArea",
+      "6": "new:number",
+      "7": "Listing.listPrice",
+      "8": "Listing.feeInclusion",
+      "9": "new:single_select",
+      "10": "Listing.legalStatus",
+      "11": "new:boolean",
+      "12": "new:date",
+      "13": "new:single_select",
+      "14": "owner",
+      "15": "owner",
+      "16": "owner",
+      "17": "new:text",
+      "18": "owner",
+      "19": "Unit.directionFaces"
+    },
+    "allowedQuestions": [5, 12, 19],
+    "maxQuestions": 3
+  },
+  "toa-tang-can.xlsx": {
+    "template": null,
+    "columns": {
+      "0": "compose:tower",
+      "1": "compose:floor",
+      "2": "compose:stack",
+      "3": "Unit.livingArea",
+      "4": "Listing.listPrice",
+      "5": "Unit.directionFaces"
+    },
+    "allowedQuestions": [],
+    "maxQuestions": 0
+  },
+  "vuot-tran.xlsx": {
+    "template": null,
+    "columns": {
+      "0": "unitCode",
+      "1": "Listing.listPrice",
+      "2": "new:text",
+      "3": "new:text",
+      "4": "new:text",
+      "5": "new:text",
+      "6": "new:text",
+      "7": "new:text",
+      "8": "new:text",
+      "9": "new:text",
+      "10": "new:text",
+      "11": "new:text",
+      "12": "new:text",
+      "13": "new:text",
+      "14": "new:text",
+      "15": "new:text",
+      "16": "new:text",
+      "17": "new:text",
+      "18": "new:text",
+      "19": "new:text",
+      "20": "new:text",
+      "21": "new:text",
+      "22": "overflow",
+      "23": "overflow",
+      "24": "overflow",
+      "25": "overflow"
+    },
+    "allowedQuestions": [],
+    "maxQuestions": 0
+  },
+  "ten-chuan-sach.xlsx": {
+    "template": null,
+    "columns": {
+      "0": "unitCode",
+      "1": "Unit.livingArea",
+      "2": "Unit.bedroomsTotal",
+      "3": "Unit.directionFaces",
+      "4": "Unit.floor",
+      "5": "Listing.listPrice"
+    },
+    "allowedQuestions": [],
+    "maxQuestions": 0
+  }
+}

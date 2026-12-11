@@ -167,6 +167,14 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
       : { kind: "tie", targets: best };
   }
 
+  // Row NT-B (design §2): legal status is free text, but sheets write it in a few short words — «ĐLS», «có sổ»,
+  // «chưa sổ», «HĐMB». Most cells in those words name the field; the cells themselves are kept as written.
+  if (
+    !ctx.taken.has("Listing.legalStatus") &&
+    share(sample, (c) => LEGAL_WORDS.test(fold(c))) >= MOST
+  )
+    return { kind: "standard", target: "Listing.legalStatus" };
+
   const numeric = numbers.filter((n): n is number => n !== null);
   if (numeric.length / sample.length >= MOST) {
     const sorted = [...numeric].sort((a, b) => a - b);
@@ -210,6 +218,13 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     return { kind: "field", fieldKind: "number", options: [] };
   return { kind: "field", fieldKind: "text", options: [] };
 }
+
+/**
+ * A legal status as sheets abbreviate it, folded: «đã làm sổ» (ĐLS, with an optional month like «T12/24» after it), «có/chưa/đang làm
+ * sổ», «sổ đỏ», «sổ hồng», a sale contract (HĐMB). A bare «số 5» is not one: «sổ» must stand alone or with its kind.
+ */
+const LEGAL_WORDS =
+  /^((dls|(da )?lam so)( t?\d{1,2}[/.-]\d{2,4})?|hdmb|(co |chua |da |dang lam |cho )?so( do| hong| rieng)?|chua lam so)$/;
 
 /** Three distinct values of a column in the order the file has them: the examples the column step shows. */
 export function examplesOf(cells: readonly string[], count = 3): string[] {

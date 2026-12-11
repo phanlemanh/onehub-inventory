@@ -28,6 +28,7 @@ import {
 } from "@/modules/listings/server";
 
 import { markCatalogDiffers } from "./catalog-differs";
+import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import { markValue, valueKey, type CellMark, type Choices, type UnitFound } from "./mark";
 import { keptCellsOf, markTable, type MarkedTable } from "./table";
@@ -118,8 +119,9 @@ async function context(c: Queryable, table: ImportTable, choices: Choices) {
   );
   const at = unitAt(probe);
   const units = new Map<string, UnitFound>();
+  const codeRows = composedRows(probe.columns, table.rows);
   if (at >= 0)
-    for (const raw of new Set(table.rows.map((r) => (r[at] ?? "").trim()).filter(Boolean))) {
+    for (const raw of new Set(codeRows.map((r) => (r[at] ?? "").trim()).filter(Boolean))) {
       const f = fold(raw);
       if (units.has(f)) continue;
       const found = await lookupInCompany(run, raw);
@@ -597,7 +599,9 @@ async function learnAtEnd(
   for (const [code, choice] of Object.entries(input.choices.units))
     if ("unitKey" in choice && choice.remember) {
       const raw =
-        input.rows.map((r) => r[unitAt(marked)] ?? "").find((x) => fold(x) === code) ?? code;
+        composedRows(marked.columns, input.rows)
+          .map((r) => r[unitAt(marked)] ?? "")
+          .find((x) => fold(x) === code) ?? code;
       const id = await addCompanyUnitCode(c, raw, choice.unitKey);
       if (id) {
         learned.unitCodeIds.push(id);

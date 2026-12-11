@@ -18,6 +18,7 @@ import { label } from "@/modules/company-config";
 
 import { examplesOf } from "../guess";
 import type { Choices, ColumnMatch } from "../mark";
+import { composedRows } from "../compose";
 import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
 import { MAPPING_COPY as M } from "./copy";
 
@@ -68,18 +69,31 @@ export function ColumnMapping({
   rows,
   choices,
   choose,
+  borrowed = [],
 }: {
   columns: readonly ColumnMatch[];
   rows: readonly (readonly string[])[];
   choices: Choices;
   choose: (next: Choices) => void;
+  /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
+  borrowed?: readonly { index: number; sheet: string }[];
 }) {
+  const borrowedNote = (index: number | undefined) => {
+    const b = index === undefined ? undefined : borrowed.find((x) => x.index === index);
+    return b ? (
+      <span data-slot="ten-muon" className="text-xs text-muted-foreground">
+        {M.borrowed(b.sheet)}
+      </span>
+    ) : null;
+  };
   const [open, setOpen] = useState<{ others: boolean; custom: boolean; owner: boolean }>({
     others: false,
     custom: false,
     owner: false,
   });
-  const cellsOf = (index: number) => rows.map((r) => r[index] ?? "");
+  // Row NT-B, GH5: the stack column of a composed code shows the composed codes.
+  const codeRows = composedRows(columns, rows);
+  const cellsOf = (index: number) => codeRows.map((r) => r[index] ?? "");
   const examples = (index: number) => examplesOf(cellsOf(index)).join(" · ") || "—";
   const setColumns = (patch: Choices["columns"]) =>
     choose({ ...choices, columns: { ...choices.columns, ...patch } });
@@ -195,11 +209,21 @@ export function ColumnMapping({
                       )
                     : M.why["header-hint"](label(TARGET_CONCEPT[tie.candidates![0]!])),
               }
-            : current
-              ? howOf(current)
-              : t === "unitCode"
-                ? { tag: "ask" as Tag, source: "", why: M.why["no-unit-column"] }
-                : { tag: "keep" as Tag, source: "", why: M.why.missing };
+            : current?.composed
+              ? {
+                  tag: "fixed" as Tag,
+                  source: M.source.composed,
+                  why: M.composed(
+                    ...([current.composed.tower, current.composed.floor, current.index].map(
+                      (i) => columns.find((c) => c.index === i)?.header || `Cột ${i + 1}`,
+                    ) as [string, string, string]),
+                  ),
+                }
+              : current
+                ? howOf(current)
+                : t === "unitCode"
+                  ? { tag: "ask" as Tag, source: "", why: M.why["no-unit-column"] }
+                  : { tag: "keep" as Tag, source: "", why: M.why.missing };
           const at = current ?? tie;
           return (
             <div
@@ -226,6 +250,7 @@ export function ColumnMapping({
                   <span className="text-xs text-muted-foreground">{how.source}</span>
                 ) : null}
                 <span className="text-muted-foreground">{how.why}</span>
+                {borrowedNote(at?.index)}
                 {tie ? (
                   <span className="flex basis-full gap-2">
                     <Button
@@ -279,6 +304,7 @@ export function ColumnMapping({
               <Badge variant={TAG_VARIANT.fixed}>{TAG_WORD.fixed}</Badge>
               <span className="text-xs text-muted-foreground">{M.source.values}</span>
               <span className="text-muted-foreground">{M.why["code-part"]}</span>
+              {borrowedNote(c.index)}
             </span>
           </div>
         ))}
