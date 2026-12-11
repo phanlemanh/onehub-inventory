@@ -1990,29 +1990,6 @@
       "ghi_chu": "Dáng của «Chép cho khách» chốt bằng hình ở Cổng Phạm vi. Chép kèm ảnh trên máy tính bị giới hạn; đường gửi ảnh trên máy tính là hàng ZL-8. Lời của SP-4 («trang khách» thành «ra ngoài sàn») chờ chủ kho, chỉ chủ kho sửa tệp ấy. Ẩn «Đã gửi» khỏi trình đơn tới khi có ZL-8 là một khuyến nghị nằm trong gói, chưa được chốt riêng"
     },
     {
-      "ma": "18",
-      "cau_giao": "Đầu khách thấy link đã gửi với lượt mở thật và lưu khách để gửi tiếp; tắt được link đã gửi",
-      "vai": "Đầu khách",
-      "tieu_chi": 9,
-      "vi_sao": "Nối màn Đã gửi với dữ liệu thật. Cổng Phạm vi của hàng 1t ngày 2026-11-15, bảng vòng đời đã duyệt: tắt link trỏ về hàng này",
-      "hang": "T3",
-      "dung_tren": [
-        "6",
-        "16a",
-        "13a"
-      ],
-      "slug": "da-gui-va-luu-khach",
-      "bat_khi": "Link đã gửi tắt được trên màn Đã gửi («tắt link»); link đã tắt thì người nhận mở không còn xem được",
-      "nhom": "phat-khach",
-      "dot": "mvp-dot-1",
-      "phu": [],
-      "vung": [
-        "src/modules/sharing/**",
-        "src/modules/contacts/**"
-      ],
-      "ghi_chu": "ĐÃ BỎ theo quyết định 0078 (chủ kho 2026-12-11: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.» rồi «Chốt, nội bộ để chờ»). Không mở vòng cho hàng này. Hàng còn nằm trong lộ trình chỉ vì ô «gỡ» trong vòng đời của link chia sẻ (ontology/entities/ShareLink.yaml) còn trỏ tới nó, và đổi ô ấy phải đi qua cổng của một hàng: hàng 16a đổi ô theo lời chốt ở Cổng Phạm vi của nó rồi xoá hàng này. Lượt mở và tắt link bỏ; lưu khách và Đã gửi giao cùng hàng ZL-8 (mã K5, K6 ở mục chờ H15). Ghi chú cũ: Bề mặt Liên hệ: khách lưu ở hàng này là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a, nên đứng sau 13a; nút của hàng này ở màn Đã gửi (khuôn Lưới)"
-    },
-    {
       "ma": "18a",
       "cau_giao": "Quản trị sàn khoá người đã nghỉ và Trưởng nhóm bàn giao căn, khách của người đó cho người khác, không còn căn hay khách nào bỏ trống; thêm ba việc: gỡ thành viên khỏi sàn, Đầu chủ nhận căn chưa ai giữ, và Trưởng nhóm đổi người giữ căn trong lúc làm việc thường ngày",
       "vai": "Quản trị sàn",
