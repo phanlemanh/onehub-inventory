@@ -47,6 +47,7 @@ import {
   screenPaths,
   statesProblem,
   withRecordLayout,
+  layoutOfRows,
   wordsProblem,
 } from "./patterns.mjs";
 import {
@@ -67,6 +68,8 @@ import {
   unrecordedLine,
 } from "./choose-first.mjs";
 import { readIntakeLedger } from "./intake-ledger.mjs";
+import { notesFacts, RELEASE_NOTES_CHECK, releaseNotesProblem } from "./release-notes.mjs";
+import { FOUNDATION_KEY } from "./template-sources.mjs";
 import { SOURCES_FOLDER } from "./sources-ledger.mjs";
 import {
   kindsProblem,
@@ -92,6 +95,7 @@ import {
   keysOf as structureKeysOf,
   readStructureBranch,
   STRUCTURE_FIRST,
+  structureFirstNotes,
   structureFirstProblem,
   unreadLine as structureUnreadLine,
 } from "./structure-first.mjs";
@@ -117,6 +121,7 @@ import { DEFAULT_STYLESHEET, findStylesheet, loadStyles, resolve } from "./style
 import { lintProbes } from "./lint.mjs";
 import { noProbeFor, probesFor, ruleOf } from "./probes.mjs";
 import {
+  asIndentedIn,
   buildTheme,
   END,
   readBlock,
@@ -133,6 +138,7 @@ import {
   readPackage,
   scriptGateProblem,
   scriptThatCannotFail,
+  writerCommand,
 } from "./host-make.mjs";
 import { tokensProblem } from "./tokens.mjs";
 import { exportProblem, inputsOf, typeOf, unlistedProblems, withManifest } from "./exports.mjs";
@@ -228,6 +234,9 @@ const KINDS = {
         textFont: foundations.text_font,
         headingFont: foundations.heading_font,
         mark: foundations.mark,
+        listRow: foundations.list_row,
+        // A blueprint the machine wrote at setup, nobody reviewed yet (spec 0028).
+        unreviewed: decided.status === "unreviewed" ? true : undefined,
       };
       const applied = state.theme?.inputs ?? {};
       // The owner's word for each question of the table of colour roles, as the guide applies it.
@@ -264,11 +273,14 @@ const KINDS = {
           : {}),
       };
       // The typeface and the colour roles came later: an answer the blueprint gives and nothing
-      // applied is not in force. `follows` is what the guide derives from the words, not an answer.
+      // applied is not in force. `follows` is what the guide derives from the words, not an answer;
+      // `primaryHover` is what the library's button paints on hover, the repository's, not an answer.
       const later = [
+        "unreviewed",
         "textFont",
         "headingFont",
         "mark",
+        "listRow",
         "colorRoles",
         "neutralFamily",
         "statusTones",
@@ -279,7 +291,7 @@ const KINDS = {
           ? JSON.stringify(Object.entries(value).sort())
           : String(value);
       const differs = [...new Set([...Object.keys(applied), ...later])]
-        .filter((key) => key !== "follows")
+        .filter((key) => !["follows", "primaryHover"].includes(key))
         .filter((key) => said(answers[key]) !== said(appliedSaid[key]));
       if (differs.length === 0) return null;
       const shown = (value) =>
@@ -321,6 +333,11 @@ const KINDS = {
       }
       const answer = decided?.layers?.patterns?.choice?.record_panel;
       if (!answer) return `${check.blueprint} does not decide how a record opens`;
+      // The owner's words in the structure ledger win: the blueprint follows them.
+      const said = layoutOfRows(state.structure?.rows);
+      if (said && said !== answer) {
+        return `${state.structure?.file ?? "design/structure.yaml"} says a record is viewed so that it opens ${said} (the owner's words, row * × view), and ${check.blueprint} decides ${answer}: write the owner's words again with structure-record, which writes the blueprint and ${check.file}`;
+      }
       if (answer === written) return null;
       return `${check.blueprint} decides that a record opens ${answer}, and ${check.file} opens it ${written}: run the guide again, or put the answer back`;
     },
@@ -340,7 +357,12 @@ const KINDS = {
       if (block === null) return `the generated block is missing from ${state.stylesheet}`;
       let expected;
       try {
-        expected = renderBlock(buildTheme(state.theme.inputs, state.css, fontContext(state)));
+        // In the stylesheet's own indentation, as the guide wrote it there (item 27.5): read from
+        // the stylesheet file alone, not from the files it imports.
+        expected = asIndentedIn(
+          state.sheet ?? state.css,
+          renderBlock(buildTheme(state.theme.inputs, state.css, fontContext(state))),
+        );
       } catch (error) {
         // A chosen font whose row is gone, waits on its licence or no longer pins what the
         // repository holds is the typeface's fault, said under its row where the row checks it:
@@ -351,7 +373,10 @@ const KINDS = {
               ([key]) => !["textFont", "headingFont"].includes(key),
             ),
           );
-          const prefix = renderBlock(buildTheme(rest, state.css)).slice(0, -END.length);
+          const prefix = asIndentedIn(
+            state.sheet ?? state.css,
+            renderBlock(buildTheme(rest, state.css)),
+          ).slice(0, -END.length);
           if (block.startsWith(prefix)) return null;
           return "the generated block is not what the source color gives: run the guide again instead of editing it";
         }
@@ -645,7 +670,13 @@ const KINDS = {
   // The design tokens file says what the stylesheet says: it was written from it, not by hand.
   tokens: {
     run(state, check) {
-      return tokensProblem(state.files?.[check.file], state, check.file, state.stylesheet);
+      return tokensProblem(
+        state.files?.[check.file],
+        state,
+        check.file,
+        state.stylesheet,
+        writerCommand(state.makefile, "design-tokens"),
+      );
     },
     // A new theme variable is a new token: the file on disk no longer matches.
     change(state) {
@@ -661,6 +692,7 @@ const KINDS = {
         check.name,
         check.file,
         state.files?.[check.file],
+        writerCommand(state.makefile, "design-exports"),
       );
       // The first export also says which exports the tool data has stopped holding.
       const listed = (state.theme?.checks?.[id] ?? []).filter((item) => item.kind === "export");
@@ -683,6 +715,8 @@ const KINDS = {
       const read = check.own ?? check.folder;
       const files = state.folders?.[read] ?? {};
       return componentsProblem(state.files?.[check.file], files, check.file, read, {
+        // How this repository writes the file again: a make target, or the tool's own line.
+        writer: writerCommand(state.makefile, "design-components"),
         // Where the library shares its folder, the guide listed its parts one by one.
         library: check.library ?? [check.folder, ...(check.libraries ?? [])],
         pages: check.pages ? (state.pages?.[check.pages] ?? {}) : {},
@@ -886,6 +920,24 @@ const KINDS = {
       };
     },
   },
+  // The release notes stay in the repository (spec 0029): a branch that changes a rule and adds no
+  // entry on top of design/release-notes.md is red, and so is one that changes an entry there. A
+  // base with no release notes holds nothing yet.
+  [RELEASE_NOTES_CHECK.kind]: {
+    run: (state) => releaseNotesProblem(state.releaseNotes),
+    notes: (state) => (state.releaseNotes?.note ? [state.releaseNotes.note] : []),
+    // A branch that changes a rule of a base with release notes, and adds no entry.
+    change(state) {
+      const notes = "# Release notes\n\n## 2000-01-01: an entry of the main branch\n";
+      return {
+        ...state,
+        releaseNotes: {
+          base: { notes, rules: [["decision:changed-copy", "before"]] },
+          now: { notes, rules: [["decision:changed-copy", "after"]] },
+        },
+      };
+    },
+  },
   // The locked answers of the family core the repository pinned (spec 0016, criterion 8): a value
   // the repository holds otherwise, with no exception recorded against the pin, is red, and so is a
   // copy of the core that differs from its hashes. A default never is. Laid only on a repository
@@ -941,7 +993,13 @@ const KINDS = {
   columns: {
     run(state, check) {
       const types = state.files?.[check.types];
-      return columnsProblem(state.files?.[check.file], types, state.displays ?? {}, check.file);
+      return columnsProblem(
+        state.files?.[check.file],
+        types,
+        state.displays ?? {},
+        check.file,
+        writerCommand(state.makefile, "design-columns"),
+      );
     },
     // One more typed field in the data model: the file on disk no longer matches.
     change(state, check) {
@@ -949,7 +1007,8 @@ const KINDS = {
       return { ...state, displays: { ...state.displays, "ChangedCopy.field": first } };
     },
   },
-  // No screen sets on a table what the column type decides.
+  // No screen sets on a table what the column type decides; the name of a row reads in the text's
+  // own colour.
   cells: {
     run(state, check) {
       return cellProblems(state.folders?.[check.folder] ?? {}, check.rule, liveSkip(state, check));
@@ -957,7 +1016,7 @@ const KINDS = {
     change(state, check) {
       const added = path.posix.join(check.folder, "changed-copy.tsx");
       const source =
-        'export const ChangedCopy = () => (\n  <tr className="h-9">\n    <td className="w-40 text-right" />\n  </tr>\n);\n';
+        'export const ChangedCopy = () => (\n  <tr className="h-9">\n    <td className="w-40 text-right text-primary" />\n  </tr>\n);\n';
       const files = { ...state.folders?.[check.folder], [added]: source };
       return { ...state, folders: { ...state.folders, [check.folder]: files } };
     },
@@ -1201,11 +1260,25 @@ const KINDS = {
         said: coveredPairs(state),
       });
     },
-    notes: (state) => (state.structureBranch?.note ? [state.structureBranch.note] : []),
-    // The branch adds an action of an entity no row answers, compared with what the repository has.
+    // Why nothing is compared, and each question of the repository a later branch waits on.
+    notes(state, check) {
+      const branch = state.structureBranch;
+      return [
+        ...(branch?.note ? [branch.note] : []),
+        ...(branch?.base
+          ? structureFirstNotes({
+              base: branch.base,
+              ...structureInput(state, check),
+              keys: structureKeysOf(check),
+            })
+          : []),
+      ];
+    },
+    // The branch adds an action of an entity no row answers, compared with what the repository has:
+    // a command, which no row for every entity answers (spec 0023).
     change(state, check) {
       const model = state.models?.[check.model] ?? { present: false, actions: [], entities: {} };
-      const added = { name: "changedCopyCreate", entity: "ChangedCopy", kind: "create" };
+      const added = { name: "changedCopyRun", entity: "ChangedCopy", kind: "command" };
       return {
         ...state,
         models: {
@@ -1361,6 +1434,11 @@ const KINDS = {
         check.pages,
         state.files?.[check.ledger] ?? null,
         state.structure ?? null,
+        {
+          intake: state.files?.[LEDGERS.intake.file] ?? null,
+          running: state.theme?.[FOUNDATION_KEY]?.running,
+          named: state.theme?.[FOUNDATION_KEY]?.named,
+        },
       );
     },
     // No page at all: every screen is left without a kind.
@@ -1464,7 +1542,12 @@ const KINDS = {
     run(state, check) {
       return slipsClosedProblem(
         state.files?.[check.file],
-        { gate: state.theme?.checks, ledger: state.ledger },
+        {
+          gate: state.theme?.checks,
+          ledger: state.ledger,
+          // An acceptance this branch writes that came through no answer closes nothing.
+          unmatched: state.branch?.answers?.unmatched ?? [],
+        },
         check.file,
       );
     },
@@ -1495,6 +1578,11 @@ const KINDS = {
         // The component library's files, read from its settings now: a component added to a
         // folder the library shares is told apart without running the guide again.
         library: state.library ?? undefined,
+        // The three machine counts (spec 0024, 6a): read where the check names them.
+        registry: check.registry ? (state.files?.[check.registry] ?? null) : null,
+        behaviors: check.behaviors ? (state.files?.[check.behaviors] ?? null) : null,
+        screens: check.behaviors ? (state.files?.[LEDGERS.screens.file] ?? null) : null,
+        writer: writerCommand(state.makefile, "design-components"),
       });
     },
     notes: (state) => branchNotes(state.branch ?? null),
@@ -1655,8 +1743,9 @@ const emptyBranch = () => ({
   judgments: [],
 });
 
-// The checks that read what a branch adds, and the waiting list.
-const BRANCH_KINDS = ["decision-sheet", "owner-calls"];
+// The checks that read what a branch adds, and the waiting list: the record of escapes reads which
+// acceptances a branch writes came through the owner's answers (spec 0031).
+const BRANCH_KINDS = ["decision-sheet", "owner-calls", "slips-closed"];
 
 // The family core the repository pinned and how it holds each answer, with the questions that wait
 // on the owner, so that a locked answer held otherwise names the question about it. A waiting list
@@ -1669,12 +1758,15 @@ function familyCoreOf(root, rows) {
 // The waiting list as the gate reads it: its rows, or why it cannot be read.
 function waitingOf(root, rows) {
   try {
+    const list = readWaiting(
+      root,
+      (rows ?? []).map((row) => String(row.id)),
+    );
     return {
-      rows:
-        readWaiting(
-          root,
-          (rows ?? []).map((row) => String(row.id)),
-        )?.rows ?? [],
+      rows: list?.rows ?? [],
+      chosen: list?.chosen ?? [],
+      proposals: list?.proposals ?? [],
+      shape: list?.shape ?? null,
     };
   } catch (error) {
     return { problem: error.message };
@@ -1860,7 +1952,9 @@ function coveredPairs(state) {
   );
 }
 
-export function readState(root) {
+// With `fetch` false, a shallow checkout's history is never fetched: a reader that writes nothing,
+// such as the audit's seven parts, reads the branch as git has it, and says so where it lacks it.
+export function readState(root, { fetch = true } = {}) {
   const read = (file) => {
     const full = path.join(root, file);
     return existsSync(full) ? readFileSync(full, "utf8") : null;
@@ -1893,6 +1987,7 @@ export function readState(root) {
       check.file,
       check.types,
       check.registry,
+      check.behaviors,
       check.test,
       check.door,
       check.blueprint,
@@ -1931,6 +2026,7 @@ export function readState(root) {
           stylesheet,
           ledger: FILES.ledger,
           main: asking.find((check) => check.main)?.main ?? null,
+          fetch,
         });
   const testsOf = asking.find((check) => check.tests)?.tests;
   const choosing = checks.find((check) => check.kind === "choose-first") ?? null;
@@ -1945,8 +2041,8 @@ export function readState(root) {
     // What the repository's own lint rejects, for the decisions it holds.
     lint: lintResults(root, data?.checks, rows),
     stylesheet,
-    // `css` is the repository's own text with its relative imports put in place; `base` is the
-    // framework's theme, read only when a value points into it.
+    // `css` is the repository's own text with its relative imports put in place; `sheet` is the
+    // stylesheet file alone; `base` is the framework's theme, read only when a value points into it.
     ...styles,
     // What loads a typeface, as the adapter of the repository's build reads it.
     fonts: checks.some((check) => check.kind === "font-loaded")
@@ -1994,11 +2090,18 @@ export function readState(root) {
     waiting: asking.length === 0 ? null : waitingOf(root, rows),
     branch,
     // What the check that holds the choice compares: read only where a check asks.
-    choice: choosing ? readChoice(root, choosing) : null,
+    choice: choosing ? readChoice(root, choosing, { fetch }) : null,
+    // The release notes and the rules where this branch left the main one: read only where the
+    // check of the release notes is laid.
+    releaseNotes: checks.some((check) => check.kind === RELEASE_NOTES_CHECK.kind)
+      ? notesFacts(root, { main: checks.find((check) => check.main)?.main ?? null, fetch })
+      : null,
     // The ledger of screens and the model where this branch left the main one: read only where
     // the check that holds structure first is laid.
     structureBranch: structuring
-      ? readStructureBranch(root, structuring, checks.find((check) => check.main)?.main ?? null)
+      ? readStructureBranch(root, structuring, checks.find((check) => check.main)?.main ?? null, {
+          fetch,
+        })
       : null,
     // The family core the repository pinned, and how it holds each answer: read only where the
     // check of its locked answers is laid.
