@@ -1,0 +1,1 @@
+Roadmap: rows NT-H (newer Excel 365 errors read as formula errors) and NT-I (a very long first sheet no longer refuses the whole file, the message says the real limit) split from items 13 and 14 of NT-A at its evidence gate — no milestone yet
