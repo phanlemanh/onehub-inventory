@@ -124,5 +124,12 @@
       "i": 4,
       "p": "Thiếu: ngưỡng sống/chết còn ghi số tầng cả toà và bốn loại hình, chưa có hạn. Đã xử: ngưỡng viết theo khuyến nghị Hỏi-4/Hỏi-5, hạn 13/12, mỗi vế ngưỡng chỉ rõ phép đo nào đo nó."
     }
+  ],
+  "decisions": [
+    {
+      "id": "E10",
+      "q": "Định nghĩa của mười khái niệm mới trong từ điển có đúng và đủ không?",
+      "why": "Hai giám khảo nói đạt; giám khảo thứ ba chưa chắc hai chỗ: «dãy» chỉ có trong dòng «toà» chứ không có dòng riêng, và loại hình thấp tầng chưa nhắc trường cấu trúc nhà (StructureType) của RESO là thứ dễ nhầm."
+    }
   ]
 }
