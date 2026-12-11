@@ -59,7 +59,7 @@ index bedfd50b..3df72430 100755
    *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
  esac
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
-index 70410663..48eaee29 100644
+index 70410663..10c5bd78 100644
 --- a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
 +++ b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
 @@ -12,9 +12,9 @@ evals:
@@ -92,6 +92,30 @@ index 70410663..48eaee29 100644
        không hỏi: <tên>», «câu hỏi ra luồng ra: <tên>» (bản phá pha-hoi-ra-luong-ra), «khoá nhận sai: <tên>» — bản phá pha-thieu-dong của E1t (bỏ dòng đầu, mọi câu trả lời lệch một
        câu) đỏ «khoá nhận sai: VERCEL_TOKEN».
      evidence_required: [run_id, exit_code, verifier, verified_at, output]
+@@ -157,10 +157,12 @@ evals:
+     layer: backend-effect
+     paths: ["_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs"]
+     expected: >-
+-      exit 0, in «ci ok: đầu nhánh <sha> quick, e2e, e2e-db xanh (gate: <trạng thái>)» — đọc bằng gh, chỉ đọc. Chiều đỏ
++      exit 0, in «ci ok: đầu nhánh <sha> quick, e2e, e2e-db xanh (gate: <trạng thái>) — <nhánh>» — đọc bằng gh, chỉ đọc.
++      <nhánh> là «đầu nhánh = bản đang chấm» khi PR #134 còn mở, «PR #134 đã gộp, đọc CI đã lưu của đầu cuối» khi PR đã
++      gộp (khi ấy bỏ vế so đầu nhánh; DAT_KHOA_PR_STATE=OPEN ép lại ca còn mở, giá trị khác bị bỏ qua). Chiều đỏ
+       (ca của E7t): «ci: <việc> trên đầu nhánh <sha> không xanh (<kết>)», «ci: <việc> trên đầu nhánh <sha> chưa xong
+       (<trạng thái>)», «ci: thiếu việc <việc> trên đầu nhánh <sha>», «ci: đầu nhánh trên GitHub <sha> không phải bản đang
+-      chấm <sha>» (đầu nhánh khác `git rev-parse HEAD` của cây đang chấm).
++      chấm <sha>» (PR còn mở và đầu nhánh khác `git rev-parse HEAD` của cây đang chấm).
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E7t
+     criterion: AC-7
+@@ -169,7 +171,7 @@ evals:
+     layer: backend-effect
+     paths: ["_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs"]
+     expected: >-
+-      exit 0, dòng cuối «tu-kiem: 5/5 ca đúng»: dữ liệu CI thật vừa đọc xanh và là của bản đang chấm; bốn bản phá trên chính
++      exit 0, dòng cuối «tu-kiem: 5/5 ca đúng»: dữ liệu CI thật vừa đọc xanh và, khi PR #134 còn mở, là của bản đang chấm; bốn bản phá trên chính
+       dữ liệu ấy (e2e-db đỏ, e2e chưa xong, thiếu quick, đầu nhánh khác bản đang chấm) đỏ đúng bốn thông điệp ghim của E7. Dữ liệu thật chưa xanh → «tu-kiem: không chạy được —
+       dữ liệu CI thật chưa xanh: …», exit 1.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs
 index 63f5adfa..e2862934 100644
 --- a/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs
@@ -116,6 +140,70 @@ index 63f5adfa..e2862934 100644
    copyFileSync(TEST, join(dir, "dat-khoa-ask.test.ts"));
    writeFileSync(join(dir, "vitest.config.mjs"), "export default { test: { include: ['*.test.ts'] } };\n");
    const r = spawnSync("npx", ["vitest", "run", "--root", dir, "--config", join(dir, "vitest.config.mjs")], {
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs
+index 1a54ba24..a086ab8f 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs
+@@ -5,7 +5,11 @@
+ //
+ //   node ci.mjs            prints `ci ok: …` or the red lines; exit 0 green, 1 red or not finished
+ //   node ci.mjs --tu-kiem  the real data just read must be green, and four breaks of it red with their pinned message
+-// The GitHub head must be the commit being graded (git rev-parse HEAD), so CI is never read for another commit.
++// While PR #134 is open, its GitHub head must be the commit being graded (git rev-parse HEAD), so CI is never read
++// for another commit. Once it is MERGED, its last head is a fact of the past: CI is read for that head as it was
++// stored, and the head comparison is dropped, since no later tree can be that head again (owner's word, see the
++// fix line of decisions.jsonl). DAT_KHOA_PR_STATE=OPEN forces the open case, as a control that the comparison still bites;
++// any other value is ignored, so the switch can never loosen the check.
+ import { execFileSync } from "node:child_process";
+
+ const PR = "134";
+@@ -30,13 +34,22 @@ export function check(sha, runs) {
+ }
+
+ const repo = gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner").trim();
+-const sha = gh("pr", "view", PR, "--json", "headRefOid", "-q", ".headRefOid").trim();
++const [sha, state] = gh("pr", "view", PR, "--json", "headRefOid,state", "-q", '.headRefOid + " " + .state').trim().split(" ");
++/** The state the head rule uses: the one gh reports, unless the control forces OPEN. The control only tightens. */
++export function stateFor(fromGh, forced) {
++  return forced === "OPEN" ? "OPEN" : fromGh;
++}
++const prState = stateFor(state, process.env.DAT_KHOA_PR_STATE);
+ // CI must be read for the very commit being graded, not for whatever the branch on GitHub points at.
+ const local = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+ /** Pinned red line when the GitHub head is not the commit being graded (empty = same commit). */
+ export function sameHead(remote, here) {
+   return remote === here ? [] : [`ci: đầu nhánh trên GitHub ${remote.slice(0, 8)} không phải bản đang chấm ${here.slice(0, 8)}`];
+ }
++/** The head rule: compared while the PR is open, dropped once it is merged. */
++export function headRule(st, remote, here) {
++  return st === "MERGED" ? [] : sameHead(remote, here);
++}
+ const runs = JSON.parse(gh("api", `repos/${repo}/commits/${sha}/check-runs?per_page=100`)).check_runs.map((r) => ({
+   name: r.name,
+   status: r.status,
+@@ -47,7 +60,7 @@ const gate = runs.find((r) => r.name === "gate");
+ const gateText = gate ? `${gate.status}${gate.conclusion ? `/${gate.conclusion}` : ""}` : "không có";
+
+ if (process.argv.includes("--tu-kiem")) {
+-  const real = [...sameHead(sha, local), ...check(sha, runs)];
++  const real = [...headRule(prState, sha, local), ...check(sha, runs)];
+   if (real.length) {
+     console.log(`tu-kiem: không chạy được — dữ liệu CI thật chưa xanh: ${real.join(" · ")}`);
+     process.exit(1);
+@@ -79,10 +92,11 @@ if (process.argv.includes("--tu-kiem")) {
+   process.exit(good === total ? 0 : 1);
+ }
+
+-const errs = [...sameHead(sha, local), ...check(sha, runs)];
++const errs = [...headRule(prState, sha, local), ...check(sha, runs)];
+ if (errs.length) {
+   for (const e of errs) console.log(e);
+   console.log(`(gate: ${gateText})`);
+   process.exit(1);
+ }
+-console.log(`ci ok: đầu nhánh ${sha} quick, e2e, e2e-db xanh (gate: ${gateText})`);
++const when = prState === "MERGED" ? `PR #${PR} đã gộp, đọc CI đã lưu của đầu cuối` : "đầu nhánh = bản đang chấm";
++console.log(`ci ok: đầu nhánh ${sha} quick, e2e, e2e-db xanh (gate: ${gateText}) — ${when}`);
 diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
 new file mode 100644
 index 00000000..669b4e7d
