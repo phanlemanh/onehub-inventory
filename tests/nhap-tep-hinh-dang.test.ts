@@ -13,6 +13,7 @@ import { readBook, readTable, tableOf, type ReadTable } from "@/modules/imports/
 import {
   defaultShape,
   headerRowOf,
+  headersAt,
   sameHeaderOf,
   sheetsInfo,
   tableOfShape,
@@ -288,6 +289,20 @@ describe("doc-dung-hinh-dang (E1)", () => {
     expect(t.rows).toHaveLength(4);
   });
 
+  it("(13b) a header row a person chose: the sheet's row count and the merge's sum follow it", async () => {
+    // Round 4 of the Evidence Gate: the sheet button and «Gộp N trang · M dòng» counted from the machine's header row.
+    const b = await book([
+      { name: "A", rows: [["Tiêu đề"], HEAD, ...rowsOf(4)] },
+      { name: "B", rows: [["Tiêu đề"], HEAD, ...rowsOf(3, 100)] },
+    ]);
+    const shape = { sheet: 0, headerRow: 0, merged: [] };
+    expect(tableOfShape(b, shape).rows).toHaveLength(5);
+    expect(sheetsInfo(b, 5000, shape).map((s) => s.rowCount)).toEqual([5, 3]);
+    expect(sheetsInfo(b, 5000, shape)[0]!.headerRow).toBe(0);
+    // Control: with no choice, each sheet counts from the header row the machine found.
+    expect(sheetsInfo(b, 5000).map((s) => s.rowCount)).toEqual([4, 3]);
+  });
+
   it("(14) seven error values of .xlsx cells, at their row and column, the last column too", async () => {
     const ERRORS = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NULL!", "#NUM!"];
     const t = ok(
@@ -353,6 +368,17 @@ describe("doc-dung-hinh-dang (E1)", () => {
       { name: "B", rows: [[...HEAD, null], ...rowsOf(3, 100)] },
     ]);
     expect(sameHeaderOf(c, defaultShape(c, 5000)!, 5000)).toEqual([1]);
+    // Positive control that reaches the trailing-blank rule (round 4): B's fourth column has values but no name, so
+    // its header really ends in a blank cell; it is still the same header.
+    const d = await book([
+      { name: "A", rows: [HEAD, ...rowsOf(5)] },
+      {
+        name: "B",
+        rows: [[...HEAD, null], ...rowsOf(3, 100).map((r) => [...r, "ghi chú"])],
+      },
+    ]);
+    expect(headersAt(d[1]!, 0)).toHaveLength(4);
+    expect(sameHeaderOf(d, defaultShape(d, 5000)!, 5000)).toEqual([1]);
   });
 
   it("(17) two sheets merged: rows in workbook order, the sum of rows, the label «A + B»", async () => {

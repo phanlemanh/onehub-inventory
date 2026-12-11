@@ -41,7 +41,8 @@ export function ReadFromFile({
   onShape: (next: Shape) => void;
   picker?: SheetPicker;
 }) {
-  const info = sheetsInfo(book, ROW_LIMIT);
+  // The chosen sheet counts from the header row in force, so its button and the merge sum match what is read.
+  const info = sheetsInfo(book, ROW_LIMIT, shape);
   const sheet = book[shape.sheet]!;
   const same = sameHeaderOf(book, shape, ROW_LIMIT);
   const mergedRows = [shape.sheet, ...same].reduce((n, i) => n + info[i]!.rowCount, 0);

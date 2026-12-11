@@ -64,3 +64,54 @@ AssertionError: sheet offered for a merge one column off: expected [ 1, 2 ] to d
 + Received
 +   1,
       Tests  1 failed | 19 skipped (20)
+
+# Lượt 5 chiều đỏ — ca (13b) của E1 và ca «header row changed» của E2, trên mã 9a06f084 (trước khi sửa sheetsInfo)
+# Lỗi lượt chấm 4 tìm ra (AC-3, AC-1): nút trang và nút «Gộp N trang · M dòng» đếm từ dòng tiêu đề máy tìm, không từ dòng người chọn.
+## npx vitest run tests/nhap-tep-hinh-dang.test.ts -t "13b"
+- Expected
++ Received
+
+  [
+-   5,
++   4,
+    3,
+  ]
+
+ ❯ tests/nhap-tep-hinh-dang.test.ts:299:63
+    297|     const shape = { sheet: 0, headerRow: 0, merged: [] };
+    298|     expect(tableOfShape(b, shape).rows).toHaveLength(5);
+    299|     expect(sheetsInfo(b, 5000, shape).map((s) => s.rowCount)).toEqual(…
+       |                                                               ^
+    300|     expect(sheetsInfo(b, 5000, shape)[0]!.headerRow).toBe(0);
+    301|     // Control: with no choice, each sheet counts from the header row …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 skipped (21)
+   Start at  09:02:35
+   Duration  685ms (import 41%, transform 33%, tests 16%, worker 10%)
+
+
+## npx vitest run tests/nhap-tep-hinh-dang-man.test.tsx -t "header row changed"
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Expected: "Quỹ hàng · 1.499 dòng"
+Received: "Quỹ hàng · 1.500 dòng"
+      Tests  1 failed | 7 skipped (8)
+
+# Lượt 5 chiều đỏ — ca «two sheet presses» của E2 (lỗi t1 của lượt 4): trên import-wizard.tsx trước khi thêm bộ lọc lần hỏi mới nhất, nút «Áp» mang số đếm của câu trả lời về muộn (createCount 7)
+## npx vitest run tests/nhap-tep-hinh-dang-man.test.tsx -t "two sheet presses"
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected <button type="button" …(3)></button> to be null
++ Received:
+      Tests  1 failed | 8 skipped (9)
+
+# Lượt 5 chiều đỏ — đối chứng dương mới của ca (16b) (lỗi t4 của lượt 4): bỏ dòng «names.pop()» của headerKey thì trang có cột không tên ở cuối không còn được mời gộp
+## npx vitest run tests/nhap-tep-hinh-dang.test.ts -t "16b" (với shape.ts tạm bỏ vòng bỏ ô trống ở cuối, rồi trả lại)
+ ❯ tests/nhap-tep-hinh-dang.test.ts (21 tests | 1 failed | 20 skipped) 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [] to deeply equal [ 1 ]
+- Expected
++ Received
+ ❯ tests/nhap-tep-hinh-dang.test.ts:381:59

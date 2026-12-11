@@ -145,10 +145,17 @@ function build(headers: readonly string[], rows: readonly (readonly string[])[])
   };
 }
 
-/** What the screen lists for each sheet: its name, the header row found, its data rows and whether it is over the limit. */
-export function sheetsInfo(book: readonly BookSheet[], rowLimit: number): SheetInfo[] {
-  return book.map((s) => {
-    const headerRow = headerRowOf(s.rows, s.merges);
+/**
+ * What the screen lists for each sheet: its name, the header row found, its data rows and whether it is over the limit.
+ * With `chosen`, the chosen sheet counts from the header row the person chose, as tableOfShape reads it.
+ */
+export function sheetsInfo(
+  book: readonly BookSheet[],
+  rowLimit: number,
+  chosen?: Pick<Shape, "sheet" | "headerRow">,
+): SheetInfo[] {
+  return book.map((s, i) => {
+    const headerRow = i === chosen?.sheet ? chosen.headerRow : headerRowOf(s.rows, s.merges);
     const rowCount = headerRow < 0 ? 0 : dataRows(s, headerRow).length;
     return { name: s.name, headerRow, rowCount, overLimit: rowCount > rowLimit };
   });

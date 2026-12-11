@@ -91,3 +91,13 @@ evals:
     paths: [src/modules/imports/read-file.ts, src/modules/imports/shape.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/imports-http.ts, tests/db/nhap-excel.db.test.ts, tests/fixtures/nhap-excel/hinh-dang/nhieu-trang.xlsx]
     expected: "exit 0; vế phía máy chủ của AC-8: ca «dap an qua cua» của tests/db/nhap-excel.db.test.ts trên Postgres của dãy (DB_LANE nt) đọc nhieu-trang.xlsx bằng readTable thật, gửi cả bảng qua cửa xem trước /api/v1/imports/preview dưới vai không sở hữu bảng (cột «SĐT chủ» đã bỏ, mã căn lạ nhận là căn chờ), rồi trên bảng máy chủ trả: 1.499 tin, đếm độc lập 28.500 ô có chữ, mỗi ô hoặc thành giá trị của tin hoặc được giữ chữ gốc (thông điệp ghim 'cells neither a value nor kept on the server'). Đối chứng đỏ trên cùng tệp: bỏ các ô giữ vì lỗi công thức khỏi tập giữ → phép đo liệt ô mất."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**", "tests/e2e-db/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối, gồm ca thanh năm bước của Nạp tệp ở 1024 và 1440) xanh. Lệnh ấy đã là bộ test của mọi lượt chấm (feature_loop.suite_keys); ô này THÊM ở lượt 5 chỉ để khai thời lượng tối đa, vì bước chấm chỉ đọc long_running từ một eval cùng lệnh: lượt 4 ra BLOCKED vì lệnh chạy quá 30 phút chưa xong (lượt 2 đã đo 27,4 phút, main sau đó thêm ca). Khai 60 phút theo cùng mẫu với hồ sơ them-can-tren-luoi. Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

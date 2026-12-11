@@ -159,7 +159,11 @@ export function ImportWizard({
 
   // `keep` is the banner that stays once the preview is read again: after a conflict the person must still see why
   // the counts moved.
+  // Only the newest preview may land: a press of another sheet, header row or choice before the earlier answer came back
+  // makes that answer stale, and a stale one would show one table's marks over another's rows (row NT-A, round 4).
+  const asked = useRef(0);
   const refresh = useCallback(async (t: Table, c: Choices, keep: Banner = null) => {
+    const mine = ++asked.current;
     setBusy(true);
     const r = await answer<MarkedTable>(
       fetch("/api/v1/imports/preview", {
@@ -172,6 +176,7 @@ export function ImportWizard({
         }),
       }),
     );
+    if (mine !== asked.current) return;
     setBusy(false);
     if (r.status === 0) return setBanner("offline");
     if (r.status !== 200 || !r.body) return setBanner("failed");
@@ -186,6 +191,8 @@ export function ImportWizard({
 
   /** Build the table of one shape of the file and read the preview again from fresh choices (row NT-A, AC-2). */
   async function applyShape(sheets: BookSheet[], fileName: string, next: Shape) {
+    asked.current += 1;
+    setBusy(false);
     setShape(next);
     setShapeProblem(null);
     setMarked(null);
@@ -209,6 +216,7 @@ export function ImportWizard({
   }
 
   async function onFile(file: File) {
+    asked.current += 1;
     setProblem(null);
     setShapeProblem(null);
     setBook(null);

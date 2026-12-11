@@ -24,7 +24,10 @@ import { manyRows, xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
 const DIR = join(import.meta.dirname, "fixtures", "nhap-excel");
 const KEY = (
   JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
-    hinh_dang: Record<string, { headers: string[]; sheet: string; sameHeader: string[] }>;
+    hinh_dang: Record<
+      string,
+      { headers: string[]; sheet: string; sameHeader: string[]; rows: number }
+    >;
   }
 ).hinh_dang["nhieu-trang.xlsx"]!;
 
@@ -192,6 +195,8 @@ describe("doc-tu-tep (E2)", () => {
     await waitFor(() => expect(s.previews()).toHaveLength(2));
     expect(headerMarks()[3]).toBe("true");
     expect(s.previews()[1]!.headers[0]).toBe("Q-0001");
+    // The sheet's button counts from the header row in force: one data row fewer (round 4 of the Evidence Gate).
+    expect(sheetButtons()[2]!.textContent).toBe(C.sheetButton(KEY.sheet, KEY.rows - 1));
     // Back to the row the machine found. Enter and Space on these buttons are measured in a real browser (E5).
     await act(async () => fireEvent.click(pick(4)));
     await waitFor(() => expect(s.previews()).toHaveLength(3));
@@ -224,6 +229,45 @@ describe("doc-tu-tep (E2)", () => {
       expect(c.textContent).toBe("");
       expect(c.getAttribute("title")).toBe(C.formulaErrorMark);
     }
+  });
+
+  it("two sheet presses before the first answer: a late answer for the earlier sheet never replaces the newer one", async () => {
+    // Round 4 of the Evidence Gate: an answer for sheet A that came back after the one for sheet B was shown over B's
+    // rows, and «Áp» sent B's rows with A's counts.
+    const held: { body: Body; give: (v: unknown) => void }[] = [];
+    const calls: { url: string; body: Body }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init?.method || init.method === "GET") return Response.json([]);
+        const body = JSON.parse(String(init.body)) as Body;
+        calls.push({ url, body });
+        if (url.endsWith("/preview")) {
+          if (calls.filter((c) => c.url.endsWith("/preview")).length === 1)
+            return Response.json(SIMPLE);
+          return Response.json(await new Promise((give) => held.push({ body, give })));
+        }
+        if (url === "/api/v1/imports") return Response.json({ id: "run-1" }, { status: 201 });
+        if (url.endsWith("/batches")) return Response.json({ created: 1, done: true, learned: [] });
+        return Response.json({}, { status: 404 });
+      }),
+    );
+    mount();
+    await choose("nhieu-trang.xlsx", readFileSync(join(DIR, "hinh-dang", "nhieu-trang.xlsx")));
+    await waitFor(() => expect(within(block()).getAllByRole("listitem").length).toBeGreaterThan(0));
+    await act(async () => fireEvent.click(sheetButtons()[1]!));
+    await act(async () => fireEvent.click(sheetButtons()[2]!));
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[0]!.body.rows).toHaveLength(40);
+    expect(held[1]!.body.rows).toHaveLength(1500);
+    // The newer sheet's answer first, then the earlier one, late.
+    await act(async () => held[1]!.give(SIMPLE));
+    await act(async () => held[0]!.give({ ...SIMPLE, createCount: 7 }));
+    for (let i = 0; i < 3; i += 1) fireEvent.click(next());
+    expect(screen.queryByRole("button", { name: C.apply(7, 0) })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(1, 0) })));
+    const open = calls.find((c) => c.url === "/api/v1/imports")!;
+    expect(open.body.sheetName).toBe(KEY.sheet);
   });
 
   it("a header with no row under it: the step says so and holds no table; another header reads again", async () => {
