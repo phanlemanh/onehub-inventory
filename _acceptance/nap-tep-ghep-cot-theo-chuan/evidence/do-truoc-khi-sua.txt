@@ -131,3 +131,24 @@ Error: no standard-first mapping
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 AssertionError: dang-that.xlsx: questions: expected 13 to be less than or equal to 4
       Tests  1 failed | 1 passed | 1 skipped (3)
+
+## E4, E6 và ca cách ly sàn — tests/db/nhap-tep-ghep-cot.db.test.ts trên Postgres dãy p (việc 8), 2026-12-11T15:19:31Z
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a) 18 fields and 4 unknown columns: 2 new fields of their kinds, the 2 past the cap kept as written on every row 2608ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > control: a file with no unknown column creates no field 2465ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (b) tower, floor and stack columns: each listing is tied to the pending unit of its composed code 2539ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (c) the same file again with two columns renamed and one added: 0 questions on the shared names, a new template kept 2571ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (d) an Apply that sends the phone column into a field is 422 owner-column, standard or custom; nothing written 2428ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (e) a header «11.5» borrows «Giá bán» from the other sheet of the same shape; a sheet of another shape lends nothing 2575ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > san khac khong thay (SP-1) > company A's new field and template are not seen by company B, whose own import makes its own field 2504ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > bo tep thu qua cua: every cell with text of every file is a value or kept, through the preview door 7600ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > break: the cells past the 20 custom fields taken out of the kept set are named as lost 2670ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ { code: 'co_san_0', …(3) }, …(17) ] to have a length of 20 but got 18
+AssertionError: expected 'standard-label' to be 'composed' // Object.is equality
+AssertionError: expected [ 'company-label', …(2) ] to deeply equal [ 'template', 'template', 'template' ]
+AssertionError: owner column reached the import: expected [ 400, 'blocked-cells' ] to deeply equal [ 422, 'owner-column' ]
+AssertionError: expected [ 'Mã căn', 'Diện tích', '11.5' ] to deeply equal [ 'Mã căn', 'Diện tích', 'Giá bán' ]
+AssertionError: expected [] to deeply equal [ 'Lời nhắn' ]
+AssertionError: cells neither a value nor kept on the server: dang-that.xlsx: expected [ '1:Mã căn=AD2-01', …(3029) ] to deeply equal []
+AssertionError: cells neither a value nor kept on the server: expected 0 to be greater than 0
+      Tests  8 failed | 1 passed (9)
