@@ -1,0 +1,3 @@
+E6U network (playwright listeners, dev server 3470)
+200 document GET http://127.0.0.1:3470/
+CONSOLE-ERRORS:

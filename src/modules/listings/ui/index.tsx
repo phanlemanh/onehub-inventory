@@ -60,7 +60,13 @@ export {
 } from "./detail-cells";
 export { CopyLink, recordLink } from "./copy-link";
 export { ENTRY_COPY } from "./entry-copy";
-export { QUERY_WORD, OLD_LINK_WORD, englishQuery } from "./query-words";
+export {
+  QUERY_WORD,
+  OLD_LINK_WORD,
+  englishQuery,
+  inventoryAddress,
+  inventoryParams,
+} from "./query-words";
 export { SAVED_VIEW_PARAM, gridView, savedViewHref, storedView } from "./saved-view-api";
 export { savedViewCopy, type SavedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 export { VIEW_NAME_ON_BUTTON_MAX, ViewsButton, viewsButtonLabel } from "./views-button";
@@ -105,3 +111,4 @@ export { InventoryHeadAction } from "./inventory-head-action";
 export { type DraftWords } from "./listing-record-draft";
 export { AddRow, type AddRowProps } from "./add-row";
 export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";
+export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";

@@ -132,5 +132,99 @@
         ]
       }
     }
+  },
+  "hinh_dang": {
+    "_ghi_chu": "Đáp án viết tay của nhieu-trang.xlsx (hàng NT-A, AC-8), theo tao.mjs, KHÔNG sinh từ shape.ts. Dòng tính từ 1 như trong Excel; dòng dữ liệu tính từ 1 dưới dòng tiêu đề.",
+    "nhieu-trang.xlsx": {
+      "sheet": "Quỹ hàng",
+      "otherSheets": ["Hướng dẫn", "Đã bán T11"],
+      "headerSheetRow": 4,
+      "headers": [
+        "Mã căn",
+        "Toà",
+        "Tầng",
+        "Loại căn",
+        "PN",
+        "WC",
+        "Hướng",
+        "View",
+        "Diện tích (m²) · Thông thủy",
+        "Diện tích (m²) · Tim tường",
+        "Giá · Giá chào",
+        "Giá · Đơn giá",
+        "Giá · Giá thuê",
+        "Trạng thái",
+        "Ngày check",
+        "Đầu chủ",
+        "SĐT chủ",
+        "Ghi chú",
+        "Nguồn"
+      ],
+      "rows": 1500,
+      "cellsWithText": 28500,
+      "sameHeader": ["Đã bán T11"],
+      "merged": {
+        "sheets": "Đã bán T11 + Quỹ hàng",
+        "rows": 1540
+      },
+      "firstRow": [
+        "Q-0001",
+        "Toà B",
+        "2",
+        "2PN",
+        "2",
+        "2",
+        "Tây Bắc",
+        "Hồ",
+        "51",
+        "55",
+        "2001000000",
+        "39235294",
+        "15001000",
+        "Tạm ngừng",
+        "2026-11-02",
+        "[Tên]",
+        "0900 000 001",
+        "Căn góc",
+        "Chủ nhà"
+      ],
+      "errors": [
+        {
+          "row": 10,
+          "header": "Giá · Giá chào",
+          "text": "#REF!"
+        },
+        {
+          "row": 20,
+          "header": "Giá · Đơn giá",
+          "text": "#DIV/0!"
+        },
+        {
+          "row": 30,
+          "header": "Ngày check",
+          "text": "#VALUE!"
+        },
+        {
+          "row": 40,
+          "header": "Mã căn",
+          "text": "#N/A"
+        },
+        {
+          "row": 50,
+          "header": "Ghi chú",
+          "text": "#NAME?"
+        },
+        {
+          "row": 60,
+          "header": "Diện tích (m²) · Tim tường",
+          "text": "#NUM!"
+        },
+        {
+          "row": 70,
+          "header": "Giá · Giá thuê",
+          "text": "#NULL!"
+        }
+      ]
+    }
   }
 }

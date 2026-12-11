@@ -42,4 +42,5 @@ modules:
   - name: workspace
     description: Today queues, navigation and team views
     owns: []
-    depends_on: []
+    # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
+    depends_on: [identity, company-config, listings, contacts]

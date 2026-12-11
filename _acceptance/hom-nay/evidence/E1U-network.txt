@@ -1,0 +1,10 @@
+E1U network (playwright listeners, own DB-backed dev server port 3471)
+200 document GET http://127.0.0.1:3471/login?next=%2F [login]
+200 fetch POST http://127.0.0.1:3471/api/v1/auth/code [login]
+200 fetch POST http://127.0.0.1:3471/api/v1/auth/session [login]
+200 document GET http://127.0.0.1:3471/ [login]
+200 document GET http://127.0.0.1:3471/ [1024-light]
+200 document GET http://127.0.0.1:3471/ [1024-dark]
+200 document GET http://127.0.0.1:3471/ [1440-light]
+200 document GET http://127.0.0.1:3471/ [1440-dark]
+CONSOLE-ERRORS:

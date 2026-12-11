@@ -1,0 +1,64 @@
+  ✓  4506 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › man sent › vung › vung khong-du-quyen (1.5s)
+  ✓  4507 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › man sent › vung › pha vung khong-du-quyen: chen so dong (1.5s)
+  ✓  4508 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › man sent › vung › vung loc-dau-cot (3.0s)
+  ✓  4509 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › man sent › vung › pha vung loc-dau-cot: go mot dong khop (3.0s)
+  ✓  4510 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › man sent › vung › pha vung loc-dau-cot: chi con khung dau (3.0s)
+  ✓  4511 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › man sent › vung › pha vung loc-dau-cot: them mot dong khong khop (3.1s)
+  ✓  4512 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › man sent › vung › vung o-tim-vang (2.1s)
+  ✓  4513 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › man sent › vung › pha vung o-tim-vang: chen o tim (2.1s)
+  ✓  4514 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man sign-in › khung tieu-de (1.3s)
+  ✓  4515 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man sign-in › pha khung tieu-de: doi chu h1 (1.3s)
+  ✓  4516 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man sign-in › khung khong-cuon-ngang (1.3s)
+  ✓  4517 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man sign-in › pha khung khong-cuon-ngang: chen phan tu rong 2000px (1.3s)
+  ✓  4518 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man sign-in › khung khong-loi-trinh-duyet (1.4s)
+[WebServer] [browser] Uncaught Error: pha thu
+[WebServer]     at eval (../../../../..:370:30)
+  ✓  4519 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man sign-in › pha khung khong-loi-trinh-duyet: nem loi tren trang (1.4s)
+  ✓  4520 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man sign-in › khung axe-sang-toi (1.9s)
+  ✓  4521 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man sign-in › pha khung axe-sang-toi: chu trang tren nen trang (1.9s)
+  ✓  4522 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man today › khung tieu-de (1.5s)
+  ✓  4523 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man today › pha khung tieu-de: doi chu h1 (1.5s)
+  ✓  4524 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man today › khung khong-cuon-ngang (1.5s)
+  ✓  4525 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man today › pha khung khong-cuon-ngang: chen phan tu rong 2000px (1.5s)
+  ✓  4526 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man today › khung khong-loi-trinh-duyet (1.6s)
+[WebServer] [browser] Uncaught Error: pha thu
+[WebServer]     at eval (../../../../..:370:30)
+  ✓  4527 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man today › pha khung khong-loi-trinh-duyet: nem loi tren trang (1.6s)
+  ✓  4528 [1440] › tools/e2e_templates/suite.ts:116:9 › cham › man today › khung axe-sang-toi (2.2s)
+  ✓  4529 [1440] › tools/e2e_templates/suite.ts:121:11 › cham › man today › pha khung axe-sang-toi: chu trang tren nen trang (2.3s)
+  ✓  4530 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung cho-tai (1.7s)
+  ✓  4531 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung cho-tai: khung cho khong bao gio hien (5.5s)
+  ✓  4532 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung cho-tai: bo do tre cua dong ho vung (1.7s)
+  ✓  4533 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung trong (1.6s)
+  ✓  4534 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung trong: go buoc tiep (6.6s)
+  ✓  4535 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung khong-khop (2.9s)
+  ✓  4536 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung khong-khop: go nut Xoa loc (7.4s)
+  ✓  4537 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung loi (2.2s)
+  ✓  4538 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung loi: go ly do (1.6s)
+  ✓  4539 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung mot-phan-hong (2.4s)
+  ✓  4540 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung mot-phan-hong: go bang bao (2.4s)
+  ✓  4541 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung chu-dai (2.4s)
+  ✓  4542 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung chu-dai: go tabindex (2.4s)
+  ✓  4543 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung khong-du-quyen (1.6s)
+  ✓  4544 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung khong-du-quyen: chen so dong (1.6s)
+  ✓  4545 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung loc-dau-cot (5.6s)
+  ✓  4546 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung loc-dau-cot: go mot dong khop (5.8s)
+  ✓  4547 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung loc-dau-cot: chi con khung dau (5.6s)
+  ✓  4548 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung loc-dau-cot: them mot dong khong khop (5.7s)
+  ✓  4549 [1440] › tools/e2e_templates/suite.ts:271:7 › cham › vung hieu-chuan › vung › vung o-tim-vang (2.4s)
+  ✓  4550 [1440] › tools/e2e_templates/suite.ts:277:9 › cham › vung hieu-chuan › vung › pha vung o-tim-vang: chen o tim (2.4s)
+  ✓  4551 [1440] › tools/e2e_templates/suite.ts:148:5 › cham › vung hieu-chuan › mo lai cung trang khong do lai ham cpu (2.0s)
+  ✓  4552 [1440] › tools/e2e_templates/suite.ts:156:5 › cham › vung hieu-chuan › ngoai khuon: bang khong qua vung dung chung thi do (610ms)
+
+  Slow test file: [1440] › tools/e2e_templates/suite.ts (11.9m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  2320 skipped
+  2232 passed (24.1m)
+gac-hydration: 0 canh bao
+gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+make e2e  5793.27s user 638.47s system 443% cpu 24:09.17 total
+e2e-exit 0
+no heavy checks
+make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+make check  598.12s user 127.55s system 491% cpu 2:27.67 total
+check-exit 0

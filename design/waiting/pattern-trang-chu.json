@@ -1,0 +1,12 @@
+{
+  "id": "pattern-trang-chu",
+  "question": "Giữ họ màn mới «Trang chủ» (Hôm nay là màn mẫu: dòng kết quả «Hàng tươi» trên khung việc «Gọi chỉnh giá», mỗi dòng một nút làm ngay) như hàng 14 đã dựng?",
+  "recommendation": "Giữ",
+  "basis": "Chủ kho gõ «/acceptance-gate:approve hom-nay duyệt» ở Cổng Phạm vi hàng 14 ngày 2026-12-09, nhận Hỏi-6 lập họ thứ sáu và đổi luật C-7 của design/ia.md (sổ _acceptance/hom-nay/decisions.jsonl, d-20261209T002953Z-42); năm họ đang có không có trang ghép một chỉ số với khung việc",
+  "hard_to_undo": false,
+  "item": "pattern:trang-chu",
+  "asked_on": "2026-12-09",
+  "answer": "keep",
+  "by": "Manh Phan",
+  "on": "2026-12-09"
+}

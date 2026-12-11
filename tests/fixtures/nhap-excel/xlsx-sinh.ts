@@ -4,7 +4,11 @@
 // `styledCells` holds cells that carry a style and no value. `filesReversed` names the sheet files against workbook order,
 // and `prefix` writes every spreadsheet tag with a namespace prefix (x:row, x:c, x:v), as some writers do.
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
 import { deflateSync, strToU8, Zip, type ZipInputFile } from "fflate";
@@ -117,10 +121,103 @@ export function xlsxOf(sheets: readonly SheetSpec[], options: BookOptions = {}):
 
 /** Parts this large are deflated in a child process (see `deflated`). */
 const LARGE_PART = 1024 * 1024;
-const FFLATE = createRequire(import.meta.url).resolve("fflate");
+const FIXTURE = "tests/fixtures/nhap-excel/xlsx-sinh.ts";
+/** The fflate the child loads; a test that compares bytes loads the same file. */
+export const FFLATE_PATH = createRequire(import.meta.url).resolve("fflate");
+/**
+ * How long the child may take on one part before it is killed. execFileSync blocks the event loop, so the 120 s limit of
+ * the slow cases in tests/nhap-tep-qua-nhieu-dong.test.ts cannot fire while a child hangs; this limit sits under it. The
+ * 1,600,000-row sheet took about 30 s for the whole writer on a loaded machine (2026-12-10).
+ */
+export const CHILD_LIMIT_MS = 90_000;
+/** argv[1] is the fflate path, argv[2] the file that holds the part. The child never reads its stdin. */
 const DEFLATE_IN_CHILD = `const { deflateSync } = require(process.argv[1]);
-const input = require("node:fs").readFileSync(0);
+const input = require("node:fs").readFileSync(process.argv[2]);
 process.stdout.write(deflateSync(input, { level: 9 }));`;
+
+/** A child deflate that passed its limit and was killed. */
+export class ChildDeflateTimeout extends Error {
+  readonly pid: number | undefined;
+
+  constructor(size: number, limitMs: number, pid: number | undefined) {
+    super(
+      `${FIXTURE}: the child deflate of a ${size}-byte part passed its ${limitMs} ms limit and was killed`,
+    );
+    this.name = "ChildDeflateTimeout";
+    this.pid = pid;
+  }
+}
+
+export type ChildDeflateOptions = {
+  /** Kill the child after this many ms (default CHILD_LIMIT_MS). */
+  limitMs?: number;
+  /** The child's program, for tests (default: deflate with fflate at level 9). */
+  script?: string;
+  /** The directory the part's temporary file is written to (default: the system's temporary directory). */
+  tmpRoot?: string;
+};
+
+// One file per part, never a folder: the repository makes temporary folders only through tests/support/temp-dir.ts, and
+// that helper registers vitest hooks, which throw when Playwright loads this file (tests/e2e-db/nhap-excel.spec.ts) from
+// a process that inherited VITEST. The file is removed as soon as its child is done.
+let partCount = 0;
+
+type ChildFailure = NodeJS.ErrnoException & {
+  pid?: number;
+  status?: number | null;
+  signal?: NodeJS.Signals | null;
+  stderr?: Buffer | string;
+};
+
+function childError(e: unknown, size: number, limitMs: number): Error {
+  const err = e as ChildFailure;
+  if (err.code === "ETIMEDOUT") return new ChildDeflateTimeout(size, limitMs, err.pid);
+  const how = err.status != null ? `code ${err.status}` : `signal ${err.signal ?? "unknown"}`;
+  const detail = String(err.stderr ?? err.message ?? "").trim();
+  return new Error(
+    `${FIXTURE}: the child deflate of a ${size}-byte part failed with ${how}${detail ? `: ${detail}` : ""}`,
+    {
+      cause: e,
+    },
+  );
+}
+
+/**
+ * One part deflated by fflate at level 9 in a child Node process. The part goes through a temporary file, never stdin: a
+ * child that read stdin to its end hung for 36 minutes when another process kept the write end open
+ * (_acceptance/pyyaml-tuy-chon, d-20261207T042328Z-29). The child is killed at its limit, and the temporary directory is
+ * removed whatever the outcome.
+ */
+export function deflateInChild(
+  raw: Uint8Array,
+  options: ChildDeflateOptions = {},
+): Uint8Array<ArrayBuffer> {
+  const limitMs = options.limitMs ?? CHILD_LIMIT_MS;
+  partCount += 1;
+  const part = join(
+    options.tmpRoot ?? tmpdir(),
+    `xlsx-sinh-part-${process.pid}-${partCount}-${randomUUID()}.bin`,
+  );
+  try {
+    writeFileSync(part, raw);
+    return new Uint8Array(
+      execFileSync(
+        process.execPath,
+        ["-e", options.script ?? DEFLATE_IN_CHILD, FFLATE_PATH, part],
+        {
+          stdio: ["ignore", "pipe", "pipe"],
+          timeout: limitMs,
+          killSignal: "SIGKILL",
+          maxBuffer: 4 * raw.length + 1024,
+        },
+      ),
+    );
+  } catch (e) {
+    throw childError(e, raw.length, limitMs);
+  } finally {
+    rmSync(part, { force: true });
+  }
+}
 
 /**
  * One part deflated by fflate at level 9. A large part is deflated in a child Node process: under the test run's
@@ -129,12 +226,7 @@ process.stdout.write(deflateSync(input, { level: 9 }));`;
  */
 function deflated(raw: Uint8Array): Uint8Array<ArrayBuffer> {
   if (raw.length < LARGE_PART) return new Uint8Array(deflateSync(raw, { level: 9 }));
-  return new Uint8Array(
-    execFileSync(process.execPath, ["-e", DEFLATE_IN_CHILD, FFLATE], {
-      input: raw,
-      maxBuffer: 4 * raw.length + 1024,
-    }),
-  );
+  return deflateInChild(raw);
 }
 
 /** A zip of these parts, each deflated by `deflated`. */

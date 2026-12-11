@@ -1,0 +1,30 @@
+{
+  "feature_plain": "Căn sàn nhập từ tệp mà danh mục đã nhận ra sẽ hiện tên dự án ở cột Dự án của Bảng hàng, thay vì để trống.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ hiện tên dự án và tên phân khu của danh mục cho căn sàn nhập (căn chờ khớp) khi danh mục đã nhận ra căn ấy."},
+    {"id": "AC-2", "p": "Sẽ vẫn hiện căn chờ khớp mà danh mục chưa nhận ra, với cột Dự án trống như hôm nay — không đoán dự án."},
+    {"id": "AC-3", "p": "Sẽ giữ mã căn và chữ toà mà sàn đã ghi; căn nhập không ghi toà thì lấy tên toà của danh mục (theo Hỏi-1, phương án a)."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG lấy tên dự án từ dòng tên tài liệu hay bối cảnh của tệp — lát ấy cần thêm hai việc khác và một thay đổi cơ sở dữ liệu."},
+    {"id": "OOS-2", "p": "KHÔNG lấp cột Dự án cho căn mà danh mục chưa nhận ra — chờ danh mục có dự án thật."},
+    {"id": "OOS-3", "p": "KHÔNG đổi màn Bảng hàng, cây Dự án, bước đọc tệp hay mô hình nghiệp vụ."},
+    {"id": "OOS-4", "p": "KHÔNG kiểm vị trí của căn ấy trong lưới — lưới vẫn sắp theo dự án như đã có."}
+  ],
+  "scope_plain": "Hàng này hẹp hơn lời «Có, tách lát mỏng»: chỉ căn đã được danh mục nhận ra mới có tên dự án.",
+  "coverage_plain": [
+    {"i": 0, "p": "Độ phủ kê tay, không quét máy — bài toán chỉ có hai trạng thái căn và vài thứ được mượn."},
+    {"i": 1, "p": "Bảng: trục · giá trị · tiêu chí phủ."},
+    {"i": 2, "p": "Căn chưa được nhận ra (AC-2 cột trống) và đã được nhận ra (AC-1 có dự án) đều có bài kiểm trên cùng dữ liệu."},
+    {"i": 3, "p": "Hai thứ mượn từ danh mục — dự án và phân khu — đều được so đúng tên (AC-1)."},
+    {"i": 4, "p": "Ba thứ của sàn — mã căn, chữ toà, toà để trống — đều có bài kiểm (AC-3 mã và toà)."},
+    {"i": 5, "p": "Vị trí trong lưới không đo ở hàng này, đã ghi vào phần bỏ ngoài."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Hàng hẹp này đi thay lát anh đã đồng ý mà chưa hỏi anh. Đã đổi thành Hỏi-2 trên thẻ này."},
+    {"i": 1, "p": "Máy đã tự chọn toà nào hiện cho căn đã nhận ra, dựa trên một câu cũ không nói về toà. Đã đổi thành Hỏi-1, và tiêu chí AC-3 đo theo câu trả lời của anh."},
+    {"i": 2, "p": "Bài «cột trống» có thể xanh oan nếu căn không có trong kết quả. Đã thêm kiểm căn có mặt, và kiểm danh mục thật có tên dự án và phân khu."},
+    {"i": 3, "p": "Ca «không ghi toà» từng dựng bằng sửa thẳng dữ liệu. Nay ca ấy dùng dữ liệu do bước nhập tệp thật ghi."},
+    {"i": 4, "p": "Thiết kế từng hứa căn tự vào đúng chỗ trong lưới mà không bài nào đo. Đã bỏ lời hứa ấy và ghi nó vào phần bỏ ngoài."}
+  ]
+}

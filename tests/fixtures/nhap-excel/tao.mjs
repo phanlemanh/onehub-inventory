@@ -19,7 +19,10 @@ const esc = (s) =>
 const col = (i) =>
   i < 26 ? String.fromCharCode(65 + i) : col(Math.floor(i / 26) - 1) + col(i % 26);
 
-/** A cell: string → shared string; number → number; {date: "YYYY-MM-DD"} → Excel serial with a date style. */
+/**
+ * A cell: string → shared string; number → number; {date: "YYYY-MM-DD"} → Excel serial with a date style;
+ * {error: "#REF!"} → a formula whose cached value is that error (row NT-A). A sheet may list merged ranges ("A1:S1").
+ */
 function xlsx(sheets) {
   const strings = [];
   const sid = (s) => {
@@ -27,7 +30,7 @@ function xlsx(sheets) {
     if (i < 0) i = strings.push(s) - 1;
     return i;
   };
-  const sheetXml = sheets.map(({ rows }) => {
+  const sheetXml = sheets.map(({ rows, merges = [] }) => {
     const body = rows
       .map((row, r) => {
         const cells = row
@@ -35,6 +38,8 @@ function xlsx(sheets) {
             const ref = `${col(c)}${r + 1}`;
             if (v === null || v === "") return "";
             if (typeof v === "number") return `<c r="${ref}"><v>${v}</v></c>`;
+            if (typeof v === "object" && v.error)
+              return `<c r="${ref}" t="e"><f>Z9999/0</f><v>${esc(v.error)}</v></c>`;
             if (typeof v === "object" && v.date) {
               const days = (Date.parse(`${v.date}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86400000;
               return `<c r="${ref}" s="1"><v>${days}</v></c>`;
@@ -45,7 +50,10 @@ function xlsx(sheets) {
         return `<row r="${r + 1}">${cells}</row>`;
       })
       .join("");
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+    const merged = merges.length
+      ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`
+      : "";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData>${merged}</worksheet>`;
   });
   const files = {
     "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
@@ -119,4 +127,90 @@ writeFileSync(
   Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 );
 writeFileSync(join(HERE, "hong.xlsx"), Buffer.from("PK\u0003\u0004 not really a zip"));
-console.log("wrote 7 files");
+
+// Row NT-A (nap-tep-doc-dung-hinh-dang, AC-8): the shape of a broker's real workbook, sample data only. Three sheets; the
+// units are on the third, under a title row, a blank row and a group row with merged cells; formula errors in seven
+// columns; the second sheet has the same header. Its answer key is the «hinh_dang» block of dap-an.json. It lives in
+// hinh-dang/, out of the folder case (15) of tests/nhap-tep-qua-nhieu-dong.test.ts reads, until the owner rules on that
+// case's wording (G-1012-12).
+const HINH_DANG_TOP = [
+  ["QUỸ HÀNG DỰ ÁN [Tên] — CẬP NHẬT 01/12"],
+  [],
+  ["Mã căn", "", "", "", "", "", "", "", "Diện tích (m²)", "", "Giá"],
+  [
+    "",
+    "Toà",
+    "Tầng",
+    "Loại căn",
+    "PN",
+    "WC",
+    "Hướng",
+    "View",
+    "Thông thủy",
+    "Tim tường",
+    "Giá chào",
+    "Đơn giá",
+    "Giá thuê",
+    "Trạng thái",
+    "Ngày check",
+    "Đầu chủ",
+    "SĐT chủ",
+    "Ghi chú",
+    "Nguồn",
+  ],
+];
+const HINH_DANG_MERGES = ["A1:S1", "A3:A4", "I3:J3", "K3:M3"];
+const HUONG = ["Đông Nam", "Tây Bắc", "Đông", "Nam"];
+const TRANG_THAI = ["Đang bán", "Tạm ngừng", "Đang bán", "Đã cọc"];
+/** One unit row: every cell has a value, so a lost cell shows as one cell fewer. */
+const unitRow = (i) => {
+  const tang = (i % 30) + 1;
+  const tt = 50 + (i % 40);
+  return [
+    `Q-${String(i).padStart(4, "0")}`,
+    `Toà ${"ABC"[i % 3]}`,
+    tang,
+    `${(i % 3) + 1}PN`,
+    (i % 3) + 1,
+    (i % 2) + 1,
+    HUONG[i % 4],
+    i % 2 ? "Hồ" : "Phố",
+    tt,
+    tt + 4,
+    2000000000 + i * 1000000,
+    Math.round((2000000000 + i * 1000000) / tt),
+    15000000 + i * 1000,
+    TRANG_THAI[i % 4],
+    { date: `2026-11-${String((i % 28) + 1).padStart(2, "0")}` },
+    "[Tên]",
+    `0900 000 ${String(i % 100).padStart(3, "0")}`,
+    i % 5 ? "Căn góc" : "Nội thất cơ bản",
+    "Chủ nhà",
+  ];
+};
+// Data row n (1-based) of the units sheet → the error its cell holds, by column.
+const HINH_DANG_ERRORS = {
+  10: [10, "#REF!"],
+  20: [11, "#DIV/0!"],
+  30: [14, "#VALUE!"],
+  40: [0, "#N/A"],
+  50: [17, "#NAME?"],
+  60: [9, "#NUM!"],
+  70: [12, "#NULL!"],
+};
+const quyHang = Array.from({ length: 1500 }, (_, k) => {
+  const row = unitRow(k + 1);
+  const e = HINH_DANG_ERRORS[k + 1];
+  if (e) row[e[0]] = { error: e[1] };
+  return row;
+});
+const daBan = Array.from({ length: 40 }, (_, k) => unitRow(2001 + k));
+writeFileSync(
+  join(HERE, "hinh-dang", "nhieu-trang.xlsx"),
+  xlsx([
+    { name: "Hướng dẫn", rows: [["Cách điền"], ["Mỗi dòng một căn, không để trống mã căn."]] },
+    { name: "Đã bán T11", rows: [...HINH_DANG_TOP, ...daBan], merges: HINH_DANG_MERGES },
+    { name: "Quỹ hàng", rows: [...HINH_DANG_TOP, ...quyHang], merges: HINH_DANG_MERGES },
+  ]),
+);
+console.log("wrote 8 files");

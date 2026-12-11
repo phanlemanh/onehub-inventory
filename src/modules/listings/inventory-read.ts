@@ -171,7 +171,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
-  // A pending unit is shown by the company's own code and the tower text of its file.
+  // A pending unit is shown by the company's own code and the tower text of its file. Matched, it also borrows the
+  // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
   for (const r of listingRows)
     if (
       r.upi.startsWith(PENDING_UNIT) &&
@@ -182,7 +183,9 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       units.push({
         upi: r.upi,
         unitNumber: r.pending_code,
-        buildingName: r.pending_building ?? "",
+        buildingName: r.pending_building ?? m?.buildingName ?? "",
+        ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
+        ...(m?.complexName ? { complexName: m.complexName } : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),

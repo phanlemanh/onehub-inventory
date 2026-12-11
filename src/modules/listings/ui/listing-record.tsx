@@ -12,6 +12,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import { RECORD_CALL_FOOTER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
 import type { AskWords } from "./ask-copy";
@@ -37,6 +38,7 @@ import {
   ListingRecordFull,
   type ListingRecordData,
   type RecordLabels,
+  type RecordListing,
 } from "./listing-record-full";
 
 /** The facts the card shows in its three-up row, in order (after product-grid-4's specs row). */
@@ -342,6 +344,13 @@ export interface FullRecordInput {
   draft?: DraftWords;
 }
 
+/** The record's listing as the call result panel saves it (row 14): only one read with its version can be saved. */
+function callable(
+  l: RecordListing | undefined,
+): (Pick<RecordListing, "id" | "listPrice" | "standardStatus"> & { version: number }) | null {
+  return l?.version === undefined ? null : { ...l, version: l.version };
+}
+
 /**
  * How the inventory grid opens a row: the record names the unit and shows the listing's record body — the full record
  * of row 3b when the page passes the row's unit and listings, otherwise the eight inventory fields of row 3. With
@@ -395,18 +404,29 @@ export function listingRecord(
             />
           ),
         footer: words ? (
-          <AskListAgent
-            key={view.id}
-            listing={{
-              id: view.id,
-              unitNumber: view.unitNumber,
-              buildingName: building,
-              status: view.status as ListingStandardStatus,
-              ...(view.transaction ? { transaction: view.transaction } : {}),
-            }}
-            keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
-            words={words}
-          />
+          // Row 14 (AC-8): the list agent keeping the unit gets «Ghi cuộc gọi»; everyone else keeps AskListAgent.
+          (full?.keepers ? full.keepers[view.id] : sampleKeeperOf(view.id))?.kind === "viewer" &&
+          callable(data?.listings.find((l) => l.id === view.id)) ? (
+            <RECORD_CALL_FOOTER.Component
+              key={`call:${view.id}`}
+              listing={callable(data?.listings.find((l) => l.id === view.id))!}
+              keeper={{ kind: "viewer" }}
+              unitName={[building, view.unitNumber].filter((part) => part !== "").join(" · ")}
+            />
+          ) : (
+            <AskListAgent
+              key={view.id}
+              listing={{
+                id: view.id,
+                unitNumber: view.unitNumber,
+                buildingName: building,
+                status: view.status as ListingStandardStatus,
+                ...(view.transaction ? { transaction: view.transaction } : {}),
+              }}
+              keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
+              words={words}
+            />
+          )
         ) : undefined,
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.
         // The template's head slot (VP10 slice 2): row 12's «…» before the link, only when the viewer has an action.

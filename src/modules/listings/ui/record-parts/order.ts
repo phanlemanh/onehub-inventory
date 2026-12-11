@@ -4,6 +4,7 @@
 // through this list, so a row filling its slot edits its own file and no frame file.
 import type { ComponentType } from "react";
 
+import { RecordCallFooter, type CallFooterProps } from "./call-footer";
 import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
@@ -126,3 +127,10 @@ export const RECORD_MORE_IN_VIEW: {
   pick: (viewId: string, listingId: string) => void;
   forget: (viewId: string) => void;
 } = { slot: "record-more", row: "12", pick: setPickedListing, forget: forgetPickedListing };
+
+/** The one button at the foot of the record, `record-footer` (row 14, AC-8): «Ghi cuộc gọi» for the unit's list agent. */
+export const RECORD_CALL_FOOTER: {
+  slot: "record-footer";
+  row: "14";
+  Component: ComponentType<CallFooterProps>;
+} = { slot: "record-footer", row: "14", Component: RecordCallFooter };
