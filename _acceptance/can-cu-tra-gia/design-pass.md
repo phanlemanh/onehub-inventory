@@ -1,6 +1,6 @@
 ---
 slug: can-cu-tra-gia
-at: 2026-12-12T08:40:00Z
+at: 2026-12-11T23:40:00Z
 route: http://localhost:3489/proto/can-cu-tra-gia?so-gia={du|tai|trong|mot|loi|phong-ngu}
 material: scaffold
 context: host-embedded

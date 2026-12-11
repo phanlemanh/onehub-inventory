@@ -552,7 +552,7 @@ export function CallModeProto14b({
   );
 
   // Row 14b: the «So giá» tab — the owner's floor price, then the units of the same kind in the building, in net to
-  // seller. The floor field is locked when the call result is «Không nghe máy».
+  // seller. The floor field is locked when the call result is OwnerCallNoAnswer.
   const currentNet = brokerage === null ? null : netOf(unit.listPrice, inclusion, brokerage);
   const soGiaProps = {
     state: soGia,

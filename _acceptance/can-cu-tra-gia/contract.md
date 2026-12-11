@@ -49,7 +49,8 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   toà theo danh mục (cùng `buildingKey` của căn danh mục đã gắn), cùng số phòng ngủ (giá trị riêng của sàn trước, không
   có thì của danh mục), «Đang bán» hay «Đang giao dịch», là căn bán có giá chào và điều kiện phí, trừ chính căn đang gọi;
   không căn nào của sàn khác, kể cả khi gọi thẳng cơ sở dữ liệu dưới vai ứng dụng; căn đang gọi chưa có số phòng ngủ thì
-  trả mọi căn của toà theo các điều còn lại và màn nói «Căn này chưa có số phòng ngủ — so cả toà».
+  (theo Hỏi-9) trả mọi căn của toà theo các điều còn lại, màn liệt chúng mà không vẽ dải và nói «Căn này chưa có số
+  phòng ngủ — chưa thành dải»; số phòng ngủ của căn so đọc giá trị riêng của sàn trước, danh mục sau.
 - AC-3: Given một tập căn so, When tính dải, Then về tay mỗi căn bằng đúng kết quả của hàm về tay đã có với mức thuế phí
   còn hiệu lực lúc căn ấy đặt giá (cùng số với cột «Về tay» của Bảng hàng); thấp là nhỏ nhất, cao là lớn nhất, giữa là
   trung vị (số căn chẵn: trung bình hai số giữa, làm tròn xuống tới đồng); căn đang gọi đặt trên dải bằng về tay của nó
@@ -71,7 +72,7 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then dưới ô hiện «Hiểu là … đ về tay · nói hôm nay · cao hơn /
   thấp hơn về tay hiện tại ±x,x %»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
   `call` gửi đi mang giá đáy, và trong cùng giao dịch với cuộc gọi: `owner_floor_prices` có thêm đúng một dòng mang giá
-  ấy, ngày nói là ngày của cuộc gọi theo lịch Việt Nam (UTC+7), người ghi và mã cuộc gọi vừa thêm; giá đáy không đổi giá
+  ấy, ngày nói là ngày của cuộc gọi theo lịch Việt Nam (UTC+7) (theo Hỏi-8), người ghi và mã cuộc gọi vừa thêm; giá đáy không đổi giá
   trị nào của căn, không tăng phiên bản, không thêm việc nào vào sổ việc; lần mở Gọi sau khối hiện giá ấy là mới nhất.
   Chữ không đọc được thành giá, hay giá dưới 1 triệu hoặc trên 1.000 tỷ, thì lỗi đứng dưới ô và không gửi. Chọn «Không
   nghe máy» thì ô khoá kèm lý do; máy chủ nhận giá đáy kèm «Không nghe máy» thì trả 400 và không ghi gì ở cả bốn bảng
@@ -85,13 +86,15 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   sàn B; bảng có luật hàng theo sàn ép cả chủ bảng, thêm luật hàng thu hẹp theo ô `viewOwnerPhone` khi đọc và theo luật
   ghi cuộc gọi của 14a khi thêm; vai ứng dụng chỉ đọc và thêm, không sửa, không xoá; ngoài vai ứng dụng và chủ bảng không
   vai cơ sở dữ liệu nào đọc được bảng; khái niệm `OwnerFloorPrice` có trong `ontology/` kèm nhãn và dòng từ điển, kiểu
-  sinh ra khớp (`make ontology` xanh); lần chuyển lược đồ của hàng áp sạch trên cơ sở dữ liệu trống và trên cơ sở dữ
+  sinh ra khớp (`make ontology` xanh); căn bị xoá thì giá đáy của nó xoá theo, như cuộc gọi của 14a, và xoá
+  một căn không có giá đáy vẫn chạy như trước (theo Hỏi-10); lần chuyển lược đồ của hàng áp sạch trên cơ sở dữ liệu trống và trên cơ sở dữ
   liệu đã có dữ liệu.
 - AC-9: Given giá đáy đã đọc về màn, Then không gì được ghi vào `localStorage`, `sessionStorage`, `IndexedDB` hay bộ nhớ
   đệm của trình duyệt và cửa đọc giá đáy trả `Cache-Control: no-store`; module `sharing` và mọi đường dựng chữ ra ngoài
   sàn không tới được câu đọc `owner_floor_prices` hay câu đọc căn so (đi theo các lần nhập bắc cầu từ các tệp ấy không
   tới tệp nào có các câu đọc ấy; cùng phép đi từ tệp của tab So giá thì tới được; một tệp giả trong `sharing` nhập hàm
-  đọc giá đáy thì bị bắt); giá đáy không hiện ở trạng thái Xem hay trong tab «Lịch sử».
+  đọc giá đáy thì bị bắt); giá đáy không hiện ở trạng thái Xem hay trong tab «Lịch sử» — kiểm sau khi cùng lượt đã thấy
+  số ấy trên tab So giá, tìm cả dạng số thô lẫn dạng đã định dạng.
 
 ## Vai × Màn
 
@@ -196,6 +199,17 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
   trước. Lối khác: thêm nút lọc «chỉ giá» vào tab Lịch sử — thêm một tiêu chí và chạm phần lịch sử của hàng 3c.
 - Hỏi-6 · Ngưỡng sống và chết của ô cơ hội còn là đề xuất của máy. Khuyên: sống là đạt trọn câu «bật khi» của hàng 14b
   trước mốc 2026-12-14; chết là chưa đạt câu ấy ở mốc đó. Anh xác nhận hay sửa.
+- Hỏi-7 · Bản gọn của So giá ở tab Tính giá khi ngăn đủ hai cột. Khuyên: giữ như bản xem trước — một dòng dải kèm vị trí
+  căn này, một dòng giá đáy mới nhất. Lối khác: bỏ, tab Tính giá nhẹ hơn nhưng phải đổi tab mới thấy dải.
+- Hỏi-8 · Ngày nói của giá đáy. Khuyên: ngày của cuộc gọi, không ô chọn ngày. Lối khác: ô ngày mặc định hôm nay, không
+  sau ngày gọi — đúng hơn khi chủ đã nhắn giá hôm trước, thêm một ô và một trục kiểm.
+- Hỏi-9 · Căn đang gọi chưa có số phòng ngủ. Khuyên: liệt các căn cả toà, không vẽ dải, nói rõ «chưa thành dải». Lối
+  khác: (a) so cả toà có dải — có mức giữa nhưng bị căn rộng kéo lệch; (b) không so gì.
+- Hỏi-10 · Căn bị xoá thì giá đáy ra sao (khó đảo: xoá dữ liệu). Khuyên: như cuộc gọi của 14a — xoá theo căn, và gỡ lần
+  nhập không xoá căn đã có cuộc gọi. Lối khác: chặn xoá căn có giá đáy, gỡ lần nhập báo lỗi có tên căn.
+- Hỏi-11 · Chủ nhà yêu cầu xoá giá đáy (khó đảo: xoá dữ liệu cá nhân). Khuyên: vòng này không có nút xoá trên màn; người
+  quản trị xoá bằng quyền chủ bảng, ghi vào giới hạn đã biết. Lối khác: nút xoá cho Trưởng nhóm — thêm quyền xoá và một
+  tiêu chí.
 
 ## Notes
 

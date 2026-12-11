@@ -40,7 +40,7 @@ Không gợi ý mức hạ: màn chỉ đặt số cạnh nhau, người nói ch
 | Quỹ hàng                                                                                                       | Ở đây                                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Hàng 28 AC-5: «Cùng loại trong toà» — cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, dải trên về tay | giữ nguyên luật chọn và luật «không so thẳng bao phí với không bao phí»                        |
-| Hàng 28: lead chỉ biết toà thì so cả toà và nói rõ                                                             | căn đang gọi chưa có số phòng ngủ thì so cả toà và nói rõ                                      |
+| Hàng 28: lead chỉ biết toà thì so cả toà và nói rõ                                                             | căn đang gọi chưa có số phòng ngủ thì liệt cả toà, không dải (Hỏi-9)                           |
 | Hàng 28 Ngoài-10: bài kiểm dải chỉ thử hai căn, «giữa» đổi thành trung bình vẫn xanh                           | ca viết trước có số căn lẻ và chẵn, có căn lệch xa để trung vị khác trung bình                 |
 | Hàng 29 AC-3: giá đáy trên đường chủ nhà, chỉ người thấy nguồn, không lưu trên máy                             | giữ; giá đáy ở bảng riêng có luật hàng theo quyền, đọc qua một cửa riêng                       |
 | Hàng 29 Hỏi-3: ghi giá đáy mới kèm câu chủ nói và ngày — để sau                                                | làm ở đây, không kèm câu chủ nói (câu nói vào ghi chú cuộc gọi của 14a)                        |
@@ -70,8 +70,8 @@ Căn so là căn của chính sàn (đọc qua `withCompany`, SP-1) mà:
 - là căn bán, có giá chào và điều kiện phí;
 - không phải chính căn đang gọi.
 
-Căn đang gọi chưa có số phòng ngủ: so mọi căn của toà theo ba điều còn lại và nói rõ «Căn này chưa có số phòng ngủ — so
-cả toà». Không lấy căn Đã bán (Hỏi-1) và không lấy dữ liệu thị trường (mục 3.7).
+Căn đang gọi chưa có số phòng ngủ (Hỏi-9, khuyến nghị): liệt mọi căn của toà theo ba điều còn lại, không vẽ dải, và nói
+rõ «Căn này chưa có số phòng ngủ — chưa thành dải». Không lấy căn Đã bán (Hỏi-1) và không lấy dữ liệu thị trường (mục 3.7).
 
 ### 3.3 Dải: tính thế nào
 
@@ -106,6 +106,10 @@ dòng từ điển.
 - Cột: `id`, `company_id` (khoá sàn, luật hàng ép buộc), `listing_id`, `owner_call_id` (cuộc gọi đã ghi nó), `net_amount`
   (số nguyên đồng, từ 1 triệu tới 1.000 tỷ), `stated_on` (ngày, lịch Việt Nam), `recorded_by`, `recorded_at`.
 - Vai ứng dụng chỉ đọc và thêm. Không sửa: nói giá đáy khác là một dòng mới.
+- Căn bị xoá (Hỏi-10, khó đảo, khuyến nghị): khoá ngoài xoá theo căn và theo cuộc gọi, như `owner_calls` của 14a; gỡ một
+  lần nhập không xoá căn đã có cuộc gọi (Hỏi-8 của 14a), nên giá đáy không mất lặng lẽ.
+- Xoá theo yêu cầu của chủ nhà (Hỏi-11, khó đảo, khuyến nghị): không có nút trên màn ở vòng này; người quản trị xoá bằng
+  quyền chủ bảng, ghi vào giới hạn đã biết.
 - Giá đáy theo **về tay** (Hỏi-4): mọi số của tab đều là về tay, nên giá đáy đặt cạnh được dải và về tay hiện tại mà
   không cần đoán điều kiện phí chủ nói.
 
@@ -116,8 +120,8 @@ dòng từ điển.
 - Lưu cùng «Lưu cuộc gọi», trong đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu `call` của 14a và cùng giao dịch:
   thêm một dòng giá đáy gắn với dòng cuộc gọi vừa thêm. Giá đáy không đổi giá trị nào của căn, không tăng phiên bản,
   không thêm việc nào vào sổ việc.
-- Ngày nói = ngày của cuộc gọi theo lịch Việt Nam. Hàng này chỉ ghi giá đáy trong lúc gọi, nên chủ nói giá ấy trong cuộc
-  gọi đang ghi.
+- Ngày nói = ngày của cuộc gọi theo lịch Việt Nam (Hỏi-8, khuyến nghị). Lối khác còn sống: ô ngày mặc định hôm nay,
+  không sau ngày gọi, cho giá chủ đã nhắn hôm trước.
 - «Không nghe máy»: ô khoá (chủ không nghe máy thì không nói giá); máy chủ nhận giá đáy kèm «Không nghe máy» trả 400 và
   không ghi gì.
 - Chữ không đọc được thành giá: lỗi dưới ô, «Lưu cuộc gọi» không gửi.
@@ -171,7 +175,7 @@ quyết định riêng sửa 0065, không phải phần của hàng này.
   nói giá đáy mới → gõ vào «Giá đáy mới» → chọn kết quả, «Lưu cuộc gọi» → về Xem; lần gọi sau tab hiện giá đáy ấy kèm
   ngày (điểm ra: hồ sơ căn ấy).
 - Biên: toà chưa có căn so (câu «Toà chưa có căn cùng loại có giá») · một căn so (không dải) · căn chưa có số phòng ngủ
-  (so cả toà, nói rõ) · căn so chưa tính được về tay · chủ chưa nói giá đáy («Chủ chưa nói giá đáy») · «Không nghe máy»
+  (cả toà, không dải, nói rõ — Hỏi-9) · căn so chưa tính được về tay · chủ chưa nói giá đáy («Chủ chưa nói giá đáy») · «Không nghe máy»
   (ô khoá) · căn cho thuê (không có tab) · ngăn một cột (không bản gọn ở Tính giá).
 - Lỗi & quay lại: đọc hỏng → khối nói lỗi, «Thử lại»; lưu hỏng → theo 14a, ô giữ nguyên.
 

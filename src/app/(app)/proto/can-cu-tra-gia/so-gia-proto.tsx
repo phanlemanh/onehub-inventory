@@ -284,7 +284,9 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
         </div>
         <p id="call-floor-read" className="text-xs" role="status">
           {locked ? (
-            <span className="text-muted-foreground">Không nghe máy — không có giá đáy để ghi.</span>
+            <span className="text-muted-foreground">
+              {label("OwnerCallNoAnswer")} — không có giá đáy để ghi.
+            </span>
           ) : read === null ? (
             <span className="text-muted-foreground">
               Lưu cùng «Lưu cuộc gọi», ngày nói là hôm nay.
@@ -313,7 +315,8 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
     .map((c) => ({ c, net: netOfComp(c) }))
     .sort((a, b) => (a.net ?? Infinity) - (b.net ?? Infinity));
   const nets = rows.flatMap((r) => (r.net === null ? [] : [r.net]));
-  const band = bandOf(nets);
+  // Hỏi-9 (recommendation): no bedrooms on the called unit → list the whole building, no band.
+  const band = state === "phong-ngu" ? null : bandOf(nets);
   return (
     <Section slot="call-compare" title="Cùng loại trong toà">
       {state === "tai" ? (
@@ -326,12 +329,14 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
           </Button>
         </div>
       ) : comps.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Toà chưa có căn cùng loại có giá.</p>
+        <p className="text-sm text-muted-foreground">
+          {label("Building")} chưa có {label("Unit").toLowerCase()} cùng loại có giá.
+        </p>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
             {state === "phong-ngu"
-              ? "Căn này chưa có số phòng ngủ — so cả toà. "
+              ? `${label("Unit")} này chưa có số phòng ngủ — chưa thành dải, liệt cả toà. `
               : `S1.05 · 2 ${label("BedroomsTotal").toLowerCase()} · `}
             {label("StatusActive")} và {label("StatusPending")} · chỉ căn của sàn · tính theo{" "}
             {label("NetToSeller").toLowerCase()}
@@ -341,11 +346,11 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
               <BandBar band={band} here={currentNet} />
               {currentNet !== null ? (
                 <p className="text-sm">
-                  Căn này {formatMoney(currentNet)} · {againstMid(currentNet, band.mid)}
+                  {label("Unit")} này {formatMoney(currentNet)} · {againstMid(currentNet, band.mid)}
                 </p>
               ) : null}
             </>
-          ) : (
+          ) : state === "phong-ngu" ? null : (
             <p className="text-sm text-muted-foreground">Mới có 1 căn so — chưa thành dải.</p>
           )}
           <div
@@ -361,7 +366,7 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
                 {label("LivingArea")}
               </span>
               <span role="columnheader" className="min-w-0 flex-1">
-                Giá chào
+                {label("ListPrice")}
               </span>
               <span role="columnheader" className="w-24 shrink-0 text-right">
                 {label("NetToSeller")}
@@ -422,7 +427,7 @@ export function SoGiaCompact({ state, currentNet }: Pick<SoGiaProps, "state" | "
     const n = netOfComp(c);
     return n === null ? [] : [n];
   });
-  const band = state === "loi" || state === "tai" ? null : bandOf(nets);
+  const band = state === "loi" || state === "tai" || state === "phong-ngu" ? null : bandOf(nets);
   const floor = state === "tai" ? undefined : floorsFor(state)[0];
   return (
     <div
@@ -436,7 +441,7 @@ export function SoGiaCompact({ state, currentNet }: Pick<SoGiaProps, "state" | "
             <BandBar band={band} here={currentNet} />
             {currentNet !== null ? (
               <span className="text-muted-foreground">
-                Căn này · {againstMid(currentNet, band.mid)}
+                {label("Unit")} này · {againstMid(currentNet, band.mid)}
               </span>
             ) : null}
           </>
