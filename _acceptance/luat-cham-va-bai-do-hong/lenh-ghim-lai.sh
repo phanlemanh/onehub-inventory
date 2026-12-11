@@ -5,7 +5,7 @@
 # This file fixes the environment once, so no turn types it again by hand.
 #
 #   bash lenh-ghim-lai.sh bay-thu            five-minute dry run: one eval of each red family, stops at the first red
-#   bash lenh-ghim-lai.sh ghim <slug> ...    the re-pin lane, only for the records the pre-merge grid calls stale
+#   bash lenh-ghim-lai.sh ghim [--tung-ho-so] [--tran-phut <n>] <slug> ...   the re-pin lane, only for the stale records
 #
 # Run it while holding s4, with giu-nhip as the outermost command (the chan-s4 hook requires it):
 #   node /Users/manhphan/dev/delivery-loop/plugins/dispatch/scripts/giu-nhip.mjs -- bash _acceptance/luat-cham-va-bai-do-hong/lenh-ghim-lai.sh bay-thu
@@ -59,7 +59,15 @@ case "${1:-}" in
     shift
     [ "$#" -gt 0 ] || { echo "ghim: kê các hồ sơ lưới trước-gộp báo cũ" >&2; exit 3; }
     tien_de
-    args=(); for s in "$@"; do args+=(--slug "$s"); done
+    # Lane flags of the kit pass through (G-1112-128: --tung-ho-so, --tran-phut <n>); every other word is a record.
+    args=()
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --tran-phut) args+=("$1" "$2"); shift 2 ;;
+        --*) args+=("$1"); shift ;;
+        *) args+=(--slug "$1"); shift ;;
+      esac
+    done
     node "$FL/scripts/repin-lane.mjs" --root . --ag-root "$AG" "${args[@]}" \
       --reason "luat-cham-va-bai-do-hong took main $(git rev-parse --short origin/main); lane V database, CI kit root" --write
     ;;
