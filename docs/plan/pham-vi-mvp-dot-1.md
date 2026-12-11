@@ -88,3 +88,14 @@ Mỗi dòng một lần đổi phạm vi sau khi bản này chốt; không sửa
 - 2026-12-09 — `L5`, `L6` mở lại: chủ kho chốt «Chốt như mẫu» (AI vào MVP theo năm điều kiện) và «Mở thấp tầng trong MVP»
   ở phiên thảo luận Nạp tệp; phần AI là hàng NT-E, phần thấp tầng là hàng NT-F và NT-G của đợt `nap-tep-1`
   (`docs/plan/pham-vi-nap-tep-1.md`). H5 và H6 giữ mã để bảng phủ của đợt này còn đủ, nhưng không còn chờ điều kiện nào.
+- 2026-12-11 — bỏ trang khách (quyết định 0078). Chủ kho: «Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia
+  sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.», rồi «Chốt, nội bộ
+  để chờ». Hàng 17 rời lộ trình; hàng 18 đã bỏ và chỉ còn giữ chỗ tới khi hàng 16a xoá nó.
+  - `K2` nay đọc là: luật ẩn áp cho thứ được chép hay gửi cho khách. Ở hàng 16a «Chép cho khách».
+  - `K3`, `K8` bỏ: không còn trang khách nên không còn gì để mở trong Zalo hay để báo hết hạn. Hai mã nằm ở `da_bac` của lộ
+    trình.
+  - `K5`, `K6` giao cùng hàng ZL-8 của đợt `zalo-1` (`docs/plan/pham-vi-zalo-1.md`); mục chờ H15 giữ hai mã cho bảng phủ
+    của đợt này. Nửa «lượt mở» của `K6` bỏ vì không còn link để mở.
+  - `K1`, `K7` giữ ở hàng 16 đã giao; từ hàng 16a không link mới nào được tạo.
+  - Link nội bộ cho người trong sàn là mục chờ H14, không mang mã nào của bản này.
+  - Răng phủ của kit không đếm `da_bac`, nên còn báo `K3`, `K8` không có chỗ. Lần sửa này chưa xử lý việc ấy.
