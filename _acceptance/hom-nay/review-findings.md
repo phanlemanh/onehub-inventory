@@ -1,12 +1,15 @@
-# Review findings: hom-nay (round 3)
-
 ## Trong hợp đồng
-
-(không có finding mới ở round này)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **so-do-vong.json still records round 3 as PASS after the REJECT rerun, and the round-metrics check does not catch it**
+  Người dùng thấy gì: Đầu chủ dùng màn Hôm nay không thấy gì khác. Chỉ có bảng tổng kết các vòng chấm còn ghi vòng 3 là đạt trong khi thực tế đã bị trả lại, nên người đọc thẻ hay số liệu tổng hợp có thể tưởng hàng này đã qua sớm hơn thật.
+  Căn cứ: Nhẹ với người dùng cuối vì không đổi gì trên sản phẩm và không mất dữ liệu, chỉ làm số liệu quy trình nội bộ lệch; có thể tính lại bất cứ lúc nào nên ghi lại như một hạn chế đã biết.
+  file: `_acceptance/hom-nay/so-do-vong.json`
+  severity: medium
+  Đề xuất: known-limits
 
 - **The call result panel at the foot of the record ignores the company's own labels (row 7e) (r2)**
   Người dùng thấy gì: Nếu sàn đã đổi tên một số chữ (ví dụ tên trạng thái), ngăn ghi kết quả mở từ đáy hồ sơ căn vẫn hiện chữ mặc định, còn khi mở từ màn Hôm nay thì hiện chữ của sàn. Hai chỗ nói hai kiểu cho cùng một ngăn.
@@ -126,7 +129,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/db/hom-nay.db.test.ts`
   severity: low
   Đề xuất: known-limits
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

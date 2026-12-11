@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "hom-nay",
-  "ghi_luc": "2026-12-10T22:30:42Z",
+  "ghi_luc": "2026-12-11T01:03:38Z",
   "vong_cham": 3,
   "luot": [
     {
@@ -73,8 +73,8 @@
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 71.03,
-    "gio_cho": 24.98,
-    "phan_tram_tuan": 189.79
+    "gio_may": 72.9,
+    "gio_cho": 25.67,
+    "phan_tram_tuan": 92.18
   }
 }
