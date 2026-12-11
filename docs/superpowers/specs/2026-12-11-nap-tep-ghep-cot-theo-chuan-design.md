@@ -77,7 +77,9 @@ Bước 2 đổi từ «danh sách cột của tệp» sang bảng bốn cột: 
   — không nhập ở bước này».
 - Câu đầu bước: «Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột còn lại tự giữ làm trường riêng ở dưới.»
 
-### Màu tô, gạch ngang, dòng ẩn (HD4, theo Hỏi-1)
+### Màu tô, gạch ngang, dòng ẩn (HD4) — chủ kho bỏ ở Cổng Phạm vi 11/12
+
+Chủ kho trả lời Hỏi-1 ở Cổng Phạm vi 11/12: «Bỏ màu tô chữ gạch ngang và dòng ẩn». Phần dưới giữ làm lịch sử thiết kế, không làm ở hàng này.
 
 Bộ đọc của NT-A đã đọc XML của trang (ô lỗi, ô gộp); hàng này đọc thêm `styles.xml` (màu nền của ô, chữ gạch ngang) và thuộc
 tính ẩn của dòng. Một dòng mang dấu khi ô mã căn (hay ô đầu có chữ) có màu nền, khi mọi ô có chữ của dòng gạch ngang, hay khi
