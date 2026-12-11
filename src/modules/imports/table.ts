@@ -4,6 +4,8 @@
 import { fold } from "@/modules/company-config";
 
 import {
+  FORMULA_ERROR_MARK,
+  isFormulaError,
   markUnit,
   markValue,
   matchColumns,
@@ -77,6 +79,7 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
     const row: CellMark[] = columns.map((c) => {
       const text = raw[c.index] ?? "";
       if (c.mark === "block") return { mark: "block", value: null, why: c.why };
+      if (isFormulaError(text)) return { ...FORMULA_ERROR_MARK };
       if (!c.target)
         return text.trim() === ""
           ? { mark: "keep", value: null, why: "empty" }
@@ -144,13 +147,40 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
     counts,
     createCount: rows.filter((r) => r.fate === "create").length,
     keptCount,
-    notCreatedCount: rows.filter((r, i) => notCreated(r, cells[i]!)).length,
+    notCreatedCount: rows.filter(
+      (r, i) => notCreated(r, cells[i]!) && !errorUnitRow(cells[i]!, unitAt),
+    ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
     questions: questionsOf(table, columns, cells, unitAt, ctx),
   };
 }
 
-/** A row the write leaves out because its unit is unresolved (a code naming several units, unanswered). */
+/** A row whose unit code cell holds a formula's error: it makes no listing (row NT-A, AC-7). */
+const errorUnitRow = (cells: readonly CellMark[], unitAt: number) =>
+  unitAt >= 0 && cells[unitAt]?.why === "formula-error";
+
+/**
+ * The formula's errors of a marked table (row NT-A, AC-7): the cells kept as written for one, counted by the rule the
+ * write stores (keptCellsOf, so a dropped column never counts), and the rows left out because their unit code cell holds
+ * one — counted apart from notCreatedCount, with their own reason.
+ */
+export function formulaErrorsOf(
+  table: Pick<MarkedTable, "columns" | "cells" | "rows">,
+  raw: readonly (readonly string[])[],
+): { cells: number; unitRows: number } {
+  const unitAt = unitColumn(table.columns);
+  return {
+    cells: keptCellsOf(table, raw).filter((k) => k.why === "formula-error").length,
+    unitRows: table.rows.filter(
+      (r, i) => r.fate === "blocked" && errorUnitRow(table.cells[i]!, unitAt),
+    ).length,
+  };
+}
+
+/**
+ * A row the write leaves out because its unit is unresolved: a code naming several units, unanswered, or a unit code
+ * cell that holds a formula's error.
+ */
 const notCreated = (row: RowOutcome, cells: readonly CellMark[]) =>
   row.fate === "blocked" && !cells.some((c) => c.mark === "block");
 
@@ -160,7 +190,8 @@ const PENDING_BUILDING_LIMIT = 80;
 /**
  * Every cell an import keeps as written on its record, by row and column, with its reason: the one rule the preview
  * counts («N ô giữ chữ gốc») and the write stores (store.ts writeBatch), so the two cannot drift (VP11 S4-r2 item 9,
- * ruling G-2811-84). A dropped column is never kept. A row left out because its unit is unresolved keeps every other cell
+ * ruling G-2811-84). A dropped column is never kept. A cell holding a formula's error is kept with that reason wherever
+ * it stands (row NT-A). A row left out because its unit is unresolved keeps every other cell
  * with text, its unit code too. Any
  * other row keeps the cells that ask a person (its unit code aside: that is the row's unit), every cell whose target has
  * no place on the listing (DESTINATION «kept»), and its tower text unless that goes onto the new pending unit it makes.
@@ -182,6 +213,8 @@ export function keptCellsOf(
       if (col.target && "skip" in col.target) return;
       const cell = cells[j]!;
       const why = (w: string) => out.push({ row: r, col: j, why: w });
+      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
+      if (cell.why === "formula-error") return why("formula-error");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");
       if (j === unitAt) return;
       const t = col.target;

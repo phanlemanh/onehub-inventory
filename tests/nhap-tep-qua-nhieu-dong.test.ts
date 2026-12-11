@@ -16,6 +16,7 @@ import {
   readTable,
   type ReadTable,
 } from "@/modules/imports/read-file";
+import { valuedRows } from "@/modules/imports/shape";
 
 import { manyNumbers, manyRows, xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
 
@@ -282,18 +283,43 @@ describe("dem-truoc: the count stops at the limit, before the file is read throu
     SLOW,
   );
 
-  it("(15) on every .xlsx fixture that reads, the early count is the header plus the rows the full reader reads", async () => {
+  // Reworded at the scope gate of row NT-A (nap-tep-doc-dung-hinh-dang, Hỏi-3, signed 10/12): the header is no longer
+  // always the first row with a value, so the early count is held to the rows with a value the full reader sees on the
+  // same sheet; the old comparison stays on every file whose header is its first row with a value.
+  it("(15) on every .xlsx fixture that reads, the early count is the rows with a value the full reader sees on that sheet", async () => {
     const dir = join(__dirname, "fixtures/nhap-excel");
-    const files = readdirSync(dir).filter((f) => f.endsWith(".xlsx"));
+    const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) =>
+      f.endsWith(".xlsx"),
+    );
     let compared = 0;
+    let headerFirst = 0;
     for (const f of files) {
       const bytes = new Uint8Array(readFileSync(join(dir, f)));
       const t = await read(bytes, f);
       if (!t.ok) continue;
       const count = reader.countValueRows(bytes, Number.POSITIVE_INFINITY);
-      expect(count, f).toEqual({ sheet: t.sheet, rows: 1 + t.rows.length, over: false });
+      const sheet = t.book?.find((s) => s.name === count?.sheet);
+      expect(sheet, `${f}: the early count names a sheet the full reader has`).toBeDefined();
+      expect(count, f).toEqual({
+        sheet: count?.sheet,
+        rows: valuedRows(sheet!.rows).length,
+        over: false,
+      });
       compared += 1;
+      if (
+        t.shape &&
+        t.book![t.shape.sheet]!.name === count?.sheet &&
+        t.shape.headerRow === valuedRows(sheet!.rows)[0]
+      ) {
+        expect(count, `${f}: header first`).toEqual({
+          sheet: t.sheet,
+          rows: 1 + t.rows.length,
+          over: false,
+        });
+        headerFirst += 1;
+      }
     }
-    expect(compared, "no fixture was compared").toBeGreaterThanOrEqual(2);
+    expect(compared, "no fixture was compared").toBeGreaterThanOrEqual(3);
+    expect(headerFirst, "the old comparison ran on fewer than two files").toBeGreaterThanOrEqual(2);
   });
 });
