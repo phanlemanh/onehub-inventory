@@ -58,6 +58,9 @@ rules:
       listings it kept.
     implemented_in: src/modules/imports/store.ts
 
+# Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
+# its column of import_runs in row NT-D (migration 034): the model says only what the table holds (row 11, E11).
+
 code:
   model: src/modules/imports/
   tests: tests/db/nhap-excel.db.test.ts
