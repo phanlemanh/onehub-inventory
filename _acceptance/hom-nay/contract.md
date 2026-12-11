@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [today, inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-09
 design_doc: docs/superpowers/specs/2026-12-08-hom-nay-design.md
@@ -227,3 +227,8 @@ Máy đã quyết — anh lật được:
   - Ngoài-6: Bài kiểm dấu «Đã mở số hôm nay» chỉ xem dấu có mặt, chưa xem dấu mang giờ của lần mở muộn nhất.
   - Ngoài-7: Bài kiểm «mất mạng» khẳng định không có gì được gửi mà không bấm nút nào trước.
   - Ngoài-8: Bài kiểm «không đọc số chủ nhà» đếm bằng 0 mà chưa có ca chứng bộ đếm đếm được.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-11:
+  - Ngoài-1: Bảng số liệu các vòng chấm chỉ được kiểm số vòng, chưa kiểm kết quả từng vòng, nên một vòng bị trả lại vẫn có thể ghi «đạt» mà không ai bắt.
+  - Ngoài-2: Ngăn ghi kết quả mở từ đáy hồ sơ căn hiện chữ mặc định, còn mở từ Hôm nay thì hiện chữ sàn đã đổi.
+  - Ngoài-6: Chưa có bài kiểm chứng dấu «Đã mở số hôm nay» hiện ra ở khổ màn khoảng 768 đến 1024.
+  - Ngoài-7: Một dạng của dòng «Hàng tươi» mới được kiểm trên chữ hàm sinh ra, chưa kiểm trên chữ hiện ra màn hình.

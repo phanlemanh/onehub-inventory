@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 18555c1a549b1ab7e61d5109bd9db89c7add9ea0
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-11
 ---
 
 # Evidence Report: hom-nay
