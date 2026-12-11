@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// This file was E2 of row 16 (gui-link: sharing a link). Decision 0078 dropped the link, and row 16a rewrote the file
+// to measure the same thing for «chép cho khách»: the phone's share sheet of the send panel. It keeps its old path
+// because row 16's signed record still points here (owner, 2026-12-11T08:12:53Z: «Cho, ghi rõ trên thẻ»).
 // Row 16a (chep-cho-khach) E5: the phone's share sheet, as Inventory wires the «Gửi cho khách» panel
 // (src/modules/sharing/ui/copy-panel.tsx). The share sheet only opens inside the person's press, so «Gửi» must call
 // `navigator.share` in the click itself, with the unit's text and the photos prepared when the panel opened. Five cases

@@ -108,7 +108,7 @@ Serves E5. `independent: false` (after Task 3).
 
 **Files:**
 
-- Test: `tests/chep-cho-khach-chia-se.test.tsx`
+- Test: `tests/gui-link-chia-se.test.tsx`
 - Modify only if a case fails: `src/modules/sharing/ui/copy-panel.tsx` (`share(unit)`), `src/lib/share/index.ts`
 
 - [ ] Step 1: Write five cases with a fake `navigator`: (a) `canShare({files})` true → «Gửi» calls `navigator.share` synchronously inside the click (the fake records the call before the first microtask) with the unit's text and its files; (b) share rejects with `AbortError` → panel as before, «Gửi» works again; (c) photos not ready → shares text only and says so; (d) `canShare` false for files → no «Gửi», «Chép» only; (e) no `navigator.share` → same as (d).

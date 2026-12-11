@@ -16,7 +16,7 @@ case "${1:-}" in
   E2) unit tests/chep-cho-khach-luat-an.test.ts -t "nấc tầng" ;;
   E3) unit tests/chep-cho-khach-anh.test.ts ;;
   E4) unit tests/chep-cho-khach-ngan.test.tsx -t "chép" && e2e "chép" ;;
-  E5) unit tests/chep-cho-khach-chia-se.test.tsx ;;
+  E5) unit tests/gui-link-chia-se.test.tsx ;;
   E6)
     got="$(shasum -a 256 db/migrations/029_lan_gui.sql | cut -d' ' -f1)"
     [ "$got" = "$SENDS_029_SHA256" ] || { echo "migration 029 changed: $got"; exit 1; }

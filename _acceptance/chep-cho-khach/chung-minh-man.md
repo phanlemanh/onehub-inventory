@@ -37,10 +37,10 @@ trước của Bảng hàng và không đổi; chọn dòng ở cột # giữ c�
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Chờ tải | đạt | tests/e2e/chep-cho-khach.spec.ts («trạng thái», «đo máy»: share-loading, ảnh chưa xong thì «Gửi» chờ và nói «Đang chuẩn bị ảnh…»); tests/chep-cho-khach-chia-se.test.tsx (c′) |
+| Chờ tải | đạt | tests/e2e/chep-cho-khach.spec.ts («trạng thái», «đo máy»: share-loading, ảnh chưa xong thì «Gửi» chờ và nói «Đang chuẩn bị ảnh…»); tests/gui-link-chia-se.test.tsx (c′) |
 | Trống | đạt | tests/e2e/gui-link.spec.ts («trang thai · bang hang», ST-inv-none: chưa tích căn nào thì không có dải chọn, ngăn không mở); tests/chep-cho-khach-ngan.test.tsx («ảnh gửi kèm»: căn chưa có ảnh «Gửi được» nói chỉ gửi chữ) |
 | Không có dòng nào khớp | đạt | src/components/candidate/data-region-row-selection.test.tsx (lọc ẩn dòng đã tích, dấu tích giữ lại, ngăn mở với các căn đã tích) |
-| Lỗi | đạt | tests/e2e/chep-cho-khach.spec.ts (copy-blocked: «Chưa chép được — chọn chữ rồi chép tay.» kèm khối chữ chọn sẵn; share-no-photo: «Chưa tải được ảnh — gửi chữ trước.»); tests/chep-cho-khach-chia-se.test.tsx (c), (e) |
+| Lỗi | đạt | tests/e2e/chep-cho-khach.spec.ts (copy-blocked: «Chưa chép được — chọn chữ rồi chép tay.» kèm khối chữ chọn sẵn; share-no-photo: «Chưa tải được ảnh — gửi chữ trước.»); tests/gui-link-chia-se.test.tsx (c), (e) |
 | Một phần hỏng | đạt | tests/e2e/chep-cho-khach.spec.ts (excluded: «Đã bỏ 0905 (…) — không gửi được.», hai căn kia chép được); tests/chep-cho-khach-ngan.test.tsx («không gửi được»); tests/e2e-db/gui-link.spec.ts («can vua thoi san sang») |
 | Chữ dài | đạt | tests/e2e/chep-cho-khach.spec.ts («đo máy»: ở bốn khổ không khung chữ nào của căn tràn ngang — tên dự án dài xuống dòng, khối chữ chép tay cũng vậy) |
 | Không đủ quyền | đạt | tests/e2e-db/gui-link.spec.ts («bang hang theo vai»: Quản trị sàn không có ô chọn, không có dải, không mở được ngăn); tests/inventory-gui-link.test.tsx |

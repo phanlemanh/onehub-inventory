@@ -94,7 +94,11 @@ function SendSession({ units, notSendable, unitWord: u, live, children }: Invent
     const photos = await sharePhotos(id, live);
     return Promise.all(
       sharePhotoFiles(photos, position).map(async (f) => {
-        const blob = await (await fetch(f.href)).blob();
+        // An error answer (the photo turned Private or was removed, the session ended) is a photo not loaded, never a
+        // file: the panel then says so and the text goes alone.
+        const res = await fetch(f.href);
+        if (!res.ok) throw new Error(`photo ${f.fileName} answered ${res.status}`);
+        const blob = await res.blob();
         return new File([blob], f.fileName, { type: blob.type || "image/jpeg" });
       }),
     );

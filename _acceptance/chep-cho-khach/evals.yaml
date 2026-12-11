@@ -39,8 +39,8 @@ evals:
     criterion: AC-5
     executor: test
     cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E5
-    paths: [src/modules/sharing/ui/**, src/lib/share/**, tests/chep-cho-khach-chia-se.test.tsx]
-    expected: "exit 0; tests/chep-cho-khach-chia-se.test.tsx ma trận 5 ca với thiết bị giả: canShare files → «Gửi» gọi share đồng bộ trong onClick (giả ghi lượt gọi trước microtask đầu) với text của căn và files đúng gói ảnh; AbortError → ngăn như cũ, bấm lại gọi share lần hai; ảnh tải lỗi → share chỉ text, câu «Chưa tải được ảnh — gửi chữ trước.»; không canShare files → không nút «Gửi»; không share không clipboard → khối chữ chọn sẵn. Chiều đỏ: await tải ảnh trước share → 'share called after an await'"
+    paths: [src/modules/sharing/ui/**, src/lib/share/**, tests/gui-link-chia-se.test.tsx]
+    expected: "exit 0; tests/gui-link-chia-se.test.tsx ma trận 5 ca với thiết bị giả: canShare files → «Gửi» gọi share đồng bộ trong onClick (giả ghi lượt gọi trước microtask đầu) với text của căn và files đúng gói ảnh; AbortError → ngăn như cũ, bấm lại gọi share lần hai; ảnh tải lỗi → share chỉ text, câu «Chưa tải được ảnh — gửi chữ trước.»; không canShare files → không nút «Gửi»; không share không clipboard → khối chữ chọn sẵn. Chiều đỏ: await tải ảnh trước share → 'share called after an await'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6

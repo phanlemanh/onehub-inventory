@@ -318,6 +318,22 @@ describe("ảnh gửi kèm", () => {
     click.mockRestore();
   });
 
+  it("photo bytes the server refuses count as not loaded: no broken picture, the text goes alone", async () => {
+    fetchSpy.mockImplementation(async (path: string) => {
+      if (path.includes("/photos?for=share"))
+        return Response.json({ photos: [{ order: 0, href: "/p/gone" }] });
+      return Response.json({ error: "photo-not-found" }, { status: 404 });
+    });
+    render(<Page />);
+    tick("0703");
+    await open(1);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(within(card("0703")).queryAllByRole("img")).toEqual([]);
+    expect(within(card("0703")).getByText(COPY_COPY.noPhotos)).toBeTruthy();
+  });
+
   it("a unit with no shareable photo says it goes with text only", async () => {
     fetchSpy.mockImplementation(async () => Response.json({ photos: [] }));
     render(<Page />);

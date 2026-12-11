@@ -161,6 +161,18 @@ async function overflowIn(page: Page): Promise<{ slot: string; over: number }[]>
     );
 }
 
+/** The picture of a state shows its own words: the hand-copy block, else the panel's notice, scrolled into view. */
+async function showStateWords(page: Page) {
+  for (const slot of ["copy-manual", "copy-notice"]) {
+    const el = panelOf(page).locator(`[data-slot="${slot}"]`).first();
+    if (await el.isVisible()) {
+      await el.scrollIntoViewIfNeeded();
+      await dungYen(page);
+      return;
+    }
+  }
+}
+
 async function linksIn(page: Page) {
   return {
     linkFields: await page.locator('[data-slot="send-link"]').count(),
@@ -389,8 +401,10 @@ test.describe("chep-cho-khach · trạng thái", () => {
         await dungYen(page);
         const ids = await seriousViolations(page);
         if (ids.length > 0) found[`${state} ${colorScheme}`] = ids;
-        if (CHUP && CHUP_AT.has(size) && colorScheme === "light")
+        if (CHUP && CHUP_AT.has(size) && colorScheme === "light") {
+          await showStateWords(page);
           await chupAnh(page, { path: join(CHUP, `e9-${state}-${size}.png`), fullPage: false });
+        }
       });
     }
     expect(found).toEqual({});
