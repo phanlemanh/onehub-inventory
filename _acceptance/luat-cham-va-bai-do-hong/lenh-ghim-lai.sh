@@ -15,7 +15,7 @@ ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$ROOT"
 
 # Lane V's own database (tests/support/lane.ts). There is no default lane.
-export DB_LANE=v DB_PORT=5593
+export DB_LANE=v22a DB_PORT=5593 # own container: onehub-inventory-db-v (5570, 30/11) is not lane V's (LUAT.md, line V 14:34Z)
 # The evals read CLAUDE_PLUGIN_ROOT as the acceptance-gate root, as CI sets it (ci.yml, KIT_TAG v3.7.0).
 # Never point it at feature-loop. tools/kit-root.mjs would fall back to the plugin cache, an older kit than CI.
 AG=/Users/manhphan/dev/delivery-loop/plugins/acceptance-gate
