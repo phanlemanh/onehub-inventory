@@ -1,21 +1,38 @@
-# Review findings: nap-tep-doc-dung-hinh-dang (round 3)
+# Review findings: nap-tep-doc-dung-hinh-dang (round 4)
 
 ## Trong hợp đồng
 
-Không có.
+- **Merge button and sheet buttons count rows from the machine's header row, not the header row the person chose** — `src/modules/imports/ui/read-from-file.tsx:833` · low · AC: AC-3
+  info = sheetsInfo(book, ROW_LIMIT) works out rowCount from headerRowOf(...), the machine's header row. After the person presses 'Lấy làm tiêu đề' on another row, shape.headerRow is different, but mergedRows = [shape.sheet, ...same].reduce(... info[i].rowCount) still uses the machine's count for the chosen sheet. So the label 'Gộp N trang · X dòng' shows the wrong X, and so does the chosen sheet's own button (C.sheetButton(name, s.rowCount)). The limit check canMerge = mergedRows <= ROW_LIMIT runs on that wrong number too. A merge can be offered and then refused by readShape as too-many-rows, or the reverse. sameHeaderOf already uses shape.headerRow for the chosen sheet, so the offer and its count disagree.
+- **The early row count still refuses the whole workbook when only its first sheet is huge, against NT-A's rule that an over-limit sheet is just shown disabled** — `src/modules/imports/read-file.ts:331` · low · AC: AC-1
+  readBook still runs `if (countValueRows(bytes, EARLY_ROW_LIMIT)?.over) return too-many-rows` before reading anything. countValueRows only counts the first sheet that has a value (its doc comment still calls that 'the data sheet'). After NT-A the data sheet is the one with the most rows within the limit (defaultShape), and an over-limit sheet is shown disabled while the others can still be chosen (test (4), 6,000 + 40 rows). A workbook whose first sheet is a lookup or log sheet of more than 50,000 rows is refused as a whole, even when a later sheet is a valid unit list. The person never sees the 'Đọc từ tệp' block. Before this change the first sheet was always the one read, so the refusal was right then. Now it contradicts the new rule.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Assertion âm-tính-một-mình (hình dạng 4): E7 xanh vì không đo tệp nào, không có đối chứng dương**
+- **A late preview answer for the previous sheet or header row can replace the preview of the one just chosen**
+  Người dùng thấy gì: Nếu người dùng bấm đổi trang hoặc đổi dòng tiêu đề hai lần liên tiếp rất nhanh, màn có thể hiện cột của trang trước đè lên dòng của trang sau. Máy chủ chặn được khi số dòng khác nhau, nhưng không phải lúc nào cũng chặn.
+  Căn cứ: Hiếm gặp, chỉ khi bấm dồn dập lúc mạng chậm, và người dùng tự gỡ được bằng cách bấm lại trang cần chọn; bản xem trước vẫn cho họ thấy sai trước khi áp.
+  file: `src/modules/imports/ui/import-wizard.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Assertion âm tính một mình (hình dạng 4): đối chứng dương của ca (16b) không chạm tới luật bỏ cột trống ở cuối mà nó tuyên đo**
+  Người dùng thấy gì: Một bài kiểm tra chưa thật sự thử trường hợp trang có cột trống ở cuối dòng tiêu đề. Người dùng chưa thấy lỗi gì, nhưng nếu sau này luật ấy hỏng thì chưa có bài nào báo đỏ.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại và không mất dữ liệu; chỉ làm giảm độ tin cậy của phép kiểm về sau, sửa sau rẻ.
+  file: `tests/nhap-tep-hinh-dang.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Assertion âm-tính-một-mình (hình dạng 4): E7 xanh vì không đo tệp nào, không có đối chứng dương (r3 · tệp đã đổi)**
   Người dùng thấy gì: Một phép kiểm về việc màn Nạp tệp có đi đúng khuôn của các màn nhiều bước có thể báo xanh dù thực tế nó không xét màn nào. Nếu sau này màn này đi lệch khuôn, phép kiểm đó sẽ không báo.
   Căn cứ: Màn Nạp tệp vẫn đọc và hiển thị đúng như các tiêu chí đã chấm, người dùng không mất dữ liệu hay thấy lỗi; chỉ là một lớp canh giữ thêm về kiểu dáng đang yếu, có thể ghi nhận và bổ sung sau với chi phí thấp.
   file: `_acceptance/nap-tep-doc-dung-hinh-dang/khuon-cham.json`
   severity: high
   Đề xuất: known-limits
 
-- **A failing design check (E7) was turned green by exempting the new file from the multi-step template, without the owner's acceptance the earlier exemptions had (r2 · tệp đã đổi)**
+- **A failing design check (E7) was turned green by exempting the new file from the multi-step template, without the owner's acceptance the earlier exemptions had (r2)**
   Người dùng thấy gì: Người dùng không thấy khác biệt nào trên màn Nạp tệp. Chỉ là một khối trên màn được miễn khỏi khuôn thiết kế chung mà chủ kho chưa tự nói đồng ý, nên về sau các màn có thể lệch nhau về cách trình bày.
   Căn cứ: Hậu quả nhẹ, không mất dữ liệu và người dùng không gặp lỗi; chỉ cần ghi lại để chủ kho xác nhận hoặc đảo khi tiện, sửa sau vẫn rẻ.
   file: `design/patterns/luong-nhieu-buoc.md`
@@ -64,7 +81,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Merging sheets matches headers without blank columns but joins rows by column position, so values land in the wrong columns (r1)**
+- **Merging sheets matches headers without blank columns but joins rows by column position, so values land in the wrong columns (r1 · tệp đã đổi)**
   Người dùng thấy gì: Khi gộp hai trang mà một trang có cột trống lệch vị trí, giá trị có thể rơi nhầm cột, ví dụ diện tích thành giá, mà không có cảnh báo.
   Căn cứ: Sai dữ liệu âm thầm có thể bị ghi vào tin, người dùng khó nhận ra; nhưng chỉ xảy ra khi người chủ động bấm gộp và tệp có cột trống lệch.
   file: `src/modules/imports/shape.ts`
