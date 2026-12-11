@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-10-nap-tep-doc-dung-hinh-dang-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-10
@@ -77,3 +77,17 @@ những vai có `importListings` như hôm nay.
 - Không đổi `ontology/`: chữ mới là chữ của màn, nằm ở `src/modules/imports/ui/copy.ts` như mọi chữ của màn Nạp tệp.
 - Không sửa `tests/fixtures/nhap-excel/xlsx-sinh.ts` (Mac Studio đang sửa); tệp thử mới do `tao.mjs` sinh.
 - Bản `read-excel-file` giữ nguyên (dependabot #226 chờ hàng này gộp); ô lỗi và ô gộp đọc thẳng từ XML của trang.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-11:
+  - Ngoài-1: Thả tệp thứ hai khi tệp lớn thứ nhất còn đang đọc thì màn có thể hiện lại tệp thứ nhất; cái hiện trên màn vẫn là cái được nhập.
+  - Ngoài-4: Phép kiểm khuôn thiết kế của màn nhiều bước xanh mà không xét tệp nào của màn Nạp tệp, nên màn đi lệch khuôn về sau sẽ không bị báo.
+  - Ngoài-5: Khối «Đọc từ tệp» được miễn khỏi khuôn màn nhiều bước, nên về sau các màn nhiều bước có thể lệch nhau về cách trình bày.
+  - Ngoài-6: Phép thử giữ ô lỗi công thức ở cột ghi chú chưa chắc đỏ nếu ô lỗi sau này bị đưa nhầm thành chữ trong tin.
+  - Ngoài-7: Phép thử tên trang của lần nhập chỉ kiểm lại chữ nó tự gửi, nên tên trang ghi sai về sau có thể không bị báo.
+  - Ngoài-8: Tài liệu mô hình nghiệp vụ chưa nói lần nhập có thể mang tên nhiều trang nối nhau.
+  - Ngoài-9: Còn sót trong mã một kiểu chọn trang đã bị loại; không ai thấy trên màn.
+  - Ngoài-10: Kết quả chấm có thể không bị đánh dấu cũ khi khối «Đọc từ tệp» được sửa.
+  - Ngoài-11: Ảnh bằng chứng của E6 có thể thiếu khi chấm trên bản đã đẩy nếu ảnh chưa vào kho.
+  - Ngoài-17: Bài kiểm màn chưa đỏ được nếu bước «Tiếp» không chuyển sang Ghép cột.
+  - Ngoài-18: Bài kiểm màn chưa chứng minh đổi trang xoá lựa chọn ghép cột cũ.
+  - Ngoài-19: Bài kiểm màn có thể bỏ sót ca hai dòng cùng mang huy hiệu Dòng tiêu đề.
+  - Ngoài-20: Bài kiểm màn chưa xác nhận mọi dòng khác đều có nút «Lấy làm tiêu đề».

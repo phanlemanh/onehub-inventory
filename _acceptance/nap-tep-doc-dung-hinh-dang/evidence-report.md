@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: b842e489da194076e21fe666042223eca2f2b79a
-human_signoff:
+human_signoff: Manh Phan 2026-12-11
 ---
 
 # Evidence Report: nap-tep-doc-dung-hinh-dang
