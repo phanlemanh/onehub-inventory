@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+// Row 14 (hom-nay), E3 and the panel half of E4 – E6, E9: the call result panel shows four choices picked by mouse or by
+// H G B K, Esc closes it without a write, «Không nghe máy» writes nothing, «Hạ giá» reads the price like the grid cell,
+// «Đã cọc / bán» asks once more for three ways, and a refused save keeps what the person chose and typed.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Listing } from "@/generated/ontology";
+import { LABELS, type ConceptCode } from "@/generated/labels";
+import { notifyResult } from "@/components/templates/notify";
+import type { ListingSaveDoor, SaveOutcome, SaveRequest } from "@/modules/listings";
+import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
+import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui/record-parts/call-result";
+import { callChange } from "@/modules/listings/ui/record-parts/call-rules";
+
+vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+
+const w = (code: ConceptCode) => (LABELS[code] as { pref: string }).pref;
+const UNIT = "[Toà] · A-01";
+const LISTING: Listing = {
+  id: "l-001",
+  companyId: "co-a",
+  buildingName: "[Toà]",
+  unitNumber: "A-01",
+  standardStatus: "Active",
+  listPrice: 3_000_000_000,
+  listAgentKey: "agent-a",
+  version: 4,
+};
+
+function fakeDoor(outcome: SaveOutcome = { kind: "saved", listing: LISTING }) {
+  const saves: SaveRequest[] = [];
+  const door: ListingSaveDoor = {
+    save: async (r) => {
+      saves.push(r);
+      return outcome;
+    },
+  };
+  return { door, saves };
+}
+
+function open(door: ListingSaveDoor) {
+  const onClose = vi.fn();
+  const onDone = vi.fn<(o: CallOutcome) => void>();
+  render(
+    <CallResultPanel
+      listing={LISTING}
+      unitName={UNIT}
+      words={w}
+      door={door}
+      open
+      onClose={onClose}
+      onDone={onDone}
+    />,
+  );
+  return { onClose, onDone };
+}
+
+const panel = () => screen.getByRole("dialog");
+const press = (key: string) => fireEvent.keyDown(panel(), { key });
+const choice = (c: keyof typeof CALL_COPY.choice) =>
+  screen.getByRole("button", { name: new RegExp(CALL_COPY.choice[c].replace("/", "\\/")) });
+
+afterEach(() => {
+  cleanup();
+  vi.mocked(notifyResult).mockClear();
+});
+
+describe("call result panel (row 14)", () => {
+  it("ngan-bon-lua-chon", async () => {
+    const { door, saves } = fakeDoor();
+    const { onClose } = open(door);
+    expect(screen.getByText(CALL_COPY.title(UNIT))).toBeTruthy();
+    for (const c of ["lower", "keep", "deal", "no-answer"] as const) expect(choice(c)).toBeTruthy();
+    press("h");
+    expect(choice("lower").getAttribute("aria-pressed")).toBe("true");
+    press("g");
+    expect(choice("keep").getAttribute("aria-pressed")).toBe("true");
+    press("b");
+    expect(choice("deal").getAttribute("aria-pressed")).toBe("true");
+    press("Escape");
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saves, "ngan-bon-lua-chon: Esc có câu ghi").toHaveLength(0);
+  });
+
+  it("khong-nghe-may", async () => {
+    const { door, saves } = fakeDoor();
+    const { onDone, onClose } = open(door);
+    press("k");
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ kind: "no-answer" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(saves, "khong-nghe-may: có câu ghi").toHaveLength(0);
+    expect(notifyResult).toHaveBeenCalledWith({ message: CALL_COPY.noAnswer(UNIT) });
+  });
+
+  it("giu-gia-ghi-xac-nhan", async () => {
+    const { door, saves } = fakeDoor();
+    const { onDone } = open(door);
+    press("g");
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(saves.map((s) => s.change)).toEqual([{ field: "ownerConfirmed" }]);
+    expect(saves[0]).toMatchObject({ id: LISTING.id, version: LISTING.version });
+  });
+
+  it("ba-loi-dat-coc", async () => {
+    expect(callChange("deal", { deal: "deposit" })).toEqual({
+      field: "standardStatus",
+      standardStatus: "Pending",
+    });
+    expect(
+      callChange("deal", { deal: "sold-here", closePrice: 2_900_000_000, closeDate: "2026-12-09" }),
+    ).toEqual({
+      field: "standardStatus",
+      standardStatus: "Closed",
+      closePrice: 2_900_000_000,
+      closeDate: "2026-12-09",
+    });
+    expect(callChange("deal", { deal: "sold-here", closeDate: "2026-12-09" })).toBeNull();
+    expect(callChange("deal", { deal: "sold-elsewhere" })).toEqual({
+      field: "standardStatus",
+      standardStatus: "Withdrawn",
+      withdrawnReason: "sold_elsewhere",
+    });
+    expect(callChange("no-answer")).toBeNull();
+
+    const { door, saves } = fakeDoor();
+    open(door);
+    press("b");
+    expect(screen.getByText(CALL_COPY.dealAsk)).toBeTruthy();
+    press("3");
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0]!.change).toEqual({
+      field: "standardStatus",
+      standardStatus: "Withdrawn",
+      withdrawnReason: "sold_elsewhere",
+    });
+  });
+
+  it("san-minh-ban-doi-gia-chot", async () => {
+    const { door, saves } = fakeDoor();
+    open(door);
+    press("b");
+    press("2");
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    expect(await screen.findByText(CALL_COPY.closePriceNeeded(w))).toBeTruthy();
+    expect(saves).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText(w("ClosePrice")), { target: { value: "2 tỷ 9" } });
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0]!.change).toMatchObject({ standardStatus: "Closed", closePrice: 2_900_000_000 });
+    expect((saves[0]!.change as { closeDate?: string }).closeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("gia-hieu-la", async () => {
+    const { door, saves } = fakeDoor();
+    open(door);
+    press("h");
+    const input = screen.getByLabelText(CALL_COPY.newPrice);
+    fireEvent.change(input, { target: { value: "2 tỷ 7" } });
+    expect(screen.getByText(CALL_COPY.readAs(2_700_000_000, LISTING.listPrice))).toBeTruthy();
+    // Equal to the price on offer: nothing to save, and the panel says so.
+    fireEvent.change(input, { target: { value: "3 tỷ" } });
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    expect(await screen.findByText(CALL_COPY.unchanged)).toBeTruthy();
+    expect(saves, "gia-hieu-la: giá bằng giá cũ vẫn lưu").toHaveLength(0);
+    // More than 20 % away: asks again before saving.
+    fireEvent.change(input, { target: { value: "2 tỷ" } });
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    expect(await screen.findByText(CALL_COPY.askAgain(3_000_000_000, 2_000_000_000))).toBeTruthy();
+    expect(saves).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.confirmPrice }));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0]!.change).toEqual({ field: "listPrice", listPrice: 2_000_000_000 });
+  });
+
+  it("luu-bi-tu-choi-giu-ngan", async () => {
+    const cases: [SaveOutcome, "conflict" | "refused" | "offline"][] = [
+      [{ kind: "conflict" }, "conflict"],
+      [{ kind: "refused" }, "refused"],
+      [{ kind: "offline" }, "offline"],
+    ];
+    for (const [outcome, why] of cases) {
+      const { door, saves } = fakeDoor(outcome);
+      const { onDone, onClose } = open(door);
+      press("h");
+      fireEvent.change(screen.getByLabelText(CALL_COPY.newPrice), { target: { value: "2 tỷ 8" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+      });
+      await waitFor(() => expect(saves).toHaveLength(1));
+      expect(await screen.findByText(CALL_COPY.failed(why, w))).toBeTruthy();
+      expect(
+        choice("lower").getAttribute("aria-pressed"),
+        `luu-bi-tu-choi-giu-ngan: ${why} mất lựa chọn`,
+      ).toBe("true");
+      expect((screen.getByLabelText(CALL_COPY.newPrice) as HTMLInputElement).value).toBe("2 tỷ 8");
+      expect(onDone).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+});

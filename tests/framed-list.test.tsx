@@ -102,3 +102,46 @@ describe("FramedList options added for row 19 (thue-phi)", () => {
     expect(partsOf(screen.getByRole("listitem"))).toEqual(["main", "control", "note"]);
   });
 });
+
+// Row 14 (hom-nay, G-0912-50): two optional states, so a screen of the family never draws its own waiting rows or empty
+// words. Without them the list is drawn as before.
+describe("FramedList waiting and empty (row 14)", () => {
+  const ROW = { id: "a", main: "Một", control: <button>Ghi</button> };
+
+  it("cho-dong-xam: waiting draws that many grey rows in the same spine, busy, and none of the real rows", () => {
+    render(<FramedList title="Khung" rows={[ROW]} waiting={3} />);
+    const list = screen.getByRole("list", { name: "Khung" });
+    expect(list.getAttribute("aria-busy"), "cho-dong-xam: không báo bận").toBe("true");
+    const rows = screen.getAllByRole("listitem");
+    expect(rows, "cho-dong-xam: sai số dòng xám").toHaveLength(3);
+    for (const row of rows) {
+      expect(row.getAttribute("data-part")).toBe("waiting");
+      assertSpine(partsOf(row), ["main", "control"]);
+    }
+    expect(screen.queryByRole("button", { name: "Ghi" })).toBeNull();
+  });
+
+  it("trong-co-loi: an empty list with words says them inside the frame, and the empty list is hidden", () => {
+    render(
+      <FramedList
+        title="Khung"
+        rows={[]}
+        empty={{ title: "Không còn việc", why: <a href="/inventory">Mở</a> }}
+      />,
+    );
+    const empty = document.querySelector('[data-slot="framed-list-empty"]');
+    expect(empty?.textContent, "trong-co-loi: thiếu lời trống").toContain("Không còn việc");
+    expect(screen.getByRole("link", { name: "Mở" }).getAttribute("href")).toBe("/inventory");
+    expect(screen.queryByRole("list", { name: "Khung" })).toBeNull();
+  });
+
+  it("mac-dinh-nhu-cu: without the new props nothing changes, and rows win over the empty words", () => {
+    render(<FramedList title="Khung" rows={[]} />);
+    expect(screen.getByRole("list", { name: "Khung" }).getAttribute("aria-busy")).toBeNull();
+    expect(document.querySelector('[data-slot="framed-list-empty"]')).toBeNull();
+    cleanup();
+    render(<FramedList title="Khung" rows={[ROW]} empty={{ title: "Trống", why: "x" }} />);
+    expect(document.querySelector('[data-slot="framed-list-empty"]')).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+});

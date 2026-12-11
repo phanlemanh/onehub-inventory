@@ -53,7 +53,9 @@ type Seen = "company" | "own" | null;
 // row 16: + 4 share link doors (two tables read by listShareLinks, added to by createShareLink) × 4 roles — 16.
 // Merge of 08/12 (supervisor's rule, ticket #233): the value on main (324, with row 19b) plus row 13a's +100 (−4 + 104)
 // plus row 3c's +12, then row 16's +16.
-const DB_CELLS = 460; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles)
+// Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
+// Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
+const DB_CELLS = 464; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -318,6 +320,26 @@ function ownerFixture(w: World): Promise<OwnerRows> {
       return rows;
     })();
     ownersOf.set(w, p);
+  }
+  return p;
+}
+
+// Row 14: a reveal mark of today in A for every person, on LA's listing of the owner fixture — loaded once per world.
+const marksOf = new WeakMap<World, Promise<string>>();
+function revealMarks(w: World): Promise<string> {
+  let p = marksOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const f = await ownerFixture(w);
+      const listing = f.listing["LA"]!;
+      for (const who of ["LA", "BA", "TL", "CA", "X", "Y"] as const)
+        await w.db.owner.query(
+          `insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values ($1, $2, $3, $4)`,
+          [w.A, listing, f.contact["LA"], w.id[who]],
+        );
+      return listing;
+    })();
+    marksOf.set(w, p);
   }
   return p;
 }
@@ -1040,6 +1062,17 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
           [A, w.id[who]],
         ),
       );
+    // Row 14 (migration 031): one's own reveal marks of today, for anyone who views listings (15th privileged function).
+    // Every person, Y too, has a mark of their own in A; the door is open when one gets it back.
+    case "function app.my_reveals_today(uuid[])": {
+      const listing = await revealMarks(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select listing_id from app.my_reveals_today($1::uuid[])", [
+          [listing],
+        ]);
+        return (rows.length > 0 ? "company" : null) as Seen;
+      });
+    }
     // Row 13a: the names of the company's members, for anyone who views contacts (14th privileged function).
     // Row 19a: the admin log, read with viewAdminLog; the setup of the world wrote A's invitations into it.
     case "table admin_events select":
@@ -1536,8 +1569,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // Twelve, plus row 11's app.import_list_agents (migration 016, REVIEWED_DEFINERS above): thirteen; plus row 13's
     // app.contact_for_phone (privileged, REVIEWED_DEFINERS) and app.listing_kept_by_me (the caller's rights): fifteen;
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
-    // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen.
-    expect(r.scanned).toBe(18);
+    // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
+    // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen.
+    expect(r.scanned).toBe(19);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1675,7 +1709,9 @@ describe("thoa-thuan-chi-quan-tri", () => {
  * may see them — Hỏi-1 lối D, approved at the scope gate (_acceptance/lien-he-tren-luoi/decisions.jsonl
  * d-20261207T063929Z-32); isolation case 19 names it. Row 19a (migration 032): the triggers' one writer of the admin
  * log and the names of the people in it for a reader of the log — Hỏi-8, the owner's word at Gate 1.5
- * (_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38); isolation case 19 names both.
+ * (_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38); isolation case 19 names both. Row 14
+ * (migration 031): the caller's own reveal marks of today, as listing and time — in the plan the owner approved at
+ * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it.
  */
 const REVIEWED_DEFINERS = [
   "app.import_list_agents",
@@ -1684,6 +1720,7 @@ const REVIEWED_DEFINERS = [
   "app.contact_members",
   "app.admin_event_record",
   "app.admin_log_people",
+  "app.my_reveals_today",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

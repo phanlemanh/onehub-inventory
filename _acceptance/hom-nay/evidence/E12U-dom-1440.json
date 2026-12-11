@@ -1,0 +1,20 @@
+{
+  "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
+  "lineH": 20,
+  "lineHeightPx": 20,
+  "lineScrollW": 1296,
+  "lineClientW": 1296,
+  "docScrollW": 1440,
+  "innerW": 1440,
+  "cardCount": 2,
+  "frameText": "Hôm nayHàng tươi 3/5 căn · còn 2 căn nên gọiGọi chỉnh giá2 cănS1.02 · 08013 tỷ · Bao phíGiá giữ 20 ngàyGhi cuộc gọiS1.05",
+  "lineBeforeList": true,
+  "htmlDark": false,
+  "activeKept": 5,
+  "reqs": [
+    "200 document GET http://127.0.0.1:4883/login?next=%2F",
+    "200 fetch POST http://127.0.0.1:4883/api/v1/auth/code",
+    "200 fetch POST http://127.0.0.1:4883/api/v1/auth/session",
+    "200 document GET http://127.0.0.1:4883/"
+  ]
+}
