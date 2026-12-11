@@ -417,6 +417,15 @@ Rồi chạy thử, ghi kết quả ở mục dưới:
 
 Nếu lượt ấy REJECT vì bất kỳ lý do gì, vòng dừng và thẻ «Lối ra» về chủ kho.
 
+### Chạy thử trước lượt chấm cuối (2026-12-11, tại `01f8f0b0`)
+
+- `.e12u-scratch/` đã xoá. Một bản sao nằm ngoài kho, trong thư mục nháp của phiên L.
+- Máy chủ cũ đã dừng: pid 15375 (`npm run dev`, mồ côi), 15468 và 15493. 3470 dựng lại bằng `DATABASE_URL= npx next dev -p 3470` trong worktree L.
+- `make check` thoát 0. Dòng cuối: «make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance».
+- `GET /` trên 3470:
+  - Ở khổ 375, mở trong khung trình duyệt và không đăng nhập: 4 thẻ mẫu, mỗi thẻ đúng một nút «Gọi» (`[MAU] Toà E1 · 1404`, `S1.02 · 0801`, `[MAU] Toà C1 · 0904`, `S1.05 · 0503`). Không có chữ «Đăng nhập» trong thân trang.
+  - HTML máy chủ trả về có `today-list` và `today-result`. Nút «Gọi» chỉ hiện ở khổ điện thoại, nên `curl` không thấy nút này.
+
 ## Iterations
 
 Round 3: E7U failed — ở 360 và 414 (sáng và tối) màn Hôm nay chỉ có khung vỏ, danh sách thẻ trống, không có nút «Gọi», không mở được ngăn kết quả; chưa tìm ra nguyên nhân danh sách trống trên server 3470. Thêm nữa `make check` đỏ ở bước lint vì tệp tạm `.e12u-scratch/e12u.spec.ts` chưa theo dõi. Returned to implementation.
