@@ -1,7 +1,7 @@
 ---
 slug: nap-tep-ghep-cot-theo-chuan
-at: 2026-12-11T09:29:42.197Z
-sha: 1c411a0df92d3dda8a89454f21b03f6b77d6dfb5
+at: 2026-12-11T10:44:05.139Z
+sha: ced11f0ba35fc383191dce6f688e3030b83be9a0
 nen: do
 cong_cu: xanh
 suite: do
@@ -11,20 +11,9 @@ engine: xanh
 
 ## Dòng đỏ
 
-- nen suite: CAY BAN SAU SUITE src/modules/imports/mark.ts
-- nen suite: CAY BAN SAU SUITE src/modules/imports/table.ts
-- nen suite: CAY BAN SAU SUITE src/modules/imports/targets.ts
-- nen suite: CAY BAN SAU SUITE src/modules/imports/ui/copy.ts
-- nen suite: CAY BAN SAU SUITE src/modules/imports/ui/import-wizard.tsx
-- nen suite: CAY BAN SAU SUITE tests/e2e-db/nhap-excel.spec.ts
-- nen suite: CAY BAN SAU SUITE tests/fixtures/nhap-excel/tao.mjs
-- nen suite: CAY BAN SAU SUITE src/modules/imports/guess.ts
-- nen suite: CAY BAN SAU SUITE src/modules/imports/ui/column-mapping.tsx
-- nen suite: CAY BAN SAU SUITE tests/fixtures/nhap-excel/ghep-cot/dang-that.xlsx
+- nen suite: DO SAN executors.script.e2e ma 2
 
 ## Dòng vàng
 
-- nen suite: TEP CUA VONG _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh (khong tinh)
-- nen suite: TEP CUA VONG _acceptance/nap-tep-ghep-cot-theo-chuan/evidence/ghep-cot-1024-toi.png (khong tinh)
-- nen suite: TEP CUA VONG _acceptance/nap-tep-ghep-cot-theo-chuan/evidence/ghep-cot-1440-sang.png (khong tinh)
-- nen suite: TEP CUA VONG _acceptance/nap-tep-ghep-cot-theo-chuan/usage-report.md (khong tinh)
+- nen luoi: 1 vi pham cua chinh vong (khong tinh)
+- VIOLATION [nap-tep-ghep-cot-theo-chuan]: hồ sơ có bằng chứng nhưng status chưa arm cổng — status=draft; PR đổi code chịu cổng (src/modules/imports/guess.ts…) mà hồ sơ trong PR chưa arm. Cổng chỉ chấm hồ sơ ở implemented/verified/signed-off, hồ sơ này đang tàng hình. Đặt status: implemented để cổng chấm, hoặc gỡ evidence-report.md / tách hồ sơ khỏi PR nếu bằng chứng thuộc phạm vi đã bỏ.
