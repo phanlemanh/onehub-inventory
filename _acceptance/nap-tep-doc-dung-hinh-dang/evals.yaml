@@ -1,0 +1,103 @@
+schema_version: 1
+feature_slug: nap-tep-doc-dung-hinh-dang
+evals:
+  - id: E1
+    criterion: AC-8
+    covers: [AC-1, AC-3, AC-4, AC-6, AC-7, AC-8]
+    executor: test
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E1
+    paths: [src/modules/imports/read-file.ts, src/modules/imports/shape.ts, src/modules/imports/csv.ts, tests/nhap-tep-hinh-dang.test.ts, tests/nhap-excel-doc-tep.test.ts, tests/nhap-tep-qua-nhieu-dong.test.ts, tests/fixtures/nhap-excel/**]
+    expected: "exit 0; tests/nhap-tep-hinh-dang.test.ts gọi readBook/readTable thật trên tệp .xlsx thật (sinh bằng tao.mjs vào tests/fixtures/nhap-excel/ hoặc dựng bằng fflate ngay trong bài) và trên chuỗi .csv, ma trận viết trước, mỗi ca một kết cục ghim: (1) sổ ba trang, trang hàng thứ ba → defaultShape chọn trang ba; (2) hai trang 30 và 1.500 dòng → chọn trang 1.500; (3) hoà số dòng → trang đứng trước; (4) trang 6.000 dòng và trang 40 dòng → chọn trang 40, trang 6.000 mang overLimit; (5) mọi trang quá trần → readTable trả problem too-many-rows; (6) tiêu đề ở dòng có chữ đầu tiên → headerRow 0 và bảng giống hệt tableOf cũ; (7) dòng tên tài liệu một ô rồi dòng trống rồi tiêu đề → headerRow đúng, dòng tên tài liệu không thành dòng dữ liệu; (8) dòng nhóm có ô gộp trên tiêu đề → tiêu đề chọn là dòng dưới, tên cột «Nhóm · Cột»; (9) ô gộp ngang ở dòng tiêu đề → chữ phủ mọi cột của vùng; (10) ô gộp dọc từ dòng nhóm xuống dòng tiêu đề → cột mang chữ ô gộp; (11) cột dưới ô nhóm không tên → lấy chữ nhóm; (12) dữ liệu nhiều ô chữ hơn tiêu đề ở dòng 11 trở đi không đổi lựa chọn (chỉ mười dòng có chữ đầu tiên); (13) tableOfShape với headerRow người chọn → bảng theo dòng ấy; (14) bảy chữ lỗi ở ô t=\"e\" của .xlsx có mặt nguyên chữ ở đúng hàng và cột của bảng, kể cả ô lỗi ở cột cuối dòng (bề rộng không bị cắt); (15) chữ lỗi trong .csv giữ nguyên; (16) sameHeaderOf nhận hai trang cùng tiêu đề khác hoa thường và dấu cách, không nhận trang khác một cột; (17) gộp hai trang → rows nối theo thứ tự sổ, số dòng bằng tổng, nhãn trang «A + B»; (18) đáp án: nhieu-trang.xlsx (ba trang, trang hàng thứ ba 1.500 dòng 19 cột, dòng tên tài liệu, dòng trống, dòng nhóm gộp, ô lỗi, trang thứ hai cùng tiêu đề) → đúng trang, đúng dòng tiêu đề, đúng 19 tên cột của dap-an.json, đúng 1.500 dòng, và quan hệ: mọi ô có chữ trong vùng dữ liệu của trang (đọc độc lập bằng bộ giải XML riêng của bài, không qua shape.ts) bằng đúng chữ ở hàng và cột tương ứng của bảng — đếm số ô so hai phía; (19) tệp ghi theo thói quen của Excel (chữ dùng chung, dòng trống không có thẻ row, ô lỗi kèm công thức) → mọi ô không lỗi nằm đúng chỗ read-excel-file đặt nó (đối chiếu từng ô với chính bộ đọc đang cài), ô lỗi dưới hai dòng trống và ô lỗi ở cột đầu đúng hàng (thông điệp ghim 'moved', 'error cell under two blank rows'). Bài cũ tests/nhap-excel-doc-tep.test.ts và tests/nhap-tep-qua-nhieu-dong.test.ts vẫn xanh. Chiều đỏ trên cùng tệp: read-file.ts trước khi sửa — ca (1), (7), (8), (14), (18) đỏ với thông điệp ghim ('picked the first sheet', 'header is the title row', 'formula error cell lost'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-5
+    covers: [AC-1, AC-2, AC-3, AC-5, AC-7]
+    executor: test
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E2
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts, src/modules/imports/shape.ts, tests/nhap-tep-hinh-dang-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-qua-nhieu-dong-man.test.tsx]
+    expected: "exit 0; tests/nhap-tep-hinh-dang-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả ghi thân mọi lời gọi, vai ListAgent), ca: chọn nhieu-trang.xlsx → khối [data-slot=doc-tu-tep] có ba nút trang theo thứ tự sổ, nhãn «<tên> · <n> dòng», nút trang thứ ba aria-pressed=true; thân lời gọi /api/v1/imports/preview mang đúng 19 tiêu đề của dap-an.json; bấm trang thứ hai → lời gọi xem trước mới mang tiêu đề và số dòng của trang hai, choices trở về rỗng; câu cùng tiêu đề và nút «Gộp 2 trang · 1.540 dòng» hiện; bấm gộp → lời gọi xem trước mang 1.540 dòng, nút đổi «Bỏ gộp»; đi tới Áp → thân POST /api/v1/imports có sheetName đúng «<trang hai> + <trang ba>»; bản xem nhanh liệt mười dòng có chữ đầu (dòng 1, 3, 4…11), dòng 4 mang huy hiệu «Dòng tiêu đề» và không có nút, mọi dòng khác có nút «Lấy làm tiêu đề»; bấm nút của dòng 5 rồi của dòng 4 → huy hiệu chuyển theo (phím Enter đo ở E5 trên trình duyệt thật, jsdom không đổi Enter thành bấm), lời gọi xem trước mang tiêu đề mới; tệp có ô lỗi tới bước Xem trước → [data-state=o-loi] đọc «N ô lỗi trong tệp — để trống, giữ chữ gốc» với N đúng, ô lỗi trống có title «Giữ nguyên — ô lỗi trong tệp». Sổ hai trang 6.000 và 40 dòng (dựng bằng xlsx-sinh.ts) → nút trang 6.000 tắt với nhãn «Lưu trữ · hơn 5.000 dòng» và title nêu lý do, trang 40 dòng đang bật, lời gọi xem trước mang 40 dòng, không có lời «Tệp có hơn 5.000 dòng»; đối chứng: sổ mọi trang quá trần vẫn báo «Tệp có hơn 5.000 dòng» và không có khối. Chọn dòng cuối làm tiêu đề → [data-state=tieu-de-loi] báo không còn dòng dưới tiêu đề, không gọi xem trước; chọn lại dòng khác → đọc lại. Đối chứng dương: gon.xlsx một trang tiêu đề dòng đầu → khối hiện, Tiếp đi thẳng sang Ghép cột với 0 lần bấm thêm. Bài cũ tests/nhap-excel-man.test.tsx và tests/nhap-tep-qua-nhieu-dong-man.test.tsx vẫn xanh. Chiều đỏ: import-wizard.tsx trước khi sửa — không có khối doc-tu-tep (thông điệp ghim 'no sheet chooser'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-7
+    covers: [AC-7]
+    executor: test
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E3
+    paths: [src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/imports-http.ts, tests/nhap-tep-o-loi.test.ts]
+    expected: "exit 0; tests/nhap-tep-o-loi.test.ts, ma trận viết trước bảy chữ lỗi × bốn loại cột (cột giá trị chuẩn, cột mã căn, cột đã bỏ, cột chỉ giữ chữ gốc) = 28 ca, mỗi ca một kết cục: cột giá trị → mark keep, value null, why formula-error, 0 câu hỏi, canApply không đổi, keptCellsOf có đúng ô ấy với why formula-error; cột mã căn → dòng không thành tin (fate blocked, không ô block), đếm vào formulaErrorsOf(...).unitRows, không vào notCreatedCount, mọi ô có chữ của dòng giữ chữ gốc; cột đã bỏ → không vào keptCellsOf; cột chỉ giữ chữ gốc → giữ với why formula-error. Đối chứng dương trên cùng bảng: chữ gần giống lỗi («#REF», «REF!», «#N/A thêm», «# 5») không phải ô lỗi — đi luật thường. Quan hệ: keptCount của markTable bằng độ dài keptCellsOf trên mọi ca. Không ô nào mất trên tệp đáp án: nhieu-trang.xlsx đọc bằng readTable thật, markTable với mọi mã căn có trong danh bạ và cột «SĐT chủ» đã bỏ (lựa chọn duy nhất người phải làm) → 1.499 tin; đếm độc lập 28.500 ô có chữ, mỗi ô hoặc thành giá trị của tin (cột mã căn, ô có value) hoặc nằm trong keptCellsOf, trừ đúng các ô của cột đã bỏ; bảy ô lỗi nằm trong kept (thông điệp ghim 'cells neither a value nor kept'; đối chứng đỏ: bỏ luật giữ ô lỗi → liệt sáu ô mất). Chiều đỏ: mark.ts và table.ts trước khi sửa — ô #REF! ở cột giá ra mark ask (thông điệp ghim 'formula error asked a person'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-7
+    covers: [AC-2, AC-3, AC-7]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/table.ts, src/modules/imports/mark.ts, tests/db/nhap-excel.db.test.ts]
+    expected: "exit 0; ca «o loi va ten trang» của tests/db/nhap-excel.db.test.ts trên Postgres của dãy (DB_LANE nt): qua cửa /api/v1/imports thật dưới vai không sở hữu bảng, mở lần nhập với sheetName «Trang hai + Trang ba» và bảng có ô #REF! ở cột giá, #N/A ở cột mã căn của một dòng, #VALUE! ở cột chỉ giữ chữ gốc, rồi ghi mọi lô → đọc lại bằng SQL: import_runs.sheet_name = «Trang hai + Trang ba»; không tin nào mang giá từ ô #REF! (list_price null ở dòng ấy); dòng mã #N/A không có tin; kept của lần nhập có đúng ba mục ô lỗi (đúng hàng, cột, chữ gốc, why formula-error) và số mục kept bằng keptCount màn tính trên cùng bảng. Đối chứng dương: cùng bảng thay ô lỗi bằng giá đọc được → tin mang giá ấy. Chiều đỏ: chính ca ấy trên mã trước khi sửa — ô #REF! thành câu hỏi, ghi bị chặn hay kept thiếu (thông điệp ghim 'formula error not kept'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-1
+    covers: [AC-1, AC-5, AC-8, AC-9]
+    executor: script
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E5
+    paths: [src/modules/imports/**, "src/app/(app)/nhap-tep/**", tests/e2e-db/nhap-excel.spec.ts, tests/fixtures/nhap-excel/hinh-dang/nhieu-trang.xlsx]
+    expected: "exit 0; ca «hinh dang» của tests/e2e-db/nhap-excel.spec.ts trên Postgres của dãy (DB_LANE nt), ở 1024 và 1440 (360, 414 bỏ qua có lý do: màn dùng trên máy tính — riêng phần thanh bước cũng chỉ đo ở hai khổ này): Đầu chủ thật đăng nhập, mở Nạp tệp, chọn nhieu-trang.xlsx → trong 10 giây nút trang thứ ba aria-pressed=true với nhãn «<tên> · 1500 dòng», bản xem nhanh có huy hiệu «Dòng tiêu đề» ở dòng đáp án (dòng 4); Tiếp → bước Ghép cột liệt đúng 19 cột; quay lại, từ nút của dòng 3 nhấn Tab → tiêu điểm tới nút «Lấy làm tiêu đề» của dòng 5 (dòng tiêu đề không có nút), nhấn Enter → dòng 5 mang huy hiệu (data-tieu-de) và bước Ghép cột đổi tiêu đề; thanh bước: |mép phải bước 5 − mép phải hàng| ≤ 1 px và bốn đường nối lệch nhau ≤ 1 px (getBoundingClientRect); sáng và tối, axe không lỗi nặng. Đối chứng dương của phép đo thanh bước trên cùng trang: thêm lớp flex-1 cho bước cuối bằng page.evaluate → phép đo báo lệch (thông điệp ghim 'last step stretches'). Chiều đỏ: chính ca ấy trên mã trước khi sửa đỏ ở nút trang (không có khối) và ở thanh bước (hở khoảng 45 px) — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-1
+    covers: [AC-1, AC-3, AC-5, AC-7, AC-9]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts]
+    steps:
+      - "Open _acceptance/nap-tep-doc-dung-hinh-dang/evidence/doc-tu-tep-1440-sang.png and doc-tu-tep-1024-toi.png: the choose-file step of the import screen after nhieu-trang.xlsx was chosen. The images come from one run of `bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh anh` at the graded commit; E5 takes no pictures."
+      - "Open evidence/goi-y-gop-1440-sang.png: the same step with the sheet that shares its header with another one chosen."
+      - "Open evidence/o-loi-1440-sang.png: the preview step of a file with formula error cells."
+      - "In each image read the step bar, the sheet buttons and their words, the quick preview with its header badge, the merge sentence and button, and the error-cell line."
+    expected: "Thanh năm bước trải hết hàng, bước «5 Xong» sát mép phải như các bước khác cách đều; dưới ô chọn tệp là khối «Đọc từ tệp»: ba nút trang «<tên> · <n> dòng», nút trang hàng đang bật; bản xem nhanh mười dòng, dòng tiêu đề có huy hiệu «Dòng tiêu đề», các dòng phía trên mờ; ảnh gợi ý gộp có câu nêu trang cùng tiêu đề và nút «Gộp 2 trang · 1.540 dòng»; ảnh xem trước có dòng «N ô lỗi trong tệp — để trống, giữ chữ gốc» và ô lỗi trống; chữ đọc rõ trên nền sáng và tối, không chữ đè nhau."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E7
+    criterion: AC-5
+    covers: [AC-5, AC-9]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, tests/db/nhap-excel.db.test.ts]
+    expected: "exit 0; vế phía máy chủ của AC-2, cùng lệnh với E4: ca «o loi va ten trang» mở lần nhập qua cửa /api/v1/imports thật với sheetName «Trang hai + Trang ba» rồi đọc lại bằng SQL — import_runs.sheet_name đúng tên trang người đã chọn. Vế màn (bảng dựng lại từ trang mới, lựa chọn ghép cột về như mới) do E2 đo. Chiều đỏ: chính ca ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-8
+    covers: [AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-doc-dung-hinh-dang/rang/chay.sh E9
+    paths: [src/modules/imports/read-file.ts, src/modules/imports/shape.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/imports-http.ts, tests/db/nhap-excel.db.test.ts, tests/fixtures/nhap-excel/hinh-dang/nhieu-trang.xlsx]
+    expected: "exit 0; vế phía máy chủ của AC-8: ca «dap an qua cua» của tests/db/nhap-excel.db.test.ts trên Postgres của dãy (DB_LANE nt) đọc nhieu-trang.xlsx bằng readTable thật, gửi cả bảng qua cửa xem trước /api/v1/imports/preview dưới vai không sở hữu bảng (cột «SĐT chủ» đã bỏ, mã căn lạ nhận là căn chờ), rồi trên bảng máy chủ trả: 1.499 tin, đếm độc lập 28.500 ô có chữ, mỗi ô hoặc thành giá trị của tin hoặc được giữ chữ gốc (thông điệp ghim 'cells neither a value nor kept on the server'). Đối chứng đỏ trên cùng tệp: bỏ các ô giữ vì lỗi công thức khỏi tập giữ → phép đo liệt ô mất."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**", "tests/e2e-db/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối, gồm ca thanh năm bước của Nạp tệp ở 1024 và 1440) xanh. Lệnh ấy đã là bộ test của mọi lượt chấm (feature_loop.suite_keys); ô này THÊM ở lượt 5 chỉ để khai thời lượng tối đa, vì bước chấm chỉ đọc long_running từ một eval cùng lệnh: lượt 4 ra BLOCKED vì lệnh chạy quá 30 phút chưa xong (lượt 2 đã đo 27,4 phút, main sau đó thêm ca). Khai 60 phút theo cùng mẫu với hồ sơ them-can-tren-luoi. Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
