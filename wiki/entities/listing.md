@@ -132,3 +132,9 @@ cùng nút «Đưa lên Đang bán» ở phần 4 của hồ sơ căn; ảnh c�
 
 Hàng 12, 06/12/2026: thêm một căn bằng tay từ Bảng hàng — bản nháp trong ngăn hồ sơ, nhóm «Có phải căn này?», lấy lại
 lần chào trước, «Gắn sang căn khác» bật trên màn thật. Sổ: `_acceptance/them-can/decisions.jsonl`.
+
+Hàng NT-F, 10/12/2026: thêm `stories`, `finishLevel`, `lotPosition`, `lowRiseType` (giá trị riêng của sàn, mỗi cái
+kèm nguồn), `listingContractDate` (ngày sàn nhận căn để chào, RESO `ListingContractDate`) và `purchaseContractPrice`
+(giá trên hợp đồng mua bán gốc của chủ — của ta, không phải RESO `OriginalListPrice`). Chín thuộc tính nguồn nhận thêm
+giá trị `Supplemented` («Máy bổ sung»); bảng `listings` chỉ nhận nó từ NT-D, và thứ hạng của nó so với `Typed`, `File`
+do NT-D đặt. Chưa thao tác nào ghi mười thuộc tính mới (`not_set: later` trong tệp thực thể).

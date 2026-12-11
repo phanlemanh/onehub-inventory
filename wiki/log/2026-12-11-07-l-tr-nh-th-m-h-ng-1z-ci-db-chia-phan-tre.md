@@ -1,0 +1,1 @@
+Lộ trình: thêm hàng 1z «ci-db-chia-phan-tren-may» — một lệnh chạy bộ kiểm trên cơ sở dữ liệu theo tám phần như CI, ba phần một lúc; chưa gắn mốc — https://github.com/phanlemanh/onehub-inventory/pull/287

@@ -156,7 +156,8 @@ describe("may-thay-man-hien", () => {
   it("what each screen shows, read from the code and the button table, is the table written beforehand", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
-      today: [],
+      // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
+      today: ["Listing", "ListingOwner"],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       inventory: [
         "ImportRun",

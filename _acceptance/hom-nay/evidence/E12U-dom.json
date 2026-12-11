@@ -1,0 +1,54 @@
+{
+  "activeKeptBefore": 4,
+  "activeKept": 5,
+  "dom": [
+    {
+      "label": "1440-light",
+      "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
+      "lineRect": {
+        "left": 104,
+        "right": 1400,
+        "top": 128,
+        "height": 20
+      },
+      "lineLinesApprox": 1,
+      "lineScrollW": 1296,
+      "lineClientW": 1296,
+      "whiteSpace": "normal",
+      "docScrollW": 1440,
+      "innerW": 1440,
+      "bodyScrollW": 1440,
+      "cardCount": 2,
+      "frameText": "Gọi chỉnh giá2 căn[MAU] Toà E1 · 14045,1 tỷ · Bao phíGiá giữ 20 ngàyGhi cuộc gọi",
+      "frameAria": null,
+      "listTop": 172,
+      "lineBeforeList": true,
+      "htmlDark": false,
+      "headingGoiChinhGia": true
+    },
+    {
+      "label": "360-dark",
+      "lineText": "Hàng tươi 3/5 căn · còn 2 căn nên gọi",
+      "lineRect": {
+        "left": 16,
+        "right": 344,
+        "top": 120,
+        "height": 20
+      },
+      "lineLinesApprox": 1,
+      "lineScrollW": 328,
+      "lineClientW": 328,
+      "whiteSpace": "normal",
+      "docScrollW": 360,
+      "innerW": 360,
+      "bodyScrollW": 360,
+      "cardCount": 2,
+      "frameText": "Gọi chỉnh giá2 căn[MAU] Toà E1 · 1404Giá giữ 20 ngày · 5,1 tỷ · Bao phíChưa có s",
+      "frameAria": null,
+      "listTop": 164,
+      "lineBeforeList": true,
+      "htmlDark": true,
+      "headingGoiChinhGia": true
+    }
+  ]
+}

@@ -22,9 +22,21 @@ export interface BottomSheetProps {
   /** The body and, last, a BottomSheetFoot. */
   children: ReactNode;
   returnFocus?: BottomSheetReturn;
+  /**
+   * Where the sheet slides in from: the bottom of a phone (default), or the right side of a wider screen (row 14, the
+   * call result panel from 768). The same kit Sheet either way: its focus trap, Esc and name do not change.
+   */
+  side?: "bottom" | "right";
 }
 
-export function BottomSheet({ open, onClose, title, children, returnFocus }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  children,
+  returnFocus,
+  side = "bottom",
+}: BottomSheetProps) {
   // Inside an open dialog (the record on a phone) the sheet is nested, and a nested Base UI dialog draws no backdrop:
   // nothing would take the tap outside. It draws the kit's dialog backdrop anyway (the
   // kit's Sheet keeps its own unexported, and both sit on the same Base UI dialog), as FormDialog does (row 3g).
@@ -36,7 +48,7 @@ export function BottomSheet({ open, onClose, title, children, returnFocus }: Bot
           <DialogOverlay forceRender data-slot="bottom-sheet-backdrop" />
         </DialogPortal>
       ) : null}
-      <SheetContent side="bottom" showCloseButton={false} finalFocus={returnFocus ?? true}>
+      <SheetContent side={side} showCloseButton={false} finalFocus={returnFocus ?? true}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>

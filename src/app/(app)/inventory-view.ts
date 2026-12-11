@@ -105,6 +105,7 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         occupantType: x.occupantType,
         legalStatus: x.legalStatus,
         financing: x.financing,
+        version: x.version,
         ...ownOf(x),
       })),
     };

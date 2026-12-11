@@ -1,0 +1,77 @@
+"use client";
+// Slot of the unit record template (design/patterns/ho-so-can.md): the one button at the foot of the record, `record-footer`.
+// Filled by row 14 `hom-nay` (AC-8, Hỏi-4). Only that row edits this file; the record frame reads it through ./order.ts.
+// The list agent keeping a unit on offer (Active) gets «Ghi cuộc gọi», which opens the same call result panel as Today;
+// everyone else gets nothing here, and the frame keeps AskListAgent for them.
+import { PhoneIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { ConceptCode } from "@/generated/labels";
+import type { Listing } from "@/generated/ontology";
+import type { ListingSaveDoor } from "../../save-door";
+import { label } from "@/modules/company-config";
+import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
+
+import type { SampleKeeper } from "../../sample";
+
+import { CALL_COPY } from "./call-copy";
+import { CallResultPanel, type CallListing } from "./call-result";
+
+export interface CallFooterProps {
+  listing: CallListing & Pick<Listing, "standardStatus">;
+  keeper: SampleKeeper;
+  unitName: string;
+  /** Where the result is saved; the listing save door over HTTP unless a test gives another. */
+  door?: ListingSaveDoor;
+}
+
+const words = (code: ConceptCode) => label(code);
+
+/** Whether the foot of the record carries «Ghi cuộc gọi»: the list agent who keeps a unit that is on offer. */
+export function callFooterShown(
+  roles: readonly string[],
+  keeper: SampleKeeper,
+  listing: Pick<Listing, "standardStatus">,
+): boolean {
+  return (
+    roles.includes("ListAgent") && keeper?.kind === "viewer" && listing.standardStatus === "Active"
+  );
+}
+
+export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooterProps) {
+  const roles = useSessionRoles();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  if (!callFooterShown(roles, keeper, listing)) return null;
+  return (
+    <PermittedAction action="updateListing">
+      <div data-slot="record-footer" className="flex flex-col gap-2 border-t bg-background p-4">
+        <Button
+          size="lg"
+          className="w-full"
+          data-action="updateListing"
+          onClick={() => setOpen(true)}
+        >
+          <PhoneIcon aria-hidden="true" />
+          {CALL_COPY.open}
+        </Button>
+      </div>
+      {open ? (
+        <CallResultPanel
+          listing={listing}
+          unitName={unitName}
+          words={words}
+          {...(door ? { door } : {})}
+          open
+          onClose={() => setOpen(false)}
+          onDone={(outcome) => {
+            // A saved result changes the listing: the record reads it again.
+            if (outcome.kind === "saved") router.refresh();
+          }}
+        />
+      ) : null}
+    </PermittedAction>
+  );
+}

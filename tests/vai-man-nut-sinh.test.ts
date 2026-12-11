@@ -93,8 +93,9 @@ describe("doc-giao-dien-mo-dun", () => {
 });
 
 describe("khong-gan-ca-mo-dun", () => {
-  it("today names no listing action; the frame holds no saved-view menu, the inventory screen does", () => {
-    expect(section(ROOT, "today").actions).toEqual([]);
+  // Row 14 (hom-nay) fills Today: «Ghi cuộc gọi» saves through updateListing and «Gọi» reveals through viewOwnerPhone.
+  it("today names exactly its two actions; the frame holds no saved-view menu, the inventory screen does", () => {
+    expect(section(ROOT, "today").actions.sort()).toEqual(["updateListing", "viewOwnerPhone"]);
     // Row IA-3: the second column lists places only; the saved-view menu is on the inventory's «Góc nhìn» button.
     expect(section(ROOT, "khung").actions.sort()).toEqual([]);
   });
@@ -209,7 +210,7 @@ describe("nut-khong-co-trong-bang", () => {
   it("pha: a declared button outside the permission table is red", () => {
     const dir = copy();
     edit(dir, "design/screens.yaml", (t) =>
-      t.replace(/(- id: today[\s\S]*?nut: )\[\]/, "$1[khongCo]"),
+      t.replace(/(- id: today[\s\S]*?nut: )\[/, "$1[khongCo, "),
     );
     const r = run(dir, "--check");
     expect(r.status).not.toBe(0);
