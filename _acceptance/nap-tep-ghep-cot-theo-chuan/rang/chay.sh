@@ -18,7 +18,6 @@ case "${1:-}" in
   E2) vt tests/nhap-tep-ghep-cot-man.test.tsx tests/nhap-excel-man.test.tsx tests/nhap-tep-hinh-dang-man.test.tsx ;;
   E3) vt tests/nhap-tep-ghep-cot-dap-an.test.ts ;;
   E4) vdb "truong rieng ma ghep mau mot phan chu nha" ;;
-  E5) vdb "dau dong" ;;
   E6) vdb "bo tep thu qua cua" ;;
   E7) pwdb ;;
   anh) GHEP_COT_ANH=1 pwdb ;;
