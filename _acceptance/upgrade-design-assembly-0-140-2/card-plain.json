@@ -1,0 +1,46 @@
+{
+  "feature_plain": "Kho nhận bản công cụ thiết kế mới 0.140.2: nó thêm một phép soát buộc mỗi lần đổi quy tắc thiết kế phải ghi vào sổ phát hành, còn người dùng không thấy màn nào đổi.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ để toàn bộ bộ kiểm của kho xanh, và cổng thiết kế báo 28 quyết định được 47 phép soát giữ." },
+    { "id": "AC-2", "p": "Sẽ giữ con số độ tất định 79/115 (69%), và phép đo đỏ ngay khi cổng mất phép soát mới." },
+    { "id": "AC-3", "p": "Sẽ chứng thư mục công cụ trùng từng byte với bản 0.140.2 của plugin đã cài, tem ghi đúng bản ấy, bước cổng không đổi." },
+    { "id": "AC-4", "p": "Sẽ chặn một nhánh đổi quy tắc thiết kế mà không ghi sổ phát hành, cho qua khi có ghi, và báo rõ lý do khi máy chấm không đọc được nhánh chính." },
+    { "id": "AC-5", "p": "Sẽ giữ nguyên trạng thái của cả 115 quyết định thiết kế trước và sau lần nâng." },
+    { "id": "AC-6", "p": "Sẽ chỉ đổi đúng các tệp mà lần nâng phải đổi, và gọi tên ngay tệp nào lọt ra ngoài." },
+    { "id": "AC-7", "p": "Sẽ giữ kết quả kiểm tra của plugin: 70 trên 71 quyết định lõi được trả lời, ở cả hai phía." },
+    { "id": "AC-8", "p": "Sẽ chứng chiều cao hàng 2,75rem chủ kho chốt ngày 4/12 chưa chạm màn nào, vì không màn, component hay gói nào vẽ loại hàng nó nhắm tới." },
+    { "id": "AC-9", "p": "Sẽ để sàn thiết kế không thấy màu viết cứng nào, và chứng sàn ấy đỏ thật khi có một màu viết cứng." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG sửa hay đóng hai cảnh báo bảo mật tự động trong bản copy công cụ; máy đánh giá là báo nhầm, chủ kho quyết ở Cổng Bằng chứng." },
+    { "id": "OOS-2", "p": "KHÔNG bổ sung hai chữ còn thiếu trong sổ từ ngữ thiết kế." },
+    { "id": "OOS-3", "p": "KHÔNG trả lời hai câu hỏi thiết kế mới (nút chính, hành động không được phép); đó là việc của chủ kho qua bước quyết định." },
+    { "id": "OOS-4", "p": "KHÔNG đưa chiều cao hàng 2,75rem vào bảng thật của kho; đó là một việc riêng." },
+    { "id": "OOS-5", "p": "KHÔNG sửa bản thân công cụ thiết kế hay cách các lệnh của nó chạy." }
+  ],
+  "scope_plain": "Năm việc để ngoài lần nâng này:",
+  "coverage_plain": [
+    { "i": 0, "p": "Độ phủ kê theo hai trục viết tay: mỗi tệp lần nâng ghi, nhân với ai đọc tệp ấy." },
+    { "i": 1, "p": "Không quét hình thái: lần nâng chỉ đụng tệp của công cụ, hai trục trên là đủ (sổ ghi lý do)." },
+    { "i": 2, "p": "Bảng dưới: tệp hoặc bên đọc, và tiêu chí nào phủ nó." },
+    { "i": 3, "p": "Thư mục công cụ (40 tệp đổi): phủ bởi AC-3 (trùng bản plugin) và AC-6 (chỉ đổi tệp phải đổi)." },
+    { "i": 4, "p": "Tem ghi phiên bản công cụ: AC-3 (tem đúng bản) và AC-6." },
+    { "i": 5, "p": "Bước cổng của kho, không đổi: AC-3 (bằng mẫu plugin) và AC-6 (không bị chạm)." },
+    { "i": 6, "p": "Bộ phép soát thiết kế, có thêm phép soát sổ phát hành: AC-4, AC-2 (con số cổng), AC-5 (trạng thái quyết định)." },
+    { "i": 7, "p": "Sổ phát hành mới và mọi nhánh sau này đổi quy tắc: AC-4 — cổng đỏ khi thiếu ghi, xanh khi có, đỏ có lý do khi không đọc được nhánh chính." },
+    { "i": 8, "p": "Cổng thiết kế và lệnh tính độ tất định: AC-1, AC-2, AC-5." },
+    { "i": 9, "p": "Lệnh kiểm tra của plugin đọc sổ quyết định: AC-7 (70 trên 71 hai phía)." },
+    { "i": 10, "p": "Sổ giá trị mặc định mới, nguồn của 2,75rem: AC-8." },
+    { "i": 11, "p": "Khối độ dài trong stylesheet và mọi thứ có thể đọc nó (màn, component, gói, stylesheet được nạp): AC-8 và AC-9, sàn đo cả hai chiều." },
+    { "i": 12, "p": "Mục hướng dẫn mới cho phiên dựng màn: AC-6 chỉ chứng nó có mặt; nội dung là chữ cho tác tử, không máy nào đọc." },
+    { "i": 13, "p": "Dòng nhật ký wiki của lần nâng: AC-6." },
+    { "i": 14, "p": "Kiểm tra trên CI và hai cảnh báo bảo mật tự động: ngoài phép đo trên máy; hai cảnh báo là mục cho người ở Cổng Bằng chứng." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Hai lựa chọn bỏ bước nhìn tận mắt (dựng và chụp màn, đếm phần tử trên màn đang chạy) bị máy ghi như thể không còn lối nào khác, trong khi lối ấy chỉ đắt hơn. Đã chuyển thành hai câu hỏi cho chủ kho ở cổng này, máy khuyên giữ bỏ." },
+    { "i": 1, "p": "Phép kiểm khối độ dài chỉ bắt một cách viết, có thể sót các cách viết khác và sót gói bên ngoài. Đã sửa: quét mọi cách viết trong mã của kho và quét 29 gói đang dùng, thêm năm ca thử đỏ." },
+    { "i": 2, "p": "Chưa rõ phép soát sổ phát hành làm gì khi máy chấm chỉ lấy một commit và không đọc được nhánh chính. Đã sửa: thêm ca thử, phép soát đỏ và nói rõ lý do chứ không lặng lẽ cho qua." },
+    { "i": 3, "p": "Phép kiểm công cụ chưa có ca thử cho tem ghi sai mã và cho bước cổng bị sửa. Đã sửa: thêm hai ca thử đỏ." },
+    { "i": 4, "p": "Sàn thiết kế chỉ được đo một chiều, nên không biết nó có bắt được màu viết cứng hay không. Đã sửa: thêm phép đo hai chiều, sàn đỏ và gọi tên tệp, dòng khi có màu viết cứng." }
+  ]
+}
