@@ -119,8 +119,16 @@ export const KIEU_NGUON_CU = [
   "ListingPropertySubTypeSource",
 ];
 
-/** Folders the row must not touch (AC-7), and its one exception: ten added lines classed "value". */
+/**
+ * Folders the row must not touch (AC-7), and its three exceptions: ten added lines classed "value" in events.ts; the
+ * new migration 033 (AC-11, owner chose 11/12); four added column names in the catalog test's readable list.
+ */
 export const KHONG_CHAM = ["db/migrations/", "src/app/", "src/modules/", "src/components/", "design/screens/", "tests/"];
+export const MIGRATION_MOI = "db/migrations/033_can_thap_tang.sql";
+export const BAI_DANH_MUC = {
+  file: "tests/db/danh-muc.db.test.ts",
+  keys: ["finish_level", "lot_position", "low_rise_type", "stories"],
+};
 export const NGOAI_LE = {
   file: "src/modules/listings/events.ts",
   keys: [

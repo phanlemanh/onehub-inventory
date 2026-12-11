@@ -20,8 +20,10 @@ feature_slug: nap-tep-khai-niem-moi
 #   Tập giá trị theo khuyến nghị Hỏi-5; câu trả lời khác thì sửa ma trận trước khi ký.
 #   Tên RESO cấm (AC-3): OriginalListPrice, Furnished, PropertyCondition, Duplex, Quadruplex trên khái niệm mới.
 #   Dãy (AC-4): Building nói «dãy», Unit.buildingKey bắt buộc, không có thực thể Row.
-#   Không chạm (AC-7): db/migrations/ src/app/ src/modules/ src/components/ design/screens/ tests/; ngoại lệ duy nhất
-#     src/modules/listings/events.ts, chỉ thêm 10 dòng `<thuộc tính>: "value"` vào FIELD_CLASS, không dòng cũ nào đổi.
+#   Không chạm (AC-7): db/migrations/ src/app/ src/modules/ src/components/ design/screens/ tests/; ba ngoại lệ:
+#     src/modules/listings/events.ts, chỉ thêm 10 dòng `<thuộc tính>: "value"` vào FIELD_CLASS; db/migrations/033_can_thap_tang.sql,
+#     tệp mới; tests/db/danh-muc.db.test.ts, chỉ thêm 4 tên cột; không dòng cũ nào đổi.
+#   Cột danh mục (AC-11): stories, finish_level, lot_position, low_rise_type trên catalog_units, tập giá trị đọc từ TAP_GIA_TRI.
 # Gốc kho suy từ vị trí của tệp đo (rang/ → ../../..), không ghi cứng.
 # Cặp hai chiều: E11 chép kho vào thư mục tạm, phá đúng một chỗ cho mỗi phép đo E1–E4, E7–E9, và đòi thông điệp ghim.
 evals:
@@ -80,7 +82,7 @@ evals:
     cmd: node _acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs khong-cham
     layer: backend-effect
     paths: ["**"]
-    expected: "exit 0; dòng 'khong-cham: 0 tệp đổi trong db/migrations/, src/app/, src/modules/, src/components/, design/screens/, tests/ ngoài ngoại lệ; events.ts chỉ thêm 10/10 dòng xếp loại value, 0 dòng cũ đổi (nền <sha merge-base>)'. Đỏ khi có tệp chạm hay events.ts đổi dòng cũ, kèm đường tệp (E11)"
+    expected: "exit 0; dòng 'khong-cham: 0 tệp đổi trong db/migrations/, src/app/, src/modules/, src/components/, design/screens/, tests/ ngoài ngoại lệ; events.ts chỉ thêm 10/10 dòng xếp loại value; danh-muc.db.test.ts chỉ thêm 4/4 tên cột; migration 033 là tệp mới; 0 dòng cũ đổi (nền <sha merge-base>)'. Đỏ khi có tệp chạm (kể cả migration khác 033) hay một trong ba ngoại lệ đổi dòng cũ, kèm đường tệp (E11)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-8
@@ -115,5 +117,13 @@ evals:
     long_running: 3
     layer: backend-effect
     paths: ["ontology/**", "wiki/entities/**", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
-    expected: "exit 0; dòng 'hai-chieu: 10/10 ca phá đỏ đúng thông điệp ghim' — bỏ CompanyWorkArea khỏi glossary → on1 'thiếu glossary: CompanyWorkArea'; bỏ reso của stories → on2 'reso sai: Unit.stories'; gắn reso OriginalListPrice cho purchaseContractPrice → on3 'tên RESO cấm: Listing.purchaseContractPrice ← OriginalListPrice'; bỏ alt Dãy → day 'Building thiếu dãy'; thêm tệp tests/x.test.ts → khong-cham 'tệp chạm: tests/x.test.ts'; đổi pref của Unit → nhan-giu 'mục cũ đổi: Unit.pref'; bỏ trang company-work-area.md → wiki 'thiếu trang: company-work-area.md'; xoá một kiểu khỏi bản sinh → kieu-sinh 'thiếu kiểu'; bỏ nhãn của SemiDetached → on2 'thiếu nhãn: LowRiseType.SemiDetached'; ghép Shophouse với Single Family Residence → on2 'ghép sai: Shophouse → Single Family Residence'; và vật lành xanh ở cả tám phép đo"
+    expected: "exit 0; dòng 'hai-chieu: 12/12 ca phá đỏ đúng thông điệp ghim' — bỏ CompanyWorkArea khỏi glossary → on1 'thiếu glossary: CompanyWorkArea'; bỏ reso của stories → on2 'reso sai: Unit.stories'; gắn reso OriginalListPrice cho purchaseContractPrice → on3 'tên RESO cấm: Listing.purchaseContractPrice ← OriginalListPrice'; bỏ alt Dãy → day 'Building thiếu dãy'; thêm tệp tests/x.test.ts → khong-cham 'tệp chạm: tests/x.test.ts'; thêm tệp db/migrations/099_x.sql → khong-cham 'tệp chạm: db/migrations/099_x.sql'; đổi dòng «upi» của danh-muc.db.test.ts → khong-cham 'danh-muc.db.test.ts đổi dòng cũ'; đổi pref của Unit → nhan-giu 'mục cũ đổi: Unit.pref'; bỏ trang company-work-area.md → wiki 'thiếu trang: company-work-area.md'; xoá một kiểu khỏi bản sinh → kieu-sinh 'thiếu kiểu'; bỏ nhãn của SemiDetached → on2 'thiếu nhãn: LowRiseType.SemiDetached'; ghép Shophouse với Single Family Residence → on2 'ghép sai: Shophouse → Single Family Residence'; và vật lành xanh ở cả tám phép đo"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/nap-tep-khai-niem-moi/rang/cot-danh-muc.sh
+    layer: backend-effect
+    paths: ["db/migrations/**", "tests/db/danh-muc.db.test.ts", "ontology/entities/Unit.yaml", "_acceptance/nap-tep-khai-niem-moi/rang/**"]
+    expected: "exit 0; dòng 'cot-danh-muc: 4/4 cột không bắt buộc, 3/3 tập giá trị khớp, vai API đọc 4/4 không ghi 0/4, áp lần hai 0 migration, bài danh mục xanh' trên Postgres của dãy (DB_LANE, mặc định r). Đỏ, gọi tên chỗ sai, khi một cột thiếu hay bắt buộc, khi một tập giá trị lệch TAP_GIA_TRI (đã thử: bỏ EndUnit khỏi lot_position → 'tập giá trị sai ở lot_position'), khi vai API ghi được, khi áp lần hai có migration, hay khi bài danh mục đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -5,10 +5,10 @@ slug: nap-tep-khai-niem-moi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: signed-off
+status: draft
 design_doc: _acceptance/nap-tep-khai-niem-moi/design.md
-approved_by: Phan Le Manh
-approved_at: 2026-12-10
+approved_by:
+approved_at:
 ---
 
 # Acceptance Contract: nap-tep-khai-niem-moi
@@ -17,8 +17,9 @@ approved_at: 2026-12-10
 
 Hàng NT-F của lộ trình (đợt `nap-tep-1`, mã `ON1`–`ON3`): đưa khái niệm của lần nhập và của thấp tầng vào ontology, đối
 chiếu RESO DD 2.1, để NT-C, NT-D và NT-G dùng tên, nhãn và kiểu do `make gen` sinh ra. Chủ kho «Nhận cả hai» và «Mở thấp
-tầng trong MVP» ngày 09/12 (quyết định 0076). Hàng chỉ đổi tên, nghĩa, nhãn, kiểu và trang thực thể; không đổi bảng, màn
-hay hành vi.
+tầng trong MVP» ngày 09/12 (quyết định 0076). Hàng chỉ đổi tên, nghĩa, nhãn, kiểu và trang thực thể; không đổi màn
+hay hành vi. Bảng chỉ đổi ở danh mục chung: bốn cột thấp tầng của `catalog_units` (AC-11), chủ kho chọn «Thêm migration»
+ngày 11/12 khi bài kiểm cột-khớp-ontology của danh mục đỏ.
 
 Source input: `docs/plan/lo-trinh.json` hàng NT-F · `docs/plan/pham-vi-nap-tep-1.md` · `wiki/decisions/0076-thap-tang-vao-mvp.md`
 
@@ -48,9 +49,11 @@ Source input: `docs/plan/lo-trinh.json` hàng NT-F · `docs/plan/pham-vi-nap-tep
   `ListingLotPositionSource`, `ListingLowRiseTypeSource`), và năm kiểu nguồn cũ của `Listing` có thêm `Supplemented`.
 - AC-6: Given nhánh của hàng, When chạy `make check`, Then xanh, kể cả bước kiểm ontology, ranh giới module và kiểm kiểu.
 - AC-7: Given diff của nhánh so với chỗ rời nhánh chính, When liệt kê tệp đổi, Then không tệp nào thuộc
-  `db/migrations/`, `src/app/`, `src/modules/`, `src/components/`, `design/screens/` hay `tests/`, trừ đúng một tệp:
+  `db/migrations/`, `src/app/`, `src/modules/`, `src/components/`, `design/screens/` hay `tests/`, trừ đúng ba tệp:
   `src/modules/listings/events.ts`, chỉ thêm dòng xếp loại `value` cho mười thuộc tính mới của `Listing` vào `FIELD_CLASS`
-  (bảng ấy phủ đủ mọi thuộc tính, thiếu một là typecheck đỏ), không dòng cũ nào đổi.
+  (bảng ấy phủ đủ mọi thuộc tính, thiếu một là typecheck đỏ); `db/migrations/033_can_thap_tang.sql`, tệp mới của AC-11;
+  `tests/db/danh-muc.db.test.ts`, chỉ thêm bốn tên cột mới vào danh sách cột vai API đọc được của `catalog_units`. Không
+  dòng cũ nào của ba tệp ấy đổi.
 - AC-8: Given `ontology/labels.yaml` ở chỗ rời nhánh chính, When so với nhánh, Then mọi mục cũ giữ nguyên `pref`, `en`,
   `reso`, `own`, `kind`; chỉ có mục mới và chữ `alt` thêm vào.
 - AC-9: Given `wiki/entities/`, When đọc trang thực thể, Then có trang `company-work-area.md` đúng khuôn của
@@ -58,6 +61,11 @@ Source input: `docs/plan/lo-trinh.json` hàng NT-F · `docs/plan/pham-vi-nap-tep
 - AC-10: Given bảng đối chiếu RESO của bản thiết kế, When đọc định nghĩa glossary của các khái niệm mới, Then mỗi định nghĩa
   một câu, nói đúng nghĩa trong thị trường Việt Nam, và cột «không nhầm với» chỉ đúng trường RESO gần mà khác nghĩa.
   (judgment)
+- AC-11: Given cơ sở dữ liệu đã áp mọi migration của nhánh, When đọc bảng danh mục chung `catalog_units`, Then có bốn
+  cột không bắt buộc ứng với bốn thuộc tính thấp tầng của `Unit`: `stories` (số nguyên từ 1), `finish_level`,
+  `lot_position`, `low_rise_type` (mỗi cột chỉ nhận đúng tập giá trị của thuộc tính trong `Unit.yaml`); tập cột của bảng
+  bằng tập thuộc tính của `Unit`; vai API đọc được bốn cột mà không thêm hay sửa được; và áp migration lần hai không áp
+  gì thêm.
 
 ## Coverage
 
@@ -70,9 +78,10 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   «Do not add a new entity… without adding it to `ontology/`», `ontology/README.md`]
 - Trục C — thế đứng với RESO: trùng tên trùng nghĩa | của ta (RESO không có) | RESO có tên gần mà khác nghĩa (phải tránh)
   [thước CE: NGÀNH RESO DD 2.1, các trang `dd.reso.org/DD2.1/Property/*` đọc ngày 10/12/2026]
-- Core: mười khái niệm × ba lớp chữ (AC-1, AC-2, AC-4), lớp kiểu (AC-5), trang (AC-9), thế đứng RESO (AC-2, AC-3, AC-10).
-- Later: bảng và cửa ghi của vùng làm việc, bối cảnh và nguồn bổ sung (NT-C, NT-D); cột thấp tầng trên bảng căn và lần chào,
-  lọc theo dãy (NT-G); mã căn dãy-số (NT-G `TT1`); `StoriesTotal` cho toà căn hộ (chưa hàng nào cần).
+- Core: mười khái niệm × ba lớp chữ (AC-1, AC-2, AC-4), lớp kiểu (AC-5), trang (AC-9), thế đứng RESO (AC-2, AC-3, AC-10),
+  cột danh mục của bốn thuộc tính thấp tầng của `Unit` (AC-11).
+- Later: bảng và cửa ghi của vùng làm việc, bối cảnh và nguồn bổ sung (NT-C, NT-D); cột thấp tầng trên bảng lần chào của
+  sàn, lần nạp danh mục điền bốn cột thấp tầng của `catalog_units`, lọc theo dãy (NT-G); mã căn dãy-số (NT-G `TT1`); `StoriesTotal` cho toà căn hộ (chưa hàng nào cần).
 - Never: `Duplex`/`Quadruplex` cho song lập/tứ lập; `Furnished` cho hoàn thiện; `OriginalListPrice` cho giá gốc hợp đồng;
   tên `Workspace` cho vùng làm việc (trùng module `workspace`); thuộc tính thấp tầng làm trường riêng của sàn.
 - Tập giá trị của loại hình, hoàn thiện và vị trí lô lên thẻ thành Hỏi-5 (chủ kho nêu bốn loại hình, chưa nêu hai tập kia).
@@ -81,19 +90,20 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
 
 ## Đường đo
 
-- Thước: câu «đạt `bat_khi` chưa» (dòng ngưỡng của `opportunity.md`) · số từ: kết quả E1–E10 trên commit của lượt chấm ·
-  bảo đảm bởi: AC-1 đến AC-10. Từng vế của ngưỡng và phép đo của nó:
+- Thước: câu «đạt `bat_khi` chưa» (dòng ngưỡng của `opportunity.md`) · số từ: kết quả E1–E12 trên commit của lượt chấm ·
+  bảo đảm bởi: AC-1 đến AC-11. Từng vế của ngưỡng và phép đo của nó:
   - vùng làm việc, bối cảnh lần nhập, nguồn bổ sung ở glossary, nhãn, thực thể → E1
   - hoàn thiện, vị trí lô, số tầng (`Stories`), ngày nhận hàng (`ListingContractDate`), năm loại hình đối chiếu
     `PropertySubType` → E2
   - khái niệm RESO không có thì ghi của ta → E2, E10
   - giá gốc hợp đồng không là `OriginalListPrice`, hoàn thiện không là `Furnished` → E3
   - `make gen` sinh kiểu mới → E5; `make ontology` xanh → E6
-  - không đổi bảng hay màn nào → E7
+  - không đổi màn nào, bảng chỉ đổi ở bốn cột thấp tầng của danh mục chung → E7, E12
 
 ## Out of scope
 
-- Bảng, migration, cửa ghi hay màn nào cho các khái niệm mới (NT-C, NT-D, NT-G làm).
+- Bảng, migration, cửa ghi hay màn nào cho các khái niệm mới (NT-C, NT-D, NT-G làm), trừ bốn cột thấp tầng của danh mục
+  chung `catalog_units` (AC-11).
 - Mã căn dạng dãy-số và luật số tầng của mã căn thấp tầng (NT-G, `TT1`).
 - Tách `ontology/glossary.md` thành mảnh (`ledgers.py split`): việc riêng của kho.
 - Thêm thao tác vào `ontology/actions.yaml`: thực thể và thuộc tính mới khai `later`.
@@ -109,7 +119,6 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-10:
   - Ngoài-1: Bốn trường nguồn mới chưa đi kèm thuộc tính của nó trong lịch sử đổi thông tin; NT-D thêm chúng khi bắt đầu ghi.
   - Ngoài-2: Mô hình đã có nguồn «Máy bổ sung» nhưng mã và bảng hiện chỉ nhận gõ tay hoặc từ tệp; hàng ghi giá trị ấy nới cả hai.
-  - Ngoài-3: Mô hình mô tả thuộc tính thấp tầng mà bảng chưa có cột; các hàng sau thêm cột.
   - Ngoài-4: Luật ghép loại hình thấp tầng với loại nhà mới là dữ liệu mô tả, chưa công cụ nào đọc; NT-G dùng nó từ một chỗ.
   - Ngoài-5: Phép đo «dãy» chỉ tìm chữ trong cả dòng từ điển của «toà», không riêng ô định nghĩa.
   - Ngoài-6: Phép đo mười dòng xếp loại đếm số dòng thêm nhưng không đòi đủ mười.
@@ -118,3 +127,7 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
 - Vùng tệp cần mở thêm (hỏi giám sát trước S3, yêu cầu A-23 và một yêu cầu bổ sung): `ontology/glossary.md`,
   `src/generated/**` (`ontology.ts`, `display.ts`, `labels.ts`), `architecture/modules.yaml`, `wiki/log/*.md`,
   `src/modules/listings/events.ts`.
+- Hợp đồng mở lại ngày 11/12 sau chữ ký 10/12: chủ kho gõ «Thêm migration» ở phiên giám sát (09:43, G-1112-3), vì bài
+  kiểm cột-khớp-ontology của danh mục (`tests/db/danh-muc.db.test.ts`) đỏ khi `Unit` có bốn thuộc tính không có cột. Thêm
+  AC-11 và E12; AC-7 nhận thêm hai ngoại lệ; bỏ Known limit Ngoài-3 (bảng chưa có cột) và vế «migration» của dòng Out of
+  scope đầu. Migration 033 không có dòng cấp quyền: vai API đọc bốn cột nhờ quyền đọc cả bảng của 007.

@@ -154,6 +154,23 @@ mảnh; `tools/ledgers.py add-term` ghi thẳng vào tệp này), `src/generated
 `labels.ts`. Không cần
 `ontology/actions.yaml`: thực thể mới khai vòng đời `later`, thuộc tính mới khai `not_set: later`.
 
+## Mở lại sau chữ ký (11/12): bốn cột của danh mục chung
+
+Toàn bộ bài kiểm cơ sở dữ liệu chạy sau chữ ký 10/12 đỏ ở `tests/db/danh-muc.db.test.ts` (E13 «cột khớp ontology»): bài
+đòi tập cột của `catalog_units` bằng tập thuộc tính của `Unit`, và hàng đã thêm bốn thuộc tính thấp tầng mà không thêm cột.
+Hai lối: (a) thêm cột, (b) rút bốn thuộc tính khỏi `Unit` tới NT-G. Chủ kho chọn (a) («Thêm migration», 11/12, phiên giám
+sát). Vì thế:
+
+- `db/migrations/033_can_thap_tang.sql` thêm `stories` (số nguyên từ 1), `finish_level`, `lot_position`, `low_rise_type`
+  (chữ, mỗi cột một ràng buộc đúng tập giá trị của `Unit.yaml`), không cột nào bắt buộc. Số 033 vốn dành cho hàng kế của
+  NT-G; giám sát cho dùng. Bảng danh mục chung không có `companyId`, nên không có luật theo dòng hay ca cách ly mới
+  (`/new-migration` chỉ đòi chúng cho bảng của sàn). Migration không có dòng cấp quyền: vai API đọc bốn cột nhờ quyền đọc
+  cả bảng của 007, và không ghi được.
+- `tests/db/danh-muc.db.test.ts` sửa đúng một chỗ: thêm bốn tên vào danh sách cột vai API đọc được của `catalog_units`
+  (thêm kỳ vọng, không nới bài; giám sát cho phép).
+- Hợp đồng thêm AC-11 (đo bằng E12, `rang/cot-danh-muc.sh`); AC-7 nhận hai tệp trên làm ngoại lệ; Known limit Ngoài-3 và vế
+  «migration» của dòng Out of scope đầu không còn đúng nên bỏ.
+
 ## Đặc tả UX
 
 Bỏ — hàng không chạm màn nào (sổ `descope` «bỏ đặc-tả-UX»).

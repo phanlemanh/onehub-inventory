@@ -28,9 +28,11 @@ buộc.
 
 ## Where in the code
 
-`src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`).
+`src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`; bốn cột thấp tầng ở
+`db/migrations/033_can_thap_tang.sql`).
 
 ## History
 
 Lấy từ từ vựng của Quỹ hàng khi dựng kho, 09/11/2026. Hàng 7d (12/11/2026): thêm khoá `unt_`, trục, phân khu; tầng đổi sang chữ. Hàng NT-F (10/12/2026): thêm bốn thuộc tính
-thấp tầng và luật ghép loại thấp tầng với loại nhà RESO; chưa có cột trong bảng.
+thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùng bốn cột không bắt buộc của chúng trong `catalog_units` (chủ kho chọn
+11/12); lần nạp danh mục điền chúng ở NT-G.

@@ -187,26 +187,35 @@ function khongCham() {
   const errors = [];
   const from = base();
   const files = changedFiles(ROOT, from);
+  const exceptions = [M.NGOAI_LE.file, M.MIGRATION_MOI, M.BAI_DANH_MUC.file];
   for (const f of files)
-    if (M.KHONG_CHAM.some((d) => f.startsWith(d)) && f !== M.NGOAI_LE.file) errors.push(`tệp chạm: ${f}`);
-  let added = 0;
-  if (files.includes(M.NGOAI_LE.file)) {
-    const diff = git(["diff", "-U0", from, "--", M.NGOAI_LE.file]).split("\n");
-    for (const line of diff) {
-      if (line.startsWith("---") || line.startsWith("+++")) continue;
-      if (line.startsWith("-")) errors.push(`events.ts đổi dòng cũ: ${line.slice(1).trim()}`);
-      if (line.startsWith("+")) {
-        const m = /^\+\s+(\w+): "value",$/.exec(line);
-        if (!m || !M.NGOAI_LE.keys.includes(m[1])) errors.push(`events.ts thêm dòng lạ: ${line.slice(1).trim()}`);
-        else added += 1;
-      }
-    }
-  }
+    if (M.KHONG_CHAM.some((d) => f.startsWith(d)) && !exceptions.includes(f)) errors.push(`tệp chạm: ${f}`);
+  const added = onlyAddedLines(from, files, M.NGOAI_LE, /^\+\s+(\w+): "value",$/, "events.ts", errors);
+  const names = onlyAddedLines(from, files, M.BAI_DANH_MUC, /^\+\s+"(\w+)",$/, "danh-muc.db.test.ts", errors);
+  if (files.includes(M.MIGRATION_MOI) && git(["ls-tree", from, "--", M.MIGRATION_MOI]).trim() !== "")
+    errors.push(`migration 033 không phải tệp mới: ${M.MIGRATION_MOI}`);
   done(
     errors,
     `khong-cham: 0 tệp đổi trong ${M.KHONG_CHAM.join(", ")} ngoài ngoại lệ; events.ts chỉ thêm ${added}/${M.NGOAI_LE.keys.length} ` +
-      `dòng xếp loại value, 0 dòng cũ đổi (nền ${from.slice(0, 8)})`,
+      `dòng xếp loại value; danh-muc.db.test.ts chỉ thêm ${names}/${M.BAI_DANH_MUC.keys.length} tên cột; ` +
+      `migration 033 là tệp mới; 0 dòng cũ đổi (nền ${from.slice(0, 8)})`,
   );
+}
+
+/** Counts the allowed added lines of one excepted file; any removed line or any other added line is an error. */
+function onlyAddedLines(from, files, rule, pattern, label, errors) {
+  if (!files.includes(rule.file)) return 0;
+  let added = 0;
+  for (const line of git(["diff", "-U0", from, "--", rule.file]).split("\n")) {
+    if (line.startsWith("---") || line.startsWith("+++")) continue;
+    if (line.startsWith("-")) errors.push(`${label} đổi dòng cũ: ${line.slice(1).trim()}`);
+    if (line.startsWith("+")) {
+      const m = pattern.exec(line);
+      if (!m || !rule.keys.includes(m[1])) errors.push(`${label} thêm dòng lạ: ${line.slice(1).trim()}`);
+      else added += 1;
+    }
+  }
+  return added;
 }
 
 function nhanGiu() {
@@ -277,6 +286,13 @@ const CA_PHA = [
   },
   { lenh: "day", tep: "ontology/labels.yaml", pha: edit(/(\n {2}Building:\n(?: {4}.*\n)*?) {4}alt: \[Dãy\]\n/, "$1"), ghim: "Building thiếu dãy" },
   { lenh: "khong-cham", tep: "tests/x.test.ts", tao: true, ghim: "tệp chạm: tests/x.test.ts" },
+  { lenh: "khong-cham", tep: "db/migrations/099_x.sql", tao: true, ghim: "tệp chạm: db/migrations/099_x.sql" },
+  {
+    lenh: "khong-cham",
+    tep: "tests/db/danh-muc.db.test.ts",
+    pha: edit(/^( +)"upi",$/m, '$1"upi_x",'),
+    ghim: "danh-muc.db.test.ts đổi dòng cũ",
+  },
   { lenh: "nhan-giu", tep: "ontology/labels.yaml", pha: edit(/(\n {2}Unit:\n(?: {4}.*\n)*? {4}pref: )Căn\n/, "$1Căn nhà\n"), ghim: "mục cũ đổi: Unit.pref" },
   { lenh: "wiki", tep: `wiki/entities/${M.TRANG_MOI.file}`, xoa: true, ghim: `thiếu trang: ${M.TRANG_MOI.file}` },
   { lenh: "kieu-sinh", tep: "src/generated/ontology.ts", pha: edit(/^export interface CompanyWorkArea\b/m, "export interface CompanyWorkAreaGone"), ghim: "thiếu kiểu" },
