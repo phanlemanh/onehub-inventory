@@ -128,5 +128,5 @@ Thêm sau chữ ký 10/12: chủ kho chọn «Thêm migration» ngày 11/12, C�
   lot_position».
 - [x] **Bước 3:** E7 `khong-cham` xanh với ba ngoại lệ; E11 `hai-chieu` → `12/12` (thêm «tệp chạm:
   db/migrations/099_x.sql» và «danh-muc.db.test.ts đổi dòng cũ»).
-- [ ] **Bước 4:** `make ci-db` trọn trên mini xanh (hay chỉ đỏ ở ca có sẵn trên main, báo giám sát); hợp đồng sang
+- [x] **Bước 4:** `make ci-db` trọn trên mini xanh (hay chỉ đỏ ở ca có sẵn trên main, báo giám sát); hợp đồng sang
   `implemented`; xin khoá `s4`, chấm vòng mới.
