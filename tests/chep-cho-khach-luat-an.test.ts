@@ -44,8 +44,7 @@ const WORDS: PublicWords = {
   building: "Toà",
   project: "Dự án",
   direction: "Hướng",
-  floor: "Tầng",
-  band: { low: "thấp", middle: "trung", high: "cao" },
+  band: { low: "Tầng thấp", middle: "Tầng trung", high: "Tầng cao" },
   price: "Giá chào",
 };
 
@@ -221,17 +220,6 @@ describe("nấc tầng — không bao giờ ghi số tầng (E2)", () => {
     );
     const word = new RegExp(`(^|[^0-9A-Za-z])${floor}($|[^0-9A-Za-z])`);
     expect(word.test(text), `exact floor reached the copy: ${floor}`).toBe(false);
-  });
-
-  // Hỏi-1's other way (the roadmap sentence): two bands, low up to 15 and high above; never a middle band.
-  it.each([
-    ["1", "low"],
-    ["15A", "low"],
-    ["16", "high"],
-    ["45", "high"],
-    ["B2", null],
-  ] as const)("two bands: floor %j → band %j", (floor, band) => {
-    expect(floorBand(floor, 2)).toBe(band);
   });
 
   it("leaves the floor out when the cell has no number", () => {

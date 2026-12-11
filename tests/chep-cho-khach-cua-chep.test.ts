@@ -32,8 +32,7 @@ const WORDS: PublicWords = {
   building: "Toà",
   project: "Dự án",
   direction: "Hướng",
-  floor: "Tầng",
-  band: { low: "thấp", middle: "trung", high: "cao" },
+  band: { low: "Tầng thấp", middle: "Tầng trung", high: "Tầng cao" },
   price: "Giá chào",
 };
 

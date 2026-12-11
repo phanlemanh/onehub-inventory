@@ -49,27 +49,18 @@ export interface PublicWords {
   building: string;
   project: string;
   direction: string;
-  floor: string;
-  /** «thấp», «trung», «cao», lower case, after the floor word. */
+  /** The whole band phrase, from the labels FloorBandLow, FloorBandMiddle, FloorBandHigh. */
   band: Readonly<Record<FloorBand, string>>;
   price: string;
 }
 
-/** How many floor bands the text uses: three (recommended at Hỏi-1) or two (the roadmap sentence). */
-export type FloorBands = 2 | 3;
-
 /** The band of a floor as written on the listing («15A» → middle); null when it has no leading number above 0. */
-export function floorBand(
-  floor: string | null | undefined,
-  bands: FloorBands = 3,
-): FloorBand | null {
+export function floorBand(floor: string | null | undefined): FloorBand | null {
   const digits = /^\s*(\d+)/.exec(floor ?? "")?.[1];
   if (digits === undefined) return null;
   const n = Number(digits);
   if (n <= 0) return null;
-  // Two bands (the roadmap sentence, Hỏi-1's other way): low up to 15, high above. Shown side by side at the scope
-  // gate; the way the owner does not choose is removed after it.
-  if (bands === 2) return n <= 15 ? "low" : "high";
+  // Three bands, chosen at row 16a's scope gate (Hỏi-1): low 1–10, middle 11–20, high from 21.
   if (n <= 10) return "low";
   if (n <= 20) return "middle";
   return "high";
@@ -84,11 +75,7 @@ const num = (v: unknown): number | null =>
  * The public part of a listing: each public field read by name, nothing copied wholesale. The five unit attributes are
  * the listing's effective ones, as the grid shows them (row 3h): its own value, else its catalog unit's.
  */
-export function publicUnit(
-  listing: Listing,
-  catalogUnit?: CatalogAttributes | null,
-  bands: FloorBands = 3,
-): PublicUnit {
+export function publicUnit(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicUnit {
   const e = effectiveAttributes(listing, catalogUnit);
   const unit: PublicUnit = {
     propertySubType: e.propertySubType.value,
@@ -98,7 +85,7 @@ export function publicUnit(
     livingArea: num(e.livingArea.value),
     directionFaces: text(e.directionFaces.value),
     furnished: listing.furnished ?? null,
-    floorBand: floorBand(e.floor.value, bands),
+    floorBand: floorBand(e.floor.value),
     price: num(listing.listPrice),
   };
   return unit;
@@ -124,7 +111,7 @@ export function publicUnitText(unit: PublicUnit, words: PublicWords): string {
     line([
       unit.directionFaces ? `${words.direction} ${unit.directionFaces}` : null,
       unit.furnished ? words.furnished[unit.furnished] : null,
-      unit.floorBand ? `${words.floor} ${words.band[unit.floorBand]}` : null,
+      unit.floorBand ? words.band[unit.floorBand] : null,
     ]),
     line([unit.price !== null ? `${words.price} ${formatMoney(unit.price)}` : null]),
   ];

@@ -1235,3 +1235,19 @@ concepts:
     own: true
     pref: Của tôi
     en: Own
+  # Row 16a (Hỏi-1, three bands): the floor band a customer reads instead of the floor number.
+  FloorBandLow:
+    kind: value
+    own: true
+    pref: Tầng thấp
+    en: Low floor
+  FloorBandMiddle:
+    kind: value
+    own: true
+    pref: Tầng trung
+    en: Middle floor
+  FloorBandHigh:
+    kind: value
+    own: true
+    pref: Tầng cao
+    en: High floor

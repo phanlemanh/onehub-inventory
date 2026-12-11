@@ -26,7 +26,6 @@ export {
   SHARE_PHOTOS_MAX,
   sharePhotoFiles,
   type FloorBand,
-  type FloorBands,
   type PublicUnit,
   type PublicUnitField,
   type PublicWords,

@@ -235,6 +235,9 @@ export const LABELS = {
   AdminEvent: {"pref": "Sự kiện quản trị"},
   ScopeCompany: {"pref": "Toàn sàn"},
   ScopeOwn: {"pref": "Của tôi"},
+  FloorBandLow: {"pref": "Tầng thấp"},
+  FloorBandMiddle: {"pref": "Tầng trung"},
+  FloorBandHigh: {"pref": "Tầng cao"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

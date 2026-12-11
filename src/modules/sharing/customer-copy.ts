@@ -5,7 +5,7 @@ import type { Listing } from "@/generated/ontology";
 import type { CatalogAttributes } from "@/modules/listings";
 
 import { notSendableWhy } from "./pick";
-import { publicUnit, publicUnitText, type FloorBands, type PublicWords } from "./public-unit";
+import { publicUnit, publicUnitText, type PublicWords } from "./public-unit";
 
 export type CustomerCopy = { id: string; copyText: string };
 
@@ -17,12 +17,11 @@ export function customerCopies(
   listings: readonly Listing[],
   words: PublicWords,
   catalog: Readonly<Record<string, CatalogAttributes>> = {},
-  bands: FloorBands = 3,
 ): CustomerCopy[] {
   return listings
     .filter((l) => notSendableWhy(l) === null)
     .map((l) => ({
       id: l.id,
-      copyText: publicUnitText(publicUnit(l, catalog[l.id], bands), words),
+      copyText: publicUnitText(publicUnit(l, catalog[l.id]), words),
     }));
 }
