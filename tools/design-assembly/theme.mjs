@@ -1,5 +1,13 @@
 // From a source color to a tonal palette and color roles. Pure: the same input gives the same text.
-import { asWritten, clipChroma, contrast, formatOklch, luminance, parseColor } from "./color.mjs";
+import {
+  asWritten,
+  clipChroma,
+  contrast,
+  formatOklch,
+  luminance,
+  oklchToLinear,
+  parseColor,
+} from "./color.mjs";
 import { adapterOf } from "./adapters/index.mjs";
 import { neutralRoles, toneColor } from "./color-formulas.mjs";
 import { CORNER_RADII, modularScale, typeDeclarations } from "./scale.mjs";
@@ -9,6 +17,10 @@ import { themeDeclarations } from "./styles.mjs";
 export const START = "/* design-assembly:tokens:start";
 export const END = "/* design-assembly:tokens:end */";
 const HEADER = `${START} - generated from design/blueprint.json. Do not edit: run the guide again. */`;
+// What the block says when the machine chose its values at setup and nobody reviewed them yet
+// (spec 0028, choice 2a): the owner's cards wait on the decision sheet, and the guide applies again.
+export const UNREVIEWED = "máy chọn, chưa ai duyệt";
+const UNREVIEWED_LINE = `/* ${UNREVIEWED}: the machine chose these values at setup; the owner's cards wait on /design-assembly:decide */`;
 
 // What each conformance level asks, from WCAG 2.2: the contrast ratio of text (1.4.3, 1.4.6) and
 // of non-text parts such as a focus ring (1.4.11), and the target size of a control in CSS pixels
@@ -58,13 +70,59 @@ function bestOn(primary) {
 
 // The source color itself when it meets the threshold; otherwise the nearest lightness of the same
 // hue that does, moving away from the background. Solved, not nudged.
-function solvePrimary(source, background, min) {
+// The luminance WCAG reads of a share `alpha` of `color` painted over `ground`, mixed as a browser
+// mixes it: in gamma-encoded sRGB.
+const encode = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+const decode = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const encoded = (color) => oklchToLinear(color).map((v) => encode(Math.min(1, Math.max(0, v))));
+function luminanceOver(color, ground, alpha) {
+  const [top, bottom] = [encoded(color), encoded(ground)];
+  const [r, g, b] = top.map((v, i) => decode(alpha * v + (1 - alpha) * bottom[i]));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+// The contrast of text in `on` over a share `alpha` of `primary` on the background: the library's
+// button on hover, which paints the primary at a share (`hover:bg-primary/80`). One share is the
+// primary at rest.
+export function hoverContrast(on, primary, background, alpha) {
+  const [high, low] = [luminance(on), luminanceOver(primary, background, alpha)].sort(
+    (x, y) => y - x,
+  );
+  return (high + 0.05) / (low + 0.05);
+}
+
+// The colour as a browser paints it: each channel of gamma-encoded sRGB rounded to 8 bits, and a
+// share of one colour over another mixed there and rounded again (spec 0030: case b read 4.49:1 on
+// hover once rounded, though the exact sum read 4.5).
+const bytesOf = (color) => encoded(color).map((v) => Math.round(v * 255));
+const byteLuminance = ([r, g, b]) =>
+  0.2126 * decode(r / 255) + 0.7152 * decode(g / 255) + 0.0722 * decode(b / 255);
+const byteContrast = (one, other) => {
+  const [high, low] = [byteLuminance(one), byteLuminance(other)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+};
+// Whether the primary reaches the threshold as the browser paints it: on the background, under its
+// text, and under its text on hover where the button paints a share.
+function paintedReads(on, primary, background, hover, min) {
+  const [text, fill, ground] = [on, primary, background].map(bytesOf);
+  const hovered =
+    hover === null ? fill : fill.map((v, i) => Math.round(hover * v + (1 - hover) * ground[i]));
+  return [byteContrast(fill, ground), byteContrast(text, fill), byteContrast(text, hovered)].every(
+    (ratio) => ratio >= min,
+  );
+}
+
+// `hover` is the share of the primary the library's button paints on hover, where it paints one:
+// the text on it must read on hover too, so the primary moves until it does. Every contrast holds
+// as worked out exactly and as the browser paints it, rounded to 8 bits.
+function solvePrimary(source, background, min, hover = null) {
   const away = background.l > 0.5 ? -1 : 1;
   const start = Math.min(0.98, Math.max(0.03, source.l));
   for (let l = start; l > 0.02 && l < 0.99; l += away * 0.002) {
     const primary = asWritten({ ...source, l });
     const on = bestOn(primary);
-    if (contrast(primary, background) >= min && on.ratio >= min) {
+    const hovered = hover === null || hoverContrast(on.color, primary, background, hover) >= min;
+    const painted = paintedReads(on.color, primary, background, hover, min);
+    if (contrast(primary, background) >= min && on.ratio >= min && hovered && painted) {
       return { primary, onPrimary: on.color, adjusted: Math.abs(l - source.l) > 1e-9 };
     }
   }
@@ -93,6 +151,88 @@ export function readBlock(css) {
   const from = css.indexOf(START);
   const to = css.indexOf(END);
   return from === -1 || to === -1 ? null : css.slice(from, to + END.length);
+}
+
+// Where the plugin's lengths block stands in a stylesheet (scripts/lengths.mjs writes it).
+export const LENGTHS_START = "/* design-assembly:lengths";
+export const LENGTHS_END = "/* end design-assembly:lengths */";
+// A level of indentation as the blocks are rendered, the way Prettier leaves CSS.
+const STEP = "  ";
+
+// The stylesheet without the plugin's blocks: what its own lines say.
+function ownLines(css) {
+  let text = String(css ?? "");
+  for (const [start, end] of [
+    [START, END],
+    [LENGTHS_START, LENGTHS_END],
+  ]) {
+    const from = text.indexOf(start);
+    const to = text.indexOf(end, from);
+    if (from !== -1 && to !== -1) text = text.slice(0, from) + text.slice(to + end.length);
+  }
+  return text.split("\n");
+}
+
+// The indentation one level takes in these lines, every comment left out: a tab where the first
+// indented line starts with one, else the fewest spaces an indented line has, a stray line of one
+// space aside; two spaces where no line is indented.
+function unitOf(lines) {
+  const leads = [];
+  let inComment = false;
+  for (const line of lines) {
+    const opensHere = /^\s*(\/\*|\*)/.test(line);
+    if (!inComment && !opensHere) {
+      const lead = /^[ \t]+(?=\S)/.exec(line)?.[0];
+      if (lead) leads.push(lead);
+    }
+    let at = 0;
+    for (;;) {
+      const next = line.indexOf(inComment ? "*/" : "/*", at);
+      if (next === -1) break;
+      inComment = !inComment;
+      at = next + 2;
+    }
+  }
+  if (leads.length === 0) return STEP;
+  if (leads[0].startsWith("\t")) return "\t";
+  const widths = leads
+    .filter((lead) => /^ +$/.test(lead))
+    .map((lead) => lead.length)
+    .filter((width) => width >= STEP.length);
+  return widths.length === 0 ? STEP : " ".repeat(Math.min(...widths));
+}
+
+// The indentation one level takes in a stylesheet, read from its own lines, the plugin's blocks
+// left out (item 27.5: the CRM's library stylesheet is indented with tabs, and its formatter turned
+// red on a block in spaces). The same stylesheet gives the same answer, whatever the plugin's
+// blocks in it say.
+export const indentOf = (css) => unitOf(ownLines(css));
+
+// A block rendered two spaces a level, said again `unit` a level; the rest of each line as it was.
+export function inIndent(block, unit) {
+  if (unit === STEP) return block;
+  return block.replace(/^((?: {2})+)/gm, (lead) => unit.repeat(lead.length / STEP.length));
+}
+
+// A block as it stands in this stylesheet: in the stylesheet's own indentation.
+export const asIndentedIn = (css, block) => inIndent(block, indentOf(css));
+
+// A block said `from` a level, said again two spaces a level, as it is rendered.
+function outOfIndent(block, from) {
+  if (from === STEP) return block;
+  const lead = from === "\t" ? /^\t+/gm : new RegExp(`^(?:${from})+`, "gm");
+  return block.replace(lead, (run) => STEP.repeat(run.length / from.length));
+}
+
+// The stylesheet with its generated block said again in the stylesheet's own indentation,
+// whitespace only; as it was where it has no block or the block is in it already. A plugin before
+// 0.130.0 wrote the block in two spaces whatever the stylesheet used, and the gate now holds the
+// stylesheet's own (the review of item 27.5): an upgrade says such a block again.
+export function withBlockIndented(css) {
+  const block = readBlock(css);
+  if (block === null) return css;
+  const again = asIndentedIn(css, outOfIndent(block, unitOf(block.split("\n"))));
+  return again === block ? css : css.replace(block, () => again);
 }
 
 const values = adapterOf("values");
@@ -249,6 +389,21 @@ function tonesOf(inputs, background, min, dark) {
   });
 }
 
+// The share of the primary the library's button paints on hover, in a mode: none where the input
+// names none (a repository applied before it, or a button that paints no share).
+const hoverShare = (hover, dark) => {
+  const share = hover?.[dark ? "dark" : "light"];
+  return typeof share === "number" && share < 1 ? share : null;
+};
+const hoverProblem = (hover) =>
+  hover === null ||
+  typeof hover !== "object" ||
+  Object.entries(hover).some(
+    ([mode, share]) => !["light", "dark"].includes(mode) || !(share > 0 && share <= 1),
+  )
+    ? "the share of the primary on hover must be { light, dark }, each above 0 and at most 1"
+    : null;
+
 // Builds the theme from the decided inputs and the backgrounds the repository's own CSS declares.
 // `typeScale` and `cornerRadius` are optional: a ledger written before they existed renders as it
 // did then, so its generated check still holds. `context` is what a font of the sources ledger is
@@ -277,7 +432,7 @@ export function buildTheme(inputs, css, context = {}) {
       background,
       neutrals: Object.entries(neutrals ?? {}).map(([role, value]) => ({ role, value })),
       tones: tonesOf(inputs, background, thresholds.text, dark),
-      ...solvePrimary(source, background, thresholds.text),
+      ...solvePrimary(source, background, thresholds.text, hoverShare(inputs.primaryHover, dark)),
     };
   });
   if (cornerRadius !== undefined && !(cornerRadius in CORNER_RADII)) {
@@ -286,6 +441,12 @@ export function buildTheme(inputs, css, context = {}) {
   if (typeScale !== undefined && !["standard", "modular"].includes(typeScale)) {
     throw new Error("type scale must be standard or modular");
   }
+  if (inputs.primaryHover !== undefined && hoverProblem(inputs.primaryHover)) {
+    throw new Error(hoverProblem(inputs.primaryHover));
+  }
+  if (inputs.listRow !== undefined && !LENGTH.test(String(inputs.listRow))) {
+    throw new Error("the height of a row of the list must be written in rem or px, or be auto");
+  }
   return {
     palette: tonalPalette(source),
     modes: modes.map((mode) => ({ ...mode, followers: followersOf(inputs.follows, mode) })),
@@ -293,8 +454,14 @@ export function buildTheme(inputs, css, context = {}) {
     radius: cornerRadius === undefined ? null : CORNER_RADII[cornerRadius],
     type: typeScale === "modular" ? modularScale(typeRatio) : null,
     fonts: fontValues(inputs, css, context),
+    unreviewed: inputs.unreviewed === true,
+    listRow: inputs.listRow ?? null,
   };
 }
+
+// A length the stylesheet takes as it is: in rem or px, or `auto`, the height of a row whose
+// repository's screens give it none, so it is as tall as what it holds (spec 0030, M8).
+const LENGTH = /^(\d+(\.\d+)?(rem|px)|auto)$/;
 
 // The status roles the floor's own stylesheet already gives the framework's classes.
 const FLOOR_TONE_ROLES = ["--destructive"];
@@ -306,7 +473,7 @@ export const neutralValue = (value) =>
 
 // The block as it sits at the end of the stylesheet. Written the way Prettier leaves CSS.
 export function renderBlock(theme) {
-  const lines = [HEADER];
+  const lines = [HEADER, ...(theme.unreviewed ? [UNREVIEWED_LINE] : [])];
   theme.modes.forEach((mode, index) => {
     lines.push(`${mode.selector} {`);
     if (index === 0) {
@@ -357,10 +524,13 @@ export function renderBlock(theme) {
       "}",
     );
   }
+  // The height of a row of the library's table is no value of this block: it is a token of the
+  // plugin's lengths block, which the library's rows take (decision 0176).
   lines.push(END);
   return lines.join("\n");
 }
 
+// The stylesheet with the block at its end, in the stylesheet's own indentation.
 export function applyBlock(css, block) {
-  return `${withoutBlock(css).trimEnd()}\n\n${block}\n`;
+  return `${withoutBlock(css).trimEnd()}\n\n${asIndentedIn(css, block)}\n`;
 }
