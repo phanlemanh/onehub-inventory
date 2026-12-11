@@ -307,7 +307,7 @@ mang `details`. Lưu: `door.save({ id, version, change, at })` đúng một lầ
 **Files:** Modify `design/patterns/ho-so-can.md` (trạng thái Gọi), `design/behaviors.md` (phím của Gọi), `design/intake.yaml`
 (hai dòng: khối Tính giá, khối Còn thiếu, `ho_so: ghi-cuoc-goi`), `design/decisions.yaml` (dòng độ rộng Gọi qua lối
 design-assembly, dẫn «Chọn A» 11/12), `_acceptance/ghi-cuoc-goi/chung-minh-man.md` (đủ mục của mức `implemented`);
-Create `wiki/entities/owner-call.md`, `wiki/decisions/NNNN-cuoc-goi-chu-nha-bang-rieng.md`; `make log m=…`; phụ lục «Số
+Create `wiki/entities/owner-call.md`, `wiki/decisions/NNNN-ghi-cuoc-goi-bang-rieng.md`; `make log m=…`; phụ lục «Số
 sau khi bật» của bản thiết kế. `design/screens/inventory.yaml`: hỏi G trước (chờ #288); chưa được thì để sáu dòng đỏ và
 ghi rõ trong PR.
 
