@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: luat-cham-va-bai-do-hong
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 512af1dbefdb31d7a8d9782adea78bbe729edcde
-human_signoff:
+human_signoff: Manh Phan 2026-12-12
 ---
 
 # Evidence Report: luat-cham-va-bai-do-hong
@@ -155,7 +155,7 @@ Round 7. Mọi eval máy đạt; còn một phép judgment (E7j) chờ người 
     - khong-noi.diff dòng 9-10 (chuan-hoa-he-design/evals.yaml): PLACES_CELLS 44 xuống COMPARED_CELLS 32; lấy đầu ra «AC-2 colour comparisons made: 32 of 32» trên bản ký lại và ca đỏ «a cell compares the grid with itself».
     - khong-noi.diff dòng 1115-1134 (tests/dang-nhap-giu-loi.test.ts): băm sha256 của tests/e2e-db/dang-nhap-vai.ts được ghim lại; lấy xác nhận của chủ kho hoặc diff chỉ ra chỉ phần đọc DB_PORT đổi.
     - khong-noi-moi.diff dòng 470 (E1t): bản trả lại đòi đúng «6/6 ca đúng» như khong-noi.diff dòng 558 đã làm.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-12 — Đạt
 
 ## Known limits
 
