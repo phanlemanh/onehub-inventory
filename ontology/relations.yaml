@@ -226,3 +226,21 @@ relations:
       The calls the list agent made to the listing's owner (row 14a). A call belongs to its listing from the moment it
       is saved and leaves only with it.
     lifecycle: { via: OwnerCall }
+
+  - from: Listing
+    name: has_owner_floor_prices
+    to: OwnerFloorPrice
+    cardinality: one-to-many
+    description: >-
+      The floors the owner of the listing named, each saved with an owner call (row 14b). A floor belongs to its listing
+      from the moment it is saved and leaves only with it.
+    lifecycle: { via: OwnerFloorPrice }
+
+  - from: OwnerCall
+    name: recorded_floor_price
+    to: OwnerFloorPrice
+    cardinality: one-to-one
+    description: >-
+      The floor the owner named in that call, when they named one (row 14b). Set as the floor is saved, with its call,
+      and never changes.
+    lifecycle: { via: OwnerFloorPrice }

@@ -687,6 +687,11 @@ concepts:
     own: true
     pref: Không nghe máy
     en: No answer
+  OwnerFloorPrice:
+    kind: entity
+    own: true
+    pref: Giá đáy chủ nói
+    en: Owner's floor price
   ListingHistory:
     kind: surface
     own: true

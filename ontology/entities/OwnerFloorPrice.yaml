@@ -1,0 +1,66 @@
+name: OwnerFloorPrice
+description: >-
+  One time the owner of a listing named the lowest price they would sell at, taken as the net to the seller, with the
+  day they said it, the person who recorded it and the call that recorded it (row 14b). Saved only with an owner call,
+  in the same transaction. Not the listing's price and not a price the company proposes: it changes no value of the
+  listing. A source-layer fact: read only by those who may see the owner's phone of the listing, never leaves the
+  company, never kept on the device.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  ownerCallId: { type: ref, target: OwnerCall, required: true, display: none }
+  netAmount:
+    type: integer
+    required: true
+    display: money
+    description: >-
+      The floor the owner named, as the net to the seller, in whole đồng, from 1 million to 1,000 billion.
+  statedOn:
+    type: date
+    required: true
+    display: date
+    description: The day the owner said it, the call's day on the Vietnam calendar (UTC+7).
+  recordedBy: { type: ref, target: Member, required: true, display: none }
+  recordedAt: { type: datetime, required: true, display: none }
+
+rules:
+  - id: net-amount-range
+    description: The floor is a whole number of đồng from 1,000,000 to 1,000,000,000,000; checked in the request and by the table.
+    implemented_in: src/modules/listings/listings-http.ts
+  - id: stated-on-call-day
+    description: The stated day is the day of the call it was recorded with, on the Vietnam calendar, not the device's.
+    implemented_in: src/modules/listings/floor-price-write.ts
+  - id: read-by-owner-phone
+    description: >-
+      Rows are returned only to a person whose permission to view the owner's phone covers the listing (the keeper, a
+      team lead); the database row rule holds the same, so a read that forgets to filter still returns nothing.
+    implemented_in: src/modules/contacts/floor-prices.ts
+  - id: insert-with-call-only
+    description: >-
+      A floor is added only by saving an owner call, in the same transaction, never with «No answer»; any part of the
+      save refused, no floor is written.
+    implemented_in: src/modules/listings/listings-http.ts
+  - id: no-update
+    description: A floor once said is not changed; a different floor is a new row.
+    implemented_in: db/migrations/036_gia_day_chu_noi.sql
+
+lifecycle:
+  create: { action: recordOwnerCall }
+  query: { via: Listing }
+  update:
+    {
+      never: "Giá đáy chủ đã nói là việc đã xảy ra; nói giá khác là một dòng mới (hợp đồng can-cu-tra-gia AC-8).",
+      decided_by: "Phan Le Manh, 2026-12-12",
+    }
+  delete:
+    {
+      later: "Xoá theo yêu cầu của chủ nhà ở tầng quản trị, bằng quyền chủ bảng — giới hạn đã biết của can-cu-tra-gia (Hỏi-11); căn bị xoá thì giá đáy xoá theo.",
+    }
+
+code:
+  model: src/modules/contacts/
+  tests: tests/db/can-cu-tra-gia.db.test.ts
+wiki: wiki/entities/owner-floor-price.md

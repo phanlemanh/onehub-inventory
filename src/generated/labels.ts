@@ -127,6 +127,7 @@ export const LABELS = {
   OwnerCallDeposited: {"pref": "Đã cọc"},
   OwnerCallSoldHere: {"pref": "Sàn mình bán", "lease": "Sàn mình cho thuê"},
   OwnerCallNoAnswer: {"pref": "Không nghe máy"},
+  OwnerFloorPrice: {"pref": "Giá đáy chủ nói"},
   ListingHistory: {"pref": "Lịch sử"},
   WithdrawnReason: {"pref": "Lý do ngừng"},
   WithdrawnSoldElsewhere: {"pref": "Chủ bán nơi khác", "lease": "Cho thuê nơi khác"},

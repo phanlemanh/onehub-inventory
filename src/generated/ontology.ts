@@ -509,6 +509,25 @@ export interface OwnerCall {
   calledAt: string;
 }
 
+/** One time the owner of a listing named the lowest price they would sell at, taken as the net to the seller, with the day they said it, the person who recorded it and the call that recorded it (row 14b). Saved only with an owner call, in the same transaction. Not the listing's price and not a price the company proposes: it changes no value of the listing. A source-layer fact: read only by those who may see the owner's phone of the listing, never leaves the company, never kept on the device. */
+export interface OwnerFloorPrice {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** id of OwnerCall */
+  ownerCallId: string;
+  /** The floor the owner named, as the net to the seller, in whole đồng, from 1 million to 1,000 billion. */
+  netAmount: number;
+  /** The day the owner said it, the call's day on the Vietnam calendar (UTC+7).; ISO date */
+  statedOn: string;
+  /** id of Member */
+  recordedBy: string;
+  /** ISO datetime */
+  recordedAt: string;
+}
+
 /** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
 export interface OwnerPhoneReveal {
   id: string;
@@ -1526,7 +1545,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/comparables", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
       db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
@@ -1602,7 +1621,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table owner_calls insert"],
+      db: ["table owner_calls insert", "table owner_floor_prices insert"],
     },
   },
   {
@@ -1851,8 +1870,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert"],
+      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
     },
   },
   {
