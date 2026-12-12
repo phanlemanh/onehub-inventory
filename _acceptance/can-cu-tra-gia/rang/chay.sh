@@ -16,8 +16,9 @@ case "${1:-}" in
   luat) vt tests/can-cu-tra-gia-luat.test.ts && TZ=America/Los_Angeles vt tests/can-cu-tra-gia-luat.test.ts ;;
   man) vt tests/can-cu-tra-gia-man.test.tsx ;;
   db) lane npx vitest run -c vitest.db.config.ts tests/db/can-cu-tra-gia.db.test.ts --reporter=verbose ;;
-  e2e) npx playwright test tests/e2e/can-cu-tra-gia.spec.ts --grep-invert axe --reporter=list ;;
-  axe) npx playwright test tests/e2e/can-cu-tra-gia.spec.ts -g axe --reporter=list ;;
+  # The sample-data screens run with no database: a DATABASE_URL from a local env file would ask for a sign-in.
+  e2e) DATABASE_URL= npx playwright test tests/e2e/can-cu-tra-gia.spec.ts --grep-invert axe --reporter=list ;;
+  axe) DATABASE_URL= npx playwright test tests/e2e/can-cu-tra-gia.spec.ts -g axe --reporter=list ;;
   e2e-db) lane npx playwright test -c playwright.db.config.ts tests/e2e-db/can-cu-tra-gia.spec.ts --reporter=list ;;
   ra-ngoai) vt tests/can-cu-tra-gia-ra-ngoai.test.ts ;;
   mo-hinh) vt tests/can-cu-tra-gia-mo-hinh.test.ts && make ontology ;;
