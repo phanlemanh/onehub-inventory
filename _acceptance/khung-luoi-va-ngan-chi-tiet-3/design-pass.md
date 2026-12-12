@@ -59,3 +59,5 @@ vòng» chuyển bằng bảng ghim, để anh thấy vật đang có trước k
 
 - Không có. Rãnh cuộn 12 px làm được bằng biến `--data-grid-scrollbar-size` của bộ kit và một khoảng đệm ở vùng cuộn,
   không cần sửa `src/components/reui`.
+
+Bản mẫu `/proto/khung-luoi-va-ngan-chi-tiet-3` đã gỡ ở commit f8d47fa3 sau khi phần thật dựng vào mã (30b73b00); ảnh duyệt còn ở `evidence/design-pass/`.
