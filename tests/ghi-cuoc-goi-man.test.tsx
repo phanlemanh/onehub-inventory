@@ -27,6 +27,7 @@ import type { ListingSaveDoor, SaveOutcome, SaveRequest } from "@/modules/listin
 import { CALL_COPY as C, type CallFailure } from "@/modules/listings/ui/record-parts/call-copy";
 import type { CallModeListing } from "@/modules/listings/ui/record-parts/call-mode";
 import { CALL_MODE_COPY as M } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { COMPARE_COPY } from "@/modules/listings/ui/record-parts/compare-copy";
 import {
   enterCallMode,
   leaveCallMode,
@@ -147,6 +148,8 @@ describe("call mode results (E5)", () => {
       M.tabs.price,
       M.tabs.missing,
       w("ListingHistory"),
+      // Row 14b (can-cu-tra-gia, AC-1): this sample unit is a sale, so «So giá» stands last.
+      COMPARE_COPY.tab,
     ]);
     // Nothing typed: «Thôi» leaves at once.
     fireEvent.click(document.querySelector("[data-slot=call-cancel]")!);
