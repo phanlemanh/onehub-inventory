@@ -98,7 +98,7 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
       const out: string[] = [];
       const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
       if (!region) return [`no region on ${screen} ${width}`];
-      const shown = (e: Element) => {
+      const isShownBox = (e: Element) => {
         const b = e.getBoundingClientRect();
         return b.width > 0 && b.height > 0;
       };
@@ -108,16 +108,16 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
         return (b.width <= 1 && b.height <= 1) || c.clipPath === "inset(50%)";
       };
       const headings = [...region.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=heading]")];
-      for (const h of headings.filter((h) => shown(h) && !srOnly(h)))
+      for (const h of headings.filter((h) => isShownBox(h) && !srOnly(h)))
         out.push(`region on ${screen} ${width} shows a visible title «${h.textContent?.trim()}»`);
-      const forReaders = headings.filter((h) => shown(h) && srOnly(h));
+      const forReaders = headings.filter((h) => isShownBox(h) && srOnly(h));
       if (forReaders.length !== 1)
         out.push(`region on ${screen} ${width} has ${forReaders.length} titles for screen readers`);
       const named = document.getElementById(region.getAttribute("aria-labelledby") ?? "");
       if (!named || named.textContent?.trim() === "")
         out.push(`region on ${screen} ${width} has no name`);
       const visible = (sel: string) =>
-        [...region.querySelectorAll(sel)].find((e) => shown(e)) as HTMLElement | undefined;
+        [...region.querySelectorAll(sel)].find((e) => isShownBox(e)) as HTMLElement | undefined;
       const bar = visible('[data-slot="phone-toolbar"]') ?? visible('[data-slot="region-toolbar"]');
       const body =
         visible('[data-slot="phone-list"]') ?? visible('[data-slot="data-grid-scroll-area"]');
@@ -151,7 +151,7 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
         out.push(`region on ${screen} ${width} has ${layers} frame layers`);
       const counts = [
         ...region.querySelectorAll('[data-slot="region-count"], [data-slot="region-footer-count"]'),
-      ].filter(shown);
+      ].filter(isShownBox);
       if (counts.length !== 1) out.push(`row count shown ${counts.length} times at ${width}`);
       else if (!/^\d+( \/ \d+)? dòng$/.test(counts[0]!.textContent?.trim() ?? ""))
         out.push(`row count reads «${counts[0]!.textContent?.trim()}» at ${width}`);
@@ -878,7 +878,7 @@ async function readListings(page: Page): Promise<ListingLine[]> {
 
 function listingProblems(lines: ListingLine[], width: number): string[] {
   const out: string[] = [];
-  if (lines.length !== 3) return [`${lines.length} listings shown, wanted 3`];
+  if (lines.length !== 3) return [`${lines.length} listings isShownBox, wanted 3`];
   const lineCount = (l: ListingLine) =>
     l.tops.filter((t, i) => i === 0 || t - l.tops[i - 1]! > 3).length;
   for (const l of lines) {

@@ -116,7 +116,7 @@ export function behaviorsFindings(text: string): string[] {
 /** The `nut` of every exception line of a screen file of the button keeper. */
 export function keeperExceptions(yamlText: string): string[] {
   const block = yamlText.split(/^nut_ngoai_le:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
-  return [...block.matchAll(/^ {2}- nut: "?(.*?)"?\s*$/gm)].map((match) => match[1]);
+  return [...block.matchAll(/^ {2}- nut: "?(.*?)"?\s*$/gm)].map((match) => match[1] ?? "");
 }
 
 describe("behaviors rows", () => {

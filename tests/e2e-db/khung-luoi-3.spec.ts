@@ -778,17 +778,23 @@ test.describe("AC-5 · busy save", () => {
     await size(page, 1440);
     await signInWithCode(page, w.agent.email);
     const details = CASES[0]!;
-    const shown = () => visible(page.locator('[data-slot="record-edit-save"]'));
+    const isShownBox = () => visible(page.locator('[data-slot="record-edit-save"]'));
     let wordsKept: string[] = [];
     let enabled: string[] = [];
     await busyProblems(page, details, await details.open(page, w, 1440), {
       whileHeld: async () => {
         // Off, but the words never changed.
-        await suaTrang(shown(), (el) => el.setAttribute("aria-label", "Lưu"));
-        wordsKept = heldProblems(details.name, await readButton((await shown().elementHandle())!));
+        await suaTrang(isShownBox(), (el) => el.setAttribute("aria-label", "Lưu"));
+        wordsKept = heldProblems(
+          details.name,
+          await readButton((await isShownBox().elementHandle())!),
+        );
         // And on while its write is out.
-        await suaTrang(shown(), (el) => el.removeAttribute("disabled"));
-        enabled = heldProblems(details.name, await readButton((await shown().elementHandle())!));
+        await suaTrang(isShownBox(), (el) => el.removeAttribute("disabled"));
+        enabled = heldProblems(
+          details.name,
+          await readButton((await isShownBox().elementHandle())!),
+        );
       },
     });
     expect(wordsKept).toContain(`«${details.name}» is disabled but reads «Lưu», wanted «${BUSY}»`);
@@ -816,25 +822,25 @@ interface SaveRowRead {
 
 async function readSaveRow(page: Page): Promise<SaveRowRead> {
   return page.evaluate(() => {
-    const shown = (e: Element) => {
+    const isShownBox = (e: Element) => {
       const b = e.getBoundingClientRect();
       return b.width > 0 && b.height > 0;
     };
     const name = (b: Element) =>
       (b.getAttribute("aria-label") ?? b.textContent ?? "").trim().replace(/\s+/g, " ");
-    const bar = [...document.querySelectorAll('[data-slot="phone-toolbar"]')].find(shown);
-    const rows = [...document.querySelectorAll('[data-slot="save-view-row"]')].filter(shown);
+    const bar = [...document.querySelectorAll('[data-slot="phone-toolbar"]')].find(isShownBox);
+    const rows = [...document.querySelectorAll('[data-slot="save-view-row"]')].filter(isShownBox);
     return {
       width: innerWidth,
       barBottom: bar ? bar.getBoundingClientRect().bottom : null,
       barButtons: bar
         ? [...bar.querySelectorAll("button")]
-            .filter(shown)
+            .filter(isShownBox)
             .map((b) => ({ name: name(b), slot: b.getAttribute("data-slot") ?? "" }))
         : [],
       rows: rows.map((r) => ({
         top: r.getBoundingClientRect().top,
-        buttons: [...r.querySelectorAll("button")].filter(shown).map((b) => {
+        buttons: [...r.querySelectorAll("button")].filter(isShownBox).map((b) => {
           const box = b.getBoundingClientRect();
           return { name: name(b), top: box.top, height: box.height, width: box.width };
         }),
