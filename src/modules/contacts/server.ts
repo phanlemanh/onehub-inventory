@@ -8,9 +8,19 @@ import type { ContactList } from "./contacts";
 
 import { contactListOf, createContactsHandlers, type ContactsHandlers } from "./contacts-http";
 import { createOwnersHandlers, type OwnersHandlers } from "./owners-http";
+import { createFloorPricesHandlers, type FloorPricesHandlers } from "./floor-prices-http";
 
 export type { ContactsHandlers } from "./contacts-http";
 export type { OwnersHandlers } from "./owners-http";
+export type { FloorPricesBody, FloorPricesHandlers } from "./floor-prices-http";
+// Row 14b (can-cu-tra-gia): the owner's floor prices, added with an owner call in the caller's transaction, read through
+// the viewOwnerPhone cell. The one writer and the one reader of owner_floor_prices.
+export {
+  FLOOR_READ_LIMIT,
+  readFloorPrices,
+  recordFloorPrice,
+  type FloorPriceView,
+} from "./floor-prices";
 // Row 14 (hom-nay): the viewer's own phone reveals of today, for Today's mark (app.my_reveals_today, migration 031).
 export { myRevealsToday } from "./reveals-today";
 
@@ -48,4 +58,12 @@ export async function myContacts(): Promise<MyContacts> {
     console.error("[lien-he] không đọc được:", err instanceof Error ? err.message : "không rõ");
     return { kind: "unreadable" };
   }
+}
+
+let floors: FloorPricesHandlers | undefined;
+
+/** The handler behind GET /api/v1/listings/[id]/floor-prices (row 14b), on the shared door. */
+export function floorPricesHandlers(): FloorPricesHandlers {
+  floors ??= createFloorPricesHandlers({ door: actionDoor, withCompany });
+  return floors;
 }

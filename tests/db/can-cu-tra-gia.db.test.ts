@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { readFloorPrices } from "@/modules/contacts/floor-prices";
+import { createFloorPricesHandlers } from "@/modules/contacts/floor-prices-http";
 import { feeVersionAt, netToSeller } from "@/modules/company-config";
 import { removeImportListings } from "@/modules/listings/create";
 import {
@@ -352,4 +353,61 @@ describe("chon-can-so-db", () => {
     expect(body.scope).toBe("whole-building");
     expect(body.items).toHaveLength(200);
   }, 120_000);
+});
+
+/** GET /api/v1/listings/{id}/floor-prices as `who` of A: status, cache header and the raw body. */
+async function floorDoor(who: Person, id: string) {
+  const h = createFloorPricesHandlers({ door: doorOf(w), withCompany });
+  const res = await h.read(
+    send(`${ORIGIN}/api/v1/listings/${id}/floor-prices`, "GET", undefined, await cookie(w, who)),
+    id,
+  );
+  return { status: res.status, cache: res.headers.get("cache-control"), text: await res.text() };
+}
+
+describe("gia-day-cua-doc-10-o", () => {
+  let withFloors = "";
+  let without = "";
+  beforeAll(async () => {
+    withFloors = await listingWithFloors([
+      [4300000000, "2026-11-02"],
+      [4250000000, "2026-11-21"],
+      [4100000000, "2026-12-12"],
+      [4400000000, "2026-10-01"],
+    ]);
+    without = await listingWithFloors([]);
+  });
+
+  for (const r of READERS)
+    for (const has of [true, false])
+      it(`${r.role} · ${has ? "có" : "không có"} giá đáy`, async () => {
+        const got = await floorDoor(r.who, has ? withFloors : without);
+        expect(got.cache, "gia-day-cua-doc-10-o: trả lời không mang no-store").toBe("no-store");
+        if (!r.reads) {
+          expect(got.status, "gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy").toBe(
+            403,
+          );
+          expect(
+            got.text,
+            "gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy",
+          ).not.toMatch(/\d{7,}|netAmount|statedOn/);
+          return;
+        }
+        expect(got.status).toBe(200);
+        const body = JSON.parse(got.text) as { items: { netAmount: number; statedOn: string }[] };
+        expect(body.items).toEqual(
+          has
+            ? [
+                { netAmount: 4100000000, statedOn: "2026-12-12" },
+                { netAmount: 4250000000, statedOn: "2026-11-21" },
+                { netAmount: 4300000000, statedOn: "2026-11-02" },
+              ]
+            : [],
+        );
+      });
+
+  it("an unknown listing answers 404, still no-store", async () => {
+    const got = await floorDoor("LA", crypto.randomUUID());
+    expect([got.status, got.cache]).toEqual([404, "no-store"]);
+  });
 });
