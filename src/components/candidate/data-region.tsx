@@ -212,10 +212,10 @@ const FULL_SCREEN_HEIGHT_CLASS =
 /**
  * D2 (owner, BH session 2026-11-27, row VP10-3): the sideways scrollbar sits in its own 12 px track under the last row
  * instead of lying on it, the track has a ground of its own, and the right edge fades while columns remain to its right
- * (the mask `useScrollEdge` puts on the viewport it watches).
+ * (a layer over the grid, placed by what `useScrollEdge` reads from the viewport it watches).
  */
 const GRID_EDGE_CLASS =
-  "data-edge-overflow:[&_[data-slot=scroll-area-viewport]]:pb-3 [&_[data-slot=data-grid-scrollbar][data-orientation=horizontal]]:bg-muted";
+  "relative data-edge-overflow:[&_[data-slot=data-grid-scroll-area]]:pb-3 [&_[data-slot=data-grid-scrollbar][data-orientation=horizontal]]:bg-muted";
 /** The vendor's scrollbar size, 12 px for the track of D2 (both scrollbars, as the prototype approved). */
 const GRID_EDGE_STYLE = { "--data-grid-scrollbar-size": "0.75rem" } as CSSProperties;
 const REGION_HEIGHTS = {
@@ -2326,6 +2326,19 @@ export function DataRegion({
               </div>
             </DataGridScrollArea>
           </DataGridContainer>
+          {edge.fade ? (
+            <span
+              aria-hidden="true"
+              data-slot="scroll-fade-end"
+              className="pointer-events-none absolute top-0 right-(--fade-right) bottom-(--fade-bottom) w-10 bg-linear-to-r from-transparent to-background"
+              style={
+                {
+                  "--fade-right": `${edge.right}px`,
+                  "--fade-bottom": `${edge.bottom}px`,
+                } as CSSProperties
+              }
+            />
+          ) : null}
         </div>
         <div
           data-slot="region-footer"

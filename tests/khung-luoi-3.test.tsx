@@ -18,7 +18,7 @@ import type { SavedView } from "@/modules/listings/saved-view";
 import { SaveViewButtons } from "@/modules/listings/ui/save-view-buttons";
 import { savedViewCopy } from "@/modules/listings/ui/saved-view-copy";
 
-import { EDGE_FADE_PX, edgeMask, readScrollEdge } from "@/components/candidate/scroll-edge";
+import { readScrollEdge } from "@/components/candidate/scroll-edge";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -147,31 +147,32 @@ describe("behaviors rows", () => {
 });
 
 // «scroll edge» — D2 (owner, BH session 27/11): the right edge fades while columns remain to its right, never at the end
-// of the scroll, and the fade stops before the columns pinned at the end. Pure reads of a viewport, both ways.
+// of the scroll, and the fade sits left of the columns pinned at the end. Pure reads of a viewport, both ways.
 describe("scroll edge", () => {
   const wide = { clientWidth: 600, scrollWidth: 1800 };
+  const insets = { right: 132, bottom: 12 };
 
   it("fades while columns remain to the right, and not at the end of the scroll (same viewport)", () => {
-    const start = readScrollEdge({ ...wide, scrollLeft: 0 }, 120);
-    expect(start).toEqual({ overflow: true, fade: true, endInset: 120 });
-    const end = readScrollEdge({ ...wide, scrollLeft: 1200 }, 120);
-    expect(end).toEqual({ overflow: true, fade: false, endInset: 0 });
-    expect(edgeMask(end)).toBe("none");
-  });
-
-  it("neither track room nor fade when the rows fit", () => {
-    expect(readScrollEdge({ clientWidth: 900, scrollWidth: 900, scrollLeft: 0 }, 0)).toEqual({
-      overflow: false,
+    expect(readScrollEdge({ ...wide, scrollLeft: 0 }, insets)).toEqual({
+      overflow: true,
+      fade: true,
+      ...insets,
+    });
+    expect(readScrollEdge({ ...wide, scrollLeft: 1200 }, insets)).toEqual({
+      overflow: true,
       fade: false,
-      endInset: 0,
+      right: 0,
+      bottom: 0,
     });
   });
 
-  it("the fade ends at the left edge of the end-pinned columns, which stay opaque", () => {
-    const mask = edgeMask({ overflow: true, fade: true, endInset: 120 });
-    expect(mask).toBe(
-      `linear-gradient(to right, black calc(100% - ${120 + EDGE_FADE_PX}px), transparent calc(100% - 120px), black calc(100% - 120px))`,
-    );
+  it("neither track room nor fade when the rows fit", () => {
+    expect(readScrollEdge({ clientWidth: 900, scrollWidth: 900, scrollLeft: 0 }, insets)).toEqual({
+      overflow: false,
+      fade: false,
+      right: 0,
+      bottom: 0,
+    });
   });
 });
 
