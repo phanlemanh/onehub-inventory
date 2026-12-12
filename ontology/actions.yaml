@@ -322,6 +322,7 @@ actions:
           "table listing_units select",
           "table listing_pending_units select",
           "table listing_events select",
+          "table owner_calls select",
           "table listing_photos select",
           "table photo_bytes select",
           "function app.my_reveals_today(uuid[])",
@@ -363,6 +364,18 @@ actions:
           "table listing_pending_units update (moved_at)",
           "table listing_events insert",
         ]
+
+  # Row 14a (ghi-cuoc-goi, migration 034/035): an owner call is saved in the listing's one save, but only the person who
+  # keeps the unit may write it; the row rule owner_calls_insert_by_permission holds that, not the scope of updateListing.
+  - name: recordOwnerCall
+    description: Record a call to the owner of a listing the person keeps.
+    entity: OwnerCall
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["PATCH /api/v1/listings/[id]"]
+      db: ["table owner_calls insert"]
 
   - name: activateListing
     description: Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet).

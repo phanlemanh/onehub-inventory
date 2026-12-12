@@ -62,7 +62,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // mergeContacts) × 4 roles; plus row 3c's history door of viewListings × 4 roles; row 16: + 2 doors (POST and GET
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
-const API_CELLS = 188;
+// Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
+const API_CELLS = 192;
 
 const worlds: World[] = [];
 afterEach(async () => {

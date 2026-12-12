@@ -104,6 +104,8 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   },
   updateListing: { ListAgent: "company", BuyerAgent: "company", TeamLead: "company" },
   activateListing: { ListAgent: "own", TeamLead: "company" },
+  // Row 14a (ghi-cuoc-goi, the owner's option A of 12/12): only the list agent records a call, on the listing they keep.
+  recordOwnerCall: { ListAgent: "own" },
   // Row 11 (nhap-excel, owner's scope approval 2026-11-17, Hỏi-1 and Hỏi-7): creating listings goes live through the
   // import, and the four import actions.
   createListing: { ListAgent: "own", TeamLead: "company" },
@@ -243,10 +245,11 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 45 × 15 = 675 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2)", () => {
+  it("every live action × every set of roles gets the widest scope: 46 × 15 = 690 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    expect(r.count).toBe(675);
+    // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15.
+    expect(r.count).toBe(690);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

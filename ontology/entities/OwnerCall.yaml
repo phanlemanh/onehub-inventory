@@ -1,0 +1,76 @@
+name: OwnerCall
+description: >-
+  One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome,
+  an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the
+  listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only
+  and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in
+  its own table, readable in the record's history, with the note returned only to those who may see the owner's phone.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  outcome:
+    type: enum
+    values: [PriceLowered, PriceKept, Deposited, SoldHere, SoldElsewhere, NoAnswer]
+    required: true
+    display: status
+    description: >-
+      What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or
+      the owner did not answer.
+  note:
+    type: text
+    pii: true
+    display: text
+    description: >-
+      What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the
+      owner's negotiating position: returned only to those who may see the owner's phone of the listing.
+  callerUserId: { type: ref, target: Member, required: true, display: none }
+  callerRoles:
+    type: json
+    required: true
+    display: none
+    description: The roles the person held in the company when the call was saved; a later role change leaves it.
+  calledAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: one-save
+    description: >-
+      Saving a call is one request and one transaction: the listing's changes, their history events and exactly one
+      call. Any part refused, nothing is written in the three tables. «No answer» changes no value of the listing, not
+      its confirmation nor its version, and carries no details.
+    implemented_in: src/modules/listings/listings-http.ts
+  - id: keeper-only
+    description: >-
+      Only a list agent who keeps an Active listing saves a call on it; the database checks the same on insert.
+    implemented_in: db/migrations/034_cuoc_goi_chu_nha.sql
+  - id: note-by-owner-phone
+    description: >-
+      The note is returned only to a person whose permission to view the owner's phone covers the listing (the keeper,
+      a team lead); others read the call without it. Filtered in the read on the server, never hidden in the screen.
+    implemented_in: src/modules/listings/owner-calls.ts
+  - id: import-undo-keeps-called
+    description: >-
+      Undoing an import keeps a listing that has a call, as it keeps a listing someone changed, and names it; its calls
+      stay.
+    implemented_in: src/modules/listings/create.ts
+
+lifecycle:
+  create: { action: recordOwnerCall }
+  query: { via: Listing }
+  update:
+    {
+      never: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034).",
+      decided_by: "Phan Le Manh, 2026-12-12",
+    }
+  delete:
+    {
+      never: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034).",
+      decided_by: "Phan Le Manh, 2026-12-12",
+    }
+
+code:
+  model: src/modules/listings/
+  tests: tests/db/ghi-cuoc-goi.db.test.ts
+wiki: wiki/entities/owner-call.md
