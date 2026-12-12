@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 40 cases under the API role, using the door's own statements;
+#   2. db/tests/cach-ly.sql — 41 cases under the API role, using the door's own statements;
 #   3. twelve break cases (forty break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
@@ -9,7 +9,7 @@
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 58 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 59 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -73,6 +73,7 @@ CA_SQL=(
   gui-link-cach-ly
   dau-mo-so-hom-nay
   cuoc-goi-theo-san
+  gia-day-theo-san
 )
 CA_LENH=(
   ap-hai-lan
