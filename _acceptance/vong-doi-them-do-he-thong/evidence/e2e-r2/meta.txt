@@ -1,0 +1,6 @@
+commit: e4f49a5c783adea58807ed5e3f5c3a8ef47be76a
+start: 2026-12-12T16:50:50Z
+end: 2026-12-12T17:18:31Z
+cmd: DATABASE_URL= make e2e (under giu-nhip, lane I shell)
+exit: 0
+summary:  2414 skipped; 2294 passed (27.7m);

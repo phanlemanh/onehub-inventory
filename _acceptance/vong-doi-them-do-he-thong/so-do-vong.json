@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "slug": "vong-doi-them-do-he-thong",
+  "ghi_luc": "2026-12-12T17:27:20Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      16,
+      0
+    ],
+    "thuoc": [
+      6,
+      3
+    ],
+    "nhat": 2
+  },
+  "gio_may": {
+    "gio_may": 5.27,
+    "gio_cho": 3.1,
+    "phan_tram_tuan": 6.5
+  }
+}
