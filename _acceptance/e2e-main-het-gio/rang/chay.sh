@@ -13,7 +13,8 @@ mkdir -p "$OUT"
 BASE="${E2E_MAIN_BASE:-a4d0ce1bd15257eb349b111680d8e9624c777330}"
 # kiem_moc: the pinned base must be an ancestor of HEAD, or a rebuilt branch would compare with the wrong tree.
 kiem_moc() {
-  git merge-base --is-ancestor "$BASE" HEAD || {
+  # An ancestor has no commit that HEAD lacks: HEAD..BASE is empty. An unknown sha fails rev-list and lands here too.
+  [ "$(git rev-list --count "HEAD..$BASE" 2>/dev/null)" = 0 ] || {
     echo "chay.sh: mốc so $BASE không phải tổ tiên của HEAD — nhánh đã bị dựng lại, ghim lại mốc" >&2
     exit 2
   }
