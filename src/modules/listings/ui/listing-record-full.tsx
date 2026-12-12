@@ -151,6 +151,8 @@ export function Section({
     return () => watch.disconnect();
   }, []);
   // The showcase's trial of a folding section (reference question phan-gap-duoc): open on first sight, the title folds it.
+  // A trial only: the state is the chevron and data-state, since the kit's ghost button greys an aria-expanded one; a
+  // kept answer builds it on the kit's Collapsible, which announces the state.
   const foldable = useRecordStandIns().trial?.foldable === true;
   const [unfolded, setUnfolded] = useState(true);
   return (
@@ -168,7 +170,7 @@ export function Section({
               variant="ghost"
               size="xs"
               data-slot="record-section-fold"
-              aria-expanded={unfolded}
+              data-state={unfolded ? "open" : "closed"}
               onClick={() => setUnfolded((was) => !was)}
               className="-ml-2"
             >
