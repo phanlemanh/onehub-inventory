@@ -367,9 +367,13 @@ export default async function Page({ searchParams }: Props) {
       }
       words={OWNER_WORDS}
     >
-      {/* Row 16: units ticked on the grid go to a customer in one link; the page alone for a role that may not send.
+      {/* Rows 16 and 16a: units ticked on the grid go to a customer as their public text, copied or shared, no link;
+          the page alone for a role that may not send.
           Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
-      <InventorySend {...inventorySendInput(listings, rows)} sentHref="/sent" live={live}>
+      <InventorySend
+        {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
+        live={live}
+      >
         <PasteAddProvider>{page}</PasteAddProvider>
       </InventorySend>
     </OwnerDoorProvider>

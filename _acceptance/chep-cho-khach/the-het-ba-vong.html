@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hàng 16a — hết ba vòng chấm</title>
+<body style="margin:0;padding:24px;font:15px/1.55 system-ui,-apple-system,sans-serif;color:#1c1c1c;max-width:760px">
+<h1 style="font-size:20px;margin:0 0 4px">Hàng 16a «Chép cho khách» — hết ba vòng chấm, chưa qua</h1>
+<p style="margin:0 0 20px;color:#555">Thẻ quyết định. Ngày 11/12. Máy chưa ký và không tự chấm thêm: vòng thứ tư cần lời anh.</p>
+
+<h2 style="font-size:16px">Việc của anh</h2>
+<ol>
+<li><b>Có cho chấm vòng 4 không?</b> Máy khuyên <b>có</b>: sáu chỗ vòng 3 tìm ra đã sửa xong, và bộ kiểm trình duyệt được cho chạy tới 60 phút thay vì 30.</li>
+<li><b>Năm mục ngoài phạm vi đã ký</b> (mục cuối thẻ): mỗi mục anh chọn một hướng. Máy khuyên sửa trong hàng này mục 1, ghi vào giới hạn đã biết bốn mục còn lại.</li>
+</ol>
+
+<h2 style="font-size:16px">Vì sao ba vòng chưa qua</h2>
+<ul>
+<li><b>Vòng 1</b> bị trả lại vì hai chỗ: ảnh chụp hai trạng thái chưa thấy câu của trạng thái, và ảnh mà máy chủ báo lỗi vẫn thành tệp gửi khách. Cả hai đã sửa.</li>
+<li><b>Vòng 2 và vòng 3</b> không ra được kết luận: mọi phép kiểm khác đều xanh, riêng bộ kiểm trình duyệt của cả kho chạy quá 30 phút (vòng 1 nó xong trong 27,5 phút; hai vòng sau máy đang chạy việc của đợt khác). Giữa hai vòng có một lần gọi chấm bị giám sát dừng giữa chừng vì máy chưa rảnh — lần ấy không tính là một vòng.</li>
+<li><b>Vòng 2 còn bắt được một lỗi thật, chạm luật dữ liệu nội bộ không ra khách:</b> ngăn gửi nhớ ảnh của căn suốt một lần mở Bảng hàng, nên ảnh vừa chuyển sang «Nội bộ» vẫn có thể gửi cho khách, và ảnh tải hỏng không được thử lại. Đã sửa: mỗi lần mở ngăn hỏi lại quy tắc ảnh. Có bài kiểm đỏ trước khi sửa (vẫn gửi 3 ảnh), xanh sau khi sửa (chỉ 2 ảnh còn công khai).</li>
+<li>Vòng 3 vẫn soát được mã và tìm ra <b>sáu chỗ trong phạm vi đã ký</b> — đã sửa cả sáu, bên dưới.</li>
+<li><b>Sản phẩm vẫn dựng chữ gửi khách từ quy tắc lọc dữ liệu</b>; vòng 3 chỉ ra bài đo chưa chứng điều ấy, nay đã chứng.</li>
+</ul>
+
+<h2 style="font-size:16px">Sáu chỗ đã sửa</h2>
+<ul>
+<li><b>Chữ chép cho khách (nặng nhất).</b> Mã sản phẩm dựng chữ chép từ quy tắc lọc dữ liệu đúng như hợp đồng — <b>không phải lỗi sản phẩm</b>. Thiếu là ở bài kiểm: nó chưa chứng chữ hiện trên trang <i>bằng đúng</i> chữ quy tắc dựng. Bài mới so bằng nhau trên chính trang; cài lại lỗi (dựng chữ từ dòng của bảng) thì bài đỏ, bỏ lỗi thì xanh.</li>
+<li><b>Tên ảnh sau khi bỏ một căn (lỗi thật, đã sửa).</b> Bỏ căn đầu bằng «×» thì ảnh của căn dưới vẫn mang số thứ tự cũ («căn 2») dù căn ấy đã lên thứ nhất. Nay tên ảnh theo đúng chỗ của căn lúc gửi hay tải.</li>
+<li><b>Ba bài kiểm của ngăn gửi</b> dùng chữ gõ tay thay vì chữ trang thật dựng — nay nhận đúng chữ trang dựng, nên trang dựng sai là các bài đỏ.</li>
+<li><b>Căn không gửi được bị lọt vào chữ chép</b>: phép đo cũ tìm mã căn, mà chữ chép không bao giờ có mã căn — nay so bằng nhau, lọt là đỏ.</li>
+<li><b>Nút trên điện thoại đủ 44 px</b>: phép đo cũ xanh cả khi không tìm thấy nút nào — nay không tìm thấy thẻ căn nào, hoặc thiếu nút cho một thẻ căn, đều là đỏ. Phần đo thật trên trình duyệt sẽ chạy trong vòng 4.</li>
+<li><b>«Đã gửi» vẫn mở được</b>: phép đo cũ chỉ xem tệp có tồn tại — nay mở chính trang và đòi thấy bảng «Đã gửi».</li>
+</ul>
+<p>Mỗi phép đo mới đã được thấy đỏ khi cài lại đúng lỗi nó đo và xanh khi bỏ lỗi. Toàn bộ kiểm kiểu, kiểm định dạng và 4661 bài kiểm đơn vị xanh trước khi lưu.</p>
+
+<h2 style="font-size:16px">Ô đo mới cho bộ trình duyệt</h2>
+<p>Thêm một tiêu chí cho phép bộ kiểm trình duyệt của cả kho chạy tới <b>60 phút</b> (cùng cách hàng nạp tệp NT-B và hàng luật chấm V-2 đang làm). Vì đây là đổi bộ tiêu chí sau khi anh đã duyệt phạm vi, máy chỉ soạn sẵn, chưa lưu.</p>
+<p><b>Vòng 4 sẽ dài hơn các vòng trước:</b> bộ tiêu chí đổi nên máy đo lại cả bản gốc để so, và bộ trình duyệt có thể chạy cả ở phía đo bản gốc ấy. Ước lượng khoảng 1 đến 1,5 giờ máy (vòng 3 mất 38 phút), trần cứng của bộ trình duyệt là 60 phút mỗi lần chạy.</p>
+
+<h2 style="font-size:16px">Ngoài phạm vi đã ký — mỗi mục một lựa chọn</h2>
+<ol>
+<li><b>Điện thoại từ chối chia sẻ vì lỗi thật</b> (không phải người dùng tự đóng): bấm «Gửi» không thấy gì, không có lối chép thay. Máy khuyên <b>sửa trong hàng này</b>: bản cũ từng lùi về chép chữ khi chia sẻ hỏng, nay mất đường ấy; sửa nhỏ, có bài kiểm đi kèm.</li>
+<li><b>Quy tắc chọn phần công khai của căn và ba nấc tầng</b> chưa ghi vào sổ định nghĩa nghiệp vụ — khách không thấy gì khác. Máy khuyên <b>ghi giới hạn</b>.</li>
+<li><b>Sổ vòng đời của link</b> vẫn ghi «có thể tạo link» dù sản phẩm không còn cho tạo — chỉ tài liệu nội bộ lệch. Máy khuyên <b>ghi giới hạn</b>.</li>
+<li><b>Mở ngăn gửi nhiều lần trên cùng một trang</b> thì bộ nhớ trang tăng dần (ảnh tạm không được giải phóng); tải lại trang là hết. Máy khuyên <b>ghi giới hạn</b>.</li>
+<li><b>Trên sàn mẫu</b>, ảnh gửi kèm không theo các thay đổi ảnh vừa làm trên trang — chỉ ở sàn mẫu. Máy khuyên <b>ghi giới hạn</b>.</li>
+</ol>
+
+<h2 style="font-size:16px">Ghi rõ để anh biết</h2>
+<ul>
+<li>Ba vòng chấm chạy từ một bản chép của kịch bản chấm của kit (cùng nội dung, chỉ gắn sẵn tham số); xuất xứ và dấu kiểm của từng vòng nằm trong hồ sơ.</li>
+<li>Bài kiểm của hàng 16 và hàng IA-1 đã đổi chiều theo lời anh ở Hỏi-3 («Đã gửi» rời trình đơn). Lỗ đã biết: lượt chấm tại máy không chạy bộ kiểm cần cơ sở dữ liệu, nên chỗ này chỉ CI bắt được.</li>
+<li>Bài kiểm chia sẻ cũ vẫn giữ tên tệp của hàng 16 vì hồ sơ đã ký của hàng 16 còn trỏ tới đó (lời anh «Cho, ghi rõ trên thẻ»).</li>
+</ul>
+
+<h2 style="font-size:16px">Trả lời</h2>
+<p>Chép dòng dưới, điền vào ô <code>___</code>, gửi lại trong phiên này:</p>
+<pre style="background:#f4f4f4;padding:12px;border-radius:6px;white-space:pre-wrap">Vòng 4: ___ (chấm / dừng)
+Mục 1 — điện thoại từ chối chia sẻ: ___ (sửa trong hàng này / mở hàng mới / ghi giới hạn)
+Mục 2 — quy tắc phần công khai chưa vào sổ định nghĩa: ___ (sửa trong hàng này / mở hàng mới / ghi giới hạn)
+Mục 3 — sổ vòng đời link còn ghi «có thể tạo»: ___ (sửa trong hàng này / mở hàng mới / ghi giới hạn)
+Mục 4 — bộ nhớ trang tăng khi mở ngăn nhiều lần: ___ (sửa trong hàng này / mở hàng mới / ghi giới hạn)
+Mục 5 — sàn mẫu, ảnh không theo thay đổi trên trang: ___ (sửa trong hàng này / mở hàng mới / ghi giới hạn)</pre>
+<p style="color:#555">Anh trả lời xong thì máy lưu ô đo 60 phút (nếu anh cho chấm), sửa các mục anh chọn «sửa trong hàng này», rồi xin lượt máy chấm vòng 4.</p>
+</body>

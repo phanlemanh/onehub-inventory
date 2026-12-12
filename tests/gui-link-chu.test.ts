@@ -7,7 +7,6 @@ import { label } from "../src/modules/company-config";
 import { SEND_COPY as C } from "../src/modules/sharing/ui/send-copy";
 
 const u = label("Unit").toLocaleLowerCase("vi");
-const sent = label("Sent");
 
 describe("SEND_COPY", () => {
   it("the selection strip of Inventory", () => {
@@ -16,35 +15,13 @@ describe("SEND_COPY", () => {
     expect(C.sendToCustomer(3)).toBe("Gửi cho khách (3)");
     expect(C.clear).toBe("Bỏ chọn");
     expect(C.pickLabel("1101", u)).toBe(`Chọn ${u} 1101`);
-    expect(C.removeLabel("1101", u)).toBe(`Bỏ ${u} 1101 khỏi lần gửi`);
     expect(C.pickAllLabel(u)).toBe(`Chọn tất cả ${u} đang hiện`);
   });
 
-  it("the «Gửi cho khách» panel", () => {
+  // Row 16a: the panel's own words moved to copy-text.ts (tests/chep-cho-khach-ngan.test.tsx); the link, the recipient
+  // and the toast after a send left the product (decision 0078).
+  it("the button of Sent and the limit of one send", () => {
     expect(C.title(u)).toBe(`Gửi ${u}`);
-    expect(C.panelTitle(3, u)).toBe(`Gửi cho khách · 3 ${u}`);
-    expect(C.recipientHint(sent)).toBe(
-      `Tên khách, không bắt buộc — để bạn nhận ra lần gửi ở ${sent}`,
-    );
-    expect(C.unitsHeading(3, u)).toMatch(
-      new RegExp(`^${u.charAt(0).toLocaleUpperCase("vi")}.* sẽ gửi \\(3\\)$`),
-    );
-    expect(C.excludedOne("0905", "đang giao dịch")).toBe("0905 không gửi được vì đang giao dịch.");
-    expect(
-      C.excludedMany(
-        [
-          { code: "0905", why: "đang giao dịch" },
-          { code: "1203", why: "chưa có giá" },
-        ],
-        u,
-      ),
-    ).toBe(`2 ${u} không gửi được: 0905 (đang giao dịch), 1203 (chưa có giá).`);
-    expect(C.limit(30, 2, u)).toBe(`Một link tối đa 30 ${u} — bỏ bớt 2 ${u}.`);
-  });
-
-  it("the toast after a send opens with the name of the Sent screen", () => {
-    expect(C.sent(sent, 3, u, "[Tên]")).toBe(`${sent} 3 ${u} cho [Tên]`);
-    expect(C.sent(sent, 1, u)).toBe(`${sent} 1 ${u}`);
-    expect(C.viewSent(sent)).toBe(`Xem ở ${sent}`);
+    expect(C.limit(30, 2, u)).toBe(`Một lần gửi tối đa 30 ${u} — bỏ bớt 2 ${u}.`);
   });
 });
