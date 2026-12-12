@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -59,14 +60,15 @@ export interface RegionPhoneSelect<Row> {
   toggle: (row: Row) => void;
   /** The tick box's name, «Chọn căn <mã>». */
   label: (row: Row) => string;
-  /** What the box shows: the card's tile (the unit's photo or its building). */
-  tile: (row: Row) => ReactNode;
+  /** The card's photo, which then is the box's ground; none: a 44 px box with the tick alone (Hỏi-1 (a)). */
+  tile?: (row: Row) => ReactNode;
 }
 
 /**
- * The tick box of a phone card (row 16, lối P2): the store's Checkbox at the top left of the card's 64 px tile, beside
- * the card's link, never inside it. A tap anywhere on the tile is handed to the box, as TouchTarget hands its edge on,
- * so the whole tile is the target (64 × 64 px) and the rest of the card still opens the record.
+ * The tick box of a phone card (row 16, lối P2): the store's Checkbox beside the card's link, never inside it. A card
+ * with a photo keeps the box at the photo's top left and the whole 64 px photo is the target; a card without one has a
+ * 44 px box holding the tick alone at its top left (Hỏi-1 (a), owner 2026-11-27). A tap anywhere in the box is handed
+ * to the tick, as TouchTarget hands its edge on, and the rest of the card still opens the record.
  */
 function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Row> }) {
   const forward = (event: MouseEvent<HTMLSpanElement>) => {
@@ -77,11 +79,14 @@ function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Ro
     // The wrapper is not a control of its own: the box inside keeps the focus, the name and the keys.
     <span
       data-slot="phone-card-select"
-      className="relative ml-4 size-16 shrink-0"
+      className={cn(
+        "relative ml-4 shrink-0",
+        select.tile ? "size-16" : "mt-1 flex size-11 items-center justify-center self-start",
+      )}
       onClick={forward}
     >
-      {select.tile(row)}
-      <span className="absolute top-1 left-1 flex rounded-sm bg-background">
+      {select.tile?.(row)}
+      <span className={cn("flex rounded-sm bg-background", select.tile && "absolute top-1 left-1")}>
         <Checkbox
           checked={select.ticked(row)}
           onCheckedChange={() => select.toggle(row)}
