@@ -1778,7 +1778,7 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
     ) as { properties: Record<string, unknown> };
     const properties = Object.keys(entity.properties);
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
-    // Row NT-B added columns (migration 035): the whole file's column marks every batch writes by.
+    // Row NT-B added columns (migration 036): the whole file's column marks every batch writes by.
     expect(columns.size).toBe(20);
     expect(tableFaults(properties, columns)).toEqual([]);
     // Break: a column the table gains without a property, and a property the table lost, are named.

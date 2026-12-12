@@ -316,7 +316,7 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
     ).toEqual(t.rows.map((row) => row[2]));
   });
 
-  it("(a3) an import opened before migration 035 has no columns pinned: its batch is refused, nothing written", async () => {
+  it("(a3) an import opened before migration 036 has no columns pinned: its batch is refused, nothing written", async () => {
     const e = await importWorld("chua_ghim");
     const codes = await catalogCodes(e, 3);
     const t: Table = { headers: ["Mã căn", "Giá bán"], rows: codes.map((c) => [c, "4,5 tỷ"]) };

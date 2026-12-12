@@ -158,7 +158,7 @@ describe("man-nap-tep", () => {
     expect([opens, sent]).toEqual([1, ["run-1:0", "run-1:1", "run-1:1"]]);
   });
 
-  it("a batch refused as a changed table (an import opened before migration 035): the screen says to load the file again and offers no Thử lại (NT-B, S4-r1 t1/t3)", async () => {
+  it("a batch refused as a changed table (an import opened before migration 036): the screen says to load the file again and offers no Thử lại (NT-B, S4-r1 t1/t3)", async () => {
     const sent: number[] = [];
     vi.stubGlobal(
       "fetch",

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -20,7 +21,7 @@ import { examplesOf } from "../guess";
 import type { Choices, ColumnMatch } from "../mark";
 import { composedRows } from "../compose";
 import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
-import { MAPPING_COPY as M } from "./copy";
+import { IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
 
 /** The fields the step always shows, answered or not: no listing without a unit, and a price is what a listing is for. */
 const ALWAYS: readonly StandardTarget[] = STANDARD_TARGETS.filter(
@@ -306,6 +307,22 @@ export function ColumnMapping({
                         : M.notThis}
                     </Button>
                   </span>
+                ) : null}
+                {/* Row 11 (nhap-excel): a header the company does not call this yet is learned as its own word for
+                    it, unless the person unticks it here. */}
+                {current && current.learnLabel !== null && current.target ? (
+                  <label className="flex basis-full items-center gap-2">
+                    <Checkbox
+                      // The person's own choice shows at once; the preview it starts confirms it.
+                      checked={choices.columns[current.index]?.learnLabel ?? current.learnLabel}
+                      onCheckedChange={(v) =>
+                        setColumns({
+                          [current.index]: { target: current.target!, learnLabel: v === true },
+                        })
+                      }
+                    />
+                    {C.learnLabel(current.header)}
+                  </label>
                 ) : null}
               </span>
             </div>

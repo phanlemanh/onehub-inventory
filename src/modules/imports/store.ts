@@ -279,7 +279,7 @@ interface RunRow {
   id: string;
   table_hash: string | null;
   batch_hashes: string[] | null;
-  /** Null on an import opened before migration 035: its batches are refused (table-changed). */
+  /** Null on an import opened before migration 036: its batches are refused (table-changed). */
   columns: ColumnMatch[] | null;
   status: string;
   list_agent_user_id: string;
@@ -335,7 +335,7 @@ export async function writeBatch(
   // The batch is the slice of the table the person opened, at its own place, with the same headers and choices.
   const hashes = run.batch_hashes ?? [];
   if (
-    // An import opened before migration 035 has no columns pinned: its batches would mark their own rows, so a custom
+    // An import opened before migration 036 has no columns pinned: its batches would mark their own rows, so a custom
     // field made at the end would hold only the last batch's options. It is refused like a changed table, and the
     // person opens the file again (row NT-B, S4-r1 t1/t3).
     !run.columns ||

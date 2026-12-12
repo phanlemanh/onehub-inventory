@@ -102,7 +102,7 @@ export const IMPORT_COPY = {
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
   /**
-   * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 035, whose
+   * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 036, whose
    * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
    */
   reopen: (written: number, total: number) =>

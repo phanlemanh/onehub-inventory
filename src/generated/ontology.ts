@@ -284,7 +284,7 @@ export interface ImportRun {
   batchHashes?: Record<string, unknown> | unknown[];
   /** When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again skips it (migration 021).; ISO datetime */
   fileValuesReadAt?: string;
-  /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 035). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
+  /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
   columns?: Record<string, unknown> | unknown[];
 }
 

@@ -23,7 +23,7 @@ import pg from "pg";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import type { Role } from "../../src/generated/ontology";
 import { sampleCatalog } from "../../src/modules/catalog";
-import type { LearnedItem } from "../../src/modules/imports";
+import { TARGET_CONCEPT, type LearnedItem } from "../../src/modules/imports";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
 import * as copy from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
@@ -1165,6 +1165,8 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   );
   test.setTimeout(180_000);
   await openScreen(page);
+  // Its own company layer: no template or label an earlier test left decides where a column lands (S4 re-pin, 12/12).
+  await retireLabels(true);
   const bar = await stepBar(page);
   expect(bar.connectors).toBe(4);
   expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
@@ -1215,7 +1217,14 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   await expect(previewRow(page, 5)).toHaveAttribute("data-tieu-de", "true");
   await fileRead(page);
   await next(page).click();
-  await expect(mapping.getByRole("row").filter({ hasText: "Q-0001" }).first()).toBeVisible();
+  // The step reads the file from row 5 now: «Q-0001» is a column's name, one the unit row can take (S4 re-pin, 12/12).
+  // A name shows only in a row's picker or in the folded custom fields, never as row text, so the check opens the
+  // unit row's picker; from the old header row «Q-0001» is a value and no picker offers it.
+  await mapping
+    .getByRole("combobox", { name: `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}` })
+    .click();
+  await expect(page.getByRole("option", { name: "Q-0001", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 const HINH_DANG_ANH = process.env["HINH_DANG_ANH"];

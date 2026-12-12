@@ -40,7 +40,7 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mỗi gói phải là đúng phần bảng đã mở: lúc mở máy ghi dấu vân tay của tên cột, lựa chọn và từng gói 200 dòng; gói lệch
   dấu, sai chỗ hay vượt số dòng thì 409 và không ghi gì. Dòng người đã bỏ tính theo vị trí trong cả tệp.
 - Nghĩa từng cột máy quyết trên cả tệp được ghim vào lần nhập lúc mở; mọi gói ghi theo đúng bản ấy, không đoán lại trên
-  200 dòng của mình, nên trường riêng tạo sau gói cuối có đủ lựa chọn và giá trị của cả tệp (migration 035). Lần nhập
+  200 dòng của mình, nên trường riêng tạo sau gói cuối có đủ lựa chọn và giá trị của cả tệp (migration 036). Lần nhập
   mở trước migration ấy không có bản ghim: gói của nó bị trả 409 như bảng đã đổi; màn nói đã ghi bao nhiêu dòng, không mời «Thử lại», bảo tải lại trang rồi nạp lại tệp.
 - Cột số hay tên chủ nhà chỉ có một lối là bỏ cột, kể cả khi mẫu nhập cũ trỏ nó đi đâu (Hỏi-12).
 - Trưởng nhóm chọn Đầu chủ trên màn trước khi áp; danh sách chỉ có mã và tên (`GET /api/v1/imports/list-agents`,
@@ -94,5 +94,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-11 — Hàng NT-B «Nạp tệp ghép cột theo chuẩn» (`_acceptance/nap-tep-ghep-cot-theo-chuan/`): bước Ghép cột theo
   trường chuẩn, mẫu nhập khớp một phần, mượn tên cột hỏng, mã căn ghép từ toà · tầng · căn, cột vượt trần giữ chữ gốc,
   cửa nhập chặn cột chủ nhà.
-- 2026-12-12 — Sau lượt chấm 1 của NT-B: nghĩa cột ghim lúc mở cho mọi gói (migration 035); cột máy chưa biết và cột
+- 2026-12-12 — Sau lượt chấm 1 của NT-B: nghĩa cột ghim lúc mở cho mọi gói (migration 036); cột máy chưa biết và cột
   chủ nhà bị mẫu cũ đưa vào trường có dòng vàng để trả lời.
