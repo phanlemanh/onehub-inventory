@@ -640,7 +640,7 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
       data-call-width={width}
       data-call-columns={twoColumns ? 2 : 1}
       role="dialog"
-      aria-label={`Ghi cuộc gọi · ${unit.unitName}`}
+      aria-label={`${w("RecordOwnerCall")} · ${unit.unitName}`}
       style={
         {
           "--call-w": `${width}px`,
@@ -654,7 +654,7 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
       <header className="flex flex-col gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold">{unit.unitName}</h2>
-          <Badge variant="primary-light">Ghi cuộc gọi</Badge>
+          <Badge variant="primary-light">{w("RecordOwnerCall")}</Badge>
           <Badge variant="warning-light" size="sm">
             Bản mẫu · {LAYOUT_NAMES[layout]}
           </Badge>

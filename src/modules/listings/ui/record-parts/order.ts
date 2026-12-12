@@ -132,7 +132,7 @@ export const RECORD_MORE_IN_VIEW: {
   forget: (viewId: string) => void;
 } = { slot: "record-more", row: "12", pick: setPickedListing, forget: forgetPickedListing };
 
-/** The one button at the foot of the record, `record-footer` (row 14, AC-8): «Ghi cuộc gọi» for the unit's list agent. */
+/** The one button at the foot of the record, `record-footer` (row 14, AC-8): the call button (`RecordOwnerCall`) for the unit's list agent. */
 export const RECORD_CALL_FOOTER: {
   slot: "record-footer";
   row: "14";

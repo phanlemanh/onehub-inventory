@@ -1,7 +1,7 @@
 "use client";
 // Slot of the unit record template (design/patterns/ho-so-can.md): the one button at the foot of the record, `record-footer`.
 // Filled by row 14 `hom-nay` (AC-8, Hỏi-4). Only that row edits this file; the record frame reads it through ./order.ts.
-// The list agent keeping a unit on offer (Active) gets «Ghi cuộc gọi»; everyone else gets nothing here, and the frame
+// The list agent keeping a unit on offer (Active) gets the call button (`RecordOwnerCall`); everyone else gets nothing here, and the frame
 // keeps AskListAgent for them. Row 14a (AC-1): with a work area of 800 or more at the press, the button turns the record
 // to its call mode; narrower, it opens the same call result panel as Today.
 import { PhoneIcon } from "lucide-react";
@@ -32,7 +32,7 @@ export interface CallFooterProps {
 
 const words = (code: ConceptCode) => label(code);
 
-/** Whether the foot of the record carries «Ghi cuộc gọi»: the list agent who keeps a unit that is on offer. */
+/** Whether the foot of the record carries the call button (`RecordOwnerCall`): the list agent who keeps a unit that is on offer. */
 export function callFooterShown(
   roles: readonly string[],
   keeper: SampleKeeper,
