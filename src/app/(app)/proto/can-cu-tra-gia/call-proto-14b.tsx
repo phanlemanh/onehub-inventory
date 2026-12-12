@@ -14,14 +14,7 @@ import {
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useChange } from "@/components/candidate/use-change";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ConceptCode } from "@/generated/labels";
@@ -201,7 +194,20 @@ export function CallModeProto14b({
         ? "Chưa lưu — mất kết nối mạng. Mọi thứ đã nhập vẫn giữ trên màn; có mạng lại thì bấm «Lưu cuộc gọi»."
         : null,
   );
-  const [asking, setAsking] = useState(state === "bo");
+  // The discard question goes through the shared door, as the 14a prototype does: discarding is not reversible.
+  const { run, dialog } = useChange();
+  const askDiscard = () =>
+    void run({
+      verb: w("DiscardChanges"),
+      what: "Kết quả, các mục đã chọn và ghi chú của cuộc gọi này chưa lưu.",
+      done: `Đã ${w("DiscardChanges").toLowerCase()}.`,
+      reversible: false,
+      apply: async () => {},
+    });
+  useEffect(() => {
+    if (state === "bo") askDiscard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on the first render: the state the address names
+  }, []);
   const [saved, setSaved] = useState<string | null>(null);
   const [floorText, setFloorText] = useState("");
   const resultRef = useRef<HTMLDivElement>(null);
@@ -269,7 +275,7 @@ export function CallModeProto14b({
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      if (dirty) setAsking(true);
+      if (dirty) askDiscard();
       return;
     }
     if (isTyping(e.target) || e.altKey || e.metaKey || e.ctrlKey) return;
@@ -729,7 +735,7 @@ export function CallModeProto14b({
           <Button
             type="button"
             variant="outline"
-            onClick={() => (dirty ? setAsking(true) : undefined)}
+            onClick={() => (dirty ? askDiscard() : undefined)}
           >
             Thôi
           </Button>
@@ -738,24 +744,7 @@ export function CallModeProto14b({
           </Button>
         </div>
       </footer>
-      <Dialog open={asking} onOpenChange={(next) => (next ? undefined : setAsking(false))}>
-        <DialogContent showCloseButton={false} role="alertdialog">
-          <DialogHeader>
-            <DialogTitle>{w("DiscardChanges")}?</DialogTitle>
-            <DialogDescription>
-              Kết quả, các mục đã chọn và ghi chú của cuộc gọi này chưa lưu.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="destructive" onClick={() => setAsking(false)}>
-              {w("DiscardChanges")}
-            </Button>
-            <Button type="button" autoFocus onClick={() => setAsking(false)}>
-              {w("StayInDialog")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {dialog}
     </div>
   );
 }

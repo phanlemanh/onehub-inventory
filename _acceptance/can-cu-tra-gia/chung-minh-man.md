@@ -39,7 +39,7 @@ theo giờ, quá nặng cho một thanh; `data-grid-advanced-3` vẽ thanh lệc
 `DataGrid`. `comparison-1` và `comparison-2` so hai hay ba sản phẩm theo cột thông số, kèm ảnh và nút mua; `compare-2` là
 bảng tính năng ba cột với dấu tích. Tab cần ba số cạnh nhau rồi một danh sách ngắn nhiều căn cùng một bộ cột, không chọn
 «bên thắng» và không gợi ý giá (đặc tả §3.4, câu «bật khi»). Hai khối ghép từ `Badge`, `Tooltip`, `Field`, `InputGroup`,
-`Skeleton` của kho và mẫu bảng nhẹ `role="table"` của 14a.
+`Button` của kho, mẫu bảng nhẹ `role="table"` của 14a, và dòng chờ một câu của hồ sơ (như `record-parts/history.tsx`).
 
 ### Ma trận trạng thái
 
@@ -69,7 +69,6 @@ không đổi.
 | InputGroup | trong-kho | | | | ô gõ giá đáy kèm hậu tố đơn vị |
 | Badge | trong-kho | | | | nhãn lệch và trạng thái căn so, cùng nhãn với Bảng hàng |
 | Tooltip | trong-kho | | | | phạm vi so và lý do căn chưa tính được về tay |
-| Skeleton | trong-kho | | | | khung chờ của dải ba số và danh sách |
 | Button | trong-kho | | | | «Thử lại» của khối đọc hỏng |
 | BandBar | ve-tay | `node tools/reui_catalog/tra.mjs range bar`, `progress meter stat`, `diverging bar` (ghim 2026-11-11) | stats-4 | thanh tiến độ một chiều tới mục tiêu; tab cần ba mốc thấp · giữa · cao và chấm «căn này» | |
 | CompareTab | ve-tay | `node tools/reui_catalog/tra.mjs comparison table price`, `spec comparison`, `side by side compare` (ghim 2026-11-11) | comparison-2 | so hai sản phẩm theo cột, chọn bên thắng, kèm ảnh và nút mua; tab cần ba số rồi danh sách nhiều căn, không gợi ý giá | |

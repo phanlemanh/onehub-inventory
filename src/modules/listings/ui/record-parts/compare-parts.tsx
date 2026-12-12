@@ -2,16 +2,18 @@
 // Parts the «So giá» tab and its compact view share (row 14b, can-cu-tra-gia), in the «gọn» layout the owner chose on
 // 12/12: a fact as label over value, a block's head, the loading placeholder, the failed line with «Thử lại», and the
 // words of each difference. Nothing here proposes a price: the badges only say how far two numbers stand apart.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 
 import { bandOfComparables, percentOff, type Band, type ComparablesView } from "../../comparables";
 
 import type { Load } from "./compare-load";
 import { COMPARE_COPY as C } from "./compare-copy";
+
+/** Under one second a wait shows nothing (design/behaviors.md). */
+const WAIT_SHOWN_AFTER_MS = 1000;
 
 /** «thấp hơn căn này 7,5 %»: a floor against this unit's net, the unit the base. */
 export function againstUnit(floor: number, subjectNet: number | null): string | null {
@@ -66,23 +68,26 @@ export function Fact({
   );
 }
 
-/** A block still loading: placeholder lines where its content will stand. */
-export function Waiting({ rows, what }: { rows: number; what: string }) {
+/**
+ * A block still loading: one muted line in its place, as the record's history waits (history.tsx). Under one second it
+ * shows nothing (design/behaviors.md), the screen reader still hears what loads.
+ */
+export function Waiting({ what }: { what: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(true), WAIT_SHOWN_AFTER_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <div
+    <p
       data-slot="compare-waiting"
-      className="flex flex-col gap-2"
       role="status"
       aria-busy="true"
       aria-label={C.loading(what)}
+      className="text-sm text-muted-foreground"
     >
-      {Array.from({ length: rows }, (_, i) => (
-        // A grid row stretches the placeholder to the line's height; the store's Skeleton takes no class.
-        <div key={i} className="grid h-4">
-          <Skeleton />
-        </div>
-      ))}
-    </div>
+      {shown ? C.loading(what) : null}
+    </p>
   );
 }
 

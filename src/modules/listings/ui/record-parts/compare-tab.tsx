@@ -50,7 +50,7 @@ function Summary({ reads, w }: { reads: CompareReads; w: Word }) {
         name={C.summary.subjectNet(w)}
         value={
           comparables.state === "loading" ? (
-            <Waiting rows={1} what={C.summary.subjectNet(w)} />
+            <Waiting what={C.summary.subjectNet(w)} />
           ) : subjectNet === null ? (
             C.summary.notComputed
           ) : (
@@ -63,7 +63,7 @@ function Summary({ reads, w }: { reads: CompareReads; w: Word }) {
         name={w("OwnerFloorPrice")}
         value={
           floors.state === "loading" ? (
-            <Waiting rows={1} what={w("OwnerFloorPrice")} />
+            <Waiting what={w("OwnerFloorPrice")} />
           ) : floor ? (
             formatMoney(floor.netAmount)
           ) : (
@@ -92,7 +92,7 @@ function Summary({ reads, w }: { reads: CompareReads; w: Word }) {
         name={C.summary.middle}
         value={
           comparables.state === "loading" ? (
-            <Waiting rows={1} what={C.summary.middle} />
+            <Waiting what={C.summary.middle} />
           ) : band ? (
             formatMoney(band.mid)
           ) : (
@@ -233,7 +233,7 @@ function CompareList({ load, w }: { load: Load<ComparablesView>; w: Word }) {
         ) : null}
       </div>
       {load.state === "loading" ? (
-        <Waiting rows={4} what={C.list.title} />
+        <Waiting what={C.list.title} />
       ) : load.state === "error" ? (
         <Failed slot="call-compare-failed" text={C.failed.compare} retry={load.retry} />
       ) : !view || view.items.length === 0 ? (
