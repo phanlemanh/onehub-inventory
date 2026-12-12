@@ -290,7 +290,7 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
   const floors = floorsFor(state);
   const read = readFloor(floorText);
   return (
-    <Section slot="call-floor" title="Giá đáy chủ nói">
+    <Section slot="call-floor" title={label("OwnerFloorPrice")}>
       {state === "tai" ? (
         <Skeleton rows={2} name="giá đáy" />
       ) : floors.length === 0 ? (
@@ -511,7 +511,7 @@ export function SoGiaCompact({ state, currentNet }: Pick<SoGiaProps, "state" | "
         )}
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="font-medium">Giá đáy chủ nói</span>
+        <span className="font-medium">{label("OwnerFloorPrice")}</span>
         <span className="tabular-nums text-muted-foreground">
           {floor
             ? `${formatMoney(floor.net)} · ${floor.on}${againstNow(floor.net, currentNet)}`

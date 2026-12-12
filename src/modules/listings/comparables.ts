@@ -22,7 +22,7 @@ export interface ComparableCandidate {
   /** The company's own value of bedrooms (listings.bedrooms_total); it wins over the catalog's. */
   ownBedrooms: number | null;
   catalogBedrooms: number | null;
-  /** Net to seller, as the inventory's «Về tay» column works it out; null when it cannot be. */
+  /** Net to seller, as the inventory's NetToSeller column works it out; null when it cannot be. */
   net: number | null;
 }
 
@@ -35,7 +35,7 @@ export interface ComparableSubject {
 
 export type ComparableScope = "same-bedrooms" | "whole-building";
 
-/** The statuses a comparable is on offer in: «Đang bán» and «Đang giao dịch». A sold listing never compares. */
+/** The statuses a comparable is on offer in: Active and Pending. A sold listing never compares. */
 const ON_OFFER: ReadonlySet<ListingStandardStatus> = new Set(["Active", "Pending"]);
 
 /** Bedrooms of a listing: the company's own value, else the catalog's. */
@@ -69,7 +69,7 @@ export function pickComparables(
 }
 
 /**
- * Net to seller of one listing exactly as the inventory's «Về tay» column gives it (withFees): under the fee schedule
+ * Net to seller of one listing exactly as the inventory's NetToSeller column gives it (withFees): under the fee schedule
  * version in force when its price was set. Never the list price of a fees-included listing.
  */
 export function comparableNet(

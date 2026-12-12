@@ -1,6 +1,6 @@
 // Reading the comparables of one listing (row 14b, can-cu-tra-gia, AC-2, AC-3): GET /api/v1/listings/{id}/comparables
 // answers the company's own listings in the same building — the same catalog building key, never the same building name —
-// with their net to seller worked out as the inventory's «Về tay» column does, and which of them compare by the one rule
+// with their net to seller worked out as the inventory's NetToSeller column does, and which of them compare by the one rule
 // of comparables.ts. Read with viewListings, through the door, under the API role and withCompany: another company's
 // listings never come back (SP-1), and another company's or an unknown id answers 404. No market data, no sold prices.
 import { z } from "zod";

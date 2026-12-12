@@ -2,7 +2,7 @@
 // «Giá đáy mới» (row 14b, can-cu-tra-gia, AC-6): the floor the owner just named, net to seller, saved with the call in
 // the one request of «Lưu cuộc gọi». It lives in the call mode's draft, so a tab change keeps it; it never takes the
 // focus by itself, and H G B K are letters while the cursor is in it (the call mode's «ô chữ» rule of row 14a). Locked
-// with its reason under «Không nghe máy». Shown only to whom the floor door answers: a 403 shows no number and no field.
+// with its reason under NoAnswer. Shown only to whom the floor door answers: a 403 shows no number and no field.
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -25,7 +25,7 @@ export interface FloorFieldProps {
   floors: Load<FloorPricesBody>;
   draft: string;
   onDraft: (text: string) => void;
-  /** «Không nghe máy» is chosen: nothing to record. */
+  /** NoAnswer is chosen: nothing to record. */
   locked: boolean;
   subjectNet: number | null;
   w: (code: ConceptCode) => string;

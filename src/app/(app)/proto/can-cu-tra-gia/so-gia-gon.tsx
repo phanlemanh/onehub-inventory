@@ -119,7 +119,7 @@ function Summary({ state, currentNet }: Pick<SoGiaProps, "state" | "currentNet">
         value={currentNet === null ? "chưa tính" : formatMoney(currentNet)}
       />
       <Fact
-        name="Giá đáy chủ nói"
+        name={label("OwnerFloorPrice")}
         value={
           loading ? <Skeleton rows={1} name="giá đáy" /> : floor ? formatMoney(floor.net) : "—"
         }
@@ -162,7 +162,7 @@ function FloorField({ state, currentNet, floorText, onFloorText, locked }: SoGia
   const read = readFloor(floorText);
   const said = read?.ok ? floorBadge(read.value, currentNet) : null;
   return (
-    <section data-slot="call-floor" aria-label="Giá đáy chủ nói">
+    <section data-slot="call-floor" aria-label={label("OwnerFloorPrice")}>
       <Field data-invalid={read?.ok === false || undefined}>
         <div className="flex items-baseline justify-between gap-2">
           <FieldLabel htmlFor="call-floor-new">Giá đáy mới</FieldLabel>
@@ -375,7 +375,7 @@ export function SoGiaCompactGon({ state, currentNet }: Pick<SoGiaProps, "state" 
     >
       <dl className="grid grid-cols-2 gap-x-4">
         <Fact
-          name="Giá đáy chủ nói"
+          name={label("OwnerFloorPrice")}
           value={floor ? formatMoney(floor.net) : "—"}
           sub={
             floor ? (

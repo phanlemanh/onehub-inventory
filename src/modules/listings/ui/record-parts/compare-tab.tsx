@@ -31,7 +31,7 @@ import { FloorField } from "./floor-field";
 
 type Word = (code: ConceptCode) => string;
 
-/** This unit's net: from the comparables read, which works it out as the inventory's «Về tay» column. */
+/** This unit's net: from the comparables read, which works it out as the inventory's NetToSeller column. */
 const subjectNetOf = (load: Load<ComparablesView>) =>
   load.state === "ready" ? load.data.subjectNet : null;
 
@@ -254,7 +254,7 @@ export interface CompareTabProps {
   reads: CompareReads;
   floorDraft: string;
   onFloorDraft: (text: string) => void;
-  /** «Không nghe máy» is chosen: the floor field is locked. */
+  /** NoAnswer is chosen: the floor field is locked. */
   locked: boolean;
   w: Word;
 }
