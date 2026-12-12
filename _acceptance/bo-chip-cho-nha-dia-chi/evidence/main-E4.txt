@@ -1,0 +1,61 @@
+# E4 trên bản chưa sửa (use-filter-address.ts = origin/main b7d1124b), cây aa653097, 2026-12-12T14:03:11Z
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-95294/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440-repeat7/error-context.md
+
+  9) [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+      353 |     if ((await remove.count()) > 0) await remove.click();
+      354 |   }
+    > 355 |   await expect.poll(() => params(page).has("place")).toBe(false);
+          |                                                      ^
+      356 |   await expect(statusEntry(page, second)).toHaveAttribute("aria-pressed", "true");
+      357 |
+      358 |   // Break: the entry's address opened afresh, as the status entries did before this round.
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/loc-loi-thuong.spec.ts:355:54
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-95294/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440-repeat8/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-95294/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440-repeat8/error-context.md
+
+  10) [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+      353 |     if ((await remove.count()) > 0) await remove.click();
+      354 |   }
+    > 355 |   await expect.poll(() => params(page).has("place")).toBe(false);
+          |                                                      ^
+      356 |   await expect(statusEntry(page, second)).toHaveAttribute("aria-pressed", "true");
+      357 |
+      358 |   // Break: the entry's address opened afresh, as the status entries did before this round.
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/loc-loi-thuong.spec.ts:355:54
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-95294/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440-repeat9/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-95294/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440-repeat9/error-context.md
+
+  10 failed
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:312:1 › AC-10 · a status entry changes only its column

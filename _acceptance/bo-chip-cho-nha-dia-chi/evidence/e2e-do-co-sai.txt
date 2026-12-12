@@ -1,0 +1,83 @@
+# E3, E6 với bộ ghi cố ý sai (cờ «đã từng đổi» bật khi BẤT KỲ bộ lọc nào đổi — dòng 105 dùng filtersDiffer thay placeDiffers), cây aa653097, 2026-12-12T14:03:55Z
+## E3
+      232 |     await alive(page);
+      233 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:230:48
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-29122/bo-chip-cho-nha-dia-chi-AC-d2af8-ress-keeps-its-place-values-1440-repeat1/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-29122/bo-chip-cho-nha-dia-chi-AC-d2af8-ress-keeps-its-place-values-1440-repeat1/error-context.md
+
+  3) [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values
+
+    Error: the opening place= values were dropped though no place filter changed
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 1
+
+    - Array [
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.03",
+    -   "Vinhomes Ocean Park 1›The Sapphire 1›S1.05",
+    - ]
+    + Array []
+
+      228 |     // The grid writes the price to the address; only then is the place the writer left there worth reading.
+      229 |     await expect.poll(() => params(page).getAll("filter")).toEqual(["Listing.listPrice:<=50"]);
+    > 230 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+          |                                                ^
+      231 |     await page.reload();
+      232 |     await alive(page);
+      233 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:230:48
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-29122/bo-chip-cho-nha-dia-chi-AC-d2af8-ress-keeps-its-place-values-1440-repeat2/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-29122/bo-chip-cho-nha-dia-chi-AC-d2af8-ress-keeps-its-place-values-1440-repeat2/error-context.md
+
+  3 failed
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values
+## E6
+      231 |     await page.reload();
+      232 |     await alive(page);
+      233 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:230:48
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-31302/bo-chip-cho-nha-dia-chi-AC-8db7e-ress-keeps-its-place-values-1440-repeat1/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-31302/bo-chip-cho-nha-dia-chi-AC-8db7e-ress-keeps-its-place-values-1440-repeat1/error-context.md
+
+  3) [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-3 · a place the tree does not hold: another filter changed, the address keeps its place= values
+
+    Error: the opening place= values were dropped though no place filter changed
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "[Nơi không có]",
+    - ]
+    + Array []
+
+      228 |     // The grid writes the price to the address; only then is the place the writer left there worth reading.
+      229 |     await expect.poll(() => params(page).getAll("filter")).toEqual(["Listing.listPrice:<=50"]);
+    > 230 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+          |                                                ^
+      231 |     await page.reload();
+      232 |     await alive(page);
+      233 |     expect(params(page).getAll("place"), KEPT).toEqual(opened);
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:230:48
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-31302/bo-chip-cho-nha-dia-chi-AC-8db7e-ress-keeps-its-place-values-1440-repeat2/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-31302/bo-chip-cho-nha-dia-chi-AC-8db7e-ress-keeps-its-place-values-1440-repeat2/error-context.md
+
+  3 failed
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-3 · a place the tree does not hold: another filter changed, the address keeps its place= values
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-3 · a place the tree does not hold: another filter changed, the address keeps its place= values
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-3 · a place the tree does not hold: another filter changed, the address keeps its place= values
