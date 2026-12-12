@@ -127,14 +127,28 @@ describe("gia-day-10-o", () => {
 });
 
 describe("gia-day-cach-ly", () => {
-  it("company B sees none of A's floors", async () => {
+  it("company B sees none of A's floors, read by a member of B who reads every floor of B", async () => {
     const id = await listingWithFloors([[4100000000, "2026-12-12"]]);
-    const seen = await asPerson(w, "X", w.B, async (c) => {
-      const r = await c.query("select count(*)::int as n from owner_floor_prices");
-      return (r.rows[0] as { n: number }).n;
-    });
-    expect(seen, "gia-day-cach-ly: thấy dòng của sàn khác").toBe(0);
-    expect(await directRows("LA", id), "gia-day-cach-ly: đối chứng — sàn A không thấy").toBe(1);
+    // The team lead of A also leads a team in B: in B the row rule by viewOwnerPhone lets them read every floor, so only
+    // the company rule keeps A's floor out (B's company admins read no floor, and would see nothing either way).
+    await w.db.owner.query(
+      `insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{TeamLead}')
+       on conflict do nothing`,
+      [w.B, w.id.TL],
+    );
+    const count = (company: string) =>
+      asPerson(w, "TL", company, async (c) => {
+        const r = await c.query(
+          "select count(*)::int as n from owner_floor_prices where listing_id = $1",
+          [id],
+        );
+        return (r.rows[0] as { n: number }).n;
+      });
+    expect(
+      await count(w.A),
+      "gia-day-cach-ly: đối chứng, Trưởng nhóm của A không thấy giá đáy",
+    ).toBe(1);
+    expect(await count(w.B), "gia-day-cach-ly: thấy dòng của sàn khác").toBe(0);
   });
 });
 
