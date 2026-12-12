@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inventory-2",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "While a read of the So giá tab waits, each block keeps its place with Skeleton lines: one line for each of the three numbers, four for the list of comparables, each a status that names what loads",
+      "where": "src/modules/listings/ui/record-parts/compare-parts.tsx:70",
+      "basis": "the state ho-so-goi-so-gia-tai of the design state table (docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md) and the loading state of design/states.md"
+    }
+  ],
+  "chosen_on": "2026-12-12",
+  "filed": "ed1e672b5ce71343"
+}
