@@ -136,7 +136,11 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   được ở Cổng Phạm vi để chủ kho đối chiếu.
 - 14a (PR #292) đổi 17 tệp trong vùng; hợp đồng không dựa vào thứ 14a đổi (mục «Va chạm với 14a» ở `design.md`). Bước S1-D
   và mọi tệp `src/` chờ 14a gộp.
-- Hai nút lưu ngoài vùng của hàng (Thành viên, Cấu hình công ty) cần giám sát nới vùng; không nới thì AC-5 bỏ hai dòng ấy
-  có tên và mở một hàng sau — E5 và E6 đã viết sẵn cả hai nhánh.
+- Vùng của hàng (giám sát 12/12, «đã đổi»): nới cho `src/app/(app)/settings/members/copy.ts`,
+  `src/modules/company-config/ui/copy.ts`, `src/app/globals.css` (chỉ thêm, không đổi giá trị token có sẵn; chạm thì ghi một
+  dòng sổ) và ba tệp kiểm mới. AC-5 đo đủ 14 nút; nhánh LOAI_CO_TEN của E5, E6 không dùng. Bài kiểm cũ đổi kỳ vọng: S3 chốt
+  danh sách, giám sát khai một lần.
+- Phụ thuộc: `tests/e2e/gui-link.spec.ts` (dòng 169 đọc ô ảnh của thẻ điện thoại) đang do PR #288 và một PR sửa chập chờn
+  giữ. Nếu AC-4 buộc kỳ vọng ở tệp ấy đổi, việc đổi chờ giám sát báo hai PR đã vào `main`; tiêu chí không hạ vì lý do này.
 - Các hồ sơ đã ký có bài đổi kỳ vọng vì số dòng rời thanh công cụ máy tính, tiêu đề khung ẩn, ô xám bỏ, cột Căn hết bỏ
   ghim: danh sách đúng ở kế hoạch thi công; mỗi hồ sơ một dòng «sửa sau ký» và ghim lại trước khi gộp.

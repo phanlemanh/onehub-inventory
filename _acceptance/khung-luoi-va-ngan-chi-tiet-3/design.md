@@ -57,9 +57,9 @@ Nút lưu = nút mà bấm thì bắt đầu một lần ghi và nút còn trên
 | Nút | Hôm nay | Tệp |
 |---|---|---|
 | Lưu chi tiết của hồ sơ căn | «Đang lưu» (thiếu «…») | `src/modules/listings/ui/record-copy.ts` (`detailsBusy`) |
-| Lưu kết quả cuộc gọi | «Đang lưu» (thiếu «…»); 14a dùng lại chữ này cho «Lưu cuộc gọi» | `src/modules/listings/ui/call-copy.ts` (`busy`) |
-| Xác nhận giá ở kết quả cuộc gọi | tắt nhưng chữ không đổi | `src/modules/listings/ui/call-result.tsx` |
-| «Lưu» của sửa nhanh | chữ không đổi | `src/modules/listings/ui/quick-edit.tsx` |
+| Lưu kết quả cuộc gọi | «Đang lưu» (thiếu «…»); 14a dùng lại chữ này cho «Lưu cuộc gọi» | `src/modules/listings/ui/record-parts/call-copy.ts` (`busy`) |
+| Xác nhận giá ở kết quả cuộc gọi | tắt nhưng chữ không đổi | `src/modules/listings/ui/record-parts/call-result.tsx` |
+| «Lưu» của sửa nhanh | chữ không đổi | `src/modules/listings/ui/record-parts/quick-edit.tsx` |
 | Lưu ô sửa tại chỗ | `busy={false}`, chữ «Đang đổi» | `src/modules/listings/ui/listing-cell-edit.tsx` |
 | Gửi báo sai thông tin căn | `busy={false}` | `src/modules/listings/ui/report-unit-error.tsx` |
 | Lưu ở Thành viên | «Đang lưu» (thiếu «…») | `src/app/(app)/settings/members/copy.ts` — **ngoài vùng** |
