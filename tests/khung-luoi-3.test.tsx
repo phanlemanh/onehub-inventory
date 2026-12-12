@@ -68,3 +68,69 @@ describe("busy words", () => {
     expect(findings).toEqual([]);
   });
 });
+
+// «behaviors rows» — AC-9: the ledger says what row VP10-3 built, in the owner's words of 2026-11-27, and the button
+// keeper of row VP12 gains no exception line for the inventory screen.
+
+/** The owner's words of 2026-11-27 the D1, D2, D4 line must quote. */
+const OWNER_WORDS = ["một lớp khung thay vì hai", "rãnh riêng 12px", "vừa 320"] as const;
+/** Items of «Mười luật nút» this row built. */
+const BUILT_ITEMS = [5, 8, 9] as const;
+/** The keeper's exceptions of the inventory screen on main f1a80b3e: none may be added. */
+const MAIN_EXCEPTIONS = ["Khác danh mục: *", "Lấy lại danh mục", "Lần *"] as const;
+
+/** What `design/behaviors.md` still lacks, one sentence each; empty when the ledger is right. */
+export function behaviorsFindings(text: string): string[] {
+  const findings: string[] = [];
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => line.includes("**Mười luật nút**"));
+  if (start < 0) return ["behaviors.md has no «Mười luật nút»"];
+  for (const n of BUILT_ITEMS) {
+    const item = lines.slice(start).find((line) => line.trimStart().startsWith(`${n}. `)) ?? "";
+    if (!item.includes("đã dựng ở lát 3")) findings.push(`item ${n} is not «đã dựng ở lát 3»`);
+    if (item.replaceAll("đã dựng ở lát 3", "").includes("dựng ở lát 3"))
+      findings.push(`item ${n} still says plain «dựng ở lát 3»`);
+  }
+  const paragraphs = text.split(/\n(?=- )/);
+  const dLine = paragraphs.find(
+    (p) => ["D1", "D2", "D4", "2026-11-27"].every((w) => p.includes(w)) && p.includes("vừa 320"),
+  );
+  if (!dLine) findings.push("behaviors.md has no line for D1, D2, D4 of 2026-11-27");
+  for (const words of OWNER_WORDS) {
+    if (!dLine?.includes(words)) findings.push(`behaviors.md lacks the owner words «${words}»`);
+  }
+  return findings;
+}
+
+/** The `nut` of every exception line of a screen file of the button keeper. */
+export function keeperExceptions(yamlText: string): string[] {
+  const block = yamlText.split(/^nut_ngoai_le:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
+  return [...block.matchAll(/^ {2}- nut: "?(.*?)"?\s*$/gm)].map((match) => match[1]);
+}
+
+describe("behaviors rows", () => {
+  const ledger = readFileSync(join(ROOT, "design/behaviors.md"), "utf8");
+
+  it("design/behaviors.md records what row VP10-3 built", () => {
+    expect(behaviorsFindings(ledger)).toEqual([]);
+  });
+
+  it("turns red on a copy of the ledger without the owner's words (same fixture)", () => {
+    expect(behaviorsFindings(ledger.replace("rãnh riêng 12px", "rãnh riêng"))).toContain(
+      "behaviors.md lacks the owner words «rãnh riêng 12px»",
+    );
+    expect(
+      behaviorsFindings(ledger.replace("đã dựng ở lát 3, hàng VP10-3)", "dựng ở lát 3)")),
+    ).not.toEqual([]);
+  });
+
+  it("the inventory screen keeps main's three exception lines of the button keeper", () => {
+    const screen = readFileSync(join(ROOT, "design/screens/inventory.yaml"), "utf8");
+    expect(keeperExceptions(screen)).toEqual([...MAIN_EXCEPTIONS]);
+    expect(
+      keeperExceptions(
+        `${screen}\n`.replace(/^nut_ngoai_le:\s*$/m, 'nut_ngoai_le:\n  - nut: "Toàn màn hình"'),
+      ),
+    ).toHaveLength(4);
+  });
+});

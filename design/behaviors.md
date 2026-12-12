@@ -77,12 +77,18 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   3. «nút thêm cuối hàng đầu trang trên điện thoại» (dựng ở lát 3).
   4. «ghi năm chỗ ngoài mô hình vào bản đồ chỗ đặt, thanh chọn nhiều dòng sau MVP»: chân hộp thoại, thông báo có nút,
      trạng thái trống và lỗi, tiêu đề cột, thanh trên.
-  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (dựng ở lát 3 cho mọi nút lưu; nút khe của hồ sơ căn đã theo).
+  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (đã dựng ở lát 3 cho mọi nút lưu, hàng VP10-3; nút khe của hồ sơ căn đã theo).
   6. «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau» — mở ngăn hồ sơ căn thì tiêu điểm vào tên căn.
   7. «chỉ hình cả khi ngăn ghim, dựng ở lát 1» — nút của thanh công cụ khi ngăn ghim (đã dựng ở lát 1).
-  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
-  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
+  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
   10. «nhận nút đóng ở góc vào kho, làm tay» — nút đóng ở góc của hộp thoại và ngăn đáy, đọc «Đóng» (đã dựng ở lát 1).
+- **Khung Lưới và thẻ điện thoại** D1, D2, D4 (chủ kho 2026-11-27, phiên BH, «Duyệt cả bốn nhóm»; dựng ở hàng VP10-3, áp
+  cho mọi màn Lưới): D1 «một lớp khung thay vì hai», không tiêu đề khung nhìn thấy (trình đọc màn hình vẫn có), «60 dòng»
+  chỉ ở chân bảng trên máy tính, thanh công cụ trái «Nhóm theo Toà», «Cột», phải nút góc nhìn rồi toàn màn hình chỉ hình có
+  chữ gợi ý, lưới cao thêm; D2 thanh cuộn ngang có «rãnh riêng 12px» dưới dòng cuối, mép phải mờ dần khi còn cột; D4 thẻ
+  điện thoại bỏ ô xám cho tới khi có ảnh, trạng thái cạnh mã căn, dòng 2 «toà · dự án» hết bề ngang, «vừa 320»; giá ở
+  cuối dòng 1 (Hỏi-4) và ô chọn 44 px góc trái trên khi chọn dòng (Hỏi-1), Cổng Phạm vi 2026-12-12.
 - **Nút đầu phần trên điện thoại** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt», lối X): dưới 768 px, đầu phần
   có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px; một nút thì giữ cạnh tên. Đếm số nút, không xét
   chữ có vừa hay không.
