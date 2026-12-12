@@ -710,6 +710,8 @@ async function filterBuildings(page: Page, width: Width, value: string): Promise
     .locator('[data-slot="phone-filters"] [data-field="Listing.buildingName"] input')
     .first();
   await fillStays(page, box, value);
+  // A filter box keeps Escape for itself (column-filter-cell), so leave the box before Escape closes the sheet.
+  await box.blur();
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-slot="phone-filters"]')).toBeHidden();
 }
@@ -899,8 +901,10 @@ async function changeView(page: Page, change: ViewChange, width: Width): Promise
     await expect(page.locator('[data-slot="phone-sort"]')).toBeHidden();
     return;
   }
+  // Load the page again at 1440: a region first drawn at a phone width never reads its scroll viewport once widened in
+  // place, so it never marks itself ready (data-region.tsx, the width read runs once at mount; reported, not this row's).
   await size(page, 1440);
-  await regionReady(page);
+  await gotoReady(page, page.url());
   const region = page.locator('[data-slot="data-region"]');
   await expect(region.locator('table[data-slot="data-grid-table"]').first()).toBeVisible();
   await region.getByRole("button", { name: "Cột", exact: true }).click();
@@ -991,6 +995,8 @@ test.describe("AC-7 · two save buttons row", () => {
     await suaTrang(
       page.locator('[data-slot="save-view-row"] [data-slot="save-view-as-new"]'),
       (el) => {
+        // The button eases its size (transition-all): without this the measure reads it mid-way, still 44 px.
+        el.style.setProperty("transition", "none", "important");
         el.style.setProperty("min-height", "0", "important");
         el.style.setProperty("height", "36px", "important");
       },
