@@ -66,7 +66,8 @@ export function FloorField({ floors, draft, onDraft, locked, subjectNet, w }: Fl
           ) : null}
         </div>
         <div className="max-w-80">
-          <InputGroup>
+          {/* Locked, the whole group is an inactive control, as the locked groups of «Còn thiếu» are. */}
+          <InputGroup aria-disabled={locked || undefined}>
             <InputGroupInput
               id="call-floor-new"
               data-call-field="floor"
