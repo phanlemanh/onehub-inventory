@@ -176,14 +176,25 @@ test("AC-1 · removing the Toà and Dự án chips takes the building off the ad
       .getByRole("button", { name: `Bỏ lọc ${header}` })
       .click();
   }
-  await expect.poll(() => chipHeaders(page)).toEqual(expect.not.arrayContaining(["Toà", "Dự án"]));
+  for (const header of ["Toà", "Dự án"])
+    await expect
+      .poll(() => chipHeaders(page), { message: `the ${header} chip stayed after it was removed` })
+      .not.toContain(header);
   await expect(region(page).locator('[data-slot="region-footer-count"]')).toHaveText(`${ALL} dòng`);
   await expect
     .poll(() => params(page).has("place"), {
       message: "place= kept after both place chips were removed",
     })
     .toBe(false);
-  await expect(column(page).locator('a[aria-current="true"]')).toHaveCount(0);
+  // The column lights what it lights on a fresh open: the screen's first entry, «Tất cả …», and not the building.
+  await expect(
+    place(page),
+    "the building stayed lit after both place chips were removed",
+  ).not.toHaveAttribute("aria-current", "true");
+  await expect(column(page).locator('a[aria-current="true"]')).toHaveAttribute(
+    "href",
+    "/inventory",
+  );
 
   // A reload, or the copied link: the building does not come back.
   await page.reload();
