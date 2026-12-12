@@ -463,11 +463,6 @@ decisions:
     kind: judgment
     source: "declares:design-assembly,reui,accessibility-review,design-critique,ux-copy"
     note: "answered by Manh Phan on 2026-12-02"
-  - id: plug-reference
-    layer: governance
-    kind: judgment
-    source: "plug:none"
-    note: "confirmed by Manh Phan on 2026-12-02"
   - id: plug-screen-build
     layer: governance
     kind: judgment

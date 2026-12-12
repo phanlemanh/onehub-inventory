@@ -26,6 +26,7 @@ import {
   type DraftPartProps,
   type RecordPartProps,
   type RecordStandIns,
+  type RecordTrial,
 } from "@/modules/listings/ui";
 
 const noop = () => {};
@@ -202,10 +203,30 @@ const EMPTY_BROKEN: RecordStandIns = {
 };
 
 /**
- * `khe`: absent, a stand-in in every slot; «rong», every slot empty (E3 of the template: the frame with every slot
- * empty matches its baseline, whatever rows have filled their slots); «rong-pha», E3's break case.
+ * The changes the reference questions of design/references/ho-so-can.json put to the owner, one per `thu`: the owner
+ * clicks the record with the change before choosing (spec 0036 of design-assembly). Removed once the owner answers.
  */
-export function RecordShowcase({ children, khe }: { children: ReactNode; khe?: string }) {
-  const value = khe === "rong" ? EMPTY : khe === "rong-pha" ? EMPTY_BROKEN : STAND_INS;
+const TRIALS: Readonly<Record<string, RecordTrial>> = {
+  "so-chinh-canh-gia": { keyFacts: true },
+  "phan-gap-duoc": { foldable: true },
+};
+
+/**
+ * `khe`: absent, a stand-in in every slot; «rong», every slot empty (E3 of the template: the frame with every slot
+ * empty matches its baseline, whatever rows have filled their slots); «rong-pha», E3's break case. `thu`: one trial of
+ * `TRIALS`, on top of the stand-ins.
+ */
+export function RecordShowcase({
+  children,
+  khe,
+  thu,
+}: {
+  children: ReactNode;
+  khe?: string;
+  thu?: string;
+}) {
+  const slots = khe === "rong" ? EMPTY : khe === "rong-pha" ? EMPTY_BROKEN : STAND_INS;
+  const trial = thu === undefined ? undefined : TRIALS[thu];
+  const value = trial === undefined ? slots : { ...slots, trial };
   return <RecordStandInProvider value={value}>{children}</RecordStandInProvider>;
 }

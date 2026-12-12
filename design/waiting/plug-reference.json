@@ -1,0 +1,24 @@
+{
+  "id": "plug-reference",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the reference socket in this repository?",
+  "recommendation": "references: The plugin's own plug, as today.",
+  "basis": "mobbin (decision d0109) did not beat the plugin's plug at holding the decision or at what the user must guess; an outside plug is recommended only when its measure wins, so the plugin's plug comes first",
+  "hard_to_undo": false,
+  "where": "the reference socket; references/plugs/mobbin.json of the plugin",
+  "if_refused": "the reference socket keeps the plugin's plug references",
+  "item": "decision:plug-reference",
+  "asked_on": "2026-12-12",
+  "candidates": [
+    {
+      "name": "references",
+      "about": "The plugin's own plug, as today."
+    },
+    {
+      "name": "mobbin",
+      "about": "A library of screens and flows of real products, searched for references of a kind of screen."
+    }
+  ],
+  "filed": "e914b8e65dfc95fa"
+}

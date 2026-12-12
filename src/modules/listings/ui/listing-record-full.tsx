@@ -7,7 +7,7 @@
 // listing on one line and a missing part that takes the person to its input, a stale confirmation in the warning colour,
 // a fixed label column and the unit's listings as links. VP10-4: one edit button at the head of the body turns the whole record
 // into its edit state (listing-record-edit.tsx), in place of the two section dialogs.
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import {
   Fragment,
   useLayoutEffect,
@@ -150,6 +150,9 @@ export function Section({
     watch.observe(node, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, []);
+  // The showcase's trial of a folding section (reference question phan-gap-duoc): open on first sight, the title folds it.
+  const foldable = useRecordStandIns().trial?.foldable === true;
+  const [unfolded, setUnfolded] = useState(true);
   return (
     <section data-slot={slot} aria-label={title} className="flex flex-col gap-2 border-t pt-4">
       {/* The section's head: the record frame gives its buttons the phone's 44 px hit area. */}
@@ -159,13 +162,32 @@ export function Section({
         className="flex items-center justify-between gap-2 max-md:data-[buttons=many]:flex-col max-md:data-[buttons=many]:items-start"
       >
         <h3 className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          {title}
+          {foldable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              data-slot="record-section-fold"
+              aria-expanded={unfolded}
+              onClick={() => setUnfolded((was) => !was)}
+              className="-ml-2"
+            >
+              <ChevronDownIcon
+                aria-hidden="true"
+                data-icon="inline-start"
+                className={unfolded ? "size-3.5" : "size-3.5 -rotate-90"}
+              />
+              <span className="tracking-wide text-muted-foreground uppercase">{title}</span>
+            </Button>
+          ) : (
+            title
+          )}
         </h3>
         <div ref={actions} className="flex items-center gap-3">
           {action}
         </div>
       </div>
-      {children}
+      {foldable && !unfolded ? null : children}
     </section>
   );
 }
@@ -310,6 +332,7 @@ export function ListingRecordFull({
   useLayoutEffect(() => () => RECORD_MORE_IN_VIEW.forget(view.id), [view.id]);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
+  const standIns = useRecordStandIns();
   const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
   // The details as the grid last saved them (row 3g), else as the page read them.
   const details = useListingDetails(read?.id ?? "", {
@@ -448,6 +471,8 @@ export function ListingRecordFull({
     ...(slotWords !== undefined ? { words: slotWords } : {}),
   };
   const frame: Record<string, ReactNode> = {};
+  // The showcase's trial of the key facts beside the price (reference question so-chinh-canh-gia).
+  const keyFacts = standIns.trial?.keyFacts === true;
   // Row 3d wraps the status and the price in its quick edit on a phone, and adds its sheet (QuickEditSummary).
   const summary = (quick: QuickEdit) => (
     <div data-slot="record-summary" className="flex flex-col gap-1">
@@ -479,6 +504,16 @@ export function ListingRecordFull({
           </span>
         )}
       </div>
+      {keyFacts && !edit.editing ? (
+        <p data-slot="record-key-facts" className="text-sm tabular-nums">
+          {[
+            unit.livingArea === null ? null : formatArea(unit.livingArea),
+            unitKind(unit.bedroomsTotal),
+          ]
+            .filter((fact) => fact !== null)
+            .join(" · ")}
+        </p>
+      ) : null}
       {/* In edit the asking price is the first input of the record (T6), under the status. */}
       {edit.editing ? edit.field("listPrice") : null}
       {place ? (
