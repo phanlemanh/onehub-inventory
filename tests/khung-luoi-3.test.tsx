@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Row VP10-3 (record _acceptance/khung-luoi-va-ngan-chi-tiet-3): the guards that need no browser.
 // «busy words» — rule (e) (owner, 27/11): a save button reads exactly «Đang lưu…» while it writes, so no string in src/
 // is the old busy words. String literals only (read by the TypeScript parser), so a comment quoting the old words is
@@ -6,8 +7,16 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { cleanup, render } from "@testing-library/react";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PhoneList } from "@/components/candidate/phone-list";
+import { label } from "@/modules/company-config";
+import { SessionRoles } from "@/modules/identity/ui";
+import type { SavedView } from "@/modules/listings/saved-view";
+import { SaveViewButtons } from "@/modules/listings/ui/save-view-buttons";
+import { savedViewCopy } from "@/modules/listings/ui/saved-view-copy";
 
 import { EDGE_FADE_PX, edgeMask, readScrollEdge } from "@/components/candidate/scroll-edge";
 
@@ -163,5 +172,72 @@ describe("scroll edge", () => {
     expect(mask).toBe(
       `linear-gradient(to right, black calc(100% - ${120 + EDGE_FADE_PX}px), transparent calc(100% - 120px), black calc(100% - 120px))`,
     );
+  });
+});
+
+// «save view row» — Hỏi-9 (owner 27/11): on a phone, a changed view's two save buttons leave the toolbar for the row
+// under it, with their words; an unchanged view keeps the one «add» button in the toolbar. Same list, both ways.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
+
+describe("save view row", () => {
+  afterEach(cleanup);
+  const copy = savedViewCopy({
+    view: label("SavedView"),
+    add: label("AddSavedView"),
+    save: label("SaveView"),
+    saveChanges: label("SaveViewChanges"),
+    saveAsNew: label("SaveAsNewView"),
+    rename: label("RenameView"),
+    remove: label("RemoveView"),
+    unit: label("Unit"),
+    inventory: label("Inventory"),
+  });
+  const openView = {
+    id: "v1",
+    screen: "inventory",
+    name: "[Tên]",
+    view: {},
+  } as unknown as SavedView;
+  const list = (changed: boolean) => (
+    <SessionRoles roles={["ListAgent"]}>
+      <PhoneList
+        list={{ label: () => "", card: () => null }}
+        data={[]}
+        columns={[]}
+        column={() => undefined}
+        options={new Map()}
+        strip={null}
+        filterCount={0}
+        count="0 dòng"
+        more={
+          <SaveViewButtons
+            current={null}
+            open={openView}
+            changed={changed}
+            taken={[]}
+            copy={copy}
+          />
+        }
+        noMatch={null}
+      />
+    </SessionRoles>
+  );
+
+  it("a changed view: both buttons with their words in the row, none in the toolbar", () => {
+    render(list(true));
+    const row = document.querySelector('[data-slot="save-view-row"]');
+    expect(row?.closest('[data-slot="phone-toolbar-row"]')).not.toBeNull();
+    expect(row?.textContent).toContain(label("SaveViewChanges"));
+    expect(row?.textContent).toContain(label("SaveAsNewView"));
+    const toolbar = document.querySelector('[data-slot="phone-toolbar"]')!;
+    expect(toolbar.querySelector('[data-slot="save-view-changes"]')).toBeNull();
+    expect(toolbar.querySelector('[data-slot="save-view-as-new"]')).toBeNull();
+  });
+
+  it("an unchanged view: no row, and «add» stays in the toolbar", () => {
+    render(list(false));
+    expect(document.querySelector('[data-slot="save-view-row"]')).toBeNull();
+    const toolbar = document.querySelector('[data-slot="phone-toolbar"]')!;
+    expect(toolbar.querySelector('[data-slot="save-view"]')).not.toBeNull();
   });
 });

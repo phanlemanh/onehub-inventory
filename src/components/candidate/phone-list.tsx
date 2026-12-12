@@ -40,6 +40,22 @@ export function useInPhoneToolbar(): boolean {
   return useContext(PhoneToolbarContext);
 }
 
+/**
+ * The row under the phone toolbar (Hỏi-9 of row VP10-3, owner 2026-11-27): a toolbar action that needs words rather
+ * than an icon — the two save buttons of a changed view — is drawn there, through a portal, and the row takes no room
+ * while it is empty. Null outside the phone toolbar and until the row is on the page.
+ */
+const PhoneToolbarRowContext = createContext<HTMLElement | null>(null);
+
+export function usePhoneToolbarRow(): HTMLElement | null {
+  return useContext(PhoneToolbarRowContext);
+}
+
+/** Draws its children as outside the phone toolbar: buttons with their words, at their own size. */
+export function OutsidePhoneToolbar({ children }: { children: ReactNode }) {
+  return <PhoneToolbarContext.Provider value={false}>{children}</PhoneToolbarContext.Provider>;
+}
+
 /** What the screen gives the region for its phone list. */
 export interface RegionPhoneList<Row> {
   /** One row's card; the region wraps it in the link that opens the record, named by the card's own text (WCAG 2.5.3). */
@@ -241,6 +257,7 @@ export function PhoneList<Row extends PhoneRow>({
   noMatch: ReactNode;
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
+  const [toolbarRow, setToolbarRow] = useState<HTMLDivElement | null>(null);
   // The card carries the same address as the grid's unit code (VP11-2, AC-2): the page with the record open.
   const recordHref = useRecordHref();
   const filterName =
@@ -305,11 +322,16 @@ export function PhoneList<Row extends PhoneRow>({
           {more ? (
             // The region's actions straight in the toolbar, 44 px high like its other buttons (L1, L5).
             <div data-slot="phone-actions" className="flex items-center gap-1 [&_button]:h-11">
-              <PhoneToolbarContext.Provider value={true}>{more}</PhoneToolbarContext.Provider>
+              <PhoneToolbarContext.Provider value={true}>
+                <PhoneToolbarRowContext.Provider value={toolbarRow}>
+                  {more}
+                </PhoneToolbarRowContext.Provider>
+              </PhoneToolbarContext.Provider>
             </div>
           ) : null}
         </div>
       </div>
+      <div ref={setToolbarRow} data-slot="phone-toolbar-row" className="empty:hidden" />
       {strip ? (
         <div data-slot="phone-filter-chips" className="border-b px-4 py-2">
           {strip}
