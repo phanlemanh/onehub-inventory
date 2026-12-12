@@ -86,7 +86,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can (trạng thái Gọi nằm trong khuôn hồ sơ căn, không Sheet, Dialog hay DataGrid trong hồ sơ)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
